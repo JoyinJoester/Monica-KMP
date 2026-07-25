@@ -91,6 +91,7 @@ fun SteamVaultScreen(state: VaultAppState, modifier: Modifier = Modifier) {
     }
     if (state.isSecondaryEditorOpen) {
         AuthenticatorEditor(
+            state = state,
             item = editorItem,
             onBack = state::closeSecondaryEditor,
             onSave = state::saveSecureItem,

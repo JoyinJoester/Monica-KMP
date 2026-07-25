@@ -63,7 +63,7 @@ fun buildOtpAuthUri(data: VaultAuthenticatorData): String {
             add("period=${normalized.period}")
         }
     }
-    return "otpauth://$type/${percentEncode(label)}?${parameters.joinToString("&")}" 
+    return "otpauth://$type/${percentEncode(label)}?${parameters.joinToString("&")}"
 }
 
 private fun parseOtp(value: String, createId: () -> String, now: Long): QrImportPreview.Authenticator {
@@ -91,7 +91,6 @@ private fun parseOtp(value: String, createId: () -> String, now: Long): QrImport
         algorithm = query["algorithm"].orEmpty().ifBlank { "SHA1" }.uppercase(),
         otpType = otpType,
         counter = query["counter"]?.toLongOrNull() ?: 0,
-        link = value,
     ).normalized()
     val title = listOf(issuer, account).filter(String::isNotBlank).joinToString(" - ").ifBlank { "验证器" }
     return QrImportPreview.Authenticator(

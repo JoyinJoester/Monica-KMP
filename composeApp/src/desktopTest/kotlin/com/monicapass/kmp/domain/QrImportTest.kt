@@ -45,6 +45,7 @@ class QrImportTest {
         assertEquals("SHA256", data.algorithm)
         assertEquals(8, data.digits)
         assertEquals(45, data.period)
+        assertEquals("", data.link)
         assertTrue(!preview.summary.contains(data.secret))
     }
 

@@ -242,6 +242,27 @@ class VaultAppStateTest {
     }
 
     @Test
+    fun widePaneSaveKeepsAuthenticatorEditorOpenOnSavedItem() = runTest {
+        val state = VaultAppState(service(), this, nowEpochMillis = { 1_000 })
+        state.createVault("master-password", "master-password")
+        advanceUntilIdle()
+        state.openSecondaryEditor(null)
+        val item = VaultSecureItem(
+            id = state.createItemId(),
+            itemType = VaultSecureItemType.AUTHENTICATOR,
+            title = "GitHub OTP",
+            authenticator = VaultAuthenticatorData("JBSWY3DPEHPK3PXP"),
+        )
+
+        state.saveSecureItem(item, closeEditorAfterSave = false)
+        advanceUntilIdle()
+
+        assertTrue(state.isSecondaryEditorOpen)
+        assertEquals(item.id, state.secondaryEditorItemId)
+        assertEquals(item.id, state.secureItems.single().id)
+    }
+
+    @Test
     fun secondaryCrudUpdatesUiStateAndLockClearsSensitiveMemory() = runTest {
         val service = service()
         val state = VaultAppState(service, this, nowEpochMillis = { 1_000 })

@@ -19,6 +19,7 @@ import kotlin.test.assertNull
 import kotlin.test.assertTrue
 import com.monicapass.kmp.platform.ShareInput
 import com.monicapass.kmp.platform.QrScanner
+import com.monicapass.kmp.domain.VaultSecureItem
 import com.monicapass.kmp.domain.VaultSecureItemType
 import com.monicapass.kmp.domain.VaultEntry
 
@@ -140,6 +141,26 @@ class VaultExchangeStateTest {
         runCurrent()
         assertEquals(VaultSecureItemType.AUTHENTICATOR, state.secureItems.single().itemType)
         assertNull(state.pendingQrImport)
+    }
+
+    @Test
+    fun editorQrScanReturnsDraftWithoutPersistingIt() = runTest {
+        val scanner = object : QrScanner {
+            override val isAvailable = true
+            override suspend fun scan(): String =
+                "otpauth://totp/GitHub:user%40example.com?secret=JBSWY3DPEHPK3PXP&issuer=GitHub"
+        }
+        val state = unlockedState(MemoryExchangeFileGateway(), scanner)
+        var scannedItem: VaultSecureItem? = null
+
+        state.scanAuthenticatorForEditor { scannedItem = it }
+        runCurrent()
+
+        assertTrue(state.secureItems.isEmpty())
+        assertNull(state.pendingQrImport)
+        assertEquals(VaultSecureItemType.AUTHENTICATOR, scannedItem?.itemType)
+        assertEquals("GitHub", scannedItem?.authenticator?.issuer)
+        assertEquals("user@example.com", scannedItem?.authenticator?.accountName)
     }
 
     @Test

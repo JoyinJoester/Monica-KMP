@@ -380,6 +380,18 @@ class VaultAppState(
         }
     }
 
+    fun scanAuthenticatorForEditor(onResult: (VaultSecureItem) -> Unit) {
+        scope.launch {
+            persistOperation {
+                require(qrScanner.isAvailable) { "当前设备没有可用相机" }
+                val payload = qrScanner.scan() ?: return@persistOperation
+                val preview = parseQrImport(payload, vault::createEntryId, nowEpochMillis())
+                require(preview is QrImportPreview.Authenticator) { "二维码不是受支持的验证器" }
+                onResult(preview.item)
+            }
+        }
+    }
+
     fun previewQrPayload(payload: String) {
         runCatching {
             parseQrImport(payload, vault::createEntryId, nowEpochMillis())
@@ -1062,13 +1074,18 @@ class VaultAppState(
         "自动加密备份已停用"
     }
 
-    fun saveSecureItem(item: VaultSecureItem) {
+    fun saveSecureItem(item: VaultSecureItem, closeEditorAfterSave: Boolean = true) {
         val now = nowEpochMillis()
         scope.launch {
             persistOperation {
                 vault.saveSecureItem(item, now)
                 refreshAll()
-                closeSecondaryEditor()
+                if (closeEditorAfterSave) {
+                    closeSecondaryEditor()
+                } else if (isSecondaryEditorOpen) {
+                    secondaryEditorItemId = item.id
+                    isSecondaryEditorOpen = true
+                }
             }
         }
     }
