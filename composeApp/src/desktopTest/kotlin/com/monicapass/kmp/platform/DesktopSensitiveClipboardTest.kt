@@ -1,0 +1,95 @@
+package com.monicapass.kmp.platform
+
+import kotlinx.coroutines.runBlocking
+import java.awt.datatransfer.Clipboard
+import java.awt.datatransfer.DataFlavor
+import java.awt.datatransfer.StringSelection
+import kotlin.test.Test
+import kotlin.test.assertEquals
+
+class DesktopSensitiveClipboardTest {
+    @Test
+    fun configuredClipboardUsesPreferenceForDefaultCopies() = runBlocking {
+        var receivedExpiry = 0L
+        val delegate = object : SensitiveClipboard {
+            override suspend fun copySensitive(text: String, expiresAfterMillis: Long) {
+                receivedExpiry = expiresAfterMillis
+            }
+            override fun clearOwned() = Unit
+            override fun close() = Unit
+        }
+        val configured = ConfiguredSensitiveClipboard(delegate) { 120_000L }
+
+        configured.copySensitive("secret")
+
+        assertEquals(120_000L, receivedExpiry)
+    }
+
+    @Test
+    fun configuredClipboardPreservesDisabledExpiry() = runBlocking {
+        var receivedExpiry = -1L
+        val delegate = object : SensitiveClipboard {
+            override suspend fun copySensitive(text: String, expiresAfterMillis: Long) {
+                receivedExpiry = expiresAfterMillis
+            }
+            override fun clearOwned() = Unit
+            override fun close() = Unit
+        }
+        val configured = ConfiguredSensitiveClipboard(delegate) { 0L }
+
+        configured.copySensitive("secret")
+
+        assertEquals(0L, receivedExpiry)
+    }
+
+    @Test
+    fun expiryClearsOwnedContent() = runBlocking {
+        val clipboard = Clipboard("test")
+        val service = DesktopSensitiveClipboard(clipboard)
+        try {
+            service.copySensitive("secret", expiresAfterMillis = 40)
+            assertEquals("secret", clipboard.getData(DataFlavor.stringFlavor))
+            waitUntil { clipboard.getData(DataFlavor.stringFlavor) == "" }
+        } finally {
+            service.close()
+        }
+    }
+
+    @Test
+    fun expiryDoesNotClearContentCopiedByAnotherOwner() = runBlocking {
+        val clipboard = Clipboard("test")
+        val service = DesktopSensitiveClipboard(clipboard)
+        try {
+            service.copySensitive("secret", expiresAfterMillis = 40)
+            clipboard.setContents(StringSelection("replacement"), null)
+            Thread.sleep(100)
+            assertEquals("replacement", clipboard.getData(DataFlavor.stringFlavor))
+        } finally {
+            service.close()
+        }
+    }
+
+    @Test
+    fun zeroExpiryKeepsOwnedContentUntilExplicitClear() = runBlocking {
+        val clipboard = Clipboard("test")
+        val service = DesktopSensitiveClipboard(clipboard)
+        try {
+            service.copySensitive("secret", expiresAfterMillis = 0)
+            Thread.sleep(80)
+            assertEquals("secret", clipboard.getData(DataFlavor.stringFlavor))
+
+            service.clearOwned()
+            assertEquals("", clipboard.getData(DataFlavor.stringFlavor))
+        } finally {
+            service.close()
+        }
+    }
+
+    private fun waitUntil(condition: () -> Boolean) {
+        val deadline = System.nanoTime() + 2_000_000_000L
+        while (!condition()) {
+            check(System.nanoTime() < deadline) { "Timed out waiting for clipboard expiry" }
+            Thread.sleep(10)
+        }
+    }
+}

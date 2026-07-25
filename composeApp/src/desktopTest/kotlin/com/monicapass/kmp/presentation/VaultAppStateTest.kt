@@ -1,0 +1,331 @@
+package com.monicapass.kmp.presentation
+
+import com.monicapass.kmp.domain.VaultEntry
+import com.monicapass.kmp.domain.PasswordEntryDraft
+import com.monicapass.kmp.domain.VaultAttachment
+import com.monicapass.kmp.domain.VaultCustomField
+import com.monicapass.kmp.domain.VaultAuthenticatorData
+import com.monicapass.kmp.domain.VaultBankCardData
+import com.monicapass.kmp.domain.VaultNoteData
+import com.monicapass.kmp.domain.VaultPasskey
+import com.monicapass.kmp.domain.VaultSecureItem
+import com.monicapass.kmp.domain.VaultSecureItemType
+import com.monicapass.kmp.vault.JvmVaultCrypto
+import com.monicapass.kmp.vault.MemoryVaultStorage
+import com.monicapass.kmp.vault.SecureVaultService
+import kotlinx.coroutines.test.advanceUntilIdle
+import kotlinx.coroutines.test.runTest
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertFalse
+import kotlin.test.assertTrue
+
+@OptIn(ExperimentalCoroutinesApi::class)
+class VaultAppStateTest {
+    @Test
+    fun createUnlockMutateAndLockUseSecureVault() = runTest {
+        val service = service()
+        val state = VaultAppState(service, this, nowEpochMillis = { 1_000 })
+
+        state.initialize()
+        advanceUntilIdle()
+        assertFalse(state.vaultExists)
+
+        state.createVault("master-password", "master-password")
+        advanceUntilIdle()
+        assertTrue(state.vaultExists)
+        assertTrue(state.isUnlocked)
+
+        state.addEntry("Example", "user", "secret", "https://example.com")
+        advanceUntilIdle()
+        assertEquals(1, state.entries.size)
+
+        state.toggleFavorite()
+        advanceUntilIdle()
+        assertTrue(state.selectedEntry?.isFavorite == true)
+
+        state.deleteSelected()
+        advanceUntilIdle()
+        assertTrue(state.visibleEntries.isEmpty())
+        assertTrue(state.entries.single().isDeleted)
+        assertEquals(null, state.selectedEntry)
+
+        state.lock()
+        assertFalse(state.isUnlocked)
+        assertTrue(state.entries.isEmpty())
+        advanceUntilIdle()
+        assertFalse(state.isUnlocked)
+        assertTrue(state.entries.isEmpty())
+    }
+
+    @Test
+    fun incorrectPasswordLeavesStateLocked() = runTest {
+        val storage = MemoryVaultStorage()
+        val crypto = JvmVaultCrypto(defaultKdfIterations = 10_000)
+        SecureVaultService(storage, crypto).apply {
+            create("master-password")
+            lock()
+        }
+        val state = VaultAppState(
+            SecureVaultService(storage, crypto),
+            this,
+            nowEpochMillis = { 1_000 },
+        )
+
+        state.initialize()
+        advanceUntilIdle()
+        state.unlock("wrong-password")
+        advanceUntilIdle()
+
+        assertFalse(state.isUnlocked)
+        assertEquals("主密码错误", state.accessError)
+    }
+
+    @Test
+    fun filterMatchesTitleUsernameAndWebsite() {
+        val entries = listOf(
+            VaultEntry("1", "GitHub", "doow", "secret", "https://github.com"),
+            VaultEntry("2", "Microsoft", "joy@example.com", "secret", "https://microsoft.com"),
+        )
+
+        assertEquals(listOf("1"), filterVaultEntries(entries, "github").map { it.id })
+        assertEquals(listOf("2"), filterVaultEntries(entries, "joy@").map { it.id })
+        assertEquals(2, filterVaultEntries(entries, "https://").size)
+    }
+
+    @Test
+    fun categoryAndQuickFiltersCanBeCombined() {
+        val entries = listOf(
+            VaultEntry(
+                id = "1",
+                title = "GitHub",
+                username = "doow",
+                password = "secret",
+                notes = "work account",
+                isFavorite = true,
+                category = "工作",
+                hasAuthenticator = true,
+            ),
+            VaultEntry("2", "Microsoft", "doow", "secret", category = "工作"),
+            VaultEntry(
+                id = "3",
+                title = "Home",
+                username = "doow",
+                password = "secret",
+                notes = "personal account",
+                isFavorite = true,
+                category = "个人",
+                hasAuthenticator = true,
+            ),
+        )
+
+        assertEquals(
+            listOf("1"),
+            filterVaultEntries(
+                entries = entries,
+                query = "",
+                favoriteOnly = true,
+                notesOnly = true,
+                authenticatorOnly = true,
+                category = "工作",
+            ).map(VaultEntry::id),
+        )
+    }
+
+    @Test
+    fun editingPreservesEntryMetadata() = runTest {
+        val service = service()
+        service.create("master-password")
+        val original = VaultEntry(
+            id = "1",
+            title = "GitHub",
+            username = "old-user",
+            password = "old-secret",
+            isFavorite = true,
+            category = "工作",
+            hasAuthenticator = true,
+            sourceLabel = "KeePass",
+            isArchived = true,
+        )
+        service.upsert(original)
+        val state = VaultAppState(service, this, nowEpochMillis = { 1_000 })
+        state.unlock("master-password")
+        advanceUntilIdle()
+
+        state.saveEntry(
+            existingId = original.id,
+            title = "GitHub Updated",
+            username = "new-user",
+            password = "new-secret",
+            website = "https://github.com",
+            notes = "updated",
+            category = "开发",
+        )
+        advanceUntilIdle()
+
+        val updated = state.selectedEntry
+        assertEquals("GitHub Updated", updated?.title)
+        assertEquals("开发", updated?.category)
+        assertTrue(updated?.isFavorite == true)
+        assertTrue(updated?.hasAuthenticator == true)
+        assertTrue(updated?.isArchived == true)
+        assertEquals("KeePass", updated?.sourceLabel)
+    }
+
+    @Test
+    fun fullEditorDraftPreservesProviderAttachmentsAndAddsHistory() = runTest {
+        val service = service()
+        service.create("master-password")
+        val original = VaultEntry(
+            id = "provider-entry",
+            title = "Original",
+            username = "user",
+            password = "old-password",
+            bitwardenVaultId = 7,
+            bitwardenCipherId = "cipher",
+            bitwardenFolderId = "folder",
+            bitwardenRevisionDate = "revision",
+            customFields = listOf(VaultCustomField("field", "PIN", "1234", true)),
+            attachments = listOf(
+                VaultAttachment(
+                    id = "attachment",
+                    source = VaultAttachment.SOURCE_BITWARDEN,
+                    fileName = "file.pdf",
+                    sizeBytes = 100,
+                    createdAtEpochMillis = 1,
+                    updatedAtEpochMillis = 1,
+                ),
+            ),
+        )
+        service.saveEntry(original, 100)
+        val state = VaultAppState(service, this, nowEpochMillis = { 200 })
+        state.unlock("master-password")
+        advanceUntilIdle()
+
+        state.saveEntry(
+            existingId = original.id,
+            draft = PasswordEntryDraft.fromEntry(original).copy(
+                title = "Updated",
+                password = "new-password",
+                email = "mail@example.com",
+            ),
+        )
+        advanceUntilIdle()
+
+        val updated = state.selectedEntry
+        assertEquals("Updated", updated?.title)
+        assertEquals("cipher", updated?.bitwardenCipherId)
+        assertEquals("folder", updated?.bitwardenFolderId)
+        assertEquals(listOf("attachment"), updated?.attachments?.map { it.id })
+        assertEquals(listOf("field"), updated?.customFields?.map { it.id })
+        assertEquals(listOf("old-password"), updated?.passwordHistory?.map { it.password })
+    }
+
+    @Test
+    fun searchIndexesPublicFieldsButNotProtectedValues() {
+        val entry = VaultEntry(
+            id = "1",
+            title = "Example",
+            username = "user",
+            password = "secret",
+            email = "mail@example.com",
+            customFields = listOf(
+                VaultCustomField("public", "Department", "Engineering"),
+                VaultCustomField("private", "Recovery", "hidden-answer", isProtected = true),
+            ),
+        )
+
+        assertEquals(listOf("1"), filterVaultEntries(listOf(entry), "mail@").map { it.id })
+        assertEquals(listOf("1"), filterVaultEntries(listOf(entry), "engineering").map { it.id })
+        assertTrue(filterVaultEntries(listOf(entry), "hidden-answer").isEmpty())
+    }
+
+    @Test
+    fun secondaryCrudUpdatesUiStateAndLockClearsSensitiveMemory() = runTest {
+        val service = service()
+        val state = VaultAppState(service, this, nowEpochMillis = { 1_000 })
+        state.createVault("master-password", "master-password")
+        advanceUntilIdle()
+
+        state.saveSecureItem(
+            VaultSecureItem(
+                id = state.createItemId(),
+                itemType = VaultSecureItemType.AUTHENTICATOR,
+                title = "GitHub OTP",
+                authenticator = VaultAuthenticatorData(
+                    secret = "JBSWY3DPEHPK3PXP",
+                    issuer = "GitHub",
+                    accountName = "account@example.com",
+                ),
+            ),
+        )
+        state.saveSecureItem(
+            VaultSecureItem(
+                id = state.createItemId(),
+                itemType = VaultSecureItemType.NOTE,
+                title = "Recovery",
+                note = VaultNoteData("private note", listOf("recovery")),
+            ),
+        )
+        state.saveSecureItem(
+            VaultSecureItem(
+                id = state.createItemId(),
+                itemType = VaultSecureItemType.BANK_CARD,
+                title = "Main card",
+                bankCard = VaultBankCardData("4111111111111111", "Monica", "12", "2030"),
+            ),
+        )
+        state.savePasskey(
+            VaultPasskey(
+                id = state.createItemId(),
+                credentialId = "credential",
+                rpId = "example.com",
+                rpName = "Example",
+                userId = "user-id",
+                userName = "account@example.com",
+                userDisplayName = "Account",
+                publicKey = "public-key",
+                privateKeyReference = "platform-reference",
+            ),
+        )
+        advanceUntilIdle()
+
+        assertEquals(3, state.secureItems.size)
+        assertEquals(1, state.visibleSecureItems(VaultSecureItemType.AUTHENTICATOR).size)
+        assertEquals(1, state.visiblePasskeys.size)
+
+        state.searchQuery = "github"
+        assertEquals(1, state.visibleSecureItems(VaultSecureItemType.AUTHENTICATOR).size)
+        state.searchQuery = "JBSWY3DPEHPK3PXP"
+        assertTrue(state.visibleSecureItems(VaultSecureItemType.AUTHENTICATOR).isEmpty())
+        state.searchQuery = "4111111111111111"
+        assertTrue(state.visibleSecureItems(VaultSecureItemType.BANK_CARD).isEmpty())
+
+        state.deletePasskey(state.passkeys.single().id)
+        advanceUntilIdle()
+        assertTrue(state.passkeys.isEmpty())
+
+        state.updateThemeMode(VaultThemeMode.DARK)
+        state.setDestinationVisible(VaultDestination.GENERATOR, false)
+        advanceUntilIdle()
+        assertEquals(VaultThemeMode.DARK, state.themeMode)
+        assertTrue(VaultDestination.GENERATOR !in state.visibleDestinations)
+
+        state.lock()
+        state.unlock("master-password")
+        advanceUntilIdle()
+        assertEquals(VaultThemeMode.DARK, state.themeMode)
+        assertTrue(VaultDestination.GENERATOR !in state.visibleDestinations)
+
+        state.lock()
+        advanceUntilIdle()
+        assertTrue(state.secureItems.isEmpty())
+        assertTrue(state.passkeys.isEmpty())
+    }
+
+    private fun service() = SecureVaultService(
+        MemoryVaultStorage(),
+        JvmVaultCrypto(defaultKdfIterations = 10_000),
+    )
+}

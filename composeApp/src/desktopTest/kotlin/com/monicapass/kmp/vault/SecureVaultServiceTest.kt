@@ -1,0 +1,527 @@
+package com.monicapass.kmp.vault
+
+import com.monicapass.kmp.domain.VaultEntry
+import com.monicapass.kmp.domain.VaultAttachment
+import com.monicapass.kmp.domain.VaultCustomField
+import com.monicapass.kmp.domain.VaultLinkedApp
+import com.monicapass.kmp.domain.VaultPasswordHistoryEntry
+import com.monicapass.kmp.domain.VaultCategory
+import com.monicapass.kmp.domain.VaultAuthenticatorData
+import com.monicapass.kmp.domain.VaultBankCardData
+import com.monicapass.kmp.domain.VaultBillingAddressData
+import com.monicapass.kmp.domain.VaultDocumentData
+import com.monicapass.kmp.domain.VaultDocumentType
+import com.monicapass.kmp.domain.VaultNoteData
+import com.monicapass.kmp.domain.VaultPasskey
+import com.monicapass.kmp.domain.VaultPaymentAccountData
+import com.monicapass.kmp.domain.VaultSecureItem
+import com.monicapass.kmp.domain.VaultSecureItemType
+import kotlinx.coroutines.test.runTest
+import java.io.File
+import java.nio.file.Files
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertFalse
+import kotlin.test.assertIs
+import kotlin.test.assertTrue
+
+class SecureVaultServiceTest {
+    @Test
+    fun createEncryptPersistLockAndUnlockAcrossServiceInstances() = runTest {
+        val storage = MemoryVaultStorage()
+        val first = SecureVaultService(storage, JvmVaultCrypto(defaultKdfIterations = 10_000))
+
+        assertIs<VaultCreateResult.Success>(first.create("master-password"))
+        first.upsert(
+            VaultEntry(
+                id = "github",
+                title = "GitHub",
+                username = "doow",
+                password = "top-secret",
+                website = "https://github.com",
+            ),
+        )
+
+        val persistedText = storage.bytes!!.decodeToString()
+        assertFalse(persistedText.contains("GitHub"))
+        assertFalse(persistedText.contains("top-secret"))
+
+        first.lock()
+        assertFalse(first.isUnlocked)
+        assertTrue(first.getAll().isEmpty())
+
+        val reopened = SecureVaultService(storage, JvmVaultCrypto(defaultKdfIterations = 10_000))
+        assertIs<VaultOpenResult.InvalidCredentials>(reopened.unlock("wrong-password"))
+        assertFalse(reopened.isUnlocked)
+
+        assertIs<VaultOpenResult.Success>(reopened.unlock("master-password"))
+        assertEquals(listOf("github"), reopened.getAll().map(VaultEntry::id))
+        assertEquals("top-secret", reopened.getAll().single().password)
+    }
+
+    @Test
+    fun createRejectsPasswordsBelowAndroidMinimum() = runTest {
+        val service = SecureVaultService(
+            MemoryVaultStorage(),
+            JvmVaultCrypto(defaultKdfIterations = 10_000),
+        )
+
+        assertIs<VaultCreateResult.InvalidPassword>(service.create("ab"))
+        assertFalse(service.isUnlocked)
+    }
+
+    @Test
+    fun authenticatedEncryptionRejectsTamperedVaultData() = runTest {
+        val storage = MemoryVaultStorage()
+        val crypto = JvmVaultCrypto(defaultKdfIterations = 10_000)
+        val service = SecureVaultService(storage, crypto)
+        assertIs<VaultCreateResult.Success>(service.create("master-password"))
+        service.upsert(VaultEntry("1", "Example", "user", "secret"))
+        service.lock()
+
+        storage.bytes = storage.bytes!!.copyOf().also { bytes ->
+            bytes[bytes.lastIndex] = (bytes.last().toInt() xor 0x01).toByte()
+        }
+
+        val reopened = SecureVaultService(storage, crypto)
+        assertIs<VaultOpenResult.Corrupted>(reopened.unlock("master-password"))
+        assertFalse(reopened.isUnlocked)
+    }
+
+    @Test
+    fun lockedVaultRejectsMutations() = runTest {
+        val service = SecureVaultService(
+            MemoryVaultStorage(),
+            JvmVaultCrypto(defaultKdfIterations = 10_000),
+        )
+
+        val failure = runCatching {
+            service.upsert(VaultEntry("1", "Example", "user", "secret"))
+        }.exceptionOrNull()
+
+        assertIs<VaultLockedException>(failure)
+    }
+
+    @Test
+    fun atomicFileStorageSurvivesServiceReconstruction() = runTest {
+        val directory = Files.createTempDirectory("monica-kmp-vault-test").toFile()
+        val vaultFile = File(directory, "nested/vault.mkv")
+        try {
+            val first = SecureVaultService(
+                JvmFileVaultStorage(vaultFile),
+                JvmVaultCrypto(defaultKdfIterations = 10_000),
+            )
+            assertIs<VaultCreateResult.Success>(first.create("master-password"))
+            first.upsert(VaultEntry("1", "Disk entry", "user", "disk-secret"))
+            first.close()
+
+            assertTrue(vaultFile.isFile)
+            assertFalse(vaultFile.readText().contains("disk-secret"))
+            assertFalse(File(vaultFile.parentFile, "${vaultFile.name}.tmp").exists())
+
+            val reopened = SecureVaultService(
+                JvmFileVaultStorage(vaultFile),
+                JvmVaultCrypto(defaultKdfIterations = 10_000),
+            )
+            assertIs<VaultOpenResult.Success>(reopened.unlock("master-password"))
+            assertEquals("disk-secret", reopened.getAll().single().password)
+        } finally {
+            directory.deleteRecursively()
+        }
+    }
+
+    @Test
+    fun completePasswordModelSurvivesEncryptedRoundTrip() = runTest {
+        val storage = MemoryVaultStorage()
+        val crypto = JvmVaultCrypto(defaultKdfIterations = 10_000)
+        val service = SecureVaultService(storage, crypto)
+        service.create("master-password")
+        val complete = VaultEntry(
+            id = "full-entry",
+            title = "Complete",
+            username = "account",
+            password = "secret",
+            website = "https://example.com",
+            websites = listOf("https://login.example.com"),
+            notes = "notes",
+            isFavorite = true,
+            category = "Work",
+            hasAuthenticator = true,
+            isArchived = true,
+            legacyAndroidId = 42,
+            createdAtEpochMillis = 100,
+            updatedAtEpochMillis = 200,
+            appPackageName = "com.example.app",
+            appName = "Example",
+            linkedApps = listOf(VaultLinkedApp("com.example.second", "Second")),
+            email = "mail@example.com",
+            phone = "+100000000",
+            addressLine = "Address",
+            city = "City",
+            state = "State",
+            zipCode = "100000",
+            country = "Country",
+            creditCardNumber = "4111111111111111",
+            creditCardHolder = "Holder",
+            creditCardExpiry = "01/30",
+            creditCardCVV = "123",
+            categoryId = "category-1",
+            boundNoteId = "note-1",
+            keepassDatabaseId = 3,
+            keepassGroupPath = "/Internet",
+            keepassEntryUuid = "kp-entry",
+            keepassGroupUuid = "kp-group",
+            authenticatorKey = "JBSWY3DPEHPK3PXP",
+            passkeyBindings = "[{\"credentialId\":\"id\"}]",
+            sshKeyData = "{\"type\":\"ED25519\"}",
+            loginType = VaultEntry.LOGIN_TYPE_SSO,
+            ssoProvider = "GITHUB",
+            ssoRefEntryId = "ref-entry",
+            wifiMetadata = "{\"ssid\":\"Monica\"}",
+            customIconType = VaultEntry.ICON_TYPE_SIMPLE,
+            customIconValue = "github",
+            archivedAtEpochMillis = 190,
+            replicaGroupId = "replica-1",
+            bitwardenVaultId = 5,
+            bitwardenCipherId = "cipher-id",
+            bitwardenFolderId = "folder-id",
+            bitwardenRevisionDate = "2026-07-20T00:00:00Z",
+            bitwardenLocalModified = true,
+            customFields = listOf(VaultCustomField("field-1", "PIN", "1234", true)),
+            passwordHistory = listOf(VaultPasswordHistoryEntry("history-1", "old", 150)),
+            attachments = listOf(
+                VaultAttachment(
+                    id = "attachment-1",
+                    source = VaultAttachment.SOURCE_LOCAL,
+                    fileName = "document.pdf",
+                    sizeBytes = 128,
+                    createdAtEpochMillis = 100,
+                    updatedAtEpochMillis = 100,
+                ),
+            ),
+        )
+        service.upsert(complete)
+        service.close()
+
+        val reopened = SecureVaultService(storage, crypto)
+        assertIs<VaultOpenResult.Success>(reopened.unlock("master-password"))
+        assertEquals(complete, reopened.getAll().single())
+        assertFalse(storage.bytes!!.decodeToString().contains("4111111111111111"))
+        assertFalse(storage.bytes!!.decodeToString().contains("JBSWY3DPEHPK3PXP"))
+    }
+
+    @Test
+    fun passwordChangesAppendTrimmedHistoryAndPreserveRelatedData() = runTest {
+        val service = SecureVaultService(
+            MemoryVaultStorage(),
+            JvmVaultCrypto(defaultKdfIterations = 10_000),
+        )
+        service.create("master-password")
+        val original = VaultEntry(
+            id = "entry",
+            title = "Example",
+            username = "user",
+            password = "password-1",
+            customFields = listOf(
+                VaultCustomField("valid", "PIN", "1234", isProtected = true, sortOrder = 2),
+                VaultCustomField("empty", "", "ignored", sortOrder = 1),
+            ),
+            attachments = listOf(
+                VaultAttachment(
+                    id = "attachment",
+                    source = VaultAttachment.SOURCE_LOCAL,
+                    fileName = "file.txt",
+                    sizeBytes = 12,
+                    createdAtEpochMillis = 1,
+                    updatedAtEpochMillis = 1,
+                ),
+            ),
+        )
+        service.saveEntry(original, changedAtEpochMillis = 100, historyLimit = 2)
+        service.saveEntry(original.copy(password = "password-2"), 200, historyLimit = 2)
+        service.saveEntry(original.copy(password = "password-3"), 300, historyLimit = 2)
+        service.saveEntry(original.copy(password = "password-4"), 400, historyLimit = 2)
+
+        val saved = service.getAll().single()
+        assertEquals(listOf("password-3", "password-2"), saved.passwordHistory.map { it.password })
+        assertEquals(listOf("valid"), saved.customFields.map { it.id })
+        assertEquals(listOf("attachment"), saved.attachments.map { it.id })
+        assertEquals(100, saved.createdAtEpochMillis)
+        assertEquals(400, saved.updatedAtEpochMillis)
+    }
+
+    @Test
+    fun categoryDeleteTrashRestoreAndPermanentDeleteMaintainRelationships() = runTest {
+        val service = SecureVaultService(
+            MemoryVaultStorage(),
+            JvmVaultCrypto(defaultKdfIterations = 10_000),
+        )
+        service.create("master-password")
+        val category = VaultCategory("work", "工作", sortOrder = 1)
+        service.upsertCategory(category)
+        service.saveEntry(
+            VaultEntry(
+                id = "entry",
+                title = "Example",
+                username = "user",
+                password = "secret",
+                category = category.name,
+                categoryId = category.id,
+            ),
+            changedAtEpochMillis = 100,
+        )
+
+        service.softDelete("entry", 200)
+        assertTrue(service.getAll().single().isDeleted)
+        assertEquals(200, service.getAll().single().deletedAtEpochMillis)
+
+        service.restore("entry", 300)
+        assertFalse(service.getAll().single().isDeleted)
+        assertEquals(null, service.getAll().single().deletedAtEpochMillis)
+
+        service.deleteCategory("work")
+        assertTrue(service.getCategories().isEmpty())
+        assertEquals("未分类", service.getAll().single().category)
+        assertEquals(null, service.getAll().single().categoryId)
+
+        service.permanentlyDelete("entry")
+        assertTrue(service.getAll().isEmpty())
+    }
+
+    @Test
+    fun secondaryDomainsSurviveEncryptedRoundTrip() = runTest {
+        val storage = MemoryVaultStorage()
+        val crypto = JvmVaultCrypto(defaultKdfIterations = 10_000)
+        val service = SecureVaultService(storage, crypto)
+        service.create("master-password")
+
+        val items = listOf(
+            VaultSecureItem(
+                id = "auth",
+                itemType = VaultSecureItemType.AUTHENTICATOR,
+                title = "GitHub OTP",
+                categoryId = "work",
+                authenticator = VaultAuthenticatorData(
+                    secret = "JBSW Y3DP-EHPK3PXP",
+                    issuer = "GitHub",
+                    accountName = "account@example.com",
+                    boundPasswordId = "password",
+                ),
+            ),
+            VaultSecureItem(
+                id = "note",
+                itemType = VaultSecureItemType.NOTE,
+                title = "Recovery",
+                imageReferences = listOf(" image-1 ", "image-1"),
+                note = VaultNoteData("recovery phrase", listOf(" private ", "private"), true),
+            ),
+            VaultSecureItem(
+                id = "card",
+                itemType = VaultSecureItemType.BANK_CARD,
+                title = "Main card",
+                bankCard = VaultBankCardData("4111111111111111", "Monica", "12", "2030", "123"),
+            ),
+            VaultSecureItem(
+                id = "document",
+                itemType = VaultSecureItemType.DOCUMENT,
+                title = "Passport",
+                document = VaultDocumentData(VaultDocumentType.PASSPORT, "P1234567", "Monica"),
+            ),
+            VaultSecureItem(
+                id = "address",
+                itemType = VaultSecureItemType.BILLING_ADDRESS,
+                title = "Home",
+                billingAddress = VaultBillingAddressData(fullName = "Monica", streetAddress = "Secret street"),
+            ),
+            VaultSecureItem(
+                id = "payment",
+                itemType = VaultSecureItemType.PAYMENT_ACCOUNT,
+                title = "Wallet",
+                paymentAccount = VaultPaymentAccountData(provider = "Provider", accountId = "private-account"),
+            ),
+        )
+        items.forEach { service.saveSecureItem(it, changedAtEpochMillis = 100) }
+        val passkey = VaultPasskey(
+            id = "passkey",
+            credentialId = "credential-id",
+            rpId = "Example.COM",
+            rpName = "Example",
+            userId = "user-id",
+            userName = "account@example.com",
+            userDisplayName = "Account",
+            publicKey = "public-key",
+            privateKeyReference = "platform-key-reference",
+            boundPasswordId = "password",
+            categoryId = "work",
+        )
+        service.savePasskey(passkey, changedAtEpochMillis = 100)
+        service.close()
+
+        val encoded = storage.bytes!!.decodeToString()
+        assertFalse(encoded.contains("recovery phrase"))
+        assertFalse(encoded.contains("4111111111111111"))
+        assertFalse(encoded.contains("platform-key-reference"))
+
+        val reopened = SecureVaultService(storage, crypto)
+        assertIs<VaultOpenResult.Success>(reopened.unlock("master-password"))
+        assertEquals(items.map(VaultSecureItem::id), reopened.getSecureItems().map(VaultSecureItem::id))
+        assertEquals("JBSWY3DPEHPK3PXP", reopened.getSecureItems().first().authenticator?.secret)
+        assertEquals(listOf("private"), reopened.getSecureItems()[1].note?.tags)
+        assertEquals(listOf("image-1"), reopened.getSecureItems()[1].imageReferences)
+        assertEquals("example.com", reopened.getPasskeys().single().rpId)
+    }
+
+    @Test
+    fun secondaryRelationshipCleanupPreventsDanglingReferences() = runTest {
+        val service = SecureVaultService(
+            MemoryVaultStorage(),
+            JvmVaultCrypto(defaultKdfIterations = 10_000),
+        )
+        service.create("master-password")
+        service.upsertCategory(VaultCategory("category", "Work"))
+        service.saveEntry(
+            VaultEntry(
+                id = "password",
+                title = "Account",
+                username = "user",
+                password = "secret",
+                categoryId = "category",
+                boundNoteId = "note",
+            ),
+            changedAtEpochMillis = 100,
+        )
+        service.saveSecureItem(
+            VaultSecureItem(
+                id = "auth",
+                itemType = VaultSecureItemType.AUTHENTICATOR,
+                title = "OTP",
+                categoryId = "category",
+                authenticator = VaultAuthenticatorData("JBSWY3DPEHPK3PXP", boundPasswordId = "password"),
+            ),
+            changedAtEpochMillis = 100,
+        )
+        service.saveSecureItem(
+            VaultSecureItem(
+                id = "note",
+                itemType = VaultSecureItemType.NOTE,
+                title = "Note",
+                note = VaultNoteData("content"),
+            ),
+            changedAtEpochMillis = 100,
+        )
+        service.savePasskey(
+            VaultPasskey(
+                id = "passkey",
+                credentialId = "credential",
+                rpId = "example.com",
+                rpName = "Example",
+                userId = "user",
+                userName = "user",
+                userDisplayName = "User",
+                publicKey = "public-key",
+                privateKeyReference = "key-reference",
+                boundPasswordId = "password",
+                categoryId = "category",
+            ),
+            changedAtEpochMillis = 100,
+        )
+
+        service.deleteCategory("category")
+        assertEquals(null, service.getSecureItems().first { it.id == "auth" }.categoryId)
+        assertEquals(null, service.getPasskeys().single().categoryId)
+
+        service.permanentlyDelete("password")
+        assertEquals(null, service.getSecureItems().first { it.id == "auth" }.authenticator?.boundPasswordId)
+        assertEquals(null, service.getPasskeys().single().boundPasswordId)
+
+        service.saveEntry(
+            VaultEntry("password-2", "Second", "user", "secret", boundNoteId = "note"),
+            changedAtEpochMillis = 200,
+        )
+        service.permanentlyDeleteSecureItem("note")
+        assertEquals(null, service.getAll().single().boundNoteId)
+    }
+
+    @Test
+    fun authenticatedBackupRestoreValidatesBeforeReplacingActiveVault() = runTest {
+        val crypto = JvmVaultCrypto(defaultKdfIterations = 10_000)
+        val candidateStorage = MemoryVaultStorage()
+        val candidate = SecureVaultService(candidateStorage, crypto)
+        candidate.create("candidate-password")
+        candidate.saveEntry(
+            VaultEntry("candidate", "Candidate", "user", "candidate-secret"),
+            changedAtEpochMillis = 100,
+        )
+        val backup = candidate.exportEncryptedBackup()
+
+        val activeStorage = MemoryVaultStorage()
+        val active = SecureVaultService(activeStorage, crypto)
+        active.create("active-password")
+        active.saveEntry(
+            VaultEntry("active", "Active", "user", "active-secret"),
+            changedAtEpochMillis = 100,
+        )
+
+        assertIs<VaultRestoreResult.InvalidCredentials>(
+            active.restoreEncryptedBackup(backup, "wrong-password"),
+        )
+        assertEquals("active", active.getAll().single().id)
+
+        val tampered = backup.copyOf().also { bytes ->
+            bytes[bytes.lastIndex] = (bytes.last().toInt() xor 1).toByte()
+        }
+        assertIs<VaultRestoreResult.Corrupted>(
+            active.restoreEncryptedBackup(tampered, "candidate-password"),
+        )
+        assertEquals("active", active.getAll().single().id)
+
+        assertIs<VaultRestoreResult.Success>(
+            active.restoreEncryptedBackup(backup, "candidate-password"),
+        )
+        assertEquals("candidate", active.getAll().single().id)
+        assertEquals("candidate-secret", active.getAll().single().password)
+
+        active.lock()
+        val reopened = SecureVaultService(activeStorage, crypto)
+        assertIs<VaultOpenResult.InvalidCredentials>(reopened.unlock("active-password"))
+        assertIs<VaultOpenResult.Success>(reopened.unlock("candidate-password"))
+        assertEquals("candidate", reopened.getAll().single().id)
+    }
+
+    @Test
+    fun backupExportRequiresAnUnlockedSession() = runTest {
+        val service = SecureVaultService(
+            MemoryVaultStorage(),
+            JvmVaultCrypto(defaultKdfIterations = 10_000),
+        )
+
+        assertIs<VaultLockedException>(
+            runCatching { service.exportEncryptedBackup() }.exceptionOrNull(),
+        )
+    }
+
+    @Test
+    fun masterPasswordVerificationDoesNotReplaceUnlockedSession() = runTest {
+        val storage = MemoryVaultStorage()
+        val service = SecureVaultService(storage, JvmVaultCrypto(defaultKdfIterations = 10_000))
+        service.create("master-password")
+        service.upsert(VaultEntry("active", "Active", "user", "secret"))
+
+        assertTrue(service.verifyMasterPassword("master-password"))
+        assertFalse(service.verifyMasterPassword("wrong-password"))
+        assertTrue(service.isUnlocked)
+        assertEquals("active", service.getAll().single().id)
+    }
+}
+
+internal class MemoryVaultStorage : VaultStorage {
+    var bytes: ByteArray? = null
+
+    override suspend fun exists(): Boolean = bytes != null
+
+    override suspend fun read(): ByteArray? = bytes?.copyOf()
+
+    override suspend fun write(data: ByteArray) {
+        bytes = data.copyOf()
+    }
+}

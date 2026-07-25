@@ -1,0 +1,112 @@
+package com.monicapass.kmp.ui.icons
+
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.Send
+import androidx.compose.material.icons.filled.Add
+import androidx.compose.material.icons.filled.AutoAwesome
+import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.automirrored.filled.ArrowForward
+import androidx.compose.material.icons.automirrored.filled.ViewList
+import androidx.compose.material.icons.filled.Archive
+import androidx.compose.material.icons.filled.Clear
+import androidx.compose.material.icons.filled.Check
+import androidx.compose.material.icons.filled.CloudOff
+import androidx.compose.material.icons.filled.ContentCopy
+import androidx.compose.material.icons.filled.CreditCard
+import androidx.compose.material.icons.filled.Dashboard
+import androidx.compose.material.icons.filled.Delete
+import androidx.compose.material.icons.filled.Description
+import androidx.compose.material.icons.filled.Edit
+import androidx.compose.material.icons.filled.ExpandMore
+import androidx.compose.material.icons.filled.ExpandLess
+import androidx.compose.material.icons.filled.Favorite
+import androidx.compose.material.icons.filled.FavoriteBorder
+import androidx.compose.material.icons.filled.Fingerprint
+import androidx.compose.material.icons.filled.Folder
+import androidx.compose.material.icons.filled.History
+import androidx.compose.material.icons.filled.Home
+import androidx.compose.material.icons.filled.Key
+import androidx.compose.material.icons.filled.Language
+import androidx.compose.material.icons.filled.Link
+import androidx.compose.material.icons.filled.LinkOff
+import androidx.compose.material.icons.filled.Lock
+import androidx.compose.material.icons.filled.MoreVert
+import androidx.compose.material.icons.filled.Person
+import androidx.compose.material.icons.filled.Search
+import androidx.compose.material.icons.filled.Security
+import androidx.compose.material.icons.filled.Settings
+import androidx.compose.material.icons.filled.Shield
+import androidx.compose.material.icons.filled.Visibility
+import androidx.compose.material.icons.filled.VisibilityOff
+import androidx.compose.material.icons.filled.Unarchive
+import androidx.compose.material.icons.filled.FileDownload
+import androidx.compose.material.icons.filled.FileUpload
+import androidx.compose.material.icons.filled.Save
+import androidx.compose.material.icons.filled.Sync
+import androidx.compose.material.icons.filled.QrCodeScanner
+import androidx.compose.material.icons.filled.Refresh
+import androidx.compose.material.icons.filled.GridView
+import androidx.compose.material.icons.filled.Image
+import androidx.compose.ui.graphics.vector.ImageVector
+
+object MonicaIcons {
+    object Navigation {
+        val dashboard: ImageVector = Icons.Default.Dashboard
+        val home: ImageVector = Icons.Default.Home
+        val passwords: ImageVector = Icons.Default.Lock
+        val authenticator: ImageVector = Icons.Default.Shield
+        val passkey: ImageVector = Icons.Default.Key
+        val notes: ImageVector = Icons.Default.Description
+        val send: ImageVector = Icons.AutoMirrored.Filled.Send
+        val wallet: ImageVector = Icons.Default.CreditCard
+        val generator: ImageVector = Icons.Default.AutoAwesome
+        val steam: ImageVector = Icons.Default.Security
+        val settings: ImageVector = Icons.Default.Settings
+        val back: ImageVector = Icons.AutoMirrored.Filled.ArrowBack
+        val forward: ImageVector = Icons.AutoMirrored.Filled.ArrowForward
+    }
+
+    object Action {
+        val add: ImageVector = Icons.Default.Add
+        val archive: ImageVector = Icons.Default.Archive
+        val clear: ImageVector = Icons.Default.Clear
+        val check: ImageVector = Icons.Default.Check
+        val cloudOff: ImageVector = Icons.Default.CloudOff
+        val copy: ImageVector = Icons.Default.ContentCopy
+        val delete: ImageVector = Icons.Default.Delete
+        val edit: ImageVector = Icons.Default.Edit
+        val expandMore: ImageVector = Icons.Default.ExpandMore
+        val expandLess: ImageVector = Icons.Default.ExpandLess
+        val favorite: ImageVector = Icons.Default.Favorite
+        val favoriteBorder: ImageVector = Icons.Default.FavoriteBorder
+        val folder: ImageVector = Icons.Default.Folder
+        val history: ImageVector = Icons.Default.History
+        val more: ImageVector = Icons.Default.MoreVert
+        val search: ImageVector = Icons.Default.Search
+        val visibility: ImageVector = Icons.Default.Visibility
+        val visibilityOff: ImageVector = Icons.Default.VisibilityOff
+        val unarchive: ImageVector = Icons.Default.Unarchive
+        val importFile: ImageVector = Icons.Default.FileDownload
+        val exportFile: ImageVector = Icons.Default.FileUpload
+        val save: ImageVector = Icons.Default.Save
+        val sync: ImageVector = Icons.Default.Sync
+        val grid: ImageVector = Icons.Default.GridView
+        val list: ImageVector = Icons.AutoMirrored.Filled.ViewList
+        val image: ImageVector = Icons.Default.Image
+        val generate: ImageVector = Icons.Default.Key
+        val scan: ImageVector = Icons.Default.QrCodeScanner
+        val refresh: ImageVector = Icons.Default.Refresh
+        val link: ImageVector = Icons.Default.Link
+        val linkOff: ImageVector = Icons.Default.LinkOff
+    }
+
+    object Field {
+        val account: ImageVector = Icons.Default.Person
+        val biometric: ImageVector = Icons.Default.Fingerprint
+        val key: ImageVector = Icons.Default.Key
+        val notes: ImageVector = Icons.Default.Description
+        val security: ImageVector = Icons.Default.Security
+        val source: ImageVector = Icons.Default.Home
+        val website: ImageVector = Icons.Default.Language
+    }
+}

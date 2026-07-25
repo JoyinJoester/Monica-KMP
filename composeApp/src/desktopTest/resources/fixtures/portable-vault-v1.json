@@ -1,0 +1,24 @@
+{
+  "format": "monica-portable-vault",
+  "version": 1,
+  "exportedAtEpochMillis": 1000,
+  "entries": [
+    {
+      "id": "fixture-password",
+      "title": "Fixture Account",
+      "username": "fixture-user",
+      "password": "fixture-secret",
+      "website": "https://example.com",
+      "futureProviderField": "ignored"
+    }
+  ],
+  "categories": [
+    {
+      "id": "fixture-category",
+      "name": "Fixtures"
+    }
+  ],
+  "secureItems": [],
+  "passkeys": [],
+  "futureTopLevelField": true
+}

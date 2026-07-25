@@ -1,0 +1,187 @@
+package com.monicapass.kmp.platform
+
+import com.monicapass.kmp.sync.OneDriveConnection
+import com.monicapass.kmp.sync.WebDavConnection
+import kotlinx.coroutines.flow.MutableSharedFlow
+import kotlinx.coroutines.flow.SharedFlow
+
+interface AppLifecycleLock {
+    fun attach(onBackground: () -> Unit)
+    fun detach()
+    fun updateGracePeriodMillis(gracePeriodMillis: Long)
+}
+
+interface SensitiveClipboard {
+    suspend fun copySensitive(text: String, expiresAfterMillis: Long = DEFAULT_CLIPBOARD_EXPIRY_MILLIS)
+    fun clearOwned()
+    fun close()
+}
+
+object NoOpSensitiveClipboard : SensitiveClipboard {
+    override suspend fun copySensitive(text: String, expiresAfterMillis: Long) = Unit
+    override fun clearOwned() = Unit
+    override fun close() = Unit
+}
+
+const val DEFAULT_CLIPBOARD_EXPIRY_MILLIS = 30_000L
+
+class ConfiguredSensitiveClipboard(
+    private val delegate: SensitiveClipboard,
+    private val defaultExpiryMillis: () -> Long,
+) : SensitiveClipboard {
+    override suspend fun copySensitive(text: String, expiresAfterMillis: Long) {
+        val effectiveExpiry = if (expiresAfterMillis == DEFAULT_CLIPBOARD_EXPIRY_MILLIS) {
+            defaultExpiryMillis()
+        } else {
+            expiresAfterMillis
+        }
+        delegate.copySensitive(text, effectiveExpiry)
+    }
+
+    override fun clearOwned() = delegate.clearOwned()
+    override fun close() = delegate.close()
+}
+
+interface QrScanner {
+    val isAvailable: Boolean
+    suspend fun scan(): String?
+}
+
+object UnavailableQrScanner : QrScanner {
+    override val isAvailable: Boolean = false
+    override suspend fun scan(): String? = null
+}
+
+data class DiscoveredApp(
+    val packageName: String,
+    val label: String,
+)
+
+data class DiscoveredFavicon(
+    val host: String,
+    val iconUrl: String,
+)
+
+interface PresentationDiscovery {
+    val isAppDiscoveryAvailable: Boolean
+    val isFaviconDiscoveryAvailable: Boolean
+    suspend fun findApps(query: String, limit: Int = 50): List<DiscoveredApp>
+    suspend fun findFavicon(website: String): DiscoveredFavicon?
+}
+
+object UnavailablePresentationDiscovery : PresentationDiscovery {
+    override val isAppDiscoveryAvailable: Boolean = false
+    override val isFaviconDiscoveryAvailable: Boolean = false
+    override suspend fun findApps(query: String, limit: Int): List<DiscoveredApp> = emptyList()
+    override suspend fun findFavicon(website: String): DiscoveredFavicon? = null
+}
+
+enum class SshKeyAlgorithm { ED25519, RSA }
+
+data class SshKeyRequest(
+    val algorithm: SshKeyAlgorithm = SshKeyAlgorithm.ED25519,
+    val rsaBits: Int = 3072,
+    val comment: String = "monica-kmp",
+)
+
+data class SshKeyResult(
+    val algorithm: SshKeyAlgorithm,
+    val keySize: Int,
+    val publicKeyOpenSsh: String,
+    val privateKeyPem: String,
+    val fingerprintSha256: String,
+)
+
+interface SshKeyGenerator {
+    val isAvailable: Boolean
+    suspend fun generate(request: SshKeyRequest): SshKeyResult
+}
+
+object UnavailableSshKeyGenerator : SshKeyGenerator {
+    override val isAvailable: Boolean = false
+    override suspend fun generate(request: SshKeyRequest): SshKeyResult = error("SSH key generation is unavailable")
+}
+
+enum class ScheduledBackupProvider { WEBDAV, ONEDRIVE }
+
+data class ScheduledBackupSettings(
+    val enabled: Boolean = false,
+    val provider: ScheduledBackupProvider? = null,
+    val intervalHours: Long = 24,
+    val wifiOnly: Boolean = false,
+)
+
+interface ScheduledBackupController {
+    val isAvailable: Boolean
+    suspend fun load(): ScheduledBackupSettings
+    suspend fun configureWebDav(connection: WebDavConnection, intervalHours: Long, wifiOnly: Boolean)
+    suspend fun configureOneDrive(connection: OneDriveConnection, intervalHours: Long, wifiOnly: Boolean)
+    suspend fun runNow()
+    suspend fun disable()
+}
+
+object UnavailableScheduledBackupController : ScheduledBackupController {
+    override val isAvailable: Boolean = false
+    override suspend fun load(): ScheduledBackupSettings = ScheduledBackupSettings()
+    override suspend fun configureWebDav(connection: WebDavConnection, intervalHours: Long, wifiOnly: Boolean) = Unit
+    override suspend fun configureOneDrive(connection: OneDriveConnection, intervalHours: Long, wifiOnly: Boolean) = Unit
+    override suspend fun runNow() = Unit
+    override suspend fun disable() = Unit
+}
+
+enum class LockedBackupAction { SKIP, RETRY }
+
+fun lockedBackupAction(periodic: Boolean, runAttemptCount: Int, maxRetries: Int = 3): LockedBackupAction {
+    require(runAttemptCount >= 0 && maxRetries >= 0)
+    return if (periodic || runAttemptCount >= maxRetries) LockedBackupAction.SKIP else LockedBackupAction.RETRY
+}
+
+object NoOpAppLifecycleLock : AppLifecycleLock {
+    override fun attach(onBackground: () -> Unit) = Unit
+    override fun detach() = Unit
+    override fun updateGracePeriodMillis(gracePeriodMillis: Long) = Unit
+}
+
+interface BiometricAuthenticator {
+    val isAvailable: Boolean
+    suspend fun authenticate(reason: String): Boolean
+}
+
+interface SecureSecretStore {
+    suspend fun put(alias: String, secret: ByteArray)
+    suspend fun get(alias: String): ByteArray?
+    suspend fun contains(alias: String): Boolean
+    suspend fun delete(alias: String)
+}
+
+object UnavailableBiometricAuthenticator : BiometricAuthenticator {
+    override val isAvailable: Boolean = false
+    override suspend fun authenticate(reason: String): Boolean = false
+}
+
+object UnavailableSecureSecretStore : SecureSecretStore {
+    override suspend fun put(alias: String, secret: ByteArray) = error("Secure secret storage is unavailable")
+    override suspend fun get(alias: String): ByteArray? = null
+    override suspend fun contains(alias: String): Boolean = false
+    override suspend fun delete(alias: String) = Unit
+}
+
+data class ShareInput(
+    val mimeType: String,
+    val text: String? = null,
+    val fileName: String? = null,
+    val bytes: ByteArray? = null,
+)
+
+interface ShareInputHandler {
+    suspend fun ingest(input: ShareInput): Result<Unit>
+}
+
+class ShareInbox {
+    private val mutableInputs = MutableSharedFlow<ShareInput>(replay = 1, extraBufferCapacity = 3)
+    val inputs: SharedFlow<ShareInput> = mutableInputs
+
+    suspend fun submit(input: ShareInput) {
+        mutableInputs.emit(input)
+    }
+}

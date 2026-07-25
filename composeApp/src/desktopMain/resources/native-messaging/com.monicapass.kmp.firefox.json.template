@@ -1,0 +1,9 @@
+{
+  "name": "com.monicapass.kmp",
+  "description": "Monica KMP native messaging host",
+  "path": "__MONICA_KMP_HOST_PATH__",
+  "type": "stdio",
+  "allowed_extensions": [
+    "monica-kmp@monicapass.com"
+  ]
+}

@@ -1,0 +1,342 @@
+package com.monicapass.kmp.domain
+
+import kotlinx.serialization.Serializable
+
+@Serializable
+enum class VaultSecureItemType {
+    AUTHENTICATOR,
+    NOTE,
+    BANK_CARD,
+    DOCUMENT,
+    BILLING_ADDRESS,
+    PAYMENT_ACCOUNT,
+}
+
+@Serializable
+enum class VaultOtpType { TOTP, HOTP, STEAM, YANDEX, MOTP }
+
+@Serializable
+data class VaultAuthenticatorData(
+    val secret: String,
+    val issuer: String = "",
+    val accountName: String = "",
+    val period: Int = 30,
+    val digits: Int = 6,
+    val algorithm: String = "SHA1",
+    val otpType: VaultOtpType = VaultOtpType.TOTP,
+    val counter: Long = 0,
+    val pin: String = "",
+    val link: String = "",
+    val associatedApp: String = "",
+    val customIconType: String = VaultEntry.ICON_TYPE_NONE,
+    val customIconValue: String? = null,
+    val customIconUpdatedAt: Long = 0,
+    val boundPasswordId: String? = null,
+    val legacyBoundPasswordId: Long? = null,
+    val steamFingerprint: String = "",
+    val steamDeviceId: String = "",
+    val steamSerialNumber: String = "",
+    val steamSharedSecretBase64: String = "",
+    val steamRevocationCode: String = "",
+    val steamIdentitySecret: String = "",
+    val steamTokenGid: String = "",
+    val steamRawJson: String = "",
+) {
+    fun normalized(): VaultAuthenticatorData = copy(
+        secret = when (otpType) {
+            VaultOtpType.MOTP,
+            VaultOtpType.STEAM,
+            -> secret.trim()
+            else -> secret.filterNot { it.isWhitespace() || it == '-' }.uppercase()
+        },
+        issuer = issuer.trim(),
+        accountName = accountName.trim(),
+        period = period.coerceIn(5, 300),
+        digits = digits.coerceIn(5, 10),
+        algorithm = algorithm.trim().uppercase().let { if (it in SUPPORTED_ALGORITHMS) it else "SHA1" },
+        counter = counter.coerceAtLeast(0),
+        steamSharedSecretBase64 = steamSharedSecretBase64.trim(),
+    )
+
+    companion object {
+        private val SUPPORTED_ALGORITHMS = setOf("SHA1", "SHA256", "SHA512")
+    }
+}
+
+@Serializable
+data class VaultNoteData(
+    val content: String,
+    val tags: List<String> = emptyList(),
+    val isMarkdown: Boolean = false,
+) {
+    fun normalized(): VaultNoteData = copy(
+        tags = tags.map(String::trim).filter(String::isNotBlank).distinct(),
+    )
+}
+
+@Serializable
+enum class VaultSecureFieldType { TEXT, HIDDEN, BOOLEAN }
+
+@Serializable
+data class VaultSecureField(
+    val label: String,
+    val value: String = "",
+    val type: VaultSecureFieldType = VaultSecureFieldType.TEXT,
+)
+
+@Serializable
+enum class VaultCardType { CREDIT, DEBIT, PREPAID }
+
+@Serializable
+data class VaultBankCardData(
+    val cardNumber: String,
+    val cardholderName: String,
+    val expiryMonth: String,
+    val expiryYear: String,
+    val cvv: String = "",
+    val bankName: String = "",
+    val cardType: VaultCardType = VaultCardType.CREDIT,
+    val billingAddress: String = "",
+    val brand: String = "",
+    val nickname: String = "",
+    val validFromMonth: String = "",
+    val validFromYear: String = "",
+    val pin: String = "",
+    val iban: String = "",
+    val swiftBic: String = "",
+    val routingNumber: String = "",
+    val accountNumber: String = "",
+    val branchCode: String = "",
+    val currency: String = "",
+    val customerServicePhone: String = "",
+    val customFields: List<VaultSecureField> = emptyList(),
+)
+
+@Serializable
+enum class VaultDocumentType { ID_CARD, PASSPORT, DRIVER_LICENSE, SOCIAL_SECURITY, OTHER }
+
+@Serializable
+data class VaultDocumentData(
+    val documentType: VaultDocumentType,
+    val documentNumber: String,
+    val fullName: String,
+    val issuedDate: String = "",
+    val expiryDate: String = "",
+    val issuedBy: String = "",
+    val nationality: String = "",
+    val additionalInfo: String = "",
+    val title: String = "",
+    val firstName: String = "",
+    val middleName: String = "",
+    val lastName: String = "",
+    val address1: String = "",
+    val address2: String = "",
+    val address3: String = "",
+    val city: String = "",
+    val stateProvince: String = "",
+    val postalCode: String = "",
+    val country: String = "",
+    val company: String = "",
+    val email: String = "",
+    val phone: String = "",
+    val ssn: String = "",
+    val username: String = "",
+    val passportNumber: String = "",
+    val licenseNumber: String = "",
+    val customFields: List<VaultSecureField> = emptyList(),
+)
+
+@Serializable
+data class VaultBillingAddressData(
+    val fullName: String = "",
+    val company: String = "",
+    val streetAddress: String = "",
+    val apartment: String = "",
+    val city: String = "",
+    val stateProvince: String = "",
+    val postalCode: String = "",
+    val country: String = "",
+    val phone: String = "",
+    val email: String = "",
+    val isDefault: Boolean = false,
+    val customFields: List<VaultSecureField> = emptyList(),
+)
+
+@Serializable
+enum class VaultPaymentAccountType {
+    DIGITAL_WALLET,
+    BANK_ACCOUNT,
+    PAYMENT_APP,
+    BUY_NOW_PAY_LATER,
+    CRYPTO_WALLET,
+    OTHER,
+}
+
+@Serializable
+data class VaultPaymentAccountData(
+    val paymentType: VaultPaymentAccountType = VaultPaymentAccountType.DIGITAL_WALLET,
+    val provider: String = "",
+    val accountName: String = "",
+    val accountHolderName: String = "",
+    val email: String = "",
+    val phone: String = "",
+    val username: String = "",
+    val accountId: String = "",
+    val maskedAccountNumber: String = "",
+    val linkedCardLast4: String = "",
+    val routingNumber: String = "",
+    val iban: String = "",
+    val swiftBic: String = "",
+    val billingAddress: String = "",
+    val website: String = "",
+    val currency: String = "",
+    val notes: String = "",
+    val isDefault: Boolean = false,
+    val customFields: List<VaultSecureField> = emptyList(),
+)
+
+@Serializable
+data class VaultSecureItem(
+    val id: String,
+    val itemType: VaultSecureItemType,
+    val title: String,
+    val notes: String = "",
+    val isFavorite: Boolean = false,
+    val sortOrder: Int = 0,
+    val createdAtEpochMillis: Long = 0,
+    val updatedAtEpochMillis: Long = 0,
+    val imageReferences: List<String> = emptyList(),
+    val attachments: List<VaultAttachment> = emptyList(),
+    val categoryId: String? = null,
+    val legacyAndroidId: Long? = null,
+    val legacyCategoryId: Long? = null,
+    val keepassDatabaseId: Long? = null,
+    val keepassGroupPath: String? = null,
+    val keepassEntryUuid: String? = null,
+    val keepassGroupUuid: String? = null,
+    val mdbxDatabaseId: Long? = null,
+    val mdbxFolderId: String? = null,
+    val isDeleted: Boolean = false,
+    val deletedAtEpochMillis: Long? = null,
+    val replicaGroupId: String? = null,
+    val bitwardenVaultId: Long? = null,
+    val bitwardenCipherId: String? = null,
+    val bitwardenFolderId: String? = null,
+    val bitwardenRevisionDate: String? = null,
+    val bitwardenLocalModified: Boolean = false,
+    val syncStatus: String = "NONE",
+    val authenticator: VaultAuthenticatorData? = null,
+    val note: VaultNoteData? = null,
+    val bankCard: VaultBankCardData? = null,
+    val document: VaultDocumentData? = null,
+    val billingAddress: VaultBillingAddressData? = null,
+    val paymentAccount: VaultPaymentAccountData? = null,
+) {
+    fun normalized(nowEpochMillis: Long, existing: VaultSecureItem? = null): VaultSecureItem {
+        require(title.isNotBlank()) { "Secure item title is required" }
+        require(payloadCount() == 1 && hasExpectedPayload()) { "Secure item payload does not match its type" }
+        return copy(
+            title = title.trim(),
+            createdAtEpochMillis = existing?.createdAtEpochMillis
+                ?: createdAtEpochMillis.takeIf { it > 0 }
+                ?: nowEpochMillis,
+            updatedAtEpochMillis = nowEpochMillis,
+            imageReferences = imageReferences.map(String::trim).filter(String::isNotBlank).distinct(),
+            attachments = attachments.filter { it.sizeBytes >= 0 },
+            authenticator = authenticator?.normalized(),
+            note = note?.normalized(),
+        )
+    }
+
+    private fun payloadCount(): Int = listOf(
+        authenticator,
+        note,
+        bankCard,
+        document,
+        billingAddress,
+        paymentAccount,
+    ).count { it != null }
+
+    private fun hasExpectedPayload(): Boolean = when (itemType) {
+        VaultSecureItemType.AUTHENTICATOR -> authenticator != null
+        VaultSecureItemType.NOTE -> note != null
+        VaultSecureItemType.BANK_CARD -> bankCard != null
+        VaultSecureItemType.DOCUMENT -> document != null
+        VaultSecureItemType.BILLING_ADDRESS -> billingAddress != null
+        VaultSecureItemType.PAYMENT_ACCOUNT -> paymentAccount != null
+    }
+}
+
+@Serializable
+data class VaultPasskey(
+    val id: String,
+    val credentialId: String,
+    val rpId: String,
+    val rpName: String,
+    val userId: String,
+    val userName: String,
+    val userDisplayName: String,
+    val publicKeyAlgorithm: Int = -7,
+    val publicKey: String,
+    val privateKeyReference: String,
+    val createdAtEpochMillis: Long = 0,
+    val lastUsedAtEpochMillis: Long = 0,
+    val useCount: Int = 0,
+    val iconUrl: String? = null,
+    val isDiscoverable: Boolean = true,
+    val isUserVerificationRequired: Boolean = true,
+    val transports: List<String> = listOf("internal"),
+    val aaguid: String = "",
+    val signCount: Long = 0,
+    val isBackedUp: Boolean = false,
+    val notes: String = "",
+    val isFavorite: Boolean = false,
+    val boundPasswordId: String? = null,
+    val legacyAndroidId: Long? = null,
+    val legacyBoundPasswordId: Long? = null,
+    val categoryId: String? = null,
+    val legacyCategoryId: Long? = null,
+    val keepassDatabaseId: Long? = null,
+    val keepassGroupPath: String? = null,
+    val mdbxDatabaseId: Long? = null,
+    val mdbxFolderId: String? = null,
+    val bitwardenVaultId: Long? = null,
+    val bitwardenFolderId: String? = null,
+    val bitwardenCipherId: String? = null,
+    val syncStatus: String = "NONE",
+    val passkeyMode: String = MODE_LEGACY,
+) {
+    fun normalized(nowEpochMillis: Long, existing: VaultPasskey? = null): VaultPasskey {
+        require(credentialId.isNotBlank()) { "Passkey credential ID is required" }
+        require(rpId.isNotBlank()) { "Passkey relying-party ID is required" }
+        require(publicKey.isNotBlank()) { "Passkey public key is required" }
+        require(privateKeyReference.isNotBlank()) { "Passkey platform key reference is required" }
+        return copy(
+            credentialId = credentialId.trim(),
+            rpId = rpId.trim().lowercase(),
+            rpName = rpName.trim(),
+            userName = userName.trim(),
+            userDisplayName = userDisplayName.trim(),
+            createdAtEpochMillis = existing?.createdAtEpochMillis
+                ?: createdAtEpochMillis.takeIf { it > 0 }
+                ?: nowEpochMillis,
+            lastUsedAtEpochMillis = lastUsedAtEpochMillis.takeIf { it > 0 } ?: nowEpochMillis,
+            useCount = useCount.coerceAtLeast(0),
+            signCount = signCount.coerceAtLeast(0),
+            transports = transports.map(String::trim).filter(String::isNotBlank).distinct(),
+        )
+    }
+
+    fun displayTitle(): String = notes.trim()
+        .ifBlank { userDisplayName.trim() }
+        .ifBlank { userName.trim() }
+        .ifBlank { rpName.trim() }
+        .ifBlank { rpId.trim() }
+
+    companion object {
+        const val MODE_LEGACY = "LEGACY"
+        const val MODE_BITWARDEN = "BW_COMPAT"
+        const val MODE_KEEPASS = "KEEPASS_COMPAT"
+        const val MODE_ANDROID_KEYSTORE = "ANDROID_KEYSTORE_V1"
+    }
+}

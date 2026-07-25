@@ -1,0 +1,205 @@
+package com.monicapass.kmp.presentation
+
+import com.monicapass.kmp.exchange.ExchangeFile
+import com.monicapass.kmp.exchange.ExchangeFileGateway
+import com.monicapass.kmp.exchange.ExchangeFileType
+import com.monicapass.kmp.exchange.ExchangeSaveRequest
+import com.monicapass.kmp.exchange.PortableImportMode
+import com.monicapass.kmp.vault.JvmVaultCrypto
+import com.monicapass.kmp.vault.MemoryVaultStorage
+import com.monicapass.kmp.vault.SecureVaultService
+import com.monicapass.kmp.vault.MemoryAttachmentBlobStorage
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.test.runCurrent
+import kotlinx.coroutines.test.runTest
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertFalse
+import kotlin.test.assertNull
+import kotlin.test.assertTrue
+import com.monicapass.kmp.platform.ShareInput
+import com.monicapass.kmp.platform.QrScanner
+import com.monicapass.kmp.domain.VaultSecureItemType
+import com.monicapass.kmp.domain.VaultEntry
+
+@OptIn(ExperimentalCoroutinesApi::class)
+class VaultExchangeStateTest {
+    @Test
+    fun encryptedBackupExportAndRestoreUsePlatformGatewayAndRefreshState() = runTest {
+        val gateway = MemoryExchangeFileGateway()
+        val state = unlockedState(gateway)
+        state.saveEntry(null, "Original", "alice", "secret", "https://example.com", "", "Work")
+        runCurrent()
+
+        state.exportEncryptedBackup()
+        runCurrent()
+        val backup = gateway.saved.single()
+        assertTrue(backup.suggestedName.endsWith(".mkv"))
+
+        state.saveEntry(state.entries.single().id, "Changed", "alice", "new-secret", "", "", "Work")
+        runCurrent()
+        gateway.nextOpen = ExchangeFile(backup.suggestedName, backup.bytes)
+        state.restoreEncryptedBackup("master-password")
+        runCurrent()
+
+        assertEquals("Original", state.entries.single().title)
+        assertEquals("secret", state.entries.single().password)
+        assertEquals("备份已恢复", state.exchangeMessage)
+        assertNull(state.exchangeError)
+    }
+
+    @Test
+    fun portableAndCsvImportModesChangeEncryptedVaultData() = runTest {
+        val gateway = MemoryExchangeFileGateway()
+        val state = unlockedState(gateway)
+        state.saveEntry(null, "Local", "local", "local-secret", "", "", "Local")
+        runCurrent()
+
+        state.exportPortableJson()
+        runCurrent()
+        val portable = gateway.saved.last()
+        state.saveEntry(null, "Second", "second", "second-secret", "", "", "Local")
+        runCurrent()
+        gateway.nextOpen = ExchangeFile(portable.suggestedName, portable.bytes)
+        state.importPortableJson(PortableImportMode.REPLACE)
+        runCurrent()
+        assertEquals(listOf("Local"), state.entries.map { it.title })
+
+        gateway.nextOpen = ExchangeFile(
+            "passwords.csv",
+            "name,username,password,url\nImported,user,imported-secret,https://imported.example".encodeToByteArray(),
+        )
+        state.importPasswordCsv(PortableImportMode.MERGE)
+        runCurrent()
+
+        assertEquals(setOf("Local", "Imported"), state.entries.map { it.title }.toSet())
+        assertFalse(state.exchangeBusy)
+        assertNull(state.exchangeError)
+    }
+
+    @Test
+    fun sharedCsvRequiresConfirmationBeforeImport() = runTest {
+        val state = unlockedState(MemoryExchangeFileGateway())
+        val input = ShareInput(
+            mimeType = "text/csv",
+            fileName = "shared.csv",
+            bytes = "name,username,password\nShared,user,shared-secret".encodeToByteArray(),
+        )
+
+        state.receiveShareInput(input)
+        runCurrent()
+        assertTrue(state.entries.isEmpty())
+        assertEquals("shared.csv", state.pendingShareInput?.fileName)
+
+        state.importPendingShare()
+        runCurrent()
+        assertEquals("Shared", state.entries.single().title)
+        assertNull(state.pendingShareInput)
+    }
+
+    @Test
+    fun localAttachmentCanBeAddedExportedAndDeleted() = runTest {
+        val gateway = MemoryExchangeFileGateway()
+        val state = unlockedState(gateway)
+        state.saveEntry(null, "Entry", "user", "secret", "", "", "Local")
+        runCurrent()
+        val entryId = state.entries.single().id
+        val content = "attachment content".encodeToByteArray()
+        gateway.nextOpen = ExchangeFile("document.txt", content.copyOf())
+
+        state.addAttachment(entryId)
+        runCurrent()
+        val attachment = state.entries.single().attachments.single()
+        assertEquals("document.txt", attachment.fileName)
+        assertFalse(attachment.wrappedCek.isNullOrBlank())
+
+        state.exportAttachment(entryId, attachment.id)
+        runCurrent()
+        assertTrue(gateway.saved.last().bytes.contentEquals(content))
+
+        state.deleteAttachment(entryId, attachment.id)
+        runCurrent()
+        assertTrue(state.entries.single().attachments.isEmpty())
+    }
+
+    @Test
+    fun qrScanRequiresConfirmationBeforeAuthenticatorPersistence() = runTest {
+        val scanner = object : QrScanner {
+            override val isAvailable = true
+            override suspend fun scan(): String =
+                "otpauth://totp/GitHub:user%40example.com?secret=JBSWY3DPEHPK3PXP&issuer=GitHub"
+        }
+        val state = unlockedState(MemoryExchangeFileGateway(), scanner)
+
+        state.scanQrCode()
+        runCurrent()
+        assertTrue(state.secureItems.isEmpty())
+        assertEquals("验证器", state.pendingQrImport?.title)
+
+        state.confirmQrImport()
+        runCurrent()
+        assertEquals(VaultSecureItemType.AUTHENTICATOR, state.secureItems.single().itemType)
+        assertNull(state.pendingQrImport)
+    }
+
+    @Test
+    fun monicaAndroidMigrationPreviewsBeforeEncryptedImport() = runTest {
+        val gateway = MemoryExchangeFileGateway()
+        val state = unlockedState(gateway)
+        state.saveEntry(null, "Existing", "local", "local-secret", "", "", "Local")
+        runCurrent()
+        gateway.nextOpen = ExchangeFile(
+            "monica-export.csv",
+            ("ID,Type,Title,Data,Notes,Favorite,ImagePaths,CreatedAt,UpdatedAt\n" +
+                "77,PASSWORD,Imported,username:remote;password:remote-secret,Notes,false,,1,2\n")
+                .encodeToByteArray(),
+        )
+
+        state.previewMonicaAndroidMigration("", PortableImportMode.MERGE)
+        runCurrent()
+
+        assertEquals(1, state.migrationPreview?.passwordCount)
+        assertEquals(listOf("Existing"), state.entries.map(VaultEntry::title))
+
+        state.confirmMonicaAndroidMigration()
+        runCurrent()
+
+        assertEquals(setOf("Existing", "Imported"), state.entries.map(VaultEntry::title).toSet())
+        assertNull(state.migrationPreview)
+        assertNull(state.exchangeError)
+    }
+
+    private suspend fun kotlinx.coroutines.test.TestScope.unlockedState(
+        gateway: MemoryExchangeFileGateway,
+        qrScanner: QrScanner = com.monicapass.kmp.platform.UnavailableQrScanner,
+    ): VaultAppState {
+        val service = SecureVaultService(
+            MemoryVaultStorage(),
+            JvmVaultCrypto(defaultKdfIterations = 10_000),
+            MemoryAttachmentBlobStorage(),
+        )
+        val state = VaultAppState(
+            vault = service,
+            scope = this,
+            nowEpochMillis = { testScheduler.currentTime },
+            fileGateway = gateway,
+            qrScanner = qrScanner,
+        )
+        state.initialize()
+        runCurrent()
+        state.createVault("master-password", "master-password")
+        runCurrent()
+        return state
+    }
+
+    private class MemoryExchangeFileGateway : ExchangeFileGateway {
+        var nextOpen: ExchangeFile? = null
+        val saved = mutableListOf<ExchangeSaveRequest>()
+
+        override suspend fun open(types: List<ExchangeFileType>): ExchangeFile? = nextOpen.also { nextOpen = null }
+        override suspend fun save(request: ExchangeSaveRequest): String {
+            saved += request.copy(bytes = request.bytes.copyOf())
+            return request.suggestedName
+        }
+    }
+}
