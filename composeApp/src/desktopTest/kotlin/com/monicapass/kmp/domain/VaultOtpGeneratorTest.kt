@@ -109,4 +109,21 @@ class VaultOtpGeneratorTest {
             ),
         )
     }
+
+    @Test
+    fun copyPolicyUsesNextTimedCodeOnlyInsideFiveSecondWindow() {
+        val data = VaultAuthenticatorData(secret = rfcSecret, period = 30)
+
+        assertEquals(generateVaultOtp(data, 24), vaultOtpCodeForCopy(data, 24, true))
+        assertEquals(generateVaultOtp(data, 30), vaultOtpCodeForCopy(data, 25, true))
+        assertEquals(generateVaultOtp(data, 30), vaultOtpCodeForCopy(data, 29, true))
+        assertEquals(generateVaultOtp(data, 29), vaultOtpCodeForCopy(data, 29, false))
+    }
+
+    @Test
+    fun copyPolicyNeverAdvancesHotp() {
+        val data = VaultAuthenticatorData(secret = rfcSecret, otpType = VaultOtpType.HOTP, counter = 2)
+
+        assertEquals(generateVaultOtp(data, 0), vaultOtpCodeForCopy(data, 0, true))
+    }
 }

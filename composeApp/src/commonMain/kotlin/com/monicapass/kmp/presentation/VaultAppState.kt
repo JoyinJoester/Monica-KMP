@@ -17,11 +17,14 @@ import com.monicapass.kmp.domain.VaultPasskey
 import com.monicapass.kmp.domain.VaultSecureItem
 import com.monicapass.kmp.domain.VaultSecureItemType
 import com.monicapass.kmp.domain.VaultAuthenticatorData
+import com.monicapass.kmp.domain.VaultCustomField
 import com.monicapass.kmp.domain.VaultOtpType
 import com.monicapass.kmp.domain.GeneratedHistoryRecord
 import com.monicapass.kmp.domain.GeneratorUiPreferences
+import com.monicapass.kmp.domain.UiCustomizationPreferences
 import com.monicapass.kmp.domain.VaultV2UiPreferences
 import com.monicapass.kmp.domain.VaultUiPreferences
+import com.monicapass.kmp.domain.VaultPasswordOwnership
 import com.monicapass.kmp.vault.SecureVaultService
 import com.monicapass.kmp.vault.VaultCreateResult
 import com.monicapass.kmp.vault.VaultOpenResult
@@ -88,6 +91,8 @@ enum class VaultDestination {
 }
 
 enum class VaultThemeMode { SYSTEM, LIGHT, DARK }
+
+enum class PasswordSourceFilter { ALL, LOCAL, KEEPASS, BITWARDEN, MDBX }
 
 enum class VaultColorScheme {
     DEFAULT,
@@ -198,6 +203,8 @@ class VaultAppState(
     var favoriteOnly by mutableStateOf(false)
     var notesOnly by mutableStateOf(false)
     var authenticatorOnly by mutableStateOf(false)
+    var attachmentsOnly by mutableStateOf(false)
+    var selectedPasswordSource by mutableStateOf(PasswordSourceFilter.ALL)
     var selectedCategory by mutableStateOf<String?>(null)
     var themeMode by mutableStateOf(VaultThemeMode.SYSTEM)
         private set
@@ -215,6 +222,8 @@ class VaultAppState(
         private set
     var vaultV2Preferences by mutableStateOf(VaultV2UiPreferences())
         private set
+    var uiCustomizationPreferences by mutableStateOf(UiCustomizationPreferences())
+        private set
     val navigationDestinationOptions: List<VaultDestination>
         get() = DEFAULT_DESTINATIONS
 
@@ -228,7 +237,10 @@ class VaultAppState(
             favoriteOnly = favoriteOnly,
             notesOnly = notesOnly,
             authenticatorOnly = authenticatorOnly,
+            attachmentsOnly = attachmentsOnly,
             category = selectedCategory,
+            sourceFilter = selectedPasswordSource,
+            smartDeduplicationEnabled = uiCustomizationPreferences.smartDeduplicationEnabled,
         )
 
     val categories: List<String>
@@ -1347,10 +1359,20 @@ class VaultAppState(
         persistUiPreferences()
     }
 
+    fun updateUiCustomizationPreferences(preferences: UiCustomizationPreferences) {
+        uiCustomizationPreferences = preferences.normalized()
+        if (selectedEntryId !in visibleEntries.map(VaultEntry::id)) {
+            selectedEntryId = visibleEntries.firstOrNull()?.id
+        }
+        persistUiPreferences()
+    }
+
     fun clearFilters() {
         favoriteOnly = false
         notesOnly = false
         authenticatorOnly = false
+        attachmentsOnly = false
+        selectedPasswordSource = PasswordSourceFilter.ALL
         selectedCategory = null
     }
 
@@ -1392,7 +1414,7 @@ class VaultAppState(
         secureItems = vault.getSecureItems()
         passkeys = vault.getPasskeys()
         applyUiPreferences(vault.getUiPreferences())
-        selectedEntryId = entries.firstOrNull { !it.isDeleted && !it.isArchived }?.id
+        selectedEntryId = visibleEntries.firstOrNull()?.id
         isUnlocked = true
         accessError = null
     }
@@ -1401,7 +1423,7 @@ class VaultAppState(
         refreshAll()
         selectedEntryId = preferredSelection?.takeIf { preferred ->
             entries.any { it.id == preferred }
-        } ?: entries.firstOrNull { !it.isDeleted && !it.isArchived }?.id
+        } ?: visibleEntries.firstOrNull()?.id
     }
 
     private suspend fun refreshAll() {
@@ -1442,6 +1464,7 @@ class VaultAppState(
         generatorHistory = preferences.generatorHistory.take(50)
         generatorPreferences = preferences.generator
         vaultV2Preferences = preferences.vaultV2
+        uiCustomizationPreferences = preferences.customization.normalized()
     }
 
     private fun persistUiPreferences() {
@@ -1450,7 +1473,7 @@ class VaultAppState(
             persistOperation {
                 vault.saveUiPreferences(
                     VaultUiPreferences(
-                        defaultsVersion = 1,
+                        defaultsVersion = 2,
                         themeMode = themeMode.name,
                         colorScheme = colorScheme.name,
                         screenshotProtectionEnabled = screenshotProtectionEnabled,
@@ -1461,6 +1484,7 @@ class VaultAppState(
                         generatorHistory = generatorHistory,
                         generator = generatorPreferences,
                         vaultV2 = vaultV2Preferences,
+                        customization = uiCustomizationPreferences.normalized(),
                     ),
                 )
             }
@@ -1619,10 +1643,13 @@ fun filterVaultEntries(
     favoriteOnly: Boolean = false,
     notesOnly: Boolean = false,
     authenticatorOnly: Boolean = false,
+    attachmentsOnly: Boolean = false,
     category: String? = null,
+    sourceFilter: PasswordSourceFilter = PasswordSourceFilter.ALL,
+    smartDeduplicationEnabled: Boolean = false,
 ): List<VaultEntry> {
     val normalized = query.trim().lowercase()
-    return entries
+    val filtered = entries
         .asSequence()
         .filter { entry ->
             normalized.isEmpty() ||
@@ -1633,17 +1660,143 @@ fun filterVaultEntries(
                 entry.appName.lowercase().contains(normalized) ||
                 entry.category.lowercase().contains(normalized) ||
                 entry.customFields.any { field ->
-                    !field.isProtected && (
-                        field.title.lowercase().contains(normalized) ||
+                    !field.isProtected && when (field.title) {
+                        VaultCustomField.USERNAME_ALIAS_FIELD_TITLE -> field.value.lowercase().contains(normalized)
+                        VaultCustomField.USERNAME_ALIAS_META_FIELD_TITLE,
+                        VaultCustomField.MANUAL_STACK_GROUP_FIELD_TITLE,
+                        VaultCustomField.NO_STACK_FIELD_TITLE -> false
+                        else -> field.title.lowercase().contains(normalized) ||
                             field.value.lowercase().contains(normalized)
-                        )
+                    }
                 }
         }
         .filter { !favoriteOnly || it.isFavorite }
         .filter { !notesOnly || it.notes.isNotBlank() }
         .filter { !authenticatorOnly || it.hasAuthenticator }
+        .filter { !attachmentsOnly || it.attachments.any { attachment -> !attachment.isDeleted } }
         .filter { category == null || it.category == category }
+        .filter { it.matchesSourceFilter(sourceFilter) }
         .filter { !it.isDeleted && !it.isArchived }
+        .toList()
+
+    val isUnfilteredAllView = normalized.isEmpty() &&
+        !favoriteOnly && !notesOnly && !authenticatorOnly && !attachmentsOnly &&
+        category == null && sourceFilter == PasswordSourceFilter.ALL
+    val displayEntries = when {
+        !isUnfilteredAllView -> filtered
+        smartDeduplicationEnabled -> smartDedupeVaultEntries(filtered)
+        else -> dedupeExactVaultEntries(filtered)
+    }
+    return displayEntries
+        .asSequence()
         .sortedWith(compareByDescending<VaultEntry> { it.isFavorite }.thenBy { it.title.lowercase() })
         .toList()
+}
+
+fun smartDedupeVaultEntries(entries: List<VaultEntry>): List<VaultEntry> {
+    if (entries.size <= 1) return entries
+    val indexById = entries.mapIndexed { index, entry -> entry.id to index }.toMap()
+    val result = entries
+        .groupBy(::buildSmartDedupeKey)
+        .values
+        .flatMap { accountEntries ->
+            if (accountEntries.size <= 1) {
+                accountEntries
+            } else {
+                accountEntries.groupBy(VaultEntry::password).values.mapNotNull(::pickBestVaultEntry)
+            }
+        }
+    return result.sortedBy { indexById[it.id] ?: Int.MAX_VALUE }
+}
+
+private fun dedupeExactVaultEntries(entries: List<VaultEntry>): List<VaultEntry> {
+    if (entries.size <= 1) return entries
+    val indexById = entries.mapIndexed { index, entry -> entry.id to index }.toMap()
+    return entries
+        .groupBy(::buildExactDisplayKey)
+        .values
+        .mapNotNull(::pickBestVaultEntry)
+        .sortedBy { indexById[it.id] ?: Int.MAX_VALUE }
+}
+
+private fun VaultEntry.matchesSourceFilter(filter: PasswordSourceFilter): Boolean = when (filter) {
+    PasswordSourceFilter.ALL -> true
+    PasswordSourceFilter.LOCAL -> resolveOwnership() is VaultPasswordOwnership.MonicaLocal
+    PasswordSourceFilter.KEEPASS -> when (val ownership = resolveOwnership()) {
+        is VaultPasswordOwnership.KeePass -> true
+        is VaultPasswordOwnership.Conflict -> ownership.hasKeePass
+        else -> false
+    }
+    PasswordSourceFilter.BITWARDEN -> when (val ownership = resolveOwnership()) {
+        is VaultPasswordOwnership.Bitwarden -> true
+        is VaultPasswordOwnership.Conflict -> ownership.hasBitwarden
+        else -> false
+    }
+    PasswordSourceFilter.MDBX -> when (val ownership = resolveOwnership()) {
+        is VaultPasswordOwnership.Mdbx -> true
+        is VaultPasswordOwnership.Conflict -> ownership.hasMdbx
+        else -> false
+    }
+}
+
+private fun buildSmartDedupeKey(entry: VaultEntry): String = listOf(
+    normalizeComparableText(entry.title),
+    normalizeComparableText(entry.username),
+    normalizeWebsiteForDedupe(entry.website),
+).joinToString("|")
+
+private fun buildExactDisplayKey(entry: VaultEntry): String = listOf(
+    exactSourceKey(entry),
+    normalizeComparableText(entry.title),
+    normalizeComparableText(entry.username),
+    normalizeWebsiteForDedupe(entry.website),
+    entry.password,
+).joinToString("|")
+
+private fun exactSourceKey(entry: VaultEntry): String = when (val ownership = entry.resolveOwnership()) {
+    is VaultPasswordOwnership.KeePass ->
+        "kp:${ownership.databaseId}:${entry.keepassEntryUuid.orEmpty()}:${entry.keepassGroupPath.orEmpty()}"
+    is VaultPasswordOwnership.Bitwarden ->
+        "bw:${ownership.vaultId}:${entry.bitwardenCipherId.orEmpty()}:${entry.bitwardenFolderId.orEmpty()}"
+    is VaultPasswordOwnership.Mdbx -> "mdbx:${ownership.databaseId}"
+    is VaultPasswordOwnership.Conflict ->
+        "conflict:${entry.keepassDatabaseId}:${entry.bitwardenVaultId}:${entry.mdbxDatabaseId}:" +
+            "${entry.keepassEntryUuid.orEmpty()}:${entry.bitwardenCipherId.orEmpty()}"
+    VaultPasswordOwnership.MonicaLocal -> "local:${entry.categoryId.orEmpty()}"
+}
+
+private fun pickBestVaultEntry(candidates: List<VaultEntry>): VaultEntry? = candidates.maxWithOrNull(
+    compareBy<VaultEntry> { it.notes.trim().length }
+        .thenBy { normalizeWebsiteForDedupe(it.website).length }
+        .thenBy { normalizeComparableText(it.username).length }
+        .thenBy { if (it.isFavorite) 1 else 0 }
+        .thenBy(::ownershipPreference)
+        .thenBy(VaultEntry::updatedAtEpochMillis),
+)
+
+private fun ownershipPreference(entry: VaultEntry): Int = when (entry.resolveOwnership()) {
+    is VaultPasswordOwnership.Conflict -> 2
+    is VaultPasswordOwnership.KeePass,
+    is VaultPasswordOwnership.Mdbx,
+    is VaultPasswordOwnership.Bitwarden -> 1
+    VaultPasswordOwnership.MonicaLocal -> 0
+}
+
+private fun normalizeComparableText(value: String): String = value.trim().lowercase()
+
+private fun normalizeWebsiteForDedupe(value: String): String {
+    val raw = value.trim().lowercase()
+    if (raw.isEmpty()) return ""
+    val withoutFragment = raw.substringBefore('#').substringBefore('?')
+    val scheme = withoutFragment.substringBefore("://", missingDelimiterValue = "")
+    val withoutScheme = if (scheme.isNotEmpty()) withoutFragment.substringAfter("://") else withoutFragment
+    val authority = withoutScheme.substringBefore('/').substringAfterLast('@')
+    val path = withoutScheme.substringAfter('/', missingDelimiterValue = "").trimEnd('/')
+    val withoutWww = authority.removePrefix("www.")
+    val host = when {
+        withoutWww.endsWith(":80") && (scheme.isEmpty() || scheme == "http") -> withoutWww.removeSuffix(":80")
+        withoutWww.endsWith(":443") && (scheme.isEmpty() || scheme == "https") -> withoutWww.removeSuffix(":443")
+        else -> withoutWww
+    }
+    return if (path.isBlank()) host else "$host/$path"
 }

@@ -29,10 +29,38 @@ data class VaultCustomField(
     val isProtected: Boolean = false,
     val sortOrder: Int = 0,
     val legacyAndroidId: Long? = null,
+    val presetId: String? = null,
+    val fieldType: String = FIELD_TYPE_TEXT,
+    val placeholder: String = "",
+    val isRequired: Boolean = false,
 ) {
     fun isValid(): Boolean = title.isNotBlank()
 
     fun shouldPersist(): Boolean = title.isNotBlank() && value.isNotBlank()
+
+    fun isInternalMonicaField(): Boolean = title in INTERNAL_FIELD_TITLES
+
+    companion object {
+        const val USERNAME_ALIAS_FIELD_TITLE = "__monica_username_alias"
+        const val USERNAME_ALIAS_META_FIELD_TITLE = "__monica_username_alias_meta"
+        const val USERNAME_ALIAS_META_VALUE = "migrated_v1"
+        const val MANUAL_STACK_GROUP_FIELD_TITLE = "__monica_manual_stack_group"
+        const val NO_STACK_FIELD_TITLE = "__monica_no_stack"
+        const val FIELD_TYPE_TEXT = "TEXT"
+        const val FIELD_TYPE_PASSWORD = "PASSWORD"
+        const val FIELD_TYPE_NUMBER = "NUMBER"
+        const val FIELD_TYPE_DATE = "DATE"
+        const val FIELD_TYPE_URL = "URL"
+        const val FIELD_TYPE_EMAIL = "EMAIL"
+        const val FIELD_TYPE_PHONE = "PHONE"
+
+        val INTERNAL_FIELD_TITLES = setOf(
+            USERNAME_ALIAS_FIELD_TITLE,
+            USERNAME_ALIAS_META_FIELD_TITLE,
+            MANUAL_STACK_GROUP_FIELD_TITLE,
+            NO_STACK_FIELD_TITLE,
+        )
+    }
 }
 
 @Serializable

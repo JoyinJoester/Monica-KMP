@@ -187,7 +187,20 @@ class SecureVaultServiceTest {
             bitwardenFolderId = "folder-id",
             bitwardenRevisionDate = "2026-07-20T00:00:00Z",
             bitwardenLocalModified = true,
-            customFields = listOf(VaultCustomField("field-1", "PIN", "1234", true)),
+            customFields = listOf(
+                VaultCustomField(
+                    id = "field-1",
+                    title = "PIN",
+                    value = "1234",
+                    isProtected = true,
+                    sortOrder = 7,
+                    legacyAndroidId = 9,
+                    presetId = "preset-pin",
+                    fieldType = VaultCustomField.FIELD_TYPE_NUMBER,
+                    placeholder = "Enter six digits",
+                    isRequired = true,
+                ),
+            ),
             passwordHistory = listOf(VaultPasswordHistoryEntry("history-1", "old", 150)),
             attachments = listOf(
                 VaultAttachment(
@@ -208,6 +221,8 @@ class SecureVaultServiceTest {
         assertEquals(complete, reopened.getAll().single())
         assertFalse(storage.bytes!!.decodeToString().contains("4111111111111111"))
         assertFalse(storage.bytes!!.decodeToString().contains("JBSWY3DPEHPK3PXP"))
+        assertFalse(storage.bytes!!.decodeToString().contains("preset-pin"))
+        assertFalse(storage.bytes!!.decodeToString().contains("Enter six digits"))
     }
 
     @Test

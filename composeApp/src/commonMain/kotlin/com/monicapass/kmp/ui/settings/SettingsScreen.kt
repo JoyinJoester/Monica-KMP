@@ -12,7 +12,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.ScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
@@ -84,6 +84,11 @@ private enum class SettingsPage(val label: String) {
     NAVIGATION("底部导航"),
     EXTENSIONS("扩展功能"),
     PAGE_CUSTOMIZATION("页面定制"),
+    PASSWORD_LIST_CUSTOMIZATION("密码列表自定义"),
+    PASSWORD_CARD_CUSTOMIZATION("密码卡片调整"),
+    AUTHENTICATOR_CARD_CUSTOMIZATION("验证器卡片调整"),
+    PASSWORD_FIELD_CUSTOMIZATION("添加密码字段定制"),
+    ICON_SETTINGS("图标设置"),
     ABOUT("关于 Monica"),
     PREVIEW("预览功能"),
     DEVELOPER("开发者设置"),
@@ -99,6 +104,8 @@ fun SettingsScreen(
 ) {
     var importMode by remember { mutableStateOf(PortableImportMode.MERGE) }
     var selectedPage by remember { mutableStateOf<SettingsPage?>(null) }
+    var settingsPageHistory by remember { mutableStateOf<List<SettingsPage>>(emptyList()) }
+    val settingsScrollStates = remember { mutableMapOf<SettingsPage?, ScrollState>() }
     var settingsQuery by remember { mutableStateOf("") }
     var showCategoryDialog by remember { mutableStateOf(false) }
     var showSecurityDetails by remember { mutableStateOf(false) }
@@ -121,6 +128,20 @@ fun SettingsScreen(
     val passkeyDiagnostics = remember(state.passkeys, state.entries) {
         analyzePasskeys(state.passkeys, state.entries)
     }
+    val currentSettingsScrollState = remember(selectedPage) {
+        settingsScrollStates.getOrPut(selectedPage) { ScrollState(initial = 0) }
+    }
+
+    fun navigateToSettingsPage(page: SettingsPage) {
+        if (page == selectedPage) return
+        selectedPage?.let { current -> settingsPageHistory = settingsPageHistory + current }
+        selectedPage = page
+    }
+
+    fun navigateBackInSettings() {
+        selectedPage = settingsPageHistory.lastOrNull()
+        settingsPageHistory = settingsPageHistory.dropLast(1)
+    }
 
     Scaffold(
         modifier = modifier.fillMaxSize(),
@@ -134,7 +155,7 @@ fun SettingsScreen(
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
                     if (selectedPage != null) {
-                        IconButton(onClick = { selectedPage = null }) {
+                        IconButton(onClick = { navigateBackInSettings() }) {
                             Icon(MonicaIcons.Navigation.back, contentDescription = "返回")
                         }
                     }
@@ -154,7 +175,7 @@ fun SettingsScreen(
         },
     ) { paddingValues ->
         Column(
-            modifier = Modifier.fillMaxSize().padding(paddingValues).verticalScroll(rememberScrollState()),
+            modifier = Modifier.fillMaxSize().padding(paddingValues).verticalScroll(currentSettingsScrollState),
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
         Column(
@@ -184,7 +205,7 @@ fun SettingsScreen(
                 SettingsOverview(
                     state = state,
                     query = settingsQuery,
-                    onSelect = { selectedPage = it },
+                    onSelect = { navigateToSettingsPage(it) },
                     onSecurityAnalysis = { showSecurityDetails = true },
                 )
             }
@@ -295,14 +316,14 @@ fun SettingsScreen(
                     } else "当前平台不可用",
                     available = state.biometricAvailable,
                     actionLabel = "安全设置",
-                    onAction = { selectedPage = SettingsPage.SECURITY },
+                    onAction = { navigateToSettingsPage(SettingsPage.SECURITY) },
                 )
                 CapabilitySettingsRow(
                     title = "截图保护",
                     detail = if (state.screenshotProtectionEnabled) "窗口已从 Windows 屏幕捕获中排除" else "允许系统截图和窗口捕获",
                     available = state.screenshotProtectionEnabled,
                     actionLabel = "安全设置",
-                    onAction = { selectedPage = SettingsPage.SECURITY },
+                    onAction = { navigateToSettingsPage(SettingsPage.SECURITY) },
                 )
                 CapabilitySettingsRow(
                     title = "二维码扫描",
@@ -316,7 +337,7 @@ fun SettingsScreen(
                     detail = if (state.scheduledBackupAvailable) "平台后台任务可用" else "当前平台只支持手动备份",
                     available = state.scheduledBackupAvailable,
                     actionLabel = "同步设置",
-                    onAction = { selectedPage = SettingsPage.SYNC },
+                    onAction = { navigateToSettingsPage(SettingsPage.SYNC) },
                 )
                 CapabilitySettingsRow(
                     title = "SSH 密钥生成",
@@ -358,7 +379,7 @@ fun SettingsScreen(
                     detail = if (state.biometricAvailable) "Windows Hello 可用于保护保险库和平台凭据" else "当前系统未报告 Windows Hello 能力",
                     available = state.biometricAvailable,
                     actionLabel = "安全设置",
-                    onAction = { selectedPage = SettingsPage.SECURITY },
+                    onAction = { navigateToSettingsPage(SettingsPage.SECURITY) },
                 )
                 CapabilitySettingsRow(
                     title = "已保存的 Passkey",
@@ -392,7 +413,7 @@ fun SettingsScreen(
                     detail = "Bitwarden 导入不会伪造不可恢复的私钥；缺少平台密钥的记录不会显示为可用凭据",
                     available = true,
                     actionLabel = "数据导入",
-                    onAction = { selectedPage = SettingsPage.DATA },
+                    onAction = { navigateToSettingsPage(SettingsPage.DATA) },
                 )
             }
 
@@ -706,49 +727,29 @@ fun SettingsScreen(
             }
 
             if (selectedPage == SettingsPage.EXTENSIONS) {
-                Text("扩展能力", style = MaterialTheme.typography.titleMedium)
-                CapabilitySettingsRow(
-                    title = "浏览器自动填充桥接",
-                    detail = if (state.browserBridgeCapability.available) {
-                        "服务 ${state.browserBridgeCapability.loopbackEndpoint} 已运行；允许 ${state.browserBridgeCapability.allowedOriginCount} 个扩展来源"
-                    } else "桌面浏览器桥接未启动",
-                    available = state.browserBridgeCapability.available,
-                )
-                CapabilitySettingsRow(
-                    title = "二维码导入",
-                    detail = if (state.qrScanAvailable) "可直接扫描 TOTP/HOTP" else "当前 Windows 扫描器不可用，可粘贴 otpauth URI",
-                    available = state.qrScanAvailable,
-                    actionLabel = "验证器",
-                    onAction = { state.selectDestination(VaultDestination.AUTHENTICATOR) },
-                )
-                CapabilitySettingsRow(
-                    title = "SSH 密钥生成",
-                    detail = if (state.sshKeyGenerationAvailable) "Ed25519 与 RSA 可用" else "当前平台不可用",
-                    available = state.sshKeyGenerationAvailable,
-                    actionLabel = "生成器",
-                    onAction = { state.selectDestination(VaultDestination.GENERATOR) },
-                )
-                CapabilitySettingsRow(
-                    title = "网站图标与应用发现",
-                    detail = "网站图标 ${if (state.faviconDiscoveryAvailable) "可用" else "不可用"} · 应用发现 ${if (state.appDiscoveryAvailable) "可用" else "不可用"}",
-                    available = state.faviconDiscoveryAvailable || state.appDiscoveryAvailable,
+                ExtensionsSettingsContent(
+                    state = state,
+                    onClipboardClick = { showClipboardDialog = true },
+                    onOpenPasswordCard = { navigateToSettingsPage(SettingsPage.PASSWORD_CARD_CUSTOMIZATION) },
+                    onOpenAuthenticatorCard = { navigateToSettingsPage(SettingsPage.AUTHENTICATOR_CARD_CUSTOMIZATION) },
                 )
             }
 
             if (selectedPage == SettingsPage.PAGE_CUSTOMIZATION) {
-                SettingsStatusCard(title = "密码库总览", detail = "Vault V2 按 Android 原版使用分组列表；当前页面不提供 Android 源码中不存在的网格开关。", available = true)
-                HorizontalDivider()
-                Text("页面入口", style = MaterialTheme.typography.titleMedium)
-                Text(
-                    "更多页面显示和顺序设置位于“底部导航”。",
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                PageCustomizationOverviewContent(
+                    onOpenPasswordList = { navigateToSettingsPage(SettingsPage.PASSWORD_LIST_CUSTOMIZATION) },
+                    onOpenPasswordCard = { navigateToSettingsPage(SettingsPage.PASSWORD_CARD_CUSTOMIZATION) },
+                    onOpenAuthenticatorCard = { navigateToSettingsPage(SettingsPage.AUTHENTICATOR_CARD_CUSTOMIZATION) },
+                    onOpenPasswordFields = { navigateToSettingsPage(SettingsPage.PASSWORD_FIELD_CUSTOMIZATION) },
+                    onOpenIcons = { navigateToSettingsPage(SettingsPage.ICON_SETTINGS) },
                 )
-                OutlinedButton(onClick = { selectedPage = SettingsPage.NAVIGATION }) {
-                    Icon(MonicaIcons.Navigation.home, contentDescription = null)
-                    Text("打开底部导航设置")
-                }
             }
+
+            if (selectedPage == SettingsPage.PASSWORD_LIST_CUSTOMIZATION) PasswordListCustomizationContent(state)
+            if (selectedPage == SettingsPage.PASSWORD_CARD_CUSTOMIZATION) PasswordCardCustomizationContent(state)
+            if (selectedPage == SettingsPage.AUTHENTICATOR_CARD_CUSTOMIZATION) AuthenticatorCardCustomizationContent(state)
+            if (selectedPage == SettingsPage.PASSWORD_FIELD_CUSTOMIZATION) PasswordFieldCustomizationContent(state)
+            if (selectedPage == SettingsPage.ICON_SETTINGS) IconSettingsContent(state)
 
             if (selectedPage == SettingsPage.ABOUT) {
                 SettingsSectionCard("Monica KMP", "基于 Monica for Android 改造的跨平台保险库") {
@@ -835,7 +836,8 @@ fun SettingsScreen(
             title = { Text("敏感剪贴板清除") },
             text = {
                 Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                    listOf(0 to "不自动清除", 30 to "30 秒", 60 to "1 分钟", 120 to "2 分钟").forEach { (seconds, label) ->
+                    listOf(0 to "不自动清除", 10 to "10 秒", 20 to "20 秒", 30 to "30 秒", 60 to "1 分钟")
+                        .forEach { (seconds, label) ->
                         TextButton(
                             onClick = {
                                 state.updateClipboardClearSeconds(seconds)
@@ -1085,7 +1087,8 @@ private fun SettingsOverview(
     groups.forEach { (title, pages) ->
         val visiblePages = pages.filter { page ->
             normalized.isBlank() || page.label.contains(normalized, ignoreCase = true) ||
-                settingsPageDescription(page, state).contains(normalized, ignoreCase = true)
+                settingsPageDescription(page, state).contains(normalized, ignoreCase = true) ||
+                settingsPageSearchKeywords(page).contains(normalized, ignoreCase = true)
         }
         if (visiblePages.isNotEmpty()) {
             visibleCount += visiblePages.size
@@ -1146,6 +1149,11 @@ private fun settingsPageIcon(page: SettingsPage): ImageVector = when (page) {
     SettingsPage.NAVIGATION -> MonicaIcons.Navigation.home
     SettingsPage.EXTENSIONS -> MonicaIcons.Navigation.generator
     SettingsPage.PAGE_CUSTOMIZATION -> MonicaIcons.Action.grid
+    SettingsPage.PASSWORD_LIST_CUSTOMIZATION -> MonicaIcons.Action.list
+    SettingsPage.PASSWORD_CARD_CUSTOMIZATION -> MonicaIcons.Action.grid
+    SettingsPage.AUTHENTICATOR_CARD_CUSTOMIZATION -> MonicaIcons.Navigation.authenticator
+    SettingsPage.PASSWORD_FIELD_CUSTOMIZATION -> MonicaIcons.Action.edit
+    SettingsPage.ICON_SETTINGS -> MonicaIcons.Field.key
     SettingsPage.ABOUT -> MonicaIcons.Field.website
     SettingsPage.PREVIEW -> MonicaIcons.Navigation.generator
     SettingsPage.DEVELOPER -> MonicaIcons.Field.security
@@ -1169,8 +1177,13 @@ private fun settingsPageDescription(page: SettingsPage, state: VaultAppState): S
     SettingsPage.COLOR_SCHEME -> colorSchemeLabel(state.colorScheme)
     SettingsPage.LANGUAGE -> "当前为简体中文；多语言资源尚未接入"
     SettingsPage.NAVIGATION -> "显示项目和顺序"
-    SettingsPage.EXTENSIONS -> "浏览器桥接、二维码和 SSH 能力"
-    SettingsPage.PAGE_CUSTOMIZATION -> "总览布局和页面显示偏好"
+    SettingsPage.EXTENSIONS -> "安全、显示、验证器与平台扩展"
+    SettingsPage.PAGE_CUSTOMIZATION -> "密码列表、卡片、字段与图标"
+    SettingsPage.PASSWORD_LIST_CUSTOMIZATION -> "聚合内容、快捷筛选和分类入口"
+    SettingsPage.PASSWORD_CARD_CUSTOMIZATION -> "显示字段、验证器和堆叠规则"
+    SettingsPage.AUTHENTICATOR_CARD_CUSTOMIZATION -> "验证码、进度与卡片字段"
+    SettingsPage.PASSWORD_FIELD_CUSTOMIZATION -> "系统字段和预设自定义字段"
+    SettingsPage.ICON_SETTINGS -> "页面图标与无匹配图标策略"
     SettingsPage.ABOUT -> "版本、许可证和项目链接"
     SettingsPage.PREVIEW -> "实验能力状态"
     SettingsPage.DEVELOPER -> "诊断和平台调试信息"
@@ -1182,6 +1195,17 @@ private fun settingsPageDescription(page: SettingsPage, state: VaultAppState): S
     SettingsPage.DATA -> "导入、导出与 Android 数据迁移"
     SettingsPage.TRASH -> "${state.entries.count { it.isDeleted } + state.secureItems.count { it.isDeleted }} 个已删除项目"
     SettingsPage.SYNC -> if (state.scheduledBackupSettings.enabled) "自动备份已启用" else "WebDAV、OneDrive 与计划备份"
+}
+
+private fun settingsPageSearchKeywords(page: SettingsPage): String = when (page) {
+    SettingsPage.EXTENSIONS -> "剪贴板 自动清除 密码显示 智能去重 密码安全分析 滑动选择 验证器 临近过期 复制下一组验证码 Steam"
+    SettingsPage.PAGE_CUSTOMIZATION -> "密码列表 快捷筛选 聚合 添加菜单 密码卡片 堆叠 分组 网站匹配 验证器卡片 进度条 预设字段 自定义字段 图标"
+    SettingsPage.SECURITY -> "自动锁定 剪贴板 Windows Hello 生物识别 截图保护"
+    SettingsPage.SYNC -> "WebDAV OneDrive 自动备份 计划备份"
+    SettingsPage.DATA -> "导入 导出 Monica Android KeePass Bitwarden JSON CSV"
+    SettingsPage.NAVIGATION -> "底部导航 排序 显示页面"
+    SettingsPage.COLOR_SCHEME -> "配色 种子色 自定义颜色"
+    else -> ""
 }
 
 @Composable

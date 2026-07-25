@@ -48,6 +48,327 @@ data class VaultV2UiPreferences(
 )
 
 @Serializable
+data class PresetCustomFieldPreference(
+    val id: String,
+    val fieldName: String,
+    val fieldType: String = TYPE_TEXT,
+    val isSensitive: Boolean = false,
+    val isRequired: Boolean = false,
+    val defaultValue: String = "",
+    val placeholder: String = "",
+) {
+    fun normalized(): PresetCustomFieldPreference = copy(
+        id = id.trim(),
+        fieldName = fieldName.trim(),
+        fieldType = fieldType.takeIf { it in FIELD_TYPES } ?: TYPE_TEXT,
+        defaultValue = defaultValue.trim(),
+        placeholder = placeholder.trim(),
+    )
+
+    companion object {
+        const val TYPE_TEXT = "TEXT"
+        const val TYPE_PASSWORD = "PASSWORD"
+        const val TYPE_NUMBER = "NUMBER"
+        const val TYPE_DATE = "DATE"
+        const val TYPE_URL = "URL"
+        const val TYPE_EMAIL = "EMAIL"
+        const val TYPE_PHONE = "PHONE"
+
+        val FIELD_TYPES = setOf(
+            TYPE_TEXT,
+            TYPE_PASSWORD,
+            TYPE_NUMBER,
+            TYPE_DATE,
+            TYPE_URL,
+            TYPE_EMAIL,
+            TYPE_PHONE,
+        )
+    }
+}
+
+@Serializable
+data class UiCustomizationPreferences(
+    val passwordPageAggregateEnabled: Boolean = false,
+    val passwordPageVisibleContentTypes: List<String> = DEFAULT_PASSWORD_CONTENT_TYPES,
+    val passwordListQuickFiltersEnabled: Boolean = false,
+    val passwordListQuickFilterItems: List<String> = DEFAULT_PASSWORD_QUICK_FILTERS,
+    val passwordListCategoryQuickFiltersEnabled: Boolean = false,
+    val passwordListQuickFoldersEnabled: Boolean = false,
+    val passwordListQuickFolderStyle: String = QUICK_FOLDER_CLASSIC,
+    val passwordListQuickFolderPathBannerEnabled: Boolean = false,
+    val passwordListSystemBackToParentFolderEnabled: Boolean = false,
+    val passwordListQuickAccessEnabled: Boolean = true,
+    val addButtonBehaviorMode: String = ADD_BUTTON_DIRECT_PASSWORD,
+    val addButtonMenuOrder: List<String> = DEFAULT_ADD_BUTTON_ACTIONS,
+    val addButtonMenuEnabledActions: List<String> = DEFAULT_ADD_BUTTON_ACTIONS,
+    val smartDeduplicationEnabled: Boolean = true,
+    val passwordCardDisplayMode: String = PASSWORD_CARD_SHOW_ALL,
+    val passwordCardDisplayFields: List<String> = listOf(PASSWORD_FIELD_USERNAME, PASSWORD_FIELD_WEBSITE),
+    val passwordCardShowAuthenticator: Boolean = false,
+    val passwordCardHideOtherContentWhenAuthenticator: Boolean = false,
+    val stackCardMode: String = STACK_CARD_AUTO,
+    val passwordGroupMode: String = PASSWORD_GROUP_SMART,
+    val passwordWebsiteStackMatchMode: String = WEBSITE_MATCH_STRICT,
+    val passwordSwipeSelectionMode: String = SWIPE_SELECTION_SINGLE,
+    val passwordDetailSecurityAnalysisEnabled: Boolean = true,
+    val separateUsernameAccountEnabled: Boolean = false,
+    val passwordFieldSecurityVerification: Boolean = true,
+    val passwordFieldCategoryAndNotes: Boolean = true,
+    val passwordFieldAppBinding: Boolean = true,
+    val passwordFieldPersonalInfo: Boolean = true,
+    val passwordFieldAddressInfo: Boolean = true,
+    val passwordFieldPaymentInfo: Boolean = true,
+    val presetCustomFields: List<PresetCustomFieldPreference> = emptyList(),
+    val iconCardsEnabled: Boolean = true,
+    val passwordPageIconEnabled: Boolean = true,
+    val authenticatorPageIconEnabled: Boolean = true,
+    val passkeyPageIconEnabled: Boolean = true,
+    val unmatchedIconHandlingStrategy: String = UNMATCHED_DEFAULT_ICON,
+    val authenticatorCardDisplayFields: List<String> = listOf(AUTHENTICATOR_FIELD_ACCOUNT_NAME),
+    val authenticatorCardHideCodeByDefault: Boolean = false,
+    val validatorUnifiedProgressBar: String = UNIFIED_PROGRESS_ENABLED,
+    val validatorProgressBarStyle: String = PROGRESS_STYLE_LINEAR,
+    val validatorSmoothProgress: Boolean = true,
+    val validatorVibrationEnabled: Boolean = true,
+    val copyNextCodeWhenExpiring: Boolean = false,
+    val steamMiniProfileBackgroundEnabled: Boolean = false,
+) {
+    fun normalized(): UiCustomizationPreferences {
+        fun addActionForContentType(type: String): String? = when (type) {
+            PASSWORD_CONTENT_PASSWORD -> ADD_ACTION_PASSWORD
+            PASSWORD_CONTENT_CARD_WALLET -> ADD_ACTION_BANK_CARD
+            PASSWORD_CONTENT_NOTE -> ADD_ACTION_NOTE
+            PASSWORD_CONTENT_AUTHENTICATOR -> ADD_ACTION_AUTHENTICATOR
+            else -> null
+        }
+
+        val normalizedContentTypes = buildList {
+            add(PASSWORD_CONTENT_PASSWORD)
+            passwordPageVisibleContentTypes.forEach { type ->
+                if (type in PASSWORD_CONTENT_TYPES && type != PASSWORD_CONTENT_PASSWORD && type !in this) add(type)
+            }
+        }
+        val normalizedQuickFilters = passwordListQuickFilterItems
+            .map { if (it == QUICK_FILTER_AUTHENTICATOR) QUICK_FILTER_TWO_FA else it }
+            .filter { it in PASSWORD_QUICK_FILTERS && it != QUICK_FILTER_AUTHENTICATOR }
+            .distinct()
+        val normalizedAddOrder = buildList {
+            normalizedContentTypes.mapNotNull(::addActionForContentType).distinct().forEach { add(it) }
+            DEFAULT_ADD_BUTTON_ACTIONS.filterNot { it in this }.forEach { add(it) }
+        }
+        val normalizedEnabledActions = normalizedContentTypes.mapNotNull(::addActionForContentType).distinct()
+        val normalizedPasswordFields = passwordCardDisplayFields
+            .filter { it in PASSWORD_CARD_FIELDS }
+            .distinct()
+        val normalizedPasswordMode = modeForPasswordFields(normalizedPasswordFields)
+        val normalizedPresets = presetCustomFields
+            .map(PresetCustomFieldPreference::normalized)
+            .filter { it.id.isNotBlank() && it.fieldName.isNotBlank() }
+            .distinctBy(PresetCustomFieldPreference::id)
+
+        return copy(
+            passwordPageVisibleContentTypes = normalizedContentTypes,
+            passwordListQuickFilterItems = normalizedQuickFilters,
+            passwordListQuickFolderStyle = passwordListQuickFolderStyle.takeIf { it in QUICK_FOLDER_STYLES }
+                ?: QUICK_FOLDER_CLASSIC,
+            addButtonBehaviorMode = if (passwordPageAggregateEnabled) {
+                ADD_BUTTON_EXPANDABLE_MENU
+            } else {
+                ADD_BUTTON_DIRECT_PASSWORD
+            },
+            addButtonMenuOrder = normalizedAddOrder,
+            addButtonMenuEnabledActions = normalizedEnabledActions,
+            passwordCardDisplayMode = normalizedPasswordMode,
+            passwordCardDisplayFields = normalizedPasswordFields,
+            stackCardMode = stackCardMode.takeIf { it in STACK_CARD_MODES } ?: STACK_CARD_AUTO,
+            passwordGroupMode = passwordGroupMode.takeIf { it in PASSWORD_GROUP_MODES } ?: PASSWORD_GROUP_SMART,
+            passwordWebsiteStackMatchMode = passwordWebsiteStackMatchMode.takeIf { it in WEBSITE_MATCH_MODES }
+                ?: WEBSITE_MATCH_STRICT,
+            passwordSwipeSelectionMode = passwordSwipeSelectionMode.takeIf { it in SWIPE_SELECTION_MODES }
+                ?: SWIPE_SELECTION_SINGLE,
+            presetCustomFields = normalizedPresets,
+            unmatchedIconHandlingStrategy = unmatchedIconHandlingStrategy.takeIf { it in UNMATCHED_ICON_STRATEGIES }
+                ?: UNMATCHED_DEFAULT_ICON,
+            authenticatorCardDisplayFields = authenticatorCardDisplayFields
+                .filter { it in AUTHENTICATOR_CARD_FIELDS }
+                .distinct(),
+            validatorUnifiedProgressBar = validatorUnifiedProgressBar.takeIf { it in UNIFIED_PROGRESS_MODES }
+                ?: UNIFIED_PROGRESS_ENABLED,
+            validatorProgressBarStyle = validatorProgressBarStyle.takeIf { it in PROGRESS_STYLES }
+                ?: PROGRESS_STYLE_LINEAR,
+        )
+    }
+
+    fun withPasswordCardDisplayMode(mode: String): UiCustomizationPreferences {
+        val fields = when (mode) {
+            PASSWORD_CARD_TITLE_ONLY -> emptyList()
+            PASSWORD_CARD_TITLE_USERNAME -> listOf(PASSWORD_FIELD_USERNAME)
+            else -> listOf(PASSWORD_FIELD_USERNAME, PASSWORD_FIELD_WEBSITE)
+        }
+        return copy(passwordCardDisplayMode = mode, passwordCardDisplayFields = fields).normalized()
+    }
+
+    fun withPasswordCardDisplayFields(fields: List<String>): UiCustomizationPreferences =
+        copy(passwordCardDisplayFields = fields).normalized()
+
+    companion object {
+        const val PASSWORD_CARD_SHOW_ALL = "SHOW_ALL"
+        const val PASSWORD_CARD_TITLE_USERNAME = "TITLE_USERNAME"
+        const val PASSWORD_CARD_TITLE_ONLY = "TITLE_ONLY"
+
+        const val PASSWORD_FIELD_USERNAME = "USERNAME"
+        const val PASSWORD_FIELD_WEBSITE = "WEBSITE"
+
+        const val PASSWORD_CONTENT_PASSWORD = "PASSWORD"
+        const val PASSWORD_CONTENT_CARD_WALLET = "CARD_WALLET"
+        const val PASSWORD_CONTENT_NOTE = "NOTE"
+        const val PASSWORD_CONTENT_AUTHENTICATOR = "AUTHENTICATOR"
+        const val PASSWORD_CONTENT_PASSKEY = "PASSKEY"
+
+        const val QUICK_FILTER_FAVORITE = "FAVORITE"
+        const val QUICK_FILTER_TWO_FA = "TWO_FA"
+        const val QUICK_FILTER_NOTES = "NOTES"
+        const val QUICK_FILTER_UNCATEGORIZED = "UNCATEGORIZED"
+        const val QUICK_FILTER_LOCAL_ONLY = "LOCAL_ONLY"
+        const val QUICK_FILTER_MANUAL_STACK_ONLY = "MANUAL_STACK_ONLY"
+        const val QUICK_FILTER_NEVER_STACK = "NEVER_STACK"
+        const val QUICK_FILTER_UNSTACKED = "UNSTACKED"
+        const val QUICK_FILTER_CARD_WALLET = "CARD_WALLET"
+        const val QUICK_FILTER_AUTHENTICATOR = "AUTHENTICATOR"
+        const val QUICK_FILTER_PASSKEY = "PASSKEY"
+        const val QUICK_FILTER_NOTE = "NOTE"
+        const val QUICK_FILTER_ATTACHMENTS = "ATTACHMENTS"
+
+        const val QUICK_FOLDER_CLASSIC = "CLASSIC"
+        const val QUICK_FOLDER_M3_CARD = "M3_CARD"
+
+        const val ADD_BUTTON_DIRECT_PASSWORD = "DIRECT_PASSWORD"
+        const val ADD_BUTTON_EXPANDABLE_MENU = "EXPANDABLE_MENU"
+        const val ADD_ACTION_PASSWORD = "PASSWORD"
+        const val ADD_ACTION_NOTE = "NOTE"
+        const val ADD_ACTION_AUTHENTICATOR = "AUTHENTICATOR"
+        const val ADD_ACTION_BANK_CARD = "BANK_CARD"
+
+        const val STACK_CARD_AUTO = "AUTO"
+        const val STACK_CARD_ALWAYS_EXPANDED = "ALWAYS_EXPANDED"
+
+        const val PASSWORD_GROUP_SMART = "smart"
+        const val PASSWORD_GROUP_NOTE = "note"
+        const val PASSWORD_GROUP_WEBSITE = "website"
+        const val PASSWORD_GROUP_APP = "app"
+        const val PASSWORD_GROUP_TITLE = "title"
+
+        const val WEBSITE_MATCH_STRICT = "strict"
+        const val WEBSITE_MATCH_RELAXED = "relaxed"
+
+        const val SWIPE_SELECTION_SINGLE = "SINGLE"
+        const val SWIPE_SELECTION_CONTINUOUS = "CONTINUOUS"
+
+        const val AUTHENTICATOR_FIELD_ISSUER = "ISSUER"
+        const val AUTHENTICATOR_FIELD_ACCOUNT_NAME = "ACCOUNT_NAME"
+
+        const val UNMATCHED_DEFAULT_ICON = "DEFAULT_ICON"
+        const val UNMATCHED_INITIAL = "WEBSITE_OR_TITLE_INITIAL"
+        const val UNMATCHED_HIDE = "HIDE"
+
+        const val UNIFIED_PROGRESS_DISABLED = "DISABLED"
+        const val UNIFIED_PROGRESS_ENABLED = "ENABLED"
+        const val PROGRESS_STYLE_LINEAR = "LINEAR"
+        const val PROGRESS_STYLE_WAVE = "WAVE"
+
+        val PASSWORD_CARD_MODES = setOf(
+            PASSWORD_CARD_SHOW_ALL,
+            PASSWORD_CARD_TITLE_USERNAME,
+            PASSWORD_CARD_TITLE_ONLY,
+        )
+        val PASSWORD_CARD_FIELDS = setOf(
+            PASSWORD_FIELD_USERNAME,
+            PASSWORD_FIELD_WEBSITE,
+        )
+        val PASSWORD_CONTENT_TYPES = setOf(
+            PASSWORD_CONTENT_PASSWORD,
+            PASSWORD_CONTENT_CARD_WALLET,
+            PASSWORD_CONTENT_NOTE,
+            PASSWORD_CONTENT_AUTHENTICATOR,
+            PASSWORD_CONTENT_PASSKEY,
+        )
+        val DEFAULT_PASSWORD_CONTENT_TYPES = listOf(
+            PASSWORD_CONTENT_PASSWORD,
+            PASSWORD_CONTENT_CARD_WALLET,
+            PASSWORD_CONTENT_NOTE,
+            PASSWORD_CONTENT_AUTHENTICATOR,
+            PASSWORD_CONTENT_PASSKEY,
+        )
+        val PASSWORD_QUICK_FILTERS = setOf(
+            QUICK_FILTER_FAVORITE,
+            QUICK_FILTER_TWO_FA,
+            QUICK_FILTER_NOTES,
+            QUICK_FILTER_UNCATEGORIZED,
+            QUICK_FILTER_LOCAL_ONLY,
+            QUICK_FILTER_MANUAL_STACK_ONLY,
+            QUICK_FILTER_NEVER_STACK,
+            QUICK_FILTER_UNSTACKED,
+            QUICK_FILTER_CARD_WALLET,
+            QUICK_FILTER_PASSKEY,
+            QUICK_FILTER_NOTE,
+            QUICK_FILTER_ATTACHMENTS,
+        )
+        val DEFAULT_PASSWORD_QUICK_FILTERS = listOf(
+            QUICK_FILTER_FAVORITE,
+            QUICK_FILTER_TWO_FA,
+            QUICK_FILTER_NOTES,
+            QUICK_FILTER_UNCATEGORIZED,
+            QUICK_FILTER_LOCAL_ONLY,
+            QUICK_FILTER_CARD_WALLET,
+            QUICK_FILTER_PASSKEY,
+            QUICK_FILTER_NOTE,
+            QUICK_FILTER_ATTACHMENTS,
+        )
+        val QUICK_FOLDER_STYLES = setOf(QUICK_FOLDER_CLASSIC, QUICK_FOLDER_M3_CARD)
+        val ADD_BUTTON_BEHAVIORS = setOf(ADD_BUTTON_DIRECT_PASSWORD, ADD_BUTTON_EXPANDABLE_MENU)
+        val ADD_BUTTON_ACTIONS = setOf(
+            ADD_ACTION_PASSWORD,
+            ADD_ACTION_NOTE,
+            ADD_ACTION_AUTHENTICATOR,
+            ADD_ACTION_BANK_CARD,
+        )
+        val DEFAULT_ADD_BUTTON_ACTIONS = listOf(
+            ADD_ACTION_BANK_CARD,
+            ADD_ACTION_AUTHENTICATOR,
+            ADD_ACTION_NOTE,
+            ADD_ACTION_PASSWORD,
+        )
+        val STACK_CARD_MODES = setOf(STACK_CARD_AUTO, STACK_CARD_ALWAYS_EXPANDED)
+        val PASSWORD_GROUP_MODES = setOf(
+            PASSWORD_GROUP_SMART,
+            PASSWORD_GROUP_NOTE,
+            PASSWORD_GROUP_WEBSITE,
+            PASSWORD_GROUP_APP,
+            PASSWORD_GROUP_TITLE,
+        )
+        val WEBSITE_MATCH_MODES = setOf(WEBSITE_MATCH_STRICT, WEBSITE_MATCH_RELAXED)
+        val SWIPE_SELECTION_MODES = setOf(SWIPE_SELECTION_SINGLE, SWIPE_SELECTION_CONTINUOUS)
+        val AUTHENTICATOR_CARD_FIELDS = setOf(
+            AUTHENTICATOR_FIELD_ISSUER,
+            AUTHENTICATOR_FIELD_ACCOUNT_NAME,
+        )
+        val UNMATCHED_ICON_STRATEGIES = setOf(
+            UNMATCHED_DEFAULT_ICON,
+            UNMATCHED_INITIAL,
+            UNMATCHED_HIDE,
+        )
+        val UNIFIED_PROGRESS_MODES = setOf(UNIFIED_PROGRESS_DISABLED, UNIFIED_PROGRESS_ENABLED)
+        val PROGRESS_STYLES = setOf(PROGRESS_STYLE_LINEAR, PROGRESS_STYLE_WAVE)
+
+        fun modeForPasswordFields(fields: List<String>): String = when {
+            fields.isEmpty() -> PASSWORD_CARD_TITLE_ONLY
+            fields.size == 1 && fields.first() == PASSWORD_FIELD_USERNAME -> PASSWORD_CARD_TITLE_USERNAME
+            else -> PASSWORD_CARD_SHOW_ALL
+        }
+    }
+}
+
+@Serializable
 data class VaultUiPreferences(
     val defaultsVersion: Int = 0,
     val themeMode: String = "SYSTEM",
@@ -60,4 +381,5 @@ data class VaultUiPreferences(
     val generatorHistory: List<GeneratedHistoryRecord> = emptyList(),
     val generator: GeneratorUiPreferences = GeneratorUiPreferences(),
     val vaultV2: VaultV2UiPreferences = VaultV2UiPreferences(),
+    val customization: UiCustomizationPreferences = UiCustomizationPreferences(),
 )

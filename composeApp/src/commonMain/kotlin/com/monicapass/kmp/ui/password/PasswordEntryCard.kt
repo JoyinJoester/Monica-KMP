@@ -25,6 +25,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.monicapass.kmp.domain.VaultEntry
+import com.monicapass.kmp.domain.UiCustomizationPreferences
 import com.monicapass.kmp.ui.icons.MonicaIcons
 
 @Composable
@@ -34,10 +35,18 @@ fun PasswordEntryCard(
     onClick: () -> Unit,
     onToggleFavorite: () -> Unit,
     modifier: Modifier = Modifier,
+    customization: UiCustomizationPreferences = UiCustomizationPreferences(),
+    authenticatorCode: String? = null,
+    stackCount: Int = 1,
 ) {
+    val showAuthenticator = customization.passwordCardShowAuthenticator && !authenticatorCode.isNullOrBlank()
+    val visibleFields = visiblePasswordCardFields(customization, showAuthenticator)
+    val hasSourceIcon = entry.customIconType != VaultEntry.ICON_TYPE_NONE &&
+        !entry.customIconValue.isNullOrBlank()
+    val showIcon = shouldShowPasswordPageCardIcon(customization, hasSourceIcon)
     val shape = RoundedCornerShape(16.dp)
     Card(
-        modifier = modifier.fillMaxWidth(),
+        modifier = modifier.fillMaxWidth().clickable(onClick = onClick),
         shape = shape,
         colors = CardDefaults.cardColors(
             containerColor = if (selected) {
@@ -49,45 +58,69 @@ fun PasswordEntryCard(
         elevation = CardDefaults.cardElevation(defaultElevation = 3.dp, pressedElevation = 6.dp),
     ) {
         Row(
-            modifier = Modifier.fillMaxWidth().clickable(onClick = onClick).padding(20.dp),
+            modifier = Modifier.fillMaxWidth().padding(20.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            Surface(
-                modifier = Modifier.size(40.dp),
-                shape = RoundedCornerShape(12.dp),
-                color = MaterialTheme.colorScheme.primaryContainer,
-                contentColor = MaterialTheme.colorScheme.onPrimaryContainer,
-            ) {
-                Box(contentAlignment = Alignment.Center) {
-                    Icon(MonicaIcons.Field.key, contentDescription = null, modifier = Modifier.size(22.dp))
-                }
+            if (showIcon) {
+                PasswordCardIcon(entry, customization)
+                Spacer(Modifier.width(16.dp))
             }
-            Spacer(Modifier.width(16.dp))
             Column(
                 modifier = Modifier.weight(1f),
                 verticalArrangement = Arrangement.spacedBy(8.dp),
             ) {
-                Text(
-                    text = entry.title.ifBlank { "未命名" },
-                    style = MaterialTheme.typography.titleLarge,
-                    fontWeight = FontWeight.Bold,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                )
-                if (entry.username.isNotBlank()) {
-                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Text(
+                        text = entry.title.ifBlank { "未命名" },
+                        modifier = Modifier.weight(1f),
+                        style = MaterialTheme.typography.titleLarge,
+                        fontWeight = FontWeight.Bold,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                    if (stackCount > 1) {
+                        Surface(
+                            shape = RoundedCornerShape(10.dp),
+                            color = MaterialTheme.colorScheme.secondaryContainer,
+                            contentColor = MaterialTheme.colorScheme.onSecondaryContainer,
+                        ) {
+                            Text(
+                                text = stackCount.toString(),
+                                modifier = Modifier.padding(horizontal = 8.dp, vertical = 2.dp),
+                                style = MaterialTheme.typography.labelMedium,
+                                fontWeight = FontWeight.Bold,
+                            )
+                        }
+                    }
+                }
+                visibleFields.forEach { field ->
+                    when (field) {
+                        UiCustomizationPreferences.PASSWORD_FIELD_USERNAME -> PasswordCardField(
+                            icon = MonicaIcons.Field.account,
+                            value = entry.username,
+                        )
+                        UiCustomizationPreferences.PASSWORD_FIELD_WEBSITE -> PasswordCardField(
+                            icon = MonicaIcons.Field.website,
+                            value = entry.allWebsites.firstOrNull().orEmpty(),
+                        )
+                    }
+                }
+                if (showAuthenticator) {
+                    Row(
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
                         Icon(
-                            MonicaIcons.Field.account,
+                            MonicaIcons.Field.security,
                             contentDescription = null,
                             modifier = Modifier.size(18.dp),
-                            tint = MaterialTheme.colorScheme.primary.copy(alpha = 0.8f),
+                            tint = MaterialTheme.colorScheme.primary,
                         )
                         Text(
-                            text = entry.username,
-                            style = MaterialTheme.typography.bodyLarge,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis,
+                            text = formatCardAuthenticatorCode(checkNotNull(authenticatorCode)),
+                            style = MaterialTheme.typography.titleMedium,
+                            fontWeight = FontWeight.Bold,
+                            color = MaterialTheme.colorScheme.primary,
                         )
                     }
                 }
@@ -102,3 +135,81 @@ fun PasswordEntryCard(
         }
     }
 }
+
+@Composable
+private fun PasswordCardIcon(entry: VaultEntry, customization: UiCustomizationPreferences) {
+    val initial = entry.allWebsites.firstOrNull()
+        ?.substringAfter("://")
+        ?.removePrefix("www.")
+        ?.firstOrNull(Char::isLetterOrDigit)
+        ?: entry.title.firstOrNull(Char::isLetterOrDigit)
+    val hasSourceIcon = entry.customIconType != VaultEntry.ICON_TYPE_NONE &&
+        !entry.customIconValue.isNullOrBlank()
+    Surface(
+        modifier = Modifier.size(40.dp),
+        shape = RoundedCornerShape(12.dp),
+        color = MaterialTheme.colorScheme.primaryContainer,
+        contentColor = MaterialTheme.colorScheme.onPrimaryContainer,
+    ) {
+        Box(contentAlignment = Alignment.Center) {
+            if (!hasSourceIcon &&
+                customization.unmatchedIconHandlingStrategy == UiCustomizationPreferences.UNMATCHED_INITIAL &&
+                initial != null
+            ) {
+                Text(initial.uppercaseChar().toString(), fontWeight = FontWeight.Bold)
+            } else {
+                Icon(
+                    imageVector = when (entry.customIconType) {
+                        VaultEntry.ICON_TYPE_FAVICON -> MonicaIcons.Field.website
+                        VaultEntry.ICON_TYPE_UPLOADED -> MonicaIcons.Action.image
+                        VaultEntry.ICON_TYPE_SIMPLE -> MonicaIcons.Navigation.passwords
+                        else -> MonicaIcons.Field.key
+                    },
+                    contentDescription = null,
+                    modifier = Modifier.size(22.dp),
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun PasswordCardField(icon: androidx.compose.ui.graphics.vector.ImageVector, value: String) {
+    if (value.isBlank()) return
+    Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+        Icon(
+            icon,
+            contentDescription = null,
+            modifier = Modifier.size(18.dp),
+            tint = MaterialTheme.colorScheme.primary.copy(alpha = 0.8f),
+        )
+        Text(
+            text = value,
+            style = MaterialTheme.typography.bodyLarge,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+        )
+    }
+}
+
+private fun formatCardAuthenticatorCode(code: String): String {
+    val split = (code.length / 2).coerceAtLeast(1)
+    return code.chunked(split).joinToString(" ")
+}
+
+internal fun visiblePasswordCardFields(
+    customization: UiCustomizationPreferences,
+    hasAuthenticator: Boolean,
+): List<String> = if (hasAuthenticator && customization.passwordCardHideOtherContentWhenAuthenticator) {
+    emptyList()
+} else {
+    customization.passwordCardDisplayFields
+}
+
+internal fun shouldShowPasswordPageCardIcon(
+    customization: UiCustomizationPreferences,
+    hasSourceIcon: Boolean,
+): Boolean = customization.iconCardsEnabled &&
+    customization.passwordPageIconEnabled &&
+    (hasSourceIcon || customization.unmatchedIconHandlingStrategy != UiCustomizationPreferences.UNMATCHED_HIDE)

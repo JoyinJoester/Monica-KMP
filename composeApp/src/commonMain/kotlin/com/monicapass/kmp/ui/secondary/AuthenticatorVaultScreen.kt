@@ -3,6 +3,7 @@ package com.monicapass.kmp.ui.secondary
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.background
+import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -14,6 +15,7 @@ import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -65,6 +67,7 @@ import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.VerticalDivider
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.State
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -76,6 +79,9 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.input.PasswordVisualTransformation
@@ -83,6 +89,7 @@ import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.monicapass.kmp.domain.QrImportPreview
+import com.monicapass.kmp.domain.UiCustomizationPreferences
 import com.monicapass.kmp.domain.VaultAuthenticatorData
 import com.monicapass.kmp.domain.VaultCategory
 import com.monicapass.kmp.domain.VaultEntry
@@ -94,6 +101,7 @@ import com.monicapass.kmp.domain.generateVaultOtp
 import com.monicapass.kmp.domain.buildOtpAuthUri
 import com.monicapass.kmp.domain.parseQrImport
 import com.monicapass.kmp.domain.vaultOtpRemainingSeconds
+import com.monicapass.kmp.domain.vaultOtpCodeForCopy
 import com.monicapass.kmp.presentation.VaultAppState
 import com.monicapass.kmp.presentation.VaultDestination
 import com.monicapass.kmp.ui.components.ActionStrip
@@ -102,23 +110,17 @@ import com.monicapass.kmp.ui.icons.MonicaIcons
 import com.monicapass.kmp.ui.platform.LocalSensitiveClipboard
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
+import kotlin.math.PI
+import kotlin.math.sin
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun AuthenticatorVaultScreen(state: VaultAppState, modifier: Modifier = Modifier) {
-    var nowSeconds by remember { mutableLongStateOf(System.currentTimeMillis() / 1_000) }
     val editorItem = state.secondaryEditorItemId?.let { id ->
         state.secureItems.firstOrNull { it.id == id && it.itemType == VaultSecureItemType.AUTHENTICATOR }
     }
     val detailItem = state.secondaryDetailItemId?.let { id ->
         state.secureItems.firstOrNull { it.id == id && it.itemType == VaultSecureItemType.AUTHENTICATOR }
-    }
-
-    LaunchedEffect(Unit) {
-        while (true) {
-            nowSeconds = System.currentTimeMillis() / 1_000
-            delay(1_000)
-        }
     }
 
     BoxWithConstraints(modifier) {
@@ -150,7 +152,6 @@ fun AuthenticatorVaultScreen(state: VaultAppState, modifier: Modifier = Modifier
                 )
                 detailItem != null -> AuthenticatorDetailPage(
                     item = detailItem,
-                    nowSeconds = nowSeconds,
                     state = state,
                     onBack = state::closeSecondaryDetail,
                     modifier = Modifier.weight(1f).fillMaxHeight(),
@@ -640,6 +641,91 @@ private fun authenticatorIconFor(type: String, value: String?, otpType: VaultOtp
     else -> MonicaIcons.Navigation.authenticator
 }
 
+@Composable
+private fun AuthenticatorLeadingIcon(
+    item: VaultSecureItem,
+    data: VaultAuthenticatorData,
+    customization: UiCustomizationPreferences,
+) {
+    if (!customization.iconCardsEnabled || !customization.authenticatorPageIconEnabled) return
+    val hasMatchedIcon = (
+        data.customIconType != VaultEntry.ICON_TYPE_NONE && !data.customIconValue.isNullOrBlank()
+        ) || data.otpType == VaultOtpType.STEAM
+    if (!hasMatchedIcon && customization.unmatchedIconHandlingStrategy == UiCustomizationPreferences.UNMATCHED_HIDE) {
+        return
+    }
+    Surface(
+        modifier = Modifier.size(44.dp),
+        shape = CircleShape,
+        color = MaterialTheme.colorScheme.secondaryContainer,
+    ) {
+        Box(contentAlignment = Alignment.Center) {
+            if (!hasMatchedIcon &&
+                customization.unmatchedIconHandlingStrategy == UiCustomizationPreferences.UNMATCHED_INITIAL
+            ) {
+                Text(
+                    text = resolveIconInitial(data.link, data.issuer.ifBlank { item.title }),
+                    color = MaterialTheme.colorScheme.onSecondaryContainer,
+                    style = MaterialTheme.typography.titleLarge,
+                    fontWeight = FontWeight.SemiBold,
+                )
+            } else {
+                Icon(
+                    authenticatorIconFor(data.customIconType, data.customIconValue, data.otpType),
+                    contentDescription = null,
+                    tint = MaterialTheme.colorScheme.onSecondaryContainer,
+                )
+            }
+        }
+    }
+    Spacer(Modifier.width(12.dp))
+}
+
+@Composable
+private fun PasskeyLeadingIcon(
+    passkey: VaultPasskey,
+    customization: UiCustomizationPreferences,
+) {
+    if (!customization.iconCardsEnabled || !customization.passkeyPageIconEnabled) return
+    val hasMatchedIcon = !passkey.iconUrl.isNullOrBlank()
+    if (!hasMatchedIcon && customization.unmatchedIconHandlingStrategy == UiCustomizationPreferences.UNMATCHED_HIDE) {
+        return
+    }
+    Surface(
+        modifier = Modifier.size(40.dp),
+        shape = CircleShape,
+        color = MaterialTheme.colorScheme.primaryContainer,
+    ) {
+        Box(contentAlignment = Alignment.Center) {
+            if (!hasMatchedIcon &&
+                customization.unmatchedIconHandlingStrategy == UiCustomizationPreferences.UNMATCHED_INITIAL
+            ) {
+                Text(
+                    text = resolveIconInitial(passkey.rpId, passkey.displayTitle()),
+                    color = MaterialTheme.colorScheme.onPrimaryContainer,
+                    style = MaterialTheme.typography.titleMedium,
+                    fontWeight = FontWeight.SemiBold,
+                )
+            } else {
+                Icon(
+                    if (hasMatchedIcon) MonicaIcons.Field.website else MonicaIcons.Navigation.passkey,
+                    contentDescription = null,
+                    tint = MaterialTheme.colorScheme.onPrimaryContainer,
+                )
+            }
+        }
+    }
+    Spacer(Modifier.width(12.dp))
+}
+
+private fun resolveIconInitial(primary: String?, secondary: String?): String =
+    sequenceOf(primary, secondary)
+        .mapNotNull { source -> source?.trim()?.firstOrNull { !it.isWhitespace() } }
+        .firstOrNull()
+        ?.uppercaseChar()
+        ?.toString()
+        ?: "#"
+
 private fun authenticatorStorageLabel(item: VaultSecureItem?): String = when {
     item?.bitwardenVaultId != null -> "Bitwarden"
     item?.keepassDatabaseId != null -> "KeePass"
@@ -846,18 +932,13 @@ private fun AuthenticatorListScaffold(
     var showBatchDelete by remember { mutableStateOf(false) }
     var showCategoryPicker by remember { mutableStateOf(false) }
     var showTopActionsMenu by remember { mutableStateOf(false) }
-    var nowSeconds by remember { mutableLongStateOf(System.currentTimeMillis() / 1_000) }
+    val nowMillisState = remember { mutableLongStateOf(System.currentTimeMillis()) }
+    val progressMillisState = remember { mutableLongStateOf(System.currentTimeMillis()) }
+    val customization = state.uiCustomizationPreferences
     val clipboard = LocalSensitiveClipboard.current
     val clipboardScope = rememberCoroutineScope()
     val editorItem = state.secondaryEditorItemId?.let { id ->
         state.secureItems.firstOrNull { it.id == id }
-    }
-
-    LaunchedEffect(Unit) {
-        while (true) {
-            nowSeconds = System.currentTimeMillis() / 1_000
-            delay(1_000)
-        }
     }
 
     if (inlineEditor && state.isSecondaryEditorOpen) {
@@ -882,7 +963,6 @@ private fun AuthenticatorListScaffold(
     if (inlineEditor && detailItem != null) {
         AuthenticatorDetailPage(
             item = detailItem,
-            nowSeconds = nowSeconds,
             state = state,
             onBack = state::closeSecondaryDetail,
             modifier = modifier,
@@ -893,6 +973,33 @@ private fun AuthenticatorListScaffold(
     val filteredItems = state.visibleSecureItems(VaultSecureItemType.AUTHENTICATOR)
         .filter { item -> matchesAuthenticatorFilter(item, selectedFilter, selectedCategoryId) }
         .sortedWith(compareBy<VaultSecureItem>({ it.sortOrder }, { it.title.lowercase() }))
+    val hasUnifiedTimedItems = filteredItems.any { item ->
+        val data = item.authenticator
+        data != null && data.otpType != VaultOtpType.HOTP && data.period in setOf(30, 60)
+    }
+    val unifiedProgressEnabled = customization.validatorUnifiedProgressBar ==
+        UiCustomizationPreferences.UNIFIED_PROGRESS_ENABLED && hasUnifiedTimedItems
+    val individualProgressNeeded = filteredItems.any { item ->
+        val data = item.authenticator
+        data != null && data.otpType != VaultOtpType.HOTP &&
+            !(unifiedProgressEnabled && data.period in setOf(30, 60))
+    }
+    val progressTickerNeeded = unifiedProgressEnabled || individualProgressNeeded
+    LaunchedEffect(filteredItems.isNotEmpty()) {
+        if (filteredItems.isEmpty()) return@LaunchedEffect
+        while (true) {
+            nowMillisState.longValue = System.currentTimeMillis()
+            delay(1_000L)
+        }
+    }
+    LaunchedEffect(progressTickerNeeded, customization.validatorSmoothProgress) {
+        if (!progressTickerNeeded) return@LaunchedEffect
+        val tickMillis = if (customization.validatorSmoothProgress) 100L else 1_000L
+        while (true) {
+            progressMillisState.longValue = System.currentTimeMillis()
+            delay(tickMillis)
+        }
+    }
     val topBarTitle = authenticatorFilterTitle(selectedFilter, selectedCategoryId, state.categoryRecords)
     Scaffold(
         modifier = modifier,
@@ -984,28 +1091,61 @@ private fun AuthenticatorListScaffold(
             }
         },
     ) { padding ->
-        LazyColumn(
-            modifier = Modifier.fillMaxSize().padding(padding),
-            contentPadding = PaddingValues(16.dp, 12.dp, 16.dp, 96.dp),
-            verticalArrangement = Arrangement.spacedBy(10.dp),
-        ) {
+        Column(Modifier.fillMaxSize().padding(padding)) {
+            if (unifiedProgressEnabled) {
+                AuthenticatorUnifiedProgress(
+                    nowMillisState = progressMillisState,
+                    customization = customization,
+                    modifier = Modifier.fillMaxWidth(),
+                )
+            }
+            LazyColumn(
+                modifier = Modifier.weight(1f).fillMaxWidth(),
+                contentPadding = PaddingValues(16.dp, 4.dp, 16.dp, 96.dp),
+                verticalArrangement = Arrangement.spacedBy(10.dp),
+            ) {
                 if (filteredItems.isEmpty()) {
                     item("empty") { SecondaryEmptyState("暂无验证器") }
                 }
                 items(filteredItems, key = VaultSecureItem::id) { item ->
                     val data = checkNotNull(item.authenticator)
-                    val code = generateVaultOtp(data, nowSeconds)
+                    val nowMillis = nowMillisState.longValue
+                    val nowSeconds = nowMillis / 1_000L
+                    val code = remember(data, nowSeconds) { generateVaultOtp(data, nowSeconds) }
                     var itemMenuExpanded by remember(item.id) { mutableStateOf(false) }
+                    var codeVisible by remember(item.id, customization.authenticatorCardHideCodeByDefault) {
+                        mutableStateOf(!customization.authenticatorCardHideCodeByDefault)
+                    }
                     Card(
                         modifier = Modifier.fillMaxWidth().combinedClickable(
                             onClick = {
                                 if (selectedIds.isNotEmpty()) {
                                     selectedIds = if (item.id in selectedIds) selectedIds - item.id else selectedIds + item.id
+                                } else if (customization.authenticatorCardHideCodeByDefault) {
+                                    codeVisible = !codeVisible
                                 } else {
-                                    clipboardScope.launch { clipboard.copySensitive(code) }
+                                    val copiedCode = vaultOtpCodeForCopy(
+                                        data = data,
+                                        currentSeconds = nowSeconds,
+                                        copyNextCodeWhenExpiring = customization.copyNextCodeWhenExpiring,
+                                    )
+                                    clipboardScope.launch { clipboard.copySensitive(copiedCode) }
                                 }
                             },
-                            onLongClick = { selectedIds = selectedIds + item.id },
+                            onLongClick = {
+                                if (selectedIds.isNotEmpty()) {
+                                    selectedIds = if (item.id in selectedIds) selectedIds - item.id else selectedIds + item.id
+                                } else if (customization.authenticatorCardHideCodeByDefault) {
+                                    val copiedCode = vaultOtpCodeForCopy(
+                                        data = data,
+                                        currentSeconds = nowSeconds,
+                                        copyNextCodeWhenExpiring = customization.copyNextCodeWhenExpiring,
+                                    )
+                                    clipboardScope.launch { clipboard.copySensitive(copiedCode) }
+                                } else {
+                                    selectedIds = selectedIds + item.id
+                                }
+                            },
                         ),
                         shape = MaterialTheme.shapes.medium,
                         elevation = CardDefaults.cardElevation(defaultElevation = 2.dp),
@@ -1028,25 +1168,19 @@ private fun AuthenticatorListScaffold(
                                         },
                                     )
                                 }
-                                Surface(
-                                    modifier = Modifier.size(44.dp),
-                                    shape = CircleShape,
-                                    color = MaterialTheme.colorScheme.secondaryContainer,
-                                ) {
-                                    Box(contentAlignment = Alignment.Center) {
-                                        Icon(
-                                            authenticatorIconFor(data.customIconType, data.customIconValue, data.otpType),
-                                            contentDescription = null,
-                                            tint = MaterialTheme.colorScheme.onSecondaryContainer,
-                                        )
-                                    }
-                                }
-                                Spacer(Modifier.width(12.dp))
+                                AuthenticatorLeadingIcon(item, data, customization)
                                 Column(Modifier.weight(1f)) {
                                     Text(item.title, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
                                     val boundTitle = state.entries.firstOrNull { it.id == data.boundPasswordId }?.title.orEmpty()
+                                    val configuredFields = customization.authenticatorCardDisplayFields.mapNotNull { field ->
+                                        when (field) {
+                                            UiCustomizationPreferences.AUTHENTICATOR_FIELD_ISSUER -> data.issuer
+                                            UiCustomizationPreferences.AUTHENTICATOR_FIELD_ACCOUNT_NAME -> data.accountName
+                                            else -> null
+                                        }.orEmpty().takeIf(String::isNotBlank)
+                                    }
                                     Text(
-                                        listOf(data.issuer, data.accountName, boundTitle.takeIf(String::isNotBlank)?.let { "绑定：$it" }.orEmpty())
+                                        (configuredFields + boundTitle.takeIf(String::isNotBlank)?.let { "绑定：$it" }.orEmpty())
                                             .filter(String::isNotBlank)
                                             .joinToString("\n"),
                                         style = MaterialTheme.typography.bodySmall,
@@ -1130,7 +1264,7 @@ private fun AuthenticatorListScaffold(
                             }
                             Row(verticalAlignment = Alignment.CenterVertically) {
                                 Text(
-                                    formatAuthenticatorCode(code),
+                                    if (codeVisible) formatAuthenticatorCode(code) else maskAuthenticatorCode(code),
                                     modifier = Modifier.weight(1f),
                                     style = MaterialTheme.typography.headlineLarge,
                                     color = MaterialTheme.colorScheme.primary,
@@ -1138,10 +1272,13 @@ private fun AuthenticatorListScaffold(
                                     fontFamily = FontFamily.Monospace,
                                 )
                                 if (data.otpType != VaultOtpType.HOTP) {
+                                    val nextCode = remember(data, nowSeconds) {
+                                        generateVaultOtp(data, nowSeconds + data.period)
+                                    }
                                     Column(horizontalAlignment = Alignment.End) {
                                         Text("Next", style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.primary)
                                         Text(
-                                            formatAuthenticatorCode(generateVaultOtp(data, nowSeconds + data.period)),
+                                            if (codeVisible) formatAuthenticatorCode(nextCode) else maskAuthenticatorCode(nextCode),
                                             style = MaterialTheme.typography.labelSmall,
                                             fontFamily = FontFamily.Monospace,
                                             color = MaterialTheme.colorScheme.onSurfaceVariant,
@@ -1149,12 +1286,18 @@ private fun AuthenticatorListScaffold(
                                     }
                                 }
                                 if (data.otpType == VaultOtpType.HOTP) {
-                                    IconButton(onClick = { clipboardScope.launch { clipboard.copySensitive(code) } }) {
+                                    IconButton(onClick = {
+                                        val copiedCode = vaultOtpCodeForCopy(
+                                            data = data,
+                                            currentSeconds = nowSeconds,
+                                            copyNextCodeWhenExpiring = customization.copyNextCodeWhenExpiring,
+                                        )
+                                        clipboardScope.launch { clipboard.copySensitive(copiedCode) }
+                                    }) {
                                         Icon(MonicaIcons.Action.copy, contentDescription = "复制验证码")
                                     }
                                 }
                             }
-                            val remaining = vaultOtpRemainingSeconds(data, nowSeconds)
                             if (data.otpType == VaultOtpType.HOTP) {
                                 Row(
                                     modifier = Modifier.fillMaxWidth(),
@@ -1176,22 +1319,19 @@ private fun AuthenticatorListScaffold(
                                     }
                                 }
                             } else {
-                                Row(verticalAlignment = Alignment.CenterVertically) {
-                                    LinearProgressIndicator(
-                                        progress = { 1f - remaining.toFloat() / data.period.coerceAtLeast(1).toFloat() },
-                                        modifier = Modifier.weight(1f),
-                                    )
-                                    Text(
-                                        "${remaining}s",
-                                        modifier = Modifier.padding(start = 8.dp),
-                                        style = MaterialTheme.typography.bodySmall,
-                                        color = if (remaining <= 5) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurfaceVariant,
+                                val unifiedOwnsProgress = unifiedProgressEnabled && data.period in setOf(30, 60)
+                                if (!unifiedOwnsProgress) {
+                                    AuthenticatorProgressRow(
+                                        data = data,
+                                        nowMillisState = progressMillisState,
+                                        customization = customization,
                                     )
                                 }
                             }
                         }
                     }
                 }
+            }
         }
     }
 
@@ -1281,6 +1421,127 @@ private fun AuthenticatorListScaffold(
     }
 }
 
+@Composable
+private fun AuthenticatorUnifiedProgress(
+    nowMillisState: State<Long>,
+    customization: UiCustomizationPreferences,
+    modifier: Modifier = Modifier,
+) {
+    val nowMillis = nowMillisState.value
+    val period = 30
+    val progress = authenticatorProgress(period, nowMillis, customization.validatorSmoothProgress)
+    val effectiveMillis = if (customization.validatorSmoothProgress) nowMillis else (nowMillis / 1_000L) * 1_000L
+    val remaining = remainingSecondsForPeriod(effectiveMillis, period)
+    val progressColor = if (remaining <= 5) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.primary
+    Row(
+        modifier = modifier.padding(horizontal = 16.dp, vertical = 4.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Box(
+            modifier = Modifier.weight(1f).height(12.dp),
+        ) {
+            AuthenticatorProgressBar(
+                progress = progress,
+                style = customization.validatorProgressBarStyle,
+                activeColor = progressColor,
+                trackColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f),
+            )
+        }
+        Spacer(Modifier.width(12.dp))
+        Text(
+            "${remaining}s",
+            style = MaterialTheme.typography.labelLarge,
+            fontWeight = FontWeight.Bold,
+            color = progressColor,
+        )
+    }
+}
+
+@Composable
+private fun AuthenticatorProgressRow(
+    data: VaultAuthenticatorData,
+    nowMillisState: State<Long>,
+    customization: UiCustomizationPreferences,
+) {
+    val nowMillis = nowMillisState.value
+    val remaining = vaultOtpRemainingSeconds(data, nowMillis / 1_000)
+    val progress = authenticatorProgress(data.period, nowMillis, customization.validatorSmoothProgress)
+    val progressColor = if (remaining <= 5) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.primary
+    Row(verticalAlignment = Alignment.CenterVertically) {
+        Box(Modifier.weight(1f)) {
+            AuthenticatorProgressBar(
+                progress = progress,
+                style = customization.validatorProgressBarStyle,
+                activeColor = progressColor,
+            )
+        }
+        Text(
+            "${remaining}s",
+            modifier = Modifier.padding(start = 8.dp),
+            style = MaterialTheme.typography.bodySmall,
+            color = if (remaining <= 5) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+    }
+}
+
+@Composable
+private fun AuthenticatorProgressBar(
+    progress: Float,
+    style: String,
+    activeColor: androidx.compose.ui.graphics.Color = MaterialTheme.colorScheme.primary,
+    trackColor: androidx.compose.ui.graphics.Color = MaterialTheme.colorScheme.primary.copy(alpha = 0.22f),
+) {
+    val normalized = progress.coerceIn(0f, 1f)
+    if (style == UiCustomizationPreferences.PROGRESS_STYLE_LINEAR) {
+        LinearProgressIndicator(
+            progress = { normalized },
+            modifier = Modifier.fillMaxWidth(),
+            color = activeColor,
+            trackColor = trackColor,
+        )
+        return
+    }
+    Canvas(Modifier.fillMaxWidth().height(12.dp)) {
+        val centerY = size.height / 2f
+        drawLine(
+            color = trackColor,
+            start = androidx.compose.ui.geometry.Offset(0f, centerY),
+            end = androidx.compose.ui.geometry.Offset(size.width, centerY),
+            strokeWidth = 3f,
+            cap = StrokeCap.Round,
+        )
+        val endX = size.width * normalized
+        if (endX <= 0f) return@Canvas
+        val path = Path().apply {
+            moveTo(0f, centerY)
+            var x = 0f
+            while (x <= endX) {
+                val y = centerY + sin((x / 18f) * PI).toFloat() * size.height * 0.28f
+                lineTo(x, y)
+                x += 2f
+            }
+        }
+        drawPath(path, color = activeColor, style = Stroke(width = 3f, cap = StrokeCap.Round))
+    }
+}
+
+private fun authenticatorProgress(
+    periodSeconds: Int,
+    nowMillis: Long,
+    smooth: Boolean,
+): Float {
+    val periodMillis = periodSeconds.coerceAtLeast(1) * 1_000L
+    val timestamp = if (smooth) nowMillis else (nowMillis / 1_000L) * 1_000L
+    val elapsed = ((timestamp % periodMillis) + periodMillis) % periodMillis
+    return elapsed.toFloat() / periodMillis.toFloat()
+}
+
+private fun remainingSecondsForPeriod(nowMillis: Long, periodSeconds: Int): Int {
+    val periodMillis = periodSeconds.coerceAtLeast(1) * 1_000L
+    val elapsed = ((nowMillis % periodMillis) + periodMillis) % periodMillis
+    return ((periodMillis - elapsed + 999L) / 1_000L).toInt()
+}
+
 private fun formatAuthenticatorCode(code: String): String = when (code.length) {
     5 -> "${code.take(2)} ${code.drop(2)}"
     6 -> "${code.take(3)} ${code.drop(3)}"
@@ -1288,22 +1549,30 @@ private fun formatAuthenticatorCode(code: String): String = when (code.length) {
     else -> code
 }
 
+private fun maskAuthenticatorCode(code: String): String = formatAuthenticatorCode("•".repeat(code.length))
+
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun AuthenticatorDetailPage(
     item: VaultSecureItem,
-    nowSeconds: Long,
     state: VaultAppState,
     onBack: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val data = item.authenticator ?: return
+    var nowSeconds by remember(item.id) { mutableLongStateOf(System.currentTimeMillis() / 1_000L) }
     var secretVisible by remember(item.id) { mutableStateOf(false) }
     val clipboard = LocalSensitiveClipboard.current
     val scope = rememberCoroutineScope()
-    val code = generateVaultOtp(data, nowSeconds)
+    val code = remember(data, nowSeconds) { generateVaultOtp(data, nowSeconds) }
     val otpAuthUri = buildOtpAuthUri(data)
-    val remaining = vaultOtpRemainingSeconds(data, nowSeconds)
+    val remaining = remember(data, nowSeconds) { vaultOtpRemainingSeconds(data, nowSeconds) }
+    LaunchedEffect(item.id) {
+        while (true) {
+            nowSeconds = System.currentTimeMillis() / 1_000L
+            delay(1_000L)
+        }
+    }
     Scaffold(
         modifier = modifier.fillMaxSize(),
         topBar = {
@@ -1344,7 +1613,14 @@ private fun AuthenticatorDetailPage(
                     Text(code, style = MaterialTheme.typography.displaySmall, color = MaterialTheme.colorScheme.onPrimaryContainer, fontWeight = FontWeight.Bold)
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Text(if (remaining > 0) "${remaining}s 后刷新" else "计数器 ${data.counter}", modifier = Modifier.weight(1f), color = MaterialTheme.colorScheme.onPrimaryContainer)
-                        IconButton(onClick = { scope.launch { clipboard.copySensitive(code) } }) {
+                        IconButton(onClick = {
+                            val copiedCode = vaultOtpCodeForCopy(
+                                data = data,
+                                currentSeconds = nowSeconds,
+                                copyNextCodeWhenExpiring = state.uiCustomizationPreferences.copyNextCodeWhenExpiring,
+                            )
+                            scope.launch { clipboard.copySensitive(copiedCode) }
+                        }) {
                             Icon(MonicaIcons.Action.copy, contentDescription = "复制验证码", tint = MaterialTheme.colorScheme.onPrimaryContainer)
                         }
                     }
@@ -1492,13 +1768,7 @@ private fun PasskeyListContent(
                         ).padding(16.dp),
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
-                        Icon(
-                            MonicaIcons.Navigation.passkey,
-                            contentDescription = null,
-                            modifier = Modifier.size(40.dp),
-                            tint = MaterialTheme.colorScheme.primary,
-                        )
-                        Spacer(Modifier.width(12.dp))
+                        PasskeyLeadingIcon(passkey, state.uiCustomizationPreferences)
                         Column(Modifier.weight(1f)) {
                             Text(
                                 passkey.displayTitle(),

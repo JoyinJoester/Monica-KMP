@@ -39,7 +39,10 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.monicapass.kmp.domain.VaultEntry
 import com.monicapass.kmp.domain.VaultAttachment
+import com.monicapass.kmp.domain.VaultCustomField
 import com.monicapass.kmp.domain.VaultPasswordOwnership
+import com.monicapass.kmp.domain.PasswordSecurityIssue
+import com.monicapass.kmp.domain.PasswordSecurityReport
 import com.monicapass.kmp.ui.components.ActionStrip
 import com.monicapass.kmp.ui.components.ActionStripItem
 import com.monicapass.kmp.ui.icons.MonicaIcons
@@ -59,6 +62,9 @@ fun PasswordDetailPane(
     onExportAttachment: (String) -> Unit,
     onDeleteAttachment: (String) -> Unit,
     modifier: Modifier = Modifier,
+    securityReport: PasswordSecurityReport? = null,
+    showSecurityAnalysis: Boolean = true,
+    separateUsernameAccountEnabled: Boolean = false,
 ) {
     var revealPassword by remember(entry?.id) { mutableStateOf(false) }
     var revealAuthenticator by remember(entry?.id) { mutableStateOf(false) }
@@ -76,6 +82,31 @@ fun PasswordDetailPane(
         }
         return
     }
+    val hasAliasMeta = entry.customFields.any {
+        it.title == VaultCustomField.USERNAME_ALIAS_META_FIELD_TITLE &&
+            it.value == VaultCustomField.USERNAME_ALIAS_META_VALUE
+    }
+    val separatedUsername = entry.customFields.firstOrNull {
+        it.title == VaultCustomField.USERNAME_ALIAS_FIELD_TITLE || (hasAliasMeta && it.title == "用户名")
+    }?.value.orEmpty()
+    val displayCustomFields = entry.customFields
+        .filterNot {
+            it.title == VaultCustomField.USERNAME_ALIAS_META_FIELD_TITLE ||
+                it.title == VaultCustomField.MANUAL_STACK_GROUP_FIELD_TITLE ||
+                it.title == VaultCustomField.NO_STACK_FIELD_TITLE
+        }
+        .filterNot {
+            separateUsernameAccountEnabled &&
+                (it.title == VaultCustomField.USERNAME_ALIAS_FIELD_TITLE || (hasAliasMeta && it.title == "用户名"))
+        }
+        .map { field ->
+            if (!separateUsernameAccountEnabled && field.title == VaultCustomField.USERNAME_ALIAS_FIELD_TITLE) {
+                field.copy(title = "用户名")
+            } else {
+                field
+            }
+        }
+    val securityIssues = securityReport?.findings?.firstOrNull { it.entryId == entry.id }?.issues.orEmpty()
 
     Scaffold(
         modifier = modifier,
@@ -147,10 +178,20 @@ fun PasswordDetailPane(
             item("account") {
                 DetailCard(
                     icon = MonicaIcons.Field.account,
-                    title = "账户",
+                    title = if (separateUsernameAccountEnabled) "账号" else "账户",
                     value = entry.username.ifBlank { "未填写" },
                     copyValue = entry.username.takeIf(String::isNotBlank),
                 )
+            }
+            if (separateUsernameAccountEnabled && separatedUsername.isNotBlank()) {
+                item("username-alias") {
+                    DetailCard(
+                        icon = MonicaIcons.Field.account,
+                        title = "用户名",
+                        value = separatedUsername,
+                        copyValue = separatedUsername,
+                    )
+                }
             }
             if (entry.password.isNotBlank()) {
                 item("password") {
@@ -170,6 +211,22 @@ fun PasswordDetailPane(
                         },
                         trailingDescription = if (revealPassword) "隐藏密码" else "显示密码",
                         onTrailingClick = { revealPassword = !revealPassword },
+                    )
+                }
+            }
+            if (showSecurityAnalysis && securityIssues.isNotEmpty()) {
+                item("security-analysis") {
+                    DetailCard(
+                        icon = MonicaIcons.Field.security,
+                        title = "安全分析",
+                        value = securityIssues.joinToString(" · ") { issue ->
+                            when (issue) {
+                                PasswordSecurityIssue.WEAK -> "密码强度较弱"
+                                PasswordSecurityIssue.REUSED -> "密码被重复使用"
+                                PasswordSecurityIssue.STALE -> "长期未更新"
+                                PasswordSecurityIssue.INSECURE_WEBSITE -> "包含不安全网站"
+                            }
+                        },
                     )
                 }
             }
@@ -299,7 +356,7 @@ fun PasswordDetailPane(
                     )
                 }
             }
-            entry.customFields.forEach { field ->
+            displayCustomFields.forEach { field ->
                 item("custom-${field.id}") {
                     val revealed = !field.isProtected || field.id in revealedCustomFields
                     DetailCard(

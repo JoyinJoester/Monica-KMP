@@ -10,6 +10,7 @@ import com.monicapass.kmp.domain.VaultNoteData
 import com.monicapass.kmp.domain.VaultPasskey
 import com.monicapass.kmp.domain.VaultSecureItem
 import com.monicapass.kmp.domain.VaultSecureItemType
+import com.monicapass.kmp.domain.UiCustomizationPreferences
 import com.monicapass.kmp.vault.JvmVaultCrypto
 import com.monicapass.kmp.vault.MemoryVaultStorage
 import com.monicapass.kmp.vault.SecureVaultService
@@ -152,6 +153,8 @@ class VaultAppStateTest {
         val state = VaultAppState(service, this, nowEpochMillis = { 1_000 })
         state.unlock("master-password")
         advanceUntilIdle()
+        assertTrue(state.visibleEntries.isEmpty())
+        assertEquals(null, state.selectedEntry)
 
         state.saveEntry(
             existingId = original.id,
@@ -164,13 +167,28 @@ class VaultAppStateTest {
         )
         advanceUntilIdle()
 
+        val persisted = service.getAll().single { it.id == original.id }
+        assertEquals("GitHub Updated", persisted.title)
+        assertEquals("开发", persisted.category)
+        assertTrue(persisted.isFavorite)
+        assertTrue(persisted.hasAuthenticator)
+        assertTrue(persisted.isArchived)
+        assertEquals("KeePass", persisted.sourceLabel)
+
         val updated = state.selectedEntry
+        assertEquals(original.id, state.selectedEntryId)
         assertEquals("GitHub Updated", updated?.title)
         assertEquals("开发", updated?.category)
         assertTrue(updated?.isFavorite == true)
         assertTrue(updated?.hasAuthenticator == true)
         assertTrue(updated?.isArchived == true)
         assertEquals("KeePass", updated?.sourceLabel)
+
+        state.updateUiCustomizationPreferences(
+            state.uiCustomizationPreferences.copy(smartDeduplicationEnabled = true),
+        )
+        advanceUntilIdle()
+        assertEquals(null, state.selectedEntry)
     }
 
     @Test
@@ -343,6 +361,38 @@ class VaultAppStateTest {
         advanceUntilIdle()
         assertTrue(state.secureItems.isEmpty())
         assertTrue(state.passkeys.isEmpty())
+    }
+
+    @Test
+    fun uiCustomizationPreferencesPersistAcrossLockAndUnlock() = runTest {
+        val service = service()
+        val state = VaultAppState(service, this, nowEpochMillis = { 1_000 })
+        state.createVault("master-password", "master-password")
+        advanceUntilIdle()
+
+        state.updateUiCustomizationPreferences(
+            state.uiCustomizationPreferences.copy(
+                passwordListQuickFiltersEnabled = true,
+                passwordCardDisplayFields = listOf(UiCustomizationPreferences.PASSWORD_FIELD_USERNAME),
+                copyNextCodeWhenExpiring = true,
+                validatorProgressBarStyle = UiCustomizationPreferences.PROGRESS_STYLE_WAVE,
+            ),
+        )
+        advanceUntilIdle()
+        state.lock()
+        state.unlock("master-password")
+        advanceUntilIdle()
+
+        assertTrue(state.uiCustomizationPreferences.passwordListQuickFiltersEnabled)
+        assertEquals(
+            UiCustomizationPreferences.PASSWORD_CARD_TITLE_USERNAME,
+            state.uiCustomizationPreferences.passwordCardDisplayMode,
+        )
+        assertTrue(state.uiCustomizationPreferences.copyNextCodeWhenExpiring)
+        assertEquals(
+            UiCustomizationPreferences.PROGRESS_STYLE_WAVE,
+            state.uiCustomizationPreferences.validatorProgressBarStyle,
+        )
     }
 
     private fun service() = SecureVaultService(
