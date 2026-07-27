@@ -1,5 +1,6 @@
 package com.monicapass.kmp.ui.secondary
 
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.background
@@ -11,6 +12,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -33,9 +35,11 @@ import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableLongStateOf
@@ -46,8 +50,12 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.font.FontFamily
+import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.unit.dp
 import com.monicapass.kmp.domain.VaultOtpType
 import com.monicapass.kmp.domain.VaultSecureItem
@@ -55,6 +63,10 @@ import com.monicapass.kmp.domain.VaultSecureItemType
 import com.monicapass.kmp.domain.generateVaultOtp
 import com.monicapass.kmp.domain.vaultOtpRemainingSeconds
 import com.monicapass.kmp.presentation.VaultAppState
+import com.monicapass.kmp.presentation.SteamAuthenticationIssue
+import com.monicapass.kmp.platform.decodeImageBitmap
+import com.monicapass.kmp.platform.renderQrCodePng
+import com.monicapass.kmp.steam.SteamLoginChallenge
 import com.monicapass.kmp.ui.icons.MonicaIcons
 import com.monicapass.kmp.ui.platform.LocalSensitiveClipboard
 import com.monicapass.kmp.steam.SteamConfirmation
@@ -75,6 +87,8 @@ private enum class SteamSection(val label: StringResource) {
     INVENTORY(Res.string.steam_section_inventory),
     MARKET(Res.string.steam_section_market),
 }
+
+private enum class SteamAuthenticationMode { CREDENTIALS, QR }
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -924,9 +938,13 @@ private fun SteamGuardDetailPage(
 ) {
     val data = item.authenticator ?: return
     var sensitiveVisible by remember(item.id) { mutableStateOf(false) }
+    var authenticationMode by remember(item.id) { mutableStateOf<SteamAuthenticationMode?>(null) }
     val clipboard = LocalSensitiveClipboard.current
     val scope = rememberCoroutineScope()
     val code = generateVaultOtp(data, nowSeconds)
+    DisposableEffect(item.id) {
+        onDispose { state.cancelSteamAuthentication() }
+    }
     Scaffold(
         modifier = modifier.fillMaxSize(),
         topBar = {
@@ -1007,16 +1025,403 @@ private fun SteamGuardDetailPage(
                     Text(stringResource(Res.string.copy_verification_code))
                 }
             }
-            val session = state.steamSession(item.id)
-            Text(
-                if (session?.hasCommunitySession == true) {
-                    stringResource(Res.string.kmp_steam_session_ready)
-                } else {
-                    stringResource(Res.string.kmp_steam_session_missing)
+            SteamSessionBindingCard(
+                sessionReady = state.steamSession(item.id)?.hasCommunitySession == true,
+                authenticationAvailable = state.steamAuthenticationAvailable,
+                onCredentialLogin = {
+                    state.cancelSteamAuthentication()
+                    authenticationMode = SteamAuthenticationMode.CREDENTIALS
                 },
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.tertiary,
+                onQrLogin = {
+                    state.cancelSteamAuthentication()
+                    authenticationMode = SteamAuthenticationMode.QR
+                    state.beginSteamQrLogin(item.id)
+                },
             )
+        }
+    }
+    authenticationMode?.let { mode ->
+        SteamAuthenticationDialog(
+            item = item,
+            mode = mode,
+            nowSeconds = nowSeconds,
+            state = state,
+            onDismiss = {
+                state.cancelSteamAuthentication()
+                authenticationMode = null
+            },
+        )
+    }
+}
+
+@Composable
+private fun SteamSessionBindingCard(
+    sessionReady: Boolean,
+    authenticationAvailable: Boolean,
+    onCredentialLogin: () -> Unit,
+    onQrLogin: () -> Unit,
+) {
+    Card(
+        modifier = Modifier.fillMaxWidth(),
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow),
+    ) {
+        Column(
+            modifier = Modifier.fillMaxWidth().padding(16.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp),
+        ) {
+            Text(
+                text = stringResource(Res.string.steam_login_approval_label),
+                style = MaterialTheme.typography.titleMedium,
+                fontWeight = FontWeight.SemiBold,
+            )
+            Text(
+                text = stringResource(
+                    if (sessionReady) Res.string.kmp_steam_session_ready else Res.string.kmp_steam_session_missing,
+                ),
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+            Text(
+                text = stringResource(Res.string.kmp_steam_session_binding_description),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+            if (authenticationAvailable) {
+                Button(onClick = onCredentialLogin, modifier = Modifier.fillMaxWidth()) {
+                    Icon(MonicaIcons.Navigation.steam, contentDescription = null)
+                    Spacer(Modifier.width(8.dp))
+                    Text(stringResource(Res.string.steam_add_method_login))
+                }
+                OutlinedButton(onClick = onQrLogin, modifier = Modifier.fillMaxWidth()) {
+                    Icon(MonicaIcons.Action.scan, contentDescription = null)
+                    Spacer(Modifier.width(8.dp))
+                    Text(stringResource(Res.string.steam_add_method_qr_login))
+                }
+            } else {
+                Text(
+                    text = stringResource(Res.string.kmp_steam_authentication_unavailable),
+                    color = MaterialTheme.colorScheme.error,
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun SteamAuthenticationDialog(
+    item: VaultSecureItem,
+    mode: SteamAuthenticationMode,
+    nowSeconds: Long,
+    state: VaultAppState,
+    onDismiss: () -> Unit,
+) {
+    val data = item.authenticator ?: return
+    var accountName by remember(item.id) { mutableStateOf(data.accountName) }
+    var password by remember(item.id) { mutableStateOf("") }
+    var challengeCode by remember(item.id) { mutableStateOf("") }
+    val targetMatches = state.steamAuthTargetItemId == item.id
+    val credentialChallenge = state.steamCredentialChallenge.takeIf { targetMatches }
+    val qrChallenge = state.steamQrChallenge.takeIf { targetMatches }
+    val codeChallenge = credentialChallenge?.challenges?.firstOrNull(SteamLoginChallenge::requiresCode)
+    val supportsPolling = credentialChallenge?.challenges?.any(SteamLoginChallenge::supportsPolling) == true
+    val defaultChallengeMessage = stringResource(Res.string.steam_login_code_or_approve_message)
+    val challengeMessage = credentialChallenge?.challenges
+        ?.map(SteamLoginChallenge::associatedMessage)
+        ?.filter(String::isNotBlank)
+        ?.distinct()
+        ?.joinToString("\n")
+        .orEmpty()
+        .ifBlank { defaultChallengeMessage }
+    val authenticationSucceeded = targetMatches && state.steamAuthMessage != null
+    val authenticationIssue = state.steamAuthIssue.takeIf { targetMatches }
+    val authenticationError = state.steamAuthError.takeIf { targetMatches }
+
+    LaunchedEffect(credentialChallenge?.pendingSessionId) {
+        if (credentialChallenge != null) {
+            password = ""
+            challengeCode = ""
+        }
+    }
+    LaunchedEffect(authenticationSucceeded) {
+        if (authenticationSucceeded) {
+            password = ""
+            challengeCode = ""
+        }
+    }
+    LaunchedEffect(
+        mode,
+        state.steamAuthTargetItemId,
+        credentialChallenge?.pendingSessionId,
+        authenticationError,
+        authenticationIssue,
+    ) {
+        val pendingSessionId = credentialChallenge?.pendingSessionId
+        if (
+            mode != SteamAuthenticationMode.CREDENTIALS ||
+            pendingSessionId == null ||
+            !supportsPolling ||
+            authenticationError != null ||
+            authenticationIssue != null
+        ) return@LaunchedEffect
+        repeat(40) {
+            delay(3_000L)
+            if (
+                state.steamAuthTargetItemId != item.id ||
+                state.steamCredentialChallenge?.pendingSessionId != pendingSessionId ||
+                state.steamAuthMessage != null ||
+                state.steamAuthError != null ||
+                state.steamAuthIssue != null
+            ) return@LaunchedEffect
+            state.pollSteamCredentialLogin()
+            while (state.steamAuthBusy && state.steamAuthTargetItemId == item.id) delay(100L)
+        }
+        if (
+            state.steamAuthTargetItemId == item.id &&
+            state.steamCredentialChallenge?.pendingSessionId == pendingSessionId
+        ) state.timeoutSteamAuthentication()
+    }
+    LaunchedEffect(
+        mode,
+        state.steamAuthTargetItemId,
+        qrChallenge?.pendingSessionId,
+        authenticationError,
+        authenticationIssue,
+    ) {
+        val pendingSessionId = qrChallenge?.pendingSessionId
+        if (
+            mode != SteamAuthenticationMode.QR ||
+            pendingSessionId == null ||
+            authenticationError != null ||
+            authenticationIssue != null
+        ) return@LaunchedEffect
+        repeat(60) {
+            delay(2_000L)
+            if (
+                state.steamAuthTargetItemId != item.id ||
+                state.steamQrChallenge?.pendingSessionId != pendingSessionId ||
+                state.steamAuthMessage != null ||
+                state.steamAuthError != null ||
+                state.steamAuthIssue != null
+            ) return@LaunchedEffect
+            state.pollSteamQrLogin()
+            while (state.steamAuthBusy && state.steamAuthTargetItemId == item.id) delay(100L)
+        }
+        if (
+            state.steamAuthTargetItemId == item.id &&
+            state.steamQrChallenge?.pendingSessionId == pendingSessionId
+        ) state.timeoutSteamAuthentication()
+    }
+
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = {
+            Text(
+                stringResource(
+                    when {
+                        credentialChallenge != null -> Res.string.steam_verification_required
+                        mode == SteamAuthenticationMode.QR -> Res.string.steam_qr_login_import_title
+                        else -> Res.string.steam_account_rebind_login_title
+                    },
+                ),
+            )
+        },
+        text = {
+            Column(
+                modifier = Modifier.fillMaxWidth().heightIn(max = 520.dp).verticalScroll(rememberScrollState()),
+                horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.spacedBy(12.dp),
+            ) {
+                if (authenticationSucceeded) {
+                    Icon(
+                        MonicaIcons.Action.check,
+                        contentDescription = null,
+                        tint = MaterialTheme.colorScheme.tertiary,
+                        modifier = Modifier.size(36.dp),
+                    )
+                    Text(
+                        text = stringResource(Res.string.steam_account_rebind_done),
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                } else {
+                    val issueText = when (authenticationIssue) {
+                        SteamAuthenticationIssue.ACCOUNT_MISMATCH -> stringResource(Res.string.kmp_steam_account_mismatch)
+                        SteamAuthenticationIssue.TIMEOUT -> stringResource(Res.string.steam_login_approval_timeout)
+                        null -> authenticationError
+                    }
+                    if (!issueText.isNullOrBlank()) {
+                        Text(issueText, color = MaterialTheme.colorScheme.error)
+                    }
+                    when (mode) {
+                        SteamAuthenticationMode.CREDENTIALS -> {
+                            if (credentialChallenge == null) {
+                                Text(
+                                    text = stringResource(Res.string.kmp_steam_session_binding_description),
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                )
+                                OutlinedTextField(
+                                    value = accountName,
+                                    onValueChange = { accountName = it },
+                                    label = { Text(stringResource(Res.string.steam_login_account_label)) },
+                                    enabled = !state.steamAuthBusy,
+                                    singleLine = true,
+                                    modifier = Modifier.fillMaxWidth(),
+                                )
+                                OutlinedTextField(
+                                    value = password,
+                                    onValueChange = { password = it },
+                                    label = { Text(stringResource(Res.string.steam_login_password_label)) },
+                                    visualTransformation = PasswordVisualTransformation(),
+                                    enabled = !state.steamAuthBusy,
+                                    singleLine = true,
+                                    modifier = Modifier.fillMaxWidth(),
+                                )
+                            } else {
+                                if (supportsPolling) {
+                                    Row(
+                                        verticalAlignment = Alignment.CenterVertically,
+                                        horizontalArrangement = Arrangement.spacedBy(10.dp),
+                                    ) {
+                                        CircularProgressIndicator(modifier = Modifier.size(20.dp), strokeWidth = 2.dp)
+                                        Text(
+                                            text = stringResource(Res.string.steam_login_waiting_approval),
+                                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                        )
+                                    }
+                                }
+                                Text(
+                                    text = challengeMessage,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                )
+                                if (codeChallenge != null) {
+                                    OutlinedTextField(
+                                        value = challengeCode,
+                                        onValueChange = { challengeCode = it },
+                                        label = { Text(stringResource(Res.string.steam_code_label)) },
+                                        enabled = !state.steamAuthBusy,
+                                        singleLine = true,
+                                        modifier = Modifier.fillMaxWidth(),
+                                    )
+                                    if (codeChallenge.confirmationType == SteamLoginChallenge.DEVICE_CODE) {
+                                        OutlinedButton(
+                                            onClick = { challengeCode = generateVaultOtp(data, nowSeconds) },
+                                            enabled = !state.steamAuthBusy,
+                                            modifier = Modifier.fillMaxWidth(),
+                                        ) {
+                                            Icon(MonicaIcons.Action.generate, contentDescription = null)
+                                            Spacer(Modifier.width(8.dp))
+                                            Text(stringResource(Res.string.steam_use_monica_code))
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                        SteamAuthenticationMode.QR -> {
+                            Text(
+                                text = stringResource(Res.string.kmp_steam_qr_binding_description),
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            )
+                            if (qrChallenge != null) {
+                                SteamQrLoginCodeImage(qrChallenge.challengeUrl)
+                                LinearProgressIndicator(modifier = Modifier.fillMaxWidth())
+                                Text(
+                                    text = stringResource(Res.string.steam_qr_login_import_waiting),
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                )
+                            } else if (state.steamAuthBusy) {
+                                CircularProgressIndicator(modifier = Modifier.size(32.dp))
+                                Text(
+                                    text = stringResource(Res.string.steam_qr_login_import_starting),
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                )
+                            }
+                        }
+                    }
+                    if (state.steamAuthBusy && credentialChallenge == null && mode == SteamAuthenticationMode.CREDENTIALS) {
+                        CircularProgressIndicator(modifier = Modifier.size(28.dp))
+                    }
+                }
+            }
+        },
+        confirmButton = {
+            when {
+                authenticationSucceeded -> TextButton(onClick = onDismiss) { Text(stringResource(Res.string.ok)) }
+                mode == SteamAuthenticationMode.CREDENTIALS && credentialChallenge == null -> {
+                    TextButton(
+                        onClick = {
+                            val submittedPassword = password
+                            state.beginSteamCredentialLogin(item.id, accountName, submittedPassword)
+                            password = ""
+                        },
+                        enabled = accountName.isNotBlank() && password.isNotBlank() && !state.steamAuthBusy,
+                    ) { Text(stringResource(Res.string.steam_login_button)) }
+                }
+                mode == SteamAuthenticationMode.CREDENTIALS && codeChallenge != null -> {
+                    TextButton(
+                        onClick = {
+                            state.submitSteamCredentialCode(challengeCode, codeChallenge.confirmationType)
+                            challengeCode = ""
+                        },
+                        enabled = challengeCode.isNotBlank() && !state.steamAuthBusy,
+                    ) { Text(stringResource(Res.string.steam_submit_code_button)) }
+                }
+                mode == SteamAuthenticationMode.CREDENTIALS && supportsPolling -> {
+                    TextButton(
+                        onClick = state::pollSteamCredentialLogin,
+                        enabled = !state.steamAuthBusy,
+                    ) { Text(stringResource(Res.string.attachment_retry)) }
+                }
+                mode == SteamAuthenticationMode.QR -> {
+                    TextButton(
+                        onClick = { state.beginSteamQrLogin(item.id) },
+                        enabled = !state.steamAuthBusy,
+                    ) { Text(stringResource(Res.string.steam_qr_login_import_refresh)) }
+                }
+                else -> Unit
+            }
+        },
+        dismissButton = {
+            TextButton(onClick = onDismiss) { Text(stringResource(Res.string.cancel)) }
+        },
+    )
+}
+
+@Composable
+private fun SteamQrLoginCodeImage(challengeUrl: String) {
+    val bitmap = remember(challengeUrl) {
+        if (challengeUrl.isBlank()) {
+            null
+        } else {
+            runCatching {
+                val bytes = renderQrCodePng(challengeUrl, 768)
+                try {
+                    decodeImageBitmap(bytes)
+                } finally {
+                    bytes.fill(0)
+                }
+            }.getOrNull()
+        }
+    }
+    Surface(
+        shape = RoundedCornerShape(18.dp),
+        color = Color.White,
+        contentColor = Color.Black,
+        tonalElevation = 0.dp,
+    ) {
+        if (bitmap != null) {
+            Image(
+                bitmap = bitmap,
+                contentDescription = stringResource(Res.string.steam_qr_login_import_image_description),
+                modifier = Modifier.size(220.dp).padding(14.dp),
+                contentScale = ContentScale.Fit,
+            )
+        } else {
+            Box(
+                modifier = Modifier.size(220.dp).padding(18.dp),
+                contentAlignment = Alignment.Center,
+            ) {
+                Text(stringResource(Res.string.steam_qr_login_import_failed), color = Color.Black)
+            }
         }
     }
 }

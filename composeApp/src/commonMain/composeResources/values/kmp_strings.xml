@@ -52,5 +52,9 @@
     <string name="kmp_steam_identity_secret">Identity secret</string>
     <string name="kmp_steam_session_id">Session ID</string>
     <string name="kmp_steam_session_ready">Steam Community session configured. Confirmations, inventory, and market data can be refreshed from the Steam page.</string>
-    <string name="kmp_steam_session_missing">The Steam Community session is incomplete. Edit this item and add a real Steam ID and session cookie before loading confirmations, inventory, or market data.</string>
+    <string name="kmp_steam_session_missing">The Steam Community session is incomplete. Sign in below or import a maFile before loading confirmations, inventory, or market data.</string>
+    <string name="kmp_steam_session_binding_description">Sign in to bind a real Steam Community session to this Steam Guard item. The authenticator secret, device ID, and recovery data stay unchanged.</string>
+    <string name="kmp_steam_qr_binding_description">Scan this code with the Steam mobile app and approve the sign-in. The session is saved only when its Steam ID matches this authenticator.</string>
+    <string name="kmp_steam_authentication_unavailable">Steam sign-in is unavailable in this build. A maFile can still be imported manually.</string>
+    <string name="kmp_steam_account_mismatch">This login belongs to another Steam account, so the session was not saved.</string>
 </resources>

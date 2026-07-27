@@ -12,4 +12,8 @@
     <string name="kmp_generator_vault_analysis">Анализ паролей хранилища: %1$d · слабых %2$d · повторных %3$d · оценка %4$d</string>
     <string name="kmp_ssh_private_key_warning">Закрытые ключи сохраняются в формате PKCS#8 PEM. Храните их только в зашифрованном хранилище и не отправляйте через обычные чаты или почту.</string>
     <string name="kmp_ssh_generation_unavailable">На этой платформе создание SSH-ключей недоступно.</string>
+    <string name="kmp_steam_session_binding_description">Вход привяжет реальный сеанс Steam Community к этой записи Steam Guard. Секрет аутентификатора, ID устройства и данные восстановления останутся без изменений.</string>
+    <string name="kmp_steam_qr_binding_description">Отсканируйте код в мобильном приложении Steam и подтвердите вход. Сеанс сохраняется только при совпадении Steam ID с этой записью.</string>
+    <string name="kmp_steam_authentication_unavailable">В этой сборке вход в Steam недоступен. maFile по-прежнему можно импортировать вручную.</string>
+    <string name="kmp_steam_account_mismatch">Выполнен вход в другую учётную запись Steam, поэтому сеанс не сохранён.</string>
 </resources>

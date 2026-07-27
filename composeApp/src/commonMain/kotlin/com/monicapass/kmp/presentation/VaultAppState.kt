@@ -56,6 +56,11 @@ import com.monicapass.kmp.steam.SteamMarketListing
 import com.monicapass.kmp.steam.SteamInventoryItem
 import com.monicapass.kmp.steam.SteamSession
 import com.monicapass.kmp.steam.UnavailableSteamCommunityService
+import com.monicapass.kmp.steam.SteamAuthenticationService
+import com.monicapass.kmp.steam.SteamAuthenticatedSession
+import com.monicapass.kmp.steam.SteamCredentialLoginResult
+import com.monicapass.kmp.steam.SteamQrLoginResult
+import com.monicapass.kmp.steam.UnavailableSteamAuthenticationService
 import com.monicapass.kmp.exchange.decodeKeePassKdbx
 import com.monicapass.kmp.exchange.encodeKeePassKdbx
 import com.monicapass.kmp.vault.VaultRestoreResult
@@ -89,6 +94,7 @@ import com.monicapass.kmp.platform.BrowserBridgeCapability
 import com.monicapass.kmp.platform.renderQrCodePng
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
 
 enum class VaultDestination {
@@ -105,6 +111,8 @@ enum class VaultDestination {
 }
 
 enum class VaultThemeMode { SYSTEM, LIGHT, DARK }
+
+enum class SteamAuthenticationIssue { ACCOUNT_MISMATCH, TIMEOUT }
 
 enum class VaultLanguage(
     val preferenceValue: String,
@@ -175,6 +183,7 @@ class VaultAppState(
     private val sshKeyGenerator: SshKeyGenerator = UnavailableSshKeyGenerator,
     val browserBridgeCapability: BrowserBridgeCapability = BrowserBridgeCapability(),
     private val steamCommunityService: SteamCommunityService = UnavailableSteamCommunityService,
+    private val steamAuthenticationService: SteamAuthenticationService = UnavailableSteamAuthenticationService,
 ) {
     var isInitialized by mutableStateOf(false)
         private set
@@ -287,6 +296,24 @@ class VaultAppState(
     var steamMarketSellResult by mutableStateOf<SteamMarketSellResult?>(null)
         private set
     private var steamNetworkRequestToken = 0L
+    val steamAuthenticationAvailable: Boolean
+        get() = steamAuthenticationService !== UnavailableSteamAuthenticationService
+    var steamAuthBusy by mutableStateOf(false)
+        private set
+    var steamAuthError by mutableStateOf<String?>(null)
+        private set
+    var steamAuthMessage by mutableStateOf<String?>(null)
+        private set
+    var steamAuthIssue by mutableStateOf<SteamAuthenticationIssue?>(null)
+        private set
+    var steamAuthTargetItemId by mutableStateOf<String?>(null)
+        private set
+    var steamCredentialChallenge by mutableStateOf<SteamCredentialLoginResult.ChallengeRequired?>(null)
+        private set
+    var steamQrChallenge by mutableStateOf<SteamQrLoginResult.ChallengeRequired?>(null)
+        private set
+    private var steamAuthRequestToken = 0L
+    private var steamAuthJob: Job? = null
     val navigationDestinationOptions: List<VaultDestination>
         get() = DEFAULT_DESTINATIONS
 
@@ -553,6 +580,216 @@ class VaultAppState(
             sessionId = data.steamSessionId,
         ).takeIf { it.steamId.isNotBlank() || it.accessToken.isNotBlank() || it.steamLoginSecure.isNotBlank() }
     }
+
+    fun beginSteamCredentialLogin(itemId: String, accountName: String, password: String) {
+        if (!steamAuthenticationAvailable || steamAuthBusy) return
+        prepareSteamAuthentication(itemId)
+        launchSteamAuthentication { requestToken ->
+            handleSteamCredentialResult(
+                requestToken,
+                steamAuthenticationService.beginCredentialLogin(accountName, password),
+            )
+        }
+    }
+
+    fun submitSteamCredentialCode(code: String, confirmationType: Int) {
+        val challenge = steamCredentialChallenge ?: return
+        if (steamAuthBusy) return
+        launchSteamAuthentication { requestToken ->
+            handleSteamCredentialResult(
+                requestToken,
+                steamAuthenticationService.submitCredentialCode(
+                    challenge.pendingSessionId,
+                    code,
+                    confirmationType,
+                ),
+            )
+        }
+    }
+
+    fun pollSteamCredentialLogin() {
+        val challenge = steamCredentialChallenge ?: return
+        if (steamAuthBusy) return
+        launchSteamAuthentication { requestToken ->
+            handleSteamCredentialResult(
+                requestToken,
+                steamAuthenticationService.pollCredentialLogin(challenge.pendingSessionId),
+            )
+        }
+    }
+
+    fun beginSteamQrLogin(itemId: String) {
+        if (!steamAuthenticationAvailable || steamAuthBusy) return
+        prepareSteamAuthentication(itemId)
+        launchSteamAuthentication { requestToken ->
+            handleSteamQrResult(requestToken, steamAuthenticationService.beginQrLogin())
+        }
+    }
+
+    fun pollSteamQrLogin() {
+        val challenge = steamQrChallenge ?: return
+        if (steamAuthBusy) return
+        launchSteamAuthentication { requestToken ->
+            handleSteamQrResult(
+                requestToken,
+                steamAuthenticationService.pollQrLogin(challenge.pendingSessionId),
+            )
+        }
+    }
+
+    fun cancelSteamAuthentication() {
+        steamCredentialChallenge?.pendingSessionId?.let(steamAuthenticationService::cancel)
+        steamQrChallenge?.pendingSessionId?.let(steamAuthenticationService::cancel)
+        steamAuthRequestToken++
+        steamAuthJob?.cancel()
+        steamAuthJob = null
+        steamAuthBusy = false
+        steamAuthError = null
+        steamAuthMessage = null
+        steamAuthIssue = null
+        steamAuthTargetItemId = null
+        steamCredentialChallenge = null
+        steamQrChallenge = null
+    }
+
+    private fun prepareSteamAuthentication(itemId: String) {
+        cancelSteamAuthentication()
+        require(secureItems.any { item ->
+            item.id == itemId && item.authenticator?.otpType == VaultOtpType.STEAM
+        }) { "Steam authenticator is unavailable" }
+        steamAuthTargetItemId = itemId
+    }
+
+    fun timeoutSteamAuthentication() {
+        if (steamAuthTargetItemId == null) return
+        steamCredentialChallenge?.pendingSessionId?.let(steamAuthenticationService::cancel)
+        steamQrChallenge?.pendingSessionId?.let(steamAuthenticationService::cancel)
+        steamAuthRequestToken++
+        steamAuthJob?.cancel()
+        steamAuthJob = null
+        steamAuthBusy = false
+        steamAuthError = null
+        steamAuthMessage = null
+        steamAuthIssue = SteamAuthenticationIssue.TIMEOUT
+        steamCredentialChallenge = null
+        steamQrChallenge = null
+    }
+
+    private fun launchSteamAuthentication(block: suspend (Long) -> Unit) {
+        steamAuthJob?.cancel()
+        val requestToken = ++steamAuthRequestToken
+        steamAuthBusy = true
+        steamAuthError = null
+        steamAuthMessage = null
+        steamAuthIssue = null
+        steamAuthJob = scope.launch {
+            try {
+                block(requestToken)
+            } catch (failure: CancellationException) {
+                throw failure
+            } catch (failure: Throwable) {
+                if (isCurrentSteamAuthentication(requestToken)) {
+                    steamAuthError = failure.message ?: "Steam authentication failed"
+                }
+            } finally {
+                if (requestToken == steamAuthRequestToken) {
+                    steamAuthBusy = false
+                    steamAuthJob = null
+                }
+            }
+        }
+    }
+
+    private suspend fun handleSteamCredentialResult(
+        requestToken: Long,
+        result: SteamCredentialLoginResult,
+    ) {
+        if (!isCurrentSteamAuthentication(requestToken)) {
+            if (result is SteamCredentialLoginResult.ChallengeRequired) {
+                steamAuthenticationService.cancel(result.pendingSessionId)
+            }
+            return
+        }
+        when (result) {
+            is SteamCredentialLoginResult.ChallengeRequired -> {
+                steamCredentialChallenge = result
+                steamQrChallenge = null
+            }
+            is SteamCredentialLoginResult.Ready -> completeSteamAuthentication(requestToken, result.session)
+            is SteamCredentialLoginResult.Failure -> {
+                steamAuthError = result.message
+                if (!result.retryable) {
+                    steamCredentialChallenge?.pendingSessionId?.let(steamAuthenticationService::cancel)
+                    steamCredentialChallenge = null
+                }
+            }
+        }
+    }
+
+    private suspend fun handleSteamQrResult(
+        requestToken: Long,
+        result: SteamQrLoginResult,
+    ) {
+        if (!isCurrentSteamAuthentication(requestToken)) {
+            if (result is SteamQrLoginResult.ChallengeRequired) {
+                steamAuthenticationService.cancel(result.pendingSessionId)
+            }
+            return
+        }
+        when (result) {
+            is SteamQrLoginResult.ChallengeRequired -> {
+                steamQrChallenge = result
+                steamCredentialChallenge = null
+            }
+            is SteamQrLoginResult.Ready -> completeSteamAuthentication(requestToken, result.session)
+            is SteamQrLoginResult.Failure -> {
+                steamAuthError = result.message
+                if (!result.retryable) {
+                    steamQrChallenge?.pendingSessionId?.let(steamAuthenticationService::cancel)
+                    steamQrChallenge = null
+                }
+            }
+        }
+    }
+
+    private suspend fun completeSteamAuthentication(
+        requestToken: Long,
+        authenticated: SteamAuthenticatedSession,
+    ) {
+        if (!isCurrentSteamAuthentication(requestToken)) return
+        val itemId = steamAuthTargetItemId ?: return
+        val item = secureItems.firstOrNull { it.id == itemId }
+            ?: error("Steam authenticator is unavailable")
+        val data = item.authenticator?.takeIf { it.otpType == VaultOtpType.STEAM }
+            ?: error("Steam authenticator is unavailable")
+        if (data.steamId.isNotBlank() && data.steamId != authenticated.steamId) {
+            steamAuthIssue = SteamAuthenticationIssue.ACCOUNT_MISMATCH
+            steamCredentialChallenge = null
+            steamQrChallenge = null
+            error("This Steam login belongs to a different account")
+        }
+        val updated = item.copy(
+            authenticator = data.copy(
+                accountName = data.accountName.ifBlank { authenticated.accountName },
+                steamId = authenticated.steamId,
+                steamAccessToken = authenticated.accessToken,
+                steamRefreshToken = authenticated.refreshToken,
+                steamLoginSecure = authenticated.steamLoginSecure,
+            ).normalized(),
+        )
+        vault.saveSecureItem(updated, nowEpochMillis())
+        refreshAll()
+        if (!isCurrentSteamAuthentication(requestToken)) return
+        steamNetworkItemId = itemId
+        steamCredentialChallenge = null
+        steamQrChallenge = null
+        steamAuthError = null
+        steamAuthIssue = null
+        steamAuthMessage = "Steam session saved"
+    }
+
+    private fun isCurrentSteamAuthentication(requestToken: Long): Boolean =
+        requestToken == steamAuthRequestToken && isUnlocked
 
     fun selectSteamNetworkItem(itemId: String?) {
         steamNetworkItemId = itemId
@@ -916,6 +1153,7 @@ class VaultAppState(
     }
 
     private fun clearDecryptedUiState() {
+        cancelSteamAuthentication()
         isUnlocked = false
         entries = emptyList()
         categoryRecords = emptyList()

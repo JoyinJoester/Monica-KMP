@@ -12,4 +12,8 @@
     <string name="kmp_generator_vault_analysis">保管庫のパスワード分析：%1$d 件 · 弱い %2$d · 再利用 %3$d · スコア %4$d</string>
     <string name="kmp_ssh_private_key_warning">秘密鍵は PKCS#8 PEM 形式で保存されます。暗号化された保管庫だけに保存し、通常のチャットやメールでは送信しないでください。</string>
     <string name="kmp_ssh_generation_unavailable">このプラットフォームでは SSH 鍵を生成できません。</string>
+    <string name="kmp_steam_session_binding_description">実際の Steam Community セッションをこの Steam Guard 項目に関連付けます。認証シークレット、デバイス ID、復旧データは変更されません。</string>
+    <string name="kmp_steam_qr_binding_description">Steam モバイルアプリでこのコードを読み取り、ログインを承認してください。Steam ID がこの認証情報と一致する場合だけセッションを保存します。</string>
+    <string name="kmp_steam_authentication_unavailable">このビルドでは Steam ログインを利用できません。maFile は手動でインポートできます。</string>
+    <string name="kmp_steam_account_mismatch">別の Steam アカウントのログインであるため、セッションは保存されませんでした。</string>
 </resources>

@@ -12,4 +12,8 @@
     <string name="kmp_generator_vault_analysis">Phân tích mật khẩu kho: %1$d mục · yếu %2$d · trùng %3$d · điểm %4$d</string>
     <string name="kmp_ssh_private_key_warning">Khóa riêng được lưu dưới dạng PKCS#8 PEM. Chỉ lưu trong kho đã mã hóa; không gửi qua trò chuyện hoặc email thông thường.</string>
     <string name="kmp_ssh_generation_unavailable">Nền tảng này không hỗ trợ tạo khóa SSH.</string>
+    <string name="kmp_steam_session_binding_description">Đăng nhập để liên kết phiên Steam Community thật với mục Steam Guard này. Bí mật xác thực, ID thiết bị và dữ liệu khôi phục vẫn được giữ nguyên.</string>
+    <string name="kmp_steam_qr_binding_description">Quét mã bằng ứng dụng Steam trên điện thoại và phê duyệt đăng nhập. Phiên chỉ được lưu khi Steam ID khớp với trình xác thực này.</string>
+    <string name="kmp_steam_authentication_unavailable">Bản dựng này chưa hỗ trợ đăng nhập Steam. Vẫn có thể nhập maFile theo cách thủ công.</string>
+    <string name="kmp_steam_account_mismatch">Đăng nhập thuộc một tài khoản Steam khác nên phiên không được lưu.</string>
 </resources>

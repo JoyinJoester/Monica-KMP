@@ -52,5 +52,9 @@
     <string name="kmp_steam_identity_secret">身份密钥</string>
     <string name="kmp_steam_session_id">会话 ID</string>
     <string name="kmp_steam_session_ready">已配置 Steam Community 会话：可在 Steam 页面的确认、库存和市场分区刷新真实数据。</string>
-    <string name="kmp_steam_session_missing">尚未配置完整 Steam Community 会话；编辑此项目并填入真实 Steam ID 与会话 Cookie 后，才能读取确认、库存和市场。</string>
+    <string name="kmp_steam_session_missing">尚未配置完整 Steam Community 会话；登录 Steam 或导入 maFile 后，才能读取确认、库存和市场。</string>
+    <string name="kmp_steam_session_binding_description">登录后会把真实 Steam Community 会话绑定到当前 Steam Guard 项目；验证器密钥、设备 ID 与恢复数据保持原样。</string>
+    <string name="kmp_steam_qr_binding_description">使用 Steam 手机 App 扫描二维码并批准登录。仅当 Steam ID 与当前验证器一致时才会保存会话。</string>
+    <string name="kmp_steam_authentication_unavailable">当前构建未提供 Steam 登录服务，仍可手动导入 maFile。</string>
+    <string name="kmp_steam_account_mismatch">本次登录属于另一个 Steam 账号，会话未保存。</string>
 </resources>

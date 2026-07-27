@@ -11,6 +11,7 @@ import java.security.SecureRandom
 import java.util.Base64
 import javax.crypto.Mac
 import javax.crypto.spec.SecretKeySpec
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import kotlinx.serialization.json.Json
@@ -32,12 +33,13 @@ class JvmSteamHttpTransport(
     private val connectTimeoutMillis: Int = 15_000,
     private val readTimeoutMillis: Int = 30_000,
     private val maxResponseBytes: Int = 32 * 1024 * 1024,
+    private val allowedHost: (String?) -> Boolean = { isAllowedCommunityHost(it) },
 ) : SteamHttpTransport {
     override suspend fun execute(request: SteamHttpRequest): SteamHttpResponse = withContext(Dispatchers.IO) {
         val uri = runCatching { URI(request.url) }
             .getOrElse { throw SteamNetworkException("Steam URL 无效", it) }
         require(uri.scheme.equals("https", ignoreCase = true)) { "Steam 仅允许 HTTPS 请求" }
-        require(isAllowedCommunityHost(uri.host)) { "Steam 请求域名不在允许范围内" }
+        require(allowedHost(uri.host)) { "Steam 请求域名不在允许范围内" }
         val connection = (URL(request.url).openConnection() as? HttpURLConnection)
             ?: throw SteamNetworkException("当前平台不支持 HTTP 连接")
         try {
@@ -65,6 +67,8 @@ class JvmSteamHttpTransport(
                 requestUrl = request.url,
             )
         } catch (failure: SteamNetworkException) {
+            throw failure
+        } catch (failure: CancellationException) {
             throw failure
         } catch (failure: Throwable) {
             throw SteamNetworkException("Steam 网络请求失败", failure)

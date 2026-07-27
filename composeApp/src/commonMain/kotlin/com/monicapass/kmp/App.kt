@@ -44,7 +44,9 @@ import com.monicapass.kmp.ui.screens.VaultAccessScreen
 import com.monicapass.kmp.ui.platform.LocalSensitiveClipboard
 import com.monicapass.kmp.vault.SecureVaultService
 import com.monicapass.kmp.steam.SteamCommunityService
+import com.monicapass.kmp.steam.SteamAuthenticationService
 import com.monicapass.kmp.steam.UnavailableSteamCommunityService
+import com.monicapass.kmp.steam.UnavailableSteamAuthenticationService
 
 @Composable
 fun App(
@@ -64,6 +66,7 @@ fun App(
     sshKeyGenerator: SshKeyGenerator = UnavailableSshKeyGenerator,
     browserBridgeCapability: BrowserBridgeCapability = BrowserBridgeCapability(),
     steamCommunityService: SteamCommunityService = UnavailableSteamCommunityService,
+    steamAuthenticationService: SteamAuthenticationService = UnavailableSteamAuthenticationService,
     initialDestination: VaultDestination = VaultDestination.VAULT_V2,
     screenCaptureProtection: (Boolean) -> Unit = {},
 ) {
@@ -83,6 +86,7 @@ fun App(
             sshKeyGenerator = sshKeyGenerator,
             browserBridgeCapability = browserBridgeCapability,
             steamCommunityService = steamCommunityService,
+            steamAuthenticationService = steamAuthenticationService,
         )
     }
     val configuredClipboard = remember(sensitiveClipboard, state) {

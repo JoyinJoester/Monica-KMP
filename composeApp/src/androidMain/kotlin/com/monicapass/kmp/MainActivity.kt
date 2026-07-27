@@ -20,6 +20,7 @@ import com.monicapass.kmp.platform.AndroidPresentationDiscovery
 import com.monicapass.kmp.platform.AndroidScheduledBackupController
 import com.monicapass.kmp.platform.JvmSshKeyGenerator
 import com.monicapass.kmp.steam.JvmSteamCommunityService
+import com.monicapass.kmp.steam.JvmSteamAuthenticationService
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import androidx.lifecycle.lifecycleScope
@@ -60,6 +61,7 @@ class MainActivity : FragmentActivity() {
                 scheduledBackupController = scheduledBackupController,
                 sshKeyGenerator = remember { JvmSshKeyGenerator() },
                 steamCommunityService = remember { JvmSteamCommunityService() },
+                steamAuthenticationService = remember { JvmSteamAuthenticationService() },
             )
         }
         handleShareIntent(intent)
