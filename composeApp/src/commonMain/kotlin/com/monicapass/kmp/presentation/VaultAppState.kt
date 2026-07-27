@@ -25,6 +25,7 @@ import com.monicapass.kmp.domain.UiCustomizationPreferences
 import com.monicapass.kmp.domain.VaultV2UiPreferences
 import com.monicapass.kmp.domain.VaultUiPreferences
 import com.monicapass.kmp.domain.VaultPasswordOwnership
+import com.monicapass.kmp.domain.walletSearchMatches
 import com.monicapass.kmp.vault.SecureVaultService
 import com.monicapass.kmp.vault.VaultCreateResult
 import com.monicapass.kmp.vault.VaultOpenResult
@@ -1604,20 +1605,14 @@ private fun isSupportedImage(fileName: String): Boolean =
     fileName.substringAfterLast('.', "").lowercase() in setOf("png", "jpg", "jpeg", "webp")
 
 fun filterSecureItems(items: List<VaultSecureItem>, query: String): List<VaultSecureItem> {
-    val normalized = query.trim().lowercase()
     return items.asSequence()
         .filter { !it.isDeleted }
         .filter { item ->
-            normalized.isEmpty() ||
-                item.title.lowercase().contains(normalized) ||
-                item.notes.lowercase().contains(normalized) ||
-                item.note?.content?.lowercase()?.contains(normalized) == true ||
-                item.authenticator?.issuer?.lowercase()?.contains(normalized) == true ||
-                item.authenticator?.accountName?.lowercase()?.contains(normalized) == true ||
-                item.note?.tags?.any { it.lowercase().contains(normalized) } == true ||
-                item.bankCard?.bankName?.lowercase()?.contains(normalized) == true ||
-                item.document?.fullName?.lowercase()?.contains(normalized) == true ||
-                item.paymentAccount?.provider?.lowercase()?.contains(normalized) == true
+            walletSearchMatches(item, query) ||
+                item.note?.content?.contains(query.trim(), ignoreCase = true) == true ||
+                item.authenticator?.issuer?.contains(query.trim(), ignoreCase = true) == true ||
+                item.authenticator?.accountName?.contains(query.trim(), ignoreCase = true) == true ||
+                item.note?.tags?.any { it.contains(query.trim(), ignoreCase = true) } == true
         }
         .sortedWith(compareByDescending<VaultSecureItem> { it.isFavorite }.thenBy { it.title.lowercase() })
         .toList()

@@ -339,7 +339,7 @@ class VaultAppStateTest {
         state.searchQuery = "JBSWY3DPEHPK3PXP"
         assertTrue(state.visibleSecureItems(VaultSecureItemType.AUTHENTICATOR).isEmpty())
         state.searchQuery = "4111111111111111"
-        assertTrue(state.visibleSecureItems(VaultSecureItemType.BANK_CARD).isEmpty())
+        assertEquals(1, state.visibleSecureItems(VaultSecureItemType.BANK_CARD).size)
 
         state.deletePasskey(state.passkeys.single().id)
         advanceUntilIdle()

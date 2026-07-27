@@ -69,7 +69,21 @@ import com.monicapass.kmp.domain.VaultDocumentType
 import com.monicapass.kmp.domain.VaultPaymentAccountData
 import com.monicapass.kmp.domain.VaultPaymentAccountType
 import com.monicapass.kmp.domain.VaultSecureItem
+import com.monicapass.kmp.domain.VaultSecureField
+import com.monicapass.kmp.domain.VaultSecureFieldType
 import com.monicapass.kmp.domain.VaultSecureItemType
+import com.monicapass.kmp.domain.WalletSourceFilter
+import com.monicapass.kmp.domain.documentTypeLabel
+import com.monicapass.kmp.domain.deriveWalletTitle
+import com.monicapass.kmp.domain.formatWalletBillingAddress
+import com.monicapass.kmp.domain.maskBankCardNumberForPreview
+import com.monicapass.kmp.domain.maskDocumentNumberForPreview
+import com.monicapass.kmp.domain.matchesWalletSource
+import com.monicapass.kmp.domain.normalizedWalletFields
+import com.monicapass.kmp.domain.paymentTypeLabel
+import com.monicapass.kmp.domain.validateWalletDraft
+import com.monicapass.kmp.domain.walletSourceLabel
+import com.monicapass.kmp.domain.walletSyncLabel
 import com.monicapass.kmp.presentation.VaultAppState
 import com.monicapass.kmp.ui.components.ActionStrip
 import com.monicapass.kmp.ui.components.ActionStripItem
@@ -90,6 +104,7 @@ private val walletTypes = listOf(
 fun WalletVaultScreen(state: VaultAppState, modifier: Modifier = Modifier) {
     var selectedType by remember { mutableStateOf<VaultSecureItemType?>(null) }
     var selectedCategoryId by remember { mutableStateOf<String?>(null) }
+    var selectedSourceFilter by remember { mutableStateOf(WalletSourceFilter.ALL) }
     var selectedIds by remember { mutableStateOf<Set<String>>(emptySet()) }
     var itemToDelete by remember { mutableStateOf<VaultSecureItem?>(null) }
     var showBatchDelete by remember { mutableStateOf(false) }
@@ -131,10 +146,17 @@ fun WalletVaultScreen(state: VaultAppState, modifier: Modifier = Modifier) {
     val items = state.visibleSecureItems(*walletTypes.toTypedArray())
         .filter {
             (selectedType == null || it.itemType == selectedType) &&
-                (selectedCategoryId == null || it.categoryId == selectedCategoryId)
+                (selectedCategoryId == null || it.categoryId == selectedCategoryId) &&
+                it.matchesWalletSource(selectedSourceFilter)
         }
-    val topBarTitle = state.categoryRecords.firstOrNull { it.id == selectedCategoryId }?.name ?: "钱包"
+    val topBarTitle = walletFilterTitle(
+        categoryName = state.categoryRecords.firstOrNull { it.id == selectedCategoryId }?.name,
+        sourceFilter = selectedSourceFilter,
+    )
     val selectionMode = selectedIds.isNotEmpty()
+    LaunchedEffect(items) {
+        selectedIds = selectedIds.intersect(items.map(VaultSecureItem::id).toSet())
+    }
     Scaffold(
         modifier = modifier,
         topBar = {
@@ -169,6 +191,10 @@ fun WalletVaultScreen(state: VaultAppState, modifier: Modifier = Modifier) {
                             categories = state.categoryRecords,
                             selectedCategoryId = selectedCategoryId,
                             onSelect = { selectedCategoryId = it },
+                        )
+                        WalletSourceAction(
+                            selected = selectedSourceFilter,
+                            onSelect = { selectedSourceFilter = it },
                         )
                         Box {
                             IconButton(onClick = { showTypeMenu = true }) {
@@ -304,6 +330,7 @@ private fun WalletListCard(
 ) {
     val bankCard = item.bankCard
     val document = item.document
+    val cardBrand = bankCard?.let { walletCardBrand(it, item.title) }
     val containerColor = when {
         selected -> MaterialTheme.colorScheme.primaryContainer
         bankCard?.cardType == VaultCardType.CREDIT -> MaterialTheme.colorScheme.primaryContainer
@@ -333,6 +360,7 @@ private fun WalletListCard(
     fun WalletCardActions(typeIcon: ImageVector) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Icon(typeIcon, contentDescription = null, tint = contentColor.copy(alpha = 0.7f), modifier = Modifier.size(24.dp))
+            WalletSourceStatus(item, contentColor)
             if (!selectionMode && item.isFavorite) {
                 Spacer(Modifier.width(8.dp))
                 Icon(MonicaIcons.Action.favorite, contentDescription = "已收藏", tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(20.dp))
@@ -387,6 +415,7 @@ private fun WalletListCard(
                     if (selectionMode) {
                         Checkbox(checked = selected, onCheckedChange = onSelectionChange)
                     } else {
+                        WalletSourceStatus(item, contentColor)
                         if (item.isFavorite) Icon(MonicaIcons.Action.favorite, contentDescription = "已收藏", tint = contentColor, modifier = Modifier.padding(end = 8.dp))
                         Box {
                             IconButton(onClick = { menuExpanded = true }) { Icon(MonicaIcons.Action.more, contentDescription = "更多操作", tint = contentColor) }
@@ -407,7 +436,7 @@ private fun WalletListCard(
                 }
                 Spacer(Modifier.height(12.dp))
                 Text(
-                    maskValue(bankCard.cardNumber).ifBlank { "•••• •••• •••• ••••" },
+                    maskBankCardNumberForPreview(bankCard.cardNumber),
                     style = MaterialTheme.typography.headlineSmall,
                     fontWeight = FontWeight.Bold,
                     letterSpacing = 2.sp,
@@ -418,12 +447,13 @@ private fun WalletListCard(
                     horizontalArrangement = Arrangement.SpaceBetween,
                     verticalAlignment = Alignment.Bottom,
                 ) {
-                    Text(
-                        walletCardBrandLabel(bankCard),
-                        style = MaterialTheme.typography.titleMedium,
-                        fontWeight = FontWeight.ExtraBold,
-                        color = contentColor,
-                    )
+                    if (cardBrand != null) {
+                        CardBrandIcon(
+                            brand = cardBrand,
+                            tint = contentColor,
+                            modifier = Modifier.size(width = 52.dp, height = 34.dp),
+                        )
+                    }
                     if (bankCard.expiryMonth.isNotBlank() && bankCard.expiryYear.isNotBlank()) {
                         Column(horizontalAlignment = Alignment.End) {
                         Text("有效期", style = MaterialTheme.typography.labelSmall, color = contentColor.copy(alpha = 0.72f))
@@ -440,7 +470,7 @@ private fun WalletListCard(
                     Spacer(Modifier.height(4.dp))
                     Column {
                         Text("账单地址", style = MaterialTheme.typography.labelSmall, color = contentColor.copy(alpha = 0.72f))
-                        Text(bankCard.billingAddress, style = MaterialTheme.typography.bodyMedium, color = contentColor)
+                        Text(formatWalletBillingAddress(bankCard.billingAddress), style = MaterialTheme.typography.bodyMedium, color = contentColor)
                     }
                 }
             }
@@ -459,11 +489,11 @@ private fun WalletListCard(
                             color = contentColor.copy(alpha = 0.7f),
                         )
                     }
-                    WalletCardActions(MonicaIcons.Field.security)
+                    WalletCardActions(documentTypeIcon(document.documentType))
                 }
                 Spacer(Modifier.height(12.dp))
                 Text("证件号码", style = MaterialTheme.typography.bodySmall, color = contentColor.copy(alpha = 0.7f), fontWeight = FontWeight.Medium)
-                Text(maskValue(document.documentNumber).ifBlank { "••••" }, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold, color = contentColor)
+                Text(maskDocumentNumberForPreview(document.documentNumber, document.documentType), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold, color = contentColor)
                 Spacer(Modifier.height(8.dp))
                 Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
                     if (document.fullName.isNotBlank()) {
@@ -532,7 +562,7 @@ private fun WalletListCard(
 
 private fun walletPreview(item: VaultSecureItem): Pair<String, String> = when (item.itemType) {
     VaultSecureItemType.DOCUMENT -> item.document?.let { document ->
-        document.fullName to listOf(maskValue(document.documentNumber), document.expiryDate, document.nationality)
+        document.fullName to listOf(maskDocumentNumberForPreview(document.documentNumber, document.documentType), document.expiryDate, document.nationality)
             .filter(String::isNotBlank).joinToString(" · ")
     } ?: ("" to "")
     VaultSecureItemType.BILLING_ADDRESS -> item.billingAddress?.let { address ->
@@ -541,7 +571,8 @@ private fun walletPreview(item: VaultSecureItem): Pair<String, String> = when (i
     } ?: ("" to "")
     VaultSecureItemType.PAYMENT_ACCOUNT -> item.paymentAccount?.let { account ->
         listOf(account.provider, account.accountName).filter(String::isNotBlank).joinToString(" · ") to
-            listOf(account.username, account.website).filter(String::isNotBlank).joinToString(" · ")
+            listOf(account.username, account.website, formatWalletBillingAddress(account.billingAddress))
+                .filter(String::isNotBlank).joinToString(" · ")
     } ?: ("" to "")
     else -> walletSummary(item) to ""
 }
@@ -652,10 +683,16 @@ private fun WalletBankCardDetail(item: VaultSecureItem, card: VaultBankCardData)
     ) {
         Column(Modifier.fillMaxWidth().padding(18.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
             Text(item.title, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold, color = contentColor)
-            Text(card.cardNumber.chunked(4).joinToString(" ").ifBlank { "•••• •••• •••• ••••" }, style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold, letterSpacing = 2.sp, color = contentColor)
+            Text(maskBankCardNumberForPreview(card.cardNumber), style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold, letterSpacing = 2.sp, color = contentColor)
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.Bottom) {
-                Text(walletCardBrandLabel(card), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.ExtraBold, color = contentColor)
-                Text(listOf(card.expiryMonth, card.expiryYear).filter(String::isNotBlank).joinToString("/"), color = contentColor, fontWeight = FontWeight.Bold)
+                CardBrandIcon(
+                    brand = walletCardBrand(card, item.title),
+                    tint = contentColor,
+                    modifier = Modifier.size(width = 52.dp, height = 34.dp),
+                )
+                if (card.expiryMonth.isNotBlank() || card.expiryYear.isNotBlank()) {
+                    Text(listOf(card.expiryMonth, card.expiryYear).filter(String::isNotBlank).joinToString("/"), color = contentColor, fontWeight = FontWeight.Bold)
+                }
             }
         }
     }
@@ -668,11 +705,12 @@ private fun WalletBankCardDetail(item: VaultSecureItem, card: VaultBankCardData)
         WalletCopyField("持卡人", card.cardholderName)
         WalletCopyField("银行", card.bankName)
     }
-    if (card.billingAddress.isNotBlank()) WalletDetailSection("账单地址") { Text(card.billingAddress) }
-    if (listOf(card.nickname, card.brand, card.pin, card.iban, card.swiftBic, card.routingNumber, card.accountNumber, card.branchCode, card.currency, card.customerServicePhone).any(String::isNotBlank)) {
+    if (card.billingAddress.isNotBlank()) WalletDetailSection("账单地址") { Text(formatWalletBillingAddress(card.billingAddress)) }
+    if (listOf(card.nickname, card.brand, card.validFromMonth, card.validFromYear, card.pin, card.iban, card.swiftBic, card.routingNumber, card.accountNumber, card.branchCode, card.currency, card.customerServicePhone).any(String::isNotBlank)) {
         WalletDetailSection("扩展字段") {
             WalletCopyField("昵称", card.nickname)
             WalletCopyField("卡组织", card.brand)
+            WalletDetailRow("起始日期", listOf(card.validFromMonth, card.validFromYear).filter(String::isNotBlank).joinToString("/"))
             WalletSensitiveCopyField("PIN", card.pin)
             WalletCopyField("IBAN", card.iban)
             WalletCopyField("SWIFT / BIC", card.swiftBic)
@@ -697,7 +735,7 @@ private fun WalletDocumentDetail(document: VaultDocumentData) {
     Card(Modifier.fillMaxWidth(), shape = androidx.compose.foundation.shape.RoundedCornerShape(16.dp), colors = CardDefaults.cardColors(containerColor = container)) {
         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
-                Icon(MonicaIcons.Field.security, contentDescription = null)
+                Icon(documentTypeIcon(document.documentType), contentDescription = null)
                 Text(documentTypeLabel(document.documentType), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
             }
             HorizontalDivider(color = androidx.compose.material3.LocalContentColor.current.copy(alpha = 0.2f))
@@ -771,17 +809,23 @@ private fun WalletAddressDetail(item: VaultSecureItem, address: VaultBillingAddr
 @Composable
 private fun WalletPaymentDetail(account: VaultPaymentAccountData) {
     WalletDetailSection("支付账户") {
-        WalletDetailRow("类型", account.paymentType.name)
+        WalletDetailRow("类型", paymentTypeLabel(account.paymentType))
         WalletCopyField("服务商", account.provider)
         WalletCopyField("账户名称", account.accountName)
         WalletCopyField("账户持有人", account.accountHolderName)
         WalletCopyField("用户名", account.username)
         WalletSensitiveCopyField("账户 ID", account.accountId)
+        WalletCopyField("掩码账户号码", account.maskedAccountNumber)
+        WalletCopyField("关联卡后四位", account.linkedCardLast4)
         WalletCopyField("电子邮箱", account.email)
         WalletCopyField("电话", account.phone)
+        WalletSensitiveCopyField("路由号码", account.routingNumber)
         WalletCopyField("IBAN", account.iban)
+        WalletCopyField("SWIFT / BIC", account.swiftBic)
+        WalletCopyField("账单地址", formatWalletBillingAddress(account.billingAddress), account.billingAddress)
         WalletCopyField("网站", account.website)
         WalletCopyField("币种", account.currency)
+        WalletCopyField("账户备注", account.notes)
     }
     WalletCustomFields(account.customFields)
 }
@@ -923,11 +967,11 @@ private fun WalletDetailRow(label: String, value: String) {
 
 private fun walletSummary(item: VaultSecureItem): String = when (item.itemType) {
     VaultSecureItemType.BANK_CARD -> item.bankCard?.let { card ->
-        listOf(card.bankName, card.cardholderName, maskValue(card.cardNumber))
+        listOf(card.bankName, card.cardholderName, maskBankCardNumberForPreview(card.cardNumber))
             .filter(String::isNotBlank).joinToString(" · ")
     }.orEmpty()
     VaultSecureItemType.DOCUMENT -> item.document?.let { document ->
-        listOf(document.fullName, maskValue(document.documentNumber), document.expiryDate)
+        listOf(document.fullName, maskDocumentNumberForPreview(document.documentNumber, document.documentType), document.expiryDate)
             .filter(String::isNotBlank).joinToString(" · ")
     }.orEmpty()
     VaultSecureItemType.BILLING_ADDRESS -> item.billingAddress?.let { address ->
@@ -941,33 +985,11 @@ private fun walletSummary(item: VaultSecureItem): String = when (item.itemType) 
     else -> ""
 }
 
-private fun maskValue(value: String): String {
-    if (value.isBlank()) return ""
-    val suffix = value.takeLast(4)
-    return "•".repeat((value.length - suffix.length).coerceAtLeast(4)) + suffix
-}
-
-private fun walletCardBrandLabel(card: VaultBankCardData): String {
-    val stored = card.brand.trim()
-    if (stored.isNotBlank()) return stored.uppercase()
-    val digits = card.cardNumber.filter(Char::isDigit)
-    return when {
-        digits.startsWith("4") -> "VISA"
-        digits.take(2).toIntOrNull() in 51..55 -> "MASTERCARD"
-        digits.startsWith("34") || digits.startsWith("37") -> "AMEX"
-        digits.startsWith("62") -> "UNIONPAY"
-        digits.startsWith("35") -> "JCB"
-        else -> "CARD"
-    }
-}
-
-private fun documentTypeLabel(type: VaultDocumentType): String = when (type) {
-    VaultDocumentType.ID_CARD -> "身份证"
-    VaultDocumentType.PASSPORT -> "护照"
-    VaultDocumentType.DRIVER_LICENSE -> "驾驶证"
-    VaultDocumentType.SOCIAL_SECURITY -> "社会保障卡"
-    VaultDocumentType.OTHER -> "其他证件"
-}
+private fun walletCardBrand(card: VaultBankCardData, itemTitle: String = ""): CardBrand =
+    CardBrandDetector.detectStoredCard(
+        number = card.cardNumber,
+        storedBrand = listOf(card.brand, itemTitle, card.nickname, card.bankName).joinToString(" "),
+    )
 
 private fun walletTypeLabel(type: VaultSecureItemType): String = when (type) {
     VaultSecureItemType.BANK_CARD -> "银行卡"
@@ -975,6 +997,129 @@ private fun walletTypeLabel(type: VaultSecureItemType): String = when (type) {
     VaultSecureItemType.BILLING_ADDRESS -> "账单地址"
     VaultSecureItemType.PAYMENT_ACCOUNT -> "支付账户"
     else -> type.name
+}
+
+private fun walletSourceFilterLabel(filter: WalletSourceFilter): String = when (filter) {
+    WalletSourceFilter.ALL -> "全部来源"
+    WalletSourceFilter.MONICA -> "Monica"
+    WalletSourceFilter.FAVORITES -> "收藏"
+    WalletSourceFilter.UNCATEGORIZED -> "未分类"
+    WalletSourceFilter.KEEPASS -> "KeePass"
+    WalletSourceFilter.MDBX -> "MDBX"
+    WalletSourceFilter.BITWARDEN -> "Bitwarden"
+}
+
+private fun walletFilterTitle(categoryName: String?, sourceFilter: WalletSourceFilter): String {
+    val source = when (sourceFilter) {
+        WalletSourceFilter.ALL -> null
+        else -> walletSourceFilterLabel(sourceFilter)
+    }
+    return listOfNotNull(categoryName, source).joinToString(" · ").ifBlank { "钱包" }
+}
+
+@Composable
+private fun WalletSourceAction(
+    selected: WalletSourceFilter,
+    onSelect: (WalletSourceFilter) -> Unit,
+) {
+    var expanded by remember { mutableStateOf(false) }
+    Box {
+        IconButton(onClick = { expanded = true }) {
+            Icon(MonicaIcons.Action.sync, contentDescription = "来源筛选")
+        }
+        DropdownMenu(expanded = expanded, onDismissRequest = { expanded = false }) {
+            WalletSourceFilter.entries.forEach { filter ->
+                DropdownMenuItem(
+                    text = { Text(walletSourceFilterLabel(filter)) },
+                    leadingIcon = if (filter == WalletSourceFilter.FAVORITES) {
+                        { Icon(MonicaIcons.Action.favorite, contentDescription = null) }
+                    } else null,
+                    trailingIcon = if (selected == filter) {
+                        { Icon(MonicaIcons.Action.check, contentDescription = "已选择") }
+                    } else null,
+                    onClick = {
+                        onSelect(filter)
+                        expanded = false
+                    },
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun WalletSourceStatus(item: VaultSecureItem, contentColor: androidx.compose.ui.graphics.Color) {
+    val sync = item.walletSyncLabel()
+    if (sync == null && item.walletSourceLabel() == "Monica") return
+    Row(
+        modifier = Modifier.padding(start = 6.dp, end = 2.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(3.dp),
+    ) {
+        Icon(
+            imageVector = if (sync == null) MonicaIcons.Navigation.home else MonicaIcons.Action.sync,
+            contentDescription = null,
+            tint = contentColor.copy(alpha = 0.68f),
+            modifier = Modifier.size(14.dp),
+        )
+        Text(
+            text = listOf(item.walletSourceLabel(), sync).filterNotNull().joinToString(" · "),
+            style = MaterialTheme.typography.labelSmall,
+            color = contentColor.copy(alpha = 0.72f),
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+        )
+    }
+}
+
+private fun documentTypeIcon(type: VaultDocumentType): ImageVector = when (type) {
+    VaultDocumentType.ID_CARD -> MonicaIcons.Field.identityDocument
+    VaultDocumentType.PASSPORT -> MonicaIcons.Field.passport
+    VaultDocumentType.DRIVER_LICENSE -> MonicaIcons.Field.driverLicense
+    VaultDocumentType.SOCIAL_SECURITY -> MonicaIcons.Field.socialSecurity
+    VaultDocumentType.OTHER -> MonicaIcons.Field.document
+}
+
+@Composable
+private fun WalletCategoryPicker(
+    categories: List<com.monicapass.kmp.domain.VaultCategory>,
+    selectedCategoryId: String?,
+    onSelect: (String?) -> Unit,
+) {
+    var expanded by remember { mutableStateOf(false) }
+    val selectedName = categories.firstOrNull { it.id == selectedCategoryId }?.name ?: "未分类"
+    Box {
+        OutlinedButton(onClick = { expanded = true }, modifier = Modifier.fillMaxWidth()) {
+            Icon(MonicaIcons.Action.folder, contentDescription = null)
+            Spacer(Modifier.width(8.dp))
+            Text("分类：$selectedName", modifier = Modifier.weight(1f), maxLines = 1, overflow = TextOverflow.Ellipsis)
+            Icon(MonicaIcons.Action.expandMore, contentDescription = "展开分类")
+        }
+        DropdownMenu(expanded = expanded, onDismissRequest = { expanded = false }) {
+            DropdownMenuItem(
+                text = { Text("未分类") },
+                trailingIcon = if (selectedCategoryId == null) {
+                    { Icon(MonicaIcons.Action.check, contentDescription = "已选择") }
+                } else null,
+                onClick = {
+                    onSelect(null)
+                    expanded = false
+                },
+            )
+            categories.forEach { category ->
+                DropdownMenuItem(
+                    text = { Text(category.name) },
+                    trailingIcon = if (selectedCategoryId == category.id) {
+                        { Icon(MonicaIcons.Action.check, contentDescription = "已选择") }
+                    } else null,
+                    onClick = {
+                        onSelect(category.id)
+                        expanded = false
+                    },
+                )
+            }
+        }
+    }
 }
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -992,10 +1137,10 @@ private fun WalletEditor(
     }
     var title by remember(item?.id) { mutableStateOf(item?.title.orEmpty()) }
     var bankCard by remember(item?.id) {
-        mutableStateOf(item?.bankCard ?: VaultBankCardData("", "", "", ""))
+        mutableStateOf(item?.bankCard ?: VaultBankCardData("", "", "", "", cardType = VaultCardType.DEBIT))
     }
     var document by remember(item?.id) {
-        mutableStateOf(item?.document ?: VaultDocumentData(VaultDocumentType.OTHER, "", ""))
+        mutableStateOf(item?.document ?: VaultDocumentData(VaultDocumentType.ID_CARD, "", ""))
     }
     var address by remember(item?.id) {
         mutableStateOf(item?.billingAddress ?: VaultBillingAddressData())
@@ -1004,18 +1149,39 @@ private fun WalletEditor(
         mutableStateOf(item?.paymentAccount ?: VaultPaymentAccountData())
     }
     var notes by remember(item?.id) { mutableStateOf(item?.notes.orEmpty()) }
+    var isFavorite by remember(item?.id) { mutableStateOf(item?.isFavorite == true) }
+    var selectedCategoryId by remember(item?.id) { mutableStateOf(item?.categoryId) }
+    var validationMessage by remember(item?.id) { mutableStateOf<String?>(null) }
     var showDeleteConfirm by remember(item?.id) { mutableStateOf(false) }
 
+    val validation = validateWalletDraft(selectedType, bankCard, document, address, payment)
+
     fun save() {
-        if (title.isBlank()) return
+        if (!validation.canSave) {
+            validationMessage = validation.message
+            return
+        }
+        validationMessage = null
+        val effectiveTitle = deriveWalletTitle(selectedType, title, bankCard, document, address, payment)
+        val normalizedBankCard = bankCard.copy(customFields = bankCard.customFields.normalizedWalletFields())
+        val normalizedDocument = document.copy(customFields = document.customFields.normalizedWalletFields())
+        val normalizedAddress = address.copy(customFields = address.customFields.normalizedWalletFields())
+        val normalizedPayment = payment.copy(customFields = payment.customFields.normalizedWalletFields())
         val saved = when (selectedType) {
-            VaultSecureItemType.BANK_CARD -> baseWalletItem(item, createId, title, selectedType).copy(bankCard = bankCard)
-            VaultSecureItemType.DOCUMENT -> baseWalletItem(item, createId, title, selectedType).copy(document = document)
-            VaultSecureItemType.BILLING_ADDRESS -> baseWalletItem(item, createId, title, selectedType).copy(billingAddress = address)
-            VaultSecureItemType.PAYMENT_ACCOUNT -> baseWalletItem(item, createId, title, selectedType).copy(paymentAccount = payment)
+            VaultSecureItemType.BANK_CARD -> baseWalletItem(item, createId, effectiveTitle, selectedType).copy(bankCard = normalizedBankCard)
+            VaultSecureItemType.DOCUMENT -> baseWalletItem(item, createId, effectiveTitle, selectedType).copy(document = normalizedDocument)
+            VaultSecureItemType.BILLING_ADDRESS -> baseWalletItem(item, createId, effectiveTitle, selectedType).copy(billingAddress = normalizedAddress)
+            VaultSecureItemType.PAYMENT_ACCOUNT -> baseWalletItem(item, createId, effectiveTitle, selectedType).copy(paymentAccount = normalizedPayment)
             else -> error("Unsupported wallet type")
         }
-        onSave(saved.copy(notes = notes))
+        onSave(
+            saved.copy(
+                title = effectiveTitle,
+                notes = notes,
+                isFavorite = isFavorite,
+                categoryId = selectedCategoryId,
+            ),
+        )
     }
 
     Scaffold(
@@ -1030,10 +1196,13 @@ private fun WalletEditor(
                 },
                 actions = {
                     if (item != null) {
-                        IconButton(onClick = { state.toggleSecureItemFavorite(item.id) }) {
+                        IconButton(onClick = {
+                            state.toggleSecureItemFavorite(item.id)
+                            isFavorite = !isFavorite
+                        }) {
                             Icon(
-                                if (item.isFavorite) MonicaIcons.Action.favorite else MonicaIcons.Action.favoriteBorder,
-                                contentDescription = if (item.isFavorite) "取消收藏" else "收藏",
+                                if (isFavorite) MonicaIcons.Action.favorite else MonicaIcons.Action.favoriteBorder,
+                                contentDescription = if (isFavorite) "取消收藏" else "收藏",
                             )
                         }
                         IconButton(onClick = { showDeleteConfirm = true }) {
@@ -1046,8 +1215,8 @@ private fun WalletEditor(
         floatingActionButton = {
             FloatingActionButton(
                 onClick = ::save,
-                containerColor = if (title.isNotBlank()) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surfaceVariant,
-                contentColor = if (title.isNotBlank()) MaterialTheme.colorScheme.onPrimaryContainer else MaterialTheme.colorScheme.onSurfaceVariant,
+                containerColor = if (validation.canSave) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surfaceVariant,
+                contentColor = if (validation.canSave) MaterialTheme.colorScheme.onPrimaryContainer else MaterialTheme.colorScheme.onSurfaceVariant,
             ) {
                 Icon(MonicaIcons.Action.check, contentDescription = "保存")
             }
@@ -1069,7 +1238,26 @@ private fun WalletEditor(
                             )
                         }
                     }
-                    SecondaryTextField(title, { title = it }, "名称")
+                    SecondaryTextField(title, { title = it }, "名称（可选）")
+                    if (item != null) {
+                        WalletSourceStatus(item, MaterialTheme.colorScheme.onSurfaceVariant)
+                    }
+                }
+            }
+            item {
+                SecondaryEditorSection("存储与状态", "分类、来源和收藏状态会随项目加密保存") {
+                    WalletCategoryPicker(
+                        categories = state.categoryRecords,
+                        selectedCategoryId = selectedCategoryId,
+                        onSelect = { selectedCategoryId = it },
+                    )
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Checkbox(
+                            checked = isFavorite,
+                            onCheckedChange = { isFavorite = it },
+                        )
+                        Text("添加到收藏")
+                    }
                 }
             }
             when (selectedType) {
@@ -1096,8 +1284,36 @@ private fun WalletEditor(
                 else -> Unit
             }
             item {
+                SecondaryEditorSection("自定义字段", "字段名称和内容会随钱包项目加密保存") {
+                    val fields = when (selectedType) {
+                        VaultSecureItemType.BANK_CARD -> bankCard.customFields
+                        VaultSecureItemType.DOCUMENT -> document.customFields
+                        VaultSecureItemType.BILLING_ADDRESS -> address.customFields
+                        VaultSecureItemType.PAYMENT_ACCOUNT -> payment.customFields
+                        else -> emptyList()
+                    }
+                    WalletCustomFieldEditor(
+                        fields = fields,
+                        onChange = { updated ->
+                            when (selectedType) {
+                                VaultSecureItemType.BANK_CARD -> bankCard = bankCard.copy(customFields = updated)
+                                VaultSecureItemType.DOCUMENT -> document = document.copy(customFields = updated)
+                                VaultSecureItemType.BILLING_ADDRESS -> address = address.copy(customFields = updated)
+                                VaultSecureItemType.PAYMENT_ACCOUNT -> payment = payment.copy(customFields = updated)
+                                else -> Unit
+                            }
+                        },
+                    )
+                }
+            }
+            item {
                 SecondaryEditorSection("备注") {
                     SecondaryTextField(notes, { notes = it }, "备注", 4)
+                }
+            }
+            validationMessage?.let { message ->
+                item {
+                    Text(message, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodyMedium)
                 }
             }
             if (item != null) {
@@ -1144,8 +1360,8 @@ private fun baseWalletItem(
     id = createId(),
     itemType = type,
     title = title,
-    bankCard = if (type == VaultSecureItemType.BANK_CARD) VaultBankCardData("", "", "", "") else null,
-    document = if (type == VaultSecureItemType.DOCUMENT) VaultDocumentData(VaultDocumentType.OTHER, "", "") else null,
+    bankCard = if (type == VaultSecureItemType.BANK_CARD) VaultBankCardData("", "", "", "", cardType = VaultCardType.DEBIT) else null,
+    document = if (type == VaultSecureItemType.DOCUMENT) VaultDocumentData(VaultDocumentType.ID_CARD, "", "") else null,
     billingAddress = if (type == VaultSecureItemType.BILLING_ADDRESS) VaultBillingAddressData() else null,
     paymentAccount = if (type == VaultSecureItemType.PAYMENT_ACCOUNT) VaultPaymentAccountData() else null,
 )
@@ -1153,6 +1369,10 @@ private fun baseWalletItem(
 @Composable
 private fun BankCardFields(value: VaultBankCardData, onChange: (VaultBankCardData) -> Unit) {
     var numberVisible by remember { mutableStateOf(false) }
+    val detectedBrand = CardBrandDetector.detect(
+        number = value.cardNumber,
+        storedBrand = value.brand,
+    )
     Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
         LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             items(VaultCardType.entries) { type ->
@@ -1168,6 +1388,13 @@ private fun BankCardFields(value: VaultBankCardData, onChange: (VaultBankCardDat
             onValueChange = { onChange(value.copy(cardNumber = it)) },
             modifier = Modifier.fillMaxWidth(),
             label = { Text("卡号") },
+            leadingIcon = {
+                CardBrandIcon(
+                    brand = detectedBrand,
+                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.size(width = 32.dp, height = 20.dp),
+                )
+            },
             visualTransformation = if (numberVisible) VisualTransformation.None else PasswordVisualTransformation(),
             trailingIcon = {
                 IconButton(onClick = { numberVisible = !numberVisible }) {
@@ -1209,7 +1436,12 @@ private fun DocumentFields(value: VaultDocumentData, onChange: (VaultDocumentDat
     Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
         LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             items(VaultDocumentType.entries) { type ->
-                FilterChip(selected = value.documentType == type, onClick = { onChange(value.copy(documentType = type)) }, label = { Text(documentTypeLabel(type)) })
+                FilterChip(
+                    selected = value.documentType == type,
+                    onClick = { onChange(value.copy(documentType = type)) },
+                    label = { Text(documentTypeLabel(type)) },
+                    leadingIcon = { Icon(documentTypeIcon(type), contentDescription = null) },
+                )
             }
         }
         SecondaryTextField(value.documentNumber, { onChange(value.copy(documentNumber = it)) }, "证件号码")
@@ -1271,7 +1503,11 @@ private fun PaymentFields(value: VaultPaymentAccountData, onChange: (VaultPaymen
     Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
         LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             items(VaultPaymentAccountType.entries) { type ->
-                FilterChip(selected = value.paymentType == type, onClick = { onChange(value.copy(paymentType = type)) }, label = { Text(type.name.replace('_', ' ')) })
+                FilterChip(
+                    selected = value.paymentType == type,
+                    onClick = { onChange(value.copy(paymentType = type)) },
+                    label = { Text(paymentTypeLabel(type)) },
+                )
             }
         }
         SecondaryTextField(value.provider, { onChange(value.copy(provider = it)) }, "服务商")
@@ -1293,6 +1529,71 @@ private fun PaymentFields(value: VaultPaymentAccountData, onChange: (VaultPaymen
         Row(verticalAlignment = Alignment.CenterVertically) {
             Checkbox(checked = value.isDefault, onCheckedChange = { onChange(value.copy(isDefault = it)) })
             Text("设为默认支付账户")
+        }
+    }
+}
+
+@Composable
+private fun WalletCustomFieldEditor(
+    fields: List<VaultSecureField>,
+    onChange: (List<VaultSecureField>) -> Unit,
+) {
+    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        fields.forEachIndexed { index, field ->
+            Card(
+                modifier = Modifier.fillMaxWidth(),
+                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerHigh),
+            ) {
+                Column(Modifier.fillMaxWidth().padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Text("字段 ${index + 1}", style = MaterialTheme.typography.labelLarge, modifier = Modifier.weight(1f))
+                        IconButton(onClick = {
+                            onChange(fields.filterIndexed { fieldIndex, _ -> fieldIndex != index })
+                        }) {
+                            Icon(MonicaIcons.Action.delete, contentDescription = "删除字段", tint = MaterialTheme.colorScheme.error)
+                        }
+                    }
+                    SecondaryTextField(
+                        value = field.label,
+                        onValueChange = { value ->
+                            onChange(fields.mapIndexed { fieldIndex, current ->
+                                if (fieldIndex == index) current.copy(label = value) else current
+                            })
+                        },
+                        label = "字段名称",
+                    )
+                    SecondaryTextField(
+                        value = field.value,
+                        onValueChange = { value ->
+                            onChange(fields.mapIndexed { fieldIndex, current ->
+                                if (fieldIndex == index) current.copy(value = value) else current
+                            })
+                        },
+                        label = "字段内容",
+                    )
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Checkbox(
+                            checked = field.type == VaultSecureFieldType.HIDDEN,
+                            onCheckedChange = { hidden ->
+                                onChange(fields.mapIndexed { fieldIndex, current ->
+                                    if (fieldIndex == index) current.copy(
+                                        type = if (hidden) VaultSecureFieldType.HIDDEN else VaultSecureFieldType.TEXT,
+                                    ) else current
+                                })
+                            },
+                        )
+                        Text("敏感字段")
+                    }
+                }
+            }
+        }
+        OutlinedButton(
+            onClick = { onChange(fields + VaultSecureField(label = "", value = "")) },
+            modifier = Modifier.fillMaxWidth(),
+        ) {
+            Icon(MonicaIcons.Action.add, contentDescription = null)
+            Spacer(Modifier.width(8.dp))
+            Text("添加自定义字段")
         }
     }
 }
