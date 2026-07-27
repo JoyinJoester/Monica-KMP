@@ -1,0 +1,511 @@
+package com.monicapass.kmp.ui.settings
+
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.isSystemInDarkTheme
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Button
+import androidx.compose.material3.Card
+import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.FilledTonalButton
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Slider
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.material3.TopAppBar
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.dp
+import com.monicapass.kmp.domain.CustomColorSeeds
+import com.monicapass.kmp.presentation.VaultAppState
+import com.monicapass.kmp.presentation.VaultThemeMode
+import com.monicapass.kmp.ui.generateCustomMaterialColorScheme
+import com.monicapass.kmp.ui.icons.MonicaIcons
+
+private enum class SeedTarget {
+    PRIMARY,
+    SECONDARY,
+    TERTIARY,
+    NEUTRAL,
+    NEUTRAL_VARIANT,
+}
+
+private data class SeedPalettePreset(
+    val name: String,
+    val colors: CustomColorSeeds,
+)
+
+private val BUILT_IN_PRESETS = listOf(
+    SeedPalettePreset("默认", CustomColorSeeds()),
+    SeedPalettePreset(
+        "海洋蓝",
+        CustomColorSeeds(0xFF1565C0L, 0xFF0277BDL, 0xFF26C6DAL, 0xFF4F616EL, 0xFF4A6376L),
+    ),
+    SeedPalettePreset(
+        "日落橙",
+        CustomColorSeeds(0xFFE65100L, 0xFFF57C00L, 0xFFFFA726L, 0xFF6B5D57L, 0xFF7A5F4DL),
+    ),
+    SeedPalettePreset(
+        "森林绿",
+        CustomColorSeeds(0xFF1B5E20L, 0xFF2E7D32L, 0xFF388E3CL, 0xFF4E6350L, 0xFF506A56L),
+    ),
+    SeedPalettePreset(
+        "科技紫",
+        CustomColorSeeds(0xFF4A148CL, 0xFF6A1B9AL, 0xFF8E24AAL, 0xFF5E5870L, 0xFF655A7AL),
+    ),
+)
+
+private val QUICK_SWATCHES = listOf(
+    0xFF6650A4L,
+    0xFF1565C0L,
+    0xFFE65100L,
+    0xFF1B5E20L,
+    0xFF4A148CL,
+    0xFF552583L,
+    0xFFFDB927L,
+    0xFF616161L,
+    0xFF26C6DAL,
+    0xFFFFA726L,
+    0xFF388E3CL,
+    0xFF8E24AAL,
+)
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun CustomColorSettingsScreen(
+    state: VaultAppState,
+    onNavigateBack: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    var draft by remember(state.customColorSeeds) { mutableStateOf(state.customColorSeeds.normalized()) }
+    var pickerTarget by remember { mutableStateOf<SeedTarget?>(null) }
+    var pickerInitialArgb by remember { mutableStateOf<Long?>(null) }
+    val systemDarkTheme = isSystemInDarkTheme()
+    val previewDarkTheme = when (state.themeMode) {
+        VaultThemeMode.SYSTEM -> systemDarkTheme
+        VaultThemeMode.LIGHT -> false
+        VaultThemeMode.DARK -> true
+    }
+    val previewScheme = remember(draft, previewDarkTheme) {
+        generateCustomMaterialColorScheme(previewDarkTheme, draft)
+    }
+
+    fun currentSeed(target: SeedTarget): Long = when (target) {
+        SeedTarget.PRIMARY -> draft.primary
+        SeedTarget.SECONDARY -> draft.secondary
+        SeedTarget.TERTIARY -> draft.tertiary
+        SeedTarget.NEUTRAL -> draft.neutral
+        SeedTarget.NEUTRAL_VARIANT -> draft.neutralVariant
+    }
+
+    fun applySeed(target: SeedTarget, argb: Long) {
+        draft = when (target) {
+            SeedTarget.PRIMARY -> draft.copy(primary = argb)
+            SeedTarget.SECONDARY -> draft.copy(secondary = argb)
+            SeedTarget.TERTIARY -> draft.copy(tertiary = argb)
+            SeedTarget.NEUTRAL -> draft.copy(neutral = argb)
+            SeedTarget.NEUTRAL_VARIANT -> draft.copy(neutralVariant = argb)
+        }.normalized()
+    }
+
+    fun openPicker(target: SeedTarget) {
+        pickerTarget = target
+        pickerInitialArgb = currentSeed(target)
+    }
+
+    Scaffold(
+        modifier = modifier.fillMaxSize(),
+        topBar = {
+            TopAppBar(
+                title = { Text("自定义颜色") },
+                navigationIcon = {
+                    IconButton(onClick = onNavigateBack) {
+                        Icon(MonicaIcons.Navigation.back, contentDescription = "返回")
+                    }
+                },
+                actions = {
+                    TextButton(onClick = { draft = CustomColorSeeds() }) {
+                        Text("重置")
+                    }
+                },
+            )
+        },
+    ) { paddingValues ->
+        Column(
+            modifier = Modifier
+                .fillMaxSize()
+                .padding(paddingValues)
+                .padding(horizontal = 16.dp)
+                .verticalScroll(rememberScrollState()),
+            verticalArrangement = Arrangement.spacedBy(12.dp),
+        ) {
+            Spacer(Modifier.height(4.dp))
+            Card(
+                colors = CardDefaults.cardColors(
+                    containerColor = MaterialTheme.colorScheme.surfaceContainerLow,
+                ),
+            ) {
+                Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Text(
+                        "分别设置主色、次色、第三色、中性色和中性变体色。",
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                    Text(
+                        "Monica 会从每个种子色生成完整 HCT 色阶，并实时预览浅色或深色 Material 角色。",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
+            }
+
+            Text("内置配色", style = MaterialTheme.typography.titleMedium)
+            Row(
+                modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
+                horizontalArrangement = Arrangement.spacedBy(10.dp),
+            ) {
+                BUILT_IN_PRESETS.forEach { preset ->
+                    Surface(
+                        modifier = Modifier.width(132.dp).clickable { draft = preset.colors },
+                        shape = RoundedCornerShape(16.dp),
+                        color = MaterialTheme.colorScheme.surfaceContainer,
+                    ) {
+                        Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                            Text(preset.name, style = MaterialTheme.typography.labelMedium)
+                            SeedDots(preset.colors, dotSize = 12)
+                        }
+                    }
+                }
+            }
+
+            Text("种子色", style = MaterialTheme.typography.titleMedium)
+            SeedColorCard("主色", draft.primary) { openPicker(SeedTarget.PRIMARY) }
+            SeedColorCard("次色", draft.secondary) { openPicker(SeedTarget.SECONDARY) }
+            SeedColorCard("第三色", draft.tertiary) { openPicker(SeedTarget.TERTIARY) }
+            SeedColorCard("中性色", draft.neutral) { openPicker(SeedTarget.NEUTRAL) }
+            SeedColorCard("中性变体色", draft.neutralVariant) { openPicker(SeedTarget.NEUTRAL_VARIANT) }
+
+            Text("实时预览", style = MaterialTheme.typography.titleMedium)
+            Text(
+                if (previewDarkTheme) "当前按深色模式预览" else "当前按浅色模式预览",
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+            CustomPalettePreview(previewScheme)
+
+            Button(
+                onClick = { state.updateCustomColorSeeds(draft) },
+                modifier = Modifier.fillMaxWidth().padding(top = 8.dp, bottom = 20.dp),
+            ) {
+                Text("应用自定义颜色")
+            }
+        }
+    }
+
+    val target = pickerTarget
+    if (target != null) {
+        val initialArgb = pickerInitialArgb ?: currentSeed(target)
+        ColorPickerDialog(
+            initialArgb = initialArgb,
+            onColorChanged = { applySeed(target, it) },
+            onColorSelected = {
+                applySeed(target, it)
+                pickerInitialArgb = null
+                pickerTarget = null
+            },
+            onCancel = {
+                pickerInitialArgb?.let { applySeed(target, it) }
+                pickerInitialArgb = null
+                pickerTarget = null
+            },
+        )
+    }
+}
+
+@Composable
+private fun SeedColorCard(
+    label: String,
+    argb: Long,
+    onClick: () -> Unit,
+) {
+    Card(
+        modifier = Modifier.fillMaxWidth().clickable(onClick = onClick),
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow),
+    ) {
+        Row(
+            modifier = Modifier.fillMaxWidth().padding(14.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Box(Modifier.size(32.dp).clip(CircleShape).background(Color(argb)))
+            Spacer(Modifier.width(12.dp))
+            Column(Modifier.weight(1f)) {
+                Text(label, style = MaterialTheme.typography.bodyLarge)
+                Text(
+                    formatRgbHex(argb),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
+            FilledTonalButton(onClick = onClick) { Text("选择") }
+        }
+    }
+}
+
+@Composable
+private fun SeedDots(seeds: CustomColorSeeds, dotSize: Int) {
+    Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+        listOf(seeds.primary, seeds.secondary, seeds.tertiary, seeds.neutral, seeds.neutralVariant).forEach { argb ->
+            Box(Modifier.size(dotSize.dp).clip(CircleShape).background(Color(argb)))
+        }
+    }
+}
+
+@Composable
+private fun CustomPalettePreview(scheme: androidx.compose.material3.ColorScheme) {
+    Surface(
+        shape = RoundedCornerShape(24.dp),
+        tonalElevation = 3.dp,
+        color = scheme.surfaceContainer,
+    ) {
+        Column(
+            modifier = Modifier.fillMaxWidth().padding(16.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp),
+        ) {
+            Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                listOf(
+                    scheme.primary,
+                    scheme.secondary,
+                    scheme.tertiary,
+                    scheme.surfaceContainerHighest,
+                    scheme.error,
+                ).forEach { color ->
+                    Box(Modifier.size(18.dp).clip(CircleShape).background(color))
+                }
+            }
+            Surface(shape = RoundedCornerShape(18.dp), color = scheme.surfaceContainerHigh) {
+                Row(
+                    modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 10.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Box(Modifier.size(12.dp).clip(CircleShape).background(scheme.primary))
+                    Spacer(Modifier.width(8.dp))
+                    Text(
+                        "保险库项目",
+                        color = scheme.onSurface,
+                        style = MaterialTheme.typography.labelLarge,
+                        modifier = Modifier.weight(1f),
+                    )
+                    Surface(shape = RoundedCornerShape(10.dp), color = scheme.primary) {
+                        Text(
+                            "A",
+                            color = scheme.onPrimary,
+                            modifier = Modifier.padding(horizontal = 8.dp, vertical = 2.dp),
+                            style = MaterialTheme.typography.labelSmall,
+                        )
+                    }
+                }
+            }
+            Surface(shape = RoundedCornerShape(18.dp), color = scheme.surfaceContainerLow) {
+                Column(Modifier.fillMaxWidth().padding(12.dp)) {
+                    Text("表面、轮廓与操作色", color = scheme.onSurface, style = MaterialTheme.typography.bodyMedium)
+                    Spacer(Modifier.height(6.dp))
+                    Box(Modifier.fillMaxWidth().height(1.dp).background(scheme.outlineVariant))
+                    Spacer(Modifier.height(10.dp))
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        PreviewLabel("主要操作", scheme.primary, scheme.onPrimary, Modifier.weight(1f))
+                        PreviewLabel(
+                            "辅助标签",
+                            scheme.secondaryContainer,
+                            scheme.onSecondaryContainer,
+                            Modifier.weight(1f),
+                        )
+                    }
+                    Spacer(Modifier.height(10.dp))
+                    Surface(shape = RoundedCornerShape(12.dp), color = scheme.tertiaryContainer) {
+                        Text(
+                            "第三色容器",
+                            modifier = Modifier.fillMaxWidth().padding(horizontal = 10.dp, vertical = 8.dp),
+                            color = scheme.onTertiaryContainer,
+                            style = MaterialTheme.typography.bodySmall,
+                            textAlign = TextAlign.Center,
+                        )
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun PreviewLabel(
+    text: String,
+    background: Color,
+    foreground: Color,
+    modifier: Modifier,
+) {
+    Surface(modifier = modifier, shape = RoundedCornerShape(10.dp), color = background) {
+        Text(
+            text,
+            modifier = Modifier.fillMaxWidth().padding(vertical = 8.dp),
+            color = foreground,
+            style = MaterialTheme.typography.labelMedium,
+            textAlign = TextAlign.Center,
+        )
+    }
+}
+
+@Composable
+private fun ColorPickerDialog(
+    initialArgb: Long,
+    onColorChanged: (Long) -> Unit,
+    onColorSelected: (Long) -> Unit,
+    onCancel: () -> Unit,
+) {
+    val initialHsv = remember(initialArgb) { argbToHsv(initialArgb) }
+    var hue by remember(initialArgb) { mutableStateOf(initialHsv.hue) }
+    var saturation by remember(initialArgb) { mutableStateOf(initialHsv.saturation) }
+    var value by remember(initialArgb) { mutableStateOf(initialHsv.value) }
+    var hexText by remember(initialArgb) { mutableStateOf(formatRgbHex(initialArgb)) }
+    var hexError by remember(initialArgb) { mutableStateOf(false) }
+
+    fun currentArgb(): Long = hsvToArgb(hue, saturation, value)
+
+    fun syncFromArgb(argb: Long) {
+        val hsv = argbToHsv(argb)
+        hue = hsv.hue
+        saturation = hsv.saturation
+        value = hsv.value
+        hexText = formatRgbHex(argb)
+        hexError = false
+        onColorChanged(argb)
+    }
+
+    fun syncFromSliders() {
+        val argb = currentArgb()
+        hexText = formatRgbHex(argb)
+        hexError = false
+        onColorChanged(argb)
+    }
+
+    AlertDialog(
+        onDismissRequest = onCancel,
+        title = { Text("选择颜色") },
+        text = {
+            Column(
+                modifier = Modifier.heightIn(max = 560.dp).verticalScroll(rememberScrollState()),
+                verticalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+                Surface(
+                    shape = RoundedCornerShape(14.dp),
+                    color = Color(currentArgb()),
+                    modifier = Modifier.fillMaxWidth().height(52.dp),
+                ) {}
+
+                Text("快速色板", style = MaterialTheme.typography.bodyMedium)
+                Row(
+                    modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                ) {
+                    QUICK_SWATCHES.forEach { swatch ->
+                        Box(
+                            Modifier
+                                .size(28.dp)
+                                .clip(CircleShape)
+                                .background(Color(swatch))
+                                .clickable { syncFromArgb(swatch) },
+                        )
+                    }
+                }
+
+                Text("十六进制颜色", style = MaterialTheme.typography.bodyMedium)
+                OutlinedTextField(
+                    value = hexText,
+                    onValueChange = { input ->
+                        hexText = normalizeHexInput(input)
+                        val parsed = parseRgbHexOrNull(hexText)
+                        if (parsed != null) {
+                            syncFromArgb(parsed)
+                        } else {
+                            hexError = hexText.length == 7
+                        }
+                    },
+                    singleLine = true,
+                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Ascii),
+                    isError = hexError,
+                    modifier = Modifier.fillMaxWidth(),
+                )
+                if (hexError) {
+                    Text("请输入 #RRGGBB 格式的颜色。", color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall)
+                }
+
+                Text("色相 ${hue.toInt()}°")
+                Slider(
+                    value = hue,
+                    onValueChange = {
+                        hue = it
+                        syncFromSliders()
+                    },
+                    valueRange = 0f..360f,
+                )
+                Text("饱和度 ${(saturation * 100).toInt()}%")
+                Slider(
+                    value = saturation,
+                    onValueChange = {
+                        saturation = it
+                        syncFromSliders()
+                    },
+                    valueRange = 0f..1f,
+                )
+                Text("明度 ${(value * 100).toInt()}%")
+                Slider(
+                    value = value,
+                    onValueChange = {
+                        value = it
+                        syncFromSliders()
+                    },
+                    valueRange = 0f..1f,
+                )
+            }
+        },
+        confirmButton = {
+            TextButton(onClick = { onColorSelected(currentArgb()) }) { Text("保存") }
+        },
+        dismissButton = {
+            OutlinedButton(onClick = onCancel) { Text("取消") }
+        },
+    )
+}

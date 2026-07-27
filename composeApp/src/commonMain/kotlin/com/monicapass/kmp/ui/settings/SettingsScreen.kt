@@ -13,6 +13,7 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.ScrollState
+import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
@@ -54,11 +55,13 @@ import androidx.compose.ui.unit.dp
 import com.monicapass.kmp.exchange.PortableImportMode
 import com.monicapass.kmp.domain.PasswordSecurityIssue
 import com.monicapass.kmp.domain.PasswordSecurityReport
+import com.monicapass.kmp.domain.CustomColorSeeds
 import com.monicapass.kmp.domain.analyzePasskeys
 import com.monicapass.kmp.presentation.VaultAppState
 import com.monicapass.kmp.presentation.VaultDestination
 import com.monicapass.kmp.presentation.VaultThemeMode
 import com.monicapass.kmp.presentation.VaultColorScheme
+import com.monicapass.kmp.ui.generateCustomMaterialColorScheme
 import com.monicapass.kmp.ui.icons.MonicaIcons
 import com.monicapass.kmp.sync.OneDriveConnection
 import com.monicapass.kmp.sync.WebDavConnection
@@ -80,6 +83,7 @@ private enum class SettingsPage(val label: String) {
     APPEARANCE("外观与导航"),
     THEME("主题"),
     COLOR_SCHEME("颜色方案"),
+    CUSTOM_COLOR("自定义颜色"),
     LANGUAGE("语言"),
     NAVIGATION("底部导航"),
     EXTENSIONS("扩展功能"),
@@ -141,6 +145,15 @@ fun SettingsScreen(
     fun navigateBackInSettings() {
         selectedPage = settingsPageHistory.lastOrNull()
         settingsPageHistory = settingsPageHistory.dropLast(1)
+    }
+
+    if (selectedPage == SettingsPage.CUSTOM_COLOR) {
+        CustomColorSettingsScreen(
+            state = state,
+            onNavigateBack = { navigateBackInSettings() },
+            modifier = modifier,
+        )
+        return
     }
 
     Scaffold(
@@ -708,14 +721,30 @@ fun SettingsScreen(
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
+                val systemDarkTheme = isSystemInDarkTheme()
+                val previewDarkTheme = when (state.themeMode) {
+                    VaultThemeMode.SYSTEM -> systemDarkTheme
+                    VaultThemeMode.LIGHT -> false
+                    VaultThemeMode.DARK -> true
+                }
+                val customPreview = remember(state.customColorSeeds, previewDarkTheme) {
+                    generateCustomMaterialColorScheme(previewDarkTheme, state.customColorSeeds)
+                }
                 VaultColorScheme.entries.forEach { scheme ->
                     ColorSchemeOptionCard(
                         scheme = scheme,
                         selected = state.colorScheme == scheme,
-                        onClick = { state.updateColorScheme(scheme) },
+                        customColorSeeds = state.customColorSeeds,
+                        customPreview = customPreview.takeIf { scheme == VaultColorScheme.CUSTOM },
+                        onClick = {
+                            if (scheme == VaultColorScheme.CUSTOM) {
+                                navigateToSettingsPage(SettingsPage.CUSTOM_COLOR)
+                            } else {
+                                state.updateColorScheme(scheme)
+                            }
+                        },
                     )
                 }
-                Text("Android 的五通道自定义种子色编辑器尚未迁移；当前“自定义”使用固定种子色，不提供虚假的颜色保存。", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
 
             if (selectedPage == SettingsPage.LANGUAGE) {
@@ -756,6 +785,7 @@ fun SettingsScreen(
                     SettingsAboutRow("平台", "Windows Desktop / Compose Multiplatform")
                     SettingsAboutRow("版本", "开发构建")
                     SettingsAboutRow("数据保护", "本地加密保险库；敏感剪贴板支持定时清除")
+                    SettingsAboutRow("色彩引擎", "MaterialKolor / Material Color Utilities（MIT）")
                     SettingsAboutRow("源项目", "github.com/Monica-Pass/Monica")
                 }
                 SettingsSectionCard("开源与许可") {
@@ -1145,6 +1175,7 @@ private fun settingsPageIcon(page: SettingsPage): ImageVector = when (page) {
     SettingsPage.APPEARANCE -> MonicaIcons.Navigation.settings
     SettingsPage.THEME -> MonicaIcons.Navigation.settings
     SettingsPage.COLOR_SCHEME -> MonicaIcons.Field.security
+    SettingsPage.CUSTOM_COLOR -> MonicaIcons.Field.security
     SettingsPage.LANGUAGE -> MonicaIcons.Field.website
     SettingsPage.NAVIGATION -> MonicaIcons.Navigation.home
     SettingsPage.EXTENSIONS -> MonicaIcons.Navigation.generator
@@ -1175,6 +1206,7 @@ private fun settingsPageDescription(page: SettingsPage, state: VaultAppState): S
         VaultThemeMode.DARK -> "深色"
     }
     SettingsPage.COLOR_SCHEME -> colorSchemeLabel(state.colorScheme)
+    SettingsPage.CUSTOM_COLOR -> "五种 HCT 种子色"
     SettingsPage.LANGUAGE -> "当前为简体中文；多语言资源尚未接入"
     SettingsPage.NAVIGATION -> "显示项目和顺序"
     SettingsPage.EXTENSIONS -> "安全、显示、验证器与平台扩展"
@@ -1205,6 +1237,7 @@ private fun settingsPageSearchKeywords(page: SettingsPage): String = when (page)
     SettingsPage.DATA -> "导入 导出 Monica Android KeePass Bitwarden JSON CSV"
     SettingsPage.NAVIGATION -> "底部导航 排序 显示页面"
     SettingsPage.COLOR_SCHEME -> "配色 种子色 自定义颜色"
+    SettingsPage.CUSTOM_COLOR -> "主色 次色 第三色 中性色 HCT HSV 十六进制"
     else -> ""
 }
 
@@ -1277,6 +1310,8 @@ private fun SettingsAboutRow(label: String, value: String) {
 private fun ColorSchemeOptionCard(
     scheme: VaultColorScheme,
     selected: Boolean,
+    customColorSeeds: CustomColorSeeds,
+    customPreview: androidx.compose.material3.ColorScheme?,
     onClick: () -> Unit,
 ) {
     val colors = colorSchemePreview(scheme)
@@ -1292,11 +1327,53 @@ private fun ColorSchemeOptionCard(
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(12.dp),
         ) {
-            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                Text(colorSchemeLabel(scheme), style = MaterialTheme.typography.bodyLarge)
-                Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                    colors.forEach { color ->
-                        Surface(modifier = Modifier.size(14.dp), shape = CircleShape, color = color) {}
+            if (customPreview == null) {
+                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                    Text(colorSchemeLabel(scheme), style = MaterialTheme.typography.bodyLarge)
+                    Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                        colors.forEach { color ->
+                            Surface(modifier = Modifier.size(14.dp), shape = CircleShape, color = color) {}
+                        }
+                    }
+                }
+            } else {
+                Surface(
+                    modifier = Modifier.size(60.dp),
+                    shape = MaterialTheme.shapes.large,
+                    color = customPreview.surfaceContainerLow,
+                ) {
+                    Column(
+                        modifier = Modifier.fillMaxSize().padding(6.dp),
+                        verticalArrangement = Arrangement.SpaceBetween,
+                    ) {
+                        Row(horizontalArrangement = Arrangement.spacedBy(3.dp)) {
+                            listOf(customPreview.primary, customPreview.secondary, customPreview.tertiary).forEach { color ->
+                                Surface(modifier = Modifier.size(8.dp), shape = CircleShape, color = color) {}
+                            }
+                        }
+                        Surface(
+                            modifier = Modifier.fillMaxWidth().height(8.dp),
+                            shape = CircleShape,
+                            color = customPreview.primaryContainer,
+                        ) {}
+                        Surface(
+                            modifier = Modifier.fillMaxWidth().height(1.dp),
+                            color = customPreview.outlineVariant,
+                        ) {}
+                    }
+                }
+                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                    Text(colorSchemeLabel(scheme), style = MaterialTheme.typography.bodyLarge)
+                    Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                        listOf(
+                            customColorSeeds.primary,
+                            customColorSeeds.secondary,
+                            customColorSeeds.tertiary,
+                            customColorSeeds.neutral,
+                            customColorSeeds.neutralVariant,
+                        ).forEach { argb ->
+                            Surface(modifier = Modifier.size(14.dp), shape = CircleShape, color = Color(argb)) {}
+                        }
                     }
                 }
             }

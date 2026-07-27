@@ -11,6 +11,7 @@ import com.monicapass.kmp.domain.VaultPasskey
 import com.monicapass.kmp.domain.VaultSecureItem
 import com.monicapass.kmp.domain.VaultSecureItemType
 import com.monicapass.kmp.domain.UiCustomizationPreferences
+import com.monicapass.kmp.domain.CustomColorSeeds
 import com.monicapass.kmp.vault.JvmVaultCrypto
 import com.monicapass.kmp.vault.MemoryVaultStorage
 import com.monicapass.kmp.vault.SecureVaultService
@@ -393,6 +394,34 @@ class VaultAppStateTest {
             UiCustomizationPreferences.PROGRESS_STYLE_WAVE,
             state.uiCustomizationPreferences.validatorProgressBarStyle,
         )
+    }
+
+    @Test
+    fun customColorSeedsPersistEncryptedAndReactivateCustomScheme() = runTest {
+        val service = service()
+        val state = VaultAppState(service, this, nowEpochMillis = { 1_000 })
+        state.createVault("master-password", "master-password")
+        advanceUntilIdle()
+        val seeds = CustomColorSeeds(
+            primary = 0x001565C0L,
+            secondary = 0xFF0277BDL,
+            tertiary = 0xFF26C6DAL,
+            neutral = 0xFF4F616EL,
+            neutralVariant = 0xFF4A6376L,
+        )
+
+        state.updateCustomColorSeeds(seeds)
+        advanceUntilIdle()
+        assertEquals(VaultColorScheme.CUSTOM, state.colorScheme)
+        assertEquals(0xFF1565C0L, state.customColorSeeds.primary)
+
+        state.lock()
+        state.unlock("master-password")
+        advanceUntilIdle()
+
+        assertEquals(VaultColorScheme.CUSTOM, state.colorScheme)
+        assertEquals(seeds.normalized(), state.customColorSeeds)
+        assertEquals(seeds.normalized(), service.getUiPreferences().customColorSeeds)
     }
 
     private fun service() = SecureVaultService(

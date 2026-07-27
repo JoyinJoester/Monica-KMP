@@ -9,6 +9,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.unit.sp
+import com.monicapass.kmp.domain.CustomColorSeeds
 import com.monicapass.kmp.presentation.VaultThemeMode
 import com.monicapass.kmp.presentation.VaultColorScheme
 
@@ -48,6 +49,7 @@ private val MonicaTypography = Typography(
 fun MonicaTheme(
     themeMode: VaultThemeMode = VaultThemeMode.SYSTEM,
     selectedColorScheme: VaultColorScheme = VaultColorScheme.DEFAULT,
+    customColorSeeds: CustomColorSeeds = CustomColorSeeds(),
     content: @Composable () -> Unit,
 ) {
     val systemDark = isSystemInDarkTheme()
@@ -56,15 +58,17 @@ fun MonicaTheme(
         VaultThemeMode.LIGHT -> false
         VaultThemeMode.DARK -> true
     }
-    val colors = if (selectedColorScheme == VaultColorScheme.DEFAULT) {
-        if (dark) DarkColors else LightColors
-    } else {
-        val primary = schemePrimary(selectedColorScheme, dark)
-        val secondary = lerp(primary, if (dark) Color(0xFFE0E0E0) else Color(0xFF343434), 0.28f)
-        val contrast = if (selectedColorScheme.ordinal % 2 == 0) Color(0xFF00796B) else Color(0xFFB85C00)
-        val tertiary = lerp(primary, contrast, 0.45f)
-        if (dark) darkColorScheme(primary = primary, secondary = secondary, tertiary = tertiary)
-        else lightColorScheme(primary = primary, secondary = secondary, tertiary = tertiary)
+    val colors = when (selectedColorScheme) {
+        VaultColorScheme.DEFAULT -> if (dark) DarkColors else LightColors
+        VaultColorScheme.CUSTOM -> generateCustomMaterialColorScheme(dark, customColorSeeds)
+        else -> {
+            val primary = schemePrimary(selectedColorScheme, dark)
+            val secondary = lerp(primary, if (dark) Color(0xFFE0E0E0) else Color(0xFF343434), 0.28f)
+            val contrast = if (selectedColorScheme.ordinal % 2 == 0) Color(0xFF00796B) else Color(0xFFB85C00)
+            val tertiary = lerp(primary, contrast, 0.45f)
+            if (dark) darkColorScheme(primary = primary, secondary = secondary, tertiary = tertiary)
+            else lightColorScheme(primary = primary, secondary = secondary, tertiary = tertiary)
+        }
     }
     MaterialTheme(
         colorScheme = colors,

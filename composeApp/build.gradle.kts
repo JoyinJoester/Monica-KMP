@@ -33,6 +33,7 @@ kotlin {
                 implementation(compose.components.resources)
                 implementation(libs.kotlinx.coroutines.core)
                 implementation(libs.kotlinx.serialization.json)
+                implementation(libs.material.kolor)
             }
         }
         val commonTest by getting {

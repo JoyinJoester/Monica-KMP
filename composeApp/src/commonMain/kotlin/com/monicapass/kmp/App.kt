@@ -108,7 +108,7 @@ fun App(
     }
 
     CompositionLocalProvider(LocalSensitiveClipboard provides configuredClipboard) {
-        MonicaTheme(state.themeMode, state.colorScheme) {
+        MonicaTheme(state.themeMode, state.colorScheme, state.customColorSeeds) {
             Surface(modifier = Modifier.fillMaxSize()) {
                 when {
                     privacyShieldVisible && state.isUnlocked -> Box(Modifier.fillMaxSize())

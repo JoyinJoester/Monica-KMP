@@ -48,6 +48,33 @@ data class VaultV2UiPreferences(
 )
 
 @Serializable
+data class CustomColorSeeds(
+    val primary: Long = DEFAULT_PRIMARY,
+    val secondary: Long = DEFAULT_SECONDARY,
+    val tertiary: Long = DEFAULT_TERTIARY,
+    val neutral: Long = DEFAULT_NEUTRAL,
+    val neutralVariant: Long = DEFAULT_NEUTRAL_VARIANT,
+) {
+    fun normalized(): CustomColorSeeds = copy(
+        primary = primary.toOpaqueArgb(),
+        secondary = secondary.toOpaqueArgb(),
+        tertiary = tertiary.toOpaqueArgb(),
+        neutral = neutral.toOpaqueArgb(),
+        neutralVariant = neutralVariant.toOpaqueArgb(),
+    )
+
+    companion object {
+        const val DEFAULT_PRIMARY = 0xFF6650A4L
+        const val DEFAULT_SECONDARY = 0xFF625B71L
+        const val DEFAULT_TERTIARY = 0xFF7D5260L
+        const val DEFAULT_NEUTRAL = 0xFF605D66L
+        const val DEFAULT_NEUTRAL_VARIANT = 0xFF625B71L
+
+        private fun Long.toOpaqueArgb(): Long = (this and 0x00FFFFFFL) or 0xFF000000L
+    }
+}
+
+@Serializable
 data class PresetCustomFieldPreference(
     val id: String,
     val fieldName: String,
@@ -373,6 +400,7 @@ data class VaultUiPreferences(
     val defaultsVersion: Int = 0,
     val themeMode: String = "SYSTEM",
     val colorScheme: String = "DEFAULT",
+    val customColorSeeds: CustomColorSeeds = CustomColorSeeds(),
     val screenshotProtectionEnabled: Boolean = false,
     val autoLockSeconds: Int = 300,
     val clipboardClearSeconds: Int = 0,

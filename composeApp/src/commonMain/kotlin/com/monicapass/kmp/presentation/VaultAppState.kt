@@ -21,6 +21,7 @@ import com.monicapass.kmp.domain.VaultCustomField
 import com.monicapass.kmp.domain.VaultOtpType
 import com.monicapass.kmp.domain.GeneratedHistoryRecord
 import com.monicapass.kmp.domain.GeneratorUiPreferences
+import com.monicapass.kmp.domain.CustomColorSeeds
 import com.monicapass.kmp.domain.UiCustomizationPreferences
 import com.monicapass.kmp.domain.VaultV2UiPreferences
 import com.monicapass.kmp.domain.VaultUiPreferences
@@ -210,6 +211,8 @@ class VaultAppState(
     var themeMode by mutableStateOf(VaultThemeMode.SYSTEM)
         private set
     var colorScheme by mutableStateOf(VaultColorScheme.DEFAULT)
+        private set
+    var customColorSeeds by mutableStateOf(CustomColorSeeds())
         private set
     var screenshotProtectionEnabled by mutableStateOf(false)
         private set
@@ -1288,6 +1291,12 @@ class VaultAppState(
         persistUiPreferences()
     }
 
+    fun updateCustomColorSeeds(seeds: CustomColorSeeds) {
+        customColorSeeds = seeds.normalized()
+        colorScheme = VaultColorScheme.CUSTOM
+        persistUiPreferences()
+    }
+
     fun updateScreenshotProtectionEnabled(enabled: Boolean) {
         screenshotProtectionEnabled = enabled
         persistUiPreferences()
@@ -1439,6 +1448,7 @@ class VaultAppState(
             .getOrDefault(VaultThemeMode.SYSTEM)
         colorScheme = runCatching { VaultColorScheme.valueOf(preferences.colorScheme) }
             .getOrDefault(VaultColorScheme.DEFAULT)
+        customColorSeeds = preferences.customColorSeeds.normalized()
         screenshotProtectionEnabled = preferences.screenshotProtectionEnabled
         val migratedAutoLockSeconds = if (preferences.defaultsVersion < 1 && preferences.autoLockSeconds == 30) {
             300
@@ -1477,6 +1487,7 @@ class VaultAppState(
                         defaultsVersion = 2,
                         themeMode = themeMode.name,
                         colorScheme = colorScheme.name,
+                        customColorSeeds = customColorSeeds.normalized(),
                         screenshotProtectionEnabled = screenshotProtectionEnabled,
                         autoLockSeconds = autoLockSeconds,
                         clipboardClearSeconds = clipboardClearSeconds,
