@@ -51,6 +51,9 @@ import com.monicapass.kmp.steam.SteamInventoryPage
 import com.monicapass.kmp.steam.SteamMarketHistoryPoint
 import com.monicapass.kmp.steam.SteamMarketListingsPage
 import com.monicapass.kmp.steam.SteamMarketPrice
+import com.monicapass.kmp.steam.SteamMarketSellResult
+import com.monicapass.kmp.steam.SteamMarketListing
+import com.monicapass.kmp.steam.SteamInventoryItem
 import com.monicapass.kmp.steam.SteamSession
 import com.monicapass.kmp.steam.UnavailableSteamCommunityService
 import com.monicapass.kmp.exchange.decodeKeePassKdbx
@@ -258,6 +261,8 @@ class VaultAppState(
     var steamMarketHistory by mutableStateOf<List<SteamMarketHistoryPoint>>(emptyList())
         private set
     var steamMarketListings by mutableStateOf<SteamMarketListingsPage?>(null)
+        private set
+    var steamMarketSellResult by mutableStateOf<SteamMarketSellResult?>(null)
         private set
     private var steamNetworkRequestToken = 0L
     val navigationDestinationOptions: List<VaultDestination>
@@ -543,6 +548,7 @@ class VaultAppState(
         steamMarketPrice = null
         steamMarketHistory = emptyList()
         steamMarketListings = null
+        steamMarketSellResult = null
     }
 
     fun refreshSteamConfirmations(itemId: String) = launchSteamNetwork { requestToken ->
@@ -616,6 +622,32 @@ class VaultAppState(
         steamNetworkItemId = itemId
         steamMarketHistory = result
         steamNetworkMessage = "已加载市场历史"
+    }
+
+    fun sellSteamInventoryItem(itemId: String, item: SteamInventoryItem, priceReceive: Int) = launchSteamNetwork { requestToken ->
+        val session = requireNotNull(steamSession(itemId)) { "Steam 项目缺少社区会话" }
+        val result = steamCommunityService.sellInventoryItem(session, item, priceReceive)
+        if (!isCurrentSteamRequest(requestToken)) return@launchSteamNetwork
+        steamMarketSellResult = result
+        steamNetworkMessage = when {
+            result.success && result.requiresConfirmation -> "出售请求已提交，等待 Steam 手机确认"
+            result.success -> "出售请求已提交"
+            else -> result.message ?: "Steam 未接受出售请求"
+        }
+    }
+
+    fun cancelSteamMarketListing(itemId: String, listing: SteamMarketListing) = launchSteamNetwork { requestToken ->
+        val session = requireNotNull(steamSession(itemId)) { "Steam 项目缺少社区会话" }
+        val success = steamCommunityService.cancelMarketListing(session, listing)
+        if (!isCurrentSteamRequest(requestToken)) return@launchSteamNetwork
+        require(success) { "Steam 未接受撤单请求；可能需要手机确认或挂单已变化" }
+        steamMarketListings?.let { current ->
+            steamMarketListings = current.copy(
+                items = current.items.filterNot { it.listingId == listing.listingId },
+                totalActive = (current.totalActive - 1).coerceAtLeast(0),
+            )
+        }
+        steamNetworkMessage = "挂单已撤销"
     }
 
     private fun launchSteamNetwork(block: suspend (Long) -> Unit) {

@@ -161,3 +161,9 @@ data class SteamMarketListingsPage(
     val nextStart: Int,
     val hasMore: Boolean,
 )
+
+data class SteamMarketSellResult(
+    val success: Boolean,
+    val requiresConfirmation: Boolean,
+    val message: String?,
+)

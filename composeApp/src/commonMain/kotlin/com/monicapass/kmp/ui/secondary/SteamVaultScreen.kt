@@ -31,6 +31,7 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -426,6 +427,8 @@ private fun SteamNetworkSection(
     onRefresh: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
+    var itemToSell by remember { mutableStateOf<SteamInventoryItem?>(null) }
+    var listingToCancel by remember { mutableStateOf<SteamMarketListing?>(null) }
     Column(modifier, verticalArrangement = Arrangement.spacedBy(12.dp)) {
         if (sessionItems.isEmpty()) {
             SteamNetworkInfoCard(
@@ -450,10 +453,74 @@ private fun SteamNetworkSection(
         }
         when (section) {
             SteamSection.CONFIRMATIONS -> SteamConfirmationsContent(state, selectedItemId, onRefresh)
-            SteamSection.INVENTORY -> SteamInventoryContent(state, selectedItemId, onRefresh)
-            SteamSection.MARKET -> SteamMarketContent(state, selectedItemId, onRefresh)
+            SteamSection.INVENTORY -> SteamInventoryContent(
+                state = state,
+                selectedItemId = selectedItemId,
+                onRefresh = onRefresh,
+                onSell = { itemToSell = it },
+            )
+            SteamSection.MARKET -> SteamMarketContent(
+                state = state,
+                selectedItemId = selectedItemId,
+                onRefresh = onRefresh,
+                onCancel = { listingToCancel = it },
+            )
             SteamSection.CODE -> Unit
         }
+    }
+    itemToSell?.let { item ->
+        var priceText by remember(item.assetId) { mutableStateOf("") }
+        val price = priceText.toIntOrNull()
+        AlertDialog(
+            onDismissRequest = { if (!state.steamNetworkBusy) itemToSell = null },
+            title = { Text("出售 Steam 物品") },
+            text = {
+                Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                    Text(item.name.ifBlank { item.marketHashName.ifBlank { "Steam 物品" } })
+                    Text(
+                        "价格使用 Steam 货币最小单位整数；提交后可能仍需在手机 Steam Guard 中确认。",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                    OutlinedTextField(
+                        value = priceText,
+                        onValueChange = { priceText = it.filter(Char::isDigit).take(9) },
+                        label = { Text("卖家收款价格") },
+                        singleLine = true,
+                        isError = priceText.isNotBlank() && (price == null || price <= 0),
+                    )
+                }
+            },
+            confirmButton = {
+                TextButton(
+                    onClick = {
+                        if (price != null && price > 0 && selectedItemId != null) {
+                            state.sellSteamInventoryItem(selectedItemId, item, price)
+                            itemToSell = null
+                        }
+                    },
+                    enabled = !state.steamNetworkBusy && price != null && price > 0 && selectedItemId != null,
+                ) { Text("提交出售") }
+            },
+            dismissButton = { TextButton(onClick = { itemToSell = null }, enabled = !state.steamNetworkBusy) { Text("取消") } },
+        )
+    }
+    listingToCancel?.let { listing ->
+        AlertDialog(
+            onDismissRequest = { if (!state.steamNetworkBusy) listingToCancel = null },
+            title = { Text("撤销 Steam 挂单") },
+            text = { Text("确定撤销“${listing.name.ifBlank { listing.marketHashName }}”的挂单吗？Steam 可能要求手机确认。") },
+            confirmButton = {
+                TextButton(
+                    onClick = {
+                        if (selectedItemId != null) state.cancelSteamMarketListing(selectedItemId, listing)
+                        listingToCancel = null
+                    },
+                    enabled = !state.steamNetworkBusy && selectedItemId != null,
+                ) { Text("撤销", color = MaterialTheme.colorScheme.error) }
+            },
+            dismissButton = { TextButton(onClick = { listingToCancel = null }, enabled = !state.steamNetworkBusy) { Text("取消") } },
+        )
     }
 }
 
@@ -542,6 +609,7 @@ private fun SteamInventoryContent(
     state: VaultAppState,
     selectedItemId: String?,
     onRefresh: () -> Unit,
+    onSell: (SteamInventoryItem) -> Unit,
 ) {
     val overview = state.steamInventoryOverview
     if (overview == null) {
@@ -588,6 +656,7 @@ private fun SteamInventoryContent(
                     onHistory = {
                         selectedItemId?.let { state.loadSteamMarketHistory(it, item.appId, item.marketHashName) }
                     },
+                    onSell = { onSell(item) },
                 )
             }
         }
@@ -631,6 +700,7 @@ private fun SteamInventoryItemCard(
     enabled: Boolean,
     onQuote: () -> Unit,
     onHistory: () -> Unit,
+    onSell: () -> Unit,
 ) {
     Card(
         modifier = Modifier.fillMaxWidth(),
@@ -658,6 +728,9 @@ private fun SteamInventoryItemCard(
                         Spacer(Modifier.width(4.dp))
                         Text("历史")
                     }
+                    if (item.tradable) {
+                        TextButton(onClick = onSell, enabled = enabled) { Text("出售") }
+                    }
                 }
             }
         }
@@ -669,6 +742,7 @@ private fun SteamMarketContent(
     state: VaultAppState,
     selectedItemId: String?,
     onRefresh: () -> Unit,
+    onCancel: (SteamMarketListing) -> Unit,
 ) {
     val listings = state.steamMarketListings
     if (listings == null) {
@@ -687,7 +761,7 @@ private fun SteamMarketContent(
         )
     } else {
         Text("我的挂单（${listings.totalActive}）", style = MaterialTheme.typography.titleMedium)
-        listings.items.forEach { listing -> SteamMarketListingCard(listing) }
+        listings.items.forEach { listing -> SteamMarketListingCard(listing, onCancel = { onCancel(listing) }) }
         if (listings.hasMore && selectedItemId != null) {
             Text("还有更多挂单；下一页将在后续分页操作中加载。", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
@@ -722,7 +796,7 @@ private fun SteamMarketQuoteContent(state: VaultAppState) {
 }
 
 @Composable
-private fun SteamMarketListingCard(listing: SteamMarketListing) {
+private fun SteamMarketListingCard(listing: SteamMarketListing, onCancel: () -> Unit) {
     Card(
         modifier = Modifier.fillMaxWidth(),
         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerHigh),
@@ -731,6 +805,11 @@ private fun SteamMarketListingCard(listing: SteamMarketListing) {
             Text(listing.name.ifBlank { listing.marketHashName.ifBlank { "Steam 挂单" } }, style = MaterialTheme.typography.titleSmall)
             if (listing.marketHashName.isNotBlank()) Text(listing.marketHashName, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
             Text("卖家收款 ${listing.sellerReceives} · 费用 ${listing.fee} · 买家支付 ${listing.buyerPrice}", style = MaterialTheme.typography.bodySmall)
+            TextButton(onClick = onCancel) {
+                Icon(MonicaIcons.Action.delete, contentDescription = null)
+                Spacer(Modifier.width(4.dp))
+                Text("撤销挂单")
+            }
         }
     }
 }

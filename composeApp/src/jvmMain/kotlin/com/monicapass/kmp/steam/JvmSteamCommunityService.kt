@@ -232,6 +232,47 @@ class JvmSteamCommunityService(
         return SteamNetworkParsers.parseListingsPage(payload, normalizedStart, normalizedCount)
     }
 
+    override suspend fun sellInventoryItem(
+        session: SteamSession,
+        item: SteamInventoryItem,
+        priceReceive: Int,
+    ): SteamMarketSellResult {
+        require(session.hasCommunitySession) { "Steam 出售需要社区会话" }
+        require(item.marketable && item.tradable) { "此库存物品不可出售或转移" }
+        require(priceReceive > 0) { "出售价格必须是正整数（货币最小单位）" }
+        val sessionId = newSessionId()
+        val payload = communityPostJson(
+            path = "/market/sellitem/",
+            form = mapOf(
+                "sessionid" to sessionId,
+                "appid" to item.appId.toString(),
+                "contextid" to item.contextId,
+                "assetid" to item.assetId,
+                "amount" to "1",
+                "price" to priceReceive.toString(),
+            ),
+            cookies = session.cookies(includeSession = true) + ("sessionid" to sessionId),
+            referer = "https://steamcommunity.com/profiles/${requireSteamId(session)}/inventory/",
+        )
+        return SteamNetworkParsers.parseSellResult(payload)
+    }
+
+    override suspend fun cancelMarketListing(
+        session: SteamSession,
+        listing: SteamMarketListing,
+    ): Boolean {
+        require(session.hasCommunitySession) { "Steam 撤单需要社区会话" }
+        require(listing.listingId.matches(Regex("\\d+"))) { "Steam 挂单 ID 无效" }
+        val sessionId = newSessionId()
+        val payload = communityPostJson(
+            path = "/market/removelisting/${listing.listingId}",
+            form = mapOf("sessionid" to sessionId),
+            cookies = session.cookies(includeSession = true) + ("sessionid" to sessionId),
+            referer = "https://steamcommunity.com/market/",
+        )
+        return SteamNetworkParsers.isCancelSuccess(payload)
+    }
+
     private suspend fun communityGetJson(
         path: String,
         query: Map<String, String>,
@@ -534,6 +575,19 @@ object SteamNetworkParsers {
             nextStart = nextStart,
             hasMore = if (total > 0) rawListings.isNotEmpty() && nextStart < total else rawListings.size >= count.coerceAtLeast(1),
         )
+    }
+
+    fun parseSellResult(payload: JsonObject): SteamMarketSellResult = SteamMarketSellResult(
+        success = payload.boolValue("success") == true,
+        requiresConfirmation = payload.boolValue("requires_confirmation") == true ||
+            payload.boolValue("needs_mobile_confirmation") == true,
+        message = payload.stringValue("message").takeIf(String::isNotBlank),
+    )
+
+    fun isCancelSuccess(payload: JsonObject): Boolean {
+        if (payload.boolValue("needauth") == true || payload.boolValue("needsauth") == true) return false
+        val success = payload["success"] as? JsonPrimitive ?: return true
+        return success.booleanOrNull == true
     }
 
     fun parseConfirmationPayload(payload: JsonObject): List<SteamConfirmation> {

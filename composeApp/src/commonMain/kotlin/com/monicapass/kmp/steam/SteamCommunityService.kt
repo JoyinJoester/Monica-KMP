@@ -48,6 +48,17 @@ interface SteamCommunityService {
         start: Int = 0,
         count: Int = 100,
     ): SteamMarketListingsPage
+
+    suspend fun sellInventoryItem(
+        session: SteamSession,
+        item: SteamInventoryItem,
+        priceReceive: Int,
+    ): SteamMarketSellResult
+
+    suspend fun cancelMarketListing(
+        session: SteamSession,
+        listing: SteamMarketListing,
+    ): Boolean
 }
 
 object UnavailableSteamCommunityService : SteamCommunityService {
@@ -93,6 +104,17 @@ object UnavailableSteamCommunityService : SteamCommunityService {
         start: Int,
         count: Int,
     ): SteamMarketListingsPage = unavailable()
+
+    override suspend fun sellInventoryItem(
+        session: SteamSession,
+        item: SteamInventoryItem,
+        priceReceive: Int,
+    ): SteamMarketSellResult = unavailable()
+
+    override suspend fun cancelMarketListing(
+        session: SteamSession,
+        listing: SteamMarketListing,
+    ): Boolean = unavailable()
 }
 
 class SteamServiceUnavailableException(message: String) : IllegalStateException(message)

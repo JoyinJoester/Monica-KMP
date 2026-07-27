@@ -11,6 +11,9 @@ import com.monicapass.kmp.steam.SteamInventoryPage
 import com.monicapass.kmp.steam.SteamMarketHistoryPoint
 import com.monicapass.kmp.steam.SteamMarketListingsPage
 import com.monicapass.kmp.steam.SteamMarketPrice
+import com.monicapass.kmp.steam.SteamMarketSellResult
+import com.monicapass.kmp.steam.SteamMarketListing
+import com.monicapass.kmp.steam.SteamInventoryItem
 import com.monicapass.kmp.steam.SteamSession
 import com.monicapass.kmp.vault.JvmVaultCrypto
 import com.monicapass.kmp.vault.MemoryVaultStorage
@@ -132,6 +135,14 @@ class SteamVaultAppStateTest {
         ): List<SteamMarketHistoryPoint> = emptyList()
 
         override suspend fun fetchMyListings(session: SteamSession, start: Int, count: Int): SteamMarketListingsPage = error("unused")
+
+        override suspend fun sellInventoryItem(
+            session: SteamSession,
+            item: SteamInventoryItem,
+            priceReceive: Int,
+        ): SteamMarketSellResult = error("unused")
+
+        override suspend fun cancelMarketListing(session: SteamSession, listing: SteamMarketListing): Boolean = error("unused")
     }
 
     private companion object {

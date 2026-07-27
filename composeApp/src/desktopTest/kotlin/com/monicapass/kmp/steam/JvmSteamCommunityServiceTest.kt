@@ -107,12 +107,71 @@ class JvmSteamCommunityServiceTest {
         assertTrue(request.headers["Cookie"].orEmpty().contains("steamLoginSecure=76561198000000000||token"))
     }
 
+    @Test
+    fun protectedMarketWritesRequireValidItemsAndExposeMobileConfirmation() = runTest {
+        val transport = QueueTransport(
+            listOf(
+                SteamHttpResponse(
+                    statusCode = 200,
+                    body = """{"success":true,"requires_confirmation":true}""".encodeToByteArray(),
+                ),
+                SteamHttpResponse(
+                    statusCode = 200,
+                    body = """{"success":true}""".encodeToByteArray(),
+                ),
+            ),
+        )
+        val service = JvmSteamCommunityService(transport)
+        val session = SteamSession(
+            steamId = "76561198000000000",
+            deviceId = "device",
+            identitySecret = "aWRlbnRpdHk=",
+            accessToken = "token",
+        )
+        val item = SteamInventoryItem(
+            appId = 730,
+            contextId = "2",
+            assetId = "9",
+            classId = "1",
+            instanceId = "0",
+            amount = 1,
+            marketHashName = "Test",
+            name = "Test",
+            type = "",
+            iconUrl = "",
+            marketable = true,
+            tradable = true,
+            commodity = false,
+            publisherFeePercent = null,
+        )
+        val sell = service.sellInventoryItem(session, item, priceReceive = 123)
+        assertTrue(sell.success)
+        assertTrue(sell.requiresConfirmation)
+        val listing = SteamMarketListing("77", 730, "2", "9", "Test", "Test", "", 123, 10, 0, true)
+        assertTrue(service.cancelMarketListing(session, listing))
+
+        assertTrue(transport.requests[0].url.contains("/market/sellitem/"))
+        assertTrue(transport.requests[0].body!!.decodeToString().contains("price=123"))
+        assertTrue(transport.requests[1].url.contains("/market/removelisting/77"))
+        assertTrue(transport.requests[1].body!!.decodeToString().contains("sessionid="))
+    }
+
     private class RecordingTransport(private val response: SteamHttpResponse) : SteamHttpTransport {
         val requests = mutableListOf<SteamHttpRequest>()
 
         override suspend fun execute(request: SteamHttpRequest): SteamHttpResponse {
             requests += request
             return response.copy(requestUrl = request.url)
+        }
+    }
+
+    private class QueueTransport(private val responses: List<SteamHttpResponse>) : SteamHttpTransport {
+        val requests = mutableListOf<SteamHttpRequest>()
+        private var index = 0
+
+        override suspend fun execute(request: SteamHttpRequest): SteamHttpResponse {
+            requests += request
+            return responses[index++].copy(requestUrl = request.url)
         }
     }
 }
