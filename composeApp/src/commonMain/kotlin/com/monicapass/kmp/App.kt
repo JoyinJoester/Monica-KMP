@@ -42,6 +42,8 @@ import com.monicapass.kmp.ui.screens.PasswordVaultScreen
 import com.monicapass.kmp.ui.screens.VaultAccessScreen
 import com.monicapass.kmp.ui.platform.LocalSensitiveClipboard
 import com.monicapass.kmp.vault.SecureVaultService
+import com.monicapass.kmp.steam.SteamCommunityService
+import com.monicapass.kmp.steam.UnavailableSteamCommunityService
 
 @Composable
 fun App(
@@ -60,24 +62,26 @@ fun App(
     scheduledBackupController: ScheduledBackupController = UnavailableScheduledBackupController,
     sshKeyGenerator: SshKeyGenerator = UnavailableSshKeyGenerator,
     browserBridgeCapability: BrowserBridgeCapability = BrowserBridgeCapability(),
+    steamCommunityService: SteamCommunityService = UnavailableSteamCommunityService,
     initialDestination: VaultDestination = VaultDestination.VAULT_V2,
     screenCaptureProtection: (Boolean) -> Unit = {},
 ) {
     val scope = rememberCoroutineScope()
     val state = remember(vaultService, scope) {
         VaultAppState(
-            vaultService,
-            scope,
-            nowEpochMillis,
-            fileGateway,
-            remoteTransportFactory,
-            biometricAuthenticator,
-            secureSecretStore,
-            qrScanner,
-            presentationDiscovery,
-            scheduledBackupController,
-            sshKeyGenerator,
-            browserBridgeCapability,
+            vault = vaultService,
+            scope = scope,
+            nowEpochMillis = nowEpochMillis,
+            fileGateway = fileGateway,
+            remoteTransportFactory = remoteTransportFactory,
+            biometricAuthenticator = biometricAuthenticator,
+            secureSecretStore = secureSecretStore,
+            qrScanner = qrScanner,
+            presentationDiscovery = presentationDiscovery,
+            scheduledBackupController = scheduledBackupController,
+            sshKeyGenerator = sshKeyGenerator,
+            browserBridgeCapability = browserBridgeCapability,
+            steamCommunityService = steamCommunityService,
         )
     }
     val configuredClipboard = remember(sensitiveClipboard, state) {

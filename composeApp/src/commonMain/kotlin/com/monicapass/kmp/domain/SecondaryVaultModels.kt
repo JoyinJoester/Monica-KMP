@@ -34,12 +34,18 @@ data class VaultAuthenticatorData(
     val boundPasswordId: String? = null,
     val legacyBoundPasswordId: Long? = null,
     val steamFingerprint: String = "",
+    val steamId: String = "",
     val steamDeviceId: String = "",
     val steamSerialNumber: String = "",
     val steamSharedSecretBase64: String = "",
     val steamRevocationCode: String = "",
     val steamIdentitySecret: String = "",
     val steamTokenGid: String = "",
+    /** Encrypted Steam community session credentials imported from a maFile/login flow. */
+    val steamAccessToken: String = "",
+    val steamRefreshToken: String = "",
+    val steamLoginSecure: String = "",
+    val steamSessionId: String = "",
     val steamRawJson: String = "",
 ) {
     fun normalized(): VaultAuthenticatorData = copy(
@@ -56,6 +62,11 @@ data class VaultAuthenticatorData(
         algorithm = algorithm.trim().uppercase().let { if (it in SUPPORTED_ALGORITHMS) it else "SHA1" },
         counter = counter.coerceAtLeast(0),
         steamSharedSecretBase64 = steamSharedSecretBase64.trim(),
+        steamId = steamId.trim(),
+        steamAccessToken = steamAccessToken.trim(),
+        steamRefreshToken = steamRefreshToken.trim(),
+        steamLoginSecure = steamLoginSecure.trim(),
+        steamSessionId = steamSessionId.trim(),
     )
 
     companion object {

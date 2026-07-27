@@ -44,6 +44,15 @@ import com.monicapass.kmp.exchange.PortableVaultData
 import com.monicapass.kmp.exchange.MonicaAndroidMigrationResult
 import com.monicapass.kmp.exchange.MonicaMigrationPreview
 import com.monicapass.kmp.exchange.SteamMaFileParser
+import com.monicapass.kmp.steam.SteamCommunityService
+import com.monicapass.kmp.steam.SteamConfirmation
+import com.monicapass.kmp.steam.SteamInventoryOverview
+import com.monicapass.kmp.steam.SteamInventoryPage
+import com.monicapass.kmp.steam.SteamMarketHistoryPoint
+import com.monicapass.kmp.steam.SteamMarketListingsPage
+import com.monicapass.kmp.steam.SteamMarketPrice
+import com.monicapass.kmp.steam.SteamSession
+import com.monicapass.kmp.steam.UnavailableSteamCommunityService
 import com.monicapass.kmp.exchange.decodeKeePassKdbx
 import com.monicapass.kmp.exchange.encodeKeePassKdbx
 import com.monicapass.kmp.vault.VaultRestoreResult
@@ -142,6 +151,7 @@ class VaultAppState(
     private val scheduledBackupController: ScheduledBackupController = UnavailableScheduledBackupController,
     private val sshKeyGenerator: SshKeyGenerator = UnavailableSshKeyGenerator,
     val browserBridgeCapability: BrowserBridgeCapability = BrowserBridgeCapability(),
+    private val steamCommunityService: SteamCommunityService = UnavailableSteamCommunityService,
 ) {
     var isInitialized by mutableStateOf(false)
         private set
@@ -227,6 +237,27 @@ class VaultAppState(
     var vaultV2Preferences by mutableStateOf(VaultV2UiPreferences())
         private set
     var uiCustomizationPreferences by mutableStateOf(UiCustomizationPreferences())
+        private set
+
+    var steamNetworkBusy by mutableStateOf(false)
+        private set
+    var steamNetworkError by mutableStateOf<String?>(null)
+        private set
+    var steamNetworkMessage by mutableStateOf<String?>(null)
+        private set
+    var steamNetworkItemId by mutableStateOf<String?>(null)
+        private set
+    var steamConfirmations by mutableStateOf<List<SteamConfirmation>>(emptyList())
+        private set
+    var steamInventoryOverview by mutableStateOf<SteamInventoryOverview?>(null)
+        private set
+    var steamInventoryPage by mutableStateOf<SteamInventoryPage?>(null)
+        private set
+    var steamMarketPrice by mutableStateOf<SteamMarketPrice?>(null)
+        private set
+    var steamMarketHistory by mutableStateOf<List<SteamMarketHistoryPoint>>(emptyList())
+        private set
+    var steamMarketListings by mutableStateOf<SteamMarketListingsPage?>(null)
         private set
     val navigationDestinationOptions: List<VaultDestination>
         get() = DEFAULT_DESTINATIONS
@@ -452,7 +483,7 @@ class VaultAppState(
             id = vault.createEntryId(),
             itemType = VaultSecureItemType.AUTHENTICATOR,
             title = title,
-            authenticator = VaultAuthenticatorData(
+                authenticator = VaultAuthenticatorData(
                 secret = "steam://${payload.sharedSecretBase64}",
                 issuer = "Steam",
                 accountName = payload.accountName.ifBlank { payload.steamId },
@@ -461,19 +492,132 @@ class VaultAppState(
                 otpType = VaultOtpType.STEAM,
                 link = "https://store.steampowered.com",
                 associatedApp = "com.valvesoftware.android.steam.community",
-                steamFingerprint = payload.fingerprint,
-                steamDeviceId = payload.deviceId,
+                    steamFingerprint = payload.fingerprint,
+                    steamId = payload.steamId,
+                    steamDeviceId = payload.deviceId,
                 steamSerialNumber = payload.serialNumber,
                 steamSharedSecretBase64 = payload.sharedSecretBase64,
                 steamRevocationCode = payload.revocationCode,
                 steamIdentitySecret = payload.identitySecret,
-                steamTokenGid = payload.tokenGid,
-                steamRawJson = payload.rawJson,
-            ),
+                    steamTokenGid = payload.tokenGid,
+                    steamAccessToken = payload.accessToken,
+                    steamRefreshToken = payload.refreshToken,
+                    steamLoginSecure = payload.steamLoginSecure,
+                    steamSessionId = payload.sessionId,
+                    steamRawJson = payload.rawJson,
+                ),
         )
         vault.saveSecureItem(item, now)
         refreshAll()
         "已导入 Steam Guard：$title"
+    }
+
+    fun steamSession(itemId: String): SteamSession? {
+        val data = secureItems.firstOrNull { it.id == itemId }?.authenticator
+            ?.takeIf { it.otpType == VaultOtpType.STEAM }
+            ?: return null
+        return SteamSession(
+            steamId = data.steamId,
+            deviceId = data.steamDeviceId,
+            identitySecret = data.steamIdentitySecret,
+            accessToken = data.steamAccessToken,
+            steamLoginSecure = data.steamLoginSecure,
+            sessionId = data.steamSessionId,
+        ).takeIf { it.steamId.isNotBlank() || it.accessToken.isNotBlank() || it.steamLoginSecure.isNotBlank() }
+    }
+
+    fun selectSteamNetworkItem(itemId: String?) {
+        steamNetworkItemId = itemId
+        clearSteamNetworkResults()
+    }
+
+    fun clearSteamNetworkResults() {
+        steamNetworkError = null
+        steamNetworkMessage = null
+        steamConfirmations = emptyList()
+        steamInventoryOverview = null
+        steamInventoryPage = null
+        steamMarketPrice = null
+        steamMarketHistory = emptyList()
+        steamMarketListings = null
+    }
+
+    fun refreshSteamConfirmations(itemId: String) = launchSteamNetwork {
+        val session = requireNotNull(steamSession(itemId)) { "Steam 项目缺少会话字段" }
+        steamNetworkItemId = itemId
+        steamConfirmations = steamCommunityService.fetchConfirmations(session, nowEpochMillis() / 1_000L)
+        steamNetworkMessage = "已刷新 ${steamConfirmations.size} 条确认请求"
+    }
+
+    fun respondSteamConfirmation(itemId: String, confirmation: SteamConfirmation, accept: Boolean) = launchSteamNetwork {
+        val session = requireNotNull(steamSession(itemId)) { "Steam 项目缺少会话字段" }
+        val success = steamCommunityService.respondConfirmation(
+            session = session,
+            confirmation = confirmation,
+            accept = accept,
+            nowSeconds = nowEpochMillis() / 1_000L,
+        )
+        require(success) { "Steam 未接受此确认操作" }
+        steamConfirmations = steamConfirmations.filterNot { it.id == confirmation.id }
+        steamNetworkMessage = if (accept) "确认请求已允许" else "确认请求已拒绝"
+    }
+
+    fun refreshSteamInventory(itemId: String) = launchSteamNetwork {
+        val session = requireNotNull(steamSession(itemId)) { "Steam 项目缺少社区会话" }
+        steamNetworkItemId = itemId
+        steamInventoryOverview = steamCommunityService.fetchInventoryOverview(session)
+        steamInventoryPage = null
+        steamNetworkMessage = "已刷新库存概览"
+    }
+
+    fun loadSteamInventory(itemId: String, appId: Int, contextId: String, startAssetId: String? = null) = launchSteamNetwork {
+        val session = requireNotNull(steamSession(itemId)) { "Steam 项目缺少社区会话" }
+        steamNetworkItemId = itemId
+        steamInventoryPage = steamCommunityService.fetchInventory(
+            session = session,
+            appId = appId,
+            contextId = contextId,
+            startAssetId = startAssetId,
+        )
+        steamNetworkMessage = "已加载库存物品"
+    }
+
+    fun loadSteamMarketPrice(appId: Int, marketHashName: String) = launchSteamNetwork {
+        steamMarketPrice = steamCommunityService.fetchMarketPrice(appId, marketHashName)
+        steamNetworkMessage = if (steamMarketPrice == null) "没有可用的市场报价" else "已加载市场报价"
+    }
+
+    fun refreshSteamMarket(itemId: String) = launchSteamNetwork {
+        val session = requireNotNull(steamSession(itemId)) { "Steam 项目缺少社区会话" }
+        steamNetworkItemId = itemId
+        steamMarketListings = steamCommunityService.fetchMyListings(session)
+        steamMarketHistory = emptyList()
+        steamNetworkMessage = "已刷新我的市场挂单"
+    }
+
+    fun loadSteamMarketHistory(itemId: String, appId: Int, marketHashName: String) = launchSteamNetwork {
+        val session = requireNotNull(steamSession(itemId)) { "Steam 项目缺少社区会话" }
+        steamNetworkItemId = itemId
+        steamMarketHistory = steamCommunityService.fetchMarketHistory(session, appId, marketHashName)
+        steamNetworkMessage = "已加载市场历史"
+    }
+
+    private fun launchSteamNetwork(block: suspend () -> Unit) {
+        if (steamNetworkBusy) return
+        steamNetworkBusy = true
+        steamNetworkError = null
+        steamNetworkMessage = null
+        scope.launch {
+            try {
+                block()
+            } catch (failure: CancellationException) {
+                throw failure
+            } catch (failure: Throwable) {
+                steamNetworkError = failure.message ?: "Steam 网络操作失败"
+            } finally {
+                steamNetworkBusy = false
+            }
+        }
     }
 
     fun dismissQrImport() {
@@ -703,6 +847,9 @@ class VaultAppState(
         passkeys = emptyList()
         selectedEntryId = null
         pendingShareInput = null
+        steamNetworkBusy = false
+        steamNetworkItemId = null
+        clearSteamNetworkResults()
         isAddDialogOpen = false
         closeSecondaryEditor()
         searchQuery = ""

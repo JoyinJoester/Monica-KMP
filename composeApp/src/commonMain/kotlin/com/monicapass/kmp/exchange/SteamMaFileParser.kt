@@ -17,6 +17,10 @@ data class SteamMaFilePayload(
     val identitySecret: String,
     val revocationCode: String,
     val tokenGid: String,
+    val accessToken: String,
+    val refreshToken: String,
+    val steamLoginSecure: String,
+    val sessionId: String,
     val fingerprint: String,
     val rawJson: String,
 )
@@ -57,6 +61,18 @@ object SteamMaFileParser {
             identitySecret = root.stringAny("identity_secret", "identitySecret") ?: "",
             revocationCode = root.stringAny("revocation_code", "revocationCode") ?: "",
             tokenGid = root.stringAny("token_gid", "tokenGid") ?: "",
+            accessToken = root.stringAny("access_token", "accessToken", "AccessToken")
+                ?: session?.stringAny("AccessToken", "access_token", "accessToken")
+                ?: "",
+            refreshToken = root.stringAny("refresh_token", "refreshToken", "RefreshToken")
+                ?: session?.stringAny("RefreshToken", "refresh_token", "refreshToken")
+                ?: "",
+            steamLoginSecure = root.stringAny("steamLoginSecure", "steam_login_secure", "SteamLoginSecure")
+                ?: session?.stringAny("SteamLoginSecure", "steamLoginSecure", "steam_login_secure")
+                ?: "",
+            sessionId = root.stringAny("sessionid", "sessionId", "SessionID")
+                ?: session?.stringAny("SessionID", "sessionid", "sessionId")
+                ?: "",
             fingerprint = root.stringAny("fingerprint", "steam_fingerprint") ?: "",
             rawJson = raw,
         )

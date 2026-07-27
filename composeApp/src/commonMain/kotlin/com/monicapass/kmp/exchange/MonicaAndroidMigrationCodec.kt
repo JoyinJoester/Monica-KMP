@@ -339,12 +339,17 @@ class MonicaAndroidMigrationCodec(
             customIconUpdatedAt = value.long("customIconUpdatedAt", 0),
             legacyBoundPasswordId = value.nullLong("boundPasswordId"),
             steamFingerprint = value.string("steamFingerprint"),
+            steamId = value.string("steamId"),
             steamDeviceId = value.string("steamDeviceId"),
             steamSerialNumber = value.string("steamSerialNumber"),
             steamSharedSecretBase64 = value.string("steamSharedSecretBase64"),
             steamRevocationCode = value.string("steamRevocationCode"),
             steamIdentitySecret = value.string("steamIdentitySecret"),
             steamTokenGid = value.string("steamTokenGid"),
+            steamAccessToken = value.string("steamAccessToken"),
+            steamRefreshToken = value.string("steamRefreshToken"),
+            steamLoginSecure = value.string("steamLoginSecure"),
+            steamSessionId = value.string("steamSessionId"),
             steamRawJson = value.string("steamRawJson"),
         ).normalized()
     }

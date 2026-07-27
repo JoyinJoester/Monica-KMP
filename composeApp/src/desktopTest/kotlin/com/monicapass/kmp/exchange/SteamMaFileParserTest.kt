@@ -17,7 +17,11 @@ class SteamMaFileParserTest {
                   "shared_secret": "MTIzNDU2Nzg5MDEyMzQ1Njc4OTA=",
                   "identity_secret": "identity",
                   "revocation_code": "R12345",
-                  "token_gid": "token"
+                  "token_gid": "token",
+                  "access_token": "access",
+                  "refresh_token": "refresh",
+                  "steamLoginSecure": "76561198000000000||access",
+                  "sessionid": "session"
                 }
             """.trimIndent().encodeToByteArray(),
             fileName = "76561198000000000.maFile",
@@ -31,6 +35,10 @@ class SteamMaFileParserTest {
         assertEquals("identity", payload.identitySecret)
         assertEquals("R12345", payload.revocationCode)
         assertEquals("token", payload.tokenGid)
+        assertEquals("access", payload.accessToken)
+        assertEquals("refresh", payload.refreshToken)
+        assertEquals("76561198000000000||access", payload.steamLoginSecure)
+        assertEquals("session", payload.sessionId)
     }
 
     @Test
