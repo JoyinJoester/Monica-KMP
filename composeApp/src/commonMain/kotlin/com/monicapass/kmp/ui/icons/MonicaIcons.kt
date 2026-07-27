@@ -6,6 +6,7 @@ import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.AutoAwesome
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.automirrored.filled.ArrowForward
+import androidx.compose.material.icons.automirrored.filled.FormatListBulleted
 import androidx.compose.material.icons.automirrored.filled.ViewList
 import androidx.compose.material.icons.filled.Archive
 import androidx.compose.material.icons.filled.Clear
@@ -41,12 +42,22 @@ import androidx.compose.material.icons.filled.VisibilityOff
 import androidx.compose.material.icons.filled.Unarchive
 import androidx.compose.material.icons.filled.FileDownload
 import androidx.compose.material.icons.filled.FileUpload
+import androidx.compose.material.icons.filled.FilterList
 import androidx.compose.material.icons.filled.Save
 import androidx.compose.material.icons.filled.Sync
 import androidx.compose.material.icons.filled.QrCodeScanner
 import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material.icons.filled.GridView
 import androidx.compose.material.icons.filled.Image
+import androidx.compose.material.icons.filled.CheckBox
+import androidx.compose.material.icons.filled.Code
+import androidx.compose.material.icons.filled.FormatBold
+import androidx.compose.material.icons.filled.FormatItalic
+import androidx.compose.material.icons.filled.FormatQuote
+import androidx.compose.material.icons.filled.FormatUnderlined
+import androidx.compose.material.icons.filled.Fullscreen
+import androidx.compose.material.icons.filled.HdrStrong
+import androidx.compose.material.icons.filled.Remove
 import androidx.compose.ui.graphics.vector.ImageVector
 
 object MonicaIcons {
@@ -93,6 +104,17 @@ object MonicaIcons {
         val grid: ImageVector = Icons.Default.GridView
         val list: ImageVector = Icons.AutoMirrored.Filled.ViewList
         val image: ImageVector = Icons.Default.Image
+        val filter: ImageVector = Icons.Default.FilterList
+        val checklist: ImageVector = Icons.Default.CheckBox
+        val code: ImageVector = Icons.Default.Code
+        val bold: ImageVector = Icons.Default.FormatBold
+        val italic: ImageVector = Icons.Default.FormatItalic
+        val bulletList: ImageVector = Icons.AutoMirrored.Filled.FormatListBulleted
+        val quote: ImageVector = Icons.Default.FormatQuote
+        val underline: ImageVector = Icons.Default.FormatUnderlined
+        val fullScreen: ImageVector = Icons.Default.Fullscreen
+        val heading: ImageVector = Icons.Default.HdrStrong
+        val strike: ImageVector = Icons.Default.Remove
         val generate: ImageVector = Icons.Default.Key
         val scan: ImageVector = Icons.Default.QrCodeScanner
         val refresh: ImageVector = Icons.Default.Refresh

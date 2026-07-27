@@ -1611,6 +1611,7 @@ fun filterSecureItems(items: List<VaultSecureItem>, query: String): List<VaultSe
             normalized.isEmpty() ||
                 item.title.lowercase().contains(normalized) ||
                 item.notes.lowercase().contains(normalized) ||
+                item.note?.content?.lowercase()?.contains(normalized) == true ||
                 item.authenticator?.issuer?.lowercase()?.contains(normalized) == true ||
                 item.authenticator?.accountName?.lowercase()?.contains(normalized) == true ||
                 item.note?.tags?.any { it.lowercase().contains(normalized) } == true ||
