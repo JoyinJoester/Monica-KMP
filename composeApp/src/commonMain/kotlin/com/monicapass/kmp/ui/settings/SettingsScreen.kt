@@ -30,6 +30,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.OutlinedTextFieldDefaults
+import androidx.compose.material3.RadioButton
 import androidx.compose.material3.SegmentedButton
 import androidx.compose.material3.SegmentedButtonDefaults
 import androidx.compose.material3.SingleChoiceSegmentedButtonRow
@@ -59,12 +60,16 @@ import com.monicapass.kmp.domain.CustomColorSeeds
 import com.monicapass.kmp.domain.analyzePasskeys
 import com.monicapass.kmp.presentation.VaultAppState
 import com.monicapass.kmp.presentation.VaultDestination
+import com.monicapass.kmp.presentation.VaultLanguage
 import com.monicapass.kmp.presentation.VaultThemeMode
 import com.monicapass.kmp.presentation.VaultColorScheme
 import com.monicapass.kmp.ui.generateCustomMaterialColorScheme
 import com.monicapass.kmp.ui.icons.MonicaIcons
 import com.monicapass.kmp.sync.OneDriveConnection
 import com.monicapass.kmp.sync.WebDavConnection
+import monica_kmp.composeapp.generated.resources.Res
+import monica_kmp.composeapp.generated.resources.*
+import org.jetbrains.compose.resources.stringResource
 
 private enum class PasswordAction {
     RESTORE_BACKUP, IMPORT_KEEPASS, EXPORT_KEEPASS, IMPORT_MONICA_MIGRATION,
@@ -113,6 +118,7 @@ fun SettingsScreen(
     var settingsQuery by remember { mutableStateOf("") }
     var showCategoryDialog by remember { mutableStateOf(false) }
     var showSecurityDetails by remember { mutableStateOf(false) }
+    var showLanguageDialog by remember { mutableStateOf(false) }
     var showAutoLockDialog by remember { mutableStateOf(false) }
     var showClipboardDialog by remember { mutableStateOf(false) }
     var trashTarget by remember { mutableStateOf<TrashTarget?>(null) }
@@ -173,7 +179,13 @@ fun SettingsScreen(
                         }
                     }
                     Text(
-                        if (selectedPage == null) "设置" else selectedPage?.label.orEmpty(),
+                        if (selectedPage == null) {
+                            stringResource(Res.string.settings)
+                        } else if (selectedPage == SettingsPage.LANGUAGE) {
+                            stringResource(Res.string.language)
+                        } else {
+                            selectedPage?.label.orEmpty()
+                        },
                         modifier = Modifier.weight(1f).padding(start = 8.dp),
                         style = MaterialTheme.typography.titleLarge,
                     )
@@ -218,7 +230,13 @@ fun SettingsScreen(
                 SettingsOverview(
                     state = state,
                     query = settingsQuery,
-                    onSelect = { navigateToSettingsPage(it) },
+                    onSelect = { page ->
+                        if (page == SettingsPage.LANGUAGE) {
+                            showLanguageDialog = true
+                        } else {
+                            navigateToSettingsPage(page)
+                        }
+                    },
                     onSecurityAnalysis = { showSecurityDetails = true },
                 )
             }
@@ -748,10 +766,9 @@ fun SettingsScreen(
             }
 
             if (selectedPage == SettingsPage.LANGUAGE) {
-                SettingsStatusCard(
-                    title = "简体中文",
-                    detail = "当前 KMP 文案仍直接使用简体中文。要提供与 Android 相同的语言切换，需要先把全部页面迁移到 Compose Multiplatform 资源系统。",
-                    available = false,
+                LanguageSettingsContent(
+                    currentLanguage = state.language,
+                    onLanguageSelected = state::updateLanguage,
                 )
             }
 
@@ -837,6 +854,17 @@ fun SettingsScreen(
             }
         }
     }
+    }
+
+    if (showLanguageDialog) {
+        LanguageSelectionDialog(
+            currentLanguage = state.language,
+            onLanguageSelected = { language ->
+                state.updateLanguage(language)
+                showLanguageDialog = false
+            },
+            onDismiss = { showLanguageDialog = false },
+        )
     }
 
     if (showAutoLockDialog) {
@@ -1062,6 +1090,87 @@ fun SettingsScreen(
 }
 
 @Composable
+private fun LanguageSelectionDialog(
+    currentLanguage: VaultLanguage,
+    onLanguageSelected: (VaultLanguage) -> Unit,
+    onDismiss: () -> Unit,
+) {
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text(stringResource(Res.string.language)) },
+        text = {
+            Column {
+                VaultLanguage.entries.forEach { language ->
+                    LanguageOptionRow(
+                        language = language,
+                        selected = language == currentLanguage,
+                        onClick = { onLanguageSelected(language) },
+                    )
+                }
+            }
+        },
+        confirmButton = {
+            TextButton(onClick = onDismiss) {
+                Text(stringResource(Res.string.ok))
+            }
+        },
+    )
+}
+
+@Composable
+private fun LanguageSettingsContent(
+    currentLanguage: VaultLanguage,
+    onLanguageSelected: (VaultLanguage) -> Unit,
+) {
+    Text(stringResource(Res.string.language), style = MaterialTheme.typography.titleMedium)
+    VaultLanguage.entries.forEach { language ->
+        LanguageOptionRow(
+            language = language,
+            selected = language == currentLanguage,
+            onClick = { onLanguageSelected(language) },
+        )
+    }
+}
+
+@Composable
+private fun LanguageOptionRow(
+    language: VaultLanguage,
+    selected: Boolean,
+    onClick: () -> Unit,
+) {
+    Row(
+        modifier = Modifier.fillMaxWidth().height(48.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        RadioButton(
+            selected = selected,
+            onClick = onClick,
+        )
+        Spacer(Modifier.width(8.dp))
+        TextButton(
+            onClick = onClick,
+            modifier = Modifier.weight(1f).height(48.dp),
+        ) {
+            Row(Modifier.fillMaxWidth()) {
+                Text(languageDisplayName(language))
+            }
+        }
+    }
+}
+
+@Composable
+private fun languageDisplayName(language: VaultLanguage): String = stringResource(
+    when (language) {
+        VaultLanguage.SYSTEM -> Res.string.language_system
+        VaultLanguage.ENGLISH -> Res.string.language_english
+        VaultLanguage.CHINESE -> Res.string.language_chinese
+        VaultLanguage.VIETNAMESE -> Res.string.language_vietnamese
+        VaultLanguage.JAPANESE -> Res.string.language_japanese
+        VaultLanguage.RUSSIAN -> Res.string.language_russian
+    },
+)
+
+@Composable
 private fun SettingsOverview(
     state: VaultAppState,
     query: String,
@@ -1136,8 +1245,16 @@ private fun SettingsOverview(
             visiblePages.forEach { page ->
                 SettingsOverviewItem(
                     icon = settingsPageIcon(page),
-                    title = page.label,
-                    subtitle = settingsPageDescription(page, state),
+                    title = if (page == SettingsPage.LANGUAGE) {
+                        stringResource(Res.string.language)
+                    } else {
+                        page.label
+                    },
+                    subtitle = if (page == SettingsPage.LANGUAGE) {
+                        languageDisplayName(state.language)
+                    } else {
+                        settingsPageDescription(page, state)
+                    },
                     onClick = { onSelect(page) },
                 )
             }
@@ -1212,7 +1329,7 @@ private fun settingsPageDescription(page: SettingsPage, state: VaultAppState): S
     }
     SettingsPage.COLOR_SCHEME -> colorSchemeLabel(state.colorScheme)
     SettingsPage.CUSTOM_COLOR -> "五种 HCT 种子色"
-    SettingsPage.LANGUAGE -> "当前为简体中文；多语言资源尚未接入"
+    SettingsPage.LANGUAGE -> state.language.preferenceValue
     SettingsPage.NAVIGATION -> "显示项目和顺序"
     SettingsPage.EXTENSIONS -> "安全、显示、验证器与平台扩展"
     SettingsPage.PAGE_CUSTOMIZATION -> "密码列表、卡片、字段与图标"

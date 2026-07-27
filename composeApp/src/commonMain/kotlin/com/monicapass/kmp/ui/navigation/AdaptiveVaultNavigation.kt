@@ -18,25 +18,29 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.unit.dp
 import com.monicapass.kmp.presentation.VaultDestination
 import com.monicapass.kmp.ui.icons.MonicaIcons
+import monica_kmp.composeapp.generated.resources.Res
+import monica_kmp.composeapp.generated.resources.*
+import org.jetbrains.compose.resources.StringResource
+import org.jetbrains.compose.resources.stringResource
 
 private data class DestinationItem(
     val destination: VaultDestination,
-    val fullLabel: String,
-    val shortLabel: String,
+    val fullLabel: StringResource,
+    val shortLabel: StringResource,
     val icon: ImageVector,
 )
 
 private val destinationItems = listOf(
-    DestinationItem(VaultDestination.VAULT_V2, "密码库", "密码库", MonicaIcons.Navigation.home),
-    DestinationItem(VaultDestination.PASSWORDS, "密码", "密码", MonicaIcons.Navigation.passwords),
-    DestinationItem(VaultDestination.AUTHENTICATOR, "验证器", "验证", MonicaIcons.Navigation.authenticator),
-    DestinationItem(VaultDestination.WALLET, "卡包", "卡包", MonicaIcons.Navigation.wallet),
-    DestinationItem(VaultDestination.PASSKEY, "通行密钥", "通行", MonicaIcons.Navigation.passkey),
-    DestinationItem(VaultDestination.NOTES, "笔记", "笔记", MonicaIcons.Navigation.notes),
-    DestinationItem(VaultDestination.SEND, "发送", "发送", MonicaIcons.Navigation.send),
-    DestinationItem(VaultDestination.GENERATOR, "生成器", "生成", MonicaIcons.Navigation.generator),
-    DestinationItem(VaultDestination.STEAM, "Steam", "Steam", MonicaIcons.Navigation.steam),
-    DestinationItem(VaultDestination.SETTINGS, "设置", "设置", MonicaIcons.Navigation.settings),
+    DestinationItem(VaultDestination.VAULT_V2, Res.string.nav_v2_vault, Res.string.nav_v2_vault_short, MonicaIcons.Navigation.home),
+    DestinationItem(VaultDestination.PASSWORDS, Res.string.nav_passwords, Res.string.nav_passwords_short, MonicaIcons.Navigation.passwords),
+    DestinationItem(VaultDestination.AUTHENTICATOR, Res.string.nav_authenticator, Res.string.nav_authenticator_short, MonicaIcons.Navigation.authenticator),
+    DestinationItem(VaultDestination.WALLET, Res.string.nav_card_wallet, Res.string.nav_card_wallet_short, MonicaIcons.Navigation.wallet),
+    DestinationItem(VaultDestination.PASSKEY, Res.string.nav_passkey, Res.string.nav_passkey_short, MonicaIcons.Navigation.passkey),
+    DestinationItem(VaultDestination.NOTES, Res.string.nav_notes, Res.string.nav_notes_short, MonicaIcons.Navigation.notes),
+    DestinationItem(VaultDestination.SEND, Res.string.nav_v2_send, Res.string.nav_v2_send_short, MonicaIcons.Navigation.send),
+    DestinationItem(VaultDestination.GENERATOR, Res.string.nav_generator, Res.string.nav_generator_short, MonicaIcons.Navigation.generator),
+    DestinationItem(VaultDestination.STEAM, Res.string.nav_steam, Res.string.nav_steam_short, MonicaIcons.Navigation.steam),
+    DestinationItem(VaultDestination.SETTINGS, Res.string.nav_settings, Res.string.nav_settings_short, MonicaIcons.Navigation.settings),
 )
 
 @Composable
@@ -50,11 +54,12 @@ fun CompactVaultNavigation(
         tonalElevation = 0.dp,
     ) {
         destinations.mapNotNull { destination -> destinationItems.firstOrNull { it.destination == destination } }.forEach { item ->
+            val fullLabel = stringResource(item.fullLabel)
             NavigationBarItem(
                 selected = current == item.destination,
                 onClick = { onSelect(item.destination) },
-                icon = { Icon(item.icon, contentDescription = item.fullLabel) },
-                label = { Text(item.shortLabel) },
+                icon = { Icon(item.icon, contentDescription = fullLabel) },
+                label = { Text(stringResource(item.shortLabel)) },
             )
         }
     }
@@ -75,11 +80,12 @@ fun ExpandedVaultNavigation(
             verticalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(4.dp),
         ) {
             destinations.mapNotNull { destination -> destinationItems.firstOrNull { it.destination == destination } }.forEach { item ->
+                val fullLabel = stringResource(item.fullLabel)
                 NavigationRailItem(
                     selected = current == item.destination,
                     onClick = { onSelect(item.destination) },
-                    icon = { Icon(item.icon, contentDescription = item.fullLabel) },
-                    label = { Text(item.fullLabel) },
+                    icon = { Icon(item.icon, contentDescription = fullLabel) },
+                    label = { Text(fullLabel) },
                     alwaysShowLabel = true,
                 )
             }

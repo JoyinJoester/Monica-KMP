@@ -106,6 +106,26 @@ enum class VaultDestination {
 
 enum class VaultThemeMode { SYSTEM, LIGHT, DARK }
 
+enum class VaultLanguage(
+    val preferenceValue: String,
+    val languageCode: String,
+    val regionCode: String,
+) {
+    SYSTEM("SYSTEM", "", ""),
+    ENGLISH("en", "en", "US"),
+    CHINESE("zh", "zh", "CN"),
+    VIETNAMESE("vi", "vi", "VN"),
+    JAPANESE("ja", "ja", "JP"),
+    RUSSIAN("ru", "ru", "RU"),
+    ;
+
+    companion object {
+        fun fromPreference(value: String): VaultLanguage = entries.firstOrNull {
+            it.preferenceValue.equals(value, ignoreCase = true) || it.name.equals(value, ignoreCase = true)
+        } ?: SYSTEM
+    }
+}
+
 enum class PasswordSourceFilter { ALL, LOCAL, KEEPASS, BITWARDEN, MDBX }
 
 enum class VaultColorScheme {
@@ -222,6 +242,8 @@ class VaultAppState(
     var selectedPasswordSource by mutableStateOf(PasswordSourceFilter.ALL)
     var selectedCategory by mutableStateOf<String?>(null)
     var themeMode by mutableStateOf(VaultThemeMode.SYSTEM)
+        private set
+    var language by mutableStateOf(VaultLanguage.SYSTEM)
         private set
     var colorScheme by mutableStateOf(VaultColorScheme.DEFAULT)
         private set
@@ -1487,6 +1509,11 @@ class VaultAppState(
         persistUiPreferences()
     }
 
+    fun updateLanguage(value: VaultLanguage) {
+        language = value
+        persistUiPreferences()
+    }
+
     fun updateColorScheme(scheme: VaultColorScheme) {
         colorScheme = scheme
         persistUiPreferences()
@@ -1647,6 +1674,7 @@ class VaultAppState(
     private fun applyUiPreferences(preferences: VaultUiPreferences) {
         themeMode = runCatching { VaultThemeMode.valueOf(preferences.themeMode) }
             .getOrDefault(VaultThemeMode.SYSTEM)
+        language = VaultLanguage.fromPreference(preferences.language)
         colorScheme = runCatching { VaultColorScheme.valueOf(preferences.colorScheme) }
             .getOrDefault(VaultColorScheme.DEFAULT)
         customColorSeeds = preferences.customColorSeeds.normalized()
@@ -1687,6 +1715,7 @@ class VaultAppState(
                     VaultUiPreferences(
                         defaultsVersion = 2,
                         themeMode = themeMode.name,
+                        language = language.preferenceValue,
                         colorScheme = colorScheme.name,
                         customColorSeeds = customColorSeeds.normalized(),
                         screenshotProtectionEnabled = screenshotProtectionEnabled,

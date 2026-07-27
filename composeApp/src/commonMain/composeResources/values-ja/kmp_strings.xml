@@ -1,0 +1,15 @@
+<resources>
+    <string name="kmp_send_unavailable_title">Send サービスを利用できません</string>
+    <string name="kmp_send_unavailable_message">Android 版は Bitwarden Send に依存しています。現在の KMP ビルドには対応する Send API がないため、Windows 版が作成・同期・アクセスの成功を装うことはありません。</string>
+    <string name="kmp_generator_custom_word_list">カスタム単語リスト（改行またはカンマ区切り）</string>
+    <string name="kmp_generator_minimum_hint">最小文字数の合計はパスワード長を超えられません。無効な文字種は対象外です。</string>
+    <string name="kmp_generator_pin_secure_random">数字 PIN は保管庫の安全な乱数源で生成されます。</string>
+    <string name="kmp_generator_choose_character_type">少なくとも 1 つの文字種を有効にしてください。</string>
+    <string name="kmp_generator_minimum_too_large">最小文字数の合計はパスワード長を超えられません。</string>
+    <string name="kmp_items_count">%1$d 件</string>
+    <string name="kmp_generator_entropy_summary">約 %1$d bit のエントロピー · %2$d 種類の文字%3$s</string>
+    <string name="kmp_generator_repeated_run"> · 繰り返しまたは連続した部分を検出</string>
+    <string name="kmp_generator_vault_analysis">保管庫のパスワード分析：%1$d 件 · 弱い %2$d · 再利用 %3$d · スコア %4$d</string>
+    <string name="kmp_ssh_private_key_warning">秘密鍵は PKCS#8 PEM 形式で保存されます。暗号化された保管庫だけに保存し、通常のチャットやメールでは送信しないでください。</string>
+    <string name="kmp_ssh_generation_unavailable">このプラットフォームでは SSH 鍵を生成できません。</string>
+</resources>

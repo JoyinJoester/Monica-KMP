@@ -23,6 +23,9 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.monicapass.kmp.presentation.VaultAppState
 import com.monicapass.kmp.ui.icons.MonicaIcons
+import monica_kmp.composeapp.generated.resources.Res
+import monica_kmp.composeapp.generated.resources.*
+import org.jetbrains.compose.resources.stringResource
 
 /**
  * Android's Send page is backed by Bitwarden Send. Monica Server currently
@@ -38,11 +41,11 @@ fun SendVaultScreen(state: VaultAppState, modifier: Modifier = Modifier) {
         topBar = {
             SecondaryExpressiveTopBar(
                 state = state,
-                title = "Send",
-                searchHint = "搜索 Send",
+                title = stringResource(Res.string.send_screen_title),
+                searchHint = stringResource(Res.string.send_search_hint),
                 actions = {
                     IconButton(onClick = {}, enabled = false) {
-                        Icon(MonicaIcons.Action.refresh, contentDescription = "刷新")
+                        Icon(MonicaIcons.Action.refresh, contentDescription = stringResource(Res.string.refresh))
                     }
                 },
             )
@@ -62,10 +65,14 @@ fun SendVaultScreen(state: VaultAppState, modifier: Modifier = Modifier) {
                 ) {
                     Icon(MonicaIcons.Action.cloudOff, contentDescription = null, modifier = Modifier.size(48.dp), tint = androidx.compose.material3.MaterialTheme.colorScheme.primary)
                     Spacer(Modifier.height(14.dp))
-                    Text("尚未连接 Send 服务", style = androidx.compose.material3.MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+                    Text(
+                        stringResource(Res.string.kmp_send_unavailable_title),
+                        style = androidx.compose.material3.MaterialTheme.typography.titleMedium,
+                        fontWeight = FontWeight.Bold,
+                    )
                     Spacer(Modifier.height(6.dp))
                     Text(
-                        "Android 版依赖 Bitwarden Send；当前 Monica Server 没有可调用的 Send API，Windows 端不会伪造创建或同步成功。",
+                        stringResource(Res.string.kmp_send_unavailable_message),
                         color = androidx.compose.material3.MaterialTheme.colorScheme.onSurfaceVariant,
                     )
                 }

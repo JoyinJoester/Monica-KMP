@@ -38,6 +38,9 @@ import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.unit.dp
 import com.monicapass.kmp.ui.icons.MonicaIcons
+import monica_kmp.composeapp.generated.resources.Res
+import monica_kmp.composeapp.generated.resources.*
+import org.jetbrains.compose.resources.stringResource
 
 @Composable
 fun VaultAccessScreen(
@@ -87,13 +90,15 @@ fun VaultAccessScreen(
                 verticalArrangement = Arrangement.spacedBy(6.dp),
             ) {
                 Text(
-                    text = "Monica Pass",
+                    text = stringResource(Res.string.app_label),
                     style = MaterialTheme.typography.headlineLarge,
                     fontWeight = FontWeight.Bold,
                     color = MaterialTheme.colorScheme.primary,
                 )
                 Text(
-                    text = if (vaultExists) "解锁保险库" else "创建保险库",
+                    text = stringResource(
+                        if (vaultExists) Res.string.enter_master_password else Res.string.setup_master_password,
+                    ),
                     style = MaterialTheme.typography.titleMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
@@ -113,7 +118,7 @@ fun VaultAccessScreen(
                     }
                 },
                 enabled = !isBusy,
-                label = { Text("主密码") },
+                label = { Text(stringResource(Res.string.master_password)) },
                 leadingIcon = { Icon(MonicaIcons.Field.key, contentDescription = null) },
                 trailingIcon = {
                     PasswordVisibilityButton(
@@ -152,7 +157,7 @@ fun VaultAccessScreen(
                         }
                     },
                     enabled = !isBusy,
-                    label = { Text("确认主密码") },
+                    label = { Text(stringResource(Res.string.confirm_master_password)) },
                     leadingIcon = { Icon(MonicaIcons.Field.key, contentDescription = null) },
                     trailingIcon = {
                         PasswordVisibilityButton(
@@ -183,7 +188,11 @@ fun VaultAccessScreen(
                         color = MaterialTheme.colorScheme.onPrimary,
                     )
                 } else {
-                    Text(if (vaultExists) "解锁" else "创建")
+                    Text(
+                        stringResource(
+                            if (vaultExists) Res.string.unlock else Res.string.set_up_password,
+                        ),
+                    )
                 }
             }
             if (vaultExists && biometricAvailable) {
@@ -194,7 +203,7 @@ fun VaultAccessScreen(
                 ) {
                     Icon(MonicaIcons.Field.biometric, contentDescription = null)
                     androidx.compose.foundation.layout.Spacer(Modifier.padding(4.dp))
-                    Text("使用生物识别解锁")
+                    Text(stringResource(Res.string.use_biometric))
                 }
             }
         }
@@ -210,7 +219,9 @@ private fun PasswordVisibilityButton(visible: Boolean, onClick: () -> Unit) {
             } else {
                 MonicaIcons.Action.visibility
             },
-            contentDescription = if (visible) "隐藏密码" else "显示密码",
+            contentDescription = stringResource(
+                if (visible) Res.string.hide_password else Res.string.show_password,
+            ),
         )
     }
 }

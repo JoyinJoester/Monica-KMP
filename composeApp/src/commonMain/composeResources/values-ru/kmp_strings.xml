@@ -1,0 +1,15 @@
+<resources>
+    <string name="kmp_send_unavailable_title">Сервис Send недоступен</string>
+    <string name="kmp_send_unavailable_message">Версия для Android использует Bitwarden Send. В текущей KMP-сборке нет поддерживаемого API Send, поэтому версия для Windows не имитирует успешное создание, синхронизацию или доступ.</string>
+    <string name="kmp_generator_custom_word_list">Пользовательский список слов (по строкам или через запятую)</string>
+    <string name="kmp_generator_minimum_hint">Сумма минимумов не может превышать длину пароля. Отключённые типы символов не учитываются.</string>
+    <string name="kmp_generator_pin_secure_random">Цифровой PIN создаётся криптографически стойким генератором хранилища.</string>
+    <string name="kmp_generator_choose_character_type">Включите хотя бы один тип символов.</string>
+    <string name="kmp_generator_minimum_too_large">Суммарный минимум символов не может превышать длину пароля.</string>
+    <string name="kmp_items_count">Элементов: %1$d</string>
+    <string name="kmp_generator_entropy_summary">Около %1$d бит энтропии · классов символов: %2$d%3$s</string>
+    <string name="kmp_generator_repeated_run"> · обнаружен повторяющийся или последовательный фрагмент</string>
+    <string name="kmp_generator_vault_analysis">Анализ паролей хранилища: %1$d · слабых %2$d · повторных %3$d · оценка %4$d</string>
+    <string name="kmp_ssh_private_key_warning">Закрытые ключи сохраняются в формате PKCS#8 PEM. Храните их только в зашифрованном хранилище и не отправляйте через обычные чаты или почту.</string>
+    <string name="kmp_ssh_generation_unavailable">На этой платформе создание SSH-ключей недоступно.</string>
+</resources>

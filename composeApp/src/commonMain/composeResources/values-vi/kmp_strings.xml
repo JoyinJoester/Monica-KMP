@@ -1,0 +1,15 @@
+<resources>
+    <string name="kmp_send_unavailable_title">Dịch vụ Send không khả dụng</string>
+    <string name="kmp_send_unavailable_message">Bản Android dựa trên Bitwarden Send. Bản KMP hiện tại chưa có API Send được hỗ trợ, vì vậy bản Windows sẽ không giả báo tạo, đồng bộ hoặc truy cập thành công.</string>
+    <string name="kmp_generator_custom_word_list">Danh sách từ tùy chỉnh (phân tách bằng dòng hoặc dấu phẩy)</string>
+    <string name="kmp_generator_minimum_hint">Tổng số ký tự tối thiểu không được vượt quá độ dài mật khẩu. Loại ký tự đã tắt sẽ được bỏ qua.</string>
+    <string name="kmp_generator_pin_secure_random">PIN số được tạo bằng nguồn ngẫu nhiên an toàn của kho.</string>
+    <string name="kmp_generator_choose_character_type">Hãy bật ít nhất một loại ký tự.</string>
+    <string name="kmp_generator_minimum_too_large">Tổng số ký tự tối thiểu không được vượt quá độ dài mật khẩu.</string>
+    <string name="kmp_items_count">%1$d mục</string>
+    <string name="kmp_generator_entropy_summary">Khoảng %1$d bit entropy · %2$d nhóm ký tự%3$s</string>
+    <string name="kmp_generator_repeated_run"> · phát hiện đoạn lặp hoặc liên tiếp</string>
+    <string name="kmp_generator_vault_analysis">Phân tích mật khẩu kho: %1$d mục · yếu %2$d · trùng %3$d · điểm %4$d</string>
+    <string name="kmp_ssh_private_key_warning">Khóa riêng được lưu dưới dạng PKCS#8 PEM. Chỉ lưu trong kho đã mã hóa; không gửi qua trò chuyện hoặc email thông thường.</string>
+    <string name="kmp_ssh_generation_unavailable">Nền tảng này không hỗ trợ tạo khóa SSH.</string>
+</resources>

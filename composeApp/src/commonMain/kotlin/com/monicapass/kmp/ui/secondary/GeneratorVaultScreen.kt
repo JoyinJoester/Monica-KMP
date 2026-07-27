@@ -68,13 +68,17 @@ import com.monicapass.kmp.ui.icons.MonicaIcons
 import com.monicapass.kmp.ui.platform.LocalSensitiveClipboard
 import kotlinx.coroutines.launch
 import androidx.compose.runtime.rememberCoroutineScope
+import monica_kmp.composeapp.generated.resources.Res
+import monica_kmp.composeapp.generated.resources.*
+import org.jetbrains.compose.resources.StringResource
+import org.jetbrains.compose.resources.stringResource
 
-private enum class GeneratorMode(val label: String) {
-    PASSWORD("随机密码"),
-    WORD_PASSWORD("单词密码"),
-    PASSPHRASE("口令短语"),
-    PIN("PIN / 数字码"),
-    SSH_KEY("SSH 密钥"),
+private enum class GeneratorMode(val label: StringResource) {
+    PASSWORD(Res.string.history_type_symbol),
+    WORD_PASSWORD(Res.string.history_type_password),
+    PASSPHRASE(Res.string.history_type_passphrase),
+    PIN(Res.string.history_type_pin),
+    SSH_KEY(Res.string.generator_ssh_key),
 }
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -126,6 +130,10 @@ fun GeneratorVaultScreen(state: VaultAppState, modifier: Modifier = Modifier) {
     val history = state.generatorHistory
     val clipboard = LocalSensitiveClipboard.current
     val scope = rememberCoroutineScope()
+    val sshKeyFallbackTitle = stringResource(Res.string.entry_type_ssh_key)
+    val sshGenerationFailedMessage = stringResource(Res.string.ssh_key_generate_failed)
+    val chooseCharacterTypeMessage = stringResource(Res.string.kmp_generator_choose_character_type)
+    val minimumTooLargeMessage = stringResource(Res.string.kmp_generator_minimum_too_large)
 
     fun persistGeneratorPreferences() {
         state.updateGeneratorPreferences(
@@ -176,7 +184,7 @@ fun GeneratorVaultScreen(state: VaultAppState, modifier: Modifier = Modifier) {
                         ),
                     )
                 }.onSuccess { sshResult = it }
-                    .onFailure { sshError = it.message ?: "SSH 密钥生成失败" }
+                    .onFailure { sshError = it.message ?: sshGenerationFailedMessage }
                 sshGenerating = false
             }
             return
@@ -190,12 +198,12 @@ fun GeneratorVaultScreen(state: VaultAppState, modifier: Modifier = Modifier) {
             when {
                 enabledGroups == 0 -> {
                     generated = ""
-                    generatorError = "至少启用一种字符类型"
+                    generatorError = chooseCharacterTypeMessage
                     return
                 }
                 requiredCharacters > length.toInt() -> {
                     generated = ""
-                    generatorError = "最少字符数量总和不能超过密码长度"
+                    generatorError = minimumTooLargeMessage
                     return
                 }
             }
@@ -289,8 +297,8 @@ fun GeneratorVaultScreen(state: VaultAppState, modifier: Modifier = Modifier) {
         ) {
             when (mode) {
                 GeneratorMode.SSH_KEY -> {
-                    Text("SSH 密钥生成器", style = MaterialTheme.typography.titleLarge)
-                    Text("算法", style = MaterialTheme.typography.titleMedium)
+                    Text(stringResource(Res.string.generator_ssh_key), style = MaterialTheme.typography.titleLarge)
+                    Text(stringResource(Res.string.ssh_key_algorithm_label), style = MaterialTheme.typography.titleMedium)
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         SshKeyAlgorithm.entries.forEach { algorithm ->
                             FilterChip(
@@ -301,7 +309,7 @@ fun GeneratorVaultScreen(state: VaultAppState, modifier: Modifier = Modifier) {
                         }
                     }
                     if (sshAlgorithm == SshKeyAlgorithm.RSA) {
-                        Text("RSA 长度", style = MaterialTheme.typography.titleMedium)
+                        Text(stringResource(Res.string.ssh_key_size_label), style = MaterialTheme.typography.titleMedium)
                         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                             listOf(2048, 3072, 4096).forEach { bits ->
                                 FilterChip(
@@ -312,37 +320,40 @@ fun GeneratorVaultScreen(state: VaultAppState, modifier: Modifier = Modifier) {
                             }
                         }
                     }
-                    SecondaryTextField(sshComment, { sshComment = it.take(80) }, "公钥注释")
+                    SecondaryTextField(sshComment, { sshComment = it.take(80) }, stringResource(Res.string.ssh_key_comment))
                     Text(
-                        "私钥以 PKCS#8 PEM 保存。请只存入加密保险库，不要通过普通聊天或邮件发送。",
+                        stringResource(Res.string.kmp_ssh_private_key_warning),
                         color = MaterialTheme.colorScheme.error,
                         style = MaterialTheme.typography.bodySmall,
                     )
                 }
                 GeneratorMode.PASSPHRASE -> {
-                    Text("密码短语生成器", style = MaterialTheme.typography.titleLarge)
-                    Text("词数：${wordCount.toInt()}", style = MaterialTheme.typography.titleMedium)
+                    Text(stringResource(Res.string.passphrase_generator), style = MaterialTheme.typography.titleLarge)
+                    Text(stringResource(Res.string.word_count, wordCount.toInt()), style = MaterialTheme.typography.titleMedium)
                     Slider(value = wordCount, onValueChange = { wordCount = it }, valueRange = 2f..12f, steps = 9)
-                    SecondaryTextField(separator, { separator = it.take(8) }, "分隔符")
-                    GeneratorToggle("每个单词首字母大写", passphraseCapitalize) { passphraseCapitalize = it }
-                    GeneratorToggle("包含数字", passphraseIncludeNumber) { passphraseIncludeNumber = it }
-                    SecondaryTextField(passphraseCustomWord, { passphraseCustomWord = it.take(48) }, "固定自定义单词（可选）")
+                    SecondaryTextField(separator, { separator = it.take(8) }, stringResource(Res.string.generator_custom_separator))
+                    GeneratorToggle(stringResource(Res.string.capitalize_first_letter), passphraseCapitalize) { passphraseCapitalize = it }
+                    GeneratorToggle(stringResource(Res.string.generator_include_numbers), passphraseIncludeNumber) { passphraseIncludeNumber = it }
+                    SecondaryTextField(passphraseCustomWord, { passphraseCustomWord = it.take(48) }, stringResource(Res.string.custom_word_optional))
                     SecondaryTextField(
                         passphraseCustomWords,
                         { passphraseCustomWords = it.take(2_000) },
-                        "自定义助记词库（换行或逗号分隔）",
+                        stringResource(Res.string.kmp_generator_custom_word_list),
                         minLines = 3,
                     )
                 }
                 GeneratorMode.WORD_PASSWORD -> {
-                    Text("单词密码生成器", style = MaterialTheme.typography.titleLarge)
-                    Text("长度：${length.toInt().coerceIn(8, 64)}", style = MaterialTheme.typography.titleMedium)
+                    Text(stringResource(Res.string.history_type_password), style = MaterialTheme.typography.titleLarge)
+                    Text("${stringResource(Res.string.generator_length)}: ${length.toInt().coerceIn(8, 64)}", style = MaterialTheme.typography.titleMedium)
                     Slider(value = length.coerceIn(8f, 64f), onValueChange = { length = it }, valueRange = 8f..64f, steps = 55)
-                    GeneratorToggle("首字母大写", uppercase) { uppercase = it }
-                    GeneratorToggle("包含数字", digits) { digits = it }
-                    SecondaryTextField(separator, { separator = it.take(1) }, "分隔符（可留空）")
+                    GeneratorToggle(stringResource(Res.string.generator_first_letter_uppercase), uppercase) { uppercase = it }
+                    GeneratorToggle(stringResource(Res.string.generator_include_numbers_in_password), digits) { digits = it }
+                    SecondaryTextField(separator, { separator = it.take(1) }, stringResource(Res.string.generator_custom_separator))
                     Text(
-                        "分段长度：${wordPasswordSegmentLength.toInt().let { if (it == 0) "关闭" else it.toString() }}",
+                        "${stringResource(Res.string.generator_segment_length)}: " +
+                            wordPasswordSegmentLength.toInt().let {
+                                if (it == 0) stringResource(Res.string.notification_validator_disabled) else it.toString()
+                            },
                         style = MaterialTheme.typography.titleMedium,
                     )
                     Slider(
@@ -351,18 +362,22 @@ fun GeneratorVaultScreen(state: VaultAppState, modifier: Modifier = Modifier) {
                         valueRange = 0f..16f,
                         steps = 15,
                     )
-                    GeneratorToggle("分隔符计入总长度", separatorCountsTowardsLength) {
+                    GeneratorToggle(stringResource(Res.string.generator_separator_counts_towards_length), separatorCountsTowardsLength) {
                         separatorCountsTowardsLength = it
                     }
                 }
                 GeneratorMode.PASSWORD, GeneratorMode.PIN -> {
                     Text(
-                        if (mode == GeneratorMode.PIN) "PIN 生成器" else "随机密码生成器",
+                        stringResource(if (mode == GeneratorMode.PIN) Res.string.pin_generator else Res.string.password_generator),
                         style = MaterialTheme.typography.titleLarge,
                     )
                     val minLength = if (mode == GeneratorMode.PIN) 6f else 8f
                     val maxLength = if (mode == GeneratorMode.PIN) 32f else 64f
-                    Text("长度：${length.toInt().coerceIn(minLength.toInt(), maxLength.toInt())}", style = MaterialTheme.typography.titleMedium)
+                    Text(
+                        "${stringResource(if (mode == GeneratorMode.PIN) Res.string.generator_pin_length else Res.string.generator_length)}: " +
+                            length.toInt().coerceIn(minLength.toInt(), maxLength.toInt()),
+                        style = MaterialTheme.typography.titleMedium,
+                    )
                     Slider(
                         value = length.coerceIn(minLength, maxLength),
                         onValueChange = { length = it },
@@ -370,36 +385,42 @@ fun GeneratorVaultScreen(state: VaultAppState, modifier: Modifier = Modifier) {
                         steps = (maxLength - minLength).toInt() - 1,
                     )
                     if (mode == GeneratorMode.PASSWORD) {
-                        Text("字符类型", style = MaterialTheme.typography.titleMedium)
-                        GeneratorToggle("大写字母", uppercase) { uppercase = it }
-                        GeneratorToggle("小写字母", lowercase) { lowercase = it }
-                        GeneratorToggle("数字", digits) { digits = it }
-                        GeneratorToggle("符号", symbols) { symbols = it }
-                        GeneratorToggle("排除相似字符（0 O l I 1）", excludeSimilar) { excludeSimilar = it }
-                        GeneratorToggle("排除歧义符号（括号、斜线等）", excludeAmbiguous) { excludeAmbiguous = it }
+                        Text(stringResource(Res.string.generator_symbols_setup), style = MaterialTheme.typography.titleMedium)
+                        GeneratorToggle(stringResource(Res.string.generator_include_uppercase), uppercase) { uppercase = it }
+                        GeneratorToggle(stringResource(Res.string.generator_include_lowercase), lowercase) { lowercase = it }
+                        GeneratorToggle(stringResource(Res.string.generator_include_numbers), digits) { digits = it }
+                        GeneratorToggle(stringResource(Res.string.generator_include_symbols), symbols) { symbols = it }
+                        GeneratorToggle(stringResource(Res.string.generator_exclude_similar), excludeSimilar) { excludeSimilar = it }
+                        GeneratorToggle(stringResource(Res.string.generator_exclude_ambiguous), excludeAmbiguous) { excludeAmbiguous = it }
                         SecondaryTextField(
                             value = customSymbols,
                             onValueChange = { customSymbols = it.take(64) },
-                            label = "自定义符号（留空使用默认）",
+                            label = stringResource(Res.string.generator_custom_symbols_label),
                         )
-                        Text("最少字符要求", style = MaterialTheme.typography.titleMedium)
+                        Text(stringResource(Res.string.minimum_characters_requirement), style = MaterialTheme.typography.titleMedium)
                         Text(
-                            "各项总和不能超过密码长度；关闭的字符类型不会参与要求。",
+                            stringResource(Res.string.kmp_generator_minimum_hint),
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                         )
-                        GeneratorMinimumControl("大写", uppercase, uppercaseMin) { uppercaseMin = it }
-                        GeneratorMinimumControl("小写", lowercase, lowercaseMin) { lowercaseMin = it }
-                        GeneratorMinimumControl("数字", digits, digitsMin) { digitsMin = it }
-                        GeneratorMinimumControl("符号", symbols, symbolsMin) { symbolsMin = it }
+                        GeneratorMinimumControl(stringResource(Res.string.uppercase_letters), uppercase, uppercaseMin) { uppercaseMin = it }
+                        GeneratorMinimumControl(stringResource(Res.string.lowercase_letters), lowercase, lowercaseMin) { lowercaseMin = it }
+                        GeneratorMinimumControl(stringResource(Res.string.numbers), digits, digitsMin) { digitsMin = it }
+                        GeneratorMinimumControl(stringResource(Res.string.symbols), symbols, symbolsMin) { symbolsMin = it }
                         val report = state.passwordSecurityReport
                         Text(
-                            "保险库密码分析：${report.totalPasswords} 项 · 弱密码 ${report.weakCount} · 重复 ${report.reusedCount} · 得分 ${report.score}",
+                            stringResource(
+                                Res.string.kmp_generator_vault_analysis,
+                                report.totalPasswords,
+                                report.weakCount,
+                                report.reusedCount,
+                                report.score,
+                            ),
                             style = MaterialTheme.typography.bodySmall,
                             color = if (report.score >= 80) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.error,
                         )
                     } else {
-                        Text("数字 PIN 使用保险库的安全随机源生成。", color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        Text(stringResource(Res.string.kmp_generator_pin_secure_random), color = MaterialTheme.colorScheme.onSurfaceVariant)
                     }
                 }
             }
@@ -421,7 +442,7 @@ fun GeneratorVaultScreen(state: VaultAppState, modifier: Modifier = Modifier) {
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
                     Text(
-                        "密码生成器",
+                        stringResource(Res.string.generator_title),
                         style = MaterialTheme.typography.headlineLarge,
                         fontWeight = FontWeight.Bold,
                         color = MaterialTheme.colorScheme.onBackground,
@@ -429,7 +450,7 @@ fun GeneratorVaultScreen(state: VaultAppState, modifier: Modifier = Modifier) {
                     IconButton(onClick = { showHistory = true }, enabled = history.isNotEmpty()) {
                         Icon(
                             MonicaIcons.Action.history,
-                            contentDescription = "生成历史",
+                            contentDescription = stringResource(Res.string.history),
                             tint = MaterialTheme.colorScheme.primary,
                         )
                     }
@@ -440,11 +461,11 @@ fun GeneratorVaultScreen(state: VaultAppState, modifier: Modifier = Modifier) {
                     Button(onClick = ::regenerate) {
                         Icon(MonicaIcons.Action.generate, contentDescription = null)
                         Spacer(Modifier.width(8.dp))
-                        Text(mode.label)
+                        Text(stringResource(mode.label))
                     }
                     Box {
                         IconButton(onClick = { generatorMenuExpanded = true }) {
-                            Icon(MonicaIcons.Action.expandMore, contentDescription = "切换生成器类型")
+                            Icon(MonicaIcons.Action.expandMore, contentDescription = stringResource(Res.string.generator_switch_type))
                         }
                         DropdownMenu(
                             expanded = generatorMenuExpanded,
@@ -452,7 +473,7 @@ fun GeneratorVaultScreen(state: VaultAppState, modifier: Modifier = Modifier) {
                         ) {
                             GeneratorMode.entries.forEach { option ->
                                 DropdownMenuItem(
-                                    text = { Text(option.label) },
+                                    text = { Text(stringResource(option.label)) },
                                     leadingIcon = {
                                         Icon(
                                             if (mode == option) MonicaIcons.Action.check else MonicaIcons.Action.generate,
@@ -485,7 +506,7 @@ fun GeneratorVaultScreen(state: VaultAppState, modifier: Modifier = Modifier) {
                             state.saveEntry(
                                 null,
                                 PasswordEntryDraft(
-                                    title = "SSH ${result.algorithm.name} ${sshComment.ifBlank { "密钥" }}",
+                                    title = "SSH ${result.algorithm.name} ${sshComment.ifBlank { sshKeyFallbackTitle }}",
                                     loginType = VaultEntry.LOGIN_TYPE_SSH_KEY,
                                     sshKeyData = result.toVaultPayload(),
                                 ),
@@ -524,26 +545,34 @@ fun GeneratorVaultScreen(state: VaultAppState, modifier: Modifier = Modifier) {
             ) {
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
                     Column {
-                        Text("生成历史", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.SemiBold)
-                        Text("${history.size} 条", color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        Text(stringResource(Res.string.history), style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.SemiBold)
+                        Text(stringResource(Res.string.kmp_items_count, history.size), color = MaterialTheme.colorScheme.onSurfaceVariant)
                     }
-                    TextButton(onClick = state::clearGeneratedHistory, enabled = history.isNotEmpty()) { Text("清空") }
+                    TextButton(onClick = state::clearGeneratedHistory, enabled = history.isNotEmpty()) {
+                        Text(stringResource(Res.string.clear_history))
+                    }
                 }
                 LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    item { FilterChip(selected = historyFilter == null, onClick = { historyFilter = null }, label = { Text("全部") }) }
+                    item {
+                        FilterChip(
+                            selected = historyFilter == null,
+                            onClick = { historyFilter = null },
+                            label = { Text(stringResource(Res.string.filter_all)) },
+                        )
+                    }
                     GeneratorMode.entries.forEach { generatorMode ->
                         item {
                             FilterChip(
                                 selected = historyFilter == generatorMode.name,
                                 onClick = { historyFilter = generatorMode.name },
-                                label = { Text(generatorMode.label) },
+                                label = { Text(stringResource(generatorMode.label)) },
                             )
                         }
                     }
                 }
                 val filteredHistory = history.filter { historyFilter == null || it.mode == historyFilter }
                 if (filteredHistory.isEmpty()) {
-                    SecondaryEmptyState("暂无生成历史")
+                    SecondaryEmptyState(stringResource(Res.string.no_history))
                 } else {
                     LazyColumn(
                         modifier = Modifier.fillMaxWidth().heightIn(max = 420.dp),
@@ -561,7 +590,7 @@ fun GeneratorVaultScreen(state: VaultAppState, modifier: Modifier = Modifier) {
                                         Text(value.mode, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                                     }
                                     IconButton(onClick = { scope.launch { clipboard.copySensitive(value.value) } }) {
-                                        Icon(MonicaIcons.Action.copy, contentDescription = "复制第 ${index + 1} 条")
+                                        Icon(MonicaIcons.Action.copy, contentDescription = stringResource(Res.string.copy))
                                     }
                                 }
                             }
@@ -609,7 +638,7 @@ private fun GeneratorResultCard(
                     )
                     Spacer(Modifier.width(8.dp))
                     Text(
-                        "生成的密码",
+                        stringResource(Res.string.generated_password),
                         style = MaterialTheme.typography.titleMedium,
                         fontWeight = FontWeight.SemiBold,
                         color = MaterialTheme.colorScheme.onPrimaryContainer,
@@ -628,12 +657,12 @@ private fun GeneratorResultCard(
                         modifier = Modifier.size(18.dp),
                     )
                     Spacer(Modifier.width(8.dp))
-                    Text(if (copied) "已复制" else "复制")
+                    Text(stringResource(if (copied) Res.string.generator_copied else Res.string.generator_copy))
                 }
             }
             if (value.isBlank()) {
                 Text(
-                    error ?: "调整生成选项后会自动生成",
+                    error ?: stringResource(Res.string.generator_hint),
                     color = if (error == null) {
                         MaterialTheme.colorScheme.onPrimaryContainer.copy(alpha = 0.72f)
                     } else {
@@ -672,10 +701,10 @@ private fun ColorCodedSecretText(value: String) {
 @Composable
 private fun GeneratedSecretAnalysisCard(analysis: GeneratedSecretAnalysis) {
     val strengthLabel = when (analysis.strength) {
-        GeneratedSecretStrength.WEAK -> "较弱"
-        GeneratedSecretStrength.FAIR -> "一般"
-        GeneratedSecretStrength.STRONG -> "强"
-        GeneratedSecretStrength.VERY_STRONG -> "很强"
+        GeneratedSecretStrength.WEAK -> stringResource(Res.string.strength_weak)
+        GeneratedSecretStrength.FAIR -> stringResource(Res.string.strength_fair)
+        GeneratedSecretStrength.STRONG -> stringResource(Res.string.strength_strong)
+        GeneratedSecretStrength.VERY_STRONG -> stringResource(Res.string.strength_very_strong)
     }
     val strengthColor = when (analysis.strength) {
         GeneratedSecretStrength.WEAK -> MaterialTheme.colorScheme.error
@@ -687,7 +716,7 @@ private fun GeneratedSecretAnalysisCard(analysis: GeneratedSecretAnalysis) {
         verticalArrangement = Arrangement.spacedBy(7.dp),
     ) {
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
-            Text("密码强度", style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onPrimaryContainer)
+            Text(stringResource(Res.string.password_strength_label), style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onPrimaryContainer)
             Text("$strengthLabel · ${analysis.score}/100", color = strengthColor, fontWeight = FontWeight.SemiBold)
         }
         LinearProgressIndicator(
@@ -696,8 +725,12 @@ private fun GeneratedSecretAnalysisCard(analysis: GeneratedSecretAnalysis) {
             color = strengthColor,
         )
         Text(
-            "约 ${analysis.entropyBits} bit 熵 · ${analysis.characterClassCount} 类字符" +
-                if (analysis.hasRepeatedRun) " · 检测到重复/连续片段" else "",
+            stringResource(
+                Res.string.kmp_generator_entropy_summary,
+                analysis.entropyBits,
+                analysis.characterClassCount,
+                if (analysis.hasRepeatedRun) stringResource(Res.string.kmp_generator_repeated_run) else "",
+            ),
             style = MaterialTheme.typography.bodySmall,
             color = if (analysis.hasRepeatedRun) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onPrimaryContainer.copy(alpha = 0.72f),
         )
@@ -757,19 +790,19 @@ private fun SshKeyResultCard(
     onGenerate: () -> Unit,
 ) {
     if (!available) {
-        Text("当前平台不支持 SSH 密钥生成。", color = MaterialTheme.colorScheme.error)
+        Text(stringResource(Res.string.kmp_ssh_generation_unavailable), color = MaterialTheme.colorScheme.error)
         return
     }
     if (generating) {
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
             CircularProgressIndicator()
-            Text("正在生成密钥，请稍候…")
+            Text(stringResource(Res.string.ssh_key_generating))
         }
         return
     }
     error?.let { Text(it, color = MaterialTheme.colorScheme.error) }
     if (result == null) {
-        Button(onClick = onGenerate) { Text("生成 SSH 密钥") }
+        Button(onClick = onGenerate) { Text(stringResource(Res.string.ssh_key_generate)) }
         return
     }
     Text(result.fingerprintSha256, color = MaterialTheme.colorScheme.primary)
@@ -778,29 +811,29 @@ private fun SshKeyResultCard(
     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
         OutlinedButton(onClick = { onCopyPublic(result.publicKeyOpenSsh) }) {
             Icon(MonicaIcons.Action.copy, contentDescription = null)
-            Text("复制公钥")
+            Text(stringResource(Res.string.ssh_key_copy_public))
         }
         OutlinedButton(onClick = onTogglePrivate) {
             Icon(
                 if (privateVisible) MonicaIcons.Action.visibilityOff else MonicaIcons.Action.visibility,
                 contentDescription = null,
             )
-            Text(if (privateVisible) "隐藏私钥" else "显示私钥")
+            Text(stringResource(if (privateVisible) Res.string.ssh_key_hide_private else Res.string.ssh_key_reveal_private))
         }
     }
     if (privateVisible) {
         Text(result.privateKeyPem, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.error)
         OutlinedButton(onClick = { onCopyPrivate(result.privateKeyPem) }) {
             Icon(MonicaIcons.Action.copy, contentDescription = null)
-            Text("复制私钥")
+            Text(stringResource(Res.string.ssh_key_copy_private))
         }
     }
     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
         Button(onClick = { onSave(result) }) {
             Icon(MonicaIcons.Action.save, contentDescription = null)
-            Text(if (saved) "已保存" else "保存到保险库")
+            Text(stringResource(if (saved) Res.string.saved_to_vault else Res.string.save_to_vault))
         }
-        TextButton(onClick = onGenerate) { Text("重新生成") }
+        TextButton(onClick = onGenerate) { Text(stringResource(Res.string.regenerate)) }
     }
 }
 

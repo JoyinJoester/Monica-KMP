@@ -397,6 +397,25 @@ class VaultAppStateTest {
     }
 
     @Test
+    fun languagePreferencePersistsAcrossLockAndUnlock() = runTest {
+        val service = service()
+        val state = VaultAppState(service, this, nowEpochMillis = { 1_000 })
+        state.createVault("master-password", "master-password")
+        advanceUntilIdle()
+
+        state.updateLanguage(VaultLanguage.JAPANESE)
+        advanceUntilIdle()
+        assertEquals(VaultLanguage.JAPANESE, state.language)
+        assertEquals("ja", service.getUiPreferences().language)
+
+        state.lock()
+        state.unlock("master-password")
+        advanceUntilIdle()
+
+        assertEquals(VaultLanguage.JAPANESE, state.language)
+    }
+
+    @Test
     fun customColorSeedsPersistEncryptedAndReactivateCustomScheme() = runTest {
         val service = service()
         val state = VaultAppState(service, this, nowEpochMillis = { 1_000 })

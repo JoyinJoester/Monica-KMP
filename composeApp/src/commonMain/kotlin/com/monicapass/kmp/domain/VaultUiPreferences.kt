@@ -399,6 +399,7 @@ data class UiCustomizationPreferences(
 data class VaultUiPreferences(
     val defaultsVersion: Int = 0,
     val themeMode: String = "SYSTEM",
+    val language: String = "SYSTEM",
     val colorScheme: String = "DEFAULT",
     val customColorSeeds: CustomColorSeeds = CustomColorSeeds(),
     val screenshotProtectionEnabled: Boolean = false,

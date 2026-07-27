@@ -38,6 +38,7 @@ import com.monicapass.kmp.platform.UnavailableSshKeyGenerator
 import com.monicapass.kmp.platform.BrowserBridgeCapability
 import kotlinx.coroutines.flow.collect
 import com.monicapass.kmp.ui.MonicaTheme
+import com.monicapass.kmp.ui.MonicaResourceProvider
 import com.monicapass.kmp.ui.screens.PasswordVaultScreen
 import com.monicapass.kmp.ui.screens.VaultAccessScreen
 import com.monicapass.kmp.ui.platform.LocalSensitiveClipboard
@@ -112,26 +113,28 @@ fun App(
     }
 
     CompositionLocalProvider(LocalSensitiveClipboard provides configuredClipboard) {
-        MonicaTheme(state.themeMode, state.colorScheme, state.customColorSeeds) {
-            Surface(modifier = Modifier.fillMaxSize()) {
-                when {
-                    privacyShieldVisible && state.isUnlocked -> Box(Modifier.fillMaxSize())
-                    !state.isInitialized -> {
-                        Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                            CircularProgressIndicator()
+        MonicaResourceProvider(state.language) {
+            MonicaTheme(state.themeMode, state.colorScheme, state.customColorSeeds) {
+                Surface(modifier = Modifier.fillMaxSize()) {
+                    when {
+                        privacyShieldVisible && state.isUnlocked -> Box(Modifier.fillMaxSize())
+                        !state.isInitialized -> {
+                            Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+                                CircularProgressIndicator()
+                            }
                         }
+                        state.isUnlocked -> PasswordVaultScreen(state)
+                        else -> VaultAccessScreen(
+                            vaultExists = state.vaultExists,
+                            isBusy = state.isBusy,
+                            errorMessage = state.accessError,
+                            onInputChanged = state::clearAccessError,
+                            onUnlock = state::unlock,
+                            biometricAvailable = state.biometricAvailable && state.biometricEnabled,
+                            onBiometricUnlock = state::unlockWithBiometric,
+                            onCreateVault = state::createVault,
+                        )
                     }
-                    state.isUnlocked -> PasswordVaultScreen(state)
-                    else -> VaultAccessScreen(
-                        vaultExists = state.vaultExists,
-                        isBusy = state.isBusy,
-                        errorMessage = state.accessError,
-                        onInputChanged = state::clearAccessError,
-                        onUnlock = state::unlock,
-                        biometricAvailable = state.biometricAvailable && state.biometricEnabled,
-                        onBiometricUnlock = state::unlockWithBiometric,
-                        onCreateVault = state::createVault,
-                    )
                 }
             }
         }
