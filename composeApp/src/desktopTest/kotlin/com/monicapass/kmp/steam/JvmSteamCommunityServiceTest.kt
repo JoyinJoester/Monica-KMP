@@ -24,6 +24,14 @@ class JvmSteamCommunityServiceTest {
         assertTrue(session.canUseConfirmations)
         assertEquals("76561198000000000||access-token", session.effectiveSteamLoginSecure)
         assertEquals("android", session.cookies()["mobileClient"])
+
+        val pasted = session.copy(
+            accessToken = "",
+            steamLoginSecure = "steamLoginSecure=76561198000000000||pasted; sessionid=session-value",
+            sessionId = "session-value",
+        )
+        assertEquals("76561198000000000||pasted", pasted.effectiveSteamLoginSecure)
+        assertEquals("session-value", pasted.effectiveSessionId)
     }
 
     @Test

@@ -809,8 +809,13 @@ fun SettingsScreen(
                 )
                 CapabilitySettingsRow(
                     title = "Steam 网络操作",
-                    detail = "本地 Steam Guard 可用；确认请求、库存和市场仍需要真实 Steam 会话",
-                    available = false,
+                    detail = state.secureItems.count { state.steamSession(it.id)?.hasCommunitySession == true }
+                        .takeIf { it > 0 }
+                        ?.let { "已配置 $it 个社区会话；确认、库存、报价、历史和挂单读取可用" }
+                        ?: "网络引擎已接入；编辑 Steam Guard 项目并配置真实社区会话后启用",
+                    available = state.secureItems.any { state.steamSession(it.id)?.hasCommunitySession == true },
+                    actionLabel = "打开",
+                    onAction = { state.selectDestination(VaultDestination.STEAM) },
                 )
             }
 

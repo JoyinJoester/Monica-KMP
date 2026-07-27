@@ -259,6 +259,7 @@ class VaultAppState(
         private set
     var steamMarketListings by mutableStateOf<SteamMarketListingsPage?>(null)
         private set
+    private var steamNetworkRequestToken = 0L
     val navigationDestinationOptions: List<VaultDestination>
         get() = DEFAULT_DESTINATIONS
 
@@ -532,6 +533,8 @@ class VaultAppState(
     }
 
     fun clearSteamNetworkResults() {
+        steamNetworkRequestToken++
+        steamNetworkBusy = false
         steamNetworkError = null
         steamNetworkMessage = null
         steamConfirmations = emptyList()
@@ -542,14 +545,16 @@ class VaultAppState(
         steamMarketListings = null
     }
 
-    fun refreshSteamConfirmations(itemId: String) = launchSteamNetwork {
+    fun refreshSteamConfirmations(itemId: String) = launchSteamNetwork { requestToken ->
         val session = requireNotNull(steamSession(itemId)) { "Steam 项目缺少会话字段" }
+        val result = steamCommunityService.fetchConfirmations(session, nowEpochMillis() / 1_000L)
+        if (!isCurrentSteamRequest(requestToken)) return@launchSteamNetwork
         steamNetworkItemId = itemId
-        steamConfirmations = steamCommunityService.fetchConfirmations(session, nowEpochMillis() / 1_000L)
+        steamConfirmations = result
         steamNetworkMessage = "已刷新 ${steamConfirmations.size} 条确认请求"
     }
 
-    fun respondSteamConfirmation(itemId: String, confirmation: SteamConfirmation, accept: Boolean) = launchSteamNetwork {
+    fun respondSteamConfirmation(itemId: String, confirmation: SteamConfirmation, accept: Boolean) = launchSteamNetwork { requestToken ->
         val session = requireNotNull(steamSession(itemId)) { "Steam 项目缺少会话字段" }
         val success = steamCommunityService.respondConfirmation(
             session = session,
@@ -557,68 +562,85 @@ class VaultAppState(
             accept = accept,
             nowSeconds = nowEpochMillis() / 1_000L,
         )
+        if (!isCurrentSteamRequest(requestToken)) return@launchSteamNetwork
         require(success) { "Steam 未接受此确认操作" }
         steamConfirmations = steamConfirmations.filterNot { it.id == confirmation.id }
         steamNetworkMessage = if (accept) "确认请求已允许" else "确认请求已拒绝"
     }
 
-    fun refreshSteamInventory(itemId: String) = launchSteamNetwork {
+    fun refreshSteamInventory(itemId: String) = launchSteamNetwork { requestToken ->
         val session = requireNotNull(steamSession(itemId)) { "Steam 项目缺少社区会话" }
+        val result = steamCommunityService.fetchInventoryOverview(session)
+        if (!isCurrentSteamRequest(requestToken)) return@launchSteamNetwork
         steamNetworkItemId = itemId
-        steamInventoryOverview = steamCommunityService.fetchInventoryOverview(session)
+        steamInventoryOverview = result
         steamInventoryPage = null
         steamNetworkMessage = "已刷新库存概览"
     }
 
-    fun loadSteamInventory(itemId: String, appId: Int, contextId: String, startAssetId: String? = null) = launchSteamNetwork {
+    fun loadSteamInventory(itemId: String, appId: Int, contextId: String, startAssetId: String? = null) = launchSteamNetwork { requestToken ->
         val session = requireNotNull(steamSession(itemId)) { "Steam 项目缺少社区会话" }
-        steamNetworkItemId = itemId
-        steamInventoryPage = steamCommunityService.fetchInventory(
+        val result = steamCommunityService.fetchInventory(
             session = session,
             appId = appId,
             contextId = contextId,
             startAssetId = startAssetId,
         )
+        if (!isCurrentSteamRequest(requestToken)) return@launchSteamNetwork
+        steamNetworkItemId = itemId
+        steamInventoryPage = result
         steamNetworkMessage = "已加载库存物品"
     }
 
-    fun loadSteamMarketPrice(appId: Int, marketHashName: String) = launchSteamNetwork {
-        steamMarketPrice = steamCommunityService.fetchMarketPrice(appId, marketHashName)
+    fun loadSteamMarketPrice(appId: Int, marketHashName: String) = launchSteamNetwork { requestToken ->
+        val result = steamCommunityService.fetchMarketPrice(appId, marketHashName)
+        if (!isCurrentSteamRequest(requestToken)) return@launchSteamNetwork
+        steamMarketPrice = result
         steamNetworkMessage = if (steamMarketPrice == null) "没有可用的市场报价" else "已加载市场报价"
     }
 
-    fun refreshSteamMarket(itemId: String) = launchSteamNetwork {
+    fun refreshSteamMarket(itemId: String) = launchSteamNetwork { requestToken ->
         val session = requireNotNull(steamSession(itemId)) { "Steam 项目缺少社区会话" }
+        val result = steamCommunityService.fetchMyListings(session)
+        if (!isCurrentSteamRequest(requestToken)) return@launchSteamNetwork
         steamNetworkItemId = itemId
-        steamMarketListings = steamCommunityService.fetchMyListings(session)
+        steamMarketListings = result
         steamMarketHistory = emptyList()
         steamNetworkMessage = "已刷新我的市场挂单"
     }
 
-    fun loadSteamMarketHistory(itemId: String, appId: Int, marketHashName: String) = launchSteamNetwork {
+    fun loadSteamMarketHistory(itemId: String, appId: Int, marketHashName: String) = launchSteamNetwork { requestToken ->
         val session = requireNotNull(steamSession(itemId)) { "Steam 项目缺少社区会话" }
+        val result = steamCommunityService.fetchMarketHistory(session, appId, marketHashName)
+        if (!isCurrentSteamRequest(requestToken)) return@launchSteamNetwork
         steamNetworkItemId = itemId
-        steamMarketHistory = steamCommunityService.fetchMarketHistory(session, appId, marketHashName)
+        steamMarketHistory = result
         steamNetworkMessage = "已加载市场历史"
     }
 
-    private fun launchSteamNetwork(block: suspend () -> Unit) {
+    private fun launchSteamNetwork(block: suspend (Long) -> Unit) {
         if (steamNetworkBusy) return
+        val requestToken = ++steamNetworkRequestToken
         steamNetworkBusy = true
         steamNetworkError = null
         steamNetworkMessage = null
         scope.launch {
             try {
-                block()
+                block(requestToken)
             } catch (failure: CancellationException) {
                 throw failure
             } catch (failure: Throwable) {
-                steamNetworkError = failure.message ?: "Steam 网络操作失败"
+                if (requestToken == steamNetworkRequestToken && isUnlocked) {
+                    steamNetworkError = failure.message ?: "Steam 网络操作失败"
+                }
             } finally {
-                steamNetworkBusy = false
+                if (requestToken == steamNetworkRequestToken) steamNetworkBusy = false
             }
         }
     }
+
+    private fun isCurrentSteamRequest(requestToken: Long): Boolean =
+        requestToken == steamNetworkRequestToken && isUnlocked
 
     fun dismissQrImport() {
         pendingQrImport = null

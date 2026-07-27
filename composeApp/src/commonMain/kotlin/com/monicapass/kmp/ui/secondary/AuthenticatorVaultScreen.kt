@@ -767,6 +767,11 @@ internal data class AuthenticatorEditorDraft(
     val steamIdentitySecret: String,
     val steamFingerprint: String,
     val steamTokenGid: String,
+    val steamId: String,
+    val steamAccessToken: String,
+    val steamRefreshToken: String,
+    val steamLoginSecure: String,
+    val steamSessionId: String,
 ) {
     val resolvedSecret: String
         get() = if (otpType == VaultOtpType.STEAM && steamSharedSecretBase64.isNotBlank()) {
@@ -836,6 +841,11 @@ internal data class AuthenticatorEditorDraft(
         steamIdentitySecret = steamIdentitySecret,
         steamFingerprint = steamFingerprint,
         steamTokenGid = steamTokenGid,
+        steamId = steamId,
+        steamAccessToken = steamAccessToken,
+        steamRefreshToken = steamRefreshToken,
+        steamLoginSecure = steamLoginSecure,
+        steamSessionId = steamSessionId,
     ).normalized()
 
     fun toItem(existing: VaultSecureItem?, createId: () -> String, newSortOrder: Int = 0): VaultSecureItem {
@@ -874,6 +884,18 @@ internal data class AuthenticatorEditorDraft(
             pin = data.pin,
             link = data.link.ifBlank { link },
             associatedApp = data.associatedApp.ifBlank { associatedApp },
+            steamDeviceId = data.steamDeviceId,
+            steamSerialNumber = data.steamSerialNumber,
+            steamRevocationCode = data.steamRevocationCode,
+            steamSharedSecretBase64 = data.steamSharedSecretBase64,
+            steamIdentitySecret = data.steamIdentitySecret,
+            steamFingerprint = data.steamFingerprint,
+            steamTokenGid = data.steamTokenGid,
+            steamId = data.steamId,
+            steamAccessToken = data.steamAccessToken,
+            steamRefreshToken = data.steamRefreshToken,
+            steamLoginSecure = data.steamLoginSecure,
+            steamSessionId = data.steamSessionId,
         )
     }
 
@@ -911,6 +933,11 @@ internal data class AuthenticatorEditorDraft(
                 steamIdentitySecret = initial.steamIdentitySecret,
                 steamFingerprint = initial.steamFingerprint,
                 steamTokenGid = initial.steamTokenGid,
+                steamId = initial.steamId,
+                steamAccessToken = initial.steamAccessToken,
+                steamRefreshToken = initial.steamRefreshToken,
+                steamLoginSecure = initial.steamLoginSecure,
+                steamSessionId = initial.steamSessionId,
             )
         }
     }
@@ -2651,6 +2678,11 @@ internal fun AuthenticatorEditor(
                         AuthenticatorSensitiveField(draft.steamIdentitySecret, { draft = draft.copy(steamIdentitySecret = it) }, "身份密钥")
                         AuthenticatorSensitiveField(draft.steamFingerprint, { draft = draft.copy(steamFingerprint = it) }, "指纹")
                         AuthenticatorSensitiveField(draft.steamTokenGid, { draft = draft.copy(steamTokenGid = it) }, "Token GID")
+                        AuthenticatorSensitiveField(draft.steamId, { draft = draft.copy(steamId = it) }, "Steam ID")
+                        AuthenticatorSensitiveField(draft.steamAccessToken, { draft = draft.copy(steamAccessToken = it) }, "Access Token")
+                        AuthenticatorSensitiveField(draft.steamRefreshToken, { draft = draft.copy(steamRefreshToken = it) }, "Refresh Token")
+                        AuthenticatorSensitiveField(draft.steamLoginSecure, { draft = draft.copy(steamLoginSecure = it) }, "steamLoginSecure Cookie")
+                        AuthenticatorSensitiveField(draft.steamSessionId, { draft = draft.copy(steamSessionId = it) }, "Session ID")
                     }
                 }
             }

@@ -1,6 +1,7 @@
 package com.monicapass.kmp.ui.secondary
 
 import androidx.compose.foundation.combinedClickable
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -55,6 +56,10 @@ import com.monicapass.kmp.domain.vaultOtpRemainingSeconds
 import com.monicapass.kmp.presentation.VaultAppState
 import com.monicapass.kmp.ui.icons.MonicaIcons
 import com.monicapass.kmp.ui.platform.LocalSensitiveClipboard
+import com.monicapass.kmp.steam.SteamConfirmation
+import com.monicapass.kmp.steam.SteamInventoryGame
+import com.monicapass.kmp.steam.SteamInventoryItem
+import com.monicapass.kmp.steam.SteamMarketListing
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import androidx.compose.runtime.rememberCoroutineScope
@@ -86,6 +91,23 @@ fun SteamVaultScreen(state: VaultAppState, modifier: Modifier = Modifier) {
     }
     val items = state.visibleSecureItems(VaultSecureItemType.AUTHENTICATOR)
         .filter { it.authenticator?.otpType == VaultOtpType.STEAM }
+    val sessionItems = items.filter { item -> state.steamSession(item.id)?.hasCommunitySession == true }
+    val networkItemId = state.steamNetworkItemId?.takeIf { id -> sessionItems.any { it.id == id } }
+        ?: sessionItems.firstOrNull()?.id
+    LaunchedEffect(networkItemId) {
+        if (networkItemId != state.steamNetworkItemId) state.selectSteamNetworkItem(networkItemId)
+    }
+    val refreshNetwork = {
+        if (networkItemId != null) {
+            val itemId = networkItemId
+            when (selectedSection) {
+                SteamSection.CONFIRMATIONS -> state.refreshSteamConfirmations(itemId!!)
+                SteamSection.INVENTORY -> state.refreshSteamInventory(itemId!!)
+                SteamSection.MARKET -> state.refreshSteamMarket(itemId!!)
+                SteamSection.CODE -> Unit
+            }
+        }
+    }
     val editorItem = state.secondaryEditorItemId?.let { id ->
         state.secureItems.firstOrNull { it.id == id && it.authenticator?.otpType == VaultOtpType.STEAM }
     }
@@ -132,6 +154,18 @@ fun SteamVaultScreen(state: VaultAppState, modifier: Modifier = Modifier) {
                     SteamSection.MARKET -> "搜索市场"
                 },
                 actions = {
+                    if (selectedSection != SteamSection.CODE) {
+                        IconButton(
+                            onClick = refreshNetwork,
+                            enabled = networkItemId != null && !state.steamNetworkBusy,
+                        ) {
+                            if (state.steamNetworkBusy) {
+                                CircularProgressIndicator(modifier = Modifier.size(20.dp), strokeWidth = 2.dp)
+                            } else {
+                                Icon(MonicaIcons.Action.refresh, contentDescription = "刷新 Steam 网络数据")
+                            }
+                        }
+                    }
                     Box {
                         IconButton(onClick = { showStorageSourceMenu = true }) {
                             Icon(MonicaIcons.Action.folder, contentDescription = "存储来源")
@@ -146,6 +180,30 @@ fun SteamVaultScreen(state: VaultAppState, modifier: Modifier = Modifier) {
                                 trailingIcon = { Icon(MonicaIcons.Action.check, contentDescription = "已选择") },
                                 onClick = { showStorageSourceMenu = false },
                             )
+                            if (selectedSection != SteamSection.CODE) {
+                                sessionItems.forEach { account ->
+                                    DropdownMenuItem(
+                                        text = {
+                                            Column {
+                                                Text(account.title)
+                                                Text(
+                                                    account.authenticator?.accountName.orEmpty().ifBlank { "Steam Guard" },
+                                                    style = MaterialTheme.typography.bodySmall,
+                                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                                )
+                                            }
+                                        },
+                                        leadingIcon = { Icon(MonicaIcons.Navigation.steam, contentDescription = null) },
+                                        trailingIcon = if (account.id == networkItemId) {
+                                            { Icon(MonicaIcons.Action.check, contentDescription = "已选择") }
+                                        } else null,
+                                        onClick = {
+                                            state.selectSteamNetworkItem(account.id)
+                                            showStorageSourceMenu = false
+                                        },
+                                    )
+                                }
+                            }
                         }
                     }
                     Box {
@@ -200,20 +258,15 @@ fun SteamVaultScreen(state: VaultAppState, modifier: Modifier = Modifier) {
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
             if (selectedSection != SteamSection.CODE) {
-                item("unavailable") {
-                    Card(
+                item("network") {
+                    SteamNetworkSection(
+                        section = selectedSection,
+                        state = state,
+                        sessionItems = sessionItems,
+                        selectedItemId = networkItemId,
+                        onRefresh = refreshNetwork,
                         modifier = Modifier.fillMaxWidth(),
-                        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerHigh),
-                    ) {
-                        Column(Modifier.fillMaxWidth().padding(20.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                            Text("Steam ${selectedSection.label}暂不可用", style = MaterialTheme.typography.titleMedium)
-                            Text(
-                                "Android 版通过 Steam Web API 和已授权设备会话提供此功能。当前 KMP 只保存并生成 Steam Guard 验证码，未伪造确认、库存或市场操作。",
-                                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            )
-                            Text("请先在加密保险库中保存 Steam Guard 项目；后续接入真实 Steam 会话后再启用此页。", color = MaterialTheme.colorScheme.tertiary)
-                        }
-                    }
+                    )
                 }
             } else {
                 if (items.isEmpty()) item("empty") { SecondaryEmptyState("暂无 Steam Guard 项目") }
@@ -364,6 +417,348 @@ fun SteamVaultScreen(state: VaultAppState, modifier: Modifier = Modifier) {
     }
 }
 
+@Composable
+private fun SteamNetworkSection(
+    section: SteamSection,
+    state: VaultAppState,
+    sessionItems: List<VaultSecureItem>,
+    selectedItemId: String?,
+    onRefresh: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    Column(modifier, verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        if (sessionItems.isEmpty()) {
+            SteamNetworkInfoCard(
+                title = "需要 Steam 社区会话",
+                body = "确认请求、库存和市场读取不会使用只有共享密钥的本地令牌。请编辑 Steam Guard 项目，填入真实 Steam ID 与 steamLoginSecure/access token；这些字段会随保险库加密保存。",
+                actionLabel = "打开 Steam Guard 项目",
+                onAction = null,
+            )
+            return@Column
+        }
+        if (state.steamNetworkError != null) {
+            SteamNetworkInfoCard(
+                title = "Steam 网络操作失败",
+                body = state.steamNetworkError.orEmpty(),
+                actionLabel = "重试",
+                onAction = onRefresh,
+                error = true,
+            )
+        }
+        state.steamNetworkMessage?.let { message ->
+            Text(message, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.tertiary)
+        }
+        when (section) {
+            SteamSection.CONFIRMATIONS -> SteamConfirmationsContent(state, selectedItemId, onRefresh)
+            SteamSection.INVENTORY -> SteamInventoryContent(state, selectedItemId, onRefresh)
+            SteamSection.MARKET -> SteamMarketContent(state, selectedItemId, onRefresh)
+            SteamSection.CODE -> Unit
+        }
+    }
+}
+
+@Composable
+private fun SteamConfirmationsContent(
+    state: VaultAppState,
+    selectedItemId: String?,
+    onRefresh: () -> Unit,
+) {
+    val query = state.searchQuery.trim()
+    val confirmations = state.steamConfirmations.filter { confirmation ->
+        query.isBlank() || listOf(confirmation.headline, confirmation.summary, confirmation.type)
+            .any { it.contains(query, ignoreCase = true) }
+    }
+    if (confirmations.isEmpty()) {
+        SteamNetworkInfoCard(
+            title = if (state.steamNetworkBusy) "正在读取确认请求" else "暂无确认请求",
+            body = if (state.steamNetworkBusy) "正在通过 Steam community 会话读取移动确认列表。" else "点击刷新读取待处理的交易、登录或市场确认。",
+            actionLabel = "刷新确认请求",
+            onAction = onRefresh,
+        )
+        return
+    }
+    confirmations.forEach { confirmation ->
+        SteamConfirmationCard(
+            confirmation = confirmation,
+            enabled = !state.steamNetworkBusy && selectedItemId != null,
+            onRespond = { accept ->
+                selectedItemId?.let { state.respondSteamConfirmation(it, confirmation, accept) }
+            },
+        )
+    }
+}
+
+@Composable
+private fun SteamConfirmationCard(
+    confirmation: SteamConfirmation,
+    enabled: Boolean,
+    onRespond: (Boolean) -> Unit,
+) {
+    Card(
+        modifier = Modifier.fillMaxWidth(),
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerHigh),
+    ) {
+        Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Icon(MonicaIcons.Field.security, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
+                Spacer(Modifier.width(10.dp))
+                Column(Modifier.weight(1f)) {
+                    Text(confirmation.headline.ifBlank { "Steam 确认请求" }, style = MaterialTheme.typography.titleMedium)
+                    Text(
+                        confirmation.type.ifBlank { "移动确认" },
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
+                if (confirmation.creationTime > 0L) {
+                    Text(
+                        formatEpochDate(confirmation.creationTime * 1_000L),
+                        style = MaterialTheme.typography.labelSmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
+            }
+            if (confirmation.summary.isNotBlank()) {
+                Text(confirmation.summary, style = MaterialTheme.typography.bodyMedium)
+            }
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                Button(onClick = { onRespond(true) }, enabled = enabled) {
+                    Icon(MonicaIcons.Action.check, contentDescription = null)
+                    Spacer(Modifier.width(6.dp))
+                    Text("允许")
+                }
+                OutlinedButton(onClick = { onRespond(false) }, enabled = enabled) {
+                    Icon(MonicaIcons.Action.clear, contentDescription = null)
+                    Spacer(Modifier.width(6.dp))
+                    Text("拒绝")
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun SteamInventoryContent(
+    state: VaultAppState,
+    selectedItemId: String?,
+    onRefresh: () -> Unit,
+) {
+    val overview = state.steamInventoryOverview
+    if (overview == null) {
+        SteamNetworkInfoCard(
+            title = if (state.steamNetworkBusy) "正在读取库存" else "尚未加载库存",
+            body = "Steam 库存先读取游戏/上下文概览，再按上下文加载物品。",
+            actionLabel = "刷新库存",
+            onAction = onRefresh,
+        )
+        return
+    }
+    if (overview.games.isEmpty()) {
+        SteamNetworkInfoCard(
+            title = "库存为空",
+            body = "Steam 会话有效，但没有返回可见的库存上下文。",
+            actionLabel = "重新读取",
+            onAction = onRefresh,
+        )
+    } else {
+        Text("库存上下文", style = MaterialTheme.typography.titleMedium)
+        overview.games.forEach { game ->
+            SteamInventoryGameCard(
+                game = game,
+                enabled = !state.steamNetworkBusy && selectedItemId != null,
+                onOpen = {
+                    selectedItemId?.let { state.loadSteamInventory(it, game.appId, game.contextId) }
+                },
+            )
+        }
+    }
+    state.steamInventoryPage?.let { page ->
+        Text(
+            "物品 ${page.items.size}${page.totalCount.takeIf { it > 0 }?.let { "/$it" }.orEmpty()}",
+            style = MaterialTheme.typography.titleMedium,
+        )
+        if (page.items.isEmpty()) {
+            Text("此上下文没有可显示的物品。", color = MaterialTheme.colorScheme.onSurfaceVariant)
+        } else {
+            page.items.forEach { item ->
+                SteamInventoryItemCard(
+                    item = item,
+                    enabled = !state.steamNetworkBusy,
+                    onQuote = { state.loadSteamMarketPrice(item.appId, item.marketHashName) },
+                    onHistory = {
+                        selectedItemId?.let { state.loadSteamMarketHistory(it, item.appId, item.marketHashName) }
+                    },
+                )
+            }
+        }
+        if (page.hasMore && page.lastAssetId != null && page.items.firstOrNull() != null) {
+            val first = page.items.first()
+            OutlinedButton(
+                onClick = { selectedItemId?.let { state.loadSteamInventory(it, first.appId, first.contextId, page.lastAssetId) } },
+                enabled = !state.steamNetworkBusy && selectedItemId != null,
+                modifier = Modifier.fillMaxWidth(),
+            ) { Text("加载更多库存") }
+        }
+    }
+    SteamMarketQuoteContent(state)
+}
+
+@Composable
+private fun SteamInventoryGameCard(
+    game: SteamInventoryGame,
+    enabled: Boolean,
+    onOpen: () -> Unit,
+) {
+    Card(
+        modifier = Modifier.fillMaxWidth().clickable(enabled = enabled, onClick = onOpen),
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerHigh),
+    ) {
+        Row(Modifier.fillMaxWidth().padding(16.dp), verticalAlignment = Alignment.CenterVertically) {
+            Icon(MonicaIcons.Navigation.steam, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
+            Spacer(Modifier.width(12.dp))
+            Column(Modifier.weight(1f)) {
+                Text(game.name.ifBlank { "App ${game.appId}" }, style = MaterialTheme.typography.titleMedium)
+                Text("${game.contextName.ifBlank { "库存" }} · ${game.itemCount} 件", color = MaterialTheme.colorScheme.onSurfaceVariant)
+            }
+            TextButton(onClick = onOpen, enabled = enabled) { Text("打开") }
+        }
+    }
+}
+
+@Composable
+private fun SteamInventoryItemCard(
+    item: SteamInventoryItem,
+    enabled: Boolean,
+    onQuote: () -> Unit,
+    onHistory: () -> Unit,
+) {
+    Card(
+        modifier = Modifier.fillMaxWidth(),
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerHigh),
+    ) {
+        Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+            Text(item.name.ifBlank { item.marketHashName.ifBlank { "Steam 物品" } }, style = MaterialTheme.typography.titleSmall)
+            if (item.marketHashName.isNotBlank()) {
+                Text(item.marketHashName, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            }
+            Text(
+                buildString {
+                    append("数量 ${item.amount}")
+                    if (item.marketable) append(" · 可交易市场")
+                    if (item.tradable) append(" · 可转移")
+                },
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+            if (item.marketable && item.marketHashName.isNotBlank()) {
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    OutlinedButton(onClick = onQuote, enabled = enabled) { Text("查看报价") }
+                    TextButton(onClick = onHistory, enabled = enabled) {
+                        Icon(MonicaIcons.Action.history, contentDescription = null)
+                        Spacer(Modifier.width(4.dp))
+                        Text("历史")
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun SteamMarketContent(
+    state: VaultAppState,
+    selectedItemId: String?,
+    onRefresh: () -> Unit,
+) {
+    val listings = state.steamMarketListings
+    if (listings == null) {
+        SteamNetworkInfoCard(
+            title = if (state.steamNetworkBusy) "正在读取市场挂单" else "尚未加载市场",
+            body = "这里读取当前账号的市场挂单；价格历史和报价可从库存物品进入。出售、撤单等高风险写操作仍需要单独的二次确认流程。",
+            actionLabel = "刷新我的挂单",
+            onAction = onRefresh,
+        )
+    } else if (listings.items.isEmpty()) {
+        SteamNetworkInfoCard(
+            title = "没有活动挂单",
+            body = "Steam 会话有效，但当前账号没有活动市场挂单。",
+            actionLabel = "重新读取",
+            onAction = onRefresh,
+        )
+    } else {
+        Text("我的挂单（${listings.totalActive}）", style = MaterialTheme.typography.titleMedium)
+        listings.items.forEach { listing -> SteamMarketListingCard(listing) }
+        if (listings.hasMore && selectedItemId != null) {
+            Text("还有更多挂单；下一页将在后续分页操作中加载。", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        }
+    }
+    SteamMarketQuoteContent(state)
+}
+
+@Composable
+private fun SteamMarketQuoteContent(state: VaultAppState) {
+    state.steamMarketPrice?.let { price ->
+        Card(
+            modifier = Modifier.fillMaxWidth(),
+            colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.primaryContainer),
+        ) {
+            Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                Text("市场报价", style = MaterialTheme.typography.titleMedium)
+                Text("最低价：${price.lowestPrice ?: "—"}")
+                Text("中位价：${price.medianPrice ?: "—"}")
+                Text("成交量：${price.volume ?: 0}", style = MaterialTheme.typography.bodySmall)
+            }
+        }
+    }
+    if (state.steamMarketHistory.isNotEmpty()) {
+        Text("价格历史（最近 ${state.steamMarketHistory.size} 条）", style = MaterialTheme.typography.titleMedium)
+        state.steamMarketHistory.takeLast(20).reversed().forEach { point ->
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                Text(point.label, style = MaterialTheme.typography.bodySmall)
+                Text("${point.price}", style = MaterialTheme.typography.bodySmall, fontFamily = FontFamily.Monospace)
+            }
+        }
+    }
+}
+
+@Composable
+private fun SteamMarketListingCard(listing: SteamMarketListing) {
+    Card(
+        modifier = Modifier.fillMaxWidth(),
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerHigh),
+    ) {
+        Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+            Text(listing.name.ifBlank { listing.marketHashName.ifBlank { "Steam 挂单" } }, style = MaterialTheme.typography.titleSmall)
+            if (listing.marketHashName.isNotBlank()) Text(listing.marketHashName, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            Text("卖家收款 ${listing.sellerReceives} · 费用 ${listing.fee} · 买家支付 ${listing.buyerPrice}", style = MaterialTheme.typography.bodySmall)
+        }
+    }
+}
+
+@Composable
+private fun SteamNetworkInfoCard(
+    title: String,
+    body: String,
+    actionLabel: String,
+    onAction: (() -> Unit)?,
+    error: Boolean = false,
+) {
+    Card(
+        modifier = Modifier.fillMaxWidth(),
+        colors = CardDefaults.cardColors(
+            containerColor = if (error) MaterialTheme.colorScheme.errorContainer else MaterialTheme.colorScheme.surfaceContainerHigh,
+        ),
+    ) {
+        Column(Modifier.fillMaxWidth().padding(20.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Text(title, style = MaterialTheme.typography.titleMedium)
+            Text(body, color = if (error) MaterialTheme.colorScheme.onErrorContainer else MaterialTheme.colorScheme.onSurfaceVariant)
+            if (onAction != null) {
+                OutlinedButton(onClick = onAction) { Text(actionLabel) }
+            }
+        }
+    }
+}
+
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun SteamGuardDetailPage(
@@ -427,10 +822,14 @@ private fun SteamGuardDetailPage(
                     SteamDetailRow("设备 ID", data.steamDeviceId, clipboard, scope)
                     SteamDetailRow("序列号", data.steamSerialNumber, clipboard, scope)
                     SteamDetailRow("指纹", data.steamFingerprint, clipboard, scope)
+                    SteamDetailRow("Steam ID", data.steamId, clipboard, scope)
                     SteamDetailRow("账户名", data.accountName, clipboard, scope)
                     SteamDetailRow("撤销码", if (sensitiveVisible) data.steamRevocationCode else data.steamRevocationCode.takeIf(String::isNotBlank)?.let { "••••••••" }.orEmpty(), clipboard, scope, allowCopy = sensitiveVisible)
                     SteamDetailRow("共享密钥", if (sensitiveVisible) data.steamSharedSecretBase64 else data.steamSharedSecretBase64.takeIf(String::isNotBlank)?.let { "••••••••" }.orEmpty(), clipboard, scope, allowCopy = sensitiveVisible)
                     SteamDetailRow("身份密钥", if (sensitiveVisible) data.steamIdentitySecret else data.steamIdentitySecret.takeIf(String::isNotBlank)?.let { "••••••••" }.orEmpty(), clipboard, scope, allowCopy = sensitiveVisible)
+                    SteamDetailRow("Access Token", if (sensitiveVisible) data.steamAccessToken else data.steamAccessToken.takeIf(String::isNotBlank)?.let { "••••••••" }.orEmpty(), clipboard, scope, allowCopy = sensitiveVisible)
+                    SteamDetailRow("steamLoginSecure", if (sensitiveVisible) data.steamLoginSecure else data.steamLoginSecure.takeIf(String::isNotBlank)?.let { "••••••••" }.orEmpty(), clipboard, scope, allowCopy = sensitiveVisible)
+                    SteamDetailRow("Session ID", if (sensitiveVisible) data.steamSessionId else data.steamSessionId.takeIf(String::isNotBlank)?.let { "••••••••" }.orEmpty(), clipboard, scope, allowCopy = sensitiveVisible)
                 }
             }
             Row(verticalAlignment = Alignment.CenterVertically) {
@@ -443,7 +842,16 @@ private fun SteamGuardDetailPage(
                     Text("复制验证码")
                 }
             }
-            Text("确认请求、库存和市场需要真实 Steam 会话；当前页面只启用本地 Steam Guard 生成。", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.tertiary)
+            val session = state.steamSession(item.id)
+            Text(
+                if (session?.hasCommunitySession == true) {
+                    "已配置 Steam community 会话：可在 Steam 页面的确认、库存和市场分区刷新真实数据。"
+                } else {
+                    "尚未配置完整 Steam community 会话；编辑此项目并填入真实 Steam ID 与会话 Cookie 后，才能读取确认、库存和市场。"
+                },
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.tertiary,
+            )
         }
     }
 }

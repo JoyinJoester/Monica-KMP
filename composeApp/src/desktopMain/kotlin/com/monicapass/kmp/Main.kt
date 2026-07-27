@@ -34,6 +34,7 @@ import com.monicapass.kmp.platform.runDesktopWindowsDiagnostics
 import java.awt.event.WindowAdapter
 import java.awt.event.WindowEvent
 import com.monicapass.kmp.presentation.VaultDestination
+import com.monicapass.kmp.steam.JvmSteamCommunityService
 
 fun main(args: Array<String>) {
     if ("--diagnose-windows" in args) {
@@ -118,6 +119,7 @@ private fun runDesktopApplication(launchRequest: DesktopLaunchRequest) = applica
             screenCaptureProtection = { enabled ->
                 setPlatformScreenCaptureProtection(window, enabled)
             },
+            steamCommunityService = remember { JvmSteamCommunityService() },
         )
     }
 }

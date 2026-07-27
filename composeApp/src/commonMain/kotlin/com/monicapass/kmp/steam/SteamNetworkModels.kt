@@ -13,9 +13,13 @@ data class SteamSession(
         get() = steamId.matches(STEAM_ID_PATTERN)
 
     val effectiveSteamLoginSecure: String
-        get() = steamLoginSecure.trim().ifBlank {
-            if (steamId.isNotBlank() && accessToken.isNotBlank()) "$steamId||${accessToken.trim()}" else ""
-        }
+        get() = cookieValue(steamLoginSecure, "steamLoginSecure")
+            .ifBlank {
+                if (steamId.isNotBlank() && accessToken.isNotBlank()) "$steamId||${accessToken.trim()}" else ""
+            }
+
+    val effectiveSessionId: String
+        get() = cookieValue(sessionId, "sessionid")
 
     val hasCommunitySession: Boolean
         get() = hasRealSteamId && effectiveSteamLoginSecure.isNotBlank()
@@ -27,11 +31,29 @@ data class SteamSession(
         if (effectiveSteamLoginSecure.isNotBlank()) put("steamLoginSecure", effectiveSteamLoginSecure)
         put("mobileClient", "android")
         put("mobileClientVersion", "777777 3.6.4")
-        if (includeSession && sessionId.isNotBlank()) put("sessionid", sessionId)
+        if (includeSession && effectiveSessionId.isNotBlank()) put("sessionid", effectiveSessionId)
     }
 
     companion object {
         private val STEAM_ID_PATTERN = Regex("7656119\\d{10}")
+
+        private fun cookieValue(raw: String, name: String): String {
+            val trimmed = raw.trim().removeSurrounding("\"")
+            if (trimmed.isNotBlank() && !trimmed.contains('=') && !trimmed.contains(';')) return trimmed
+            val pair = trimmed.split(';')
+                .firstOrNull { part ->
+                    val candidate = part.trim()
+                    candidate.startsWith("$name=", ignoreCase = true) ||
+                        (name == "steamLoginSecure" && !candidate.contains('=') && candidate.contains("||"))
+                }
+                ?.trim()
+                ?: return ""
+            return if (pair.startsWith("$name=", ignoreCase = true)) {
+                pair.substringAfter('=').trim().removeSurrounding("\"")
+            } else {
+                pair
+            }
+        }
     }
 }
 

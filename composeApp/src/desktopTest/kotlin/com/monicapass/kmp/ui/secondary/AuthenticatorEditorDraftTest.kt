@@ -33,6 +33,11 @@ class AuthenticatorEditorDraftTest {
                 associatedApp = "com.old.app",
                 boundPasswordId = "password-old",
                 legacyBoundPasswordId = 99,
+                steamId = "76561198000000000",
+                steamAccessToken = "access",
+                steamRefreshToken = "refresh",
+                steamLoginSecure = "76561198000000000||access",
+                steamSessionId = "session",
                 steamRawJson = "{\"preserve\":true}",
             ),
         )
@@ -75,6 +80,11 @@ class AuthenticatorEditorDraftTest {
         assertEquals("com.github.android", saved.authenticator?.associatedApp)
         assertEquals("password-new", saved.authenticator?.boundPasswordId)
         assertEquals(99, saved.authenticator?.legacyBoundPasswordId)
+        assertEquals("76561198000000000", saved.authenticator?.steamId)
+        assertEquals("access", saved.authenticator?.steamAccessToken)
+        assertEquals("refresh", saved.authenticator?.steamRefreshToken)
+        assertEquals("76561198000000000||access", saved.authenticator?.steamLoginSecure)
+        assertEquals("session", saved.authenticator?.steamSessionId)
         assertEquals(VaultEntry.ICON_TYPE_SIMPLE, saved.authenticator?.customIconType)
         assertEquals("key", saved.authenticator?.customIconValue)
         assertEquals("{\"preserve\":true}", saved.authenticator?.steamRawJson)
