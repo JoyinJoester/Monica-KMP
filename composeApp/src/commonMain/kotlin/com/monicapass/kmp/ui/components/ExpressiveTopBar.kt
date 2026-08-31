@@ -37,6 +37,11 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.monicapass.kmp.ui.icons.MonicaIcons
+import monica_kmp.composeapp.generated.resources.Res
+import monica_kmp.composeapp.generated.resources.clear_search
+import monica_kmp.composeapp.generated.resources.close
+import monica_kmp.composeapp.generated.resources.search_passwords
+import org.jetbrains.compose.resources.stringResource
 
 @Composable
 fun ExpressiveTopBar(
@@ -46,10 +51,11 @@ fun ExpressiveTopBar(
     searchExpanded: Boolean,
     onSearchExpandedChange: (Boolean) -> Unit,
     modifier: Modifier = Modifier,
-    searchHint: String = "搜索密码",
+    searchHint: String? = null,
     collapsedTitleEndPadding: Dp = 180.dp,
     actions: @Composable RowScope.() -> Unit,
 ) {
+    val resolvedSearchHint = searchHint ?: stringResource(Res.string.search_passwords)
     val focusRequester = remember { FocusRequester() }
     val titleAlpha by animateFloatAsState(
         targetValue = if (searchExpanded) 0f else 1f,
@@ -103,7 +109,7 @@ fun ExpressiveTopBar(
                         Box(modifier = Modifier.weight(1f), contentAlignment = Alignment.CenterStart) {
                             if (searchQuery.isEmpty()) {
                                 Text(
-                                    text = searchHint,
+                                    text = resolvedSearchHint,
                                     style = MaterialTheme.typography.bodyLarge,
                                     color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.72f),
                                 )
@@ -121,14 +127,14 @@ fun ExpressiveTopBar(
                         }
                         if (searchQuery.isNotEmpty()) {
                             IconButton(onClick = { onSearchQueryChange("") }) {
-                                Icon(MonicaIcons.Action.clear, contentDescription = "清除搜索")
+                                Icon(MonicaIcons.Action.clear, contentDescription = stringResource(Res.string.clear_search))
                             }
                         }
                         IconButton(onClick = {
                             onSearchExpandedChange(false)
                             onSearchQueryChange("")
                         }) {
-                            Icon(MonicaIcons.Navigation.forward, contentDescription = "关闭搜索")
+                            Icon(MonicaIcons.Navigation.forward, contentDescription = stringResource(Res.string.close))
                         }
                     }
                     LaunchedEffect(Unit) { focusRequester.requestFocus() }
