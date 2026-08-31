@@ -80,6 +80,9 @@ import com.monicapass.kmp.presentation.VaultDestination
 import com.monicapass.kmp.ui.components.ActionStrip
 import com.monicapass.kmp.ui.components.ActionStripItem
 import com.monicapass.kmp.ui.icons.MonicaIcons
+import monica_kmp.composeapp.generated.resources.Res
+import monica_kmp.composeapp.generated.resources.*
+import org.jetbrains.compose.resources.stringResource
 import kotlinx.coroutines.delay
 
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalFoundationApi::class)
@@ -169,7 +172,7 @@ fun NoteVaultScreen(state: VaultAppState, modifier: Modifier = Modifier) {
                 SecondaryExpressiveTopBar(
                     state = state,
                     title = title,
-                    searchHint = "搜索笔记",
+        searchHint = stringResource(Res.string.search_notes),
                     actions = {
                         NoteFilterAction(
                             notes = notes,

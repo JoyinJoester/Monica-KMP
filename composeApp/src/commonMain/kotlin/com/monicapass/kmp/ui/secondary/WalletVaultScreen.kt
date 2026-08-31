@@ -88,6 +88,9 @@ import com.monicapass.kmp.presentation.VaultAppState
 import com.monicapass.kmp.ui.components.ActionStrip
 import com.monicapass.kmp.ui.components.ActionStripItem
 import com.monicapass.kmp.ui.icons.MonicaIcons
+import monica_kmp.composeapp.generated.resources.Res
+import monica_kmp.composeapp.generated.resources.*
+import org.jetbrains.compose.resources.stringResource
 import com.monicapass.kmp.ui.platform.LocalSensitiveClipboard
 import com.monicapass.kmp.platform.decodeImageBitmap
 import kotlinx.coroutines.launch
@@ -185,7 +188,7 @@ fun WalletVaultScreen(state: VaultAppState, modifier: Modifier = Modifier) {
                 SecondaryExpressiveTopBar(
                     state = state,
                     title = topBarTitle,
-                    searchHint = "搜索钱包",
+        searchHint = stringResource(Res.string.kmp_search_wallet),
                     actions = {
                         SecondaryCategoryAction(
                             categories = state.categoryRecords,

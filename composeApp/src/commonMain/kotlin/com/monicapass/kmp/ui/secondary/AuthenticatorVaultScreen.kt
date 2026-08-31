@@ -107,6 +107,9 @@ import com.monicapass.kmp.presentation.VaultDestination
 import com.monicapass.kmp.ui.components.ActionStrip
 import com.monicapass.kmp.ui.components.ActionStripItem
 import com.monicapass.kmp.ui.icons.MonicaIcons
+import monica_kmp.composeapp.generated.resources.Res
+import monica_kmp.composeapp.generated.resources.*
+import org.jetbrains.compose.resources.stringResource
 import com.monicapass.kmp.ui.platform.LocalSensitiveClipboard
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
@@ -1060,7 +1063,7 @@ private fun AuthenticatorListScaffold(
                 SecondaryExpressiveTopBar(
                     state = state,
                     title = topBarTitle,
-                    searchHint = "搜索验证器",
+        searchHint = stringResource(Res.string.search_authenticator),
                     actions = {
                         AuthenticatorListFilterAction(
                             items = state.secureItems.filter { it.itemType == VaultSecureItemType.AUTHENTICATOR && !it.isDeleted },
@@ -1726,7 +1729,7 @@ fun PasskeyVaultScreen(state: VaultAppState, modifier: Modifier = Modifier) {
             SecondaryExpressiveTopBar(
                 state = state,
                 title = topBarTitle,
-                searchHint = "搜索 Passkey",
+        searchHint = stringResource(Res.string.kmp_search_passkeys),
                 actions = {
                     SecondaryCategoryAction(
                         categories = state.categoryRecords,

@@ -44,6 +44,8 @@
     <string name="kmp_send_new_device_code">新设备验证码</string>
     <string name="kmp_send_create_in_progress">正在 Bitwarden 上创建加密 Send…</string>
     <string name="kmp_send_file_module_pending">文件 Send 会在上传前加密，单个文件限制为 32 MiB，并且需要 Bitwarden 会员账号。</string>
+    <string name="kmp_search_passkeys">搜索 Passkey</string>
+    <string name="kmp_search_wallet">搜索钱包</string>
     <string name="kmp_send_last_sync">上次同步：%1$s</string>
     <string name="kmp_send_never_synced">尚未同步</string>
     <string name="kmp_send_premium">会员</string>
