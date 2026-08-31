@@ -29,6 +29,9 @@ import com.monicapass.kmp.presentation.VaultAppState
 import com.monicapass.kmp.domain.VaultCategory
 import com.monicapass.kmp.ui.components.ExpressiveTopBar
 import com.monicapass.kmp.ui.icons.MonicaIcons
+import monica_kmp.composeapp.generated.resources.Res
+import monica_kmp.composeapp.generated.resources.*
+import org.jetbrains.compose.resources.stringResource
 
 @Composable
 internal fun SecondarySearchField(state: VaultAppState) {
@@ -36,7 +39,7 @@ internal fun SecondarySearchField(state: VaultAppState) {
         value = state.searchQuery,
         onValueChange = { state.searchQuery = it },
         modifier = Modifier.fillMaxWidth(),
-        label = { Text("搜索") },
+        label = { Text(stringResource(Res.string.search)) },
         singleLine = true,
     )
 }
@@ -45,7 +48,7 @@ internal fun SecondarySearchField(state: VaultAppState) {
 internal fun SecondaryExpressiveTopBar(
     state: VaultAppState,
     title: String,
-    searchHint: String = "搜索",
+    searchHint: String = stringResource(Res.string.search),
     actions: @Composable RowScope.() -> Unit = {},
 ) {
     var searchExpanded by remember { mutableStateOf(state.searchQuery.isNotBlank()) }
@@ -59,7 +62,7 @@ internal fun SecondaryExpressiveTopBar(
         actions = {
             actions()
             IconButton(onClick = { searchExpanded = true }) {
-                Icon(MonicaIcons.Action.search, contentDescription = "搜索")
+                Icon(MonicaIcons.Action.search, contentDescription = stringResource(Res.string.search))
             }
         },
     )
@@ -74,14 +77,14 @@ internal fun SecondaryCategoryAction(
     var expanded by remember { mutableStateOf(false) }
     Box {
         IconButton(onClick = { expanded = true }) {
-            Icon(MonicaIcons.Action.folder, contentDescription = "分类")
+            Icon(MonicaIcons.Action.folder, contentDescription = stringResource(Res.string.category))
         }
         DropdownMenu(expanded = expanded, onDismissRequest = { expanded = false }) {
             DropdownMenuItem(
-                text = { Text("全部") },
+                text = { Text(stringResource(Res.string.filter_all)) },
                 leadingIcon = { Icon(MonicaIcons.Action.folder, contentDescription = null) },
                 trailingIcon = if (selectedCategoryId == null) {
-                    { Icon(MonicaIcons.Action.check, contentDescription = "已选择") }
+                    { Icon(MonicaIcons.Action.check, contentDescription = stringResource(Res.string.steam_selected_account_marker)) }
                 } else null,
                 onClick = {
                     onSelect(null)
@@ -92,7 +95,7 @@ internal fun SecondaryCategoryAction(
                 DropdownMenuItem(
                     text = { Text(category.name) },
                     trailingIcon = if (selectedCategoryId == category.id) {
-                        { Icon(MonicaIcons.Action.check, contentDescription = "已选择") }
+                        { Icon(MonicaIcons.Action.check, contentDescription = stringResource(Res.string.steam_selected_account_marker)) }
                     } else null,
                     onClick = {
                         onSelect(category.id)
