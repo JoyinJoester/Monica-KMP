@@ -737,6 +737,32 @@
 
     <!-- Settings Screen -->
     <string name="settings_title">Settings</string>
+    <string name="settings_search_clear">Clear settings search</string>
+    <string name="settings_no_match">No matching settings</string>
+    <string name="settings_group_security">Security</string>
+    <string name="settings_group_data">Data Management</string>
+    <string name="settings_group_appearance">Appearance</string>
+    <string name="settings_group_about">About</string>
+    <string name="settings_group_developer">Developer</string>
+    <string name="settings_page_permissions">Permissions</string>
+    <string name="settings_page_passkey">Passkey</string>
+    <string name="settings_page_sync">Sync &amp; Backup</string>
+    <string name="settings_page_data">Data Import &amp; Export</string>
+    <string name="settings_page_trash">Recycle Bin</string>
+    <string name="settings_page_categories">Categories</string>
+    <string name="settings_page_appearance">Appearance &amp; Navigation</string>
+    <string name="settings_page_color_scheme">Color Scheme</string>
+    <string name="settings_page_custom_color">Custom Colors</string>
+    <string name="settings_page_navigation">Bottom Navigation</string>
+    <string name="settings_page_extensions">Extensions</string>
+    <string name="settings_page_page_customization">Page Customization</string>
+    <string name="settings_page_password_list_customization">Password List Customization</string>
+    <string name="settings_page_password_card_customization">Password Card Customization</string>
+    <string name="settings_page_authenticator_card_customization">Authenticator Card Customization</string>
+    <string name="settings_page_password_field_customization">Password Fields</string>
+    <string name="settings_page_icon_settings">Icon Settings</string>
+    <string name="settings_page_preview">Preview</string>
+    <string name="settings_page_developer">Developer Settings</string>
     <string name="language">Language</string>
     <string name="theme">Appearance</string>
     <string name="security">Security</string>

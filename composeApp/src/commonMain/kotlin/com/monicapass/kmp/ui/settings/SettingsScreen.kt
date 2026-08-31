@@ -70,6 +70,7 @@ import com.monicapass.kmp.sync.OneDriveConnection
 import com.monicapass.kmp.sync.WebDavConnection
 import monica_kmp.composeapp.generated.resources.Res
 import monica_kmp.composeapp.generated.resources.*
+import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.stringResource
 
 private enum class PasswordAction {
@@ -77,31 +78,31 @@ private enum class PasswordAction {
     DOWNLOAD_WEBDAV, DOWNLOAD_ONEDRIVE, ENABLE_BIOMETRIC,
 }
 
-private enum class SettingsPage(val label: String) {
-    SECURITY("主密码与锁定"),
-    PERMISSIONS("权限管理"),
-    PASSKEY("Passkey"),
-    SYNC("同步与备份"),
-    AUTOFILL("自动填充"),
-    DATA("数据导入与导出"),
-    TRASH("回收站"),
-    CATEGORIES("分类管理"),
-    APPEARANCE("外观与导航"),
-    THEME("主题"),
-    COLOR_SCHEME("颜色方案"),
-    CUSTOM_COLOR("自定义颜色"),
-    LANGUAGE("语言"),
-    NAVIGATION("底部导航"),
-    EXTENSIONS("扩展功能"),
-    PAGE_CUSTOMIZATION("页面定制"),
-    PASSWORD_LIST_CUSTOMIZATION("密码列表自定义"),
-    PASSWORD_CARD_CUSTOMIZATION("密码卡片调整"),
-    AUTHENTICATOR_CARD_CUSTOMIZATION("验证器卡片调整"),
-    PASSWORD_FIELD_CUSTOMIZATION("添加密码字段定制"),
-    ICON_SETTINGS("图标设置"),
-    ABOUT("关于 Monica"),
-    PREVIEW("预览功能"),
-    DEVELOPER("开发者设置"),
+private enum class SettingsPage(val label: StringResource) {
+    SECURITY(Res.string.master_password_and_locking),
+    PERMISSIONS(Res.string.settings_page_permissions),
+    PASSKEY(Res.string.settings_page_passkey),
+    SYNC(Res.string.settings_page_sync),
+    AUTOFILL(Res.string.autofill),
+    DATA(Res.string.settings_page_data),
+    TRASH(Res.string.settings_page_trash),
+    CATEGORIES(Res.string.settings_page_categories),
+    APPEARANCE(Res.string.settings_page_appearance),
+    THEME(Res.string.theme),
+    COLOR_SCHEME(Res.string.settings_page_color_scheme),
+    CUSTOM_COLOR(Res.string.settings_page_custom_color),
+    LANGUAGE(Res.string.language),
+    NAVIGATION(Res.string.settings_page_navigation),
+    EXTENSIONS(Res.string.settings_page_extensions),
+    PAGE_CUSTOMIZATION(Res.string.settings_page_page_customization),
+    PASSWORD_LIST_CUSTOMIZATION(Res.string.settings_page_password_list_customization),
+    PASSWORD_CARD_CUSTOMIZATION(Res.string.settings_page_password_card_customization),
+    AUTHENTICATOR_CARD_CUSTOMIZATION(Res.string.settings_page_authenticator_card_customization),
+    PASSWORD_FIELD_CUSTOMIZATION(Res.string.settings_page_password_field_customization),
+    ICON_SETTINGS(Res.string.settings_page_icon_settings),
+    ABOUT(Res.string.about),
+    PREVIEW(Res.string.settings_page_preview),
+    DEVELOPER(Res.string.settings_page_developer),
 }
 
 private data class TrashTarget(val id: String, val title: String, val secureItem: Boolean)
@@ -186,7 +187,7 @@ fun SettingsScreen(
                         } else if (selectedPage == SettingsPage.LANGUAGE) {
                             stringResource(Res.string.language)
                         } else {
-                            selectedPage?.label.orEmpty()
+                            selectedPage?.let { stringResource(it.label) }.orEmpty()
                         },
                         modifier = Modifier.weight(1f).padding(start = 8.dp),
                         style = MaterialTheme.typography.titleLarge,
@@ -218,9 +219,9 @@ fun SettingsScreen(
                     shape = MaterialTheme.shapes.extraLarge,
                     leadingIcon = { Icon(MonicaIcons.Action.search, contentDescription = null) },
                     trailingIcon = if (settingsQuery.isNotEmpty()) {
-                        { IconButton(onClick = { settingsQuery = "" }) { Icon(MonicaIcons.Action.clear, contentDescription = "清除搜索") } }
+                        { IconButton(onClick = { settingsQuery = "" }) { Icon(MonicaIcons.Action.clear, contentDescription = stringResource(Res.string.settings_search_clear)) } }
                     } else null,
-                    placeholder = { Text("搜索设置") },
+                    placeholder = { Text(stringResource(Res.string.settings_search_hint)) },
                     colors = OutlinedTextFieldDefaults.colors(
                         focusedContainerColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.2f),
                         unfocusedContainerColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.12f),
@@ -1229,16 +1230,16 @@ private fun SettingsOverview(
     onSecurityAnalysis: () -> Unit,
 ) {
     val groups = listOf(
-        "安全" to listOf(SettingsPage.SECURITY, SettingsPage.PERMISSIONS),
-        "数据管理" to listOf(SettingsPage.SYNC, SettingsPage.AUTOFILL, SettingsPage.TRASH, SettingsPage.DATA),
-        "外观" to listOf(SettingsPage.THEME, SettingsPage.COLOR_SCHEME, SettingsPage.LANGUAGE, SettingsPage.NAVIGATION, SettingsPage.EXTENSIONS, SettingsPage.PAGE_CUSTOMIZATION),
-        "关于" to listOf(SettingsPage.ABOUT),
-        "开发者" to listOf(SettingsPage.PREVIEW, SettingsPage.DEVELOPER),
+        Res.string.settings_group_security to listOf(SettingsPage.SECURITY, SettingsPage.PERMISSIONS),
+        Res.string.settings_group_data to listOf(SettingsPage.SYNC, SettingsPage.AUTOFILL, SettingsPage.TRASH, SettingsPage.DATA),
+        Res.string.settings_group_appearance to listOf(SettingsPage.THEME, SettingsPage.COLOR_SCHEME, SettingsPage.LANGUAGE, SettingsPage.NAVIGATION, SettingsPage.EXTENSIONS, SettingsPage.PAGE_CUSTOMIZATION),
+        Res.string.settings_group_about to listOf(SettingsPage.ABOUT),
+        Res.string.settings_group_developer to listOf(SettingsPage.PREVIEW, SettingsPage.DEVELOPER),
     )
     val normalized = query.trim()
     var visibleCount = 0
-    val securityAnalysisTitle = "密码安全分析"
-    val securityAnalysisSubtitle = "检查弱密码、重复密码和长期未更新的项目"
+    val securityAnalysisTitle = stringResource(Res.string.security_analysis)
+    val securityAnalysisSubtitle = stringResource(Res.string.security_analysis_description)
     if (normalized.isBlank() || securityAnalysisTitle.contains(normalized, ignoreCase = true) ||
         securityAnalysisSubtitle.contains(normalized, ignoreCase = true)
     ) {
@@ -1281,14 +1282,14 @@ private fun SettingsOverview(
     }
     groups.forEach { (title, pages) ->
         val visiblePages = pages.filter { page ->
-            normalized.isBlank() || page.label.contains(normalized, ignoreCase = true) ||
+            normalized.isBlank() || stringResource(page.label).contains(normalized, ignoreCase = true) ||
                 settingsPageDescription(page, state).contains(normalized, ignoreCase = true) ||
                 settingsPageSearchKeywords(page).contains(normalized, ignoreCase = true)
         }
         if (visiblePages.isNotEmpty()) {
             visibleCount += visiblePages.size
             Text(
-                title,
+                stringResource(title),
                 style = MaterialTheme.typography.titleSmall,
                 color = MaterialTheme.colorScheme.primary,
                 modifier = Modifier.padding(top = 16.dp, start = 16.dp, bottom = 8.dp),
@@ -1296,11 +1297,7 @@ private fun SettingsOverview(
             visiblePages.forEach { page ->
                 SettingsOverviewItem(
                     icon = settingsPageIcon(page),
-                    title = if (page == SettingsPage.LANGUAGE) {
-                        stringResource(Res.string.language)
-                    } else {
-                        page.label
-                    },
+                    title = stringResource(page.label),
                     subtitle = if (page == SettingsPage.LANGUAGE) {
                         languageDisplayName(state.language)
                     } else {
@@ -1312,7 +1309,7 @@ private fun SettingsOverview(
         }
     }
     if (visibleCount == 0) {
-        SecondarySettingsEmpty("没有匹配的设置")
+        SecondarySettingsEmpty(stringResource(Res.string.settings_no_match))
     }
 }
 

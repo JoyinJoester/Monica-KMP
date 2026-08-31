@@ -739,6 +739,32 @@
 
     <!-- Settings Screen -->
     <string name="settings_title">设置</string>
+    <string name="settings_search_clear">清除设置搜索</string>
+    <string name="settings_no_match">没有匹配的设置</string>
+    <string name="settings_group_security">安全</string>
+    <string name="settings_group_data">数据管理</string>
+    <string name="settings_group_appearance">外观</string>
+    <string name="settings_group_about">关于</string>
+    <string name="settings_group_developer">开发者</string>
+    <string name="settings_page_permissions">权限管理</string>
+    <string name="settings_page_passkey">通行密钥</string>
+    <string name="settings_page_sync">同步与备份</string>
+    <string name="settings_page_data">数据导入与导出</string>
+    <string name="settings_page_trash">回收站</string>
+    <string name="settings_page_categories">分类管理</string>
+    <string name="settings_page_appearance">外观与导航</string>
+    <string name="settings_page_color_scheme">颜色方案</string>
+    <string name="settings_page_custom_color">自定义颜色</string>
+    <string name="settings_page_navigation">底部导航</string>
+    <string name="settings_page_extensions">扩展功能</string>
+    <string name="settings_page_page_customization">页面定制</string>
+    <string name="settings_page_password_list_customization">密码列表自定义</string>
+    <string name="settings_page_password_card_customization">密码卡片调整</string>
+    <string name="settings_page_authenticator_card_customization">验证器卡片调整</string>
+    <string name="settings_page_password_field_customization">添加密码字段定制</string>
+    <string name="settings_page_icon_settings">图标设置</string>
+    <string name="settings_page_preview">预览功能</string>
+    <string name="settings_page_developer">开发者设置</string>
     <string name="language">语言</string>
     <string name="theme">外观</string>  <!-- 将"主题"重命名为"外观" -->
     <string name="security">安全</string>
