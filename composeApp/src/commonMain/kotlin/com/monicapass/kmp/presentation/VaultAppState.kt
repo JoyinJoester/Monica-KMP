@@ -61,6 +61,14 @@ import com.monicapass.kmp.steam.SteamAuthenticatedSession
 import com.monicapass.kmp.steam.SteamCredentialLoginResult
 import com.monicapass.kmp.steam.SteamQrLoginResult
 import com.monicapass.kmp.steam.UnavailableSteamAuthenticationService
+import com.monicapass.kmp.send.BitwardenLoginResult
+import com.monicapass.kmp.send.BitwardenSendConnection
+import com.monicapass.kmp.send.BitwardenSendItem
+import com.monicapass.kmp.send.BitwardenSendPreferences
+import com.monicapass.kmp.send.BitwardenSendService
+import com.monicapass.kmp.send.BitwardenTextSendDraft
+import com.monicapass.kmp.send.BitwardenTwoFactorChallenge
+import com.monicapass.kmp.send.UnavailableBitwardenSendService
 import com.monicapass.kmp.exchange.decodeKeePassKdbx
 import com.monicapass.kmp.exchange.encodeKeePassKdbx
 import com.monicapass.kmp.vault.VaultRestoreResult
@@ -184,6 +192,7 @@ class VaultAppState(
     val browserBridgeCapability: BrowserBridgeCapability = BrowserBridgeCapability(),
     private val steamCommunityService: SteamCommunityService = UnavailableSteamCommunityService,
     private val steamAuthenticationService: SteamAuthenticationService = UnavailableSteamAuthenticationService,
+    private val bitwardenSendService: BitwardenSendService = UnavailableBitwardenSendService,
 ) {
     var isInitialized by mutableStateOf(false)
         private set
@@ -314,6 +323,28 @@ class VaultAppState(
         private set
     private var steamAuthRequestToken = 0L
     private var steamAuthJob: Job? = null
+    val bitwardenSendAvailable: Boolean
+        get() = bitwardenSendService !== UnavailableBitwardenSendService
+    var bitwardenSendPreferences by mutableStateOf(BitwardenSendPreferences())
+        private set
+    val bitwardenSendConnection: BitwardenSendConnection?
+        get() = bitwardenSendPreferences.connection?.takeIf(BitwardenSendConnection::isConfigured)
+    val bitwardenSends: List<BitwardenSendItem>
+        get() = bitwardenSendPreferences.cachedItems
+    var bitwardenSendBusy by mutableStateOf(false)
+        private set
+    var bitwardenSendError by mutableStateOf<String?>(null)
+        private set
+    var bitwardenSendMessage by mutableStateOf<String?>(null)
+        private set
+    var bitwardenSendLoginChallenge by mutableStateOf<BitwardenTwoFactorChallenge?>(null)
+        private set
+    var bitwardenSendCaptchaMessage by mutableStateOf<String?>(null)
+        private set
+    var bitwardenSendCaptchaSiteKey by mutableStateOf<String?>(null)
+        private set
+    private var bitwardenSendRequestToken = 0L
+    private var bitwardenSendJob: Job? = null
     val navigationDestinationOptions: List<VaultDestination>
         get() = DEFAULT_DESTINATIONS
 
@@ -791,6 +822,204 @@ class VaultAppState(
     private fun isCurrentSteamAuthentication(requestToken: Long): Boolean =
         requestToken == steamAuthRequestToken && isUnlocked
 
+    fun beginBitwardenSendLogin(
+        vaultUrl: String,
+        email: String,
+        password: String,
+        captchaResponse: String? = null,
+    ) {
+        if (!bitwardenSendAvailable || bitwardenSendBusy) return
+        cancelBitwardenSendLogin()
+        launchBitwardenSend { requestToken ->
+            handleBitwardenLoginResult(
+                requestToken,
+                bitwardenSendService.beginLogin(vaultUrl, email, password, captchaResponse),
+            )
+        }
+    }
+
+    fun submitBitwardenSendTwoFactor(code: String, provider: Int, remember: Boolean = false) {
+        val challenge = bitwardenSendLoginChallenge ?: return
+        if (bitwardenSendBusy) return
+        launchBitwardenSend { requestToken ->
+            handleBitwardenLoginResult(
+                requestToken,
+                bitwardenSendService.submitTwoFactor(
+                    pendingSessionId = challenge.pendingSessionId,
+                    code = code,
+                    provider = provider,
+                    remember = remember,
+                ),
+            )
+        }
+    }
+
+    fun requestBitwardenSendEmailCode() {
+        val challenge = bitwardenSendLoginChallenge ?: return
+        if (bitwardenSendBusy) return
+        launchBitwardenSend { requestToken ->
+            val sent = bitwardenSendService.requestEmailCode(challenge.pendingSessionId)
+            if (!isCurrentBitwardenSendRequest(requestToken)) return@launchBitwardenSend
+            require(sent) { "Bitwarden did not accept the email-code request" }
+            bitwardenSendMessage = "Bitwarden verification email requested"
+        }
+    }
+
+    fun refreshBitwardenSends() {
+        val connection = bitwardenSendConnection ?: return
+        if (bitwardenSendBusy) return
+        launchBitwardenSend { requestToken ->
+            val result = bitwardenSendService.sync(connection)
+            if (!isCurrentBitwardenSendRequest(requestToken)) return@launchBitwardenSend
+            updateBitwardenSendPreferences(
+                bitwardenSendPreferences.copy(
+                    connection = result.connection,
+                    cachedItems = result.items,
+                    lastSyncAtEpochMillis = nowEpochMillis(),
+                ),
+            )
+            bitwardenSendMessage = "Bitwarden Send synchronized"
+        }
+    }
+
+    fun createBitwardenTextSend(draft: BitwardenTextSendDraft) {
+        val connection = bitwardenSendConnection ?: return
+        if (!draft.canCreate || bitwardenSendBusy) return
+        launchBitwardenSend { requestToken ->
+            val result = bitwardenSendService.createTextSend(connection, draft, nowEpochMillis())
+            if (!isCurrentBitwardenSendRequest(requestToken)) return@launchBitwardenSend
+            updateBitwardenSendPreferences(
+                bitwardenSendPreferences.copy(
+                    connection = result.connection,
+                    cachedItems = listOf(result.item) + bitwardenSendPreferences.cachedItems.filterNot { it.id == result.item.id },
+                    lastSyncAtEpochMillis = nowEpochMillis(),
+                ),
+            )
+            bitwardenSendMessage = "Bitwarden Send created"
+        }
+    }
+
+    fun deleteBitwardenSend(sendId: String) {
+        val connection = bitwardenSendConnection ?: return
+        if (bitwardenSendBusy) return
+        launchBitwardenSend { requestToken ->
+            val updatedConnection = bitwardenSendService.deleteSend(connection, sendId)
+            if (!isCurrentBitwardenSendRequest(requestToken)) return@launchBitwardenSend
+            updateBitwardenSendPreferences(
+                bitwardenSendPreferences.copy(
+                    connection = updatedConnection,
+                    cachedItems = bitwardenSendPreferences.cachedItems.filterNot { it.id == sendId },
+                ),
+            )
+            bitwardenSendMessage = "Bitwarden Send deleted"
+        }
+    }
+
+    fun disconnectBitwardenSend() {
+        cancelBitwardenSendLogin()
+        bitwardenSendPreferences = BitwardenSendPreferences()
+        persistUiPreferences()
+    }
+
+    fun cancelBitwardenSendLogin() {
+        bitwardenSendLoginChallenge?.pendingSessionId?.let(bitwardenSendService::cancel)
+        bitwardenSendRequestToken++
+        bitwardenSendJob?.cancel()
+        bitwardenSendJob = null
+        bitwardenSendBusy = false
+        bitwardenSendError = null
+        bitwardenSendMessage = null
+        bitwardenSendLoginChallenge = null
+        bitwardenSendCaptchaMessage = null
+        bitwardenSendCaptchaSiteKey = null
+    }
+
+    fun clearBitwardenSendResult() {
+        bitwardenSendError = null
+        bitwardenSendMessage = null
+    }
+
+    private fun launchBitwardenSend(block: suspend (Long) -> Unit) {
+        val requestToken = ++bitwardenSendRequestToken
+        bitwardenSendBusy = true
+        bitwardenSendError = null
+        bitwardenSendMessage = null
+        bitwardenSendCaptchaMessage = null
+        bitwardenSendCaptchaSiteKey = null
+        bitwardenSendJob = scope.launch {
+            try {
+                block(requestToken)
+            } catch (failure: CancellationException) {
+                throw failure
+            } catch (failure: Throwable) {
+                if (isCurrentBitwardenSendRequest(requestToken)) {
+                    bitwardenSendError = failure.message ?: "Bitwarden Send operation failed"
+                }
+            } finally {
+                if (requestToken == bitwardenSendRequestToken) {
+                    bitwardenSendBusy = false
+                    bitwardenSendJob = null
+                }
+            }
+        }
+    }
+
+    private suspend fun handleBitwardenLoginResult(
+        requestToken: Long,
+        result: BitwardenLoginResult,
+    ) {
+        if (!isCurrentBitwardenSendRequest(requestToken)) {
+            if (result is BitwardenLoginResult.ChallengeRequired) {
+                bitwardenSendService.cancel(result.challenge.pendingSessionId)
+            }
+            return
+        }
+        when (result) {
+            is BitwardenLoginResult.Ready -> {
+                bitwardenSendLoginChallenge?.pendingSessionId?.let(bitwardenSendService::cancel)
+                bitwardenSendLoginChallenge = null
+                updateBitwardenSendPreferences(
+                    BitwardenSendPreferences(connection = result.connection),
+                )
+                if (!isCurrentBitwardenSendRequest(requestToken)) return
+                val synced = bitwardenSendService.sync(result.connection)
+                if (!isCurrentBitwardenSendRequest(requestToken)) return
+                updateBitwardenSendPreferences(
+                    BitwardenSendPreferences(
+                        connection = synced.connection,
+                        cachedItems = synced.items,
+                        lastSyncAtEpochMillis = nowEpochMillis(),
+                    ),
+                )
+                bitwardenSendMessage = "Bitwarden connected"
+            }
+            is BitwardenLoginResult.ChallengeRequired -> {
+                bitwardenSendLoginChallenge = result.challenge
+            }
+            is BitwardenLoginResult.CaptchaRequired -> {
+                bitwardenSendLoginChallenge?.pendingSessionId?.let(bitwardenSendService::cancel)
+                bitwardenSendLoginChallenge = null
+                bitwardenSendCaptchaMessage = result.message
+                bitwardenSendCaptchaSiteKey = result.siteKey
+            }
+            is BitwardenLoginResult.Failure -> {
+                bitwardenSendError = result.message
+                if (!result.retryable) {
+                    bitwardenSendLoginChallenge?.pendingSessionId?.let(bitwardenSendService::cancel)
+                    bitwardenSendLoginChallenge = null
+                }
+            }
+        }
+    }
+
+    private suspend fun updateBitwardenSendPreferences(preferences: BitwardenSendPreferences) {
+        bitwardenSendPreferences = preferences
+        vault.saveUiPreferences(buildUiPreferences())
+    }
+
+    private fun isCurrentBitwardenSendRequest(requestToken: Long): Boolean =
+        requestToken == bitwardenSendRequestToken && isUnlocked
+
     fun selectSteamNetworkItem(itemId: String?) {
         steamNetworkItemId = itemId
         clearSteamNetworkResults()
@@ -1154,11 +1383,13 @@ class VaultAppState(
 
     private fun clearDecryptedUiState() {
         cancelSteamAuthentication()
+        cancelBitwardenSendLogin()
         isUnlocked = false
         entries = emptyList()
         categoryRecords = emptyList()
         secureItems = emptyList()
         passkeys = emptyList()
+        bitwardenSendPreferences = BitwardenSendPreferences()
         selectedEntryId = null
         pendingShareInput = null
         steamNetworkBusy = false
@@ -1943,30 +2174,32 @@ class VaultAppState(
         generatorPreferences = preferences.generator
         vaultV2Preferences = preferences.vaultV2
         uiCustomizationPreferences = preferences.customization.normalized()
+        bitwardenSendPreferences = preferences.bitwardenSend
     }
+
+    private fun buildUiPreferences(): VaultUiPreferences = VaultUiPreferences(
+        defaultsVersion = 2,
+        themeMode = themeMode.name,
+        language = language.preferenceValue,
+        colorScheme = colorScheme.name,
+        customColorSeeds = customColorSeeds.normalized(),
+        screenshotProtectionEnabled = screenshotProtectionEnabled,
+        autoLockSeconds = autoLockSeconds,
+        clipboardClearSeconds = clipboardClearSeconds,
+        destinationOrder = visibleDestinations.map(VaultDestination::name),
+        noteGridMode = noteGridMode,
+        generatorHistory = generatorHistory,
+        generator = generatorPreferences,
+        vaultV2 = vaultV2Preferences,
+        customization = uiCustomizationPreferences.normalized(),
+        bitwardenSend = bitwardenSendPreferences,
+    )
 
     private fun persistUiPreferences() {
         if (!isUnlocked) return
         scope.launch {
             persistOperation {
-                vault.saveUiPreferences(
-                    VaultUiPreferences(
-                        defaultsVersion = 2,
-                        themeMode = themeMode.name,
-                        language = language.preferenceValue,
-                        colorScheme = colorScheme.name,
-                        customColorSeeds = customColorSeeds.normalized(),
-                        screenshotProtectionEnabled = screenshotProtectionEnabled,
-                        autoLockSeconds = autoLockSeconds,
-                        clipboardClearSeconds = clipboardClearSeconds,
-                        destinationOrder = visibleDestinations.map(VaultDestination::name),
-                        noteGridMode = noteGridMode,
-                        generatorHistory = generatorHistory,
-                        generator = generatorPreferences,
-                        vaultV2 = vaultV2Preferences,
-                        customization = uiCustomizationPreferences.normalized(),
-                    ),
-                )
+                vault.saveUiPreferences(buildUiPreferences())
             }
         }
     }

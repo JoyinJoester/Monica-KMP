@@ -1,5 +1,6 @@
 package com.monicapass.kmp.domain
 
+import com.monicapass.kmp.send.BitwardenSendPreferences
 import kotlinx.serialization.Serializable
 
 @Serializable
@@ -411,4 +412,5 @@ data class VaultUiPreferences(
     val generator: GeneratorUiPreferences = GeneratorUiPreferences(),
     val vaultV2: VaultV2UiPreferences = VaultV2UiPreferences(),
     val customization: UiCustomizationPreferences = UiCustomizationPreferences(),
+    val bitwardenSend: BitwardenSendPreferences = BitwardenSendPreferences(),
 )

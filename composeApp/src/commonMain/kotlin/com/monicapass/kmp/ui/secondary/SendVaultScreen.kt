@@ -1,82 +1,1391 @@
 package com.monicapass.kmp.ui.secondary
 
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.core.FastOutSlowInEasing
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.expandVertically
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.shrinkVertically
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.FilterChip
+import androidx.compose.material3.FloatingActionButton
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.LinearProgressIndicator
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.material3.TopAppBar
+import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.rotate
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.text.input.PasswordVisualTransformation
+import androidx.compose.ui.text.input.VisualTransformation
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.monicapass.kmp.presentation.VaultAppState
+import com.monicapass.kmp.send.BitwardenSendItem
+import com.monicapass.kmp.send.BitwardenSendService
+import com.monicapass.kmp.send.BitwardenTextSendDraft
 import com.monicapass.kmp.ui.icons.MonicaIcons
+import com.monicapass.kmp.ui.platform.LocalSensitiveClipboard
+import kotlinx.coroutines.launch
 import monica_kmp.composeapp.generated.resources.Res
 import monica_kmp.composeapp.generated.resources.*
 import org.jetbrains.compose.resources.stringResource
 
-/**
- * Android's Send page is backed by Bitwarden Send. Monica Server currently
- * contains only a WebUI mock and no API implementation, so Windows exposes the
- * real entry point and an explicit unavailable state instead of pretending a
- * share was created.
- */
-@OptIn(ExperimentalMaterial3Api::class)
+private enum class BitwardenServerPreset {
+    US,
+    EU,
+    SELF_HOSTED,
+}
+
+@OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
 @Composable
 fun SendVaultScreen(state: VaultAppState, modifier: Modifier = Modifier) {
-    Scaffold(
-        modifier = modifier,
-        topBar = {
-            SecondaryExpressiveTopBar(
-                state = state,
-                title = stringResource(Res.string.send_screen_title),
-                searchHint = stringResource(Res.string.send_search_hint),
-                actions = {
-                    IconButton(onClick = {}, enabled = false) {
-                        Icon(MonicaIcons.Action.refresh, contentDescription = stringResource(Res.string.refresh))
+    var showConnectionDialog by remember { mutableStateOf(false) }
+    var showDisconnectDialog by remember { mutableStateOf(false) }
+    var showCreateScreen by remember { mutableStateOf(false) }
+    var deletingSend by remember { mutableStateOf<BitwardenSendItem?>(null) }
+    var showTopActionsMenu by remember { mutableStateOf(false) }
+    var localNotice by remember { mutableStateOf<String?>(null) }
+    var localError by remember { mutableStateOf<String?>(null) }
+    val clipboard = LocalSensitiveClipboard.current
+    val clipboardScope = rememberCoroutineScope()
+    val uriHandler = LocalUriHandler.current
+    val linkCopiedMessage = stringResource(Res.string.kmp_send_link_copied)
+    val clipboardFailureMessage = stringResource(Res.string.kmp_send_clipboard_failed)
+    val openLinkFailureMessage = stringResource(Res.string.kmp_send_open_failed)
+
+    val connection = state.bitwardenSendConnection
+    val sends = state.bitwardenSends
+    val query = state.searchQuery.trim()
+    val filteredSends = remember(sends, query, connection?.email) {
+        if (query.isBlank()) {
+            sends
+        } else {
+            sends.filter { send ->
+                send.name.contains(query, ignoreCase = true) ||
+                    send.shareUrl.contains(query, ignoreCase = true) ||
+                    send.textContent.contains(query, ignoreCase = true) ||
+                    send.fileName.contains(query, ignoreCase = true) ||
+                    send.notes.contains(query, ignoreCase = true) ||
+                    connection?.email?.contains(query, ignoreCase = true) == true
+            }
+        }
+    }
+
+    LaunchedEffect(connection) {
+        if (connection != null) showConnectionDialog = false
+    }
+
+    if (showCreateScreen) {
+        SendCreateScreen(
+            state = state,
+            onNavigateBack = { showCreateScreen = false },
+            modifier = modifier,
+        )
+    } else {
+        Scaffold(
+            modifier = modifier,
+            topBar = {
+                SecondaryExpressiveTopBar(
+                    state = state,
+                    title = stringResource(Res.string.send_screen_title),
+                    searchHint = stringResource(Res.string.send_search_hint),
+                    actions = {
+                        IconButton(
+                            onClick = state::refreshBitwardenSends,
+                            enabled = connection != null && !state.bitwardenSendBusy,
+                        ) {
+                            if (state.bitwardenSendBusy && connection != null) {
+                                CircularProgressIndicator(modifier = Modifier.size(20.dp), strokeWidth = 2.dp)
+                            } else {
+                                Icon(MonicaIcons.Action.refresh, contentDescription = stringResource(Res.string.refresh))
+                            }
+                        }
+                        Box {
+                            IconButton(onClick = { showTopActionsMenu = true }) {
+                                Icon(MonicaIcons.Action.more, contentDescription = stringResource(Res.string.more_options))
+                            }
+                            DropdownMenu(
+                                expanded = showTopActionsMenu,
+                                onDismissRequest = { showTopActionsMenu = false },
+                            ) {
+                                if (connection == null) {
+                                    DropdownMenuItem(
+                                        text = { Text(stringResource(Res.string.kmp_send_connect)) },
+                                        leadingIcon = { Icon(MonicaIcons.Action.link, contentDescription = null) },
+                                        enabled = state.bitwardenSendAvailable,
+                                        onClick = {
+                                            showTopActionsMenu = false
+                                            state.clearBitwardenSendResult()
+                                            showConnectionDialog = true
+                                        },
+                                    )
+                                } else {
+                                    DropdownMenuItem(
+                                        text = { Text(stringResource(Res.string.kmp_send_disconnect)) },
+                                        leadingIcon = { Icon(MonicaIcons.Action.linkOff, contentDescription = null) },
+                                        onClick = {
+                                            showTopActionsMenu = false
+                                            showDisconnectDialog = true
+                                        },
+                                    )
+                                }
+                            }
+                        }
+                    },
+                )
+            },
+            floatingActionButton = {
+                if (connection != null) {
+                    FloatingActionButton(
+                        onClick = {
+                            state.clearBitwardenSendResult()
+                            showCreateScreen = true
+                        },
+                    ) {
+                        Icon(MonicaIcons.Action.add, contentDescription = stringResource(Res.string.send_create_title))
                     }
+                }
+            },
+        ) { padding ->
+            Column(
+                modifier = Modifier.fillMaxSize().padding(padding),
+                verticalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+                if (state.bitwardenSendBusy) {
+                    LinearProgressIndicator(modifier = Modifier.fillMaxWidth())
+                }
+                state.bitwardenSendError?.let { message ->
+                    SendStateBanner(
+                        message = message,
+                        error = true,
+                        onDismiss = state::clearBitwardenSendResult,
+                        modifier = Modifier.padding(horizontal = 16.dp),
+                    )
+                }
+                state.bitwardenSendMessage?.let { message ->
+                    SendStateBanner(
+                        message = message,
+                        onDismiss = state::clearBitwardenSendResult,
+                        modifier = Modifier.padding(horizontal = 16.dp),
+                    )
+                }
+                localError?.let { message ->
+                    SendStateBanner(
+                        message = message,
+                        error = true,
+                        onDismiss = { localError = null },
+                        modifier = Modifier.padding(horizontal = 16.dp),
+                    )
+                }
+                localNotice?.let { message ->
+                    SendStateBanner(
+                        message = message,
+                        onDismiss = { localNotice = null },
+                        modifier = Modifier.padding(horizontal = 16.dp),
+                    )
+                }
+
+                if (!state.bitwardenSendAvailable) {
+                    SendEmptyStateCard(
+                        title = stringResource(Res.string.kmp_send_unavailable_title),
+                        message = stringResource(Res.string.kmp_send_unavailable_message),
+                        modifier = Modifier.padding(16.dp),
+                    )
+                } else if (connection == null) {
+                    SendEmptyStateCard(
+                        title = stringResource(Res.string.send_empty_no_connection_title),
+                        message = stringResource(Res.string.send_empty_no_connection_message),
+                        modifier = Modifier.padding(16.dp),
+                        action = {
+                            Button(
+                                onClick = {
+                                    state.clearBitwardenSendResult()
+                                    showConnectionDialog = true
+                                },
+                            ) {
+                                Icon(MonicaIcons.Action.link, contentDescription = null)
+                                Spacer(Modifier.width(8.dp))
+                                Text(stringResource(Res.string.kmp_send_connect))
+                            }
+                        },
+                    )
+                } else {
+                    LazyColumn(
+                        modifier = Modifier.fillMaxWidth().weight(1f),
+                        contentPadding = PaddingValues(start = 16.dp, top = 4.dp, end = 16.dp, bottom = 96.dp),
+                        verticalArrangement = Arrangement.spacedBy(10.dp),
+                    ) {
+                        item(key = "account") {
+                            SendConnectedAccountCard(
+                                email = connection.email,
+                                serverUrl = connection.vaultUrl,
+                                premium = connection.premium,
+                                lastSyncAtEpochMillis = state.bitwardenSendPreferences.lastSyncAtEpochMillis,
+                            )
+                        }
+                        item(key = "hero") {
+                            SendHeroCard(
+                                sendCount = sends.size,
+                                textCount = sends.count(BitwardenSendItem::isTextType),
+                                fileCount = sends.count(BitwardenSendItem::isFileType),
+                            )
+                        }
+                        when {
+                            sends.isEmpty() -> item(key = "empty") {
+                                SendEmptyStateCard(
+                                    title = stringResource(Res.string.send_empty_none_title),
+                                    message = stringResource(Res.string.send_empty_none_message),
+                                )
+                            }
+                            filteredSends.isEmpty() -> item(key = "no-match") {
+                                SendEmptyStateCard(
+                                    title = stringResource(Res.string.send_empty_no_match_title),
+                                    message = stringResource(Res.string.send_empty_no_match_message),
+                                )
+                            }
+                            else -> items(filteredSends, key = BitwardenSendItem::id) { send ->
+                                SendItemCard(
+                                    send = send,
+                                    accountEmail = connection.email,
+                                    serverUrl = connection.vaultUrl,
+                                    onCopyLink = {
+                                        clipboardScope.launch {
+                                            runCatching { clipboard.copySensitive(send.shareUrl) }
+                                                .onSuccess {
+                                                    localError = null
+                                                    localNotice = linkCopiedMessage
+                                                }
+                                                .onFailure { failure ->
+                                                    localError = failure.message ?: clipboardFailureMessage
+                                                }
+                                        }
+                                    },
+                                    onOpenLink = {
+                                        runCatching { uriHandler.openUri(send.shareUrl) }
+                                            .onFailure { failure ->
+                                                localError = failure.message ?: openLinkFailureMessage
+                                            }
+                                    },
+                                    onDelete = { deletingSend = send },
+                                )
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    if (showConnectionDialog) {
+        BitwardenSendConnectionDialog(
+            state = state,
+            onDismiss = {
+                state.cancelBitwardenSendLogin()
+                showConnectionDialog = false
+            },
+        )
+    }
+
+    if (showDisconnectDialog) {
+        AlertDialog(
+            onDismissRequest = { showDisconnectDialog = false },
+            title = { Text(stringResource(Res.string.kmp_send_disconnect_title)) },
+            text = { Text(stringResource(Res.string.kmp_send_disconnect_message)) },
+            confirmButton = {
+                Button(
+                    onClick = {
+                        state.disconnectBitwardenSend()
+                        showDisconnectDialog = false
+                    },
+                    colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.error),
+                ) {
+                    Text(stringResource(Res.string.kmp_send_disconnect))
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { showDisconnectDialog = false }) {
+                    Text(stringResource(Res.string.cancel))
+                }
+            },
+        )
+    }
+
+    deletingSend?.let { send ->
+        AlertDialog(
+            onDismissRequest = { deletingSend = null },
+            title = { Text(stringResource(Res.string.send_delete_title)) },
+            text = { Text(stringResource(Res.string.send_delete_message, send.name)) },
+            confirmButton = {
+                Button(
+                    onClick = {
+                        state.deleteBitwardenSend(send.id)
+                        deletingSend = null
+                    },
+                    colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.error),
+                ) {
+                    Text(stringResource(Res.string.delete))
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { deletingSend = null }) {
+                    Text(stringResource(Res.string.cancel))
+                }
+            },
+        )
+    }
+}
+
+@OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
+@Composable
+private fun BitwardenSendConnectionDialog(
+    state: VaultAppState,
+    onDismiss: () -> Unit,
+) {
+    var serverPreset by remember { mutableStateOf(BitwardenServerPreset.US) }
+    var selfHostedUrl by remember { mutableStateOf("") }
+    var email by remember { mutableStateOf("") }
+    var masterPassword by remember { mutableStateOf("") }
+    var showPassword by remember { mutableStateOf(false) }
+    var captchaResponse by remember { mutableStateOf("") }
+    var selectedProvider by remember { mutableStateOf(BitwardenSendService.PROVIDER_AUTHENTICATOR) }
+    var rememberDevice by remember { mutableStateOf(false) }
+    var emailRequestedForSession by remember { mutableStateOf<String?>(null) }
+    val challenge = state.bitwardenSendLoginChallenge
+
+    LaunchedEffect(challenge?.pendingSessionId) {
+        challenge?.let {
+            selectedProvider = choosePreferredBitwardenProvider(it.providers)
+            captchaResponse = ""
+            emailRequestedForSession = null
+        }
+    }
+    LaunchedEffect(challenge?.pendingSessionId, selectedProvider, state.bitwardenSendBusy) {
+        val current = challenge ?: return@LaunchedEffect
+        if (
+            selectedProvider == BitwardenSendService.PROVIDER_EMAIL &&
+            !state.bitwardenSendBusy &&
+            emailRequestedForSession != current.pendingSessionId
+        ) {
+            emailRequestedForSession = current.pendingSessionId
+            state.requestBitwardenSendEmailCode()
+        }
+    }
+
+    val serverUrl = when (serverPreset) {
+        BitwardenServerPreset.US -> "https://vault.bitwarden.com"
+        BitwardenServerPreset.EU -> "https://vault.bitwarden.eu"
+        BitwardenServerPreset.SELF_HOSTED -> selfHostedUrl.trim()
+    }
+    val primaryCanSubmit = email.trim().isNotBlank() && masterPassword.isNotBlank() &&
+        (serverPreset != BitwardenServerPreset.SELF_HOSTED || selfHostedUrl.trim().isNotBlank())
+
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        icon = {
+            Icon(MonicaIcons.Navigation.send, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
+        },
+        title = {
+            Text(
+                if (challenge == null) {
+                    stringResource(Res.string.kmp_send_connect_title)
+                } else {
+                    stringResource(Res.string.kmp_send_two_factor_title)
                 },
             )
         },
+        text = {
+            Column(
+                modifier = Modifier.fillMaxWidth().heightIn(max = 560.dp).verticalScroll(rememberScrollState()),
+                verticalArrangement = Arrangement.spacedBy(12.dp),
+            ) {
+                if (challenge == null) {
+                    Text(
+                        stringResource(Res.string.kmp_send_connect_description),
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                    FlowRow(
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        verticalArrangement = Arrangement.spacedBy(8.dp),
+                    ) {
+                        BitwardenServerPreset.entries.forEach { preset ->
+                            FilterChip(
+                                selected = serverPreset == preset,
+                                onClick = { serverPreset = preset },
+                                label = { Text(bitwardenServerPresetLabel(preset)) },
+                                leadingIcon = if (serverPreset == preset) {
+                                    { Icon(MonicaIcons.Action.check, contentDescription = null, modifier = Modifier.size(18.dp)) }
+                                } else null,
+                            )
+                        }
+                    }
+                    if (serverPreset == BitwardenServerPreset.SELF_HOSTED) {
+                        OutlinedTextField(
+                            value = selfHostedUrl,
+                            onValueChange = { selfHostedUrl = it },
+                            modifier = Modifier.fillMaxWidth(),
+                            label = { Text(stringResource(Res.string.kmp_send_server_url)) },
+                            placeholder = { Text("https://vault.example.com") },
+                            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Uri),
+                            singleLine = true,
+                        )
+                    }
+                    OutlinedTextField(
+                        value = email,
+                        onValueChange = { email = it },
+                        modifier = Modifier.fillMaxWidth(),
+                        label = { Text(stringResource(Res.string.kmp_send_email)) },
+                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Email),
+                        singleLine = true,
+                    )
+                    OutlinedTextField(
+                        value = masterPassword,
+                        onValueChange = { masterPassword = it },
+                        modifier = Modifier.fillMaxWidth(),
+                        label = { Text(stringResource(Res.string.kmp_send_master_password)) },
+                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password),
+                        visualTransformation = if (showPassword) VisualTransformation.None else PasswordVisualTransformation(),
+                        trailingIcon = {
+                            IconButton(onClick = { showPassword = !showPassword }) {
+                                Icon(
+                                    if (showPassword) MonicaIcons.Action.visibilityOff else MonicaIcons.Action.visibility,
+                                    contentDescription = if (showPassword) {
+                                        stringResource(Res.string.hide_password)
+                                    } else {
+                                        stringResource(Res.string.show_password)
+                                    },
+                                )
+                            }
+                        },
+                        singleLine = true,
+                    )
+                    if (state.bitwardenSendCaptchaMessage != null) {
+                        SendStateBanner(message = state.bitwardenSendCaptchaMessage.orEmpty())
+                        state.bitwardenSendCaptchaSiteKey?.let { siteKey ->
+                            Text(
+                                stringResource(Res.string.kmp_send_captcha_site_key, siteKey),
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            )
+                        }
+                        OutlinedTextField(
+                            value = captchaResponse,
+                            onValueChange = { captchaResponse = it },
+                            modifier = Modifier.fillMaxWidth(),
+                            label = { Text(stringResource(Res.string.kmp_send_captcha_response)) },
+                            singleLine = true,
+                        )
+                    }
+                    Surface(
+                        shape = RoundedCornerShape(16.dp),
+                        color = MaterialTheme.colorScheme.surfaceContainerHighest,
+                    ) {
+                        Row(
+                            modifier = Modifier.fillMaxWidth().padding(14.dp),
+                            horizontalArrangement = Arrangement.spacedBy(12.dp),
+                            verticalAlignment = Alignment.Top,
+                        ) {
+                            Icon(MonicaIcons.Field.security, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
+                            Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                                Text(
+                                    stringResource(Res.string.kmp_send_security_title),
+                                    style = MaterialTheme.typography.titleSmall,
+                                    fontWeight = FontWeight.SemiBold,
+                                )
+                                Text(
+                                    stringResource(Res.string.kmp_send_security_description),
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                )
+                            }
+                        }
+                    }
+                } else {
+                    Text(
+                        bitwardenProviderGuide(selectedProvider),
+                        style = MaterialTheme.typography.bodyMedium,
+                    )
+                    if (challenge.providers.size > 1) {
+                        Text(
+                            stringResource(Res.string.kmp_send_verification_method),
+                            style = MaterialTheme.typography.labelLarge,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                        challenge.providers.forEach { provider ->
+                            Surface(
+                            modifier = Modifier.fillMaxWidth().clickable {
+                                selectedProvider = provider
+                                captchaResponse = ""
+                            },
+                                shape = RoundedCornerShape(14.dp),
+                                color = if (selectedProvider == provider) {
+                                    MaterialTheme.colorScheme.primaryContainer
+                                } else {
+                                    MaterialTheme.colorScheme.surfaceContainerHighest
+                                },
+                                border = BorderStroke(
+                                    1.dp,
+                                    if (selectedProvider == provider) {
+                                        MaterialTheme.colorScheme.primary
+                                    } else {
+                                        MaterialTheme.colorScheme.outlineVariant
+                                    },
+                                ),
+                            ) {
+                                Row(
+                                    modifier = Modifier.fillMaxWidth().padding(12.dp),
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    horizontalArrangement = Arrangement.spacedBy(10.dp),
+                                ) {
+                                    Icon(
+                                        if (selectedProvider == provider) MonicaIcons.Action.check else MonicaIcons.Field.key,
+                                        contentDescription = null,
+                                    )
+                                    Column(modifier = Modifier.weight(1f)) {
+                                        Text(bitwardenProviderName(provider), fontWeight = FontWeight.SemiBold)
+                                        val hint = bitwardenProviderHint(provider)
+                                        if (hint.isNotBlank()) {
+                                            Text(
+                                                hint,
+                                                style = MaterialTheme.typography.bodySmall,
+                                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                            )
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    }
+                    if (selectedProvider == BitwardenSendService.PROVIDER_EMAIL) {
+                        OutlinedButton(
+                            onClick = {
+                                emailRequestedForSession = challenge.pendingSessionId
+                                state.requestBitwardenSendEmailCode()
+                            },
+                            enabled = !state.bitwardenSendBusy,
+                            modifier = Modifier.fillMaxWidth(),
+                        ) {
+                            Icon(MonicaIcons.Navigation.send, contentDescription = null)
+                            Spacer(Modifier.width(8.dp))
+                            Text(stringResource(Res.string.kmp_send_request_email_code))
+                        }
+                    }
+                    OutlinedTextField(
+                        value = captchaResponse,
+                        onValueChange = { captchaResponse = it.filterForBitwardenProvider(selectedProvider) },
+                        modifier = Modifier.fillMaxWidth(),
+                        label = { Text(bitwardenProviderFieldLabel(selectedProvider)) },
+                        keyboardOptions = KeyboardOptions(
+                            keyboardType = if (isNumericBitwardenProvider(selectedProvider)) {
+                                KeyboardType.Number
+                            } else {
+                                KeyboardType.Text
+                            },
+                        ),
+                        singleLine = true,
+                    )
+                    SendSwitchRow(
+                        title = stringResource(Res.string.kmp_send_remember_device),
+                        description = stringResource(Res.string.kmp_send_remember_device_description),
+                        checked = rememberDevice,
+                        enabled = selectedProvider != BitwardenSendService.PROVIDER_NEW_DEVICE_EMAIL,
+                        onCheckedChange = { rememberDevice = it },
+                    )
+                }
+
+                state.bitwardenSendError?.let { SendStateBanner(message = it, error = true) }
+                state.bitwardenSendMessage?.let { SendStateBanner(message = it) }
+            }
+        },
+        confirmButton = {
+            Button(
+                onClick = {
+                    if (challenge == null) {
+                        state.beginBitwardenSendLogin(
+                            vaultUrl = serverUrl,
+                            email = email.trim(),
+                            password = masterPassword,
+                            captchaResponse = captchaResponse.trim().takeIf(String::isNotBlank),
+                        )
+                    } else {
+                        state.submitBitwardenSendTwoFactor(
+                            code = captchaResponse.trim(),
+                            provider = selectedProvider,
+                            remember = rememberDevice,
+                        )
+                    }
+                },
+                enabled = !state.bitwardenSendBusy && if (challenge == null) primaryCanSubmit else captchaResponse.isNotBlank(),
+            ) {
+                if (state.bitwardenSendBusy) {
+                    CircularProgressIndicator(modifier = Modifier.size(18.dp), strokeWidth = 2.dp)
+                } else {
+                    Text(
+                        if (challenge == null) {
+                            stringResource(Res.string.kmp_send_login)
+                        } else {
+                            stringResource(Res.string.kmp_send_verify)
+                        },
+                    )
+                }
+            }
+        },
+        dismissButton = {
+            TextButton(onClick = onDismiss) {
+                Text(stringResource(Res.string.cancel))
+            }
+        },
+    )
+}
+
+@OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
+@Composable
+private fun SendCreateScreen(
+    state: VaultAppState,
+    onNavigateBack: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    var title by remember { mutableStateOf("") }
+    var text by remember { mutableStateOf("") }
+    var notes by remember { mutableStateOf("") }
+    var password by remember { mutableStateOf("") }
+    var maxAccessCount by remember { mutableStateOf("") }
+    var validDays by remember { mutableStateOf("7") }
+    var hideEmail by remember { mutableStateOf(false) }
+    var hideText by remember { mutableStateOf(false) }
+    var submitRequested by remember { mutableStateOf(false) }
+    val connection = state.bitwardenSendConnection
+    val parsedMaxAccessCount = maxAccessCount.toIntOrNull()
+    val parsedValidDays = validDays.toIntOrNull()
+    val fieldsValid = title.isNotBlank() && text.isNotBlank() &&
+        (maxAccessCount.isBlank() || parsedMaxAccessCount?.let { it > 0 } == true) &&
+        parsedValidDays?.let { it in 1..30 } == true
+    val canSave = connection != null && fieldsValid && !state.bitwardenSendBusy
+
+    LaunchedEffect(state.bitwardenSendMessage, state.bitwardenSendError, state.bitwardenSendBusy) {
+        if (!submitRequested || state.bitwardenSendBusy) return@LaunchedEffect
+        when {
+            state.bitwardenSendMessage != null -> onNavigateBack()
+            state.bitwardenSendError != null -> submitRequested = false
+        }
+    }
+
+    Scaffold(
+        modifier = modifier,
+        topBar = {
+            TopAppBar(
+                title = { Text(stringResource(Res.string.send_create_title)) },
+                navigationIcon = {
+                    IconButton(onClick = onNavigateBack, enabled = !state.bitwardenSendBusy) {
+                        Icon(MonicaIcons.Navigation.back, contentDescription = stringResource(Res.string.back))
+                    }
+                },
+                colors = TopAppBarDefaults.topAppBarColors(
+                    containerColor = androidx.compose.ui.graphics.Color.Transparent,
+                    scrolledContainerColor = androidx.compose.ui.graphics.Color.Transparent,
+                ),
+            )
+        },
+        floatingActionButton = {
+            FloatingActionButton(
+                onClick = {
+                    if (!canSave) return@FloatingActionButton
+                    submitRequested = true
+                    state.createBitwardenTextSend(
+                        BitwardenTextSendDraft(
+                            name = title.trim(),
+                            text = text.trim(),
+                            notes = notes.trim(),
+                            password = password.trim(),
+                            maxAccessCount = parsedMaxAccessCount,
+                            validDays = parsedValidDays ?: 7,
+                            hideEmail = hideEmail,
+                            hideText = hideText,
+                        ),
+                    )
+                },
+                containerColor = if (canSave) {
+                    MaterialTheme.colorScheme.primaryContainer
+                } else {
+                    MaterialTheme.colorScheme.surfaceVariant
+                },
+                contentColor = if (canSave) {
+                    MaterialTheme.colorScheme.onPrimaryContainer
+                } else {
+                    MaterialTheme.colorScheme.onSurfaceVariant
+                },
+            ) {
+                if (state.bitwardenSendBusy) {
+                    CircularProgressIndicator(modifier = Modifier.size(22.dp), strokeWidth = 2.dp)
+                } else {
+                    Icon(MonicaIcons.Action.check, contentDescription = stringResource(Res.string.save))
+                }
+            }
+        },
     ) { padding ->
         Column(
-            modifier = Modifier.fillMaxSize().padding(padding).padding(PaddingValues(20.dp)),
+            modifier = Modifier.fillMaxSize().padding(padding).imePadding().verticalScroll(rememberScrollState())
+                .padding(horizontal = 16.dp),
             verticalArrangement = Arrangement.spacedBy(16.dp),
         ) {
-            Card(
-                modifier = Modifier.fillMaxWidth(),
-                colors = CardDefaults.cardColors(containerColor = androidx.compose.material3.MaterialTheme.colorScheme.surfaceContainerHigh),
-            ) {
-                Column(
-                    modifier = Modifier.fillMaxWidth().padding(20.dp),
-                    horizontalAlignment = Alignment.CenterHorizontally,
+            if (submitRequested || state.bitwardenSendBusy) {
+                SendStateBanner(stringResource(Res.string.kmp_send_create_in_progress))
+            }
+            state.bitwardenSendError?.let { SendStateBanner(it, error = true, onDismiss = state::clearBitwardenSendResult) }
+
+            SendFormSectionCard(title = stringResource(Res.string.send_account_section_title)) {
+                if (connection == null) {
+                    SendStateBanner(stringResource(Res.string.send_account_locked_hint), error = true)
+                } else {
+                    SendAccountChoiceRow(connection.email, connection.vaultUrl)
+                }
+            }
+
+            SendFormSectionCard(title = stringResource(Res.string.send_type_section_title)) {
+                FlowRow(
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    verticalArrangement = Arrangement.spacedBy(8.dp),
                 ) {
-                    Icon(MonicaIcons.Action.cloudOff, contentDescription = null, modifier = Modifier.size(48.dp), tint = androidx.compose.material3.MaterialTheme.colorScheme.primary)
-                    Spacer(Modifier.height(14.dp))
-                    Text(
-                        stringResource(Res.string.kmp_send_unavailable_title),
-                        style = androidx.compose.material3.MaterialTheme.typography.titleMedium,
-                        fontWeight = FontWeight.Bold,
+                    FilterChip(
+                        selected = true,
+                        onClick = {},
+                        label = { Text(stringResource(Res.string.send_type_text)) },
+                        leadingIcon = {
+                            Icon(MonicaIcons.Action.check, contentDescription = null, modifier = Modifier.size(18.dp))
+                        },
                     )
-                    Spacer(Modifier.height(6.dp))
+                    FilterChip(
+                        selected = false,
+                        enabled = false,
+                        onClick = {},
+                        label = { Text(stringResource(Res.string.send_type_file)) },
+                    )
+                }
+                SendStateBanner(stringResource(Res.string.kmp_send_file_module_pending))
+            }
+
+            SendFormSectionCard(title = stringResource(Res.string.send_text_send_heading)) {
+                OutlinedTextField(
+                    value = title,
+                    onValueChange = { title = it },
+                    modifier = Modifier.fillMaxWidth(),
+                    label = { Text(stringResource(Res.string.title)) },
+                    singleLine = true,
+                    shape = RoundedCornerShape(12.dp),
+                )
+                OutlinedTextField(
+                    value = text,
+                    onValueChange = { text = it },
+                    modifier = Modifier.fillMaxWidth().height(130.dp),
+                    label = { Text(stringResource(Res.string.send_content_label)) },
+                    shape = RoundedCornerShape(12.dp),
+                )
+                OutlinedTextField(
+                    value = notes,
+                    onValueChange = { notes = it },
+                    modifier = Modifier.fillMaxWidth(),
+                    label = { Text(stringResource(Res.string.notes_optional)) },
+                    shape = RoundedCornerShape(12.dp),
+                )
+            }
+
+            SendFormSectionCard(title = stringResource(Res.string.send_options_section_title)) {
+                OutlinedTextField(
+                    value = password,
+                    onValueChange = { password = it },
+                    modifier = Modifier.fillMaxWidth(),
+                    label = { Text(stringResource(Res.string.send_access_password_optional)) },
+                    visualTransformation = PasswordVisualTransformation(),
+                    singleLine = true,
+                    shape = RoundedCornerShape(12.dp),
+                )
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    OutlinedTextField(
+                        value = maxAccessCount,
+                        onValueChange = { maxAccessCount = it.filter(Char::isDigit) },
+                        modifier = Modifier.weight(1f),
+                        label = { Text(stringResource(Res.string.send_max_access_count)) },
+                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+                        singleLine = true,
+                        shape = RoundedCornerShape(12.dp),
+                    )
+                    OutlinedTextField(
+                        value = validDays,
+                        onValueChange = { validDays = it.filter(Char::isDigit) },
+                        modifier = Modifier.weight(1f),
+                        label = { Text(stringResource(Res.string.send_valid_days)) },
+                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+                        singleLine = true,
+                        shape = RoundedCornerShape(12.dp),
+                    )
+                }
+                SendSwitchRow(
+                    title = stringResource(Res.string.send_hide_email),
+                    description = stringResource(Res.string.send_hide_email_desc),
+                    checked = hideEmail,
+                    onCheckedChange = { hideEmail = it },
+                )
+                SendSwitchRow(
+                    title = stringResource(Res.string.send_hide_text),
+                    description = stringResource(Res.string.send_hide_text_desc),
+                    checked = hideText,
+                    onCheckedChange = { hideText = it },
+                )
+            }
+            Spacer(Modifier.height(76.dp))
+        }
+    }
+}
+
+@Composable
+private fun SendConnectedAccountCard(
+    email: String,
+    serverUrl: String,
+    premium: Boolean,
+    lastSyncAtEpochMillis: Long,
+) {
+    Card(
+        modifier = Modifier.fillMaxWidth(),
+        shape = RoundedCornerShape(20.dp),
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerHigh),
+    ) {
+        Row(
+            modifier = Modifier.fillMaxWidth().padding(16.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(14.dp),
+        ) {
+            Icon(
+                MonicaIcons.Field.account,
+                contentDescription = null,
+                modifier = Modifier.size(30.dp),
+                tint = MaterialTheme.colorScheme.primary,
+            )
+            Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                Text(email, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
+                Text(
+                    serverUrl,
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
+                Text(
+                    if (lastSyncAtEpochMillis > 0L) {
+                        stringResource(Res.string.kmp_send_last_sync, formatEpochDate(lastSyncAtEpochMillis))
+                    } else {
+                        stringResource(Res.string.kmp_send_never_synced)
+                    },
+                    style = MaterialTheme.typography.labelMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
+            if (premium) {
+                Surface(
+                    shape = RoundedCornerShape(999.dp),
+                    color = MaterialTheme.colorScheme.tertiaryContainer,
+                ) {
                     Text(
-                        stringResource(Res.string.kmp_send_unavailable_message),
-                        color = androidx.compose.material3.MaterialTheme.colorScheme.onSurfaceVariant,
+                        stringResource(Res.string.kmp_send_premium),
+                        modifier = Modifier.padding(horizontal = 9.dp, vertical = 4.dp),
+                        style = MaterialTheme.typography.labelMedium,
+                        color = MaterialTheme.colorScheme.onTertiaryContainer,
                     )
                 }
             }
         }
     }
 }
+
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun SendHeroCard(sendCount: Int, textCount: Int, fileCount: Int) {
+    val gradient = Brush.linearGradient(
+        colors = listOf(
+            MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.9f),
+            MaterialTheme.colorScheme.tertiaryContainer.copy(alpha = 0.7f),
+        ),
+    )
+    Surface(
+        shape = RoundedCornerShape(24.dp),
+        tonalElevation = 2.dp,
+        modifier = Modifier.fillMaxWidth(),
+    ) {
+        Column(
+            modifier = Modifier.fillMaxWidth().background(gradient).padding(18.dp),
+            verticalArrangement = Arrangement.spacedBy(10.dp),
+        ) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Icon(
+                    MonicaIcons.Navigation.send,
+                    contentDescription = null,
+                    tint = MaterialTheme.colorScheme.onPrimaryContainer,
+                )
+                Spacer(Modifier.width(8.dp))
+                Text(
+                    stringResource(Res.string.send_secure_share_title),
+                    style = MaterialTheme.typography.titleMedium,
+                    fontWeight = FontWeight.SemiBold,
+                )
+            }
+            Text(
+                stringResource(Res.string.send_secure_share_desc),
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onPrimaryContainer,
+            )
+            FlowRow(
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                verticalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+                SendHeroChip(stringResource(Res.string.send_chip_total, sendCount))
+                SendHeroChip(stringResource(Res.string.send_chip_text, textCount))
+                SendHeroChip(stringResource(Res.string.send_chip_file, fileCount))
+            }
+        }
+    }
+}
+
+@Composable
+private fun SendHeroChip(label: String) {
+    Surface(shape = RoundedCornerShape(999.dp), color = MaterialTheme.colorScheme.surface.copy(alpha = 0.45f)) {
+        Text(
+            label,
+            modifier = Modifier.padding(horizontal = 12.dp, vertical = 5.dp),
+            style = MaterialTheme.typography.labelLarge,
+        )
+    }
+}
+
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun SendItemCard(
+    send: BitwardenSendItem,
+    accountEmail: String,
+    serverUrl: String,
+    onCopyLink: () -> Unit,
+    onOpenLink: () -> Unit,
+    onDelete: () -> Unit,
+) {
+    var expanded by remember(send.id) { mutableStateOf(false) }
+    val arrowRotation by animateFloatAsState(
+        targetValue = if (expanded) 180f else 0f,
+        animationSpec = tween(durationMillis = 260, easing = FastOutSlowInEasing),
+        label = "send-arrow",
+    )
+    Card(
+        modifier = Modifier.fillMaxWidth().clickable { expanded = !expanded },
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerHigh),
+    ) {
+        Column(
+            modifier = Modifier.fillMaxWidth().padding(16.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp),
+        ) {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.SpaceBetween,
+            ) {
+                Row(modifier = Modifier.weight(1f), verticalAlignment = Alignment.CenterVertically) {
+                    Icon(
+                        if (send.isTextType) MonicaIcons.Navigation.send else MonicaIcons.Action.cloudOff,
+                        contentDescription = null,
+                        modifier = Modifier.size(24.dp),
+                        tint = MaterialTheme.colorScheme.primary,
+                    )
+                    Spacer(Modifier.width(16.dp))
+                    Column(modifier = Modifier.weight(1f)) {
+                        Text(
+                            send.name,
+                            style = MaterialTheme.typography.titleMedium,
+                            fontWeight = FontWeight.SemiBold,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                        )
+                        Text(
+                            if (send.isTextType) {
+                                stringResource(Res.string.send_type_text)
+                            } else {
+                                stringResource(Res.string.send_type_file)
+                            } + " · " + accountEmail,
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                        )
+                    }
+                }
+                Icon(
+                    MonicaIcons.Action.expandMore,
+                    contentDescription = null,
+                    modifier = Modifier.rotate(arrowRotation),
+                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
+
+            AnimatedVisibility(
+                visible = expanded,
+                enter = expandVertically(tween(280, easing = FastOutSlowInEasing)) + fadeIn(tween(180)),
+                exit = shrinkVertically(tween(220, easing = FastOutSlowInEasing)) + fadeOut(tween(140)),
+            ) {
+                Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                    HorizontalDivider()
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.Top) {
+                        Icon(
+                            MonicaIcons.Field.account,
+                            contentDescription = null,
+                            modifier = Modifier.size(18.dp),
+                            tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                        Column(modifier = Modifier.weight(1f)) {
+                            Text(accountEmail, style = MaterialTheme.typography.labelLarge)
+                            Text(
+                                serverUrl,
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis,
+                            )
+                        }
+                    }
+                    val body = when {
+                        send.isTextType && send.textContent.isNotBlank() -> send.textContent
+                        send.isFileType -> send.fileName.ifBlank { stringResource(Res.string.send_file_fallback_name) }
+                        else -> send.notes
+                    }
+                    if (body.isNotBlank()) {
+                        Text(
+                            body,
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            maxLines = 4,
+                            overflow = TextOverflow.Ellipsis,
+                        )
+                    }
+                    if (send.notes.isNotBlank() && send.notes != body) {
+                        Text(
+                            send.notes,
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            maxLines = 3,
+                            overflow = TextOverflow.Ellipsis,
+                        )
+                    }
+                    FlowRow(
+                        horizontalArrangement = Arrangement.spacedBy(6.dp),
+                        verticalArrangement = Arrangement.spacedBy(6.dp),
+                    ) {
+                        if (send.hasPassword) {
+                            SendMetaTag(MonicaIcons.Field.key, stringResource(Res.string.send_tag_password_protected))
+                        }
+                        if (send.isTextHidden) {
+                            SendMetaTag(MonicaIcons.Action.visibilityOff, stringResource(Res.string.send_tag_hidden_content))
+                        }
+                        if (send.disabled) {
+                            SendMetaTag(MonicaIcons.Field.security, stringResource(Res.string.send_tag_disabled))
+                        }
+                        SendMetaTag(MonicaIcons.Action.refresh, stringResource(Res.string.send_tag_access_count, send.accessCount))
+                        send.maxAccessCount?.let {
+                            SendMetaTag(MonicaIcons.Navigation.send, stringResource(Res.string.send_tag_limit, it))
+                        }
+                        send.expirationAtEpochMillis?.let {
+                            SendMetaTag(MonicaIcons.Action.history, stringResource(Res.string.send_tag_expire, formatEpochDate(it)))
+                        }
+                        if (send.isFileType && send.fileSize.isNotBlank()) {
+                            SendMetaTag(MonicaIcons.Field.document, send.fileSize)
+                        }
+                    }
+                    Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        Button(
+                            onClick = onCopyLink,
+                            modifier = Modifier.weight(1f),
+                            contentPadding = PaddingValues(horizontal = 12.dp, vertical = 8.dp),
+                        ) {
+                            Icon(MonicaIcons.Action.copy, contentDescription = null, modifier = Modifier.size(18.dp))
+                            Spacer(Modifier.width(8.dp))
+                            Text(stringResource(Res.string.send_copy_link), maxLines = 1)
+                        }
+                        OutlinedButton(
+                            onClick = onOpenLink,
+                            modifier = Modifier.weight(1f),
+                            contentPadding = PaddingValues(horizontal = 12.dp, vertical = 8.dp),
+                        ) {
+                            Icon(MonicaIcons.Action.link, contentDescription = null, modifier = Modifier.size(18.dp))
+                            Spacer(Modifier.width(8.dp))
+                            Text(stringResource(Res.string.open_link), maxLines = 1)
+                        }
+                    }
+                    OutlinedButton(
+                        onClick = onDelete,
+                        modifier = Modifier.fillMaxWidth(),
+                        colors = ButtonDefaults.outlinedButtonColors(contentColor = MaterialTheme.colorScheme.error),
+                    ) {
+                        Icon(MonicaIcons.Action.delete, contentDescription = null, modifier = Modifier.size(18.dp))
+                        Spacer(Modifier.width(8.dp))
+                        Text(stringResource(Res.string.delete))
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun SendMetaTag(icon: ImageVector, label: String) {
+    Surface(shape = RoundedCornerShape(999.dp), color = MaterialTheme.colorScheme.surfaceContainerHighest) {
+        Row(
+            modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Icon(icon, contentDescription = null, modifier = Modifier.size(14.dp), tint = MaterialTheme.colorScheme.onSurfaceVariant)
+            Spacer(Modifier.width(4.dp))
+            Text(label, style = MaterialTheme.typography.labelMedium)
+        }
+    }
+}
+
+@Composable
+private fun SendFormSectionCard(title: String, content: @Composable () -> Unit) {
+    Card(
+        modifier = Modifier.fillMaxWidth(),
+        shape = RoundedCornerShape(20.dp),
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerHigh),
+    ) {
+        Column(
+            modifier = Modifier.fillMaxWidth().padding(16.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp),
+        ) {
+            Text(
+                title,
+                style = MaterialTheme.typography.titleMedium,
+                fontWeight = FontWeight.Bold,
+                color = MaterialTheme.colorScheme.primary,
+            )
+            content()
+        }
+    }
+}
+
+@Composable
+private fun SendAccountChoiceRow(email: String, serverUrl: String) {
+    Surface(
+        modifier = Modifier.fillMaxWidth(),
+        shape = RoundedCornerShape(16.dp),
+        color = MaterialTheme.colorScheme.primaryContainer,
+        contentColor = MaterialTheme.colorScheme.onPrimaryContainer,
+        border = BorderStroke(1.dp, MaterialTheme.colorScheme.primary),
+    ) {
+        Row(
+            modifier = Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 12.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(12.dp),
+        ) {
+            Icon(MonicaIcons.Field.key, contentDescription = null)
+            Column(modifier = Modifier.weight(1f)) {
+                Text(email, style = MaterialTheme.typography.bodyLarge, fontWeight = FontWeight.SemiBold)
+                Text(serverUrl, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            }
+            Icon(MonicaIcons.Action.check, contentDescription = null)
+        }
+    }
+}
+
+@Composable
+private fun SendSwitchRow(
+    title: String,
+    description: String,
+    checked: Boolean,
+    enabled: Boolean = true,
+    onCheckedChange: (Boolean) -> Unit,
+) {
+    Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+        Column(modifier = Modifier.weight(1f)) {
+            Text(title, color = if (enabled) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.onSurfaceVariant)
+            Text(
+                description,
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+        }
+        Switch(checked = checked, enabled = enabled, onCheckedChange = onCheckedChange)
+    }
+}
+
+@Composable
+private fun SendEmptyStateCard(
+    title: String,
+    message: String,
+    modifier: Modifier = Modifier,
+    action: (@Composable () -> Unit)? = null,
+) {
+    Card(
+        modifier = modifier.fillMaxWidth(),
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerHigh),
+    ) {
+        Column(
+            modifier = Modifier.fillMaxWidth().padding(20.dp),
+            horizontalAlignment = Alignment.CenterHorizontally,
+        ) {
+            Icon(
+                MonicaIcons.Action.cloudOff,
+                contentDescription = null,
+                modifier = Modifier.size(48.dp),
+                tint = MaterialTheme.colorScheme.primary,
+            )
+            Spacer(Modifier.height(14.dp))
+            Text(title, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+            Spacer(Modifier.height(6.dp))
+            Text(message, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            action?.let {
+                Spacer(Modifier.height(16.dp))
+                it()
+            }
+        }
+    }
+}
+
+@Composable
+private fun SendStateBanner(
+    message: String,
+    modifier: Modifier = Modifier,
+    error: Boolean = false,
+    onDismiss: (() -> Unit)? = null,
+) {
+    Surface(
+        shape = RoundedCornerShape(12.dp),
+        color = if (error) MaterialTheme.colorScheme.errorContainer else MaterialTheme.colorScheme.secondaryContainer,
+        modifier = modifier.fillMaxWidth(),
+    ) {
+        Row(
+            modifier = Modifier.fillMaxWidth().padding(start = 12.dp, top = 10.dp, bottom = 10.dp, end = 6.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Text(
+                message,
+                modifier = Modifier.weight(1f),
+                style = MaterialTheme.typography.bodySmall,
+                color = if (error) MaterialTheme.colorScheme.onErrorContainer else MaterialTheme.colorScheme.onSecondaryContainer,
+            )
+            onDismiss?.let {
+                IconButton(onClick = it, modifier = Modifier.size(32.dp)) {
+                    Icon(MonicaIcons.Action.clear, contentDescription = null, modifier = Modifier.size(18.dp))
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun bitwardenServerPresetLabel(preset: BitwardenServerPreset): String = when (preset) {
+    BitwardenServerPreset.US -> stringResource(Res.string.kmp_send_server_us)
+    BitwardenServerPreset.EU -> stringResource(Res.string.kmp_send_server_eu)
+    BitwardenServerPreset.SELF_HOSTED -> stringResource(Res.string.kmp_send_server_self_hosted)
+}
+
+@Composable
+private fun bitwardenProviderName(provider: Int): String = when (provider) {
+    BitwardenSendService.PROVIDER_AUTHENTICATOR -> stringResource(Res.string.kmp_send_provider_authenticator)
+    BitwardenSendService.PROVIDER_EMAIL -> stringResource(Res.string.kmp_send_provider_email)
+    BitwardenSendService.PROVIDER_DUO -> stringResource(Res.string.kmp_send_provider_duo)
+    BitwardenSendService.PROVIDER_YUBIKEY -> stringResource(Res.string.kmp_send_provider_yubikey)
+    BitwardenSendService.PROVIDER_ORGANIZATION_DUO -> stringResource(Res.string.kmp_send_provider_organization_duo)
+    BitwardenSendService.PROVIDER_WEBAUTHN -> stringResource(Res.string.kmp_send_provider_webauthn)
+    BitwardenSendService.PROVIDER_NEW_DEVICE_EMAIL -> stringResource(Res.string.kmp_send_provider_new_device_email)
+    else -> stringResource(Res.string.kmp_send_provider_unknown, provider)
+}
+
+@Composable
+private fun bitwardenProviderHint(provider: Int): String = when (provider) {
+    BitwardenSendService.PROVIDER_AUTHENTICATOR -> stringResource(Res.string.kmp_send_provider_authenticator_hint)
+    BitwardenSendService.PROVIDER_EMAIL -> stringResource(Res.string.kmp_send_provider_email_hint)
+    BitwardenSendService.PROVIDER_NEW_DEVICE_EMAIL -> stringResource(Res.string.kmp_send_provider_new_device_email_hint)
+    else -> ""
+}
+
+@Composable
+private fun bitwardenProviderGuide(provider: Int): String = when (provider) {
+    BitwardenSendService.PROVIDER_AUTHENTICATOR -> stringResource(Res.string.kmp_send_provider_authenticator_guide)
+    BitwardenSendService.PROVIDER_EMAIL -> stringResource(Res.string.kmp_send_provider_email_guide)
+    BitwardenSendService.PROVIDER_NEW_DEVICE_EMAIL -> stringResource(Res.string.kmp_send_provider_new_device_email_guide)
+    else -> stringResource(Res.string.kmp_send_provider_generic_guide)
+}
+
+@Composable
+private fun bitwardenProviderFieldLabel(provider: Int): String = when (provider) {
+    BitwardenSendService.PROVIDER_AUTHENTICATOR -> stringResource(Res.string.kmp_send_authenticator_code)
+    BitwardenSendService.PROVIDER_EMAIL -> stringResource(Res.string.kmp_send_email_code)
+    BitwardenSendService.PROVIDER_NEW_DEVICE_EMAIL -> stringResource(Res.string.kmp_send_new_device_code)
+    else -> stringResource(Res.string.verification_code)
+}
+
+internal fun choosePreferredBitwardenProvider(providers: List<Int>): Int = when {
+    BitwardenSendService.PROVIDER_NEW_DEVICE_EMAIL in providers -> BitwardenSendService.PROVIDER_NEW_DEVICE_EMAIL
+    BitwardenSendService.PROVIDER_AUTHENTICATOR in providers -> BitwardenSendService.PROVIDER_AUTHENTICATOR
+    BitwardenSendService.PROVIDER_EMAIL in providers -> BitwardenSendService.PROVIDER_EMAIL
+    else -> providers.firstOrNull() ?: BitwardenSendService.PROVIDER_AUTHENTICATOR
+}
+
+private fun isNumericBitwardenProvider(provider: Int): Boolean = provider in setOf(
+    BitwardenSendService.PROVIDER_AUTHENTICATOR,
+    BitwardenSendService.PROVIDER_EMAIL,
+    BitwardenSendService.PROVIDER_NEW_DEVICE_EMAIL,
+)
+
+private fun String.filterForBitwardenProvider(provider: Int): String =
+    if (isNumericBitwardenProvider(provider)) filter(Char::isDigit) else this

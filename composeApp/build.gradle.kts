@@ -47,6 +47,7 @@ kotlin {
             dependencies {
                 implementation(libs.kotpass)
                 implementation(libs.okio.jvm)
+                implementation(libs.bouncycastle)
             }
         }
         val androidMain by getting {

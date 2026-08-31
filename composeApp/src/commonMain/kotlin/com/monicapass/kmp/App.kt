@@ -47,6 +47,8 @@ import com.monicapass.kmp.steam.SteamCommunityService
 import com.monicapass.kmp.steam.SteamAuthenticationService
 import com.monicapass.kmp.steam.UnavailableSteamCommunityService
 import com.monicapass.kmp.steam.UnavailableSteamAuthenticationService
+import com.monicapass.kmp.send.BitwardenSendService
+import com.monicapass.kmp.send.UnavailableBitwardenSendService
 
 @Composable
 fun App(
@@ -67,6 +69,7 @@ fun App(
     browserBridgeCapability: BrowserBridgeCapability = BrowserBridgeCapability(),
     steamCommunityService: SteamCommunityService = UnavailableSteamCommunityService,
     steamAuthenticationService: SteamAuthenticationService = UnavailableSteamAuthenticationService,
+    bitwardenSendService: BitwardenSendService = UnavailableBitwardenSendService,
     initialDestination: VaultDestination = VaultDestination.VAULT_V2,
     screenCaptureProtection: (Boolean) -> Unit = {},
 ) {
@@ -87,6 +90,7 @@ fun App(
             browserBridgeCapability = browserBridgeCapability,
             steamCommunityService = steamCommunityService,
             steamAuthenticationService = steamAuthenticationService,
+            bitwardenSendService = bitwardenSendService,
         )
     }
     val configuredClipboard = remember(sensitiveClipboard, state) {
