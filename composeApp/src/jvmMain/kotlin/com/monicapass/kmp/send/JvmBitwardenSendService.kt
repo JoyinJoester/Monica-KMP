@@ -12,6 +12,7 @@ import java.util.UUID
 import java.util.concurrent.ConcurrentHashMap
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.withContext
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonArray
@@ -394,6 +395,103 @@ internal class JvmBitwardenSendService(
         }
     }
 
+    override suspend fun createFileSend(
+        connection: BitwardenSendConnection,
+        draft: BitwardenFileSendDraft,
+        nowEpochMillis: Long,
+    ): BitwardenSendCreateResult {
+        require(connection.premium) { "Bitwarden file Sends require a Premium account" }
+        require(draft.canCreate) { "Bitwarden file Send fields are invalid" }
+        val days = draft.validDays.coerceIn(1, 30)
+        val expiration = nowEpochMillis + days * DAY_MILLIS
+        val deletion = nowEpochMillis + (days + 1).coerceAtMost(31) * DAY_MILLIS
+        val vaultKey = JvmBitwardenCrypto.decodeKey(connection.vaultKeyBase64)
+        val keyMaterial = JvmBitwardenCrypto.generateSendKeyMaterial()
+        val sendKey = JvmBitwardenCrypto.deriveSendKey(keyMaterial)
+        var encryptedFile: ByteArray? = null
+        var createdSendId: String? = null
+        var authorizedConnection = connection
+        return try {
+            encryptedFile = JvmBitwardenCrypto.encryptFile(draft.fileBytes, sendKey)
+            require(encryptedFile.size <= BitwardenFileSendDraft.MAX_FILE_BYTES) {
+                "Encrypted Bitwarden file Send exceeds the 32 MiB client limit"
+            }
+            val encryptedFileName = JvmBitwardenCrypto.encryptString(draft.fileName.trim(), sendKey)
+            val requestJson = buildJsonObject {
+                put("key", JvmBitwardenCrypto.encrypt(keyMaterial, vaultKey))
+                put("type", BitwardenSendItem.TYPE_FILE)
+                put("fileLength", encryptedFile.size)
+                put("name", JvmBitwardenCrypto.encryptString(draft.name.trim(), sendKey))
+                draft.notes.trim().takeIf(String::isNotBlank)?.let {
+                    put("notes", JvmBitwardenCrypto.encryptString(it, sendKey))
+                }
+                draft.password.takeIf(String::isNotBlank)?.let {
+                    put("password", JvmBitwardenCrypto.hashSendPassword(it, keyMaterial))
+                }
+                put("disabled", false)
+                put("hideEmail", draft.hideEmail)
+                put("deletionDate", Instant.ofEpochMilli(deletion).toString())
+                put("expirationDate", Instant.ofEpochMilli(expiration).toString())
+                draft.maxAccessCount?.takeIf { it > 0 }?.let { put("maxAccessCount", it) }
+                put("file", buildJsonObject { put("fileName", encryptedFileName) })
+            }
+            val metadataBody = json.encodeToString(JsonObject.serializer(), requestJson).encodeToByteArray()
+            val createResponse = try {
+                authorizedRequest(connection) { current ->
+                    BitwardenHttpRequest(
+                        method = "POST",
+                        url = "${current.apiUrl}/sends/file/v2",
+                        headers = authorizedHeaders(current) + ("Content-Type" to "application/json"),
+                        body = metadataBody,
+                    )
+                }
+            } finally {
+                metadataBody.fill(0)
+            }
+            authorizedConnection = createResponse.first
+            val response = createResponse.second
+            require(response.isSuccessful && !response.isRedirect) {
+                "Bitwarden file Send creation failed: HTTP ${response.statusCode}"
+            }
+            val uploadData = parseObject(response.body)
+            val sendResponse = uploadData.obj("sendResponse", "SendResponse")
+                ?: error("Bitwarden file Send response has no Send data")
+            val sendId = sendResponse.string("id", "Id")?.takeIf(String::isNotBlank)
+                ?: error("Bitwarden file Send response has no Send ID")
+            createdSendId = sendId
+            val fileId = sendResponse.obj("file", "File")?.string("id", "Id")?.takeIf(String::isNotBlank)
+                ?: error("Bitwarden file Send response has no file ID")
+            uploadFileSend(
+                connection = authorizedConnection,
+                sendId = sendId,
+                fileId = fileId,
+                encryptedFileName = encryptedFileName,
+                encryptedFile = encryptedFile,
+                uploadType = uploadData.int("fileUploadType", "FileUploadType") ?: FILE_UPLOAD_DIRECT,
+                uploadUrl = uploadData.string("url", "Url"),
+            )
+            val mappedVaultKey = JvmBitwardenCrypto.decodeKey(authorizedConnection.vaultKeyBase64)
+            val mapped = try {
+                mapSend(authorizedConnection.vaultUrl, sendResponse, mappedVaultKey)
+            } finally {
+                mappedVaultKey.clear()
+            } ?: error("Bitwarden created the file Send but returned an unreadable response")
+            BitwardenSendCreateResult(authorizedConnection, mapped)
+        } catch (failure: Throwable) {
+            createdSendId?.let { sendId ->
+                withContext(NonCancellable) {
+                    runCatching { deleteSend(authorizedConnection, sendId) }
+                }
+            }
+            throw failure
+        } finally {
+            encryptedFile?.fill(0)
+            vaultKey.clear()
+            sendKey.clear()
+            keyMaterial.fill(0)
+        }
+    }
+
     override suspend fun deleteSend(
         connection: BitwardenSendConnection,
         sendId: String,
@@ -410,6 +508,77 @@ internal class JvmBitwardenSendService(
             "Bitwarden Send deletion failed: HTTP ${response.statusCode}"
         }
         return authorized
+    }
+
+    private suspend fun uploadFileSend(
+        connection: BitwardenSendConnection,
+        sendId: String,
+        fileId: String,
+        encryptedFileName: String,
+        encryptedFile: ByteArray,
+        uploadType: Int,
+        uploadUrl: String?,
+    ) {
+        if (uploadType == FILE_UPLOAD_DIRECT) {
+            val boundary = "----MonicaKmp${UUID.randomUUID().toString().replace("-", "")}"
+            val body = buildMultipartBody(boundary, encryptedFileName, encryptedFile)
+            try {
+                val (_, response) = authorizedRequest(connection) { current ->
+                    BitwardenHttpRequest(
+                        method = "POST",
+                        url = "${current.apiUrl}/sends/$sendId/file/$fileId",
+                        headers = authorizedHeaders(current) +
+                            ("Content-Type" to "multipart/form-data; boundary=$boundary"),
+                        body = body,
+                    )
+                }
+                require(response.isSuccessful && !response.isRedirect) {
+                    "Bitwarden file Send upload failed: HTTP ${response.statusCode}"
+                }
+            } finally {
+                body.fill(0)
+            }
+            return
+        }
+
+        val target = uploadUrl?.trim()?.takeIf(String::isNotBlank)
+            ?: error("Bitwarden file Send response has no upload URL")
+        val uri = URI(target)
+        require(uri.scheme.equals("https", ignoreCase = true) && !uri.host.isNullOrBlank() && uri.userInfo == null) {
+            "Bitwarden file Send upload URL is invalid"
+        }
+        val response = execute(
+            BitwardenHttpRequest(
+                method = "PUT",
+                url = target,
+                headers = mapOf(
+                    "Content-Type" to "application/octet-stream",
+                    "x-ms-blob-type" to "BlockBlob",
+                ),
+                body = encryptedFile.copyOf(),
+            ),
+        )
+        require(response.isSuccessful && !response.isRedirect) {
+            "Bitwarden file Send upload failed: HTTP ${response.statusCode}"
+        }
+    }
+
+    private fun buildMultipartBody(boundary: String, encryptedFileName: String, encryptedFile: ByteArray): ByteArray {
+        require(!encryptedFileName.contains('\r') && !encryptedFileName.contains('\n') && !encryptedFileName.contains('"')) {
+            "Bitwarden encrypted file name is invalid"
+        }
+        val prefix = (
+            "--$boundary\r\n" +
+                "Content-Disposition: form-data; name=\"data\"; filename=\"$encryptedFileName\"\r\n" +
+                "Content-Type: application/octet-stream\r\n\r\n"
+            ).encodeToByteArray()
+        val suffix = "\r\n--$boundary--\r\n".encodeToByteArray()
+        return try {
+            prefix + encryptedFile + suffix
+        } finally {
+            prefix.fill(0)
+            suffix.fill(0)
+        }
     }
 
     override fun cancel(pendingSessionId: String) {
@@ -764,6 +933,7 @@ internal class JvmBitwardenSendService(
         private const val KDF_ARGON2ID = 1
         private const val SEND_KEY_BYTES = 16
         private const val DAY_MILLIS = 24L * 60L * 60L * 1_000L
+        private const val FILE_UPLOAD_DIRECT = 0
         private val SAFE_ID = Regex("[A-Za-z0-9-]{1,128}")
     }
 }

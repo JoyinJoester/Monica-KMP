@@ -16,6 +16,27 @@ class DesktopExchangeFileGateway : ExchangeFileGateway {
         return ExchangeFile(file.name, bytes)
     }
 
+    override suspend fun openBounded(types: List<ExchangeFileType>, maxBytes: Int): ExchangeFile? {
+        require(maxBytes > 0) { "Maximum file size must be positive" }
+        val file = chooseFile(save = false, suggestedName = null, types = types) ?: return null
+        return withContext(Dispatchers.IO) {
+            require(file.length() <= maxBytes.toLong()) { "Selected file exceeds the ${maxBytes / (1024 * 1024)} MiB limit" }
+            file.inputStream().use { input ->
+                val output = java.io.ByteArrayOutputStream(minOf(maxBytes, 64 * 1024))
+                val buffer = ByteArray(DEFAULT_BUFFER_SIZE)
+                var total = 0
+                while (true) {
+                    val read = input.read(buffer)
+                    if (read < 0) break
+                    total += read
+                    require(total <= maxBytes) { "Selected file exceeds the ${maxBytes / (1024 * 1024)} MiB limit" }
+                    output.write(buffer, 0, read)
+                }
+                ExchangeFile(file.name, output.toByteArray())
+            }
+        }
+    }
+
     override suspend fun save(request: ExchangeSaveRequest): String? {
         val extension = request.suggestedName.substringAfterLast('.', missingDelimiterValue = "")
         val types = if (extension.isBlank()) {

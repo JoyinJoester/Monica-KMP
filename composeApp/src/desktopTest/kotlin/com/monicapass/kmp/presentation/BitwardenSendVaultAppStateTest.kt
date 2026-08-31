@@ -1,6 +1,7 @@
 package com.monicapass.kmp.presentation
 
 import com.monicapass.kmp.send.BitwardenLoginResult
+import com.monicapass.kmp.send.BitwardenFileSendDraft
 import com.monicapass.kmp.send.BitwardenSendConnection
 import com.monicapass.kmp.send.BitwardenSendCreateResult
 import com.monicapass.kmp.send.BitwardenSendItem
@@ -11,6 +12,9 @@ import com.monicapass.kmp.send.BitwardenTwoFactorChallenge
 import com.monicapass.kmp.vault.JvmVaultCrypto
 import com.monicapass.kmp.vault.MemoryVaultStorage
 import com.monicapass.kmp.vault.SecureVaultService
+import com.monicapass.kmp.exchange.ExchangeFile
+import com.monicapass.kmp.exchange.ExchangeFileGateway
+import com.monicapass.kmp.exchange.ExchangeFileType
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
@@ -140,9 +144,35 @@ class BitwardenSendVaultAppStateTest {
         assertNull(state.bitwardenSendMessage)
     }
 
+    @Test
+    fun fileSelectionAndCreationAddEncryptedFileSendAndClearSourceBytes() = runTest {
+        val sourceBytes = "private attachment".encodeToByteArray()
+        val service = SuccessfulSendService()
+        val state = unlockedState(
+            bitwardenSendService = service,
+            fileGateway = object : ExchangeFileGateway {
+                override suspend fun open(types: List<ExchangeFileType>) = ExchangeFile("archive.txt", sourceBytes)
+                override suspend fun save(request: com.monicapass.kmp.exchange.ExchangeSaveRequest): String? = null
+            },
+        )
+        state.beginBitwardenSendLogin(CONNECTION.vaultUrl, CONNECTION.email, "bitwarden-master-password")
+        advanceUntilIdle()
+
+        val selected = state.chooseBitwardenSendFile() ?: error("file was not selected")
+        state.createBitwardenFileSend(
+            BitwardenFileSendDraft("Archive", selected.displayName, selected.bytes),
+        )
+        advanceUntilIdle()
+
+        assertEquals("archive.txt", service.receivedFileName)
+        assertEquals(BitwardenSendItem.TYPE_FILE, state.bitwardenSends.first().type)
+        assertTrue(selected.bytes.all { it == 0.toByte() })
+    }
+
     private suspend fun kotlinx.coroutines.test.TestScope.unlockedState(
         bitwardenSendService: BitwardenSendService,
         storage: MemoryVaultStorage = MemoryVaultStorage(),
+        fileGateway: ExchangeFileGateway = com.monicapass.kmp.exchange.UnavailableExchangeFileGateway,
     ): VaultAppState {
         val vault = SecureVaultService(
             storage = storage,
@@ -153,6 +183,7 @@ class BitwardenSendVaultAppStateTest {
             scope = this,
             nowEpochMillis = { NOW },
             bitwardenSendService = bitwardenSendService,
+            fileGateway = fileGateway,
         )
         state.createVault("master-password", "master-password")
         advanceUntilIdle()
@@ -184,6 +215,12 @@ class BitwardenSendVaultAppStateTest {
             nowEpochMillis: Long,
         ): BitwardenSendCreateResult = error("unused")
 
+        override suspend fun createFileSend(
+            connection: BitwardenSendConnection,
+            draft: BitwardenFileSendDraft,
+            nowEpochMillis: Long,
+        ): BitwardenSendCreateResult = error("unused")
+
         override suspend fun deleteSend(
             connection: BitwardenSendConnection,
             sendId: String,
@@ -195,6 +232,7 @@ class BitwardenSendVaultAppStateTest {
     private class SuccessfulSendService : EmptySendService() {
         var failCreate = false
         var failDelete = false
+        var receivedFileName: String? = null
 
         override suspend fun beginLogin(
             vaultUrl: String,
@@ -224,6 +262,18 @@ class BitwardenSendVaultAppStateTest {
         ): BitwardenSendConnection {
             if (failDelete) error("delete failed at server")
             return connection
+        }
+
+        override suspend fun createFileSend(
+            connection: BitwardenSendConnection,
+            draft: BitwardenFileSendDraft,
+            nowEpochMillis: Long,
+        ): BitwardenSendCreateResult {
+            receivedFileName = draft.fileName
+            return BitwardenSendCreateResult(
+                connection,
+                SEND_ITEM.copy(id = "file-created", type = BitwardenSendItem.TYPE_FILE, fileName = draft.fileName),
+            )
         }
     }
 

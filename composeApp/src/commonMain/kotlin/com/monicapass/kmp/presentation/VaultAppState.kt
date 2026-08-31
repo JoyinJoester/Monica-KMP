@@ -62,6 +62,7 @@ import com.monicapass.kmp.steam.SteamCredentialLoginResult
 import com.monicapass.kmp.steam.SteamQrLoginResult
 import com.monicapass.kmp.steam.UnavailableSteamAuthenticationService
 import com.monicapass.kmp.send.BitwardenLoginResult
+import com.monicapass.kmp.send.BitwardenFileSendDraft
 import com.monicapass.kmp.send.BitwardenSendConnection
 import com.monicapass.kmp.send.BitwardenSendItem
 import com.monicapass.kmp.send.BitwardenSendPreferences
@@ -896,6 +897,34 @@ class VaultAppState(
                 ),
             )
             bitwardenSendMessage = "Bitwarden Send created"
+        }
+    }
+
+    suspend fun chooseBitwardenSendFile() =
+        fileGateway.openBounded(listOf(ATTACHMENT_FILE_TYPE), BitwardenFileSendDraft.MAX_FILE_BYTES)
+
+    fun createBitwardenFileSend(draft: BitwardenFileSendDraft) {
+        val connection = bitwardenSendConnection
+        if (connection == null || !connection.premium || !draft.canCreate || bitwardenSendBusy) {
+            draft.fileBytes.fill(0)
+            return
+        }
+        launchBitwardenSend { requestToken ->
+            try {
+                val result = bitwardenSendService.createFileSend(connection, draft, nowEpochMillis())
+                if (!isCurrentBitwardenSendRequest(requestToken)) return@launchBitwardenSend
+                updateBitwardenSendPreferences(
+                    bitwardenSendPreferences.copy(
+                        connection = result.connection,
+                        cachedItems = listOf(result.item) +
+                            bitwardenSendPreferences.cachedItems.filterNot { it.id == result.item.id },
+                        lastSyncAtEpochMillis = nowEpochMillis(),
+                    ),
+                )
+                bitwardenSendMessage = "Bitwarden file Send created"
+            } finally {
+                draft.fileBytes.fill(0)
+            }
         }
     }
 

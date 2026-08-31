@@ -29,6 +29,10 @@ data class ExchangeSaveRequest(
 
 interface ExchangeFileGateway {
     suspend fun open(types: List<ExchangeFileType>): ExchangeFile?
+    suspend fun openBounded(types: List<ExchangeFileType>, maxBytes: Int): ExchangeFile? {
+        require(maxBytes > 0) { "Maximum file size must be positive" }
+        return open(types)?.also { require(it.bytes.size <= maxBytes) { "Selected file is too large" } }
+    }
     suspend fun save(request: ExchangeSaveRequest): String?
 }
 

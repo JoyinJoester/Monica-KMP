@@ -322,7 +322,7 @@ class JvmBitwardenSendServiceTest {
                 request.method == "POST" && request.url.endsWith("/sends") -> {
                     val submitted = json.parseToJsonElement(request.body!!.decodeToString()).jsonObject
                     val returned = JsonObject(
-                        submitted + mapOf(
+                        (submitted - "file") + mapOf(
                             "Id" to JsonPrimitive("created-send"),
                             "AccessId" to JsonPrimitive("created-access"),
                             "RevisionDate" to JsonPrimitive("2026-07-28T00:00:00Z"),
@@ -366,6 +366,106 @@ class JvmBitwardenSendServiceTest {
         service.deleteSend(created.connection, created.item.id)
         assertEquals("DELETE", requests.last().method)
         assertEquals("Bearer access", requests.last().headers["Authorization"])
+        vaultKey.clear()
+    }
+
+    @Test
+    fun createFileSendEncryptsMetadataAndContentBeforeDirectUpload() = runTest {
+        val vaultKey = deterministicVaultKey()
+        val requests = mutableListOf<BitwardenHttpRequest>()
+        val transport = BitwardenHttpTransport { request ->
+            requests += request.copy(body = request.body?.copyOf())
+            when {
+                request.url.endsWith("/sends/file/v2") -> {
+                    val submitted = json.parseToJsonElement(request.body!!.decodeToString()).jsonObject
+                    val send = buildJsonObject {
+                        submitted.forEach { (key, value) -> if (!key.equals("file", ignoreCase = true)) put(key, value) }
+                        put("Id", "file-send")
+                        put("AccessId", "file-access")
+                        put("RevisionDate", "2026-08-01T00:00:00Z")
+                        put("AccessCount", 0)
+                        put("File", buildJsonObject {
+                            submitted.getValue("file").jsonObject.forEach { (key, value) -> put(key, value) }
+                            put("Id", "file-id")
+                            put("Size", "65")
+                        })
+                    }
+                    jsonResponse(
+                        buildJsonObject {
+                            put("FileUploadType", 0)
+                            put("SendResponse", send)
+                        },
+                    )
+                }
+                request.url.endsWith("/sends/file-send/file/file-id") -> BitwardenHttpResponse(201)
+                else -> error("Unexpected request: ${request.method} ${request.url}")
+            }
+        }
+        val service = JvmBitwardenSendService(transport, nowEpochMillis = { 100_000L })
+        val plaintext = "private file payload".encodeToByteArray()
+
+        val created = service.createFileSend(
+            connection(vaultKey),
+            BitwardenFileSendDraft(
+                name = "Private archive",
+                fileName = "secrets.txt",
+                fileBytes = plaintext,
+                notes = "do not expose",
+                password = "download-password",
+            ),
+            nowEpochMillis = 100_000L,
+        )
+
+        assertEquals("file-send", created.item.id)
+        assertEquals("secrets.txt", created.item.fileName)
+        val metadataBody = requests[0].body!!.decodeToString()
+        assertFalse(metadataBody.contains("Private archive"))
+        assertFalse(metadataBody.contains("secrets.txt"))
+        assertFalse(metadataBody.contains("do not expose"))
+        assertFalse(metadataBody.contains("download-password"))
+        val upload = requests[1]
+        assertTrue(upload.headers["Content-Type"].orEmpty().startsWith("multipart/form-data; boundary="))
+        assertFalse(upload.body!!.decodeToString().contains("private file payload"))
+        vaultKey.clear()
+        plaintext.fill(0)
+    }
+
+    @Test
+    fun failedFileUploadRollsBackCreatedSend() = runTest {
+        val vaultKey = deterministicVaultKey()
+        val requests = mutableListOf<BitwardenHttpRequest>()
+        val transport = BitwardenHttpTransport { request ->
+            requests += request.copy(body = request.body?.copyOf())
+            when {
+                request.url.endsWith("/sends/file/v2") -> {
+                    val submitted = json.parseToJsonElement(request.body!!.decodeToString()).jsonObject
+                    jsonResponse(buildJsonObject {
+                        put("FileUploadType", 1)
+                        put("Url", "https://blob.example.test/upload")
+                        put("SendResponse", buildJsonObject {
+                            submitted.forEach { (key, value) -> if (!key.equals("file", ignoreCase = true)) put(key, value) }
+                            put("Id", "rollback-send")
+                            put("AccessId", "rollback-access")
+                            put("File", buildJsonObject { put("Id", "rollback-file") })
+                        })
+                    })
+                }
+                request.url == "https://blob.example.test/upload" -> BitwardenHttpResponse(500)
+                request.method == "DELETE" && request.url.endsWith("/sends/rollback-send") -> BitwardenHttpResponse(204)
+                else -> error("Unexpected request: ${request.method} ${request.url}")
+            }
+        }
+        val service = JvmBitwardenSendService(transport)
+
+        assertTrue(runCatching {
+            service.createFileSend(
+                connection(vaultKey),
+                BitwardenFileSendDraft("Archive", "archive.bin", byteArrayOf(1, 2, 3)),
+                100_000L,
+            )
+        }.isFailure)
+        assertEquals("DELETE", requests.last().method)
+        assertTrue(requests.last().url.endsWith("/sends/rollback-send"))
         vaultKey.clear()
     }
 
@@ -415,6 +515,7 @@ class JvmBitwardenSendServiceTest {
         refreshToken = "refresh",
         accessTokenExpiresAtEpochMillis = Long.MAX_VALUE,
         vaultKeyBase64 = JvmBitwardenCrypto.encodeKey(vaultKey),
+        premium = true,
     )
 
     private fun encryptedTextSend(

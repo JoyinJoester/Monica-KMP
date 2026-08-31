@@ -43,7 +43,7 @@
     <string name="kmp_send_email_code">Email code</string>
     <string name="kmp_send_new_device_code">New-device code</string>
     <string name="kmp_send_create_in_progress">Creating the encrypted Send on Bitwarden…</string>
-    <string name="kmp_send_file_module_pending">File Send creation is a separate follow-up module. Existing file Sends remain visible and can be copied or deleted; this form creates real text Sends only.</string>
+    <string name="kmp_send_file_module_pending">File Sends are encrypted before upload. Files are limited to 32 MiB and require a Premium Bitwarden account.</string>
     <string name="kmp_send_last_sync">Last sync: %1$s</string>
     <string name="kmp_send_never_synced">Not synchronized yet</string>
     <string name="kmp_send_premium">Premium</string>

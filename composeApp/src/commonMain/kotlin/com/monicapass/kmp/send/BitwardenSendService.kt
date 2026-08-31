@@ -76,6 +76,26 @@ data class BitwardenTextSendDraft(
             (maxAccessCount == null || maxAccessCount > 0)
 }
 
+data class BitwardenFileSendDraft(
+    val name: String,
+    val fileName: String,
+    val fileBytes: ByteArray,
+    val notes: String = "",
+    val password: String = "",
+    val maxAccessCount: Int? = null,
+    val validDays: Int = 7,
+    val hideEmail: Boolean = false,
+) {
+    val canCreate: Boolean
+        get() = name.isNotBlank() && fileName.isNotBlank() && fileName.length <= 255 &&
+            fileBytes.isNotEmpty() && fileBytes.size <= MAX_FILE_BYTES && validDays in 1..30 &&
+            (maxAccessCount == null || maxAccessCount > 0)
+
+    companion object {
+        const val MAX_FILE_BYTES = 32 * 1024 * 1024
+    }
+}
+
 data class BitwardenTwoFactorChallenge(
     val pendingSessionId: String,
     val providers: List<Int>,
@@ -133,6 +153,12 @@ interface BitwardenSendService {
         nowEpochMillis: Long,
     ): BitwardenSendCreateResult
 
+    suspend fun createFileSend(
+        connection: BitwardenSendConnection,
+        draft: BitwardenFileSendDraft,
+        nowEpochMillis: Long,
+    ): BitwardenSendCreateResult
+
     suspend fun deleteSend(
         connection: BitwardenSendConnection,
         sendId: String,
@@ -175,6 +201,12 @@ object UnavailableBitwardenSendService : BitwardenSendService {
     override suspend fun createTextSend(
         connection: BitwardenSendConnection,
         draft: BitwardenTextSendDraft,
+        nowEpochMillis: Long,
+    ): BitwardenSendCreateResult = unavailable()
+
+    override suspend fun createFileSend(
+        connection: BitwardenSendConnection,
+        draft: BitwardenFileSendDraft,
         nowEpochMillis: Long,
     ): BitwardenSendCreateResult = unavailable()
 

@@ -78,6 +78,8 @@ import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.monicapass.kmp.presentation.VaultAppState
+import com.monicapass.kmp.exchange.ExchangeFile
+import com.monicapass.kmp.send.BitwardenFileSendDraft
 import com.monicapass.kmp.send.BitwardenSendItem
 import com.monicapass.kmp.send.BitwardenSendService
 import com.monicapass.kmp.send.BitwardenTextSendDraft
@@ -92,6 +94,11 @@ private enum class BitwardenServerPreset {
     US,
     EU,
     SELF_HOSTED,
+}
+
+private enum class BitwardenSendCreateType {
+    TEXT,
+    FILE,
 }
 
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
@@ -712,19 +719,37 @@ private fun SendCreateScreen(
     var hideEmail by remember { mutableStateOf(false) }
     var hideText by remember { mutableStateOf(false) }
     var submitRequested by remember { mutableStateOf(false) }
+    var sendType by remember { mutableStateOf(BitwardenSendCreateType.TEXT) }
+    var selectedFile by remember { mutableStateOf<ExchangeFile?>(null) }
+    var selectingFile by remember { mutableStateOf(false) }
+    var fileSelectionError by remember { mutableStateOf<String?>(null) }
+    val pickerScope = rememberCoroutineScope()
     val connection = state.bitwardenSendConnection
     val parsedMaxAccessCount = maxAccessCount.toIntOrNull()
     val parsedValidDays = validDays.toIntOrNull()
-    val fieldsValid = title.isNotBlank() && text.isNotBlank() &&
+    val contentValid = when (sendType) {
+        BitwardenSendCreateType.TEXT -> text.isNotBlank()
+        BitwardenSendCreateType.FILE -> selectedFile?.bytes?.isNotEmpty() == true
+    }
+    val fieldsValid = title.isNotBlank() && contentValid &&
         (maxAccessCount.isBlank() || parsedMaxAccessCount?.let { it > 0 } == true) &&
         parsedValidDays?.let { it in 1..30 } == true
-    val canSave = connection != null && fieldsValid && !state.bitwardenSendBusy
+    val canSave = connection != null && fieldsValid && !state.bitwardenSendBusy && !selectingFile &&
+        (sendType != BitwardenSendCreateType.FILE || connection.premium)
+    fun leaveScreen() {
+        selectedFile?.bytes?.fill(0)
+        selectedFile = null
+        onNavigateBack()
+    }
 
     LaunchedEffect(state.bitwardenSendMessage, state.bitwardenSendError, state.bitwardenSendBusy) {
         if (!submitRequested || state.bitwardenSendBusy) return@LaunchedEffect
         when {
-            state.bitwardenSendMessage != null -> onNavigateBack()
-            state.bitwardenSendError != null -> submitRequested = false
+            state.bitwardenSendMessage != null -> leaveScreen()
+            state.bitwardenSendError != null -> {
+                selectedFile = null
+                submitRequested = false
+            }
         }
     }
 
@@ -734,7 +759,7 @@ private fun SendCreateScreen(
             TopAppBar(
                 title = { Text(stringResource(Res.string.send_create_title)) },
                 navigationIcon = {
-                    IconButton(onClick = onNavigateBack, enabled = !state.bitwardenSendBusy) {
+                    IconButton(onClick = ::leaveScreen, enabled = !state.bitwardenSendBusy) {
                         Icon(MonicaIcons.Navigation.back, contentDescription = stringResource(Res.string.back))
                     }
                 },
@@ -749,18 +774,35 @@ private fun SendCreateScreen(
                 onClick = {
                     if (!canSave) return@FloatingActionButton
                     submitRequested = true
-                    state.createBitwardenTextSend(
-                        BitwardenTextSendDraft(
-                            name = title.trim(),
-                            text = text.trim(),
-                            notes = notes.trim(),
-                            password = password.trim(),
-                            maxAccessCount = parsedMaxAccessCount,
-                            validDays = parsedValidDays ?: 7,
-                            hideEmail = hideEmail,
-                            hideText = hideText,
-                        ),
-                    )
+                    when (sendType) {
+                        BitwardenSendCreateType.TEXT -> state.createBitwardenTextSend(
+                            BitwardenTextSendDraft(
+                                name = title.trim(),
+                                text = text.trim(),
+                                notes = notes.trim(),
+                                password = password.trim(),
+                                maxAccessCount = parsedMaxAccessCount,
+                                validDays = parsedValidDays ?: 7,
+                                hideEmail = hideEmail,
+                                hideText = hideText,
+                            ),
+                        )
+                        BitwardenSendCreateType.FILE -> {
+                            val file = selectedFile ?: return@FloatingActionButton
+                            state.createBitwardenFileSend(
+                                BitwardenFileSendDraft(
+                                    name = title.trim(),
+                                    fileName = file.displayName,
+                                    fileBytes = file.bytes,
+                                    notes = notes.trim(),
+                                    password = password.trim(),
+                                    maxAccessCount = parsedMaxAccessCount,
+                                    validDays = parsedValidDays ?: 7,
+                                    hideEmail = hideEmail,
+                                ),
+                            )
+                        }
+                    }
                 },
                 containerColor = if (canSave) {
                     MaterialTheme.colorScheme.primaryContainer
@@ -805,24 +847,36 @@ private fun SendCreateScreen(
                     verticalArrangement = Arrangement.spacedBy(8.dp),
                 ) {
                     FilterChip(
-                        selected = true,
-                        onClick = {},
+                        selected = sendType == BitwardenSendCreateType.TEXT,
+                        onClick = { sendType = BitwardenSendCreateType.TEXT },
                         label = { Text(stringResource(Res.string.send_type_text)) },
-                        leadingIcon = {
+                        leadingIcon = if (sendType == BitwardenSendCreateType.TEXT) {
+                            {
                             Icon(MonicaIcons.Action.check, contentDescription = null, modifier = Modifier.size(18.dp))
-                        },
+                            }
+                        } else null,
                     )
                     FilterChip(
-                        selected = false,
-                        enabled = false,
-                        onClick = {},
+                        selected = sendType == BitwardenSendCreateType.FILE,
+                        enabled = connection?.premium == true,
+                        onClick = { sendType = BitwardenSendCreateType.FILE },
                         label = { Text(stringResource(Res.string.send_type_file)) },
+                        leadingIcon = if (sendType == BitwardenSendCreateType.FILE) {
+                            { Icon(MonicaIcons.Action.check, contentDescription = null, modifier = Modifier.size(18.dp)) }
+                        } else null,
                     )
                 }
-                SendStateBanner(stringResource(Res.string.kmp_send_file_module_pending))
+                if (connection?.premium != true) {
+                    SendStateBanner(stringResource(Res.string.send_file_premium_required_hint))
+                }
             }
 
-            SendFormSectionCard(title = stringResource(Res.string.send_text_send_heading)) {
+            SendFormSectionCard(
+                title = stringResource(
+                    if (sendType == BitwardenSendCreateType.FILE) Res.string.send_file_send_heading
+                    else Res.string.send_text_send_heading,
+                ),
+            ) {
                 OutlinedTextField(
                     value = title,
                     onValueChange = { title = it },
@@ -831,13 +885,57 @@ private fun SendCreateScreen(
                     singleLine = true,
                     shape = RoundedCornerShape(12.dp),
                 )
-                OutlinedTextField(
-                    value = text,
-                    onValueChange = { text = it },
-                    modifier = Modifier.fillMaxWidth().height(130.dp),
-                    label = { Text(stringResource(Res.string.send_content_label)) },
-                    shape = RoundedCornerShape(12.dp),
-                )
+                if (sendType == BitwardenSendCreateType.TEXT) {
+                    OutlinedTextField(
+                        value = text,
+                        onValueChange = { text = it },
+                        modifier = Modifier.fillMaxWidth().height(130.dp),
+                        label = { Text(stringResource(Res.string.send_content_label)) },
+                        shape = RoundedCornerShape(12.dp),
+                    )
+                } else {
+                    OutlinedButton(
+                        onClick = {
+                            if (selectingFile) return@OutlinedButton
+                            selectingFile = true
+                            fileSelectionError = null
+                            pickerScope.launch {
+                                runCatching { state.chooseBitwardenSendFile() }
+                                    .onSuccess { file ->
+                                        if (file != null) {
+                                            selectedFile?.bytes?.fill(0)
+                                            selectedFile = file
+                                            if (title.isBlank()) title = file.displayName
+                                        }
+                                    }
+                                    .onFailure { failure ->
+                                        fileSelectionError = failure.message ?: "File selection failed"
+                                    }
+                                selectingFile = false
+                            }
+                        },
+                        enabled = connection?.premium == true && !selectingFile && !state.bitwardenSendBusy,
+                        modifier = Modifier.fillMaxWidth(),
+                    ) {
+                        if (selectingFile) {
+                            CircularProgressIndicator(modifier = Modifier.size(18.dp), strokeWidth = 2.dp)
+                        } else {
+                            Text(selectedFile?.displayName ?: stringResource(Res.string.send_select_file))
+                        }
+                    }
+                    selectedFile?.let { file ->
+                        Text(
+                            stringResource(
+                                Res.string.send_selected_file_meta,
+                                file.displayName,
+                                formatBitwardenFileSize(file.bytes.size.toLong()),
+                            ),
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                    }
+                    fileSelectionError?.let { SendStateBanner(it, error = true, onDismiss = { fileSelectionError = null }) }
+                }
                 OutlinedTextField(
                     value = notes,
                     onValueChange = { notes = it },
@@ -1379,6 +1477,12 @@ internal fun choosePreferredBitwardenProvider(providers: List<Int>): Int = when 
     BitwardenSendService.PROVIDER_AUTHENTICATOR in providers -> BitwardenSendService.PROVIDER_AUTHENTICATOR
     BitwardenSendService.PROVIDER_EMAIL in providers -> BitwardenSendService.PROVIDER_EMAIL
     else -> providers.firstOrNull() ?: BitwardenSendService.PROVIDER_AUTHENTICATOR
+}
+
+private fun formatBitwardenFileSize(sizeBytes: Long): String = when {
+    sizeBytes < 1024L -> "$sizeBytes B"
+    sizeBytes < 1024L * 1024L -> "${sizeBytes / 1024L} KB"
+    else -> "${sizeBytes / (1024L * 1024L)} MB"
 }
 
 private fun isNumericBitwardenProvider(provider: Int): Boolean = provider in setOf(

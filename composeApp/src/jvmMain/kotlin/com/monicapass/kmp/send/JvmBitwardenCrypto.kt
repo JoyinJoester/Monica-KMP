@@ -225,6 +225,21 @@ internal object JvmBitwardenCrypto {
         }
     }
 
+    fun encryptFile(plaintext: ByteArray, key: SymmetricKey): ByteArray {
+        val iv = ByteArray(IV_BYTES).also(SecureRandom()::nextBytes)
+        val cipher = Cipher.getInstance("AES/CBC/PKCS5Padding")
+        cipher.init(Cipher.ENCRYPT_MODE, SecretKeySpec(key.encKey, "AES"), IvParameterSpec(iv))
+        val encrypted = cipher.doFinal(plaintext)
+        val mac = computeMac(iv, encrypted, key.macKey)
+        return try {
+            byteArrayOf(CIPHER_TYPE_AES_CBC_HMAC.toByte()) + iv + mac + encrypted
+        } finally {
+            iv.fill(0)
+            encrypted.fill(0)
+            mac.fill(0)
+        }
+    }
+
     private fun parse(cipherString: String): ParsedCipher {
         require(cipherString.isNotBlank() && cipherString.length <= MAX_CIPHER_LENGTH) { "Bitwarden cipher string is invalid" }
         val dotIndex = cipherString.indexOf('.')
@@ -247,6 +262,8 @@ internal object JvmBitwardenCrypto {
             parsed.mac?.let { require(it.size == KEY_BYTES) { "Bitwarden cipher MAC has an invalid length" } }
         }
     }
+
+    private const val CIPHER_TYPE_AES_CBC_HMAC = 2
 
     private fun decodePart(value: String): ByteArray {
         val normalized = value.trim().replace('-', '+').replace('_', '/')

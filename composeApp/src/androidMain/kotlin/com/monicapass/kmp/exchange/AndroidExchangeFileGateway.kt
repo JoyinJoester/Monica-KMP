@@ -14,30 +14,47 @@ import kotlin.coroutines.resumeWithException
 class AndroidExchangeFileGateway(
     private val activity: ComponentActivity,
 ) : ExchangeFileGateway {
+    private data class PendingOpen(
+        val maxBytes: Int?,
+        val continuation: CancellableContinuation<ExchangeFile?>,
+    )
+
     private data class PendingSave(
         val request: ExchangeSaveRequest,
         val continuation: CancellableContinuation<String?>,
     )
 
-    private var pendingOpen: CancellableContinuation<ExchangeFile?>? = null
+    private var pendingOpen: PendingOpen? = null
     private var pendingSave: PendingSave? = null
 
     private val openLauncher = activity.registerForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
-        val continuation = pendingOpen ?: return@registerForActivityResult
+        val pending = pendingOpen ?: return@registerForActivityResult
         pendingOpen = null
         if (uri == null) {
-            continuation.resume(null)
+            pending.continuation.resume(null)
         } else {
             activity.lifecycleScope.launch(Dispatchers.IO) {
                 runCatching {
-                    val name = activity.contentResolver.query(uri, null, null, null, null)?.use { cursor ->
+                    val metadata = activity.contentResolver.query(uri, null, null, null, null)?.use { cursor ->
                         val index = cursor.getColumnIndex(android.provider.OpenableColumns.DISPLAY_NAME)
-                        if (cursor.moveToFirst() && index >= 0) cursor.getString(index) else null
-                    } ?: uri.lastPathSegment ?: "import"
-                    val bytes = activity.contentResolver.openInputStream(uri)?.use { it.readBytes() }
+                        val sizeIndex = cursor.getColumnIndex(android.provider.OpenableColumns.SIZE)
+                        if (cursor.moveToFirst()) {
+                            (if (index >= 0) cursor.getString(index) else null) to
+                                (if (sizeIndex >= 0 && !cursor.isNull(sizeIndex)) cursor.getLong(sizeIndex) else null)
+                        } else null
+                    }
+                    val name = metadata?.first ?: uri.lastPathSegment ?: "import"
+                    pending.maxBytes?.let { max ->
+                        metadata?.second?.let { size ->
+                            require(size <= max.toLong()) { "Selected file exceeds the ${max / (1024 * 1024)} MiB limit" }
+                        }
+                    }
+                    val bytes = activity.contentResolver.openInputStream(uri)?.use { input ->
+                        pending.maxBytes?.let { max -> input.readBytesBounded(max) } ?: input.readBytes()
+                    }
                         ?: error("Cannot read selected file")
                     ExchangeFile(name, bytes)
-                }.onSuccess(continuation::resume).onFailure(continuation::resumeWithException)
+                }.onSuccess(pending.continuation::resume).onFailure(pending.continuation::resumeWithException)
             }
         }
     }
@@ -53,9 +70,17 @@ class AndroidExchangeFileGateway(
     }
 
     override suspend fun open(types: List<ExchangeFileType>): ExchangeFile? =
+        launchOpen(types, null)
+
+    override suspend fun openBounded(types: List<ExchangeFileType>, maxBytes: Int): ExchangeFile? {
+        require(maxBytes > 0) { "Maximum file size must be positive" }
+        return launchOpen(types, maxBytes)
+    }
+
+    private suspend fun launchOpen(types: List<ExchangeFileType>, maxBytes: Int?): ExchangeFile? =
         suspendCancellableCoroutine { continuation ->
             check(pendingOpen == null && pendingSave == null) { "Another file operation is active" }
-            pendingOpen = continuation
+            pendingOpen = PendingOpen(maxBytes, continuation)
             continuation.invokeOnCancellation { pendingOpen = null }
             val mimeTypes = types.flatMap(ExchangeFileType::mimeTypes).distinct()
             openLauncher.launch(if (mimeTypes.size == 1) arrayOf(mimeTypes.single()) else arrayOf("*/*"))
@@ -80,4 +105,18 @@ class AndroidExchangeFileGateway(
             }.onSuccess(pending.continuation::resume).onFailure(pending.continuation::resumeWithException)
         }
     }
+}
+
+private fun java.io.InputStream.readBytesBounded(maxBytes: Int): ByteArray {
+    val output = java.io.ByteArrayOutputStream(minOf(maxBytes, 64 * 1024))
+    val buffer = ByteArray(DEFAULT_BUFFER_SIZE)
+    var total = 0
+    while (true) {
+        val read = read(buffer)
+        if (read < 0) break
+        total += read
+        require(total <= maxBytes) { "Selected file exceeds the ${maxBytes / (1024 * 1024)} MiB limit" }
+        output.write(buffer, 0, read)
+    }
+    return output.toByteArray()
 }
