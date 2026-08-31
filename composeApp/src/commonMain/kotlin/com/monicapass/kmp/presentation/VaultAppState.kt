@@ -62,6 +62,9 @@ import com.monicapass.kmp.steam.SteamCredentialLoginResult
 import com.monicapass.kmp.steam.SteamQrLoginResult
 import com.monicapass.kmp.steam.UnavailableSteamAuthenticationService
 import com.monicapass.kmp.send.BitwardenLoginResult
+import com.monicapass.kmp.platform.UpdateDelivery
+import com.monicapass.kmp.platform.UpdateRelease
+import com.monicapass.kmp.platform.UnavailableUpdateDelivery
 import com.monicapass.kmp.send.BitwardenFileSendDraft
 import com.monicapass.kmp.send.BitwardenSendConnection
 import com.monicapass.kmp.send.BitwardenSendItem
@@ -194,6 +197,7 @@ class VaultAppState(
     private val steamCommunityService: SteamCommunityService = UnavailableSteamCommunityService,
     private val steamAuthenticationService: SteamAuthenticationService = UnavailableSteamAuthenticationService,
     private val bitwardenSendService: BitwardenSendService = UnavailableBitwardenSendService,
+    private val updateDelivery: UpdateDelivery = UnavailableUpdateDelivery,
 ) {
     var isInitialized by mutableStateOf(false)
         private set
@@ -346,6 +350,15 @@ class VaultAppState(
         private set
     private var bitwardenSendRequestToken = 0L
     private var bitwardenSendJob: Job? = null
+    enum class UpdateCheckStatus { IDLE, CHECKING, AVAILABLE, UP_TO_DATE, FAILED }
+    var updateCheckStatus by mutableStateOf(UpdateCheckStatus.IDLE)
+        private set
+    var updateRelease by mutableStateOf<UpdateRelease?>(null)
+        private set
+    var updateCheckError by mutableStateOf<String?>(null)
+        private set
+    val updateDeliveryAvailable: Boolean
+        get() = updateDelivery.isAvailable
     val navigationDestinationOptions: List<VaultDestination>
         get() = DEFAULT_DESTINATIONS
 
@@ -966,6 +979,28 @@ class VaultAppState(
     fun clearBitwardenSendResult() {
         bitwardenSendError = null
         bitwardenSendMessage = null
+    }
+
+    fun checkForUpdates() {
+        if (!updateDelivery.isAvailable || updateCheckStatus == UpdateCheckStatus.CHECKING) return
+        updateCheckStatus = UpdateCheckStatus.CHECKING
+        updateRelease = null
+        updateCheckError = null
+        scope.launch {
+            updateDelivery.checkLatestRelease(CURRENT_VERSION)
+                .onSuccess { release ->
+                    updateRelease = release
+                    updateCheckStatus = if (release.isUpdateAvailable) {
+                        UpdateCheckStatus.AVAILABLE
+                    } else {
+                        UpdateCheckStatus.UP_TO_DATE
+                    }
+                }
+                .onFailure { failure ->
+                    updateCheckError = failure.message ?: "Update check failed"
+                    updateCheckStatus = UpdateCheckStatus.FAILED
+                }
+        }
     }
 
     private fun launchBitwardenSend(block: suspend (Long) -> Unit) {
@@ -2328,6 +2363,7 @@ class VaultAppState(
         val REMOTE_BACKUP_PATH = RemoteObjectPath("monica/backup.mkv")
         const val BIOMETRIC_MASTER_ALIAS = "monica.biometric.master.v1"
         const val MAX_ATTACHMENT_BYTES = 32 * 1024 * 1024
+        const val CURRENT_VERSION = "1.0.0"
     }
 }
 

@@ -36,6 +36,8 @@ import com.monicapass.kmp.platform.UnavailableScheduledBackupController
 import com.monicapass.kmp.platform.SshKeyGenerator
 import com.monicapass.kmp.platform.UnavailableSshKeyGenerator
 import com.monicapass.kmp.platform.BrowserBridgeCapability
+import com.monicapass.kmp.platform.UpdateDelivery
+import com.monicapass.kmp.platform.UnavailableUpdateDelivery
 import kotlinx.coroutines.flow.collect
 import com.monicapass.kmp.ui.MonicaTheme
 import com.monicapass.kmp.ui.MonicaResourceProvider
@@ -70,6 +72,7 @@ fun App(
     steamCommunityService: SteamCommunityService = UnavailableSteamCommunityService,
     steamAuthenticationService: SteamAuthenticationService = UnavailableSteamAuthenticationService,
     bitwardenSendService: BitwardenSendService = UnavailableBitwardenSendService,
+    updateDelivery: UpdateDelivery = UnavailableUpdateDelivery,
     initialDestination: VaultDestination = VaultDestination.VAULT_V2,
     screenCaptureProtection: (Boolean) -> Unit = {},
 ) {

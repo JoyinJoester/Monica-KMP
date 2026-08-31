@@ -53,6 +53,7 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.platform.LocalUriHandler
 import com.monicapass.kmp.exchange.PortableImportMode
 import com.monicapass.kmp.domain.PasswordSecurityIssue
 import com.monicapass.kmp.domain.PasswordSecurityReport
@@ -125,6 +126,7 @@ fun SettingsScreen(
     var showEmptyTrashConfirm by remember { mutableStateOf(false) }
     var newCategoryName by remember { mutableStateOf("") }
     var passwordAction by remember { mutableStateOf<PasswordAction?>(null) }
+    val uriHandler = LocalUriHandler.current
     var webDavEndpoint by remember { mutableStateOf("") }
     var webDavUsername by remember { mutableStateOf("") }
     var webDavPassword by remember { mutableStateOf("") }
@@ -807,6 +809,55 @@ fun SettingsScreen(
                 }
                 SettingsSectionCard("开源与许可") {
                     Text("KMP 版本沿用原项目的数据模型和交互基线；第三方组件许可随分发包提供。", style = MaterialTheme.typography.bodyMedium)
+                }
+                SettingsSectionCard(
+                    title = stringResource(Res.string.update_check_title),
+                    subtitle = stringResource(Res.string.update_check_subtitle),
+                ) {
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(10.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        Button(
+                            onClick = state::checkForUpdates,
+                            enabled = state.updateDeliveryAvailable &&
+                                state.updateCheckStatus != VaultAppState.UpdateCheckStatus.CHECKING,
+                        ) {
+                            if (state.updateCheckStatus == VaultAppState.UpdateCheckStatus.CHECKING) {
+                                CircularProgressIndicator(modifier = Modifier.size(18.dp), strokeWidth = 2.dp)
+                            } else {
+                                Text(stringResource(Res.string.update_check_title))
+                            }
+                        }
+                        state.updateRelease?.let { release ->
+                            TextButton(onClick = { runCatching { uriHandler.openUri(release.releaseUrl) } }) {
+                                Text(stringResource(Res.string.update_check_open_release))
+                            }
+                        }
+                    }
+                    when (state.updateCheckStatus) {
+                        VaultAppState.UpdateCheckStatus.CHECKING ->
+                            Text(stringResource(Res.string.update_check_checking), style = MaterialTheme.typography.bodySmall)
+                        VaultAppState.UpdateCheckStatus.AVAILABLE -> {
+                            val release = state.updateRelease
+                            Text(stringResource(Res.string.update_check_update_available_title), style = MaterialTheme.typography.titleSmall)
+                            Text(stringResource(Res.string.update_check_current_version, release?.currentVersion.orEmpty()), style = MaterialTheme.typography.bodySmall)
+                            Text(stringResource(Res.string.update_check_latest_version, release?.latestVersion.orEmpty()), style = MaterialTheme.typography.bodySmall)
+                            release?.releaseNotes?.let { notes ->
+                                Text(notes, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                            }
+                        }
+                        VaultAppState.UpdateCheckStatus.UP_TO_DATE ->
+                            Text(stringResource(Res.string.update_check_no_update_message), style = MaterialTheme.typography.bodySmall)
+                        VaultAppState.UpdateCheckStatus.FAILED ->
+                            Text(
+                                stringResource(Res.string.update_check_failed_message, state.updateCheckError.orEmpty()),
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.error,
+                            )
+                        VaultAppState.UpdateCheckStatus.IDLE -> Unit
+                    }
                 }
             }
 

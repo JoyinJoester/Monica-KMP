@@ -37,6 +37,7 @@ import com.monicapass.kmp.presentation.VaultDestination
 import com.monicapass.kmp.steam.JvmSteamCommunityService
 import com.monicapass.kmp.steam.JvmSteamAuthenticationService
 import com.monicapass.kmp.send.JvmBitwardenSendService
+import com.monicapass.kmp.platform.JvmUpdateDelivery
 
 fun main(args: Array<String>) {
     if ("--diagnose-windows" in args) {
@@ -124,6 +125,7 @@ private fun runDesktopApplication(launchRequest: DesktopLaunchRequest) = applica
             steamCommunityService = remember { JvmSteamCommunityService() },
             steamAuthenticationService = remember { JvmSteamAuthenticationService() },
             bitwardenSendService = remember { JvmBitwardenSendService() },
+            updateDelivery = remember { JvmUpdateDelivery() },
         )
     }
 }
