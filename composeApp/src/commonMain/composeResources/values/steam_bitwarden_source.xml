@@ -1,0 +1,4 @@
+<resources>
+    <string name="pc_steam_bitwarden_scope">Reads marked, readable Steam maFile attachments from Bitwarden. Pending uploads, password-protected entries and unsupported formats are excluded.</string>
+    <string name="pc_steam_bitwarden_readonly">Original Bitwarden source · session writeback is not available yet.</string>
+</resources>

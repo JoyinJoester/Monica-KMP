@@ -1,0 +1,51 @@
+{
+  "manifest_version": 3,
+  "minimum_chrome_version": "111",
+  "name": "Monica KMP",
+  "version": "0.1.0",
+  "description": "在当前页面确认账号后填充登录信息，或使用 Monica 通行密钥。",
+  "key": "MIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEA7eM+XVBfrB9GXLAHapE5rviPU7ZHTZAEy2tJJ/fvpU4V7BySfz1sLuOipCWzsKtanuESgJn6BoVII+Oz3wIF1qgZg5cqdbuQXhxB2Iqwa3SmWdpqrLchWEH9Jg+bpR0c8G0CAzXL+1esWdMbz3UHT9aBYJ2WVndvq77ma2Dx7jpHkh3GsCI/G6RHUTxTTqsxWlxPrL9VD2iN/c8eP8Y7qxwtKZ9lYOMMy2mV5NxDYYKBnPfw3HTYengeDbDtO1g91rWmerNJwBrsG14skjl0yHv4D4RpO1IjUEwlEK/Kzd8GjC6MR9YBBfI3YZyTlMcovKb0d6M4Fm/MrK6WXz7BRwIDAQAB",
+  "permissions": [
+    "nativeMessaging",
+    "storage",
+    "activeTab",
+    "scripting",
+    "webNavigation"
+  ],
+  "host_permissions": [
+    "https://*/*",
+    "http://localhost/*"
+  ],
+  "background": {
+    "service_worker": "background.js",
+    "type": "module"
+  },
+  "action": {
+    "default_popup": "popup.html",
+    "default_title": "Monica"
+  },
+  "content_scripts": [
+    {
+      "matches": [
+        "https://*/*",
+        "http://localhost/*"
+      ],
+      "js": [
+        "passkey-page.js"
+      ],
+      "run_at": "document_start",
+      "world": "MAIN"
+    },
+    {
+      "matches": [
+        "https://*/*",
+        "http://localhost/*"
+      ],
+      "js": [
+        "content.js"
+      ],
+      "run_at": "document_start",
+      "world": "ISOLATED"
+    }
+  ]
+}

@@ -1,0 +1,8 @@
+<resources>
+    <string name="offline_icon_emoji">Use emoji</string>
+    <string name="offline_icon_emoji_hint">Type one emoji</string>
+    <string name="offline_icon_emoji_support">One emoji is stored with this entry, no extra icon pack needed.</string>
+    <string name="offline_icon_emoji_invalid">Enter exactly one emoji.</string>
+    <string name="offline_icon_clear">Use automatic icon</string>
+    <string name="offline_icon_attribution">Stratum Auth v1.4.0 · GPL-3.0. Brand names and logos belong to their respective owners.</string>
+</resources>

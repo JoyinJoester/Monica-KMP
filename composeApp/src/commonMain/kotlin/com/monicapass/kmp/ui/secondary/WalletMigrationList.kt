@@ -1,0 +1,420 @@
+package com.monicapass.kmp.ui.secondary
+
+import com.monicapass.kmp.ui.components.MonicaMenuStyle
+import com.monicapass.kmp.ui.components.MonicaDropdownMenu
+import com.monicapass.kmp.ui.components.MonicaDropdownMenuItem
+import androidx.compose.foundation.combinedClickable
+import androidx.compose.foundation.interaction.DragInteraction
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.*
+import androidx.compose.runtime.*
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.Rect
+import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.layout.boundsInWindow
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.unit.dp
+import com.monicapass.kmp.domain.*
+import com.monicapass.kmp.presentation.VaultAppState
+import com.monicapass.kmp.ui.components.ExpressiveTopBar
+import com.monicapass.kmp.ui.icons.MonicaIcons
+import monica_kmp.composeapp.generated.resources.*
+import org.jetbrains.compose.resources.StringResource
+import org.jetbrains.compose.resources.stringResource
+import sh.calvin.reorderable.ReorderableItem
+import sh.calvin.reorderable.rememberReorderableLazyListState
+import com.monicapass.kmp.ui.desktop.*
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.DragHandle
+import kotlinx.coroutines.launch
+import com.monicapass.kmp.ui.platform.LocalAppResumed
+
+internal enum class MigratedWalletType(val type: VaultSecureItemType?, val template: VaultWalletPassTemplate?, val label: StringResource) {
+    ALL(null, null, Res.string.migration_wallet_filter_all),
+    BANK(VaultSecureItemType.BANK_CARD, null, Res.string.migration_wallet_bank_cards),
+    DOCUMENT(VaultSecureItemType.DOCUMENT, null, Res.string.migration_wallet_nav_documents_short),
+    ADDRESS(VaultSecureItemType.BILLING_ADDRESS, null, Res.string.migration_wallet_billing_address),
+    MEMBERSHIP(VaultSecureItemType.DOCUMENT, VaultWalletPassTemplate.MEMBERSHIP, Res.string.migration_wallet_wallet_membership_card),
+    REWARDS(VaultSecureItemType.DOCUMENT, VaultWalletPassTemplate.REWARDS, Res.string.migration_wallet_wallet_rewards_card),
+    TRAVEL(VaultSecureItemType.DOCUMENT, VaultWalletPassTemplate.TRAVEL, Res.string.migration_wallet_wallet_travel_pass);
+
+    fun matches(item: VaultSecureItem): Boolean = this == ALL ||
+        (item.itemType == type && if (template == null) item.document?.walletTemplate.isNullOrBlank() else item.document?.walletTemplate == template.name)
+}
+
+@Composable
+internal fun MigratedWalletList(state: VaultAppState, modifier: Modifier = Modifier) {
+    WalletStackOverlayHost(modifier) { MigratedWalletListContent(state, Modifier.fillMaxSize()) }
+}
+
+internal enum class WalletCategoryFilter { ALL, STARRED, UNCATEGORIZED, CATEGORY }
+
+@OptIn(ExperimentalMaterial3Api::class, androidx.compose.foundation.ExperimentalFoundationApi::class)
+@Composable
+private fun MigratedWalletListContent(state: VaultAppState, modifier: Modifier = Modifier) {
+    var type by rememberSaveable { mutableStateOf(MigratedWalletType.ALL) }
+    var category by rememberSaveable { mutableStateOf<String?>(null) }
+    var categoryFilter by rememberSaveable { mutableStateOf(WalletCategoryFilter.ALL) }
+    var selected by remember { mutableStateOf<Set<String>>(emptySet()) }
+    var selectionAnchor by remember { mutableStateOf<String?>(null) }
+    var activeRow by rememberSaveable { mutableStateOf<String?>(null) }
+    val listFocus = remember { FocusRequester() }
+    val listScope = rememberCoroutineScope()
+    var filterOpen by remember { mutableStateOf(false) }
+    var menuOpen by remember { mutableStateOf(false) }
+    var searchOpen by rememberSaveable { mutableStateOf(state.searchQuery.isNotBlank()) }
+    var deleteIds by remember { mutableStateOf<Set<String>>(emptySet()) }
+    var moveOpen by remember { mutableStateOf(false) }
+    var stackDialog by remember { mutableStateOf<VaultWalletStack?>(null) }
+    var browseStack by rememberSaveable { mutableStateOf<String?>(null) }
+    var activeBounds by rememberSaveable { mutableStateOf<List<Float>?>(null) }
+    var browserOpened by rememberSaveable { mutableStateOf(false) }
+    var focusedCardId by rememberSaveable { mutableStateOf<String?>(null) }
+    var showCover by remember { mutableStateOf(true) }
+    val coverBounds = remember { mutableStateMapOf<String, Rect>() }
+    var addToStack by remember { mutableStateOf(false) }
+    val all = orderNoteItems(state.secureItems.filter { !it.isDeleted && it.itemType in walletTypes }, state.walletItemOrder, VaultSecureItem::id)
+    val matchingSearch = state.visibleSecureItems(*walletTypes.toTypedArray()).map { it.id }.toSet()
+    val visible = all.filter { item -> item.id in matchingSearch && type.matches(item) && when (categoryFilter) {
+        WalletCategoryFilter.ALL -> true
+        WalletCategoryFilter.STARRED -> item.isFavorite
+        WalletCategoryFilter.UNCATEGORIZED -> item.categoryId == null
+        WalletCategoryFilter.CATEGORY -> item.categoryId == category
+    } }
+    val visibleIds = visible.map { it.id }.toSet()
+    val stacks = state.walletStacks.mapNotNull { it.normalized(all.map { item -> item.id }.toSet()) }
+        .filter { it.memberIds.any { id -> id in visibleIds } }
+    val stackMembers = stacks.flatMap { it.memberIds }.toSet()
+    val singles = visible.filterNot { it.id in stackMembers }
+    val selectionUnits = stacks.associate { "stack:${it.id}" to it.memberIds.filter { id -> id in visibleIds } } + singles.associate { it.id to listOf(it.id) }
+    val orderedRows = selectionUnits.keys.toList()
+    fun mutateFromList(action: () -> Unit) {
+        if (state.editorSaveBusy) return
+        if (!state.isSecondaryEditorOpen) action()
+        else state.desktopWorkspace.requestLeave {
+            state.desktopWorkspace.resetEditors()
+            state.closeSecondaryEditor()
+            action()
+        }
+    }
+    fun openDetail(id: String) {
+        if (state.editorSaveBusy || (!state.isSecondaryEditorOpen && state.secondaryDetailItemId == id)) return
+        state.desktopWorkspace.requestLeave {
+            state.desktopWorkspace.resetEditors()
+            state.openSecondaryDetail(id)
+        }
+    }
+    fun openEditor(id: String?) {
+        if (state.editorSaveBusy || (state.isSecondaryEditorOpen && state.secondaryEditorItemId == id)) return
+        state.desktopWorkspace.requestLeave {
+            state.desktopWorkspace.resetEditors()
+            state.openSecondaryEditor(id)
+        }
+    }
+    LaunchedEffect(Unit) { if (isDesktopUi && activeRow in orderedRows) listFocus.requestFocus() }
+    fun modifySelection(id: String, control: Boolean, shift: Boolean) {
+        val currentRows = selectionUnits.filterValues { members -> members.all { it in selected } }.keys
+        val next = desktopRangeSelection(orderedRows, currentRows, selectionAnchor, id, control, shift)
+        selected = next.ids.flatMap { selectionUnits[it].orEmpty() }.toSet().intersect(visibleIds)
+        selectionAnchor = next.anchor; activeRow = id
+        runCatching { listFocus.requestFocus() }
+    }
+    fun openItem(id: String) {
+        activeRow = id; selectionAnchor = id
+        runCatching { listFocus.requestFocus() }
+        val stack = stacks.firstOrNull { "stack:${it.id}" == id }
+        if (selected.isNotEmpty()) modifySelection(id, true, false)
+        else if (stack != null) {
+            activeBounds = coverBounds[stack.id]?.let { listOf(it.left, it.top, it.right, it.bottom) }
+            browseStack = stack.id; focusedCardId = stack.coverId; browserOpened = false; showCover = false
+        } else openDetail(id)
+    }
+    val openLabel = stringResource(Res.string.desktop_open_details)
+    val editLabel = stringResource(Res.string.edit)
+    val selectLabel = stringResource(Res.string.desktop_select_item)
+    val favoriteLabel = stringResource(Res.string.favorite)
+    val moveLabel = stringResource(Res.string.migration_wallet_move_to_category)
+    val deleteLabel = stringResource(Res.string.migration_wallet_delete)
+    fun contextActions(item: VaultSecureItem): List<DesktopMenuAction> {
+        val ids = if (item.id in selected) selected.intersect(visibleIds) else setOf(item.id)
+        return listOf(DesktopMenuAction(openLabel, group = DesktopMenuGroup.PRIMARY, shortcut = DesktopMenuShortcut.OPEN, singleItemOnly = true, icon = com.monicapass.kmp.ui.icons.MonicaIcons.Field.document) { openDetail(item.id) },
+            DesktopMenuAction(editLabel, group = DesktopMenuGroup.PRIMARY, shortcut = DesktopMenuShortcut.EDIT, singleItemOnly = true, icon = com.monicapass.kmp.ui.icons.MonicaIcons.Action.edit) { openEditor(item.id) },
+            DesktopMenuAction(selectLabel, group = DesktopMenuGroup.SELECTION, shortcut = DesktopMenuShortcut.SELECT, icon = com.monicapass.kmp.ui.icons.MonicaIcons.Action.checklist) { modifySelection(item.id, true, false) },
+            DesktopMenuAction(favoriteLabel, group = DesktopMenuGroup.ORGANIZE, icon = com.monicapass.kmp.ui.icons.MonicaIcons.Action.favorite) { mutateFromList { state.toggleSecureItemsFavorite(ids) } },
+            DesktopMenuAction(moveLabel, group = DesktopMenuGroup.ORGANIZE, icon = com.monicapass.kmp.ui.icons.MonicaIcons.Action.folder) { mutateFromList { selected = ids; moveOpen = true } },
+            DesktopMenuAction(deleteLabel, icon = com.monicapass.kmp.ui.icons.MonicaIcons.Action.delete, destructive = true) { mutateFromList { deleteIds = ids } }).withDesktopSelectionScope(ids.size)
+    }
+    fun stackContextActions(stack: VaultWalletStack): List<DesktopMenuAction> {
+        val stackIds = stack.memberIds.filter { it in visibleIds }.toSet()
+        val ids = if (stackIds.isNotEmpty() && stackIds.all { it in selected }) selected.intersect(visibleIds) else stackIds
+        return buildList {
+            if (ids == stackIds) add(DesktopMenuAction(openLabel, shortcut = DesktopMenuShortcut.OPEN,
+                icon = MonicaIcons.Field.document) { openItem("stack:${stack.id}") })
+            add(DesktopMenuAction(selectLabel, group = DesktopMenuGroup.SELECTION, shortcut = DesktopMenuShortcut.SELECT,
+                icon = MonicaIcons.Action.checklist) { modifySelection("stack:${stack.id}", true, false) })
+            add(DesktopMenuAction(moveLabel, group = DesktopMenuGroup.ORGANIZE,
+                icon = MonicaIcons.Action.folder) { mutateFromList { selected = ids; moveOpen = true } })
+            add(DesktopMenuAction(deleteLabel, destructive = true,
+                icon = MonicaIcons.Action.delete) { mutateFromList { deleteIds = ids } })
+        }.withDesktopSelectionScope(ids.size)
+    }
+    val title = when (categoryFilter) {
+        WalletCategoryFilter.CATEGORY -> state.categoryRecords.firstOrNull { it.id == category }?.name ?: stringResource(Res.string.migration_wallet_nav_card_wallet)
+        WalletCategoryFilter.STARRED -> stringResource(Res.string.migration_wallet_filter_starred)
+        WalletCategoryFilter.UNCATEGORIZED -> stringResource(Res.string.migration_wallet_filter_uncategorized)
+        WalletCategoryFilter.ALL -> stringResource(Res.string.migration_wallet_nav_card_wallet)
+    }
+    fun moveItem(id: String, offset: Int) {
+        val ids = visible.map { it.id }.toMutableList()
+        val index = ids.indexOf(id); val target = index + offset
+        if (index >= 0 && target in ids.indices) {
+            ids.add(target, ids.removeAt(index)); state.reorderWalletItems(mergeVisibleNoteOrder(all.map { it.id }, ids))
+        }
+    }
+    com.monicapass.kmp.ui.platform.PlatformBackHandler(selected.isNotEmpty()) { selected = emptySet() }
+    LaunchedEffect(visibleIds) { selected = selected.intersect(visibleIds) }
+    val keyboardActions = stacks.firstOrNull { "stack:${it.id}" == activeRow }?.let(::stackContextActions)
+        ?: visible.firstOrNull { it.id == activeRow }?.let(::contextActions).orEmpty()
+    DesktopItemContextMenu(keyboardActions, keyboardOnly = true) {
+    Scaffold(modifier = modifier,
+        topBar = {
+            ExpressiveTopBar(title, state.searchQuery, { state.searchQuery = it }, searchOpen,
+                { searchOpen = it; if (!it) state.searchQuery = "" }, stringResource(Res.string.migration_wallet_search), actions = {
+                    Box {
+                        IconButton(onClick = { filterOpen = true }) { Icon(MonicaIcons.Action.folder, stringResource(Res.string.migration_wallet_category)) }
+                        MonicaDropdownMenu(expanded = filterOpen, onDismissRequest = { filterOpen = false },
+                            style = MonicaMenuStyle.CHOICE) {
+                            MonicaDropdownMenuItem(text = { Text(stringResource(Res.string.migration_wallet_filter_all)) }, onClick = { category = null; categoryFilter = WalletCategoryFilter.ALL; filterOpen = false },
+                                leadingIcon = { androidx.compose.material3.Icon(com.monicapass.kmp.ui.icons.MonicaIcons.Action.folder, null) },
+                                selected = category == null && categoryFilter == WalletCategoryFilter.ALL)
+                            MonicaDropdownMenuItem(text = { Text(stringResource(Res.string.migration_wallet_filter_starred)) }, onClick = { category = null; categoryFilter = WalletCategoryFilter.STARRED; filterOpen = false },
+                                selected = category == null && categoryFilter == WalletCategoryFilter.STARRED)
+                            MonicaDropdownMenuItem(text = { Text(stringResource(Res.string.migration_wallet_filter_uncategorized)) }, onClick = { category = null; categoryFilter = WalletCategoryFilter.UNCATEGORIZED; filterOpen = false },
+                                leadingIcon = { androidx.compose.material3.Icon(com.monicapass.kmp.ui.icons.MonicaIcons.Action.folder, null) },
+                                selected = category == null && categoryFilter == WalletCategoryFilter.UNCATEGORIZED)
+                            state.categoryRecords.forEach { value -> MonicaDropdownMenuItem(text = { Text(value.name) }, onClick = { category = value.id; categoryFilter = WalletCategoryFilter.CATEGORY; filterOpen = false },
+                                leadingIcon = { androidx.compose.material3.Icon(com.monicapass.kmp.ui.icons.MonicaIcons.Action.folder, null) },
+                                selected = category == value.id && categoryFilter == WalletCategoryFilter.CATEGORY) }
+                            HorizontalDivider()
+                            MigratedWalletType.entries.forEach { value -> MonicaDropdownMenuItem(text = { Text(stringResource(value.label)) }, trailingIcon = { if (type == value) Icon(MonicaIcons.Action.check, null) }, onClick = { type = value; filterOpen = false },
+                                selected = type == value) }
+                        }
+                    }
+                    IconButton(onClick = { searchOpen = true }) { Icon(MonicaIcons.Action.search, stringResource(Res.string.migration_wallet_search)) }
+                    Box {
+                        IconButton(onClick = { menuOpen = true }) { Icon(MonicaIcons.Action.more, stringResource(Res.string.migration_wallet_more_options)) }
+                        MonicaDropdownMenu(expanded = menuOpen, onDismissRequest = { menuOpen = false },
+                            style = MonicaMenuStyle.CHOICE) {
+                            MigratedWalletType.entries.forEach { value -> MonicaDropdownMenuItem(text = { Text(stringResource(value.label)) }, onClick = { type = value; menuOpen = false },
+                                selected = type == value) }
+                            if (state.shouldAutoHideBottomNavigation) MonicaDropdownMenuItem(
+                                text = { Text(stringResource(Res.string.nav_settings)) },
+                                leadingIcon = { Icon(MonicaIcons.Navigation.settings, null) },
+                                onClick = { menuOpen = false; state.selectDestination(com.monicapass.kmp.presentation.VaultDestination.SETTINGS) })
+                        }
+                    }
+                })
+        },
+        floatingActionButton = { if (selected.isEmpty()) FloatingActionButton(onClick = { openEditor(null) }) { Icon(MonicaIcons.Action.add, stringResource(Res.string.migration_wallet_add)) } },
+    ) { padding ->
+        Box(Modifier.fillMaxSize().padding(padding)) {
+            val listState = rememberLazyListState()
+            var localSingles by remember { mutableStateOf(singles) }
+            var dragBase by remember { mutableStateOf<List<VaultSecureItem>?>(null) }
+            var singlesBase by remember { mutableStateOf<List<VaultSecureItem>>(emptyList()) }
+            var orderBase by remember { mutableStateOf<List<String>>(emptyList()) }
+            var stacksBase by remember { mutableStateOf<List<VaultWalletStack>>(emptyList()) }
+            var selectionBase by remember { mutableStateOf<Set<String>>(emptySet()) }
+            var filterBase by remember { mutableStateOf<List<Any?>>(emptyList()) }
+            var sessionVersion by remember { mutableLongStateOf(0) }
+            var invalidated by remember { mutableStateOf(false) }
+            var pendingOrder by remember { mutableStateOf<List<String>?>(null) }
+            val interactions = remember { MutableInteractionSource() }
+            val resumed = LocalAppResumed.current
+            val latestSingles by rememberUpdatedState(singles)
+            val latestAll by rememberUpdatedState(all)
+            val latestSelected by rememberUpdatedState(selected)
+            val latestResumed by rememberUpdatedState(resumed)
+            val filters = listOf(state.searchQuery, type, category, categoryFilter)
+            val latestFilters by rememberUpdatedState(filters)
+            val reorderEnabled = selected.isNotEmpty() && resumed && state.isUnlocked
+            fun sourceUnchanged() = state.isUnlocked && latestResumed && latestSelected.isNotEmpty() &&
+                latestSelected == selectionBase && latestFilters == filterBase &&
+                state.desktopSessionVersion == sessionVersion && state.walletItemOrder == orderBase &&
+                state.walletStacks == stacksBase && latestAll == dragBase && latestSingles == singlesBase
+            fun startDrag() {
+                if (!state.isUnlocked || !latestResumed || latestSelected.isEmpty() || dragBase != null) return
+                dragBase = latestAll.toList()
+                singlesBase = latestSingles.toList()
+                orderBase = state.walletItemOrder.toList()
+                stacksBase = state.walletStacks.toList()
+                selectionBase = latestSelected.toSet()
+                filterBase = latestFilters.toList()
+                sessionVersion = state.desktopSessionVersion
+                localSingles = singlesBase
+                invalidated = false
+            }
+            val reorder = rememberReorderableLazyListState(listState) { from, to ->
+                val a = localSingles.indexOfFirst { it.id == from.key }; val b = localSingles.indexOfFirst { it.id == to.key }
+                if (dragBase != null && !invalidated && sourceUnchanged() && a >= 0 && b >= 0 && a != b) {
+                    localSingles = localSingles.toMutableList().apply { add(b, removeAt(a)) }
+                }
+            }
+            LaunchedEffect(singles, all, selected, filters, resumed, state.isUnlocked,
+                state.desktopSessionVersion, state.walletItemOrder, state.walletStacks, dragBase, pendingOrder) {
+                if (dragBase != null) {
+                    if (!sourceUnchanged()) { invalidated = true; localSingles = latestSingles }
+                } else {
+                    localSingles = orderNoteItems(singles, pendingOrder ?: singles.map { it.id }, VaultSecureItem::id)
+                    if (pendingOrder == all.map { it.id }) pendingOrder = null
+                }
+            }
+            LaunchedEffect(interactions) {
+                interactions.interactions.collect { interaction ->
+                    when (interaction) {
+                        is DragInteraction.Cancel -> {
+                            dragBase = null; pendingOrder = null; invalidated = true; localSingles = latestSingles
+                        }
+                        is DragInteraction.Stop -> dragBase?.let { before ->
+                            // Reorder standalone visible slots only; stack membership and hidden cards stay put.
+                            val after = mergeVisibleNoteOrder(before.map { it.id }, localSingles.map { it.id })
+                            if (!invalidated && sourceUnchanged() && after != before.map { it.id }) {
+                                pendingOrder = after
+                                state.reorderWalletItems(after)
+                            } else { pendingOrder = null; localSingles = latestSingles }
+                            dragBase = null
+                        }
+                        else -> Unit
+                    }
+                }
+            }
+            LazyColumn(state = listState, modifier = Modifier.fillMaxSize()
+                .testTag(if (reorder.isAnyItemDragging) "wallet_list_drag_active" else "wallet_list_drag_idle").focusRequester(listFocus)
+                .desktopListKeyboardNavigation(orderedRows, activeRow,
+                    onActiveChange = { id -> activeRow = id; listScope.launch { val index = orderedRows.indexOf(id); if (index >= 0) listState.animateScrollToItem(index) } },
+                    onOpen = ::openItem, onEdit = { id ->
+                        val allowed = id.startsWith("stack:") || visible.firstOrNull { it.id == id }?.let { item -> contextActions(item).any { it.shortcut == DesktopMenuShortcut.EDIT && it.available } } == true
+                        if (allowed) { if (id in visibleIds) openEditor(id) else openItem(id) }
+                    }, onSelectAll = { selected = visibleIds },
+                    onToggleSelection = { modifySelection(it, true, false) },
+                    onRangeSelection = { anchor, id -> if (selectionAnchor == null) selectionAnchor = anchor; modifySelection(id, false, true) }),
+                contentPadding = PaddingValues(12.dp, 12.dp, if (isDesktopUi) 28.dp else 12.dp, 96.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                if (visible.isEmpty()) item { SecondaryEmptyState(stringResource(Res.string.migration_wallet_ime_empty_card_wallet_title)) }
+                items(stacks, key = { "stack:${it.id}" }) { stack ->
+                    val member = all.first { it.id == stack.coverId }
+                    val visibleCover = browseStack != stack.id || showCover
+                    val stackIds = stack.memberIds.filter { it in visibleIds }.toSet()
+                    DesktopItemContextMenu(stackContextActions(stack)) {
+                    Box(Modifier.fillMaxWidth().padding(bottom = 14.dp).desktopItemClickable(
+                        onClick = { openItem("stack:${stack.id}") },
+                        onLongClick = { selected = selected + stackIds },
+                        onModifiedClick = { control, shift -> modifySelection("stack:${stack.id}", control, shift) })) {
+                        Box(Modifier.fillMaxWidth().aspectRatio(85.6f / 53.98f).onGloballyPositioned { coverBounds[stack.id] = it.boundsInWindow() }) {
+                            WalletStackBackplates((stack.memberIds.size - 1).coerceAtMost(3), Modifier.fillMaxSize())
+                            Box(Modifier.fillMaxSize().graphicsLayer { alpha = if (visibleCover) 1f else 0f }) { WalletStackFace(member, state, Modifier.fillMaxSize()) }
+                            val controlAlpha by androidx.compose.animation.core.animateFloatAsState(if (visibleCover) 1f else 0f, androidx.compose.animation.core.tween(120))
+                            Surface(Modifier.align(Alignment.TopEnd).padding(8.dp).graphicsLayer { alpha = controlAlpha }, shape = RoundedCornerShape(24.dp), color = MaterialTheme.colorScheme.surfaceContainerHigh.copy(alpha = .96f)) {
+                                Row(Modifier.padding(start = 12.dp), verticalAlignment = Alignment.CenterVertically) {
+                                    Text(stringResource(Res.string.migration_wallet_wallet_stack_count, stack.memberIds.size), style = MaterialTheme.typography.labelMedium)
+                                    if (selected.isNotEmpty()) Checkbox(stack.memberIds.all { it in selected }, { checked -> selected = if (checked) selected + stack.memberIds.filter { it in visibleIds } else selected - stack.memberIds.toSet() })
+                                    else IconButton(onClick = { stackDialog = stack }, enabled = visibleCover) { Icon(MonicaIcons.Action.more, stringResource(Res.string.migration_wallet_wallet_stack_manage)) }
+                                }
+                            }
+                        }
+                    }
+                    }
+                }
+                items(localSingles, key = { it.id }) { item ->
+                    ReorderableItem(reorder, key = item.id, enabled = reorderEnabled) {
+                        DesktopItemContextMenu(contextActions(item)) {
+                        Box(if (selected.isNotEmpty()) Modifier.longPressDraggableHandle(enabled = reorderEnabled,
+                            interactionSource = interactions, onDragStarted = { startDrag() }) else Modifier) {
+                            WalletListCard(item, item.id in selected, selected.isNotEmpty(),
+                                onClick = { openItem(item.id) },
+                                onLongClick = { selected = selected + item.id }, onSelectionChange = { checked -> selected = if (checked) selected + item.id else selected - item.id },
+                                onFavorite = { mutateFromList { state.toggleSecureItemFavorite(item.id) } }, onDelete = { mutateFromList { deleteIds = setOf(item.id) } },
+                                onMoveUp = { moveItem(item.id, -1) }, onMoveDown = { moveItem(item.id, 1) }, state = state,
+                                onDoubleClick = if (selected.isEmpty()) ({ openEditor(item.id) }) else null,
+                                onModifiedClick = { control, shift -> modifySelection(item.id, control, shift) })
+                            if (selected.isNotEmpty() && isDesktopUi) Box(Modifier.align(Alignment.TopEnd).padding(top = 8.dp, end = 48.dp)) {
+                                DesktopTooltip(stringResource(Res.string.desktop_drag_reorder)) {
+                                    Icon(Icons.Default.DragHandle, stringResource(Res.string.desktop_drag_reorder), Modifier.size(24.dp)
+                                        .testTag("wallet_drag_${item.id}").draggableHandle(enabled = reorderEnabled,
+                                            interactionSource = interactions, onDragStarted = { startDrag() }))
+                                }
+                            }
+                        }
+                        }
+                    }
+                }
+            }
+            DesktopListScrollbar(listState, Modifier.align(Alignment.CenterEnd).fillMaxHeight())
+            if (selected.isNotEmpty()) Surface(Modifier.align(Alignment.BottomCenter).padding(12.dp), shape = RoundedCornerShape(28.dp), color = MaterialTheme.colorScheme.surfaceContainerHighest, tonalElevation = 3.dp, shadowElevation = 8.dp) {
+                Row(Modifier.padding(6.dp), verticalAlignment = Alignment.CenterVertically) {
+                    Text(selected.size.toString(), Modifier.padding(8.dp))
+                    IconButton(onClick = { selected = visibleIds }) { Icon(MonicaIcons.Action.checklist, stringResource(Res.string.migration_wallet_select_all)) }
+                    IconButton(onClick = { addToStack = true }, enabled = selected.size >= 2 || stacks.isNotEmpty()) { Icon(MonicaIcons.Action.grid, stringResource(Res.string.migration_wallet_wallet_stack_create)) }
+                    IconButton(onClick = { mutateFromList { moveOpen = true } }) { Icon(MonicaIcons.Action.folder, stringResource(Res.string.migration_wallet_move_to_category)) }
+                    IconButton(onClick = { mutateFromList { deleteIds = selected } }) { Icon(MonicaIcons.Action.delete, stringResource(Res.string.migration_wallet_delete)) }
+                    IconButton(onClick = { selected = emptySet() }) { Icon(MonicaIcons.Action.clear, stringResource(Res.string.migration_wallet_close)) }
+                }
+            }
+        }
+    }
+    if (deleteIds.isNotEmpty()) AlertDialog(onDismissRequest = { deleteIds = emptySet() }, title = { Text(stringResource(Res.string.migration_wallet_delete)) },
+        text = { Text(stringResource(Res.string.migration_wallet_delete_card_message)) },
+        confirmButton = { TextButton(onClick = { state.requestSecureItemsDeletion(deleteIds.intersect(visibleIds)); deleteIds = emptySet(); selected = emptySet() }) { Text(stringResource(Res.string.migration_wallet_delete), color = MaterialTheme.colorScheme.error) } },
+        dismissButton = { TextButton(onClick = { deleteIds = emptySet() }) { Text(stringResource(Res.string.migration_wallet_cancel)) } })
+    if (moveOpen) AlertDialog(onDismissRequest = { moveOpen = false }, title = { Text(stringResource(Res.string.migration_wallet_move_to_category)) },
+        text = { Column {
+            TextButton(onClick = { state.moveSecureItemsToCategory(selected, null); selected = emptySet(); moveOpen = false }) { Text(stringResource(Res.string.migration_wallet_filter_uncategorized)) }
+            state.categoryRecords.forEach { value -> TextButton(onClick = { state.moveSecureItemsToCategory(selected, value.id); selected = emptySet(); moveOpen = false }) { Text(value.name) } }
+        } }, confirmButton = { TextButton(onClick = { moveOpen = false }) { Text(stringResource(Res.string.migration_wallet_cancel)) } })
+    if (addToStack) AlertDialog(onDismissRequest = { addToStack = false }, title = { Text(stringResource(Res.string.migration_wallet_wallet_stack_create)) },
+        text = { Column {
+            if (selected.size >= 2) TextButton(onClick = { val ids = visible.filter { it.id in selected }.map { it.id }; state.saveWalletStack(VaultWalletStack(state.createItemId(), ids, ids.first())); selected = emptySet(); addToStack = false }) { Text(stringResource(Res.string.migration_wallet_wallet_stack_create)) }
+            stacks.forEach { stack -> TextButton(onClick = { state.saveWalletStack(stack.copy(memberIds = (stack.memberIds + selected).distinct())); selected = emptySet(); addToStack = false }) { Text(stringResource(Res.string.migration_wallet_wallet_stack_add_to_existing) + " · " + all.first { it.id == stack.coverId }.title) } }
+        } }, confirmButton = { TextButton(onClick = { addToStack = false }) { Text(stringResource(Res.string.migration_wallet_cancel)) } })
+    stackDialog?.let { stack -> WalletStackManagement(stack, all, onDismiss = { stackDialog = null }, onSave = { state.saveWalletStack(it); stackDialog = null }, onDissolve = { state.dissolveWalletStack(stack.id); stackDialog = null }) }
+    stacks.firstOrNull { it.id == browseStack }?.let { stack ->
+        val cards = stack.memberIds.mapNotNull { id -> all.firstOrNull { it.id == id } }.filter { it.id in visibleIds }
+        WalletStackBrowser(stack, cards, state, originBounds = coverBounds[stack.id] ?: activeBounds?.let { Rect(it[0], it[1], it[2], it[3]) },
+            initialCardId = focusedCardId ?: stack.coverId, animateEntrance = !browserOpened,
+            onOpened = { browserOpened = true }, onFocusedCardChanged = { focusedCardId = it },
+            onCollapseStart = { focused -> state.saveWalletStack(stack.copy(coverId = focused)) },
+            onRevealCover = { showCover = true }, onDismiss = { browseStack = null; browserOpened = false },
+            onOpenCard = { openDetail(it.id) }, onManage = { stackDialog = stack },
+            reduceAnimations = state.reduceAnimations, loopEnabled = state.walletStackLoopEnabled)
+    }
+    }
+}
+
+@Composable
+private fun WalletStackManagement(stack: VaultWalletStack, items: List<VaultSecureItem>, onDismiss: () -> Unit, onSave: (VaultWalletStack) -> Unit, onDissolve: () -> Unit) {
+    var members by remember(stack) { mutableStateOf(stack.memberIds) }
+    AlertDialog(onDismissRequest = onDismiss, title = { Text(stringResource(Res.string.migration_wallet_wallet_stack_manage)) },
+        text = { Column(Modifier.heightIn(max = 460.dp).verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            Text(stringResource(Res.string.migration_wallet_wallet_stack_manage_hint), style = MaterialTheme.typography.bodySmall)
+            members.forEachIndexed { index, id -> Row(verticalAlignment = Alignment.CenterVertically) {
+                Text(items.firstOrNull { it.id == id }?.title.orEmpty(), Modifier.weight(1f))
+                IconButton(enabled = index > 0, onClick = { members = members.toMutableList().apply { add(index - 1, removeAt(index)) } }) { Icon(MonicaIcons.Action.expandLess, stringResource(Res.string.migration_wallet_move_up)) }
+                IconButton(enabled = index < members.lastIndex, onClick = { members = members.toMutableList().apply { add(index + 1, removeAt(index)) } }) { Icon(MonicaIcons.Action.expandMore, stringResource(Res.string.migration_wallet_move_down)) }
+                IconButton(onClick = { members = members - id }) { Icon(MonicaIcons.Action.clear, stringResource(Res.string.migration_wallet_wallet_stack_remove_card)) }
+            } }
+            TextButton(onClick = onDissolve) { Text(stringResource(Res.string.migration_wallet_wallet_stack_dissolve)) }
+        } }, confirmButton = { TextButton(onClick = { if (members.size < 2) onDissolve() else onSave(stack.copy(memberIds = members, coverId = members.first())) }) { Text(stringResource(Res.string.migration_wallet_save)) } },
+        dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(Res.string.migration_wallet_cancel)) } })
+}

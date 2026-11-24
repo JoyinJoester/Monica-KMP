@@ -1,0 +1,426 @@
+{
+  "date": "2026-11-24",
+  "request": "Refine note editing and preview with M3E",
+  "runs": {
+    "note-m3e01": {
+      "activeProcessorCount": 2,
+      "elapsedSeconds": 250.3582038,
+      "maxHeapMiB": 3072,
+      "maxWorkers": 1,
+      "androidTasks": false,
+      "exitCode": 0,
+      "preflightPassed": true,
+      "inputCount": 1484,
+      "inputsUnchanged": true,
+      "suites": [
+        {
+          "name": "com.monicapass.kmp.ui.desktop.DesktopKeyboardInteractionTest",
+          "tests": 8,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0
+        },
+        {
+          "name": "com.monicapass.kmp.ui.desktop.DesktopMouseAndLayoutInteractionTest",
+          "tests": 15,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0
+        },
+        {
+          "name": "com.monicapass.kmp.ui.desktop.DesktopSelectionRenderingTest",
+          "tests": 4,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0
+        },
+        {
+          "name": "com.monicapass.kmp.ui.MonicaResourceFormattingTest",
+          "tests": 1,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0
+        },
+        {
+          "name": "com.monicapass.kmp.ui.NoteCheckpointInteractionTest",
+          "tests": 2,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0
+        },
+        {
+          "name": "com.monicapass.kmp.ui.NoteDetailInteractionTest",
+          "tests": 8,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0
+        },
+        {
+          "name": "com.monicapass.kmp.ui.NoteDraftEditorInteractionTest",
+          "tests": 9,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0
+        },
+        {
+          "name": "com.monicapass.kmp.ui.secondary.DesktopMarkdownEditingTest",
+          "tests": 6,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0
+        },
+        {
+          "name": "com.monicapass.kmp.ui.secondary.DesktopNoteWorkspaceInteractionTest",
+          "tests": 15,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0
+        }
+      ],
+      "totals": {
+        "tests": 68,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0
+      }
+    },
+    "note-m3e02": {
+      "maxHeapMiB": 3072,
+      "elapsedSeconds": 244.6519398,
+      "androidTasks": false,
+      "activeProcessorCount": 2,
+      "maxWorkers": 1,
+      "exitCode": 0,
+      "preflightPassed": true,
+      "inputCount": 1484,
+      "inputsUnchanged": true,
+      "suites": [
+        {
+          "name": "com.monicapass.kmp.ui.desktop.DesktopKeyboardInteractionTest",
+          "tests": 8,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0
+        },
+        {
+          "name": "com.monicapass.kmp.ui.desktop.DesktopMouseAndLayoutInteractionTest",
+          "tests": 15,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0
+        },
+        {
+          "name": "com.monicapass.kmp.ui.desktop.DesktopSelectionRenderingTest",
+          "tests": 4,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0
+        },
+        {
+          "name": "com.monicapass.kmp.ui.MonicaResourceFormattingTest",
+          "tests": 1,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0
+        },
+        {
+          "name": "com.monicapass.kmp.ui.NoteCheckpointInteractionTest",
+          "tests": 2,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0
+        },
+        {
+          "name": "com.monicapass.kmp.ui.NoteDetailInteractionTest",
+          "tests": 8,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0
+        },
+        {
+          "name": "com.monicapass.kmp.ui.NoteDraftEditorInteractionTest",
+          "tests": 9,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0
+        },
+        {
+          "name": "com.monicapass.kmp.ui.secondary.DesktopMarkdownEditingTest",
+          "tests": 6,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0
+        },
+        {
+          "name": "com.monicapass.kmp.ui.secondary.DesktopNoteWorkspaceInteractionTest",
+          "tests": 15,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0
+        }
+      ],
+      "totals": {
+        "tests": 68,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0
+      }
+    },
+    "note-m3e03": {
+      "activeProcessorCount": 2,
+      "maxHeapMiB": 3072,
+      "maxWorkers": 1,
+      "preflightPassed": true,
+      "exitCode": 1,
+      "elapsedSeconds": 98.9421781,
+      "androidTasks": false,
+      "inputCount": 1484,
+      "inputsUnchanged": true,
+      "suites": [
+        {
+          "name": "com.monicapass.kmp.ui.secondary.DesktopNoteWorkspaceInteractionTest",
+          "tests": 16,
+          "failures": 2,
+          "errors": 0,
+          "skipped": 0
+        }
+      ],
+      "totals": {
+        "tests": 16,
+        "failures": 2,
+        "errors": 0,
+        "skipped": 0
+      }
+    },
+    "note-m3e04": {
+      "maxWorkers": 1,
+      "maxHeapMiB": 3072,
+      "activeProcessorCount": 2,
+      "preflightPassed": true,
+      "androidTasks": false,
+      "elapsedSeconds": 241.8437277,
+      "exitCode": 1,
+      "inputCount": 1484,
+      "inputsUnchanged": true,
+      "suites": [
+        {
+          "name": "com.monicapass.kmp.ui.desktop.DesktopKeyboardInteractionTest",
+          "tests": 8,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0
+        },
+        {
+          "name": "com.monicapass.kmp.ui.desktop.DesktopMouseAndLayoutInteractionTest",
+          "tests": 15,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0
+        },
+        {
+          "name": "com.monicapass.kmp.ui.desktop.DesktopSelectionRenderingTest",
+          "tests": 4,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0
+        },
+        {
+          "name": "com.monicapass.kmp.ui.MonicaResourceFormattingTest",
+          "tests": 1,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0
+        },
+        {
+          "name": "com.monicapass.kmp.ui.NoteCheckpointInteractionTest",
+          "tests": 2,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0
+        },
+        {
+          "name": "com.monicapass.kmp.ui.NoteDetailInteractionTest",
+          "tests": 8,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0
+        },
+        {
+          "name": "com.monicapass.kmp.ui.NoteDraftEditorInteractionTest",
+          "tests": 9,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0
+        },
+        {
+          "name": "com.monicapass.kmp.ui.secondary.DesktopMarkdownEditingTest",
+          "tests": 6,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0
+        },
+        {
+          "name": "com.monicapass.kmp.ui.secondary.DesktopNoteWorkspaceInteractionTest",
+          "tests": 17,
+          "failures": 2,
+          "errors": 0,
+          "skipped": 0
+        }
+      ],
+      "totals": {
+        "tests": 70,
+        "failures": 2,
+        "errors": 0,
+        "skipped": 0
+      }
+    },
+    "note-m3e05": {
+      "activeProcessorCount": 2,
+      "elapsedSeconds": 64.1180063,
+      "preflightPassed": true,
+      "exitCode": 1,
+      "maxWorkers": 1,
+      "maxHeapMiB": 3072,
+      "androidTasks": false,
+      "inputCount": 1484,
+      "inputsUnchanged": true
+    },
+    "note-m3e06": {
+      "maxWorkers": 1,
+      "elapsedSeconds": 236.7961601,
+      "maxHeapMiB": 3072,
+      "preflightPassed": true,
+      "androidTasks": false,
+      "activeProcessorCount": 2,
+      "exitCode": 0,
+      "inputCount": 1484,
+      "inputsUnchanged": true,
+      "suites": [
+        {
+          "name": "com.monicapass.kmp.ui.desktop.DesktopKeyboardInteractionTest",
+          "tests": 8,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0
+        },
+        {
+          "name": "com.monicapass.kmp.ui.desktop.DesktopMouseAndLayoutInteractionTest",
+          "tests": 15,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0
+        },
+        {
+          "name": "com.monicapass.kmp.ui.desktop.DesktopSelectionRenderingTest",
+          "tests": 4,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0
+        },
+        {
+          "name": "com.monicapass.kmp.ui.MonicaResourceFormattingTest",
+          "tests": 1,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0
+        },
+        {
+          "name": "com.monicapass.kmp.ui.NoteCheckpointInteractionTest",
+          "tests": 2,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0
+        },
+        {
+          "name": "com.monicapass.kmp.ui.NoteDetailInteractionTest",
+          "tests": 8,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0
+        },
+        {
+          "name": "com.monicapass.kmp.ui.NoteDraftEditorInteractionTest",
+          "tests": 9,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0
+        },
+        {
+          "name": "com.monicapass.kmp.ui.secondary.DesktopMarkdownEditingTest",
+          "tests": 6,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0
+        },
+        {
+          "name": "com.monicapass.kmp.ui.secondary.DesktopNoteWorkspaceInteractionTest",
+          "tests": 17,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0
+        }
+      ],
+      "totals": {
+        "tests": 70,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0
+      }
+    },
+    "note-m3e-android01": {
+      "exitCode": 0,
+      "maxHeapMiB": 3072,
+      "preflightPassed": true,
+      "maxWorkers": 1,
+      "androidTasks": true,
+      "activeProcessorCount": 2,
+      "elapsedSeconds": 131.044374,
+      "inputCount": 1484,
+      "inputsUnchanged": true
+    }
+  },
+  "sourceHashes": {
+    "composeApp/src/commonMain/kotlin/com/monicapass/kmp/ui/secondary/DesktopNoteWorkspace.kt": "27dc2e553e1fd7fd3cb0aae379ab3003306701165440f15bc4de361fc7ea7e4f",
+    "composeApp/src/commonMain/kotlin/com/monicapass/kmp/ui/secondary/DesktopMarkdownEditor.kt": "7caeb9770a5750b61048071f92dfa594e628736c50b963a74c1d96891724438d",
+    "composeApp/src/commonMain/kotlin/com/monicapass/kmp/ui/secondary/DesktopNoteReadingContent.kt": "ed60ae457299d39869f9857364c58e2fe4369363e629d1e0bf0e4236560977ff",
+    "composeApp/src/commonMain/kotlin/com/monicapass/kmp/ui/secondary/DesktopNoteSurfaces.kt": "5aa4c551d85338adfcb5f4abf05278626cd41fa132b75a35bfc5fede5a79d017",
+    "composeApp/src/commonMain/kotlin/com/monicapass/kmp/ui/secondary/NoteMigrationFields.kt": "62a2feff21e03d733127af38c9ae58866d05183f6e5c37106df84e20f539615c",
+    "composeApp/src/commonMain/kotlin/com/monicapass/kmp/ui/desktop/DesktopKeyboard.kt": "feb5c513fbd05a94c5167f5055d39296ceedf10933f1b6c7452b1a65fec182e4",
+    "composeApp/src/androidMain/kotlin/com/monicapass/kmp/ui/desktop/DesktopKeyboard.android.kt": "0f72c9aee66ba5c42f5282b8c91138d17d217ace6f1da39207470a46238084c9",
+    "composeApp/src/desktopMain/kotlin/com/monicapass/kmp/ui/desktop/DesktopKeyboard.desktop.kt": "4bb0425541d2812efde464b1795158d33756f3782aab8a4eb603a3c99b6a7fe5",
+    "composeApp/src/desktopTest/kotlin/com/monicapass/kmp/ui/secondary/DesktopNoteWorkspaceInteractionTest.kt": "6da78d8e5f7028da8884dc9372eb673c3a9689b3108b89481a06b398a43eedf9"
+  },
+  "canvas": "docs/design/20261124-note-m3e/canvas-url.txt",
+  "nativeHashes": {
+    "entry-first-frame.png": "d5401ff3497348316953738657bc2cdbdd1ed6a8b5f4ce475b3534fd636b37ba",
+    "staged-table-complete.png": "ed219b1bdebb4b723fa7da21cc19734d4fc2135cb695f1285f2d15934582ca32",
+    "performance-scaled-wrapped-top.png": "bbef4ebc3e833504276c9d2073f7280efe775c15cfbbffc9a9df6557d8647c66",
+    "performance-scaled-wrapped-end.png": "f05b1b59f10bc4f5486b094f869776b45021cfbca28957dc2edcf33a0dc4f513",
+    "single-reading-edited.png": "8e260ff491818b0dba637957cc6fc6d2dc608a8e2fbade49aad6d9a50bcd5f03",
+    "single-source-preview-horizontal.png": "e2a2f8820bbe06af3df6e7bf45412f7ab932382cc994949050bd18273aca2751",
+    "source-tools-outline.png": "8e72f2a66e26fd1c8fd52676c87cabfa3c9fa68fa888b9e9b203f3ffbd385ea1",
+    "single-source-preview-dark.png": "b77a9aca0c949a146bad3c0733e14c9bda29d07fb8448090565169cfc21071c4",
+    "single-source-narrow-properties.png": "808c25de4098a3c98fb2266c27349974ea84f196b3a90495159b115744703a4a",
+    "m3e-light-reading-draft.png": "244703dc51bc902228865d5d106e6aeac0cb28749590281281cb8cc4dbb33304",
+    "m3e-narrow-russian-large-find.png": "10531bd67c502629b8109fe2425e1a1ad5d6543abb60c1f52343d4aab67219c3",
+    "m3e-read-grouped-fields-masked.png": "3990fd1046de204328d35e3a5b42b2fac60fe127798c40f7695bb8d1e98736a2",
+    "m3e-edit-grouped-fields.png": "e5983124007d861cf3842dc07963f415716a89f5f7a832b63a0c9d0ee4bc4bad",
+    "m3e-edit-attachment-metadata.png": "b83c5d67351a606a70031ecc30ba724a5c9b4b7907fc8c9baf4d373e6bf9fdef",
+    "m3e-read-attachment-metadata.png": "28b357f87c4c7ab11a3d861d7a6eae660dccf7d84d573ec601dbbe982c637a44",
+    "m3e-light-format.png": "dac7a6c2b5b060aeaec96d6fcc0a423b670c3c5ea4a911cec5d41e36a8db9aa5",
+    "m3e-light-find.png": "1fca19e5b0cb36f33dbe33460eb4e1c82d339ba396ad821059c1f44a9e982b5d",
+    "m3e-light-attachments.png": "ce3e602e2febc1278a51d01406347e386411bcd6cb0c1d379f8e9c70b6cb00a3",
+    "m3e-light-properties.png": "92c81b66a33e412ea82eaf07f984aa9cc4a12fa2f46bb328e13cfd47be7b7a4a",
+    "m3e-light-outline.png": "49caeede45ac52fb852e5ac34906f89fb1b9b2c43118a0a1fcfc12e111fe6543",
+    "m3e-read-attachments.png": "ec27cd8fdc34e181f461d735bf9bf0fa05fd3e9efee7ecd24f651a23d544ba7e",
+    "m3e-read-properties.png": "5b41363c960e38935047b66bebc700bf4d173b82eb90cc81e68ebdda035ca55a",
+    "m3e-read-find.png": "f7921e281bc0d2f3e1d32e42d48f5ec9ba2aea855afd6c615b8a99230a939900",
+    "m3e-read-outline.png": "de200689bf121b83528e18f598f1dca1cfcd7f36ed9a0ea8dcdfed7580996e65"
+  },
+  "limitations": [
+    "Synthetic desktop Compose component harness; no user vault or full OS/IME/multi-monitor visual acceptance.",
+    "Attachment sample covers metadata and UI, not new encrypted payload/export verification.",
+    "Android shared compilation only; no emulator or Android runtime/visual test.",
+    "No commit, push, release, package delivery, or user-instance restart."
+  ]
+}

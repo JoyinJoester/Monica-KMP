@@ -1,0 +1,4 @@
+<resources>
+    <string name="kmp_update_channel_unavailable">Канал выпусков KMP недоступен или общедоступных выпусков пока нет. Проверить актуальность версии не удалось.</string>
+    <string name="kmp_update_platform_unavailable">Вышла новая версия KMP, но подходящий установщик для этой платформы пока не определён однозначно.</string>
+</resources>

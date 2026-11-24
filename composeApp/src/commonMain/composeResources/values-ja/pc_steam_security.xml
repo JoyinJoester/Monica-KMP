@@ -1,0 +1,14 @@
+<resources>
+    <string name="pc_steam_security">アカウントの安全性</string>
+    <string name="pc_steam_login_warning">自分で開始したログインだけを承認してください。端末、場所、IP アドレスを確認します。QR リンクの読み取りと承認は別の操作です。</string>
+    <string name="pc_steam_qr_link">Steam ログインの QR リンク</string>
+    <string name="pc_steam_inspect_login">ログイン情報を読む</string>
+    <string name="pc_steam_refresh_logins">承認待ちのログインを更新</string>
+    <string name="pc_steam_refresh_devices">認証済み端末を更新</string>
+    <string name="pc_steam_current_device">現在のセッション</string>
+    <string name="pc_steam_first_seen">初回使用：%1$s · %2$s</string>
+    <string name="pc_steam_last_seen">最終使用：%1$s · %2$s</string>
+    <string name="pc_steam_remove_warning">サーバーの認証器を削除するとモバイル Guard の保護が停止し、取引が制限される可能性があります。ローカルの復旧情報は保持します。アカウントを確認してください。結果が不明な場合は、次の操作前に Steam で確認してください。</string>
+    <string name="pc_steam_remove">サーバーの認証器を削除</string>
+    <string name="pc_steam_minor_amount">通貨の最小単位 %1$d · %2$s</string>
+</resources>

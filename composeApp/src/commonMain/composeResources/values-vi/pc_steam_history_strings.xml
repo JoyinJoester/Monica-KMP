@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="pc_steam_history_title">Lịch sử phiên Steam</string>
+    <string name="pc_steam_history_open">Xem điểm khôi phục</string>
+    <string name="pc_steam_history_restore_title">Khôi phục phiên Steam</string>
+    <string name="pc_steam_history_review">Xem lại phiên bản này</string>
+    <string name="pc_steam_history_confirm">Khôi phục phiên bản này</string>
+    <string name="pc_steam_history_revision">Bản sửa đổi gốc: %1$s</string>
+    <string name="pc_steam_history_message">Trước khi khôi phục đúng các byte maFile gốc, xác minh cả hai tệp mã hóa đã giữ và toàn bộ mục hiện tại. Những thay đổi sau đó sẽ ngăn khôi phục. Tệp gốc có thể không có SteamID. Việc khôi phục tạo một lần thay thế hoàn chỉnh và điểm khôi phục mới.</string>
+    <string name="pc_steam_history_retained">Giữ lịch sử hiện có, các trường và tệp đính kèm khác. Khi bị gián đoạn, dữ liệu khôi phục được giữ lại; cần xác minh kết quả trước khi ghi tiếp.</string>
+    <string name="pc_steam_history_unavailable">Hiện không thể khôi phục phiên bản này: dữ liệu có thể không còn khớp, thao tác ghi đang tạm dừng hoặc dung lượng khôi phục đã đầy. Đóng và xem lại phiên bản hiện tại trước khi thử lại.</string>
+    <string name="pc_steam_history_failed">Không thể xác minh kết quả khôi phục. Giữ dữ liệu khôi phục và xem tiến trình đã lưu trước khi thử lại.</string>
+</resources>

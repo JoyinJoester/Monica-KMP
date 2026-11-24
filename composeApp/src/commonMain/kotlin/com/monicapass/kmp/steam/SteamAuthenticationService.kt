@@ -18,6 +18,7 @@ data class SteamLoginChallenge(
     }
 }
 
+@kotlinx.serialization.Serializable
 data class SteamAuthenticatedSession(
     val steamId: String,
     val accountName: String,
@@ -26,6 +27,7 @@ data class SteamAuthenticatedSession(
 ) {
     val steamLoginSecure: String
         get() = "$steamId||$accessToken"
+    override fun toString() = "SteamAuthenticatedSession(<redacted>)"
 }
 
 sealed interface SteamCredentialLoginResult {
@@ -59,6 +61,12 @@ sealed interface SteamQrLoginResult {
 }
 
 interface SteamAuthenticationService {
+    suspend fun beginAuthenticator(enrollment: SteamEnrollment): SteamEnrollmentStart =
+        error("Steam enrollment is unavailable")
+
+    suspend fun finalizeAuthenticator(enrollment: SteamEnrollment, activationCode: String): SteamEnrollmentFinish =
+        error("Steam enrollment is unavailable")
+
     suspend fun beginCredentialLogin(accountName: String, password: String): SteamCredentialLoginResult
 
     suspend fun submitCredentialCode(
@@ -74,6 +82,9 @@ interface SteamAuthenticationService {
     suspend fun pollQrLogin(pendingSessionId: String): SteamQrLoginResult
 
     suspend fun refreshSession(steamId: String, refreshToken: String): SteamAuthenticatedSession?
+
+    suspend fun revokeDevice(session: SteamSession, tokenId: String, accountName: String, password: String): Unit =
+        error("Steam device revocation is unavailable")
 
     fun cancel(pendingSessionId: String)
 }

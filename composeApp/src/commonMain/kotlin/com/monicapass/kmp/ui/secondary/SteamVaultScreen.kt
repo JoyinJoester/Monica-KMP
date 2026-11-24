@@ -1,33 +1,38 @@
 package com.monicapass.kmp.ui.secondary
 
+import com.monicapass.kmp.ui.components.MonicaMenuStyle
+import com.monicapass.kmp.ui.components.MonicaDropdownMenu
+import com.monicapass.kmp.ui.components.MonicaDropdownMenuItem
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.DropdownMenu
-import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -45,9 +50,12 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.draw.clip
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -68,6 +76,7 @@ import com.monicapass.kmp.platform.decodeImageBitmap
 import com.monicapass.kmp.platform.renderQrCodePng
 import com.monicapass.kmp.steam.SteamLoginChallenge
 import com.monicapass.kmp.ui.icons.MonicaIcons
+import com.monicapass.kmp.ui.desktop.*
 import com.monicapass.kmp.ui.platform.LocalSensitiveClipboard
 import com.monicapass.kmp.steam.SteamConfirmation
 import com.monicapass.kmp.steam.SteamInventoryGame
@@ -86,35 +95,83 @@ private enum class SteamSection(val label: StringResource) {
     CONFIRMATIONS(Res.string.steam_section_confirmations),
     INVENTORY(Res.string.steam_section_inventory),
     MARKET(Res.string.steam_section_market),
+    SECURITY(Res.string.pc_steam_security),
 }
 
-private enum class SteamAuthenticationMode { CREDENTIALS, QR }
+internal enum class SteamAuthenticationMode { CREDENTIALS, QR }
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun SteamVaultScreen(state: VaultAppState, modifier: Modifier = Modifier) {
+fun SteamVaultScreen(state: VaultAppState, modifier: Modifier = Modifier, onLocal: () -> Unit = {}) {
+    BoxWithConstraints(modifier.fillMaxSize()) {
+        SteamVaultContent(state, Modifier.fillMaxSize(), onLocal, maxWidth >= 960.dp * LocalDensity.current.fontScale)
+    }
+    NativeSteamSessionDialogs(state)
+    ProtectedSteamOnlineDialogs(state)
+    SteamReplacementHistoryDialogs(state.providers, state::refreshSteamNativeAccounts)
+    SteamReplacementRecoveryDialogs(state.providers, state::refreshSteamNativeAccounts)
+}
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun SteamVaultContent(state: VaultAppState, modifier: Modifier, onLocal: () -> Unit, wide: Boolean) {
+    DisposableEffect(state) { onDispose { state.leaveSteamSources() } }
     var nowSeconds by remember { mutableLongStateOf(System.currentTimeMillis() / 1_000) }
     val clipboard = LocalSensitiveClipboard.current
     val scope = rememberCoroutineScope()
+    val listState = rememberLazyListState()
+    var requestedWidth by rememberSaveable { mutableStateOf<Float?>(null) }
     var selectedId by remember { mutableStateOf<String?>(null) }
-    var selectedSection by remember { mutableStateOf(SteamSection.CODE) }
+    var selectedSection by remember { mutableStateOf(SteamSection.CONFIRMATIONS) }
     var itemToDelete by remember { mutableStateOf<VaultSecureItem?>(null) }
     var showAddMethodDialog by remember { mutableStateOf(false) }
     var showTopActionsMenu by remember { mutableStateOf(false) }
     var showStorageSourceMenu by remember { mutableStateOf(false) }
+    val guardSeconds = nowSeconds + state.totpTimeOffsetSeconds
+    // Capture render inputs in the parent. Lazy item compositions must update when
+    // asynchronous native reads finish, even though the VaultAppState instance is unchanged.
+    val nativeSource = state.steamNativeSource
+    val nativeSourceCurrent = state.steamNativeSourceCurrent
+    val nativeAccounts = state.steamOnlineAccounts
+    val nativeSelectedId = state.steamNetworkItemId
+    val nativeBusy = state.steamNetworkBusy || state.steamAuthBusy
+    val nativeReloading = state.steamNativeReloading
+    val nativeFailed = state.steamNetworkError != null || state.steamAuthError != null
+    val protectedSourceEpochMillis = state.currentEpochMillis()
+    LaunchedEffect(state.steamNativeSource, state.steamNativeSourceCurrent, state.steamOnlineAccounts.map { it.id },
+        guardSeconds / 30, selectedSection) {
+        if (selectedSection == SteamSection.CODE && state.steamNativeSourceCurrent) state.nativeSteamGuard.refresh()
+        else state.nativeSteamGuard.clear()
+    }
+    LaunchedEffect(state.steamNativeSource?.key) {
+        selectedSection = SteamSection.CONFIRMATIONS
+        selectedId = null
+    }
     LaunchedEffect(Unit) {
         while (true) {
             nowSeconds = System.currentTimeMillis() / 1_000
+            state.expireProtectedSteamOnline()
             delay(1_000)
         }
     }
     val items = state.visibleSecureItems(VaultSecureItemType.AUTHENTICATOR)
         .filter { it.authenticator?.otpType == VaultOtpType.STEAM }
-    val sessionItems = items.filter { item -> state.steamSession(item.id)?.hasCommunitySession == true }
-    val networkItemId = state.steamNetworkItemId?.takeIf { id -> sessionItems.any { it.id == id } }
-        ?: sessionItems.firstOrNull()?.id
-    LaunchedEffect(networkItemId) {
-        if (networkItemId != state.steamNetworkItemId) state.selectSteamNetworkItem(networkItemId)
+    val sessionItems = state.steamOnlineAccounts.filter { item -> state.steamSession(item.id)?.hasCommunitySession == true }
+    val selectableAccounts = if (state.steamNativeSource != null) state.steamOnlineAccounts else sessionItems
+    val networkItemId = state.steamNetworkItemId?.takeIf { id -> selectableAccounts.any { it.id == id } }
+        ?: selectableAccounts.firstOrNull()?.id
+    LaunchedEffect(networkItemId, state.steamAuthBusy) {
+        // A successful native write invalidates the old revision until the source is reread.
+        // An effect queued by that render can run after the new lease has already been published.
+        // Recheck live accounts rather than applying the render's temporary empty selection.
+        if (!state.steamAuthBusy) {
+            val currentAccounts = state.steamOnlineAccounts.filter {
+                state.steamNativeSource != null || state.steamSession(it.id)?.hasCommunitySession == true
+            }
+            val currentId = state.steamNetworkItemId?.takeIf { id -> currentAccounts.any { it.id == id } }
+                ?: currentAccounts.firstOrNull()?.id
+            if (currentId != state.steamNetworkItemId) state.selectSteamNetworkItem(currentId)
+        }
     }
     val refreshNetwork = {
         if (networkItemId != null) {
@@ -123,6 +180,7 @@ fun SteamVaultScreen(state: VaultAppState, modifier: Modifier = Modifier) {
                 SteamSection.CONFIRMATIONS -> state.refreshSteamConfirmations(itemId!!)
                 SteamSection.INVENTORY -> state.refreshSteamInventory(itemId!!)
                 SteamSection.MARKET -> state.refreshSteamMarket(itemId!!)
+                SteamSection.SECURITY -> state.refreshSteamPendingLogins(itemId!!)
                 SteamSection.CODE -> Unit
             }
         }
@@ -143,6 +201,11 @@ fun SteamVaultScreen(state: VaultAppState, modifier: Modifier = Modifier) {
         return
     }
     val selectedItem = items.firstOrNull { it.id == selectedId }
+    val splitGuard = wide && state.steamNativeSource != null && selectedSection == SteamSection.CODE
+    if (!splitGuard && selectedId?.startsWith("native-steam:") == true && state.steamNativeSource != null) {
+        NativeSteamGuardDetail(state, selectedId!!, guardSeconds, onBack = { selectedId = null }, modifier = modifier)
+        return
+    }
     if (selectedItem != null) {
         SteamGuardDetailPage(
             item = selectedItem,
@@ -160,23 +223,32 @@ fun SteamVaultScreen(state: VaultAppState, modifier: Modifier = Modifier) {
         }
         return
     }
+    BoxWithConstraints(modifier.fillMaxSize()) {
+    val viewportWidth = maxWidth
+    val splitWidth = desktopSplitWidth(requestedWidth?.dp ?: viewportWidth * .42f, viewportWidth)
+    val compactGuardToolbar = isDesktopUi && splitGuard && splitWidth < 500.dp * LocalDensity.current.fontScale
+    Row(Modifier.fillMaxSize()) {
     Scaffold(
-        modifier = modifier,
+        modifier = if (splitGuard) (if (isDesktopUi) Modifier.width(splitWidth) else Modifier.weight(.42f))
+            .testTag("steam_native_guard_list_pane") else Modifier.fillMaxSize(),
         topBar = {
             SecondaryExpressiveTopBar(
                 state = state,
-                title = "Steam",
+                title = if (compactGuardToolbar) "" else stringResource(if (selectedSection == SteamSection.CODE) Res.string.nav_steam else Res.string.pc_steam_online),
                 searchHint = when (selectedSection) {
                     SteamSection.CODE -> stringResource(Res.string.steam_search_tokens_hint)
                     SteamSection.CONFIRMATIONS -> stringResource(Res.string.steam_search_confirmations_hint)
                     SteamSection.INVENTORY -> stringResource(Res.string.steam_search_inventory_hint)
                     SteamSection.MARKET -> stringResource(Res.string.steam_search_market_hint)
+                    SteamSection.SECURITY -> stringResource(Res.string.pc_steam_security)
                 },
                 actions = {
+                    if (!compactGuardToolbar) TextButton(onClick = onLocal, modifier = Modifier.testTag("steam_online_back")) { Text(stringResource(Res.string.pc_steam_local)) }
                     if (selectedSection != SteamSection.CODE) {
                         IconButton(
                             onClick = refreshNetwork,
-                            enabled = networkItemId != null && !state.steamNetworkBusy,
+                            modifier = Modifier.testTag("steam_online_refresh"),
+                            enabled = networkItemId?.let { state.steamSession(it)?.hasCommunitySession } == true && !state.steamNetworkBusy,
                         ) {
                             if (state.steamNetworkBusy) {
                                 CircularProgressIndicator(modifier = Modifier.size(20.dp), strokeWidth = 2.dp)
@@ -186,29 +258,38 @@ fun SteamVaultScreen(state: VaultAppState, modifier: Modifier = Modifier) {
                         }
                     }
                     Box {
-                        IconButton(onClick = { showStorageSourceMenu = true }) {
+                        IconButton(onClick = { showStorageSourceMenu = true }, modifier = Modifier.testTag("steam_source_menu")) {
                             Icon(MonicaIcons.Action.folder, contentDescription = stringResource(Res.string.kmp_steam_storage_source))
                         }
-                        DropdownMenu(
+                        MonicaDropdownMenu(
                             expanded = showStorageSourceMenu,
                             onDismissRequest = { showStorageSourceMenu = false },
-                        ) {
-                            DropdownMenuItem(
+                            style = MonicaMenuStyle.CHOICE) {
+                            MonicaDropdownMenuItem(
                                 text = { Text(stringResource(Res.string.kmp_steam_local_storage)) },
                                 leadingIcon = { Icon(MonicaIcons.Action.folder, contentDescription = null) },
-                                trailingIcon = {
+                                trailingIcon = if (state.steamNativeSource == null) {
+                                    {
                                     Icon(MonicaIcons.Action.check, contentDescription = stringResource(Res.string.steam_selected_account_marker))
-                                },
-                                onClick = { showStorageSourceMenu = false },
-                            )
+                                    }
+                                } else null,
+                                onClick = { state.selectSteamNativeSource(null); showStorageSourceMenu = false },
+                                selected = state.steamNativeSource == null)
+                            listOfNotNull(state.providers.nativeSteamSource(), state.providers.mdbx.nativeSteamSource()).forEach { source ->
+                                MonicaDropdownMenuItem(text = { Text(source.name) },
+                                    leadingIcon = { Icon(MonicaIcons.Action.folder, null) },
+                                    selected = state.steamNativeSource?.key == source.key,
+                                    onClick = { state.selectSteamNativeSource(source); selectedSection = SteamSection.CONFIRMATIONS; showStorageSourceMenu = false },
+                                    modifier = Modifier.testTag("steam_native_source_${if (source.key.startsWith("bitwarden:")) "bitwarden" else if (source.key.startsWith("mdbx:")) "mdbx" else "keepass"}"))
+                            }
                             if (selectedSection != SteamSection.CODE) {
                                 sessionItems.forEach { account ->
-                                    DropdownMenuItem(
+                                    MonicaDropdownMenuItem(
                                         text = {
                                             Column {
                                                 Text(account.title)
                                                 Text(
-                                                    account.authenticator?.accountName.orEmpty().ifBlank { stringResource(Res.string.steam_code_label) },
+                                                    account.accountName.ifBlank { stringResource(Res.string.steam_code_label) },
                                                     style = MaterialTheme.typography.bodySmall,
                                                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                                                 )
@@ -227,21 +308,26 @@ fun SteamVaultScreen(state: VaultAppState, modifier: Modifier = Modifier) {
                                             state.selectSteamNetworkItem(account.id)
                                             showStorageSourceMenu = false
                                         },
-                                    )
+                                        selected = account.id == networkItemId)
                                 }
                             }
                         }
                     }
                     Box {
-                        IconButton(onClick = { showTopActionsMenu = true }) {
+                        IconButton(onClick = { showTopActionsMenu = true }, modifier = Modifier.testTag("steam_online_menu")) {
                             Icon(MonicaIcons.Action.more, contentDescription = stringResource(Res.string.field_action_more))
                         }
-                        DropdownMenu(
+                        MonicaDropdownMenu(
                             expanded = showTopActionsMenu,
                             onDismissRequest = { showTopActionsMenu = false },
-                        ) {
+                            style = MonicaMenuStyle.CHOICE) {
+                            if (compactGuardToolbar) MonicaDropdownMenuItem(
+                                text = { Text(stringResource(Res.string.pc_steam_local)) },
+                                leadingIcon = { Icon(MonicaIcons.Navigation.back, null) },
+                                modifier = Modifier.testTag("steam_local_menu"),
+                                onClick = { showTopActionsMenu = false; onLocal() })
                             SteamSection.entries.forEach { section ->
-                                DropdownMenuItem(
+                                MonicaDropdownMenuItem(
                                     text = { Text(stringResource(section.label)) },
                                     leadingIcon = {
                                         Icon(
@@ -250,6 +336,7 @@ fun SteamVaultScreen(state: VaultAppState, modifier: Modifier = Modifier) {
                                                 SteamSection.CONFIRMATIONS -> MonicaIcons.Field.security
                                                 SteamSection.INVENTORY -> MonicaIcons.Navigation.wallet
                                                 SteamSection.MARKET -> MonicaIcons.Navigation.dashboard
+                                                SteamSection.SECURITY -> MonicaIcons.Field.security
                                             },
                                             contentDescription = null,
                                         )
@@ -267,27 +354,43 @@ fun SteamVaultScreen(state: VaultAppState, modifier: Modifier = Modifier) {
                                         selectedId = null
                                         showTopActionsMenu = false
                                     },
-                                )
+                                    selected = selectedSection == section,
+                                    modifier = Modifier.testTag("steam_section_${section.name.lowercase()}"))
                             }
-                            DropdownMenuItem(
+                            MonicaDropdownMenuItem(
                                 text = { Text(stringResource(Res.string.steam_add_account_button)) },
                                 leadingIcon = { Icon(MonicaIcons.Action.add, contentDescription = null) },
                                 onClick = {
                                     showTopActionsMenu = false
                                     showAddMethodDialog = true
-                                },
-                            )
+                                })
                         }
                     }
                 },
             )
         },
     ) { padding ->
+        Box(Modifier.fillMaxSize().padding(padding)) {
         LazyColumn(
-            modifier = Modifier.fillMaxSize().padding(padding),
+            state = listState,
+            modifier = Modifier.fillMaxSize().padding(end = if (isDesktopUi) 12.dp else 0.dp).testTag("steam_native_guard_list"),
+            horizontalAlignment = Alignment.CenterHorizontally,
             contentPadding = PaddingValues(16.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
+            if (state.providers.steamReplacementHistoryKeys.isNotEmpty()) item("steam-session-history") {
+                SteamReplacementHistoryEntries(state.providers, Modifier.widthIn(max = 840.dp))
+            }
+            if (state.providers.steamReplacementRecoveryKeys.isNotEmpty()) item("steam-session-recovery") {
+                SteamReplacementRecoveryEntries(state.providers, Modifier.widthIn(max = 840.dp))
+            }
+            if (nativeSource != null) item("native-source") {
+                SteamNativeSourceCard(state, nativeSource, nativeSourceCurrent, nativeAccounts, nativeSelectedId, nativeBusy, nativeFailed, nativeReloading,
+                    Modifier.widthIn(max = 840.dp).fillMaxWidth(), compact = selectedSection == SteamSection.CODE)
+            }
+            if (nativeSource?.expiresAtEpochMillis != null) item("protected-steam-access") {
+                ProtectedSteamOnlineAccess(state, protectedSourceEpochMillis, Modifier.widthIn(max = 840.dp))
+            }
             if (selectedSection != SteamSection.CODE) {
                 item("network") {
                     SteamNetworkSection(
@@ -297,11 +400,32 @@ fun SteamVaultScreen(state: VaultAppState, modifier: Modifier = Modifier) {
                         selectedItemId = networkItemId,
                         onRefresh = refreshNetwork,
                         onOpenSessionSetup = {
-                            val firstItem = items.firstOrNull()
-                            if (firstItem == null) showAddMethodDialog = true else selectedId = firstItem.id
+                            if (state.steamNativeSource != null) state.selectSteamNetworkItem(state.steamOnlineAccounts.firstOrNull()?.id)
+                            else {
+                                val firstItem = items.firstOrNull()
+                                if (firstItem == null) showAddMethodDialog = true else selectedId = firstItem.id
+                            }
                         },
-                        modifier = Modifier.fillMaxWidth(),
+                        modifier = Modifier.widthIn(max = 840.dp).fillMaxWidth(),
                     )
+                }
+            } else if (state.steamNativeSource != null) {
+                val guards = state.nativeSteamGuard.visible(guardSeconds).filter {
+                    state.searchQuery.isBlank() || it.title.contains(state.searchQuery, true) || it.accountName.contains(state.searchQuery, true)
+                }
+                if (guards.isEmpty() && nativeSourceCurrent) item("guard-status") {
+                    Text(stringResource(if (nativeAccounts.isEmpty()) Res.string.steam_empty_title else Res.string.kmp_steam_guard_checking),
+                        Modifier.testTag("steam_native_guard_status"))
+                }
+                val unifiedProgress = state.uiCustomizationPreferences.validatorUnifiedProgressBar ==
+                    com.monicapass.kmp.domain.UiCustomizationPreferences.UNIFIED_PROGRESS_ENABLED
+                if (guards.isNotEmpty() && unifiedProgress) item("guard-progress") {
+                    NativeSteamGuardProgress(state, Modifier.widthIn(max = 840.dp))
+                }
+                items(guards, key = { it.id }) { view ->
+                    NativeSteamGuardCard(state, view, onOpen = {
+                        scope.launch { if (state.nativeSteamGuard.validate(view.id)) selectedId = view.id }
+                    }, modifier = Modifier.widthIn(max = 840.dp), showProgress = !unifiedProgress)
                 }
             } else {
                 if (items.isEmpty()) item("empty") { SecondaryEmptyState(stringResource(Res.string.steam_empty_title)) }
@@ -384,6 +508,17 @@ fun SteamVaultScreen(state: VaultAppState, modifier: Modifier = Modifier) {
             }
             }
         }
+        DesktopListScrollbar(listState, Modifier.align(Alignment.CenterEnd).fillMaxHeight())
+        }
+    }
+    if (splitGuard) {
+        if (isDesktopUi) DesktopSplitHandle(splitWidth, viewportWidth, { requestedWidth = it.value })
+        Box(Modifier.weight(if (isDesktopUi) 1f else .58f).fillMaxSize().testTag("steam_native_guard_detail_pane")) {
+            selectedId?.let { id -> NativeSteamGuardDetail(state, id, guardSeconds,
+                onBack = { selectedId = null }, modifier = Modifier.fillMaxSize(), showProgress = false) }
+        }
+    }
+    }
     }
 
     itemToDelete?.let { item ->
@@ -457,17 +592,111 @@ fun SteamVaultScreen(state: VaultAppState, modifier: Modifier = Modifier) {
 }
 
 @Composable
+private fun SteamNativeSourceCard(state: VaultAppState, source: com.monicapass.kmp.steam.NativeSteamSource,
+    current: Boolean, accounts: List<com.monicapass.kmp.steam.SteamOnlineAccount>, selectedId: String?, busy: Boolean,
+    failed: Boolean, reloading: Boolean, modifier: Modifier = Modifier, compact: Boolean = false) {
+    var authenticationMode by remember { mutableStateOf<SteamAuthenticationMode?>(null) }
+    var authenticationId by remember { mutableStateOf<String?>(null) }
+    var completeIdentity by remember { mutableStateOf(false) }
+    val bitwarden = source is com.monicapass.kmp.steam.BitwardenNativeSteamSource
+    LaunchedEffect(source, current, state.steamForeground) { authenticationMode = null; authenticationId = null }
+    if (current && authenticationMode != null && authenticationId != null) SteamAuthenticationDialog(
+        item = null, mode = authenticationMode!!, nowSeconds = System.currentTimeMillis() / 1000, state = state,
+        nativeItemId = authenticationId, completeNativeIdentity = completeIdentity, onDismiss = { state.cancelSteamAuthentication(); authenticationMode = null; authenticationId = null })
+    if (compact) {
+        Surface(modifier.testTag("steam_native_source_card"), shape = RoundedCornerShape(16.dp),
+            color = MaterialTheme.colorScheme.surfaceContainerLow) {
+            Row(Modifier.padding(12.dp), verticalAlignment = Alignment.CenterVertically) {
+                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                    Text(source.name, style = MaterialTheme.typography.titleSmall)
+                    Text(stringResource(if (reloading) Res.string.pc_steam_native_checking else if (!current) Res.string.pc_steam_native_stale else if (bitwarden && source.requiresSessionReview) Res.string.pc_steam_session_source_ready
+                        else if (bitwarden) Res.string.pc_steam_bitwarden_readonly else Res.string.kmp_steam_guard_read_only),
+                        modifier = if (reloading) Modifier.testTag("steam_native_checking") else Modifier,
+                        style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    if (failed) Text(stringResource(Res.string.pc_steam_failed),
+                        style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.error)
+                }
+                DesktopTooltip(stringResource(Res.string.pc_steam_native_reload)) { IconButton(onClick = state::refreshSteamNativeAccounts, enabled = !busy,
+                    modifier = Modifier.testTag("steam_native_reload")) {
+                    if (reloading) CircularProgressIndicator(Modifier.size(20.dp), strokeWidth = 2.dp)
+                    else Icon(MonicaIcons.Action.refresh, stringResource(Res.string.pc_steam_native_reload))
+                } }
+            }
+        }
+        return
+    }
+    Card(modifier.testTag("steam_native_source_card"), shape = RoundedCornerShape(16.dp),
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow)) {
+        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            Text(source.name, style = MaterialTheme.typography.titleMedium)
+            Text(stringResource(if (!current) Res.string.pc_steam_native_stale else if (bitwarden) Res.string.pc_steam_bitwarden_scope else Res.string.pc_steam_native_scope),
+                color = MaterialTheme.colorScheme.onSurfaceVariant)
+            if (bitwarden && current) Text(stringResource(if (source.requiresSessionReview) Res.string.pc_steam_session_source_ready else Res.string.pc_steam_bitwarden_readonly),
+                modifier = Modifier.testTag("steam_bitwarden_source_scope"), style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant)
+            if (failed) Text(stringResource(Res.string.pc_steam_failed),
+                color = MaterialTheme.colorScheme.error)
+            if (!compact) accounts.forEach { account ->
+                TextButton(onClick = { state.selectSteamNetworkItem(account.id) },
+                    modifier = Modifier.fillMaxWidth().testTag("steam_native_account_${account.id.substringAfterLast(':')}")) {
+                    Text(account.title, Modifier.weight(1f))
+                    if (account.id == selectedId) Icon(MonicaIcons.Action.check, stringResource(Res.string.steam_selected_account_marker))
+                }
+            }
+            TextButton(onClick = state::refreshSteamNativeAccounts, enabled = !busy,
+                modifier = Modifier.testTag("steam_native_reload")) {
+                if (reloading) {
+                    CircularProgressIndicator(Modifier.size(16.dp), strokeWidth = 2.dp)
+                    Spacer(Modifier.width(8.dp))
+                }
+                Text(stringResource(if (reloading) Res.string.pc_steam_native_checking else Res.string.pc_steam_native_reload),
+                    modifier = if (reloading) Modifier.testTag("steam_native_checking") else Modifier)
+            }
+            if (selectedId != null && current && !compact && (!bitwarden || source.requiresSessionReview)) {
+                TextButton(onClick = { state.refreshSteamSession(selectedId) },
+                    enabled = !busy && state.canRefreshNativeSteamSession(selectedId),
+                    modifier = Modifier.testTag("steam_native_refresh_session")) { Text(stringResource(Res.string.pc_steam_native_refresh_session)) }
+                if (state.canCompleteNativeSteamIdentity(selectedId)) TextButton(
+                    onClick = { authenticationId = selectedId; completeIdentity = true; authenticationMode = SteamAuthenticationMode.CREDENTIALS },
+                    enabled = !state.steamNetworkBusy && !state.steamAuthBusy, modifier = Modifier.testTag("steam_native_complete_identity")) {
+                    Text(stringResource(Res.string.steam_steamid_completion_login_button))
+                }
+                TextButton(onClick = { authenticationId = selectedId; completeIdentity = false; authenticationMode = SteamAuthenticationMode.CREDENTIALS },
+                    enabled = !busy && state.canUpdateNativeSteamSession(selectedId),
+                    modifier = Modifier.testTag("steam_native_login")) { Text(stringResource(Res.string.steam_add_method_login)) }
+                TextButton(onClick = { authenticationId = selectedId; completeIdentity = false; authenticationMode = SteamAuthenticationMode.QR; state.beginSteamQrLogin(selectedId) },
+                    enabled = !busy && state.canUpdateNativeSteamSession(selectedId)) {
+                    Text(stringResource(Res.string.steam_add_method_qr_login))
+                }
+                if (!state.canUpdateNativeSteamSession(selectedId) && !state.canCompleteNativeSteamIdentity(selectedId)) Text(stringResource(Res.string.pc_steam_native_readonly),
+                    style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            }
+        }
+    }
+}
+
+@Composable
 private fun SteamNetworkSection(
     section: SteamSection,
     state: VaultAppState,
-    sessionItems: List<VaultSecureItem>,
+    sessionItems: List<com.monicapass.kmp.steam.SteamOnlineAccount>,
     selectedItemId: String?,
     onRefresh: () -> Unit,
     onOpenSessionSetup: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    var itemToSell by remember { mutableStateOf<SteamInventoryItem?>(null) }
+    var itemsToSell by remember { mutableStateOf<List<SteamInventoryItem>>(emptyList()) }
     var listingToCancel by remember { mutableStateOf<SteamMarketListing?>(null) }
+    var actionReview by remember { mutableStateOf<SteamActionReview?>(null) }
+    var reviewPending by remember { mutableStateOf(false) }
+    val pending = state.pendingSteamAction(selectedItemId)
+    LaunchedEffect(selectedItemId, state.steamForeground) { itemsToSell = emptyList(); listingToCancel = null; actionReview = null; reviewPending = false }
+    actionReview?.let { review -> SteamProtectedActionDialog(state, review) { actionReview = null } }
+    if (reviewPending && pending != null) AlertDialog(onDismissRequest = { reviewPending = false },
+        title = { Text(stringResource(Res.string.pc_steam_review_confirm)) },
+        text = { Text(stringResource(Res.string.pc_steam_review_warning)) },
+        confirmButton = { TextButton(onClick = { selectedItemId?.let(state::acknowledgeSteamReview); reviewPending = false }) { Text(stringResource(Res.string.confirm)) } },
+        dismissButton = { TextButton(onClick = { reviewPending = false }) { Text(stringResource(Res.string.cancel)) } })
     Column(modifier, verticalArrangement = Arrangement.spacedBy(12.dp)) {
         if (sessionItems.isEmpty()) {
             SteamNetworkInfoCard(
@@ -478,75 +707,79 @@ private fun SteamNetworkSection(
             )
             return@Column
         }
+        val selected = sessionItems.firstOrNull { it.id == selectedItemId }
+        selected?.let { account ->
+            Card(Modifier.fillMaxWidth(), shape = RoundedCornerShape(12.dp),
+                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow)) {
+                Row(Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 10.dp), verticalAlignment = Alignment.CenterVertically) {
+                    Surface(Modifier.size(36.dp), shape = CircleShape, color = MaterialTheme.colorScheme.surfaceContainerHighest) {
+                        Icon(MonicaIcons.Field.security, null, modifier = Modifier.padding(8.dp), tint = MaterialTheme.colorScheme.onSurfaceVariant)
+                    }
+                    Spacer(Modifier.width(12.dp))
+                    Column(Modifier.weight(1f)) {
+                        Text(stringResource(Res.string.steam_current_confirmation_account), style = MaterialTheme.typography.labelMedium,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        Text(account.title, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold)
+                    }
+                    Text(stringResource(Res.string.steam_status_ready), style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.primary)
+                }
+            }
+        }
+        if (pending != null) {
+            Text(stringResource(Res.string.pc_steam_pending, pending.title), color = MaterialTheme.colorScheme.error)
+            TextButton(onClick = { reviewPending = true }, enabled = !state.steamNetworkBusy && pending.id in state.steamReviewReady,
+                modifier = Modifier.testTag("steam_pending_review")) { Text(stringResource(Res.string.pc_steam_review)) }
+            if (pending.id !in state.steamReviewReady) Text(stringResource(Res.string.pc_steam_refresh_review))
+        }
         if (state.steamNetworkError != null) {
             SteamNetworkInfoCard(
                 title = stringResource(Res.string.kmp_steam_network_failed),
-                body = state.steamNetworkError.orEmpty(),
-                actionLabel = stringResource(Res.string.attachment_retry),
+                body = stringResource(Res.string.pc_steam_failed),
+                actionLabel = stringResource(Res.string.refresh),
                 onAction = onRefresh,
                 error = true,
             )
         }
         state.steamNetworkMessage?.let { message ->
-            Text(message, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.tertiary)
+            Text(stringResource(if (state.steamMarketSellResult?.requiresConfirmation == true) Res.string.pc_steam_sale_confirmation else Res.string.pc_steam_completed), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.tertiary)
         }
         when (section) {
-            SteamSection.CONFIRMATIONS -> SteamConfirmationsContent(state, selectedItemId, onRefresh)
+            SteamSection.CONFIRMATIONS -> SteamConfirmationsContent(state, selectedItemId, onRefresh) { confirmations, accept ->
+                selectedItemId?.let { id -> actionReview = SteamActionReview(id, selected?.title.orEmpty(),
+                    confirmations.joinToString("\n\n") { "${it.headline}\n${it.summary}\n#${it.id}" },
+                    if (accept) Res.string.steam_approve else Res.string.steam_reject, destructive = !accept) {
+                        state.respondSteamConfirmations(id, confirmations, accept, it)
+                    } }
+            }
             SteamSection.INVENTORY -> SteamInventoryContent(
                 state = state,
                 selectedItemId = selectedItemId,
                 onRefresh = onRefresh,
-                onSell = { itemToSell = it },
+                onSell = { itemsToSell = it },
             )
             SteamSection.MARKET -> SteamMarketContent(
                 state = state,
                 selectedItemId = selectedItemId,
                 onRefresh = onRefresh,
                 onCancel = { listingToCancel = it },
+                onCancelBatch = { rows -> selectedItemId?.let { id ->
+                    actionReview = SteamActionReview(id, selected?.title.orEmpty(),
+                        rows.joinToString("\n\n") { "${it.name}\n#${it.listingId}" }, Res.string.steam_market_cancel_listing, destructive = true) {
+                        state.cancelSteamMarketListings(id, rows, it)
+                    }
+                } },
             )
+            SteamSection.SECURITY -> SteamAccountSecurityContent(state, selectedItemId) { actionReview = it }
             SteamSection.CODE -> Unit
         }
     }
-    itemToSell?.let { item ->
-        var priceText by remember(item.assetId) { mutableStateOf("") }
-        val price = priceText.toIntOrNull()
-        AlertDialog(
-            onDismissRequest = { if (!state.steamNetworkBusy) itemToSell = null },
-            title = { Text(stringResource(Res.string.steam_market_list_for_sale)) },
-            text = {
-                Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                    Text(item.name.ifBlank { item.marketHashName.ifBlank { stringResource(Res.string.kmp_steam_item) } })
-                    Text(
-                        stringResource(Res.string.kmp_steam_sell_price_hint),
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
-                    OutlinedTextField(
-                        value = priceText,
-                        onValueChange = { priceText = it.filter(Char::isDigit).take(9) },
-                        label = { Text(stringResource(Res.string.steam_market_you_receive)) },
-                        singleLine = true,
-                        isError = priceText.isNotBlank() && (price == null || price <= 0),
-                    )
-                }
-            },
-            confirmButton = {
-                TextButton(
-                    onClick = {
-                        if (price != null && price > 0 && selectedItemId != null) {
-                            state.sellSteamInventoryItem(selectedItemId, item, price)
-                            itemToSell = null
-                        }
-                    },
-                    enabled = !state.steamNetworkBusy && price != null && price > 0 && selectedItemId != null,
-                ) { Text(stringResource(Res.string.steam_market_list_for_sale)) }
-            },
-            dismissButton = {
-                TextButton(onClick = { itemToSell = null }, enabled = !state.steamNetworkBusy) {
-                    Text(stringResource(Res.string.cancel))
-                }
-            },
-        )
+    if (itemsToSell.isNotEmpty() && selectedItemId != null) {
+        val id = selectedItemId
+        SteamBatchSellDialog(state, id, itemsToSell, onDismiss = { itemsToSell = emptyList() }) { entries, wallet, summary ->
+            actionReview = SteamActionReview(id, sessionItems.firstOrNull { it.id == id }?.title.orEmpty(), summary,
+                Res.string.steam_market_list_for_sale) { state.sellSteamInventoryItems(id, entries, wallet, it) }
+            itemsToSell = emptyList()
+        }
     }
     listingToCancel?.let { listing ->
         AlertDialog(
@@ -558,10 +791,15 @@ private fun SteamNetworkSection(
             confirmButton = {
                 TextButton(
                     onClick = {
-                        if (selectedItemId != null) state.cancelSteamMarketListing(selectedItemId, listing)
+                        if (selectedItemId != null) {
+                            val id = selectedItemId
+                            actionReview = SteamActionReview(id, listing.name, listing.listingId, Res.string.steam_market_cancel_listing, destructive = true) {
+                                state.cancelSteamMarketListing(id, listing, it)
+                            }
+                        }
                         listingToCancel = null
                     },
-                    enabled = !state.steamNetworkBusy && selectedItemId != null,
+                    enabled = !state.steamNetworkBusy && pending == null && selectedItemId != null,
                 ) { Text(stringResource(Res.string.steam_market_cancel_listing), color = MaterialTheme.colorScheme.error) }
             },
             dismissButton = {
@@ -574,256 +812,20 @@ private fun SteamNetworkSection(
 }
 
 @Composable
-private fun SteamConfirmationsContent(
-    state: VaultAppState,
-    selectedItemId: String?,
-    onRefresh: () -> Unit,
-) {
-    val query = state.searchQuery.trim()
-    val confirmations = state.steamConfirmations.filter { confirmation ->
-        query.isBlank() || listOf(confirmation.headline, confirmation.summary, confirmation.type)
-            .any { it.contains(query, ignoreCase = true) }
-    }
-    if (confirmations.isEmpty()) {
-        SteamNetworkInfoCard(
-            title = if (state.steamNetworkBusy) {
-                stringResource(Res.string.kmp_steam_loading_confirmations)
-            } else {
-                stringResource(Res.string.steam_no_confirmations)
-            },
-            body = if (state.steamNetworkBusy) {
-                stringResource(Res.string.kmp_steam_loading_confirmations_detail)
-            } else {
-                stringResource(Res.string.kmp_steam_refresh_confirmations_hint)
-            },
-            actionLabel = stringResource(Res.string.refresh),
-            onAction = onRefresh,
-        )
-        return
-    }
-    confirmations.forEach { confirmation ->
-        SteamConfirmationCard(
-            confirmation = confirmation,
-            enabled = !state.steamNetworkBusy && selectedItemId != null,
-            onRespond = { accept ->
-                selectedItemId?.let { state.respondSteamConfirmation(it, confirmation, accept) }
-            },
-        )
-    }
-}
-
-@Composable
-private fun SteamConfirmationCard(
-    confirmation: SteamConfirmation,
-    enabled: Boolean,
-    onRespond: (Boolean) -> Unit,
-) {
-    Card(
-        modifier = Modifier.fillMaxWidth(),
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerHigh),
-    ) {
-        Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Icon(MonicaIcons.Field.security, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
-                Spacer(Modifier.width(10.dp))
-                Column(Modifier.weight(1f)) {
-                    Text(
-                        confirmation.headline.ifBlank { stringResource(Res.string.steam_confirmation_action_title) },
-                        style = MaterialTheme.typography.titleMedium,
-                    )
-                    Text(
-                        confirmation.type.ifBlank { stringResource(Res.string.steam_confirmations_label) },
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
-                }
-                if (confirmation.creationTime > 0L) {
-                    Text(
-                        formatEpochDate(confirmation.creationTime * 1_000L),
-                        style = MaterialTheme.typography.labelSmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
-                }
-            }
-            if (confirmation.summary.isNotBlank()) {
-                Text(confirmation.summary, style = MaterialTheme.typography.bodyMedium)
-            }
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                Button(onClick = { onRespond(true) }, enabled = enabled) {
-                    Icon(MonicaIcons.Action.check, contentDescription = null)
-                    Spacer(Modifier.width(6.dp))
-                    Text(stringResource(Res.string.steam_approve))
-                }
-                OutlinedButton(onClick = { onRespond(false) }, enabled = enabled) {
-                    Icon(MonicaIcons.Action.clear, contentDescription = null)
-                    Spacer(Modifier.width(6.dp))
-                    Text(stringResource(Res.string.steam_reject))
-                }
-            }
-        }
-    }
-}
-
-@Composable
-private fun SteamInventoryContent(
-    state: VaultAppState,
-    selectedItemId: String?,
-    onRefresh: () -> Unit,
-    onSell: (SteamInventoryItem) -> Unit,
-) {
-    val overview = state.steamInventoryOverview
-    if (overview == null) {
-        SteamNetworkInfoCard(
-            title = if (state.steamNetworkBusy) {
-                stringResource(Res.string.kmp_steam_loading_inventory)
-            } else {
-                stringResource(Res.string.kmp_steam_inventory_not_loaded)
-            },
-            body = stringResource(Res.string.kmp_steam_inventory_overview_hint),
-            actionLabel = stringResource(Res.string.refresh),
-            onAction = onRefresh,
-        )
-        return
-    }
-    if (overview.games.isEmpty()) {
-        SteamNetworkInfoCard(
-            title = stringResource(Res.string.steam_inventory_empty),
-            body = stringResource(Res.string.kmp_steam_inventory_empty_detail),
-            actionLabel = stringResource(Res.string.refresh),
-            onAction = onRefresh,
-        )
-    } else {
-        Text(stringResource(Res.string.kmp_steam_inventory_contexts), style = MaterialTheme.typography.titleMedium)
-        overview.games.forEach { game ->
-            SteamInventoryGameCard(
-                game = game,
-                enabled = !state.steamNetworkBusy && selectedItemId != null,
-                onOpen = {
-                    selectedItemId?.let { state.loadSteamInventory(it, game.appId, game.contextId) }
-                },
-            )
-        }
-    }
-    state.steamInventoryPage?.let { page ->
-        Text(
-            stringResource(
-                Res.string.kmp_steam_inventory_items_count,
-                page.items.size,
-                page.totalCount.takeIf { it > 0 }?.let { "/$it" }.orEmpty(),
-            ),
-            style = MaterialTheme.typography.titleMedium,
-        )
-        if (page.items.isEmpty()) {
-            Text(stringResource(Res.string.steam_inventory_empty), color = MaterialTheme.colorScheme.onSurfaceVariant)
-        } else {
-            page.items.forEach { item ->
-                SteamInventoryItemCard(
-                    item = item,
-                    enabled = !state.steamNetworkBusy,
-                    onQuote = { state.loadSteamMarketPrice(item.appId, item.marketHashName) },
-                    onHistory = {
-                        selectedItemId?.let { state.loadSteamMarketHistory(it, item.appId, item.marketHashName) }
-                    },
-                    onSell = { onSell(item) },
-                )
-            }
-        }
-        if (page.hasMore && page.lastAssetId != null && page.items.firstOrNull() != null) {
-            val first = page.items.first()
-            OutlinedButton(
-                onClick = { selectedItemId?.let { state.loadSteamInventory(it, first.appId, first.contextId, page.lastAssetId) } },
-                enabled = !state.steamNetworkBusy && selectedItemId != null,
-                modifier = Modifier.fillMaxWidth(),
-            ) { Text(stringResource(Res.string.kmp_steam_load_more_inventory)) }
-        }
-    }
-    SteamMarketQuoteContent(state)
-}
-
-@Composable
-private fun SteamInventoryGameCard(
-    game: SteamInventoryGame,
-    enabled: Boolean,
-    onOpen: () -> Unit,
-) {
-    Card(
-        modifier = Modifier.fillMaxWidth().clickable(enabled = enabled, onClick = onOpen),
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerHigh),
-    ) {
-        Row(Modifier.fillMaxWidth().padding(16.dp), verticalAlignment = Alignment.CenterVertically) {
-            Icon(MonicaIcons.Navigation.steam, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
-            Spacer(Modifier.width(12.dp))
-            Column(Modifier.weight(1f)) {
-                Text(game.name.ifBlank { "App ${game.appId}" }, style = MaterialTheme.typography.titleMedium)
-                Text(
-                    stringResource(
-                        Res.string.kmp_steam_inventory_context_count,
-                        game.contextName.ifBlank { stringResource(Res.string.steam_section_inventory) },
-                        game.itemCount,
-                    ),
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
-            }
-            TextButton(onClick = onOpen, enabled = enabled) { Text(stringResource(Res.string.attachment_open)) }
-        }
-    }
-}
-
-@Composable
-private fun SteamInventoryItemCard(
-    item: SteamInventoryItem,
-    enabled: Boolean,
-    onQuote: () -> Unit,
-    onHistory: () -> Unit,
-    onSell: () -> Unit,
-) {
-    Card(
-        modifier = Modifier.fillMaxWidth(),
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerHigh),
-    ) {
-        Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-            Text(item.name.ifBlank { item.marketHashName.ifBlank { stringResource(Res.string.kmp_steam_item) } }, style = MaterialTheme.typography.titleSmall)
-            if (item.marketHashName.isNotBlank()) {
-                Text(item.marketHashName, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-            }
-            Text(
-                stringResource(
-                    Res.string.kmp_steam_inventory_item_status,
-                    item.amount,
-                    if (item.marketable) stringResource(Res.string.kmp_steam_marketable) else stringResource(Res.string.steam_inventory_not_marketable),
-                    if (item.tradable) stringResource(Res.string.kmp_steam_tradable) else "",
-                ),
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
-            if (item.marketable && item.marketHashName.isNotBlank()) {
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    OutlinedButton(onClick = onQuote, enabled = enabled) { Text(stringResource(Res.string.kmp_steam_view_quote)) }
-                    TextButton(onClick = onHistory, enabled = enabled) {
-                        Icon(MonicaIcons.Action.history, contentDescription = null)
-                        Spacer(Modifier.width(4.dp))
-                        Text(stringResource(Res.string.history))
-                    }
-                    if (item.tradable) {
-                        TextButton(onClick = onSell, enabled = enabled) { Text(stringResource(Res.string.steam_market_list_for_sale)) }
-                    }
-                }
-            }
-        }
-    }
-}
-
-@Composable
 private fun SteamMarketContent(
     state: VaultAppState,
     selectedItemId: String?,
     onRefresh: () -> Unit,
     onCancel: (SteamMarketListing) -> Unit,
+    onCancelBatch: (List<SteamMarketListing>) -> Unit,
 ) {
+    var selected by remember(selectedItemId, state.steamForeground) { mutableStateOf(emptySet<SteamMarketListing>()) }
+    val enabled = !state.steamNetworkBusy && selectedItemId != null && state.pendingSteamAction(selectedItemId) == null
+    val selectedRows = state.steamMarketListings?.items.orEmpty().filter { it in selected }
     val listings = state.steamMarketListings
     if (listings == null) {
         SteamNetworkInfoCard(
-            title = if (state.steamNetworkBusy) {
+            title = if (state.steamNetworkBusy && !state.steamNativeReloading) {
                 stringResource(Res.string.kmp_steam_loading_market)
             } else {
                 stringResource(Res.string.kmp_steam_market_not_loaded)
@@ -841,17 +843,28 @@ private fun SteamMarketContent(
         )
     } else {
         Text(stringResource(Res.string.kmp_steam_my_listings, listings.totalActive), style = MaterialTheme.typography.titleMedium)
-        listings.items.forEach { listing -> SteamMarketListingCard(listing, onCancel = { onCancel(listing) }) }
+        SteamSelectionBar(selectedRows.size, enabled, selected.isNotEmpty(),
+            onSelectAll = { selected = listings.items.filter { it.active }.take(100).toSet() },
+            onClear = { selected = emptySet() })
+        if (selectedRows.isNotEmpty()) TextButton(onClick = { onCancelBatch(selectedRows.toList()); selected = emptySet() },
+            enabled = enabled, modifier = Modifier.testTag("steam_market_batch_cancel")) {
+            Text(stringResource(Res.string.steam_market_cancel_listing), color = MaterialTheme.colorScheme.error)
+        }
+        listings.items.forEach { listing -> SteamMarketListingCard(listing, enabled, listing in selectedRows,
+            onSelect = { selected = if (listing in selected) selected - listing else if (selected.size < 100) selected + listing else selected },
+            onCancel = { onCancel(listing) }) }
         if (listings.hasMore && selectedItemId != null) {
-            Text(stringResource(Res.string.kmp_steam_more_listings), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            OutlinedButton(onClick = { state.refreshSteamMarket(selectedItemId, listings.nextStart) }, enabled = !state.steamNetworkBusy) {
+                Text(stringResource(Res.string.kmp_steam_more_listings))
+            }
         }
     }
     SteamMarketQuoteContent(state)
 }
 
 @Composable
-private fun SteamMarketQuoteContent(state: VaultAppState) {
-    state.steamMarketPrice?.let { price ->
+internal fun SteamMarketQuoteContent(state: VaultAppState, target: Pair<Int, String>? = null) {
+    state.steamMarketPrice?.takeIf { target == null || target == state.steamMarketPriceTarget }?.let { price ->
         Card(
             modifier = Modifier.fillMaxWidth(),
             colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.primaryContainer),
@@ -864,7 +877,7 @@ private fun SteamMarketQuoteContent(state: VaultAppState) {
             }
         }
     }
-    if (state.steamMarketHistory.isNotEmpty()) {
+    if (state.steamMarketHistory.isNotEmpty() && (target == null || target == state.steamMarketHistoryTarget)) {
         Text(stringResource(Res.string.kmp_steam_price_history, state.steamMarketHistory.size), style = MaterialTheme.typography.titleMedium)
         state.steamMarketHistory.takeLast(20).reversed().forEach { point ->
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
@@ -876,13 +889,18 @@ private fun SteamMarketQuoteContent(state: VaultAppState) {
 }
 
 @Composable
-private fun SteamMarketListingCard(listing: SteamMarketListing, onCancel: () -> Unit) {
+private fun SteamMarketListingCard(listing: SteamMarketListing, enabled: Boolean, selected: Boolean, onSelect: () -> Unit, onCancel: () -> Unit) {
     Card(
         modifier = Modifier.fillMaxWidth(),
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerHigh),
+        shape = RoundedCornerShape(20.dp),
+        colors = CardDefaults.cardColors(containerColor = if (selected) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surfaceContainerLow),
     ) {
         Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-            Text(listing.name.ifBlank { listing.marketHashName.ifBlank { stringResource(Res.string.kmp_steam_listing) } }, style = MaterialTheme.typography.titleSmall)
+            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                androidx.compose.material3.Checkbox(selected, { onSelect() }, enabled = enabled && listing.active,
+                    modifier = Modifier.testTag("steam_market_select_${listing.listingId}"))
+                Text(listing.name.ifBlank { listing.marketHashName.ifBlank { stringResource(Res.string.kmp_steam_listing) } }, style = MaterialTheme.typography.titleSmall)
+            }
             if (listing.marketHashName.isNotBlank()) Text(listing.marketHashName, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
             Text(
                 stringResource(
@@ -893,7 +911,7 @@ private fun SteamMarketListingCard(listing: SteamMarketListing, onCancel: () -> 
                 ),
                 style = MaterialTheme.typography.bodySmall,
             )
-            TextButton(onClick = onCancel) {
+            TextButton(onClick = onCancel, enabled = enabled && listing.active) {
                 Icon(MonicaIcons.Action.delete, contentDescription = null)
                 Spacer(Modifier.width(4.dp))
                 Text(stringResource(Res.string.steam_market_cancel_listing))
@@ -903,7 +921,7 @@ private fun SteamMarketListingCard(listing: SteamMarketListing, onCancel: () -> 
 }
 
 @Composable
-private fun SteamNetworkInfoCard(
+internal fun SteamNetworkInfoCard(
     title: String,
     body: String,
     actionLabel: String,
@@ -995,7 +1013,8 @@ private fun SteamGuardDetailPage(
             }
             Card(
                 modifier = Modifier.fillMaxWidth(),
-                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerHigh),
+                shape = RoundedCornerShape(12.dp),
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow),
             ) {
                 Column(Modifier.fillMaxWidth().padding(18.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
                     SteamDetailRow(stringResource(Res.string.import_type_steam_device_id_label), data.steamDeviceId, clipboard, scope)
@@ -1024,6 +1043,14 @@ private fun SteamGuardDetailPage(
                     Icon(MonicaIcons.Action.copy, contentDescription = null)
                     Text(stringResource(Res.string.copy_verification_code))
                 }
+            }
+            if (data.steamRefreshToken.isNotBlank() && state.steamAuthenticationAvailable) {
+                OutlinedButton(enabled = !state.steamAuthBusy && !state.steamNetworkBusy,
+                    onClick = { state.refreshSteamSession(item.id) }, modifier = Modifier.testTag("steam_session_refresh")) {
+                    Text(stringResource(Res.string.pc_steam_refresh_session))
+                }
+                if (state.steamAuthTargetItemId == item.id && state.steamAuthError != null)
+                    Text(stringResource(Res.string.pc_steam_refresh_session_failed), color = MaterialTheme.colorScheme.error)
             }
             SteamSessionBindingCard(
                 sessionReady = state.steamSession(item.id)?.hasCommunitySession == true,
@@ -1107,18 +1134,36 @@ private fun SteamSessionBindingCard(
 }
 
 @Composable
-private fun SteamAuthenticationDialog(
-    item: VaultSecureItem,
+internal fun SteamAuthenticationDialog(
+    item: VaultSecureItem?,
     mode: SteamAuthenticationMode,
     nowSeconds: Long,
     state: VaultAppState,
     onDismiss: () -> Unit,
+    nativeItemId: String? = null,
+    completeNativeIdentity: Boolean = false,
 ) {
-    val data = item.authenticator ?: return
-    var accountName by remember(item.id) { mutableStateOf(data.accountName) }
-    var password by remember(item.id) { mutableStateOf("") }
-    var challengeCode by remember(item.id) { mutableStateOf("") }
-    val targetMatches = state.steamAuthTargetItemId == item.id
+    val data = item?.authenticator
+    val isNew = item == null && nativeItemId == null
+    val itemKey = nativeItemId ?: item?.id ?: "new-steam-account"
+    var accountName by remember(itemKey) { mutableStateOf(data?.accountName ?: state.steamOnlineAccounts.firstOrNull { it.id == nativeItemId }?.accountName.orEmpty()) }
+    var password by remember(itemKey) { mutableStateOf("") }
+    var challengeCode by remember(itemKey) { mutableStateOf("") }
+    var remark by remember(itemKey) { mutableStateOf("") }
+    var showPasswordPicker by remember(itemKey) { mutableStateOf(false) }
+    var remoteReviewShown by remember(itemKey) { mutableStateOf(false) }
+    val active = state.isUnlocked && state.steamForeground
+    LaunchedEffect(active) { if (!active) onDismiss() }
+    if (!active) return
+    val targetMatches = state.steamAuthTargetItemId == itemKey
+    if (state.steamNativeSessionReview != null || state.steamNativeSessionWritePending) {
+        LaunchedEffect(Unit) { remoteReviewShown = true; password = ""; challengeCode = ""; showPasswordPicker = false }
+        return
+    }
+    if (remoteReviewShown && !targetMatches) {
+        LaunchedEffect(Unit) { onDismiss() }
+        return
+    }
     val credentialChallenge = state.steamCredentialChallenge.takeIf { targetMatches }
     val qrChallenge = state.steamQrChallenge.takeIf { targetMatches }
     val codeChallenge = credentialChallenge?.challenges?.firstOrNull(SteamLoginChallenge::requiresCode)
@@ -1131,6 +1176,12 @@ private fun SteamAuthenticationDialog(
         ?.joinToString("\n")
         .orEmpty()
         .ifBlank { defaultChallengeMessage }
+    val identityReview = state.steamNativeIdentityReview.takeIf { targetMatches && completeNativeIdentity }
+    if (identityReview != null) {
+        LaunchedEffect(identityReview) { password = ""; challengeCode = ""; showPasswordPicker = false }
+        NativeSteamIdentityReviewDialog(state, identityReview, onDismiss)
+        return
+    }
     val authenticationSucceeded = targetMatches && state.steamAuthMessage != null
     val authenticationIssue = state.steamAuthIssue.takeIf { targetMatches }
     val authenticationError = state.steamAuthError.takeIf { targetMatches }
@@ -1165,17 +1216,17 @@ private fun SteamAuthenticationDialog(
         repeat(40) {
             delay(3_000L)
             if (
-                state.steamAuthTargetItemId != item.id ||
+                state.steamAuthTargetItemId != itemKey ||
                 state.steamCredentialChallenge?.pendingSessionId != pendingSessionId ||
                 state.steamAuthMessage != null ||
                 state.steamAuthError != null ||
                 state.steamAuthIssue != null
             ) return@LaunchedEffect
             state.pollSteamCredentialLogin()
-            while (state.steamAuthBusy && state.steamAuthTargetItemId == item.id) delay(100L)
+            while (state.steamAuthBusy && state.steamAuthTargetItemId == itemKey) delay(100L)
         }
         if (
-            state.steamAuthTargetItemId == item.id &&
+            state.steamAuthTargetItemId == itemKey &&
             state.steamCredentialChallenge?.pendingSessionId == pendingSessionId
         ) state.timeoutSteamAuthentication()
     }
@@ -1196,39 +1247,43 @@ private fun SteamAuthenticationDialog(
         repeat(60) {
             delay(2_000L)
             if (
-                state.steamAuthTargetItemId != item.id ||
+                state.steamAuthTargetItemId != itemKey ||
                 state.steamQrChallenge?.pendingSessionId != pendingSessionId ||
                 state.steamAuthMessage != null ||
                 state.steamAuthError != null ||
                 state.steamAuthIssue != null
             ) return@LaunchedEffect
             state.pollSteamQrLogin()
-            while (state.steamAuthBusy && state.steamAuthTargetItemId == item.id) delay(100L)
+            while (state.steamAuthBusy && state.steamAuthTargetItemId == itemKey) delay(100L)
         }
         if (
-            state.steamAuthTargetItemId == item.id &&
+            state.steamAuthTargetItemId == itemKey &&
             state.steamQrChallenge?.pendingSessionId == pendingSessionId
         ) state.timeoutSteamAuthentication()
     }
 
     AlertDialog(
+        shape = RoundedCornerShape(28.dp),
+        containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
         onDismissRequest = onDismiss,
         title = {
             Text(
                 stringResource(
                     when {
                         credentialChallenge != null -> Res.string.steam_verification_required
+                        completeNativeIdentity -> Res.string.steam_steamid_completion_login_title
                         mode == SteamAuthenticationMode.QR -> Res.string.steam_qr_login_import_title
+                        isNew -> Res.string.steam_login_title
                         else -> Res.string.steam_account_rebind_login_title
                     },
                 ),
             )
         },
         text = {
-            Column(
-                modifier = Modifier.fillMaxWidth().heightIn(max = 520.dp).verticalScroll(rememberScrollState()),
+            SteamDialogBody(
+                modifier = Modifier.fillMaxWidth(),
                 horizontalAlignment = Alignment.CenterHorizontally,
-                verticalArrangement = Arrangement.spacedBy(12.dp),
+                verticalArrangement = Arrangement.spacedBy(10.dp),
             ) {
                 if (authenticationSucceeded) {
                     Icon(
@@ -1238,14 +1293,15 @@ private fun SteamAuthenticationDialog(
                         modifier = Modifier.size(36.dp),
                     )
                     Text(
-                        text = stringResource(Res.string.steam_account_rebind_done),
+                        text = stringResource(if (completeNativeIdentity && state.steamSession(itemKey)?.identitySecret.isNullOrBlank()) Res.string.steam_steamid_completion_code_only_done else if (completeNativeIdentity) Res.string.steam_steamid_completion_done else Res.string.steam_account_rebind_done),
+                        modifier = Modifier.testTag("steam_authentication_success"),
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
                 } else {
                     val issueText = when (authenticationIssue) {
                         SteamAuthenticationIssue.ACCOUNT_MISMATCH -> stringResource(Res.string.kmp_steam_account_mismatch)
                         SteamAuthenticationIssue.TIMEOUT -> stringResource(Res.string.steam_login_approval_timeout)
-                        null -> authenticationError
+                        null -> authenticationError?.let { stringResource(Res.string.pc_steam_failed) }
                     }
                     if (!issueText.isNullOrBlank()) {
                         Text(issueText, color = MaterialTheme.colorScheme.error)
@@ -1253,17 +1309,22 @@ private fun SteamAuthenticationDialog(
                     when (mode) {
                         SteamAuthenticationMode.CREDENTIALS -> {
                             if (credentialChallenge == null) {
-                                Text(
-                                    text = stringResource(Res.string.kmp_steam_session_binding_description),
-                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                )
+                                if (completeNativeIdentity) Text(stringResource(Res.string.steam_steamid_completion_login_message),
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant)
+                                else if (item != null) Text(stringResource(Res.string.kmp_steam_session_binding_description), color = MaterialTheme.colorScheme.onSurfaceVariant)
+                                OutlinedButton(onClick = { showPasswordPicker = true }, enabled = !state.steamAuthBusy,
+                                    modifier = Modifier.fillMaxWidth().testTag("steam_login_choose_password")) {
+                                    Icon(MonicaIcons.Navigation.passkey, contentDescription = null)
+                                    Spacer(Modifier.width(8.dp))
+                                    Text(stringResource(Res.string.autofill_select_password))
+                                }
                                 OutlinedTextField(
                                     value = accountName,
                                     onValueChange = { accountName = it },
                                     label = { Text(stringResource(Res.string.steam_login_account_label)) },
                                     enabled = !state.steamAuthBusy,
                                     singleLine = true,
-                                    modifier = Modifier.fillMaxWidth(),
+                                    modifier = Modifier.fillMaxWidth().testTag("steam_login_account"),
                                 )
                                 OutlinedTextField(
                                     value = password,
@@ -1272,7 +1333,13 @@ private fun SteamAuthenticationDialog(
                                     visualTransformation = PasswordVisualTransformation(),
                                     enabled = !state.steamAuthBusy,
                                     singleLine = true,
-                                    modifier = Modifier.fillMaxWidth(),
+                                    modifier = Modifier.fillMaxWidth().testTag("steam_login_password"),
+                                )
+                                if (isNew) OutlinedTextField(
+                                    value = remark, onValueChange = { remark = it.take(1024) },
+                                    label = { Text(stringResource(Res.string.steam_remark_optional_label)) },
+                                    enabled = !state.steamAuthBusy, singleLine = true,
+                                    modifier = Modifier.fillMaxWidth().testTag("steam_login_remark"),
                                 )
                             } else {
                                 if (supportsPolling) {
@@ -1298,9 +1365,9 @@ private fun SteamAuthenticationDialog(
                                         label = { Text(stringResource(Res.string.steam_code_label)) },
                                         enabled = !state.steamAuthBusy,
                                         singleLine = true,
-                                        modifier = Modifier.fillMaxWidth(),
+                                        modifier = Modifier.fillMaxWidth().testTag("steam_login_code"),
                                     )
-                                    if (codeChallenge.confirmationType == SteamLoginChallenge.DEVICE_CODE) {
+                                    if (codeChallenge.confirmationType == SteamLoginChallenge.DEVICE_CODE && data != null) {
                                         OutlinedButton(
                                             onClick = { challengeCode = generateVaultOtp(data, nowSeconds) },
                                             enabled = !state.steamAuthBusy,
@@ -1316,7 +1383,7 @@ private fun SteamAuthenticationDialog(
                         }
                         SteamAuthenticationMode.QR -> {
                             Text(
-                                text = stringResource(Res.string.kmp_steam_qr_binding_description),
+                                text = stringResource(if (isNew) Res.string.steam_qr_login_import_waiting else Res.string.kmp_steam_qr_binding_description),
                                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                             )
                             if (qrChallenge != null) {
@@ -1345,15 +1412,19 @@ private fun SteamAuthenticationDialog(
         },
         confirmButton = {
             when {
-                authenticationSucceeded -> TextButton(onClick = onDismiss) { Text(stringResource(Res.string.ok)) }
+                authenticationSucceeded -> TextButton(onClick = onDismiss,
+                    modifier = Modifier.testTag("steam_authentication_done")) { Text(stringResource(Res.string.ok)) }
                 mode == SteamAuthenticationMode.CREDENTIALS && credentialChallenge == null -> {
                     TextButton(
                         onClick = {
                             val submittedPassword = password
-                            state.beginSteamCredentialLogin(item.id, accountName, submittedPassword)
+                            if (completeNativeIdentity) state.beginNativeSteamIdentityLogin(itemKey, accountName, submittedPassword)
+                            else if (isNew) state.beginSteamNewAccountLogin(accountName, submittedPassword, remark = remark)
+                            else state.beginSteamCredentialLogin(itemKey, accountName, submittedPassword)
                             password = ""
                         },
                         enabled = accountName.isNotBlank() && password.isNotBlank() && !state.steamAuthBusy,
+                        modifier = Modifier.testTag("steam_login_submit"),
                     ) { Text(stringResource(Res.string.steam_login_button)) }
                 }
                 mode == SteamAuthenticationMode.CREDENTIALS && codeChallenge != null -> {
@@ -1373,7 +1444,7 @@ private fun SteamAuthenticationDialog(
                 }
                 mode == SteamAuthenticationMode.QR -> {
                     TextButton(
-                        onClick = { state.beginSteamQrLogin(item.id) },
+                        onClick = { if (isNew) state.beginSteamNewAccountLogin("", "", qr = true) else state.beginSteamQrLogin(itemKey) },
                         enabled = !state.steamAuthBusy,
                     ) { Text(stringResource(Res.string.steam_qr_login_import_refresh)) }
                 }
@@ -1381,9 +1452,20 @@ private fun SteamAuthenticationDialog(
             }
         },
         dismissButton = {
-            TextButton(onClick = onDismiss) { Text(stringResource(Res.string.cancel)) }
+            if (!authenticationSucceeded) {
+                TextButton(onClick = onDismiss, modifier = Modifier.testTag("steam_authentication_cancel")) {
+                    Text(stringResource(Res.string.cancel))
+                }
+            }
         },
     )
+    if (showPasswordPicker && credentialChallenge == null && !state.steamAuthBusy) {
+        SteamLoginPasswordPicker(state, onSelect = { entry ->
+            accountName = entry.username.trim()
+            password = entry.password
+            showPasswordPicker = false
+        }, onDismiss = { showPasswordPicker = false })
+    }
 }
 
 @Composable
@@ -1426,7 +1508,7 @@ private fun SteamQrLoginCodeImage(challengeUrl: String) {
     }
 }
 
-private fun formatSteamCode(code: String): String = if (code.length == 5) {
+internal fun formatSteamCode(code: String): String = if (code.length == 5) {
     "${code.take(2)} ${code.drop(2)}"
 } else code
 

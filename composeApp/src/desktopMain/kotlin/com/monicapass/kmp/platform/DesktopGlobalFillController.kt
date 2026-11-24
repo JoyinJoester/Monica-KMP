@@ -1,0 +1,541 @@
+package com.monicapass.kmp.platform
+
+import androidx.compose.runtime.*
+import androidx.compose.foundation.background
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.awt.ComposePanel
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.unit.Density
+import com.monicapass.kmp.domain.generateVaultOtp
+import com.monicapass.kmp.domain.VaultEntry
+import com.monicapass.kmp.platform.globalfill.*
+import com.monicapass.kmp.presentation.VaultAppState
+import com.monicapass.kmp.presentation.VaultLanguage
+import com.monicapass.kmp.ui.MonicaResourceProvider
+import com.monicapass.kmp.ui.MonicaTheme
+import java.awt.*
+import java.awt.event.WindowAdapter
+import java.awt.event.WindowEvent
+import java.io.File
+import java.nio.file.Files
+import java.nio.file.LinkOption.NOFOLLOW_LINKS
+import java.nio.file.StandardCopyOption.*
+import java.nio.file.AtomicMoveNotSupportedException
+import java.util.concurrent.CompletableFuture
+import java.util.concurrent.atomic.AtomicBoolean
+import java.util.concurrent.atomic.AtomicLong
+import java.util.concurrent.atomic.AtomicReference
+import javax.swing.JDialog
+import javax.swing.WindowConstants
+import kotlinx.coroutines.*
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
+import monica_kmp.composeapp.generated.resources.*
+import org.jetbrains.compose.resources.getString
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.ui.graphics.toArgb
+import androidx.compose.ui.graphics.luminance
+import androidx.compose.material3.surfaceColorAtElevation
+import androidx.compose.ui.unit.dp
+import kotlin.coroutines.resume
+import kotlin.coroutines.resumeWithException
+import kotlin.math.roundToInt
+
+@Composable
+internal fun ObserveDesktopGlobalFillSession(state: VaultAppState?, update: (Boolean, Long) -> Unit) {
+    val unlocked = state?.isUnlocked == true
+    val version = state?.desktopSessionVersion ?: Long.MIN_VALUE
+    SideEffect { update(unlocked, version) }
+}
+
+internal class DesktopGlobalFillSessionGate {
+    private data class Session(val unlocked: Boolean, val version: Long, val epoch: Long)
+    private val current = AtomicReference(Session(false, Long.MIN_VALUE, 0))
+    fun update(unlocked: Boolean, version: Long): Boolean {
+        while (true) {
+            val previous = current.get()
+            if (previous.unlocked == unlocked && previous.version == version) return false
+            if (current.compareAndSet(previous, Session(unlocked, version, previous.epoch + 1))) return true
+        }
+    }
+    fun authorization(): () -> Boolean {
+        val expected = current.get()
+        return { expected.unlocked && current.get() == expected }
+    }
+    val unlocked: Boolean get() = current.get().unlocked
+}
+
+/** A passive capture is authorized for one idle interval, never across a popup or fill. */
+internal class DesktopGlobalFillActivityGate {
+    private data class Activity(val capture: Long? = null, val popup: Boolean = false, val fills: Int = 0)
+    private val current = AtomicReference(Activity())
+    private fun update(transform: (Activity) -> Activity) {
+        while (true) {
+            val previous = current.get()
+            val next = transform(previous)
+            if (next == previous || current.compareAndSet(previous, next)) return
+        }
+    }
+    fun beginCapture(revision: Long) = update { it.copy(capture = revision) }
+    fun endCapture(revision: Long) = update { if (it.capture == revision) it.copy(capture = null) else it }
+    fun popupOpened() = update { it.copy(popup = true) }
+    fun popupClosed() = update { it.copy(popup = false) }
+    fun beginFill() = update { it.copy(fills = it.fills + 1) }
+    fun endFill() = update { it.copy(fills = (it.fills - 1).coerceAtLeast(0)) }
+    val filling: Boolean get() = current.get().fills > 0
+    fun passiveAuthorization(): () -> Boolean {
+        val expected = current.get()
+        val idle = expected.capture == null && !expected.popup && expected.fills == 0
+        return { idle && current.get() === expected }
+    }
+}
+
+/** No target/account data is retained when a native result cannot be confirmed. */
+internal class DesktopGlobalFillOutcomeReminder {
+    private val pending = AtomicBoolean(false)
+    fun interrupted() { pending.set(true) }
+    fun observe(result: WindowsFillStatus) {
+        if (result in setOf(WindowsFillStatus.PARTIAL, WindowsFillStatus.TIMEOUT, WindowsFillStatus.FAILED,
+                WindowsFillStatus.CANCELLED, WindowsFillStatus.SESSION_REVOKED)) interrupted()
+    }
+    fun consume(): Boolean = pending.getAndSet(false)
+}
+
+/** One owned popup. Fields are resolved on the EDT only after an explicit selection. */
+class DesktopGlobalFillController(
+    private val owner: Window,
+    private val preferences: DesktopWorkspacePreferences,
+    dataDirectory: File,
+    private val stateProvider: () -> VaultAppState?,
+    private val onOpenMain: () -> Unit,
+    private val onExit: () -> Unit,
+    private val onLock: () -> Unit = { stateProvider()?.lock() },
+) : AutoCloseable {
+    private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
+    private val engine = WindowsAccessibilityFill()
+    private val session = DesktopGlobalFillSessionGate()
+    private val activation = AtomicLong()
+    private val activity = DesktopGlobalFillActivityGate()
+    private val outcomeReminder = DesktopGlobalFillOutcomeReminder()
+    private val closed = AtomicBoolean(false)
+    private val started = AtomicBoolean(false)
+    private val shortcutMutex = Mutex()
+    private val shortcutStore = DesktopGlobalFillPreferences(File(dataDirectory, "global-fill-shortcut.txt"))
+    private val hotkey = WindowsGlobalHotkey(::showFill)
+    private val tray = DesktopFillTray(onShowFill = ::showFill, onOpenMonica = { onEdt { dismiss(); onOpenMain() } },
+        onLock = { onEdt { dismiss(); onLock() } }, onExit = { onEdt { dismiss(); onExit() } },
+        onInteractionStart = { captureTrayTarget() }, onShowMenu = if (com.sun.jna.Platform.isWindows()) null else ::showTrayMenu)
+    private var popup: JDialog? = null
+    private var popupFocus: WindowAdapter? = null
+    private var uiUnlocked by mutableStateOf(false)
+    private var shortcutLabel by mutableStateOf(GlobalFillShortcut.DEFAULT.canonicalLabel)
+    private var shortcutBusy by mutableStateOf(false)
+    private var status by mutableStateOf(GlobalFillMessage.NONE)
+    private var uncertaintyVisible by mutableStateOf(false)
+    private var language: VaultLanguage? = null
+    private var fillPlacement by mutableStateOf(preferences.fillPlacement())
+    val isTrayAvailable: Boolean get() = tray.isStarted && !closed.get()
+    val hotkeyTermination: CompletableFuture<Unit> get() = hotkey.termination
+
+    fun start() {
+        if (!started.compareAndSet(false, true) || closed.get()) return
+        onEdt { if (!closed.get()) tray.start() }
+        scope.launch {
+            shortcutMutex.withLock {
+                val requested = withContext(Dispatchers.IO) { shortcutStore.read() } ?: GlobalFillShortcut.DEFAULT
+                var result = hotkey.update(requested).await()
+                if (result.status != GlobalHotkeyUpdateStatus.SUCCESS && requested != GlobalFillShortcut.DEFAULT) {
+                    result = hotkey.update(GlobalFillShortcut.DEFAULT).await()
+                }
+                onEdt {
+                    if (!closed.get()) {
+                        shortcutLabel = result.shortcut?.canonicalLabel ?: GlobalFillShortcut.DEFAULT.canonicalLabel
+                        status = shortcutStatus(result.status)
+                        refreshTrayLabels()
+                    }
+                }
+            }
+        }
+    }
+
+    /** Main calls this after every unlocked-session change; a lock revokes running native writes. */
+    fun updateSession(unlocked: Boolean, sessionVersion: Long) {
+        if (closed.get()) return
+        if (session.update(unlocked, sessionVersion)) {
+            if (activity.filling) outcomeReminder.interrupted()
+            activation.incrementAndGet()
+            engine.cancel()
+            onEdt { uiUnlocked = unlocked; closePopup(); status = GlobalFillMessage.NONE }
+        }
+        onEdt {
+            val currentLanguage = stateProvider()?.language
+            if (currentLanguage != language) { language = currentLanguage; refreshTrayLabels() }
+        }
+    }
+
+    /** Called from either the WM_HOTKEY worker or AWT tray; native capture completes before showing UI. */
+    fun showFill() {
+        if (closed.get()) return
+        val anchor = pointerPosition()
+        if (activity.filling) outcomeReminder.interrupted()
+        val expected = activation.incrementAndGet()
+        activity.beginCapture(expected)
+        onEdt { closePopup() }
+        scope.launch {
+            val target = try { withContext(Dispatchers.IO) {
+                engine.capture { !closed.get() && activation.get() == expected }
+            } }
+                catch (_: CancellationException) { activity.endCapture(expected); return@launch }
+                catch (_: Exception) { null }
+            onEdt {
+                try { if (!closed.get() && activation.get() == expected) showPicker(target, anchor = anchor) }
+                finally { activity.endCapture(expected) }
+            }
+        }
+    }
+
+    private fun showTrayMenu(clickPosition: Point) {
+        if (closed.get()) return
+        val anchor = Point(clickPosition)
+        if (activity.filling) outcomeReminder.interrupted()
+        val expected = activation.incrementAndGet()
+        activity.beginCapture(expected)
+        onEdt { closePopup() }
+        scope.launch {
+            // Do not cancel the engine here: that would erase the recently verified external
+            // target when Windows focuses the taskbar. The activation gate revokes old writes.
+            val target = try { withContext(Dispatchers.IO) {
+                engine.capture { !closed.get() && activation.get() == expected }
+            } }
+                catch (_: CancellationException) { activity.endCapture(expected); return@launch }
+                catch (_: Exception) { null }
+            onEdt {
+                try { if (!closed.get() && activation.get() == expected) showTrayMenu(target, expected, anchor) }
+                finally { activity.endCapture(expected) }
+            }
+        }
+    }
+
+    private fun showTrayMenu(target: WindowsFillTarget?, expected: Long, anchor: Point) {
+        check(EventQueue.isDispatchThread())
+        if (closed.get() || activation.get() != expected) return
+        closePopup()
+        val dialog = JDialog(owner).apply {
+            iconImages = DesktopMonicaIcon.sizes
+            title = "Monica"
+            isUndecorated = true
+            isModal = false
+            isAlwaysOnTop = true
+            defaultCloseOperation = WindowConstants.DO_NOTHING_ON_CLOSE
+            type = Window.Type.POPUP
+        }
+        val panel = ComposePanel()
+        fun current() = !closed.get() && activation.get() == expected && popup === dialog
+        fun action(callback: () -> Unit) { if (current()) { dismiss(); callback() } }
+        panel.setContent {
+            val state = stateProvider()
+            MonicaResourceProvider(state?.language ?: VaultLanguage.SYSTEM) {
+                val base = LocalDensity.current
+                val density = Density(base.density * (state?.interfaceScalePercent ?: 100) / 100f, base.fontScale)
+                CompositionLocalProvider(LocalDensity provides density) {
+                    MonicaTheme(state?.themeMode ?: com.monicapass.kmp.presentation.VaultThemeMode.SYSTEM,
+                        state?.colorScheme ?: com.monicapass.kmp.presentation.VaultColorScheme.DEFAULT,
+                        state?.customColorSeeds ?: com.monicapass.kmp.domain.CustomColorSeeds(), state?.oledPureBlackEnabled ?: false) {
+                        val popupColor = MaterialTheme.colorScheme.surfaceContainer
+                        val popupText = MaterialTheme.colorScheme.onSurface
+                        SideEffect {
+                            panel.background = java.awt.Color(popupColor.toArgb(), true)
+                            applyDesktopWindowAppearance(dialog, popupColor.toArgb(), popupText.toArgb(), popupColor.luminance() < 0.5f)
+                            setPlatformScreenCaptureProtection(dialog, state?.isUnlocked != true || (state?.screenshotProtectionEnabled ?: true))
+                        }
+                        DesktopTrayMenu(onShowFill = {
+                            // Keep the pre-menu descriptor and its original expiry. Recapturing
+                            // here would target our own popup, and dismiss() would revoke it.
+                            if (current()) { closePopup(); showPicker(target, anchor = anchor) }
+                        }, onOpenMonica = { action(onOpenMain) }, onLock = { action(onLock) },
+                            onExit = { action(onExit) }, onDismiss = { if (current()) dismiss() },
+                            modifier = Modifier.background(popupColor))
+                    }
+                }
+            }
+        }
+        dialog.contentPane.add(panel)
+        val scale = (stateProvider()?.interfaceScalePercent ?: 100).coerceIn(75, 200) / 100.0
+        dialog.bounds = popupBounds(anchor, Dimension(
+            (com.monicapass.kmp.ui.desktop.DesktopMenuDefaults.trayWidth.value * scale).toInt(),
+            (com.monicapass.kmp.ui.desktop.DesktopMenuDefaults.trayHeight.value * scale).toInt()))
+        roundDesktopPopup(dialog, com.monicapass.kmp.ui.desktop.DesktopMenuDefaults.radius.value * scale)
+        val focus = object : WindowAdapter() {
+            override fun windowLostFocus(event: WindowEvent) { if (current()) dismiss() }
+            override fun windowClosing(event: WindowEvent) { if (current()) dismiss() }
+        }
+        dialog.addWindowFocusListener(focus)
+        dialog.addWindowListener(focus)
+        popup = dialog; popupFocus = focus
+        activity.popupOpened()
+        dialog.isVisible = true
+        setPlatformScreenCaptureProtection(dialog, stateProvider()?.let { !it.isUnlocked || it.screenshotProtectionEnabled } ?: true)
+        dialog.toFront(); dialog.requestFocus()
+        scope.launch {
+            val remainingMillis = target?.let { (60_000L - (System.nanoTime() - it.capturedAtNanos) / 1_000_000L).coerceIn(0, 60_000) } ?: 60_000L
+            delay(remainingMillis)
+            onEdt { if (current()) dismiss() }
+        }
+    }
+
+    private fun captureTrayTarget() {
+        if (closed.get()) return
+        val expected = activation.get()
+        val passive = activity.passiveAuthorization()
+        val allowed = { !closed.get() && activation.get() == expected && passive() }
+        if (!allowed()) return
+        // Capture never reads target values. A taskbar/self window only reuses a recently verified
+        // external descriptor; the engine rechecks it before any write, or refuses the operation.
+        scope.launch { runCatching { withContext(Dispatchers.IO) { engine.capture(allowed) } } }
+    }
+    fun rememberExternalTarget() { captureTrayTarget() }
+
+    private fun showPicker(target: WindowsFillTarget?, initialMessage: GlobalFillMessage = GlobalFillMessage.NONE,
+        anchor: Point? = pointerPosition()) {
+        check(EventQueue.isDispatchThread())
+        if (closed.get()) return
+        closePopup()
+        uiUnlocked = session.unlocked
+        val popupAuthorization = session.authorization()
+        val popupActivation = activation.get()
+        uncertaintyVisible = outcomeReminder.consume()
+        if (initialMessage != GlobalFillMessage.NONE) status = initialMessage
+        else if (uncertaintyVisible) status = GlobalFillMessage.PARTIAL
+        else if (status in setOf(GlobalFillMessage.NO_TARGET, GlobalFillMessage.UNSUPPORTED,
+                GlobalFillMessage.STALE_TARGET, GlobalFillMessage.SESSION_REVOKED, GlobalFillMessage.PARTIAL,
+                GlobalFillMessage.FAILED, GlobalFillMessage.TIMEOUT)) status = GlobalFillMessage.NONE
+        val dialog = JDialog(owner).apply {
+            iconImages = DesktopMonicaIcon.sizes
+            title = "Monica"
+            isUndecorated = true
+            isModal = false
+            isAlwaysOnTop = true
+            defaultCloseOperation = WindowConstants.DO_NOTHING_ON_CLOSE
+            type = Window.Type.POPUP
+        }
+        val panel = ComposePanel()
+        panel.setContent {
+            val state = stateProvider()
+            val currentLanguage = state?.language ?: VaultLanguage.SYSTEM
+            MonicaResourceProvider(currentLanguage) {
+                val base = LocalDensity.current
+                val density = Density(base.density * (state?.interfaceScalePercent ?: 100) / 100f, base.fontScale)
+                CompositionLocalProvider(LocalDensity provides density) {
+                    MonicaTheme(state?.themeMode ?: com.monicapass.kmp.presentation.VaultThemeMode.SYSTEM,
+                        state?.colorScheme ?: com.monicapass.kmp.presentation.VaultColorScheme.DEFAULT,
+                        state?.customColorSeeds ?: com.monicapass.kmp.domain.CustomColorSeeds(), state?.oledPureBlackEnabled ?: false) {
+                        val popupColor = MaterialTheme.colorScheme.surfaceContainer
+                        val popupText = MaterialTheme.colorScheme.onSurface
+                        SideEffect {
+                            panel.background = java.awt.Color(popupColor.toArgb(), true)
+                            applyDesktopWindowAppearance(dialog, popupColor.toArgb(), popupText.toArgb(), popupColor.luminance() < 0.5f)
+                        }
+                        val available = uiUnlocked && state?.isUnlocked == true
+                        GlobalFillPicker(unlocked = available,
+                            accounts = if (available && state != null) globalFillAccounts(state.entries, state.secureItems) else emptyList(),
+                            targetName = target?.processName,
+                            supportsFocusedValue = target?.supportsFocusedValueFill == true,
+                            supportsKeyboard = target?.supportsKeyboardFill == true,
+                            supportsLogin = target?.supportsLoginFill == true,
+                            currentShortcut = shortcutLabel,
+                            message = if (uncertaintyVisible && status !in setOf(GlobalFillMessage.PARTIAL,
+                                GlobalFillMessage.FAILED, GlobalFillMessage.TIMEOUT)) GlobalFillMessage.PARTIAL else status,
+                            shortcutBusy = shortcutBusy,
+                            onFill = { id, field, allowKeyboard -> if (target != null && popupActivation == activation.get()) submit(target, id, field, allowKeyboard, popupAuthorization) },
+                            onUnlock = { dismiss(); onOpenMain() }, onShortcut = ::changeShortcut, onDismiss = ::dismiss,
+                            modifier = Modifier.background(popupColor), placement = fillPlacement,
+                            onPlacementChange = { value ->
+                                fillPlacement = value; preferences.rememberFillPlacement(value)
+                                dialog.bounds = fillPickerBounds(anchor, dialog.size)
+                            },
+                            onDrag = { amount ->
+                                if (popup === dialog && fillPlacement == DesktopFillPlacement.FLOATING) {
+                                    val position = Point(dialog.x + (amount.x / base.density).roundToInt(), dialog.y + (amount.y / base.density).roundToInt())
+                                    val displays = runCatching { desktopPopupDisplays() }.getOrDefault(emptyList())
+                                    dialog.bounds = desktopFillPickerBounds(DesktopFillPlacement.FLOATING, position, dialog.size, displays, position)
+                                    preferences.rememberFillPosition(dialog.location)
+                                }
+                            })
+                        SideEffect { setPlatformScreenCaptureProtection(dialog, !available || (state?.screenshotProtectionEnabled ?: true)) }
+                    }
+                }
+            }
+        }
+        dialog.contentPane.add(panel)
+        val scale = (stateProvider()?.interfaceScalePercent ?: 100).coerceIn(75, 200) / 100.0
+        dialog.bounds = fillPickerBounds(anchor, Dimension((440 * scale).toInt(), (720 * scale).toInt()))
+        roundDesktopPopup(dialog, 28.0 * scale)
+        val focus = object : WindowAdapter() {
+            override fun windowLostFocus(event: WindowEvent) { if (popup === dialog && fillPlacement == DesktopFillPlacement.FIXED) dismiss() }
+            override fun windowClosing(event: WindowEvent) { if (popup === dialog) dismiss() }
+        }
+        dialog.addWindowFocusListener(focus)
+        dialog.addWindowListener(focus)
+        popup = dialog; popupFocus = focus
+        activity.popupOpened()
+        dialog.isVisible = true
+        setPlatformScreenCaptureProtection(dialog, !uiUnlocked || (stateProvider()?.screenshotProtectionEnabled ?: true))
+        dialog.toFront(); dialog.requestFocus()
+        if (target != null) scope.launch {
+            val remainingMillis = (60_000L - (System.nanoTime() - target.capturedAtNanos) / 1_000_000L).coerceIn(0, 60_000)
+            delay(remainingMillis)
+            onEdt { if (popup === dialog && activation.get() == popupActivation) dismiss() }
+        }
+    }
+
+    private fun pointerPosition(): Point? = runCatching { MouseInfo.getPointerInfo()?.location }.getOrNull()
+
+    private fun fillPickerBounds(anchor: Point?, size: Dimension): Rectangle = desktopFillPickerBounds(
+        fillPlacement, anchor, size, runCatching { desktopPopupDisplays() }.getOrDefault(emptyList()), preferences.fillPosition())
+
+    private fun popupBounds(anchor: Point?, size: Dimension): Rectangle {
+        val screens = runCatching { desktopPopupDisplays() }.getOrDefault(emptyList())
+        val saved = preferences.windowBounds(screens.map { it.workArea })
+        val fallback = saved?.let { Rectangle(it.x, it.y, it.width, it.height) } ?: owner.bounds
+        return desktopAnchoredPopupBounds(anchor, size, screens, fallback)
+    }
+
+    private fun submit(target: WindowsFillTarget, accountId: String, field: GlobalFillField, allowKeyboard: Boolean, authorization: () -> Boolean) {
+        check(EventQueue.isDispatchThread())
+        val state = stateProvider()
+        if (closed.get() || !authorization() || state?.isUnlocked != true) { dismiss(); return }
+        val entry = state.entries.singleOrNull { it.id == accountId && !it.isDeleted && !it.isArchived && it.loginType == VaultEntry.LOGIN_TYPE_PASSWORD }
+            ?: run { status = GlobalFillMessage.UNSUPPORTED; return }
+        val value = when (field) {
+            GlobalFillField.USERNAME -> entry.username
+            GlobalFillField.PASSWORD, GlobalFillField.LOGIN -> entry.password
+            GlobalFillField.OTP -> globalFillOtpData(entry, state.secureItems)?.let {
+                generateVaultOtp(it, System.currentTimeMillis() / 1000 + state.totpTimeOffsetSeconds)
+            }.orEmpty()
+        }
+        if (value.isEmpty() || value.length > 4096 || '\u0000' in value ||
+            field == GlobalFillField.LOGIN && (entry.username.isEmpty() || entry.username.length > 4096 || '\u0000' in entry.username)) {
+            status = GlobalFillMessage.UNSUPPORTED; return
+        }
+        val text = value.toCharArray()
+        val username = if (field == GlobalFillField.LOGIN) entry.username.toCharArray() else null
+        val expected = activation.get()
+        activity.beginFill()
+        // UNDISPATCHED installs finally before dispatch: a cancellation before the worker starts
+        // must still wipe the short-lived arrays, with no clipboard/argument/file transport.
+        scope.launch(start = CoroutineStart.UNDISPATCHED) {
+            val result = try {
+                closePopup()
+                withContext(Dispatchers.IO) {
+                    val isCurrent = { !closed.get() && activation.get() == expected && authorization() }
+                    if (field == GlobalFillField.LOGIN) engine.fillLogin(target, checkNotNull(username), text, isCurrent)
+                    else engine.fillFocused(target, text, isCurrent, allowKeyboard)
+                }
+            } catch (_: CancellationException) { outcomeReminder.interrupted(); return@launch }
+              catch (_: Exception) { FillResult(WindowsFillStatus.FAILED) }
+              finally { text.fill('\u0000'); username?.fill('\u0000'); activity.endFill() }
+            outcomeReminder.observe(result.status)
+            if (!result.succeeded && result.status != WindowsFillStatus.CANCELLED && result.status != WindowsFillStatus.SESSION_REVOKED) {
+                onEdt {
+                    if (!closed.get() && activation.get() == expected && authorization()) {
+                        engine.cancel()
+                        showPicker(null, fillMessage(result.status))
+                    }
+                }
+            }
+        }
+    }
+
+    private fun changeShortcut(text: String) {
+        val shortcut = GlobalFillShortcut.parse(text) ?: run { status = GlobalFillMessage.SHORTCUT_INVALID; return }
+        if (closed.get() || shortcutBusy) return
+        shortcutBusy = true
+        scope.launch {
+            try {
+                shortcutMutex.withLock {
+                    val result = hotkey.update(shortcut).await()
+                    val saved = if (result.status == GlobalHotkeyUpdateStatus.SUCCESS) withContext(Dispatchers.IO) { shortcutStore.write(shortcut) } else false
+                    onEdt {
+                        if (!closed.get()) {
+                            result.shortcut?.let { shortcutLabel = it.canonicalLabel }
+                            status = if (result.status == GlobalHotkeyUpdateStatus.SUCCESS && !saved) GlobalFillMessage.SHORTCUT_SAVE_FAILED else shortcutStatus(result.status)
+                            refreshTrayLabels()
+                        }
+                    }
+                }
+            } finally { onEdt { shortcutBusy = false } }
+        }
+    }
+
+    private fun refreshTrayLabels() {
+        scope.launch {
+            val labels = runCatching { DesktopFillTrayLabels(tooltip = "Monica · $shortcutLabel",
+                showFill = getString(Res.string.global_fill_title), openMonica = getString(Res.string.global_fill_open_monica),
+                lock = getString(Res.string.global_fill_lock), exit = getString(Res.string.global_fill_exit)) }.getOrDefault(DesktopFillTrayLabels())
+            onEdt { if (!closed.get()) tray.updateLabels(labels) }
+        }
+    }
+
+    fun dismiss() {
+        if (activity.filling) outcomeReminder.interrupted()
+        activation.incrementAndGet(); engine.cancel(); onEdt { closePopup() }
+    }
+    @OptIn(androidx.compose.ui.ExperimentalComposeUiApi::class)
+    private fun closePopup() {
+        val previous = popup ?: return
+        popup = null
+        activity.popupClosed()
+        popupFocus?.let { previous.removeWindowFocusListener(it); previous.removeWindowListener(it) }
+        popupFocus = null
+        previous.isVisible = false
+        previous.contentPane.components.filterIsInstance<ComposePanel>().forEach { it.dispose() }
+        previous.dispose()
+    }
+    override fun close() {
+        if (!closed.compareAndSet(false, true)) return
+        activation.incrementAndGet(); session.update(false, Long.MIN_VALUE)
+        engine.cancel(); hotkey.close(); tray.close(); scope.cancel()
+        onEdt { closePopup() }
+        Thread({ engine.close() }, "Monica-global-fill-cleanup").apply { isDaemon = true; start() }
+    }
+    private fun onEdt(action: () -> Unit) { if (EventQueue.isDispatchThread()) action() else EventQueue.invokeLater(action) }
+    private suspend fun <T> CompletableFuture<T>.await(): T = suspendCancellableCoroutine { continuation ->
+        whenComplete { value, failure ->
+            if (continuation.isActive) { if (failure == null) continuation.resume(value) else continuation.resumeWithException(failure) }
+        }
+    }
+    private fun shortcutStatus(status: GlobalHotkeyUpdateStatus) = when (status) {
+        GlobalHotkeyUpdateStatus.SUCCESS -> GlobalFillMessage.NONE
+        GlobalHotkeyUpdateStatus.CONFLICT -> GlobalFillMessage.SHORTCUT_CONFLICT
+        GlobalHotkeyUpdateStatus.UNAVAILABLE, GlobalHotkeyUpdateStatus.CLOSED -> GlobalFillMessage.SHORTCUT_UNAVAILABLE
+    }
+    private fun fillMessage(status: WindowsFillStatus) = when (status) {
+        WindowsFillStatus.FILLED -> GlobalFillMessage.NONE
+        WindowsFillStatus.PARTIAL -> GlobalFillMessage.PARTIAL
+        WindowsFillStatus.STALE_TARGET -> GlobalFillMessage.STALE_TARGET
+        WindowsFillStatus.SESSION_REVOKED -> GlobalFillMessage.SESSION_REVOKED
+        WindowsFillStatus.UNSUPPORTED -> GlobalFillMessage.UNSUPPORTED
+        WindowsFillStatus.TIMEOUT -> GlobalFillMessage.TIMEOUT
+        else -> GlobalFillMessage.FAILED
+    }
+}
+
+/** Only a validated shortcut label is persisted. Unknown/corrupt/oversized files are ignored. */
+internal class DesktopGlobalFillPreferences(private val file: File) {
+    fun read(): GlobalFillShortcut? = runCatching {
+        if (!Files.isRegularFile(file.toPath(), NOFOLLOW_LINKS) || file.length() > 256) null
+        else GlobalFillShortcut.parse(file.readText(Charsets.UTF_8).trim())
+    }.getOrNull()
+    fun write(shortcut: GlobalFillShortcut): Boolean = runCatching {
+        val parent = checkNotNull(file.absoluteFile.parentFile)
+        check(parent.isDirectory || parent.mkdirs())
+        check(!Files.exists(file.toPath(), NOFOLLOW_LINKS) || Files.isRegularFile(file.toPath(), NOFOLLOW_LINKS))
+        val temporary = Files.createTempFile(parent.toPath(), ".global-fill-shortcut-", ".tmp")
+        try {
+            Files.writeString(temporary, shortcut.canonicalLabel, Charsets.UTF_8)
+            try { Files.move(temporary, file.toPath(), ATOMIC_MOVE, REPLACE_EXISTING) }
+            catch (_: AtomicMoveNotSupportedException) { Files.move(temporary, file.toPath(), REPLACE_EXISTING) }
+        } finally { Files.deleteIfExists(temporary) }
+        true
+    }.getOrDefault(false)
+}

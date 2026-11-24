@@ -1,0 +1,4 @@
+<resources>
+    <string name="kmp_update_channel_unavailable">Kênh phát hành KMP không khả dụng hoặc chưa có bản phát hành công khai. Chưa thể xác nhận phiên bản hiện tại là mới nhất.</string>
+    <string name="kmp_update_platform_unavailable">Đã có phiên bản KMP mới, nhưng chưa có bộ cài được xác định rõ là phù hợp với nền tảng này.</string>
+</resources>

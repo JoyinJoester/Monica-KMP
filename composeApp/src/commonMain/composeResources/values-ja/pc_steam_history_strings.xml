@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="pc_steam_history_title">Steam セッション履歴</string>
+    <string name="pc_steam_history_open">復旧ポイントを表示</string>
+    <string name="pc_steam_history_restore_title">Steam セッションを復元</string>
+    <string name="pc_steam_history_review">このバージョンを確認</string>
+    <string name="pc_steam_history_confirm">このバージョンを復元</string>
+    <string name="pc_steam_history_revision">元のリビジョン：%1$s</string>
+    <string name="pc_steam_history_message">元の maFile のバイト列を復元する前に、保持した両方の暗号化ファイルと現在の項目全体を検証します。後から変更された場合は復元できません。元のファイルに SteamID がなくても対応します。復元では新しい置換処理と復旧ポイントを作成します。</string>
+    <string name="pc_steam_history_retained">既存の履歴、他のフィールドと添付ファイルを保持します。中断時も復旧データを保持し、次の書き込み前に結果の検証が必要です。</string>
+    <string name="pc_steam_history_unavailable">現在このバージョンは復元できません。不一致、書き込み停止、復旧容量の不足が考えられます。閉じて現在のバージョンを確認してから再試行してください。</string>
+    <string name="pc_steam_history_failed">復元結果を検証できませんでした。復旧データを保持し、再試行前に保存した進行状況を確認してください。</string>
+</resources>

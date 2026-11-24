@@ -1,0 +1,9 @@
+<resources>
+    <string name="providers_search_all">Поиск в подключённых хранилищах</string>
+    <string name="providers_search_locked">Сначала разблокируйте это хранилище</string>
+    <string name="providers_search_unavailable">Источник недоступен</string>
+    <string name="providers_search_reauthenticate">Для использования нужна повторная аутентификация</string>
+    <string name="providers_search_protected">Защищённые записи требуют отдельного подтверждения</string>
+    <string name="providers_search_local">Локальное хранилище</string>
+    <string name="providers_search_empty">В доступных для поиска источниках нет совпадений</string>
+</resources>

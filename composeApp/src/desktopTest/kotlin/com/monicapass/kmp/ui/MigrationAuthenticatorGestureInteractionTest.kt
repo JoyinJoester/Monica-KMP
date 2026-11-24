@@ -1,0 +1,333 @@
+package com.monicapass.kmp.ui
+
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.runtime.*
+import androidx.compose.ui.InternalComposeUiApi
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.test.*
+import com.monicapass.kmp.domain.*
+import com.monicapass.kmp.presentation.VaultAppState
+import com.monicapass.kmp.ui.navigation.VaultShellDialogs
+import com.monicapass.kmp.ui.platform.LocalAppResumed
+import com.monicapass.kmp.ui.secondary.AuthenticatorVaultScreen
+import com.monicapass.kmp.ui.secondary.LocalSteamGuardScreen
+import com.monicapass.kmp.vault.*
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.runBlocking
+import org.junit.Test
+import java.awt.image.BufferedImage
+import java.io.File
+import java.nio.file.Files
+import java.util.Locale
+import javax.imageio.ImageIO
+import kotlin.math.abs
+import kotlin.test.*
+
+/** Real Compose pointer delivery and production encrypted storage; only synthetic records. */
+@OptIn(ExperimentalTestApi::class)
+class MigrationAuthenticatorGestureInteractionTest {
+    @Test fun swipeFramesThresholdAndRealPointerCancellationDoNotWriteOrSelect() = Fixture().use { fixture ->
+        runDesktopComposeUiTest(width = 440, height = 1100) {
+            content(fixture)
+            await(hasTestTag("swipe_foreground_a"))
+            val bytes = fixture.file.readBytes()
+            val resting = foregroundLeft("a")
+            mainClock.autoAdvance = false
+            startSwipe("a", fraction = .5f)
+            mainClock.advanceTimeBy(16)
+            assertTrue(foregroundLeft("a") > resting + 25f, "Actual foreground must translate before release")
+            onNodeWithTag("swipe_action_a", useUnmergedTree = true).assertExists()
+            capture("swipe-intermediate")
+            onNodeWithTag("authenticator_selection_count").assertDoesNotExist()
+            cancelActiveGesture()
+            mainClock.advanceTimeBy(2_000)
+            assertNear(resting, foregroundLeft("a"))
+            onNodeWithTag("authenticator_selection_count").assertDoesNotExist()
+            assertContentEquals(bytes, fixture.file.readBytes())
+
+            startSwipe("a", fraction = .15f)
+            onRoot().performTouchInput { up() }
+            mainClock.advanceTimeBy(2_000)
+            onNodeWithTag("authenticator_selection_count").assertDoesNotExist()
+            assertNear(resting, foregroundLeft("a"))
+
+            startSwipe("a", fraction = .5f)
+            onRoot().performTouchInput { up() }
+            mainClock.advanceTimeBy(16)
+            assertTrue(foregroundLeft("a") > resting + 5f, "Released swipe must animate rather than jump")
+            onNodeWithTag("authenticator_selection_count").assertDoesNotExist()
+            mainClock.advanceTimeBy(2_000)
+            onNodeWithTag("authenticator_select_a", useUnmergedTree = true).assertIsOn()
+            assertNear(resting, foregroundLeft("a"))
+            assertContentEquals(bytes, fixture.file.readBytes())
+        }
+        assertEquals(listOf("a", "b", "c"), fixture.coldOrder())
+    }
+
+    @Test fun authenticatorKeepsZeroSelectionModeAndDisablesEmptyBatchActions() = Fixture().use { fixture ->
+        runDesktopComposeUiTest(width = 440, height = 1100) {
+            content(fixture)
+            await(hasTestTag("swipe_foreground_a"))
+            val bytes = fixture.file.readBytes()
+            swipeAndSettle("a")
+            swipeAndSettle("b")
+            onNodeWithTag("authenticator_select_a", useUnmergedTree = true).assertIsOn()
+            onNodeWithTag("authenticator_select_b", useUnmergedTree = true).assertIsOn()
+            onNodeWithTag("authenticator_selection_all").performClick()
+            onNodeWithTag("authenticator_selection_all").performClick()
+            onNodeWithTag("authenticator_selection_count").assertExists()
+            for (action in listOf("favorite", "move", "delete")) onNodeWithTag("authenticator_selection_$action").assertIsNotEnabled()
+            onNodeWithContentDescription("Add Authenticator").assertDoesNotExist()
+            swipeAndSettle("a", left = true)
+            onNodeWithText("Delete Authenticator").assertDoesNotExist()
+            onNodeWithTag("authenticator_select_a", useUnmergedTree = true).assertIsOff()
+            onNodeWithTag("authenticator_selection_exit").performClick()
+            onNodeWithTag("authenticator_selection_count").assertDoesNotExist()
+            onNodeWithContentDescription("Add Authenticator").assertExists()
+            assertContentEquals(bytes, fixture.file.readBytes())
+        }
+    }
+
+    @Test fun leftSwipeShowsExistingDeleteConfirmationAndCancelRestoresCardAndFile() = Fixture().use { fixture ->
+        runDesktopComposeUiTest(width = 440, height = 1100) {
+            content(fixture)
+            await(hasTestTag("swipe_foreground_a"))
+            val bytes = fixture.file.readBytes(); val resting = foregroundLeft("a")
+            swipeAndSettle("a", left = true)
+            onNodeWithText("Delete Authenticator").assertIsDisplayed()
+            onNodeWithText("Cancel").performClick()
+            mainClock.advanceTimeBy(2_000)
+            assertNear(resting, foregroundLeft("a"))
+            assertContentEquals(bytes, fixture.file.readBytes())
+            onNodeWithTag("authenticator_item_actions_a").assertExists()
+        }
+        assertEquals(listOf("a", "b", "c"), fixture.coldOrder())
+    }
+
+    @Test fun steamKeepsNonemptySelectionRuleAndNeverEnablesLeftSwipeDelete() = Fixture(steam = true).use { fixture ->
+        runDesktopComposeUiTest(width = 440, height = 1100) {
+            content(fixture)
+            await(hasTestTag("swipe_foreground_a"))
+            val bytes = fixture.file.readBytes()
+            swipeAndSettle("a", left = true)
+            onNodeWithText("Delete Authenticator").assertDoesNotExist()
+            onNodeWithTag("steam_selection_count").assertDoesNotExist()
+            swipeAndSettle("a")
+            onNodeWithTag("steam_selection_count").assertExists()
+            swipeAndSettle("a")
+            onNodeWithTag("steam_selection_count").assertDoesNotExist()
+            assertContentEquals(bytes, fixture.file.readBytes())
+        }
+    }
+
+    @Test fun listDragCancelAndWriteFailureRestoreOrderThenSuccessfulReleaseSurvivesColdRead() = Fixture().use { fixture ->
+        lateinit var state: VaultAppState
+        runDesktopComposeUiTest(width = 440, height = 1100) {
+            content(fixture) { state = it }
+            await(hasTestTag("swipe_foreground_a"))
+            swipeAndSettle("a")
+            val bytes = fixture.file.readBytes()
+            dragFirstOntoSecond()
+            assertVisualOrder(listOf("b", "a", "c"))
+            assertEquals(listOf("a", "b", "c"), stateOrder(state))
+            assertContentEquals(bytes, fixture.file.readBytes())
+            cancelActiveGesture()
+            assertVisualOrder(listOf("a", "b", "c"))
+            assertContentEquals(bytes, fixture.file.readBytes())
+
+            fixture.storage.failBeforeWrite = true
+            dragFirstOntoSecond()
+            onRoot().performTouchInput { up() }
+            await(hasText(FAILURE))
+            assertContentEquals(bytes, fixture.file.readBytes())
+            assertEquals(listOf("a", "b", "c"), stateOrder(state))
+            onNodeWithText("OK").performClick()
+            assertVisualOrder(listOf("a", "b", "c"))
+            fixture.storage.failBeforeWrite = false
+            dragFirstOntoSecond()
+            onRoot().performTouchInput { up() }
+            waitUntil(timeoutMillis = 30_000) { stateOrder(state) == listOf("b", "a", "c") }
+            assertVisualOrder(listOf("b", "a", "c"))
+        }
+        assertEquals(listOf("b", "a", "c"), fixture.coldOrder())
+    }
+
+    @Test fun gridHasNoSwipeButLongPressSelectionAndCancelledOrReleasedReorderWork() = Fixture(tile = true).use { fixture ->
+        lateinit var state: VaultAppState
+        runDesktopComposeUiTest(width = 440, height = 1100) {
+            content(fixture) { state = it }
+            await(hasTestTag("authenticator_grid"))
+            val bytes = fixture.file.readBytes()
+            onNodeWithTag("swipe_foreground_a", useUnmergedTree = true).assertDoesNotExist()
+            onNodeWithTag("authenticator_card_a", useUnmergedTree = true).performTouchInput { swipeRight(durationMillis = 150) }
+            onNodeWithTag("authenticator_selection_count").assertDoesNotExist()
+            onNodeWithTag("authenticator_card_a", useUnmergedTree = true).performTouchInput { longClick() }
+            await(hasTestTag("authenticator_selection_count"))
+            dragFirstOntoSecond()
+            assertContentEquals(bytes, fixture.file.readBytes())
+            cancelActiveGesture()
+            assertVisualOrder(listOf("a", "b", "c"), grid = true)
+            assertContentEquals(bytes, fixture.file.readBytes())
+            dragFirstOntoSecond()
+            onRoot().performTouchInput { up() }
+            waitUntil(timeoutMillis = 30_000) { stateOrder(state) == listOf("b", "a", "c") }
+            assertVisualOrder(listOf("b", "a", "c"), grid = true)
+        }
+        assertEquals(listOf("b", "a", "c"), fixture.coldOrder())
+    }
+
+    @Test fun backgroundAndSearchChangesInvalidateDragWithoutPersistingPreview() = Fixture().use { fixture ->
+        lateinit var state: VaultAppState
+        val resumed = mutableStateOf(true)
+        runDesktopComposeUiTest(width = 440, height = 1100) {
+            content(fixture, resumed) { state = it }
+            await(hasTestTag("swipe_foreground_a")); swipeAndSettle("a")
+            val bytes = fixture.file.readBytes()
+            dragFirstOntoSecond()
+            runOnIdle { resumed.value = false }
+            onRoot().performTouchInput { up() }
+            runOnIdle { resumed.value = true }
+            assertVisualOrder(listOf("a", "b", "c"))
+            assertContentEquals(bytes, fixture.file.readBytes())
+            dragFirstOntoSecond()
+            runOnIdle { state.searchQuery = "Alpha" }
+            onRoot().performTouchInput { up() }
+            runOnIdle { state.searchQuery = "" }
+            assertVisualOrder(listOf("a", "b", "c"))
+            assertContentEquals(bytes, fixture.file.readBytes())
+        }
+        assertEquals(listOf("a", "b", "c"), fixture.coldOrder())
+    }
+
+    @Test fun concurrentSourceUpdateAndLockRejectOutstandingDragPreview() = Fixture().use { fixture ->
+        lateinit var state: VaultAppState
+        runDesktopComposeUiTest(width = 440, height = 1100) {
+            content(fixture) { state = it }
+            await(hasTestTag("swipe_foreground_a")); swipeAndSettle("a")
+            dragFirstOntoSecond()
+            runOnIdle { state.toggleSecureItemFavorite("c") }
+            waitUntil(timeoutMillis = 30_000) { state.secureItems.single { it.id == "c" }.isFavorite }
+            val changedBytes = fixture.file.readBytes()
+            onRoot().performTouchInput { up() }
+            assertVisualOrder(listOf("a", "b", "c"))
+            assertContentEquals(changedBytes, fixture.file.readBytes())
+            dragFirstOntoSecond()
+            runOnIdle { state.lock() }
+            cancelActiveGesture()
+            assertContentEquals(changedBytes, fixture.file.readBytes())
+        }
+        assertEquals(listOf("a", "b", "c"), fixture.coldOrder())
+    }
+
+    private fun ComposeUiTest.startSwipe(id: String, left: Boolean = false, fraction: Float = .5f) {
+        val bounds = onNodeWithTag("swipe_container_$id", useUnmergedTree = true).fetchSemanticsNode().boundsInRoot
+        val direction = if (left) -1f else 1f
+        val start = Offset(bounds.left + bounds.width * (if (left) .8f else .2f), bounds.center.y)
+        onRoot().performTouchInput {
+            down(start)
+            moveTo(start + Offset(32f * direction, 0f), 32)
+            moveTo(start + Offset(bounds.width * fraction * direction, 0f), 120)
+        }
+        mainClock.advanceTimeBy(16)
+    }
+    private fun ComposeUiTest.swipeAndSettle(id: String, left: Boolean = false) {
+        startSwipe(id, left); onRoot().performTouchInput { up() }; mainClock.advanceTimeBy(2_000); waitForIdle()
+    }
+    private fun ComposeUiTest.foregroundLeft(id: String) =
+        onNodeWithTag("swipe_foreground_$id", useUnmergedTree = true).fetchSemanticsNode().boundsInRoot.left
+    private fun assertNear(expected: Float, actual: Float) = assertTrue(abs(expected - actual) < 1f, "Expected $expected, actual $actual")
+    private fun ComposeUiTest.dragFirstOntoSecond() {
+        val start = onNodeWithTag("authenticator_card_a", useUnmergedTree = true).fetchSemanticsNode().boundsInRoot.center
+        val target = onNodeWithTag("authenticator_card_b", useUnmergedTree = true).fetchSemanticsNode().boundsInRoot.center
+        onRoot().performTouchInput { down(start); advanceEventTime(700); moveTo(target, 400) }
+        mainClock.advanceTimeBy(300); waitForIdle()
+        capture("drag-preview")
+        // Every cancellation/invalidation case must first prove a real reordered preview.
+        // Otherwise a detector that never starts dragging could pass those cases vacuously.
+        assertVisualOrder(listOf("b", "a", "c"),
+            grid = onAllNodesWithTag("authenticator_grid", useUnmergedTree = true).fetchSemanticsNodes().isNotEmpty())
+    }
+    @OptIn(InternalComposeUiApi::class)
+    private fun ComposeUiTest.cancelActiveGesture() {
+        // CMP 1.8.2 enqueueCancel is empty: send cancellation to the actual production pointer input.
+        val desktop = this as SkikoComposeUiTest
+        runOnUiThread { desktop.scene.cancelPointerInput() }
+        onRoot().performTouchInput { cancel() }
+        mainClock.advanceTimeBy(2_000); waitForIdle()
+    }
+    private fun ComposeUiTest.assertVisualOrder(expected: List<String>, grid: Boolean = false) {
+        val actual = expected.sortedBy { id ->
+            val center = onNodeWithTag("authenticator_row_$id", useUnmergedTree = true).fetchSemanticsNode().boundsInRoot.center
+            if (grid) center.y * 10_000f + center.x else center.y
+        }
+        assertEquals(expected, actual)
+    }
+    private fun ComposeUiTest.capture(checkpoint: String) {
+        val root = onRoot(useUnmergedTree = true)
+        val bitmap = root.captureToImage()
+        val pixels = IntArray(bitmap.width * bitmap.height)
+        bitmap.readPixels(pixels)
+        val image = BufferedImage(bitmap.width, bitmap.height, BufferedImage.TYPE_INT_ARGB)
+        image.setRGB(0, 0, bitmap.width, bitmap.height, pixels, 0, bitmap.width)
+        val directory = File(System.getProperty("monica.kmp.uiEvidenceDir", "build/reports/ui-evidence"), "authenticator-gestures").apply { mkdirs() }
+        val name = "$checkpoint-${System.nanoTime()}"
+        ImageIO.write(image, "png", File(directory, "$name.png"))
+        File(directory, "$name.txt").writeText("Compose raster test host, not native OS screenshot.\n" + root.printToString())
+    }
+    private fun stateOrder(state: VaultAppState) = state.secureItems.sortedWith(compareBy<VaultSecureItem>({ it.sortOrder }, { it.title.lowercase() }, { it.id })).map { it.id }
+    private fun ComposeUiTest.content(fixture: Fixture, resumed: State<Boolean> = mutableStateOf(true), publish: (VaultAppState) -> Unit = {}) {
+        setContent {
+            val scope = rememberCoroutineScope()
+            val state = remember { VaultAppState(fixture.service, scope, System::currentTimeMillis) }
+            publish(state)
+            LaunchedEffect(Unit) { state.initialize() }
+            LaunchedEffect(state.isInitialized) { if (state.isInitialized) state.unlock(PASSWORD) }
+            CompositionLocalProvider(LocalAppResumed provides resumed.value) {
+                MaterialTheme { if (state.isUnlocked) {
+                    if (fixture.steam) LocalSteamGuardScreen(state) else AuthenticatorVaultScreen(state)
+                    VaultShellDialogs(state)
+                } }
+            }
+        }
+    }
+    private fun ComposeUiTest.await(matcher: SemanticsMatcher) = waitUntil(timeoutMillis = 30_000) { onAllNodes(matcher, useUnmergedTree = true).fetchSemanticsNodes().isNotEmpty() }
+
+    private class Fixture(val steam: Boolean = false, tile: Boolean = false) : AutoCloseable {
+        val directory = Files.createTempDirectory("monica-kmp-auth-gesture-").toFile()
+        val file = File(directory, "vault.mkv")
+        val storage = FaultFileStorage(JvmFileVaultStorage(file))
+        val service = service(storage)
+        private val oldLocale = Locale.getDefault()
+        init {
+            Locale.setDefault(Locale.US)
+            runBlocking {
+                assertIs<VaultCreateResult.Success>(service.create(PASSWORD))
+                listOf("a" to "Alpha", "b" to "Beta", "c" to "Gamma").forEachIndexed { index, (id, title) ->
+                    service.saveSecureItem(VaultSecureItem(id, VaultSecureItemType.AUTHENTICATOR, title, sortOrder = index,
+                        authenticator = VaultAuthenticatorData(if (steam) "AQIDBAUGBwgJCgsMDQ4PEBESExQ=" else "JBSWY3DPEHPK3PXP",
+                            accountName = "$id@example.test", otpType = if (steam) VaultOtpType.STEAM else VaultOtpType.TOTP)), 1_000)
+                }
+                if (tile) service.saveUiPreferences(service.getUiPreferences().copy(authenticatorLayoutMode = "TILE"))
+                service.lock()
+            }
+        }
+        fun coldOrder(): List<String> {
+            val cold = service(JvmFileVaultStorage(file))
+            return try { runBlocking { assertIs<VaultOpenResult.Success>(cold.unlock(PASSWORD)); cold.getSecureItems().sortedBy { it.sortOrder }.map { it.id } } }
+            finally { cold.close() }
+        }
+        private fun service(storage: VaultStorage) = SecureVaultService(storage, JvmVaultCrypto(), workerContext = Dispatchers.IO.limitedParallelism(1))
+        override fun close() {
+            service.close(); Locale.setDefault(oldLocale)
+            check(directory.name.startsWith("monica-kmp-auth-gesture-")); directory.deleteRecursively()
+        }
+    }
+    private class FaultFileStorage(private val delegate: VaultStorage) : VaultStorage by delegate {
+        @Volatile var failBeforeWrite = false
+        override suspend fun write(data: ByteArray) { check(!failBeforeWrite) { FAILURE }; delegate.write(data) }
+    }
+    private companion object {
+        const val PASSWORD = "Authenticator-Gesture-Synthetic!"
+        const val FAILURE = "Synthetic authenticator reorder write failure"
+    }
+}

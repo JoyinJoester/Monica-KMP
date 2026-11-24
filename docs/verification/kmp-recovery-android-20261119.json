@@ -1,0 +1,135 @@
+{
+  "date": "2026-11-19T14:50:39.170560+08:00",
+  "desktopTests": {
+    "suites": 217,
+    "tests": 1256,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0,
+    "runnerSeconds": 228.95600000000002
+  },
+  "build": "integrated-full02 / 7m 34s",
+  "frozenSourceFiles": 1996,
+  "readOnlyAndroidReferences": 174,
+  "distributionFiles": 220,
+  "checkedPackagedClasses": [
+    {
+      "entry": "com/monicapass/kmp/presentation/VaultAppState.class",
+      "jar": "Monica KMP\\app\\composeApp-desktop-69d1a04cfa2e32e2dd9d1b829e58f510.jar",
+      "sha256": "c1d9035d4f4a4a6a1dd2518682a02f8ffcbc416196057cfac151b364e8334647"
+    },
+    {
+      "entry": "com/monicapass/kmp/providers/bitwarden/JvmBitwardenVaultService.class",
+      "jar": "Monica KMP\\app\\composeApp-desktop-69d1a04cfa2e32e2dd9d1b829e58f510.jar",
+      "sha256": "734eef222611dfcf385fe1a9f87453ff2772994a617f6f677a4c998ff7282552"
+    },
+    {
+      "entry": "com/monicapass/kmp/providers/bitwarden/BitwardenAccountSecurityExecutor.class",
+      "jar": "Monica KMP\\app\\composeApp-desktop-69d1a04cfa2e32e2dd9d1b829e58f510.jar",
+      "sha256": "ed0c711eab0187abb61259be24c12d2547b0fc061631578f731d0ce2aff02641"
+    },
+    {
+      "entry": "com/monicapass/kmp/providers/JvmBackupPayloadStore.class",
+      "jar": "Monica KMP\\app\\composeApp-desktop-69d1a04cfa2e32e2dd9d1b829e58f510.jar",
+      "sha256": "1a1aa6a29f22f2dbd17b26eaf76de3edab05b05a43f378c057ce26ba78d7de5c"
+    },
+    {
+      "entry": "com/monicapass/kmp/passkey/PortablePasskeyEngine.class",
+      "jar": "Monica KMP\\app\\composeApp-desktop-69d1a04cfa2e32e2dd9d1b829e58f510.jar",
+      "sha256": "bb436fdec57fdf708b39d02a3b625cce45534f49a28bd15d6cae795c58a38dc6"
+    }
+  ],
+  "defaultPackages": [
+    {
+      "path": "composeApp\\build\\outputs\\apk\\debug\\composeApp-debug.apk",
+      "sha256": "9d91637a7784ad32fa04cfa87f685cda7741d91c34e0a6bea279f46565b6209a",
+      "bytes": 38761323
+    },
+    {
+      "path": "composeApp\\build\\outputs\\apk\\androidTest\\debug\\composeApp-debug-androidTest.apk",
+      "sha256": "abfb3894feab26004c4b499c7632a86922b6e756e13b80631dfc31f2b200b6b2",
+      "bytes": 461398
+    }
+  ],
+  "isolatedDevicePackages": [
+    {
+      "sha256": "660900A8A0CD218E7CF7A9746E52CD6DBA5307613694650B71054B1746A7491C",
+      "path": "composeApp/build/outputs/apk/debug/composeApp-debug.apk"
+    },
+    {
+      "sha256": "851E77A7F85CE5D099ED784CFA5C6CE801655C7FBFEE02659B6FF1CA0351A034",
+      "path": "composeApp/build/outputs/apk/androidTest/debug/composeApp-debug-androidTest.apk"
+    }
+  ],
+  "deviceRuns": {
+    "archive-seed-final03": {
+      "runnerExit": 0,
+      "serial": "127.0.0.1:16448",
+      "test": "com.monicapass.kmp.recovery.AndroidRecoveryDeviceTest#seedIndependentArchiveWithFiveThousandRecordsAndAuthenticatedBlob",
+      "userId": 10,
+      "elapsedSeconds": 9.5283549,
+      "cold": true,
+      "passed": true
+    },
+    "archive-cold-final03": {
+      "serial": "127.0.0.1:16448",
+      "elapsedSeconds": 10.779977,
+      "runnerExit": 0,
+      "test": "com.monicapass.kmp.recovery.AndroidRecoveryDeviceTest#distinctProcessRestoresArchiveAndBlobWithoutChangingOriginal",
+      "userId": 10,
+      "passed": true,
+      "cold": true
+    },
+    "main-assembly03": {
+      "userId": 10,
+      "test": "com.monicapass.kmp.recovery.AndroidRecoveryDeviceTest#assembledMainActivityCreatesNativeKeePassAndHomeRevokesWorkspace",
+      "cold": true,
+      "serial": "127.0.0.1:16448",
+      "elapsedSeconds": 11.6262571,
+      "passed": true,
+      "runnerExit": 0
+    },
+    "native-content01": {
+      "serial": "127.0.0.1:16448",
+      "passed": true,
+      "userId": 10,
+      "elapsedSeconds": 6.4629405,
+      "test": "com.monicapass.kmp.recovery.AndroidRecoveryDeviceTest#nativeContentSourceKeepsOriginalReadOnlyAndPickerCancellationReturnsNoSelection",
+      "runnerExit": 0,
+      "cold": true
+    },
+    "provider-boundary-final02": {
+      "serial": "127.0.0.1:16448",
+      "passed": true,
+      "test": "com.monicapass.kmp.passkey.AndroidProviderBoundaryDeviceTest",
+      "userId": 10,
+      "runnerExit": 0,
+      "elapsedSeconds": 50.267926,
+      "cold": true
+    }
+  },
+  "deviceDistinctMethods": 16,
+  "coldPids": [
+    "5064",
+    "5136"
+  ],
+  "originalVaultSha256": "3f9f83180d39977c5e0cf6001f264ef662ce718dce01aba25550e2fb0289ddb4",
+  "backupSha256": "73f9b08056866702002a0c50a5a624aeb0c0f07671ace7dc135bc7c06d1edb14",
+  "defaultCredentialProviderEnabled": false,
+  "nativeHttpsDalAccepted": false,
+  "releaseReady": false,
+  "cleanup": {
+    "currentUser": "0",
+    "instance": 2,
+    "originalDisksPreserved": true,
+    "otherInstancesPreserved": true,
+    "stoppedOnlyOwnedInstance2": true,
+    "usersAfter": "0",
+    "adb5037Preserved": true,
+    "removedOnlyOwnedGuest10": true,
+    "privateArchiveRetained": true,
+    "usersBefore": "0",
+    "pid": 74344
+  },
+  "scope": "Synthetic API35/x86_64 Debug only; no real cloud, OEM, R8, physical Windows input or native DAL positive"
+}

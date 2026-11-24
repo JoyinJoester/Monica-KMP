@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="providers_account_security">账号安全</string>
+    <string name="providers_account_password">修改主密码</string>
+    <string name="providers_account_kdf">修改密钥派生</string>
+    <string name="providers_account_delete">删除服务器账号</string>
+    <string name="providers_account_new_password">新主密码</string>
+    <string name="providers_account_confirm_password">确认新主密码</string>
+    <string name="providers_account_algorithm">密钥派生算法</string>
+    <string name="providers_account_iterations">迭代次数</string>
+    <string name="providers_account_memory">内存（MiB）</string>
+    <string name="providers_account_parallelism">并行度</string>
+    <string name="providers_account_delete_identity">输入此账号的邮箱地址</string>
+    <string name="providers_account_review">我已了解恢复方式和服务器变更警告</string>
+    <string name="providers_account_recovery_note">发送前，Monica 会为本地保险库创建并验证一份独立的加密备份。请保留本次变更前使用的本地保险库密码，并将恢复文件导出到独立位置。服务器变更可能使其他客户端退出登录。</string>
+    <string name="providers_account_delete_note">服务器账号删除后无法撤销。此设备上的加密本地副本和恢复文件会保留。</string>
+    <string name="providers_account_paused">此账号的联网已暂停。继续前请使用旧主密码或新主密码验证账号。</string>
+    <string name="providers_account_deleted_local">服务器账号已删除。此设备保留加密本地副本及恢复文件。</string>
+    <string name="providers_account_recover">验证账号并恢复联网</string>
+    <string name="providers_account_export">导出加密恢复文件</string>
+    <string name="providers_account_unsupported">账号变更要求受支持的个人主密码账号，且没有尚未核验的操作。</string>
+    <string name="providers_account_password_strength">请使用至少 12 个字符、强度足够且不重复使用的主密码。</string>
+</resources>
+

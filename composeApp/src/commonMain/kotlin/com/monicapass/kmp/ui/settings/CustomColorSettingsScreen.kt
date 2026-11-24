@@ -55,6 +55,8 @@ import com.monicapass.kmp.presentation.VaultAppState
 import com.monicapass.kmp.presentation.VaultThemeMode
 import com.monicapass.kmp.ui.generateCustomMaterialColorScheme
 import com.monicapass.kmp.ui.icons.MonicaIcons
+import monica_kmp.composeapp.generated.resources.*
+import org.jetbrains.compose.resources.stringResource
 
 private enum class SeedTarget {
     PRIMARY,
@@ -151,15 +153,15 @@ fun CustomColorSettingsScreen(
         modifier = modifier.fillMaxSize(),
         topBar = {
             TopAppBar(
-                title = { Text("自定义颜色") },
+                title = { Text(stringResource(Res.string.custom_color_scheme)) },
                 navigationIcon = {
                     IconButton(onClick = onNavigateBack) {
-                        Icon(MonicaIcons.Navigation.back, contentDescription = "返回")
+                        Icon(MonicaIcons.Navigation.back, contentDescription = stringResource(Res.string.developer_settings_back))
                     }
                 },
                 actions = {
                     TextButton(onClick = { draft = CustomColorSeeds() }) {
-                        Text("重置")
+                        Text(stringResource(Res.string.generator_custom_symbols_reset))
                     }
                 },
             )
@@ -219,7 +221,7 @@ fun CustomColorSettingsScreen(
             SeedColorCard("中性色", draft.neutral) { openPicker(SeedTarget.NEUTRAL) }
             SeedColorCard("中性变体色", draft.neutralVariant) { openPicker(SeedTarget.NEUTRAL_VARIANT) }
 
-            Text("实时预览", style = MaterialTheme.typography.titleMedium)
+            Text(stringResource(Res.string.qs_live_preview), style = MaterialTheme.typography.titleMedium)
             Text(
                 if (previewDarkTheme) "当前按深色模式预览" else "当前按浅色模式预览",
                 style = MaterialTheme.typography.bodySmall,
@@ -231,7 +233,7 @@ fun CustomColorSettingsScreen(
                 onClick = { state.updateCustomColorSeeds(draft) },
                 modifier = Modifier.fillMaxWidth().padding(top = 8.dp, bottom = 20.dp),
             ) {
-                Text("应用自定义颜色")
+                Text(stringResource(Res.string.apply_custom_colors))
             }
         }
     }
@@ -280,7 +282,7 @@ private fun SeedColorCard(
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
             }
-            FilledTonalButton(onClick = onClick) { Text("选择") }
+            FilledTonalButton(onClick = onClick) { Text(stringResource(Res.string.dedup_engine_select_short)) }
         }
     }
 }
@@ -423,7 +425,7 @@ private fun ColorPickerDialog(
 
     AlertDialog(
         onDismissRequest = onCancel,
-        title = { Text("选择颜色") },
+        title = { Text(stringResource(Res.string.select_color)) },
         text = {
             Column(
                 modifier = Modifier.heightIn(max = 560.dp).verticalScroll(rememberScrollState()),
@@ -502,10 +504,10 @@ private fun ColorPickerDialog(
             }
         },
         confirmButton = {
-            TextButton(onClick = { onColorSelected(currentArgb()) }) { Text("保存") }
+            TextButton(onClick = { onColorSelected(currentArgb()) }) { Text(stringResource(Res.string.save)) }
         },
         dismissButton = {
-            OutlinedButton(onClick = onCancel) { Text("取消") }
+            OutlinedButton(onClick = onCancel) { Text(stringResource(Res.string.attachment_move_dialog_cancel)) }
         },
     )
 }

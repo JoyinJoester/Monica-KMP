@@ -1,0 +1,16 @@
+<resources>
+    <string name="migration_auth_content_details">Сведения о записи</string>
+    <string name="migration_auth_add_content">Добавить содержимое</string>
+    <string name="migration_auth_list_layout">Список</string>
+    <string name="migration_auth_tile_layout">Плитки</string>
+    <string name="migration_auth_select">Выбрать</string>
+    <string name="migration_auth_delete_message">Переместить аутентификаторы (%1$d) в корзину?</string>
+    <string name="migration_auth_bound_delete">Аутентификаторы связаны с паролями. Их коды исчезнут из списка; записи паролей сохранятся: %1$s</string>
+    <string name="migration_auth_passkey_delete">Удалить навсегда локальные записи ключей доступа (%1$d)? Подтвердите мастер-пароль.</string>
+    <string name="migration_auth_encrypted_mafile">Зашифрованный maFile</string>
+    <string name="migration_auth_mafile_help">Выберите maFile и его manifest.json, затем введите исходный пароль SDA.</string>
+    <string name="migration_auth_export_mafile">Экспорт maFile</string>
+    <string name="migration_auth_export_warning">maFile содержит общий секрет и импортированные данные восстановления или сеанса. Храните его безопасно.</string>
+    <string name="migration_auth_storage_material">Хранение закрытого ключа зависит от импортированной записи. Системная регистрация и подпись в этой версии недоступны.</string>
+    <string name="migration_auth_qr_failed">Не удалось создать этот QR-код.</string>
+</resources>

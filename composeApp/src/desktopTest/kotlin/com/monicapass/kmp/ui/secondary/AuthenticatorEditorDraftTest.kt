@@ -114,7 +114,7 @@ class AuthenticatorEditorDraftTest {
         val draft = AuthenticatorEditorDraft.from(null, VaultOtpType.STEAM).copy(
             title = "Steam",
             secret = "",
-            steamSharedSecretBase64 = "c2VjcmV0",
+            steamSharedSecretBase64 = "MTIzNDU2Nzg5MDEyMzQ1Njc4OTA=",
         )
 
         val saved = draft.toItem(existing = null, createId = { "steam-1" }, newSortOrder = 12)
@@ -122,8 +122,25 @@ class AuthenticatorEditorDraftTest {
         assertEquals("steam-1", saved.id)
         assertEquals(12, saved.sortOrder)
         assertEquals(VaultOtpType.STEAM, saved.authenticator?.otpType)
-        assertEquals("steam://c2VjcmV0", saved.authenticator?.secret)
+        assertEquals("steam://MTIzNDU2Nzg5MDEyMzQ1Njc4OTA=", saved.authenticator?.secret)
         assertEquals(5, saved.authenticator?.digits)
         assertEquals(30, saved.authenticator?.period)
+    }
+    @Test
+    fun unsupportedAndTruncatedSecretsCannotBeSavedAsWorkingCodes() {
+        val draft = AuthenticatorEditorDraft.from(null, null).copy(title = "OTP", secret = "A")
+        assertFalse(draft.canSave)
+        assertFalse(draft.copy(otpType = VaultOtpType.YANDEX, secret = "JBSWY3DPEHPK3PXP").canSave)
+        assertFalse(draft.copy(otpType = VaultOtpType.STEAM, steamSharedSecretBase64 = "c2VjcmV0").canSave)
+    }
+
+    @Test
+    fun mobileOtpDraftUsesFixedPeriodAndDigits() {
+        val draft = AuthenticatorEditorDraft.from(null, VaultOtpType.MOTP).copy(
+            title = "mOTP", secret = "0123456789abcdef", pin = "1234", period = "60", digits = "8",
+        )
+        val data = draft.toItem(null, { "motp" }).authenticator
+        assertEquals(10, data?.period)
+        assertEquals(6, data?.digits)
     }
 }

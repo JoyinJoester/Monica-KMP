@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="pc_steam_protected_open">Xem mã Steam hiện tại</string>
+    <string name="pc_steam_protected_title">Mã Steam Guard</string>
+    <string name="pc_steam_protected_copy">Xác nhận và sao chép mã</string>
+    <string name="pc_steam_protected_scope">Chỉ đọc mã hiện tại một lần. Sao chép cần xác nhận lại mật khẩu chính.</string>
+    <string name="pc_steam_protected_expiry">Mã bị ẩn khi khoảng 30 giây này kết thúc. Xác nhận mật khẩu chính để xem lại.</string>
+</resources>

@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="mdbx_pc_token_add">Новый API Token</string>
+    <string name="mdbx_pc_token_edit">Изменить API Token</string>
+    <string name="mdbx_pc_token_unknown">Этот формат токена доступен только для чтения. Исходные данные сохранены.</string>
+    <string name="mdbx_pc_token_endpoint">Адрес API</string>
+    <string name="mdbx_pc_token_validation">Укажите поставщика и токен. Необязательный адрес API должен быть URL HTTP или HTTPS без встроенных учетных данных.</string>
+    <string name="mdbx_pc_token_fields">Дополнительные поля</string>
+    <string name="mdbx_pc_token_field_value">Значение</string>
+    <string name="mdbx_pc_token_protected">Защитить значение</string>
+    <string name="mdbx_pc_token_add_field">Добавить поле</string>
+    <string name="mdbx_pc_token_import">Импорт JSON</string>
+    <string name="mdbx_pc_token_discard">Отменить несохраненные изменения?</string>
+    <string name="mdbx_pc_token_discard_action">Отменить изменения</string>
+</resources>

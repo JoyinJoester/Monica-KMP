@@ -1,71 +1,81 @@
 package com.monicapass.kmp.ui.password
 
-import androidx.compose.foundation.layout.Arrangement
+import com.monicapass.kmp.ui.platform.rememberDesktopEditorValue
+import com.monicapass.kmp.ui.platform.LocalDesktopWorkspace
+import com.monicapass.kmp.ui.platform.TrackDesktopEditorChanges
+import com.monicapass.kmp.ui.platform.rememberDesktopLeave
+import com.monicapass.kmp.ui.desktop.DesktopCommand
+import com.monicapass.kmp.ui.desktop.RegisterDesktopCommand
+import com.monicapass.kmp.ui.desktop.DesktopEditorReorderableContent
+import com.monicapass.kmp.ui.desktop.isDesktopUi
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.ColumnScope
-import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.ime
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.text.KeyboardOptions
-import androidx.compose.material3.Button
+import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.runtime.CompositionLocalProvider
+import sh.calvin.reorderable.ReorderableItem
+import sh.calvin.reorderable.rememberReorderableLazyListState
 import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.Checkbox
-import androidx.compose.material3.DropdownMenuItem
-import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.ExposedDropdownMenuBox
-import androidx.compose.material3.ExposedDropdownMenuDefaults
-import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.ExtendedFloatingActionButton
+import androidx.compose.material3.SmallFloatingActionButton
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.MenuAnchorType
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
-import androidx.compose.material3.Slider
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
-import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.input.KeyboardType
-import androidx.compose.ui.text.input.PasswordVisualTransformation
-import androidx.compose.ui.text.input.VisualTransformation
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalFocusManager
+import androidx.compose.ui.platform.LocalSoftwareKeyboardController
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import com.monicapass.kmp.domain.PasswordEntryDraft
+import com.monicapass.kmp.domain.PreparedLocalWalletCopy
 import com.monicapass.kmp.domain.PasswordGeneratorPolicy
-import com.monicapass.kmp.domain.PresetCustomFieldPreference
 import com.monicapass.kmp.domain.UiCustomizationPreferences
 import com.monicapass.kmp.domain.VaultCustomField
 import com.monicapass.kmp.domain.VaultEntry
-import com.monicapass.kmp.ui.icons.MonicaIcons
+import com.monicapass.kmp.domain.WifiMetadataCodec
+import com.monicapass.kmp.domain.VaultSecureItem
+import com.monicapass.kmp.domain.VaultCategory
+import com.monicapass.kmp.domain.VaultAttachment
+import com.monicapass.kmp.domain.VaultCommonAccountTemplate
+import com.monicapass.kmp.domain.VaultBillingAddressData
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.CancellationException
+import com.monicapass.kmp.platform.keys.PasswordTemplateCodec
+import kotlinx.serialization.json.JsonPrimitive
+import com.monicapass.kmp.platform.keys.parsePasswordGpgKey
+import kotlin.uuid.Uuid
+import kotlin.uuid.ExperimentalUuidApi
 import com.monicapass.kmp.platform.DiscoveredApp
 import com.monicapass.kmp.platform.DiscoveredFavicon
-import kotlinx.coroutines.launch
+import com.monicapass.kmp.ui.icons.MonicaIcons
+import monica_kmp.composeapp.generated.resources.*
+import org.jetbrains.compose.resources.stringResource
 
-private data class LoginTypeOption(val value: String, val label: String)
-
-private val loginTypeOptions = listOf(
-    LoginTypeOption(VaultEntry.LOGIN_TYPE_PASSWORD, "账号密码"),
-    LoginTypeOption(VaultEntry.LOGIN_TYPE_SSO, "第三方登录"),
-    LoginTypeOption(VaultEntry.LOGIN_TYPE_WIFI, "Wi-Fi"),
-    LoginTypeOption(VaultEntry.LOGIN_TYPE_SSH_KEY, "SSH 密钥"),
-    LoginTypeOption(VaultEntry.LOGIN_TYPE_BARCODE, "条码"),
-)
-
-@OptIn(ExperimentalMaterial3Api::class)
+@OptIn(ExperimentalUuidApi::class)
 @Composable
 fun PasswordEditorPane(
     entry: VaultEntry?,
@@ -78,58 +88,268 @@ fun PasswordEditorPane(
     onDiscoverFavicon: suspend (String) -> DiscoveredFavicon?,
     modifier: Modifier = Modifier,
     customization: UiCustomizationPreferences = UiCustomizationPreferences(),
+    projectEntries: List<VaultEntry> = emptyList(),
+    relatedEntries: List<VaultEntry> = emptyList(),
+    availableNotes: List<VaultSecureItem> = emptyList(),
+    categories: List<VaultCategory> = emptyList(),
+    createId: () -> String = { Uuid.random().toString() },
+    onSaveProject: ((List<Pair<String?, PasswordEntryDraft>>, Set<String>, List<VaultEntry>) -> Unit)? = null,
+    onPrepareAttachment: suspend (String) -> VaultAttachment? = { null },
+    onLoadAttachmentPreview: suspend (String, String) -> ByteArray? = { _, _ -> null },
+    onDiscardAttachmentDrafts: (String) -> Unit = {},
+    reduceAnimations: Boolean = false,
+    commonAccountTemplates: List<VaultCommonAccountTemplate> = emptyList(),
+    commonBillingAddress: VaultBillingAddressData? = null,
+    onImportContentText: (suspend () -> String?)? = null,
+    onExportContentText: (suspend (String, String) -> Unit)? = null,
+    initialDraft: PasswordEntryDraft? = null,
+    saveBusy: Boolean = false,
+    availableWalletItems: List<VaultSecureItem> = emptyList(),
+    onScanOtp: (((String) -> Unit) -> Unit)? = null,
+    onSaveIndependent: ((List<Pair<String?, PasswordEntryDraft>>, List<VaultEntry>) -> Unit)? = null,
+    onPrepareWalletCopy: suspend (VaultSecureItem, String) -> PreparedLocalWalletCopy? = { _, _ -> null },
+    onDiscardWalletCopy: suspend (PreparedLocalWalletCopy) -> Unit = {},
+    preservePrivateRows: Boolean = false,
 ) {
-    var draft by remember(entry?.id, customization.presetCustomFields) {
-        mutableStateOf(initialCustomizedDraft(entry, customization))
+    val workspace = LocalDesktopWorkspace.current
+    val guardedBack = rememberDesktopLeave(onBack)
+    val originalDraft = rememberDesktopEditorValue("password.originalDraft", entry?.id, customization.presetCustomFields) { initialDraft ?: initialCustomizedDraft(entry, customization) }
+    var draft by rememberDesktopEditorValue("password.draft", entry?.id, customization.presetCustomFields) { mutableStateOf(originalDraft) }
+    val attachmentOwner = rememberDesktopEditorValue("password.attachmentOwner", entry?.id) { createId() }
+    var independentSession by rememberDesktopEditorValue("password.independentSession", entry?.id) { mutableStateOf<IndependentCredentialSession?>(null) }
+    val editorScope = rememberCoroutineScope()
+    var addingAttachment by remember(entry?.id) { mutableStateOf(false) }
+    var copyingWallet by remember(attachmentOwner) { mutableStateOf(false) }
+    var editingWallet by remember(attachmentOwner) { mutableStateOf(false) }
+    var active by remember(attachmentOwner) { mutableStateOf(true) }
+    val currentDraft by rememberUpdatedState(draft)
+    val latestDiscard by rememberUpdatedState(onDiscardAttachmentDrafts)
+    val latestSaveBusy by rememberUpdatedState(saveBusy)
+    DisposableEffect(attachmentOwner) { onDispose { active = false; if (workspace?.retainsOnDispose != true) latestDiscard(attachmentOwner) } }
+    val loadedRows = rememberDesktopEditorValue("password.loadedRows", entry?.id) {
+        entry?.let { passwordProjectEntries(it, projectEntries.ifEmpty { listOf(it) }) }.orEmpty()
     }
-    var separatedUsername by remember(entry?.id) {
-        mutableStateOf(extractSeparatedUsername(entry))
+    val loadedGroups = rememberDesktopEditorValue("password.loadedGroups", entry?.id, loadedRows) {
+        runCatching {
+            if (loadedRows.isEmpty()) listOf(ProjectCredentialGroup.Group())
+            else ProjectCredentialGroup.restoreForEditing(loadedRows, loadedRows.associate { it.id to it.customFields })
+        }
     }
+    var groups by rememberDesktopEditorValue("password.groups", entry?.id, loadedGroups) { mutableStateOf(loadedGroups.getOrDefault(emptyList())) }
+    val initiallyProject = loadedRows.size > 1 || loadedRows.any { row -> row.customFields.any { it.title == ProjectCredentialGroup.FIELD } }
+    var projectMode by rememberDesktopEditorValue("password.projectMode", entry?.id) { mutableStateOf(initiallyProject) }
+    val projectId = rememberDesktopEditorValue("password.projectId", entry?.id) { passwordEditorProjectId(entry) }
+    var addedSections by rememberDesktopEditorValue("password.addedSections", entry?.id) { mutableStateOf<Set<PasswordContentSection>>(emptySet()) }
+    var openSection by rememberDesktopEditorValue("password.openSection", entry?.id) { mutableStateOf<PasswordContentSection?>(null) }
+    var contentMenu by remember(entry?.id) { mutableStateOf(false) }
+    var newBlock by rememberDesktopEditorValue("password.newBlock", entry?.id) { mutableStateOf<PasswordContentBlocks.Block?>(null) }
+    var saveError by remember(entry?.id) { mutableStateOf(false) }
+    val walletEditorContext = LocalPasswordEmbeddedEditorState.current?.let { state ->
+        PasswordEmbeddedEditorContext(state, attachmentOwner, copyingWallet || editingWallet || addingAttachment || saveBusy,
+            read = { id -> onLoadAttachmentPreview(attachmentOwner, id) }, editing = { editingWallet = it },
+            accept = { result, expected ->
+                if (!active || latestSaveBusy || independentSession != null) false else runCatching {
+                    draft = applyEmbeddedWalletDraft(draft, result, expected, attachmentOwner)
+                    saveError = false
+                    true
+                }.getOrDefault(false)
+            })
+    }
+    val walletActions = PasswordWalletCopyActions(availableWalletItems, copyingWallet || editingWallet || addingAttachment || saveBusy) { source ->
+        if (active && !copyingWallet && !editingWallet && !addingAttachment && !saveBusy) {
+            val field = walletCopyFieldName(source)
+            val slot = draft.customFields.filter { it.title == field }
+            val requestedSections = addedSections
+            copyingWallet = true
+            editorScope.launch {
+                var prepared: PreparedLocalWalletCopy? = null
+                var applied = false
+                try {
+                    prepared = onPrepareWalletCopy(source, attachmentOwner)
+                    val ready = prepared
+                    if (ready != null && active && independentSession == null && addedSections == requestedSections) {
+                        draft = applyPreparedWalletCopy(draft, ready, slot)
+                        applied = true
+                        saveError = false
+                    }
+                } catch (cancelled: CancellationException) { throw cancelled }
+                catch (_: Exception) { if (active) saveError = true }
+                finally {
+                    if (!applied) prepared?.let { kotlinx.coroutines.withContext(kotlinx.coroutines.NonCancellable) { onDiscardWalletCopy(it) } }
+                    copyingWallet = false
+                }
+            }
+        }
+    }
+    var validatingTemplate by remember(entry?.id) { mutableStateOf(false) }
+    var separatedUsername by rememberDesktopEditorValue("password.separatedUsername", entry?.id) { mutableStateOf(extractSeparatedUsername(entry)) }
+    val imeVisible = WindowInsets.ime.getBottom(LocalDensity.current) > 0
+    val keyboard = LocalSoftwareKeyboardController.current
+    val focus = LocalFocusManager.current
+    val requestBack = {
+        if (imeVisible) { keyboard?.hide(); focus.clearFocus() }
+        else guardedBack()
+    }
+    com.monicapass.kmp.ui.platform.PlatformBackHandler(enabled = independentSession == null) { requestBack() }
     val preservedInternalFields = remember(entry?.id) {
         entry?.customFields.orEmpty().filter { field ->
             field.title == VaultCustomField.MANUAL_STACK_GROUP_FIELD_TITLE ||
                 field.title == VaultCustomField.NO_STACK_FIELD_TITLE
         }
     }
-    var nextCustomFieldId by remember(entry?.id) {
-        mutableIntStateOf(draft.customFields.size + 1)
+    independentSession?.let { initial ->
+        IndependentCredentialEditor(initial, guardedBack, { drafts, baseline -> onSaveIndependent?.invoke(drafts, baseline) },
+            onGeneratePassword, appDiscoveryAvailable, faviconDiscoveryAvailable, onDiscoverApps, onDiscoverFavicon,
+            customization, availableNotes, categories, createId, onPrepareAttachment, onLoadAttachmentPreview,
+            onDiscardAttachmentDrafts, reduceAnimations, commonAccountTemplates, commonBillingAddress,
+            onImportContentText, onExportContentText, onScanOtp, saveBusy, modifier,
+            availableWalletItems, onPrepareWalletCopy, onDiscardWalletCopy)
+        return
     }
     val missingRequiredFields = missingRequiredCustomFieldNames(draft.customFields)
-    val isBarcodeMode = draft.loginType == VaultEntry.LOGIN_TYPE_BARCODE
+    var advancedExpanded by rememberDesktopEditorValue("password.advancedExpanded", entry?.id) { mutableStateOf(missingRequiredFields.isNotEmpty()) }
+    val saveLabel = stringResource(Res.string.save)
+    val saveAsProject = projectMode || groups.firstOrNull()?.note?.isNotBlank() == true
+    val canSave = draft.canSave && missingRequiredFields.isEmpty() && loadedGroups.isSuccess &&
+        (!saveAsProject || onSaveProject != null) && !saveBusy && !copyingWallet && !editingWallet && !addingAttachment && !validatingTemplate && passwordTemplateCanSave(draft, entry)
+    val isBarcodeMode = draft.loginType.equals(VaultEntry.LOGIN_TYPE_BARCODE, ignoreCase = true)
+    // The active Android editor uses content mode for every non-barcode entry; the old
+    // preference remains decodable but no longer selects the password page presentation.
+    val contentMode = !isBarcodeMode
     val showPersonalInfo = !isBarcodeMode &&
-        (customization.passwordFieldPersonalInfo || draft.email.isNotBlank() || draft.phone.isNotBlank())
-    val showAddressInfo = !isBarcodeMode && (customization.passwordFieldAddressInfo ||
+        (PasswordContentSection.CONTACT in addedSections || (!contentMode && customization.passwordFieldPersonalInfo) || draft.email.isNotBlank() || draft.phone.isNotBlank())
+    val showAddressInfo = !isBarcodeMode && (PasswordContentSection.ADDRESS in addedSections || (!contentMode && customization.passwordFieldAddressInfo) ||
         listOf(draft.addressLine, draft.city, draft.state, draft.zipCode, draft.country).any(String::isNotBlank))
-    val showPaymentInfo = !isBarcodeMode && (customization.passwordFieldPaymentInfo ||
-        listOf(draft.creditCardNumber, draft.creditCardHolder, draft.creditCardExpiry, draft.creditCardCVV)
-            .any(String::isNotBlank))
+    val showPaymentInfo = !isBarcodeMode && (PasswordContentSection.PAYMENT in addedSections || (!contentMode && customization.passwordFieldPaymentInfo) ||
+        listOf(draft.creditCardNumber, draft.creditCardHolder, draft.creditCardExpiry, draft.creditCardCVV).any(String::isNotBlank))
     val showSecurityVerification = !isBarcodeMode &&
-        (customization.passwordFieldSecurityVerification || draft.authenticatorKey.isNotBlank())
-    val showCategoryAndNotes = customization.passwordFieldCategoryAndNotes ||
+        (contentMode || PasswordContentSection.AUTHENTICATOR in addedSections || (!contentMode && customization.passwordFieldSecurityVerification) || draft.authenticatorKey.isNotBlank())
+    val showCategoryAndNotes = PasswordContentSection.NOTES in addedSections || (!contentMode && customization.passwordFieldCategoryAndNotes) ||
         draft.category != "未分类" || draft.notes.isNotBlank()
-    val showAppBinding = customization.passwordFieldAppBinding ||
-        draft.appName.isNotBlank() || draft.appPackageName.isNotBlank()
 
-    Scaffold(
-        modifier = modifier,
-        topBar = {
-            TopAppBar(
-                title = { Text(if (entry == null) "新增密码" else "编辑密码") },
-                navigationIcon = {
-                    IconButton(onClick = onBack) {
-                        Icon(MonicaIcons.Navigation.back, contentDescription = "返回")
+    val listState = rememberLazyListState()
+    val blocks = PasswordContentBlocks.read(draft.customFields)
+    val sectionTokens = buildList {
+        if (projectMode) groups.forEach { add(ProjectCredentialGroup.token(it.id)) }
+        blocks.forEach { add(it.token) }
+        PasswordContentSection.entries.filter { section -> embeddedPasswordKind(section)?.let { kind ->
+            readPasswordWallet(draft.customFields, kind) !is EmbeddedWalletContent.ReadResult.Missing
+        } == true }.forEach { add(it.name) }
+        if (PasswordContentSection.DOCUMENT in addedSections) add(PasswordContentSection.DOCUMENT.name)
+        if (contentMode) {
+            if (showCategoryAndNotes || PasswordContentSection.NOTES in addedSections) add(PasswordContentSection.NOTES.name)
+            if (showPersonalInfo) add(PasswordContentSection.CONTACT.name)
+            if (showAddressInfo) add(PasswordContentSection.ADDRESS.name)
+            if (showPaymentInfo) add(PasswordContentSection.PAYMENT.name)
+            if (editablePasswordCustomFields(draft.customFields).isNotEmpty() || PasswordContentSection.CUSTOM_FIELDS in addedSections) add(PasswordContentSection.CUSTOM_FIELDS.name)
+            if (draft.boundNoteId != null || PasswordContentSection.BOUND_NOTE in addedSections) add(PasswordContentSection.BOUND_NOTE.name)
+            if (draft.attachments.isNotEmpty() || PasswordContentSection.ATTACHMENTS in addedSections) add(PasswordContentSection.ATTACHMENTS.name)
+        }
+    }
+    val primaryCredentialToken = groups.firstOrNull()?.takeIf { projectMode }?.let { ProjectCredentialGroup.token(it.id) }
+    val orderedTokens = (listOfNotNull(primaryCredentialToken) + EntryContentFields.order(draft.customFields) + sectionTokens).distinct().filter { it in sectionTokens }
+    fun moveToken(from: String, to: String) {
+        if (!active || latestSaveBusy || copyingWallet || editingWallet || addingAttachment) return
+        if (from == primaryCredentialToken || to == primaryCredentialToken) return
+        val current = orderedTokens.toMutableList()
+        val fromIndex = current.indexOf(from); val toIndex = current.indexOf(to)
+        if (fromIndex >= 0 && toIndex >= 0 && fromIndex != toIndex) {
+            current.add(toIndex, current.removeAt(fromIndex))
+            if (from.startsWith("CREDENTIAL:") || to.startsWith("CREDENTIAL:")) {
+                val byToken = groups.associateBy { ProjectCredentialGroup.token(it.id) }
+                groups = current.mapNotNull(byToken::get)
+            }
+            draft = draft.copy(customFields = EntryContentFields.withOrder(draft.customFields, current))
+        }
+    }
+    fun addCredential() {
+        if (!projectMode) {
+            val primary = groups.firstOrNull() ?: ProjectCredentialGroup.Group()
+            groups = listOf(primary.copy(username = draft.username, otp = draft.authenticatorKey,
+                passwords = listOf(primary.passwords.first().copy(value = draft.password))))
+            projectMode = true
+        }
+        groups = groups + ProjectCredentialGroup.Group()
+    }
+    val canAddCredential = onSaveProject != null && draft.loginType == VaultEntry.LOGIN_TYPE_PASSWORD && loadedGroups.isSuccess
+    val canAddIndependent = !copyingWallet && !editingWallet && onSaveIndependent != null && draft.loginType == VaultEntry.LOGIN_TYPE_PASSWORD &&
+        !projectMode && loadedGroups.isSuccess && loadedRows.size <= 1 && !addingAttachment && !saveBusy &&
+        loadedRows.all { it.resolveOwnership() == com.monicapass.kmp.domain.VaultPasswordOwnership.MonicaLocal } &&
+        draft.customFields.none { it.title == ProjectCredentialGroup.FIELD }
+    val reorder = rememberReorderableLazyListState(listState) { from, to -> moveToken(from.key.toString(), to.key.toString()) }
+    CompositionLocalProvider(LocalPasswordEmbeddedEditorContext provides walletEditorContext,
+        LocalPasswordWalletCopyActions provides walletActions, LocalPasswordReduceAnimations provides reduceAnimations,
+        LocalPasswordContentFiles provides PasswordContentFiles(onImportContentText, onExportContentText)) {
+    val submitPassword = {
+                    if (canSave) {
+                        val updated = draft.withSeparatedUsername(separatedUsername, preservedInternalFields)
+                        if (saveAsProject) {
+                            val savingGroups = if (projectMode) groups else groups.mapIndexed { index, group ->
+                                if (index == 0) group.copy(username = updated.username, otp = updated.authenticatorKey,
+                                    passwords = listOf(group.passwords.first().copy(value = updated.password))) else group
+                            }
+                            val result = runCatching { buildPasswordProjectSave(updated, savingGroups, loadedRows, projectId, entry?.id, preservePrivateRows) }
+                            result.onSuccess { onSaveProject?.invoke(it.drafts, it.removedEntryIds, loadedRows) }.onFailure { saveError = true }
+                        } else if (PasswordTemplateCodec.type(updated) == PasswordTemplateCodec.GPG_KEY) editorScope.launch {
+                            validatingTemplate = true
+                            try {
+                                val values = PasswordTemplateCodec.gpgFields(updated)
+                                val public = parsePasswordGpgKey(values.getValue("publicKey"))
+                                if (updated.password.isNotBlank()) require(parsePasswordGpgKey(updated.password)["fingerprint"] == public["fingerprint"])
+                                onSave(updated)
+                            } catch (cancelled: CancellationException) { throw cancelled }
+                            catch (_: Exception) { saveError = true }
+                            finally { validatingTemplate = false }
+                        } else onSave(updated)
                     }
-                },
+    }
+    RegisterDesktopCommand(DesktopCommand.SAVE, canSave) { submitPassword() }
+    TrackDesktopEditorChanges("password", draft != originalDraft || groups != loadedGroups.getOrDefault(emptyList()) || projectMode != initiallyProject || independentSession != null || separatedUsername != extractSeparatedUsername(entry))
+    Scaffold(
+        modifier = modifier.imePadding(),
+        topBar = {
+            PasswordEditorTopBar(
+                editing = entry != null,
+                loginType = draft.loginType,
+                onLoginTypeChange = { draft = draft.copy(loginType = it) },
+                isFavorite = draft.isFavorite,
+                onFavoriteChange = { draft = draft.copy(isFavorite = !draft.isFavorite) },
+                onBack = guardedBack,
             )
+        },
+        floatingActionButton = {
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+            if (canAddIndependent) SmallFloatingActionButton(onClick = {
+                independentSession = IndependentCredentialSession.start(draft.withSeparatedUsername(separatedUsername, preservedInternalFields),
+                    loadedRows, groups.firstOrNull()?.note.orEmpty(), attachmentOwner)
+            },
+                modifier = Modifier.size(48.dp).testTag("password_independent_add"), containerColor = MaterialTheme.colorScheme.secondaryContainer,
+                contentColor = MaterialTheme.colorScheme.onSecondaryContainer) {
+                Icon(MonicaIcons.Action.add, stringResource(Res.string.migration_password_add_account))
+            }
+            ExtendedFloatingActionButton(
+                onClick = submitPassword,
+                modifier = Modifier.testTag("password_editor_save").semantics { contentDescription = saveLabel },
+                containerColor = if (canSave) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surfaceContainerHigh,
+                contentColor = if (canSave) MaterialTheme.colorScheme.onPrimaryContainer else MaterialTheme.colorScheme.onSurfaceVariant,
+                icon = { Icon(MonicaIcons.Action.save, contentDescription = null) },
+                text = { Text(stringResource(Res.string.save)) },
+            )
+            }
         },
     ) { padding ->
         LazyColumn(
-            modifier = Modifier.fillMaxSize().padding(padding),
-            contentPadding = PaddingValues(16.dp),
-            verticalArrangement = Arrangement.spacedBy(20.dp),
+            modifier = Modifier.fillMaxSize().padding(padding).testTag(if (contentMode) "password_content_editor" else "password_classic_editor"),
+            state = listState,
+            contentPadding = PaddingValues(start = 12.dp, end = 12.dp, bottom = 120.dp),
+            verticalArrangement = Arrangement.spacedBy(if (contentMode) 2.dp else 16.dp),
         ) {
-            item("login") {
-                LoginEditorSection(
+            item("storage") {
+                PasswordEditorStorageCard(draft.category, { draft = draft.copy(category = it,
+                    categoryId = categories.firstOrNull { category -> category.name == it }?.id) }, categories)
+            }
+            item("credentials") {
+                PasswordCredentialsSection(
                     draft = draft,
                     onChange = { draft = it },
                     onGeneratePassword = onGeneratePassword,
@@ -140,724 +360,179 @@ fun PasswordEditorPane(
                     separateUsernameAccountEnabled = customization.separateUsernameAccountEnabled,
                     separatedUsername = separatedUsername,
                     onSeparatedUsernameChange = { separatedUsername = it },
-                    showCategoryAndNotes = showCategoryAndNotes,
-                    showAppBinding = showAppBinding,
-                )
-            }
-            if (showPersonalInfo || showAddressInfo) {
-                item("personal") {
-                    PersonalEditorSection(
-                        draft = draft,
-                        onChange = { draft = it },
-                        showPersonalInfo = showPersonalInfo,
-                        showAddressInfo = showAddressInfo,
-                    )
-                }
-            }
-            if (showPaymentInfo) {
-                item("payment") {
-                    PaymentEditorSection(draft = draft, onChange = { draft = it })
-                }
-            }
-            if (showSecurityVerification || showCategoryAndNotes) {
-                item("security") {
-                    SecurityEditorSection(
-                        draft = draft,
-                        onChange = { draft = it },
-                        showSecurityVerification = showSecurityVerification,
-                        showCategoryAndNotes = showCategoryAndNotes,
-                    )
-                }
-            }
-            item("custom") {
-                CustomFieldsEditorSection(
-                    fields = draft.customFields,
-                    onChange = { draft = draft.copy(customFields = it) },
-                    onAdd = {
-                        val field = VaultCustomField(
-                            id = "local-field-${nextCustomFieldId++}",
-                            title = "",
-                            value = "",
-                            sortOrder = draft.customFields.size,
-                        )
-                        draft = draft.copy(customFields = draft.customFields + field)
+                    showSecurityVerification = showSecurityVerification,
+                    showNotes = showCategoryAndNotes && !contentMode,
+                    showCredentialFields = !projectMode,
+                    relatedEntries = relatedEntries,
+                    contentMode = contentMode,
+                    credentialNote = groups.firstOrNull()?.note.orEmpty(),
+                    onCredentialNoteChange = { note ->
+                        val primary = groups.firstOrNull() ?: ProjectCredentialGroup.Group()
+                        groups = listOf(primary.copy(username = draft.username, otp = draft.authenticatorKey, note = note,
+                            passwords = listOf(primary.passwords.first().copy(value = draft.password)))) + groups.drop(1)
                     },
-                )
-            }
-            if (missingRequiredFields.isNotEmpty()) {
-                item("required-warning") {
-                    Text(
-                        text = "请填写必填预设字段：${missingRequiredFields.joinToString("、")}",
-                        color = MaterialTheme.colorScheme.error,
-                        style = MaterialTheme.typography.bodyMedium,
-                    )
-                }
-            }
-            item("save") {
-                Button(
-                    onClick = { onSave(draft.withSeparatedUsername(separatedUsername, preservedInternalFields)) },
-                    enabled = draft.canSave && missingRequiredFields.isEmpty(),
-                    modifier = Modifier.fillMaxWidth(),
-                ) {
-                    Text("保存")
-                }
-            }
-        }
-    }
-}
+                    commonAccountTemplates = commonAccountTemplates,
+                    onScanOtp = onScanOtp,
 
-@OptIn(ExperimentalMaterial3Api::class)
-@Composable
-private fun LoginEditorSection(
-    draft: PasswordEntryDraft,
-    onChange: (PasswordEntryDraft) -> Unit,
-    onGeneratePassword: (PasswordGeneratorPolicy) -> String,
-    appDiscoveryAvailable: Boolean,
-    faviconDiscoveryAvailable: Boolean,
-    onDiscoverApps: suspend (String) -> List<DiscoveredApp>,
-    onDiscoverFavicon: suspend (String) -> DiscoveredFavicon?,
-    separateUsernameAccountEnabled: Boolean,
-    separatedUsername: String,
-    onSeparatedUsernameChange: (String) -> Unit,
-    showCategoryAndNotes: Boolean,
-    showAppBinding: Boolean,
-) {
-    var typeExpanded by remember { mutableStateOf(false) }
-    var passwordVisible by remember { mutableStateOf(false) }
-    var generatorOpen by remember { mutableStateOf(false) }
-    var generatorPolicy by remember { mutableStateOf(PasswordGeneratorPolicy()) }
-    var appPickerOpen by remember { mutableStateOf(false) }
-    var appQuery by remember { mutableStateOf("") }
-    var discoveredApps by remember { mutableStateOf<List<DiscoveredApp>>(emptyList()) }
-    var discoveryBusy by remember { mutableStateOf(false) }
-    val discoveryScope = rememberCoroutineScope()
-    fun searchApps() {
-        if (discoveryBusy) return
-        discoveryBusy = true
-        discoveryScope.launch {
-            discoveredApps = runCatching { onDiscoverApps(appQuery) }.getOrDefault(emptyList())
-            discoveryBusy = false
-        }
-    }
-    EditorSection("登录信息") {
-        EditorField(draft.title, { onChange(draft.copy(title = it)) }, "名称")
-        ExposedDropdownMenuBox(
-            expanded = typeExpanded,
-            onExpandedChange = { typeExpanded = it },
-        ) {
-            OutlinedTextField(
-                value = loginTypeOptions.firstOrNull { it.value == draft.loginType }?.label
-                    ?: draft.loginType,
-                onValueChange = {},
-                modifier = Modifier.fillMaxWidth().menuAnchor(MenuAnchorType.PrimaryNotEditable),
-                readOnly = true,
-                label = { Text("登录类型") },
-                trailingIcon = { ExposedDropdownMenuDefaults.TrailingIcon(typeExpanded) },
-            )
-            ExposedDropdownMenu(
-                expanded = typeExpanded,
-                onDismissRequest = { typeExpanded = false },
-            ) {
-                loginTypeOptions.forEach { option ->
-                    DropdownMenuItem(
-                        text = { Text(option.label) },
-                        onClick = {
-                            onChange(draft.copy(loginType = option.value))
-                            typeExpanded = false
-                        },
-                    )
-                }
+                    onAddPassword = if (onSaveProject != null && loadedGroups.isSuccess) ({
+                        val primary = groups.firstOrNull() ?: ProjectCredentialGroup.Group()
+                        groups = listOf(primary.copy(username = draft.username, otp = draft.authenticatorKey,
+                            passwords = listOf(primary.passwords.first().copy(value = draft.password)) + ProjectCredentialGroup.Password()))
+                        projectMode = true
+                    }) else null,
+                )
             }
-        }
-        if (draft.loginType == VaultEntry.LOGIN_TYPE_PASSWORD ||
-            draft.loginType == VaultEntry.LOGIN_TYPE_SSO
-        ) {
-            EditorField(
-                draft.username,
-                { onChange(draft.copy(username = it)) },
-                if (separateUsernameAccountEnabled) "账号" else "用户名",
-            )
-            if (separateUsernameAccountEnabled) {
-                EditorField(separatedUsername, onSeparatedUsernameChange, "用户名")
-            }
-        }
-        if (draft.loginType == VaultEntry.LOGIN_TYPE_PASSWORD) {
-            SecretEditorField(
-                draft.password,
-                { onChange(draft.copy(password = it)) },
-                "密码",
-                passwordVisible,
-                { passwordVisible = !passwordVisible },
-                onGenerate = { generatorOpen = true },
-            )
-        }
-        if (draft.loginType == VaultEntry.LOGIN_TYPE_SSO) {
-            EditorField(draft.ssoProvider, { onChange(draft.copy(ssoProvider = it)) }, "SSO 提供商")
-        }
-        when (draft.loginType) {
-            VaultEntry.LOGIN_TYPE_WIFI -> EditorField(
-                draft.wifiMetadata,
-                { onChange(draft.copy(wifiMetadata = it)) },
-                "Wi-Fi 数据",
-                minLines = 3,
-            )
-            VaultEntry.LOGIN_TYPE_SSH_KEY -> EditorField(
-                draft.sshKeyData,
-                { onChange(draft.copy(sshKeyData = it)) },
-                "SSH 密钥数据",
-                minLines = 4,
-            )
-            VaultEntry.LOGIN_TYPE_BARCODE -> EditorField(
-                draft.barcodePayload,
-                { onChange(draft.copy(barcodePayload = it)) },
-                "条码内容",
-                minLines = 3,
-            )
-        }
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            EditorField(
-                draft.website,
-                { onChange(draft.copy(website = it)) },
-                "网站",
-                Modifier.weight(1f),
-            )
-            if (faviconDiscoveryAvailable) {
-                IconButton(
-                    onClick = {
-                        discoveryScope.launch {
-                            onDiscoverFavicon(draft.website)?.let { favicon ->
-                                onChange(
-                                    draft.copy(
-                                        customIconType = VaultEntry.ICON_TYPE_FAVICON,
-                                        customIconValue = favicon.iconUrl,
-                                    ),
-                                )
-                            }
+            if (commonAccountTemplates.isNotEmpty() || commonBillingAddress != null) item("common-accounts") {
+                PasswordCommonAccountPicker(commonAccountTemplates, commonBillingAddress,
+                    onSelect = { template ->
+                        draft = when (template.type) {
+                            "EMAIL" -> draft.copy(email = template.content)
+                            "PHONE" -> draft.copy(phone = template.content)
+                            "ACCOUNT", "NAME" -> draft.copy(username = template.content)
+                            "PASSWORD" -> draft.copy(password = template.content)
+                            else -> draft
                         }
-                    },
-                    enabled = draft.website.isNotBlank(),
-                ) {
-                    Icon(MonicaIcons.Field.website, contentDescription = "获取网站图标")
-                }
-            }
-        }
-        EditorField(
-            draft.websites.joinToString("\n"),
-            { onChange(draft.copy(websites = it.lines())) },
-            "其他网站",
-            minLines = 2,
-        )
-        if (showCategoryAndNotes) {
-            EditorField(draft.category, { onChange(draft.copy(category = it)) }, "分类")
-        }
-        if (showAppBinding) {
-            EditorField(draft.appPackageName, { onChange(draft.copy(appPackageName = it)) }, "应用包名")
-            EditorField(draft.appName, { onChange(draft.copy(appName = it)) }, "应用名称")
-        }
-        if (showAppBinding && appDiscoveryAvailable) {
-            Button(
-                onClick = {
-                    appPickerOpen = true
-                    searchApps()
-                },
-            ) {
-                Icon(MonicaIcons.Action.search, contentDescription = null)
-                Text("选择应用", modifier = Modifier.padding(start = 8.dp))
-            }
-        }
-    }
-    if (generatorOpen) {
-        PasswordGeneratorDialog(
-            policy = generatorPolicy,
-            onPolicyChange = { generatorPolicy = it },
-            onDismiss = { generatorOpen = false },
-            onGenerate = {
-                onChange(draft.copy(password = onGeneratePassword(generatorPolicy)))
-                passwordVisible = true
-                generatorOpen = false
-            },
-        )
-    }
-    if (showAppBinding && appPickerOpen) {
-        AlertDialog(
-            onDismissRequest = { appPickerOpen = false },
-            title = { Text("选择应用") },
-            text = {
-                Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        OutlinedTextField(
-                            value = appQuery,
-                            onValueChange = { appQuery = it },
-                            label = { Text("名称或包名") },
-                            singleLine = true,
-                            modifier = Modifier.weight(1f),
-                        )
-                        IconButton(onClick = ::searchApps, enabled = !discoveryBusy) {
-                            Icon(MonicaIcons.Action.search, contentDescription = "搜索应用")
+                        if (projectMode && groups.isNotEmpty() && template.type in setOf("ACCOUNT", "NAME", "PASSWORD")) {
+                            val primary = groups.first()
+                            groups = listOf(if (template.type == "PASSWORD") primary.copy(passwords = primary.passwords.mapIndexed { index, password ->
+                                if (index == 0) password.copy(value = template.content) else password
+                            }) else primary.copy(username = template.content)) + groups.drop(1)
                         }
-                    }
-                    LazyColumn(modifier = Modifier.fillMaxWidth().heightIn(max = 320.dp)) {
-                        items(discoveredApps, key = DiscoveredApp::packageName) { app ->
-                            TextButton(
-                                onClick = {
-                                    onChange(draft.copy(appPackageName = app.packageName, appName = app.label))
-                                    appPickerOpen = false
-                                },
-                                modifier = Modifier.fillMaxWidth(),
-                            ) {
-                                Column(modifier = Modifier.fillMaxWidth()) {
-                                    Text(app.label, fontWeight = FontWeight.SemiBold)
-                                    Text(app.packageName, style = MaterialTheme.typography.bodySmall)
+                    }, onBillingAddress = { address -> draft = draft.copy(addressLine = address.streetAddress,
+                        city = address.city, state = address.stateProvince, zipCode = address.postalCode, country = address.country,
+                        email = address.email.ifBlank { draft.email }, phone = address.phone.ifBlank { draft.phone }) })
+            }
+            if (loadedGroups.isFailure) item("project-unreadable") {
+                Text(stringResource(Res.string.migration_project_credential_unreadable), color = MaterialTheme.colorScheme.error)
+            }
+            if (contentMode) item("add-content") { PasswordAddContentButton { contentMenu = true } }
+            if (saveError) item("project-save-error") {
+                Text(stringResource(Res.string.migration_password_save_conflict), color = MaterialTheme.colorScheme.error)
+            }
+            orderedTokens.forEach { token -> item(token) {
+                ReorderableItem(reorder, token, animateItemModifier = if (reduceAnimations) Modifier else Modifier.animateItem()) { dragging ->
+                    val reorderEnabled = contentMode && token != primaryCredentialToken && !saveBusy && !copyingWallet && !editingWallet && !addingAttachment
+                    val dragModifier = if (contentMode && !isDesktopUi) Modifier.longPressDraggableHandle(enabled = reorderEnabled) else Modifier
+                    DesktopEditorReorderableContent(Modifier.fillMaxWidth().then(dragModifier).passwordContentSizeMotion()
+                        .testTag("password_editor_content_$token"),
+                        handleModifier = if (isDesktopUi && contentMode && token != primaryCredentialToken)
+                            Modifier.testTag("password_editor_drag_$token").draggableHandle(enabled = reorderEnabled) else null) {
+                        val group = groups.firstOrNull { ProjectCredentialGroup.token(it.id) == token }
+                        val stored = blocks.firstOrNull { it.token == token }
+                        when {
+                            group != null && loadedGroups.isSuccess -> PasswordProjectCredentialEditor(group,
+                                onChange = { updated -> groups = groups.map { if (it.id == updated.id) updated else it } },
+                                onRemove = if (groups.size > 1) ({ groups = groups.filterNot { it.id == group.id } }) else null,
+                                onGeneratePassword = onGeneratePassword, primary = group.id == groups.firstOrNull()?.id)
+                            stored != null -> PasswordContentBlockEditor(stored,
+                                onChange = { block -> runCatching { PasswordContentBlocks.put(draft.customFields, block) }
+                                    .onSuccess { draft = draft.copy(customFields = it); saveError = false }.onFailure { saveError = true } },
+                                onDelete = { draft = draft.copy(customFields = PasswordContentBlocks.remove(draft.customFields, stored.token)) })
+                            else -> PasswordContentSection.entries.firstOrNull { it.name == token }?.let { section ->
+                                val index = orderedTokens.indexOf(token)
+                                PasswordContentPanel(section, passwordSectionSummary(section, draft),
+                                    requestedOpen = openSection == section, onOpenHandled = { openSection = null },
+                                    editorContent = if (walletEditorContext != null && embeddedPasswordKind(section)?.let { it != EmbeddedWalletContent.Kind.NOTE } == true)
+                                        ({ dismiss -> PasswordEmbeddedWalletDirectEditor(draft, requireNotNull(embeddedPasswordKind(section)), walletEditorContext, dismiss) }) else null,
+                                    onMoveUp = if (index > 0) ({ moveToken(token, orderedTokens[index - 1]) }) else null,
+                                    onMoveDown = if (index < orderedTokens.lastIndex) ({ moveToken(token, orderedTokens[index + 1]) }) else null,
+                                    onRemove = {
+                                        draft = removePasswordContentSection(draft, section)
+                                        addedSections = addedSections - section
+                                    }) {
+                                    PasswordOptionalEditorSection(section, draft, { draft = it }, availableNotes, createId,
+                                        addingAttachment, onAddAttachment = {
+                                            if (!addingAttachment) editorScope.launch {
+                                                addingAttachment = true
+                                                try { onPrepareAttachment(attachmentOwner)?.let { attachment ->
+                                                    draft = currentDraft.copy(attachments = currentDraft.attachments + attachment, attachmentDraftOwnerId = attachmentOwner)
+                                                } } finally { addingAttachment = false }
+                                            }
+                                        }, onLoadAttachmentPreview = { id -> onLoadAttachmentPreview(attachmentOwner, id) })
                                 }
                             }
                         }
                     }
                 }
-            },
-            confirmButton = { TextButton(onClick = { appPickerOpen = false }) { Text("关闭") } },
-        )
-    }
-}
-
-@Composable
-private fun PasswordGeneratorDialog(
-    policy: PasswordGeneratorPolicy,
-    onPolicyChange: (PasswordGeneratorPolicy) -> Unit,
-    onDismiss: () -> Unit,
-    onGenerate: () -> Unit,
-) {
-    AlertDialog(
-        onDismissRequest = onDismiss,
-        title = { Text("生成密码") },
-        text = {
-            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                Text("长度 ${policy.length}")
-                Slider(
-                    value = policy.length.toFloat(),
-                    onValueChange = { onPolicyChange(policy.copy(length = it.toInt().coerceIn(8, 64))) },
-                    valueRange = 8f..64f,
-                    steps = 55,
-                )
-                GeneratorOption("大写字母", policy.includeUppercase) { checked ->
-                    if (checked || policy.includeLowercase || policy.includeDigits || policy.includeSymbols) {
-                        onPolicyChange(policy.copy(includeUppercase = checked))
-                    }
-                }
-                GeneratorOption("小写字母", policy.includeLowercase) { checked ->
-                    if (checked || policy.includeUppercase || policy.includeDigits || policy.includeSymbols) {
-                        onPolicyChange(policy.copy(includeLowercase = checked))
-                    }
-                }
-                GeneratorOption("数字", policy.includeDigits) { checked ->
-                    if (checked || policy.includeUppercase || policy.includeLowercase || policy.includeSymbols) {
-                        onPolicyChange(policy.copy(includeDigits = checked))
-                    }
-                }
-                GeneratorOption("符号", policy.includeSymbols) { checked ->
-                    if (checked || policy.includeUppercase || policy.includeLowercase || policy.includeDigits) {
-                        onPolicyChange(policy.copy(includeSymbols = checked))
-                    }
-                }
-                GeneratorOption("排除易混淆字符", policy.excludeAmbiguous) {
-                    onPolicyChange(policy.copy(excludeAmbiguous = it))
-                }
+            } }
+            if (!contentMode && (draft.boundNoteId != null || PasswordContentSection.BOUND_NOTE in addedSections)) item("bound-note") {
+                PasswordBoundNoteSection(draft.boundNoteId, availableNotes, onOpen = null, onBind = { draft = draft.copy(boundNoteId = it) })
             }
-        },
-        confirmButton = { Button(onClick = onGenerate) { Text("生成") } },
-        dismissButton = { TextButton(onClick = onDismiss) { Text("取消") } },
-    )
-}
-
-@Composable
-private fun GeneratorOption(label: String, checked: Boolean, onCheckedChange: (Boolean) -> Unit) {
-    Row(verticalAlignment = Alignment.CenterVertically) {
-        Checkbox(checked = checked, onCheckedChange = onCheckedChange)
-        Text(label)
-    }
-}
-
-@Composable
-private fun PersonalEditorSection(
-    draft: PasswordEntryDraft,
-    onChange: (PasswordEntryDraft) -> Unit,
-    showPersonalInfo: Boolean,
-    showAddressInfo: Boolean,
-) {
-    if (showPersonalInfo) {
-        EditorSection("个人信息") {
-            EditorField(draft.email, { onChange(draft.copy(email = it)) }, "电子邮箱")
-            EditorField(draft.phone, { onChange(draft.copy(phone = it)) }, "电话")
-        }
-    }
-    if (showAddressInfo) {
-        EditorSection("地址信息") {
-            EditorField(draft.addressLine, { onChange(draft.copy(addressLine = it)) }, "地址")
-            Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                EditorField(draft.city, { onChange(draft.copy(city = it)) }, "城市", Modifier.weight(1f))
-                EditorField(draft.state, { onChange(draft.copy(state = it)) }, "省/州", Modifier.weight(1f))
+            if (!contentMode && (draft.attachments.isNotEmpty() || PasswordContentSection.ATTACHMENTS in addedSections)) item("attachments") {
+                PasswordOptionalEditorSection(PasswordContentSection.ATTACHMENTS, draft, { draft = it }, availableNotes, createId,
+                    addingAttachment, onAddAttachment = {
+                        if (!addingAttachment) editorScope.launch {
+                            addingAttachment = true
+                            try { onPrepareAttachment(attachmentOwner)?.let { attachment ->
+                                draft = currentDraft.copy(attachments = currentDraft.attachments + attachment, attachmentDraftOwnerId = attachmentOwner)
+                            } } finally { addingAttachment = false }
+                        }
+                    }, onLoadAttachmentPreview = { id -> onLoadAttachmentPreview(attachmentOwner, id) })
             }
-            Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                EditorField(draft.zipCode, { onChange(draft.copy(zipCode = it)) }, "邮编", Modifier.weight(1f))
-                EditorField(draft.country, { onChange(draft.copy(country = it)) }, "国家", Modifier.weight(1f))
-            }
-        }
-    }
-}
-
-@Composable
-private fun PaymentEditorSection(
-    draft: PasswordEntryDraft,
-    onChange: (PasswordEntryDraft) -> Unit,
-) {
-    var cardVisible by remember { mutableStateOf(false) }
-    EditorSection("支付信息") {
-        SecretEditorField(
-            draft.creditCardNumber,
-            { onChange(draft.copy(creditCardNumber = it)) },
-            "卡号",
-            cardVisible,
-            { cardVisible = !cardVisible },
-        )
-        EditorField(
-            draft.creditCardHolder,
-            { onChange(draft.copy(creditCardHolder = it)) },
-            "持卡人",
-        )
-        Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-            EditorField(
-                draft.creditCardExpiry,
-                { onChange(draft.copy(creditCardExpiry = it)) },
-                "有效期",
-                Modifier.weight(1f),
-            )
-            EditorField(
-                draft.creditCardCVV,
-                { onChange(draft.copy(creditCardCVV = it)) },
-                "安全码",
-                Modifier.weight(1f),
-            )
-        }
-    }
-}
-
-@Composable
-private fun SecurityEditorSection(
-    draft: PasswordEntryDraft,
-    onChange: (PasswordEntryDraft) -> Unit,
-    showSecurityVerification: Boolean,
-    showCategoryAndNotes: Boolean,
-) {
-    var authenticatorVisible by remember { mutableStateOf(false) }
-    EditorSection("安全与关联") {
-        if (showSecurityVerification) {
-            SecretEditorField(
-                draft.authenticatorKey,
-                { onChange(draft.copy(authenticatorKey = it)) },
-                "验证器密钥",
-                authenticatorVisible,
-                { authenticatorVisible = !authenticatorVisible },
-            )
-        }
-        if (showCategoryAndNotes) {
-            EditorField(draft.notes, { onChange(draft.copy(notes = it)) }, "备注", minLines = 4)
-        }
-    }
-}
-
-internal fun initialCustomizedDraft(
-    entry: VaultEntry?,
-    customization: UiCustomizationPreferences,
-): PasswordEntryDraft {
-    val base = entry?.let(PasswordEntryDraft::fromEntry) ?: PasswordEntryDraft()
-    val hasAliasMeta = base.customFields.any { field ->
-        field.title == VaultCustomField.USERNAME_ALIAS_META_FIELD_TITLE &&
-            field.value == VaultCustomField.USERNAME_ALIAS_META_VALUE
-    }
-    val visibleFields = base.customFields.filterNot { field ->
-        field.isInternalMonicaField() || (hasAliasMeta && field.title == "用户名")
-    }.toMutableList()
-    val presets = customization.presetCustomFields
-        .map(PresetCustomFieldPreference::normalized)
-        .filter { it.id.isNotBlank() && it.fieldName.isNotBlank() }
-        .distinctBy(PresetCustomFieldPreference::id)
-    val activePresetIds = presets.mapTo(mutableSetOf(), PresetCustomFieldPreference::id)
-    visibleFields.indices.forEach { index ->
-        val field = visibleFields[index]
-        if (field.presetId != null && field.presetId !in activePresetIds) {
-            visibleFields[index] = field.copy(presetId = null, isRequired = false)
-        }
-    }
-    val matchedFieldIndexes = mutableSetOf<Int>()
-    var nextSortOrder = (visibleFields.maxOfOrNull(VaultCustomField::sortOrder) ?: -1) + 1
-
-    presets.forEach { preset ->
-        val matchingIndex = visibleFields.indices.firstOrNull { index ->
-            index !in matchedFieldIndexes && visibleFields[index].presetId == preset.id
-        } ?: visibleFields.indices.firstOrNull { index ->
-            index !in matchedFieldIndexes &&
-                visibleFields[index].title.equals(preset.fieldName, ignoreCase = true)
-        }
-        if (matchingIndex != null) {
-            matchedFieldIndexes += matchingIndex
-            visibleFields[matchingIndex] = visibleFields[matchingIndex].withPresetMetadata(preset)
-        } else {
-            val baseId = "preset-${preset.id}"
-            var fieldId = baseId
-            var suffix = 2
-            while (visibleFields.any { field -> field.id == fieldId }) {
-                fieldId = "$baseId-${suffix++}"
-            }
-            visibleFields += preset.toVaultCustomField(fieldId, nextSortOrder++)
-            matchedFieldIndexes += visibleFields.lastIndex
-        }
-    }
-    return base.copy(customFields = visibleFields)
-}
-
-internal fun missingRequiredCustomFieldNames(fields: List<VaultCustomField>): List<String> = fields
-    .asSequence()
-    .filter { field -> field.isRequired && field.value.isBlank() }
-    .map { field -> field.title.ifBlank { "未命名字段" } }
-    .distinctBy(String::lowercase)
-    .toList()
-
-internal fun canDeleteCustomField(field: VaultCustomField): Boolean = field.presetId == null
-
-private fun VaultCustomField.withPresetMetadata(
-    preset: PresetCustomFieldPreference,
-): VaultCustomField = copy(
-    title = preset.fieldName,
-    isProtected = isProtected || preset.isSensitive || preset.fieldType == VaultCustomField.FIELD_TYPE_PASSWORD,
-    presetId = preset.id,
-    fieldType = preset.fieldType,
-    placeholder = preset.placeholder,
-    isRequired = preset.isRequired,
-)
-
-private fun PresetCustomFieldPreference.toVaultCustomField(
-    fieldId: String,
-    sortOrder: Int,
-): VaultCustomField = VaultCustomField(
-    id = fieldId,
-    title = fieldName,
-    value = defaultValue,
-    isProtected = isSensitive || fieldType == VaultCustomField.FIELD_TYPE_PASSWORD,
-    sortOrder = sortOrder,
-    presetId = id,
-    fieldType = fieldType,
-    placeholder = placeholder,
-    isRequired = isRequired,
-)
-
-private fun PasswordEntryDraft.withSeparatedUsername(
-    value: String,
-    preservedInternalFields: List<VaultCustomField>,
-): PasswordEntryDraft {
-    val fields = customFields.filterNot(VaultCustomField::isInternalMonicaField).toMutableList()
-    fields += preservedInternalFields
-    value.trim().takeIf(String::isNotEmpty)?.let { alias ->
-        fields += VaultCustomField(
-            id = "monica-username-alias",
-            title = VaultCustomField.USERNAME_ALIAS_FIELD_TITLE,
-            value = alias,
-            sortOrder = fields.size,
-        )
-        fields += VaultCustomField(
-            id = "monica-username-alias-meta",
-            title = VaultCustomField.USERNAME_ALIAS_META_FIELD_TITLE,
-            value = VaultCustomField.USERNAME_ALIAS_META_VALUE,
-            sortOrder = fields.size,
-        )
-    }
-    return copy(customFields = fields)
-}
-
-private fun extractSeparatedUsername(entry: VaultEntry?): String {
-    val fields = entry?.customFields.orEmpty()
-    val hasAliasMeta = fields.any { field ->
-        field.title == VaultCustomField.USERNAME_ALIAS_META_FIELD_TITLE &&
-            field.value == VaultCustomField.USERNAME_ALIAS_META_VALUE
-    }
-    return fields.firstOrNull { field ->
-        field.title == VaultCustomField.USERNAME_ALIAS_FIELD_TITLE || (hasAliasMeta && field.title == "用户名")
-    }?.value.orEmpty()
-}
-
-@Composable
-private fun CustomFieldsEditorSection(
-    fields: List<VaultCustomField>,
-    onChange: (List<VaultCustomField>) -> Unit,
-    onAdd: () -> Unit,
-) {
-    EditorSection("自定义字段") {
-        fields.forEachIndexed { index, field ->
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                EditorField(
-                    field.title,
-                    { value -> onChange(fields.replaceAt(index, field.copy(title = value))) },
-                    "字段名称",
-                    Modifier.weight(1f),
-                    readOnly = field.presetId != null,
-                )
-                val canDelete = canDeleteCustomField(field)
-                IconButton(
-                    onClick = { onChange(fields.filterIndexed { i, _ -> i != index }) },
-                    enabled = canDelete,
-                ) {
-                    Icon(
-                        MonicaIcons.Action.delete,
-                        contentDescription = if (canDelete) "删除自定义字段" else "预设字段不可删除",
+            if (missingRequiredFields.isNotEmpty()) {
+                item("required-warning") {
+                    Text(
+                        stringResource(Res.string.kmp_editor_required_fields, missingRequiredFields.joinToString(", ")),
+                        color = MaterialTheme.colorScheme.error,
+                        modifier = Modifier.padding(horizontal = 12.dp),
                     )
                 }
             }
-            CustomFieldValueEditor(
-                field = field,
-                onValueChange = { value ->
-                    onChange(fields.replaceAt(index, field.copy(value = value)))
-                },
-            )
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                val passwordType = field.fieldType == VaultCustomField.FIELD_TYPE_PASSWORD
-                Checkbox(
-                    checked = field.isProtected || passwordType,
-                    enabled = !passwordType,
-                    onCheckedChange = { checked ->
-                        onChange(fields.replaceAt(index, field.copy(isProtected = checked)))
-                    },
-                )
-                Text("敏感字段")
+            if (!contentMode) item("advanced-toggle") {
+                TextButton(onClick = { advancedExpanded = !advancedExpanded }, modifier = Modifier.fillMaxWidth()) {
+                    Icon(if (advancedExpanded) MonicaIcons.Action.expandLess else MonicaIcons.Action.expandMore, null)
+                    Text(stringResource(Res.string.advanced_options), modifier = Modifier.padding(start = 8.dp))
+                }
             }
-        }
-        Button(onClick = onAdd) {
-            Icon(MonicaIcons.Action.add, contentDescription = null)
-            Text("添加字段", modifier = Modifier.padding(start = 8.dp))
-        }
-    }
-}
-
-@Composable
-private fun CustomFieldValueEditor(
-    field: VaultCustomField,
-    onValueChange: (String) -> Unit,
-) {
-    val shouldMask = field.isProtected || field.fieldType == VaultCustomField.FIELD_TYPE_PASSWORD
-    var valueVisible by remember(field.id, shouldMask) { mutableStateOf(!shouldMask) }
-    OutlinedTextField(
-        value = field.value,
-        onValueChange = onValueChange,
-        modifier = Modifier.fillMaxWidth(),
-        label = { Text(if (field.isRequired) "字段值 *" else "字段值") },
-        placeholder = {
-            if (field.placeholder.isNotBlank()) Text(field.placeholder)
-        },
-        singleLine = true,
-        isError = field.isRequired && field.value.isBlank(),
-        keyboardOptions = KeyboardOptions(keyboardType = keyboardTypeFor(field.fieldType)),
-        visualTransformation = if (shouldMask && !valueVisible) {
-            PasswordVisualTransformation()
-        } else {
-            VisualTransformation.None
-        },
-        trailingIcon = if (shouldMask) {
-            {
-                IconButton(onClick = { valueVisible = !valueVisible }) {
-                    Icon(
-                        imageVector = if (valueVisible) {
-                            MonicaIcons.Action.visibilityOff
-                        } else {
-                            MonicaIcons.Action.visibility
+            if (!contentMode && (advancedExpanded || addedSections.any { it in setOf(PasswordContentSection.CONTACT, PasswordContentSection.ADDRESS, PasswordContentSection.PAYMENT, PasswordContentSection.CUSTOM_FIELDS) })) {
+                if (showPersonalInfo || showAddressInfo) {
+                    item("personal") {
+                        PersonalEditorSection(draft, { draft = it }, showPersonalInfo, showAddressInfo)
+                    }
+                }
+                if (showPaymentInfo) {
+                    item("payment") { PaymentEditorSection(draft, { draft = it }) }
+                }
+                item("custom") {
+                    CustomFieldsEditorSection(
+                        fields = editablePasswordCustomFields(draft.customFields),
+                        onChange = { draft = draft.copy(customFields = replaceEditablePasswordCustomFields(draft.customFields, it)) },
+                        onAdd = {
+                            val field = VaultCustomField(
+                                id = createId(), title = "", value = "", sortOrder = draft.customFields.size,
+                            )
+                            draft = draft.copy(customFields = draft.customFields + field)
                         },
-                        contentDescription = if (valueVisible) "隐藏字段值" else "显示字段值",
                     )
                 }
             }
-        } else {
-            null
-        },
+        }
+    }
+    if (contentMenu) PasswordContentMenu(
+        onDismiss = { contentMenu = false },
+        onAddSection = { section -> addedSections = addedSections + section; openSection = section },
+        onAddCredential = if (canAddCredential) ::addCredential else null,
+        onAddBlock = { kind -> newBlock = PasswordContentBlocks.create(kind) },
     )
-}
-
-private fun keyboardTypeFor(fieldType: String): KeyboardType = when (fieldType) {
-    VaultCustomField.FIELD_TYPE_PASSWORD -> KeyboardType.Password
-    VaultCustomField.FIELD_TYPE_NUMBER -> KeyboardType.Number
-    VaultCustomField.FIELD_TYPE_URL -> KeyboardType.Uri
-    VaultCustomField.FIELD_TYPE_EMAIL -> KeyboardType.Email
-    VaultCustomField.FIELD_TYPE_PHONE -> KeyboardType.Phone
-    else -> KeyboardType.Text
-}
-
-private fun <T> List<T>.replaceAt(index: Int, value: T): List<T> =
-    toMutableList().also { it[index] = value }
-
-@Composable
-private fun EditorSection(title: String, content: @Composable ColumnScope.() -> Unit) {
-    Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-        Text(
-            title,
-            style = MaterialTheme.typography.titleMedium,
-            fontWeight = FontWeight.SemiBold,
-            color = MaterialTheme.colorScheme.primary,
-        )
-        HorizontalDivider()
-        content()
+    newBlock?.let { block -> PasswordContentBlockEditor(PasswordContentBlocks.Stored(PasswordContentBlocks.token(block.id), block),
+        onChange = { saved ->
+            runCatching { EntryContentFields.withOrder(PasswordContentBlocks.put(draft.customFields, saved),
+                EntryContentFields.order(draft.customFields) + PasswordContentBlocks.token(saved.id)) }
+                .onSuccess { draft = draft.copy(customFields = it); newBlock = null }
+                .onFailure { saveError = true }
+        }, onDelete = { newBlock = null }, initiallyOpen = true, showCard = false, onEditorDismiss = { newBlock = null }) }
     }
 }
 
-@Composable
-private fun EditorField(
-    value: String,
-    onValueChange: (String) -> Unit,
-    label: String,
-    modifier: Modifier = Modifier.fillMaxWidth(),
-    minLines: Int = 1,
-    readOnly: Boolean = false,
-) {
-    OutlinedTextField(
-        value = value,
-        onValueChange = onValueChange,
-        modifier = modifier,
-        label = { Text(label) },
-        singleLine = minLines == 1,
-        minLines = minLines,
-        maxLines = if (minLines == 1) 1 else 6,
-        readOnly = readOnly,
-    )
-}
-
-@Composable
-private fun SecretEditorField(
-    value: String,
-    onValueChange: (String) -> Unit,
-    label: String,
-    visible: Boolean,
-    onVisibilityChange: () -> Unit,
-    onGenerate: (() -> Unit)? = null,
-) {
-    OutlinedTextField(
-        value = value,
-        onValueChange = onValueChange,
-        modifier = Modifier.fillMaxWidth(),
-        label = { Text(label) },
-        singleLine = true,
-        visualTransformation = if (visible) VisualTransformation.None else PasswordVisualTransformation(),
-        trailingIcon = {
-            Row {
-                onGenerate?.let { generate ->
-                    IconButton(onClick = generate) {
-                        Icon(MonicaIcons.Action.generate, contentDescription = "生成密码")
-                    }
-                }
-                IconButton(onClick = onVisibilityChange) {
-                    Icon(
-                        imageVector = if (visible) {
-                            MonicaIcons.Action.visibilityOff
-                        } else {
-                            MonicaIcons.Action.visibility
-                        },
-                        contentDescription = if (visible) "隐藏$label" else "显示$label",
-                    )
-                }
-            }
-        },
-    )
-}
+private fun passwordTemplateCanSave(draft: PasswordEntryDraft, existing: VaultEntry?): Boolean = runCatching {
+    when (PasswordTemplateCodec.type(draft)) {
+        PasswordTemplateCodec.API_KEY -> draft.password.isNotBlank()
+        PasswordTemplateCodec.GPG_KEY -> PasswordTemplateCodec.gpgFields(draft)["publicKey"].orEmpty().isNotBlank()
+        VaultEntry.LOGIN_TYPE_SSH_KEY -> passwordSshTemplateObject(draft.sshKeyData)?.let { raw ->
+            listOf("publicKeyOpenSsh", "privateKeyOpenSsh").any { (raw[it] as? JsonPrimitive)?.content?.isNotBlank() == true }
+        } ?: (existing?.loginType == VaultEntry.LOGIN_TYPE_SSH_KEY && draft.sshKeyData == existing.sshKeyData && draft.password == existing.password)
+        VaultEntry.LOGIN_TYPE_WIFI -> (WifiMetadataCodec.read(draft.wifiMetadata) != null ||
+            (existing?.loginType == VaultEntry.LOGIN_TYPE_WIFI && draft.wifiMetadata == existing.wifiMetadata)) && draft.title.isNotBlank()
+        else -> true
+    }
+}.getOrDefault(false)

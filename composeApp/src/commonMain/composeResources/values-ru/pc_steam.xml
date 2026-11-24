@@ -1,0 +1,14 @@
+<resources>
+    <string name="pc_steam_online">Steam онлайн</string>
+    <string name="pc_steam_local">Локальные коды Guard</string>
+    <string name="pc_steam_pending">Результат последнего действия для «%1$s» не подтверждён. Обновите нужный список на сервере и проверьте его перед изменениями.</string>
+    <string name="pc_steam_review">Я проверил результат на сервере</string>
+    <string name="pc_steam_review_confirm">Записать проверку?</string>
+    <string name="pc_steam_review_warning">После проверки будут разрешены новые действия. Это не повторяет и не отменяет прошлое действие и не доказывает его успех.</string>
+    <string name="pc_steam_confirm_action">Подтвердить действие Steam</string>
+    <string name="pc_steam_confirm_detail">Аккаунт: %1$s. Проверьте действие и предмет, затем введите мастер-пароль Monica.</string>
+    <string name="pc_steam_failed">Результат действия не подтверждён. Локальные записи сохранены. Обновите список и проверьте сервер.</string>
+    <string name="pc_steam_completed">Операция завершена</string>
+    <string name="pc_steam_refresh_review">Обновить для проверки прошлого действия</string>
+    <string name="pc_steam_sale_confirmation">Запрос на продажу отправлен и требует подтверждения в Steam.</string>
+</resources>

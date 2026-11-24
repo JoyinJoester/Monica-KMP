@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="steam_identity_title">Danh tính Steam</string>
+    <string name="steam_identity_subtitle">Chuyển đổi cục bộ từ SteamID64, không dùng dịch vụ bên thứ ba.</string>
+    <string name="steam_identity_friend_code">Mã bạn bè</string>
+    <string name="steam_identity_tap_for_details">Chạm để xem và sao chép mọi ID Steam</string>
+    <string name="steam_identity_steamid64">SteamID64</string>
+    <string name="steam_identity_steamid3">SteamID3</string>
+    <string name="steam_identity_steamid2">SteamID2</string>
+    <string name="steam_identity_open_profile">Mở hồ sơ Steam</string>
+    <string name="steam_identity_open_failed">Không có ứng dụng mở được hồ sơ Steam này.</string>
+    <string name="local_steam_identity_unavailable">Trình xác thực cục bộ này không có SteamID hợp lệ. Bạn vẫn có thể lấy mã, nhưng không thể tính thông tin định danh.</string>
+</resources>

@@ -1,0 +1,4 @@
+<resources>
+    <string name="pc_steam_bitwarden_scope">读取 Bitwarden 中带 Steam 标记且可读取的 maFile 加密附件。未完成上传、需再次验证密码或格式不支持的项目不显示。</string>
+    <string name="pc_steam_bitwarden_readonly">Bitwarden 原库读取 · 会话写回暂未开放。</string>
+</resources>

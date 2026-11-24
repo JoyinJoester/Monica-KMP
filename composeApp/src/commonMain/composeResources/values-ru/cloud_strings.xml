@@ -1,0 +1,34 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="cloud_title">Облачные файлы</string>
+    <string name="cloud_intro">Подключите OneDrive или Google Drive, чтобы просматривать папки и открывать базу KeePass.</string>
+    <string name="cloud_sign_in">Войти</string>
+    <string name="cloud_reauthorize">Войти повторно</string>
+    <string name="cloud_disconnect">Отключить</string>
+    <string name="cloud_disconnect_note">Локальная авторизация будет удалена. Удалённые файлы и локальные записи восстановления сохранятся.</string>
+    <string name="cloud_configuration">Нужен зарегистрированный клиент для компьютера. Настройте этот сервис перед входом.</string>
+    <string name="cloud_search">Поиск в этой папке</string>
+    <string name="cloud_open_selected">Открыть выбранное</string>
+    <string name="cloud_loading">Загрузка файлов…</string>
+    <string name="cloud_authorizing">Завершите авторизацию в браузере.</string>
+    <string name="cloud_choose_account">Выберите аккаунт для просмотра файлов.</string>
+    <string name="cloud_empty">Подходящих файлов нет</string>
+    <string name="cloud_details">Сведения о файле</string>
+    <string name="cloud_folder">Папка</string>
+    <string name="cloud_file">Файл</string>
+    <string name="cloud_unsupported_item">Неподдерживаемый объект</string>
+    <string name="cloud_size">Размер: %1$s байт</string>
+    <string name="cloud_unsupported_note">Этот объект или операция не поддерживается. Облачные документы и ярлыки открыть нельзя.</string>
+    <string name="cloud_authentication">Авторизация или пароль базы отклонены. Войдите повторно или проверьте данные для открытия базы.</string>
+    <string name="cloud_account_changed">Сохранённый аккаунт изменился. Откройте его заново.</string>
+    <string name="cloud_conflict">Удалённое состояние изменилось. Обновите и проверьте его.</string>
+    <string name="cloud_folder_uncertain">Создание папки требует проверки. Результат на сервере не подтверждён, автоматический повтор заблокирован.</string>
+    <string name="cloud_inspect">Проверить удалённую папку</string>
+    <string name="cloud_review_note">Сверьте папки и их ID. Подтверждение только снимает локальную отметку ожидания и не создаёт и не удаляет папки на сервере.</string>
+    <string name="cloud_no_matches">Папка с точно таким именем не найдена.</string>
+    <string name="cloud_acknowledge">Подтвердить проверку</string>
+    <string name="cloud_invalid_name">Имя не должно содержать запрещённые символы, пробелы по краям или точку в конце.</string>
+    <string name="cloud_network">Не удалось завершить операцию. Проверьте соединение и повторите попытку.</string>
+    <string name="cloud_native_note">Откройте исходный KDBX с паролем и необязательным файлом ключа. Для облачного редактирования нужна проверенная поддержка сохранения.</string>
+    <string name="cloud_remove_key">Убрать файл ключа</string>
+</resources>

@@ -1,0 +1,8 @@
+<resources>
+    <string name="kmp_steam_guard_next">Следующий код</string>
+    <string name="kmp_steam_guard_checking">Проверка источника…</string>
+    <string name="kmp_steam_guard_remaining">Осталось %1$d с</string>
+    <string name="kmp_steam_guard_read_only">Источник доступен только для чтения. Изменяйте аккаунт в исходной базе.</string>
+    <string name="kmp_steam_guard_reveal">Показать код</string>
+    <string name="kmp_steam_guard_unavailable">Код недоступен</string>
+</resources>

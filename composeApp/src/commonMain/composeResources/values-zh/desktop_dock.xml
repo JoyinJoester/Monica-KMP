@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="dock_edit">编辑 Dock</string>
+    <string name="dock_done">完成</string>
+    <string name="dock_hide">从 Dock 关闭</string>
+    <string name="dock_add">添加到 Dock</string>
+    <string name="dock_hidden">已关闭</string>
+    <string name="dock_hidden_empty">拖到此处关闭</string>
+    <string name="dock_hide_item">从 Dock 关闭%1$s</string>
+</resources>

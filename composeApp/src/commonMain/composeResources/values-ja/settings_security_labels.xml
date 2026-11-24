@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="settings_security_duration_seconds">%1$d 秒</string>
+    <string name="clipboard_auto_clear_title">クリップボードを消去</string>
+    <string name="clipboard_auto_clear_never">自動消去しない</string>
+    <string name="clipboard_auto_clear_seconds">%1$d 秒</string>
+</resources>

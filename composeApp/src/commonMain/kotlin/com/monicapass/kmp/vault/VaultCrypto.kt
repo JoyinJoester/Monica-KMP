@@ -12,6 +12,13 @@ interface VaultCrypto {
 
     fun sha256(data: ByteArray): ByteArray
 
+    /** Platforms without software credential crypto must not accept activated private material. */
+    fun validatePasskeyMaterial(passkey: com.monicapass.kmp.domain.VaultPasskey) {
+        require(passkey.passkeyMode != com.monicapass.kmp.domain.VaultPasskey.MODE_SOFTWARE_ES256 && passkey.privateKeyPkcs8 == null) {
+            "Software passkey validation is unavailable"
+        }
+    }
+
     fun deriveKey(password: CharArray, salt: ByteArray, iterations: Int): ByteArray
 
     fun encrypt(key: ByteArray, plaintext: ByteArray, authenticatedData: ByteArray): EncryptedPayload
@@ -31,3 +38,5 @@ interface VaultCrypto {
 class VaultAuthenticationException(cause: Throwable? = null) : Exception(cause)
 
 class VaultLockedException : IllegalStateException("Vault is locked")
+
+internal class PasskeyPasswordRejectedException : SecurityException("Password verification failed")

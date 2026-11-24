@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="pc_steam_session_review_title">更新 Steam 会话</string>
+    <string name="pc_steam_session_review_message">先建立并核验原 maFile 的加密恢复副本，上传并核验新会话后移除旧附件。其他字段和附件保留。中断时保留回执，核验本次操作后才能继续写入。</string>
+    <string name="pc_steam_session_confirm">确认更新会话</string>
+    <string name="pc_steam_session_progress_title">正在更新原 maFile</string>
+    <string name="pc_steam_session_preparing">正在核验原附件恢复副本…</string>
+    <string name="pc_steam_session_uploading">正在上传并核验新附件…</string>
+    <string name="pc_steam_session_ready">新附件已核验，准备移除原附件…</string>
+    <string name="pc_steam_session_removing">正在移除原附件…</string>
+    <string name="pc_steam_session_verifying">正在核验最终项目…</string>
+    <string name="pc_steam_session_interruption_message">关闭会取消本次尝试并保留已保存的进度。已提交的请求仍可能在服务器完成，继续前需核验状态。</string>
+    <string name="pc_steam_session_keep_progress">关闭并保留进度</string>
+    <string name="pc_steam_session_source_ready">Bitwarden 原库 · 可写项目可确认更新会话。</string>
+    <string name="pc_steam_recovery_title">Steam 会话恢复</string>
+    <string name="pc_steam_recovery_open">查看已保存的进度</string>
+    <string name="pc_steam_recovery_reconcile">只核对本次操作</string>
+    <string name="pc_steam_recovery_continue">继续移除旧附件</string>
+    <string name="pc_steam_recovery_message">核对服务器上已保存的新附件和完整项目。此核对不会重新分配、上传或重复不确定的移除请求。结果核验完成前，保留加密恢复副本并暂停其他写入。</string>
+    <string name="pc_steam_recovery_continue_message">核对完成后，确认移除此操作的原附件。其他字段和附件将保留。已经提交的请求不会重复发送。</string>
+    <string name="pc_steam_recovery_unresolved">结果仍未确定。保留恢复副本，可再次核对；其他写入继续暂停。</string>
+    <string name="pc_steam_recovery_uploading">上传结果待核对</string>
+    <string name="pc_steam_recovery_ready">新附件已核验，旧附件仍保留</string>
+    <string name="pc_steam_recovery_removing">移除请求已提交，结果待核对</string>
+    <string name="pc_steam_recovery_removed">原附件已移除，完整项目待核对</string>
+    <string name="pc_steam_recovery_verified">完整项目已核验，正在保存回执</string>
+</resources>

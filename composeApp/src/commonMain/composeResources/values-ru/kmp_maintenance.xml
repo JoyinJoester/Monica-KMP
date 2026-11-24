@@ -1,0 +1,35 @@
+<resources>
+    <string name="kmp_maintenance_title">Обслуживание и восстановление</string>
+    <string name="kmp_sync_review">Проверка синхронизации WebDAV</string>
+    <string name="kmp_dedup_review">Проверка повторяющихся записей</string>
+    <string name="kmp_recovery_review">Проверка выборочного восстановления</string>
+    <string name="kmp_maintenance_failed">Операция отклонена или не выполнена. Исходные данные восстановления сохранены. Закройте окно и повторите проверку.</string>
+    <string name="kmp_dedup_scope">Анализируются только отдельные локальные записи паролей. Одна сохраняемая запись должна содержать все поддерживаемые поля, историю и вложения кандидата. Связанные, групповые, внешние, неизвестные записи и Passkey сохраняются.</string>
+    <string name="kmp_dedup_warning">Возможны пропуски и ошибочные совпадения. Сохраните независимую резервную копию и проверьте выбор. Только выбранные кандидаты попадут в корзину после проверки зашифрованной точки восстановления.</string>
+    <string name="kmp_dedup_analyze">Анализ без изменений</string>
+    <string name="kmp_recovery_points">Зашифрованные точки восстановления</string>
+    <string name="kmp_maintenance_empty">Нет записей для отображения</string>
+    <string name="kmp_sync_scope">Явно выберите добавления и замены с сервера. Невыбранные и отсутствующие на сервере записи не меняются. Удаления также требуют выбора. Только копии одного хранилища; подключения, настройки, Passkey, групповые или неизвестные данные и активные черновики исключены.</string>
+    <string name="kmp_recovery_scope">Восстанавливаются только записи, не изменённые после операции. Более поздние правки сохраняются. Выбранные добавленные записи удаляются локально, остальные возвращаются к прежним значениям. Файлы восстановления сохраняются.</string>
+    <string name="kmp_maintenance_retained">Сохранено вне области обработки: %1$d</string>
+    <string name="kmp_sync_add">Новая запись на сервере — выберите для добавления</string>
+    <string name="kmp_sync_conflict">Разное содержимое — выберите серверную версию или оставьте локальную</string>
+    <string name="kmp_sync_delete">Удалено на сервере — выберите для перемещения в корзину</string>
+    <string name="kmp_dedup_candidate">Выбранный кандидат будет перемещён в корзину</string>
+    <string name="kmp_dedup_keeper">Сохранить: %1$s</string>
+    <string name="kmp_recovery_available">Без изменений — можно восстановить</string>
+    <string name="kmp_recovery_changed">Поздние изменения сохранены — восстановление отключено</string>
+    <string name="kmp_maintenance_reviewed">Я проверил выбранные изменения и условия восстановления.</string>
+    <string name="kmp_sync_apply">Подтвердить локальное объединение</string>
+    <string name="kmp_dedup_apply">Подтвердить перемещение в корзину</string>
+    <string name="kmp_recovery_apply">Подтвердить выборочное восстановление</string>
+    <string name="kmp_sync_publish">Опубликовать зашифрованную версию</string>
+    <string name="kmp_sync_publish_scope">В этой папке WebDAV будет создана неизменяемая зашифрованная версия. Восстановите другое устройство из той же копии KMP, затем выберите там эту версию и проверьте изменения. Существующие файлы сохраняются. Только локальные записи; подключения, настройки, Passkey, групповые или неизвестные данные и активные черновики исключены.</string>
+    <string name="kmp_sync_field_account">Аккаунт / пароль</string>
+    <string name="kmp_sync_field_website">Сайты / приложения</string>
+    <string name="kmp_sync_field_notes">Заметки</string>
+    <string name="kmp_sync_field_fields">Пользовательские поля</string>
+    <string name="kmp_sync_field_history">История</string>
+    <string name="kmp_sync_field_attachments">Вложения</string>
+    <string name="kmp_sync_field_other">Другие свойства</string>
+</resources>

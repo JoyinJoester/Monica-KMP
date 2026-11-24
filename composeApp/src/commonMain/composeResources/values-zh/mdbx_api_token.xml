@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="mdbx_pc_token_add">新建 API Token</string>
+    <string name="mdbx_pc_token_edit">编辑 API Token</string>
+    <string name="mdbx_pc_token_unknown">此令牌格式仅可查看，原数据已保留。</string>
+    <string name="mdbx_pc_token_endpoint">API 地址</string>
+    <string name="mdbx_pc_token_validation">请输入服务提供商和令牌。可选 API 地址须为 HTTP 或 HTTPS 链接，且不能包含登录凭据。</string>
+    <string name="mdbx_pc_token_fields">自定义字段</string>
+    <string name="mdbx_pc_token_field_value">值</string>
+    <string name="mdbx_pc_token_protected">保护此字段值</string>
+    <string name="mdbx_pc_token_add_field">添加字段</string>
+    <string name="mdbx_pc_token_import">导入 JSON</string>
+    <string name="mdbx_pc_token_discard">放弃未保存的修改？</string>
+    <string name="mdbx_pc_token_discard_action">放弃修改</string>
+</resources>

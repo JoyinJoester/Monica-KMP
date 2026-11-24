@@ -1,0 +1,35 @@
+<resources>
+    <string name="kmp_maintenance_title">ローカル整理と復元</string>
+    <string name="kmp_sync_review">WebDAV 同期を確認</string>
+    <string name="kmp_dedup_review">重複項目を確認</string>
+    <string name="kmp_recovery_review">選択した項目の復元を確認</string>
+    <string name="kmp_maintenance_failed">操作が拒否されたか失敗しました。元の復元データは保持されています。閉じて再確認してください。</string>
+    <string name="kmp_dedup_scope">独立したローカルパスワード項目のみを分析します。保持する1件に候補の対応フィールド・履歴・添付ファイルがすべて必要です。関連・グループ・外部・不明・Passkey の項目は保持します。</string>
+    <string name="kmp_dedup_warning">誤判定や見落としの可能性があります。別のバックアップを保存し、各選択を確認してください。暗号化した復元ポイントの検証後、選択候補だけをごみ箱へ移動します。</string>
+    <string name="kmp_dedup_analyze">読み取り専用で分析</string>
+    <string name="kmp_recovery_points">暗号化復元ポイント</string>
+    <string name="kmp_maintenance_empty">表示する項目はありません</string>
+    <string name="kmp_sync_scope">追加・置換するリモート項目を選択してください。未選択やリモートにない項目は変更しません。削除済み項目も選択が必要です。同じ保管庫のコピーのみ対応し、接続・設定・Passkey・グループや不明な内容・編集中の下書きは除外します。</string>
+    <string name="kmp_recovery_scope">操作後に変更されていない項目のみ復元します。後の編集は保持します。選択した新規項目はローカルから除去し、その他は以前の値へ戻します。復元ファイルは保持します。</string>
+    <string name="kmp_maintenance_retained">対象外として保持：%1$d</string>
+    <string name="kmp_sync_add">リモートの新規項目 — 選択して追加</string>
+    <string name="kmp_sync_conflict">内容が異なります — 選択でリモートを採用、未選択でローカルを保持</string>
+    <string name="kmp_sync_delete">リモートで削除済み — 選択でローカルをごみ箱へ</string>
+    <string name="kmp_dedup_candidate">選択した候補をごみ箱へ移動</string>
+    <string name="kmp_dedup_keeper">保持：%1$s</string>
+    <string name="kmp_recovery_available">変更なし — 復元可能</string>
+    <string name="kmp_recovery_changed">後の変更を保持 — 復元不可</string>
+    <string name="kmp_maintenance_reviewed">選択した変更と復元条件を確認しました。</string>
+    <string name="kmp_sync_apply">ローカルへの統合を確定</string>
+    <string name="kmp_dedup_apply">ごみ箱への移動を確定</string>
+    <string name="kmp_recovery_apply">選択した復元を確定</string>
+    <string name="kmp_sync_publish">暗号化同期バージョンを送信</string>
+    <string name="kmp_sync_publish_scope">この WebDAV フォルダーへ変更不可の暗号化バージョンを送信します。別の端末を同じ KMP バックアップから初期化し、このバージョンを選んで確認してください。既存ファイルは保持します。ローカル記録のみ対象で、接続・設定・Passkey・グループや不明な内容・編集中の下書きは除外します。</string>
+    <string name="kmp_sync_field_account">アカウント／パスワード</string>
+    <string name="kmp_sync_field_website">サイト／アプリ</string>
+    <string name="kmp_sync_field_notes">メモ</string>
+    <string name="kmp_sync_field_fields">カスタム項目</string>
+    <string name="kmp_sync_field_history">履歴</string>
+    <string name="kmp_sync_field_attachments">添付ファイル</string>
+    <string name="kmp_sync_field_other">その他の属性</string>
+</resources>

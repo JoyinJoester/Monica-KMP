@@ -1,0 +1,35 @@
+# Embedded wallet detail integration
+
+This batch connects the actual password detail screen to embedded wallet card faces, an ephemeral multi-card stack and shared read-only wallet/note details. The original Android source remains read-only. Build33 is the preceding baseline: its complete 631-test desktop run passed with no failures, errors or skips in 2m34s. It predates this detail batch; it does not validate the new source.
+
+## Original paths studied
+
+The active Android path is `PasswordDetailScreen` to `DetailWalletStack` for payment/document/address and `EmbeddedWalletSavedContent` for notes. A single wallet displays its card face. Multiple wallets reuse the wallet stack cover and browser, preserve the focused card on return, and do not expose stack management. `EmbeddedWalletSavedContent` opens a full-page dialog containing the actual BankCard, Document, BillingAddress or Note detail screen. The embedded branches hide favorite/edit/delete/Send and disable card-face customization. Card photos open a zoom/pan dialog; embedded document photos additionally export to the selected destination. Ordinary assets are filtered to the ATTACHMENT role and excluded from the parent's general attachment section.
+
+The KMP implementation reuses `WalletStackFace`, `WalletStackBackplates`, `WalletStackBrowser`, `MigratedWalletDetail` field groups and `NoteDetailContent`. The stack uses the existing entrance/collapse animation, source cover bounds, current-card retention, loop setting and reduced-animation setting. Its identities and cover selection remain local to the view. Closing a card returns to the current stack position; collapsing the stack returns to the parent detail. Nested dialogs have their own dismissal layer. Android system Back and visual motion remain subject to the coordinated owner's MuMu acceptance; desktop button checks alone cannot prove platform dispatch. Full-page dialogs use the shared platform dialog-properties helper, including the older fallback embedded editor.
+
+## Access and presentation
+
+The new read capability captures the exact parent record and both UI/vault generations. The state factory also requires the same selected parent, an unlocked session and no open password editor. Closing or disposing the detail closes that capability. The service verifies the exact live parent record, membership in its embedded metadata, unique parent attachment resolution, matching descriptor metadata, and actual decrypted size/SHA-256 while holding the vault lock. It checks session validity again after the read. Source wallet IDs and synthetic displayed item IDs are never storage owners. Plaintext results are captured inside a non-cancellable return boundary and cleared if cancellation, lock, replacement or closure makes them stale. Explicit export sanitizes the displayed name and clears its buffer on success or failure.
+
+The UI projects asset references to parent attachment IDs, including unique legacy filenames, and uses the embedded asset's display name. Wallet front/back photos preserve explicit roles and appear beside each other with role labels; document photos have an export action in their fullscreen view. Ordinary asset files expose name, size and export. Note inline-image IDs and ordinary ATTACHMENT descriptors are passed separately, so an ordinary image file is not silently added to the Markdown body. Embedded Note detail receives no edit or task-toggle callback. The original Note screen's unchecked embedded task-toggle path is deliberately not connected to a synthetic independent-item write.
+
+Legacy payment/address/contact values are projected without saving. Saved wallet metadata takes precedence; duplicate, unsupported or damaged metadata is preserved with an unavailable-content indication. Contact/address entries are combined once and legacy conflicting supplemental values retain their protection type. Wallet order follows the stored wallet section order. Matching embedded asset IDs or legacy names are excluded from the parent's ordinary attachment/delete controls; opaque metadata conservatively retains wallet-prefixed assets there. This does not remove any file or rewrite metadata. The prior assumption that generic parent deletion would necessarily reject such assets was not established; the new UI removes that entry point rather than claiming an unverified old service guarantee.
+
+## Validation state
+
+Fourteen new tests are source-frozen and await the build owner's coordinated run:
+
+- Three actual password-screen tests use a newly opened encrypted service, real source-copy preparation and a same-ID/title independent decoy. They check parent-only asset reads, source byte export and buffer clearing, real front/back image pixels, absence of embedded assets in the general attachment section, stack next/previous/detail/back/collapse behavior, no independent mutation controls, and stale export callbacks after parent selection or lock/unlock. Vault files, every encrypted blob, parent records and source items are compared after the actions.
+- Seven file-backed access tests cover cold reads/export, close or parent change during a delayed read, cancellation, lock during read and subsequent unlock, exact parent revision/membership, export failure clearing, and matching but incorrect saved metadata that must not authorize different encrypted bytes.
+- Four common projection tests cover legacy contact/address order and conflicting protected values, unsupported/duplicate metadata preservation, ID/legacy-name exclusions, and conservative handling of opaque wallet assets.
+
+Static cross-review found and corrected a test reference to `SemanticsProperties.CustomActions`; the actual action key is `SemanticsActions.CustomActions`. Static source review found no additional clear blocking issue in the new access/readonly path. No Gradle or device command was run by this implementation agent. Test source and review are not runtime success evidence.
+
+## Limits and follow-up
+
+Ordinary ATTACHMENT assets currently have export, not the original image/text/PDF preview and external-open workflow. That shared file-preview work remains for the next batch. The broader parent detail's complete section ordering, all standalone wallet detail differences, external provider-backed attachment reads, and new native visual/back acceptance are not covered by this batch. It must not be described as complete detail parity.
+
+The pre-existing Android file gateway writes the export buffer from an Activity IO job. Cancellation or lock after that destination write has started does not promise rollback; its relationship to caller buffer clearing needs a separate shared-gateway check. The new delayed-read tests cover revocation before export starts, not a write already in progress. No claim is made that already exported files are revoked on lock.
+
+No original Android production files, user accounts or user vaults were changed. No commit, push, release or APK delivery is part of this batch. Local screenshots remain outside tracked verification documents.

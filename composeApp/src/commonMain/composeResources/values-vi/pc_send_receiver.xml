@@ -1,0 +1,16 @@
+<resources>
+    <string name="pc_send_receive">Nhận Send</string>
+    <string name="pc_send_link">Liên kết chia sẻ</string>
+    <string name="pc_send_inspect">Kiểm tra liên kết</string>
+    <string name="pc_send_api">Địa chỉ API</string>
+    <string name="pc_send_identity">Địa chỉ xác thực</string>
+    <string name="pc_send_target_review">Tôi biết máy chủ này và xác nhận các địa chỉ kết nối.</string>
+    <string name="pc_send_counted">Mở chia sẻ có thể dùng một lượt truy cập. Ứng dụng không tự thử lại.</string>
+    <string name="pc_send_open">Mở chia sẻ</string>
+    <string name="pc_send_email">Địa chỉ email</string>
+    <string name="pc_send_credential">Mật khẩu hoặc mã email</string>
+    <string name="pc_send_reveal">Hiện văn bản</string>
+    <string name="pc_send_receive_failed">Không thể mở hoặc lưu chia sẻ. Hãy kiểm tra liên kết, máy chủ và điều kiện truy cập.</string>
+    <string name="pc_send_counted_unknown">Lượt truy cập này có thể đã được tính. Hãy đóng hộp thoại trước khi chủ động mở lại.</string>
+    <string name="pc_send_file_saved">Đã lưu tệp</string>
+</resources>

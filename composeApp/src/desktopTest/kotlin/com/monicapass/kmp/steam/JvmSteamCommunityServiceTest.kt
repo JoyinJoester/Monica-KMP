@@ -10,6 +10,47 @@ import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.jsonObject
 
 class JvmSteamCommunityServiceTest {
+    @Test fun artworkUsesPublicSteamHostsWithoutCredentialsAndRejectsRedirectsOrTruncation() = runTest {
+        val image = java.awt.image.BufferedImage(2, 2, java.awt.image.BufferedImage.TYPE_INT_RGB)
+        val bytes = java.io.ByteArrayOutputStream().also { javax.imageio.ImageIO.write(image, "png", it) }.toByteArray()
+        val transport = RecordingTransport(SteamHttpResponse(200, body = bytes))
+        val service = JvmSteamCommunityService(imageTransport = transport)
+        kotlin.test.assertContentEquals(bytes, service.fetchItemImage("https://community.fastly.steamstatic.com/economy/image/example"))
+        assertFalse(transport.requests.single().headers.keys.any { it.equals("Cookie", true) || it.equals("Authorization", true) })
+        for (url in listOf("http://steamstatic.com/x", "https://steamstatic.com.evil.example/x", "https://127.0.0.1/x",
+            "https://token@steamstatic.com/x", "https://steamstatic.com:8443/x")) {
+            assertTrue(runCatching { service.fetchItemImage(url) }.isFailure)
+        }
+        assertEquals(1, transport.requests.size)
+        for (response in listOf(SteamHttpResponse(302, headers = mapOf("Location" to listOf("https://steamstatic.com/next"))),
+            SteamHttpResponse(200, body = bytes.copyOf(bytes.size - 1)), SteamHttpResponse(200, body = ByteArray(2 * 1024 * 1024 + 1)))) {
+            val invalid = RecordingTransport(response)
+            assertTrue(runCatching { JvmSteamCommunityService(imageTransport = invalid).fetchItemImage("https://steamstatic.com/x") }.isFailure)
+            assertEquals(1, invalid.requests.size)
+        }
+    }
+    @Test fun inventoryAndHistoryNeverSilentlyDropMalformedMembers() {
+        val valid = """{"assets":[{"appid":730,"contextid":"2","assetid":"9","classid":"1","instanceid":"0","amount":"1"}],"descriptions":[{"classid":"1","instanceid":"0","marketable":1,"tradable":true}],"more_items":false,"total_inventory_count":1}"""
+        for (raw in listOf(valid.replace("\"amount\":\"1\"", "\"amount\":\"0\""),
+            valid.replace("\"marketable\":1,", ""), valid.replace("\"descriptions\":[{", "\"descriptions\":[null,{"),
+            valid.replace("\"assets\":[{", "\"assets\":[null,{"), valid.replace("\"assetid\":\"9\"", "\"assetid\":\"invalid\""),
+            valid.replace("\"more_items\":false", "\"more_items\":true"))) {
+            kotlin.test.assertFails { SteamNetworkParsers.parseInventoryPage(Json.parseToJsonElement(raw).jsonObject) }
+        }
+        for (price in listOf("NaN", "Infinity", "-1")) kotlin.test.assertFails {
+            SteamNetworkParsers.parseMarketHistory(Json.parseToJsonElement("""{"success":true,"prices":[["a","$price",1]]}""").jsonObject)
+        }
+    }
+    @Test fun incompleteServerRepliesNeverCountAsSuccessfulRefreshOrCancellation() = runTest {
+        val session = SteamSession("76561198000000000", "device", "aWRlbnRpdHk=", "token")
+        for (body in listOf("", "{}", "{\"success\":false}", "<html>sign in</html>")) {
+            val service = JvmSteamCommunityService(RecordingTransport(SteamHttpResponse(200, body = body.encodeToByteArray())))
+            assertTrue(runCatching { service.fetchConfirmations(session, 100) }.isFailure)
+            assertTrue(runCatching { service.fetchMyListings(session) }.isFailure)
+        }
+        assertFalse(SteamNetworkParsers.isCancelSuccess(kotlinx.serialization.json.JsonObject(emptyMap())))
+    }
+
     @Test
     fun sessionBuildsAndroidCompatibleCookiesAndCapabilities() {
         val session = SteamSession(

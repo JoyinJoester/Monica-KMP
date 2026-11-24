@@ -47,6 +47,8 @@ data class VaultAuthenticatorData(
     val steamLoginSecure: String = "",
     val steamSessionId: String = "",
     val steamRawJson: String = "",
+    /** Last accepted canonical maFile, encrypted with the item; used only for safe reimport. */
+    val steamImportSourceJson: String = "",
 ) {
     fun normalized(): VaultAuthenticatorData = copy(
         secret = when (otpType) {
@@ -79,6 +81,7 @@ data class VaultNoteData(
     val content: String,
     val tags: List<String> = emptyList(),
     val isMarkdown: Boolean = false,
+    val customFields: List<VaultSecureField> = emptyList(),
 ) {
     fun normalized(): VaultNoteData = copy(
         tags = tags.map(String::trim).filter(String::isNotBlank).distinct(),
@@ -121,6 +124,12 @@ data class VaultBankCardData(
     val currency: String = "",
     val customerServicePhone: String = "",
     val customFields: List<VaultSecureField> = emptyList(),
+    val cardFace: VaultCardFaceConfig? = null,
+    val editorSectionOrder: List<String> = emptyList(),
+    val bankBranch: String = "",
+    val cardholderFirstName: String = "",
+    val cardholderMiddleName: String = "",
+    val cardholderLastName: String = "",
 )
 
 @Serializable
@@ -155,6 +164,16 @@ data class VaultDocumentData(
     val passportNumber: String = "",
     val licenseNumber: String = "",
     val customFields: List<VaultSecureField> = emptyList(),
+    val cardFace: VaultCardFaceConfig? = null,
+    val editorSectionOrder: List<String> = emptyList(),
+    val district: String = "",
+    val homeEmail: String = "",
+    val homePhone: String = "",
+    val workEmail: String = "",
+    val workPhone: String = "",
+    val walletTemplate: String = "",
+    val walletFields: Map<String, String> = emptyMap(),
+    val boardingPassBarcode: VaultBoardingPassBarcode? = null,
 )
 
 @Serializable
@@ -171,6 +190,17 @@ data class VaultBillingAddressData(
     val email: String = "",
     val isDefault: Boolean = false,
     val customFields: List<VaultSecureField> = emptyList(),
+    val cardFace: VaultCardFaceConfig? = null,
+    val editorSectionOrder: List<String> = emptyList(),
+    val firstName: String = "",
+    val middleName: String = "",
+    val lastName: String = "",
+    val addressLine3: String = "",
+    val district: String = "",
+    val homeEmail: String = "",
+    val homePhone: String = "",
+    val workEmail: String = "",
+    val workPhone: String = "",
 )
 
 @Serializable
@@ -242,6 +272,9 @@ data class VaultSecureItem(
     val document: VaultDocumentData? = null,
     val billingAddress: VaultBillingAddressData? = null,
     val paymentAccount: VaultPaymentAccountData? = null,
+    val isArchived: Boolean = false,
+    val archivedAtEpochMillis: Long? = null,
+    val androidBackupMetadata: kotlinx.serialization.json.JsonObject? = null,
 ) {
     fun normalized(nowEpochMillis: Long, existing: VaultSecureItem? = null): VaultSecureItem {
         require(title.isNotBlank()) { "Secure item title is required" }
@@ -316,12 +349,22 @@ data class VaultPasskey(
     val bitwardenCipherId: String? = null,
     val syncStatus: String = "NONE",
     val passkeyMode: String = MODE_LEGACY,
+    /** Only SOFTWARE_ES256_V1 uses this material, inside the encrypted vault snapshot. */
+    val privateKeyPkcs8: String? = null,
+    val isBackupEligible: Boolean = false,
+    val androidBackupMetadata: kotlinx.serialization.json.JsonObject? = null,
 ) {
     fun normalized(nowEpochMillis: Long, existing: VaultPasskey? = null): VaultPasskey {
         require(credentialId.isNotBlank()) { "Passkey credential ID is required" }
         require(rpId.isNotBlank()) { "Passkey relying-party ID is required" }
         require(publicKey.isNotBlank()) { "Passkey public key is required" }
-        require(privateKeyReference.isNotBlank()) { "Passkey platform key reference is required" }
+        if (passkeyMode == MODE_SOFTWARE_ES256) {
+            require(!privateKeyPkcs8.isNullOrBlank() && privateKeyReference.isBlank()) { "Invalid software passkey material" }
+            require(publicKeyAlgorithm == -7 && signCount == 0L) { "Invalid portable passkey policy" }
+        } else {
+            require(privateKeyReference.isNotBlank() && privateKeyPkcs8 == null) { "Passkey platform key reference is required" }
+        }
+        require(signCount in 0..0xffff_ffffL && (!isBackedUp || isBackupEligible || passkeyMode != MODE_SOFTWARE_ES256)) { "Invalid passkey counter or backup state" }
         return copy(
             credentialId = credentialId.trim(),
             rpId = rpId.trim().lowercase(),
@@ -344,10 +387,13 @@ data class VaultPasskey(
         .ifBlank { rpName.trim() }
         .ifBlank { rpId.trim() }
 
+    override fun toString(): String = "VaultPasskey(id=$id, mode=$passkeyMode, privateMaterial=<redacted>)"
+
     companion object {
         const val MODE_LEGACY = "LEGACY"
         const val MODE_BITWARDEN = "BW_COMPAT"
         const val MODE_KEEPASS = "KEEPASS_COMPAT"
         const val MODE_ANDROID_KEYSTORE = "ANDROID_KEYSTORE_V1"
+        const val MODE_SOFTWARE_ES256 = "SOFTWARE_ES256_V1"
     }
 }

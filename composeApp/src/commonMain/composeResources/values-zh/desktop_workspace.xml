@@ -1,0 +1,7 @@
+<resources>
+    <string name="desktop_discard_title">放弃未保存的修改？</string>
+    <string name="desktop_discard_message">当前修改将被放弃。取消可返回编辑器并保存修改。</string>
+    <string name="desktop_discard_action">放弃并继续</string>
+    <string name="desktop_close_blocked_title">请稍后再关闭窗口</string>
+    <string name="desktop_close_blocked_message">操作仍在进行，或笔记草稿未能保存。请保留窗口，待操作结束后重试。</string>
+</resources>

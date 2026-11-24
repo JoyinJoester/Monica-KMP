@@ -5,13 +5,16 @@ data class UpdateRelease(
     val latestVersion: String,
     val releaseName: String?,
     val releaseUrl: String,
-    val apkAssetName: String?,
-    val apkDownloadUrl: String?,
+    val assetName: String?,
+    val downloadUrl: String?,
     val releaseNotes: String?,
+    val channelAvailable: Boolean = true,
 ) {
     val isUpdateAvailable: Boolean
-        get() = compareReleaseVersions(latestVersion, currentVersion) > 0
+        get() = channelAvailable && downloadUrl != null && compareReleaseVersions(latestVersion, currentVersion) > 0
 }
+
+enum class UpdatePlatform { WINDOWS_X64, ANDROID }
 
 interface UpdateDelivery {
     val isAvailable: Boolean
@@ -25,23 +28,33 @@ object UnavailableUpdateDelivery : UpdateDelivery {
 }
 
 fun compareReleaseVersions(candidate: String, current: String): Int {
-    val candidateParts = candidate.semanticVersionParts()
-    val currentParts = current.semanticVersionParts()
-    if (candidateParts.isEmpty() || currentParts.isEmpty()) {
-        return candidate.trim().compareTo(current.trim(), ignoreCase = true)
+    val left = releaseVersion(candidate)
+    val right = releaseVersion(current)
+    fun numeric(a: String, b: String): Int = a.length.compareTo(b.length).takeIf { it != 0 } ?: a.compareTo(b)
+    for (index in 0..2) {
+        val result = numeric(left.first[index], right.first[index])
+        if (result != 0) return result
     }
-    val maxSize = maxOf(candidateParts.size, currentParts.size)
-    for (index in 0 until maxSize) {
-        val candidatePart = candidateParts.getOrElse(index) { 0 }
-        val currentPart = currentParts.getOrElse(index) { 0 }
-        if (candidatePart != currentPart) return candidatePart.compareTo(currentPart)
+    val a = left.second; val b = right.second
+    if (a.isEmpty() || b.isEmpty()) return (if (a.isEmpty()) 1 else 0).compareTo(if (b.isEmpty()) 1 else 0)
+    for (index in 0 until minOf(a.size, b.size)) {
+        val an = a[index].all(Char::isDigit); val bn = b[index].all(Char::isDigit)
+        val result = when {
+            an && bn -> numeric(a[index], b[index])
+            an != bn -> if (an) -1 else 1
+            else -> a[index].compareTo(b[index])
+        }
+        if (result != 0) return result
     }
-    return 0
+    return a.size.compareTo(b.size)
 }
 
-private fun String.semanticVersionParts(): List<Int> {
-    Regex("(?i)v?(\\d+)\\.(\\d+)(?:\\.(\\d+))?").find(this)?.let { match ->
-        return match.groupValues.drop(1).mapNotNull(String::toIntOrNull)
-    }
-    return Regex("\\d+").findAll(this).take(3).mapNotNull { it.value.toIntOrNull() }.toList()
+internal fun isStableReleaseVersion(value: String): Boolean = releaseVersion(value).second.isEmpty()
+
+private fun releaseVersion(value: String): Pair<List<String>, List<String>> {
+    val match = Regex("^v?(0|[1-9][0-9]*)\\.(0|[1-9][0-9]*)(?:\\.(0|[1-9][0-9]*))?(?:-([0-9A-Za-z-]+(?:\\.[0-9A-Za-z-]+)*))?(?:\\+[0-9A-Za-z-]+(?:\\.[0-9A-Za-z-]+)*)?$")
+        .matchEntire(value) ?: throw IllegalArgumentException("Invalid release version")
+    val pre = match.groupValues[4].takeIf(String::isNotEmpty)?.split('.').orEmpty()
+    require(pre.none { it.length > 1 && it[0] == '0' && it.all(Char::isDigit) }) { "Invalid prerelease version" }
+    return listOf(match.groupValues[1], match.groupValues[2], match.groupValues[3].ifEmpty { "0" }) to pre
 }

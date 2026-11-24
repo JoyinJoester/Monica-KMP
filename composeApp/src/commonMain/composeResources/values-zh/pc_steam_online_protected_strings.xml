@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="pc_steam_online_read_title">受保护的 Steam 账号</string>
+    <string name="pc_steam_online_read_scope">仅授权此账号在线访问两分钟。离开页面、切换来源或进入后台都会结束访问。</string>
+    <string name="pc_steam_online_read_open">打开此账号</string>
+    <string name="pc_steam_online_read_remaining">临时在线访问 · 剩余 %1$d 秒</string>
+    <string name="pc_steam_online_read_end">结束临时访问</string>
+    <string name="pc_steam_online_write_password">保存会话需要重新确认 Bitwarden 主密码。本次读取授权不能修改 maFile。</string>
+</resources>

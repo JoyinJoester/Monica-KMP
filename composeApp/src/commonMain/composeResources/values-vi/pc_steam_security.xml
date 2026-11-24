@@ -1,0 +1,14 @@
+<resources>
+    <string name="pc_steam_security">Bảo mật tài khoản</string>
+    <string name="pc_steam_login_warning">Chỉ phê duyệt lần đăng nhập do bạn bắt đầu. Kiểm tra thiết bị, vị trí và địa chỉ IP. Liên kết QR được đọc trước; phê duyệt là thao tác xác nhận riêng.</string>
+    <string name="pc_steam_qr_link">Liên kết QR đăng nhập Steam</string>
+    <string name="pc_steam_inspect_login">Đọc thông tin đăng nhập</string>
+    <string name="pc_steam_refresh_logins">Làm mới đăng nhập chờ duyệt</string>
+    <string name="pc_steam_refresh_devices">Làm mới thiết bị đã cấp quyền</string>
+    <string name="pc_steam_current_device">Phiên hiện tại</string>
+    <string name="pc_steam_first_seen">Dùng lần đầu: %1$s · %2$s</string>
+    <string name="pc_steam_last_seen">Dùng gần nhất: %1$s · %2$s</string>
+    <string name="pc_steam_remove_warning">Gỡ trình xác thực trên máy chủ sẽ ngừng bảo vệ Guard di động và có thể hạn chế giao dịch. Dữ liệu khôi phục cục bộ được giữ lại. Hãy kiểm tra tài khoản. Nếu kết quả chưa rõ, kiểm tra trong Steam trước khi thao tác tiếp.</string>
+    <string name="pc_steam_remove">Gỡ trình xác thực trên máy chủ</string>
+    <string name="pc_steam_minor_amount">%1$d đơn vị tiền tệ nhỏ nhất · %2$s</string>
+</resources>

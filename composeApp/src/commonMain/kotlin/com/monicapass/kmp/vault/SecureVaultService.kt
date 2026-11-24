@@ -1,16 +1,30 @@
 package com.monicapass.kmp.vault
 
+import com.monicapass.kmp.providers.applyUpdate
+import com.monicapass.kmp.providers.withoutConnection
+
+import com.monicapass.kmp.domain.localPasswordProjectIdentity
+import com.monicapass.kmp.domain.localSteamAccounts
+import com.monicapass.kmp.domain.isLocalSteamCategory
 import com.monicapass.kmp.domain.VaultEntry
 import com.monicapass.kmp.domain.VaultCategory
 import com.monicapass.kmp.domain.VaultPasswordHistoryEntry
 import com.monicapass.kmp.domain.VaultPasskey
 import com.monicapass.kmp.domain.VaultSecureItem
+import com.monicapass.kmp.domain.VaultSecureItemType
 import com.monicapass.kmp.domain.VaultUiPreferences
 import com.monicapass.kmp.domain.PasswordGeneratorPolicy
 import com.monicapass.kmp.domain.generateSecurePassword
 import com.monicapass.kmp.domain.generateSecureToken
 import com.monicapass.kmp.domain.generateSecurePassphrase
 import com.monicapass.kmp.domain.VaultAttachmentBlob
+import com.monicapass.kmp.domain.VaultAttachment
+import com.monicapass.kmp.domain.PreparedLocalWalletCopy
+import com.monicapass.kmp.domain.EmbeddedWalletAssetRequirement
+import com.monicapass.kmp.domain.planLocalWalletCopy
+import com.monicapass.kmp.domain.completedSnapshot
+import com.monicapass.kmp.domain.embeddedWalletAssetRequirements
+import com.monicapass.kmp.domain.resolveEmbeddedWalletAttachment
 import com.monicapass.kmp.exchange.PortableImportMode
 import com.monicapass.kmp.exchange.PortableVaultData
 import com.monicapass.kmp.exchange.MdbxMigrationBundleCodec
@@ -21,10 +35,19 @@ import com.monicapass.kmp.exchange.MonicaMigrationSkippedItem
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.currentCoroutineContext
+import kotlinx.coroutines.ensureActive
+import kotlinx.coroutines.NonCancellable
+import kotlinx.coroutines.withContext
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.update
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.SerializationException
 import kotlinx.serialization.encodeToString
 import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.decodeFromJsonElement
+import kotlin.coroutines.CoroutineContext
+import kotlin.coroutines.EmptyCoroutineContext
 
 sealed interface VaultCreateResult {
     data object Success : VaultCreateResult
@@ -48,10 +71,17 @@ sealed interface VaultRestoreResult {
     data class StorageFailure(val message: String) : VaultRestoreResult
 }
 
+data class VaultSessionSnapshot(val generation: Long, val entries: List<VaultEntry>)
+
+private data class VaultSessionAccess(val generation: Long = 0L, val unlocked: Boolean = false)
+
+internal class PasskeyMutation<T>(val record: VaultPasskey, val result: T)
+
 class SecureVaultService(
     private val storage: VaultStorage,
     private val crypto: VaultCrypto,
     private val attachmentStorage: AttachmentBlobStorage = UnavailableAttachmentBlobStorage,
+    private val workerContext: CoroutineContext = EmptyCoroutineContext,
 ) {
     private val mutex = Mutex()
     private val json = Json {
@@ -62,20 +92,48 @@ class SecureVaultService(
     private var sessionKey: ByteArray? = null
     private var currentFile: VaultFile? = null
     private var snapshot = VaultSnapshot()
+    private val sessionAccess = MutableStateFlow(VaultSessionAccess())
+    private data class AttachmentDraft(val itemId: String, val generation: Long, var saveAttempted: Boolean = false)
+    private val attachmentDrafts = mutableMapOf<String, AttachmentDraft>()
+
+    val sessionGeneration: Long get() = sessionAccess.value.generation
 
     val isUnlocked: Boolean
-        get() = sessionKey != null
+        get() = sessionAccess.value.unlocked
 
-    suspend fun hasVault(): Boolean = storage.exists()
+    /** Revokes UI and platform access immediately, even while storage or KDF work is running. */
+    fun invalidateSessionAccess() {
+        sessionAccess.update { VaultSessionAccess(generation = it.generation + 1L) }
+    }
+
+    suspend fun readAutofillSnapshot(): VaultSessionSnapshot? = withVaultLock withLock@{
+        val access = sessionAccess.value
+        if (!access.unlocked) null else VaultSessionSnapshot(access.generation, snapshot.entries.toList())
+    }
+
+    /** The action must be short and must not call back into this service. */
+    suspend fun publishIfSessionCurrent(generation: Long, action: () -> Unit): Boolean = mutex.withLock {
+        val access = sessionAccess.value
+        if (!access.unlocked || access.generation != generation) return@withLock false
+        action()
+        true
+    }
+
+    suspend fun hasVault(): Boolean = withVaultLock { storage.exists() }
+
+    private suspend fun <T> withVaultLock(block: suspend () -> T): T = withContext(workerContext) {
+        mutex.withLock { block() }
+    }
 
     /** Verifies a password without replacing or clearing the current unlocked session. */
-    suspend fun verifyMasterPassword(masterPassword: String): Boolean = mutex.withLock {
+    suspend fun verifyMasterPassword(masterPassword: String): Boolean = withVaultLock withLock@{
         val encoded = storage.read() ?: return@withLock false
         val file = runCatching { VaultFileCodec.decode(encoded) }.getOrNull() ?: return@withLock false
         val passwordChars = masterPassword.toCharArray()
         val derivedKey = try {
             crypto.deriveKey(passwordChars, file.salt, file.iterations)
-        } catch (_: Throwable) {
+        } catch (failure: Throwable) {
+            if (failure is CancellationException) throw failure
             return@withLock false
         } finally {
             passwordChars.fill('\u0000')
@@ -89,248 +147,997 @@ class SecureVaultService(
             } finally {
                 crypto.clear(vaultKey)
             }
-        } catch (_: Throwable) {
+        } catch (failure: Throwable) {
+            if (failure is CancellationException) throw failure
             false
         } finally {
             crypto.clear(derivedKey)
         }
     }
 
-    suspend fun exportEncryptedBackup(): ByteArray = mutex.withLock {
-        requireUnlocked()
-        val encoded = storage.read() ?: throw VaultFormatException("Vault file is missing")
-        VaultFileCodec.decode(encoded)
-        val localAttachments = (snapshot.entries.flatMap { it.attachments } + snapshot.secureItems.flatMap { it.attachments })
-            .filter { it.source == com.monicapass.kmp.domain.VaultAttachment.SOURCE_LOCAL }
-            .associate { attachment ->
-                attachment.id to (attachmentStorage.read(attachment.id)
-                    ?: error("Attachment content is missing: ${attachment.id}"))
+    /** Rewraps the same vault key; entries and attachment encryption remain intact. */
+    suspend fun changeMasterPassword(oldPassword: String, newPassword: String) = withVaultLock {
+        val access = sessionAccess.value
+        val vaultKey = requireUnlocked()
+        require(isValidMasterPassword(newPassword)) { "Master password must contain at least $MIN_MASTER_PASSWORD_LENGTH characters" }
+        val file = checkNotNull(currentFile)
+        val oldChars = oldPassword.toCharArray()
+        val oldKey = try { crypto.deriveKey(oldChars, file.salt, file.iterations) } finally { oldChars.fill('\u0000') }
+        try {
+            val candidate = try { crypto.decrypt(oldKey, file.wrappedKey, keyAad(file.iterations)) }
+                catch (failure: CancellationException) { throw failure }
+                catch (_: Exception) { throw IllegalArgumentException("Incorrect master password") }
+            try { require(candidate.contentEquals(vaultKey)) { "Incorrect master password" } } finally { crypto.clear(candidate) }
+        } finally { crypto.clear(oldKey) }
+        val updated = rewrapPassword(file, vaultKey, newPassword, force = true)
+        currentCoroutineContext().ensureActive()
+        checkSessionUnchanged(access)
+        writeFilePreservingObservedCommit(updated, snapshot, access)
+    }
+
+    suspend fun getRecoveryQuestions(): com.monicapass.kmp.domain.VaultRecoveryQuestions? = withVaultLock {
+        storage.read()?.let { bytes -> try { VaultFileCodec.decode(bytes).questionRecovery?.questions } finally { crypto.clear(bytes) } }
+    }
+
+    suspend fun setRecoveryQuestions(questions: com.monicapass.kmp.domain.VaultRecoveryQuestions, answer1: String, answer2: String) = withVaultLock {
+        val vaultKey = requireUnlocked()
+        val access = sessionAccess.value
+        questions.validate()
+        val answers = recoveryAnswerChars(answer1, answer2)
+        val file = checkNotNull(currentFile)
+        val salt = crypto.randomBytes(SALT_BYTES)
+        val iterations = crypto.defaultKdfIterations
+        val key = try { crypto.deriveKey(answers, salt, iterations) } finally { answers.fill('\u0000') }
+        try {
+            val recovery = VaultQuestionEnvelope(questions, iterations, salt,
+                crypto.encrypt(key, vaultKey, recoveryAad(questions, iterations)))
+            checkSessionUnchanged(access)
+            writeFilePreservingObservedCommit(file.copy(questionRecovery = recovery), snapshot, access)
+        } finally { crypto.clear(key) }
+    }
+
+    suspend fun verifyRecoveryAnswers(answer1: String, answer2: String): Boolean = withVaultLock {
+        val encoded = storage.read() ?: return@withVaultLock false
+        try {
+            val file = VaultFileCodec.decode(encoded)
+            val key = decryptRecoveryKey(file, answer1, answer2) ?: return@withVaultLock false
+            try { decryptSnapshot(key, file.encryptedSnapshot); true } finally { crypto.clear(key) }
+        } finally { crypto.clear(encoded) }
+    }
+
+    suspend fun recoverMasterPassword(answer1: String, answer2: String, newPassword: String): Boolean {
+        val requested = sessionAccess.value
+        return withVaultLock {
+            checkSessionUnchanged(requested)
+            require(!requested.unlocked && isValidMasterPassword(newPassword))
+            val encoded = storage.read() ?: return@withVaultLock false
+            try {
+                val file = VaultFileCodec.decode(encoded)
+                val vaultKey = decryptRecoveryKey(file, answer1, answer2) ?: return@withVaultLock false
+                try {
+                    // Authenticate the whole vault before replacing any wrapper.
+                    decryptSnapshot(vaultKey, file.encryptedSnapshot)
+                    val updated = rewrapPassword(file, vaultKey, newPassword, force = true)
+                    currentCoroutineContext().ensureActive()
+                        checkSessionUnchanged(requested)
+                        storage.write(VaultFileCodec.encode(updated))
+                        checkSessionUnchanged(requested)
+                        // The password screen remains locked after reset, as on Android.
+                        true
+                } finally { crypto.clear(vaultKey) }
+            } finally { crypto.clear(encoded) }
+        }
+    }
+
+    private fun recoveryAnswerChars(first: String, second: String): CharArray {
+        val a = first.trim().lowercase()
+        val b = second.trim().lowercase()
+        require(a.isNotBlank() && b.isNotBlank() && a.length <= 4096 && b.length <= 4096)
+        return "${a.length}:$a${b.length}:$b".toCharArray()
+    }
+
+    private fun recoveryAad(questions: com.monicapass.kmp.domain.VaultRecoveryQuestions, iterations: Int): ByteArray =
+        ("MONICA-KMP|RECOVERY|1|$iterations|" + json.encodeToString(questions)).encodeToByteArray()
+
+    private fun decryptRecoveryKey(file: VaultFile, answer1: String, answer2: String): ByteArray? {
+        val envelope = file.questionRecovery ?: return null
+        val chars = recoveryAnswerChars(answer1, answer2)
+        val key = try { crypto.deriveKey(chars, envelope.salt, envelope.iterations) } finally { chars.fill('\u0000') }
+        return try {
+            crypto.decrypt(key, envelope.wrappedKey, recoveryAad(envelope.questions, envelope.iterations)).also { require(it.size == KEY_BYTES) }
+        } catch (_: VaultAuthenticationException) { null } finally { crypto.clear(key) }
+    }
+
+    suspend fun exportEncryptedBackup(omitAutomaticBackupState: Boolean = false): ByteArray {
+        val access = sessionAccess.value
+        return withVaultLock { exportEncryptedBackupLocked(access, omitAutomaticBackupState) }
+    }
+
+    private suspend fun exportEncryptedBackupLocked(access: VaultSessionAccess, omitAutomaticBackupState: Boolean = false, value: VaultSnapshot = snapshot): ByteArray {
+        val context = currentCoroutineContext()
+        checkSessionUnchanged(access)
+        val key = requireUnlocked()
+        checkObservedPasskeyFile()
+        context.ensureActive(); checkSessionUnchanged(access)
+        val file = checkNotNull(currentFile)
+        val encoded = if (value !== snapshot || omitAutomaticBackupState || value.automaticBackup != com.monicapass.kmp.providers.backup.AutomaticBackupConfig()) {
+            VaultFileCodec.encode(file.copy(encryptedSnapshot = encryptSnapshot(key,
+                value.copy(automaticBackup = com.monicapass.kmp.providers.backup.AutomaticBackupConfig()))))
+        } else VaultFileCodec.encode(file)
+        val localAttachments = linkedMapOf<String, ByteArray>()
+        var result: ByteArray? = null
+        return try {
+            val required = (value.entries.flatMap { it.attachments } + value.secureItems.flatMap { it.attachments } + value.noteDrafts.flatMap { it.item.attachments })
+                .filter { it.source == com.monicapass.kmp.domain.VaultAttachment.SOURCE_LOCAL }.map { it.id }.distinct()
+            for (id in required) {
+                context.ensureActive(); checkSessionUnchanged(access)
+                val blob = attachmentStorage.read(id) ?: error("Attachment content is missing: $id")
+                localAttachments[id] = blob
+                context.ensureActive(); checkSessionUnchanged(access)
+                // A complete backup must actually be recoverable, including each encrypted blob.
+                crypto.clear(decryptAttachmentContent(blob, id, key))
             }
-        return@withLock try {
-            VaultBackupBundleCodec.encode(VaultBackupBundle(encoded.copyOf(), localAttachments))
+            result = VaultBackupBundleCodec.encode(VaultBackupBundle(encoded, localAttachments))
+            checkObservedPasskeyFile()
+            context.ensureActive(); checkSessionUnchanged(access)
+            result
+        } catch (failure: Throwable) {
+            result?.let(crypto::clear)
+            throw failure
         } finally {
+            crypto.clear(encoded)
             localAttachments.values.forEach(crypto::clear)
         }
+    }
+
+
+    private fun maintenanceRecords(value: VaultSnapshot = snapshot) = maintenanceRecords(value.entries, value.secureItems,
+        value.categories, value.passkeys, value.noteDrafts.mapTo(hashSetOf()) { it.item.id })
+
+    private suspend fun maintenanceGuard(access: VaultSessionAccess) {
+        currentCoroutineContext().ensureActive(); checkSessionUnchanged(access); requireUnlocked()
+        checkObservedPasskeyFile()
+        currentCoroutineContext().ensureActive(); checkSessionUnchanged(access)
+    }
+
+    private fun strictMaintenanceSnapshot(file: VaultFile): VaultSnapshot {
+        val bytes = crypto.decrypt(requireUnlocked(), file.encryptedSnapshot, snapshotAad())
+        return try { maintenanceJson.decodeFromString<VaultSnapshot>(bytes.decodeToString()) }
+        finally { crypto.clear(bytes) }
+    }
+
+    private fun maintenanceHash(bytes: ByteArray): String {
+        val digest = crypto.sha256(bytes)
+        return try { digest.toHex() } finally { crypto.clear(digest) }
+    }
+
+    private fun maintenanceHash(record: MaintenanceRecord): String {
+        val bytes = record.value.toString().encodeToByteArray()
+        return try { maintenanceHash(bytes) } finally { crypto.clear(bytes) }
+    }
+
+    private suspend fun readMaintenanceBundle(bytes: ByteArray, access: VaultSessionAccess): Pair<VaultSnapshot, VaultBackupBundle> {
+        val bundle = VaultBackupBundleCodec.decode(bytes) ?: error("Complete encrypted bundle required")
+        try {
+            val value = strictMaintenanceSnapshot(VaultFileCodec.decode(bundle.vaultBytes))
+            val attachments = (value.entries.flatMap { it.attachments } + value.secureItems.flatMap { it.attachments } + value.noteDrafts.flatMap { it.item.attachments })
+                .filter { it.source == VaultAttachment.SOURCE_LOCAL }
+            require(attachments.groupBy { it.id }.values.all { values -> values.distinct().size == 1 }) { "Ambiguous attachment identity" }
+            require(bundle.attachmentBlobs.keys == attachments.mapTo(hashSetOf()) { it.id }) { "Incomplete attachment set" }
+            for ((id, blob) in bundle.attachmentBlobs) {
+                currentCoroutineContext().ensureActive(); checkSessionUnchanged(access)
+                crypto.clear(decryptAttachmentContent(blob, id, requireUnlocked()))
+            }
+            return value to bundle
+        } catch (failure: Throwable) { clearMaintenanceBundle(bundle); throw failure }
+    }
+
+    private fun clearMaintenanceBundle(bundle: VaultBackupBundle) {
+        crypto.clear(bundle.vaultBytes); bundle.attachmentBlobs.values.forEach(crypto::clear)
+    }
+
+    private fun applyMaintenanceRecords(values: Map<String, MaintenanceRecord>): VaultSnapshot = snapshot.copy(
+        revision = snapshot.revision + 1,
+        entries = values.values.filter { it.key.startsWith("password:") }.map { maintenanceJson.decodeFromJsonElement<VaultEntry>(it.value) },
+        secureItems = values.values.filter { it.key.startsWith("item:") }.map { maintenanceJson.decodeFromJsonElement<VaultSecureItem>(it.value) },
+        categories = values.values.filter { it.key.startsWith("category:") }.map { maintenanceJson.decodeFromJsonElement<VaultCategory>(it.value) },
+    )
+
+    /** Same-key snapshots are portable between devices initialized from the same vault backup. */
+    suspend fun exportSyncVersion(): ByteArray = withVaultLock {
+        val access = sessionAccess.value; maintenanceGuard(access)
+        strictMaintenanceSnapshot(checkNotNull(currentFile)) // Future fields must not disappear silently.
+        val supported = maintenanceRecords().filterValues { it.supported }
+        validateMaintenanceReferences(supported)
+        val content = applyMaintenanceRecords(supported)
+        val portable = VaultSnapshot(entries = content.entries.map { it.copy(attachments = it.attachments.map { a -> a.copy(localPath = null) }) },
+            secureItems = content.secureItems.map { item -> item.copy(
+                imageReferences = item.imageReferences.map { ref -> item.attachments.firstOrNull { it.localPath == ref }?.id ?: ref },
+                attachments = item.attachments.map { a -> a.copy(localPath = null) }) }, categories = content.categories)
+        exportEncryptedBackupLocked(access, true, portable)
+    }
+
+    suspend fun previewSyncVersion(bytes: ByteArray): VaultSyncReview = withVaultLock {
+        val access = sessionAccess.value; maintenanceGuard(access)
+        strictMaintenanceSnapshot(checkNotNull(currentFile))
+        val (incoming, bundle) = readMaintenanceBundle(bytes, access)
+        try {
+            maintenanceGuard(access)
+            syncReview(maintenanceRecords(), maintenanceRecords(incoming), access.generation, snapshot.revision, maintenanceHash(bytes))
+        } finally { clearMaintenanceBundle(bundle) }
+    }
+
+    private suspend fun saveMaintenanceRecovery(operation: String, next: VaultSnapshot, changed: Set<String>,
+        payloads: com.monicapass.kmp.providers.backup.BackupPayloadStore, now: Long, access: VaultSessionAccess): VaultMaintenanceRecovery {
+        require(payloads.available && now >= 0)
+        val bytes = exportEncryptedBackupLocked(access)
+        try {
+            val id = createEntryId()
+            maintenanceGuard(access)
+            payloads.create(id, bytes)
+            val stored = payloads.read(id)
+            try {
+                require(stored.contentEquals(bytes)) { "Recovery point differs from the original" }
+                val (_, bundle) = readMaintenanceBundle(stored, access)
+                clearMaintenanceBundle(bundle)
+            } finally { crypto.clear(stored) }
+            maintenanceGuard(access)
+            val after = maintenanceRecords(next)
+            return VaultMaintenanceRecovery(id, operation, now, maintenanceHash(bytes), changed.associateWith { key -> after[key]?.let(::maintenanceHash) ?: "absent" })
+        } finally { crypto.clear(bytes) }
+    }
+
+    suspend fun applySyncVersion(bytes: ByteArray, review: VaultSyncReview, useRemote: Set<String>,
+        payloads: com.monicapass.kmp.providers.backup.BackupPayloadStore, now: Long) = withVaultLock {
+        val access = sessionAccess.value; maintenanceGuard(access)
+        require(review.generation == access.generation && review.revision == snapshot.revision) { "Preview is stale" }
+        strictMaintenanceSnapshot(checkNotNull(currentFile))
+        val (incoming, bundle) = readMaintenanceBundle(bytes, access)
+        try {
+            val current = maintenanceRecords(); val remote = maintenanceRecords(incoming)
+            require(review == syncReview(current, remote, access.generation, snapshot.revision, maintenanceHash(bytes))) { "Preview changed" }
+            require(useRemote.isNotEmpty() && useRemote.all { key -> review.rows.any { it.key == key } })
+            val values = current + remote.filterKeys { it in useRemote }
+            validateMaintenanceReferences(values)
+            val needed = useRemote.flatMap { remote.getValue(it).attachments }.distinctBy { it.id }
+            val missing = mutableListOf<String>()
+            // Check all collisions before creating a recovery point or writing any blob.
+            for (attachment in needed) {
+                val existing = attachmentStorage.read(attachment.id)
+                try {
+                    if (existing == null) missing += attachment.id
+                    else require(existing.contentEquals(bundle.attachmentBlobs.getValue(attachment.id))) { "Attachment identity conflicts" }
+                } finally { existing?.let(crypto::clear) }
+            }
+            val next = applyMaintenanceRecords(values)
+            val recovery = saveMaintenanceRecovery("sync", next, useRemote, payloads, now, access)
+            for (id in missing) {
+                maintenanceGuard(access)
+                attachmentStorage.create(id, bundle.attachmentBlobs.getValue(id))
+            }
+            persist(next.copy(maintenanceRecovery = snapshot.maintenanceRecovery + recovery)) { maintenanceGuard(access) }
+            recovery
+        } finally { clearMaintenanceBundle(bundle) }
+    }
+
+    suspend fun previewDeduplication(): VaultDedupReview = withVaultLock {
+        val access = sessionAccess.value; maintenanceGuard(access)
+        strictMaintenanceSnapshot(checkNotNull(currentFile))
+        require(snapshot.entries.size <= 10_000) { "Analysis is limited to 10000 password projects" }
+        dedupReview(snapshot.entries, maintenanceRecords(), access.generation, snapshot.revision).also { maintenanceGuard(access) }
+    }
+
+    suspend fun applyDeduplication(review: VaultDedupReview, selected: Set<String>,
+        payloads: com.monicapass.kmp.providers.backup.BackupPayloadStore, now: Long) = withVaultLock {
+        val access = sessionAccess.value; maintenanceGuard(access)
+        strictMaintenanceSnapshot(checkNotNull(currentFile))
+        require(review == dedupReview(snapshot.entries, maintenanceRecords(), access.generation, snapshot.revision)) { "Preview is stale" }
+        require(selected.isNotEmpty() && selected.all { key -> review.rows.any { it.key == key } })
+        val next = snapshot.copy(revision = snapshot.revision + 1, entries = snapshot.entries.map {
+            if ("password:${it.id}" in selected) it.copy(isDeleted = true, deletedAtEpochMillis = now, updatedAtEpochMillis = now) else it
+        })
+        val recovery = saveMaintenanceRecovery("dedup", next, selected, payloads, now, access)
+        persist(next.copy(maintenanceRecovery = snapshot.maintenanceRecovery + recovery)) { maintenanceGuard(access) }
+        recovery
+    }
+
+    suspend fun getMaintenanceRecovery(): List<VaultMaintenanceRecovery> = withVaultLock { requireUnlocked(); snapshot.maintenanceRecovery.toList() }
+
+    private fun recoveryReview(record: VaultMaintenanceRecovery, old: VaultSnapshot): VaultRecoveryReview {
+        val before = maintenanceRecords(old); val current = maintenanceRecords()
+        return VaultRecoveryReview(sessionGeneration, snapshot.revision, record.id, record.after.filterKeys { it !in record.restored }.map { (key, hash) ->
+            VaultRecoveryRow(key, before[key]?.title ?: current[key]?.title.orEmpty(), (current[key]?.let(::maintenanceHash) ?: "absent") == hash)
+        })
+    }
+
+    suspend fun previewMaintenanceRecovery(id: String, payloads: com.monicapass.kmp.providers.backup.BackupPayloadStore): VaultRecoveryReview = withVaultLock {
+        val access = sessionAccess.value; maintenanceGuard(access)
+        val record = snapshot.maintenanceRecovery.single { it.id == id }
+        val bytes = payloads.read(id)
+        try {
+            require(maintenanceHash(bytes) == record.digest)
+            val (old, bundle) = readMaintenanceBundle(bytes, access)
+            try { maintenanceGuard(access); recoveryReview(record, old) } finally { clearMaintenanceBundle(bundle) }
+        } finally { crypto.clear(bytes) }
+    }
+
+    suspend fun applyMaintenanceRecovery(review: VaultRecoveryReview, selected: Set<String>,
+        payloads: com.monicapass.kmp.providers.backup.BackupPayloadStore) = withVaultLock {
+        val access = sessionAccess.value; maintenanceGuard(access)
+        strictMaintenanceSnapshot(checkNotNull(currentFile))
+        val record = snapshot.maintenanceRecovery.single { it.id == review.recoveryId }
+        val bytes = payloads.read(record.id)
+        try {
+            require(maintenanceHash(bytes) == record.digest)
+            val (old, bundle) = readMaintenanceBundle(bytes, access)
+            try {
+                require(review == recoveryReview(record, old)) { "Recovery preview is stale" }
+                require(selected.isNotEmpty() && selected.all { key -> review.rows.any { it.key == key && it.available } })
+                val before = maintenanceRecords(old); val current = maintenanceRecords()
+                val values = current.filterKeys { it !in selected } + before.filterKeys { it in selected }
+                validateMaintenanceReferences(values)
+                require(snapshot.passkeys.all { it.boundPasswordId == null || "password:${it.boundPasswordId}" in values }) { "Passkey binding requires this project" }
+                require(snapshot.noteDrafts.none { "item:${it.item.id}" in selected }) { "An active draft requires this project" }
+                val needed = before.filterKeys { it in selected }.values.flatMap { it.attachments }.distinctBy { it.id }
+                val missing = mutableListOf<String>()
+                for (attachment in needed) {
+                    val existing = attachmentStorage.read(attachment.id)
+                    try {
+                        if (existing == null) missing += attachment.id
+                        else require(existing.contentEquals(bundle.attachmentBlobs.getValue(attachment.id))) { "Recovery attachment changed" }
+                    } finally { existing?.let(crypto::clear) }
+                }
+                for (id in missing) { maintenanceGuard(access); attachmentStorage.create(id, bundle.attachmentBlobs.getValue(id)) }
+                val next = applyMaintenanceRecords(values).copy(maintenanceRecovery = snapshot.maintenanceRecovery.map {
+                    if (it.id == record.id) it.copy(restored = it.restored + selected) else it
+                })
+                persist(next) { maintenanceGuard(access) }
+            } finally { clearMaintenanceBundle(bundle) }
+        } finally { crypto.clear(bytes) }
+    }
+
+    /** Authenticates a separate backup with this unlocked session without modifying either vault. */
+    suspend fun verifyEncryptedBackupForCurrentSession(encodedBackup: ByteArray, expectedGeneration: Long) = withVaultLock {
+        val key = requireUnlocked()
+        if (sessionGeneration != expectedGeneration) throw VaultLockedException()
+        val bundle = VaultBackupBundleCodec.decode(encodedBackup) ?: throw VaultFormatException("Complete backup bundle required")
+        try {
+            val candidate = VaultFileCodec.decode(bundle.vaultBytes)
+            val current = checkNotNull(currentFile)
+            val before = VaultFileCodec.encode(current)
+            val observed = VaultFileCodec.encode(candidate.copy(encryptedSnapshot = current.encryptedSnapshot))
+            try { require(before.contentEquals(observed)) { "Backup wrapping header does not belong to this vault" } }
+            finally { crypto.clear(before); crypto.clear(observed) }
+            val contents = decryptSnapshot(key, candidate.encryptedSnapshot)
+            val required = (contents.entries.flatMap { it.attachments } + contents.secureItems.flatMap { it.attachments } + contents.noteDrafts.flatMap { it.item.attachments })
+                .filter { it.source == com.monicapass.kmp.domain.VaultAttachment.SOURCE_LOCAL }.mapTo(mutableSetOf()) { it.id }
+            require(bundle.attachmentBlobs.keys == required) { "Backup attachment set is incomplete" }
+            for (id in required) {
+                currentCoroutineContext().ensureActive()
+                if (sessionGeneration != expectedGeneration) throw VaultLockedException()
+                val plaintext = decryptAttachmentContent(bundle.attachmentBlobs.getValue(id), id, key)
+                crypto.clear(plaintext)
+            }
+            if (sessionGeneration != expectedGeneration) throw VaultLockedException()
+        } finally { crypto.clear(bundle.vaultBytes); bundle.attachmentBlobs.values.forEach(crypto::clear) }
     }
 
     suspend fun restoreEncryptedBackup(
         encodedBackup: ByteArray,
         masterPassword: String,
-    ): VaultRestoreResult = mutex.withLock {
-        val bundle = try {
-            VaultBackupBundleCodec.decode(encodedBackup)
-        } catch (failure: IllegalArgumentException) {
-            return@withLock VaultRestoreResult.Corrupted(failure.message ?: "Invalid backup bundle")
-        }
-        val candidateBytes = bundle?.vaultBytes ?: encodedBackup
-        val candidateFile = try {
-            VaultFileCodec.decode(candidateBytes)
-        } catch (failure: VaultFormatException) {
-            return@withLock VaultRestoreResult.Corrupted(failure.message ?: "Invalid backup file")
-        }
-
-        val passwordChars = masterPassword.toCharArray()
-        val derivedKey = try {
-            crypto.deriveKey(passwordChars, candidateFile.salt, candidateFile.iterations)
-        } catch (failure: Throwable) {
-            if (failure is CancellationException) throw failure
-            return@withLock VaultRestoreResult.StorageFailure(
-                failure.message ?: "Key derivation failed",
-            )
-        } finally {
-            passwordChars.fill('\u0000')
-        }
-
-        val candidateVaultKey = try {
-            crypto.decrypt(
-                derivedKey,
-                candidateFile.wrappedKey,
-                keyAad(candidateFile.iterations),
-            )
-        } catch (_: VaultAuthenticationException) {
-            return@withLock VaultRestoreResult.InvalidCredentials
-        } finally {
-            crypto.clear(derivedKey)
-        }
-        if (candidateVaultKey.size != KEY_BYTES) {
-            crypto.clear(candidateVaultKey)
-            return@withLock VaultRestoreResult.Corrupted("Invalid vault key length")
-        }
-
-        val candidateSnapshot = try {
-            decryptSnapshot(candidateVaultKey, candidateFile.encryptedSnapshot)
-        } catch (_: VaultAuthenticationException) {
-            crypto.clear(candidateVaultKey)
-            return@withLock VaultRestoreResult.Corrupted("Backup contents failed authentication")
-        } catch (failure: SerializationException) {
-            crypto.clear(candidateVaultKey)
-            return@withLock VaultRestoreResult.Corrupted(
-                failure.message ?: "Invalid backup contents",
-            )
-        }
-
-        if (bundle != null) {
-            val requiredAttachments = (candidateSnapshot.entries.flatMap { it.attachments } + candidateSnapshot.secureItems.flatMap { it.attachments })
-                .filter { it.source == com.monicapass.kmp.domain.VaultAttachment.SOURCE_LOCAL }
-                .mapTo(mutableSetOf()) { it.id }
-            if (!requiredAttachments.all(bundle.attachmentBlobs::containsKey)) {
-                crypto.clear(candidateVaultKey)
-                return@withLock VaultRestoreResult.Corrupted("Backup is missing attachment content")
+    ): VaultRestoreResult {
+        val expectedAccess = sessionAccess.value
+        return withVaultLock withLock@{
+            if (sessionAccess.value != expectedAccess) {
+                return@withLock VaultRestoreResult.StorageFailure("Vault session changed before restore")
             }
-            try {
-                bundle.attachmentBlobs.forEach { (id, blob) -> attachmentStorage.write(id, blob) }
+            if (snapshot.automaticBackup.pending != null) {
+                return@withLock VaultRestoreResult.StorageFailure("Verify the pending automatic backup before restoring this vault")
+            }
+            val bundle = try {
+                VaultBackupBundleCodec.decode(encodedBackup)
+            } catch (failure: IllegalArgumentException) {
+                return@withLock VaultRestoreResult.Corrupted(failure.message ?: "Invalid backup bundle")
+            }
+            val candidateBytes = bundle?.vaultBytes ?: encodedBackup
+            val candidateFile = try {
+                VaultFileCodec.decode(candidateBytes)
+            } catch (failure: VaultFormatException) {
+                return@withLock VaultRestoreResult.Corrupted(failure.message ?: "Invalid backup file")
+            }
+
+            val passwordChars = masterPassword.toCharArray()
+            val derivedKey = try {
+                crypto.deriveKey(passwordChars, candidateFile.salt, candidateFile.iterations)
             } catch (failure: Throwable) {
                 if (failure is CancellationException) throw failure
-                crypto.clear(candidateVaultKey)
                 return@withLock VaultRestoreResult.StorageFailure(
-                    failure.message ?: "Attachment restore failed",
+                    failure.message ?: "Key derivation failed",
                 )
+            } finally {
+                passwordChars.fill('\u0000')
+            }
+
+            val candidateVaultKey = try {
+                crypto.decrypt(
+                    derivedKey,
+                    candidateFile.wrappedKey,
+                    keyAad(candidateFile.iterations),
+                )
+            } catch (_: VaultAuthenticationException) {
+                return@withLock VaultRestoreResult.InvalidCredentials
+            } finally {
+                crypto.clear(derivedKey)
+            }
+            if (candidateVaultKey.size != KEY_BYTES) {
+                crypto.clear(candidateVaultKey)
+                return@withLock VaultRestoreResult.Corrupted("Invalid vault key length")
+            }
+
+            var keyPublished = false
+            try {
+                val candidateSnapshot = try {
+                    decryptSnapshot(candidateVaultKey, candidateFile.encryptedSnapshot)
+                } catch (_: VaultAuthenticationException) {
+                    return@withLock VaultRestoreResult.Corrupted("Backup contents failed authentication")
+                } catch (failure: SerializationException) {
+                    return@withLock VaultRestoreResult.Corrupted(failure.message ?: "Invalid backup contents")
+                }
+                val protectedCandidate = try { rewrapPassword(candidateFile, candidateVaultKey, masterPassword) }
+                catch (failure: Throwable) {
+                    if (failure is CancellationException) throw failure
+                    return@withLock VaultRestoreResult.StorageFailure(failure.message ?: "Password protection upgrade failed")
+                }
+                val requiredAttachments = (candidateSnapshot.entries.flatMap { it.attachments } + candidateSnapshot.secureItems.flatMap { it.attachments } + candidateSnapshot.noteDrafts.flatMap { it.item.attachments })
+                    .filter { it.source == com.monicapass.kmp.domain.VaultAttachment.SOURCE_LOCAL }
+                    .mapTo(mutableSetOf()) { it.id }
+                val missingAttachments = linkedMapOf<String, ByteArray>()
+                try {
+                    // Preflight every referenced blob before writing anything. Existing ciphertext
+                    // is never replaced, including when a later blob or the vault write fails.
+                    requiredAttachments.forEach { id ->
+                        currentCoroutineContext().ensureActive()
+                        checkSessionUnchanged(expectedAccess)
+                        val backupBlob = bundle?.attachmentBlobs?.get(id)
+                        if (bundle != null && backupBlob == null) {
+                            return@withLock VaultRestoreResult.Corrupted("Backup is missing attachment content")
+                        }
+                        val existingBlob = attachmentStorage.read(id)
+                        try {
+                            if (existingBlob != null && backupBlob != null && !existingBlob.contentEquals(backupBlob)) {
+                                return@withLock VaultRestoreResult.StorageFailure(
+                                    "An existing attachment has different encrypted content. Restore to an empty vault directory; existing data was preserved.",
+                                )
+                            }
+                            val candidateBlob = backupBlob ?: existingBlob
+                                ?: return@withLock VaultRestoreResult.Corrupted("Backup is missing attachment content")
+                            try {
+                                val plaintext = decryptAttachmentContent(candidateBlob, id, candidateVaultKey)
+                                crypto.clear(plaintext)
+                            } catch (cancelled: CancellationException) {
+                                throw cancelled
+                            } catch (_: Exception) {
+                                return@withLock VaultRestoreResult.Corrupted("Backup attachment content failed authentication")
+                            }
+                            if (existingBlob == null) missingAttachments[id] = candidateBlob
+                        } finally {
+                            existingBlob?.let(crypto::clear)
+                        }
+                    }
+                    missingAttachments.forEach { (id, blob) ->
+                        currentCoroutineContext().ensureActive()
+                        checkSessionUnchanged(expectedAccess)
+                        // The service mutex serializes local writes; also refuse a changed blob
+                        // observed after preflight rather than overwriting it.
+                        val existingBlob = attachmentStorage.read(id)
+                        try {
+                            if (existingBlob == null) {
+                                attachmentStorage.write(id, blob)
+                            } else if (!existingBlob.contentEquals(blob)) {
+                                return@withLock VaultRestoreResult.StorageFailure(
+                                    "Attachment content changed during restore. Existing data was preserved.",
+                                )
+                            }
+                        } finally {
+                            existingBlob?.let(crypto::clear)
+                        }
+                    }
+                } catch (failure: Throwable) {
+                    if (failure is CancellationException) throw failure
+                    return@withLock VaultRestoreResult.StorageFailure(
+                        failure.message ?: "Attachment restore failed",
+                    )
+                }
+                try {
+                    currentCoroutineContext().ensureActive()
+                    checkSessionUnchanged(expectedAccess)
+                    val protectedBytes = VaultFileCodec.encode(protectedCandidate)
+                    try { storage.write(protectedBytes) } finally { crypto.clear(protectedBytes) }
+                } catch (failure: Throwable) {
+                    if (failure is CancellationException) throw failure
+                    return@withLock VaultRestoreResult.StorageFailure(
+                        failure.message ?: "Backup replacement failed",
+                    )
+                }
+                if (!replaceSession(candidateVaultKey, protectedCandidate, candidateSnapshot, expectedAccess)) {
+                    return@withLock VaultRestoreResult.StorageFailure("Vault session changed during restore")
+                }
+                keyPublished = true
+                VaultRestoreResult.Success
+            } finally {
+                if (!keyPublished) crypto.clear(candidateVaultKey)
             }
         }
-        try {
-            storage.write(candidateBytes.copyOf())
-        } catch (failure: Throwable) {
-            if (failure is CancellationException) throw failure
-            crypto.clear(candidateVaultKey)
-            return@withLock VaultRestoreResult.StorageFailure(
-                failure.message ?: "Backup replacement failed",
-            )
-        }
-        replaceSession(candidateVaultKey, candidateFile, candidateSnapshot)
-        VaultRestoreResult.Success
     }
 
-    suspend fun create(masterPassword: String): VaultCreateResult = mutex.withLock {
-        if (storage.exists()) return@withLock VaultCreateResult.AlreadyExists
-        if (!isValidMasterPassword(masterPassword)) {
-            return@withLock VaultCreateResult.InvalidPassword(MIN_MASTER_PASSWORD_LENGTH)
-        }
+    suspend fun create(masterPassword: String): VaultCreateResult {
+        val expectedAccess = sessionAccess.value
+        return withVaultLock withLock@{
+            if (sessionAccess.value != expectedAccess) {
+                return@withLock VaultCreateResult.StorageFailure("Vault session changed before creation")
+            }
+            if (storage.exists()) return@withLock VaultCreateResult.AlreadyExists
+            if (!isValidMasterPassword(masterPassword)) {
+                return@withLock VaultCreateResult.InvalidPassword(MIN_MASTER_PASSWORD_LENGTH)
+            }
 
-        val passwordChars = masterPassword.toCharArray()
-        val salt = crypto.randomBytes(SALT_BYTES)
-        val vaultKey = crypto.randomBytes(KEY_BYTES)
-        val derivedKey = try {
-            crypto.deriveKey(passwordChars, salt, crypto.defaultKdfIterations)
-        } catch (failure: Throwable) {
-            if (failure is CancellationException) throw failure
-            passwordChars.fill('\u0000')
-            crypto.clear(vaultKey)
-            return@withLock VaultCreateResult.StorageFailure(failure.message ?: "Key derivation failed")
-        } finally {
-            passwordChars.fill('\u0000')
-        }
+            val passwordChars = masterPassword.toCharArray()
+            val salt = crypto.randomBytes(SALT_BYTES)
+            val vaultKey = crypto.randomBytes(KEY_BYTES)
+            val derivedKey = try {
+                crypto.deriveKey(passwordChars, salt, crypto.defaultKdfIterations)
+            } catch (failure: Throwable) {
+                passwordChars.fill('\u0000')
+                crypto.clear(vaultKey)
+                if (failure is CancellationException) throw failure
+                return@withLock VaultCreateResult.StorageFailure(failure.message ?: "Key derivation failed")
+            } finally {
+                passwordChars.fill('\u0000')
+            }
 
-        try {
-            val wrapped = crypto.encrypt(
-                key = derivedKey,
-                plaintext = vaultKey,
-                authenticatedData = keyAad(crypto.defaultKdfIterations),
-            )
-            val initialSnapshot = VaultSnapshot()
-            val encryptedSnapshot = encryptSnapshot(vaultKey, initialSnapshot)
-            val file = VaultFile(
-                iterations = crypto.defaultKdfIterations,
-                salt = salt,
-                wrappedKey = wrapped,
-                encryptedSnapshot = encryptedSnapshot,
-            )
-            storage.write(VaultFileCodec.encode(file))
-            replaceSession(vaultKey, file, initialSnapshot)
-            VaultCreateResult.Success
-        } catch (failure: Throwable) {
-            if (failure is CancellationException) throw failure
-            crypto.clear(vaultKey)
-            VaultCreateResult.StorageFailure(failure.message ?: "Vault creation failed")
-        } finally {
-            crypto.clear(derivedKey)
+            try {
+                val wrapped = crypto.encrypt(
+                    key = derivedKey,
+                    plaintext = vaultKey,
+                    authenticatedData = keyAad(crypto.defaultKdfIterations),
+                )
+                val initialSnapshot = VaultSnapshot()
+                val encryptedSnapshot = encryptSnapshot(vaultKey, initialSnapshot)
+                val file = VaultFile(
+                    iterations = crypto.defaultKdfIterations,
+                    salt = salt,
+                    wrappedKey = wrapped,
+                    encryptedSnapshot = encryptedSnapshot,
+                )
+                currentCoroutineContext().ensureActive()
+                checkSessionUnchanged(expectedAccess)
+                storage.write(VaultFileCodec.encode(file))
+                if (!replaceSession(vaultKey, file, initialSnapshot, expectedAccess)) {
+                    return@withLock VaultCreateResult.StorageFailure("Vault session changed during creation")
+                }
+                VaultCreateResult.Success
+            } catch (failure: Throwable) {
+                crypto.clear(vaultKey)
+                if (failure is CancellationException) throw failure
+                VaultCreateResult.StorageFailure(failure.message ?: "Vault creation failed")
+            } finally {
+                crypto.clear(derivedKey)
+            }
         }
     }
 
-    suspend fun unlock(masterPassword: String): VaultOpenResult = mutex.withLock {
-        clearSession()
-        val encoded = try {
-            storage.read()
-        } catch (failure: Throwable) {
-            if (failure is CancellationException) throw failure
-            return@withLock VaultOpenResult.StorageFailure(failure.message ?: "Vault read failed")
-        } ?: return@withLock VaultOpenResult.Missing
-
-        val file = try {
-            VaultFileCodec.decode(encoded)
-        } catch (failure: VaultFormatException) {
-            return@withLock VaultOpenResult.Corrupted(failure.message ?: "Invalid vault file")
+    suspend fun unlock(masterPassword: String, expectedSessionGeneration: Long? = null): VaultOpenResult {
+        val requestedAccess = sessionAccess.value
+        if (expectedSessionGeneration != null && expectedSessionGeneration != requestedAccess.generation) {
+            return VaultOpenResult.StorageFailure("Vault session changed before unlock")
         }
+        return withVaultLock withLock@{
+            if (sessionAccess.value != requestedAccess) {
+                return@withLock VaultOpenResult.StorageFailure("Vault session changed before unlock")
+            }
+            clearSession()
+            val expectedAccess = sessionAccess.value
+            val encoded = try {
+                storage.read()
+            } catch (failure: Throwable) {
+                if (failure is CancellationException) throw failure
+                return@withLock VaultOpenResult.StorageFailure(failure.message ?: "Vault read failed")
+            } ?: return@withLock VaultOpenResult.Missing
 
-        val passwordChars = masterPassword.toCharArray()
-        val derivedKey = try {
-            crypto.deriveKey(passwordChars, file.salt, file.iterations)
-        } catch (failure: Throwable) {
-            passwordChars.fill('\u0000')
-            return@withLock VaultOpenResult.StorageFailure(failure.message ?: "Key derivation failed")
-        } finally {
-            passwordChars.fill('\u0000')
+            val file = try {
+                VaultFileCodec.decode(encoded)
+            } catch (failure: VaultFormatException) {
+                return@withLock VaultOpenResult.Corrupted(failure.message ?: "Invalid vault file")
+            }
+
+            val passwordChars = masterPassword.toCharArray()
+            val derivedKey = try {
+                crypto.deriveKey(passwordChars, file.salt, file.iterations)
+            } catch (failure: Throwable) {
+                passwordChars.fill('\u0000')
+                if (failure is CancellationException) throw failure
+                return@withLock VaultOpenResult.StorageFailure(failure.message ?: "Key derivation failed")
+            } finally {
+                passwordChars.fill('\u0000')
+            }
+
+            val vaultKey = try {
+                crypto.decrypt(derivedKey, file.wrappedKey, keyAad(file.iterations))
+            } catch (_: VaultAuthenticationException) {
+                return@withLock VaultOpenResult.InvalidCredentials
+            } finally {
+                crypto.clear(derivedKey)
+            }
+
+            if (vaultKey.size != KEY_BYTES) {
+                crypto.clear(vaultKey)
+                return@withLock VaultOpenResult.Corrupted("Invalid vault key length")
+            }
+
+            val decodedSnapshot = try {
+                decryptSnapshot(vaultKey, file.encryptedSnapshot)
+            } catch (_: VaultAuthenticationException) {
+                crypto.clear(vaultKey)
+                return@withLock VaultOpenResult.Corrupted("Vault contents failed authentication")
+            } catch (failure: SerializationException) {
+                crypto.clear(vaultKey)
+                return@withLock VaultOpenResult.Corrupted(failure.message ?: "Invalid vault contents")
+            }
+
+            val protectedFile = try {
+                val updated = rewrapPassword(file, vaultKey, masterPassword)
+                if (updated !== file) {
+                    currentCoroutineContext().ensureActive()
+                    checkSessionUnchanged(expectedAccess)
+                    val observed = storage.read()
+                    try { require(observed?.contentEquals(encoded) == true) { "Vault changed during password upgrade" } }
+                    finally { observed?.let(crypto::clear) }
+                    currentCoroutineContext().ensureActive()
+                    checkSessionUnchanged(expectedAccess)
+                    val upgradedBytes = VaultFileCodec.encode(updated)
+                    try { storage.write(upgradedBytes) } finally { crypto.clear(upgradedBytes) }
+                }
+                updated
+            } catch (failure: Throwable) {
+                crypto.clear(vaultKey)
+                if (failure is CancellationException) throw failure
+                return@withLock VaultOpenResult.StorageFailure(failure.message ?: "Password protection upgrade failed")
+            }
+            if (!replaceSession(vaultKey, protectedFile, decodedSnapshot, expectedAccess)) {
+                return@withLock VaultOpenResult.StorageFailure("Vault session changed during unlock")
+            }
+            VaultOpenResult.Success
         }
-
-        val vaultKey = try {
-            crypto.decrypt(derivedKey, file.wrappedKey, keyAad(file.iterations))
-        } catch (_: VaultAuthenticationException) {
-            return@withLock VaultOpenResult.InvalidCredentials
-        } finally {
-            crypto.clear(derivedKey)
-        }
-
-        if (vaultKey.size != KEY_BYTES) {
-            crypto.clear(vaultKey)
-            return@withLock VaultOpenResult.Corrupted("Invalid vault key length")
-        }
-
-        val decodedSnapshot = try {
-            decryptSnapshot(vaultKey, file.encryptedSnapshot)
-        } catch (_: VaultAuthenticationException) {
-            crypto.clear(vaultKey)
-            return@withLock VaultOpenResult.Corrupted("Vault contents failed authentication")
-        } catch (failure: SerializationException) {
-            crypto.clear(vaultKey)
-            return@withLock VaultOpenResult.Corrupted(failure.message ?: "Invalid vault contents")
-        }
-
-        replaceSession(vaultKey, file, decodedSnapshot)
-        VaultOpenResult.Success
     }
 
-    suspend fun getAll(): List<VaultEntry> = mutex.withLock {
-        if (sessionKey == null) emptyList() else snapshot.entries.toList()
+    suspend fun getAll(): List<VaultEntry> = withVaultLock withLock@{
+        if (!isUnlocked) emptyList() else snapshot.entries.toList()
     }
 
-    suspend fun getCategories(): List<VaultCategory> = mutex.withLock {
-        if (sessionKey == null) emptyList() else snapshot.categories.sortedBy(VaultCategory::sortOrder)
+    suspend fun getCategories(): List<VaultCategory> = withVaultLock withLock@{
+        if (!isUnlocked) emptyList() else snapshot.categories.sortedBy(VaultCategory::sortOrder)
     }
 
-    suspend fun getSecureItems(): List<VaultSecureItem> = mutex.withLock {
-        if (sessionKey == null) emptyList() else snapshot.secureItems.toList()
+    suspend fun getSecureItems(): List<VaultSecureItem> = withVaultLock withLock@{
+        if (!isUnlocked) emptyList() else snapshot.secureItems.toList()
     }
 
-    suspend fun getPasskeys(): List<VaultPasskey> = mutex.withLock {
-        if (sessionKey == null) emptyList() else snapshot.passkeys.toList()
+    suspend fun getPasskeys(): List<VaultPasskey> = withVaultLock withLock@{
+        if (!isUnlocked) emptyList() else snapshot.passkeys.toList()
     }
 
-    suspend fun getUiPreferences(): VaultUiPreferences = mutex.withLock {
-        if (sessionKey == null) VaultUiPreferences() else snapshot.uiPreferences
+    suspend fun getUiPreferences(): VaultUiPreferences = withVaultLock withLock@{
+        if (!isUnlocked) VaultUiPreferences() else snapshot.uiPreferences
     }
 
-    suspend fun saveUiPreferences(preferences: VaultUiPreferences) = mutex.withLock {
+    suspend fun getProviderConnections() = withVaultLock { requireUnlocked(); snapshot.providerConnections }
+
+    suspend fun getAutomaticBackupConfig() = withVaultLock { requireUnlocked(); snapshot.automaticBackup }
+
+    suspend fun saveAutomaticBackupConfig(value: com.monicapass.kmp.providers.backup.AutomaticBackupConfig, expectedGeneration: Long) = withVaultLock {
         requireUnlocked()
-        persist(snapshot.copy(revision = snapshot.revision + 1, uiPreferences = preferences))
+        check(sessionGeneration == expectedGeneration) { "Backup session changed" }
+        persist(snapshot.copy(revision = snapshot.revision + 1, automaticBackup = value))
     }
 
-    suspend fun exportPortableData(exportedAtEpochMillis: Long): PortableVaultData = mutex.withLock {
+    suspend fun saveProviderConnections(value: com.monicapass.kmp.providers.ProviderConnections, expectedGeneration: Long,
+        expected: com.monicapass.kmp.providers.ProviderConnections) = withVaultLock {
         requireUnlocked()
+        val access = sessionAccess.value
+        check(access.generation == expectedGeneration) { "Provider session changed" }
+        val current = snapshot.providerConnections
+        val next = current.applyUpdate(expected, value)
+        if (next != current) persist(snapshot.copy(revision = snapshot.revision + 1, providerConnections = next)) { maintenanceGuard(access) }
+        next
+    }
+
+    suspend fun forgetProviderConnection(key: String, expected: com.monicapass.kmp.providers.ProviderConnections,
+        expectedGeneration: Long) = withVaultLock {
+        requireUnlocked()
+        val access = sessionAccess.value
+        check(access.generation == expectedGeneration) { "Provider session changed" }
+        val next = snapshot.providerConnections.withoutConnection(key, expected)
+        persist(snapshot.copy(revision = snapshot.revision + 1, providerConnections = next)) { maintenanceGuard(access) }
+        next
+    }
+
+    suspend fun saveCloudLibrary(value: com.monicapass.kmp.providers.cloud.SavedCloudLibrary,
+        expected: com.monicapass.kmp.providers.cloud.SavedCloudLibrary?, expectedGeneration: Long) = withVaultLock {
+        requireUnlocked()
+        val access = sessionAccess.value
+        check(access.generation == expectedGeneration) { "Cloud session changed" }
+        val current = snapshot.providerConnections
+        check(expected == null || expected.key == value.key)
+        check(current.cloudLibraries.filter { it.key == value.key } == listOfNotNull(expected)) { "Cloud library changed" }
+        check(current.cloudAccounts.count { it.identity == value.key.accountIdentity } == 1) { "Cloud account changed" }
+        val saved = value.copy(revision = (expected?.revision ?: 0) + 1)
+        val libraries = current.cloudLibraries.filterNot { it.key == value.key } + saved
+        require(libraries.size <= 64 && libraries.sumOf { it.keyFileBase64?.length?.toLong() ?: 0L } <= 22_369_632L)
+        val next = current.copy(cloudLibraries = libraries)
+        persist(snapshot.copy(revision = snapshot.revision + 1, providerConnections = next)) { maintenanceGuard(access) }
+        next
+    }
+
+    suspend fun removeCloudLibrary(expected: com.monicapass.kmp.providers.cloud.SavedCloudLibrary, expectedGeneration: Long) = withVaultLock {
+        requireUnlocked()
+        val access = sessionAccess.value
+        check(access.generation == expectedGeneration) { "Cloud session changed" }
+        val current = snapshot.providerConnections
+        check(current.cloudLibraries.filter { it.key == expected.key } == listOf(expected)) { "Cloud library changed" }
+        val next = current.copy(cloudLibraries = current.cloudLibraries.filterNot { it.key == expected.key })
+        persist(snapshot.copy(revision = snapshot.revision + 1, providerConnections = next)) { maintenanceGuard(access) }
+        next
+    }
+
+    /** Patch only one cloud account. Reject a stale refresh, disconnect or vault session. */
+    suspend fun saveCloudAccount(
+        value: com.monicapass.kmp.providers.cloud.SavedCloudAccount,
+        expected: com.monicapass.kmp.providers.cloud.SavedCloudAccount?,
+        expectedGeneration: Long,
+    ) = withVaultLock {
+        requireUnlocked()
+        val access = sessionAccess.value
+        check(access.generation == expectedGeneration) { "Cloud session changed" }
+        val current = snapshot.providerConnections
+        check(expected == null || expected.identity == value.identity)
+        check(current.cloudAccounts.filter { it.identity == value.identity } == listOfNotNull(expected)) { "Cloud account changed" }
+        val accounts = current.cloudAccounts.filterNot { it.identity == value.identity } + value
+        require(accounts.size <= 32)
+        val next = current.copy(cloudAccounts = accounts)
+        persist(snapshot.copy(revision = snapshot.revision + 1, providerConnections = next)) { maintenanceGuard(access) }
+        next
+    }
+
+    suspend fun removeCloudAccount(
+        expected: com.monicapass.kmp.providers.cloud.SavedCloudAccount,
+        expectedGeneration: Long,
+    ) = withVaultLock {
+        requireUnlocked()
+        val access = sessionAccess.value
+        check(access.generation == expectedGeneration) { "Cloud session changed" }
+        val current = snapshot.providerConnections
+        check(current.cloudAccounts.filter { it.identity == expected.identity } == listOf(expected)) { "Cloud account changed" }
+        val next = current.copy(cloudAccounts = current.cloudAccounts.filterNot { it.identity == expected.identity })
+        persist(snapshot.copy(revision = snapshot.revision + 1, providerConnections = next)) { maintenanceGuard(access) }
+        next
+    }
+
+    suspend fun beginCloudWrite(value: com.monicapass.kmp.providers.cloud.CloudWriteIntent, expectedGeneration: Long) = withVaultLock {
+        requireUnlocked()
+        val access = sessionAccess.value
+        check(access.generation == expectedGeneration) { "Cloud session changed" }
+        val current = snapshot.providerConnections
+        check(current.cloudAccounts.count { it.identity == value.key.accountIdentity } == 1) { "Cloud account changed" }
+        val source = value.key.identity
+        check(source !in current.pendingCloudWrites) { "Cloud write requires review" }
+        check(current.cloudRecoveryHistory.size + current.pendingCloudWrites.size < 64) { "Cloud recovery storage is full" }
+        check(current.cloudRecoveryHistory.none { it.intent.id == value.id } && current.pendingCloudWrites.values.none { it.id == value.id })
+        val next = current.copy(pendingCloudWrites = current.pendingCloudWrites + (source to value))
+        persist(snapshot.copy(revision = snapshot.revision + 1, providerConnections = next)) { maintenanceGuard(access) }
+    }
+
+    suspend fun beginCloudFolder(value: com.monicapass.kmp.providers.cloud.PendingCloudFolder, expectedGeneration: Long) = withVaultLock {
+        requireUnlocked()
+        val access = sessionAccess.value
+        check(access.generation == expectedGeneration) { "Cloud session changed" }
+        val current = snapshot.providerConnections
+        check(current.cloudAccounts.count { it.identity == value.parent.accountIdentity } == 1) { "Cloud account changed" }
+        check(current.pendingCloudFolders.values.none { it.parent == value.parent }) { "Cloud folder creation requires review" }
+        require(current.pendingCloudFolders.size < 32 && value.id !in current.pendingCloudFolders)
+        val next = current.copy(pendingCloudFolders = current.pendingCloudFolders + (value.id to value))
+        persist(snapshot.copy(revision = snapshot.revision + 1, providerConnections = next)) { maintenanceGuard(access) }
+    }
+
+    suspend fun finishCloudFolder(expected: com.monicapass.kmp.providers.cloud.PendingCloudFolder, expectedGeneration: Long) = withVaultLock {
+        requireUnlocked()
+        val access = sessionAccess.value
+        check(access.generation == expectedGeneration) { "Cloud session changed" }
+        val current = snapshot.providerConnections
+        check(current.pendingCloudFolders[expected.id] == expected) { "Cloud folder creation changed" }
+        val next = current.copy(pendingCloudFolders = current.pendingCloudFolders - expected.id)
+        persist(snapshot.copy(revision = snapshot.revision + 1, providerConnections = next)) { maintenanceGuard(access) }
+    }
+
+    suspend fun finishCloudWrite(expected: com.monicapass.kmp.providers.cloud.CloudWriteIntent,
+        status: com.monicapass.kmp.providers.cloud.CloudRecoveryStatus, expectedGeneration: Long) = withVaultLock {
+        requireUnlocked()
+        val access = sessionAccess.value
+        check(access.generation == expectedGeneration) { "Cloud session changed" }
+        val current = snapshot.providerConnections
+        val source = expected.key.identity
+        check(current.pendingCloudWrites[source] == expected) { "Cloud write changed" }
+        val next = current.copy(pendingCloudWrites = current.pendingCloudWrites - source,
+            cloudRecoveryHistory = current.cloudRecoveryHistory + com.monicapass.kmp.providers.cloud.CloudRecoveryPoint(expected, status))
+        persist(snapshot.copy(revision = snapshot.revision + 1, providerConnections = next)) { maintenanceGuard(access) }
+    }
+
+    /** Patch only this source's app-local ID/order metadata under the snapshot lock. */
+    suspend fun saveMdbxTokenStacks(source: String, expected: List<com.monicapass.kmp.providers.mdbx.MdbxTokenStack>,
+        value: List<com.monicapass.kmp.providers.mdbx.MdbxTokenStack>, expectedGeneration: Long) = withVaultLock {
+        requireUnlocked()
+        val access = sessionAccess.value
+        check(access.generation == expectedGeneration)
+        val current = snapshot.providerConnections
+        check(current.mdbxTokenStacks.filter { it.source == source } == expected)
+        require(value.size <= 4096 && value.all { it.source == source && it.ids.size in 2..32 && it.ids.all(String::isNotBlank) })
+        require(value.flatMap { it.ids }.let { it.size == it.toSet().size })
+        val next = current.copy(mdbxTokenStacks = current.mdbxTokenStacks.filterNot { it.source == source } + value)
+        persist(snapshot.copy(revision = snapshot.revision + 1, providerConnections = next)) { maintenanceGuard(access) }
+        next
+    }
+
+    suspend fun getCommonAccountTemplates() = withVaultLock { requireUnlocked(); snapshot.commonAccountTemplates.toList() }
+    suspend fun getCommonBillingAddress() = withVaultLock { requireUnlocked(); snapshot.commonBillingAddress }
+
+    suspend fun saveCommonAccountTemplate(template: com.monicapass.kmp.domain.VaultCommonAccountTemplate) = withVaultLock {
+        requireUnlocked()
+        template.validate()
+        val items = snapshot.commonAccountTemplates.associateByTo(linkedMapOf()) { it.id }
+        items[template.id] = template
+        persist(snapshot.copy(revision = snapshot.revision + 1, commonAccountTemplates = items.values.toList()))
+    }
+
+    /** Explicit independent template save. Deduplicate inside the same lock as the encrypted write. */
+    suspend fun saveCommonNameTemplate(name: String, localizedNameType: String, expectedGeneration: Long) = withVaultLock withLock@{
+        requireUnlocked()
+        if (sessionGeneration != expectedGeneration) throw VaultLockedException()
+        val normalized = com.monicapass.kmp.domain.normalizeCommonName(name)
+        require(normalized.isNotEmpty()) { "Name is required" }
+        val key = com.monicapass.kmp.domain.commonNameKey(normalized)
+        snapshot.commonAccountTemplates.firstOrNull {
+            com.monicapass.kmp.domain.isCommonNameTemplate(it.type, localizedNameType) &&
+                com.monicapass.kmp.domain.commonNameKey(it.content) == key
+        }?.let { return@withLock it }
+        val template = com.monicapass.kmp.domain.VaultCommonAccountTemplate(createEntryId(), "NAME", normalized)
+        template.validate()
+        persist(snapshot.copy(revision = snapshot.revision + 1, commonAccountTemplates = snapshot.commonAccountTemplates + template))
+        template
+    }
+
+    suspend fun deleteCommonAccountTemplate(id: String) = withVaultLock {
+        requireUnlocked()
+        persist(snapshot.copy(revision = snapshot.revision + 1, commonAccountTemplates = snapshot.commonAccountTemplates.filterNot { it.id == id }))
+    }
+
+    suspend fun saveCommonBillingAddress(address: com.monicapass.kmp.domain.VaultBillingAddressData?) = withVaultLock {
+        requireUnlocked()
+        persist(snapshot.copy(revision = snapshot.revision + 1, commonBillingAddress = address))
+    }
+
+    suspend fun saveUiPreferences(preferences: VaultUiPreferences) = withVaultLock withLock@{
+        requireUnlocked()
+        // Send credentials and submission intents have their own guarded writer. A queued
+        // appearance/navigation save must never replace them with an older UI snapshot.
+        persist(snapshot.copy(revision = snapshot.revision + 1,
+            uiPreferences = preferences.copy(bitwardenSend = snapshot.uiPreferences.bitwardenSend,
+                steamOperations = snapshot.uiPreferences.steamOperations,
+                steamEnrollments = snapshot.uiPreferences.steamEnrollments)))
+    }
+
+    internal suspend fun saveSteamEnrollment(value: com.monicapass.kmp.steam.SteamEnrollment,
+        expected: com.monicapass.kmp.steam.SteamEnrollment?, generation: Long) = withVaultLock {
+        requireUnlocked()
+        val access = sessionAccess.value
+        check(generation == access.generation)
+        val records = snapshot.uiPreferences.steamEnrollments
+        check(records.singleOrNull { it.id == value.id } == expected) { "Steam activation changed" }
+        check(snapshot.secureItems.none { it.authenticator?.steamId == value.session.steamId }) { "Steam account already exists" }
+        check(records.none { it.id != value.id && it.session.steamId == value.session.steamId }) { "Steam activation already exists" }
+        require(records.size < 100 || expected != null)
+        val next = snapshot.copy(revision = snapshot.revision + 1, uiPreferences = snapshot.uiPreferences.copy(
+            steamEnrollments = if (expected == null) records + value else records.map { if (it.id == value.id) value else it }))
+        try { persist(next) { maintenanceGuard(access) } }
+        catch (cancelled: CancellationException) { throw cancelled }
+        catch (failure: Exception) { if (sessionAccess.value != access || snapshot != next) throw failure }
+    }
+
+    internal suspend fun checkSteamEnrollment(expected: com.monicapass.kmp.steam.SteamEnrollment, generation: Long) = withVaultLock {
+        requireUnlocked()
+        check(sessionGeneration == generation && snapshot.uiPreferences.steamEnrollments.singleOrNull { it.id == expected.id } == expected)
+        check(snapshot.secureItems.none { it.authenticator?.steamId == expected.session.steamId }) { "Steam account already exists" }
+    }
+
+    internal suspend fun dismissRejectedSteamEnrollment(expected: com.monicapass.kmp.steam.SteamEnrollment, generation: Long) = withVaultLock {
+        requireUnlocked()
+        val access = sessionAccess.value
+        check(access.generation == generation && expected.stage == com.monicapass.kmp.steam.SteamEnrollmentStage.REJECTED && expected.payload.isEmpty())
+        check(snapshot.uiPreferences.steamEnrollments.singleOrNull { it.id == expected.id } == expected)
+        persist(snapshot.copy(revision = snapshot.revision + 1, uiPreferences = snapshot.uiPreferences.copy(
+            steamEnrollments = snapshot.uiPreferences.steamEnrollments.filterNot { it.id == expected.id }))) { maintenanceGuard(access) }
+    }
+
+    /** Confirmed enrollment publishes the new account and retires its recovery journal in one commit. */
+    internal suspend fun completeSteamEnrollment(expected: com.monicapass.kmp.steam.SteamEnrollment,
+        generation: Long, now: Long): VaultSecureItem = withVaultLock {
+        requireUnlocked()
+        val access = sessionAccess.value
+        check(generation == access.generation && expected.stage == com.monicapass.kmp.steam.SteamEnrollmentStage.CONFIRMED)
+        check(snapshot.uiPreferences.steamEnrollments.singleOrNull { it.id == expected.id } == expected)
+        check(snapshot.secureItems.none { it.id == expected.id || it.authenticator?.steamId == expected.session.steamId })
+        val root = kotlinx.serialization.json.Json.parseToJsonElement(expected.payload) as kotlinx.serialization.json.JsonObject
+        val raw = kotlinx.serialization.json.JsonObject(root + ("fully_enrolled" to kotlinx.serialization.json.JsonPrimitive(true))).toString()
+        val bytes = raw.encodeToByteArray()
+        val policy = com.monicapass.kmp.exchange.LocalSteamImportPolicy
+        val payload = try { policy.resolve(com.monicapass.kmp.exchange.SteamMaFileParser.parse(bytes, "enrollment.maFile"), crypto::sha256) }
+            finally { bytes.fill(0) }
+        require(payload.steamId == expected.session.steamId && payload.deviceId == expected.deviceId)
+        val order = snapshot.secureItems.maxOfOrNull { it.sortOrder } ?: -1
+        require(order < Int.MAX_VALUE)
+        val item = VaultSecureItem(id = expected.id, itemType = VaultSecureItemType.AUTHENTICATOR,
+            title = expected.remark.trim().ifBlank { payload.accountName }, sortOrder = order + 1, createdAtEpochMillis = now, updatedAtEpochMillis = now,
+            authenticator = policy.apply(policy.credentials(payload), payload, raw, policy.source(payload)))
+        val next = snapshot.copy(revision = snapshot.revision + 1, secureItems = snapshot.secureItems + item,
+            uiPreferences = snapshot.uiPreferences.copy(steamEnrollments = snapshot.uiPreferences.steamEnrollments.filterNot { it.id == expected.id }))
+        try { persist(next) { maintenanceGuard(access) } }
+        catch (cancelled: CancellationException) { throw cancelled }
+        catch (failure: Exception) { if (sessionAccess.value != access || snapshot != next) throw failure }
+        item
+    }
+
+    suspend fun saveSteamOperations(value: com.monicapass.kmp.steam.SteamOperationJournal,
+        expected: com.monicapass.kmp.steam.SteamOperationJournal, expectedGeneration: Long) = withVaultLock {
+        val access = sessionAccess.value
+        maintenanceGuard(access)
+        check(access.generation == expectedGeneration && snapshot.uiPreferences.steamOperations == expected)
+        persist(snapshot.copy(revision = snapshot.revision + 1,
+            uiPreferences = snapshot.uiPreferences.copy(steamOperations = value))) { maintenanceGuard(access) }
+    }
+
+    /** The submission journal commits before networking and updates only its own preference field. */
+    suspend fun saveSendPreferences(preferences: com.monicapass.kmp.send.BitwardenSendPreferences,
+        expectedGeneration: Long, expected: com.monicapass.kmp.send.BitwardenSendPreferences? = null) = withVaultLock {
+        val access = sessionAccess.value
+        maintenanceGuard(access)
+        check(access.generation == expectedGeneration) { "Send session changed" }
+        check(expected == null || snapshot.uiPreferences.bitwardenSend == expected) { "Send state changed; reopen the vault" }
+        persist(snapshot.copy(revision = snapshot.revision + 1,
+            uiPreferences = snapshot.uiPreferences.copy(bitwardenSend = preferences))) { maintenanceGuard(access) }
+    }
+
+    @OptIn(kotlin.io.encoding.ExperimentalEncodingApi::class)
+    suspend fun exportPortableData(exportedAtEpochMillis: Long): PortableVaultData = withVaultLock withLock@{
+        requireUnlocked()
+        val access = sessionAccess.value
+        val payloads = linkedMapOf<String, String>()
+        var total = 0L
+        for (attachment in (snapshot.entries.flatMap { it.attachments } + snapshot.secureItems.flatMap { it.attachments })
+            .filter { !it.isDeleted && it.source == VaultAttachment.SOURCE_LOCAL }.distinctBy { it.id }) {
+            val bytes = readSavedDetailAttachment(listOf(attachment), attachment.id)
+            try {
+                total += bytes.size
+                require(total <= 64L * 1024 * 1024) { "Portable attachment export is too large" }
+                payloads[attachment.id] = kotlin.io.encoding.Base64.Default.encode(bytes)
+            } finally { crypto.clear(bytes) }
+        }
+        checkSessionUnchanged(access)
         PortableVaultData(
             exportedAtEpochMillis = exportedAtEpochMillis,
             entries = snapshot.entries.toList(),
             categories = snapshot.categories.toList(),
             secureItems = snapshot.secureItems.toList(),
             passkeys = snapshot.passkeys.toList(),
+            attachmentPayloads = payloads,
+            androidBackupExtras = snapshot.androidBackupExtras,
         ).also(PortableVaultData::validate)
     }
 
@@ -338,10 +1145,25 @@ class SecureVaultService(
         data: PortableVaultData,
         mode: PortableImportMode,
         importedAtEpochMillis: Long,
-    ) = mutex.withLock {
+    ) = withVaultLock withLock@{
         requireUnlocked()
         data.validate()
-        val importedSecureItems = data.secureItems.map { item ->
+        data.passkeys.forEach(crypto::validatePasskeyMaterial)
+        if (mode == PortableImportMode.MERGE) {
+            require(data.passkeys.none { incoming -> incoming.androidBackupMetadata != null && snapshot.passkeys.any { old ->
+                (old.id == incoming.id || old.credentialId == incoming.credentialId) && old != incoming
+            } }) { "Android Passkey conflicts with an existing credential; use a separate vault or explicit replacement" }
+            require(data.entries.none { incoming -> incoming.androidBackupMetadata != null && snapshot.entries.any { old ->
+                old.id == incoming.id && old.copy(attachments = incoming.attachments) != incoming
+            } } && data.secureItems.none { incoming -> incoming.androidBackupMetadata != null && snapshot.secureItems.any { old ->
+                old.id == incoming.id && old.copy(attachments = incoming.attachments, imageReferences = incoming.imageReferences) != incoming
+            } }) { "Android record IDs conflict with existing content; use a separate vault or explicit replacement" }
+            mergeAndroidAssets(snapshot.androidBackupExtras, data.androidBackupExtras)
+        }
+        val originalAttachmentIds = (data.entries.flatMap { it.attachments } + data.secureItems.flatMap { it.attachments }).mapTo(hashSetOf()) { it.id }
+        val materialized = materializePortableAttachments(data)
+        try {
+        val importedSecureItems = materialized.secureItems.map { item ->
             item.normalized(
                 nowEpochMillis = item.updatedAtEpochMillis.takeIf { it > 0 } ?: importedAtEpochMillis,
             )
@@ -354,15 +1176,17 @@ class SecureVaultService(
         }
         val updated = when (mode) {
             PortableImportMode.REPLACE -> VaultSnapshot(
+                providerConnections = snapshot.providerConnections,
                 revision = snapshot.revision + 1,
-                entries = data.entries,
+                entries = materialized.entries,
                 categories = data.categories,
                 secureItems = importedSecureItems,
                 passkeys = importedPasskeys,
+                androidBackupExtras = data.androidBackupExtras,
             )
             PortableImportMode.MERGE -> snapshot.copy(
                 revision = snapshot.revision + 1,
-                entries = mergeById(snapshot.entries, data.entries, VaultEntry::id),
+                entries = mergeById(snapshot.entries, materialized.entries, VaultEntry::id),
                 categories = mergeById(snapshot.categories, data.categories, VaultCategory::id),
                 secureItems = mergeById(
                     snapshot.secureItems,
@@ -370,9 +1194,73 @@ class SecureVaultService(
                     VaultSecureItem::id,
                 ),
                 passkeys = mergeById(snapshot.passkeys, importedPasskeys, VaultPasskey::id),
+                androidBackupExtras = mergeAndroidAssets(snapshot.androidBackupExtras, data.androidBackupExtras),
             )
         }
         persist(updated)
+        } catch (failure: Throwable) {
+            // Keep blobs if the snapshot write committed before reporting failure, or its outcome is unknown.
+            if (sessionAccess.value.unlocked) withContext(NonCancellable) {
+                (materialized.entries.flatMap { it.attachments } + materialized.secureItems.flatMap { it.attachments })
+                    .filter { attachment -> attachment.id !in originalAttachmentIds && !attachmentIsReferenced(attachment.id) }
+                    .forEach { runCatching { attachmentStorage.delete(it.id) } }
+            }
+            throw failure
+        }
+    }
+
+    private fun mergeAndroidAssets(old: Map<String, String>, incoming: Map<String, String>): Map<String, String> {
+        require(incoming.keys.none { it in old && old[it] != incoming[it] }) {
+            "Retained Android assets conflict; use a separate vault or replacement import"
+        }
+        return old + incoming
+    }
+
+    @OptIn(kotlin.io.encoding.ExperimentalEncodingApi::class)
+    private suspend fun materializePortableAttachments(data: PortableVaultData): PortableVaultData {
+        val access = sessionAccess.value
+        val created = mutableListOf<String>()
+        val replacements = linkedMapOf<String, VaultAttachment>()
+        val attachments = data.entries.flatMap { it.attachments } + data.secureItems.flatMap { it.attachments }
+        require(attachments.groupBy { it.id }.values.all { values -> values.distinct().size == 1 }) { "Conflicting portable attachment identities" }
+        require(data.attachmentPayloads.keys.all { id -> attachments.any { it.id == id && it.source == VaultAttachment.SOURCE_LOCAL } }) {
+            "Unowned portable attachment payload"
+        }
+        try {
+            for (attachment in attachments.distinctBy { it.id }) {
+                val text = data.attachmentPayloads[attachment.id]
+                if (text == null) {
+                    if (attachment.source == VaultAttachment.SOURCE_LOCAL && !attachment.isDeleted) {
+                        require((snapshot.entries.flatMap { it.attachments } + snapshot.secureItems.flatMap { it.attachments }).any { it == attachment }) {
+                            "Local attachment bytes are absent from the portable import"
+                        }
+                        val bytes = readSavedDetailAttachment(listOf(attachment), attachment.id)
+                        crypto.clear(bytes)
+                    }
+                    continue
+                }
+                require(text.length <= 45 * 1024 * 1024)
+                val bytes = kotlin.io.encoding.Base64.Default.decode(text)
+                try {
+                    require(bytes.size.toLong() == attachment.sizeBytes && bytes.size <= 32 * 1024 * 1024)
+                    val digest = crypto.sha256(bytes)
+                    try { require(attachment.sha256Hex == null || digest.toHex().equals(attachment.sha256Hex, true)) { "Portable attachment digest differs" } }
+                    finally { crypto.clear(digest) }
+                    val id = "import-${createEntryId()}"
+                    created += id
+                    val blob = putAttachmentContentLocked(id, bytes, null, access.generation)
+                    replacements[attachment.id] = attachment.copy(id = id, wrappedCek = blob.wrappedCek,
+                        localPath = blob.encryptedPath, sha256Hex = blob.sha256Hex, downloadState = VaultAttachment.DOWNLOAD_DOWNLOADED)
+                } finally { crypto.clear(bytes) }
+            }
+            checkSessionUnchanged(access)
+            return data.copy(entries = data.entries.map { entry -> entry.copy(attachments = entry.attachments.map { replacements[it.id] ?: it }) },
+                secureItems = data.secureItems.map { item -> item.copy(attachments = item.attachments.map { replacements[it.id] ?: it },
+                    imageReferences = item.imageReferences.map { replacements[it]?.id ?: it }) }, attachmentPayloads = emptyMap())
+        } catch (failure: Throwable) {
+            withContext(NonCancellable) { created.forEach { runCatching { attachmentStorage.delete(it) } } }
+            throw failure
+        }
     }
 
     /**
@@ -385,7 +1273,7 @@ class SecureVaultService(
         encoded: ByteArray,
         password: String,
         importedAtEpochMillis: Long,
-    ): MonicaAndroidMigrationResult = mutex.withLock {
+    ): MonicaAndroidMigrationResult = withVaultLock withLock@{
         requireUnlocked()
         val mdbxCodec = MdbxMigrationBundleCodec(crypto)
         if (mdbxCodec.isMdbxBundle(encoded)) {
@@ -432,7 +1320,7 @@ class SecureVaultService(
         }
     }
 
-    suspend fun upsert(entry: VaultEntry) = mutex.withLock {
+    suspend fun upsert(entry: VaultEntry) = withVaultLock withLock@{
         val entries = snapshot.entries.associateByTo(linkedMapOf(), VaultEntry::id)
         requireUnlocked()
         entries[entry.id] = entry
@@ -443,51 +1331,441 @@ class SecureVaultService(
         entry: VaultEntry,
         changedAtEpochMillis: Long,
         historyLimit: Int = DEFAULT_HISTORY_LIMIT,
-    ) = mutex.withLock {
+        expectedSessionGeneration: Long? = null,
+    ) = withVaultLock withLock@{
         require(historyLimit >= 0)
         requireUnlocked()
+        if (expectedSessionGeneration != null && sessionAccess.value.generation != expectedSessionGeneration) {
+            throw VaultLockedException()
+        }
         val entries = snapshot.entries.associateByTo(linkedMapOf(), VaultEntry::id)
         val existing = entries[entry.id]
-        val history = if (
-            existing != null && existing.password.isNotEmpty() && existing.password != entry.password
-        ) {
-            (
-                listOf(
-                    VaultPasswordHistoryEntry(
-                        id = createEntryId(),
-                        password = existing.password,
-                        lastUsedAtEpochMillis = changedAtEpochMillis,
-                    ),
-                ) + existing.passwordHistory
-                ).take(historyLimit)
-        } else {
-            existing?.passwordHistory ?: entry.passwordHistory
-        }
-        val normalized = entry.copy(
-            createdAtEpochMillis = existing?.createdAtEpochMillis
-                ?: entry.createdAtEpochMillis.takeIf { it > 0 }
-                ?: changedAtEpochMillis,
-            updatedAtEpochMillis = changedAtEpochMillis,
-            hasAuthenticator = entry.authenticatorKey.isNotBlank() || entry.hasAuthenticator,
-            customFields = entry.customFields
-                .filter { it.shouldPersist() }
-                .sortedBy { it.sortOrder },
-            attachments = entry.attachments.filter { it.sizeBytes >= 0 },
-            passwordHistory = history,
-        )
+        val normalized = savedPasswordEntry(entry, existing, changedAtEpochMillis, historyLimit, ::createEntryId)
         entries[entry.id] = normalized
         persist(snapshot.copy(revision = snapshot.revision + 1, entries = entries.values.toList()))
     }
 
-    suspend fun saveSecureItem(item: VaultSecureItem, changedAtEpochMillis: Long) = mutex.withLock {
+
+    suspend fun applyLocalMutation(mutation: com.monicapass.kmp.domain.LocalVaultMutation, now: Long) = withVaultLock {
         requireUnlocked()
-        val items = snapshot.secureItems.associateByTo(linkedMapOf(), VaultSecureItem::id)
-        items[item.id] = item.normalized(changedAtEpochMillis, items[item.id])
-        persist(snapshot.copy(revision = snapshot.revision + 1, secureItems = items.values.toList()))
+        val updated = com.monicapass.kmp.domain.applyLocalVaultMutation(snapshot.entries, snapshot.categories, snapshot.secureItems, mutation, now, ::createEntryId)
+        if (updated != snapshot.entries) persist(snapshot.copy(revision = snapshot.revision + 1, entries = updated))
     }
 
-    suspend fun savePasskey(passkey: VaultPasskey, changedAtEpochMillis: Long) = mutex.withLock {
+    suspend fun savePasswordProject(
+        values: List<VaultEntry>, existingIds: Set<String>, now: Long, removedEntryIds: Set<String> = emptySet(), expectedEntries: List<VaultEntry>? = null,
+        attachmentDraftOwners: Map<String, String> = emptyMap(),
+        acceptObservedCommit: Boolean = false,
+        expectedProjectMembers: List<VaultEntry>? = null,
+        accessIsCurrent: () -> Boolean = { true },
+    ) = withVaultLock {
         requireUnlocked()
+        require(accessIsCurrent()) { "Password editor changed" }
+        expectedProjectMembers?.let { verifyPasswordProjectMembersLocked(it) }
+        val savingGeneration = sessionGeneration
+        require(values.isNotEmpty() && values.map { it.id }.distinct().size == values.size)
+        require(values.none { it.id in removedEntryIds })
+        val entries = snapshot.entries.associateByTo(linkedMapOf(), VaultEntry::id)
+        require((existingIds + removedEntryIds).all { id -> entries[id]?.let { !it.isDeleted && it.resolveOwnership() == com.monicapass.kmp.domain.VaultPasswordOwnership.MonicaLocal } == true }) { "Project changed; reopen before saving" }
+        expectedEntries?.let { baseline ->
+            require(baseline.map { it.id }.toSet() == existingIds + removedEntryIds && baseline.all { entries[it.id] == it }) {
+                "Project changed; reopen before saving"
+            }
+        }
+        if (removedEntryIds.isNotEmpty()) {
+            val oldMembers = (existingIds + removedEntryIds).map { entries.getValue(it) }
+            require(existingIds.isNotEmpty() && oldMembers.map { it.localPasswordProjectIdentity() }.distinct().size == 1) {
+                "Cannot remove an entry from another project"
+            }
+        }
+        val previousAttachments = existingIds.flatMap { entries.getValue(it).attachments }
+        validateEmbeddedWalletAttachmentsLocked(values)
+        values.forEach { value ->
+            require(value.attachments.map { it.id }.distinct().size == value.attachments.size)
+            value.attachments.forEach { attachment ->
+                attachmentDrafts[attachment.id]?.let { draft ->
+                    require(draft.itemId == attachmentDraftOwners[value.id] && draft.generation == sessionGeneration) {
+                        "Attachment belongs to another editor session"
+                    }
+                }
+            }
+            require(value.id in existingIds || value.id !in entries) { "New project member already exists" }
+            require(value.title.isNotBlank() && value.resolveOwnership() == com.monicapass.kmp.domain.VaultPasswordOwnership.MonicaLocal)
+            val saved = savedPasswordEntry(value, entries[value.id], now, DEFAULT_HISTORY_LIMIT, ::createEntryId)
+            entries[value.id] = if (expectedProjectMembers != null && value.id != values.first().id && value.id in existingIds)
+                saved.copy(customFields = value.customFields, attachments = value.attachments) else saved
+        }
+        removedEntryIds.forEach { id -> entries[id] = checkNotNull(entries[id]).copy(isDeleted = true, deletedAtEpochMillis = now, updatedAtEpochMillis = now) }
+        require(accessIsCurrent()) { "Password editor changed before saving" }
+        expectedProjectMembers?.let { verifyPasswordProjectMembersLocked(it) }
+        val savedAttachmentIds = values.flatMap { it.attachments }.mapTo(hashSetOf()) { it.id }
+        savedAttachmentIds.forEach { attachmentDrafts[it]?.saveAttempted = true }
+        val committedSnapshot = snapshot.copy(revision = snapshot.revision + 1, entries = entries.values.toList())
+        try {
+            persist(committedSnapshot)
+        } catch (cancelled: CancellationException) {
+            throw cancelled
+        } catch (failure: Exception) {
+            // Independent new rows must not remain retryable after a confirmed atomic replacement.
+            // The persistence layer adopts this exact snapshot only after observing its file bytes.
+            if (!acceptObservedCommit || !isUnlocked || sessionGeneration != savingGeneration || snapshot != committedSnapshot) throw failure
+        }
+        savedAttachmentIds.forEach(attachmentDrafts::remove)
+        attachmentDraftOwners.values.distinct().forEach { discardAttachmentDraftsLocked(it) }
+        previousAttachments.filter { it.id !in savedAttachmentIds }.forEach { attachment ->
+            if (attachment.source == com.monicapass.kmp.domain.VaultAttachment.SOURCE_LOCAL && !attachmentIsReferenced(attachment.id)) {
+                runCatching { attachmentStorage.delete(attachment.id) }
+            }
+        }
+    }
+
+    suspend fun updateSecureItemSortOrders(orderedIds: List<String>, now: Long) = withVaultLock {
+        requireUnlocked()
+        require(orderedIds.distinct().size == orderedIds.size)
+        val selected = snapshot.secureItems.filter { it.id in orderedIds }
+        require(selected.size == orderedIds.size && selected.none { it.isDeleted })
+        val all = snapshot.secureItems.sortedWith(compareBy<VaultSecureItem> { it.sortOrder }.thenBy { it.createdAtEpochMillis }.thenBy { it.id })
+        val selectedSet = orderedIds.toSet()
+        val slots = all.indices.filter { all[it].id in selectedSet }
+        val replacements = orderedIds.zip(slots).toMap()
+        val original = all.mapIndexed { index, item -> item.id to index }.toMap()
+        val updated = snapshot.secureItems.map { item ->
+            val next = replacements[item.id] ?: original.getValue(item.id)
+            if (item.sortOrder == next) item else item.copy(sortOrder = next, updatedAtEpochMillis = now)
+        }
+        persist(snapshot.copy(revision = snapshot.revision + 1, secureItems = updated))
+    }
+
+    /** A released authenticator drag is conditional on the exact source list and unlocked session. */
+    suspend fun reorderAuthenticators(orderedIds: List<String>, expectedItems: List<VaultSecureItem>,
+        expectedGeneration: Long, now: Long) = withVaultLock {
+        requireUnlocked()
+        if (sessionGeneration != expectedGeneration) throw VaultLockedException()
+        require(snapshot.secureItems == expectedItems) { "Authenticator list changed; try again" }
+        require(orderedIds.isNotEmpty() && orderedIds.distinct().size == orderedIds.size)
+        val all = snapshot.secureItems.filter { !it.isDeleted && it.itemType == VaultSecureItemType.AUTHENTICATOR }
+            .sortedWith(compareBy<VaultSecureItem> { it.sortOrder }.thenBy { it.title.lowercase() }.thenBy { it.id })
+        val selected = orderedIds.toSet()
+        require(all.count { it.id in selected } == orderedIds.size)
+        if (all.filter { it.id in selected }.map { it.id } == orderedIds) return@withVaultLock
+        val slots = all.indices.filter { all[it].id in selected }
+        val replacements = orderedIds.zip(slots).toMap()
+        val original = all.mapIndexed { index, item -> item.id to index }.toMap()
+        val updated = snapshot.secureItems.map { item ->
+            val next = replacements[item.id] ?: original[item.id] ?: return@map item
+            if (item.sortOrder == next) item else item.copy(sortOrder = next, updatedAtEpochMillis = now)
+        }
+        val committed = snapshot.copy(revision = snapshot.revision + 1, secureItems = updated)
+        try { persist(committed) }
+        catch (cancelled: CancellationException) { throw cancelled }
+        catch (failure: Exception) {
+            // The writer only adopts this exact snapshot after observing its committed file bytes.
+            if (!isUnlocked || sessionGeneration != expectedGeneration || snapshot != committed) throw failure
+        }
+    }
+
+    suspend fun incrementHotpCounter(id: String, now: Long) = withVaultLock {
+        requireUnlocked()
+        val current = requireNotNull(snapshot.secureItems.firstOrNull { it.id == id && !it.isDeleted })
+        val data = requireNotNull(current.authenticator)
+        require(data.otpType == com.monicapass.kmp.domain.VaultOtpType.HOTP && data.counter < Long.MAX_VALUE)
+        val updated = current.copy(authenticator = data.copy(counter = data.counter + 1), updatedAtEpochMillis = now)
+        persist(snapshot.copy(revision = snapshot.revision + 1, secureItems = snapshot.secureItems.map { if (it.id == id) updated else it }))
+    }
+
+    suspend fun deletePasskeysVerified(ids: Set<String>, expectedGeneration: Long) = withVaultLock {
+        requireUnlocked()
+        if (sessionAccess.value.generation != expectedGeneration) throw VaultLockedException()
+        require(ids.all { id -> snapshot.passkeys.any { it.id == id } })
+        persist(snapshot.copy(revision = snapshot.revision + 1, passkeys = snapshot.passkeys.filterNot { it.id in ids }))
+    }
+
+    suspend fun getNoteDrafts(): List<com.monicapass.kmp.domain.VaultNoteDraft> = withVaultLock {
+        requireUnlocked()
+        snapshot.noteDrafts.toList()
+    }
+
+    suspend fun saveNoteDraft(draft: com.monicapass.kmp.domain.VaultNoteDraft) = withVaultLock {
+        requireUnlocked()
+        saveNoteDraftLocked(draft)
+    }
+
+    private suspend fun saveNoteDraftLocked(draft: com.monicapass.kmp.domain.VaultNoteDraft, revokedAccess: VaultSessionAccess? = null) {
+        require(draft.item.itemType == com.monicapass.kmp.domain.VaultSecureItemType.NOTE)
+        require(draft.key == draft.item.id || draft.key == com.monicapass.kmp.domain.VaultNoteDraft.NEW_NOTE_KEY)
+        val old = snapshot.noteDrafts.firstOrNull { it.key == draft.key }
+        val meaningful = draft.item.title.isNotBlank() || draft.item.note?.content?.isNotBlank() == true ||
+            draft.item.note?.tags?.isNotEmpty() == true || draft.item.attachments.isNotEmpty() ||
+            draft.item.note?.customFields?.isNotEmpty() == true
+        val ids = draft.item.attachments.mapTo(hashSetOf()) { it.id }
+        ids.forEach { id -> attachmentDrafts[id]?.let {
+            val expectedGeneration = revokedAccess?.let { access -> access.generation - 1 } ?: sessionGeneration
+            require(it.itemId == draft.item.id && it.generation == expectedGeneration)
+        } }
+        ids.forEach { attachmentDrafts[it]?.saveAttempted = true }
+        val next = snapshot.copy(revision = snapshot.revision + 1,
+            noteDrafts = snapshot.noteDrafts.filterNot { it.key == draft.key } + if (meaningful) listOf(draft) else emptyList())
+        if (revokedAccess == null) persist(next) else {
+            val file = checkNotNull(currentFile).copy(encryptedSnapshot = encryptSnapshot(checkNotNull(sessionKey), next))
+            checkSessionUnchanged(revokedAccess)
+            writeFilePreservingObservedCommit(file, next, revokedAccess)
+        }
+        ids.forEach(attachmentDrafts::remove)
+        old?.item?.attachments.orEmpty().forEach { attachment ->
+            if (attachment.source == com.monicapass.kmp.domain.VaultAttachment.SOURCE_LOCAL && !attachmentIsReferenced(attachment.id)) {
+                runCatching { attachmentStorage.delete(attachment.id) }
+            }
+        }
+    }
+
+    suspend fun discardNoteDraft(key: String) = withVaultLock {
+        requireUnlocked()
+        val old = snapshot.noteDrafts.firstOrNull { it.key == key } ?: return@withVaultLock
+        persist(snapshot.copy(revision = snapshot.revision + 1, noteDrafts = snapshot.noteDrafts.filterNot { it.key == key }))
+        old.item.attachments.forEach { attachment ->
+            if (attachment.source == com.monicapass.kmp.domain.VaultAttachment.SOURCE_LOCAL && !attachmentIsReferenced(attachment.id)) {
+                runCatching { attachmentStorage.delete(attachment.id) }
+            }
+        }
+    }
+
+    /** Commit a reviewed local Google import as one snapshot; never partially import a selection. */
+    suspend fun importAuthenticatorMigrationBatch(
+        plan: com.monicapass.kmp.domain.AuthenticatorMigrationPlan,
+        selectedIds: Set<String>,
+    ): Int = withVaultLock {
+        requireUnlocked()
+        if (sessionGeneration != plan.generation) throw VaultLockedException()
+        require(selectedIds.isNotEmpty() && selectedIds.all { id -> plan.items.any { it.id == id } })
+        val rebuilt = com.monicapass.kmp.domain.buildAuthenticatorMigrationPlan(plan.items, emptyList(), plan.generation, plan.fromEditor)
+        require(selectedIds.none { it in rebuilt.duplicateIds })
+        val selected = plan.items.filter { it.id in selectedIds }
+        selected.forEach { item ->
+            require(item.categoryId == null || snapshot.categories.any { it.id == item.categoryId }) { "Import category changed" }
+        }
+        val existing = snapshot.secureItems.associateBy { it.id }
+        val committed = selected.count { existing[it.id] == it }
+        if (committed == selected.size) return@withVaultLock selected.size
+        if (committed != 0 || selected.any { it.id in existing }) throw com.monicapass.kmp.domain.AuthenticatorMigrationReviewChangedException()
+        selected.forEach { item ->
+            if (com.monicapass.kmp.domain.migrationExistingIds(item, snapshot.secureItems) != plan.existingIds[item.id]) {
+                throw com.monicapass.kmp.domain.AuthenticatorMigrationReviewChangedException()
+            }
+        }
+        try {
+            persist(snapshot.copy(revision = snapshot.revision + 1, secureItems = snapshot.secureItems + selected))
+        } catch (cancelled: CancellationException) {
+            throw cancelled
+        } catch (failure: Exception) {
+            // persist reconciles a storage exception after replacement against observed bytes.
+            // Report success only when that exact entire selection is now the committed snapshot.
+            if (!isUnlocked || sessionGeneration != plan.generation || selected.any { item -> snapshot.secureItems.none { it == item } }) throw failure
+        }
+        selected.size
+    }
+
+    /** Local maFile upsert is conditional on the source seen before the picker and the lock generation. */
+    suspend fun upsertLocalSteamImport(payload: com.monicapass.kmp.exchange.SteamMaFilePayload,
+        expectedItems: List<VaultSecureItem>, expectedGeneration: Long, now: Long): VaultSecureItem = withVaultLock {
+        requireUnlocked()
+        if (sessionGeneration != expectedGeneration) throw VaultLockedException()
+        require(snapshot.secureItems == expectedItems) { "Vault changed during Steam import; retry after reviewing the current account" }
+        val policy = com.monicapass.kmp.exchange.LocalSteamImportPolicy
+        val incoming = policy.resolve(payload, crypto::sha256)
+        val source = policy.source(incoming)
+        val matches = snapshot.secureItems.filter { item -> policy.local(item) && requireNotNull(item.authenticator).let {
+            it.steamId == incoming.steamId || policy.legacyMatches(it, incoming)
+        } }
+        require(matches.size <= 1) { "Multiple local Steam accounts match; existing accounts were preserved" }
+        val previous = matches.singleOrNull()
+        require(previous?.isDeleted != true) { "Matching Steam account is deleted; restore it explicitly before importing" }
+        val updated = if (previous != null) {
+            val data = requireNotNull(previous.authenticator)
+            // A repeat of the same accepted source never restores old values over later local edits.
+            if (data.steamImportSourceJson == source) return@withVaultLock previous
+            val priorSource = data.steamImportSourceJson
+            val baseline = if (priorSource.isBlank()) incoming else {
+                val bytes = priorSource.encodeToByteArray()
+                try { policy.resolve(com.monicapass.kmp.exchange.SteamMaFileParser.parse(bytes, "baseline.maFile"), crypto::sha256) }
+                finally { bytes.fill(0) }
+            }
+            val comparable = if (data.steamId.isBlank()) data.copy(steamId = incoming.steamId) else data
+            require(policy.projection(comparable) == policy.projection(policy.credentials(baseline))) {
+                "Steam credentials have local changes or no matching import baseline; existing account was preserved"
+            }
+            if (data.steamRawJson.isNotBlank()) {
+                val bytes = data.steamRawJson.encodeToByteArray()
+                val rawBaseline = try {
+                    val parsed = com.monicapass.kmp.exchange.SteamMaFileParser.parse(bytes, "existing.maFile")
+                    // Older imports can have an ID obtained from the original filename only.
+                    // Supply that already-verified structured context solely when raw ID is absent.
+                    // Explicit IDs and conflicting aliases are never replaced by this fallback.
+                    policy.resolve(if (parsed.steamId.isBlank()) parsed.copy(steamId = baseline.steamId) else parsed, crypto::sha256)
+                } finally { bytes.fill(0) }
+                require(policy.projection(policy.credentials(rawBaseline)) == policy.projection(policy.credentials(baseline))) {
+                    "Steam source metadata has local changes; existing account was preserved"
+                }
+            }
+            val raw = policy.mergeRaw(data.steamRawJson, incoming)
+            previous.copy(authenticator = policy.apply(data, incoming, raw, source), updatedAtEpochMillis = now)
+        } else {
+            val maxOrder = snapshot.secureItems.filter { !it.isDeleted && it.authenticator != null }.maxOfOrNull { it.sortOrder } ?: -1
+            require(maxOrder < Int.MAX_VALUE) { "Authenticator order is full" }
+            val title = incoming.displayName.ifBlank { incoming.accountName.ifBlank { incoming.steamId } }
+            VaultSecureItem(id = createEntryId(), itemType = VaultSecureItemType.AUTHENTICATOR, title = title,
+                sortOrder = maxOrder + 1, createdAtEpochMillis = now, updatedAtEpochMillis = now,
+                authenticator = policy.apply(policy.credentials(incoming), incoming, policy.mergeRaw("", incoming), source))
+        }
+        val next = snapshot.copy(revision = snapshot.revision + 1, secureItems = if (previous == null) snapshot.secureItems + updated
+            else snapshot.secureItems.map { if (it.id == previous.id) updated else it })
+        try { persist(next) }
+        catch (cancelled: CancellationException) { throw cancelled }
+        catch (failure: Exception) {
+            // The persistence layer only adopts an exact byte-observed commit. Unknown state locks.
+            if (!isUnlocked || sessionGeneration != expectedGeneration || snapshot != next) throw failure
+        }
+        updated
+    }
+
+    /** A remark changes only the reviewed local record and never restores a stale credential. */
+    suspend fun updateLocalSteamRemark(expectedItem: VaultSecureItem, remark: String,
+        expectedGeneration: Long, now: Long): VaultSecureItem = withVaultLock {
+        requireUnlocked()
+        if (sessionGeneration != expectedGeneration) throw VaultLockedException()
+        require(com.monicapass.kmp.exchange.LocalSteamImportPolicy.local(expectedItem) && !expectedItem.isDeleted)
+        require(snapshot.secureItems.singleOrNull { it.id == expectedItem.id } == expectedItem) {
+            "Steam account changed; reopen the remark to review its current value"
+        }
+        val title = remark.trim().ifBlank { requireNotNull(expectedItem.authenticator).accountName.ifBlank { "Steam" } }
+        if (title == expectedItem.title) return@withVaultLock expectedItem
+        val updated = expectedItem.copy(title = title, updatedAtEpochMillis = now)
+        val next = snapshot.copy(revision = snapshot.revision + 1,
+            secureItems = snapshot.secureItems.map { if (it.id == expectedItem.id) updated else it })
+        try { persist(next) }
+        catch (cancelled: CancellationException) { throw cancelled }
+        catch (failure: Exception) {
+            if (!isUnlocked || sessionGeneration != expectedGeneration || snapshot != next) throw failure
+        }
+        updated
+    }
+
+    /** Bind only the reviewed local authenticator to the exact password the user selected. */
+    internal suspend fun updateLocalSteamBinding(expectedItem: VaultSecureItem, expectedTarget: VaultEntry?,
+        expectedGeneration: Long, now: Long): VaultSecureItem = withVaultLock {
+        requireUnlocked()
+        if (sessionGeneration != expectedGeneration) throw VaultLockedException()
+        require(com.monicapass.kmp.domain.isLocalSteamItem(expectedItem) && !expectedItem.isDeleted)
+        require(snapshot.secureItems.singleOrNull { it.id == expectedItem.id } == expectedItem) {
+            "Steam account changed; reopen the binding to review its current value"
+        }
+        expectedTarget?.let { target ->
+            require(!target.isDeleted && !target.isArchived && snapshot.entries.singleOrNull { it.id == target.id } == target) {
+                "Password changed; reopen the binding to review its current value"
+            }
+        }
+        val data = requireNotNull(expectedItem.authenticator)
+        if (data.boundPasswordId == expectedTarget?.id) return@withVaultLock expectedItem
+        val updated = expectedItem.copy(authenticator = data.copy(boundPasswordId = expectedTarget?.id), updatedAtEpochMillis = now)
+        val next = snapshot.copy(revision = snapshot.revision + 1,
+            secureItems = snapshot.secureItems.map { if (it.id == expectedItem.id) updated else it })
+        try { persist(next) }
+        catch (cancelled: CancellationException) { throw cancelled }
+        catch (failure: Exception) {
+            if (!isUnlocked || sessionGeneration != expectedGeneration || snapshot != next) throw failure
+        }
+        updated
+    }
+
+    internal suspend fun moveLocalSteamItems(ids: Set<String>, target: VaultCategory?, expectedItems: List<VaultSecureItem>,
+        expectedGeneration: Long, now: Long) = withVaultLock {
+        requireUnlocked()
+        if (sessionGeneration != expectedGeneration) throw VaultLockedException()
+        require(snapshot.secureItems == expectedItems) { "Steam accounts changed; review the selection again" }
+        require(ids.isNotEmpty() && localSteamAccounts(snapshot.secureItems).count { it.id in ids } == ids.size)
+        if (target != null) require(target.isLocalSteamCategory() && snapshot.categories.singleOrNull { it.id == target.id } == target) {
+            "Category changed; choose it again"
+        }
+        val updated = snapshot.secureItems.map { item ->
+            if (item.id in ids && item.categoryId != target?.id) item.copy(categoryId = target?.id, updatedAtEpochMillis = now) else item
+        }
+        if (updated == snapshot.secureItems) return@withVaultLock
+        val next = snapshot.copy(revision = snapshot.revision + 1, secureItems = updated)
+        try { persist(next) }
+        catch (cancelled: CancellationException) { throw cancelled }
+        catch (failure: Exception) { if (!isUnlocked || sessionGeneration != expectedGeneration || snapshot != next) throw failure }
+    }
+
+    /** Replace only the visible local Steam slots; hidden categories keep their positions. */
+    internal suspend fun reorderLocalSteamAccounts(orderedIds: List<String>, expectedItems: List<VaultSecureItem>,
+        expectedGeneration: Long, now: Long) = withVaultLock {
+        requireUnlocked()
+        if (sessionGeneration != expectedGeneration) throw VaultLockedException()
+        require(snapshot.secureItems == expectedItems) { "Steam accounts changed; try again" }
+        val local = localSteamAccounts(snapshot.secureItems)
+        val selected = orderedIds.toSet()
+        require(orderedIds.isNotEmpty() && selected.size == orderedIds.size && local.count { it.id in selected } == selected.size)
+        if (local.filter { it.id in selected }.map { it.id } == orderedIds) return@withVaultLock
+        val incoming = orderedIds.iterator()
+        val slots = local.map { if (it.id in selected) incoming.next() else it.id }
+        // Normalize only local Steam ranks so duplicate/sparse legacy orders are also reorderable.
+        val ranks = slots.withIndex().associate { it.value to it.index }
+        val updated = snapshot.secureItems.map { item ->
+            val rank = ranks[item.id]
+            if (rank != null && item.sortOrder != rank) item.copy(sortOrder = rank, updatedAtEpochMillis = now) else item
+        }
+        val next = snapshot.copy(revision = snapshot.revision + 1, secureItems = updated)
+        try { persist(next) }
+        catch (cancelled: CancellationException) { throw cancelled }
+        catch (failure: Exception) { if (!isUnlocked || sessionGeneration != expectedGeneration || snapshot != next) throw failure }
+    }
+
+    internal suspend fun saveSteamSession(expected: VaultSecureItem, authenticated: com.monicapass.kmp.steam.SteamAuthenticatedSession,
+        expectedGeneration: Long, changedAtEpochMillis: Long) = withVaultLock {
+        requireUnlocked()
+        if (sessionGeneration != expectedGeneration) throw VaultLockedException()
+        check(snapshot.secureItems.firstOrNull { it.id == expected.id } == expected && !expected.isDeleted) { "Steam account changed" }
+        val data = requireNotNull(expected.authenticator)
+        require(data.otpType == com.monicapass.kmp.domain.VaultOtpType.STEAM)
+        require(authenticated.steamId.matches(Regex("[0-9]{17}")) && authenticated.accessToken.isNotBlank())
+        require(data.steamId.isBlank() || data.steamId == authenticated.steamId) { "Steam account mismatch" }
+        val updated = expected.copy(authenticator = data.copy(
+            accountName = data.accountName.ifBlank { authenticated.accountName }, steamId = authenticated.steamId,
+            steamAccessToken = authenticated.accessToken,
+            steamRefreshToken = authenticated.refreshToken.ifBlank { data.steamRefreshToken },
+            steamLoginSecure = authenticated.steamLoginSecure,
+        ).normalized()).normalized(changedAtEpochMillis, expected)
+        persist(snapshot.copy(revision = snapshot.revision + 1, secureItems = snapshot.secureItems.map { if (it.id == expected.id) updated else it }))
+    }
+
+    suspend fun saveSecureItem(item: VaultSecureItem, changedAtEpochMillis: Long) = withVaultLock withLock@{
+        requireUnlocked()
+        val items = snapshot.secureItems.associateByTo(linkedMapOf(), VaultSecureItem::id)
+        val previous = items[item.id]
+        val previousDraftAttachments = snapshot.noteDrafts.filter { it.item.id == item.id }.flatMap { it.item.attachments }
+        val attachmentIds = item.attachments.mapTo(mutableSetOf()) { it.id }
+        attachmentIds.forEach { id ->
+            attachmentDrafts[id]?.let { draft ->
+                require(draft.itemId == item.id && draft.generation == sessionGeneration)
+                // A storage failure may occur after replacement. Keep these blobs until an explicit
+                // successful save establishes ownership; cancellation must never damage that file.
+                draft.saveAttempted = true
+            }
+        }
+        items[item.id] = item.normalized(changedAtEpochMillis, items[item.id])
+        persist(snapshot.copy(revision = snapshot.revision + 1, secureItems = items.values.toList(),
+            noteDrafts = snapshot.noteDrafts.filterNot { it.item.id == item.id }))
+        attachmentIds.forEach(attachmentDrafts::remove)
+        discardAttachmentDraftsLocked(item.id)
+        (previous?.attachments.orEmpty() + previousDraftAttachments).distinctBy { it.id }.filter { it.id !in attachmentIds }.forEach { attachment ->
+            if (attachment.source == com.monicapass.kmp.domain.VaultAttachment.SOURCE_LOCAL && !attachmentIsReferenced(attachment.id)) {
+                runCatching { attachmentStorage.delete(attachment.id) }
+            }
+        }
+    }
+
+    suspend fun savePasskey(passkey: VaultPasskey, changedAtEpochMillis: Long) = withVaultLock withLock@{
+        requireUnlocked()
+        crypto.validatePasskeyMaterial(passkey)
         val passkeys = snapshot.passkeys.associateByTo(linkedMapOf(), VaultPasskey::id)
         val duplicate = passkeys.values.firstOrNull {
             it.id != passkey.id && it.credentialId == passkey.credentialId &&
@@ -497,6 +1775,124 @@ class SecureVaultService(
         require(duplicate == null) { "Passkey credential already exists in this storage scope" }
         passkeys[passkey.id] = passkey.normalized(changedAtEpochMillis, passkeys[passkey.id])
         persist(snapshot.copy(revision = snapshot.revision + 1, passkeys = passkeys.values.toList()))
+    }
+
+    /** Secrets never leave the worker transaction to populate a pending confirmation. */
+    internal suspend fun <T> inspectPasskeys(generation: Long, inspect: (List<VaultPasskey>) -> T): T = withVaultLock {
+        requireUnlocked()
+        if (generation != sessionGeneration) throw VaultLockedException()
+        inspect(snapshot.passkeys)
+    }
+
+    internal suspend fun <T> inspectCredentialEntries(generation: Long, inspect: (List<VaultEntry>) -> T): T = withVaultLock {
+        requireUnlocked()
+        if (generation != sessionGeneration) throw VaultLockedException()
+        inspect(snapshot.entries)
+    }
+
+    internal suspend fun <T> inspectCredentialSources(generation: Long,
+        inspect: suspend (List<VaultEntry>, com.monicapass.kmp.providers.ProviderConnections) -> T): T = withVaultLock {
+        val access = sessionAccess.value
+        requireUnlocked()
+        if (access.generation != generation) throw VaultLockedException()
+        val result = inspect(snapshot.entries, snapshot.providerConnections)
+        currentCoroutineContext().ensureActive(); checkSessionUnchanged(access)
+        result
+    }
+
+    /** A single explicit read, bound to the active MDK, file and caller through publication. */
+    internal suspend fun executeCredentialRead(generation: Long, password: String, checkActive: () -> Unit,
+        publish: (List<VaultEntry>) -> Unit) = executeCredentialSourceRead(generation, password, checkActive,
+            read = { entries, _ -> entries }, publish = publish)
+
+    internal suspend fun <T> executeCredentialSourceRead(generation: Long, password: String, checkActive: () -> Unit,
+        read: suspend (List<VaultEntry>, com.monicapass.kmp.providers.ProviderConnections) -> T, publish: (T) -> Unit) = withVaultLock {
+        val context = currentCoroutineContext()
+        val access = sessionAccess.value
+        val key = requireUnlocked()
+        if (access.generation != generation) throw VaultLockedException()
+        context.ensureActive(); checkActive(); checkObservedPasskeyFile()
+        val file = checkNotNull(currentFile)
+        val chars = password.toCharArray()
+        val derived = try { crypto.deriveKey(chars, file.salt, file.iterations) } finally { chars.fill('\u0000') }
+        try {
+            val proof = try { crypto.decrypt(derived, file.wrappedKey, keyAad(file.iterations)) }
+                catch (_: VaultAuthenticationException) { throw PasskeyPasswordRejectedException() }
+            try {
+                require(proof.size == key.size && proof.indices.fold(0) { diff, i -> diff or (proof[i].toInt() xor key[i].toInt()) } == 0) {
+                    "Password does not authenticate this session"
+                }
+            } finally { crypto.clear(proof) }
+        } finally { crypto.clear(derived) }
+        checkObservedPasskeyFile()
+        context.ensureActive(); checkSessionUnchanged(access); checkActive()
+        val result = read(snapshot.entries, snapshot.providerConnections)
+        checkObservedPasskeyFile()
+        context.ensureActive(); checkSessionUnchanged(access); checkActive()
+        publish(result)
+    }
+
+    /** Password proof is bound to this session's MDK and observed vault file, not just any valid vault. */
+    internal suspend fun <T> executePasskeyOperation(
+        generation: Long,
+        password: String,
+        now: Long,
+        checkActive: () -> Unit,
+        operate: (List<VaultPasskey>) -> PasskeyMutation<T>,
+        publish: (T) -> Unit,
+    ) = withVaultLock {
+        val operationContext = currentCoroutineContext()
+        val access = sessionAccess.value
+        val key = requireUnlocked()
+        if (access.generation != generation) throw VaultLockedException()
+        operationContext.ensureActive()
+        checkActive()
+        checkObservedPasskeyFile()
+        val file = checkNotNull(currentFile)
+        val chars = password.toCharArray()
+        val derived = try { crypto.deriveKey(chars, file.salt, file.iterations) } finally { chars.fill('\u0000') }
+        try {
+            val proof = try { crypto.decrypt(derived, file.wrappedKey, keyAad(file.iterations)) }
+                catch (_: VaultAuthenticationException) { throw PasskeyPasswordRejectedException() }
+            try {
+                require(proof.size == key.size && proof.indices.fold(0) { diff, i -> diff or (proof[i].toInt() xor key[i].toInt()) } == 0) {
+                    "Password does not authenticate this session"
+                }
+            } finally { crypto.clear(proof) }
+        } finally { crypto.clear(derived) }
+        checkSessionUnchanged(access)
+        operationContext.ensureActive()
+        checkActive()
+        val mutation = operate(snapshot.passkeys)
+        checkSessionUnchanged(access)
+        operationContext.ensureActive()
+        checkActive()
+        val record = mutation.record.normalized(now, snapshot.passkeys.firstOrNull { it.id == mutation.record.id })
+        crypto.validatePasskeyMaterial(record)
+        require(snapshot.passkeys.none { it.id != record.id && it.credentialId == record.credentialId }) { "Credential ID already exists" }
+        val next = snapshot.copy(revision = snapshot.revision + 1,
+            passkeys = snapshot.passkeys.filterNot { it.id == record.id } + record)
+        // A commit may survive cancellation or a post-replacement error. Never delete that key.
+        persist(next) {
+            operationContext.ensureActive(); checkSessionUnchanged(access); checkActive()
+            checkObservedPasskeyFile()
+            operationContext.ensureActive(); checkSessionUnchanged(access); checkActive()
+        }
+        checkSessionUnchanged(access)
+        operationContext.ensureActive()
+        checkActive()
+        publish(mutation.result)
+    }
+
+    private suspend fun checkObservedPasskeyFile() {
+        val expected = VaultFileCodec.encode(checkNotNull(currentFile))
+        val observed = try { storage.read() } catch (failure: Exception) { crypto.clear(expected); throw failure }
+        try {
+            if (observed?.contentEquals(expected) != true) {
+                clearSession()
+                error("Vault changed outside this session")
+            }
+        } finally { crypto.clear(expected); observed?.let(crypto::clear) }
     }
 
     suspend fun setFavorite(id: String, favorite: Boolean, changedAtEpochMillis: Long) =
@@ -534,7 +1930,7 @@ class SecureVaultService(
             item.copy(isFavorite = favorite, updatedAtEpochMillis = changedAtEpochMillis)
         }
 
-    suspend fun setSecureItemsCategory(ids: Set<String>, categoryId: String?, changedAtEpochMillis: Long) = mutex.withLock {
+    suspend fun setSecureItemsCategory(ids: Set<String>, categoryId: String?, changedAtEpochMillis: Long) = withVaultLock withLock@{
         requireUnlocked()
         if (ids.isEmpty()) return@withLock
         val updated = snapshot.secureItems.map { item ->
@@ -543,7 +1939,7 @@ class SecureVaultService(
         persist(snapshot.copy(revision = snapshot.revision + 1, secureItems = updated))
     }
 
-    suspend fun setPasskeysCategory(ids: Set<String>, categoryId: String?, changedAtEpochMillis: Long) = mutex.withLock {
+    suspend fun setPasskeysCategory(ids: Set<String>, categoryId: String?, changedAtEpochMillis: Long) = withVaultLock withLock@{
         requireUnlocked()
         if (ids.isEmpty()) return@withLock
         val updated = snapshot.passkeys.map { passkey ->
@@ -570,15 +1966,16 @@ class SecureVaultService(
             )
         }
 
-    suspend fun permanentlyDeleteSecureItem(id: String) = mutex.withLock {
+    suspend fun permanentlyDeleteSecureItem(id: String) = withVaultLock withLock@{
         requireUnlocked()
-        val removedAttachments = snapshot.secureItems.firstOrNull { it.id == id }
-            ?.attachments.orEmpty()
+        val removedAttachments = (snapshot.secureItems.firstOrNull { it.id == id }
+            ?.attachments.orEmpty() + snapshot.noteDrafts.filter { it.item.id == id }.flatMap { it.item.attachments })
             .filter { it.source == com.monicapass.kmp.domain.VaultAttachment.SOURCE_LOCAL }
         persist(
             snapshot.copy(
                 revision = snapshot.revision + 1,
                 secureItems = snapshot.secureItems.filterNot { it.id == id },
+                noteDrafts = snapshot.noteDrafts.filterNot { it.item.id == id },
                 entries = snapshot.entries.map { entry ->
                     if (entry.boundNoteId == id) {
                         entry.copy(boundNoteId = null, legacyBoundNoteId = null)
@@ -588,10 +1985,10 @@ class SecureVaultService(
                 },
             ),
         )
-        removedAttachments.forEach { attachmentStorage.delete(it.id) }
+        removedAttachments.distinctBy { it.id }.filterNot { attachmentIsReferenced(it.id) }.forEach { attachmentStorage.delete(it.id) }
     }
 
-    suspend fun permanentlyDeletePasskey(id: String) = mutex.withLock {
+    suspend fun permanentlyDeletePasskey(id: String) = withVaultLock withLock@{
         requireUnlocked()
         persist(
             snapshot.copy(
@@ -617,7 +2014,7 @@ class SecureVaultService(
         )
     }
 
-    suspend fun upsertCategory(category: VaultCategory) = mutex.withLock {
+    suspend fun upsertCategory(category: VaultCategory) = withVaultLock withLock@{
         requireUnlocked()
         require(category.name.isNotBlank())
         val categories = snapshot.categories.associateByTo(linkedMapOf(), VaultCategory::id)
@@ -625,7 +2022,7 @@ class SecureVaultService(
         persist(snapshot.copy(revision = snapshot.revision + 1, categories = categories.values.toList()))
     }
 
-    suspend fun deleteCategory(categoryId: String) = mutex.withLock {
+    suspend fun deleteCategory(categoryId: String) = withVaultLock withLock@{
         requireUnlocked()
         val categories = snapshot.categories.filterNot { it.id == categoryId }
         val entries = snapshot.entries.map { entry ->
@@ -652,7 +2049,7 @@ class SecureVaultService(
         )
     }
 
-    suspend fun permanentlyDelete(id: String) = mutex.withLock {
+    suspend fun permanentlyDelete(id: String) = withVaultLock withLock@{
         requireUnlocked()
         val removedAttachments = snapshot.entries.firstOrNull { it.id == id }
             ?.attachments
@@ -683,8 +2080,26 @@ class SecureVaultService(
 
     suspend fun delete(id: String) = permanentlyDelete(id)
 
-    suspend fun lock() = mutex.withLock {
-        clearSession()
+    suspend fun lock() {
+        invalidateSessionAccess()
+        clearRevokedSession()
+    }
+
+    /** Deferred UI cleanup must not revoke a newer successful unlock. */
+    suspend fun clearRevokedSession(pendingNoteDrafts: List<com.monicapass.kmp.domain.VaultNoteDraft> = emptyList(), previousGeneration: Long? = null) = withVaultLock {
+        val revoked = sessionAccess.value
+        if (!revoked.unlocked && previousGeneration != null && revoked.generation == previousGeneration + 1 && sessionKey != null) {
+            for (draft in pendingNoteDrafts) {
+                if (sessionAccess.value != revoked) break
+                try { saveNoteDraftLocked(draft, revoked) }
+                catch (_: Exception) { /* Preserve uncommitted blobs if the file commit cannot be observed. */ }
+            }
+        }
+        attachmentDrafts.entries.filter { it.value.generation != sessionGeneration }.map { it.key }.forEach { id ->
+            val draft = attachmentDrafts.remove(id)
+            if (draft?.saveAttempted == false && !attachmentIsReferenced(id)) runCatching { attachmentStorage.delete(id) }
+        }
+        if (!isUnlocked) clearSessionData()
     }
 
     fun close() {
@@ -698,6 +2113,21 @@ class SecureVaultService(
     fun generatePassword(policy: PasswordGeneratorPolicy = PasswordGeneratorPolicy()): String {
         requireUnlocked()
         return generateSecurePassword(policy, crypto::randomBytes)
+    }
+
+    fun generateSimilarPassword(policy: PasswordGeneratorPolicy, weight: Int): String {
+        requireUnlocked()
+        return com.monicapass.kmp.domain.generateMonicaSimilarPassword(
+            snapshot.entries.filter { !it.isDeleted && it.password.isNotBlank() }, policy.length,
+            policy.includeUppercase, policy.includeLowercase, policy.includeDigits, policy.includeSymbols,
+            policy.customSymbols.takeIf(String::isNotEmpty), policy.excludeSimilar, policy.excludeAmbiguous,
+            weight, crypto::randomBytes)
+    }
+
+    fun generateWordPassword(policy: com.monicapass.kmp.domain.WordPasswordPolicy): String {
+        requireUnlocked()
+        return com.monicapass.kmp.domain.generateMonicaWordPassword(policy.length, policy.firstLetterUppercase,
+            policy.includeNumbers, policy.separator, policy.separatorCountsTowardsLength, policy.segmentLength, crypto::randomBytes)
     }
 
     fun generateToken(length: Int, alphabet: String = "0123456789"): String {
@@ -725,11 +2155,20 @@ class SecureVaultService(
         )
     }
 
-    suspend fun putAttachmentContent(attachmentId: String, plaintext: ByteArray): VaultAttachmentBlob = mutex.withLock {
+    suspend fun putAttachmentContent(attachmentId: String, plaintext: ByteArray, draftItemId: String? = null, expectedGeneration: Long = sessionGeneration): VaultAttachmentBlob = withVaultLock {
+        putAttachmentContentLocked(attachmentId, plaintext, draftItemId, expectedGeneration)
+    }
+
+    private suspend fun putAttachmentContentLocked(attachmentId: String, plaintext: ByteArray, draftItemId: String?, expectedGeneration: Long): VaultAttachmentBlob {
         require(attachmentId.isNotBlank())
         val vaultKey = requireUnlocked()
+        val expectedAccess = sessionAccess.value
+        if (expectedAccess.generation != expectedGeneration) throw VaultLockedException()
+        require(!attachmentIsReferenced(attachmentId) && attachmentId !in attachmentDrafts) { "Attachment already exists" }
+        require(attachmentStorage.read(attachmentId)?.also(crypto::clear) == null) { "Attachment already exists" }
+        if (draftItemId != null) attachmentDrafts[attachmentId] = AttachmentDraft(draftItemId, expectedAccess.generation)
         val contentKey = crypto.randomBytes(KEY_BYTES)
-        try {
+        return try {
             val wrappedKey = crypto.encrypt(
                 key = vaultKey,
                 plaintext = contentKey,
@@ -747,6 +2186,7 @@ class SecureVaultService(
             )
             try {
                 val path = attachmentStorage.write(attachmentId, encoded)
+                checkSessionUnchanged(expectedAccess)
                 VaultAttachmentBlob(
                     encryptedPath = path,
                     wrappedCek = (wrappedKey.nonce + wrappedKey.ciphertext).toHex(),
@@ -762,16 +2202,271 @@ class SecureVaultService(
         }
     }
 
-    suspend fun readAttachmentContent(attachmentId: String): ByteArray = mutex.withLock {
+    /** Source inventory, decrypt, independent copies and final generation check share one vault lock. */
+    internal suspend fun prepareLocalEmbeddedWalletCopy(source: VaultSecureItem, draftOwnerId: String,
+        expectedGeneration: Long, now: Long): PreparedLocalWalletCopy {
+        require(draftOwnerId.isNotBlank())
+        val created = mutableListOf<String>()
+        var prepared: PreparedLocalWalletCopy? = null
+        try {
+            withVaultLock {
+                val key = requireUnlocked()
+                val access = sessionAccess.value
+                if (access.generation != expectedGeneration) throw VaultLockedException()
+                require(snapshot.secureItems.singleOrNull { it.id == source.id } == source) { "Source changed; choose it again" }
+                val plan = planLocalWalletCopy(source, ::createEntryId)
+                val copied = plan.assets.map { asset ->
+                    currentCoroutineContext().ensureActive()
+                    checkSessionUnchanged(access)
+                    val encoded = requireNotNull(attachmentStorage.read(asset.source.id)) { "Source attachment is missing" }
+                    val bytes = try { decryptAttachmentContent(encoded, asset.source.id, key) } finally { crypto.clear(encoded) }
+                    try {
+                        require(bytes.size.toLong() == asset.source.sizeBytes) { "Source attachment size differs" }
+                        val digest = crypto.sha256(bytes)
+                        try { require(asset.source.sha256Hex == null || asset.source.sha256Hex == digest.toHex()) { "Source attachment hash differs" } }
+                        finally { crypto.clear(digest) }
+                        checkSessionUnchanged(access)
+                        // Record before write: a storage exception can occur after the blob was replaced.
+                        // The random ID is cleaned only if its matching draft was actually registered.
+                        require(asset.name !in attachmentDrafts && !attachmentIsReferenced(asset.name)) { "Attachment already exists" }
+                        created += asset.name
+                        val blob = putAttachmentContentLocked(asset.name, bytes, draftOwnerId, expectedGeneration)
+                        VaultAttachment(asset.name, VaultAttachment.SOURCE_LOCAL, asset.source.fileName, asset.source.mimeType,
+                            blob.plaintextSize, sha256Hex = blob.sha256Hex, wrappedCek = blob.wrappedCek, localPath = blob.encryptedPath,
+                            downloadState = VaultAttachment.DOWNLOAD_DOWNLOADED, createdAtEpochMillis = now,
+                            updatedAtEpochMillis = now, walletPhotoRole = asset.source.walletPhotoRole)
+                    } finally { crypto.clear(bytes) }
+                }
+                checkSessionUnchanged(access)
+                currentCoroutineContext().ensureActive()
+                prepared = PreparedLocalWalletCopy(draftOwnerId, expectedGeneration, plan.fieldName, plan.completedSnapshot(copied), copied)
+            }
+            return requireNotNull(prepared)
+        } catch (failure: Throwable) {
+            withContext(NonCancellable) { withVaultLock { discardLocalWalletCopyLocked(draftOwnerId, expectedGeneration, created) } }
+            throw failure
+        }
+    }
+
+    internal suspend fun createLocalWalletDraftAttachment(ownerId: String, generation: Long, bytes: ByteArray,
+        fileName: String, mimeType: String, role: String?, now: Long): VaultAttachment {
+        require(ownerId.isNotBlank() && bytes.size <= 32 * 1024 * 1024)
+        var createdId: String? = null
+        try {
+            return withVaultLock {
+                requireUnlocked()
+                if (sessionGeneration != generation) throw VaultLockedException()
+                val id = "wallet-${createEntryId()}"
+                require(id !in attachmentDrafts && !attachmentIsReferenced(id)) { "Attachment already exists" }
+                createdId = id
+                val blob = putAttachmentContentLocked(id, bytes, ownerId, generation)
+                VaultAttachment(id, VaultAttachment.SOURCE_LOCAL, fileName, mimeType, blob.plaintextSize,
+                    sha256Hex = blob.sha256Hex, wrappedCek = blob.wrappedCek, localPath = blob.encryptedPath,
+                    downloadState = VaultAttachment.DOWNLOAD_DOWNLOADED, createdAtEpochMillis = now,
+                    updatedAtEpochMillis = now, walletPhotoRole = role)
+            }
+        } catch (failure: Throwable) {
+            createdId?.let { id -> withContext(NonCancellable) {
+                withVaultLock { discardLocalWalletCopyLocked(ownerId, generation, listOf(id)) }
+            } }
+            throw failure
+        }
+    }
+
+    internal suspend fun discardLocalEmbeddedWalletCopy(copy: PreparedLocalWalletCopy) = withVaultLock {
+        discardLocalWalletCopyLocked(copy.ownerId, copy.generation, copy.attachments.map { it.id })
+    }
+
+    internal suspend fun discardLocalWalletAttachmentDrafts(ownerId: String, generation: Long, ids: List<String>) = withVaultLock {
+        discardLocalWalletCopyLocked(ownerId, generation, ids)
+    }
+
+    private suspend fun discardLocalWalletCopyLocked(ownerId: String, generation: Long, ids: List<String>) {
+        ids.forEach { id ->
+            val draft = attachmentDrafts[id]
+            if (draft?.itemId == ownerId && draft.generation == generation && !draft.saveAttempted && !attachmentIsReferenced(id)) {
+                if (runCatching { attachmentStorage.delete(id) }.isSuccess) attachmentDrafts.remove(id)
+            }
+        }
+    }
+
+    private suspend fun validateEmbeddedWalletAttachmentsLocked(values: List<VaultEntry>) {
+        val key = requireUnlocked()
+        val access = sessionAccess.value
+        val checked = mutableMapOf<String, Pair<Long, String>>()
+        values.forEach { entry ->
+            val original = snapshot.entries.firstOrNull { it.id == entry.id }
+            // A title-only edit must preserve opaque/damaged old content without inventing a new
+            // validation prerequisite. New metadata or an altered asset inventory is validated.
+            val fields = if (original != null && entry.attachments == original.attachments)
+                entry.customFields.filterNot { it in original.customFields } else entry.customFields
+            embeddedWalletAssetRequirements(fields).forEach { requirement ->
+                val attachment = resolveEmbeddedWalletAttachment(requirement, entry.attachments)
+                val actual = checked[attachment.id] ?: run {
+                    val encoded = requireNotNull(attachmentStorage.read(attachment.id)) { "Parent wallet attachment is missing" }
+                    val bytes = try { decryptAttachmentContent(encoded, attachment.id, key) } finally { crypto.clear(encoded) }
+                    try {
+                        val digest = crypto.sha256(bytes)
+                        try { bytes.size.toLong() to digest.toHex() } finally { crypto.clear(digest) }
+                    } finally { crypto.clear(bytes) }
+                }.also { checked[attachment.id] = it }
+                require(actual.first == requirement.size && actual.second == requirement.sha256) { "Parent wallet asset bytes differ" }
+                checkSessionUnchanged(access)
+            }
+        }
+    }
+
+    suspend fun discardSecureItemAttachmentDrafts(itemId: String) = withVaultLock {
+        discardAttachmentDraftsLocked(itemId)
+    }
+
+    suspend fun readPasswordDraftAttachment(ownerId: String, attachmentId: String): ByteArray = withVaultLock {
+        val key = requireUnlocked()
+        val draft = requireNotNull(attachmentDrafts[attachmentId])
+        require(draft.itemId == ownerId && draft.generation == sessionGeneration)
+        val encoded = requireNotNull(attachmentStorage.read(attachmentId))
+        try { decryptAttachmentContent(encoded, attachmentId, key) } finally { crypto.clear(encoded) }
+    }
+
+    suspend fun readSecureItemDraftAttachment(itemId: String, attachmentId: String): ByteArray = withVaultLock {
+        val key = requireUnlocked()
+        val draft = attachmentDrafts[attachmentId]
+        require((draft?.itemId == itemId && draft.generation == sessionGeneration) ||
+            snapshot.secureItems.any { item -> item.id == itemId && item.attachments.any { it.id == attachmentId } } ||
+            snapshot.noteDrafts.any { it.item.id == itemId && it.item.attachments.any { file -> file.id == attachmentId } })
+        val encoded = requireNotNull(attachmentStorage.read(attachmentId))
+        try { decryptAttachmentContent(encoded, attachmentId, key) } finally { crypto.clear(encoded) }
+    }
+
+    suspend fun softDeletePasswordEntriesVerified(ids: Set<String>, expectedGeneration: Long, now: Long) = withVaultLock {
+        requireUnlocked()
+        if (sessionGeneration != expectedGeneration) throw VaultLockedException()
+        val updated = com.monicapass.kmp.domain.applyLocalVaultMutation(snapshot.entries, snapshot.categories,
+            snapshot.secureItems, com.monicapass.kmp.domain.LocalVaultMutation.Delete(ids), now, ::createEntryId)
+        persist(snapshot.copy(revision = snapshot.revision + 1, entries = updated))
+    }
+
+    suspend fun softDeleteSecureItemsVerified(ids: Set<String>, expectedGeneration: Long, now: Long) = withVaultLock {
+        requireUnlocked()
+        if (sessionGeneration != expectedGeneration) throw VaultLockedException()
+        require(ids.all { id -> snapshot.secureItems.any { it.id == id && !it.isDeleted } })
+        persist(snapshot.copy(revision = snapshot.revision + 1, secureItems = snapshot.secureItems.map { item ->
+            if (item.id in ids) item.copy(isDeleted = true, deletedAtEpochMillis = now, updatedAtEpochMillis = now) else item
+        }))
+    }
+
+    private fun attachmentIsReferenced(id: String): Boolean =
+        snapshot.entries.any { entry -> entry.attachments.any { it.id == id } } ||
+            snapshot.secureItems.any { item -> item.attachments.any { it.id == id } } ||
+            snapshot.noteDrafts.any { draft -> draft.item.attachments.any { it.id == id } }
+
+    private suspend fun discardAttachmentDraftsLocked(itemId: String) {
+        attachmentDrafts.filterValues { it.itemId == itemId }.keys.toList().forEach { id ->
+            val draft = attachmentDrafts.remove(id)
+            if (draft?.saveAttempted == false && !attachmentIsReferenced(id)) runCatching { attachmentStorage.delete(id) }
+        }
+    }
+
+    internal suspend fun readEmbeddedWalletAttachment(parent: VaultEntry, requirement: EmbeddedWalletAssetRequirement,
+        generation: Long, expectedProjectMembers: List<VaultEntry>? = null): ByteArray = withVaultLock {
+        val key = requireUnlocked()
+        val access = sessionAccess.value
+        expectedProjectMembers?.let { verifyPasswordProjectMembersLocked(it) }
+        require(generation == sessionGeneration && !parent.isDeleted && snapshot.entries.firstOrNull { it.id == parent.id } == parent) {
+            "Parent wallet content changed"
+        }
+        require(requirement in embeddedWalletAssetRequirements(parent.customFields)) { "Attachment is outside this embedded content" }
+        val attachment = resolveEmbeddedWalletAttachment(requirement, parent.attachments)
+        val encoded = attachmentStorage.read(attachment.id) ?: error("Parent wallet attachment is missing")
+        val bytes = try { decryptAttachmentContent(encoded, attachment.id, key) } finally { crypto.clear(encoded) }
+        try {
+            val digest = crypto.sha256(bytes)
+            try { require(bytes.size.toLong() == requirement.size && digest.toHex() == requirement.sha256) {
+                "Parent wallet asset bytes differ"
+            } } finally { crypto.clear(digest) }
+            checkSessionUnchanged(access)
+            bytes
+        } catch (failure: Throwable) { crypto.clear(bytes); throw failure }
+    }
+
+    internal suspend fun readPasswordDetailAttachment(expected: VaultEntry, id: String, generation: Long,
+        expectedProjectMembers: List<VaultEntry>? = null): ByteArray = withVaultLock {
+        requireUnlocked()
+        expectedProjectMembers?.let { verifyPasswordProjectMembersLocked(it) }
+        require(generation == sessionGeneration && !expected.isDeleted &&
+            snapshot.entries.firstOrNull { it.id == expected.id } == expected) { "Password detail changed" }
+        readSavedDetailAttachment(expected.attachments, id)
+    }
+
+    /** Checking individual rows alone misses newly joined members or a moved content owner. */
+    private fun verifyPasswordProjectMembersLocked(expected: List<VaultEntry>) {
+        require(expected.isNotEmpty() && expected.none { it.isDeleted } && expected.map { it.id }.distinct().size == expected.size)
+        val identity = expected.first().localPasswordProjectIdentity()
+        require(expected.all { it.localPasswordProjectIdentity() == identity } &&
+            snapshot.entries.filter { !it.isDeleted && it.localPasswordProjectIdentity() == identity }.sortedBy { it.id } == expected.sortedBy { it.id }) {
+            "Password project changed; reopen before continuing"
+        }
+    }
+
+    internal suspend fun verifyPasswordProjectMembers(expected: List<VaultEntry>, generation: Long) = withVaultLock {
+        requireUnlocked()
+        require(generation == sessionGeneration) { "Password session changed" }
+        verifyPasswordProjectMembersLocked(expected)
+    }
+
+    internal suspend fun bindPasswordContentNote(owner: VaultEntry, expectedMembers: List<VaultEntry>,
+        noteId: String?, generation: Long, now: Long, accessIsCurrent: () -> Boolean) = withVaultLock {
+        requireUnlocked()
+        require(generation == sessionGeneration && accessIsCurrent()) { "Password detail changed" }
+        verifyPasswordProjectMembersLocked(expectedMembers)
+        require(owner in expectedMembers && owner.resolveOwnership() == com.monicapass.kmp.domain.VaultPasswordOwnership.MonicaLocal)
+        require(noteId == null || snapshot.secureItems.any { it.id == noteId && !it.isDeleted && it.itemType == VaultSecureItemType.NOTE })
+        val updated = owner.copy(boundNoteId = noteId, updatedAtEpochMillis = now)
+        persist(snapshot.copy(revision = snapshot.revision + 1, entries = snapshot.entries.map { if (it.id == owner.id) updated else it }))
+    }
+
+    internal suspend fun readSecureItemDetailAttachment(expected: VaultSecureItem, id: String, generation: Long): ByteArray = withVaultLock {
+        requireUnlocked()
+        require(generation == sessionGeneration && !expected.isDeleted &&
+            snapshot.secureItems.firstOrNull { it.id == expected.id } == expected) { "Item detail changed" }
+        readSavedDetailAttachment(expected.attachments, id)
+    }
+
+    /** Called only under the vault lock after checking the complete saved owner. */
+    private suspend fun readSavedDetailAttachment(attachments: List<VaultAttachment>, id: String): ByteArray {
+        val key = requireUnlocked()
+        val access = sessionAccess.value
+        val attachment = attachments.singleOrNull { it.id == id && !it.isDeleted } ?: error("Attachment is outside this detail")
+        require(attachment.source == VaultAttachment.SOURCE_LOCAL && attachment.sizeBytes <= 32L * 1024 * 1024)
+        val encoded = attachmentStorage.read(id) ?: error("Detail attachment is missing")
+        val bytes = try { decryptAttachmentContent(encoded, id, key) } finally { crypto.clear(encoded) }
+        try {
+            require(bytes.size.toLong() == attachment.sizeBytes) { "Detail attachment size changed" }
+            attachment.sha256Hex?.takeIf(String::isNotBlank)?.let { expectedHash ->
+                val hash = crypto.sha256(bytes)
+                try { require(hash.toHex().equals(expectedHash, ignoreCase = true)) { "Detail attachment digest changed" } }
+                finally { crypto.clear(hash) }
+            }
+            checkSessionUnchanged(access)
+            return bytes
+        } catch (failure: Throwable) { crypto.clear(bytes); throw failure }
+    }
+
+    suspend fun readAttachmentContent(attachmentId: String): ByteArray = withVaultLock withLock@{
         val vaultKey = requireUnlocked()
         val encoded = attachmentStorage.read(attachmentId) ?: error("Attachment content is missing")
-        val file = try {
-            AttachmentBlobCodec.decode(encoded)
+        try {
+            decryptAttachmentContent(encoded, attachmentId, vaultKey)
         } finally {
             crypto.clear(encoded)
         }
-        val contentKey = crypto.decrypt(vaultKey, file.wrappedKey, attachmentKeyAad(attachmentId))
-        return@withLock try {
+    }
+
+    private fun decryptAttachmentContent(encoded: ByteArray, attachmentId: String, vaultKey: ByteArray): ByteArray {
+        val file = AttachmentBlobCodec.decode(encoded)
+        var contentKey: ByteArray? = null
+        return try {
+            contentKey = crypto.decrypt(vaultKey, file.wrappedKey, attachmentKeyAad(attachmentId))
             val plaintext = crypto.decrypt(contentKey, file.encryptedContent, attachmentContentAad(attachmentId))
             val digest = crypto.sha256(plaintext)
             val valid = plaintext.size == file.plaintextSize && digest.contentEquals(file.sha256)
@@ -782,7 +2477,7 @@ class SecureVaultService(
             }
             plaintext
         } finally {
-            crypto.clear(contentKey)
+            contentKey?.let(crypto::clear)
             crypto.clear(file.sha256)
             crypto.clear(file.wrappedKey.nonce)
             crypto.clear(file.wrappedKey.ciphertext)
@@ -791,12 +2486,13 @@ class SecureVaultService(
         }
     }
 
-    suspend fun deleteAttachmentContent(attachmentId: String) = mutex.withLock {
+    suspend fun deleteAttachmentContent(attachmentId: String) = withVaultLock withLock@{
         requireUnlocked()
+        require(!attachmentIsReferenced(attachmentId)) { "Attachment is still referenced" }
         attachmentStorage.delete(attachmentId)
     }
 
-    private suspend fun updateEntry(id: String, transform: (VaultEntry) -> VaultEntry) = mutex.withLock {
+    private suspend fun updateEntry(id: String, transform: (VaultEntry) -> VaultEntry) = withVaultLock withLock@{
         requireUnlocked()
         val entries = snapshot.entries.associateByTo(linkedMapOf(), VaultEntry::id)
         val existing = entries[id] ?: return@withLock
@@ -807,7 +2503,7 @@ class SecureVaultService(
     private suspend fun updateSecureItem(
         id: String,
         transform: (VaultSecureItem) -> VaultSecureItem,
-    ) = mutex.withLock {
+    ) = withVaultLock withLock@{
         requireUnlocked()
         val items = snapshot.secureItems.associateByTo(linkedMapOf(), VaultSecureItem::id)
         val existing = items[id] ?: return@withLock
@@ -815,18 +2511,50 @@ class SecureVaultService(
         persist(snapshot.copy(revision = snapshot.revision + 1, secureItems = items.values.toList()))
     }
 
-    private suspend fun persist(updated: VaultSnapshot) {
+    private suspend fun persist(updated: VaultSnapshot, beforeWrite: suspend () -> Unit = {}) {
+        val expectedAccess = sessionAccess.value
         val key = requireUnlocked()
         val file = checkNotNull(currentFile)
         val updatedFile = file.copy(encryptedSnapshot = encryptSnapshot(key, updated))
-        storage.write(VaultFileCodec.encode(updatedFile))
-        currentFile = updatedFile
-        snapshot = updated
+        checkSessionUnchanged(expectedAccess)
+        beforeWrite()
+        writeFilePreservingObservedCommit(updatedFile, updated, expectedAccess)
+    }
+
+    /** An exception after atomic replacement must not let a later save overwrite that commit. */
+    private suspend fun writeFilePreservingObservedCommit(file: VaultFile, value: VaultSnapshot, expected: VaultSessionAccess) {
+        val encoded = VaultFileCodec.encode(file)
+        val previous = currentFile?.let(VaultFileCodec::encode)
+        try {
+            storage.write(encoded)
+            checkSessionUnchanged(expected)
+            currentFile = file
+            snapshot = value
+        } catch (failure: Throwable) {
+            if (sessionAccess.value == expected) {
+                val observed = try { withContext(kotlinx.coroutines.NonCancellable) { storage.read() } }
+                    catch (_: Exception) { null }
+                try {
+                    if (sessionAccess.value == expected) {
+                        when {
+                            observed?.contentEquals(encoded) == true -> { currentFile = file; snapshot = value }
+                            previous != null && observed?.contentEquals(previous) == true -> Unit
+                            else -> clearSession()
+                        }
+                    }
+                } finally { observed?.let(crypto::clear) }
+            }
+            throw failure
+        } finally {
+            crypto.clear(encoded)
+            previous?.let(crypto::clear)
+        }
     }
 
     private fun encryptSnapshot(key: ByteArray, value: VaultSnapshot): EncryptedPayload {
         val plaintext = json.encodeToString(value).encodeToByteArray()
         return try {
+            require(plaintext.size <= 64 * 1024 * 1024 - 16) { "Vault snapshot is too large" }
             crypto.encrypt(
                 key = key,
                 plaintext = plaintext,
@@ -846,24 +2574,71 @@ class SecureVaultService(
         }
     }
 
-    private fun replaceSession(key: ByteArray, file: VaultFile, value: VaultSnapshot) {
-        clearSession()
+    private suspend fun replaceSession(
+        key: ByteArray,
+        file: VaultFile,
+        value: VaultSnapshot,
+        expectedAccess: VaultSessionAccess,
+    ): Boolean {
+        try {
+            currentCoroutineContext().ensureActive()
+        } catch (cancelled: CancellationException) {
+            crypto.clear(key)
+            throw cancelled
+        }
+        if (sessionAccess.value != expectedAccess) {
+            crypto.clear(key)
+            return false
+        }
+        clearSessionData()
         sessionKey = key
         currentFile = file
         snapshot = value
+        if (!sessionAccess.compareAndSet(
+                expectedAccess,
+                VaultSessionAccess(expectedAccess.generation + 1L, unlocked = true),
+            )) {
+            clearSessionData()
+            return false
+        }
+        return true
     }
 
     private fun clearSession() {
+        invalidateSessionAccess()
+        clearSessionData()
+    }
+
+    private fun clearSessionData() {
         sessionKey?.let(crypto::clear)
         sessionKey = null
         currentFile = null
         snapshot = VaultSnapshot()
     }
 
-    private fun requireUnlocked(): ByteArray = sessionKey ?: throw VaultLockedException()
+    private fun requireUnlocked(): ByteArray {
+        if (!isUnlocked) throw VaultLockedException()
+        return sessionKey ?: throw VaultLockedException()
+    }
+
+    private fun checkSessionUnchanged(expected: VaultSessionAccess) {
+        if (sessionAccess.value != expected) throw VaultLockedException()
+    }
 
     private fun isValidMasterPassword(password: String): Boolean =
         password.length >= MIN_MASTER_PASSWORD_LENGTH && password.none(Char::isISOControl)
+
+    /** Only authenticated password entry can strengthen wrapping; data and recovery keys stay intact. */
+    private fun rewrapPassword(file: VaultFile, vaultKey: ByteArray, password: String, force: Boolean = false): VaultFile {
+        val iterations = maxOf(file.iterations, crypto.defaultKdfIterations)
+        if (!force && iterations == file.iterations) return file
+        val salt = crypto.randomBytes(SALT_BYTES)
+        val chars = password.toCharArray()
+        val derived = try { crypto.deriveKey(chars, salt, iterations) } finally { chars.fill('\u0000') }
+        return try { file.copy(iterations = iterations, salt = salt,
+            wrappedKey = crypto.encrypt(derived, vaultKey, keyAad(iterations))) }
+        finally { crypto.clear(derived) }
+    }
 
     private fun keyAad(iterations: Int): ByteArray =
         "MONICA-KMP|VAULT-KEY|1|PBKDF2-HMAC-SHA256|$iterations".encodeToByteArray()
@@ -877,7 +2652,7 @@ class SecureVaultService(
         "MONICA-KMP|ATTACHMENT-DATA|1|$attachmentId".encodeToByteArray()
 
     private companion object {
-        const val MIN_MASTER_PASSWORD_LENGTH = 8
+        const val MIN_MASTER_PASSWORD_LENGTH = 3
         const val SALT_BYTES = 16
         const val KEY_BYTES = 32
         const val DEFAULT_HISTORY_LIMIT = 20
@@ -890,12 +2665,19 @@ private fun ByteArray.toHex(): String = joinToString("") { byte ->
 
 @Serializable
 private data class VaultSnapshot(
+    val automaticBackup: com.monicapass.kmp.providers.backup.AutomaticBackupConfig = com.monicapass.kmp.providers.backup.AutomaticBackupConfig(),
+    val providerConnections: com.monicapass.kmp.providers.ProviderConnections = com.monicapass.kmp.providers.ProviderConnections(),
+    val noteDrafts: List<com.monicapass.kmp.domain.VaultNoteDraft> = emptyList(),
+    val maintenanceRecovery: List<VaultMaintenanceRecovery> = emptyList(),
     val revision: Long = 0,
     val entries: List<VaultEntry> = emptyList(),
     val categories: List<VaultCategory> = emptyList(),
     val secureItems: List<VaultSecureItem> = emptyList(),
     val passkeys: List<VaultPasskey> = emptyList(),
     val uiPreferences: VaultUiPreferences = VaultUiPreferences(),
+    val commonAccountTemplates: List<com.monicapass.kmp.domain.VaultCommonAccountTemplate> = emptyList(),
+    val commonBillingAddress: com.monicapass.kmp.domain.VaultBillingAddressData? = null,
+    val androidBackupExtras: Map<String, String> = emptyMap(),
 )
 
 private fun <T> mergeById(existing: List<T>, incoming: List<T>, id: (T) -> String): List<T> {

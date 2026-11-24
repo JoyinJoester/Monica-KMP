@@ -1,0 +1,77 @@
+{
+  "validatedAt": "2026-11-18T14:16:28.0678354+08:00",
+  "environment": "MuMu existing instance2 API35",
+  "sourceFiles": 1961,
+  "unchangedFrozenInputs": 1961,
+  "productionSourcesChanged": 0,
+  "newBuild": false,
+  "tests": 12,
+  "failures": 0,
+  "errors": 0,
+  "skipped": 0,
+  "runnerSeconds": 46.296,
+  "driverSeconds": 47.7329594,
+  "mainSha256": "DD488799758DA0459A7A15164117C1F7245894A092EAEA16DE3ED93182546EAF",
+  "testSha256": "A516B9FF368FBA5218167D4D050C41B968EA38179804DEBE20FEE6D9C74A6182",
+  "chromeVersion": "158.0.8127.42",
+  "chromeVersionCode": 812704208,
+  "chromeAbi": "x86_64",
+  "chromeSha256": "E3BD8833E0ED9223EC8BA7917507F2B320B51061C0E872E41987843C7094B0A3",
+  "chromeCertificateSha256": "f0fd6c5b410f25cb25c3b53346c8972fae30f8ee7411df910480ad6b2d60db83",
+  "actualChromeOriginPermissionGranted": true,
+  "providerDefaultEnabled": false,
+  "systemBrowserFixtureRun": false,
+  "systemRpRoundtripVerified": false,
+  "automaticApprovalRejections": 2,
+  "rejectedAction": "temporary MuMu2 global adb_enabled 0 to 1",
+  "explicitUserAuthorizationBeforeSecondRejection": true,
+  "automaticApprovalStatedReason": "blocked by policy; no detailed reason returned",
+  "rejectedActionExecuted": false,
+  "tlsValidationDisabled": false,
+  "proxyChanged": false,
+  "firstRunTermsAccepted": false,
+  "cleanup": {
+    "instance": 2,
+    "serial": "127.0.0.1:16448",
+    "pid": 44664,
+    "startedByThisTask": true,
+    "adbEnabledModificationExecuted": false,
+    "adbEnabledBeforeCleanup": "0",
+    "restoredSettings": {
+      "wait_for_debugger": "null",
+      "credential_service": "null",
+      "credential_service_primary": "null",
+      "debug_app": "null"
+    },
+    "flagsRemoved": true,
+    "forward15582Removed": true,
+    "firstGuestRemoval": [
+      "Success: removed user"
+    ],
+    "usersAfter": [
+      "Users:",
+      "\tUserInfo{0:擁有者:4c13} running"
+    ],
+    "guest10Removed": true,
+    "owner0Preserved": true,
+    "adbEnabledAfterCleanup": "0",
+    "proxyAfterCleanup": "null",
+    "currentUser": "0",
+    "stoppedOwnedInstance2": true,
+    "adb5037Retained": true
+  },
+  "originalAdb5037Pid": 3824,
+  "originalMuMuInstancesPreserved": [
+    0,
+    1
+  ],
+  "allMuMuInstancesStopped": true,
+  "epicCompletedChildren": 5,
+  "epicTotalChildren": 7,
+  "commercialGoalComplete": false,
+  "cleanupFailuresPreserved": [
+    "array -notmatch ownership condition stopped before user deletion",
+    "default uninstall failed for user0; final explicit owned user10 succeeded"
+  ],
+  "evidenceDraftFailure": "first JSON generation used bare false and failed; corrected to PowerShell boolean literals without repeating device tests"
+}

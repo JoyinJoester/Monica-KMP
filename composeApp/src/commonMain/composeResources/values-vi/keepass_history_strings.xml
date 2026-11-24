@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="kp_history_saved_versions">Các phiên bản đã lưu (%1$d)</string>
+    <string name="kp_history_time_unknown">Không rõ thời gian sửa đổi</string>
+    <string name="kp_history_field_count">%1$d trường</string>
+    <string name="kp_history_preview">Đang xem phiên bản đã lưu</string>
+    <string name="kp_history_delete">Xóa phiên bản đã lưu</string>
+    <string name="kp_history_restore_message">Khôi phục phiên bản đã lưu này? Mục hiện tại sẽ được lưu vào lịch sử trước khi khôi phục. Giới hạn lưu lịch sử của cơ sở dữ liệu vẫn áp dụng.</string>
+    <string name="kp_history_delete_message">Chỉ xóa phiên bản đã lưu này? Mục hiện tại sẽ được giữ lại.</string>
+</resources>

@@ -10,8 +10,11 @@ internal actual fun decodeLegacyMonicaZip(
     encoded: ByteArray,
     importedAtEpochMillis: Long,
     codec: MonicaAndroidMigrationCodec,
+    authenticated: Boolean,
 ): MonicaAndroidMigrationResult {
     val results = mutableListOf<MonicaAndroidMigrationResult>()
+    val files = linkedMapOf<String, ByteArray>()
+    var retainedAssets: Map<String, String> = emptyMap()
     var entryCount = 0
     var totalUncompressed = 0L
     val seenNames = mutableSetOf<String>()
@@ -21,9 +24,10 @@ internal actual fun decodeLegacyMonicaZip(
             while (entry != null) {
                 entryCount++
                 if (entryCount > MAX_ENTRIES) throw MonicaMigrationFormatException("Monica ZIP has too many entries")
-                val name = validateEntryName(entry)
-                if (!entry.isDirectory && isSupportedLegacyCsv(name)) {
-                    if (!seenNames.add(name.lowercase())) {
+                val path = validateEntryName(entry)
+                val name = path.substringAfterLast('/')
+                if (!entry.isDirectory) {
+                    if (!seenNames.add(path.lowercase())) {
                         throw MonicaMigrationFormatException("Duplicate Monica ZIP entry: $name")
                     }
                     val bytes = readBounded(zip, MAX_ENTRY_BYTES) { count ->
@@ -35,17 +39,31 @@ internal actual fun decodeLegacyMonicaZip(
                     if (entry.compressedSize > 0 && bytes.size / entry.compressedSize.coerceAtLeast(1) > MAX_COMPRESSION_RATIO) {
                         throw MonicaMigrationFormatException("Monica ZIP entry has an unsafe compression ratio: $name")
                     }
-                    results += codec.decodeLegacyCsv(bytes, importedAtEpochMillis)
-                    bytes.fill(0)
+                    files[path] = bytes
                 }
                 zip.closeEntry()
                 entry = zip.nextEntry
             }
         }
+        validateAndroidArchiveManifest(files)
+        val hasLegacyCsv = files.keys.any { isLegacyAndroidCsv(it.substringAfterLast('/')) }
+        if (files.keys.any(::isAndroidRecordPath) || files.keys.any { it.startsWith("trash/") } ||
+            (!hasLegacyCsv && ("database_export.json" in files || "categories.json" in files || files.keys.any(::isAndroidAssetPath)))) {
+            return decodeAndroidArchiveFiles(files, importedAtEpochMillis, authenticated)
+        }
+        files.filterKeys { isLegacyAndroidCsv(it.substringAfterLast('/')) }.values.forEach { bytes ->
+            results += codec.decodeLegacyCsv(bytes, importedAtEpochMillis)
+        }
+        if (results.isNotEmpty()) retainedAssets = retainAndroidArchiveAssets(
+            files.filterKeys { !isLegacyAndroidCsv(it.substringAfterLast('/')) && it != "database_export.json" }, authenticated)
     } catch (failure: MonicaMigrationFormatException) {
         throw failure
     } catch (failure: ZipException) {
         throw MonicaMigrationFormatException("Invalid Monica ZIP archive: ${failure.message}")
+    } catch (failure: IllegalArgumentException) {
+        throw MonicaMigrationFormatException(failure.message ?: "Invalid Android backup data")
+    } finally {
+        files.values.forEach { it.fill(0) }
     }
     if (results.isEmpty()) {
         throw MonicaMigrationFormatException(
@@ -62,6 +80,7 @@ internal actual fun decodeLegacyMonicaZip(
         categories = results.flatMap { it.data.categories }.distinctBy { it.id },
         secureItems = secureItems,
         passkeys = results.flatMap { it.data.passkeys },
+        androidBackupExtras = retainedAssets,
     ).also(PortableVaultData::validate)
     return MonicaAndroidMigrationResult(
         data = data,
@@ -71,7 +90,7 @@ internal actual fun decodeLegacyMonicaZip(
             passwordCount = data.entries.size,
             secureItemCount = data.secureItems.size,
             passkeyCount = data.passkeys.size,
-            skippedItems = results.flatMap { it.preview.skippedItems },
+            skippedItems = results.flatMap { it.preview.skippedItems } + retainedAndroidAssetPreview(retainedAssets.keys),
         ),
     )
 }
@@ -87,10 +106,11 @@ private fun validateEntryName(entry: ZipEntry): String {
     ) {
         throw MonicaMigrationFormatException("Unsafe Monica ZIP entry path: ${entry.name}")
     }
-    return normalized.substringAfterLast('/')
+    if (!entry.isDirectory) validateAndroidArchivePath(normalized)
+    return normalized
 }
 
-private fun isSupportedLegacyCsv(name: String): Boolean {
+internal fun isLegacyAndroidCsv(name: String): Boolean {
     val lower = name.lowercase()
     return lower == "passwords.csv" || lower == "secure_items.csv" || lower == "backup.csv" ||
         (lower.startsWith("monica_") && lower.endsWith("_password.csv")) ||
@@ -125,7 +145,7 @@ private fun requireUnique(kind: String, ids: List<String>) {
     }
 }
 
-private const val MAX_ENTRIES = 256
+private const val MAX_ENTRIES = 100_000
 private const val MAX_ENTRY_BYTES = 32 * 1024 * 1024
 private const val MAX_TOTAL_BYTES = 64L * 1024 * 1024
 private const val MAX_COMPRESSION_RATIO = 200L

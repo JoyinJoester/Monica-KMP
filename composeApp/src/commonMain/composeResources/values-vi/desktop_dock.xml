@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="dock_edit">Chỉnh sửa Dock</string>
+    <string name="dock_done">Xong</string>
+    <string name="dock_hide">Ẩn khỏi Dock</string>
+    <string name="dock_add">Thêm vào Dock</string>
+    <string name="dock_hidden">Đã ẩn</string>
+    <string name="dock_hidden_empty">Kéo vào đây để ẩn</string>
+    <string name="dock_hide_item">Ẩn %1$s khỏi Dock</string>
+</resources>

@@ -1,0 +1,134 @@
+package com.monicapass.kmp.ui.settings
+
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.*
+import androidx.compose.runtime.*
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.text.input.PasswordVisualTransformation
+import androidx.compose.ui.text.input.VisualTransformation
+import androidx.compose.ui.unit.dp
+import com.monicapass.kmp.domain.VaultBillingAddressData
+import com.monicapass.kmp.domain.VaultCommonAccountTemplate
+import com.monicapass.kmp.presentation.VaultAppState
+import com.monicapass.kmp.ui.icons.MonicaIcons
+import com.monicapass.kmp.ui.platform.LocalSensitiveClipboard
+import kotlinx.coroutines.launch
+import monica_kmp.composeapp.generated.resources.*
+import org.jetbrains.compose.resources.stringResource
+
+private val templateTypes = listOf("EMAIL", "ACCOUNT", "PHONE", "PASSWORD", "NAME")
+
+@Composable
+private fun templateTypeLabel(type: String) = stringResource(when(type) {
+    "EMAIL" -> Res.string.common_account_type_email
+    "PHONE" -> Res.string.common_account_type_phone
+    "PASSWORD" -> Res.string.common_account_type_password
+    "NAME" -> Res.string.common_account_type_name
+    else -> Res.string.common_account_type_account
+})
+
+/** Original type/content templates; all values live in the encrypted snapshot. */
+@OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
+@Composable
+internal fun CommonAccountTemplatesScreen(state: VaultAppState, onBack: () -> Unit, modifier: Modifier = Modifier) {
+    var filter by remember { mutableStateOf<String?>(null) }
+    var editing by remember { mutableStateOf<VaultCommonAccountTemplate?>(null) }
+    var showEditor by remember { mutableStateOf(false) }
+    var showAddress by remember { mutableStateOf(false) }
+    var deleting by remember { mutableStateOf<VaultCommonAccountTemplate?>(null) }
+    val templates = state.commonAccountTemplates.filter { filter == null || it.type == filter }
+    val clipboard = LocalSensitiveClipboard.current
+    val scope = rememberCoroutineScope()
+    Scaffold(modifier = modifier, containerColor = MaterialTheme.colorScheme.surfaceContainerLowest,
+        topBar = { TopAppBar(title = { Text(stringResource(Res.string.common_account_templates_title)) }, navigationIcon = { IconButton(onClick = onBack) { Icon(MonicaIcons.Navigation.back, stringResource(Res.string.back)) } }) },
+        floatingActionButton = { ExtendedFloatingActionButton(onClick = { editing = null; showEditor = true }, icon = { Icon(MonicaIcons.Action.add, null) }, text = { Text(stringResource(Res.string.common_account_template_add)) }) }) { padding ->
+        LazyColumn(Modifier.fillMaxSize().padding(padding), contentPadding = PaddingValues(16.dp,10.dp,16.dp,104.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
+            item("address") {
+                SettingsSectionCard(stringResource(Res.string.common_account_billing_address_title), stringResource(Res.string.common_account_billing_address_desc)) {
+                    Text(state.commonBillingAddress?.let { listOf(it.fullName,it.streetAddress,it.apartment,it.city,it.stateProvince,it.postalCode,it.country,it.phone,it.email).filter(String::isNotBlank).joinToString("\n") } ?: stringResource(Res.string.billing_address_empty))
+                    Row {
+                        TextButton(onClick = { showAddress = true }) { Text(stringResource(Res.string.edit)) }
+                        if (state.commonBillingAddress != null) TextButton(onClick = { state.saveCommonBillingAddress(null) }) { Text(stringResource(Res.string.delete)) }
+                    }
+                }
+            }
+            item("filters") {
+                Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    FilterChip(filter == null, { filter = null }, label = { Text(stringResource(Res.string.filter_all)) })
+                    templateTypes.forEach { type -> FilterChip(filter == type, { filter = type }, label = { Text(templateTypeLabel(type)) }) }
+                }
+            }
+            item("count") { Text(stringResource(Res.string.common_account_templates_count,templates.size), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant) }
+            if (state.commonAccountTemplates.isEmpty()) item("empty") {
+                SettingsSectionCard(stringResource(Res.string.common_account_templates_empty_title),stringResource(Res.string.common_account_templates_empty_desc)) {
+                    Button(onClick = { editing = null; showEditor = true }) { Text(stringResource(Res.string.common_account_template_add)) }
+                }
+            } else if (templates.isEmpty()) item("no-results") { Text(stringResource(Res.string.no_results)) }
+            items(templates,key = { it.id }) { template ->
+                var reveal by remember(template.id) { mutableStateOf(false) }
+                Card(onClick = { editing = template; showEditor = true }, shape = RoundedCornerShape(20.dp), colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow)) {
+                    Column(Modifier.fillMaxWidth().padding(16.dp),verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            Text(templateTypeLabel(template.type),Modifier.weight(1f),style = MaterialTheme.typography.titleSmall)
+                            IconButton(onClick = { editing = template; showEditor = true }) { Icon(MonicaIcons.Action.edit,stringResource(Res.string.edit)) }
+                            IconButton(onClick = { deleting = template }) { Icon(MonicaIcons.Action.delete,stringResource(Res.string.delete)) }
+                        }
+                        Text(if (template.type == "PASSWORD" && !reveal) "••••••••••••" else template.content)
+                        Row {
+                            if (template.type == "PASSWORD") TextButton(onClick = { reveal = !reveal }) { Text(stringResource(if (reveal) Res.string.hide_password else Res.string.show_password)) }
+                            TextButton(onClick = { scope.launch { clipboard.copySensitive(template.content) } }) { Text(stringResource(Res.string.copy)) }
+                        }
+                    }
+                }
+            }
+        }
+    }
+    if (showEditor) {
+        var type by remember(editing?.id) { mutableStateOf(editing?.type ?: "ACCOUNT") }
+        var content by remember(editing?.id) { mutableStateOf(editing?.content.orEmpty()) }
+        ModalBottomSheet(onDismissRequest = { showEditor = false },containerColor = MaterialTheme.colorScheme.surfaceContainerLow,shape = RoundedCornerShape(topStart = 28.dp,topEnd = 28.dp)) {
+            Column(Modifier.fillMaxWidth().navigationBarsPadding().imePadding().verticalScroll(rememberScrollState()).padding(horizontal = 20.dp,vertical = 8.dp),verticalArrangement = Arrangement.spacedBy(14.dp)) {
+                Text(stringResource(if (editing == null) Res.string.common_account_template_add else Res.string.common_account_template_edit),style = MaterialTheme.typography.headlineSmall)
+                Text(stringResource(Res.string.common_account_templates_create_hint),style = MaterialTheme.typography.bodySmall)
+                Text(stringResource(Res.string.common_account_template_type),style = MaterialTheme.typography.titleSmall)
+                FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp),verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    templateTypes.forEach { option -> FilterChip(type == option,{type=option},label={Text(templateTypeLabel(option))}) }
+                }
+                OutlinedTextField(content,{content=it},Modifier.fillMaxWidth(),label={Text(stringResource(Res.string.common_account_template_content))},minLines=3,maxLines=6)
+                SettingsSectionCard(stringResource(Res.string.common_account_template_preview)) { Text(templateTypeLabel(type)); Text(content.ifBlank { "—" }) }
+                Button(onClick={state.saveCommonAccountTemplate(VaultCommonAccountTemplate(editing?.id ?: state.createItemId(),type,content));showEditor=false},enabled=content.isNotBlank(),modifier=Modifier.fillMaxWidth()) {Text(stringResource(Res.string.save))}
+                TextButton(onClick={showEditor=false},modifier=Modifier.fillMaxWidth()){Text(stringResource(Res.string.cancel))}
+            }
+        }
+    }
+    deleting?.let { target -> AlertDialog(onDismissRequest={deleting=null},title={Text(stringResource(Res.string.common_account_template_delete_title))},text={Text(stringResource(Res.string.common_account_template_delete_message))},
+        confirmButton={TextButton(onClick={state.deleteCommonAccountTemplate(target.id);deleting=null}){Text(stringResource(Res.string.delete))}},dismissButton={TextButton(onClick={deleting=null}){Text(stringResource(Res.string.cancel))}}) }
+    if(showAddress) CommonBillingAddressEditor(state.commonBillingAddress ?: VaultBillingAddressData(),{showAddress=false}) { state.saveCommonBillingAddress(it);showAddress=false }
+}
+
+@Composable
+private fun CommonBillingAddressEditor(initial:VaultBillingAddressData,onDismiss:()->Unit,onSave:(VaultBillingAddressData)->Unit) {
+    var draft by remember(initial){mutableStateOf(initial)}
+    AlertDialog(onDismissRequest=onDismiss,title={Text(stringResource(Res.string.billing_address))},text={
+        Column(Modifier.heightIn(max=480.dp).verticalScroll(rememberScrollState()),verticalArrangement=Arrangement.spacedBy(8.dp)) {
+            @Composable fun field(label:String,value:String,change:(String)->Unit){OutlinedTextField(value,change,Modifier.fillMaxWidth(),label={Text(label)},singleLine=true)}
+            field(stringResource(Res.string.common_account_type_name),draft.fullName){draft=draft.copy(fullName=it)}
+            field(stringResource(Res.string.migration_settings_company),draft.company){draft=draft.copy(company=it)}
+            field(stringResource(Res.string.migration_settings_street),draft.streetAddress){draft=draft.copy(streetAddress=it)}
+            field(stringResource(Res.string.migration_settings_apartment),draft.apartment){draft=draft.copy(apartment=it)}
+            field(stringResource(Res.string.migration_settings_city),draft.city){draft=draft.copy(city=it)}
+            field(stringResource(Res.string.migration_settings_region),draft.stateProvince){draft=draft.copy(stateProvince=it)}
+            field(stringResource(Res.string.migration_settings_postcode),draft.postalCode){draft=draft.copy(postalCode=it)}
+            field(stringResource(Res.string.migration_settings_country),draft.country){draft=draft.copy(country=it)}
+            field(stringResource(Res.string.common_account_type_phone),draft.phone){draft=draft.copy(phone=it)}
+            field(stringResource(Res.string.common_account_type_email),draft.email){draft=draft.copy(email=it)}
+        }
+    },confirmButton={TextButton(onClick={onSave(draft)}){Text(stringResource(Res.string.save))}},dismissButton={TextButton(onClick=onDismiss){Text(stringResource(Res.string.cancel))}})
+}

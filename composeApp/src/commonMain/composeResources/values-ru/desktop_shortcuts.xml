@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="desktop_shortcuts_title">Быстрые действия и сочетания клавиш</string>
+    <string name="desktop_shortcuts_search">Поиск действий или сочетаний клавиш</string>
+    <string name="desktop_shortcuts_scope">Действия зависят от текущей страницы. Выход из несохранённых изменений требует подтверждения.</string>
+    <string name="desktop_shortcuts_native">Поля ввода: Ctrl+C / X / V / A, Ctrl+Z / Y. Списки: ↑ / ↓, Home / End, Enter, Space, Shift+↑ / ↓, Ctrl+A. Меню: Shift+F10, ↑ / ↓, Enter, Esc. Эта панель: Ctrl+K, Ctrl+Shift+P или F1.</string>
+    <string name="desktop_shortcuts_empty">Подходящих действий нет</string>
+    <string name="desktop_shortcuts_unavailable">Недоступно на этой странице</string>
+    <string name="desktop_shortcut_search_page">Поиск на текущей странице</string>
+    <string name="desktop_shortcut_back">Назад</string>
+    <string name="desktop_shortcut_next_page">Следующая страница</string>
+    <string name="desktop_shortcut_previous_page">Предыдущая страница</string>
+    <string name="desktop_shortcut_navigation_item">Пункт навигации %1$d</string>
+</resources>

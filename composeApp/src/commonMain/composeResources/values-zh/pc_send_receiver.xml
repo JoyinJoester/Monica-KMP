@@ -1,0 +1,16 @@
+<resources>
+    <string name="pc_send_receive">接收分享</string>
+    <string name="pc_send_link">分享链接</string>
+    <string name="pc_send_inspect">检查链接</string>
+    <string name="pc_send_api">API 地址</string>
+    <string name="pc_send_identity">认证地址</string>
+    <string name="pc_send_target_review">我认识此服务器并确认以上连接地址。</string>
+    <string name="pc_send_counted">打开分享可能消耗一次访问次数，不会自动重试。</string>
+    <string name="pc_send_open">打开分享</string>
+    <string name="pc_send_email">邮箱地址</string>
+    <string name="pc_send_credential">密码或邮箱验证码</string>
+    <string name="pc_send_reveal">显示文本</string>
+    <string name="pc_send_receive_failed">无法打开或保存分享，请检查链接、服务器及访问条件。</string>
+    <string name="pc_send_counted_unknown">此次访问可能已计数。如需再次访问，请先关闭此窗口再主动打开。</string>
+    <string name="pc_send_file_saved">文件已保存</string>
+</resources>

@@ -1,0 +1,5 @@
+<resources>
+    <string name="desktop_drag_reorder">Перетащите для изменения порядка</string>
+    <string name="desktop_select_item">Выбрать элемент</string>
+    <string name="desktop_open_details">Открыть сведения</string>
+</resources>

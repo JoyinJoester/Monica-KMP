@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="local_startup_failed">保管庫を読み込めませんでした。既存のデータは保持されています。もう一度お試しください。</string>
+    <string name="local_retry">再試行</string>
+    <string name="local_lock_vault">保管庫をロック</string>
+    <string name="local_clear_filters">フィルターを解除</string>
+    <string name="local_item_count">%1$d 件</string>
+</resources>

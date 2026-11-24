@@ -1,0 +1,34 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="cloud_title">Tệp đám mây</string>
+    <string name="cloud_intro">Kết nối OneDrive hoặc Google Drive để duyệt thư mục và mở cơ sở dữ liệu KeePass.</string>
+    <string name="cloud_sign_in">Đăng nhập</string>
+    <string name="cloud_reauthorize">Đăng nhập lại</string>
+    <string name="cloud_disconnect">Ngắt kết nối</string>
+    <string name="cloud_disconnect_note">Xóa quyền đăng nhập cục bộ. Tệp trên máy chủ và bản ghi khôi phục cục bộ được giữ lại.</string>
+    <string name="cloud_configuration">Cần ứng dụng máy tính đã đăng ký. Hãy cấu hình dịch vụ này trước khi đăng nhập.</string>
+    <string name="cloud_search">Tìm trong thư mục này</string>
+    <string name="cloud_open_selected">Mở mục đã chọn</string>
+    <string name="cloud_loading">Đang tải tệp…</string>
+    <string name="cloud_authorizing">Hoàn tất cấp quyền trong trình duyệt.</string>
+    <string name="cloud_choose_account">Chọn tài khoản để duyệt tệp.</string>
+    <string name="cloud_empty">Không có tệp phù hợp</string>
+    <string name="cloud_details">Chi tiết tệp</string>
+    <string name="cloud_folder">Thư mục</string>
+    <string name="cloud_file">Tệp</string>
+    <string name="cloud_unsupported_item">Mục không được hỗ trợ</string>
+    <string name="cloud_size">Kích thước: %1$s byte</string>
+    <string name="cloud_unsupported_note">Mục hoặc thao tác này không được hỗ trợ. Không thể mở tài liệu đám mây gốc và lối tắt.</string>
+    <string name="cloud_authentication">Quyền đăng nhập hoặc mật khẩu cơ sở dữ liệu bị từ chối. Đăng nhập lại hoặc kiểm tra thông tin mở cơ sở dữ liệu.</string>
+    <string name="cloud_account_changed">Tài khoản đã lưu đã thay đổi. Hãy mở lại tài khoản trước khi tiếp tục.</string>
+    <string name="cloud_conflict">Trạng thái máy chủ đã thay đổi. Làm mới và kiểm tra lại.</string>
+    <string name="cloud_folder_uncertain">Cần kiểm tra việc tạo thư mục. Chưa xác nhận kết quả trên máy chủ nên đã chặn tự động thử lại.</string>
+    <string name="cloud_inspect">Kiểm tra thư mục trên máy chủ</string>
+    <string name="cloud_review_note">Đối chiếu các thư mục và ID được liệt kê. Xác nhận chỉ xóa dấu thao tác chờ cục bộ, không tạo hoặc xóa thư mục trên máy chủ.</string>
+    <string name="cloud_no_matches">Không tìm thấy thư mục có tên khớp hoàn toàn.</string>
+    <string name="cloud_acknowledge">Xác nhận đã kiểm tra</string>
+    <string name="cloud_invalid_name">Tên không được chứa ký tự dành riêng, khoảng trắng đầu hoặc cuối, hay dấu chấm cuối.</string>
+    <string name="cloud_network">Không thể hoàn tất thao tác. Kiểm tra kết nối rồi thử lại.</string>
+    <string name="cloud_native_note">Mở KDBX gốc bằng mật khẩu và tệp khóa tùy chọn. Chỉnh sửa trên đám mây cần khả năng lưu đã được xác minh.</string>
+    <string name="cloud_remove_key">Bỏ tệp khóa</string>
+</resources>

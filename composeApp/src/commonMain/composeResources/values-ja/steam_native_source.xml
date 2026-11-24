@@ -1,0 +1,9 @@
+<resources>
+    <string name="pc_steam_native_scope">このデータベースからアカウントを直接読み込みます。現在の版を確認した後、セッションの更新は元の項目だけに保存します。</string>
+    <string name="pc_steam_native_stale">保存元がロックされたか変更されました。データベースを開き直し、保存元を選び直してください。</string>
+    <string name="pc_steam_native_reload">アカウントを再読み込み</string>
+    <string name="pc_steam_native_checking">アカウントを確認中…</string>
+    <string name="pc_steam_native_refresh_session">セッションを更新</string>
+    <string name="pc_steam_native_readonly">セッションの更新には、書き込み可能なネイティブ項目と確認済みの Steam ID が必要です。ローカルのコピーは別に保持されます。</string>
+    <string name="pc_steam_native_open">このデータベースを Steam で使用</string>
+</resources>

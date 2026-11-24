@@ -1,0 +1,63 @@
+{
+  "validatedAt": "2026-11-18T13:21:10.694187+08:00",
+  "sourceFiles": 1961,
+  "unchangedSharedInputs": 1958,
+  "sharedBuildConfigurationDelta": [
+    "composeApp/build.gradle.kts"
+  ],
+  "addedInstrumentedSources": [
+    "composeApp/src/androidInstrumentedTest/kotlin/com/monicapass/kmp/passkey/AndroidProviderBoundaryDeviceTest.kt",
+    "composeApp/src/androidInstrumentedTest/kotlin/com/monicapass/kmp/passkey/AndroidSystemBrowserDeviceTest.kt"
+  ],
+  "productionSourcesChangedDuringThisContinuation": 0,
+  "buildDuration": "15s",
+  "deviceMethods": [
+    "actualAndroidDelegatedHashSignsOriginalBrowserDataWithPlaceholderJson",
+    "actualAndroidSoftwareKeyColdDiskSignatureMatchesIndependentPlatformProvider",
+    "androidXRejectsDelegatedOriginWithoutProductionReleasePin",
+    "authActivityRejectsProcessRestartTokenAndDifferentOperation",
+    "createActivityRejectsUnownedIntentWithSystemExceptionResult",
+    "differentReportedCertificateCannotImpersonateInstalledApplication",
+    "nativeFixtureDalRequiresExactActualPackageAndCurrentCertificate",
+    "oneShotIdentityWithoutRealSystemRequestCannotCreateCredential",
+    "preCancelledAndroidSignalDoesNotInvokeCreateCallbackOrReadVault",
+    "preCancelledClearPreservesUnrelatedPendingRequestAndHasNoCallback",
+    "realClearSignalRevokesProcessRequestAndReturnsExactlyOnce",
+    "realInstalledCertificateBuildsIndependentAndroidClientOrigin"
+  ],
+  "tests": 12,
+  "failures": 0,
+  "errors": 0,
+  "skipped": 0,
+  "runnerSeconds": 49.778,
+  "driverSeconds": 51.5005317,
+  "mainSha256": "DD488799758DA0459A7A15164117C1F7245894A092EAEA16DE3ED93182546EAF",
+  "testSha256": "A516B9FF368FBA5218167D4D050C41B968EA38179804DEBE20FEE6D9C74A6182",
+  "previousBoundaryRunnerSeconds": 50.608,
+  "providerDefaultEnabled": false,
+  "androidSystemRoundtripVerified": false,
+  "systemBrowserAttempt": "system-browser01: rejected before provider confirmation; no acceptance",
+  "networkBlock": "retained emulator proxy localhost:18894 unavailable; TLS/proxy errors retained",
+  "automaticApprovalRejections": [
+    "global emulator proxy clearing",
+    "Chrome no-proxy-server override"
+  ],
+  "automaticApprovalStatedReason": "blocked by policy; no detailed reason returned",
+  "proxyModificationsExecuted": false,
+  "originalAndroidReferenceFilesUnchanged": 8,
+  "ownedReadOnlyEmulatorStopped": true,
+  "ownedGuest10Removed": true,
+  "preservedUsers": [
+    0,
+    11
+  ],
+  "chromeFlagsRemoved": true,
+  "debugAppCleared": true,
+  "forward15580Removed": true,
+  "adb5037Retained": true,
+  "firstGuestRemovalFailed": true,
+  "stoppedGuestRemovalRetryPassed": true,
+  "epicCompletedChildren": 5,
+  "epicTotalChildren": 7,
+  "commercialGoalComplete": false
+}

@@ -1,0 +1,4 @@
+{
+  "crates/mdbx-storage/test-data/mdbx1-draft-golden.mdbx": "76c0dc509572f8d373edd4bfbf262c2c3d521660e90717aab394b7957b6ce934",
+  "crates/mdbx-storage/test-data/mdbx1-release-1.0.mdbx": "fdc0e75c286cd75cf6df4a4f9a0902f71b2e2ff9ab56e00ccbdbf77b61d1fc2a"
+}

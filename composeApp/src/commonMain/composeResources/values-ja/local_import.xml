@@ -1,0 +1,4 @@
+<resources>
+    <string name="kmp_import_file_too_large">選択したファイルはインポート上限の %1$d MiB を超えています。保管庫は変更されていません。</string>
+    <string name="kmp_import_read_failed">選択したファイルを読み取れませんでした。保管庫は変更されていません。</string>
+</resources>

@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="dock_edit">Настроить Dock</string>
+    <string name="dock_done">Готово</string>
+    <string name="dock_hide">Скрыть из Dock</string>
+    <string name="dock_add">Добавить в Dock</string>
+    <string name="dock_hidden">Скрытые</string>
+    <string name="dock_hidden_empty">Перетащите сюда, чтобы скрыть</string>
+    <string name="dock_hide_item">Скрыть %1$s из Dock</string>
+</resources>

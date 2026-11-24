@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="providers_account_security">Bảo mật tài khoản</string>
+    <string name="providers_account_password">Đổi mật khẩu chính</string>
+    <string name="providers_account_kdf">Đổi cách dẫn xuất khóa</string>
+    <string name="providers_account_delete">Xóa tài khoản trên máy chủ</string>
+    <string name="providers_account_new_password">Mật khẩu chính mới</string>
+    <string name="providers_account_confirm_password">Xác nhận mật khẩu chính mới</string>
+    <string name="providers_account_algorithm">Thuật toán dẫn xuất khóa</string>
+    <string name="providers_account_iterations">Số vòng lặp</string>
+    <string name="providers_account_memory">Bộ nhớ (MiB)</string>
+    <string name="providers_account_parallelism">Mức song song</string>
+    <string name="providers_account_delete_identity">Nhập địa chỉ email của tài khoản này</string>
+    <string name="providers_account_review">Tôi hiểu cách khôi phục và cảnh báo thay đổi trên máy chủ</string>
+    <string name="providers_account_recovery_note">Trước khi gửi, Monica tạo và xác minh một bản sao lưu mã hóa riêng của kho cục bộ này. Giữ mật khẩu kho cục bộ dùng trước thay đổi này và xuất tệp khôi phục tới một vị trí độc lập. Thay đổi trên máy chủ có thể đăng xuất các ứng dụng khách khác.</string>
+    <string name="providers_account_delete_note">Việc xóa tài khoản trên máy chủ là vĩnh viễn. Bản sao cục bộ mã hóa và tệp khôi phục trên thiết bị này được giữ lại.</string>
+    <string name="providers_account_paused">Quyền truy cập mạng của tài khoản này đang tạm dừng. Xác minh tài khoản bằng mật khẩu chính cũ hoặc mới trước khi tiếp tục.</string>
+    <string name="providers_account_deleted_local">Tài khoản trên máy chủ đã bị xóa. Thiết bị này giữ bản sao cục bộ mã hóa và tệp khôi phục.</string>
+    <string name="providers_account_recover">Xác minh tài khoản và tiếp tục</string>
+    <string name="providers_account_export">Xuất tệp khôi phục mã hóa</string>
+    <string name="providers_account_unsupported">Thay đổi yêu cầu tài khoản cá nhân có mật khẩu chính được hỗ trợ và không có thao tác chưa xác minh.</string>
+    <string name="providers_account_password_strength">Dùng mật khẩu chính mạnh, riêng biệt, dài ít nhất 12 ký tự.</string>
+</resources>
+

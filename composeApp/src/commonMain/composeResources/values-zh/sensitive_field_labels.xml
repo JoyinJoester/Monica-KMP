@@ -1,0 +1,4 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="field_barcode_linear_too_wide">屏幕宽度不足以清晰显示此条码，请横屏查看或使用二维码。</string>
+</resources>

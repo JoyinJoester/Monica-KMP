@@ -1,13 +1,23 @@
 package com.monicapass.kmp.exchange
 
 import android.net.Uri
+import android.content.Context
+import android.content.Intent
+import android.app.Activity
 import androidx.activity.ComponentActivity
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.activity.result.contract.ActivityResultContract
 import androidx.lifecycle.lifecycleScope
 import kotlinx.coroutines.CancellableContinuation
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.currentCoroutineContext
+import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.suspendCancellableCoroutine
+import kotlinx.coroutines.withContext
+import java.io.IOException
 import kotlin.coroutines.resume
 import kotlin.coroutines.resumeWithException
 
@@ -15,26 +25,34 @@ class AndroidExchangeFileGateway(
     private val activity: ComponentActivity,
 ) : ExchangeFileGateway {
     private data class PendingOpen(
+        val types: List<ExchangeFileType>,
         val maxBytes: Int?,
         val continuation: CancellableContinuation<ExchangeFile?>,
+        var readJob: Job? = null,
     )
 
     private data class PendingSave(
-        val request: ExchangeSaveRequest,
-        val continuation: CancellableContinuation<String?>,
+        val continuation: CancellableContinuation<Uri?>,
     )
+
+    private data class SaveTarget(val name: String, val mimeType: String)
 
     private var pendingOpen: PendingOpen? = null
     private var pendingSave: PendingSave? = null
+    val isSelectionPending get() = pendingOpen != null || pendingSave != null
 
     private val openLauncher = activity.registerForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
         val pending = pendingOpen ?: return@registerForActivityResult
         pendingOpen = null
+        if (!pending.continuation.isActive) return@registerForActivityResult
         if (uri == null) {
             pending.continuation.resume(null)
         } else {
-            activity.lifecycleScope.launch(Dispatchers.IO) {
-                runCatching {
+            pending.readJob = activity.lifecycleScope.launch(Dispatchers.IO) {
+                var loaded: ByteArray? = null
+                var delivered = false
+                try {
+                    currentCoroutineContext().ensureActive()
                     val metadata = activity.contentResolver.query(uri, null, null, null, null)?.use { cursor ->
                         val index = cursor.getColumnIndex(android.provider.OpenableColumns.DISPLAY_NAME)
                         val sizeIndex = cursor.getColumnIndex(android.provider.OpenableColumns.SIZE)
@@ -44,29 +62,49 @@ class AndroidExchangeFileGateway(
                         } else null
                     }
                     val name = metadata?.first ?: uri.lastPathSegment ?: "import"
-                    pending.maxBytes?.let { max ->
-                        metadata?.second?.let { size ->
-                            require(size <= max.toLong()) { "Selected file exceeds the ${max / (1024 * 1024)} MiB limit" }
+                    val limit = ExchangeReadLimits.forSelection(pending.types, name, pending.maxBytes)
+                    if ((metadata?.second ?: 0L) > limit.toLong()) {
+                        throw ExchangeFileTooLargeException(limit)
+                    }
+                    currentCoroutineContext().ensureActive()
+                    val bytes = activity.contentResolver.openInputStream(uri)?.use { input ->
+                        input.readExchangeBytes(limit)
+                    } ?: throw IOException("Selected content is unavailable")
+                    loaded = bytes
+                    withContext(Dispatchers.Main.immediate) {
+                        if (pending.continuation.isActive) {
+                            pending.continuation.resume(ExchangeFile(name, bytes), onCancellation = { _, value, _ ->
+                                value?.bytes?.fill(0)
+                            })
+                            delivered = true
                         }
                     }
-                    val bytes = activity.contentResolver.openInputStream(uri)?.use { input ->
-                        pending.maxBytes?.let { max -> input.readBytesBounded(max) } ?: input.readBytes()
+                } catch (cancelled: CancellationException) {
+                    throw cancelled
+                } catch (failure: Exception) {
+                    val message = localizedExchangeReadError(failure)
+                    withContext(Dispatchers.Main.immediate) {
+                        if (pending.continuation.isActive) pending.continuation.resumeWithException(IOException(message, failure))
                     }
-                        ?: error("Cannot read selected file")
-                    ExchangeFile(name, bytes)
-                }.onSuccess(pending.continuation::resume).onFailure(pending.continuation::resumeWithException)
+                } finally {
+                    if (!delivered) loaded?.fill(0)
+                }
             }
         }
     }
 
-    private val saveLauncher = activity.registerForActivityResult(ActivityResultContracts.CreateDocument("*/*")) { uri ->
+    private val saveLauncher = activity.registerForActivityResult(object : ActivityResultContract<SaveTarget, Uri?>() {
+        override fun createIntent(context: Context, input: SaveTarget): Intent =
+            Intent(Intent.ACTION_CREATE_DOCUMENT).addCategory(Intent.CATEGORY_OPENABLE)
+                .setType(input.mimeType).putExtra(Intent.EXTRA_TITLE, input.name)
+
+        override fun parseResult(resultCode: Int, intent: Intent?): Uri? =
+            if (resultCode == Activity.RESULT_OK) intent?.data else null
+    }) { uri ->
         val pending = pendingSave ?: return@registerForActivityResult
         pendingSave = null
-        if (uri == null) {
-            pending.continuation.resume(null)
-        } else {
-            write(uri, pending)
-        }
+        if (!pending.continuation.isActive) return@registerForActivityResult
+        pending.continuation.resume(uri)
     }
 
     override suspend fun open(types: List<ExchangeFileType>): ExchangeFile? =
@@ -78,45 +116,55 @@ class AndroidExchangeFileGateway(
     }
 
     private suspend fun launchOpen(types: List<ExchangeFileType>, maxBytes: Int?): ExchangeFile? =
-        suspendCancellableCoroutine { continuation ->
+        withContext(Dispatchers.Main.immediate) { suspendCancellableCoroutine { continuation ->
             check(pendingOpen == null && pendingSave == null) { "Another file operation is active" }
-            pendingOpen = PendingOpen(maxBytes, continuation)
-            continuation.invokeOnCancellation { pendingOpen = null }
+            val pending = PendingOpen(types, maxBytes, continuation)
+            pendingOpen = pending
+            continuation.invokeOnCancellation {
+                activity.runOnUiThread {
+                    // Keep the picker reservation until its result returns. Otherwise an old
+                    // ActivityResult could be mistaken for a subsequent request's selection.
+                    pending.readJob?.cancel()
+                }
+            }
+            if (!continuation.isActive) {
+                if (pendingOpen === pending) pendingOpen = null
+                return@suspendCancellableCoroutine
+            }
             val mimeTypes = types.flatMap(ExchangeFileType::mimeTypes).distinct()
-            openLauncher.launch(if (mimeTypes.size == 1) arrayOf(mimeTypes.single()) else arrayOf("*/*"))
-        }
+            try {
+                openLauncher.launch(mimeTypes.ifEmpty { listOf("*/*") }.toTypedArray())
+            } catch (failure: Exception) {
+                if (pendingOpen === pending) pendingOpen = null
+                continuation.resumeWithException(failure)
+            }
+        } }
 
-    override suspend fun save(request: ExchangeSaveRequest): String? =
-        suspendCancellableCoroutine { continuation ->
+    override suspend fun save(request: ExchangeSaveRequest): String? {
+        val uri = chooseSaveTarget(SaveTarget(request.suggestedName, request.mimeType)) ?: return null
+        // The caller owns these bytes. Structured IO completes before its finally can wipe them.
+        writeExchangeBytes(request.bytes) {
+            activity.contentResolver.openOutputStream(uri, "wt") ?: error("Cannot write selected file")
+        }
+        return uri.toString()
+    }
+
+    private suspend fun chooseSaveTarget(target: SaveTarget): Uri? =
+        withContext(Dispatchers.Main.immediate) { suspendCancellableCoroutine { continuation ->
             check(pendingOpen == null && pendingSave == null) { "Another file operation is active" }
-            pendingSave = PendingSave(request, continuation)
-            continuation.invokeOnCancellation { pendingSave = null }
-            saveLauncher.launch(request.suggestedName)
-        }
+            val pending = PendingSave(continuation)
+            pendingSave = pending
+            // A cancelled caller still owns this outstanding ActivityResult until it returns.
+            if (!continuation.isActive) {
+                if (pendingSave === pending) pendingSave = null
+                return@suspendCancellableCoroutine
+            }
+            try {
+                saveLauncher.launch(target)
+            } catch (failure: Exception) {
+                if (pendingSave === pending) pendingSave = null
+                continuation.resumeWithException(failure)
+            }
+        } }
 
-    private fun write(uri: Uri, pending: PendingSave) {
-        activity.lifecycleScope.launch(Dispatchers.IO) {
-            runCatching {
-                activity.contentResolver.openOutputStream(uri, "wt")?.use { output ->
-                    output.write(pending.request.bytes)
-                    output.flush()
-                } ?: error("Cannot write selected file")
-                uri.toString()
-            }.onSuccess(pending.continuation::resume).onFailure(pending.continuation::resumeWithException)
-        }
-    }
-}
-
-private fun java.io.InputStream.readBytesBounded(maxBytes: Int): ByteArray {
-    val output = java.io.ByteArrayOutputStream(minOf(maxBytes, 64 * 1024))
-    val buffer = ByteArray(DEFAULT_BUFFER_SIZE)
-    var total = 0
-    while (true) {
-        val read = read(buffer)
-        if (read < 0) break
-        total += read
-        require(total <= maxBytes) { "Selected file exceeds the ${maxBytes / (1024 * 1024)} MiB limit" }
-        output.write(buffer, 0, read)
-    }
-    return output.toByteArray()
 }

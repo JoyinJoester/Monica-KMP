@@ -1,0 +1,16 @@
+<resources>
+    <string name="pc_send_receive">Получить Send</string>
+    <string name="pc_send_link">Ссылка на Send</string>
+    <string name="pc_send_inspect">Проверить ссылку</string>
+    <string name="pc_send_api">Адрес API</string>
+    <string name="pc_send_identity">Адрес авторизации</string>
+    <string name="pc_send_target_review">Я знаю этот сервер и подтверждаю адреса подключения.</string>
+    <string name="pc_send_counted">Открытие может израсходовать одно обращение. Автоматического повтора не будет.</string>
+    <string name="pc_send_open">Открыть Send</string>
+    <string name="pc_send_email">Адрес почты</string>
+    <string name="pc_send_credential">Пароль или код из письма</string>
+    <string name="pc_send_reveal">Показать текст</string>
+    <string name="pc_send_receive_failed">Не удалось открыть или сохранить Send. Проверьте ссылку, сервер и условия доступа.</string>
+    <string name="pc_send_counted_unknown">Обращение могло уже учитываться. Для нового обращения закройте это окно и откройте Send снова.</string>
+    <string name="pc_send_file_saved">Файл сохранён</string>
+</resources>

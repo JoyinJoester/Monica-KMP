@@ -1,0 +1,270 @@
+{
+  "date": "2026-11-24",
+  "referencedChat": "01a1f993-7a9a-7f53-b43e-cfc4c86006c6",
+  "runs": {
+    "takeover-baseline01": {
+      "maxWorkers": 1,
+      "androidTasks": false,
+      "exitCode": 1,
+      "activeProcessorCount": 2,
+      "elapsedSeconds": 279.2169396,
+      "preflightPassed": true,
+      "maxHeapMiB": 3072,
+      "tests": 74,
+      "failures": 2,
+      "errors": 0,
+      "skipped": 0,
+      "classes": [
+        "com.monicapass.kmp.platform.DesktopFillTrayTest",
+        "com.monicapass.kmp.platform.DesktopGlobalFillPolicyTest",
+        "com.monicapass.kmp.platform.DesktopPopupPlacementTest",
+        "com.monicapass.kmp.platform.DesktopWorkspacePreferencesTest",
+        "com.monicapass.kmp.platform.globalfill.GlobalFillPickerInteractionTest",
+        "com.monicapass.kmp.ui.desktop.DesktopMouseAndLayoutInteractionTest",
+        "com.monicapass.kmp.ui.secondary.DesktopNoteWorkspaceInteractionTest"
+      ],
+      "inputCount": 1481,
+      "inputsStable": true,
+      "memory": {
+        "samples": 52,
+        "minimumAvailableMiB": 13157,
+        "maximumCommitPercent": 41.97449061824499,
+        "sampledCombinedJavaPrivateMiB": 4938.77734375
+      }
+    },
+    "takeover-fix01": {
+      "preflightPassed": true,
+      "elapsedSeconds": 194.9812941,
+      "exitCode": 1,
+      "androidTasks": false,
+      "maxHeapMiB": 3072,
+      "maxWorkers": 1,
+      "activeProcessorCount": 2,
+      "tests": 0,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "classes": [],
+      "inputCount": 1482,
+      "inputsStable": true,
+      "memory": {
+        "samples": 36,
+        "minimumAvailableMiB": 13375,
+        "maximumCommitPercent": 41.08977013474806,
+        "sampledCombinedJavaPrivateMiB": 3889.3046875
+      }
+    },
+    "takeover-fix02": {
+      "preflightPassed": true,
+      "elapsedSeconds": 120.1852215,
+      "activeProcessorCount": 2,
+      "exitCode": 1,
+      "androidTasks": false,
+      "maxHeapMiB": 3072,
+      "maxWorkers": 1,
+      "tests": 40,
+      "failures": 2,
+      "errors": 0,
+      "skipped": 0,
+      "classes": [
+        "com.monicapass.kmp.platform.DesktopGlobalFillSessionInteractionTest",
+        "com.monicapass.kmp.platform.DesktopPopupPlacementTest",
+        "com.monicapass.kmp.platform.DesktopWorkspacePreferencesTest",
+        "com.monicapass.kmp.platform.globalfill.GlobalFillPickerInteractionTest",
+        "com.monicapass.kmp.ui.desktop.DesktopMouseAndLayoutInteractionTest",
+        "com.monicapass.kmp.ui.secondary.DesktopNoteWorkspaceInteractionTest"
+      ],
+      "inputCount": 1482,
+      "inputsStable": true,
+      "memory": {
+        "samples": 23,
+        "minimumAvailableMiB": 15076,
+        "maximumCommitPercent": 38.91269089677487,
+        "sampledCombinedJavaPrivateMiB": 2835.37890625
+      }
+    },
+    "takeover-doubleclick-probe01": {
+      "exitCode": 1,
+      "maxWorkers": 1,
+      "activeProcessorCount": 2,
+      "maxHeapMiB": 3072,
+      "preflightPassed": true,
+      "elapsedSeconds": 234.683612,
+      "androidTasks": false,
+      "tests": 1,
+      "failures": 1,
+      "errors": 0,
+      "skipped": 0,
+      "classes": [
+        "com.monicapass.kmp.ui.secondary.DesktopNoteWorkspaceInteractionTest"
+      ],
+      "inputCount": 1482,
+      "inputsStable": true,
+      "memory": {
+        "samples": 43,
+        "minimumAvailableMiB": 13320,
+        "maximumCommitPercent": 41.522940410778006,
+        "sampledCombinedJavaPrivateMiB": 4434.77734375
+      }
+    },
+    "takeover-doubleclick-probe02": {
+      "elapsedSeconds": 101.1607873,
+      "preflightPassed": true,
+      "activeProcessorCount": 2,
+      "androidTasks": false,
+      "maxWorkers": 1,
+      "exitCode": 1,
+      "maxHeapMiB": 3072,
+      "tests": 3,
+      "failures": 1,
+      "errors": 0,
+      "skipped": 0,
+      "classes": [
+        "com.monicapass.kmp.ui.desktop.DesktopMouseAndLayoutInteractionTest",
+        "com.monicapass.kmp.ui.secondary.DesktopNoteWorkspaceInteractionTest"
+      ],
+      "inputCount": 1482,
+      "inputsStable": true,
+      "memory": {
+        "samples": 19,
+        "minimumAvailableMiB": 14811,
+        "maximumCommitPercent": 39.19746911157061,
+        "sampledCombinedJavaPrivateMiB": 2834.66796875
+      }
+    },
+    "takeover-final01": {
+      "androidTasks": false,
+      "maxWorkers": 1,
+      "maxHeapMiB": 3072,
+      "activeProcessorCount": 2,
+      "elapsedSeconds": 143.7044636,
+      "exitCode": 1,
+      "preflightPassed": true,
+      "tests": 117,
+      "failures": 1,
+      "errors": 0,
+      "skipped": 0,
+      "classes": [
+        "com.monicapass.kmp.platform.DesktopFillTrayTest",
+        "com.monicapass.kmp.platform.DesktopGlobalFillPolicyTest",
+        "com.monicapass.kmp.platform.DesktopGlobalFillSessionInteractionTest",
+        "com.monicapass.kmp.platform.DesktopPopupPlacementTest",
+        "com.monicapass.kmp.platform.DesktopWorkspacePreferencesTest",
+        "com.monicapass.kmp.platform.globalfill.GlobalFillPickerInteractionTest",
+        "com.monicapass.kmp.ui.desktop.DesktopKeyboardInteractionTest",
+        "com.monicapass.kmp.ui.desktop.DesktopMouseAndLayoutInteractionTest",
+        "com.monicapass.kmp.ui.desktop.DesktopSelectionRenderingTest",
+        "com.monicapass.kmp.ui.MonicaResourceFormattingTest",
+        "com.monicapass.kmp.ui.NoteCheckpointInteractionTest",
+        "com.monicapass.kmp.ui.NoteDetailInteractionTest",
+        "com.monicapass.kmp.ui.NoteDraftEditorInteractionTest",
+        "com.monicapass.kmp.ui.secondary.DesktopMarkdownEditingTest",
+        "com.monicapass.kmp.ui.secondary.DesktopNoteWorkspaceInteractionTest"
+      ],
+      "inputCount": 1482,
+      "inputsStable": true,
+      "memory": {
+        "samples": 27,
+        "minimumAvailableMiB": 14489,
+        "maximumCommitPercent": 39.753798693726125,
+        "sampledCombinedJavaPrivateMiB": 3734.61328125
+      }
+    },
+    "takeover-final02": {
+      "preflightPassed": true,
+      "exitCode": 0,
+      "androidTasks": false,
+      "maxWorkers": 1,
+      "elapsedSeconds": 265.5180922,
+      "activeProcessorCount": 2,
+      "maxHeapMiB": 3072,
+      "tests": 117,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "classes": [
+        "com.monicapass.kmp.platform.DesktopFillTrayTest",
+        "com.monicapass.kmp.platform.DesktopGlobalFillPolicyTest",
+        "com.monicapass.kmp.platform.DesktopGlobalFillSessionInteractionTest",
+        "com.monicapass.kmp.platform.DesktopPopupPlacementTest",
+        "com.monicapass.kmp.platform.DesktopWorkspacePreferencesTest",
+        "com.monicapass.kmp.platform.globalfill.GlobalFillPickerInteractionTest",
+        "com.monicapass.kmp.ui.desktop.DesktopKeyboardInteractionTest",
+        "com.monicapass.kmp.ui.desktop.DesktopMouseAndLayoutInteractionTest",
+        "com.monicapass.kmp.ui.desktop.DesktopSelectionRenderingTest",
+        "com.monicapass.kmp.ui.MonicaResourceFormattingTest",
+        "com.monicapass.kmp.ui.NoteCheckpointInteractionTest",
+        "com.monicapass.kmp.ui.NoteDetailInteractionTest",
+        "com.monicapass.kmp.ui.NoteDraftEditorInteractionTest",
+        "com.monicapass.kmp.ui.secondary.DesktopMarkdownEditingTest",
+        "com.monicapass.kmp.ui.secondary.DesktopNoteWorkspaceInteractionTest"
+      ],
+      "inputCount": 1482,
+      "inputsStable": true,
+      "memory": {
+        "samples": 49,
+        "minimumAvailableMiB": 12433,
+        "maximumCommitPercent": 42.83476238148131,
+        "sampledCombinedJavaPrivateMiB": 4753.16796875
+      }
+    },
+    "takeover-android01": {
+      "maxWorkers": 1,
+      "androidTasks": true,
+      "elapsedSeconds": 145.8027624,
+      "exitCode": 0,
+      "activeProcessorCount": 2,
+      "preflightPassed": true,
+      "maxHeapMiB": 3072,
+      "tests": 0,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "classes": [],
+      "inputCount": 1482,
+      "inputsStable": true,
+      "memory": {
+        "samples": 27,
+        "minimumAvailableMiB": 13377,
+        "maximumCommitPercent": 41.497707655669366,
+        "sampledCombinedJavaPrivateMiB": 3803.13671875
+      }
+    }
+  },
+  "placementTranslations": {
+    "values": {
+      "global_fill_placement": "Fill window position",
+      "global_fill_floating": "Floating · drag the title to move",
+      "global_fill_fixed": "Fixed · bottom right"
+    },
+    "values-zh": {
+      "global_fill_placement": "填充窗口位置",
+      "global_fill_floating": "悬浮 · 拖动标题移动",
+      "global_fill_fixed": "固定 · 右下角"
+    },
+    "values-ja": {
+      "global_fill_placement": "入力ウィンドウの位置",
+      "global_fill_floating": "フローティング・タイトルをドラッグして移動",
+      "global_fill_fixed": "固定・右下"
+    },
+    "values-ru": {
+      "global_fill_placement": "Расположение окна заполнения",
+      "global_fill_floating": "Плавающее · перетащите заголовок",
+      "global_fill_fixed": "Фиксированное · справа внизу"
+    },
+    "values-vi": {
+      "global_fill_placement": "Vị trí cửa sổ điền",
+      "global_fill_floating": "Nổi · kéo tiêu đề để di chuyển",
+      "global_fill_fixed": "Cố định · góc dưới bên phải"
+    }
+  },
+  "sourceInputsStableAcrossFinalDesktopAndAndroid": true,
+  "syntheticOnly": true,
+  "androidDevicesUsed": false,
+  "userVaultsUsed": false,
+  "nativeOverflowTrayVerified": false,
+  "committed": false,
+  "pushed": false,
+  "published": false,
+  "installerDelivered": false
+}

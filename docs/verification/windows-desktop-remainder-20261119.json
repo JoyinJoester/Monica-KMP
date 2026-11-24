@@ -1,0 +1,130 @@
+{
+  "status": "partial-desktop-acceptance",
+  "verifiedAt": "2026-11-19T10:40:25.049873+08:00",
+  "tests": {
+    "tests": 10,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0,
+    "suites": 3,
+    "seconds": 7.232
+  },
+  "previousFullTests": 1228,
+  "newTests": 2,
+  "newFull1230BatchRun": false,
+  "productionSourcesChanged": 0,
+  "newTestFile": {
+    "path": "C:\\Users\\joyins\\Desktop\\Monica-all\\Monica-KMP\\composeApp\\src\\desktopTest\\kotlin\\com\\monicapass\\kmp\\presentation\\DesktopDraftRestartTest.kt",
+    "sha256": "89d970f07d642d966cf917189764f7df6fddacdff497fcb16592bc26b6c1c265"
+  },
+  "frozenExistingSourceConfigPaths": 1960,
+  "readonlyAndroidReferences": 126,
+  "unchangedPackageFiles": 220,
+  "native": {
+    "passed": true,
+    "processes": [
+      {
+        "mode": "environment",
+        "pid": 59924,
+        "startedAt": 1795055612.248899,
+        "exitCode": 0,
+        "exitedNaturally": true
+      },
+      {
+        "mode": "hold",
+        "pid": 86524,
+        "startedAt": 1795055614.1438174,
+        "exitCode": 0,
+        "exitedNaturally": true
+      },
+      {
+        "mode": "contend",
+        "pid": 17280,
+        "startedAt": 1795055614.8412907,
+        "exitCode": 0,
+        "exitedNaturally": true
+      },
+      {
+        "mode": "restore",
+        "pid": 66144,
+        "startedAt": 1795055615.455126,
+        "exitCode": 0,
+        "exitedNaturally": true
+      }
+    ],
+    "nativeRegisterHotKey": true,
+    "conflictPreservesExistingBinding": true,
+    "freshJvmRestoresPersistedShortcut": true,
+    "geometryMetadataRestored": true,
+    "vaultSha256Unchanged": "c1d1ae413087b6c815eb2f26e0314a6c25418351a77404a9b2afc07f2f6ec015",
+    "inputInjected": false,
+    "foregroundManipulated": false,
+    "windowOpened": false,
+    "trayMenuExitVerified": false,
+    "physicalShortcutVerified": false,
+    "tooltipVerified": false,
+    "environment": {
+      "screenCount": 1,
+      "awtConfigurations": [
+        {
+          "x": 0,
+          "y": 0,
+          "width": 1707,
+          "height": 1067,
+          "scaleX": 1.5,
+          "scaleY": 1.5
+        }
+      ],
+      "traySupported": true,
+      "windowOpened": false,
+      "scaleTransitionVerified": false
+    },
+    "probeSourceSha256": "2efb6742dc5fc2c7b2fd495d58208f2da36bc3adca81278c557cc1746eb92879",
+    "probeClassSha256": "f6889f9551ffb959e2665af80ee79dba528a694b2d2f58bef65c87f142bbe3ac"
+  },
+  "hello": {
+    "run": "hello-readonly01",
+    "recordedAt": "2026-11-19T10:37:09.3701578+08:00",
+    "helperSha256": "7A09553C9ED48868DA3006EA5B9841823107849B8437538C76FF2DC3A69E6EFA",
+    "osVersion": "10.0.27919.0",
+    "records": [
+      {
+        "operation": "check",
+        "status": "DeviceNotPresent",
+        "elapsedMillis": 1046,
+        "exitCode": 0,
+        "stderr": "",
+        "ownerHwnd": 0,
+        "promptRequested": false
+      },
+      {
+        "operation": "verify",
+        "status": "InvalidOwner",
+        "elapsedMillis": 681,
+        "exitCode": 0,
+        "stderr": "",
+        "ownerHwnd": 0,
+        "promptRequested": false
+      }
+    ],
+    "realConfiguredHelloVerification": false
+  },
+  "noteProcessReceipts": [
+    "SYNTHETIC_DESKTOP_DRAFT first=45540 second=81348 checkpoint=true savedUnchanged=true coldBytesUnchanged=true firstNormalExit=true secondNormalExit=true",
+    "SYNTHETIC_DESKTOP_DRAFT first=78440 second=82332 checkpoint=true savedUnchanged=true coldBytesUnchanged=true firstNormalExit=false secondNormalExit=true"
+  ],
+  "remaining": [
+    "Final-image native tray menu and actual Exit",
+    "Physical shortcut activation, tooltip and restart combinations",
+    "Chinese IME candidate/composition",
+    "Explorer drag and import-preview cancellation",
+    "Actual multi-monitor DPI transition and cold window appearance",
+    "Representative actual background recovery and focus/target combinations",
+    "Configured Windows Hello PIN/biometric interaction"
+  ],
+  "constraint": "Prior direct user restriction on active mouse/keyboard and visible acceptance windows remains; asynchronous clarification has no reply.",
+  "commits": false,
+  "pushed": false,
+  "released": false,
+  "packageDelivered": false
+}

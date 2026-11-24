@@ -117,7 +117,7 @@
     <string name="biometric_hw_unavailable">Biometric hardware unavailable</string>
     <string name="biometric_none_enrolled">No biometric enrolled. Please set up fingerprint or face in system settings</string>
     <string name="biometric_not_available">Biometric authentication not available</string>
-    <string name="biometric_error">Biometric authentication error: %s</string>
+    <string name="biometric_error">Biometric authentication error: %1$s</string>
     <string name="biometric_requires_password_reentry">Biometrics worked. Unlock with your master password once, then try again.</string>
     <string name="biometric_success">Authentication successful</string>
     <string name="biometric_unlock">Fingerprint Unlock</string>
@@ -195,8 +195,8 @@
 
     <!-- Password Group Actions -->
     <string name="collapse">Collapse</string>
-    <string name="collapse_group">Collapse %d passwords</string>
-    <string name="passwords_count">%d passwords</string>
+    <string name="collapse_group">Collapse %1$d passwords</string>
+    <string name="passwords_count">%1$d passwords</string>
 
     <!-- Stack card modes -->
     <string name="stack_mode_menu_title">Stack display mode</string>
@@ -217,7 +217,7 @@
     <string name="group_mode_menu_title">Stacking style</string>
     <string name="group_mode_smart">Smart (notes > web > app > title)</string>
     <string name="smart_deduplication">Smart Deduplication</string>
-    <string name="smart_deduplication_desc">Merge duplicate entries from different sources in \'All\' view</string>
+    <string name="smart_deduplication_desc">Merge duplicate entries from different sources in 'All' view</string>
     <string name="separate_username_account_title">Separate Username/Account</string>
     <string name="separate_username_account_desc">Experimental: treat account as its own login ID and autofill it directly</string>
     <string name="filter_title">Filter</string>
@@ -386,8 +386,8 @@
     <string name="password_fill_mode_common">Fill</string>
     <string name="password_fill_no_templates">No common password templates</string>
     <string name="password_fill_no_templates_hint">Create a password template in Common Account Info first.</string>
-    <string name="length">Length: %d</string>
-    <string name="length_value">Length: %d</string>
+    <string name="length">Length: %1$d</string>
+    <string name="length_value">Length: %1$d</string>
     <string name="uppercase_letters">Uppercase (A-Z)</string>
     <string name="uppercase_az">Uppercase (A-Z)</string>
     <string name="lowercase_letters">Lowercase (a-z)</string>
@@ -398,7 +398,7 @@
     <string name="exclude_similar">Exclude similar</string>
     <string name="analyze_common_passwords">Common Password Analysis</string>
     <string name="analyze_common_passwords_desc">Analyze stored passwords to generate a similar and easy-to-remember password</string>
-    <string name="analyze_weight_label">Similarity strength: %d</string>
+    <string name="analyze_weight_label">Similarity strength: %1$d</string>
     <string name="use_password">Use Password</string>
     <string name="generate_new_password">Generate new password</string>
     <string name="show">Show</string>
@@ -442,7 +442,7 @@
     <string name="otp_type_yandex">Yandex</string>
     <string name="otp_type_motp">Mobile-OTP</string>
     <string name="initial_counter">Initial Counter</string>
-    <string name="counter_value">Counter: %d</string>
+    <string name="counter_value">Counter: %1$d</string>
     <string name="generate_next">Generate Next</string>
     <string name="pin_code">PIN Code</string>
     <string name="pin_code_hint">PIN code required for Mobile-OTP</string>
@@ -508,7 +508,7 @@
     <string name="billing_address_contact_title">Contact</string>
     <string name="delete_billing_address_title">Delete billing address?</string>
     <string name="delete_billing_address_message">This billing address will be moved to trash.</string>
-    <string name="delete_billing_address_list_message">Are you sure you want to delete \"%s\"? This action cannot be undone.</string>
+    <string name="delete_billing_address_list_message">Are you sure you want to delete \"%1$s\"? This action cannot be undone.</string>
     <string name="remove_billing_address">Remove Billing Address</string>
     <string name="billing_address_removed">Billing address removed</string>
     <string name="street_address">Street Address</string>
@@ -546,7 +546,7 @@
     <string name="document_type">Document Type</string>
     <string name="id_card">ID Card</string>
     <string name="passport">Passport</string>
-    <string name="drivers_license">Driver\'s License</string>
+    <string name="drivers_license">Driver's License</string>
     <string name="social_security_card">Social Security Card</string>
     <string name="other_document">Other Document</string>
     <string name="document_number_required">Document Number *</string>
@@ -557,8 +557,8 @@
     <string name="issuing_authority">Issuing Authority</string>
     <string name="issuing_authority_example">Example: XX Police Bureau</string>
     <string name="document_encryption_notice">All document information and photos are encrypted and stored locally on your device</string>
-    <string name="document_photo_front">%s Photo (Front)</string>
-    <string name="document_photo_back">%s Photo (Back, Optional)</string>
+    <string name="document_photo_front">%1$s Photo (Front)</string>
+    <string name="document_photo_back">%1$s Photo (Back, Optional)</string>
 
     <!-- Document Card Labels -->
     <string name="document_number_label">Document Number</string>
@@ -580,7 +580,7 @@
     <!-- Document Type Names -->
     <string name="document_type_id_card">ID Card</string>
     <string name="document_type_passport">Passport</string>
-    <string name="document_type_driver_license">Driver\'s License</string>
+    <string name="document_type_driver_license">Driver's License</string>
     <string name="document_type_social_security">Social Security Card</string>
     <string name="document_type_other">Other Document</string>
 
@@ -594,11 +594,11 @@
     <string name="no_authenticators_title">No authenticators</string>
     <string name="no_authenticators_description">Click the + button in the bottom right to add an authenticator</string>
     <string name="delete_authenticator_title">Delete Authenticator</string>
-    <string name="delete_authenticator_message">Are you sure you want to delete \"%s\"? This action cannot be undone.</string>
+    <string name="delete_authenticator_message">Are you sure you want to delete \"%1$s\"? This action cannot be undone.</string>
     <string name="delete_document_title">Delete Document</string>
-    <string name="delete_document_message">Are you sure you want to delete \"%s\"? This action cannot be undone.</string>
+    <string name="delete_document_message">Are you sure you want to delete \"%1$s\"? This action cannot be undone.</string>
     <string name="delete_bank_card_title">Delete Bank Card</string>
-    <string name="delete_bank_card_message">Are you sure you want to delete \"%s\"? This action cannot be undone.</string>
+    <string name="delete_bank_card_message">Are you sure you want to delete \"%1$s\"? This action cannot be undone.</string>
 
     <!-- QR Scanner -->
     <string name="scan_qr_code_title">Scan QR Code</string>
@@ -658,7 +658,7 @@
     <string name="steam_mafile_export_success_single">Steam maFile exported</string>
     <string name="steam_mafile_export_success_multi">Exported %1$d Steam maFile files</string>
     <string name="kdbx_password_title">Set KDBX Password</string>
-    <string name="kdbx_password_hint">This password will encrypt the KDBX file. You\'ll need it when importing.</string>
+    <string name="kdbx_password_hint">This password will encrypt the KDBX file. You'll need it when importing.</string>
     <string name="kdbx_import_password_title">Enter KDBX Password</string>
     <string name="kdbx_import_password_hint">Enter the password to decrypt this KDBX file</string>
     <string name="import_data_btn">Import</string>
@@ -678,9 +678,9 @@
     <string name="import_data_file_hint_csv">Click to select .csv file</string>
     <string name="import_data_file_hint_csv_alipay">Click to select Alipay .csv file</string>
     <string name="import_data_file_hint_json">Click to select .json file</string>
-    <string name="import_data_success_normal">Successfully imported %d data entries</string>
-    <string name="import_data_success_alipay">Successfully imported %d Alipay transactions</string>
-    <string name="import_data_error_exception">Import failed: %s</string>
+    <string name="import_data_success_normal">Successfully imported %1$d data entries</string>
+    <string name="import_data_success_alipay">Successfully imported %1$d Alipay transactions</string>
+    <string name="import_data_error_exception">Import failed: %1$s</string>
     <string name="import_data_notice">Imported data will be added to existing data, current data will not be deleted</string>
 
     <!-- Support Author -->
@@ -688,7 +688,7 @@
     <string name="software_free_title">💝 Software is completely free</string>
     <string name="software_free_description">Monica is free and open source. No required fees, no locked core features.</string>
     <string name="if_helpful_title">🙏 If you find this app helpful</string>
-    <string name="support_ways_description">Feel free to support the author\'s continued development through the following ways:</string>
+    <string name="support_ways_description">Feel free to support the author's continued development through the following ways:</string>
     <string name="support_author_qr">Support Author ❤️</string>
     <string name="qr_code_description">Support author QR code</string>
     <string name="save_qr_code">Save QR code to album</string>
@@ -704,14 +704,14 @@
     <string name="storage_permission_needed">Storage permission is required to save images</string>
     <string name="qr_code_saved">QR code saved to album</string>
     <string name="save_failed">Save failed</string>
-    <string name="save_failed_with_error">Save failed: %s</string>
+    <string name="save_failed_with_error">Save failed: %1$s</string>
 
     <!-- Password Entry Card -->
     <string name="username">Username</string>
     <string name="password">Password</string>
     <string name="password_hidden">••••••••</string>
     <string name="delete_password_title">Delete Password</string>
-    <string name="delete_password_message">Are you sure you want to delete \"%s\"?</string>
+    <string name="delete_password_message">Are you sure you want to delete \"%1$s\"?</string>
 
     <!-- Error Messages -->
     <string name="error_password_too_short">Master password must be at least 3 characters long</string>
@@ -728,12 +728,12 @@
 
     <!-- Multi Password Dialog -->
     <string name="common_info">Common Info</string>
-    <string name="password_list">Password List (%d)</string>
-    <string name="password_item_title">Password %d</string>
+    <string name="password_list">Password List (%1$d)</string>
+    <string name="password_item_title">Password %1$d</string>
     <string name="label_website">Website</string>
     <string name="label_username">Username</string>
     <string name="label_notes">Notes</string>
-    <string name="copied_text">%s copied</string>
+    <string name="copied_text">%1$s copied</string>
 
     <!-- Settings Screen -->
     <string name="settings_title">Settings</string>
@@ -827,7 +827,7 @@
     <!-- Forgot Password -->
     <string name="forgot_password">Forgot Password?</string>
     <string name="forgot_password_title">Reset Application</string>
-    <string name="forgot_password_warning">This permanently deletes saved passwords and resets Monica. This can\'t be undone.</string>
+    <string name="forgot_password_warning">This permanently deletes saved passwords and resets Monica. This can't be undone.</string>
     <string name="forgot_password_confirm">Are you sure you want to reset all data?</string>
     <string name="reset_all_data">Reset All Data</string>
     <string name="data_reset_complete">All data has been reset. You can now set up a new master password.</string>
@@ -865,13 +865,13 @@
     <string name="question_2">Question 2:</string>
     <string name="verify_answers">Verify Answers</string>
     <string name="incorrect_answers">Incorrect answers. Please try again.</string>
-    <string name="verification_attempts" formatted="false">Attempts: %d of %d</string>
+    <string name="verification_attempts" formatted="false">Attempts: %1$d of %2$d</string>
     <string name="too_many_attempts">Too many incorrect attempts. Please contact support or use the complete reset option.</string>
     <string name="verify_identity_to_delete">Verify identity to delete</string>
     <string name="verify_master_password_desc">Please enter your master password to continue</string>
     <string name="wrong_password">Wrong password</string>
-    <string name="notes_delete_selected_confirm">Are you sure you want to delete %d selected notes?</string>
-    <string name="vault_batch_delete_title">Delete %d items?</string>
+    <string name="notes_delete_selected_confirm">Are you sure you want to delete %1$d selected notes?</string>
+    <string name="vault_batch_delete_title">Delete %1$d items?</string>
     <string name="vault_batch_delete_message">This will move the selected items to the recycle bin. You can restore them later.</string>
     <string name="vault_batch_delete_item_type">items</string>
     <string name="back_to_login">Back to Login</string>
@@ -1136,7 +1136,7 @@
     <string name="passkey_discoverable">Discoverable</string>
     <string name="passkey_empty_title">No Passkeys Yet</string>
     <string name="passkey_empty_message">Create a passkey in an app or website, and it will show up here.</string>
-    <string name="passkey_empty_message_unsupported">This device can\'t create passkeys, but you can still view synced ones.</string>
+    <string name="passkey_empty_message_unsupported">This device can't create passkeys, but you can still view synced ones.</string>
     <string name="passkey_add_hint">Create passkeys from supported apps or websites by choosing \"Use passkey\".</string>
     <string name="passkey_no_search_results">No Results</string>
     <string name="passkey_no_search_results_hint">Try a different search term</string>
@@ -1163,7 +1163,7 @@
     <string name="passkey_search_empty_hint">Try a different search term</string>
     <string name="passkey_empty_subtitle">Create passkeys on websites and apps to see them here</string>
     <string name="passkey_delete_title">Delete Passkey</string>
-    <string name="passkey_delete_message">Delete the passkey for %1$s (%2$s)? You won\'t be able to sign in with it.</string>
+    <string name="passkey_delete_message">Delete the passkey for %1$s (%2$s)? You won't be able to sign in with it.</string>
     <string name="passkey_delete_button">Delete Passkey</string>
     <string name="passkey_detail_user">Display Name</string>
     <string name="passkey_detail_username">Username</string>
@@ -1257,7 +1257,7 @@
 
     <!-- Selection Mode -->
     <string name="batch_delete_title">Batch Delete</string>
-    <string name="batch_delete_message">Delete %d items?</string>
+    <string name="batch_delete_message">Delete %1$d items?</string>
     <string name="multi_del_batch_delete">Batch Delete</string>
     <string name="multi_del_select_all">Select All</string>
     <string name="multi_del_select_items">Please select items to delete</string>
@@ -1290,18 +1290,18 @@
     <string name="note_bitwarden_inline_image_disabled_reason">Bitwarden storage: inline image is disabled for compatibility.</string>
     <string name="note_bitwarden_inline_image_disabled_toast">Bitwarden notes currently do not allow inline images.</string>
     <string name="note_bitwarden_move_warning_title">Bitwarden image compatibility notice</string>
-    <string name="note_bitwarden_move_warning_message">%1$d selected notes include images. Images stay local and won\'t sync to Bitwarden. Continue?</string>
+    <string name="note_bitwarden_move_warning_message">%1$d selected notes include images. Images stay local and won't sync to Bitwarden. Continue?</string>
     <string name="continue_action">Continue</string>
     <string name="no_notes_title">No notes yet</string>
     <string name="no_notes_description">Tap the + button to create your first secure note</string>
     <string name="delete_note_title">Delete Note</string>
-    <string name="delete_note_message">Are you sure you want to delete "%s"? This action cannot be undone.</string>
+    <string name="delete_note_message">Are you sure you want to delete "%1$s"? This action cannot be undone.</string>
     <string name="search_notes">Search notes</string>
     <string name="batch_delete_notes_title">Delete Notes</string>
     <string name="batch_delete_notes_message">Delete %1$d selected notes?</string>
     <string name="note_detail_title">Note</string>
     <string name="note_detail_not_found_title">Note unavailable</string>
-    <string name="note_detail_not_found_message">The note you\'re looking for may have been deleted or moved.</string>
+    <string name="note_detail_not_found_message">The note you're looking for may have been deleted or moved.</string>
     <string name="note_detail_copied">Note copied to clipboard</string>
     <string name="note_detail_share_title">Share note</string>
     <string name="note_detail_tags_label">Tags</string>
@@ -1431,7 +1431,7 @@
     <string name="security_question_error_a3_empty">Please provide an answer to the third question</string>
 
     <!-- Preset Security Questions -->
-    <string name="security_question_preset_1">What is your mother\'s maiden name?</string>
+    <string name="security_question_preset_1">What is your mother's maiden name?</string>
     <string name="security_question_preset_2">What was the name of your first pet?</string>
     <string name="security_question_preset_3">What city were you born in?</string>
     <string name="security_question_preset_4">What is your favorite book?</string>
@@ -1582,7 +1582,7 @@
     <string name="mdbx_create_new_vault_button">Create New Vault</string>
     <string name="mdbx_your_vaults">Your Vaults</string>
     <string name="mdbx_delete_vault_title">Delete Vault</string>
-    <string name="mdbx_delete_vault_message">Are you sure you want to delete \"%s\"?\n\nThis will only remove the local reference. The file on WebDAV will not be deleted.</string>
+    <string name="mdbx_delete_vault_message">Are you sure you want to delete \"%1$s\"?\n\nThis will only remove the local reference. The file on WebDAV will not be deleted.</string>
     <string name="mdbx_delete">Delete</string>
     <string name="mdbx_cancel">Cancel</string>
     <string name="mdbx_set_default">Set as default</string>
@@ -1672,14 +1672,14 @@
     <string name="webdav_test_connection">Test Connection</string>
     <string name="webdav_reconfigure">Reconfigure</string>
     <string name="webdav_connection_success">Connection successful</string>
-    <string name="webdav_connection_failed">Connection failed: %s</string>
+    <string name="webdav_connection_failed">Connection failed: %1$s</string>
     <string name="webdav_fill_all_fields">Please enter the server URL</string>
     <string name="webdav_backup_list">Backup List</string>
     <string name="webdav_no_backups">No backups found</string>
     <string name="delete_backup">Delete Backup</string>
-    <string name="delete_backup_confirm">Are you sure you want to delete backup:\n%s?</string>
+    <string name="delete_backup_confirm">Are you sure you want to delete backup:\n%1$s?</string>
     <string name="backup_deleted">Backup deleted</string>
-    <string name="delete_failed">Delete failed: %s</string>
+    <string name="delete_failed">Delete failed: %1$s</string>
     <string name="refresh">Refresh</string>
 
     <!-- WebDAV Encryption -->
@@ -1704,18 +1704,18 @@
     <string name="webdav_auto_backup_disabled">Auto backup disabled</string>
     <string name="webdav_last_backup">Last backup</string>
     <string name="webdav_last_backup_never">Never</string>
-    <string name="webdav_last_backup_time">%s ago</string>
+    <string name="webdav_last_backup_time">%1$s ago</string>
     <string name="webdav_backup_now">Backup Now</string>
     <string name="webdav_backup_in_progress">Backup in progress…</string>
     <string name="webdav_backup_success">Backup completed successfully</string>
-    <string name="webdav_backup_failed">Backup failed: %s</string>
+    <string name="webdav_backup_failed">Backup failed: %1$s</string>
     <string name="webdav_clear_config">Clear Configuration</string>
     <string name="webdav_config_cleared">WebDAV configuration cleared</string>
     <string name="webdav_network_unreachable">Network unreachable, please check network connection</string>
     <string name="webdav_connection_timeout">Connection timeout, please check server address and network connection</string>
     <string name="webdav_auth_failed">Authentication failed, please check username and password</string>
     <string name="webdav_path_not_found">Server path not found, please check server address</string>
-    <string name="webdav_backup_trigger_failed">Failed to trigger backup: %s</string>
+    <string name="webdav_backup_trigger_failed">Failed to trigger backup: %1$s</string>
     <!-- OpenList / WebDAV error classification strings -->
     <string name="webdav_error_rate_limited">Server is rate-limiting requests. Please retry after %1$d seconds.</string>
     <string name="webdav_error_rate_limited_toast">Server is rate-limiting backup requests. Try again later.</string>
@@ -1725,11 +1725,11 @@
     <string name="webdav_error_malformed_response">Server returned an unexpected response format.</string>
     <string name="webdav_create_backup_failed">Failed to create backup</string>
     <string name="webdav_create_new_backup">Create New Backup</string>
-    <string name="webdav_backup_success_detail">Backup successful: %s</string>
-    <string name="webdav_backup_passwords">Passwords: %d</string>
-    <string name="webdav_backup_authenticators">Authenticators: %d</string>
-    <string name="webdav_backup_documents">Documents: %d</string>
-    <string name="webdav_backup_bank_cards">Bank Cards: %d</string>
+    <string name="webdav_backup_success_detail">Backup successful: %1$s</string>
+    <string name="webdav_backup_passwords">Passwords: %1$d</string>
+    <string name="webdav_backup_authenticators">Authenticators: %1$d</string>
+    <string name="webdav_backup_documents">Documents: %1$d</string>
+    <string name="webdav_backup_bank_cards">Bank Cards: %1$d</string>
 
     <!-- Restore Settings -->
     <string name="webdav_restore_settings">Restore Settings</string>
@@ -1738,16 +1738,16 @@
 
 
     <!-- Selection Mode -->
-    <string name="selected_items">%d items selected</string>
+    <string name="selected_items">%1$d items selected</string>
     <string name="exit_selection_mode">Exit selection mode</string>
     <string name="select_all">Select all</string>
     <string name="move">Move</string>
     <string name="move_to_category">Move to category</string>
     <string name="batch_delete">Batch delete</string>
     <string name="batch_delete_passwords_title">Batch Delete Passwords</string>
-    <string name="batch_delete_passwords_message">Are you sure you want to delete %d passwords?</string>
+    <string name="batch_delete_passwords_message">Are you sure you want to delete %1$d passwords?</string>
     <string name="batch_delete_totp_title">Batch Delete TOTP</string>
-    <string name="batch_delete_totp_message">Are you sure you want to delete %d TOTP items?</string>
+    <string name="batch_delete_totp_message">Are you sure you want to delete %1$d TOTP items?</string>
     <string name="bound_totp_delete_warning_title_single">Delete linked authenticator?</string>
     <string name="bound_totp_delete_warning_title_multi">Delete linked authenticators?</string>
     <string name="bound_totp_delete_warning_message_single">This authenticator is linked to a password. Deleting it will also remove the authenticator key from that password.</string>
@@ -1755,9 +1755,9 @@
     <string name="bound_totp_delete_missing_password">Missing password #%1$d</string>
     <string name="bound_totp_delete_warning_continue">Continue</string>
     <string name="batch_delete_documents_title">Batch Delete Documents</string>
-    <string name="batch_delete_documents_message">Are you sure you want to delete %d documents?</string>
+    <string name="batch_delete_documents_message">Are you sure you want to delete %1$d documents?</string>
     <string name="batch_delete_bankcards_title">Batch Delete Bank Cards</string>
-    <string name="batch_delete_bankcards_message">Are you sure you want to delete %d bank cards?</string>
+    <string name="batch_delete_bankcards_message">Are you sure you want to delete %1$d bank cards?</string>
     <string name="batch_delete_in_progress_title">Deleting Items</string>
     <string name="batch_delete_in_progress_message">Please wait while selected items are being deleted.</string>
     <string name="batch_delete_in_progress_count">%1$d / %2$d</string>
@@ -1769,7 +1769,7 @@
     <string name="batch_delete_notification_done_detail_success">Deleted %1$d items</string>
     <string name="batch_delete_notification_done_detail_partial">Deleted %1$d items, failed %2$d items</string>
     <string name="batch_delete_settings_card_title">Batch delete in progress</string>
-    <string name="deleted_items">Deleted %d items</string>
+    <string name="deleted_items">Deleted %1$d items</string>
     <string name="deleted">Deleted</string>
     <string name="batch_favorite">Batch Favorite</string>
     <string name="batch_stack">Stack</string>
@@ -1784,10 +1784,10 @@
     <string name="batch_stack_success">Stacked %1$d passwords</string>
     <string name="batch_stack_auto_success">Switched %1$d passwords back to auto stack</string>
     <string name="batch_stack_never_success">Set %1$d passwords to never stack</string>
-    <string name="batch_favorited">Added %d passwords to favorites</string>
-    <string name="batch_unfavorited">Removed %d passwords from favorites</string>
-    <string name="group_favorited">Added entire group of %d passwords to favorites</string>
-    <string name="group_unfavorited">Removed entire group of %d passwords from favorites</string>
+    <string name="batch_favorited">Added %1$d passwords to favorites</string>
+    <string name="batch_unfavorited">Removed %1$d passwords from favorites</string>
+    <string name="group_favorited">Added entire group of %1$d passwords to favorites</string>
+    <string name="group_unfavorited">Removed entire group of %1$d passwords from favorites</string>
     <string name="add_to_favorites">Add to Favorites</string>
     <string name="remove_from_favorites">Remove from Favorites</string>
     <string name="enter_master_password_confirm">Please enter your master password to confirm</string>
@@ -1823,7 +1823,7 @@
     <string name="passkey_shadow_validation_desc">Observe and log suspicious passkey requests without blocking sign-ins.</string>
     <string name="passkey_strict_validation_title">Strict Validation</string>
     <string name="passkey_strict_validation_desc">Block requests that clearly conflict with relying-party origin rules.</string>
-    <string name="passkey_strict_validation_warning">Strict mode can block buggy apps. Leave it off unless you\'re debugging.</string>
+    <string name="passkey_strict_validation_warning">Strict mode can block buggy apps. Leave it off unless you're debugging.</string>
     <string name="passkey_hyperos_bypass_title">HyperOS Biometric Compatibility</string>
     <string name="passkey_hyperos_bypass_desc">On Xiaomi HyperOS, skip passkey biometric prompts and use master-password fallback when needed.</string>
     <string name="passkey_diagnostics_title">Validation Diagnostics</string>
@@ -1930,9 +1930,9 @@
     <string name="checking_compromised_passwords">Checking for password breaches…</string>
     <string name="checking_2fa_status">Checking 2FA status…</string>
     <string name="analysis_complete">Analysis complete!</string>
-    <string name="used_in_accounts">Used in %d accounts</string>
-    <string name="count_accounts">%d accounts</string>
-    <string name="breached_times">Breached %,d times</string>
+    <string name="used_in_accounts">Used in %1$d accounts</string>
+    <string name="count_accounts">%1$d accounts</string>
+    <string name="breached_times">Breached %1$d times</string>
     <string name="supports_twofa">Supports 2FA</string>
     <string name="no_duplicate_passwords">Great! No duplicate passwords found</string>
     <string name="no_duplicate_urls">Great! No duplicate URLs found</string>
@@ -2035,7 +2035,7 @@
 
     <!-- Phase 8: Biometric Autofill -->
     <string name="biometric_auth_failed">Biometric authentication failed. Please try again.</string>
-    <string name="biometric_auth_error">Authentication error: %s</string>
+    <string name="biometric_auth_error">Authentication error: %1$s</string>
 
     <!-- Tablet UI -->
     <string name="passwords_title">Passwords</string>
@@ -2098,7 +2098,7 @@
     <string name="autofill_auto_copy_otp_desc">Automatically copy 2FA code to clipboard when autofilling</string>
     <string name="autofill_otp_notification_duration">Notification Duration</string>
     <string name="autofill_otp_notification_duration_desc">Seconds to keep notification visible</string>
-    <string name="autofill_otp_copy_action">Copy %s</string>
+    <string name="autofill_otp_copy_action">Copy %1$s</string>
     <string name="autofill_otp_notification_channel">Autofill Verification Code</string>
 
     <!-- Autofill Settings - Save Behavior -->
@@ -2121,11 +2121,11 @@
     <string name="autofill_blacklist_enable">Enable Blacklist</string>
     <string name="autofill_blacklist_enable_desc">Prevent specific apps from using autofill</string>
     <string name="autofill_blacklist_manage">Manage Blacklist Apps</string>
-    <string name="autofill_blacklist_manage_desc">%d apps added</string>
+    <string name="autofill_blacklist_manage_desc">%1$d apps added</string>
     <string name="autofill_save_blocked_targets_title">Never-save targets</string>
     <string name="autofill_save_blocked_targets_manage">Manage never-save list</string>
     <string name="autofill_save_blocked_targets_manage_desc">%1$d targets will no longer show save prompts.</string>
-    <string name="autofill_save_blocked_targets_dialog_desc">Monica won\'t show save prompts for these apps or sites. Remove one to allow prompts again.</string>
+    <string name="autofill_save_blocked_targets_dialog_desc">Monica won't show save prompts for these apps or sites. Remove one to allow prompts again.</string>
     <string name="autofill_save_blocked_targets_empty">No apps or websites have been blocked from save prompts yet.</string>
     <string name="autofill_save_blocked_targets_badge_domain">Website save blocked</string>
     <string name="autofill_save_blocked_targets_badge_app">App save blocked</string>
@@ -2136,7 +2136,7 @@
     <string name="autofill_blacklist_dialog_desc">Apps in blacklist will not be able to use autofill</string>
     <string name="autofill_blacklist_dialog_done">Done</string>
     <string name="autofill_blacklist_no_apps">No installed apps found</string>
-    <string name="autofill_blacklist_no_match">No apps matching "%s"</string>
+    <string name="autofill_blacklist_no_match">No apps matching "%1$s"</string>
 
     <!-- Autofill Settings - Info Card -->
     <string name="autofill_info_card_text">Autofill works on Android 8+. Once enabled, Monica can fill saved logins in apps and websites.</string>
@@ -2150,7 +2150,7 @@
     <string name="autofill_status_enable_prompt">Please enable Monica as autofill service in system settings</string>
     <string name="autofill_status_go_to_settings">Go to System Settings</string>
     <string name="autofill_status_compatibility_issues">Compatibility issues detected:</string>
-    <string name="autofill_status_more_issues">%d more issues...</string>
+    <string name="autofill_status_more_issues">%1$d more issues...</string>
     <string name="autofill_status_troubleshoot">Troubleshoot</string>
     <string name="autofill_status_summary_operational">Autofill service is operational</string>
     <string name="autofill_status_summary_not_declared">Service not properly declared</string>
@@ -2206,9 +2206,9 @@
     <string name="autofill_troubleshoot_stat_warning_count">Warning Count</string>
     <string name="autofill_troubleshoot_recent_requests">Recent Requests</string>
     <string name="autofill_troubleshoot_request_details">Fields: %1$d, Matched: %2$d, Datasets: %3$d</string>
-    <string name="autofill_troubleshoot_request_error">Error: %s</string>
+    <string name="autofill_troubleshoot_request_error">Error: %1$s</string>
     <string name="autofill_troubleshoot_detected_issues">Detected Issues</string>
-    <string name="autofill_troubleshoot_issue_affected">Affected %d requests</string>
+    <string name="autofill_troubleshoot_issue_affected">Affected %1$d requests</string>
     <string name="autofill_troubleshoot_recommendations">Recommendations</string>
     <string name="autofill_troubleshoot_export_logs">Export Logs</string>
     <string name="autofill_troubleshoot_close">Close</string>
@@ -2257,14 +2257,14 @@
     <string name="developer_bitwarden_forensics_dir_cleared">Forensics output folder cleared</string>
     <string name="developer_warning">⚠️ Developer functions are for testing only, do not enable in production environment</string>
     <string name="developer_log_buffer_cleared">Log buffer cleared</string>
-    <string name="developer_clear_failed">Clear failed: %s</string>
-    <string name="developer_share_failed">Share failed: %s</string>
+    <string name="developer_clear_failed">Clear failed: %1$s</string>
+    <string name="developer_share_failed">Share failed: %1$s</string>
     <string name="developer_share_subject">Monica App Logs</string>
     <string name="developer_share_title">Share Logs</string>
     <string name="developer_system_logs">System Logs</string>
     <string name="developer_loading_logs">Loading logs...</string>
     <string name="developer_no_logs">No logs\n\nTip: Make sure the app has run some operations</string>
-    <string name="developer_load_failed">Load failed: %s\n\nDebug permissions may be required to read logs</string>
+    <string name="developer_load_failed">Load failed: %1$s\n\nDebug permissions may be required to read logs</string>
     <string name="developer_filter_all">All</string>
     <string name="developer_filter_errors">Errors</string>
     <string name="developer_filter_warnings">Warnings</string>
@@ -2310,7 +2310,7 @@
     <string name="card_holder">Card Holder</string>
     <string name="credit_card_encrypted">Credit card information is encrypted</string>
     <string name="expand">Expand</string>
-    <string name="copied">Copied %s</string>
+    <string name="copied">Copied %1$s</string>
 
     <!-- Generator Screen -->
     <string name="generator_symbol">Symbol</string>
@@ -2327,8 +2327,8 @@
     <string name="clear_password_history">Clear Password History</string>
     <string name="copied_to_clipboard">Copied to clipboard</string>
     <string name="copy_password_desc">Copy password</string>
-    <string name="saved_from_generator_history">Saved from password generator history\nGenerated at: %s</string>
-    <string name="word_count">Word Count: %d</string>
+    <string name="saved_from_generator_history">Saved from password generator history\nGenerated at: %1$s</string>
+    <string name="word_count">Word Count: %1$d</string>
     <string name="delimiter">Delimiter</string>
     <string name="delimiter_placeholder">e.g.: - or _ or . or space</string>
     <string name="capitalize_first_letter">Capitalize First Letter</string>
@@ -2347,7 +2347,7 @@
     <string name="generator_custom_symbols_label">Custom Symbols</string>
     <string name="generator_custom_symbols_placeholder">Example: *_-.@</string>
     <string name="generator_custom_symbols_reset">Reset</string>
-    <string name="generator_effective_symbols">Effective symbols: %s</string>
+    <string name="generator_effective_symbols">Effective symbols: %1$s</string>
     <string name="generator_custom_symbols_empty_error">No symbols available after filters. Add allowed symbols or disable exclusion options.</string>
     <string name="generator_symbols_setup">Symbol Rules</string>
     <string name="generator_symbols_mode_exclude">Exclude from default</string>
@@ -2356,23 +2356,23 @@
     <string name="generator_exclude_amp_bang">Exclude &amp; and !</string>
     <string name="generator_require_symbol">Must include symbol</string>
     <string name="passphrase_generator">Passphrase Generator</string>
-    <string name="pin_length">PIN Length: %d</string>
-    <string name="length_label">Length: %d</string>
-    <string name="length_chars">Length: %d characters</string>
+    <string name="pin_length">PIN Length: %1$d</string>
+    <string name="length_label">Length: %1$d</string>
+    <string name="length_chars">Length: %1$d characters</string>
 
     <!-- Generator - Minimum Characters -->
     <string name="minimum_characters_requirement">Minimum Character Requirements</string>
-    <string name="min_uppercase">Minimum Uppercase: %d</string>
-    <string name="min_lowercase">Minimum Lowercase: %d</string>
-    <string name="min_numbers">Minimum Numbers: %d</string>
-    <string name="min_symbols">Minimum Symbols: %d</string>
+    <string name="min_uppercase">Minimum Uppercase: %1$d</string>
+    <string name="min_lowercase">Minimum Lowercase: %1$d</string>
+    <string name="min_numbers">Minimum Numbers: %1$d</string>
+    <string name="min_symbols">Minimum Symbols: %1$d</string>
 
     <!-- Generator - Actions -->
     <string name="regenerate">Regenerate</string>
     <string name="save_to_vault">Save to Vault</string>
     <string name="already_in_vault">Already in Vault</string>
     <string name="saved_to_vault">Saved to Vault</string>
-    <string name="username_label">Username: %s</string>
+    <string name="username_label">Username: %1$s</string>
 
     <!-- Generator History Filter -->
     <string name="filter_history">Filter History</string>
@@ -2459,7 +2459,7 @@
 
     <!-- Permission Info Card -->
     <string name="permission_info_title">Permission Management</string>
-    <string name="permission_info_message">See Monica\'s permissions and status. Tap one to manage it in system settings.</string>
+    <string name="permission_info_message">See Monica's permissions and status. Tap one to manage it in system settings.</string>
 
     <!-- Selective Backup -->
     <string name="selective_backup_title">Backup Content Selection</string>
@@ -2617,7 +2617,7 @@
     <string name="keepass_connection_status_conflict">conflict needs resolution</string>
     <string name="keepass_connection_status_failed">last sync failed</string>
     <string name="keepass_operation_unavailable_title">KeePass unavailable</string>
-    <string name="keepass_operation_unavailable_message">“%1$s” isn\'t ready: %2$s.\n\nRefresh or sync this KeePass database, then try again.</string>
+    <string name="keepass_operation_unavailable_message">“%1$s” isn't ready: %2$s.\n\nRefresh or sync this KeePass database, then try again.</string>
     <string name="keepass_operation_refresh_hint">Refresh manually</string>
     <string name="keepass_remote_loading_files">Loading remote files…</string>
     <string name="keepass_remote_path">Remote Path</string>
@@ -3013,7 +3013,7 @@
     <string name="sync_status_failed_full">Sync failed</string>
     <string name="sync_status_conflict_full">Sync conflict</string>
     <string name="sync_status_local_full">Stored locally only</string>
-    <string name="bitwarden_password_unreadable_inline">This Bitwarden password can\'t be read right now. Leave it blank to keep it.</string>
+    <string name="bitwarden_password_unreadable_inline">This Bitwarden password can't be read right now. Leave it blank to keep it.</string>
     <string name="bitwarden_password_unreadable_display">Password is temporarily unreadable on this device. Unlock again or resync Bitwarden.</string>
     <string name="bitwarden_password_unreadable_copy">This password is temporarily unreadable and cannot be copied.</string>
     <string name="password_unreadable_display">This password is temporarily unreadable on this device. Please unlock again and try later.</string>
@@ -3203,7 +3203,7 @@
     <string name="photo_save_failed">Failed to save photo</string>
     <string name="photo_process_failed">Failed to process photo: %1$s</string>
     <string name="photo_import_dialog_title">Import photo</string>
-    <string name="photo_import_dialog_quality">Compression quality: %1$d%%</string>
+    <string name="photo_import_dialog_quality">Compression quality: %1$d%</string>
     <string name="photo_import_dialog_original_size">Original size: %1$s</string>
     <string name="photo_import_dialog_estimated_size">Estimated saved size: %1$s</string>
     <string name="photo_import_dialog_hint">Lower quality reduces storage and backup size. The imported image will be saved after compression.</string>
@@ -3442,7 +3442,7 @@
     <string name="password_field_customization_payment_info_subtitle">Credit/debit card details</string>
     <string name="password_field_customization_preset_section_title">Preset custom fields</string>
     <string name="password_field_customization_preset_section_subtitle">Auto-added when creating passwords, cannot be deleted</string>
-    <string name="password_field_customization_preset_notice">Preset fields appear when adding passwords. They\'re locked to avoid accidental deletion.</string>
+    <string name="password_field_customization_preset_notice">Preset fields appear when adding passwords. They're locked to avoid accidental deletion.</string>
     <string name="password_field_customization_no_preset_fields">No preset fields yet</string>
     <string name="password_field_customization_no_preset_fields_hint">Tap Add above to create commonly used field templates</string>
     <string name="password_field_customization_reset_system_fields">Reset system fields to default</string>
@@ -3477,7 +3477,7 @@
     <string name="import_type_keepass_format_title">KeePass Format</string>
     <string name="import_type_keepass_format_desc">Import a KeePass-compatible .kdbx database</string>
     <string name="import_type_keepass_format_file_hint">Select .kdbx file</string>
-    <string name="import_data_keepass_legacy_kdb_unsupported">KeePass 1.x .kdb isn\'t supported. Convert it to .kdbx first.</string>
+    <string name="import_data_keepass_legacy_kdb_unsupported">KeePass 1.x .kdb isn't supported. Convert it to .kdbx first.</string>
     <string name="import_data_keepass_error_title">KeePass import failed</string>
     <string name="import_data_keepass_error_code_value">Error code: %1$s</string>
     <string name="import_data_keepass_error_suggestion_label">Suggested action</string>
@@ -3988,7 +3988,7 @@
     <string name="qs_step_security_title">Security settings</string>
     <string name="qs_step_security_subtitle">Set master password, biometrics, and security questions</string>
     <string name="qs_step_autofill_title">Autofill</string>
-    <string name="qs_step_autofill_subtitle">Guide to enable Monica\'s autofill</string>
+    <string name="qs_step_autofill_subtitle">Guide to enable Monica's autofill</string>
     <string name="qs_step_appearance_title">Appearance</string>
     <string name="qs_step_appearance_subtitle">Choose a Monica that looks good to you</string>
     <string name="qs_step_bottom_nav_title">Bottom navigation bar</string>
@@ -4011,7 +4011,7 @@
     <string name="qs_skip">Skip</string>
     <string name="qs_previous">Previous</string>
     <string name="qs_welcome_heading">Monica has a lot of settings. Want a quick setup walkthrough?</string>
-    <string name="qs_welcome_description">We\'ll cover only the settings that matter most at first. You can skip or reopen this later.</string>
+    <string name="qs_welcome_description">We'll cover only the settings that matter most at first. You can skip or reopen this later.</string>
     <string name="qs_language_selection">Language</string>
     <string name="qs_collapse">Collapse</string>
     <string name="qs_change">Change</string>
@@ -4215,4 +4215,52 @@
     <string name="passkey_binding_description">Linking keeps the passkey and its related account together.</string>
     <string name="timeline_show_sensitive_values">Show sensitive values</string>
     <string name="timeline_hide_sensitive_values">Hide sensitive values</string>
+    <string name="use_windows_hello">Use Windows Hello</string>
+    <string name="windows_hello_title">Windows Hello</string>
+    <string name="credential_request_create_title">Create a passkey</string>
+    <string name="credential_request_use_title">Sign in with a passkey</string>
+    <string name="credential_request_verify_title">Verify your identity</string>
+    <string name="credential_request_site">Website</string>
+    <string name="credential_request_domain">Passkey domain: %1$s</string>
+    <string name="credential_request_account">Account</string>
+    <string name="credential_request_create_body">Create a passkey for this account.</string>
+    <string name="credential_request_verify_body">Confirm with your Monica master password.</string>
+    <string name="credential_request_continue">Continue</string>
+    <string name="credential_request_no_accounts">No matching passkeys. Return to the website and choose another way to sign in.</string>
+    <string name="credential_request_no_search_results">No accounts match your search.</string>
+    <string name="credential_request_verifying">Verifying your request…</string>
+    <string name="credential_request_saved">Passkey saved</string>
+    <string name="credential_request_sent">Verification response sent</string>
+    <string name="credential_request_success_body">Continue on the website.</string>
+    <string name="credential_request_cancelled">Request cancelled</string>
+    <string name="credential_request_cancelled_body">You can return to the website.</string>
+    <string name="credential_request_expired">Request expired</string>
+    <string name="credential_request_expired_body">Start a new request on the website.</string>
+    <string name="credential_request_locked">Unlock Monica to continue</string>
+    <string name="credential_request_locked_body">Unlock your vault, then try again on the website.</string>
+    <string name="credential_request_blocked">This request cannot be completed</string>
+    <string name="credential_request_blocked_body">Return to the website and choose another way to sign in.</string>
+    <string name="credential_request_failed">We could not confirm the result</string>
+    <string name="credential_request_failed_body">Return to the website to check and try again.</string>
+    <string name="credential_request_open_main">Open Monica</string>
+    <string name="credential_request_loading">Preparing your request…</string>
+    <string name="credential_request_shortcuts">Arrow keys select · Enter continues · Esc cancels</string>
+    <string name="providers_recover_attachment">Verify pending attachment</string>
+    <string name="providers_export_keepass">Export encrypted KDBX</string>
+    <string name="providers_copy_keepass">Create editable copy</string>
+    <string name="providers_saf_read_only">The selected document remains read-only. Create an independent copy to edit, then explicitly export it.</string>
+    <string name="providers_operation_confirmation">Confirm this action with this Bitwarden account’s master password. Viewing does not authorize another action.</string>
+    <string name="mdbx_token_collection">API Tokens</string>
+    <string name="mdbx_token_all_folders">All folders</string>
+    <string name="mdbx_token_loaded">%1$d loaded matching items · Load more to continue; selection is limited to 32 items.</string>
+    <string name="mdbx_token_selected">%1$d selected</string>
+    <string name="mdbx_token_exit_selection">Exit selection</string>
+    <string name="mdbx_token_select_all">Select all</string>
+    <string name="mdbx_token_stack">Stack</string>
+    <string name="mdbx_token_ungroup">Ungroup</string>
+    <string name="mdbx_token_stack_count">Stack · %1$d items</string>
+    <string name="mdbx_token_up">Move up</string>
+    <string name="mdbx_token_down">Move down</string>
+    <string name="mdbx_token_review">Review these items. An encrypted recovery copy is verified before the native change. Source changes invalidate this review.</string>
+    <string name="mdbx_token_move_scope">Move within this MDBX database. Fields, favorites and verified attachments stay with the item. Unknown labels, links or different security policies prevent the move; the source is retained.</string>
 </resources>

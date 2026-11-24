@@ -1,0 +1,1922 @@
+package com.monicapass.kmp.presentation
+
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import com.monicapass.kmp.exchange.*
+import com.monicapass.kmp.providers.*
+import com.monicapass.kmp.providers.bitwarden.*
+import com.monicapass.kmp.providers.keepass.*
+import com.monicapass.kmp.providers.webdav.*
+import com.monicapass.kmp.send.BitwardenTwoFactorChallenge
+import com.monicapass.kmp.vault.SecureVaultService
+import com.monicapass.kmp.vault.VaultSyncReview
+import com.monicapass.kmp.vault.VaultDedupReview
+import com.monicapass.kmp.vault.VaultMaintenanceRecovery
+import com.monicapass.kmp.vault.VaultRecoveryReview
+import kotlinx.coroutines.*
+
+enum class ProviderPage { CONNECTIONS, KEEPASS, WEBDAV, BITWARDEN }
+enum class ProviderProblem { FAILED, AUTHENTICATION, CONFLICT, UNCERTAIN, READ_ONLY, CERTIFICATE, UNSUPPORTED, LOCAL_SAVE }
+
+private data class KeePassSteamReview(val detail: NativeKeePassEntryDetail, val revision: String,
+    val payload: SteamMaFilePayload, val baseline: List<com.monicapass.kmp.domain.VaultSecureItem>, val generation: Long)
+
+private class NativeSteamCachePublication(val session: Long, val navigation: Long)
+private class NativeSteamWriteOwner(val session: Long, val navigation: Long, val key: String,
+    val before: BitwardenVaultView, val job: Job)
+
+/** One operation at a time; late results may never repopulate a locked or replaced workspace. */
+class ProviderWorkspaceState(
+    private val vault: SecureVaultService,
+    private val scope: CoroutineScope,
+    private val files: ExchangeFileGateway,
+    private val local: LocalKeePassGateway = UnavailableLocalKeePassGateway,
+    private val bitwarden: BitwardenVaultService = UnavailableBitwardenVaultService,
+    private val webDavFactory: (WebDavAccount) -> WebDavClient = ::createWebDavClient,
+    private val keepassFactory: (KeePassSource) -> NativeKeePassSession = ::createNativeKeePassSession,
+    private val onVaultRestored: () -> Unit = {},
+    private val backupPayloads: com.monicapass.kmp.providers.backup.BackupPayloadStore = com.monicapass.kmp.providers.backup.UnavailableBackupPayloadStore,
+    private val backupClock: () -> Long = { 0L },
+    private val onLocalChanged: suspend () -> Unit = {},
+    mdbxGateway: com.monicapass.kmp.providers.mdbx.MdbxWorkspaceGateway = com.monicapass.kmp.providers.mdbx.UnavailableMdbxWorkspaceGateway,
+    cloudGateway: com.monicapass.kmp.providers.cloud.CloudGateway = com.monicapass.kmp.providers.cloud.UnavailableCloudGateway,
+) {
+    val cloud = CloudWorkspaceState(vault, scope, cloudGateway, files, backupPayloads, backupClock, keepassFactory,
+        onNativeOpened = { file, native, workspace ->
+            if (!foreground || !unlocked || !vault.isUnlocked || busy) { native.lock(); throw CancellationException("Cloud workspace revoked") }
+            revokeWorkspace()
+            keepass = native; keepassWorkspace = workspace; keepassDetail = null
+            activeCloudFile = file.key
+            activeKey = "cloud:${file.key.identity}"; activeName = connections.cloudLibraries.singleOrNull { it.key == file.key }?.name ?: file.name; page = ProviderPage.KEEPASS
+            navigationRevision++
+        }, onConnectionsChanged = { connections = it })
+    val mdbx = MdbxWorkspaceState(vault, scope, mdbxGateway, onLocalChanged = onLocalChanged) { connections = it }
+    val maintenanceAvailable get() = backupPayloads.maintenance.available
+    var maintenanceVisible by mutableStateOf(false)
+        private set
+    var syncReview by mutableStateOf<VaultSyncReview?>(null)
+        private set
+    var dedupReview by mutableStateOf<VaultDedupReview?>(null)
+        private set
+    var recoveryReview by mutableStateOf<VaultRecoveryReview?>(null)
+        private set
+    var recoveryPoints by mutableStateOf<List<VaultMaintenanceRecovery>>(emptyList())
+        private set
+    private var syncBytes: ByteArray? = null
+    private var syncPath: WebDavPath? = null
+    private var maintenanceOwner = 0L
+    private var maintenanceRunning = false
+
+    fun clearMaintenance() {
+        maintenanceOwner++
+        if (maintenanceRunning) job?.cancel()
+        syncBytes?.fill(0); syncBytes = null; syncPath = null
+        syncReview = null; dedupReview = null; recoveryReview = null; recoveryPoints = emptyList(); maintenanceVisible = false
+    }
+    private fun maintenanceRun(action: suspend (Long) -> Unit) {
+        if (busy || !maintenanceAvailable || connections.pendingWrites.isNotEmpty() || automaticBackups.busy || automaticBackups.config.pending != null) return
+        val owner = maintenanceOwner
+        run { token ->
+            maintenanceRunning = true
+            try { action(token); check(token); check(owner == maintenanceOwner) }
+            finally { maintenanceRunning = false }
+        }
+    }
+    fun openMaintenance() = maintenanceRun { token ->
+        val points = vault.getMaintenanceRecovery(); check(token)
+        recoveryPoints = points; maintenanceVisible = true
+    }
+    fun analyzeDuplicates() = maintenanceRun { token ->
+        val plan = vault.previewDeduplication(); check(token)
+        dedupReview = plan; recoveryReview = null
+    }
+    fun applyDuplicates(selected: Set<String>) {
+        val plan = dedupReview ?: return
+        maintenanceRun { token ->
+            vault.applyDeduplication(plan, selected, backupPayloads.maintenance, backupClock()); check(token)
+            dedupReview = null; recoveryPoints = vault.getMaintenanceRecovery(); check(token); onLocalChanged(); message = true
+        }
+    }
+    fun previewRecovery(id: String) = maintenanceRun { token ->
+        val plan = vault.previewMaintenanceRecovery(id, backupPayloads.maintenance); check(token)
+        recoveryReview = plan; dedupReview = null
+    }
+    fun applyRecovery(selected: Set<String>) {
+        val plan = recoveryReview ?: return
+        maintenanceRun { token ->
+            vault.applyMaintenanceRecovery(plan, selected, backupPayloads.maintenance); check(token)
+            recoveryReview = null; recoveryPoints = vault.getMaintenanceRecovery(); check(token); onLocalChanged(); message = true
+        }
+    }
+    fun publishSyncVersion() {
+        val client = webDav ?: return
+        maintenanceRun { token ->
+            val bytes = vault.exportSyncVersion()
+            try {
+                val hash = providerSha256(bytes); check(token)
+                val path = directory.child("Monica-$hash.mkv-sync")
+                pendingDav(PendingWebDavWrite("create", path.value, newSha256 = hash), token); check(token)
+                when (client.create(path, bytes)) {
+                    is WebDavWriteResult.Written, WebDavWriteResult.Conflict -> {
+                        val observed = client.read(path)
+                        try { check(token); require(observed.bytes.contentEquals(bytes)) { "Published version differs" } }
+                        finally { observed.bytes.fill(0) }
+                        completed(token)
+                    }
+                    is WebDavWriteResult.Uncertain -> { problem = ProviderProblem.UNCERTAIN; message = false }
+                }
+                webDavEntries = client.list(directory); check(token)
+            } finally { bytes.fill(0) }
+        }
+    }
+    fun previewSync(value: WebDavEntry) {
+        val client = webDav ?: return
+        if (!value.name.endsWith(".mkv-sync") || value.directory) return
+        maintenanceRun { token ->
+            val read = client.read(value.path)
+            try {
+                check(token)
+                val plan = vault.previewSyncVersion(read.bytes); check(token)
+                syncBytes?.fill(0); syncBytes = read.bytes.copyOf(); syncPath = value.path
+                syncReview = plan
+            } finally { read.bytes.fill(0) }
+        }
+    }
+    fun applySync(selected: Set<String>) {
+        val plan = syncReview ?: return
+        val path = syncPath ?: return
+        val client = webDav ?: return
+        maintenanceRun { token ->
+            val read = client.read(path)
+            try {
+                check(token)
+                require(read.bytes.contentEquals(syncBytes)) { "Remote version changed; preview again" }
+                vault.applySyncVersion(read.bytes, plan, selected, backupPayloads.maintenance, backupClock()); check(token)
+                syncBytes?.fill(0); syncBytes = null; syncPath = null; syncReview = null
+                onLocalChanged(); message = true
+            } finally { read.bytes.fill(0) }
+        }
+    }
+    val automaticBackups = AutomaticBackupState(vault,
+        com.monicapass.kmp.providers.backup.AutomaticBackupService(vault, backupPayloads, backupClock, webDavFactory), scope)
+    val activeWebDavAccount get() = webDavConnection?.account
+    val available get() = local.available || bitwarden.available || mdbx.available || cloud.available
+    val sendAccounts get() = if (!bitwarden.sendsAvailable) emptyList() else connections.bitwarden.filter {
+        !it.account.requiresReauthentication && !it.account.requiresReconciliation && !it.account.serverDeleted &&
+            it.account.securityOperationId == null && "bitwarden:${it.account.providerIdentity()}" !in connections.pendingWrites
+    }
+    suspend fun performSend(identity: String, command: BitwardenAccountSendCommand,
+        expectedConnection: com.monicapass.kmp.send.BitwardenSendConnection? = null): BitwardenAccountSendResult {
+        val token = session
+        check(token)
+        check(!busy) { "Account operation in progress" }
+        val selected = sendAccounts.singleOrNull { it.account.providerIdentity() == identity }
+            ?: throw BitwardenVaultException(BitwardenVaultError.AUTHENTICATION)
+        expectedConnection?.let { selected.account.requireSendConnection(it) }
+        stopBitwardenPageRefresh()
+        busy = true
+        try {
+            val result = bitwarden.send(selected.account, selected.snapshot, command)
+            check(token)
+            check(result.account.providerIdentity() == identity && result.account.vaultKeyBase64 == selected.account.vaultKeyBase64)
+            persist(connections.copy(bitwarden = connections.bitwarden.map {
+                if (it.account.providerIdentity() == identity) it.copy(account = result.account, snapshot = result.snapshot) else it
+            }), token)
+            if (bitwardenView?.account?.providerIdentity() == identity) bitwardenView = bitwardenView?.copy(account = result.account)
+            return result
+        } finally { if (token == session) busy = false }
+    }
+    var visible by mutableStateOf(false)
+        private set
+    var page by mutableStateOf(ProviderPage.CONNECTIONS)
+        private set
+    var connections by mutableStateOf(ProviderConnections())
+        private set
+    var busy by mutableStateOf(false)
+        private set
+    var problem by mutableStateOf<ProviderProblem?>(null)
+        private set
+    var certificate by mutableStateOf<UntrustedWebDavCertificate?>(null)
+        private set
+    var message by mutableStateOf(false)
+        private set
+    var activeName by mutableStateOf("")
+        private set
+    var activeKey by mutableStateOf("")
+        private set
+    var keepassWorkspace by mutableStateOf<NativeKeePassWorkspace?>(null)
+        private set
+    var keepassDetail by mutableStateOf<NativeKeePassEntryDetail?>(null)
+        private set
+    var localSteamSources by mutableStateOf<List<com.monicapass.kmp.domain.VaultSecureItem>?>(null)
+        private set
+    var nativeSteamCopy by mutableStateOf<NativeKeePassEntryDetail?>(null)
+        private set
+    val nativeSteamCopyAvailable get() = keepassDetail?.let(KeePassSteamPayload::isReadable) == true &&
+        keepassWorkspace?.readOnlyReasons?.none { it == KeePassReadOnlyReason.DUPLICATE_FIELDS || it == KeePassReadOnlyReason.UNSUPPORTED_XML } == true
+    private var steamReview: KeePassSteamReview? = null
+    private var steamTarget: Pair<String, String>? = null
+    private var steamGeneration = 0L
+    private var steamCopyOwner = 0L
+    private var steamRunningOwner: Long? = null
+    var bitwardenView by mutableStateOf<BitwardenVaultView?>(null)
+        private set
+    var bitwardenDetailId by mutableStateOf<String?>(null)
+        private set
+    var protectedDetail by mutableStateOf<BitwardenVaultCipher?>(null)
+        private set
+    var bitwardenRefreshing by mutableStateOf(false)
+        private set
+    var reauthenticating by mutableStateOf(false)
+        private set
+    var challenge by mutableStateOf<BitwardenTwoFactorChallenge?>(null)
+        private set
+    var captchaSiteKey by mutableStateOf<String?>(null)
+        private set
+    var webDavEntries by mutableStateOf<List<WebDavEntry>>(emptyList())
+        private set
+    var directory by mutableStateOf(WebDavPath.Root)
+        private set
+    var selectedGroup by mutableStateOf<String?>(null)
+    var trash by mutableStateOf(false)
+    var query by mutableStateOf("")
+    var reviewReady by mutableStateOf(false)
+        private set
+    var navigationRevision by mutableStateOf(0L)
+        private set
+    private var activeCloudFile: com.monicapass.kmp.providers.cloud.CloudFileKey? = null
+    val cloudNative get() = activeCloudFile != null
+    fun reopenCloud() {
+        val key = activeCloudFile ?: return
+        if (busy || !foreground || !unlocked || !vault.isUnlocked) return
+        val saved = connections.cloudLibraries.any { it.key == key }
+        home()
+        if (saved) cloud.showLibrary(key) else cloud.showFile(key)
+    }
+    val remoteKeePass get() = remoteKeePassPath != null
+    val remotePath get() = remoteKeePassPath
+    val localConnection get() = localSelection?.let { selection -> connections.localKeePass.firstOrNull { it.location == selection.location } }
+    val writeFrozen get() = activeKey in connections.pendingWrites || activeKey?.startsWith("cloud:") == true && keepassWorkspace?.writable != true || bitwardenView?.account?.let { it.requiresReconciliation || it.securityOperationId != null || it.serverDeleted } == true
+    val accountSecurityRecord get() = connections.pendingBitwardenAccountSecurity[activeKey]
+    val accountSecurityAvailable get() = backupPayloads.available && bitwardenView?.accountSecuritySupported == true && !writeFrozen
+    val accountSecurityRecoveryAvailable get() = accountSecurityRecord != null && bitwardenView?.account?.serverDeleted != true
+    val accountSecurityExportAvailable get() = backupPayloads.available && (accountSecurityRecord != null || connections.bitwardenAccountSecurityHistory[activeKey]?.isNotEmpty() == true)
+    private var recoveringAccountSecurity = false
+    val attachmentRecoveryAvailable get() = backupPayloads.available && activeKey in connections.pendingBitwardenAttachments
+    val steamReplacementRecoveryKeys get() = connections.pendingBitwardenSteamReplacements.keys.filter { key ->
+        key in connections.pendingWrites && connections.bitwarden.any { "bitwarden:${it.account.providerIdentity()}" == key }
+    }
+    var steamReplacementRecoveryReview by mutableStateOf<SteamReplacementRecoveryReview?>(null)
+        private set
+    var steamReplacementRecoveryBusy by mutableStateOf(false)
+        private set
+    val steamReplacementHistoryKeys get() = connections.bitwardenSteamReplacementHistory.keys.filter { key ->
+        connections.bitwardenSteamReplacementHistory[key].orEmpty().isNotEmpty() &&
+            connections.bitwarden.any { "bitwarden:${it.account.providerIdentity()}" == key }
+    }
+    var steamReplacementHistoryVisible by mutableStateOf(false)
+        private set
+    var steamReplacementHistoryReview by mutableStateOf<SteamReplacementHistoryReview?>(null)
+        private set
+    var steamReplacementHistoryBusy by mutableStateOf(false)
+        private set
+    val attachmentRecoveryRequiresPassword get() = connections.pendingBitwardenAttachments[activeKey]?.let { intent ->
+        bitwardenView?.ciphers?.firstOrNull { it.id == intent.cipherId }?.reprompt == 1
+    } == true
+    var protectedAttachmentReady by mutableStateOf(false)
+        private set
+    private class ProtectedAttachmentSelection(val file: ExchangeFile, val session: Long, val detailRevision: Long,
+        val key: String, val cipherId: String, val revision: String)
+    private var protectedAttachment: ProtectedAttachmentSelection? = null
+    val editableKeePassCopyAvailable get() = local.supportsEditableCopies && localSelection != null && keepassWorkspace?.writable == false
+    val bitwardenDetail get() = protectedDetail?.takeIf { it.id == bitwardenDetailId } ?: bitwardenView?.ciphers?.firstOrNull { it.id == bitwardenDetailId }
+    private var session = 0L
+    private var nativeSteamCachePublication: NativeSteamCachePublication? = null
+    private var nativeSteamWriteOwner: NativeSteamWriteOwner? = null
+    private var job: Job? = null
+    private var refreshJob: Job? = null
+    private var refreshOwner = 0L
+    private var detailRevision = 0L
+    private var authRevision = 0L
+    private var unlocked = false
+    private var foreground = true
+    var protectedOperationPending by mutableStateOf(false)
+        private set
+    private var protectedOperationRevision = 0L
+    private var keepass: NativeKeePassSession? = null
+    private var webDav: WebDavClient? = null
+    private var webDavConnection: SavedWebDavConnection? = null
+    private var localSelection: LocalKeePassSelection? = null
+    private var remoteKeePassPath: WebDavPath? = null
+
+    var searchResults by mutableStateOf<List<ProviderSearchResult>>(emptyList())
+        private set
+    var searchSources by mutableStateOf<List<ProviderSearchSource>>(emptyList())
+        private set
+    var searchBusy by mutableStateOf(false)
+        private set
+    var searchVisible by mutableStateOf(false)
+        private set
+    var searchComplete by mutableStateOf(false)
+        private set
+    private var searchJob: Job? = null
+    private var searchRevision = 0L
+
+    fun clearSearch() {
+        searchRevision++; searchJob?.cancel(); searchJob = null
+        searchVisible = false; searchComplete = false
+        searchBusy = false; searchResults = emptyList(); searchSources = emptyList()
+    }
+
+    fun searchConnectedVaults() {
+        if (!foreground || !unlocked || !vault.isUnlocked || busy) return
+        clearSearch()
+        stopBitwardenPageRefresh()
+        cancelProtectedOperation()
+        searchVisible = true
+        val attempt = searchRevision
+        val token = session
+        val native = keepassWorkspace
+        val nativeKey = activeKey
+        val nativeName = activeName
+        searchBusy = true
+        searchJob = scope.launch {
+            suspend fun valid() { check(token); check(attempt == searchRevision); currentCoroutineContext().ensureActive() }
+            try {
+                val saved = vault.getProviderConnections(); valid()
+                val results = mutableListOf<ProviderSearchResult>()
+                val issues = mutableListOf<ProviderSearchSource>()
+                results += withContext(Dispatchers.Default) {
+                    vault.getAll().filter(::searchableLocalEntry).map { entry ->
+                        ensureActive()
+                        ProviderSearchResult(ProviderSearchKind.LOCAL, "local", entry.id, localSearchRevision(entry), "",
+                            entry.title, entry.username, entry.website)
+                    }
+                }
+                valid()
+                for (connection in saved.localKeePass) {
+                    val key = "keepass:${connection.id}"
+                    if (native != null && nativeKey == key && keepassWorkspace === native) {
+                        results += native.entries.filterNot { it.recycled }.map {
+                            ProviderSearchResult(ProviderSearchKind.KEEPASS, key, it.id, native.revision, connection.name, it.title, it.userName, it.url)
+                        }
+                    } else issues += ProviderSearchSource(ProviderSearchKind.KEEPASS, key, connection.name, ProviderSearchIssue.LOCKED)
+                }
+                if (native != null && nativeKey.startsWith("webdav:") && keepassWorkspace === native) {
+                    results += native.entries.filterNot { it.recycled }.map {
+                        ProviderSearchResult(ProviderSearchKind.KEEPASS, nativeKey, it.id, native.revision, nativeName, it.title, it.userName, it.url)
+                    }
+                }
+                for (connection in saved.bitwarden) {
+                    valid()
+                    val id = connection.account.providerIdentity()
+                    val name = "${connection.account.email} 路 ${connection.account.vaultUrl}"
+                    if (!searchableBitwardenAccount(connection) || "bitwarden:$id" in saved.pendingWrites) {
+                        issues += ProviderSearchSource(ProviderSearchKind.BITWARDEN, id, name, ProviderSearchIssue.REAUTHENTICATE)
+                        continue
+                    }
+                    try {
+                        val view = bitwarden.inspectCached(connection.account, connection.snapshot); valid()
+                        if (!searchableBitwardenAccount(connection.copy(account = view.account))) {
+                            issues += ProviderSearchSource(ProviderSearchKind.BITWARDEN, id, name, ProviderSearchIssue.REAUTHENTICATE)
+                            continue
+                        }
+                        val revision = bitwardenSearchRevision(connection)
+                        results += view.ciphers.filter(::searchableBitwardenCipher).map {
+                            ProviderSearchResult(ProviderSearchKind.BITWARDEN, id, it.id, revision, name, it.name,
+                                it.values["username"].orEmpty(), it.uris.firstOrNull()?.uri.orEmpty())
+                        }
+                        if (view.ciphers.any { it.deletedDate == null && !searchableBitwardenCipher(it) })
+                            issues += ProviderSearchSource(ProviderSearchKind.BITWARDEN, id, name, ProviderSearchIssue.PROTECTED)
+                    } catch (cancelled: CancellationException) { throw cancelled }
+                    catch (_: Exception) { issues += ProviderSearchSource(ProviderSearchKind.BITWARDEN, id, name, ProviderSearchIssue.UNAVAILABLE) }
+                }
+                valid()
+                check(vault.getProviderConnections() == saved)
+                valid()
+                searchResults = results; searchSources = issues; searchComplete = true
+            } catch (cancelled: CancellationException) { throw cancelled }
+            catch (_: Exception) { if (attempt == searchRevision && token == session) { searchResults = emptyList(); problem = ProviderProblem.FAILED } }
+            finally { if (attempt == searchRevision) searchBusy = false }
+        }
+    }
+
+    fun openSearchResult(result: ProviderSearchResult, onLocal: (String) -> Unit, onOpened: () -> Unit) {
+        if (result !in searchResults || searchBusy || busy) return
+        run { token ->
+            when (result.kind) {
+                ProviderSearchKind.LOCAL -> {
+                    val entry = vault.getAll().singleOrNull { it.id == result.entryId && searchableLocalEntry(it) }
+                        ?: throw KeePassProviderException(KeePassFailureCode.CONFLICT)
+                    if (localSearchRevision(entry) != result.revision) throw KeePassProviderException(KeePassFailureCode.CONFLICT)
+                    check(token)
+                    clearSearch(); visible = false; onLocal(entry.id); onOpened()
+                }
+                ProviderSearchKind.BITWARDEN -> {
+                    val current = vault.getProviderConnections()
+                    val saved = current.bitwarden.singleOrNull { it.account.providerIdentity() == result.sourceId }
+                        ?: throw BitwardenVaultException(BitwardenVaultError.CONFLICT)
+                    check(searchableBitwardenAccount(saved) && "bitwarden:${result.sourceId}" !in current.pendingWrites)
+                    check(bitwardenSearchRevision(saved) == result.revision)
+                    val view = bitwarden.restoreCached(saved.account, saved.snapshot); check(token)
+                    check(vault.getProviderConnections() == current)
+                    check(token)
+                    check(searchableBitwardenAccount(saved.copy(account = view.account)))
+                    check(view.ciphers.any { it.id == result.entryId && searchableBitwardenCipher(it) })
+                    cancelProtectedOperation(); keepass?.lock(); keepass = null; keepassWorkspace = null
+                    bitwardenView = view; bitwardenDetailId = result.entryId
+                    activeKey = "bitwarden:${result.sourceId}"; activeName = view.account.email
+                    navigationRevision++
+                    page = ProviderPage.BITWARDEN; query = ""; selectedGroup = null; trash = false
+                    clearSearch(); onOpened()
+                }
+                ProviderSearchKind.KEEPASS -> {
+                    val native = keepass ?: throw KeePassProviderException(KeePassFailureCode.LOCKED)
+                    check(activeKey == result.sourceId && keepassWorkspace?.revision == result.revision)
+                    val detail = native.checkedEntry(result.entryId, result.revision); check(token)
+                    check(!detail.entry.recycled && activeKey == result.sourceId && keepassWorkspace?.revision == result.revision)
+                    keepassDetail = detail; page = ProviderPage.KEEPASS; clearSearch(); onOpened()
+                }
+            }
+        }
+    }
+
+    suspend fun hydrate() {
+        val token = session
+        val generation = vault.sessionGeneration
+        val value = vault.getProviderConnections()
+        if (token == session && vault.isUnlocked && generation == vault.sessionGeneration) { connections = value; vaultGeneration = generation; unlocked = true }
+        if (token == session && vault.isUnlocked && automaticBackups.available) automaticBackups.hydrate()
+    }
+
+    fun show() { if (unlocked && available) visible = true }
+    fun hide() {
+        cloud.hide()
+        if (protectedSteamReadPending) cancelProtectedOperation()
+        if (!busy || job?.isActive != true && nativeSteamWriteOwner?.job?.isActive != true) { closeSteamCopy(); clearMaintenance(); clearSearch(); stopBitwardenPageRefresh(); cancelProtectedOperation(); visible = false }
+    }
+    fun home() {
+        if (busy) return
+        cloud.hide()
+        revokeWorkspace()
+        page = ProviderPage.CONNECTIONS
+    }
+    fun clearDetail() { closeSteamCopy(); stopBitwardenPageRefresh(); cancelProtectedOperation(); if (!busy) { keepassDetail = null; bitwardenDetailId = null } }
+    var protectedSteamGuard by mutableStateOf<BitwardenProtectedSteamGuard?>(null)
+        private set
+    private var protectedSteamReadPending = false
+    fun clearProtectedSteamGuard() { protectedSteamGuard = null }
+    fun cancelProtectedSteamGuardOperation() {
+        clearProtectedSteamGuard()
+        if (protectedSteamReadPending) cancelProtectedOperation()
+    }
+    fun expireProtectedSteamGuard() {
+        if (protectedSteamGuard?.window != backupClock() / 30_000L) clearProtectedSteamGuard()
+    }
+    fun clearProtectedDetail() { detailRevision++; protectedDetail = null; clearProtectedSteamGuard() }
+    fun cancelProtectedOperation() {
+        protectedOperationRevision++
+        protectedSteamReadPending = false
+        protectedAttachment?.file?.bytes?.fill(0)
+        protectedAttachment = null; protectedAttachmentReady = false
+        clearProtectedDetail()
+        if (protectedOperationPending) { job?.cancel(); protectedOperationPending = false }
+    }
+    fun resumeAfterBackground() { foreground = true }
+    fun suspendForBackground() {
+        cloud.lock()
+        mdbx.lock()
+        clearMaintenance()
+        clearSearch()
+        if (!unlocked) return
+        foreground = false
+        cancelProtectedOperation()
+        automaticBackups.lock()
+        job?.cancel(); job = null; busy = false
+        revokeWorkspace()
+        page = ProviderPage.CONNECTIONS
+    }
+
+    fun lock() {
+        cloud.lock()
+        cancelNativeSteamWrite()
+        mdbx.lock(clearSaved = true)
+        clearMaintenance()
+        clearSearch()
+        cancelProtectedOperation()
+        automaticBackups.lock()
+        webDav?.close()
+        session++
+        nativeSteamCachePublication = null
+        stopBitwardenPageRefresh(); clearProtectedDetail(); authRevision++; reauthenticating = false; recoveringAccountSecurity = false
+        unlocked = false
+        vaultGeneration = null
+        job?.cancel(); job = null
+        keepass?.lock(); keepass = null
+        bitwarden.lock()
+        visible = false; busy = false
+        connections = ProviderConnections()
+        resetViews()
+        webDav = null; webDavConnection = null; localSelection = null; remoteKeePassPath = null; activeCloudFile = null
+        challenge = null; captchaSiteKey = null; certificate = null
+        problem = null; activeName = ""; activeKey = ""; reviewReady = false
+        page = ProviderPage.CONNECTIONS
+    }
+
+    private fun resetViews() {
+        steamReplacementHistoryReview = null; steamReplacementHistoryVisible = false
+        steamReplacementRecoveryReview = null
+        closeSteamCopy()
+        clearMaintenance()
+        keepassWorkspace = null; keepassDetail = null; bitwardenView = null; bitwardenDetailId = null
+        webDavEntries = emptyList(); selectedGroup = null; query = ""; trash = false; message = false
+    }
+
+    private fun revokeWorkspace() {
+        cancelNativeSteamWrite()
+        clearSearch()
+        cancelProtectedOperation()
+        webDav?.close()
+        session++
+        stopBitwardenPageRefresh(); clearProtectedDetail(); authRevision++; reauthenticating = false; recoveringAccountSecurity = false
+        keepass?.lock(); keepass = null
+        bitwarden.lock()
+        resetViews()
+        webDav = null; webDavConnection = null; localSelection = null; remoteKeePassPath = null; activeCloudFile = null
+        challenge = null; captchaSiteKey = null; certificate = null
+        problem = null; activeName = ""; activeKey = ""; reviewReady = false
+    }
+
+    private var vaultGeneration: Long? = null
+    private fun check(token: Long) {
+        if (!foreground || !unlocked || !vault.isUnlocked || token != session || vaultGeneration != vault.sessionGeneration) throw CancellationException("Provider session revoked")
+    }
+
+    private fun cancelNativeSteamWrite() {
+        nativeSteamWriteOwner?.job?.cancel()
+        nativeSteamWriteOwner = null
+    }
+
+    private fun checkSteamWrite(owner: NativeSteamWriteOwner) {
+        check(owner.session)
+        if (nativeSteamWriteOwner !== owner || !owner.job.isActive || !busy || activeKey != owner.key ||
+            navigationRevision != owner.navigation || keepass != null || bitwardenView?.account?.let {
+                it.providerIdentity() == owner.before.account.providerIdentity() &&
+                    it.vaultKeyBase64 == owner.before.account.vaultKeyBase64 && it.deviceIdentifier == owner.before.account.deviceIdentifier
+            } != true) throw CancellationException("Steam write owner revoked")
+    }
+
+    private suspend fun writeNativeBitwardenSteam(token: Long, navigation: Long, key: String,
+        before: BitwardenVaultView, cipher: BitwardenVaultCipher, attachmentId: String, expectedMaFile: String,
+        authenticated: com.monicapass.kmp.steam.SteamAuthenticatedSession, password: String? = null) {
+        check(token); currentCoroutineContext().ensureActive()
+        check(!busy && !writeFrozen && navigation == navigationRevision && activeKey == key &&
+            bitwardenView == before && before.ciphers.singleOrNull { it.id == cipher.id }?.let { baseline ->
+                baseline == cipher || password != null && baseline.reprompt == 1 && baseline.revisionDate == cipher.revisionDate &&
+                    com.monicapass.kmp.steam.BitwardenSteamPayload.protectedReadable(cipher)
+            } == true)
+        val owner = NativeSteamWriteOwner(token, navigation, key, before, currentCoroutineContext().job)
+        nativeSteamWriteOwner = owner; busy = true; problem = null; message = false
+        clearSearch(); stopBitwardenPageRefresh()
+        val ownedJournal = ownedSteamReplacementJournal(owner)
+        try {
+            pending(token, key); checkSteamWrite(owner)
+            val outcome = if (password == null) bitwarden.replaceSteamSession(before.account, cipher.id, cipher.revisionDate,
+                attachmentId, expectedMaFile, authenticated, ownedJournal)
+            else (bitwarden.performProtectedCipherOperation(before.account, cipher.id, cipher.revisionDate, password,
+                BitwardenProtectedAction.ReplaceSteamSession(attachmentId, expectedMaFile, authenticated, ownedJournal)) as BitwardenProtectedResult.SteamReplacement).outcome
+            checkSteamWrite(owner)
+            check(outcome.record.phase == BitwardenSteamReplacementPhase.VERIFIED &&
+                key !in connections.pendingWrites && bitwardenView == outcome.view)
+            clearProtectedDetail(); message = true
+        } catch (cancelled: CancellationException) { throw cancelled }
+        catch (failure: Exception) {
+            checkSteamWrite(owner)
+            problem = when ((failure as? BitwardenVaultException)?.error) {
+                BitwardenVaultError.CONFLICT -> ProviderProblem.CONFLICT
+                BitwardenVaultError.UNKNOWN_WRITE_RESULT -> ProviderProblem.UNCERTAIN
+                else -> ProviderProblem.FAILED
+            }
+            if (key in connections.pendingWrites) {
+                val account = ((failure as? BitwardenVaultException)?.account ?: before.account).copy(requiresReconciliation = true)
+                check(account.providerIdentity() == before.account.providerIdentity() && account.vaultKeyBase64 == before.account.vaultKeyBase64 &&
+                    account.deviceIdentifier == before.account.deviceIdentifier)
+                persist(connections.copy(bitwarden = connections.bitwarden.map {
+                    if (it.account.providerIdentity() == account.providerIdentity()) it.copy(account = account) else it
+                }), token)
+                bitwardenView = bitwardenView?.copy(account = account)
+            }
+            throw failure
+        } finally {
+            if (nativeSteamWriteOwner === owner) {
+                nativeSteamWriteOwner = null
+                if (token == session) busy = false
+            }
+        }
+    }
+
+    private fun ownedSteamReplacementJournal(owner: NativeSteamWriteOwner): BitwardenSteamReplacementJournal {
+        val journal = steamReplacementJournal(owner.session, owner.key)
+        return object : BitwardenSteamReplacementJournal by journal {
+            override suspend fun prepare(record: BitwardenSteamReplacementRecord, originalCiphertext: ByteArray, uploadCiphertext: ByteArray) {
+                checkSteamWrite(owner); journal.prepare(record, originalCiphertext, uploadCiphertext); checkSteamWrite(owner)
+            }
+            override suspend fun save(record: BitwardenSteamReplacementRecord) {
+                checkSteamWrite(owner); journal.save(record); checkSteamWrite(owner)
+            }
+            override suspend fun load(id: String): BitwardenSteamReplacementRecord {
+                checkSteamWrite(owner); return journal.load(id).also { checkSteamWrite(owner) }
+            }
+            override suspend fun originalPayload(id: String): ByteArray {
+                checkSteamWrite(owner)
+                val bytes = journal.originalPayload(id)
+                try { checkSteamWrite(owner); return bytes } catch (failure: Throwable) { bytes.fill(0); throw failure }
+            }
+            override suspend fun uploadPayload(id: String): ByteArray {
+                checkSteamWrite(owner)
+                val bytes = journal.uploadPayload(id)
+                try { checkSteamWrite(owner); return bytes } catch (failure: Throwable) { bytes.fill(0); throw failure }
+            }
+            override suspend fun complete(record: BitwardenSteamReplacementRecord, view: BitwardenVaultView) {
+                checkSteamWrite(owner); journal.complete(record, view); checkSteamWrite(owner)
+            }
+        }
+    }
+
+    private fun run(action: suspend (Long) -> Unit) {
+        if (!foreground || !unlocked || !vault.isUnlocked || busy) return
+        clearSearch()
+        stopBitwardenPageRefresh()
+        val token = session
+        busy = true; problem = null; message = false
+        job = scope.launch {
+            try { action(token); check(token) }
+            catch (cancelled: CancellationException) { throw cancelled }
+            catch (failure: Exception) {
+                if (token == session && unlocked) {
+                    message = false
+                    if (failure is KeePassProviderException && failure.code in setOf(KeePassFailureCode.CONFLICT, KeePassFailureCode.WRITE_UNCERTAIN)) {
+                        keepassWorkspace = keepassWorkspace?.copy(writable = false)
+                        keepassDetail = keepassDetail?.let { it.copy(entry = it.entry.copy(writable = false)) }
+                    }
+                    problem = when (failure) {
+                        is ProviderConnectionConflictException -> ProviderProblem.CONFLICT
+                        is ProviderConnectionPendingWriteException -> ProviderProblem.UNCERTAIN
+                        is KeePassProviderException -> when (failure.code) {
+                            KeePassFailureCode.CONFLICT -> ProviderProblem.CONFLICT
+                            KeePassFailureCode.WRITE_UNCERTAIN -> ProviderProblem.UNCERTAIN
+                            KeePassFailureCode.READ_ONLY -> ProviderProblem.READ_ONLY
+                            KeePassFailureCode.INVALID_CREDENTIALS -> ProviderProblem.AUTHENTICATION
+                            else -> ProviderProblem.FAILED
+                        }
+                        is BitwardenVaultException -> when (failure.error) {
+                            BitwardenVaultError.CONFLICT -> ProviderProblem.CONFLICT
+                            BitwardenVaultError.UNKNOWN_WRITE_RESULT -> ProviderProblem.UNCERTAIN
+                            BitwardenVaultError.AUTHENTICATION, BitwardenVaultError.IDENTITY_MISMATCH -> ProviderProblem.AUTHENTICATION
+                            BitwardenVaultError.READ_ONLY -> ProviderProblem.READ_ONLY
+                            BitwardenVaultError.UNSUPPORTED -> ProviderProblem.UNSUPPORTED
+                            else -> ProviderProblem.FAILED
+                        }
+                        is UntrustedWebDavCertificate -> { certificate = failure; ProviderProblem.CERTIFICATE }
+                        is WebDavException -> when (failure.kind) {
+                            WebDavErrorKind.CONFLICT -> ProviderProblem.CONFLICT
+                            WebDavErrorKind.AUTH_REQUIRED -> ProviderProblem.AUTHENTICATION
+                            WebDavErrorKind.UNSUPPORTED_REVISION -> ProviderProblem.READ_ONLY
+                            else -> ProviderProblem.FAILED
+                        }
+                        else -> ProviderProblem.FAILED
+                    }
+                    if (failure is BitwardenVaultException && failure.account != null) {
+                        val account = failure.account!!
+                        val old = connections.bitwarden.firstOrNull { it.account.providerIdentity() == account.providerIdentity() }
+                        if (old != null) try {
+                            persist(connections.copy(bitwarden = connections.bitwarden.map {
+                                if (it.account.providerIdentity() == account.providerIdentity()) it.copy(account = account) else it
+                            }), token)
+                            if (bitwardenView?.account?.providerIdentity() == account.providerIdentity() && bitwardenView?.account?.vaultKeyBase64 == account.vaultKeyBase64)
+                                bitwardenView = bitwardenView?.copy(account = account)
+                        } catch (cancelled: CancellationException) { throw cancelled }
+                        catch (_: Exception) { if (token == session && unlocked) problem = ProviderProblem.LOCAL_SAVE }
+                    }
+                    if (steamReplacementRecoveryReview?.session == token &&
+                        activeKey in connections.pendingBitwardenSteamReplacements && bitwardenView != null) {
+                        steamReplacementRecoveryReview = newSteamRecoveryReview()
+                    }
+                }
+            } finally { if (token == session) { busy = false; job = null } }
+        }
+    }
+
+    private suspend fun persist(value: ProviderConnections, token: Long) {
+        currentCoroutineContext().ensureActive()
+        check(token)
+        val saved = try {
+            vault.saveProviderConnections(value, checkNotNull(vaultGeneration), expected = connections)
+        } catch (failure: IllegalStateException) {
+            refreshConnections(token)
+            throw failure
+        }
+        currentCoroutineContext().ensureActive()
+        check(token)
+        connections = saved
+    }
+
+    private suspend fun refreshConnections(token: Long) {
+        check(token)
+        val current = vault.getProviderConnections()
+        check(token)
+        connections = current
+    }
+
+    private suspend fun pending(token: Long, key: String = activeKey) {
+        check(token)
+        check(key.isNotBlank() && key !in connections.pendingWrites) { "Review the previous write first" }
+        persist(connections.copy(pendingWrites = connections.pendingWrites + key), token)
+    }
+    private suspend fun completed(token: Long, key: String = activeKey) {
+        persist(connections.copy(pendingWrites = connections.pendingWrites - key, pendingWebDavWrites = connections.pendingWebDavWrites - key), token)
+        message = true
+    }
+    private suspend fun pendingDav(value: PendingWebDavWrite, token: Long) {
+        check(token)
+        persist(connections.copy(pendingWrites = connections.pendingWrites + activeKey, pendingWebDavWrites = connections.pendingWebDavWrites + (activeKey to value)), token)
+    }
+
+    fun chooseKeePass(create: Boolean, name: String, password: String, keyFile: ByteArray? = null) {
+        run { token ->
+            try {
+                val selection = local.choose(create) ?: return@run
+                check(token)
+                localSelection = selection; remoteKeePassPath = null
+                openLocal(selection, create, name, KdbxCredentials(password, keyFile), token)
+            } finally { keyFile?.fill(0) }
+        }
+    }
+    fun chooseKeyFile(onSelected: (ExchangeFile) -> Unit) {
+        run { token ->
+            val file = files.openBounded(listOf(ExchangeFileType("KeePass key file", listOf("key", "keyx", "xml"))), 4 * 1024 * 1024) ?: return@run
+            try { check(token); onSelected(file) } catch (failure: Exception) { file.bytes.fill(0); throw failure }
+        }
+    }
+    fun openSavedKeePass(value: SavedKeePassConnection, password: String, keyFile: ByteArray? = null) {
+        run { token -> try {
+            val selection = LocalKeePassSelection(value.name, value.location, local.source(value.location))
+            openLocal(selection, false, value.name, KdbxCredentials(password, keyFile), token)
+        } finally { keyFile?.fill(0) } }
+    }
+    fun copyKeePassForEditing(password: String, keyFile: ByteArray? = null) {
+        val selection = localSelection ?: return
+        if (!editableKeePassCopyAvailable) return
+        run { token -> try {
+            val copied = local.copyForEditing(selection.location)
+            check(token)
+            openLocal(copied, false, copied.name, KdbxCredentials(password, keyFile), token)
+        } finally { keyFile?.fill(0) } }
+    }
+    fun exportLocalKeePass() {
+        val selected = localSelection ?: return
+        val workspace = keepassWorkspace ?: return
+        run { token ->
+            val snapshot = selected.source.read()
+            try {
+                check(token)
+                if (snapshot.revision != workspace.revision) throw KeePassProviderException(KeePassFailureCode.CONFLICT)
+                files.save(ExchangeSaveRequest(selected.name, snapshot.bytes, "application/octet-stream"))
+                check(token)
+            } finally { snapshot.bytes.fill(0) }
+        }
+    }
+    private suspend fun openLocal(selection: LocalKeePassSelection, create: Boolean, name: String, credentials: KdbxCredentials, token: Long) {
+        val saved = connections.localKeePass.firstOrNull { it.location == selection.location }
+            ?: SavedKeePassConnection(vault.createEntryId(), selection.name, selection.location)
+        localSelection = selection; remoteKeePassPath = null
+        activeKey = "keepass:${saved.id}"; activeName = saved.name
+        val candidate = keepassFactory(selection.source)
+        keepass?.lock(); keepass = candidate
+        val result = if (create) candidate.create(name.ifBlank { selection.name }, credentials) else candidate.open(credentials)
+        check(token)
+        persist(connections.copy(localKeePass = connections.localKeePass.filterNot { it.id == saved.id } + saved), token)
+        keepassWorkspace = result; keepassDetail = null; bitwardenView = null
+        selectedGroup = null; trash = false; page = ProviderPage.KEEPASS
+        navigationRevision++
+        reviewReady = writeFrozen
+    }
+
+    fun connectWebDav(name: String, account: WebDavAccount, trustFingerprint: String? = null) {
+        run { token ->
+            val identity = webDavProviderIdentity(account)
+            val existing = connections.webDav.filter { webDavProviderIdentity(it.account) == identity }.let { matches ->
+                matches.firstOrNull { "webdav:${it.id}" in connections.pendingWrites } ?: matches.firstOrNull()
+            }
+            val accepted = account.copy(trustedCertificateSha256 = trustFingerprint ?: account.trustedCertificateSha256)
+            if (trustFingerprint != null) {
+                val challenged = certificate ?: throw WebDavException(WebDavErrorKind.UNSAFE_TARGET, "Certificate challenge missing")
+                if (challenged.fingerprintSha256 != trustFingerprint || challengedEndpoint != identity) throw WebDavException(WebDavErrorKind.UNSAFE_TARGET, "Certificate challenge changed")
+            }
+            val client = webDavFactory(accepted)
+            try {
+                val entries = try { client.list() } catch (error: UntrustedWebDavCertificate) { challengedEndpoint = identity; throw error }
+                check(token)
+                val saved = SavedWebDavConnection(existing?.id ?: vault.createEntryId(), name.ifBlank { existing?.name ?: "WebDAV" }, accepted)
+                persist(connections.copy(webDav = connections.webDav.filterNot { it.id == saved.id } + saved), token)
+                useWebDav(saved, client, entries)
+            } finally { if (webDav !== client) client.close() }
+        }
+    }
+    private var challengedEndpoint: String? = null
+    fun openWebDav(value: SavedWebDavConnection) {
+        run { token ->
+            val client = webDavFactory(value.account)
+            try {
+                val entries = try { client.list() } catch (error: UntrustedWebDavCertificate) { challengedEndpoint = webDavProviderIdentity(value.account); throw error }; check(token)
+                useWebDav(value, client, entries)
+            } finally { if (webDav !== client) client.close() }
+        }
+    }
+    private fun useWebDav(saved: SavedWebDavConnection, client: WebDavClient, entries: List<WebDavEntry>) {
+        if (webDav !== client) webDav?.close()
+        keepass?.lock(); keepass = null
+        resetViews(); webDavConnection = saved; webDav = client
+        activeKey = "webdav:${saved.id}"; activeName = saved.name
+        webDavEntries = entries; directory = WebDavPath.Root; page = ProviderPage.WEBDAV
+        certificate = null; reviewReady = writeFrozen
+        navigationRevision++
+    }
+    fun browse(path: WebDavPath) {
+        val client = webDav ?: return
+        run { token -> val entries = client.list(path); check(token)
+            directory = path; webDavEntries = entries; page = ProviderPage.WEBDAV; reviewReady = writeFrozen
+        }
+    }
+    fun openRemoteKeePass(path: WebDavPath, password: String, create: Boolean = false, name: String = path.name, keyFile: ByteArray? = null) {
+        val client = webDav ?: return
+        val saved = webDavConnection ?: return
+        if (create && "webdav:${saved.id}" in connections.pendingWrites) return
+        run { token -> try {
+            activeKey = "webdav:${saved.id}"; activeName = path.name
+            val source = RemoteKeePassSource(client, path, { intent -> pendingDav(intent, token) }, { completed(token) }, { check(token) })
+            val candidate = keepassFactory(source)
+            keepass?.lock(); keepass = candidate
+            val credentials = KdbxCredentials(password, keyFile)
+            val result = if (create) candidate.create(name, credentials) else candidate.open(credentials)
+            check(token)
+            keepassWorkspace = result; keepassDetail = null; bitwardenView = null; localSelection = null
+            remoteKeePassPath = path; selectedGroup = null; trash = false; page = ProviderPage.KEEPASS
+            navigationRevision++
+            reviewReady = writeFrozen
+        } finally { keyFile?.fill(0) } }
+    }
+    fun selectKeePassEntry(id: String, historyIndex: Int? = null, onSelected: () -> Unit = {}) {
+        val candidate = keepass ?: return
+        val revision = keepassWorkspace?.revision ?: return
+        run { token ->
+            val result = if (historyIndex == null) candidate.entry(id) else candidate.checkedHistoryEntry(id, historyIndex, revision)
+            check(token); keepassDetail = result; onSelected()
+        }
+    }
+
+    fun applyKeePassHistory(id: String, index: Int, revision: String, delete: Boolean, onSaved: () -> Unit = {}) {
+        val detail = keepassDetail ?: return
+        if (detail.entry.recycled || detail.entry.id != id || detail.sourceRevision != revision || keepassWorkspace?.revision != revision ||
+            detail.historyVersions.none { it.index == index } || writeFrozen || busy) return
+        mutateKeePass({ candidate ->
+            if (delete) candidate.deleteHistory(id, index, revision) else candidate.restoreHistory(id, index, revision)
+        }, onSaved = onSaved)
+    }
+    fun closeSteamCopy() {
+        steamCopyOwner++
+        localSteamSources = null; nativeSteamCopy = null; steamReview = null; steamTarget = null
+        if (steamRunningOwner != null) job?.cancel()
+        steamRunningOwner = null
+    }
+    val nativeSteamSourceName get() = activeName.takeIf {
+        (keepass != null && keepassWorkspace != null || bitwardenView?.account?.requiresReauthentication == false) &&
+            !writeFrozen && foreground && unlocked && vault.isUnlocked
+    }
+    fun protectedSteamOnlineReview(): ProtectedSteamOnlineReview? {
+        val view = bitwardenView ?: return null
+        val cipher = bitwardenDetail ?: return null
+        if (busy || nativeSteamSourceName == null || keepass != null ||
+            !com.monicapass.kmp.steam.BitwardenSteamPayload.protectedReadable(cipher)) return null
+        return ProtectedSteamOnlineReview(view, cipher, session, navigationRevision, activeKey, detailRevision, activeName)
+    }
+    fun protectedSteamOnlineReviewCurrent(review: ProtectedSteamOnlineReview) =
+        review.session == session && review.navigation == navigationRevision && review.key == activeKey &&
+            review.detailVersion == detailRevision &&
+            review.view == bitwardenView && bitwardenDetail?.id == review.cipher.id &&
+            bitwardenDetail?.revisionDate == review.cipher.revisionDate && foreground && unlocked && vault.isUnlocked && !writeFrozen
+    suspend fun acquireProtectedSteamSource(review: ProtectedSteamOnlineReview, password: String): com.monicapass.kmp.steam.NativeSteamSource {
+        check(!busy && protectedSteamOnlineReviewCurrent(review)); currentCoroutineContext().ensureActive()
+        busy = true; problem = null; stopBitwardenPageRefresh()
+        var lease: BitwardenProtectedSteamLease? = null
+        try {
+            lease = (bitwarden.performProtectedCipherOperation(review.view.account, review.cipher.id,
+                review.cipher.revisionDate, password, BitwardenProtectedAction.SteamOnlineSource) as BitwardenProtectedResult.SteamOnlineSource).lease
+            currentCoroutineContext().ensureActive(); check(review.session)
+            check(protectedSteamOnlineReviewCurrent(review))
+            val granted = lease
+            fun eligible() = review.session == session && review.navigation == navigationRevision && review.key == activeKey &&
+                review.view == bitwardenView && foreground && unlocked && vault.isUnlocked && !busy && !writeFrozen
+            return com.monicapass.kmp.steam.ProtectedBitwardenNativeSteamSource(review.key, review.sourceName, granted,
+                ::eligible, writer = if (backupPayloads.available) { material, authenticated, writePassword ->
+                    writeNativeBitwardenSteam(review.session, review.navigation, review.key, review.view, material.cipher,
+                        material.attachmentId, material.payload.rawJson, authenticated, writePassword)
+                } else null)
+        } catch (failure: Throwable) {
+            lease?.close()
+            if (review.session == session) problem = when ((failure as? BitwardenVaultException)?.error) {
+                BitwardenVaultError.AUTHENTICATION -> ProviderProblem.AUTHENTICATION
+                BitwardenVaultError.CONFLICT -> ProviderProblem.CONFLICT
+                else -> ProviderProblem.FAILED
+            }
+            throw failure
+        } finally { if (review.session == session) busy = false }
+    }
+    fun nativeSteamSource(): com.monicapass.kmp.steam.NativeSteamSource? {
+        if (nativeSteamSourceName == null || busy) return null
+        bitwardenView?.let { initial ->
+            if (keepass == null && activeKey == "bitwarden:${initial.account.providerIdentity()}") {
+                val token = session; val key = activeKey; val navigation = navigationRevision
+                fun eligible(view: BitwardenVaultView) = token == session && navigation == navigationRevision && activeKey == key && keepass == null &&
+                    bitwardenView?.let { it.account.providerIdentity() == view.account.providerIdentity() &&
+                        it.account.vaultKeyBase64 == view.account.vaultKeyBase64 && it.account.deviceIdentifier == view.account.deviceIdentifier &&
+                        it.snapshot.encryptedSyncJson == view.snapshot.encryptedSyncJson && !it.account.requiresReauthentication } == true &&
+                    foreground && unlocked && vault.isUnlocked && !writeFrozen &&
+                    (!busy || nativeSteamCachePublication?.let { it.session == token && it.navigation == navigation } == true)
+                return com.monicapass.kmp.steam.BitwardenNativeSteamSource(key, activeName, bitwarden, initial,
+                    eligible = ::eligible, onSynced = { next ->
+                        val before = bitwardenView ?: throw CancellationException("Steam source revoked")
+                        if (busy || !eligible(before)) throw CancellationException("Steam source revoked")
+                        val publication = NativeSteamCachePublication(token, navigation)
+                        nativeSteamCachePublication = publication; busy = true
+                        try { publishBitwarden(next, token, stillCurrent = { eligible(before) }) }
+                        finally {
+                            if (nativeSteamCachePublication === publication) {
+                                if (token == session) busy = false
+                                nativeSteamCachePublication = null
+                            }
+                        }
+                    }, writer = if (backupPayloads.available) { before, cipher, attachmentId, maFile, authenticated ->
+                        writeNativeBitwardenSteam(token, navigation, key, before, cipher, attachmentId, maFile, authenticated)
+                    } else null)
+            }
+        }
+        val candidate = keepass ?: return null
+        val workspace = keepassWorkspace ?: return null
+        if (nativeSteamSourceName == null || busy) return null
+        val token = session; val key = activeKey
+        return com.monicapass.kmp.steam.KeePassNativeSteamSource(key, activeName, candidate, workspace,
+            eligible = { token == session && activeKey == key && keepass === candidate && keepassWorkspace?.revision == workspace.revision &&
+                foreground && unlocked && vault.isUnlocked && !busy && !writeFrozen },
+            onWritten = { result -> keepassWorkspace = result; keepassDetail = null; closeSteamCopy() })
+    }
+    private fun steamRun(action: suspend (Long, Long) -> Unit) {
+        val owner = steamCopyOwner
+        run { token ->
+            steamRunningOwner = owner
+            try { action(token, owner); checkSteamCopy(token, owner) }
+            finally { if (steamRunningOwner == owner) steamRunningOwner = null }
+        }
+    }
+    private fun checkSteamCopy(token: Long, owner: Long) {
+        check(token)
+        if (owner != steamCopyOwner) throw CancellationException("Steam copy review revoked")
+    }
+    fun chooseLocalSteam() {
+        val workspace = keepassWorkspace ?: return
+        val group = selectedGroup ?: workspace.rootGroupId
+        if (page != ProviderPage.KEEPASS || writeFrozen || !workspace.writable || trash ||
+            workspace.groups.none { it.id == group && !it.recycled && it.writable }) return
+        steamRun { token, owner ->
+            val generation = vault.sessionGeneration
+            val values = vault.getSecureItems(); checkSteamCopy(token, owner)
+            steamGeneration = generation; steamTarget = group to workspace.revision
+            localSteamSources = values.filter { com.monicapass.kmp.domain.isLocalSteamItem(it) && !it.isDeleted }
+        }
+    }
+    fun copyLocalSteam(source: com.monicapass.kmp.domain.VaultSecureItem) {
+        val target = steamTarget ?: return
+        val candidate = keepass ?: return
+        if (source !in localSteamSources.orEmpty() || writeFrozen || trash ||
+            (selectedGroup ?: keepassWorkspace?.rootGroupId) != target.first) return
+        steamRun { token, owner ->
+            val current = vault.getSecureItems(); checkSteamCopy(token, owner)
+            if (steamGeneration != vault.sessionGeneration || current.singleOrNull { it.id == source.id } != source)
+                throw KeePassProviderException(KeePassFailureCode.CONFLICT)
+            val bytes = LocalSteamFileCodec.encode(source)
+            try {
+                require(bytes.size in 1..KeePassSteamPayload.MAX_BYTES)
+                val payload = SteamMaFileParser.parse(bytes, "local.maFile")
+                checkSteamCopy(token, owner)
+                val result = candidate.createEntryWithAttachment(target.first, KeePassSteamPayload.patch(payload),
+                    KeePassSteamPayload.fileName(payload), bytes, target.second)
+                checkSteamCopy(token, owner)
+                keepassWorkspace = result; keepassDetail = null
+                localSteamSources = null; steamTarget = null; message = true
+            } finally { bytes.fill(0) }
+        }
+    }
+    fun reviewNativeSteam() {
+        val original = keepassDetail ?: return
+        val revision = keepassWorkspace?.revision ?: return
+        val candidate = keepass ?: return
+        if (!nativeSteamCopyAvailable) return
+        steamRun { token, owner ->
+            val generation = vault.sessionGeneration
+            val baseline = vault.getSecureItems(); checkSteamCopy(token, owner)
+            val read = candidate.checkedEntryWithAttachment(original.entry.id, revision,
+                KeePassSteamPayload.attachmentName(original), KeePassSteamPayload.MAX_BYTES)
+            try {
+                checkSteamCopy(token, owner)
+                if (read.detail != original) throw KeePassProviderException(KeePassFailureCode.CONFLICT)
+                val payload = KeePassSteamPayload.decode(read)
+                checkSteamCopy(token, owner)
+                steamReview = KeePassSteamReview(original, revision, payload, baseline, generation)
+                nativeSteamCopy = original
+            } finally { read.bytes.fill(0) }
+        }
+    }
+    fun copyNativeSteam() {
+        val review = steamReview ?: return
+        val candidate = keepass ?: return
+        if (nativeSteamCopy !== review.detail || keepassDetail !== review.detail) return
+        steamRun { token, owner ->
+            val read = candidate.checkedEntryWithAttachment(review.detail.entry.id, review.revision,
+                KeePassSteamPayload.attachmentName(review.detail), KeePassSteamPayload.MAX_BYTES)
+            try {
+                checkSteamCopy(token, owner)
+                val payload = KeePassSteamPayload.decode(read)
+                if (read.detail != review.detail || payload != review.payload) throw KeePassProviderException(KeePassFailureCode.CONFLICT)
+                vault.upsertLocalSteamImport(payload, review.baseline, review.generation, java.lang.System.currentTimeMillis())
+                checkSteamCopy(token, owner); onLocalChanged(); checkSteamCopy(token, owner)
+                nativeSteamCopy = null; steamReview = null; message = true
+            } finally { read.bytes.fill(0) }
+        }
+    }
+    fun mutateKeePass(action: suspend (NativeKeePassSession) -> NativeKeePassWorkspace, clearDetail: Boolean = false, onSaved: () -> Unit = {}) {
+        val candidate = keepass ?: return
+        if (writeFrozen) return
+        val id = keepassDetail?.entry?.id
+        run { token ->
+            val result = action(candidate); check(token)
+            keepassWorkspace = result
+            keepassDetail = if (clearDetail) null else id?.let { candidate.entry(it) }
+            check(token); message = true; onSaved()
+        }
+    }
+    fun saveKeePass(id: String?, groupId: String, patch: NativeKeePassEntryPatch, onSaved: () -> Unit = {}) {
+        mutateKeePass({ candidate ->
+            val result = if (id == null) candidate.createEntry(groupId, patch) else candidate.updateEntry(id, patch)
+            result
+        }, clearDetail = id == null, onSaved = onSaved)
+    }
+
+    fun addKeePassAttachment(id: String) {
+        mutateKeePass({ candidate ->
+            val file = files.openBounded(listOf(ExchangeFileType("Attachment", listOf("*"))), 32 * 1024 * 1024)
+                ?: return@mutateKeePass candidate.workspace()
+            try { candidate.addAttachment(id, file.displayName, file.bytes) } finally { file.bytes.fill(0) }
+        })
+    }
+    fun downloadKeePassAttachment(id: String, name: String, historyIndex: Int? = null) {
+        val candidate = keepass ?: return
+        run { token ->
+            val bytes = candidate.readAttachment(id, name, historyIndex)
+            try { check(token); files.save(ExchangeSaveRequest(name, bytes, "application/octet-stream")); check(token) }
+            finally { bytes.fill(0) }
+        }
+    }
+
+    fun createDirectory(name: String) {
+        val client = webDav ?: return
+        if (writeFrozen) return
+        run { token ->
+            val path = directory.child(name)
+            pendingDav(PendingWebDavWrite("directory", path.value), token); check(token)
+            client.createDirectory(path); check(token); completed(token)
+            webDavEntries = client.list(directory); check(token)
+        }
+    }
+    fun backup(name: String) {
+        val client = webDav ?: return
+        if (writeFrozen) return
+        run { token ->
+            require(name.endsWith(".mkv-backup"))
+            val path = directory.child(name)
+            val bytes = vault.exportEncryptedBackup()
+            try { require(bytes.size <= WebDavClient.DEFAULT_MAX_FILE_BYTES); check(token); pendingDav(PendingWebDavWrite("create", path.value, newSha256 = providerSha256(bytes)), token); handleWrite(client.create(path, bytes), token)
+                webDavEntries = client.list(directory); check(token)
+            } finally { bytes.fill(0) }
+        }
+    }
+    fun downloadRemote(value: WebDavEntry) {
+        val client = webDav ?: return
+        run { token ->
+            val read = client.read(value.path)
+            try { check(token); files.save(ExchangeSaveRequest(value.name, read.bytes, "application/octet-stream")); check(token) }
+            finally { read.bytes.fill(0) }
+        }
+    }
+    fun restoreRemoteBackup(value: WebDavEntry, password: String) {
+        val client = webDav ?: return
+        if (connections.pendingWrites.isNotEmpty() || automaticBackups.busy || automaticBackups.config.pending != null || !value.name.endsWith(".mkv-backup")) return
+        run { token ->
+            val read = client.read(value.path)
+            try {
+                check(token)
+                when (vault.restoreEncryptedBackup(read.bytes, password)) {
+                    is com.monicapass.kmp.vault.VaultRestoreResult.Success -> { check(token); onVaultRestored(); lock() }
+                    com.monicapass.kmp.vault.VaultRestoreResult.InvalidCredentials -> throw KeePassProviderException(KeePassFailureCode.INVALID_CREDENTIALS)
+                    else -> throw KeePassProviderException(KeePassFailureCode.INVALID_FORMAT)
+                }
+            } finally { read.bytes.fill(0) }
+        }
+    }
+    fun moveRemote(value: WebDavEntry, destination: WebDavPath) {
+        val client = webDav ?: return
+        if (writeFrozen || value.directory) return
+        run { token ->
+            if (value.path == destination) throw WebDavException(WebDavErrorKind.UNSAFE_TARGET, "Choose a different destination")
+            val read = client.read(value.path)
+            read.bytes.fill(0); check(token)
+            if (!read.revision.canReplace) throw WebDavException(WebDavErrorKind.UNSUPPORTED_REVISION, "File has no strong revision")
+            if (value.etag != read.revision.etag) throw WebDavException(WebDavErrorKind.CONFLICT, "File changed")
+            pendingDav(PendingWebDavWrite("move", value.path.value, destination.value, read.revision.sha256, read.revision.sha256, read.revision.etag), token)
+            handleWrite(client.move(value.path, destination, read.revision), token)
+            webDavEntries = client.list(directory); check(token)
+        }
+    }
+    private suspend fun handleWrite(result: WebDavWriteResult, token: Long) {
+        check(token)
+        when (result) {
+            is WebDavWriteResult.Written -> completed(token)
+            WebDavWriteResult.Conflict -> { completed(token); throw WebDavException(WebDavErrorKind.CONFLICT, "File changed") }
+            is WebDavWriteResult.Uncertain -> { problem = ProviderProblem.UNCERTAIN; message = false }
+        }
+    }
+    /** The UI requests fresh evidence of the exact pending target; unrelated browsing cannot clear it. */
+    fun acknowledgeReviewedWrites() {
+        val client = webDav ?: return
+        val intent = connections.pendingWebDavWrites[activeKey] ?: return
+        run { token ->
+            suspend fun readRevision(path: String): WebDavRevision? = try {
+                val read = client.read(WebDavPath(path))
+                try { check(token); read.revision } finally { read.bytes.fill(0) }
+            } catch (error: WebDavException) { if (error.kind == WebDavErrorKind.NOT_FOUND) null else throw error }
+            val source = if (intent.operation == "directory") null else readRevision(intent.source)
+            val verified = when (intent.operation) {
+                "create", "recovery" -> source != null && source.sha256 == intent.newSha256
+                "replace" -> source != null && source.sha256 == intent.newSha256 &&
+                    intent.recoveryPath?.let { readRevision(it)?.sha256 == intent.expectedSha256 } == true
+                "move" -> {
+                    val destination = intent.destination?.let { readRevision(it) }
+                    source == null && destination?.sha256 == intent.expectedSha256
+                }
+                "directory" -> client.list(WebDavPath(intent.source).parent).any { it.path.value == intent.source && it.directory }
+                else -> false
+            }
+            check(token)
+            if (verified) { completed(token); reviewReady = false } else problem = ProviderProblem.UNCERTAIN
+        }
+    }
+
+    fun loginBitwarden(url: String, email: String, password: String, captchaResponse: String? = null) {
+        if (busy) return
+        val attempt = ++authRevision
+        reauthenticating = false; recoveringAccountSecurity = false
+        run { token -> acceptLogin(bitwarden.beginLogin(url, email, password, captchaResponse), token, attempt) }
+    }
+    fun reauthenticateBitwarden(password: String, captchaResponse: String? = null) {
+        val account = bitwardenView?.account ?: return
+        if (busy) return
+        clearProtectedDetail()
+        val attempt = ++authRevision
+        reauthenticating = true
+        recoveringAccountSecurity = false
+        run { token -> acceptLogin(bitwarden.reauthenticate(account, password, captchaResponse), token, attempt, account) }
+    }
+    fun recoverBitwardenAccountSecurity(password: String, captchaResponse: String? = null) {
+        val account = bitwardenView?.account ?: return
+        val record = accountSecurityRecord ?: return
+        if (!accountSecurityRecoveryAvailable || busy) return
+        cancelProtectedOperation()
+        val attempt = ++authRevision
+        reauthenticating = true; recoveringAccountSecurity = true
+        run { token -> acceptLogin(bitwarden.recoverAccountSecurity(account, record.id, password, accountSecurityJournal(token, activeKey), captchaResponse), token, attempt, account) }
+    }
+    fun changeBitwardenAccountSecurity(password: String, action: BitwardenAccountSecurityAction, onSaved: () -> Unit = {}) {
+        val account = bitwardenView?.account ?: return
+        if (!accountSecurityAvailable || busy) return
+        run { token ->
+            val owner = ++protectedOperationRevision
+            protectedOperationPending = true
+            try {
+                val outcome = bitwarden.changeAccountSecurity(account, password, action, accountSecurityJournal(token, activeKey))
+                check(token)
+                if (owner != protectedOperationRevision) throw CancellationException("Account operation revoked")
+                persist(connections.copy(bitwarden = connections.bitwarden.map {
+                    if (it.account.providerIdentity() == outcome.account.providerIdentity()) it.copy(account = outcome.account) else it
+                }), token)
+                clearProtectedDetail(); bitwardenView = bitwardenView?.copy(account = outcome.account, accountSecuritySupported = false)
+                problem = if (outcome.record.phase == BitwardenAccountSecurityPhase.UNCERTAIN) ProviderProblem.UNCERTAIN else null
+                message = outcome.record.phase == BitwardenAccountSecurityPhase.CONFIRMED; onSaved()
+            } finally { if (owner == protectedOperationRevision) protectedOperationPending = false }
+        }
+    }
+    private fun accountSecurityJournal(token: Long, key: String) = BitwardenAccountSecurityVaultJournal(vault, backupPayloads, key,
+        { check(token) }, { connections }, { persist(it, token) })
+    fun exportBitwardenAccountRecovery() {
+        val record = accountSecurityRecord ?: connections.bitwardenAccountSecurityHistory[activeKey]?.lastOrNull() ?: return
+        if (!accountSecurityExportAvailable) return
+        run { token ->
+            val bytes = backupPayloads.read(record.id)
+            try {
+                check(token); check(providerSha256(bytes) == record.recoverySha256)
+                files.save(ExchangeSaveRequest("monica-account-recovery.mkv-backup", bytes, "application/octet-stream"))
+                check(token)
+            } finally { bytes.fill(0) }
+        }
+    }
+    fun submitTwoFactor(code: String, provider: Int) {
+        val pending = challenge ?: return
+        val attempt = authRevision
+        val expected = if (reauthenticating) bitwardenView?.account else null
+        run { token -> acceptLogin(bitwarden.submitTwoFactor(pending.pendingSessionId, code, provider), token, attempt, expected) }
+    }
+    fun emailTwoFactor() {
+        val pending = challenge ?: return
+        run { token -> val sent = bitwarden.requestEmailCode(pending.pendingSessionId); check(token); message = sent }
+    }
+    fun cancelLogin() {
+        authRevision++
+        if (reauthenticating || challenge != null) job?.cancel()
+        challenge?.let { bitwarden.cancelLogin(it.pendingSessionId) }
+        challenge = null; captchaSiteKey = null; reauthenticating = false; recoveringAccountSecurity = false
+    }
+    private suspend fun acceptLogin(result: BitwardenVaultLoginResult, token: Long, attempt: Long, expected: BitwardenVaultAccount? = null) {
+        check(token)
+        currentCoroutineContext().ensureActive()
+        if (attempt != authRevision) {
+            if (result is BitwardenVaultLoginResult.ChallengeRequired) bitwarden.cancelLogin(result.challenge.pendingSessionId)
+            return
+        }
+        reviewReady = false
+        when (result) {
+            is BitwardenVaultLoginResult.Ready -> {
+                if (expected != null && (expected.providerIdentity() != result.view.account.providerIdentity() || expected.vaultKeyBase64 != result.view.account.vaultKeyBase64))
+                    throw BitwardenVaultException(BitwardenVaultError.IDENTITY_MISMATCH)
+                if (recoveringAccountSecurity) finishBitwardenAccountSecurity(result.view, token)
+                else publishBitwarden(result.view, token, reauthenticated = expected != null)
+                activeKey = "bitwarden:${result.view.account.providerIdentity()}"; activeName = result.view.account.email
+                challenge = null; captchaSiteKey = null; reauthenticating = false; recoveringAccountSecurity = false
+                page = ProviderPage.BITWARDEN; query = ""; selectedGroup = null; trash = false
+                navigationRevision++
+            }
+            is BitwardenVaultLoginResult.ChallengeRequired -> challenge = result.challenge
+            is BitwardenVaultLoginResult.CaptchaRequired -> { captchaSiteKey = result.siteKey ?: ""; problem = ProviderProblem.AUTHENTICATION }
+            is BitwardenVaultLoginResult.Failure -> throw BitwardenVaultException(result.error)
+        }
+    }
+    private suspend fun finishBitwardenAccountSecurity(view: BitwardenVaultView, token: Long) {
+        val key = "bitwarden:${view.account.providerIdentity()}"
+        val record = connections.pendingBitwardenAccountSecurity[key] ?: error("Account recovery missing")
+        check(record.phase == BitwardenAccountSecurityPhase.RECOVERED && view.account.securityOperationId == null && !view.account.serverDeleted)
+        val previous = connections.bitwarden.single { it.account.providerIdentity() == view.account.providerIdentity() }
+        check(previous.account.vaultKeyBase64 == view.account.vaultKeyBase64 && previous.account.securityOperationId == record.id)
+        persist(connections.copy(
+            bitwarden = connections.bitwarden.map { if (it.account.providerIdentity() == view.account.providerIdentity()) SavedBitwardenConnection(view.account, view.snapshot) else it },
+            pendingWrites = connections.pendingWrites - key,
+            pendingBitwardenAccountSecurity = connections.pendingBitwardenAccountSecurity - key,
+            bitwardenAccountSecurityHistory = connections.bitwardenAccountSecurityHistory + (key to (connections.bitwardenAccountSecurityHistory[key].orEmpty() + record)),
+        ), token)
+        clearProtectedDetail(); bitwardenView = view; message = true
+    }
+    private suspend fun publishBitwarden(view: BitwardenVaultView, token: Long, reauthenticated: Boolean = false, stillCurrent: () -> Boolean = { true }) {
+        check(token)
+        if (!stillCurrent()) throw CancellationException("Provider publication revoked")
+        val previous = connections.bitwarden.firstOrNull { it.account.providerIdentity() == view.account.providerIdentity() }
+        if (previous != null && previous.account.vaultKeyBase64 != view.account.vaultKeyBase64)
+            throw BitwardenVaultException(BitwardenVaultError.IDENTITY_MISMATCH)
+        val retained = view.copy(account = view.account.copy(
+            requiresReconciliation = view.account.requiresReconciliation || previous?.account?.requiresReconciliation == true,
+            requiresReauthentication = view.account.requiresReauthentication || !reauthenticated && previous?.account?.requiresReauthentication == true,
+            securityOperationId = view.account.securityOperationId ?: previous?.account?.securityOperationId,
+            serverDeleted = view.account.serverDeleted || previous?.account?.serverDeleted == true,
+        ))
+        persist(connections.copy(bitwarden = connections.bitwarden.filterNot { it.account.providerIdentity() == view.account.providerIdentity() } +
+            SavedBitwardenConnection(retained.account, retained.snapshot)), token)
+        if (!stillCurrent()) throw CancellationException("Provider publication revoked")
+        clearProtectedDetail()
+        bitwardenView = retained
+    }
+    fun openBitwarden(saved: SavedBitwardenConnection) {
+        if (!busy) cancelSteamReplacementHistory()
+        clearProtectedDetail()
+        run { token ->
+            reviewReady = false
+            val view = bitwarden.restoreCached(saved.account, saved.snapshot); check(token)
+            bitwardenView = view; bitwardenDetailId = null; keepass?.lock(); keepass = null; keepassWorkspace = null
+            activeKey = "bitwarden:${view.account.providerIdentity()}"; activeName = view.account.email
+            navigationRevision++
+            page = ProviderPage.BITWARDEN; query = ""; selectedGroup = null; trash = false
+        }
+    }
+    fun syncBitwarden() {
+        val account = bitwardenView?.account ?: return
+        if (account.requiresReauthentication) { problem = ProviderProblem.AUTHENTICATION; return }
+        if (!busy) { cancelSteamReplacementRecovery(); cancelSteamReplacementHistory() }
+        clearProtectedDetail()
+        run { token ->
+            val frozen = writeFrozen
+            val view = bitwarden.sync(account); check(token)
+            publishBitwarden(view.copy(account = view.account.copy(requiresReconciliation = frozen || view.account.requiresReconciliation)), token)
+            message = true
+        }
+    }
+    fun selectBitwarden(id: String) { if (!busy) { stopBitwardenPageRefresh(); cancelProtectedOperation(); bitwardenDetailId = id } }
+    fun revealProtectedBitwarden(password: String) {
+        val account = bitwardenView?.account ?: return
+        if (account.requiresReauthentication) { problem = ProviderProblem.AUTHENTICATION; return }
+        val detail = bitwardenDetail ?: return
+        if (detail.readOnlyReason != BitwardenVaultReadOnlyReason.PASSWORD_REQUIRED || busy) return
+        val revision = ++detailRevision
+        run { token ->
+            val revealed = bitwarden.revealProtectedCipher(account, detail.id, detail.revisionDate, password)
+            check(token); currentCoroutineContext().ensureActive()
+            if (revision == detailRevision && visible && bitwardenDetailId == detail.id && bitwardenView?.account?.providerIdentity() == account.providerIdentity())
+                protectedDetail = revealed
+        }
+    }
+    /** A lease belongs to the current rendered page, account and dialog/editor state. */
+    fun beginBitwardenPageRefresh(): Long {
+        stopBitwardenPageRefresh()
+        val owner = refreshOwner
+        val account = bitwardenView?.account ?: return owner
+        if (searchVisible) return owner
+        if (account.requiresReauthentication) { problem = ProviderProblem.AUTHENTICATION; return owner }
+        val token = session
+        refreshJob = scope.launch {
+            try {
+                delay(1_200)
+                if (!refreshEligible(owner, token, account)) return@launch
+                bitwardenRefreshing = true
+                val view = bitwarden.sync(account)
+                currentCoroutineContext().ensureActive()
+                if (!refreshEligible(owner, token, account)) return@launch
+                publishBitwarden(view.copy(account = view.account.copy(requiresReconciliation = writeFrozen || view.account.requiresReconciliation)), token)
+            } catch (cancelled: CancellationException) { throw cancelled }
+            catch (failure: Exception) {
+                if (refreshEligible(owner, token, account)) {
+                    problem = when ((failure as? BitwardenVaultException)?.error) {
+                        BitwardenVaultError.AUTHENTICATION, BitwardenVaultError.IDENTITY_MISMATCH -> ProviderProblem.AUTHENTICATION
+                        else -> ProviderProblem.FAILED
+                    }
+                    val blocked = (failure as? BitwardenVaultException)?.account
+                    if (blocked != null && blocked.providerIdentity() == account.providerIdentity() && blocked.vaultKeyBase64 == account.vaultKeyBase64) {
+                        try {
+                            persist(connections.copy(bitwarden = connections.bitwarden.map {
+                                if (it.account.providerIdentity() == blocked.providerIdentity()) it.copy(account = blocked) else it
+                            }), token)
+                            if (refreshEligible(owner, token, account)) bitwardenView = bitwardenView?.copy(account = blocked)
+                        } catch (cancelled: CancellationException) { throw cancelled }
+                        catch (_: Exception) { problem = ProviderProblem.LOCAL_SAVE }
+                    }
+                }
+            } finally { if (owner == refreshOwner) { bitwardenRefreshing = false; refreshJob = null } }
+        }
+        return owner
+    }
+    private fun refreshEligible(owner: Long, token: Long, account: BitwardenVaultAccount) = owner == refreshOwner && token == session &&
+        unlocked && vault.isUnlocked && visible && !busy && !searchVisible && page == ProviderPage.BITWARDEN && bitwardenDetailId == null &&
+        bitwardenView?.account?.providerIdentity() == account.providerIdentity()
+    fun endBitwardenPageRefresh(owner: Long) { if (owner == refreshOwner) stopBitwardenPageRefresh() }
+    private fun stopBitwardenPageRefresh() { refreshOwner++; refreshJob?.cancel(); refreshJob = null; bitwardenRefreshing = false }
+    fun mutateBitwarden(action: suspend (BitwardenVaultService, BitwardenVaultAccount) -> BitwardenVaultView, onSaved: () -> Unit = {}) {
+        val account = bitwardenView?.account ?: return
+        if (account.requiresReauthentication) { problem = ProviderProblem.AUTHENTICATION; return }
+        if (writeFrozen) return
+        run { token ->
+            pending(token)
+            try {
+                val view = action(bitwarden, account); check(token); publishBitwarden(view, token); completed(token); onSaved()
+            } catch (failure: BitwardenVaultException) {
+                if (activeKey !in connections.pendingBitwardenAttachments && failure.error !in setOf(BitwardenVaultError.UNKNOWN_WRITE_RESULT, BitwardenVaultError.LOCKED)) completed(token)
+                throw failure
+            }
+        }
+    }
+    fun addBitwardenAttachment(id: String, revision: String) {
+        if (!backupPayloads.available) { problem = ProviderProblem.UNSUPPORTED; return }
+        mutateBitwarden({ service, account ->
+            val file = files.openBounded(listOf(ExchangeFileType("Attachment", listOf("*"))), 32 * 1024 * 1024)
+                ?: return@mutateBitwarden bitwardenView!!
+            try {
+                val result = service.uploadAttachmentDurably(account, id, revision, file.displayName, file.bytes, attachmentJournal(session, activeKey))
+                finishAttachment(result, session, activeKey)
+                result
+            } finally { file.bytes.fill(0) }
+        })
+    }
+    /** Pick before requesting the password; the selected bytes never authorize an operation. */
+    fun prepareProtectedBitwardenAttachment(id: String, revision: String) {
+        if (!backupPayloads.available || writeFrozen || busy || bitwardenDetail?.let { it.id == id && it.protectedEditable && it.revisionDate == revision } != true) return
+        val owner = detailRevision
+        val key = activeKey
+        run { token ->
+            val file = files.openBounded(listOf(ExchangeFileType("Attachment", listOf("*"))), 32 * 1024 * 1024) ?: return@run
+            var retained = false
+            try {
+                check(token)
+                if (owner != detailRevision || bitwardenDetailId != id || activeKey != key) throw CancellationException("Attachment selection revoked")
+                protectedAttachment?.file?.bytes?.fill(0)
+                protectedAttachment = ProtectedAttachmentSelection(file, token, owner, key, id, revision)
+                protectedAttachmentReady = true; retained = true
+            } finally { if (!retained) file.bytes.fill(0) }
+        }
+    }
+    fun uploadProtectedBitwardenAttachment(password: String, onSaved: () -> Unit = {}) {
+        val selected = protectedAttachment ?: return
+        if (selected.session != session || selected.detailRevision != detailRevision || selected.key != activeKey ||
+            selected.cipherId != bitwardenDetailId || busy || writeFrozen) { cancelProtectedOperation(); return }
+        // Cancellation may wipe the selection while the worker encrypts its own copy.
+        val bytes = selected.file.bytes.copyOf()
+        performProtectedBitwarden(BitwardenProtectedAction.Upload(selected.file.displayName, bytes, attachmentJournal(session, activeKey)), password) {
+            protectedAttachment?.file?.bytes?.fill(0); protectedAttachment = null; protectedAttachmentReady = false
+            onSaved()
+        }
+    }
+    private fun attachmentJournal(token: Long, key: String) = object : BitwardenAttachmentJournal {
+        override val available get() = backupPayloads.available
+        override suspend fun prepare(intent: BitwardenAttachmentIntent, ciphertext: ByteArray) {
+            check(token)
+            check(key in connections.pendingWrites && key !in connections.pendingBitwardenAttachments)
+            backupPayloads.create(intent.id, ciphertext)
+            // Failed metadata publication leaves only an orphan ciphertext, never a network write.
+            persist(connections.copy(pendingBitwardenAttachments = connections.pendingBitwardenAttachments + (key to intent)), token)
+        }
+        override suspend fun save(intent: BitwardenAttachmentIntent) {
+            check(token)
+            val before = connections.pendingBitwardenAttachments[key] ?: error("Recovery intent missing")
+            check(before.id == intent.id && before.copy(phase = intent.phase, attachmentId = intent.attachmentId, uploadType = intent.uploadType) == intent)
+            check(before.attachmentId == null || before.attachmentId == intent.attachmentId)
+            check(intent.phase == BitwardenAttachmentPhase.VERIFIED || intent.phase.ordinal == before.phase.ordinal + 1)
+            persist(connections.copy(pendingBitwardenAttachments = connections.pendingBitwardenAttachments + (key to intent)), token)
+        }
+        override suspend fun load(id: String): BitwardenAttachmentIntent {
+            check(token)
+            return (connections.pendingBitwardenAttachments[key] ?: error("Recovery intent missing")).also { check(it.id == id) }
+        }
+        override suspend fun payload(id: String): ByteArray { load(id); return backupPayloads.read(id) }
+    }
+    internal fun steamReplacementJournal(token: Long, key: String) = object : BitwardenSteamReplacementJournal {
+        override val available get() = backupPayloads.steamReplacement.available
+        override suspend fun prepare(record: BitwardenSteamReplacementRecord, originalCiphertext: ByteArray, uploadCiphertext: ByteArray) {
+            check(token); BitwardenSteamReplacementPolicy.validate(record)
+            check(key in connections.pendingWrites && key !in connections.pendingBitwardenSteamReplacements &&
+                key !in connections.pendingBitwardenAttachments && key !in connections.pendingBitwardenAccountSecurity)
+            check(connections.bitwardenSteamReplacementHistory[key].orEmpty().size < 32)
+            check(originalCiphertext.size == record.originalEncryptedSize && providerSha256(originalCiphertext) == record.originalEncryptedSha256)
+            check(uploadCiphertext.size == record.upload.encryptedSize && providerSha256(uploadCiphertext) == record.upload.encryptedSha256)
+            backupPayloads.steamReplacement.create(record.originalPayloadId, originalCiphertext)
+            backupPayloads.steamReplacement.create(record.id, uploadCiphertext)
+            val old = backupPayloads.steamReplacement.read(record.originalPayloadId)
+            try { check(providerSha256(old) == record.originalEncryptedSha256 && old.size == record.originalEncryptedSize) } finally { old.fill(0) }
+            val new = backupPayloads.steamReplacement.read(record.id)
+            try { check(providerSha256(new) == record.upload.encryptedSha256 && new.size == record.upload.encryptedSize) } finally { new.fill(0) }
+            check(token)
+            persist(connections.copy(pendingBitwardenSteamReplacements = connections.pendingBitwardenSteamReplacements + (key to record)), token)
+        }
+        override suspend fun save(record: BitwardenSteamReplacementRecord) {
+            check(token)
+            val previous = connections.pendingBitwardenSteamReplacements[key] ?: error("Steam replacement receipt missing")
+            BitwardenSteamReplacementPolicy.validateAdvance(previous, record)
+            persist(connections.copy(pendingBitwardenSteamReplacements = connections.pendingBitwardenSteamReplacements + (key to record)), token)
+        }
+        override suspend fun load(id: String): BitwardenSteamReplacementRecord {
+            check(token)
+            check(key in connections.pendingWrites)
+            return requireNotNull(connections.pendingBitwardenSteamReplacements[key]?.takeIf { it.id == id }) {
+                "Pending Steam replacement receipt missing"
+            }.also { BitwardenSteamReplacementPolicy.validate(it) }
+        }
+        override suspend fun originalPayload(id: String): ByteArray = backupPayloads.steamReplacement.read(load(id).originalPayloadId)
+        override suspend fun uploadPayload(id: String): ByteArray { load(id); return backupPayloads.steamReplacement.read(id) }
+        override suspend fun complete(record: BitwardenSteamReplacementRecord, view: BitwardenVaultView) {
+            check(token); BitwardenSteamReplacementPolicy.validate(record)
+            check(record.phase == BitwardenSteamReplacementPhase.VERIFIED && !view.account.requiresReconciliation)
+            val pending = connections.pendingBitwardenSteamReplacements[key]
+            val history = connections.bitwardenSteamReplacementHistory[key].orEmpty()
+            check(key in connections.pendingWrites && pending == record)
+            val previous = connections.bitwarden.single { it.account.providerIdentity() == view.account.providerIdentity() }
+            check(key == "bitwarden:${view.account.providerIdentity()}" && previous.account.vaultKeyBase64 == view.account.vaultKeyBase64 &&
+                previous.account.deviceIdentifier == view.account.deviceIdentifier)
+            persist(connections.copy(
+                bitwarden = connections.bitwarden.map { if (it.account.providerIdentity() == view.account.providerIdentity()) SavedBitwardenConnection(view.account, view.snapshot) else it },
+                pendingWrites = connections.pendingWrites - key,
+                pendingBitwardenSteamReplacements = connections.pendingBitwardenSteamReplacements - key,
+                bitwardenSteamReplacementHistory = connections.bitwardenSteamReplacementHistory +
+                    (key to if (history.any { it.id == record.id }) history else history + record),
+            ), token)
+            bitwardenView = view
+        }
+    }
+    internal fun steamReplacementHistory(token: Long, key: String, expected: BitwardenSteamReplacementRecord) =
+        object : BitwardenSteamReplacementHistory {
+            override val available get() = backupPayloads.steamReplacement.available
+            override suspend fun loadVerified(id: String): BitwardenSteamReplacementRecord {
+                currentCoroutineContext().ensureActive(); check(token)
+                require(id == expected.id && expected.phase == BitwardenSteamReplacementPhase.VERIFIED)
+                require(connections.bitwardenSteamReplacementHistory[key].orEmpty().singleOrNull { it.id == id } == expected)
+                BitwardenSteamReplacementPolicy.validate(expected)
+                return expected
+            }
+            private suspend fun read(id: String, original: Boolean): ByteArray {
+                val record = loadVerified(id)
+                val bytes = backupPayloads.steamReplacement.read(if (original) record.originalPayloadId else record.id)
+                try {
+                    currentCoroutineContext().ensureActive(); check(token); loadVerified(id)
+                    check(bytes.size == if (original) record.originalEncryptedSize else record.upload.encryptedSize)
+                    check(providerSha256(bytes) == if (original) record.originalEncryptedSha256 else record.upload.encryptedSha256)
+                    currentCoroutineContext().ensureActive(); check(token)
+                    return bytes
+                } catch (failure: Throwable) { bytes.fill(0); throw failure }
+            }
+            override suspend fun originalPayload(id: String) = read(id, true)
+            override suspend fun uploadPayload(id: String) = read(id, false)
+        }
+
+    private suspend fun finishAttachment(view: BitwardenVaultView, token: Long, key: String) {
+        check(token)
+        val intent = connections.pendingBitwardenAttachments[key] ?: error("Recovery intent missing")
+        check(intent.phase == BitwardenAttachmentPhase.VERIFIED && !view.account.requiresReconciliation)
+        val previous = connections.bitwarden.single { it.account.providerIdentity() == view.account.providerIdentity() }
+        check(previous.account.vaultKeyBase64 == view.account.vaultKeyBase64 && key == "bitwarden:${view.account.providerIdentity()}")
+        // Snapshot, proof receipt and release of this write gate are one local-vault publication.
+        persist(connections.copy(
+            bitwarden = connections.bitwarden.map { if (it.account.providerIdentity() == view.account.providerIdentity()) SavedBitwardenConnection(view.account, view.snapshot) else it },
+            pendingWrites = connections.pendingWrites - key,
+            pendingBitwardenAttachments = connections.pendingBitwardenAttachments - key,
+        ), token)
+        bitwardenView = view
+        try { backupPayloads.remove(intent.id) } catch (cancelled: CancellationException) { throw cancelled } catch (_: Exception) { /* A proved orphan ciphertext may remain. */ }
+    }
+    fun openSteamReplacementHistory(key: String) {
+        if (busy || steamReplacementHistoryBusy || key !in steamReplacementHistoryKeys || !backupPayloads.steamReplacement.available) return
+        cancelSteamReplacementRecovery(); cancelSteamReplacementHistory()
+        run { token ->
+            val saved = connections.bitwarden.single { "bitwarden:${it.account.providerIdentity()}" == key }
+            val view = bitwardenView?.takeIf { activeKey == key } ?: bitwarden.restoreCached(saved.account, saved.snapshot)
+            check(token); check(saved == connections.bitwarden.single { "bitwarden:${it.account.providerIdentity()}" == key })
+            bitwardenView = view; bitwardenDetailId = null; keepass?.lock(); keepass = null; keepassWorkspace = null
+            activeKey = key; activeName = view.account.email; navigationRevision++; page = ProviderPage.BITWARDEN
+            clearProtectedDetail(); steamReplacementHistoryVisible = true
+        }
+    }
+
+    fun reviewSteamReplacementHistory(id: String) {
+        if (!steamReplacementHistoryVisible || busy || !foreground || !unlocked || !vault.isUnlocked) return
+        val record = connections.bitwardenSteamReplacementHistory[activeKey].orEmpty().singleOrNull { it.id == id } ?: return
+        try { BitwardenSteamReplacementPolicy.validate(record) } catch (_: Exception) { problem = ProviderProblem.CONFLICT; return }
+        val view = bitwardenView ?: return
+        val saved = connections.bitwarden.singleOrNull { "bitwarden:${it.account.providerIdentity()}" == activeKey } ?: return
+        val cipher = view.ciphers.singleOrNull { it.id == record.cipherId }
+        val final = kotlinx.serialization.json.Json.parseToJsonElement(requireNotNull(record.finalCipherJson)) as kotlinx.serialization.json.JsonObject
+        val finalRevision = (final["revisionDate"] as? kotlinx.serialization.json.JsonPrimitive)?.content
+        val original = kotlinx.serialization.json.Json.parseToJsonElement(record.originalCipherJson) as kotlinx.serialization.json.JsonObject
+        val protected = cipher?.reprompt == 1 || (original["reprompt"] as? kotlinx.serialization.json.JsonPrimitive)?.content == "1"
+        // This admits only a fresh password prompt. The service still proves the complete native state and both MACs before writing.
+        val passwordRequired = protected && cipher?.readOnlyReason == BitwardenVaultReadOnlyReason.PASSWORD_REQUIRED && cipher.deletedDate == null
+        steamReplacementHistoryReview = SteamReplacementHistoryReview(activeKey, cipher?.name?.takeIf(String::isNotBlank) ?: record.cipherId, activeName,
+            record.originalRevision, protected, !writeFrozen && !view.account.requiresReauthentication &&
+                connections.bitwardenSteamReplacementHistory[activeKey].orEmpty().size < 32 &&
+                cipher != null && cipher.revisionDate == finalRevision && (passwordRequired ||
+                    cipher.attachments.any { it.id == record.upload.attachmentId } && (cipher.editable || cipher.protectedEditable)),
+            record, saved, view, session, navigationRevision, vault.sessionGeneration)
+    }
+
+    fun cancelSteamReplacementHistory() {
+        steamReplacementHistoryReview = null; steamReplacementHistoryVisible = false
+        if (steamReplacementHistoryBusy) { job?.cancel(); cancelNativeSteamWrite() }
+    }
+
+    fun closeSteamReplacementHistoryReview() {
+        if (steamReplacementHistoryBusy) cancelSteamReplacementHistory() else steamReplacementHistoryReview = null
+    }
+
+    fun restoreSteamReplacementHistory(review: SteamReplacementHistoryReview, password: String? = null) {
+        if (busy || steamReplacementHistoryBusy || steamReplacementHistoryReview !== review || !review.canRestore ||
+            !steamReplacementHistoryVisible || !foreground || !unlocked || !vault.isUnlocked || writeFrozen ||
+            review.session != session || review.navigation != navigationRevision || review.generation != vault.sessionGeneration ||
+            activeKey != review.key || bitwardenView != review.view ||
+            connections.bitwardenSteamReplacementHistory[review.key].orEmpty().singleOrNull { it.id == review.record.id } != review.record ||
+            connections.bitwarden.singleOrNull { "bitwarden:${it.account.providerIdentity()}" == review.key } != review.connection ||
+            review.requiresPassword && password == null) return
+        // Consumes this confirmation before either password verification or network work.
+        steamReplacementHistoryReview = SteamReplacementHistoryReview(review.key, review.title, review.sourceName, review.originalRevision,
+            review.requiresPassword, false, review.record, review.connection, review.view, review.session, review.navigation, review.generation)
+        run { token ->
+            val owner = NativeSteamWriteOwner(token, navigationRevision, activeKey, review.view, currentCoroutineContext().job)
+            nativeSteamWriteOwner = owner; steamReplacementHistoryBusy = true
+            val retained = steamReplacementHistory(token, owner.key, review.record)
+            val history = object : BitwardenSteamReplacementHistory by retained {
+                override suspend fun loadVerified(id: String): BitwardenSteamReplacementRecord {
+                    checkSteamWrite(owner); return retained.loadVerified(id).also { checkSteamWrite(owner) }
+                }
+                private suspend fun read(id: String, original: Boolean): ByteArray {
+                    checkSteamWrite(owner)
+                    val bytes = if (original) retained.originalPayload(id) else retained.uploadPayload(id)
+                    try { checkSteamWrite(owner); return bytes } catch (failure: Throwable) { bytes.fill(0); throw failure }
+                }
+                override suspend fun originalPayload(id: String) = read(id, true)
+                override suspend fun uploadPayload(id: String) = read(id, false)
+            }
+            try {
+                pending(token, owner.key); checkSteamWrite(owner)
+                val journal = ownedSteamReplacementJournal(owner)
+                val outcome = if (review.requiresPassword) {
+                    val cipher = review.view.ciphers.singleOrNull { it.id == review.record.cipherId }
+                        ?: throw BitwardenVaultException(BitwardenVaultError.CONFLICT)
+                    (bitwarden.performProtectedCipherOperation(review.view.account, cipher.id, cipher.revisionDate, requireNotNull(password),
+                        BitwardenProtectedAction.RestoreSteamReplacement(review.record.id, history, journal)) as BitwardenProtectedResult.SteamReplacement).outcome
+                } else bitwarden.restoreSteamReplacement(review.view.account, review.record.id, history, journal)
+                checkSteamWrite(owner)
+                check(outcome.record.restoredFromId == review.record.id && outcome.record.phase == BitwardenSteamReplacementPhase.VERIFIED &&
+                    owner.key !in connections.pendingWrites && bitwardenView == outcome.view)
+                clearProtectedDetail(); steamReplacementHistoryReview = null; steamReplacementHistoryVisible = false; message = true
+            } catch (failure: BitwardenVaultException) {
+                checkSteamWrite(owner)
+                if (owner.key !in connections.pendingBitwardenSteamReplacements && failure.error !in
+                    setOf(BitwardenVaultError.UNKNOWN_WRITE_RESULT, BitwardenVaultError.LOCKED)) completed(token, owner.key)
+                throw failure
+            } finally {
+                if (nativeSteamWriteOwner === owner) nativeSteamWriteOwner = null
+                steamReplacementHistoryBusy = false
+            }
+        }
+    }
+
+    private fun newSteamRecoveryReview(canContinue: Boolean = false): SteamReplacementRecoveryReview {
+        val record = requireNotNull(connections.pendingBitwardenSteamReplacements[activeKey])
+        BitwardenSteamReplacementPolicy.validate(record)
+        check(activeKey in connections.pendingWrites)
+        val view = requireNotNull(bitwardenView)
+        val connection = connections.bitwarden.single { "bitwarden:${it.account.providerIdentity()}" == activeKey }
+        val cipher = view.ciphers.singleOrNull { it.id == record.cipherId }
+        val original = kotlinx.serialization.json.Json.parseToJsonElement(record.originalCipherJson) as kotlinx.serialization.json.JsonObject
+        val reprompt = (original["reprompt"] as? kotlinx.serialization.json.JsonPrimitive)?.content == "1"
+        return SteamReplacementRecoveryReview(activeKey, cipher?.name ?: record.cipherId, activeName, record.phase,
+            reprompt || cipher?.reprompt == 1, canContinue && record.phase == BitwardenSteamReplacementPhase.READY_TO_REMOVE,
+            record, connection, view, session, navigationRevision, vault.sessionGeneration)
+    }
+
+    /** Reachable from a hydrated receipt even when the process-only Steam source has retired. */
+    fun openSteamReplacementRecovery(key: String) {
+        if (busy || steamReplacementRecoveryBusy || !backupPayloads.available || key !in steamReplacementRecoveryKeys) return
+        cancelSteamReplacementHistory()
+        steamReplacementRecoveryReview = null
+        run { token ->
+            val saved = connections.bitwarden.single { "bitwarden:${it.account.providerIdentity()}" == key }
+            val view = bitwardenView?.takeIf { activeKey == key } ?: bitwarden.restoreCached(saved.account, saved.snapshot)
+            check(token)
+            check(saved == connections.bitwarden.single { "bitwarden:${it.account.providerIdentity()}" == key })
+            bitwardenView = view; bitwardenDetailId = null; keepass?.lock(); keepass = null; keepassWorkspace = null
+            activeKey = key; activeName = view.account.email; navigationRevision++; page = ProviderPage.BITWARDEN
+            clearProtectedDetail()
+            steamReplacementRecoveryReview = newSteamRecoveryReview()
+        }
+    }
+
+    fun cancelSteamReplacementRecovery() {
+        steamReplacementRecoveryReview = null
+        if (steamReplacementRecoveryBusy) { job?.cancel(); cancelNativeSteamWrite() }
+    }
+
+    /** Reconciliation is read-only for upload/removal; continuation consumes a fresh READY review. */
+    fun recoverSteamReplacement(review: SteamReplacementRecoveryReview, removeOriginal: Boolean = false, password: String? = null) {
+        if (busy || steamReplacementRecoveryBusy || steamReplacementRecoveryReview !== review || !backupPayloads.available ||
+            !foreground || !unlocked || !vault.isUnlocked || review.session != session ||
+            review.navigation != navigationRevision || review.generation != vault.sessionGeneration ||
+            activeKey != review.key || bitwardenView != review.view ||
+            connections.pendingBitwardenSteamReplacements[review.key] != review.record ||
+            connections.bitwarden.singleOrNull { "bitwarden:${it.account.providerIdentity()}" == review.key } != review.connection ||
+            review.key !in connections.pendingWrites || review.view.account.requiresReauthentication ||
+            review.view.account.serverDeleted || review.view.account.securityOperationId != null ||
+            removeOriginal && !review.canContinue || review.requiresPassword && password == null) return
+        // Remove the continuation grant before any suspended operation or password verification.
+        steamReplacementRecoveryReview = newSteamRecoveryReview()
+        run { token ->
+            val owner = NativeSteamWriteOwner(token, navigationRevision, activeKey, review.view, currentCoroutineContext().job)
+            nativeSteamWriteOwner = owner; steamReplacementRecoveryBusy = true
+            try {
+                val journal = ownedSteamReplacementJournal(owner)
+                val outcome = if (review.requiresPassword) {
+                    val cipher = review.view.ciphers.singleOrNull { it.id == review.record.cipherId }
+                        ?: throw BitwardenVaultException(BitwardenVaultError.CONFLICT)
+                    val action = BitwardenProtectedAction.RecoverSteamReplacement(review.record.id, journal, removeOriginal)
+                    (bitwarden.performProtectedCipherOperation(review.view.account, cipher.id, cipher.revisionDate,
+                        requireNotNull(password), action) as BitwardenProtectedResult.SteamReplacement).outcome
+                } else bitwarden.recoverSteamReplacement(review.view.account, review.record.id, journal, removeOriginal)
+                checkSteamWrite(owner)
+                check(outcome.record.id == review.record.id && outcome.view.account.providerIdentity() == review.view.account.providerIdentity() &&
+                    outcome.view.account.vaultKeyBase64 == review.view.account.vaultKeyBase64 &&
+                    outcome.view.account.deviceIdentifier == review.view.account.deviceIdentifier)
+                if (outcome.record.phase == BitwardenSteamReplacementPhase.VERIFIED) {
+                    check(review.key !in connections.pendingWrites && bitwardenView == outcome.view)
+                    steamReplacementRecoveryReview = null
+                } else {
+                    check(outcome.record == connections.pendingBitwardenSteamReplacements[review.key] &&
+                        review.key in connections.pendingWrites && outcome.view.account.requiresReconciliation)
+                    persist(connections.copy(bitwarden = connections.bitwarden.map {
+                        if (it.account.providerIdentity() == outcome.view.account.providerIdentity())
+                            SavedBitwardenConnection(outcome.view.account, outcome.view.snapshot) else it
+                    }), token)
+                    checkSteamWrite(owner); bitwardenView = outcome.view
+                    steamReplacementRecoveryReview = newSteamRecoveryReview(canContinue = true)
+                }
+                clearProtectedDetail(); message = true
+            } finally {
+                if (nativeSteamWriteOwner === owner) nativeSteamWriteOwner = null
+                steamReplacementRecoveryBusy = false
+            }
+        }
+    }
+
+    fun recoverBitwardenAttachment(password: String? = null) {
+        val account = bitwardenView?.account ?: return
+        val key = activeKey
+        val intent = connections.pendingBitwardenAttachments[key] ?: return
+        if (!attachmentRecoveryAvailable || account.requiresReauthentication) return
+        if (attachmentRecoveryRequiresPassword) {
+            if (password == null || bitwardenDetailId != intent.cipherId) return
+            performProtectedBitwarden(BitwardenProtectedAction.RecoverAttachment(intent.id, attachmentJournal(session, key)), password)
+            return
+        }
+        run { token ->
+            val view = bitwarden.recoverAttachment(account, intent.id, attachmentJournal(token, key))
+            finishAttachment(view, token, key)
+            clearProtectedDetail(); message = true
+        }
+    }
+    fun performProtectedBitwarden(action: BitwardenProtectedAction, password: String, onSaved: () -> Unit = {}) {
+        performProtectedBitwardenInternal(action, password, null, onSaved)
+    }
+    fun readProtectedSteamGuard(password: String, clipboard: com.monicapass.kmp.platform.SensitiveClipboard? = null, onSaved: () -> Unit = {}) {
+        val detail = bitwardenDetail ?: return
+        if (!com.monicapass.kmp.steam.BitwardenSteamPayload.protectedReadable(detail)) return
+        clearProtectedSteamGuard()
+        performProtectedBitwardenInternal(BitwardenProtectedAction.SteamGuard, password, clipboard, onSaved)
+    }
+    private fun performProtectedBitwardenInternal(action: BitwardenProtectedAction, password: String,
+        guardClipboard: com.monicapass.kmp.platform.SensitiveClipboard?, onSaved: () -> Unit) {
+        val detail = bitwardenDetail ?: return
+        val account = bitwardenView?.account ?: return
+        val reading = action is BitwardenProtectedAction.Download || action == BitwardenProtectedAction.SteamGuard
+        val recovering = action is BitwardenProtectedAction.RecoverAttachment || action is BitwardenProtectedAction.RecoverSteamReplacement
+        if (detail.reprompt != 1 || !reading && !recovering && writeFrozen || account.requiresReauthentication || busy || !foreground || !unlocked || !vault.isUnlocked) {
+            if (action is BitwardenProtectedAction.Upload) action.bytes.fill(0)
+            return
+        }
+        run { token ->
+            val owner = ++protectedOperationRevision
+            val detailOwner = detailRevision
+            protectedOperationPending = true
+            protectedSteamReadPending = action == BitwardenProtectedAction.SteamGuard
+            try {
+                if (!reading && !recovering) pending(token)
+                val result = bitwarden.performProtectedCipherOperation(account, detail.id, detail.revisionDate, password, action)
+                try {
+                    check(token)
+                    if (owner != protectedOperationRevision || detailOwner != detailRevision || detail.id != bitwardenDetailId) throw CancellationException("Protected operation revoked")
+                    when (result) {
+                        is BitwardenProtectedResult.SteamReplacement -> {
+                            val outcome = result.outcome
+                            check(outcome.record == connections.pendingBitwardenSteamReplacements[activeKey] ||
+                                connections.bitwardenSteamReplacementHistory[activeKey].orEmpty().any { it == outcome.record })
+                            bitwardenView = outcome.view; clearProtectedDetail(); message = true; onSaved()
+                        }
+                        is BitwardenProtectedResult.View -> {
+                            if (action is BitwardenProtectedAction.Upload || recovering) finishAttachment(result.view, token, activeKey)
+                            else { publishBitwarden(result.view, token); completed(token) }
+                            clearProtectedDetail()
+                            message = true; onSaved()
+                        }
+                        is BitwardenProtectedResult.Bytes -> {
+                            val selected = detail.attachments.singleOrNull { it.id == (action as BitwardenProtectedAction.Download).attachmentId }
+                                ?: throw BitwardenVaultException(BitwardenVaultError.CONFLICT)
+                            files.save(ExchangeSaveRequest(selected.fileName, result.bytes, "application/octet-stream")); check(token); message = true; onSaved()
+                        }
+                        is BitwardenProtectedResult.SteamGuard -> {
+                            fun current() = token == session && owner == protectedOperationRevision && detailOwner == detailRevision &&
+                                detail.id == bitwardenDetailId && foreground && unlocked && vault.isUnlocked &&
+                                result.guard.window == backupClock() / 30_000L && job?.isActive == true
+                            if (action != BitwardenProtectedAction.SteamGuard || !current()) throw CancellationException("Guard proof expired")
+                            if (guardClipboard == null) protectedSteamGuard = result.guard
+                            else {
+                                val remaining = (result.guard.window + 1) * 30_000L - backupClock()
+                                // 30_000 is the configurable default sentinel, not an explicit bounded lease.
+                                if (!guardClipboard.copySensitiveIfCurrent(result.guard.code, remaining.coerceIn(1L, 29_999L), ::current))
+                                    throw CancellationException("Guard copy revoked")
+                            }
+                            onSaved()
+                        }
+                        is BitwardenProtectedResult.SteamOnlineSource -> {
+                            result.lease.close()
+                            throw BitwardenVaultException(BitwardenVaultError.UNSUPPORTED)
+                        }
+                    }
+                } finally { if (result is BitwardenProtectedResult.Bytes) result.bytes.fill(0) }
+            } catch (failure: BitwardenVaultException) {
+                if (!reading && !recovering && activeKey !in connections.pendingBitwardenAttachments &&
+                    activeKey !in connections.pendingBitwardenSteamReplacements && failure.error !in setOf(BitwardenVaultError.UNKNOWN_WRITE_RESULT, BitwardenVaultError.LOCKED)) completed(token)
+                throw failure
+            } finally {
+                if (action is BitwardenProtectedAction.Upload) {
+                    action.bytes.fill(0)
+                    if (activeKey in connections.pendingBitwardenAttachments) {
+                        protectedAttachment?.file?.bytes?.fill(0); protectedAttachment = null; protectedAttachmentReady = false
+                    }
+                }
+                if (owner == protectedOperationRevision) { protectedOperationPending = false; protectedSteamReadPending = false }
+            }
+        }
+    }
+    fun downloadBitwardenAttachment(id: String, attachment: BitwardenVaultAttachment) {
+        val account = bitwardenView?.account ?: return
+        run { token ->
+            val bytes = bitwarden.downloadAttachment(account, id, attachment.id)
+            try { check(token); files.save(ExchangeSaveRequest(attachment.fileName, bytes, "application/octet-stream")); check(token) }
+            finally { bytes.fill(0) }
+        }
+    }
+    fun forget(key: String) {
+        if (busy || key in connections.pendingWrites) return
+        run { token ->
+            check(token)
+            try {
+                val saved = vault.forgetProviderConnection(key, connections, checkNotNull(vaultGeneration))
+                check(token)
+                connections = saved
+            } catch (failure: IllegalStateException) {
+                refreshConnections(token)
+                throw failure
+            }
+        }
+    }
+}
+
+/** Remote native writes first create and verify an encrypted recovery file, then use strong CAS. */
+internal class RemoteKeePassSource(
+    private val client: WebDavClient,
+    private val path: WebDavPath,
+    private val onPending: suspend (PendingWebDavWrite) -> Unit,
+    private val onCompleted: suspend () -> Unit,
+    private val guard: () -> Unit,
+) : KeePassSource {
+    override val writable get() = observed?.canReplace ?: true
+    private var observed: WebDavRevision? = null
+    override suspend fun read(): KeePassSourceSnapshot {
+        guard(); val read = client.read(path)
+        try {
+            guard(); observed = read.revision
+            return KeePassSourceSnapshot(read.bytes, read.revision.sha256)
+        } catch (failure: Exception) { read.bytes.fill(0); throw failure }
+    }
+    override suspend fun write(expectedRevision: String, previousBytes: ByteArray, newBytes: ByteArray, ensureActive: () -> Unit): String {
+        val revision = observed ?: throw KeePassProviderException(KeePassFailureCode.CONFLICT)
+        if (!revision.canReplace) throw KeePassProviderException(KeePassFailureCode.READ_ONLY)
+        if (revision.sha256 != expectedRevision) throw KeePassProviderException(KeePassFailureCode.CONFLICT)
+        if (previousBytes.size.toLong() != revision.sizeBytes || providerSha256(previousBytes) != revision.sha256) throw KeePassProviderException(KeePassFailureCode.CONFLICT)
+        guard(); ensureActive()
+        // Deterministic revision name prevents duplicate backups after reconnecting.
+        val backup = path.parent.child("${path.name}.${revision.sha256}.monica-recovery")
+        onPending(PendingWebDavWrite("recovery", backup.value, newSha256 = revision.sha256))
+        guard(); ensureActive()
+        when (client.create(backup, previousBytes)) {
+            is WebDavWriteResult.Written -> Unit
+            WebDavWriteResult.Conflict -> {
+                val read = client.read(backup)
+                try { if (!read.bytes.contentEquals(previousBytes)) throw KeePassProviderException(KeePassFailureCode.RECOVERY_FAILED) }
+                finally { read.bytes.fill(0) }
+            }
+            is WebDavWriteResult.Uncertain -> throw KeePassProviderException(KeePassFailureCode.WRITE_UNCERTAIN)
+        }
+        guard(); ensureActive()
+        onPending(PendingWebDavWrite("replace", path.value, expectedSha256 = revision.sha256, newSha256 = providerSha256(newBytes), expectedEtag = revision.etag, recoveryPath = backup.value))
+        guard(); ensureActive()
+        return accept(client.replace(path, newBytes, revision))
+    }
+    override suspend fun create(newBytes: ByteArray, ensureActive: () -> Unit): String {
+        guard(); ensureActive(); onPending(PendingWebDavWrite("create", path.value, newSha256 = providerSha256(newBytes)))
+        guard(); ensureActive()
+        return accept(client.create(path, newBytes))
+    }
+    private suspend fun accept(result: WebDavWriteResult): String {
+        guard()
+        return when (result) {
+            is WebDavWriteResult.Written -> { observed = result.revision; onCompleted(); result.revision.sha256 }
+            WebDavWriteResult.Conflict -> { onCompleted(); throw KeePassProviderException(KeePassFailureCode.CONFLICT) }
+            is WebDavWriteResult.Uncertain -> throw KeePassProviderException(KeePassFailureCode.WRITE_UNCERTAIN)
+        }
+    }
+}

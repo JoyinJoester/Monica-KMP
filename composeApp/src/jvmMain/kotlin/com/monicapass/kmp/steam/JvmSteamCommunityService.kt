@@ -13,6 +13,7 @@ import javax.crypto.Mac
 import javax.crypto.spec.SecretKeySpec
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.withContext
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonArray
@@ -35,60 +36,13 @@ class JvmSteamHttpTransport(
     private val maxResponseBytes: Int = 32 * 1024 * 1024,
     private val allowedHost: (String?) -> Boolean = { isAllowedCommunityHost(it) },
 ) : SteamHttpTransport {
-    override suspend fun execute(request: SteamHttpRequest): SteamHttpResponse = withContext(Dispatchers.IO) {
-        val uri = runCatching { URI(request.url) }
-            .getOrElse { throw SteamNetworkException("Steam URL 无效", it) }
-        require(uri.scheme.equals("https", ignoreCase = true)) { "Steam 仅允许 HTTPS 请求" }
-        require(allowedHost(uri.host)) { "Steam 请求域名不在允许范围内" }
-        val connection = (URL(request.url).openConnection() as? HttpURLConnection)
-            ?: throw SteamNetworkException("当前平台不支持 HTTP 连接")
-        try {
-            connection.instanceFollowRedirects = false
-            connection.connectTimeout = connectTimeoutMillis
-            connection.readTimeout = readTimeoutMillis
-            connection.requestMethod = request.method.uppercase()
-            request.headers.forEach { (name, value) -> connection.setRequestProperty(name, value) }
-            request.body?.let { body ->
-                connection.doOutput = true
-                connection.setFixedLengthStreamingMode(body.size)
-                connection.outputStream.use { it.write(body) }
-            }
-            val status = connection.responseCode
-            val stream = if (status in 200..399) connection.inputStream else connection.errorStream
-            val body = stream?.use { readBounded(it, maxResponseBytes) } ?: ByteArray(0)
-            val headers = connection.headerFields
-                .filterKeys { it != null }
-                .mapKeys { it.key.orEmpty() }
-                .mapValues { it.value.orEmpty() }
-            SteamHttpResponse(
-                statusCode = status,
-                headers = headers,
-                body = body,
-                requestUrl = request.url,
-            )
-        } catch (failure: SteamNetworkException) {
-            throw failure
-        } catch (failure: CancellationException) {
-            throw failure
-        } catch (failure: Throwable) {
-            throw SteamNetworkException("Steam 网络请求失败", failure)
-        } finally {
-            connection.disconnect()
-        }
-    }
-
-    private fun readBounded(input: java.io.InputStream, maxBytes: Int): ByteArray {
-        val output = ByteArrayOutputStream()
-        val buffer = ByteArray(DEFAULT_BUFFER_SIZE)
-        var total = 0
-        while (true) {
-            val count = input.read(buffer)
-            if (count < 0) break
-            total += count
-            if (total > maxBytes) throw SteamNetworkException("Steam 响应超过大小限制")
-            output.write(buffer, 0, count)
-        }
-        return output.toByteArray()
+    private val client = com.monicapass.kmp.send.JvmBitwardenHttpTransport(connectTimeoutMillis, readTimeoutMillis, maxResponseBytes)
+    override suspend fun execute(request: SteamHttpRequest): SteamHttpResponse {
+        val uri = URI(request.url)
+        require(uri.scheme.equals("https", true) && allowedHost(uri.host) && uri.userInfo == null && uri.fragment == null)
+        kotlinx.coroutines.currentCoroutineContext().ensureActive()
+        val response = client.execute(com.monicapass.kmp.send.BitwardenHttpRequest(request.method, request.url, request.headers, request.body))
+        return SteamHttpResponse(response.statusCode, response.headers, response.body, request.url)
     }
 
     companion object {
@@ -102,7 +56,26 @@ class JvmSteamHttpTransport(
 class JvmSteamCommunityService(
     private val transport: SteamHttpTransport = JvmSteamHttpTransport(),
     private val json: Json = Json { ignoreUnknownKeys = true },
+    private val imageTransport: SteamHttpTransport = JvmSteamHttpTransport(maxResponseBytes = 2 * 1024 * 1024,
+        allowedHost = { host -> host != null && (host == "steamstatic.com" || host.endsWith(".steamstatic.com") ||
+            host == "steamusercontent.com" || host.endsWith(".steamusercontent.com")) }),
 ) : SteamCommunityService {
+    private val imageSlots = kotlinx.coroutines.sync.Semaphore(3)
+
+    override suspend fun fetchItemImage(url: String): ByteArray? {
+        if (url.isBlank()) return null
+        val uri = URI(url)
+        val host = uri.host?.lowercase().orEmpty()
+        require(uri.scheme == "https" && uri.rawUserInfo == null && uri.fragment == null && (uri.port == -1 || uri.port == 443) &&
+            (host == "steamstatic.com" || host.endsWith(".steamstatic.com") || host == "steamusercontent.com" || host.endsWith(".steamusercontent.com")))
+        imageSlots.acquire()
+        try {
+            val response = imageTransport.execute(SteamHttpRequest("GET", url, headers = mapOf("Accept" to "image/png,image/jpeg,image/webp")))
+            require(response.statusCode == 200 && response.body.size in 1..2 * 1024 * 1024)
+            require(com.monicapass.kmp.platform.hasCompletePhotoContainer(response.body))
+            return response.body
+        } finally { imageSlots.release() }
+    }
     override suspend fun fetchConfirmations(
         session: SteamSession,
         nowSeconds: Long,
@@ -119,8 +92,10 @@ class JvmSteamCommunityService(
             "tag" to "list",
         )
         val payload = communityGetJson("/mobileconf/getlist", query, session.cookies())
-        if (payload.boolValue("success") != true) return emptyList()
-        return SteamNetworkParsers.parseConfirmationPayload(payload)
+        require(payload.boolValue("success") == true && payload["conf"] is JsonArray) { "Steam confirmation refresh failed" }
+        val results = SteamNetworkParsers.parseConfirmationPayload(payload)
+        require(results.size == (payload["conf"] as JsonArray).size) { "Incomplete Steam confirmation list" }
+        return results
     }
 
     override suspend fun respondConfirmation(
@@ -178,6 +153,7 @@ class JvmSteamCommunityService(
             query = query,
             cookies = marketCookies(session),
         )
+        require(payload.boolValue("success") != false && payload["assets"] is JsonArray && payload["descriptions"] is JsonArray) { "Steam inventory refresh failed" }
         return SteamNetworkParsers.parseInventoryPage(payload)
     }
 
@@ -233,6 +209,7 @@ class JvmSteamCommunityService(
             ),
             cookies = marketCookies(session),
         )
+        require(payload.boolValue("success") != false && payload["num_active_listings"] is JsonPrimitive && payload["listings"] is JsonArray) { "Steam listing refresh failed" }
         return SteamNetworkParsers.parseListingsPage(payload, normalizedStart, normalizedCount)
     }
 
@@ -364,7 +341,7 @@ class JvmSteamCommunityService(
 
     private fun parseJsonResponse(response: SteamHttpResponse): JsonObject {
         val body = response.body.decodeToString().trim()
-        if (body.isBlank() || !body.startsWith("{")) return JsonObject(emptyMap())
+        require(body.isNotBlank() && body.startsWith("{")) { "Steam response is incomplete" }
         return runCatching { json.parseToJsonElement(body).jsonObject }
             .getOrElse { throw SteamNetworkException("Steam 返回的 JSON 无法解析", it) }
     }
@@ -468,9 +445,9 @@ object SteamNetworkParsers {
     private const val ITEM_IMAGE_BASE = "https://community.fastly.steamstatic.com/economy/image/"
 
     fun parseInventoryOverviewHtml(html: String, json: Json = Json { ignoreUnknownKeys = true }): SteamInventoryOverview {
-        val apps = extractJsonObject(html, "g_rgAppContextData", json)
+        val apps = requireNotNull(extractJsonObject(html, "g_rgAppContextData", json)) { "Steam inventory page is unavailable" }
         val walletObject = extractJsonObject(html, "g_rgWalletInfo", json)
-        val wallet = walletObject?.let(::parseWallet) ?: SteamWalletInfo.Fallback
+        val wallet = walletObject?.let(::parseWallet) ?: SteamWalletInfo.Fallback.copy(currency = 0)
         val games = buildList {
             apps?.forEach { (appIdText, rawApp) ->
                 val app = rawApp as? JsonObject ?: return@forEach
@@ -496,20 +473,25 @@ object SteamNetworkParsers {
     }
 
     fun parseInventoryPage(payload: JsonObject): SteamInventoryPage {
-        val descriptions = (payload["descriptions"] as? JsonArray).orEmpty()
-            .mapNotNull { it as? JsonObject }
-            .associateBy { "${it.stringValue("classid")}_${it.stringValue("instanceid")}" }
-        val items = (payload["assets"] as? JsonArray).orEmpty().mapNotNull { rawAsset ->
-            val asset = rawAsset as? JsonObject ?: return@mapNotNull null
+        val descriptions = requireNotNull(payload["descriptions"] as? JsonArray)
+            .map { requireNotNull(it as? JsonObject) }
+            .groupBy { "${it.stringValue("classid")}_${it.stringValue("instanceid")}" }
+        require(descriptions.values.all { rows -> rows.distinct().size == 1 }) { "Ambiguous Steam descriptions" }
+        val items = requireNotNull(payload["assets"] as? JsonArray).map { rawAsset ->
+            val asset = requireNotNull(rawAsset as? JsonObject)
             val key = "${asset.stringValue("classid")}_${asset.stringValue("instanceid")}"
-            val description = descriptions[key] ?: return@mapNotNull null
+            val description = requireNotNull(descriptions[key]?.firstOrNull()) { "Missing Steam asset description" }
+            require(asset.intValue("appid") > 0 && listOf("contextid", "assetid", "classid", "instanceid").all {
+                asset.stringValue(it).matches(Regex("[0-9]+"))
+            } && asset.intValue("amount") > 0) { "Invalid Steam asset" }
+            require(description.boolValue("marketable") != null && description.boolValue("tradable") != null)
             SteamInventoryItem(
                 appId = asset.intValue("appid"),
                 contextId = asset.stringValue("contextid"),
                 assetId = asset.stringValue("assetid"),
                 classId = asset.stringValue("classid"),
                 instanceId = asset.stringValue("instanceid"),
-                amount = asset.intValue("amount").coerceAtLeast(1),
+                amount = asset.intValue("amount"),
                 marketHashName = description.stringValue("market_hash_name"),
                 name = description.stringValue("name").ifBlank { description.stringValue("market_name") },
                 type = description.stringValue("type"),
@@ -520,6 +502,9 @@ object SteamNetworkParsers {
                 publisherFeePercent = description.doubleValueOrNull("market_fee"),
             )
         }
+        require(items.distinctBy { Triple(it.appId, it.contextId, it.assetId) }.size == items.size) { "Duplicate Steam assets" }
+        require(payload.intValue("total_inventory_count") >= items.size)
+        require(payload.boolValue("more_items") != true || payload.stringValue("last_assetid").matches(Regex("[0-9]+")))
         return SteamInventoryPage(
             items = items,
             lastAssetId = payload.stringValue("last_assetid").takeIf(String::isNotBlank),
@@ -539,10 +524,10 @@ object SteamNetworkParsers {
 
     fun parseMarketHistory(payload: JsonObject, points: Int = 60): List<SteamMarketHistoryPoint> {
         if (payload.boolValue("success") != true) return emptyList()
-        return (payload["prices"] as? JsonArray).orEmpty().mapNotNull { raw ->
-            val point = raw as? JsonArray ?: return@mapNotNull null
-            val price = (point.getOrNull(1) as? JsonPrimitive)?.contentOrNull?.toDoubleOrNull()
-                ?: return@mapNotNull null
+        return requireNotNull(payload["prices"] as? JsonArray).map { raw ->
+            val point = requireNotNull(raw as? JsonArray)
+            val price = requireNotNull((point.getOrNull(1) as? JsonPrimitive)?.contentOrNull?.toDoubleOrNull())
+            require(price.isFinite() && price > 0) { "Invalid Steam history price" }
             SteamMarketHistoryPoint(
                 label = (point.getOrNull(0) as? JsonPrimitive)?.contentOrNull.orEmpty(),
                 price = price,
@@ -552,11 +537,13 @@ object SteamNetworkParsers {
     }
 
     fun parseListingsPage(payload: JsonObject, start: Int, count: Int): SteamMarketListingsPage {
-        val total = payload.intValue("num_active_listings")
-        val rawListings = (payload["listings"] as? JsonArray).orEmpty()
+        val total = requireNotNull((payload["num_active_listings"] as? JsonPrimitive)?.contentOrNull?.toIntOrNull())
+        require(total >= 0)
+        val rawListings = requireNotNull(payload["listings"] as? JsonArray)
         val listings = rawListings.mapNotNull { raw ->
-            val listing = raw as? JsonObject ?: return@mapNotNull null
-            val asset = listing["asset"] as? JsonObject ?: JsonObject(emptyMap())
+            val listing = requireNotNull(raw as? JsonObject)
+            val asset = requireNotNull(listing["asset"] as? JsonObject)
+            require(listing.stringValue("listingid").matches(Regex("[0-9]+")) && listing.boolValue("active") != null)
             SteamMarketListing(
                 listingId = listing.stringValue("listingid"),
                 appId = asset.intValue("appid"),
@@ -590,7 +577,7 @@ object SteamNetworkParsers {
 
     fun isCancelSuccess(payload: JsonObject): Boolean {
         if (payload.boolValue("needauth") == true || payload.boolValue("needsauth") == true) return false
-        val success = payload["success"] as? JsonPrimitive ?: return true
+        val success = payload["success"] as? JsonPrimitive ?: return false
         return success.booleanOrNull == true
     }
 
@@ -625,7 +612,7 @@ object SteamNetworkParsers {
     }
 
     private fun parseWallet(payload: JsonObject): SteamWalletInfo = SteamWalletInfo(
-        currency = payload.intValue("wallet_currency").takeIf { it > 0 } ?: 1,
+        currency = payload.intValue("wallet_currency").coerceAtLeast(0),
         steamFeePercent = payload.doubleValueOrNull("wallet_fee_percent") ?: 0.05,
         publisherFeePercent = payload.doubleValueOrNull("wallet_publisher_fee_percent_default") ?: 0.10,
         marketMinimum = payload.intValue("wallet_market_minimum").coerceAtLeast(1),

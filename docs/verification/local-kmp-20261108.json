@@ -1,0 +1,43 @@
+{
+  "tests": {
+    "tests": 281,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0,
+    "suites": 64,
+    "runnerSumSeconds": 11.687
+  },
+  "androidOriginalFilesChecked": 6037,
+  "androidOriginalMismatches": [],
+  "finalAndroidSameAsMuMuBuild09": true,
+  "artifacts": [
+    {
+      "path": "composeApp\\build\\outputs\\apk\\debug\\composeApp-debug.apk",
+      "sha256": "c67dc417234d9b7753d6ae781d01b3049937f54830c60fb26efa78a1e7082b27",
+      "bytes": 26782935
+    },
+    {
+      "path": "composeApp\\build\\compose\\binaries\\main\\app\\Monica KMP\\Monica KMP.exe",
+      "sha256": "c45f5ac8f56297c3ec212325bc87b47d21d11beca0962b1cae4caef7bd69298f",
+      "bytes": 520192
+    },
+    {
+      "path": "composeApp\\build\\libs\\composeApp-desktop.jar",
+      "sha256": "319a17f6b64bff45b0f492aba0f12b136164edaf44fc47ff4c9be1959b065172",
+      "bytes": 8097309
+    }
+  ],
+  "build": "build10: assembleDebug + desktopTest + createDistributable; BUILD SUCCESSFUL in 35s",
+  "baseCommit": "bfe94e1a1e5ca1c498e51ed60a132fe8a5505d0d",
+  "scope": "Android + Windows Desktop JVM; Monica local only; no Bitwarden/KeePass connections",
+  "limitations": [
+    "Windows native input denied by OS; official Compose semantic UI testing only",
+    "No real user vault, OEM, R8, full locale, Windows Hello or production autofill integration validation",
+    "Android Credential Provider and Windows browser bridge disabled",
+    "Not complete feature or pixel parity with original Monica Android"
+  ],
+  "desktopComposeCheckpoints": 12,
+  "desktopComposeTestSeconds": 5.547,
+  "finalSourceFiles": 291,
+  "finalSourceManifestSha256": "2cf4ef41019c80e9aa2f825e340ed717273dcca37a16b006762546af6e9b7adc"
+}

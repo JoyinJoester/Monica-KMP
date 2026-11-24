@@ -64,7 +64,7 @@
     <string name="biometric_hw_unavailable">生体認証ハードウェアが利用できません</string>
     <string name="biometric_none_enrolled">生体情報が未登録です。システム設定で指紋または顔認証を設定してください</string>
     <string name="biometric_not_available">生体認証が利用できません</string>
-    <string name="biometric_error">生体認証エラー: %s</string>
+    <string name="biometric_error">生体認証エラー: %1$s</string>
     <string name="biometric_success">認証成功</string>
     <string name="biometric_unlock">指紋ロック解除</string>
     <string name="biometric_unlock_enabled">指紋ロック解除が有効です</string>
@@ -107,8 +107,8 @@
 
     <!-- Password Group Actions -->
     <string name="collapse">折りたたむ</string>
-    <string name="collapse_group">%d 件のパスワードを折りたたむ</string>
-    <string name="passwords_count">%d 件のパスワード</string>
+    <string name="collapse_group">%1$d 件のパスワードを折りたたむ</string>
+    <string name="passwords_count">%1$d 件のパスワード</string>
 
     <!-- Add/Edit Password Screen -->
     <string name="add_password_title">パスワードを追加</string>
@@ -127,8 +127,8 @@
 
     <!-- Password Generator -->
     <string name="password_generator_title">パスワード生成器</string>
-    <string name="length">長さ：%d</string>
-    <string name="length_value">長さ：%d</string>
+    <string name="length">長さ：%1$d</string>
+    <string name="length_value">長さ：%1$d</string>
     <string name="uppercase_letters">大文字 (A-Z)</string>
     <string name="uppercase_az">大文字 (A-Z)</string>
     <string name="lowercase_letters">小文字 (a-z)</string>
@@ -139,7 +139,7 @@
     <string name="exclude_similar">類似文字を除外</string>
     <string name="analyze_common_passwords">よく使われるパスワード分析</string>
     <string name="analyze_common_passwords_desc">保存されたパスワードを分析して似ていて覚えやすいパスワードを生成します</string>
-    <string name="analyze_weight_label">類似度の強さ: %d</string>
+    <string name="analyze_weight_label">類似度の強さ: %1$d</string>
     <string name="use_password">パスワードを使用</string>
     <string name="generate_new_password">新しいパスワードを生成</string>
     <string name="show">表示</string>
@@ -242,8 +242,8 @@
     <string name="issuing_authority">発行機関</string>
     <string name="issuing_authority_example">例: ○○市役所</string>
     <string name="document_encryption_notice">すべての証明書情報と写真は、ローカルデバイスに暗号化して保存されます</string>
-    <string name="document_photo_front">%s写真（表面）</string>
-    <string name="document_photo_back">%s写真（裏面、任意）</string>
+    <string name="document_photo_front">%1$s写真（表面）</string>
+    <string name="document_photo_back">%1$s写真（裏面、任意）</string>
 
     <!-- Document Card Labels -->
     <string name="document_number_label">証明書番号</string>
@@ -279,11 +279,11 @@
     <string name="no_authenticators_title">認証器がありません</string>
     <string name="no_authenticators_description">右下の + ボタンをタップして認証器を追加</string>
     <string name="delete_authenticator_title">認証器を削除</string>
-    <string name="delete_authenticator_message">「%s」を削除してもよろしいですか？この操作は元に戻せません。</string>
+    <string name="delete_authenticator_message">「%1$s」を削除してもよろしいですか？この操作は元に戻せません。</string>
     <string name="delete_document_title">証明書を削除</string>
-    <string name="delete_document_message">「%s」を削除してもよろしいですか？この操作は元に戻せません。</string>
+    <string name="delete_document_message">「%1$s」を削除してもよろしいですか？この操作は元に戻せません。</string>
     <string name="delete_bank_card_title">銀行カードを削除</string>
-    <string name="delete_bank_card_message">「%s」を削除してもよろしいですか？この操作は元に戻せません。</string>
+    <string name="delete_bank_card_message">「%1$s」を削除してもよろしいですか？この操作は元に戻せません。</string>
 
     <!-- QR Scanner -->
     <string name="scan_qr_code_title">QRコードをスキャン</string>
@@ -339,9 +339,9 @@
     <string name="import_data_file_hint_csv">.csv ファイルをタップして選択</string>
     <string name="import_data_file_hint_csv_alipay">Alipay .csv ファイルをタップして選択</string>
     <string name="import_data_file_hint_json">.json ファイルをタップして選択</string>
-    <string name="import_data_success_normal">%d 件のデータを正常にインポートしました</string>
-    <string name="import_data_success_alipay">%d 件のAlipay取引を正常にインポートしました</string>
-    <string name="import_data_error_exception">インポートに失敗しました：%s</string>
+    <string name="import_data_success_normal">%1$d 件のデータを正常にインポートしました</string>
+    <string name="import_data_success_alipay">%1$d 件のAlipay取引を正常にインポートしました</string>
+    <string name="import_data_error_exception">インポートに失敗しました：%1$s</string>
     <string name="import_data_notice">インポートされたデータは既存のデータに追加され、現在のデータは削除されません</string>
 
     <!-- Support Author -->
@@ -359,7 +359,7 @@
     <string name="storage_permission_needed">画像を保存するにはストレージ権限が必要です</string>
     <string name="qr_code_saved">QRコードをアルバムに保存しました</string>
     <string name="save_failed">保存に失敗しました</string>
-    <string name="save_failed_with_error">保存に失敗しました: %s</string>
+    <string name="save_failed_with_error">保存に失敗しました: %1$s</string>
 
     <!-- Password Entry Card -->
     <string name="username">ユーザー名</string>
@@ -367,7 +367,7 @@
     <string name="password">パスワード</string>
     <string name="password_hidden">••••••••</string>
     <string name="delete_password_title">パスワードを削除</string>
-    <string name="delete_password_message">「%s」を削除してもよろしいですか？</string>
+    <string name="delete_password_message">「%1$s」を削除してもよろしいですか？</string>
     <string name="password_detail_storage_info">保存先情報</string>
     <string name="password_detail_time_info">時刻情報</string>
     <string name="password_detail_last_modified">最終更新</string>
@@ -480,13 +480,13 @@
     <string name="answer_security_questions">セキュリティ質問に回答</string>
     <string name="verify_master_password_desc">続行するにはマスターパスワードを入力してください</string>
     <string name="wrong_password">パスワードが間違っています</string>
-    <string name="notes_delete_selected_confirm">選択した %d 件のメモを削除しますか？</string>
+    <string name="notes_delete_selected_confirm">選択した %1$d 件のメモを削除しますか？</string>
     <string name="security_questions_verify_description">パスワードをリセットするにはセキュリティ質問に回答してください</string>
     <string name="question_1">質問 1：</string>
     <string name="question_2">質問 2：</string>
     <string name="verify_answers">回答を確認</string>
     <string name="incorrect_answers">回答が正しくありません。もう一度お試しください。</string>
-    <string name="verification_attempts" formatted="false">試行回数：%d / %d</string>
+    <string name="verification_attempts" formatted="false">試行回数：%1$d / %2$d</string>
     <string name="too_many_attempts">試行回数が多すぎます。カスタマーサポートに連絡するか、完全リセットオプションを使用してください。</string>
     <string name="back_to_login">ログインに戻る</string>
 
@@ -536,7 +536,7 @@
     <string name="no_notes_title">メモがありません</string>
     <string name="no_notes_description">+ ボタンをタップして最初の安全なメモを作成</string>
     <string name="delete_note_title">メモを削除</string>
-    <string name="delete_note_message">「%s」を削除してもよろしいですか？この操作は元に戻せません。</string>
+    <string name="delete_note_message">「%1$s」を削除してもよろしいですか？この操作は元に戻せません。</string>
     <string name="search_notes">メモを検索</string>
     <string name="batch_delete_notes_title">メモを削除</string>
     <string name="batch_delete_notes_message">選択した%1$d件のメモを削除しますか？</string>
@@ -769,14 +769,14 @@
     <string name="webdav_test_connection">接続テスト</string>
     <string name="webdav_reconfigure">再設定</string>
     <string name="webdav_connection_success">接続成功</string>
-    <string name="webdav_connection_failed">接続失敗: %s</string>
+    <string name="webdav_connection_failed">接続失敗: %1$s</string>
     <string name="webdav_fill_all_fields">サーバーアドレスを入力してください</string>
     <string name="webdav_backup_list">バックアップリスト</string>
     <string name="webdav_no_backups">バックアップが見つかりません</string>
     <string name="delete_backup">バックアップを削除</string>
-    <string name="delete_backup_confirm">バックアップを削除してもよろしいですか:\n%s?</string>
+    <string name="delete_backup_confirm">バックアップを削除してもよろしいですか:\n%1$s?</string>
     <string name="backup_deleted">バックアップを削除しました</string>
-    <string name="delete_failed">削除に失敗しました: %s</string>
+    <string name="delete_failed">削除に失敗しました: %1$s</string>
     <string name="refresh">更新</string>
 
     <!-- WebDAV Encryption -->
@@ -801,18 +801,18 @@
     <string name="webdav_auto_backup_disabled">自動バックアップが無効です</string>
     <string name="webdav_last_backup">最後のバックアップ</string>
     <string name="webdav_last_backup_never">未実施</string>
-    <string name="webdav_last_backup_time">%s 前</string>
+    <string name="webdav_last_backup_time">%1$s 前</string>
     <string name="webdav_backup_now">今すぐバックアップ</string>
     <string name="webdav_backup_in_progress">バックアップ中…</string>
     <string name="webdav_backup_success">バックアップが完了しました</string>
-    <string name="webdav_backup_failed">バックアップ失敗: %s</string>
+    <string name="webdav_backup_failed">バックアップ失敗: %1$s</string>
     <string name="webdav_clear_config">設定をクリア</string>
     <string name="webdav_config_cleared">WebDAV設定をクリアしました</string>
     <string name="webdav_network_unreachable">ネットワークに到達できません。ネットワーク接続を確認してください</string>
     <string name="webdav_connection_timeout">接続タイムアウト。サーバーアドレスとネットワーク接続を確認してください</string>
     <string name="webdav_auth_failed">認証失敗。ユーザー名とパスワードを確認してください</string>
     <string name="webdav_path_not_found">サーバーパスが見つかりません。サーバーアドレスを確認してください</string>
-    <string name="webdav_backup_trigger_failed">バックアップのトリガーに失敗しました: %s</string>
+    <string name="webdav_backup_trigger_failed">バックアップのトリガーに失敗しました: %1$s</string>
     <!-- OpenList / WebDAV error classification -->
     <string name="webdav_error_rate_limited">サーバーがリクエストを制限しています。%1$d 秒後に再試行してください。</string>
     <string name="webdav_error_rate_limited_toast">サーバーがバックアップを制限しています。後ほど再試行してください。</string>
@@ -822,32 +822,32 @@
     <string name="webdav_error_malformed_response">サーバーからの応答形式が不正です。</string>
     <string name="webdav_create_backup_failed">バックアップの作成に失敗しました</string>
     <string name="webdav_create_new_backup">新しいバックアップを作成</string>
-    <string name="webdav_backup_success_detail">バックアップ成功: %s</string>
-    <string name="webdav_backup_passwords">パスワード: %d 件</string>
-    <string name="webdav_backup_authenticators">認証アプリ: %d 件</string>
-    <string name="webdav_backup_documents">証明書: %d 件</string>
-    <string name="webdav_backup_bank_cards">銀行カード: %d 枚</string>
+    <string name="webdav_backup_success_detail">バックアップ成功: %1$s</string>
+    <string name="webdav_backup_passwords">パスワード: %1$d 件</string>
+    <string name="webdav_backup_authenticators">認証アプリ: %1$d 件</string>
+    <string name="webdav_backup_documents">証明書: %1$d 件</string>
+    <string name="webdav_backup_bank_cards">銀行カード: %1$d 枚</string>
 
     <!-- Selection Mode -->
-    <string name="selected_items">%d 件選択済み</string>
+    <string name="selected_items">%1$d 件選択済み</string>
     <string name="exit_selection_mode">選択モードを終了</string>
     <string name="select_all">すべて選択</string>
     <string name="batch_delete">一括削除</string>
     <string name="batch_delete_passwords_title">パスワードを一括削除</string>
-    <string name="batch_delete_passwords_message">%d 件のパスワードを削除してもよろしいですか?</string>
+    <string name="batch_delete_passwords_message">%1$d 件のパスワードを削除してもよろしいですか?</string>
     <string name="batch_delete_totp_title">TOTPを一括削除</string>
-    <string name="batch_delete_totp_message">%d 件のTOTP項目を削除してもよろしいですか?</string>
+    <string name="batch_delete_totp_message">%1$d 件のTOTP項目を削除してもよろしいですか?</string>
     <string name="batch_delete_documents_title">証明書を一括削除</string>
-    <string name="batch_delete_documents_message">%d 件の証明書を削除してもよろしいですか?</string>
+    <string name="batch_delete_documents_message">%1$d 件の証明書を削除してもよろしいですか?</string>
     <string name="batch_delete_bankcards_title">銀行カードを一括削除</string>
-    <string name="batch_delete_bankcards_message">%d 枚の銀行カードを削除してもよろしいですか?</string>
-    <string name="deleted_items">%d 件を削除しました</string>
+    <string name="batch_delete_bankcards_message">%1$d 枚の銀行カードを削除してもよろしいですか?</string>
+    <string name="deleted_items">%1$d 件を削除しました</string>
     <string name="deleted">削除しました</string>
     <string name="batch_favorite">一括お気に入り登録</string>
-    <string name="batch_favorited">%d 件のパスワードをお気に入りに追加しました</string>
-    <string name="batch_unfavorited">%d 件のパスワードをお気に入りから削除しました</string>
-    <string name="group_favorited">グループ全体の %d 件のパスワードをお気に入りに追加しました</string>
-    <string name="group_unfavorited">グループ全体の %d 件のパスワードをお気に入りから削除しました</string>
+    <string name="batch_favorited">%1$d 件のパスワードをお気に入りに追加しました</string>
+    <string name="batch_unfavorited">%1$d 件のパスワードをお気に入りから削除しました</string>
+    <string name="group_favorited">グループ全体の %1$d 件のパスワードをお気に入りに追加しました</string>
+    <string name="group_unfavorited">グループ全体の %1$d 件のパスワードをお気に入りから削除しました</string>
     <string name="add_to_favorites">お気に入りに追加</string>
     <string name="remove_from_favorites">お気に入りから削除</string>
     <string name="enter_master_password_confirm">マスターパスワードを入力して確認してください</string>
@@ -910,9 +910,9 @@
     <string name="checking_compromised_passwords">パスワード漏洩状況を確認中…</string>
     <string name="checking_2fa_status">2FA状態を確認中…</string>
     <string name="analysis_complete">分析完了！</string>
-    <string name="used_in_accounts">%d 件のアカウントで使用</string>
-    <string name="count_accounts">%d 件のアカウント</string>
-    <string name="breached_times">%,d 回漏洩</string>
+    <string name="used_in_accounts">%1$d 件のアカウントで使用</string>
+    <string name="count_accounts">%1$d 件のアカウント</string>
+    <string name="breached_times">%1$d 回漏洩</string>
     <string name="supports_twofa">二段階認証をサポート</string>
     <string name="no_duplicate_passwords">素晴らしい！重複パスワードは見つかりませんでした</string>
     <string name="no_duplicate_urls">素晴らしい！重複URLは見つかりませんでした</string>
@@ -959,7 +959,7 @@
 
     <!-- Phase 8: 生物識別自動填充 -->
     <string name="biometric_auth_failed">生体認証に失敗しました。もう一度お試しください。</string>
-    <string name="biometric_auth_error">認証エラー: %s</string>
+    <string name="biometric_auth_error">認証エラー: %1$s</string>
 
     <!-- 自動入力設定 -->
     <string name="autofill_settings_title">自動入力</string>
@@ -998,7 +998,7 @@
     <string name="autofill_blacklist_enable">ブラックリストを有効化</string>
     <string name="autofill_blacklist_enable_desc">特定のアプリで自動入力を無効化</string>
     <string name="autofill_blacklist_manage">ブラックリストアプリを管理</string>
-    <string name="autofill_blacklist_manage_desc">%d個のアプリを追加済み</string>
+    <string name="autofill_blacklist_manage_desc">%1$d個のアプリを追加済み</string>
     <string name="autofill_blacklist_dialog_title">ブラックリスト管理</string>
     <string name="autofill_blacklist_dialog_desc">ブラックリストのアプリは自動入力を使用できません</string>
     <string name="autofill_blacklist_dialog_done">完了</string>
@@ -1014,7 +1014,7 @@
     <string name="autofill_auto_copy_otp_desc">自動入力時に2段階認証コードをクリップボードに自動コピー</string>
     <string name="autofill_otp_notification_duration">通知表示時間</string>
     <string name="autofill_otp_notification_duration_desc">通知が表示される時間（秒）</string>
-    <string name="autofill_otp_copy_action">%s をコピー</string>
+    <string name="autofill_otp_copy_action">%1$s をコピー</string>
     <string name="autofill_otp_notification_channel">自動入力認証コード</string>
 
     <string name="autofill_respect_disabled_flag_title">自動入力無効フラグを尊重</string>
@@ -1026,7 +1026,7 @@
     <string name="autofill_status_enable_prompt">システム設定でMonicaを自動入力サービスとして有効にしてください</string>
     <string name="autofill_status_go_to_settings">システム設定へ</string>
     <string name="autofill_status_compatibility_issues">互換性の問題が検出されました:</string>
-    <string name="autofill_status_more_issues">他に%d個の問題があります...</string>
+    <string name="autofill_status_more_issues">他に%1$d個の問題があります...</string>
     <string name="autofill_status_troubleshoot">トラブルシューティング</string>
     <string name="autofill_status_summary_operational">自動入力サービスは正常に動作しています</string>
     <string name="autofill_status_summary_not_declared">サービスが正しく宣言されていません</string>
@@ -1078,9 +1078,9 @@
     <string name="autofill_troubleshoot_stat_warning_count">警告数</string>
     <string name="autofill_troubleshoot_recent_requests">最近のリクエスト</string>
     <string name="autofill_troubleshoot_request_details">フィールド: %1$d、マッチ: %2$d、データセット: %3$d</string>
-    <string name="autofill_troubleshoot_request_error">エラー: %s</string>
+    <string name="autofill_troubleshoot_request_error">エラー: %1$s</string>
     <string name="autofill_troubleshoot_detected_issues">検出された問題</string>
-    <string name="autofill_troubleshoot_issue_affected">%d件のリクエストに影響</string>
+    <string name="autofill_troubleshoot_issue_affected">%1$d件のリクエストに影響</string>
     <string name="autofill_troubleshoot_recommendations">推奨事項</string>
     <string name="autofill_troubleshoot_export_logs">ログをエクスポート</string>
     <string name="autofill_troubleshoot_close">閉じる</string>
@@ -1122,14 +1122,14 @@
     <string name="developer_bitwarden_forensics_dir_cleared">フォレンジック出力フォルダーをクリアしました</string>
     <string name="developer_warning">⚠️ 開発者機能はテスト専用です。本番環境では有効にしないでください</string>
     <string name="developer_log_buffer_cleared">ログバッファをクリアしました</string>
-    <string name="developer_clear_failed">クリア失敗: %s</string>
-    <string name="developer_share_failed">共有失敗: %s</string>
+    <string name="developer_clear_failed">クリア失敗: %1$s</string>
+    <string name="developer_share_failed">共有失敗: %1$s</string>
     <string name="developer_share_subject">Monica アプリログ</string>
     <string name="developer_share_title">ログを共有</string>
     <string name="developer_system_logs">システムログ</string>
     <string name="developer_loading_logs">ログを読み込み中...</string>
     <string name="developer_no_logs">ログがありません\n\nヒント: アプリで何らかの操作を実行してください</string>
-    <string name="developer_load_failed">読み込み失敗: %s\n\nログを読み取るにはデバッグ権限が必要な場合があります</string>
+    <string name="developer_load_failed">読み込み失敗: %1$s\n\nログを読み取るにはデバッグ権限が必要な場合があります</string>
     <string name="developer_refresh">更新</string>
     <string name="developer_close">閉じる</string>
 
@@ -1171,7 +1171,7 @@
     <string name="card_holder">カード名義人</string>
     <string name="credit_card_encrypted">クレジットカード情報は暗号化されています</string>
     <string name="expand">展開</string>
-    <string name="copied">%sをコピーしました</string>
+    <string name="copied">%1$sをコピーしました</string>
 
     <!-- Generator Screen -->
     <string name="generator_symbol">記号</string>
@@ -1185,8 +1185,8 @@
     <string name="clear_history">履歴をクリア</string>
     <string name="copied_to_clipboard">クリップボードにコピーしました</string>
     <string name="copy_password_desc">パスワードをコピー</string>
-    <string name="saved_from_generator_history">パスワードジェネレーター履歴から保存\n生成日時: %s</string>
-    <string name="word_count">単語数: %d</string>
+    <string name="saved_from_generator_history">パスワードジェネレーター履歴から保存\n生成日時: %1$s</string>
+    <string name="word_count">単語数: %1$d</string>
     <string name="delimiter">区切り文字</string>
     <string name="delimiter_placeholder">例: - または _ または . またはスペース</string>
     <string name="capitalize_first_letter">最初の文字を大文字にする</string>
@@ -1200,23 +1200,23 @@
     <string name="include_numbers">数字を含む (0-9)</string>
     <string name="include_symbols">記号を含む (!@#$%)</string>
     <string name="passphrase_generator">パスフレーズジェネレーター</string>
-    <string name="pin_length">PIN の長さ: %d</string>
-    <string name="length_label">長さ: %d</string>
-    <string name="length_chars">長さ: %d 文字</string>
+    <string name="pin_length">PIN の長さ: %1$d</string>
+    <string name="length_label">長さ: %1$d</string>
+    <string name="length_chars">長さ: %1$d 文字</string>
 
     <!-- Generator - Minimum Characters -->
     <string name="minimum_characters_requirement">最小文字数要件</string>
-    <string name="min_uppercase">最少大文字: %d</string>
-    <string name="min_lowercase">最少小文字: %d</string>
-    <string name="min_numbers">最少数字: %d</string>
-    <string name="min_symbols">最少記号: %d</string>
+    <string name="min_uppercase">最少大文字: %1$d</string>
+    <string name="min_lowercase">最少小文字: %1$d</string>
+    <string name="min_numbers">最少数字: %1$d</string>
+    <string name="min_symbols">最少記号: %1$d</string>
 
     <!-- Generator - Actions -->
     <string name="regenerate">再生成</string>
     <string name="save_to_vault">パスワード庫に保存</string>
     <string name="already_in_vault">パスワード庫に存在</string>
     <string name="saved_to_vault">パスワード庫に保存済み</string>
-    <string name="username_label">ユーザー名: %s</string>
+    <string name="username_label">ユーザー名: %1$s</string>
 
     <!-- Generator History Filter -->
     <string name="filter_history">履歴をフィルター</string>
@@ -2160,7 +2160,7 @@
     <string name="otp_type_yandex">ヤンデックス</string>
     <string name="otp_type_motp">モバイルOTP</string>
     <string name="initial_counter">初期カウンター</string>
-    <string name="counter_value">カウンタ: %d</string>
+    <string name="counter_value">カウンタ: %1$d</string>
     <string name="generate_next">次の生成</string>
     <string name="pin_code">PINコード</string>
     <string name="pin_code_hint">モバイルOTPにはPINコードが必要です</string>
@@ -2207,12 +2207,12 @@
     <string name="use_sso">使用</string>
     <string name="sso_ref_account">关联账号</string>
     <string name="common_info">共通情報</string>
-    <string name="password_list">パスワードリスト(%d)</string>
-    <string name="password_item_title">パスワード %d</string>
+    <string name="password_list">パスワードリスト(%1$d)</string>
+    <string name="password_item_title">パスワード %1$d</string>
     <string name="label_website">Webサイト</string>
     <string name="label_username">ユーザー名</string>
     <string name="label_notes">注意事項</string>
-    <string name="copied_text">%s コピーしました</string>
+    <string name="copied_text">%1$s コピーしました</string>
     <string name="oled_pure_black">OLEDピュアブラック</string>
     <string name="oled_pure_black_description">ダーク モードで背景とサーフェス コンテナーに絶対的な黒を使用するように強制します。</string>
     <string name="oled_pure_black_dark_mode_hint">ピュアブラックは、アプリがダークモードの場合にのみ有効です。</string>
@@ -2362,7 +2362,7 @@
     <string name="card_back">戻る</string>
     <string name="reset_zoom">ズームをリセット</string>
     <string name="batch_delete_title">一括削除</string>
-    <string name="batch_delete_message">%d アイテムを削除しますか?</string>
+    <string name="batch_delete_message">%1$d アイテムを削除しますか?</string>
     <string name="multi_del_batch_delete">一括削除</string>
     <string name="multi_del_select_all">すべて選択</string>
     <string name="multi_del_select_items">削除する項目を選択してください</string>
@@ -2594,7 +2594,7 @@
     <string name="generator_custom_symbols_label">カスタムシンボル</string>
     <string name="generator_custom_symbols_placeholder">例： *_-。@</string>
     <string name="generator_custom_symbols_reset">リセット</string>
-    <string name="generator_effective_symbols">有効シンボル：%s</string>
+    <string name="generator_effective_symbols">有効シンボル：%1$s</string>
     <string name="generator_custom_symbols_empty_error">フィルター後に使用できるシンボルはありません。許可されるシンボルを追加するか、除外オプションを無効にします。</string>
     <string name="generator_symbols_setup">シンボルのルール</string>
     <string name="generator_symbols_mode_exclude">デフォルトから除外</string>
@@ -2986,7 +2986,7 @@
     <string name="timeline_restore_snapshot_result_legacy">スナップショットが復元されました (レガシー モード): 削除された %1$d パスワード、%2$d 安全なアイテム</string>
     <string name="timeline_redo_operation">アクションをやり直す</string>
     <string name="photo_import_dialog_title">写真をインポートする</string>
-    <string name="photo_import_dialog_quality">圧縮品質: %1$d%%</string>
+    <string name="photo_import_dialog_quality">圧縮品質: %1$d%</string>
     <string name="photo_import_dialog_original_size">元のサイズ: %1$s</string>
     <string name="photo_import_dialog_estimated_size">推定保存サイズ: %1$s</string>
     <string name="photo_import_dialog_hint">品質が低いと、ストレージとバックアップのサイズが減少します。インポートされた画像は圧縮されて保存されます。</string>
@@ -3522,4 +3522,25 @@
     <string name="extensions_steam_settings">Steam</string>
     <string name="steam_mini_profile_background_title">ミニプロフィール背景</string>
     <string name="steam_mini_profile_background_description">トークンとアカウント詳細カードに Steam のミニプロフィール背景を表示します。動画は表示中のみ再生され、キャッシュは最大 64 MB です。</string>
+    <string name="use_windows_hello">Windows Hello で認証</string>
+    <string name="windows_hello_title">Windows Hello</string>
+    <string name="providers_recover_attachment">保留中の添付ファイルを検証</string>
+    <string name="providers_export_keepass">暗号化 KDBX をエクスポート</string>
+    <string name="providers_copy_keepass">編集可能なコピーを作成</string>
+    <string name="providers_saf_read_only">選択した文書は読み取り専用です。独立したコピーを作成して編集し、明示的にエクスポートしてください。</string>
+    <string name="providers_operation_confirmation">この Bitwarden アカウントのマスターパスワードで今回の操作を確認します。表示の確認は別の操作を許可しません。</string>
+    <string name="steam_login_title">Steam ログイン</string>
+    <string name="mdbx_token_collection">API Token 一覧</string>
+    <string name="mdbx_token_all_folders">すべてのフォルダー</string>
+    <string name="mdbx_token_loaded">一致する %1$d 件を読み込み済み · 続きを読み込めます。選択は最大 32 件です。</string>
+    <string name="mdbx_token_selected">%1$d 件を選択</string>
+    <string name="mdbx_token_exit_selection">選択を終了</string>
+    <string name="mdbx_token_select_all">すべて選択</string>
+    <string name="mdbx_token_stack">まとめる</string>
+    <string name="mdbx_token_ungroup">まとめを解除</string>
+    <string name="mdbx_token_stack_count">グループ · %1$d 件</string>
+    <string name="mdbx_token_up">上へ移動</string>
+    <string name="mdbx_token_down">下へ移動</string>
+    <string name="mdbx_token_review">これらの項目を確認してください。変更前に暗号化された復旧コピーを検証します。ソースが変わると、この確認は無効になります。</string>
+    <string name="mdbx_token_move_scope">この MDBX データベース内で移動します。フィールド、お気に入り、検証済み添付ファイルは保持されます。不明なラベルやリンク、異なるセキュリティポリシーがある場合は移動せず、元の項目を保持します。</string>
 </resources>

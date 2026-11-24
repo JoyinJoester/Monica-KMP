@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="providers_account_security">Безопасность аккаунта</string>
+    <string name="providers_account_password">Изменить мастер-пароль</string>
+    <string name="providers_account_kdf">Изменить выработку ключа</string>
+    <string name="providers_account_delete">Удалить аккаунт на сервере</string>
+    <string name="providers_account_new_password">Новый мастер-пароль</string>
+    <string name="providers_account_confirm_password">Повторите новый мастер-пароль</string>
+    <string name="providers_account_algorithm">Алгоритм выработки ключа</string>
+    <string name="providers_account_iterations">Число итераций</string>
+    <string name="providers_account_memory">Память (МиБ)</string>
+    <string name="providers_account_parallelism">Параллелизм</string>
+    <string name="providers_account_delete_identity">Введите адрес почты этого аккаунта</string>
+    <string name="providers_account_review">Я понимаю условия восстановления и изменения на сервере</string>
+    <string name="providers_account_recovery_note">Перед отправкой Monica создаёт и проверяет отдельную зашифрованную резервную копию локального хранилища. Сохраните пароль локального хранилища, использованный до этого изменения, и экспортируйте файл восстановления в независимое место. Изменения на сервере могут завершить сеансы других клиентов.</string>
+    <string name="providers_account_delete_note">Удаление аккаунта на сервере необратимо. Зашифрованная локальная копия и файл восстановления на этом устройстве сохраняются.</string>
+    <string name="providers_account_paused">Сетевой доступ этого аккаунта приостановлен. Перед продолжением проверьте аккаунт с помощью старого или нового мастер-пароля.</string>
+    <string name="providers_account_deleted_local">Аккаунт на сервере удалён. На этом устройстве сохранены зашифрованная локальная копия и файл восстановления.</string>
+    <string name="providers_account_recover">Проверить аккаунт и возобновить доступ</string>
+    <string name="providers_account_export">Экспортировать зашифрованный файл восстановления</string>
+    <string name="providers_account_unsupported">Изменения доступны для поддерживаемого личного аккаунта с мастер-паролем и без непроверенных операций.</string>
+    <string name="providers_account_password_strength">Используйте надёжный уникальный мастер-пароль длиной не менее 12 символов.</string>
+</resources>
+

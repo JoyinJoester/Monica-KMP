@@ -9,7 +9,7 @@ data class WordPasswordPolicy(
     val segmentLength: Int = 0,
 ) {
     init {
-        require(length in 8..128)
+        require(length in 4..128)
         require(segmentLength in 0..32)
     }
 }

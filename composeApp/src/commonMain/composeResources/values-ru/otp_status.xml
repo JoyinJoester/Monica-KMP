@@ -1,0 +1,7 @@
+<resources>
+    <string name="kmp_otp_invalid">Код недоступен. Проверьте секрет и параметры.</string>
+    <string name="kmp_otp_unsupported">Коды Yandex пока не поддерживаются. Исходная запись сохранена.</string>
+    <string name="kmp_motp_fixed_parameters">mOTP использует 6 шестнадцатеричных символов, MD5 и период 10 секунд.</string>
+    <string name="kmp_otp_export_unavailable">Экспорт этого типа кода недоступен. Сохраните зашифрованную резервную копию хранилища.</string>
+    <string name="kmp_auth_local_storage_description">Сохраняется в зашифрованном хранилище Monica на этом устройстве. Выберите категорию для этого аутентификатора.</string>
+</resources>

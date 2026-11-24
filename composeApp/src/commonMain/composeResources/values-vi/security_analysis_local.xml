@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="kmp_security_weak">Mật khẩu yếu</string>
+    <string name="kmp_security_stale">Lâu chưa cập nhật</string>
+    <string name="kmp_security_http">Trang web HTTP</string>
+    <string name="kmp_security_weak_description">Sử dụng mật khẩu dài, riêng biệt với nhiều loại ký tự.</string>
+    <string name="kmp_security_reused_description">Nhiều tài khoản sử dụng cùng một mật khẩu.</string>
+    <string name="kmp_security_stale_description">Các mật khẩu này chưa được cập nhật trong ít nhất một năm.</string>
+    <string name="kmp_security_http_description">Các tài khoản này có trang web dùng HTTP không mã hóa.</string>
+    <string name="kmp_security_scope">Kho đã mở khóa · %1$d tài khoản mật khẩu</string>
+    <string name="kmp_security_scope_description">Kiểm tra tài khoản mật khẩu trong kho đang tải. Bỏ qua mục đã lưu trữ và đã xóa.</string>
+    <string name="kmp_security_distribution">Rủi ro tài khoản</string>
+    <string name="kmp_security_distribution_counts">Cần chú ý: %1$d · Không có rủi ro: %2$d</string>
+    <string name="kmp_security_category_empty">Không có tài khoản nào có rủi ro này.</string>
+    <string name="kmp_security_no_passwords">Không có mật khẩu để phân tích</string>
+    <string name="kmp_security_summary_description">Kiểm tra mật khẩu yếu, trùng, cũ và trang web HTTP</string>
+</resources>

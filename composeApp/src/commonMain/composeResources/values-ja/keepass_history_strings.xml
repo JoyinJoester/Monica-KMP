@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="kp_history_saved_versions">保存済みバージョン（%1$d）</string>
+    <string name="kp_history_time_unknown">変更日時は不明です</string>
+    <string name="kp_history_field_count">%1$d 個のフィールド</string>
+    <string name="kp_history_preview">保存済みバージョンを表示中</string>
+    <string name="kp_history_delete">保存済みバージョンを削除</string>
+    <string name="kp_history_restore_message">この保存済みバージョンを復元しますか？復元前に現在の項目が履歴に保存されます。データベースの履歴保持制限は引き続き適用されます。</string>
+    <string name="kp_history_delete_message">この保存済みバージョンだけを削除しますか？現在の項目は保持されます。</string>
+</resources>

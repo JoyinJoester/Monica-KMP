@@ -7,6 +7,9 @@ package com.monicapass.kmp.steam
  * tests.
  */
 interface SteamCommunityService {
+    /** Public item artwork, without session cookies. Implementations enforce host and size limits. */
+    suspend fun fetchItemImage(url: String): ByteArray? = null
+
     suspend fun fetchConfirmations(
         session: SteamSession,
         nowSeconds: Long = currentEpochSeconds(),

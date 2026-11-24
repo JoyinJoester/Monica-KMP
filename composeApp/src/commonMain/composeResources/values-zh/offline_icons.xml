@@ -1,0 +1,8 @@
+<resources>
+    <string name="offline_icon_emoji">使用 Emoji</string>
+    <string name="offline_icon_emoji_hint">输入一个 Emoji</string>
+    <string name="offline_icon_emoji_support">随条目保存一个 Emoji，无需额外图标包。</string>
+    <string name="offline_icon_emoji_invalid">请只输入一个 Emoji。</string>
+    <string name="offline_icon_clear">使用自动图标</string>
+    <string name="offline_icon_attribution">Stratum Auth v1.4.0 · GPL-3.0。品牌名称及标志归各自权利人所有。</string>
+</resources>

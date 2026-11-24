@@ -1,0 +1,19 @@
+<resources>
+    <string name="generator_create_password">Tạo mục với mật khẩu này</string>
+    <string name="generator_create_username">Tạo mục với tên người dùng này</string>
+    <string name="gpg_copy_fingerprint">Sao chép dấu vân tay</string>
+    <string name="gpg_copy_private">Sao chép khóa riêng tư</string>
+    <string name="gpg_copy_public">Sao chép khóa công khai</string>
+    <string name="gpg_days">%1$d ngày</string>
+    <string name="gpg_email">Email (không bắt buộc)</string>
+    <string name="gpg_expiry">Thời hạn</string>
+    <string name="gpg_export_pair">Xuất cặp khóa</string>
+    <string name="gpg_export_private">Xuất khóa riêng tư</string>
+    <string name="gpg_export_public">Xuất khóa công khai</string>
+    <string name="gpg_name">Tên</string>
+    <string name="gpg_no_expiry">Không hết hạn</string>
+    <string name="gpg_options">Tùy chọn tạo khóa</string>
+    <string name="gpg_passphrase">Cụm mật khẩu (không bắt buộc)</string>
+    <string name="gpg_title">Khóa GPG</string>
+    <string name="legacy_ui_security_level">Cấp độ bảo mật</string>
+</resources>

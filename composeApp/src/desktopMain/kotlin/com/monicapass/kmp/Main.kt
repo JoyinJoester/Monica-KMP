@@ -3,6 +3,7 @@ package com.monicapass.kmp
 import androidx.compose.ui.Alignment
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.setValue
@@ -17,116 +18,210 @@ import com.monicapass.kmp.vault.SecureVaultService
 import com.monicapass.kmp.vault.JvmFileAttachmentBlobStorage
 import java.io.File
 import com.monicapass.kmp.exchange.DesktopExchangeFileGateway
-import com.monicapass.kmp.sync.JvmRemoteTransportFactory
+import com.monicapass.kmp.sync.UnavailableRemoteTransportFactory
 import com.monicapass.kmp.platform.DesktopAppLifecycleLock
+import com.monicapass.kmp.platform.DesktopAppFocusObserver
 import com.monicapass.kmp.platform.DesktopSensitiveClipboard
-import com.monicapass.kmp.platform.DesktopBrowserBridge
+import com.monicapass.kmp.platform.DesktopExternalAttachmentGateway
 import com.monicapass.kmp.platform.WindowsDpapiSecretStore
 import com.monicapass.kmp.platform.WindowsHelloAuthenticator
 import com.monicapass.kmp.platform.JvmSshKeyGenerator
-import com.monicapass.kmp.platform.DesktopNativeMessagingHost
 import com.monicapass.kmp.platform.NativeMessagingOrigins
-import com.monicapass.kmp.platform.BrowserBridgeCapability
 import com.monicapass.kmp.platform.setPlatformScreenCaptureProtection
 import com.monicapass.kmp.platform.DesktopLaunchRequest
 import com.monicapass.kmp.platform.encodeDesktopWindowsDiagnostics
 import com.monicapass.kmp.platform.runDesktopWindowsDiagnostics
-import java.awt.event.WindowAdapter
-import java.awt.event.WindowEvent
 import com.monicapass.kmp.presentation.VaultDestination
-import com.monicapass.kmp.steam.JvmSteamCommunityService
-import com.monicapass.kmp.steam.JvmSteamAuthenticationService
-import com.monicapass.kmp.send.JvmBitwardenSendService
 import com.monicapass.kmp.platform.JvmUpdateDelivery
+import com.monicapass.kmp.platform.DesktopWorkspaceInstance
+import com.monicapass.kmp.platform.DesktopWorkspacePreferences
+import com.monicapass.kmp.platform.DesktopWindowPreferencesObserver
+import com.monicapass.kmp.platform.desktopUsableScreens
+import com.monicapass.kmp.presentation.VaultAppState
+import androidx.compose.ui.window.WindowPlacement
+import javax.swing.JOptionPane
+import com.monicapass.kmp.platform.DesktopGlobalFillController
+import com.monicapass.kmp.platform.ObserveDesktopGlobalFillSession
+import com.monicapass.kmp.exchange.DesktopFileDropTarget
+import com.monicapass.kmp.exchange.readDesktopDroppedFile
+import com.monicapass.kmp.exchange.ExchangeFileType
+import com.monicapass.kmp.platform.DesktopMonicaIcon
+import com.monicapass.kmp.platform.applyDesktopWindowAppearance
 
 fun main(args: Array<String>) {
+    val browserOrigin = args.firstOrNull { it.startsWith("chrome-extension://") }
+    if (browserOrigin != null) {
+        kotlin.system.exitProcess(com.monicapass.kmp.browser.BrowserNativeHost(com.monicapass.kmp.browser.KmpBrowserExtensionIdentity.allowedOrigins)
+            .run(System.`in`, System.out, browserOrigin))
+    }
     if ("--diagnose-windows" in args) {
         println(encodeDesktopWindowsDiagnostics(runDesktopWindowsDiagnostics()))
         return
     }
     val nativeOrigin = args.firstOrNull(NativeMessagingOrigins.ALLOWED::contains)
     if ("--native-messaging" in args || nativeOrigin != null) {
-        DesktopNativeMessagingHost().run(System.`in`, System.out, nativeOrigin.orEmpty())
+        System.err.println("Browser native messaging is not supported in this local-only Monica KMP build.")
+        kotlin.system.exitProcess(2)
+    }
+    val directory = defaultAppDirectory()
+    val instance = runCatching { DesktopWorkspaceInstance.acquire(directory) }.getOrElse {
+        JOptionPane.showMessageDialog(null, "Monica could not open its application directory.", "Monica KMP", JOptionPane.ERROR_MESSAGE)
         return
     }
-    runDesktopApplication(DesktopLaunchRequest.parse(args))
+    if (instance == null) {
+        JOptionPane.showMessageDialog(null,
+            if (java.util.Locale.getDefault().language == "zh") "此保险库已有 Monica 窗口在使用。请返回已有窗口。" else "This vault is already open in another Monica window. Return to that window.",
+            "Monica KMP", JOptionPane.INFORMATION_MESSAGE)
+        return
+    }
+    instance.use {
+        DesktopWorkspacePreferences(File(directory, "desktop-ui.properties")).use { preferences ->
+            runDesktopApplication(DesktopLaunchRequest.parse(args), preferences)
+        }
+    }
 }
 
-private fun runDesktopApplication(launchRequest: DesktopLaunchRequest) = application {
+private fun runDesktopApplication(launchRequest: DesktopLaunchRequest, preferences: DesktopWorkspacePreferences) = application {
     val initialDestination = when (launchRequest) {
         is DesktopLaunchRequest.OpenProtocol -> if (launchRequest.uri.startsWith("monica-kmp://settings", ignoreCase = true)) {
             VaultDestination.SETTINGS
         } else {
-            VaultDestination.VAULT_V2
+            VaultDestination.PASSWORDS
         }
-        DesktopLaunchRequest.Normal, DesktopLaunchRequest.Startup -> VaultDestination.VAULT_V2
+        DesktopLaunchRequest.Normal, DesktopLaunchRequest.Startup -> VaultDestination.PASSWORDS
     }
     val vaultService = remember {
         SecureVaultService(
             storage = JvmFileVaultStorage(defaultVaultFile()),
             crypto = JvmVaultCrypto(),
             attachmentStorage = JvmFileAttachmentBlobStorage(defaultAttachmentDirectory()),
+            workerContext = kotlinx.coroutines.Dispatchers.IO.limitedParallelism(1),
         )
     }
-    val fileGateway = remember { DesktopExchangeFileGateway() }
-    val remoteTransportFactory = remember { JvmRemoteTransportFactory() }
-    val browserBridge = remember(vaultService) {
-        DesktopBrowserBridge(vaultService).also { it.start() }
-    }
+    val externalAttachmentGateway = remember { DesktopExternalAttachmentGateway(File(defaultAppDirectory(), "cache")) }
+    val remoteTransportFactory = UnavailableRemoteTransportFactory
+    val restoredBounds = remember { preferences.windowBounds(desktopUsableScreens()) }
+    val initialAppearance = remember { preferences.appearance() }
+    var appState by remember { mutableStateOf<VaultAppState?>(null) }
+    var mainVisible by remember { mutableStateOf(true) }
+    var globalController by remember { mutableStateOf<DesktopGlobalFillController?>(null) }
     val windowState = rememberWindowState(
-        position = WindowPosition(Alignment.Center),
-        width = 1180.dp,
-        height = 760.dp,
+        position = restoredBounds?.let { WindowPosition(it.x.dp, it.y.dp) } ?: WindowPosition(Alignment.Center),
+        width = restoredBounds?.width?.dp ?: 1180.dp,
+        height = restoredBounds?.height?.dp ?: 760.dp,
+        placement = if (restoredBounds?.maximized == true) WindowPlacement.Maximized else WindowPlacement.Floating,
     )
     Window(
         onCloseRequest = {
-            browserBridge.close()
-            exitApplication()
+            val close = { if (globalController?.isTrayAvailable == true) mainVisible = false else exitApplication() }
+            appState?.requestDesktopClose(close) ?: close()
         },
         title = "Monica KMP",
         state = windowState,
+        visible = mainVisible,
     ) {
+        DisposableEffect(window) {
+            window.iconImages = DesktopMonicaIcon.sizes
+            onDispose { }
+        }
+        fun openMain() {
+            mainVisible = true
+            windowState.isMinimized = false
+            javax.swing.SwingUtilities.invokeLater { window.toFront(); window.requestFocus() }
+        }
+        val fillController = remember(window) {
+            DesktopGlobalFillController(window, preferences, defaultAppDirectory(), { appState },
+                onOpenMain = ::openMain,
+                onExit = { openMain(); appState?.requestDesktopClose(::exitApplication) ?: exitApplication() })
+        }
+        val browserController = remember(window) {
+            if (com.sun.jna.Platform.isWindows()) com.monicapass.kmp.browser.DesktopBrowserCredentials(window, vaultService, { appState }, ::openMain) else null
+        }
+        DisposableEffect(browserController) {
+            browserController?.start()
+            onDispose { browserController?.close() }
+        }
+        DisposableEffect(fillController) {
+            globalController = fillController
+            fillController.start()
+            onDispose { fillController.close(); globalController = null }
+        }
+        ObserveDesktopGlobalFillSession(appState, fillController::updateSession)
+        val fileGateway = remember(window) { DesktopExchangeFileGateway(window, preferences) }
         val lifecycleLock = remember(window) { DesktopAppLifecycleLock(window) }
         val sensitiveClipboard = remember(window) { DesktopSensitiveClipboard() }
         var privacyShieldVisible by remember(window) { mutableStateOf(!window.isFocused) }
         DisposableEffect(window) {
-            val listener = object : WindowAdapter() {
-                override fun windowLostFocus(event: WindowEvent) {
-                    privacyShieldVisible = true
-                }
-
-                override fun windowGainedFocus(event: WindowEvent) {
-                    privacyShieldVisible = false
-                }
+            val observer = DesktopAppFocusObserver(window) { focused ->
+                privacyShieldVisible = !focused
+                if (!focused) fillController.rememberExternalTarget()
             }
-            window.addWindowFocusListener(listener)
-            onDispose { window.removeWindowFocusListener(listener) }
+            observer.attach()
+            onDispose { observer.close() }
         }
+        DisposableEffect(window, preferences) {
+            val observer = DesktopWindowPreferencesObserver(window, preferences, restoredBounds)
+            observer.attach()
+            onDispose { observer.close() }
+        }
+        DisposableEffect(window) {
+            val drop = DesktopFileDropTarget(window.contentPane,
+                canAccept = { !privacyShieldVisible && !windowState.isMinimized && appState?.canReceiveDesktopDrop == true },
+                onFiles = { files ->
+                    val file = files.single()
+                    appState?.receiveDesktopDrop(file.name) {
+                        readDesktopDroppedFile(file, listOf(ExchangeFileType("CSV", listOf("csv")), ExchangeFileType("JSON", listOf("json")))).bytes
+                    } == true
+                })
+            drop.attach()
+            onDispose { drop.close() }
+        }
+        val helloAuthenticator = remember(window) {
+            WindowsHelloAuthenticator(ownerWindow = { if (window.isDisplayable) com.sun.jna.Native.getWindowID(window) else null })
+        }
+        DisposableEffect(helloAuthenticator) { onDispose { helloAuthenticator.close() } }
+        androidx.compose.runtime.CompositionLocalProvider(com.monicapass.kmp.ui.desktop.LocalDesktopToolOwner provides window) {
         App(
             vaultService,
             fileGateway,
             remoteTransportFactory,
             nowEpochMillis = System::currentTimeMillis,
             lifecycleLock = lifecycleLock,
-            biometricAuthenticator = remember { WindowsHelloAuthenticator() },
+            biometricAuthenticator = helloAuthenticator,
             secureSecretStore = remember { WindowsDpapiSecretStore() },
             sensitiveClipboard = sensitiveClipboard,
+            externalAttachmentGateway = externalAttachmentGateway,
+            localKeePassGateway = remember(fileGateway) { com.monicapass.kmp.providers.DesktopLocalKeePassGateway(fileGateway) },
+            mdbxGateway = remember(fileGateway) { com.monicapass.kmp.providers.DesktopMdbxWorkspaceGateway(fileGateway) },
+            cloudGateway = remember(vaultService) { com.monicapass.kmp.providers.cloud.DesktopCloudGateway.fromEnvironment(vaultService) },
+            backupPayloadStore = remember { com.monicapass.kmp.providers.JvmBackupPayloadStore(File(defaultAppDirectory(), "pending-backups")) },
+            bitwardenVaultService = remember { com.monicapass.kmp.providers.bitwarden.JvmBitwardenVaultService() },
+            steamAccountSecurityService = remember { com.monicapass.kmp.steam.JvmSteamAccountSecurityService() },
+            steamCommunityService = remember { com.monicapass.kmp.steam.JvmSteamCommunityService() },
+            steamAuthenticationService = remember { com.monicapass.kmp.steam.JvmSteamAuthenticationService() },
+            bitwardenSendService = remember { com.monicapass.kmp.send.JvmBitwardenSendService() },
+            sendReceiverFactory = remember(fileGateway) {
+                com.monicapass.kmp.send.receiver.DesktopSendReceiverFactory(fileGateway, File(defaultAppDirectory(), "send-receiver-staging"))
+            },
             privacyShieldVisible = privacyShieldVisible,
+            appResumed = !privacyShieldVisible && !windowState.isMinimized,
             sshKeyGenerator = remember { JvmSshKeyGenerator() },
-            browserBridgeCapability = BrowserBridgeCapability(
-                available = browserBridge.port in 1..65535,
-                loopbackEndpoint = "127.0.0.1:${browserBridge.port}",
-                allowedOriginCount = NativeMessagingOrigins.ALLOWED.size,
-            ),
             initialDestination = initialDestination,
             screenCaptureProtection = { enabled ->
                 setPlatformScreenCaptureProtection(window, enabled)
             },
-            steamCommunityService = remember { JvmSteamCommunityService() },
-            steamAuthenticationService = remember { JvmSteamAuthenticationService() },
-            bitwardenSendService = remember { JvmBitwardenSendService() },
             updateDelivery = remember { JvmUpdateDelivery() },
+            desktopWorkspaceEnabled = true,
+            initialAppearance = initialAppearance,
+            onAppearanceChanged = preferences::rememberAppearance,
+            onThemeSurfaceChanged = { surface, text, dark -> applyDesktopWindowAppearance(window, surface, text, dark) },
+            onStateReady = {
+                appState?.desktopSessionInvalidation = null
+                appState = it
+                it?.desktopSessionInvalidation = { fillController.updateSession(false, Long.MIN_VALUE); browserController?.revokeSession() }
+            },
         )
+        }
     }
 }
 
@@ -137,6 +232,7 @@ private fun defaultVaultFile(): File {
 private fun defaultAttachmentDirectory(): File = File(defaultAppDirectory(), "attachments")
 
 private fun defaultAppDirectory(): File {
+    System.getProperty("monica.kmp.dataDir")?.takeIf(String::isNotBlank)?.let { return File(it) }
     val baseDirectory = System.getenv("APPDATA")
         ?.takeIf(String::isNotBlank)
         ?.let(::File)

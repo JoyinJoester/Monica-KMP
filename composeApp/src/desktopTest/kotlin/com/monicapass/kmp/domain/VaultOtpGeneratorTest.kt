@@ -2,6 +2,9 @@ package com.monicapass.kmp.domain
 
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertNull
+import kotlin.test.assertFalse
+import kotlin.test.assertTrue
 
 class VaultOtpGeneratorTest {
     private val rfcSecret = "GEZDGNBVGY3TQOJQGEZDGNBVGY3TQOJQ"
@@ -125,5 +128,61 @@ class VaultOtpGeneratorTest {
         val data = VaultAuthenticatorData(secret = rfcSecret, otpType = VaultOtpType.HOTP, counter = 2)
 
         assertEquals(generateVaultOtp(data, 0), vaultOtpCodeForCopy(data, 0, true))
+    }
+    @Test
+    fun mobileOtpUsesFirstSixHexCharactersAndTenSecondSteps() {
+        // Official MobileOTP.java: MD5(epoch/10 + secret + PIN).asHex().substring(0, 6).
+        // Fixed expected values independently calculated with Python hashlib.
+        val data = VaultAuthenticatorData("0123456789abcdef", otpType = VaultOtpType.MOTP, pin = "1234", period = 60)
+        val expected = mapOf(0L to "41e571", 9L to "41e571", 10L to "1c50d9", 59L to "3982c0", 1234567890L to "f41e13")
+        expected.forEach { (seconds, code) -> assertEquals(code, generateVaultOtp(data, seconds)) }
+        assertEquals(1, vaultOtpRemainingSeconds(data, 9))
+        assertEquals(10, vaultOtpRemainingSeconds(data, 10))
+        assertEquals("1c50d9", vaultOtpCodeForCopy(data, 9, true))
+    }
+
+    @Test
+    fun steamMatchesIndependentHmacVector() {
+        val data = VaultAuthenticatorData("steam://MTIzNDU2Nzg5MDEyMzQ1Njc4OTA=", otpType = VaultOtpType.STEAM)
+        assertEquals("PV9M4", generateVaultOtp(data, 59))
+        assertEquals(1, vaultOtpRemainingSeconds(data.copy(period = 60), 59))
+    }
+
+    @Test
+    fun invalidCredentialsNeverProducePlausibleOrCopyableCodes() {
+        val invalid = listOf(
+            VaultAuthenticatorData("!"),
+            VaultAuthenticatorData("A"),
+            VaultAuthenticatorData("MZ"), // Non-zero trailing Base32 bits.
+            VaultAuthenticatorData(rfcSecret, algorithm = "UNKNOWN"),
+            VaultAuthenticatorData(rfcSecret, period = 0),
+            VaultAuthenticatorData(rfcSecret, otpType = VaultOtpType.HOTP, counter = -1),
+            VaultAuthenticatorData("steam://c2VjcmV0", otpType = VaultOtpType.STEAM),
+            VaultAuthenticatorData("0123456789abcdef", otpType = VaultOtpType.MOTP, pin = "abc1"),
+        )
+        invalid.forEach { data ->
+            assertEquals(VaultOtpFailure.INVALID_CREDENTIAL, evaluateVaultOtp(data, 59).failure)
+            assertNull(evaluateVaultOtp(data, 59).code)
+            assertEquals("", vaultOtpCodeForCopy(data, 59, true))
+        }
+    }
+
+    @Test
+    fun yandexIsExplicitlyUnsupportedWithoutChangingStoredData() {
+        val data = VaultAuthenticatorData(rfcSecret, otpType = VaultOtpType.YANDEX, pin = "1234")
+        assertEquals(VaultOtpFailure.UNSUPPORTED_TYPE, evaluateVaultOtp(data, 59).failure)
+        assertEquals("", generateVaultOtp(data, 59))
+        assertEquals(rfcSecret, data.secret)
+        assertEquals("1234", data.pin)
+        assertEquals(0, vaultOtpRemainingSeconds(data, 59))
+    }
+
+    @Test
+    fun exportOnlyOffersTypesRepresentableByStandardOtpAuth() {
+        assertTrue(supportsOtpAuthExport(VaultAuthenticatorData(rfcSecret)))
+        assertTrue(supportsOtpAuthExport(VaultAuthenticatorData(rfcSecret, otpType = VaultOtpType.HOTP)))
+        listOf(VaultOtpType.STEAM, VaultOtpType.MOTP, VaultOtpType.YANDEX).forEach {
+            assertFalse(supportsOtpAuthExport(VaultAuthenticatorData(rfcSecret, otpType = it)))
+        }
     }
 }

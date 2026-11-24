@@ -1,5 +1,7 @@
 package com.monicapass.kmp.ui.secondary
 
+import com.monicapass.kmp.ui.components.MonicaDropdownMenu
+import com.monicapass.kmp.ui.components.MonicaDropdownMenuItem
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.animateFloatAsState
@@ -27,6 +29,8 @@ import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
+import com.monicapass.kmp.ui.desktop.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
@@ -39,8 +43,6 @@ import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.DropdownMenu
-import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.FloatingActionButton
@@ -71,6 +73,7 @@ import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalUriHandler
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
@@ -78,12 +81,16 @@ import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.monicapass.kmp.presentation.VaultAppState
+import com.monicapass.kmp.providers.providerIdentity
 import com.monicapass.kmp.exchange.ExchangeFile
 import com.monicapass.kmp.send.BitwardenFileSendDraft
 import com.monicapass.kmp.send.BitwardenSendItem
 import com.monicapass.kmp.send.BitwardenSendService
 import com.monicapass.kmp.send.BitwardenTextSendDraft
 import com.monicapass.kmp.ui.icons.MonicaIcons
+import com.monicapass.kmp.ui.platform.rememberDesktopEditorValue
+import com.monicapass.kmp.ui.platform.TrackDesktopEditorChanges
+import com.monicapass.kmp.ui.platform.rememberDesktopLeave
 import com.monicapass.kmp.ui.platform.LocalSensitiveClipboard
 import kotlinx.coroutines.launch
 import monica_kmp.composeapp.generated.resources.Res
@@ -104,10 +111,17 @@ private enum class BitwardenSendCreateType {
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
 @Composable
 fun SendVaultScreen(state: VaultAppState, modifier: Modifier = Modifier) {
+    var selectedSendId by remember { mutableStateOf<String?>(null) }
+    var receiving by remember { mutableStateOf(false) }
+    androidx.compose.runtime.DisposableEffect(state) {
+        onDispose { state.cancelBitwardenSendLogin() }
+    }
     var showConnectionDialog by remember { mutableStateOf(false) }
     var showDisconnectDialog by remember { mutableStateOf(false) }
-    var showCreateScreen by remember { mutableStateOf(false) }
+    var showCreateScreen by rememberDesktopEditorValue("shell.send.create", state.desktopSessionVersion) { mutableStateOf(false) }
     var deletingSend by remember { mutableStateOf<BitwardenSendItem?>(null) }
+    var editingSend by rememberDesktopEditorValue("shell.send.edit", state.desktopSessionVersion) { mutableStateOf<BitwardenSendItem?>(null) }
+    var reviewingSubmission by remember { mutableStateOf(false) }
     var showTopActionsMenu by remember { mutableStateOf(false) }
     var localNotice by remember { mutableStateOf<String?>(null) }
     var localError by remember { mutableStateOf<String?>(null) }
@@ -140,23 +154,62 @@ fun SendVaultScreen(state: VaultAppState, modifier: Modifier = Modifier) {
         if (connection != null) showConnectionDialog = false
     }
 
-    if (showCreateScreen) {
-        SendCreateScreen(
-            state = state,
-            onNavigateBack = { showCreateScreen = false },
-            modifier = modifier,
+    fun navigateSend(action: () -> Unit) {
+        if (state.bitwardenSendBusy) return
+        state.desktopWorkspace.requestLeave {
+            state.desktopWorkspace.resetEditors()
+            showCreateScreen = false
+            editingSend = null
+            action()
+        }
+    }
+    fun editSend(send: BitwardenSendItem) {
+        if (state.bitwardenSendWriteFrozen || editingSend?.id == send.id) return
+        navigateSend { state.clearBitwardenSendResult(); selectedSendId = send.id; editingSend = send }
+    }
+    @Composable
+    fun sendCard(send: BitwardenSendItem) {
+        SendItemCard(
+            send = send,
+            accountEmail = connection?.email.orEmpty(),
+            serverUrl = connection?.vaultUrl.orEmpty(),
+            onCopyLink = {
+                clipboardScope.launch {
+                    runCatching { clipboard.copySensitive(send.shareUrl) }
+                        .onSuccess {
+                            localError = null
+                            localNotice = linkCopiedMessage
+                        }
+                        .onFailure { failure ->
+                            localError = failure.message ?: clipboardFailureMessage
+                        }
+                }
+            },
+            onOpenLink = {
+                runCatching { uriHandler.openUri(send.shareUrl) }
+                    .onFailure { failure ->
+                        localError = failure.message ?: openLinkFailureMessage
+                    }
+            },
+            onDelete = { navigateSend { deletingSend = send } },
+            onEdit = { editSend(send) },
+            alwaysExpanded = isDesktopUi,
+            mutable = !state.bitwardenSendBusy && !state.bitwardenSendWriteFrozen,
         )
-    } else {
+    }
+    val listContent: @Composable (Modifier) -> Unit = { paneModifier ->
         Scaffold(
-            modifier = modifier,
+            modifier = paneModifier,
             topBar = {
                 SecondaryExpressiveTopBar(
                     state = state,
                     title = stringResource(Res.string.send_screen_title),
                     searchHint = stringResource(Res.string.send_search_hint),
                     actions = {
+                        if (state.sendReceiverFactory.available) TextButton(onClick = { receiving = true },
+                            modifier = Modifier.testTag("send-receive")) { Text(stringResource(Res.string.pc_send_receive)) }
                         IconButton(
-                            onClick = state::refreshBitwardenSends,
+                            onClick = { navigateSend { state.refreshBitwardenSends() } },
                             enabled = connection != null && !state.bitwardenSendBusy,
                         ) {
                             if (state.bitwardenSendBusy && connection != null) {
@@ -169,12 +222,11 @@ fun SendVaultScreen(state: VaultAppState, modifier: Modifier = Modifier) {
                             IconButton(onClick = { showTopActionsMenu = true }) {
                                 Icon(MonicaIcons.Action.more, contentDescription = stringResource(Res.string.more_options))
                             }
-                            DropdownMenu(
+                            MonicaDropdownMenu(
                                 expanded = showTopActionsMenu,
-                                onDismissRequest = { showTopActionsMenu = false },
-                            ) {
+                                onDismissRequest = { showTopActionsMenu = false }) {
                                 if (connection == null) {
-                                    DropdownMenuItem(
+                                    MonicaDropdownMenuItem(
                                         text = { Text(stringResource(Res.string.kmp_send_connect)) },
                                         leadingIcon = { Icon(MonicaIcons.Action.link, contentDescription = null) },
                                         enabled = state.bitwardenSendAvailable,
@@ -182,17 +234,16 @@ fun SendVaultScreen(state: VaultAppState, modifier: Modifier = Modifier) {
                                             showTopActionsMenu = false
                                             state.clearBitwardenSendResult()
                                             showConnectionDialog = true
-                                        },
-                                    )
+                                        })
                                 } else {
-                                    DropdownMenuItem(
+                                    MonicaDropdownMenuItem(
                                         text = { Text(stringResource(Res.string.kmp_send_disconnect)) },
                                         leadingIcon = { Icon(MonicaIcons.Action.linkOff, contentDescription = null) },
+                                        enabled = !state.bitwardenSendBusy && !state.bitwardenSendWriteFrozen,
                                         onClick = {
                                             showTopActionsMenu = false
-                                            showDisconnectDialog = true
-                                        },
-                                    )
+                                            navigateSend { showDisconnectDialog = true }
+                                        })
                                 }
                             }
                         }
@@ -200,11 +251,10 @@ fun SendVaultScreen(state: VaultAppState, modifier: Modifier = Modifier) {
                 )
             },
             floatingActionButton = {
-                if (connection != null) {
+                if (connection != null && !state.bitwardenSendBusy && !state.bitwardenSendWriteFrozen) {
                     FloatingActionButton(
                         onClick = {
-                            state.clearBitwardenSendResult()
-                            showCreateScreen = true
+                            if (!showCreateScreen) navigateSend { state.clearBitwardenSendResult(); showCreateScreen = true }
                         },
                     ) {
                         Icon(MonicaIcons.Action.add, contentDescription = stringResource(Res.string.send_create_title))
@@ -216,6 +266,14 @@ fun SendVaultScreen(state: VaultAppState, modifier: Modifier = Modifier) {
                 modifier = Modifier.fillMaxSize().padding(padding),
                 verticalArrangement = Arrangement.spacedBy(8.dp),
             ) {
+                state.bitwardenSendPreferences.pendingOperation?.let { pending ->
+                    Column(Modifier.fillMaxWidth().padding(16.dp).testTag("send-pending")) {
+                        Text(stringResource(Res.string.pc_send_pending, pending.title))
+                        TextButton(onClick = { reviewingSubmission = true },
+                            enabled = state.bitwardenSendReviewReady && !state.bitwardenSendBusy,
+                            modifier = Modifier.testTag("send-review")) { Text(stringResource(Res.string.pc_send_review)) }
+                    }
+                }
                 if (state.bitwardenSendBusy) {
                     LinearProgressIndicator(modifier = Modifier.fillMaxWidth())
                 }
@@ -288,12 +346,14 @@ fun SendVaultScreen(state: VaultAppState, modifier: Modifier = Modifier) {
                                 lastSyncAtEpochMillis = state.bitwardenSendPreferences.lastSyncAtEpochMillis,
                             )
                         }
+                        if (!isDesktopUi) {
                         item(key = "hero") {
                             SendHeroCard(
                                 sendCount = sends.size,
                                 textCount = sends.count(BitwardenSendItem::isTextType),
                                 fileCount = sends.count(BitwardenSendItem::isFileType),
                             )
+                        }
                         }
                         when {
                             sends.isEmpty() -> item(key = "empty") {
@@ -309,30 +369,12 @@ fun SendVaultScreen(state: VaultAppState, modifier: Modifier = Modifier) {
                                 )
                             }
                             else -> items(filteredSends, key = BitwardenSendItem::id) { send ->
-                                SendItemCard(
-                                    send = send,
-                                    accountEmail = connection.email,
-                                    serverUrl = connection.vaultUrl,
-                                    onCopyLink = {
-                                        clipboardScope.launch {
-                                            runCatching { clipboard.copySensitive(send.shareUrl) }
-                                                .onSuccess {
-                                                    localError = null
-                                                    localNotice = linkCopiedMessage
-                                                }
-                                                .onFailure { failure ->
-                                                    localError = failure.message ?: clipboardFailureMessage
-                                                }
-                                        }
-                                    },
-                                    onOpenLink = {
-                                        runCatching { uriHandler.openUri(send.shareUrl) }
-                                            .onFailure { failure ->
-                                                localError = failure.message ?: openLinkFailureMessage
-                                            }
-                                    },
-                                    onDelete = { deletingSend = send },
-                                )
+                                if (isDesktopUi) SendDesktopListRow(send,
+                                    selected = selectedSendId == send.id || editingSend?.id == send.id,
+                                    editable = !state.bitwardenSendBusy && !state.bitwardenSendWriteFrozen,
+                                    onOpen = { if (editingSend == null && !showCreateScreen && selectedSendId == send.id) Unit else navigateSend { selectedSendId = send.id } },
+                                    onEdit = { editSend(send) }, onDelete = { navigateSend { deletingSend = send } })
+                                else sendCard(send)
                             }
                         }
                     }
@@ -340,6 +382,47 @@ fun SendVaultScreen(state: VaultAppState, modifier: Modifier = Modifier) {
             }
         }
     }
+    val selectedSend = sends.firstOrNull { it.id == selectedSendId }
+    val editItem = editingSend
+    val detailContent: (@Composable (Modifier) -> Unit)? = when {
+        showCreateScreen -> { paneModifier -> SendCreateScreen(state, { showCreateScreen = false }, paneModifier) }
+        isDesktopUi && editItem != null -> { paneModifier ->
+            SendEditDialog(state, editItem, onDismiss = { editingSend = null }, inline = true, modifier = paneModifier)
+        }
+        isDesktopUi && selectedSend != null -> { paneModifier ->
+            Scaffold(modifier = paneModifier, contentWindowInsets = androidx.compose.foundation.layout.WindowInsets(0), topBar = {
+                TopAppBar(title = { Text(selectedSend.name, maxLines = 1, overflow = TextOverflow.Ellipsis) }, navigationIcon = {
+                    IconButton(onClick = { selectedSendId = null }) { Icon(MonicaIcons.Navigation.back, stringResource(Res.string.back)) }
+                })
+            }) { padding ->
+                Column(Modifier.fillMaxSize().padding(padding).verticalScroll(rememberScrollState()).padding(16.dp),
+                    horizontalAlignment = Alignment.CenterHorizontally) {
+                    Box(Modifier.widthIn(max = 760.dp).fillMaxWidth()) { sendCard(selectedSend) }
+                }
+            }
+        }
+        else -> null
+    }
+    DesktopMasterDetail(modifier, listContent, detailContent, emptyDetail = if (isDesktopUi) { paneModifier ->
+        Column(paneModifier.verticalScroll(rememberScrollState()).padding(24.dp), horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.spacedBy(16.dp)) {
+            Column(Modifier.widthIn(max = 760.dp).fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(16.dp)) {
+                if (connection != null) SendHeroCard(sends.size, sends.count(BitwardenSendItem::isTextType), sends.count(BitwardenSendItem::isFileType))
+                Text(stringResource(if (connection == null) Res.string.send_empty_no_connection_message else Res.string.desktop_send_select_hint),
+                    style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            }
+        }
+    } else null)
+
+    if (receiving) SendReceiverDialog(state) { receiving = false }
+    if (!isDesktopUi) editingSend?.let { SendEditDialog(state, it, onDismiss = { editingSend = null }) }
+    if (reviewingSubmission) AlertDialog(onDismissRequest = { reviewingSubmission = false },
+        title = { Text(stringResource(Res.string.pc_send_review_confirm)) },
+        text = { Text(stringResource(Res.string.pc_send_review_warning)) },
+        confirmButton = { TextButton(onClick = { state.acknowledgeReviewedSendSubmission(); reviewingSubmission = false },
+            enabled = state.bitwardenSendReviewReady && !state.bitwardenSendBusy,
+            modifier = Modifier.testTag("send-review-confirm")) { Text(stringResource(Res.string.confirm)) } },
+        dismissButton = { TextButton(onClick = { reviewingSubmission = false }) { Text(stringResource(Res.string.cancel)) } })
 
     if (showConnectionDialog) {
         BitwardenSendConnectionDialog(
@@ -464,6 +547,12 @@ private fun BitwardenSendConnectionDialog(
                 verticalArrangement = Arrangement.spacedBy(12.dp),
             ) {
                 if (challenge == null) {
+                    state.providers.sendAccounts.forEach { saved ->
+                        OutlinedButton(onClick = { state.useBitwardenAccountForSend(saved.account.providerIdentity()) },
+                            enabled = !state.bitwardenSendBusy && !state.providers.busy, modifier = Modifier.fillMaxWidth()) {
+                            Text(stringResource(Res.string.pc_send_use_account, saved.account.email, saved.account.vaultUrl))
+                        }
+                    }
                     Text(
                         stringResource(Res.string.kmp_send_connect_description),
                         style = MaterialTheme.typography.bodyMedium,
@@ -710,19 +799,21 @@ private fun SendCreateScreen(
     onNavigateBack: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    var title by remember { mutableStateOf("") }
-    var text by remember { mutableStateOf("") }
-    var notes by remember { mutableStateOf("") }
+    var title by rememberDesktopEditorValue("send.create.title", state.desktopSessionVersion, state.bitwardenSendConnection?.email, state.bitwardenSendConnection?.vaultUrl) { mutableStateOf("") }
+    var text by rememberDesktopEditorValue("send.create.text", state.desktopSessionVersion, state.bitwardenSendConnection?.email, state.bitwardenSendConnection?.vaultUrl) { mutableStateOf("") }
+    var notes by rememberDesktopEditorValue("send.create.notes", state.desktopSessionVersion, state.bitwardenSendConnection?.email, state.bitwardenSendConnection?.vaultUrl) { mutableStateOf("") }
     var password by remember { mutableStateOf("") }
-    var maxAccessCount by remember { mutableStateOf("") }
-    var validDays by remember { mutableStateOf("7") }
-    var hideEmail by remember { mutableStateOf(false) }
-    var hideText by remember { mutableStateOf(false) }
+    var maxAccessCount by rememberDesktopEditorValue("send.create.maxAccessCount", state.desktopSessionVersion, state.bitwardenSendConnection?.email, state.bitwardenSendConnection?.vaultUrl) { mutableStateOf("") }
+    var validDays by rememberDesktopEditorValue("send.create.validDays", state.desktopSessionVersion, state.bitwardenSendConnection?.email, state.bitwardenSendConnection?.vaultUrl) { mutableStateOf("7") }
+    var hideEmail by rememberDesktopEditorValue("send.create.hideEmail", state.desktopSessionVersion, state.bitwardenSendConnection?.email, state.bitwardenSendConnection?.vaultUrl) { mutableStateOf(false) }
+    var hideText by rememberDesktopEditorValue("send.create.hideText", state.desktopSessionVersion, state.bitwardenSendConnection?.email, state.bitwardenSendConnection?.vaultUrl) { mutableStateOf(false) }
     var submitRequested by remember { mutableStateOf(false) }
-    var sendType by remember { mutableStateOf(BitwardenSendCreateType.TEXT) }
+    var sendType by rememberDesktopEditorValue("send.create.sendType", state.desktopSessionVersion, state.bitwardenSendConnection?.email, state.bitwardenSendConnection?.vaultUrl) { mutableStateOf(BitwardenSendCreateType.TEXT) }
     var selectedFile by remember { mutableStateOf<ExchangeFile?>(null) }
     var selectingFile by remember { mutableStateOf(false) }
     var fileSelectionError by remember { mutableStateOf<String?>(null) }
+    val currentFile = androidx.compose.runtime.rememberUpdatedState(selectedFile)
+    androidx.compose.runtime.DisposableEffect(Unit) { onDispose { currentFile.value?.bytes?.fill(0) } }
     val pickerScope = rememberCoroutineScope()
     val connection = state.bitwardenSendConnection
     val parsedMaxAccessCount = maxAccessCount.toIntOrNull()
@@ -734,8 +825,14 @@ private fun SendCreateScreen(
     val fieldsValid = title.isNotBlank() && contentValid &&
         (maxAccessCount.isBlank() || parsedMaxAccessCount?.let { it > 0 } == true) &&
         parsedValidDays?.let { it in 1..30 } == true
-    val canSave = connection != null && fieldsValid && !state.bitwardenSendBusy && !selectingFile &&
+    val canSave = connection != null && fieldsValid && !state.bitwardenSendBusy && !state.bitwardenSendWriteFrozen && !selectingFile &&
         (sendType != BitwardenSendCreateType.FILE || connection.premium)
+    TrackDesktopEditorChanges("send.create", title.isNotEmpty() || text.isNotEmpty() || notes.isNotEmpty() || password.isNotEmpty() ||
+        maxAccessCount.isNotEmpty() || validDays != "7" || hideEmail || hideText || selectedFile != null)
+    val requestLeave = rememberDesktopLeave {
+        selectedFile?.bytes?.fill(0); selectedFile = null; onNavigateBack()
+    }
+    com.monicapass.kmp.ui.platform.PlatformBackHandler(!state.bitwardenSendBusy) { requestLeave() }
     fun leaveScreen() {
         selectedFile?.bytes?.fill(0)
         selectedFile = null
@@ -745,7 +842,7 @@ private fun SendCreateScreen(
     LaunchedEffect(state.bitwardenSendMessage, state.bitwardenSendError, state.bitwardenSendBusy) {
         if (!submitRequested || state.bitwardenSendBusy) return@LaunchedEffect
         when {
-            state.bitwardenSendMessage != null -> leaveScreen()
+            state.bitwardenSendMessage != null -> { state.desktopWorkspace.resetEditors(); leaveScreen() }
             state.bitwardenSendError != null -> {
                 selectedFile = null
                 submitRequested = false
@@ -759,7 +856,7 @@ private fun SendCreateScreen(
             TopAppBar(
                 title = { Text(stringResource(Res.string.send_create_title)) },
                 navigationIcon = {
-                    IconButton(onClick = ::leaveScreen, enabled = !state.bitwardenSendBusy) {
+                    IconButton(onClick = requestLeave, enabled = !state.bitwardenSendBusy) {
                         Icon(MonicaIcons.Navigation.back, contentDescription = stringResource(Res.string.back))
                     }
                 },
@@ -778,9 +875,9 @@ private fun SendCreateScreen(
                         BitwardenSendCreateType.TEXT -> state.createBitwardenTextSend(
                             BitwardenTextSendDraft(
                                 name = title.trim(),
-                                text = text.trim(),
+                                text = text,
                                 notes = notes.trim(),
-                                password = password.trim(),
+                                password = password,
                                 maxAccessCount = parsedMaxAccessCount,
                                 validDays = parsedValidDays ?: 7,
                                 hideEmail = hideEmail,
@@ -795,7 +892,7 @@ private fun SendCreateScreen(
                                     fileName = file.displayName,
                                     fileBytes = file.bytes,
                                     notes = notes.trim(),
-                                    password = password.trim(),
+                                    password = password,
                                     maxAccessCount = parsedMaxAccessCount,
                                     validDays = parsedValidDays ?: 7,
                                     hideEmail = hideEmail,
@@ -831,7 +928,7 @@ private fun SendCreateScreen(
             if (submitRequested || state.bitwardenSendBusy) {
                 SendStateBanner(stringResource(Res.string.kmp_send_create_in_progress))
             }
-            state.bitwardenSendError?.let { SendStateBanner(it, error = true, onDismiss = state::clearBitwardenSendResult) }
+            state.bitwardenSendError?.let { SendStateBanner(stringResource(Res.string.pc_send_failed), error = true, onDismiss = state::clearBitwardenSendResult) }
 
             SendFormSectionCard(title = stringResource(Res.string.send_account_section_title)) {
                 if (connection == null) {
@@ -1120,6 +1217,9 @@ private fun SendItemCard(
     onCopyLink: () -> Unit,
     onOpenLink: () -> Unit,
     onDelete: () -> Unit,
+    onEdit: () -> Unit,
+    mutable: Boolean,
+    alwaysExpanded: Boolean = false,
 ) {
     var expanded by remember(send.id) { mutableStateOf(false) }
     val arrowRotation by animateFloatAsState(
@@ -1128,7 +1228,7 @@ private fun SendItemCard(
         label = "send-arrow",
     )
     Card(
-        modifier = Modifier.fillMaxWidth().clickable { expanded = !expanded },
+        modifier = Modifier.fillMaxWidth().then(if (alwaysExpanded) Modifier else Modifier.clickable { expanded = !expanded }),
         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerHigh),
     ) {
         Column(
@@ -1161,7 +1261,7 @@ private fun SendItemCard(
                                 stringResource(Res.string.send_type_text)
                             } else {
                                 stringResource(Res.string.send_type_file)
-                            } + " · " + accountEmail,
+                            } + " 路 " + accountEmail,
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                             maxLines = 1,
@@ -1169,7 +1269,7 @@ private fun SendItemCard(
                         )
                     }
                 }
-                Icon(
+                if (!alwaysExpanded) Icon(
                     MonicaIcons.Action.expandMore,
                     contentDescription = null,
                     modifier = Modifier.rotate(arrowRotation),
@@ -1178,7 +1278,7 @@ private fun SendItemCard(
             }
 
             AnimatedVisibility(
-                visible = expanded,
+                visible = alwaysExpanded || expanded,
                 enter = expandVertically(tween(280, easing = FastOutSlowInEasing)) + fadeIn(tween(180)),
                 exit = shrinkVertically(tween(220, easing = FastOutSlowInEasing)) + fadeOut(tween(140)),
             ) {
@@ -1271,12 +1371,17 @@ private fun SendItemCard(
                     }
                     OutlinedButton(
                         onClick = onDelete,
+                        enabled = mutable,
                         modifier = Modifier.fillMaxWidth(),
                         colors = ButtonDefaults.outlinedButtonColors(contentColor = MaterialTheme.colorScheme.error),
                     ) {
                         Icon(MonicaIcons.Action.delete, contentDescription = null, modifier = Modifier.size(18.dp))
                         Spacer(Modifier.width(8.dp))
                         Text(stringResource(Res.string.delete))
+                    }
+                    OutlinedButton(onClick = onEdit, enabled = mutable && send.encryptedJson.isNotBlank(),
+                        modifier = Modifier.fillMaxWidth().testTag("send-edit-${send.id}")) {
+                        Text(stringResource(Res.string.pc_send_edit))
                     }
                 }
             }

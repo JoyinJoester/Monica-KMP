@@ -1,0 +1,14 @@
+<resources>
+    <string name="pc_steam_online">Steam オンライン</string>
+    <string name="pc_steam_local">ローカル認証コード</string>
+    <string name="pc_steam_pending">「%1$s」の前回の操作結果は未確認です。対応するサーバーの一覧を更新し、結果を確認してから変更してください。</string>
+    <string name="pc_steam_review">サーバーの結果を確認しました</string>
+    <string name="pc_steam_review_confirm">確認を記録しますか？</string>
+    <string name="pc_steam_review_warning">確認後に新しい操作を許可します。前回の操作を再試行、取り消し、または成功と証明するものではありません。</string>
+    <string name="pc_steam_confirm_action">Steam 操作を確認</string>
+    <string name="pc_steam_confirm_detail">アカウント：%1$s。操作と項目を確認し、Monica のマスターパスワードを入力してください。</string>
+    <string name="pc_steam_failed">操作結果を確認できませんでした。ローカル記録は保持されています。サーバーを更新して確認してください。</string>
+    <string name="pc_steam_completed">操作が完了しました</string>
+    <string name="pc_steam_refresh_review">更新して前回の操作を確認</string>
+    <string name="pc_steam_sale_confirmation">出品を送信しました。Steam で確認が必要です。</string>
+</resources>

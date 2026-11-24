@@ -2,37 +2,46 @@ package com.monicapass.kmp.domain
 
 import java.nio.ByteBuffer
 import java.security.MessageDigest
-import java.util.Base64
 import javax.crypto.Mac
 import javax.crypto.spec.SecretKeySpec
 
-actual fun generateVaultOtp(data: VaultAuthenticatorData, currentSeconds: Long): String =
+actual fun evaluateVaultOtp(data: VaultAuthenticatorData, currentSeconds: Long): VaultOtpResult =
     JvmVaultOtpGenerator.generate(data, currentSeconds)
 
 actual fun vaultOtpRemainingSeconds(data: VaultAuthenticatorData, currentSeconds: Long): Int =
     JvmVaultOtpGenerator.remainingSeconds(data, currentSeconds)
 
 private object JvmVaultOtpGenerator {
-    fun generate(data: VaultAuthenticatorData, currentSeconds: Long): String {
+    fun generate(data: VaultAuthenticatorData, currentSeconds: Long): VaultOtpResult {
+        if (data.otpType == VaultOtpType.YANDEX) {
+            return VaultOtpResult(failure = VaultOtpFailure.UNSUPPORTED_TYPE)
+        }
         val normalized = data.normalized()
         return runCatching {
+            require(currentSeconds >= 0)
+            if (data.otpType in setOf(VaultOtpType.TOTP, VaultOtpType.HOTP)) {
+                require(data.algorithm.trim().uppercase() in setOf("SHA1", "SHA256", "SHA512"))
+                require(data.digits in 5..10 && data.counter >= 0)
+                if (data.otpType == VaultOtpType.TOTP) require(data.period in 5..300)
+            }
             when (normalized.otpType) {
-                VaultOtpType.TOTP,
-                VaultOtpType.YANDEX,
-                -> numericCode(normalized, currentSeconds / normalized.period)
+                VaultOtpType.TOTP -> numericCode(normalized, currentSeconds / normalized.period)
                 VaultOtpType.HOTP -> numericCode(normalized, normalized.counter)
                 VaultOtpType.STEAM -> steamCode(normalized, currentSeconds / 30)
                 VaultOtpType.MOTP -> mobileOtp(normalized.secret, normalized.pin, currentSeconds)
+                VaultOtpType.YANDEX -> error("Unsupported OTP type")
             }
-        }.getOrElse {
-            if (normalized.otpType == VaultOtpType.STEAM) "-----" else "0".repeat(normalized.digits)
-        }
+        }.fold(
+            onSuccess = { VaultOtpResult(code = it) },
+            onFailure = { VaultOtpResult(failure = VaultOtpFailure.INVALID_CREDENTIAL) },
+        )
     }
 
     fun remainingSeconds(data: VaultAuthenticatorData, currentSeconds: Long): Int {
         val normalized = data.normalized()
         if (normalized.otpType == VaultOtpType.HOTP) return 0
-        val period = if (normalized.otpType == VaultOtpType.STEAM) 30 else normalized.period
+        if (normalized.otpType == VaultOtpType.YANDEX || currentSeconds < 0) return 0
+        val period = vaultOtpPeriodSeconds(normalized)
         val remainder = (currentSeconds % period).toInt()
         return if (remainder == 0) period else period - remainder
     }
@@ -50,12 +59,13 @@ private object JvmVaultOtpGenerator {
 
     private fun steamCode(data: VaultAuthenticatorData, counter: Long): String {
         val key = when {
-            data.steamSharedSecretBase64.isNotBlank() -> decodeBase64(data.steamSharedSecretBase64)
-            data.secret.startsWith("steam://", ignoreCase = true) -> decodeBase64(
+            data.steamSharedSecretBase64.isNotBlank() -> decodeSteamSharedSecret(data.steamSharedSecretBase64)
+            data.secret.startsWith("steam://", ignoreCase = true) -> decodeSteamSharedSecret(
                 data.secret.substringAfter("://").substringBefore('?').substringBefore('#'),
             )
             else -> decodeBase32(data.secret)
         }
+        require(key.size == 20)
         val hmac = hmac(key, counter, "SHA1")
         val offset = hmac.last().toInt() and 0x0f
         var binary = ((hmac[offset].toInt() and 0x7f) shl 24) or
@@ -71,13 +81,14 @@ private object JvmVaultOtpGenerator {
     }
 
     private fun mobileOtp(secret: String, pin: String, currentSeconds: Long): String {
-        require(secret.isNotBlank() && pin.isNotBlank())
+        require(secret.isNotBlank() && pin.length == 4 && pin.all { it in '0'..'9' })
         val input = "${currentSeconds / 10}$secret$pin".encodeToByteArray()
         val digest = MessageDigest.getInstance("MD5").digest(input)
-        val digits = digest.joinToString("") { byte ->
+        // Mobile-OTP's reference MIDlet takes the first six hexadecimal characters.
+        // https://motp.sourceforge.net/MobileOTP.java
+        return digest.joinToString("") { byte ->
             (byte.toInt() and 0xff).toString(16).padStart(2, '0')
-        }.filter(Char::isDigit)
-        return digits.take(6).padEnd(6, '0')
+        }.take(6)
     }
 
     private fun hmac(key: ByteArray, counter: Long, algorithm: String): ByteArray {
@@ -90,7 +101,11 @@ private object JvmVaultOtpGenerator {
     }
 
     private fun decodeBase32(value: String): ByteArray {
-        val clean = value.filterNot { it.isWhitespace() || it == '-' || it == '=' }.uppercase()
+        val padded = value.filterNot { it.isWhitespace() || it == '-' }.uppercase()
+        val clean = padded.trimEnd('=')
+        require('=' !in clean)
+        require(clean.length % 8 in setOf(0, 2, 4, 5, 7))
+        if (padded.length != clean.length) require(padded.length % 8 == 0 && padded.length - clean.length < 8)
         require(clean.isNotEmpty())
         val output = ArrayList<Byte>((clean.length * 5) / 8)
         var buffer = 0
@@ -106,15 +121,8 @@ private object JvmVaultOtpGenerator {
                 buffer = buffer and ((1 shl bits) - 1)
             }
         }
+        require(buffer == 0 && output.isNotEmpty())
         return output.toByteArray()
-    }
-
-    private fun decodeBase64(value: String): ByteArray {
-        val clean = value.filterNot(Char::isWhitespace)
-        require(clean.isNotEmpty())
-        val padded = clean + "=".repeat((4 - clean.length % 4) % 4)
-        return runCatching { Base64.getDecoder().decode(padded) }
-            .getOrElse { Base64.getUrlDecoder().decode(padded) }
     }
 
     private val POWERS_OF_TEN = longArrayOf(

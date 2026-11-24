@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="kmp_security_weak">弱いパスワード</string>
+    <string name="kmp_security_stale">長期間未更新</string>
+    <string name="kmp_security_http">HTTP サイト</string>
+    <string name="kmp_security_weak_description">異なる種類の文字を含む長い固有のパスワードを使用してください。</string>
+    <string name="kmp_security_reused_description">複数のアカウントで同じパスワードを使用しています。</string>
+    <string name="kmp_security_stale_description">これらのパスワードは一年以上更新されていません。</string>
+    <string name="kmp_security_http_description">暗号化されていない HTTP サイトが含まれています。</string>
+    <string name="kmp_security_scope">ロック解除済み保管庫 · %1$d 件のパスワードアカウント</string>
+    <string name="kmp_security_scope_description">現在読み込んだ保管庫のパスワードアカウントを確認します。アーカイブ済みと削除済みの項目は除外します。</string>
+    <string name="kmp_security_distribution">アカウントのリスク分布</string>
+    <string name="kmp_security_distribution_counts">対応が必要：%1$d · リスクなし：%2$d</string>
+    <string name="kmp_security_category_empty">このリスクのあるアカウントはありません。</string>
+    <string name="kmp_security_no_passwords">分析できるパスワードがありません</string>
+    <string name="kmp_security_summary_description">弱い・重複・長期間未更新のパスワードと HTTP サイトを確認</string>
+</resources>

@@ -1,0 +1,218 @@
+package com.monicapass.kmp.ui.navigation
+
+import androidx.compose.foundation.focusable
+import androidx.compose.foundation.interaction.DragInteraction
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.material3.*
+import androidx.compose.runtime.*
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.input.key.*
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.semantics.CustomAccessibilityAction
+import androidx.compose.ui.semantics.customActions
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
+import com.monicapass.kmp.presentation.LocalNavigationPolicy
+import com.monicapass.kmp.presentation.VaultAppState
+import com.monicapass.kmp.presentation.VaultDestination
+import com.monicapass.kmp.ui.desktop.DesktopItemContextMenu
+import com.monicapass.kmp.ui.desktop.DesktopMenuAction
+import com.monicapass.kmp.ui.desktop.DesktopTooltip
+import com.monicapass.kmp.ui.icons.MonicaIcons
+import com.monicapass.kmp.ui.platform.LocalAppResumed
+import kotlinx.coroutines.launch
+import monica_kmp.composeapp.generated.resources.*
+import org.jetbrains.compose.resources.stringResource
+import sh.calvin.reorderable.*
+
+private const val HiddenDivider = "dock-hidden-divider"
+
+/** The divider is a reorder target, never a drag source. Settings stays outside the list. */
+@Composable
+internal fun DesktopDock(state: VaultAppState, onSelect: (VaultDestination) -> Unit) {
+    val scope = rememberCoroutineScope()
+    val list = rememberLazyListState()
+    val interactions = remember { MutableInteractionSource() }
+    val focus = remember { FocusRequester() }
+    val resumed = LocalAppResumed.current
+    val currentResumed by rememberUpdatedState(resumed)
+    val editLabel = stringResource(Res.string.dock_edit)
+    val doneLabel = stringResource(Res.string.dock_done)
+    val hideLabel = stringResource(Res.string.dock_hide)
+    val addLabel = stringResource(Res.string.dock_add)
+    val upLabel = stringResource(Res.string.bottom_nav_move_up)
+    val downLabel = stringResource(Res.string.bottom_nav_move_down)
+    val failureLabel = stringResource(Res.string.save_failed)
+    var editing by remember { mutableStateOf(false) }
+    var dragging by remember { mutableStateOf(false) }
+    var invalidated by remember { mutableStateOf(false) }
+    var saving by remember { mutableStateOf(false) }
+    var failed by remember { mutableStateOf(false) }
+    fun savedSlots(): List<String> {
+        val order = (state.navigationDestinationOrder + state.visibleDestinations).distinct().filterNot { it == VaultDestination.SETTINGS }
+        return order.filter { it in state.visibleDestinations }.map { it.name } + HiddenDivider +
+            order.filterNot { it in state.visibleDestinations }.map { it.name }
+    }
+    var slots by remember { mutableStateOf(savedSlots()) }
+    var dragBase by remember { mutableStateOf(emptyList<String>()) }
+    var dragSession by remember { mutableLongStateOf(-1L) }
+    fun restore() { slots = savedSlots() }
+    fun finish() { invalidated = true; dragging = false; restore(); editing = false }
+    fun persist(next: List<String>) {
+        if (saving || !state.isUnlocked || !currentResumed || next.indexOf(HiddenDivider) < 1) { restore(); return }
+        val order = next.filterNot { it == HiddenDivider }.map(VaultDestination::valueOf)
+        val visible = next.takeWhile { it != HiddenDivider }.map(VaultDestination::valueOf)
+        saving = true
+        failed = false
+        scope.launch {
+            try { failed = !state.applyNavigationSettings(order, visible, keepCurrentDestination = true) }
+            finally { restore(); saving = false }
+        }
+    }
+    fun setVisible(destination: VaultDestination, show: Boolean) {
+        if (dragging || saving) return
+        val next = savedSlots().toMutableList()
+        next.remove(destination.name)
+        next.add(if (show) next.indexOf(HiddenDivider) else next.indexOf(HiddenDivider) + 1, destination.name)
+        persist(next)
+    }
+    // Saving can remove the focused item. Return keyboard control to the Dock afterwards.
+    LaunchedEffect(editing, saving) { if (editing && !saving) focus.requestFocus() }
+    LaunchedEffect(state.desktopSessionVersion, resumed, state.navigationDestinationOrder, state.visibleDestinations) {
+        if (!resumed || !state.isUnlocked || (dragging && (dragSession != state.desktopSessionVersion || dragBase != savedSlots()))) {
+            invalidated = true
+            dragging = false
+            restore()
+            if (!resumed || !state.isUnlocked) editing = false
+        } else if (!dragging && !saving) restore()
+    }
+    LaunchedEffect(interactions) {
+        interactions.interactions.collect { interaction ->
+            when (interaction) {
+                is DragInteraction.Cancel -> { invalidated = true; dragging = false; restore() }
+                is DragInteraction.Stop -> {
+                    dragging = false
+                    if (!invalidated && currentResumed && state.isUnlocked && dragSession == state.desktopSessionVersion &&
+                        dragBase == savedSlots() && slots != dragBase) persist(slots)
+                    else restore()
+                }
+                else -> Unit
+            }
+        }
+    }
+    val reorder = rememberReorderableLazyListState(list) { from, to ->
+        if (!saving && !invalidated && from.key != HiddenDivider) {
+            val fromIndex = slots.indexOf(from.key)
+            val toIndex = slots.indexOf(to.key)
+            if (fromIndex >= 0 && toIndex >= 0) {
+                val next = slots.toMutableList().apply { add(toIndex, removeAt(fromIndex)) }
+                if (next.indexOf(HiddenDivider) > 0) slots = next
+            }
+        }
+    }
+    val editAction = DesktopMenuAction(if (editing) doneLabel else editLabel, MonicaIcons.Action.edit,
+        enabled = !saving, action = { if (editing) finish() else { restore(); editing = true; failed = false } })
+    DesktopItemContextMenu(listOf(editAction)) {
+        Surface(color = MaterialTheme.colorScheme.surface) {
+            Column(Modifier.width(80.dp).fillMaxHeight().testTag("desktop_dock")
+                .focusRequester(focus).onPreviewKeyEvent {
+                    if (editing && it.type == KeyEventType.KeyDown && it.key == Key.Escape && !saving) { finish(); true } else false
+                }.focusable(), horizontalAlignment = Alignment.CenterHorizontally) {
+                if (editing) TextButton(onClick = ::finish, enabled = !saving,
+                    modifier = Modifier.fillMaxWidth().testTag("dock_done"), contentPadding = PaddingValues(4.dp)) {
+                    Text(doneLabel, textAlign = TextAlign.Center, style = MaterialTheme.typography.labelLarge)
+                }
+                if (saving) LinearProgressIndicator(Modifier.fillMaxWidth().testTag("dock_saving"))
+                if (failed) Text(failureLabel, Modifier.padding(4.dp).testTag("dock_save_error"),
+                    style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.error)
+                LazyColumn(state = list, modifier = Modifier.weight(1f).fillMaxWidth().testTag("dock_list"),
+                    horizontalAlignment = Alignment.CenterHorizontally, contentPadding = PaddingValues(vertical = 8.dp),
+                    verticalArrangement = Arrangement.spacedBy(4.dp), userScrollEnabled = !reorder.isAnyItemDragging) {
+                    items(if (editing) slots else state.visibleDestinations.filterNot { it == VaultDestination.SETTINGS }.map { it.name }, key = { it }) { token ->
+                        ReorderableItem(reorder, key = token, enabled = editing && !saving) { isDragging ->
+                            if (token == HiddenDivider) {
+                                Column(Modifier.fillMaxWidth().heightIn(min = 64.dp).padding(horizontal = 8.dp).testTag("dock_hidden_divider"),
+                                    horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center) {
+                                    HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+                                    Text(stringResource(Res.string.dock_hidden), Modifier.padding(top = 8.dp),
+                                        style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                                    if (slots.last() == HiddenDivider) Text(stringResource(Res.string.dock_hidden_empty),
+                                        style = MaterialTheme.typography.labelSmall, textAlign = TextAlign.Center)
+                                }
+                            } else {
+                                val destination = VaultDestination.valueOf(token)
+                                val item = localDestinationItems(listOf(destination)).single()
+                                val shown = if (editing) slots.indexOf(token) < slots.indexOf(HiddenDivider) else true
+                                val canHide = shown && slots.indexOf(HiddenDivider) > 1
+                                val index = slots.indexOf(token)
+                                val visibilityAction = DesktopMenuAction(if (shown) hideLabel else addLabel,
+                                    if (shown) MonicaIcons.Action.clear else MonicaIcons.Action.add,
+                                    enabled = !saving && !dragging && (!shown || canHide), action = { setVisible(destination, !shown) })
+                                val moveActions = if (!editing) emptyList() else listOf(-1 to upLabel, 1 to downLabel).map { (delta, label) ->
+                                    DesktopMenuAction(label, enabled = !saving && !dragging && index + delta in slots.indices &&
+                                        !(shown && !canHide && slots.getOrNull(index + delta) == HiddenDivider), action = {
+                                        persist(slots.toMutableList().apply { add(index + delta, removeAt(index)) })
+                                    })
+                                }
+                                DesktopItemContextMenu(listOf(editAction, visibilityAction) + moveActions) {
+                                    Box(Modifier.width(76.dp).testTag("dock_item_$token")
+                                        .then(if (editing) Modifier.draggableHandle(enabled = !saving,
+                                            interactionSource = interactions, onDragStarted = {
+                                                dragBase = savedSlots(); dragSession = state.desktopSessionVersion
+                                                invalidated = false; dragging = true; failed = false
+                                            }) else Modifier)
+                                        .semantics { if (editing) customActions = (listOf(visibilityAction) + moveActions).filter { it.available }.map {
+                                            CustomAccessibilityAction(it.label) { it.action(); true }
+                                        } }) {
+                                        DockDestination(item, state.currentDestination, shown,
+                                            Modifier.testTag(if (isDragging) "dock_drag_active" else "dock_icon_$token"), enabled = !saving,
+                                            onClick = { if (!editing) onSelect(destination) }, shortcutIndex = if (editing) null else state.visibleDestinations.indexOf(destination))
+                                        if (editing && shown) CompositionLocalProvider(LocalMinimumInteractiveComponentSize provides 24.dp) {
+                                            IconButton(onClick = { setVisible(destination, false) }, enabled = !saving && !dragging && canHide,
+                                                modifier = Modifier.align(Alignment.TopEnd).size(24.dp).testTag("dock_hide_$token")) {
+                                                Icon(MonicaIcons.Action.clear, stringResource(Res.string.dock_hide_item, stringResource(item.fullLabel)),
+                                                    Modifier.size(16.dp), tint = MaterialTheme.colorScheme.onSurfaceVariant)
+                                            }
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+                HorizontalDivider(Modifier.padding(horizontal = 12.dp))
+                DockDestination(localDestinationItems(listOf(VaultDestination.SETTINGS)).single(), state.currentDestination, true,
+                    Modifier.padding(vertical = 8.dp).testTag("dock_settings"), enabled = !saving,
+                    onClick = { finish(); onSelect(VaultDestination.SETTINGS) }, shortcutIndex = state.visibleDestinations.lastIndex)
+            }
+        }
+    }
+}
+
+@Composable
+private fun DockDestination(item: DestinationItem, current: VaultDestination, shown: Boolean, modifier: Modifier,
+    enabled: Boolean, onClick: () -> Unit, shortcutIndex: Int?) {
+    val label = stringResource(item.fullLabel)
+    val hint = if (shortcutIndex != null) "$label · Ctrl+${shortcutIndex + 1}" else label
+    val fontScale = androidx.compose.ui.platform.LocalDensity.current.fontScale.coerceAtLeast(1f)
+    DesktopTooltip(hint) {
+        NavigationRailItem(modifier = modifier.width(76.dp).heightIn(min = 64.dp * fontScale)
+            .alpha(if (shown) 1f else .55f),
+            selected = shown && LocalNavigationPolicy.dockDestination(current) == item.destination,
+            enabled = enabled, onClick = onClick, icon = { Icon(item.icon, label) },
+            label = { Text(stringResource(item.shortLabel), modifier = Modifier.requiredWidth(76.dp).wrapContentHeight(unbounded = true),
+                textAlign = TextAlign.Center, style = MaterialTheme.typography.labelMedium,
+                maxLines = 1, softWrap = false, overflow = TextOverflow.Ellipsis) },
+            alwaysShowLabel = true)
+    }
+}

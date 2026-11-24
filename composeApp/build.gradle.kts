@@ -1,5 +1,6 @@
 import org.jetbrains.compose.desktop.application.dsl.TargetFormat
 import org.jetbrains.kotlin.gradle.dsl.JvmTarget
+import java.util.Properties
 
 plugins {
     alias(libs.plugins.kotlinMultiplatform)
@@ -7,6 +8,35 @@ plugins {
     alias(libs.plugins.composeMultiplatform)
     alias(libs.plugins.composeCompiler)
     alias(libs.plugins.kotlinSerialization)
+}
+
+val kmpVersionProperties = Properties().apply {
+    rootProject.file("version.properties").inputStream().use(::load)
+}
+val kmpVersionName = kmpVersionProperties.getProperty("versionName").also {
+    require(it.matches(Regex("[1-9][0-9]*\\.[0-9]+\\.[0-9]+")))
+}
+val kmpVersionCode = kmpVersionProperties.getProperty("versionCode").toInt().also { require(it > 0) }
+val kmpReleaseRepository = kmpVersionProperties.getProperty("releaseRepository").also {
+    require(it.matches(Regex("[A-Za-z0-9-]+/[A-Za-z0-9_.-]+")))
+}
+val kmpBuildInfoDirectory = layout.buildDirectory.dir("generated/kmpBuildInfo/commonMain")
+val generateKmpBuildInfo by tasks.registering {
+    inputs.properties(mapOf("versionName" to kmpVersionName, "releaseRepository" to kmpReleaseRepository))
+    outputs.dir(kmpBuildInfoDirectory)
+    val output = kmpBuildInfoDirectory.map { it.file("com/monicapass/kmp/KmpBuildInfo.kt") }
+    doLast {
+        output.get().asFile.apply {
+            parentFile.mkdirs()
+            writeText("""
+                package com.monicapass.kmp
+                object KmpBuildInfo {
+                    const val VERSION_NAME = "${inputs.properties["versionName"]}"
+                    const val RELEASE_REPOSITORY = "${inputs.properties["releaseRepository"]}"
+                }
+            """.trimIndent() + "\n")
+        }
+    }
 }
 
 kotlin {
@@ -24,6 +54,7 @@ kotlin {
 
     sourceSets {
         val commonMain by getting {
+            kotlin.srcDir(files(kmpBuildInfoDirectory).builtBy(generateKmpBuildInfo))
             dependencies {
                 implementation(compose.runtime)
                 implementation(compose.foundation)
@@ -34,6 +65,7 @@ kotlin {
                 implementation(libs.kotlinx.coroutines.core)
                 implementation(libs.kotlinx.serialization.json)
                 implementation(libs.material.kolor)
+                implementation(libs.reorderable)
             }
         }
         val commonTest by getting {
@@ -46,8 +78,12 @@ kotlin {
             dependsOn(commonMain)
             dependencies {
                 implementation(libs.kotpass)
+                implementation(libs.kotlin.xml.builder)
+                implementation(libs.okhttp)
                 implementation(libs.okio.jvm)
                 implementation(libs.bouncycastle)
+                implementation(libs.bouncycastle.pg)
+                implementation(libs.zxcvbn)
             }
         }
         val androidMain by getting {
@@ -55,21 +91,54 @@ kotlin {
             dependencies {
                 implementation(libs.androidx.activity.compose)
                 implementation(libs.androidx.biometric)
+                // Biometric 1.1 pulls Fragment 1.2, whose legacy request-code check
+                // rejects ActivityResultRegistry document pickers on modern Activity.
+                implementation(libs.androidx.fragment)
                 implementation(libs.zxing.core)
                 implementation(libs.zxing.android.embedded)
                 implementation(libs.androidx.credentials)
                 implementation(libs.androidx.work.runtime.ktx)
             }
         }
+        val androidInstrumentedTest by getting {
+            dependencies {
+                implementation(kotlin("test"))
+                implementation("androidx.test:runner:1.7.0")
+                implementation("androidx.test:core:1.7.0")
+                implementation("androidx.test.ext:junit:1.3.0")
+            }
+        }
         val desktopMain by getting {
             dependsOn(jvmMain)
             dependencies {
+                implementation(project(":mdbxNative"))
                 implementation(compose.desktop.currentOs)
+                implementation(libs.pdfbox)
                 implementation(libs.jna.platform)
                 implementation(libs.zxing.core)
             }
         }
+        val desktopTest by getting {
+            dependencies {
+                implementation(compose.desktop.uiTestJUnit4)
+                implementation("com.squareup.okhttp3:mockwebserver:4.12.0")
+                implementation("org.bouncycastle:bcpkix-jdk18on:1.78.1")
+                runtimeOnly(compose.desktop.currentOs)
+            }
+        }
     }
+}
+
+tasks.withType<org.gradle.api.tasks.testing.Test>().matching { it.name == "desktopTest" }.configureEach {
+    maxHeapSize = "768m"
+    maxParallelForks = 1
+    jvmArgs("-XX:ActiveProcessorCount=2", "-XX:+UseSerialGC")
+    systemProperty("user.language", "en")
+    systemProperty("user.country", "US")
+    systemProperty(
+        "monica.kmp.uiEvidenceDir",
+        rootProject.layout.projectDirectory.dir("docs/design/20261108-android-parity/screenshots").asFile.absolutePath,
+    )
 }
 
 android {
@@ -80,8 +149,13 @@ android {
         applicationId = "com.monicapass.kmp"
         minSdk = 26
         targetSdk = 35
-        versionCode = 1
-        versionName = "0.1.0"
+        versionCode = kmpVersionCode
+        versionName = kmpVersionName
+        testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
+    }
+    // Local device checks must not replace another user's installed KMP code across Android users.
+    if (providers.gradleProperty("monicaIsolatedDeviceTests").orNull == "true") {
+        buildTypes.getByName("debug").applicationIdSuffix = ".recoverytest"
     }
 
     compileOptions {
@@ -95,21 +169,93 @@ android {
 
     packaging {
         resources.excludes += "/META-INF/{AL2.0,LGPL2.1}"
+        // JVM-only OSGi metadata is duplicated by bcprov and jspecify on Android.
+        resources.excludes += "META-INF/versions/9/OSGI-INF/MANIFEST.MF"
     }
+}
+
+val browserLauncherDirectory = layout.buildDirectory.dir("browser-native-launcher")
+val compileBrowserNativeLauncher by tasks.registering(Exec::class) {
+    onlyIf { System.getProperty("os.name").startsWith("Windows") }
+    val source = rootProject.file("browserNative/BrowserNativeLauncher.cs")
+    val output = browserLauncherDirectory.map { it.file("MonicaBrowserNative.exe") }
+    inputs.file(source)
+    outputs.file(output)
+    doFirst { output.get().asFile.parentFile.mkdirs() }
+    commandLine("C:/Windows/Microsoft.NET/Framework64/v4.0.30319/csc.exe", "/nologo", "/target:exe", "/platform:x64", "/optimize+",
+        "/out:${output.get().asFile.absolutePath}", source.absolutePath)
+}
+val browserApplicationResources = layout.buildDirectory.dir("browser-application-resources")
+// The browser stdio host needs java.exe; Compose's default jlink image strips native commands.
+val browserRuntime = layout.buildDirectory.dir("browser-runtime")
+val packagingJdk = providers.environmentVariable("JAVA_HOME")
+val createBrowserRuntime by tasks.registering(Exec::class) {
+    onlyIf { System.getProperty("os.name").startsWith("Windows") }
+    inputs.file(packagingJdk.map { "$it/release" })
+    outputs.dir(browserRuntime)
+    val runtimeOutput = browserRuntime.get().asFile
+    doFirst {
+        val output = runtimeOutput.canonicalFile
+        val intendedBuild = output.parentFile.canonicalFile
+        check(output.name == "browser-runtime" && intendedBuild.name == "build" && intendedBuild.parentFile.name == "composeApp")
+        if (output.exists()) check(output.deleteRecursively())
+    }
+    commandLine(packagingJdk.map { "$it/bin/jlink.exe" }.get(), "--module-path", packagingJdk.map { "$it/jmods" }.get(),
+        "--add-modules", "java.base,java.desktop,java.logging,jdk.crypto.ec,jdk.httpserver", "--strip-debug", "--no-header-files", "--no-man-pages",
+        "--output", browserRuntime.get().asFile.absolutePath)
+}
+val prepareBrowserApplicationResources by tasks.registering(Sync::class) {
+    dependsOn(compileBrowserNativeLauncher)
+    val resourceOutput = browserApplicationResources.get().asFile
+    val intendedBuild = layout.buildDirectory.get().asFile
+    val intendedProject = projectDir
+    doFirst {
+        val output = resourceOutput.canonicalFile
+        val build = intendedBuild.canonicalFile
+        check(output.name == "browser-application-resources" && output.parentFile == build &&
+            build.name == "build" && build.parentFile == intendedProject.canonicalFile)
+    }
+    from("src/desktopMain/appResources") {
+        exclude("common/native-messaging/*.json.template")
+    }
+    from(browserLauncherDirectory) { into("windows/native-messaging") }
+    into(browserApplicationResources)
+}
+tasks.matching { it.name == "createDistributable" || it.name == "prepareAppResources" || it.name.startsWith("package") }.configureEach {
+    dependsOn(prepareBrowserApplicationResources)
 }
 
 compose.desktop {
     application {
         mainClass = "com.monicapass.kmp.MainKt"
+        // Leave memory and CPU headroom for other desktop applications. This bounds
+        // the Java heap and JVM pool sizing, not native allocations or total CPU use.
+        // 2 GiB still accommodates the supported 512 MiB Bitwarden Argon2 setting.
+        jvmArgs += listOf("-Xms64m", "-Xmx2g", "-XX:ActiveProcessorCount=4")
 
         nativeDistributions {
             targetFormats(TargetFormat.Msi, TargetFormat.Dmg, TargetFormat.Deb)
             packageName = "Monica KMP"
-            packageVersion = "1.0.0"
+            packageVersion = kmpVersionName
             description = "Monica Password Manager"
             vendor = "Monica Pass"
             modules("jdk.httpserver")
-            appResourcesRootDir.set(project.layout.projectDirectory.dir("src/desktopMain/appResources"))
+            appResourcesRootDir.set(browserApplicationResources)
+            windows { iconFile.set(project.file("src/desktopMain/resources/icons/monica.ico")) }
+        }
+    }
+}
+
+// Apply after Compose has assigned its default runtime provider.
+afterEvaluate {
+    tasks.withType<org.jetbrains.compose.desktop.application.tasks.AbstractJPackageTask>().configureEach {
+        if (System.getProperty("os.name").startsWith("Windows")) {
+            dependsOn(createBrowserRuntime)
+            dependsOn(prepareBrowserApplicationResources)
+            // Compose does not otherwise invalidate an existing app image when
+            // a separately generated browser launcher changes.
+            inputs.dir(browserApplicationResources).withPropertyName("kmpBrowserApplicationResources")
+            runtimeImage.set(browserRuntime)
         }
     }
 }

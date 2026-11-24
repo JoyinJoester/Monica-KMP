@@ -1,0 +1,4 @@
+<resources>
+    <string name="kmp_export_file_exists">同じ名前のファイルが既に存在します。別の名前を選んでください。既存のファイルは上書きされません。</string>
+    <string name="kmp_export_save_failed">ファイルを保存できませんでした。書き込み可能なフォルダーを選んで、もう一度お試しください。既存のファイルは上書きされていません。</string>
+</resources>

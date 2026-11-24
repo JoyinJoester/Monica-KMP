@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="kp_history_saved_versions">Сохранённые версии (%1$d)</string>
+    <string name="kp_history_time_unknown">Время изменения неизвестно</string>
+    <string name="kp_history_field_count">Полей: %1$d</string>
+    <string name="kp_history_preview">Просмотр сохранённой версии</string>
+    <string name="kp_history_delete">Удалить сохранённую версию</string>
+    <string name="kp_history_restore_message">Восстановить эту сохранённую версию? Перед восстановлением текущая запись сохраняется в истории. Ограничения базы данных на хранение истории продолжают действовать.</string>
+    <string name="kp_history_delete_message">Удалить только эту сохранённую версию? Текущая запись будет сохранена.</string>
+</resources>

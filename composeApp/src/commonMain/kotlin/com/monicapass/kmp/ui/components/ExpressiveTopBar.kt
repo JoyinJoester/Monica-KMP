@@ -1,48 +1,79 @@
 package com.monicapass.kmp.ui.components
 
-import androidx.compose.animation.AnimatedContent
-import androidx.compose.animation.SizeTransform
-import androidx.compose.animation.core.FastOutSlowInEasing
-import androidx.compose.animation.core.animateFloatAsState
+import com.monicapass.kmp.ui.platform.PlatformBackHandler
+import com.monicapass.kmp.ui.desktop.DesktopCommand
+import com.monicapass.kmp.ui.desktop.DesktopTooltip
+import com.monicapass.kmp.ui.desktop.RegisterDesktopCommand
+import androidx.compose.animation.*
 import androidx.compose.animation.core.tween
-import androidx.compose.animation.fadeIn
-import androidx.compose.animation.fadeOut
-import androidx.compose.animation.togetherWith
-import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.RowScope
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.heightIn
-import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.background
+import androidx.compose.foundation.gestures.detectHorizontalDragGestures
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.interaction.PressInteraction
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
-import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Surface
-import androidx.compose.material3.Text
-import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.remember
+import androidx.compose.foundation.text.KeyboardActions
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.ArrowBack
+import androidx.compose.material.icons.filled.ArrowForward
+import androidx.compose.material.icons.filled.Clear
+import androidx.compose.material.icons.filled.Search
+import androidx.compose.material3.*
+import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
-import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.geometry.Rect
+import androidx.compose.ui.layout.boundsInWindow
+import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.platform.LocalFocusManager
+import androidx.compose.ui.platform.LocalSoftwareKeyboardController
+import androidx.compose.ui.platform.LocalWindowInfo
+import androidx.compose.ui.text.TextRange
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.TextFieldValue
+import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.animation.core.Spring
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.SizeTransform
+import androidx.compose.animation.core.spring
+import androidx.compose.animation.core.FastOutSlowInEasing
+import androidx.compose.ui.graphics.graphicsLayer
+import org.jetbrains.compose.resources.stringResource
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
-import com.monicapass.kmp.ui.icons.MonicaIcons
-import monica_kmp.composeapp.generated.resources.Res
-import monica_kmp.composeapp.generated.resources.clear_search
-import monica_kmp.composeapp.generated.resources.close
-import monica_kmp.composeapp.generated.resources.search_passwords
-import org.jetbrains.compose.resources.stringResource
+import monica_kmp.composeapp.generated.resources.*
 
+internal fun initialSearchTextFieldValue(searchQuery: String): TextFieldValue =
+    TextFieldValue(
+        text = searchQuery,
+        selection = TextRange(searchQuery.length)
+    )
+
+internal fun reconcileSearchTextFieldValue(
+    currentValue: TextFieldValue,
+    searchQuery: String
+): TextFieldValue = if (currentValue.text == searchQuery) {
+    currentValue
+} else {
+    initialSearchTextFieldValue(searchQuery)
+}
+
+/**
+ * M3E 风格的顶部标题栏
+ * 支持大标题和集成的搜索展开动画
+ */
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun ExpressiveTopBar(
     title: String,
@@ -50,100 +81,262 @@ fun ExpressiveTopBar(
     onSearchQueryChange: (String) -> Unit,
     searchExpanded: Boolean,
     onSearchExpandedChange: (Boolean) -> Unit,
-    modifier: Modifier = Modifier,
     searchHint: String? = null,
+    modifier: Modifier = Modifier,
+    navigationIcon: @Composable (() -> Unit)? = null,
+    onActionPillBoundsChanged: ((Rect) -> Unit)? = null,
     collapsedTitleEndPadding: Dp = 180.dp,
-    actions: @Composable RowScope.() -> Unit,
+    searchBackEnabled: Boolean = true,
+    actions: @Composable RowScope.() -> Unit = {}
 ) {
-    val resolvedSearchHint = searchHint ?: stringResource(Res.string.search_passwords)
+    val startupSearchRequest = LocalStartupSearchRequest.current
+    val startupWindowFocused = LocalWindowInfo.current.isWindowFocused
+    val expandStartupSearch by rememberUpdatedState(onSearchExpandedChange)
+    LaunchedEffect(startupSearchRequest, startupWindowFocused) {
+        if (startupWindowFocused && startupSearchRequest?.invoke() == true) expandStartupSearch(true)
+    }
     val focusRequester = remember { FocusRequester() }
+    val focusManager = LocalFocusManager.current
+    val keyboardController = LocalSoftwareKeyboardController.current
+    val imeVisible = WindowInsets.ime.getBottom(androidx.compose.ui.platform.LocalDensity.current) > 0
+    val windowFocused = LocalWindowInfo.current.isWindowFocused
+    var closeRequested by remember(searchExpanded) { mutableStateOf(false) }
+    var shortcutFocusRequest by remember { mutableIntStateOf(0) }
+    RegisterDesktopCommand(DesktopCommand.SEARCH) {
+        onSearchExpandedChange(true)
+        shortcutFocusRequest++
+    }
+
+    fun closeSearch() {
+        if (!searchExpanded || closeRequested) return
+        closeRequested = true
+        keyboardController?.hide()
+        focusManager.clearFocus(force = true)
+        onSearchQueryChange("")
+        onSearchExpandedChange(false)
+    }
+
+    // Hiding the IME leaves the query and results available. A subsequent Back exits search.
+    // A page can give selection priority while keeping the query and results visible.
+    PlatformBackHandler(enabled = searchExpanded && windowFocused && searchBackEnabled) {
+        if (imeVisible) {
+            keyboardController?.hide()
+        } else {
+            closeSearch()
+        }
+    }
+    val searchInteractionSource = remember { MutableInteractionSource() }
+    var searchFieldValueState by remember {
+        mutableStateOf(initialSearchTextFieldValue(searchQuery))
+    }
+    val searchFieldValue = reconcileSearchTextFieldValue(searchFieldValueState, searchQuery)
+    val resolvedSearchHint = searchHint ?: stringResource(Res.string.topbar_search_hint)
+
+    SideEffect {
+        if (searchFieldValueState != searchFieldValue) {
+            searchFieldValueState = searchFieldValue
+        }
+    }
+
+    LaunchedEffect(searchInteractionSource, searchExpanded) {
+        searchInteractionSource.interactions.collect { interaction ->
+            if (interaction is PressInteraction.Press) {
+                focusRequester.requestFocus()
+                keyboardController?.show()
+            }
+        }
+    }
+
+    // 动画状态：使用 Alpha 而不是 Visibility，避免布局重排导致挤压搜索框
     val titleAlpha by animateFloatAsState(
         targetValue = if (searchExpanded) 0f else 1f,
         animationSpec = tween(200),
-        label = "titleAlpha",
+        label = "TitleAlpha"
     )
+
+    val isLongTitle = title.length > 10
     val titleStyle = when {
         title.length > 18 -> MaterialTheme.typography.bodyLarge
-        title.length > 10 -> MaterialTheme.typography.titleMedium
+        isLongTitle -> MaterialTheme.typography.titleMedium
         else -> MaterialTheme.typography.headlineLarge
     }
+    val pillReserve = if (searchExpanded) 0.dp else collapsedTitleEndPadding
 
     Box(
-        modifier = modifier.fillMaxWidth().heightIn(min = 88.dp).padding(horizontal = 24.dp, vertical = 16.dp),
-        contentAlignment = Alignment.Center,
+        modifier = modifier
+            .fillMaxWidth()
+            .heightIn(min = 88.dp)
+            .padding(horizontal = 24.dp, vertical = 16.dp),
+        contentAlignment = Alignment.Center
     ) {
-        Text(
-            text = title,
-            modifier = Modifier.align(Alignment.CenterStart).padding(end = collapsedTitleEndPadding)
-                .graphicsLayer { alpha = titleAlpha },
-            style = titleStyle,
-            fontWeight = FontWeight.Bold,
-            color = MaterialTheme.colorScheme.onBackground,
-            maxLines = 2,
-            overflow = TextOverflow.Clip,
-        )
-
-        Surface(
-            modifier = Modifier.align(Alignment.CenterEnd).height(56.dp),
-            shape = RoundedCornerShape(50),
-            color = MaterialTheme.colorScheme.surfaceContainerHigh,
-            tonalElevation = 2.dp,
+        // 1. 标题区 (在左侧，始终占位，只改变透明度)
+        Row(
+            modifier = Modifier
+                .align(Alignment.CenterStart)
+                .graphicsLayer { alpha = titleAlpha }
+                .padding(end = pillReserve),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(16.dp)
         ) {
-            AnimatedContent(
-                targetState = searchExpanded,
-                transitionSpec = {
-                    fadeIn(tween(300)).togetherWith(fadeOut(tween(220))).using(
-                        SizeTransform(
-                            clip = false,
-                            sizeAnimationSpec = { _, _ -> tween(300, easing = FastOutSlowInEasing) },
-                        ),
-                    )
-                },
-                label = "searchPill",
-            ) { expanded ->
-                if (expanded) {
-                    Row(
-                        modifier = Modifier.fillMaxWidth().padding(start = 20.dp, end = 4.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                    ) {
-                        Box(modifier = Modifier.weight(1f), contentAlignment = Alignment.CenterStart) {
-                            if (searchQuery.isEmpty()) {
-                                Text(
-                                    text = resolvedSearchHint,
-                                    style = MaterialTheme.typography.bodyLarge,
-                                    color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.72f),
+            navigationIcon?.invoke()
+
+            Text(
+                text = title,
+                style = titleStyle,
+                fontWeight = FontWeight.Bold,
+                color = MaterialTheme.colorScheme.onBackground,
+                maxLines = if (isLongTitle) 2 else 1,
+                overflow = TextOverflow.Clip
+            )
+        }
+
+        // 2. 搜索/操作胶囊 (在右侧，覆盖在标题之上)
+        // 使用 Box + CenterEnd 确保严格的右锚定
+        Box(
+            modifier = Modifier.fillMaxWidth(),
+            contentAlignment = Alignment.CenterEnd
+        ) {
+            Surface(
+
+                modifier = Modifier
+
+                    .height(56.dp)
+                    .onGloballyPositioned { coordinates ->
+                        onActionPillBoundsChanged?.invoke(coordinates.boundsInWindow())
+                    }
+                    // 添加左滑展开/右滑关闭手势
+                    .pointerInput(searchExpanded) {
+                        var totalDrag = 0f
+                        detectHorizontalDragGestures(
+                            onDragStart = { totalDrag = 0f },
+                            onDragEnd = { totalDrag = 0f },
+                            onDragCancel = { totalDrag = 0f }
+                        ) { change, dragAmount ->
+                            totalDrag += dragAmount
+                            // 阈值设为 40px，避免过于灵敏
+                            val threshold = 40f
+
+                            if (!searchExpanded && totalDrag < -threshold) {
+                                change.consume()
+                                onSearchExpandedChange(true)
+                                totalDrag = 0f
+                            } else if (searchExpanded && totalDrag > threshold) {
+                                change.consume()
+                                closeSearch()
+                                totalDrag = 0f
+                            }
+                        }
+                    },
+                shape = RoundedCornerShape(50),
+                color = MaterialTheme.colorScheme.surfaceContainerHigh,
+                tonalElevation = 2.dp
+            ) {
+                // 内容切换
+                AnimatedContent(
+                    targetState = searchExpanded,
+                    transitionSpec = {
+                        fadeIn(animationSpec = tween(300))
+                            .togetherWith(fadeOut(animationSpec = tween(300)))
+                            .using(
+                                SizeTransform(
+                                    clip = false,
+                                    sizeAnimationSpec = { _, _ ->
+                                        tween(300, easing = FastOutSlowInEasing)
+                                    }
+                                )
+                            )
+                    },
+                    label = "PillContent"
+                ) { expanded ->
+                    if (expanded) {
+                        // 展开状态：搜索框
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(horizontal = 8.dp),
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            // 搜索输入框 (现在在左侧)
+                            Box(
+                                modifier = Modifier
+                                    .weight(1f)
+                                    .padding(start = 16.dp), // 增加左侧边距以平衡视觉
+                                contentAlignment = Alignment.CenterStart
+                            ) {
+                                if (searchQuery.isEmpty()) {
+                                    Text(
+                                        text = resolvedSearchHint,
+                                        style = MaterialTheme.typography.bodyLarge,
+                                        color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.7f)
+                                    )
+                                }
+                                BasicTextField(
+                                    value = searchFieldValue,
+                                    onValueChange = { newValue ->
+                                        searchFieldValueState = newValue
+                                        if (newValue.text != searchQuery) {
+                                            onSearchQueryChange(newValue.text)
+                                        }
+                                    },
+                                    textStyle = MaterialTheme.typography.bodyLarge.copy(
+                                        color = MaterialTheme.colorScheme.onSurface
+                                    ),
+                                    singleLine = true,
+                                    keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
+                                    keyboardActions = KeyboardActions(
+                                        onDone = {
+                                            keyboardController?.hide()
+                                        },
+                                        onSearch = {
+                                            keyboardController?.hide()
+                                        },
+                                    ),
+                                    interactionSource = searchInteractionSource,
+                                    cursorBrush = SolidColor(MaterialTheme.colorScheme.primary),
+                                    modifier = Modifier.focusRequester(focusRequester)
                                 )
                             }
-                            BasicTextField(
-                                value = searchQuery,
-                                onValueChange = onSearchQueryChange,
-                                modifier = Modifier.fillMaxWidth().focusRequester(focusRequester),
-                                textStyle = MaterialTheme.typography.bodyLarge.copy(
-                                    color = MaterialTheme.colorScheme.onSurface,
-                                ),
-                                singleLine = true,
-                                cursorBrush = SolidColor(MaterialTheme.colorScheme.primary),
-                            )
-                        }
-                        if (searchQuery.isNotEmpty()) {
-                            IconButton(onClick = { onSearchQueryChange("") }) {
-                                Icon(MonicaIcons.Action.clear, contentDescription = stringResource(Res.string.clear_search))
+
+                            // 按钮区域 (现在在右侧)
+                            Row(verticalAlignment = Alignment.CenterVertically) {
+                                if (searchQuery.isNotEmpty()) {
+                                    DesktopTooltip(stringResource(Res.string.clear_search)) {
+                                    IconButton(onClick = { onSearchQueryChange("") }) {
+                                        Icon(
+                                            Icons.Default.Clear,
+                                            stringResource(Res.string.clear_search),
+                                            tint = MaterialTheme.colorScheme.onSurfaceVariant
+                                        )
+                                    }
+                                    }
+                                }
+
+                                DesktopTooltip(stringResource(Res.string.topbar_close_search)) {
+                                IconButton(onClick = { closeSearch() }) {
+                                    Icon(
+                                        imageVector = Icons.Default.ArrowForward, // 使用向右的箭头，表示收回方向
+                                        contentDescription = stringResource(Res.string.topbar_close_search),
+                                        tint = MaterialTheme.colorScheme.onSurface
+                                    )
+                                }
+                                }
                             }
                         }
-                        IconButton(onClick = {
-                            onSearchExpandedChange(false)
-                            onSearchQueryChange("")
-                        }) {
-                            Icon(MonicaIcons.Navigation.forward, contentDescription = stringResource(Res.string.close))
+
+                         LaunchedEffect(shortcutFocusRequest) {
+                            focusRequester.requestFocus()
+                            keyboardController?.show()
+                        }
+                    } else {
+                        // 折叠状态：Action Buttons
+                        Row(
+                            modifier = Modifier.padding(horizontal = 4.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(0.dp) // 紧凑排列
+                        ) {
+                            actions()
                         }
                     }
-                    LaunchedEffect(Unit) { focusRequester.requestFocus() }
-                } else {
-                    Row(
-                        modifier = Modifier.padding(horizontal = 4.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                        content = actions,
-                    )
                 }
             }
         }

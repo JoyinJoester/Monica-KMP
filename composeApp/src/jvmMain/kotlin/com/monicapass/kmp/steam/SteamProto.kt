@@ -83,6 +83,7 @@ internal class SteamProtoReader(private val data: ByteArray) {
             val key = readVarintRaw()
             val field = (key shr 3).toInt()
             val wire = (key and 0x7L).toInt()
+            require(field in 1..536870911 && key ushr 32 == 0L) { "Invalid Steam protobuf tag" }
             fields += when (wire) {
                 0 -> SteamProtoField(field, wire, varint = readVarintRaw())
                 1 -> SteamProtoField(field, wire, bytes = readBytes(8))
@@ -97,24 +98,27 @@ internal class SteamProtoReader(private val data: ByteArray) {
     fun parse(): Map<Int, SteamProtoField> = parseAll().associateBy(SteamProtoField::number)
 
     private fun readVarintRaw(): Long {
-        var shift = 0
-        var result = BigInteger.ZERO
-        while (position < data.size) {
-            val byte = data[position++].toInt() and 0xff
-            result = result.or(BigInteger.valueOf((byte and 0x7f).toLong()).shiftLeft(shift))
-            if ((byte and 0x80) == 0) break
-            shift += 7
-            require(shift <= 70) { "Steam protobuf varint is too large" }
+        var result = 0L
+        for (index in 0..9) {
+            require(position < data.size) { "Truncated Steam protobuf varint" }
+            val value = data[position++].toInt() and 255
+            require(index != 9 || value <= 1) { "Steam protobuf varint overflow" }
+            result = result or ((value and 127).toLong() shl (index * 7))
+            if (value and 128 == 0) return result
         }
-        return if (result > SIGNED_LONG_MAX) result.toLong() else result.longValueExact()
+        error("Steam protobuf varint overflow")
     }
 
     private fun readBytes(length: Int): ByteArray {
-        require(length >= 0 && position + length <= data.size) { "Steam protobuf field exceeds response bounds" }
+        require(length >= 0 && length <= data.size - position) { "Steam protobuf field exceeds response bounds" }
         return data.copyOfRange(position, position + length).also { position += length }
     }
 
-    private companion object {
-        val SIGNED_LONG_MAX: BigInteger = BigInteger.valueOf(Long.MAX_VALUE)
+    companion object {
+        fun decodePackedVarints(bytes: ByteArray): List<Long> {
+            val reader = SteamProtoReader(bytes)
+            return buildList { while (reader.position < bytes.size) add(reader.readVarintRaw()) }
+        }
+        private val SIGNED_LONG_MAX: BigInteger = BigInteger.valueOf(Long.MAX_VALUE)
     }
 }

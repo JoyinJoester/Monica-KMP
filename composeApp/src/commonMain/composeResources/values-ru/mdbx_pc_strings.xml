@@ -1,0 +1,40 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="mdbx_pc_title">Базы данных MDBX</string>
+    <string name="mdbx_pc_intro">Открывайте и управляйте базами данных MDBX.</string>
+    <string name="mdbx_pc_locked">Заблокировано</string>
+    <string name="mdbx_pc_more">Загрузить ещё</string>
+    <string name="mdbx_pc_recovery_saved">Перед изменением сохранена зашифрованная копия для восстановления.</string>
+    <string name="mdbx_pc_native_record">Эта запись сохранена в исходном формате.</string>
+    <string name="mdbx_pc_change_review">Изменить «%1$s»? Сначала будет сохранена зашифрованная копия для восстановления.</string>
+    <string name="mdbx_pc_key_selected">Файл ключа выбран</string>
+    <string name="mdbx_pc_remove_key">Убрать выбранный файл ключа</string>
+    <string name="mdbx_pc_glitter">Glitter: пароль и файл ключа</string>
+    <string name="mdbx_pc_migration">Требуется обновление формата базы. Исходный файл не обновлён.</string>
+    <string name="mdbx_pc_policy">Политика базы требует дополнительной проверки или защиты для показа содержимого.</string>
+    <string name="mdbx_pc_uncertain">Результат сохранения неизвестен. Откройте базу заново и проверьте её перед следующими изменениями.</string>
+    <string name="mdbx_pc_recovery_failed">Не удалось проверить зашифрованную копию для восстановления. Изменение не отправлено.</string>
+    <string name="mdbx_pc_json_help">Измените поля исходного JSON. Сохраните поля, которые не нужно менять.</string>
+    <string name="mdbx_pc_attachment_limits">Не более 128 вложений; новые файлы суммарно не более 64 МиБ за одно сохранение. Крупные файлы могут быть отклонены и при меньшем объёме. Сохраняйте исходные файлы.</string>
+    <string name="mdbx_pc_preview_truncated">Предпросмотр сокращён. Полное исходное содержимое сохранено.</string>
+    <string name="mdbx_pc_change_count">Изменений: %1$d</string>
+    <string name="mdbx_pc_copy_steam_in">Копировать локальный аккаунт Steam сюда</string>
+    <string name="mdbx_pc_copy_steam_out">Копировать аккаунт Steam в локальное хранилище</string>
+    <string name="mdbx_pc_copy_scope">Копируются данные входа и токены Steam. Исходный аккаунт, связанные записи, вложения и другие настройки остаются в источнике.</string>
+    <string name="mdbx_pc_copy_local_conflict">Существующий локальный аккаунт обновляется, только если его данные входа совпадают с прошлым импортом. Локальные изменения сохраняются.</string>
+    <string name="mdbx_pc_copy_done">Аккаунт Steam скопирован. Источник сохранён.</string>
+    <string name="mdbx_pc_no_steam">Нет доступных локальных аккаунтов Steam.</string>
+    <string name="mdbx_pc_snapshots">Снимки</string>
+    <string name="mdbx_pc_snapshot_new">Создать снимок</string>
+    <string name="mdbx_pc_snapshot_restore">Восстановить эту версию</string>
+    <string name="mdbx_pc_snapshot_empty">Снимков пока нет.</string>
+    <string name="mdbx_pc_snapshot_intact">Целостность подтверждена</string>
+    <string name="mdbx_pc_snapshot_corrupt">Проверка целостности не пройдена</string>
+    <string name="mdbx_pc_snapshot_current">Текущая версия</string>
+    <string name="mdbx_pc_snapshot_saved">Версия из снимка</string>
+    <string name="mdbx_pc_snapshot_added">Добавлено</string>
+    <string name="mdbx_pc_snapshot_removed">Удалено</string>
+    <string name="mdbx_pc_snapshot_modified">Изменено</string>
+    <string name="mdbx_pc_snapshot_restore_review">Восстановить содержимое этого снимка. Добавленные позже данные будут помечены как удалённые. Сначала будет сохранена зашифрованная копия для восстановления.</string>
+    <string name="mdbx_pc_snapshot_delete_review">Удалить этот снимок? Текущее содержимое базы сохранится. Сначала будет сохранена зашифрованная копия для восстановления.</string>
+</resources>

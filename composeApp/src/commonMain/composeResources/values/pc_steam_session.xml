@@ -1,0 +1,4 @@
+<resources>
+    <string name="pc_steam_refresh_session">Refresh session</string>
+    <string name="pc_steam_refresh_session_failed">Session refresh failed. Sign in again if the session has expired.</string>
+</resources>

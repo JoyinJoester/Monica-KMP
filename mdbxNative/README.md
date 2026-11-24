@@ -1,0 +1,9 @@
+# Native MDBX runtime for Windows
+
+The source in native/ is pinned to the Android runtime's GLITTER_SOURCE_MANIFEST.json: base 5cf8af697727095654884e0a76bec6ca12d0ce6b plus the preserved source overlay. The build verifies all 200 normalized file hashes, builds the Windows DLL and generates JVM bindings with android=false. Android files and existing libraries are not modified. LICENSE is shipped with the DLL.
+
+Requirements: Windows x64, JDK17, PowerShell7, Rust MSVC toolchain and Visual C++ build tools, plus `uniffi-bindgen 0.31.1` (install with `cargo install uniffi --version 0.31.1 --features cli --bin uniffi-bindgen --locked`). Run `gradlew :mdbxNative:test`; native compilation uses one Cargo job. Build artifacts live under build/, or a caller-selected `-PmonicaMdbxTarget` cache. The generated DLL and bindings are not checked in.
+
+This module verifies the bundled DLL hash before loading from a private temporary directory. UniFFI also verifies binding checksums. Runtime identity does not establish permission to reveal/export content; the app must retain session, policy, exact source/revision and lifecycle gates. The first module build is foundation work, not complete user-facing workspace acceptance.
+
+The PC-only extension `native-overlay/pc_guarded_composite.rs` adds a causal revision guard to object-plus-attachment writes. The build first verifies the original Android source and binary fixture hashes, copies it to `build/native-pc-source`, then adds this module. No pinned Android file is edited. The generated DLL therefore includes an explicitly attributed desktop ABI extension; it is not byte-identical to the Android DLL or ABI manifest. Native JVM tests cover atomic rollback, conflicting writers, idempotent operation identity, attachment authentication and independently reopened recovery copies.

@@ -1,0 +1,7 @@
+<resources>
+    <string name="kmp_otp_invalid">コードを生成できません。秘密鍵と設定を確認してください。</string>
+    <string name="kmp_otp_unsupported">Yandex コードにはまだ対応していません。元の記録は保持されています。</string>
+    <string name="kmp_motp_fixed_parameters">mOTP は 6 桁の 16 進数、MD5、10 秒周期を使用します。</string>
+    <string name="kmp_otp_export_unavailable">このコード形式はエクスポートできません。暗号化された保管庫のバックアップを保持してください。</string>
+    <string name="kmp_auth_local_storage_description">このデバイスの暗号化された Monica 保管庫に保存されます。カテゴリを選択して認証情報を整理できます。</string>
+</resources>

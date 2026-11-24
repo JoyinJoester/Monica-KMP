@@ -2,12 +2,15 @@
 agp = "8.7.3"
 android-activity = "1.10.1"
 android-biometric = "1.1.0"
-compose-multiplatform = "1.8.2"
+android-fragment = "1.6.2"
+compose-multiplatform = "1.9.1"
 kotlin = "2.1.20"
 coroutines = "1.10.2"
 serialization = "1.8.1"
 kotpass = "0.10.0"
+kotlin-xml-builder = "1.9.1"
 okio = "3.9.0"
+okhttp = "4.12.0"
 jna = "5.15.0"
 zxing = "3.5.3"
 zxing-embedded = "4.3.0"
@@ -15,15 +18,22 @@ credentials = "1.2.2"
 work = "2.8.1"
 material-kolor = "2.1.1"
 bouncycastle = "1.78.1"
+reorderable = "3.0.0"
+pdfbox = "3.0.8"
 
 [libraries]
+zxcvbn = { module = "com.nulab-inc:zxcvbn", version = "1.9.0" }
+bouncycastle-pg = { module = "org.bouncycastle:bcpg-jdk18on", version.ref = "bouncycastle" }
 androidx-activity-compose = { module = "androidx.activity:activity-compose", version.ref = "android-activity" }
 androidx-biometric = { module = "androidx.biometric:biometric", version.ref = "android-biometric" }
+androidx-fragment = { module = "androidx.fragment:fragment", version.ref = "android-fragment" }
 kotlinx-coroutines-core = { module = "org.jetbrains.kotlinx:kotlinx-coroutines-core", version.ref = "coroutines" }
 kotlinx-coroutines-test = { module = "org.jetbrains.kotlinx:kotlinx-coroutines-test", version.ref = "coroutines" }
 kotlinx-serialization-json = { module = "org.jetbrains.kotlinx:kotlinx-serialization-json", version.ref = "serialization" }
 kotpass = { module = "app.keemobile:kotpass", version.ref = "kotpass" }
+kotlin-xml-builder = { module = "org.redundent:kotlin-xml-builder", version.ref = "kotlin-xml-builder" }
 okio-jvm = { module = "com.squareup.okio:okio-jvm", version.ref = "okio" }
+okhttp = { module = "com.squareup.okhttp3:okhttp", version.ref = "okhttp" }
 jna-platform = { module = "net.java.dev.jna:jna-platform", version.ref = "jna" }
 zxing-core = { module = "com.google.zxing:core", version.ref = "zxing" }
 zxing-android-embedded = { module = "com.journeyapps:zxing-android-embedded", version.ref = "zxing-embedded" }
@@ -31,6 +41,8 @@ androidx-credentials = { module = "androidx.credentials:credentials", version.re
 androidx-work-runtime-ktx = { module = "androidx.work:work-runtime-ktx", version.ref = "work" }
 material-kolor = { module = "com.materialkolor:material-kolor", version.ref = "material-kolor" }
 bouncycastle = { module = "org.bouncycastle:bcprov-jdk18on", version.ref = "bouncycastle" }
+reorderable = { module = "sh.calvin.reorderable:reorderable", version.ref = "reorderable" }
+pdfbox = { module = "org.apache.pdfbox:pdfbox", version.ref = "pdfbox" }
 
 [plugins]
 androidApplication = { id = "com.android.application", version.ref = "agp" }

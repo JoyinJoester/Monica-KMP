@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="pc_steam_session_review_title">Steam セッションを更新</string>
+    <string name="pc_steam_session_review_message">元の maFile の暗号化復旧コピーを作成・検証し、新しいセッションをアップロード・検証してから元の添付ファイルを削除します。他の項目や添付ファイルは保持します。中断した場合は記録を保持し、書き込みを続ける前に今回の操作を検証してください。</string>
+    <string name="pc_steam_session_confirm">セッション更新を確認</string>
+    <string name="pc_steam_session_progress_title">元の maFile を更新中</string>
+    <string name="pc_steam_session_preparing">元の復旧コピーを検証中…</string>
+    <string name="pc_steam_session_uploading">新しい添付ファイルをアップロード・検証中…</string>
+    <string name="pc_steam_session_ready">新しい添付ファイルを検証済み。元のファイルの削除を準備中…</string>
+    <string name="pc_steam_session_removing">元の添付ファイルを削除中…</string>
+    <string name="pc_steam_session_verifying">最終状態を検証中…</string>
+    <string name="pc_steam_session_interruption_message">閉じると今回の試行を中止し、保存済みの進行状況を保持します。送信済みの要求はサーバー側で完了する場合があります。続行前に状態を検証してください。</string>
+    <string name="pc_steam_session_keep_progress">閉じて進行状況を保持</string>
+    <string name="pc_steam_session_source_ready">元の Bitwarden 保管庫 · 書き込み可能な項目のセッション更新を確認できます。</string>
+    <string name="pc_steam_recovery_title">Steam セッションの復旧</string>
+    <string name="pc_steam_recovery_open">保存済みの進行状況を確認</string>
+    <string name="pc_steam_recovery_reconcile">今回の操作を照合</string>
+    <string name="pc_steam_recovery_continue">古い添付ファイルの削除を続行</string>
+    <string name="pc_steam_recovery_message">サーバー上の新しい添付ファイルと項目全体を照合します。この照合では、割り当てやアップロード、結果が不明な削除を繰り返しません。結果を検証するまで、暗号化した復旧用コピーを保持し、他の書き込みを停止します。</string>
+    <string name="pc_steam_recovery_continue_message">照合後、この操作の元の添付ファイルの削除を確認してください。他のフィールドと添付ファイルは保持されます。送信済みのリクエストは繰り返しません。</string>
+    <string name="pc_steam_recovery_unresolved">結果はまだ確定していません。復旧用コピーを保持して再度照合してください。他の書き込みは停止したままです。</string>
+    <string name="pc_steam_recovery_uploading">アップロード結果の照合待ち</string>
+    <string name="pc_steam_recovery_ready">新しい添付ファイルを検証済み・元のファイルは保持</string>
+    <string name="pc_steam_recovery_removing">削除リクエストを送信済み・結果の照合待ち</string>
+    <string name="pc_steam_recovery_removed">元の添付ファイルを削除済み・項目全体の照合待ち</string>
+    <string name="pc_steam_recovery_verified">項目全体を検証済み・記録を保存中</string>
+</resources>

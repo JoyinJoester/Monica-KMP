@@ -1,0 +1,20 @@
+<resources>
+    <string name="pc_steam_enroll_intro">Đăng nhập và kiểm tra tài khoản trước khi thêm trình xác thực di động Steam.</string>
+    <string name="pc_steam_enroll_title">Thêm trình xác thực Steam</string>
+    <string name="pc_steam_enroll_saved">Dữ liệu kích hoạt được mã hóa trong kho này. Bạn có thể đóng cửa sổ và tiếp tục sau.</string>
+    <string name="pc_steam_enroll_local_save">Steam đã xác nhận kích hoạt. Lưu trình xác thực vào kho.</string>
+    <string name="pc_steam_enroll_rejected">Steam đã từ chối yêu cầu. Trình xác thực hiện có được giữ nguyên. Hãy kiểm tra tài khoản trong Steam.</string>
+    <string name="pc_steam_enroll_unknown">Chưa rõ kết quả. Hãy kiểm tra tài khoản trong Steam trước. Yêu cầu sẽ không tự động gửi lại; dữ liệu khôi phục được giữ lại.</string>
+    <string name="pc_steam_enroll_review">Thêm trình xác thực di động có thể ảnh hưởng đến bảo mật tài khoản và giới hạn giao dịch. Xác minh mật khẩu chính Monica để tiếp tục.</string>
+    <string name="pc_steam_enroll_complete">Trình xác thực Steam đã được kích hoạt và lưu.</string>
+    <string name="pc_steam_enroll_status">Trạng thái Steam: %1$d</string>
+    <string name="pc_steam_enroll_email">Nhập mã kích hoạt được gửi qua email.</string>
+    <string name="pc_steam_enroll_sms">Nhập mã kích hoạt được gửi qua SMS.</string>
+    <string name="pc_steam_enroll_export">Xuất dữ liệu khôi phục</string>
+    <string name="pc_steam_enroll_export_warning">Tệp maFile xuất ra không được mã hóa và chứa khóa bí mật cùng mã phiên. Hãy bảo quản riêng tư. Kết quả chưa rõ không có nghĩa là kích hoạt thành công.</string>
+    <string name="pc_steam_enroll_activate">Kích hoạt và lưu</string>
+    <string name="pc_steam_enroll_request">Yêu cầu trình xác thực</string>
+    <string name="pc_steam_enroll_resume">Tiếp tục kích hoạt</string>
+    <string name="pc_steam_enroll_dismiss">Bỏ yêu cầu bị từ chối</string>
+    <string name="pc_steam_enroll_unsaved">Chưa lưu được dữ liệu khôi phục đã nhận. Hãy thử lưu lại ngay. Dữ liệu chỉ nằm trong phiên đang mở khóa và sẽ mất khi khóa, chuyển ứng dụng sang nền hoặc đóng. Yêu cầu sẽ không được gửi lại.</string>
+</resources>

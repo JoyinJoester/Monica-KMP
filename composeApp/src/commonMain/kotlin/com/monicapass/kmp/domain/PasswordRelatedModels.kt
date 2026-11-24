@@ -33,6 +33,7 @@ data class VaultCustomField(
     val fieldType: String = FIELD_TYPE_TEXT,
     val placeholder: String = "",
     val isRequired: Boolean = false,
+    val androidBackupMetadata: kotlinx.serialization.json.JsonObject? = null,
 ) {
     fun isValid(): Boolean = title.isNotBlank()
 
@@ -91,8 +92,11 @@ data class VaultAttachment(
     val isDeleted: Boolean = false,
     val deletedAtEpochMillis: Long? = null,
     val legacyAndroidId: Long? = null,
+    val walletPhotoRole: String? = null,
 ) {
     companion object {
+        const val PHOTO_FRONT = "FRONT"
+        const val PHOTO_BACK = "BACK"
         const val SOURCE_LOCAL = "LOCAL"
         const val SOURCE_BITWARDEN = "BITWARDEN"
         const val SOURCE_KEEPASS = "KEEPASS"
@@ -149,15 +153,27 @@ data class PasswordEntryDraft(
     val customIconType: String = VaultEntry.ICON_TYPE_NONE,
     val customIconValue: String? = null,
     val customFields: List<VaultCustomField> = emptyList(),
+    val isFavorite: Boolean = false,
+    val linkedApps: List<VaultLinkedApp> = emptyList(),
+    val categoryId: String? = null,
+    val boundNoteId: String? = null,
+    val ssoRefEntryId: String? = null,
+    val passwordGroupId: String? = null,
+    val attachments: List<VaultAttachment> = emptyList(),
+    val attachmentDraftOwnerId: String? = null,
 ) {
     val canSave: Boolean
-        get() = title.isNotBlank() && (
-            password.isNotBlank() || loginType != VaultEntry.LOGIN_TYPE_PASSWORD
-            )
+        get() = title.isNotBlank()
 
     companion object {
         fun fromEntry(entry: VaultEntry): PasswordEntryDraft = PasswordEntryDraft(
             title = entry.title,
+            isFavorite = entry.isFavorite,
+            linkedApps = entry.linkedApps,
+            categoryId = entry.categoryId,
+            boundNoteId = entry.boundNoteId,
+            ssoRefEntryId = entry.ssoRefEntryId,
+            passwordGroupId = entry.passwordGroupId,
             username = entry.username,
             password = entry.password,
             website = entry.website,
@@ -181,11 +197,14 @@ data class PasswordEntryDraft(
             creditCardCVV = entry.creditCardCVV,
             authenticatorKey = entry.authenticatorKey,
             wifiMetadata = entry.wifiMetadata,
-            barcodePayload = entry.barcodePayload,
+            barcodePayload = entry.barcodePayload.ifEmpty {
+                if (entry.loginType.equals(VaultEntry.LOGIN_TYPE_BARCODE, ignoreCase = true)) entry.password else ""
+            },
             sshKeyData = entry.sshKeyData,
             customIconType = entry.customIconType,
             customIconValue = entry.customIconValue,
             customFields = entry.customFields,
+            attachments = entry.attachments,
         )
     }
 }

@@ -1,0 +1,11 @@
+<resources>
+    <string name="embedded_wallet_copy_existing">复制已有项目</string>
+    <string name="embedded_wallet_copy_empty">没有可用的本地项目</string>
+    <string name="embedded_wallet_copy_card">复制银行卡</string>
+    <string name="embedded_wallet_copy_document">复制证件</string>
+    <string name="embedded_wallet_copy_card_search">搜索银行卡、银行或尾号</string>
+    <string name="embedded_wallet_copy_results">结果：%1$d</string>
+    <string name="embedded_wallet_copy_local">Monica 本地</string>
+    <string name="embedded_wallet_copy_note">复制笔记</string>
+    <string name="embedded_wallet_independent_assets">独立副本 · %1$d 个附件</string>
+</resources>

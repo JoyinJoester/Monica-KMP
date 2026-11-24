@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="pc_steam_protected_open">Показать текущий код Steam</string>
+    <string name="pc_steam_protected_title">Код Steam Guard</string>
+    <string name="pc_steam_protected_copy">Подтвердить и скопировать код</string>
+    <string name="pc_steam_protected_scope">Однократное чтение текущего кода. Для копирования потребуется повторное подтверждение пароля.</string>
+    <string name="pc_steam_protected_expiry">Код скрывается в конце текущего 30-секундного периода. Для повторного просмотра подтвердите пароль.</string>
+</resources>

@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="local_startup_failed">Không thể đọc kho. Dữ liệu hiện có được giữ nguyên. Vui lòng thử lại.</string>
+    <string name="local_retry">Thử lại</string>
+    <string name="local_lock_vault">Khóa kho</string>
+    <string name="local_clear_filters">Xóa bộ lọc</string>
+    <string name="local_item_count">%1$d mục</string>
+</resources>

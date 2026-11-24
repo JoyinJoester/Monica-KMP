@@ -1,0 +1,35 @@
+<resources>
+    <string name="global_fill_title">Điền toàn cục</string>
+    <string name="global_fill_shortcut">Phím tắt</string>
+    <string name="global_fill_close">Đóng</string>
+    <string name="global_fill_shortcut_hint">Nhập tổ hợp như Ctrl+Alt+Space. Nếu xung đột, phím tắt đang hoạt động được giữ lại.</string>
+    <string name="global_fill_shortcut_invalid">Phím tắt không hợp lệ hoặc được Windows dành riêng.</string>
+    <string name="global_fill_apply">Áp dụng</string>
+    <string name="global_fill_locked">Mở khóa Monica trước khi chọn tài khoản.</string>
+    <string name="global_fill_unlock">Mở khóa Monica</string>
+    <string name="global_fill_no_target">Đặt tiêu điểm vào ô đích rồi nhấn phím tắt. Không tìm thấy đích bên ngoài được hỗ trợ.</string>
+    <string name="global_fill_target">Đích: %1$s</string>
+    <string name="global_fill_search">Tìm tài khoản</string>
+    <string name="global_fill_unnamed">Tài khoản chưa đặt tên</string>
+    <string name="global_fill_choose_field">Chọn trường cần điền</string>
+    <string name="global_fill_keyboard_permission">Cho phép nhập bằng bàn phím vào ô đích này</string>
+    <string name="global_fill_login">Điền biểu mẫu đăng nhập</string>
+    <string name="global_fill_username">Tên người dùng</string>
+    <string name="global_fill_password">Mật khẩu</string>
+    <string name="global_fill_otp">Mã OTP hiện tại</string>
+    <string name="global_fill_no_submit">Chỉ gửi các trường đã chọn. Không tự động gửi biểu mẫu.</string>
+    <string name="global_fill_unsupported">Ô này hoặc loại OTP này không được hỗ trợ. Đặt tiêu điểm vào ô được hỗ trợ rồi gọi lại.</string>
+    <string name="global_fill_stale">Đích đã thay đổi hoặc hết hạn. Đặt tiêu điểm vào đúng ô rồi gọi lại.</string>
+    <string name="global_fill_partial">Các trường đã chọn có thể đã thay đổi và chưa xác nhận hoàn tất. Hãy kiểm tra đích trước khi thử lại.</string>
+    <string name="global_fill_failed">Thao tác thất bại và các trường đã chọn có thể đã thay đổi. Hãy kiểm tra đích trước khi thử lại.</string>
+    <string name="global_fill_timeout">Thao tác hết thời gian chờ và các trường đã chọn có thể đã thay đổi. Hãy kiểm tra đích trước khi thử lại.</string>
+    <string name="global_fill_shortcut_conflict">Ứng dụng khác đang dùng phím tắt này. Phím tắt hoạt động trước đó vẫn được giữ lại.</string>
+    <string name="global_fill_shortcut_unavailable">Windows không thể đăng ký phím tắt toàn cục.</string>
+    <string name="global_fill_shortcut_save_failed">Phím tắt hoạt động trong phiên này nhưng không lưu được tùy chọn.</string>
+    <string name="global_fill_open_monica">Mở Monica</string>
+    <string name="global_fill_lock">Khóa kho</string>
+    <string name="global_fill_exit">Thoát Monica</string>
+    <string name="global_fill_placement">Vị trí cửa sổ điền</string>
+    <string name="global_fill_floating">Nổi · kéo tiêu đề để di chuyển</string>
+    <string name="global_fill_fixed">Cố định · góc dưới bên phải</string>
+</resources>

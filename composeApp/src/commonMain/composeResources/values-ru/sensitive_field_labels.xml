@@ -1,0 +1,4 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="field_barcode_linear_too_wide">Для этого штрихкода нужен более широкий экран. Поверните устройство или используйте QR-код.</string>
+</resources>

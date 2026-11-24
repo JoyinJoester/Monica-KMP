@@ -1,0 +1,14 @@
+<resources>
+    <string name="pc_steam_security">Account security</string>
+    <string name="pc_steam_login_warning">Approve only a login you started. Check the device, location and IP address. A QR link is read first; approval requires a separate review.</string>
+    <string name="pc_steam_qr_link">Steam login QR link</string>
+    <string name="pc_steam_inspect_login">Read login details</string>
+    <string name="pc_steam_refresh_logins">Refresh pending logins</string>
+    <string name="pc_steam_refresh_devices">Refresh authorized devices</string>
+    <string name="pc_steam_current_device">This session</string>
+    <string name="pc_steam_first_seen">First used: %1$s · %2$s</string>
+    <string name="pc_steam_last_seen">Last used: %1$s · %2$s</string>
+    <string name="pc_steam_remove_warning">Removing the server authenticator stops this account’s mobile Guard protection and may restrict trading. Local recovery material is retained. Review the account carefully; an uncertain result must be checked with Steam before another action.</string>
+    <string name="pc_steam_remove">Remove server authenticator</string>
+    <string name="pc_steam_minor_amount">%1$d minor currency units · %2$s</string>
+</resources>

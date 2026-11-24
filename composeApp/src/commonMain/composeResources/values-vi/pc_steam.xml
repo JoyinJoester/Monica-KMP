@@ -1,0 +1,14 @@
+<resources>
+    <string name="pc_steam_online">Steam trực tuyến</string>
+    <string name="pc_steam_local">Mã Guard cục bộ</string>
+    <string name="pc_steam_pending">Kết quả thao tác trước cho “%1$s” chưa được xác nhận. Hãy làm mới danh sách tương ứng và kiểm tra máy chủ trước khi thay đổi.</string>
+    <string name="pc_steam_review">Tôi đã kiểm tra kết quả trên máy chủ</string>
+    <string name="pc_steam_review_confirm">Ghi nhận việc kiểm tra?</string>
+    <string name="pc_steam_review_warning">Cho phép thao tác mới sau khi bạn kiểm tra. Việc này không thử lại, hoàn tác hay chứng minh thao tác trước thành công.</string>
+    <string name="pc_steam_confirm_action">Xác nhận thao tác Steam</string>
+    <string name="pc_steam_confirm_detail">Tài khoản: %1$s. Kiểm tra thao tác và mục đã chọn, rồi nhập mật khẩu chính Monica.</string>
+    <string name="pc_steam_failed">Không thể xác nhận kết quả. Bản ghi cục bộ vẫn được giữ. Hãy làm mới và kiểm tra máy chủ.</string>
+    <string name="pc_steam_completed">Đã hoàn tất thao tác</string>
+    <string name="pc_steam_refresh_review">Làm mới để kiểm tra thao tác trước</string>
+    <string name="pc_steam_sale_confirmation">Yêu cầu bán đã gửi và cần được xác nhận trong Steam.</string>
+</resources>

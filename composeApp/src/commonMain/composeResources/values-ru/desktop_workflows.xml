@@ -1,0 +1,9 @@
+<resources>
+    <string name="desktop_menu_current_item">Текущая запись</string>
+    <string name="desktop_menu_selected_count">Выбрано записей: %1$d</string>
+    <string name="desktop_menu_single_item_only">Для этого действия выберите одну запись</string>
+    <string name="desktop_tool_detach">В отдельном окне</string>
+    <string name="desktop_tool_dock">Вернуть в главное окно</string>
+    <string name="desktop_analysis_all">Все проблемы</string>
+    <string name="desktop_analysis_live">Локальный анализ; записи открываются в главном окне</string>
+</resources>

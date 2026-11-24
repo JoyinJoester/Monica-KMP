@@ -1,10 +1,19 @@
 package com.monicapass.kmp.vault
 
+import com.monicapass.kmp.domain.VaultRecoveryQuestions
+import kotlinx.serialization.json.Json
+import kotlinx.serialization.encodeToString
+import kotlinx.serialization.decodeFromString
+
+internal data class VaultQuestionEnvelope(val questions: VaultRecoveryQuestions, val iterations: Int, val salt: ByteArray, val wrappedKey: EncryptedPayload)
+
+
 internal data class VaultFile(
     val iterations: Int,
     val salt: ByteArray,
     val wrappedKey: EncryptedPayload,
     val encryptedSnapshot: EncryptedPayload,
+    val questionRecovery: VaultQuestionEnvelope? = null,
 )
 
 internal object VaultFileCodec {
@@ -16,7 +25,7 @@ internal object VaultFileCodec {
     fun encode(file: VaultFile): ByteArray {
         val writer = ByteWriter()
         writer.writeRaw(magic)
-        writer.writeInt(formatVersion)
+        writer.writeInt(if (file.questionRecovery == null) formatVersion else 2)
         writer.writeInt(kdfPbkdf2Sha256)
         writer.writeInt(file.iterations)
         writer.writeBytes(file.salt)
@@ -24,6 +33,13 @@ internal object VaultFileCodec {
         writer.writeBytes(file.wrappedKey.ciphertext)
         writer.writeBytes(file.encryptedSnapshot.nonce)
         writer.writeBytes(file.encryptedSnapshot.ciphertext)
+        file.questionRecovery?.let { recovery ->
+            writer.writeBytes(Json.encodeToString(recovery.questions).encodeToByteArray())
+            writer.writeInt(recovery.iterations)
+            writer.writeBytes(recovery.salt)
+            writer.writeBytes(recovery.wrappedKey.nonce)
+            writer.writeBytes(recovery.wrappedKey.ciphertext)
+        }
         return writer.toByteArray()
     }
 
@@ -32,7 +48,8 @@ internal object VaultFileCodec {
         if (!reader.readRaw(magic.size).contentEquals(magic)) {
             throw VaultFormatException("Unsupported vault header")
         }
-        if (reader.readInt() != formatVersion) {
+        val version = reader.readInt()
+        if (version !in 1..2) {
             throw VaultFormatException("Unsupported vault format version")
         }
         if (reader.readInt() != kdfPbkdf2Sha256) {
@@ -47,6 +64,16 @@ internal object VaultFileCodec {
         val wrappedKey = reader.readBytes(256)
         val snapshotNonce = reader.readBytes(32)
         val snapshot = reader.readBytes(maxFieldBytes)
+        val recovery = if (version == 2) {
+            val questions = try { Json.decodeFromString<VaultRecoveryQuestions>(reader.readBytes(8192).decodeToString(throwOnInvalidSequence = true)).also { it.validate() } }
+                catch (_: Exception) { throw VaultFormatException("Invalid recovery questions") }
+            val recoveryIterations = reader.readInt()
+            val recoverySalt = reader.readBytes(64)
+            val recoveryNonce = reader.readBytes(32)
+            val recoveryKey = reader.readBytes(256)
+            if (recoveryIterations !in 10_000..10_000_000 || recoverySalt.size != 16 || recoveryNonce.size != 12 || recoveryKey.size != 48) throw VaultFormatException("Invalid recovery envelope")
+            VaultQuestionEnvelope(questions, recoveryIterations, recoverySalt, EncryptedPayload(recoveryNonce, recoveryKey))
+        } else null
         if (!reader.isFinished()) {
             throw VaultFormatException("Unexpected data after vault payload")
         }
@@ -58,6 +85,7 @@ internal object VaultFileCodec {
             salt = salt,
             wrappedKey = EncryptedPayload(keyNonce, wrappedKey),
             encryptedSnapshot = EncryptedPayload(snapshotNonce, snapshot),
+            questionRecovery = recovery,
         )
     }
 }

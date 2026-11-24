@@ -1,0 +1,4 @@
+<resources>
+    <string name="pc_steam_refresh_session">Làm mới phiên</string>
+    <string name="pc_steam_refresh_session_failed">Không thể làm mới phiên. Nếu phiên đã hết hạn, hãy đăng nhập lại.</string>
+</resources>

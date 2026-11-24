@@ -12,6 +12,18 @@ import kotlinx.coroutines.withContext
 class JvmFileAttachmentBlobStorage(
     private val directory: File,
 ) : AttachmentBlobStorage {
+    override suspend fun create(attachmentId: String, data: ByteArray): String = withContext(Dispatchers.IO) {
+        require(data.size <= MAX_BLOB_BYTES)
+        check(directory.exists() || directory.mkdirs())
+        val target = file(attachmentId)
+        java.nio.channels.FileChannel.open(target.toPath(), java.nio.file.StandardOpenOption.CREATE_NEW,
+            java.nio.file.StandardOpenOption.WRITE, java.nio.file.LinkOption.NOFOLLOW_LINKS).use { channel ->
+            val buffer = java.nio.ByteBuffer.wrap(data)
+            while (buffer.hasRemaining()) channel.write(buffer)
+            channel.force(true)
+        }
+        target.name
+    }
     override suspend fun write(attachmentId: String, data: ByteArray): String = withContext(Dispatchers.IO) {
         require(data.size <= MAX_BLOB_BYTES) { "Attachment blob exceeds the supported size" }
         check(directory.exists() || directory.mkdirs()) { "Cannot create attachment directory" }

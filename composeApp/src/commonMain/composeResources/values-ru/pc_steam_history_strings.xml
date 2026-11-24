@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="pc_steam_history_title">История сеансов Steam</string>
+    <string name="pc_steam_history_open">Показать точки восстановления</string>
+    <string name="pc_steam_history_restore_title">Восстановление сеанса Steam</string>
+    <string name="pc_steam_history_review">Просмотреть эту версию</string>
+    <string name="pc_steam_history_confirm">Восстановить эту версию</string>
+    <string name="pc_steam_history_revision">Исходная ревизия: %1$s</string>
+    <string name="pc_steam_history_message">Перед восстановлением исходных байтов maFile проверяются оба сохранённых зашифрованных файла и весь текущий элемент. Последующие изменения блокируют восстановление. Исходный файл может не содержать SteamID. Создаётся новая полная замена и точка восстановления.</string>
+    <string name="pc_steam_history_retained">Существующая история, другие поля и вложения сохраняются. При прерывании данные восстановления сохраняются; перед следующей записью нужно проверить результат.</string>
+    <string name="pc_steam_history_unavailable">Сейчас эту версию восстановить нельзя: она может не совпадать, запись может быть приостановлена или хранилище восстановления заполнено. Закройте окно и проверьте текущую версию перед повтором.</string>
+    <string name="pc_steam_history_failed">Не удалось проверить результат восстановления. Сохраните данные восстановления и проверьте сохранённый ход операции перед повтором.</string>
+</resources>

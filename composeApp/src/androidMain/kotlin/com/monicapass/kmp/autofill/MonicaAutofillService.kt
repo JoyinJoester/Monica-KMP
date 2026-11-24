@@ -2,10 +2,10 @@ package com.monicapass.kmp.autofill
 
 import android.app.assist.AssistStructure
 import android.os.CancellationSignal
+import android.os.Build
 import android.service.autofill.AutofillService
 import android.service.autofill.Dataset
 import android.service.autofill.FillCallback
-import android.service.autofill.FillContext
 import android.service.autofill.FillRequest
 import android.service.autofill.FillResponse
 import android.service.autofill.SaveCallback
@@ -17,11 +17,16 @@ import android.view.autofill.AutofillValue
 import android.widget.RemoteViews
 import com.monicapass.kmp.domain.VaultEntry
 import com.monicapass.kmp.platform.AndroidVaultRuntime
-import java.net.URI
+import com.monicapass.kmp.platform.AutofillMatchPolicy
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.CoroutineStart
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.cancel
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
+import kotlinx.coroutines.ensureActive
 
 class MonicaAutofillService : AutofillService() {
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
@@ -35,18 +40,44 @@ class MonicaAutofillService : AutofillService() {
         val fields = context.structure.findLoginFields()
         if (fields.username == null && fields.password == null) return callback.onSuccess(null)
         val packageName = context.structure.activityComponent?.packageName.orEmpty()
-        scope.launch {
-            runCatching {
+        if (cancellationSignal.isCanceled) return
+        val job = scope.launch(start = CoroutineStart.LAZY) {
+            try {
                 val vault = AndroidVaultRuntime.get(this@MonicaAutofillService)
-                if (!vault.isUnlocked) return@runCatching null
-                val candidates = vault.getAll().asSequence()
+                val snapshot = vault.readAutofillSnapshot()
+                if (snapshot == null) {
+                    withContext(Dispatchers.Main.immediate) {
+                        if (!cancellationSignal.isCanceled) callback.onSuccess(null)
+                    }
+                    return@launch
+                }
+                val candidates = snapshot.entries.asSequence()
                     .filter { !it.isDeleted && !it.isArchived }
-                    .filter { it.matches(fields.webDomain, packageName) }
+                    .filter { AutofillMatchPolicy.matches(it, packageName, fields.webDomain, fields.webScheme) }
                     .take(MAX_DATASETS)
                     .toList()
-                buildResponse(candidates, fields)
-            }.onSuccess(callback::onSuccess).onFailure { callback.onFailure("Monica autofill unavailable") }
+                val response = buildResponse(candidates, fields)
+                // Publication and UI/lifecycle revocation run on the same main dispatcher.
+                // No worker result can fill after lock -> unlock changed the generation.
+                withContext(Dispatchers.Main.immediate) {
+                    ensureActive()
+                    if (!cancellationSignal.isCanceled) {
+                        val published = vault.publishIfSessionCurrent(snapshot.generation) {
+                            if (!cancellationSignal.isCanceled) callback.onSuccess(response)
+                        }
+                        if (!published && !cancellationSignal.isCanceled) callback.onSuccess(null)
+                    }
+                }
+            } catch (cancelled: CancellationException) {
+                throw cancelled
+            } catch (_: Exception) {
+                withContext(Dispatchers.Main.immediate) {
+                    if (!cancellationSignal.isCanceled) callback.onFailure("Monica autofill unavailable")
+                }
+            }
         }
+        cancellationSignal.setOnCancelListener { job.cancel() }
+        job.start()
     }
 
     override fun onSaveRequest(request: SaveRequest, callback: SaveCallback) {
@@ -58,11 +89,12 @@ class MonicaAutofillService : AutofillService() {
         val username = fields.usernameValue.orEmpty()
         val packageName = context.structure.activityComponent?.packageName.orEmpty()
         scope.launch {
-            runCatching {
+            try {
                 val vault = AndroidVaultRuntime.get(this@MonicaAutofillService)
-                check(vault.isUnlocked) { "Unlock Monica before saving this password" }
-                val existing = vault.getAll().firstOrNull { entry ->
-                    !entry.isDeleted && entry.username == username && entry.matches(fields.webDomain, packageName)
+                val snapshot = vault.readAutofillSnapshot()
+                    ?: error("Unlock Monica before saving this password")
+                val existing = snapshot.entries.firstOrNull { entry ->
+                    entry.username == username && AutofillMatchPolicy.matches(entry, packageName, fields.webDomain, fields.webScheme)
                 }
                 val now = System.currentTimeMillis()
                 val entry = existing?.copy(
@@ -80,10 +112,20 @@ class MonicaAutofillService : AutofillService() {
                     createdAtEpochMillis = now,
                     updatedAtEpochMillis = now,
                 )
-                vault.saveEntry(entry, changedAtEpochMillis = now)
-            }.onSuccess { callback.onSuccess() }
-                .onFailure { callback.onFailure(it.message ?: "Monica could not save this password") }
+                ensureActive()
+                vault.saveEntry(entry, changedAtEpochMillis = now, expectedSessionGeneration = snapshot.generation)
+                withContext(Dispatchers.Main.immediate) { callback.onSuccess() }
+            } catch (cancelled: CancellationException) {
+                throw cancelled
+            } catch (_: Exception) {
+                withContext(Dispatchers.Main.immediate) { callback.onFailure("Monica could not save this password") }
+            }
         }
+    }
+
+    override fun onDestroy() {
+        scope.cancel()
+        super.onDestroy()
     }
 
     private fun buildResponse(entries: List<VaultEntry>, fields: LoginFields): FillResponse {
@@ -111,6 +153,7 @@ class MonicaAutofillService : AutofillService() {
         val username: AutofillId?,
         val password: AutofillId?,
         val webDomain: String?,
+        val webScheme: String?,
         val usernameValue: String?,
         val passwordValue: String?,
     )
@@ -118,39 +161,55 @@ class MonicaAutofillService : AutofillService() {
     private fun AssistStructure.findLoginFields(): LoginFields {
         var username: AutofillId? = null
         var password: AutofillId? = null
-        var domain: String? = null
+        var usernameOrigin: Pair<String?, String?>? = null
+        var passwordOrigin: Pair<String?, String?>? = null
         var usernameValue: String? = null
         var passwordValue: String? = null
-        fun visit(node: AssistStructure.ViewNode) {
-            domain = domain ?: node.webDomain
+        data class PendingNode(
+            val node: AssistStructure.ViewNode,
+            val domain: String? = null,
+            val scheme: String? = null,
+            val depth: Int = 0,
+        )
+        val pending = ArrayDeque<PendingNode>()
+        repeat(windowNodeCount) { pending.add(PendingNode(getWindowNodeAt(it).rootViewNode)) }
+        var visited = 0
+        while (pending.isNotEmpty()) {
+            if (++visited > MAX_NODES) return LoginFields(null, null, null, null, null, null)
+            val current = pending.removeLast()
+            if (current.depth > MAX_DEPTH) return LoginFields(null, null, null, null, null, null)
+            val node = current.node
+            val domain = node.webDomain ?: current.domain
+            val scheme = (if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) node.webScheme else null) ?: current.scheme
             val hints = node.autofillHints.orEmpty().map(String::lowercase)
             when {
-                hints.any { it in USERNAME_HINTS } -> {
-                    username = username ?: node.autofillId
-                    usernameValue = usernameValue ?: node.autofillValue?.takeIf(AutofillValue::isText)?.textValue?.toString()
+                username == null && hints.any { it in USERNAME_HINTS } -> {
+                    username = node.autofillId
+                    usernameOrigin = domain to scheme
+                    usernameValue = node.autofillValue?.takeIf(AutofillValue::isText)?.textValue?.toString()
                 }
-                hints.any { it in PASSWORD_HINTS } || node.inputType and 0x80 != 0 -> {
-                    password = password ?: node.autofillId
-                    passwordValue = passwordValue ?: node.autofillValue?.takeIf(AutofillValue::isText)?.textValue?.toString()
+                password == null && (hints.any { it in PASSWORD_HINTS } || node.inputType and 0x80 != 0) -> {
+                    password = node.autofillId
+                    passwordOrigin = domain to scheme
+                    passwordValue = node.autofillValue?.takeIf(AutofillValue::isText)?.textValue?.toString()
                 }
             }
-            repeat(node.childCount) { visit(node.getChildAt(it)) }
+            if (pending.size + node.childCount > MAX_NODES) return LoginFields(null, null, null, null, null, null)
+            for (index in node.childCount - 1 downTo 0) {
+                pending.add(PendingNode(node.getChildAt(index), domain, scheme, current.depth + 1))
+            }
         }
-        repeat(windowNodeCount) { visit(getWindowNodeAt(it).rootViewNode) }
-        return LoginFields(username, password, domain, usernameValue, passwordValue)
-    }
-
-    private fun VaultEntry.matches(domain: String?, packageName: String): Boolean {
-        if (appPackageName == packageName || linkedApps.any { it.packageName == packageName }) return true
-        val normalizedDomain = domain?.lowercase()?.removePrefix("www.") ?: return false
-        return allWebsites.any { value ->
-            runCatching { URI(value).host?.lowercase()?.removePrefix("www.") }.getOrNull()
-                ?.let { it == normalizedDomain || normalizedDomain.endsWith(".$it") } == true
+        if (username != null && password != null && usernameOrigin != passwordOrigin) {
+            return LoginFields(null, null, null, null, null, null)
         }
+        val origin = passwordOrigin ?: usernameOrigin
+        return LoginFields(username, password, origin?.first, origin?.second, usernameValue, passwordValue)
     }
 
     private companion object {
         const val MAX_DATASETS = 8
+        const val MAX_NODES = 4_096
+        const val MAX_DEPTH = 128
         val USERNAME_HINTS = setOf(View.AUTOFILL_HINT_USERNAME, View.AUTOFILL_HINT_EMAIL_ADDRESS, "email")
         val PASSWORD_HINTS = setOf(View.AUTOFILL_HINT_PASSWORD, "current-password", "new-password")
     }

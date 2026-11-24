@@ -1,0 +1,20 @@
+<resources>
+    <string name="pc_steam_enroll_intro">ログインしてアカウントを確認してから、Steam モバイル認証を追加します。</string>
+    <string name="pc_steam_enroll_title">Steam 認証を追加</string>
+    <string name="pc_steam_enroll_saved">有効化用の情報はこの保管庫に暗号化して保存されています。閉じても後で続行できます。</string>
+    <string name="pc_steam_enroll_local_save">Steam が有効化を確認しました。認証情報を保管庫に保存します。</string>
+    <string name="pc_steam_enroll_rejected">Steam が要求を拒否しました。既存の認証は保持されています。Steam でアカウントを確認してください。</string>
+    <string name="pc_steam_enroll_unknown">結果が不明です。Steam でアカウントを確認してください。要求は自動再送されず、復旧情報は保持されます。</string>
+    <string name="pc_steam_enroll_review">このアカウントにモバイル認証を追加します。セキュリティや取引制限に影響する場合があります。Monica のマスターパスワードで確認してください。</string>
+    <string name="pc_steam_enroll_complete">Steam 認証が有効化され、保存されました。</string>
+    <string name="pc_steam_enroll_status">Steam ステータス: %1$d</string>
+    <string name="pc_steam_enroll_email">メールで届いた有効化コードを入力してください。</string>
+    <string name="pc_steam_enroll_sms">SMS で届いた有効化コードを入力してください。</string>
+    <string name="pc_steam_enroll_export">復旧情報をエクスポート</string>
+    <string name="pc_steam_enroll_export_warning">認証シークレットとセッショントークンを含む暗号化されていない maFile を出力します。安全に保管してください。結果不明は有効化成功を意味しません。</string>
+    <string name="pc_steam_enroll_activate">有効化して保存</string>
+    <string name="pc_steam_enroll_request">認証を要求</string>
+    <string name="pc_steam_enroll_resume">有効化を続行</string>
+    <string name="pc_steam_enroll_dismiss">拒否された要求を除く</string>
+    <string name="pc_steam_enroll_unsaved">受信した復旧情報を保存できませんでした。今すぐ再保存してください。この解錠セッション内だけで保持され、ロック、バックグラウンド移行、終了時に失われます。要求は再送しません。</string>
+</resources>

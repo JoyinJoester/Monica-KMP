@@ -1,0 +1,4 @@
+<resources>
+    <string name="kmp_update_channel_unavailable">KMP の公開先を利用できないか、公開バージョンがまだありません。最新版かどうか確認できませんでした。</string>
+    <string name="kmp_update_platform_unavailable">新しい KMP バージョンがありますが、このプラットフォームに対応するインストーラーを一意に確認できません。</string>
+</resources>

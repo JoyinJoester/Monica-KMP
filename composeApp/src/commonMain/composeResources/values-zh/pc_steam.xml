@@ -1,0 +1,14 @@
+<resources>
+    <string name="pc_steam_online">Steam 在线</string>
+    <string name="pc_steam_local">本地验证码</string>
+    <string name="pc_steam_pending">“%1$s”的上次操作结果尚未确认。请刷新相应服务器列表并核对，再进行新的修改。</string>
+    <string name="pc_steam_review">我已核对服务器结果</string>
+    <string name="pc_steam_review_confirm">记录此次核对？</string>
+    <string name="pc_steam_review_warning">此操作在你核对后允许新的操作，不会重试、撤销或证明上次操作成功。</string>
+    <string name="pc_steam_confirm_action">确认 Steam 操作</string>
+    <string name="pc_steam_confirm_detail">账号：%1$s。请核对操作及所选项目，再输入 Monica 主密码。</string>
+    <string name="pc_steam_failed">无法确认操作结果，已保留本机记录。请刷新并核对服务器后再进行新的操作。</string>
+    <string name="pc_steam_completed">操作完成</string>
+    <string name="pc_steam_refresh_review">刷新以核对上次操作</string>
+    <string name="pc_steam_sale_confirmation">出售请求已提交，需要在 Steam 中确认。</string>
+</resources>

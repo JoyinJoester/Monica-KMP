@@ -197,37 +197,23 @@ class MonicaAndroidMigrationCodec(
         val authenticated = isOriginalEncryptedBackup(encoded)
         val zipBytes = if (authenticated) {
             require(password.isNotBlank()) { "Monica Android backup password is required" }
-            if (encoded.size < ORIGINAL_HEADER_BYTES + 16) {
-                throw MonicaMigrationFormatException("Truncated Monica Android encrypted backup")
-            }
-            val saltStart = ORIGINAL_BACKUP_MAGIC.size
-            val nonceStart = saltStart + ORIGINAL_SALT_BYTES
-            val ciphertextStart = nonceStart + ORIGINAL_NONCE_BYTES
-            val salt = encoded.copyOfRange(saltStart, nonceStart)
-            val nonce = encoded.copyOfRange(nonceStart, ciphertextStart)
-            val ciphertext = encoded.copyOfRange(ciphertextStart, encoded.size)
-            val passwordChars = password.toCharArray()
-            val key = crypto.deriveKey(passwordChars, salt, ORIGINAL_KDF_ITERATIONS)
             try {
-                crypto.decrypt(key, EncryptedPayload(nonce, ciphertext), ByteArray(0))
+                AndroidBackupEncryption.decrypt(encoded, password)
             } catch (_: VaultAuthenticationException) {
                 throw MonicaMigrationAuthenticationException()
-            } finally {
-                passwordChars.fill('\u0000')
-                crypto.clear(key)
-                crypto.clear(salt)
-                crypto.clear(ciphertext)
+            } catch (failure: IllegalArgumentException) {
+                throw MonicaMigrationFormatException(failure.message ?: "Invalid Android backup encryption profile")
             }
         } else {
             encoded
         }
         return try {
             if (!looksLikeZip(zipBytes)) throw MonicaMigrationFormatException("Monica Android backup payload is not a ZIP archive")
-            val result = decodeLegacyMonicaZip(zipBytes, importedAtEpochMillis, this)
+            val result = decodeLegacyMonicaZip(zipBytes, importedAtEpochMillis, this, authenticated)
             result.copy(
                 preview = result.preview.copy(
                     sourceName = if (authenticated) {
-                        "Monica Android MONICA_ENC_V1 backup"
+                        "Monica Android ${encoded.copyOfRange(0, 13).decodeToString()} backup"
                     } else {
                         "Monica Android ZIP backup"
                     },
@@ -241,9 +227,15 @@ class MonicaAndroidMigrationCodec(
 
     fun isAuthenticatedBundle(encoded: ByteArray): Boolean = MigrationEnvelopeCodec.hasMagic(encoded)
 
-    fun isOriginalEncryptedBackup(encoded: ByteArray): Boolean =
-        encoded.size >= ORIGINAL_BACKUP_MAGIC.size &&
-            encoded.copyOfRange(0, ORIGINAL_BACKUP_MAGIC.size).contentEquals(ORIGINAL_BACKUP_MAGIC)
+    /** Include unknown family versions so they fail as encrypted input, never fall back to CSV/ZIP. */
+    fun isOriginalEncryptedBackup(encoded: ByteArray): Boolean = hasAndroidEncryptedBackupPrefix(encoded)
+
+    fun encodeOriginalAndroidBackup(zipBytes: ByteArray, password: String,
+        format: AndroidBackupFormat = AndroidBackupFormat.COMPATIBLE_V1): ByteArray {
+        require(password.isNotBlank()) { "Monica Android backup password is required" }
+        require(zipBytes.size <= MAX_ORIGINAL_BACKUP_BYTES && looksLikeZip(zipBytes)) { "Invalid Android ZIP backup" }
+        return AndroidBackupEncryption.encrypt(zipBytes, password, format)
+    }
 
     fun looksLikeZip(encoded: ByteArray): Boolean =
         encoded.size >= 4 && encoded[0] == 0x50.toByte() && encoded[1] == 0x4b.toByte() &&
@@ -395,11 +387,6 @@ class MonicaAndroidMigrationCodec(
         const val SALT_BYTES = 16
         const val LEGACY_CSV_SOURCE = "Monica Android plaintext CSV"
         const val AUTHENTICATED_SOURCE = "Monica authenticated migration bundle"
-        val ORIGINAL_BACKUP_MAGIC = "MONICA_ENC_V1".encodeToByteArray()
-        const val ORIGINAL_SALT_BYTES = 32
-        const val ORIGINAL_NONCE_BYTES = 12
-        const val ORIGINAL_KDF_ITERATIONS = 100_000
-        val ORIGINAL_HEADER_BYTES = ORIGINAL_BACKUP_MAGIC.size + ORIGINAL_SALT_BYTES + ORIGINAL_NONCE_BYTES
         val json = Json { ignoreUnknownKeys = true; encodeDefaults = true }
 
         fun authenticatedHeader(payloadType: Int, iterations: Int, salt: ByteArray): ByteArray =
@@ -459,6 +446,7 @@ internal expect fun decodeLegacyMonicaZip(
     encoded: ByteArray,
     importedAtEpochMillis: Long,
     codec: MonicaAndroidMigrationCodec,
+    authenticated: Boolean = false,
 ): MonicaAndroidMigrationResult
 
 internal object MigrationPayloadType {

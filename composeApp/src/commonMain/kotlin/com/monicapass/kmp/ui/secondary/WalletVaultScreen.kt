@@ -1,5 +1,8 @@
 package com.monicapass.kmp.ui.secondary
 
+import com.monicapass.kmp.ui.components.MonicaMenuStyle
+import com.monicapass.kmp.ui.components.MonicaDropdownMenu
+import com.monicapass.kmp.ui.components.MonicaDropdownMenuItem
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.Image
@@ -34,8 +37,6 @@ import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.DropdownMenu
-import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
@@ -94,8 +95,9 @@ import org.jetbrains.compose.resources.stringResource
 import com.monicapass.kmp.ui.platform.LocalSensitiveClipboard
 import com.monicapass.kmp.platform.decodeImageBitmap
 import kotlinx.coroutines.launch
+import com.monicapass.kmp.ui.desktop.*
 
-private val walletTypes = listOf(
+internal val walletTypes = listOf(
     VaultSecureItemType.BANK_CARD,
     VaultSecureItemType.DOCUMENT,
     VaultSecureItemType.BILLING_ADDRESS,
@@ -105,223 +107,43 @@ private val walletTypes = listOf(
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun WalletVaultScreen(state: VaultAppState, modifier: Modifier = Modifier) {
-    var selectedType by remember { mutableStateOf<VaultSecureItemType?>(null) }
-    var selectedCategoryId by remember { mutableStateOf<String?>(null) }
-    var selectedSourceFilter by remember { mutableStateOf(WalletSourceFilter.ALL) }
-    var selectedIds by remember { mutableStateOf<Set<String>>(emptySet()) }
-    var itemToDelete by remember { mutableStateOf<VaultSecureItem?>(null) }
-    var showBatchDelete by remember { mutableStateOf(false) }
-    var showCategoryPicker by remember { mutableStateOf(false) }
-    var showTypeMenu by remember { mutableStateOf(false) }
+    val savedList = androidx.compose.runtime.saveable.rememberSaveableStateHolder()
     val editorItem = state.secondaryEditorItemId?.let { id ->
         state.secureItems.firstOrNull { it.id == id }
     }
-    if (state.isSecondaryEditorOpen) {
-        WalletEditor(
-            item = editorItem,
-            state = state,
-            createId = state::createItemId,
-            onBack = {
-                state.closeSecondaryEditor()
-            },
-            onSave = { item ->
-                state.saveSecureItem(item)
-            },
-            modifier = modifier,
-        )
-        return
-    }
-
+    val route = when { state.isSecondaryEditorOpen -> "edit:${state.secondaryEditorItemId}"; state.secondaryDetailItemId != null -> "detail:${state.secondaryDetailItemId}"; else -> "list" }
+    val animatedModifier = modifier.then(com.monicapass.kmp.ui.navigation.rememberCurrentPageMotion(route))
     val detailItem = state.secondaryDetailItemId?.let { id ->
-        state.secureItems.firstOrNull { it.id == id && it.itemType in walletTypes }
+        state.secureItems.firstOrNull { it.id == id && !it.isDeleted && it.itemType in walletTypes }
     }
-    if (detailItem != null) {
-        WalletDetailPage(
+    val detail: (@Composable (Modifier) -> Unit)? = if (state.isSecondaryEditorOpen) { contentModifier ->
+        if (editorItem?.itemType == VaultSecureItemType.PAYMENT_ACCOUNT) {
+            WalletEditor(editorItem, state, state::createItemId, state::closeSecondaryEditor,
+                { state.saveSecureItem(it) }, contentModifier)
+        } else MigratedWalletEditor(editorItem, state, contentModifier)
+    } else if (detailItem != null) { contentModifier ->
+        if (detailItem.itemType != VaultSecureItemType.PAYMENT_ACCOUNT) MigratedWalletDetail(detailItem, state, contentModifier)
+        else WalletDetailPage(
             item = detailItem,
             state = state,
             onBack = state::closeSecondaryDetail,
             onEdit = { state.openSecondaryEditor(detailItem.id) },
-            modifier = modifier,
+            modifier = contentModifier,
         )
-        return
-    }
-
-    val items = state.visibleSecureItems(*walletTypes.toTypedArray())
-        .filter {
-            (selectedType == null || it.itemType == selectedType) &&
-                (selectedCategoryId == null || it.categoryId == selectedCategoryId) &&
-                it.matchesWalletSource(selectedSourceFilter)
-        }
-    val topBarTitle = walletFilterTitle(
-        categoryName = state.categoryRecords.firstOrNull { it.id == selectedCategoryId }?.name,
-        sourceFilter = selectedSourceFilter,
-    )
-    val selectionMode = selectedIds.isNotEmpty()
-    LaunchedEffect(items) {
-        selectedIds = selectedIds.intersect(items.map(VaultSecureItem::id).toSet())
-    }
-    Scaffold(
-        modifier = modifier,
-        topBar = {
-            if (selectionMode) {
-                TopAppBar(
-                    title = { Text("已选择 ${selectedIds.size} 项") },
-                    navigationIcon = {
-                        IconButton(onClick = { selectedIds = emptySet() }) {
-                            Icon(MonicaIcons.Navigation.back, contentDescription = "取消选择")
-                        }
-                    },
-                    actions = {
-                        IconButton(onClick = {
-                            state.toggleSecureItemsFavorite(selectedIds)
-                            selectedIds = emptySet()
-                        }) { Icon(MonicaIcons.Action.favorite, contentDescription = "收藏所选") }
-                        IconButton(onClick = { showCategoryPicker = true }) {
-                            Icon(MonicaIcons.Action.folder, contentDescription = "移动到分类")
-                        }
-                        IconButton(onClick = { showBatchDelete = true }) {
-                            Icon(MonicaIcons.Action.delete, contentDescription = "删除所选")
-                        }
-                    },
-                )
-            } else {
-                SecondaryExpressiveTopBar(
-                    state = state,
-                    title = topBarTitle,
-        searchHint = stringResource(Res.string.kmp_search_wallet),
-                    actions = {
-                        SecondaryCategoryAction(
-                            categories = state.categoryRecords,
-                            selectedCategoryId = selectedCategoryId,
-                            onSelect = { selectedCategoryId = it },
-                        )
-                        WalletSourceAction(
-                            selected = selectedSourceFilter,
-                            onSelect = { selectedSourceFilter = it },
-                        )
-                        Box {
-                            IconButton(onClick = { showTypeMenu = true }) {
-                                Icon(MonicaIcons.Action.more, contentDescription = "更多钱包筛选")
-                            }
-                            DropdownMenu(
-                                expanded = showTypeMenu,
-                                onDismissRequest = { showTypeMenu = false },
-                            ) {
-                                DropdownMenuItem(
-                                    text = { Text("全部类型") },
-                                    trailingIcon = if (selectedType == null) {
-                                        { Icon(MonicaIcons.Action.check, contentDescription = "已选择") }
-                                    } else null,
-                                    onClick = { selectedType = null; showTypeMenu = false },
-                                )
-                                walletTypes.forEach { type ->
-                                    DropdownMenuItem(
-                                        text = { Text(walletTypeLabel(type)) },
-                                        trailingIcon = if (selectedType == type) {
-                                            { Icon(MonicaIcons.Action.check, contentDescription = "已选择") }
-                                        } else null,
-                                        onClick = { selectedType = type; showTypeMenu = false },
-                                    )
-                                }
-                            }
-                        }
-                    },
-                )
+    } else null
+    DesktopMasterDetail(animatedModifier,
+        list = { contentModifier -> savedList.SaveableStateProvider("wallet-list") { MigratedWalletList(state, contentModifier) } },
+        detail = detail,
+        emptyDetail = { contentModifier ->
+            Box(contentModifier.padding(24.dp), contentAlignment = Alignment.Center) {
+                Text(stringResource(Res.string.desktop_wallet_select_hint),
+                    style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
-        },
-        floatingActionButton = {
-            FloatingActionButton(onClick = { state.openSecondaryEditor(null) }) {
-                Icon(MonicaIcons.Action.add, contentDescription = "新增钱包项目")
-            }
-        },
-    ) { padding ->
-        LazyColumn(
-            modifier = Modifier.fillMaxSize().padding(padding),
-            contentPadding = PaddingValues(16.dp, 12.dp, 16.dp, 96.dp),
-            verticalArrangement = Arrangement.spacedBy(10.dp),
-        ) {
-            if (items.isEmpty()) item("empty") { SecondaryEmptyState("暂无钱包项目") }
-            items(items, key = VaultSecureItem::id) { item ->
-                WalletListCard(
-                    item = item,
-                    selected = item.id in selectedIds,
-                    selectionMode = selectionMode,
-                    onClick = {
-                        if (selectionMode) {
-                            selectedIds = if (item.id in selectedIds) selectedIds - item.id else selectedIds + item.id
-                        } else {
-                            state.openSecondaryDetail(item.id)
-                        }
-                    },
-                    onLongClick = { selectedIds = selectedIds + item.id },
-                    onSelectionChange = { checked ->
-                        selectedIds = if (checked) selectedIds + item.id else selectedIds - item.id
-                    },
-                    onFavorite = { state.toggleSecureItemFavorite(item.id) },
-                    onDelete = { itemToDelete = item },
-                )
-            }
-        }
-    }
-
-    itemToDelete?.let { item ->
-        AlertDialog(
-            onDismissRequest = { itemToDelete = null },
-            title = { Text("删除钱包项目") },
-            text = { Text("确定要把“${item.title}”移到回收站吗？") },
-            confirmButton = {
-                TextButton(onClick = {
-                    state.deleteSecureItem(item.id)
-                    itemToDelete = null
-                }) { Text("删除", color = MaterialTheme.colorScheme.error) }
-            },
-            dismissButton = { TextButton(onClick = { itemToDelete = null }) { Text("取消") } },
-        )
-    }
-
-    if (showBatchDelete) {
-        AlertDialog(
-            onDismissRequest = { showBatchDelete = false },
-            title = { Text("删除所选钱包项目") },
-            text = { Text("确定要把 ${selectedIds.size} 个项目移到回收站吗？") },
-            confirmButton = {
-                TextButton(onClick = {
-                    state.deleteSecureItems(selectedIds)
-                    selectedIds = emptySet()
-                    showBatchDelete = false
-                }) { Text("删除", color = MaterialTheme.colorScheme.error) }
-            },
-            dismissButton = { TextButton(onClick = { showBatchDelete = false }) { Text("取消") } },
-        )
-    }
-
-    if (showCategoryPicker) {
-        AlertDialog(
-            onDismissRequest = { showCategoryPicker = false },
-            title = { Text("移动钱包项目到分类") },
-            text = {
-                Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                    TextButton(onClick = {
-                        state.moveSecureItemsToCategory(selectedIds, null)
-                        selectedIds = emptySet()
-                        showCategoryPicker = false
-                    }) { Text("未分类") }
-                    state.categoryRecords.forEach { category ->
-                        TextButton(onClick = {
-                            state.moveSecureItemsToCategory(selectedIds, category.id)
-                            selectedIds = emptySet()
-                            showCategoryPicker = false
-                        }) { Text(category.name) }
-                    }
-                }
-            },
-            confirmButton = { TextButton(onClick = { showCategoryPicker = false }) { Text("取消") } },
-        )
-    }
+        })
 }
 
 @Composable
-private fun WalletListCard(
+internal fun WalletListCard(
     item: VaultSecureItem,
     selected: Boolean,
     selectionMode: Boolean,
@@ -330,34 +152,22 @@ private fun WalletListCard(
     onSelectionChange: (Boolean) -> Unit,
     onFavorite: () -> Unit,
     onDelete: () -> Unit,
+    onMoveUp: (() -> Unit)? = null,
+    onMoveDown: (() -> Unit)? = null,
+    state: VaultAppState? = null,
+    onDoubleClick: (() -> Unit)? = null,
+    onModifiedClick: ((Boolean, Boolean) -> Unit)? = null,
+    modifier: Modifier = Modifier,
 ) {
+    if (state != null && item.walletCardFace() != null) {
+        WalletCustomFaceCard(item, state, selected, onClick, onLongClick, onFavorite, onDelete, onDoubleClick, onModifiedClick, modifier)
+        return
+    }
     val bankCard = item.bankCard
     val document = item.document
     val cardBrand = bankCard?.let { walletCardBrand(it, item.title) }
-    val containerColor = when {
-        selected -> MaterialTheme.colorScheme.primaryContainer
-        bankCard?.cardType == VaultCardType.CREDIT -> MaterialTheme.colorScheme.primaryContainer
-        bankCard?.cardType == VaultCardType.DEBIT -> MaterialTheme.colorScheme.secondaryContainer
-        bankCard?.cardType == VaultCardType.PREPAID -> MaterialTheme.colorScheme.tertiaryContainer
-        document?.documentType == VaultDocumentType.ID_CARD -> MaterialTheme.colorScheme.primaryContainer
-        document?.documentType == VaultDocumentType.PASSPORT -> MaterialTheme.colorScheme.secondaryContainer
-        document?.documentType == VaultDocumentType.DRIVER_LICENSE -> MaterialTheme.colorScheme.tertiaryContainer
-        item.itemType == VaultSecureItemType.BILLING_ADDRESS -> MaterialTheme.colorScheme.secondaryContainer
-        item.itemType == VaultSecureItemType.PAYMENT_ACCOUNT -> MaterialTheme.colorScheme.tertiaryContainer
-        else -> MaterialTheme.colorScheme.surfaceVariant
-    }
-    val contentColor = when {
-        selected -> MaterialTheme.colorScheme.onPrimaryContainer
-        bankCard?.cardType == VaultCardType.CREDIT -> MaterialTheme.colorScheme.onPrimaryContainer
-        bankCard?.cardType == VaultCardType.DEBIT -> MaterialTheme.colorScheme.onSecondaryContainer
-        bankCard?.cardType == VaultCardType.PREPAID -> MaterialTheme.colorScheme.onTertiaryContainer
-        document?.documentType == VaultDocumentType.ID_CARD -> MaterialTheme.colorScheme.onPrimaryContainer
-        document?.documentType == VaultDocumentType.PASSPORT -> MaterialTheme.colorScheme.onSecondaryContainer
-        document?.documentType == VaultDocumentType.DRIVER_LICENSE -> MaterialTheme.colorScheme.onTertiaryContainer
-        item.itemType == VaultSecureItemType.BILLING_ADDRESS -> MaterialTheme.colorScheme.onSecondaryContainer
-        item.itemType == VaultSecureItemType.PAYMENT_ACCOUNT -> MaterialTheme.colorScheme.onTertiaryContainer
-        else -> MaterialTheme.colorScheme.onSurfaceVariant
-    }
+    val containerColor = if (selected) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surfaceContainer
+    val contentColor = if (selected) MaterialTheme.colorScheme.onPrimaryContainer else MaterialTheme.colorScheme.onSurface
     var menuExpanded by remember(item.id) { mutableStateOf(false) }
     @Composable
     fun WalletCardActions(typeIcon: ImageVector) {
@@ -375,8 +185,12 @@ private fun WalletListCard(
                     IconButton(onClick = { menuExpanded = true }) {
                         Icon(MonicaIcons.Action.more, contentDescription = "更多操作", tint = contentColor)
                     }
-                    DropdownMenu(expanded = menuExpanded, onDismissRequest = { menuExpanded = false }) {
-                        DropdownMenuItem(
+                    MonicaDropdownMenu(expanded = menuExpanded, onDismissRequest = { menuExpanded = false }) {
+                        if (onMoveUp != null) MonicaDropdownMenuItem(text = { Text(stringResource(Res.string.migration_wallet_move_up)) }, onClick = { menuExpanded = false; onMoveUp() },
+                            leadingIcon = { androidx.compose.material3.Icon(com.monicapass.kmp.ui.icons.MonicaIcons.Action.expandLess, null) })
+                        if (onMoveDown != null) MonicaDropdownMenuItem(text = { Text(stringResource(Res.string.migration_wallet_move_down)) }, onClick = { menuExpanded = false; onMoveDown() },
+                            leadingIcon = { androidx.compose.material3.Icon(com.monicapass.kmp.ui.icons.MonicaIcons.Action.expandMore, null) })
+                        MonicaDropdownMenuItem(
                             text = { Text(if (item.isFavorite) "取消收藏" else "添加到收藏") },
                             leadingIcon = {
                                 Icon(
@@ -385,29 +199,28 @@ private fun WalletListCard(
                                     tint = MaterialTheme.colorScheme.primary,
                                 )
                             },
-                            onClick = { menuExpanded = false; onFavorite() },
-                        )
-                        DropdownMenuItem(
+                            onClick = { menuExpanded = false; onFavorite() })
+                        MonicaDropdownMenuItem(
                             text = { Text("删除") },
                             leadingIcon = { Icon(MonicaIcons.Action.delete, contentDescription = null, tint = MaterialTheme.colorScheme.error) },
-                            onClick = { menuExpanded = false; onDelete() },
-                        )
+                            onClick = { menuExpanded = false; onDelete() })
                     }
                 }
             }
         }
     }
     Card(
-        modifier = Modifier.fillMaxWidth().widthIn(max = 720.dp).combinedClickable(
+        modifier = modifier.fillMaxWidth().widthIn(max = 720.dp).desktopItemClickable(
             onClick = onClick,
             onLongClick = onLongClick,
+            onDoubleClick = onDoubleClick, onModifiedClick = onModifiedClick,
         ),
-        shape = MaterialTheme.shapes.medium,
+        shape = if (bankCard != null) androidx.compose.foundation.shape.RoundedCornerShape(percent = 6) else androidx.compose.foundation.shape.RoundedCornerShape(8.dp),
         colors = CardDefaults.cardColors(containerColor = containerColor),
         elevation = CardDefaults.cardElevation(defaultElevation = if (selected) 4.dp else 2.dp),
     ) {
         if (bankCard != null) {
-            Column(Modifier.fillMaxWidth().padding(18.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Column(Modifier.weight(1f)) {
                         Text(item.title, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold, color = contentColor)
@@ -422,17 +235,19 @@ private fun WalletListCard(
                         if (item.isFavorite) Icon(MonicaIcons.Action.favorite, contentDescription = "已收藏", tint = contentColor, modifier = Modifier.padding(end = 8.dp))
                         Box {
                             IconButton(onClick = { menuExpanded = true }) { Icon(MonicaIcons.Action.more, contentDescription = "更多操作", tint = contentColor) }
-                            DropdownMenu(expanded = menuExpanded, onDismissRequest = { menuExpanded = false }) {
-                                DropdownMenuItem(
+                            MonicaDropdownMenu(expanded = menuExpanded, onDismissRequest = { menuExpanded = false }) {
+                        if (onMoveUp != null) MonicaDropdownMenuItem(text = { Text(stringResource(Res.string.migration_wallet_move_up)) }, onClick = { menuExpanded = false; onMoveUp() },
+                            leadingIcon = { androidx.compose.material3.Icon(com.monicapass.kmp.ui.icons.MonicaIcons.Action.expandLess, null) })
+                        if (onMoveDown != null) MonicaDropdownMenuItem(text = { Text(stringResource(Res.string.migration_wallet_move_down)) }, onClick = { menuExpanded = false; onMoveDown() },
+                            leadingIcon = { androidx.compose.material3.Icon(com.monicapass.kmp.ui.icons.MonicaIcons.Action.expandMore, null) })
+                                MonicaDropdownMenuItem(
                                     text = { Text(if (item.isFavorite) "取消收藏" else "收藏") },
                                     leadingIcon = { Icon(if (item.isFavorite) MonicaIcons.Action.favorite else MonicaIcons.Action.favoriteBorder, contentDescription = null) },
-                                    onClick = { menuExpanded = false; onFavorite() },
-                                )
-                                DropdownMenuItem(
+                                    onClick = { menuExpanded = false; onFavorite() })
+                                MonicaDropdownMenuItem(
                                     text = { Text("移至回收站") },
                                     leadingIcon = { Icon(MonicaIcons.Action.delete, contentDescription = null) },
-                                    onClick = { menuExpanded = false; onDelete() },
-                                )
+                                    onClick = { menuExpanded = false; onDelete() })
                             }
                         }
                     }
@@ -657,7 +472,7 @@ private fun WalletDetailPage(
             text = { Text("确定要将“${item.title}”移至回收站吗？") },
             confirmButton = {
                 TextButton(onClick = {
-                    state.deleteSecureItem(item.id)
+                    state.requestSecureItemsDeletion(setOf(item.id))
                     showDeleteConfirm = false
                     onBack()
                 }) { Text("删除", color = MaterialTheme.colorScheme.error) }
@@ -887,7 +702,7 @@ private fun WalletCustomFields(fields: List<com.monicapass.kmp.domain.VaultSecur
 }
 
 @Composable
-private fun WalletImageAttachmentCard(
+internal fun WalletImageAttachmentCard(
     itemId: String,
     attachment: VaultAttachment,
     state: VaultAppState,
@@ -897,15 +712,14 @@ private fun WalletImageAttachmentCard(
     }
     var loadFailed by remember(itemId, attachment.id, attachment.updatedAtEpochMillis) { mutableStateOf(false) }
     LaunchedEffect(itemId, attachment.id, attachment.updatedAtEpochMillis) {
-        val bytes = runCatching { state.loadSecureItemImageBytes(itemId, attachment.id) }
-            .onFailure { loadFailed = true }
-            .getOrNull() ?: return@LaunchedEffect
         try {
-            preview = decodeImageBitmap(bytes)
+            val bytes = state.loadSecureItemDraftAttachmentBytes(itemId, attachment.id)
+            preview = if (bytes == null) null else try {
+                com.monicapass.kmp.platform.preparePhotoImport(bytes)?.preview
+            } finally { bytes.fill(0) }
             loadFailed = preview == null
-        } finally {
-            bytes.fill(0)
-        }
+        } catch (cancelled: kotlinx.coroutines.CancellationException) { throw cancelled }
+        catch (_: Exception) { loadFailed = true }
     }
     Card(
         modifier = Modifier.fillMaxWidth(),
@@ -927,7 +741,7 @@ private fun WalletImageAttachmentCard(
                     contentAlignment = Alignment.Center,
                 ) {
                     if (loadFailed) {
-                        Text("图片无法预览", color = MaterialTheme.colorScheme.error)
+                        Text(stringResource(Res.string.photo_preview_failed), color = MaterialTheme.colorScheme.error)
                     } else {
                         androidx.compose.material3.CircularProgressIndicator(modifier = Modifier.size(28.dp))
                     }
@@ -945,9 +759,7 @@ private fun WalletImageAttachmentCard(
                 IconButton(onClick = { state.exportSecureItemImage(itemId, attachment.id) }) {
                     Icon(MonicaIcons.Action.exportFile, contentDescription = "导出图片")
                 }
-                IconButton(onClick = { state.deleteSecureItemImage(itemId, attachment.id) }) {
-                    Icon(MonicaIcons.Action.delete, contentDescription = "删除图片", tint = MaterialTheme.colorScheme.error)
-                }
+
             }
         }
     }
@@ -1030,9 +842,10 @@ private fun WalletSourceAction(
         IconButton(onClick = { expanded = true }) {
             Icon(MonicaIcons.Action.sync, contentDescription = "来源筛选")
         }
-        DropdownMenu(expanded = expanded, onDismissRequest = { expanded = false }) {
+        MonicaDropdownMenu(expanded = expanded, onDismissRequest = { expanded = false },
+            style = MonicaMenuStyle.CHOICE) {
             WalletSourceFilter.entries.forEach { filter ->
-                DropdownMenuItem(
+                MonicaDropdownMenuItem(
                     text = { Text(walletSourceFilterLabel(filter)) },
                     leadingIcon = if (filter == WalletSourceFilter.FAVORITES) {
                         { Icon(MonicaIcons.Action.favorite, contentDescription = null) }
@@ -1044,7 +857,7 @@ private fun WalletSourceAction(
                         onSelect(filter)
                         expanded = false
                     },
-                )
+                    selected = selected == filter)
             }
         }
     }
@@ -1098,8 +911,9 @@ private fun WalletCategoryPicker(
             Text("分类：$selectedName", modifier = Modifier.weight(1f), maxLines = 1, overflow = TextOverflow.Ellipsis)
             Icon(MonicaIcons.Action.expandMore, contentDescription = "展开分类")
         }
-        DropdownMenu(expanded = expanded, onDismissRequest = { expanded = false }) {
-            DropdownMenuItem(
+        MonicaDropdownMenu(expanded = expanded, onDismissRequest = { expanded = false },
+            style = MonicaMenuStyle.CHOICE) {
+            MonicaDropdownMenuItem(
                 text = { Text("未分类") },
                 trailingIcon = if (selectedCategoryId == null) {
                     { Icon(MonicaIcons.Action.check, contentDescription = "已选择") }
@@ -1108,9 +922,9 @@ private fun WalletCategoryPicker(
                     onSelect(null)
                     expanded = false
                 },
-            )
+                selected = selectedCategoryId == null)
             categories.forEach { category ->
-                DropdownMenuItem(
+                MonicaDropdownMenuItem(
                     text = { Text(category.name) },
                     trailingIcon = if (selectedCategoryId == category.id) {
                         { Icon(MonicaIcons.Action.check, contentDescription = "已选择") }
@@ -1119,7 +933,8 @@ private fun WalletCategoryPicker(
                         onSelect(category.id)
                         expanded = false
                     },
-                )
+                    selected = selectedCategoryId == category.id,
+                    leadingIcon = { androidx.compose.material3.Icon(com.monicapass.kmp.ui.icons.MonicaIcons.Action.folder, null) })
             }
         }
     }
@@ -1200,7 +1015,6 @@ private fun WalletEditor(
                 actions = {
                     if (item != null) {
                         IconButton(onClick = {
-                            state.toggleSecureItemFavorite(item.id)
                             isFavorite = !isFavorite
                         }) {
                             Icon(
@@ -1344,7 +1158,7 @@ private fun WalletEditor(
             text = { Text("确定要将“${item.title}”移至回收站吗？") },
             confirmButton = {
                 TextButton(onClick = {
-                    state.deleteSecureItem(item.id)
+                    state.requestSecureItemsDeletion(setOf(item.id))
                     showDeleteConfirm = false
                     onBack()
                 }) { Text("删除", color = MaterialTheme.colorScheme.error) }

@@ -1,0 +1,7 @@
+<resources>
+    <string name="keepass_pc_copy_steam_in">Копировать аккаунт Steam в KeePass</string>
+    <string name="keepass_pc_copy_steam_out">Копировать аккаунт Steam в локальное хранилище</string>
+    <string name="keepass_pc_copy_scope">Копируются данные входа и токены Steam. Исходный аккаунт, связанные записи, вложения и другие настройки сохраняются.</string>
+    <string name="keepass_pc_copy_atomic">В KeePass создаётся отдельная новая запись. Поля и вложение maFile сохраняются вместе. Размер вложения maFile не должен превышать 1 MiB.</string>
+    <string name="keepass_pc_copy_failed">Не удалось скопировать. Перед повторной попыткой проверьте текущее состояние источника и назначения.</string>
+</resources>

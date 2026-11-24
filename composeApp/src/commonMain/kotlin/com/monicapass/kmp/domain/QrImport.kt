@@ -15,6 +15,11 @@ sealed interface QrImportPreview {
         override val title: String,
         override val summary: String,
     ) : QrImportPreview
+
+    data class AuthenticatorBatch(val items: List<VaultSecureItem>) : QrImportPreview {
+        override val title = "Google Authenticator"
+        override val summary get() = items.size.toString()
+    }
 }
 
 fun parseQrImport(
@@ -25,8 +30,16 @@ fun parseQrImport(
     val value = payload.trim()
     require(value.isNotBlank()) { "二维码内容为空" }
     return when {
+        value.startsWith("otpauth-migration://", ignoreCase = true) -> {
+            val items = parseAuthenticatorMigration(value).map { entry ->
+                VaultSecureItem(id = createId(), itemType = VaultSecureItemType.AUTHENTICATOR, title = entry.title,
+                    authenticator = entry.data, createdAtEpochMillis = nowEpochMillis, updatedAtEpochMillis = nowEpochMillis)
+            }
+            if (items.size == 1) QrImportPreview.Authenticator(items.single(), "Google Authenticator", items.single().title)
+            else QrImportPreview.AuthenticatorBatch(items)
+        }
         value.startsWith("otpauth://", ignoreCase = true) -> parseOtp(value, createId, nowEpochMillis)
-        value.startsWith("WIFI:", ignoreCase = true) -> parseWifi(value, createId, nowEpochMillis)
+        value.startsWith("WIFI:", ignoreCase = true) -> parseWifi(payload, createId, nowEpochMillis)
         else -> QrImportPreview.Password(
             entry = VaultEntry(
                 id = createId(),
@@ -34,7 +47,7 @@ fun parseQrImport(
                 username = "",
                 password = "",
                 loginType = VaultEntry.LOGIN_TYPE_BARCODE,
-                barcodePayload = value,
+                barcodePayload = payload,
                 createdAtEpochMillis = nowEpochMillis,
                 updatedAtEpochMillis = nowEpochMillis,
             ),
@@ -108,19 +121,18 @@ private fun parseOtp(value: String, createId: () -> String, now: Long): QrImport
 }
 
 private fun parseWifi(value: String, createId: () -> String, now: Long): QrImportPreview.Password {
-    val fields = parseWifiFields(value.substring(5).removeSuffix(";;"))
-    val ssid = fields["S"].orEmpty()
-    require(ssid.isNotBlank()) { "Wi-Fi 二维码缺少名称" }
-    val security = fields["T"].orEmpty().ifBlank { "nopass" }
+    val imported = requireNotNull(WifiMetadataCodec.importQr(value)) { "Wi-Fi 二维码无效或包含冲突字段" }
+    val ssid = (imported.metadata.getValue("ssid") as kotlinx.serialization.json.JsonPrimitive).content
+    val security = (imported.metadata.getValue("security") as kotlinx.serialization.json.JsonPrimitive).content
     return QrImportPreview.Password(
         entry = VaultEntry(
             id = createId(),
             title = ssid,
             username = "",
-            password = fields["P"].orEmpty(),
+            password = imported.password,
             notes = "Wi-Fi $security",
             loginType = VaultEntry.LOGIN_TYPE_WIFI,
-            wifiMetadata = value,
+            wifiMetadata = imported.metadata.toString(),
             createdAtEpochMillis = now,
             updatedAtEpochMillis = now,
         ),
@@ -133,31 +145,6 @@ private fun parseQuery(value: String): Map<String, String> = value.split('&').ma
     val separator = part.indexOf('=')
     if (separator <= 0) null else part.substring(0, separator).lowercase() to percentDecode(part.substring(separator + 1))
 }.toMap()
-
-private fun parseWifiFields(value: String): Map<String, String> {
-    val result = linkedMapOf<String, String>()
-    val token = StringBuilder()
-    var escaped = false
-    fun consume() {
-        val raw = token.toString()
-        token.clear()
-        val separator = raw.indexOf(':')
-        if (separator > 0) result[raw.substring(0, separator).uppercase()] = raw.substring(separator + 1)
-    }
-    value.forEach { char ->
-        when {
-            escaped -> {
-                token.append(char)
-                escaped = false
-            }
-            char == '\\' -> escaped = true
-            char == ';' -> consume()
-            else -> token.append(char)
-        }
-    }
-    if (token.isNotEmpty()) consume()
-    return result
-}
 
 private fun percentDecode(value: String): String {
     val bytes = mutableListOf<Byte>()

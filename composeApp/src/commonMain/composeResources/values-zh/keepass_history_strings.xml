@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="kp_history_saved_versions">已保存版本（%1$d）</string>
+    <string name="kp_history_time_unknown">修改时间未知</string>
+    <string name="kp_history_field_count">%1$d 个字段</string>
+    <string name="kp_history_preview">正在预览已保存版本</string>
+    <string name="kp_history_delete">删除已保存版本</string>
+    <string name="kp_history_restore_message">恢复这个已保存版本？恢复前会将当前项目保存到历史中，仍遵循数据库的历史保留限制。</string>
+    <string name="kp_history_delete_message">仅删除这个已保存版本？当前项目会保留。</string>
+</resources>

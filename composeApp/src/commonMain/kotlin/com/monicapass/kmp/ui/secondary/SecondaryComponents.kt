@@ -1,5 +1,8 @@
 package com.monicapass.kmp.ui.secondary
 
+import com.monicapass.kmp.ui.components.MonicaMenuStyle
+import com.monicapass.kmp.ui.components.MonicaDropdownMenu
+import com.monicapass.kmp.ui.components.MonicaDropdownMenuItem
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -11,8 +14,6 @@ import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
-import androidx.compose.material3.DropdownMenu
-import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -22,6 +23,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
@@ -61,8 +63,11 @@ internal fun SecondaryExpressiveTopBar(
         searchHint = searchHint,
         actions = {
             actions()
-            IconButton(onClick = { searchExpanded = true }) {
+            IconButton(onClick = { searchExpanded = true }, modifier = Modifier.testTag("secondary_search_action")) {
                 Icon(MonicaIcons.Action.search, contentDescription = stringResource(Res.string.search))
+            }
+            if (state.currentDestination == com.monicapass.kmp.presentation.VaultDestination.STEAM) {
+                com.monicapass.kmp.ui.navigation.StandaloneSettingsMenu(state)
             }
         },
     )
@@ -79,8 +84,9 @@ internal fun SecondaryCategoryAction(
         IconButton(onClick = { expanded = true }) {
             Icon(MonicaIcons.Action.folder, contentDescription = stringResource(Res.string.category))
         }
-        DropdownMenu(expanded = expanded, onDismissRequest = { expanded = false }) {
-            DropdownMenuItem(
+        MonicaDropdownMenu(expanded = expanded, onDismissRequest = { expanded = false },
+            style = MonicaMenuStyle.CHOICE) {
+            MonicaDropdownMenuItem(
                 text = { Text(stringResource(Res.string.filter_all)) },
                 leadingIcon = { Icon(MonicaIcons.Action.folder, contentDescription = null) },
                 trailingIcon = if (selectedCategoryId == null) {
@@ -90,9 +96,9 @@ internal fun SecondaryCategoryAction(
                     onSelect(null)
                     expanded = false
                 },
-            )
+                selected = selectedCategoryId == null)
             categories.forEach { category ->
-                DropdownMenuItem(
+                MonicaDropdownMenuItem(
                     text = { Text(category.name) },
                     trailingIcon = if (selectedCategoryId == category.id) {
                         { Icon(MonicaIcons.Action.check, contentDescription = stringResource(Res.string.steam_selected_account_marker)) }
@@ -101,7 +107,8 @@ internal fun SecondaryCategoryAction(
                         onSelect(category.id)
                         expanded = false
                     },
-                )
+                    selected = selectedCategoryId == category.id,
+                    leadingIcon = { androidx.compose.material3.Icon(com.monicapass.kmp.ui.icons.MonicaIcons.Action.folder, null) })
             }
         }
     }

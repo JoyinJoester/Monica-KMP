@@ -1,0 +1,4 @@
+<resources>
+    <string name="kmp_import_file_too_large">The selected file exceeds the %1$d MiB import limit. Your vault was not changed.</string>
+    <string name="kmp_import_read_failed">Could not read the selected file. Your vault was not changed.</string>
+</resources>

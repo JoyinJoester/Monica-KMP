@@ -18,6 +18,10 @@ data class PortableVaultData(
     val categories: List<VaultCategory> = emptyList(),
     val secureItems: List<VaultSecureItem> = emptyList(),
     val passkeys: List<VaultPasskey> = emptyList(),
+    /** Portable bytes are consumed into fresh local encrypted blobs on import. */
+    val attachmentPayloads: Map<String, String> = emptyMap(),
+    /** Unprojected Android assets are retained encrypted, never applied as local settings or credentials. */
+    val androidBackupExtras: Map<String, String> = emptyMap(),
 ) {
     fun validate() {
         require(format == FORMAT) { "Unsupported portable vault format" }

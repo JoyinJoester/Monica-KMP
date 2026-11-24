@@ -17,6 +17,25 @@ import kotlin.test.assertTrue
 class JvmBitwardenSendServiceTest {
     private val json = Json { explicitNulls = false }
 
+    @Test fun incompleteOrMalformedSyncCannotReplaceTheReviewedCollection() = runTest {
+        val key = deterministicVaultKey()
+        try {
+            val valid = encryptedTextSend(key, "id", "access", "name", "body")
+            val damaged = listOf(
+                JsonObject(emptyMap()),
+                buildJsonObject { put("sends", JsonPrimitive("wrong collection")) },
+                buildJsonObject { put("sends", kotlinx.serialization.json.JsonArray(listOf(valid, JsonPrimitive("bad item")))) },
+                buildJsonObject { put("sends", kotlinx.serialization.json.JsonArray(listOf(JsonObject(valid - "Name")))) },
+                buildJsonObject { put("sends", kotlinx.serialization.json.JsonArray(listOf(JsonObject(valid - "Text")))) },
+                buildJsonObject { put("sends", kotlinx.serialization.json.JsonArray(listOf(JsonObject(valid + ("Name" to JsonPrimitive("bad cipher")))))) },
+            )
+            for (root in damaged) {
+                val service = JvmBitwardenSendService(BitwardenHttpTransport { jsonResponse(root) })
+                assertTrue(runCatching { service.sync(connection(key)) }.isFailure)
+            }
+        } finally { key.clear() }
+    }
+
     @Test
     fun pbkdf2AndCipherStringMatchKnownBehavior() {
         val derived = JvmBitwardenCrypto.deriveMasterKeyPbkdf2("password", "salt", 1)
@@ -431,7 +450,7 @@ class JvmBitwardenSendServiceTest {
     }
 
     @Test
-    fun failedFileUploadRollsBackCreatedSend() = runTest {
+    fun failedFileUploadRetainsServerRecordWithoutAutomaticDeleteOrReplay() = runTest {
         val vaultKey = deterministicVaultKey()
         val requests = mutableListOf<BitwardenHttpRequest>()
         val transport = BitwardenHttpTransport { request ->
@@ -464,8 +483,9 @@ class JvmBitwardenSendServiceTest {
                 100_000L,
             )
         }.isFailure)
-        assertEquals("DELETE", requests.last().method)
-        assertTrue(requests.last().url.endsWith("/sends/rollback-send"))
+        assertEquals(2, requests.size)
+        assertEquals("PUT", requests.last().method)
+        assertFalse(requests.any { it.method == "DELETE" })
         vaultKey.clear()
     }
 
@@ -483,6 +503,39 @@ class JvmBitwardenSendServiceTest {
 
         assertTrue(result.message.contains("HTTPS"))
         assertEquals(0, requests)
+    }
+
+    @Test fun editPreservesOpaqueFieldsAndWhitespaceThenRejectsChangedRevisionBeforePut() = runTest {
+        val key = deterministicVaultKey()
+        var remote = JsonObject(encryptedTextSend(key, "edit-send", "access", "Original", " Original text ") +
+            ("extension" to buildJsonObject { put("mustKeep", "opaque") }))
+        val requests = mutableListOf<String>()
+        val service = JvmBitwardenSendService(BitwardenHttpTransport { request ->
+            requests += request.method
+            when {
+                request.url.contains("/sync") -> jsonResponse(buildJsonObject { put("sends", kotlinx.serialization.json.JsonArray(listOf(remote))) })
+                request.method == "GET" -> jsonResponse(remote)
+                request.method == "PUT" -> {
+                    val body = json.parseToJsonElement(request.body!!.decodeToString()).jsonObject
+                    assertEquals(remote["extension"], body["extension"])
+                    assertFalse(request.body.decodeToString().contains(" edited secret "))
+                    remote = body; jsonResponse(remote)
+                }
+                else -> error("unexpected mutation")
+            }
+        })
+        val connection = connection(key)
+        val original = service.sync(connection).items.single()
+        val draft = BitwardenSendEditDraft("Edited", " edited secret \n", " notes ", true, true, true,
+            4, 100_000 + 7 * 86_400_000L, 100_000 + 6 * 86_400_000L)
+        val result = service.editSend(connection, original, draft, 100_000)
+        assertEquals(draft.text, result.item.textContent)
+        assertEquals(draft.notes, result.item.notes)
+        val before = requests.count { it == "PUT" }
+        assertTrue(runCatching { service.editSend(connection, original, draft, 100_000) }.isFailure)
+        assertEquals(before, requests.count { it == "PUT" })
+        assertEquals(original.keyBase64, result.item.keyBase64)
+        key.clear()
     }
 
     private fun loginFixture(email: String, password: String): LoginFixture {

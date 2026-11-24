@@ -1,5 +1,8 @@
 package com.monicapass.kmp.ui.settings
 
+import com.monicapass.kmp.ui.components.MonicaMenuStyle
+import com.monicapass.kmp.ui.components.MonicaDropdownMenu
+import com.monicapass.kmp.ui.components.MonicaDropdownMenuItem
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -19,8 +22,6 @@ import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
-import androidx.compose.material3.DropdownMenu
-import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -53,6 +54,8 @@ import com.monicapass.kmp.domain.VaultEntry
 import com.monicapass.kmp.presentation.VaultAppState
 import com.monicapass.kmp.ui.icons.MonicaIcons
 import com.monicapass.kmp.ui.password.PasswordEntryCard
+import monica_kmp.composeapp.generated.resources.*
+import org.jetbrains.compose.resources.stringResource
 
 private val passwordContentTypes = listOf(
     UiCustomizationPreferences.PASSWORD_CONTENT_PASSWORD,
@@ -222,7 +225,8 @@ internal fun PasswordListCustomizationContent(state: VaultAppState) {
         title = "快捷筛选",
         subtitle = "控制密码列表顶部的常用筛选和分类入口。",
     ) {
-        PreferenceSwitchRow(
+        SettingsControlGroup({
+            PreferenceSwitchRow(
             title = "显示快捷筛选",
             subtitle = "收藏、2FA、笔记、未分类和本地项目等真实筛选入口",
             icon = MonicaIcons.Action.search,
@@ -232,8 +236,8 @@ internal fun PasswordListCustomizationContent(state: VaultAppState) {
                     preferences.copy(passwordListQuickFiltersEnabled = enabled),
                 )
             },
-        )
-        PreferenceSwitchRow(
+        )}, {
+            PreferenceSwitchRow(
             title = "显示分类快捷筛选",
             subtitle = "在密码列表顶部显示已有分类的快捷入口",
             icon = MonicaIcons.Action.folder,
@@ -244,6 +248,7 @@ internal fun PasswordListCustomizationContent(state: VaultAppState) {
                 )
             },
         )
+        })
     }
 
     UnavailableInfoCard(
@@ -302,7 +307,8 @@ internal fun PasswordCardCustomizationContent(state: VaultAppState) {
         title = "内联验证器",
         subtitle = "密码绑定验证器后，可直接在密码卡片显示当前验证码。",
     ) {
-        PreferenceSwitchRow(
+        SettingsControlGroup({
+            PreferenceSwitchRow(
             title = "显示验证器验证码",
             subtitle = "仅对已绑定验证器的密码卡片生效",
             icon = MonicaIcons.Navigation.authenticator,
@@ -312,8 +318,8 @@ internal fun PasswordCardCustomizationContent(state: VaultAppState) {
                     preferences.copy(passwordCardShowAuthenticator = enabled),
                 )
             },
-        )
-        PreferenceSwitchRow(
+        )}, {
+            PreferenceSwitchRow(
             title = "显示验证码时隐藏其他内容",
             subtitle = "保留标题和验证码，隐藏用户名与网站字段",
             icon = MonicaIcons.Action.visibilityOff,
@@ -325,13 +331,15 @@ internal fun PasswordCardCustomizationContent(state: VaultAppState) {
                 )
             },
         )
+        })
     }
 
     CustomizationSectionCard(
         title = "堆叠卡片模式",
         subtitle = "控制同一分组中的密码是按需展开还是始终完整显示。",
     ) {
-        ChoiceOptionCard(
+        SettingsControlGroup({
+            ChoiceOptionCard(
             title = "自动",
             subtitle = "多个项目时显示堆叠数量，并按当前页面状态展开",
             icon = MonicaIcons.Navigation.dashboard,
@@ -341,8 +349,8 @@ internal fun PasswordCardCustomizationContent(state: VaultAppState) {
                     preferences.copy(stackCardMode = UiCustomizationPreferences.STACK_CARD_AUTO),
                 )
             },
-        )
-        ChoiceOptionCard(
+        )}, {
+            ChoiceOptionCard(
             title = "始终展开",
             subtitle = "分组中的每个密码始终显示为独立卡片",
             icon = MonicaIcons.Action.expandMore,
@@ -353,6 +361,7 @@ internal fun PasswordCardCustomizationContent(state: VaultAppState) {
                 )
             },
         )
+        })
     }
 
     CustomizationSectionCard(
@@ -378,7 +387,8 @@ internal fun PasswordCardCustomizationContent(state: VaultAppState) {
         title = "网站匹配规则",
         subtitle = "严格模式按完整网站匹配；宽松模式允许同一主域名的地址进入同一堆叠。",
     ) {
-        ChoiceOptionCard(
+        SettingsControlGroup({
+            ChoiceOptionCard(
             title = "严格匹配",
             subtitle = "不同子域名或路径保持分离",
             icon = MonicaIcons.Field.security,
@@ -388,8 +398,8 @@ internal fun PasswordCardCustomizationContent(state: VaultAppState) {
                     preferences.copy(passwordWebsiteStackMatchMode = UiCustomizationPreferences.WEBSITE_MATCH_STRICT),
                 )
             },
-        )
-        ChoiceOptionCard(
+        )}, {
+            ChoiceOptionCard(
             title = "宽松匹配",
             subtitle = "按主域名归并相关网站",
             icon = MonicaIcons.Field.website,
@@ -400,6 +410,7 @@ internal fun PasswordCardCustomizationContent(state: VaultAppState) {
                 )
             },
         )
+        })
     }
 
     CustomizationSectionCard(
@@ -462,7 +473,8 @@ internal fun AuthenticatorCardCustomizationContent(state: VaultAppState) {
         title = "验证器设置",
         subtitle = "这些设置直接用于 Windows 验证器列表。",
     ) {
-        PreferenceSwitchRow(
+        SettingsControlGroup({
+            PreferenceSwitchRow(
             title = "默认隐藏验证码",
             subtitle = "进入页面时先显示遮罩，用户主动操作后再查看验证码",
             icon = MonicaIcons.Action.visibilityOff,
@@ -472,8 +484,8 @@ internal fun AuthenticatorCardCustomizationContent(state: VaultAppState) {
                     preferences.copy(authenticatorCardHideCodeByDefault = enabled),
                 )
             },
-        )
-        PreferenceSwitchRow(
+        )}, {
+            PreferenceSwitchRow(
             title = "统一进度条",
             subtitle = "为 TOTP 卡片显示统一的到期进度指示",
             icon = MonicaIcons.Action.history,
@@ -489,8 +501,8 @@ internal fun AuthenticatorCardCustomizationContent(state: VaultAppState) {
                     ),
                 )
             },
-        )
-        PreferenceSwitchRow(
+        )}, {
+            PreferenceSwitchRow(
             title = "平滑进度",
             subtitle = "统一进度条和卡片独立进度都会连续更新；关闭后按整秒更新",
             icon = MonicaIcons.Action.refresh,
@@ -500,8 +512,8 @@ internal fun AuthenticatorCardCustomizationContent(state: VaultAppState) {
                     preferences.copy(validatorSmoothProgress = enabled),
                 )
             },
-        )
-        PreferenceSwitchRow(
+        )}, {
+            PreferenceSwitchRow(
             title = "临近过期时复制下一组验证码",
             subtitle = "当前周期剩余 5 秒内复制 TOTP 时，直接写入下一周期验证码",
             icon = MonicaIcons.Action.copy,
@@ -512,13 +524,15 @@ internal fun AuthenticatorCardCustomizationContent(state: VaultAppState) {
                 )
             },
         )
+        })
     }
 
     CustomizationSectionCard(
         title = "进度条样式",
         subtitle = "样式会应用到验证器卡片的到期进度。",
     ) {
-        ChoiceOptionCard(
+        SettingsControlGroup({
+            ChoiceOptionCard(
             title = "线性",
             subtitle = "使用连续水平进度条",
             icon = MonicaIcons.Action.list,
@@ -528,8 +542,8 @@ internal fun AuthenticatorCardCustomizationContent(state: VaultAppState) {
                     preferences.copy(validatorProgressBarStyle = UiCustomizationPreferences.PROGRESS_STYLE_LINEAR),
                 )
             },
-        )
-        ChoiceOptionCard(
+        )}, {
+            ChoiceOptionCard(
             title = "波浪",
             subtitle = "使用连续波形曲线表现剩余时间",
             icon = MonicaIcons.Action.more,
@@ -540,6 +554,7 @@ internal fun AuthenticatorCardCustomizationContent(state: VaultAppState) {
                 )
             },
         )
+        })
     }
 
     CustomizationSectionCard(
@@ -615,55 +630,57 @@ internal fun PasswordFieldCustomizationContent(state: VaultAppState) {
         title = "字段卡片",
         subtitle = "包含用户名与账户分离，以及六组可配置字段卡片。",
     ) {
-        PreferenceSwitchRow(
+        SettingsControlGroup({
+            PreferenceSwitchRow(
             title = "区分用户名与账户",
             subtitle = "将登录用户名和账户标识作为独立输入处理",
             icon = MonicaIcons.Field.account,
             checked = preferences.separateUsernameAccountEnabled,
             onCheckedChange = { state.updateUiCustomizationPreferences(preferences.copy(separateUsernameAccountEnabled = it)) },
-        )
-        PreferenceSwitchRow(
+        )}, {
+            PreferenceSwitchRow(
             title = "密码安全验证",
             subtitle = "显示可绑定到密码条目的 TOTP 验证器密钥",
             icon = MonicaIcons.Field.security,
             checked = preferences.passwordFieldSecurityVerification,
             onCheckedChange = { state.updateUiCustomizationPreferences(preferences.copy(passwordFieldSecurityVerification = it)) },
-        )
-        PreferenceSwitchRow(
+        )}, {
+            PreferenceSwitchRow(
             title = "分类与备注",
             subtitle = "显示分类选择、标签和备注字段",
             icon = MonicaIcons.Field.notes,
             checked = preferences.passwordFieldCategoryAndNotes,
             onCheckedChange = { state.updateUiCustomizationPreferences(preferences.copy(passwordFieldCategoryAndNotes = it)) },
-        )
-        PreferenceSwitchRow(
+        )}, {
+            PreferenceSwitchRow(
             title = "应用绑定",
             subtitle = "显示关联应用、包名和自动填充绑定",
             icon = MonicaIcons.Action.link,
             checked = preferences.passwordFieldAppBinding,
             onCheckedChange = { state.updateUiCustomizationPreferences(preferences.copy(passwordFieldAppBinding = it)) },
-        )
-        PreferenceSwitchRow(
+        )}, {
+            PreferenceSwitchRow(
             title = "个人信息",
             subtitle = "显示邮箱和电话号码字段",
             icon = MonicaIcons.Field.account,
             checked = preferences.passwordFieldPersonalInfo,
             onCheckedChange = { state.updateUiCustomizationPreferences(preferences.copy(passwordFieldPersonalInfo = it)) },
-        )
-        PreferenceSwitchRow(
+        )}, {
+            PreferenceSwitchRow(
             title = "地址信息",
             subtitle = "显示街道、城市、地区、邮编和国家字段",
             icon = MonicaIcons.Navigation.home,
             checked = preferences.passwordFieldAddressInfo,
             onCheckedChange = { state.updateUiCustomizationPreferences(preferences.copy(passwordFieldAddressInfo = it)) },
-        )
-        PreferenceSwitchRow(
+        )}, {
+            PreferenceSwitchRow(
             title = "支付信息",
             subtitle = "显示卡号、持卡人、有效期和安全码字段",
             icon = MonicaIcons.Navigation.wallet,
             checked = preferences.passwordFieldPaymentInfo,
             onCheckedChange = { state.updateUiCustomizationPreferences(preferences.copy(passwordFieldPaymentInfo = it)) },
         )
+        })
     }
 
     Row(
@@ -721,7 +738,7 @@ internal fun PasswordFieldCustomizationContent(state: VaultAppState) {
         ) {
             Icon(MonicaIcons.Action.add, contentDescription = null)
             Spacer(Modifier.width(8.dp))
-            Text("添加预设字段")
+            Text(stringResource(Res.string.password_field_customization_add_preset_title))
         }
     }
 
@@ -828,7 +845,8 @@ internal fun IconSettingsContent(state: VaultAppState) {
         title = "按页面显示",
         subtitle = "分别控制各页面卡片图标；关闭总开关时暂不生效。",
     ) {
-        PreferenceSwitchRow(
+        SettingsControlGroup({
+            PreferenceSwitchRow(
             title = "密码页面",
             subtitle = "密码卡片的类型矢量图标或标题首字母",
             icon = MonicaIcons.Navigation.passwords,
@@ -837,8 +855,8 @@ internal fun IconSettingsContent(state: VaultAppState) {
             onCheckedChange = { enabled ->
                 state.updateUiCustomizationPreferences(preferences.copy(passwordPageIconEnabled = enabled))
             },
-        )
-        PreferenceSwitchRow(
+        )}, {
+            PreferenceSwitchRow(
             title = "验证器页面",
             subtitle = "验证器卡片的类型矢量图标或发行者首字母",
             icon = MonicaIcons.Navigation.authenticator,
@@ -847,8 +865,8 @@ internal fun IconSettingsContent(state: VaultAppState) {
             onCheckedChange = { enabled ->
                 state.updateUiCustomizationPreferences(preferences.copy(authenticatorPageIconEnabled = enabled))
             },
-        )
-        PreferenceSwitchRow(
+        )}, {
+            PreferenceSwitchRow(
             title = "Passkey 页面",
             subtitle = "Passkey 卡片的依赖方占位图标或首字母",
             icon = MonicaIcons.Navigation.passkey,
@@ -858,6 +876,7 @@ internal fun IconSettingsContent(state: VaultAppState) {
                 state.updateUiCustomizationPreferences(preferences.copy(passkeyPageIconEnabled = enabled))
             },
         )
+        })
     }
 
     CustomizationSectionCard(
@@ -922,7 +941,8 @@ internal fun ExtensionsSettingsContent(
     }
 
     CustomizationSectionCard(title = "显示选项") {
-        ChoiceOptionCard(
+        SettingsControlGroup({
+            ChoiceOptionCard(
             title = "显示全部",
             subtitle = "标题、用户名和网站",
             icon = MonicaIcons.Action.list,
@@ -932,8 +952,8 @@ internal fun ExtensionsSettingsContent(
                     preferences.withPasswordCardDisplayMode(UiCustomizationPreferences.PASSWORD_CARD_SHOW_ALL),
                 )
             },
-        )
-        ChoiceOptionCard(
+        )}, {
+            ChoiceOptionCard(
             title = "标题和用户名",
             subtitle = "隐藏网站字段",
             icon = MonicaIcons.Field.account,
@@ -943,8 +963,8 @@ internal fun ExtensionsSettingsContent(
                     preferences.withPasswordCardDisplayMode(UiCustomizationPreferences.PASSWORD_CARD_TITLE_USERNAME),
                 )
             },
-        )
-        ChoiceOptionCard(
+        )}, {
+            ChoiceOptionCard(
             title = "仅标题",
             subtitle = "隐藏用户名和网站字段",
             icon = MonicaIcons.Navigation.passwords,
@@ -955,6 +975,7 @@ internal fun ExtensionsSettingsContent(
                 )
             },
         )
+        })
         SettingsActionRow(
             title = "完整卡片调整",
             subtitle = "当前：${passwordCardModeLabel(preferences.passwordCardDisplayMode)} · 设置字段顺序、验证器和堆叠规则",
@@ -962,7 +983,8 @@ internal fun ExtensionsSettingsContent(
             actionLabel = "调整",
             onClick = onOpenPasswordCard,
         )
-        PreferenceSwitchRow(
+        SettingsControlGroup({
+            PreferenceSwitchRow(
             title = "智能去重",
             subtitle = "仅在无搜索的全部来源视图合并等价副本；依次优先信息完整、已收藏、Conflict/非本地来源及更新时间较新的项目",
             icon = MonicaIcons.Navigation.dashboard,
@@ -972,8 +994,8 @@ internal fun ExtensionsSettingsContent(
                     preferences.copy(smartDeduplicationEnabled = enabled),
                 )
             },
-        )
-        PreferenceSwitchRow(
+        )}, {
+            PreferenceSwitchRow(
             title = "密码详情安全分析",
             subtitle = "在密码详情中显示弱密码、重复使用和不安全网站检查",
             icon = MonicaIcons.Field.security,
@@ -984,6 +1006,7 @@ internal fun ExtensionsSettingsContent(
                 )
             },
         )
+        })
         UnavailableCapabilityRow(
             title = "滑动选择模式",
             detail = "依赖 Android 触屏滑动手势；Windows 使用鼠标、键盘和显式选择控件。",
@@ -1143,44 +1166,8 @@ private fun PreferenceSwitchRow(
     onCheckedChange: (Boolean) -> Unit,
     enabled: Boolean = true,
 ) {
-    Surface(
-        modifier = Modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(16.dp),
-        color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = if (enabled) 0.42f else 0.22f),
-    ) {
-        Row(
-            modifier = Modifier.fillMaxWidth().padding(start = 12.dp, end = 8.dp, top = 8.dp, bottom = 8.dp),
-            horizontalArrangement = Arrangement.spacedBy(12.dp),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            Icon(
-                icon,
-                contentDescription = null,
-                modifier = Modifier.size(24.dp),
-                tint = if (enabled) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
-            )
-            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                Text(
-                    title,
-                    style = MaterialTheme.typography.bodyLarge,
-                    color = if (enabled) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.onSurfaceVariant,
-                )
-                Text(
-                    subtitle,
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
-            }
-            Switch(
-                checked = checked,
-                onCheckedChange = onCheckedChange,
-                enabled = enabled,
-                modifier = Modifier.sizeIn(minWidth = 48.dp, minHeight = 48.dp).semantics {
-                    contentDescription = title
-                },
-            )
-        }
-    }
+    SettingsControlRow(icon, title, subtitle, enabled = enabled, checked = checked,
+        onCheckedChange = onCheckedChange, modifier = Modifier.semantics { contentDescription = title })
 }
 
 @Composable
@@ -1253,39 +1240,10 @@ private fun ChoiceOptionCard(
     onClick: () -> Unit,
     enabled: Boolean = true,
 ) {
-    Card(
-        onClick = onClick,
-        enabled = enabled,
-        modifier = Modifier.fillMaxWidth().heightIn(min = 64.dp).semantics(mergeDescendants = true) {
+    SettingsControlRow(icon, title, subtitle, onClick = onClick, enabled = enabled, selected = selected,
+        modifier = Modifier.heightIn(min = 64.dp).semantics {
             contentDescription = "$title，$subtitle，${if (selected) "已选择" else "未选择"}"
-        },
-        colors = CardDefaults.cardColors(
-            containerColor = if (selected) {
-                MaterialTheme.colorScheme.secondaryContainer
-            } else {
-                MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.35f)
-            },
-            disabledContainerColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.2f),
-        ),
-    ) {
-        Row(
-            modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 8.dp),
-            horizontalArrangement = Arrangement.spacedBy(12.dp),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            Icon(
-                icon,
-                contentDescription = null,
-                modifier = Modifier.size(24.dp),
-                tint = if (enabled) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
-            )
-            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                Text(title, style = MaterialTheme.typography.bodyLarge)
-                Text(subtitle, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-            }
-            RadioButton(selected = selected, onClick = null, enabled = enabled)
-        }
-    }
+        })
 }
 
 @Composable
@@ -1513,12 +1471,12 @@ private fun PresetFieldCard(
                 TextButton(onClick = onEdit, modifier = Modifier.heightIn(min = 48.dp)) {
                     Icon(MonicaIcons.Action.edit, contentDescription = null)
                     Spacer(Modifier.width(8.dp))
-                    Text("编辑")
+                    Text(stringResource(Res.string.timeline_op_update))
                 }
                 TextButton(onClick = onDelete, modifier = Modifier.heightIn(min = 48.dp)) {
                     Icon(MonicaIcons.Action.delete, contentDescription = null, tint = MaterialTheme.colorScheme.error)
                     Spacer(Modifier.width(8.dp))
-                    Text("删除", color = MaterialTheme.colorScheme.error)
+                    Text(stringResource(Res.string.attachment_delete), color = MaterialTheme.colorScheme.error)
                 }
             }
         }
@@ -1560,23 +1518,23 @@ private fun PresetFieldEditorDialog(
                         Text("字段类型：${presetFieldTypeLabel(fieldType)}", modifier = Modifier.weight(1f))
                         Icon(MonicaIcons.Action.expandMore, contentDescription = "展开字段类型")
                     }
-                    DropdownMenu(
+                    MonicaDropdownMenu(
                         expanded = typeMenuExpanded,
                         onDismissRequest = { typeMenuExpanded = false },
                         modifier = Modifier.fillMaxWidth(),
-                    ) {
+                        style = MonicaMenuStyle.CHOICE) {
                         PresetCustomFieldPreference.FIELD_TYPES.forEach { type ->
-                            DropdownMenuItem(
+                            MonicaDropdownMenuItem(
                                 text = { Text(presetFieldTypeLabel(type)) },
                                 trailingIcon = if (fieldType == type) {
-                                    { Icon(MonicaIcons.Action.check, contentDescription = "已选择") }
+                                    { Icon(MonicaIcons.Action.check, contentDescription = stringResource(Res.string.local_settings_selected)) }
                                 } else null,
                                 onClick = {
                                     fieldType = type
                                     if (type == PresetCustomFieldPreference.TYPE_PASSWORD) sensitive = true
                                     typeMenuExpanded = false
                                 },
-                            )
+                                selected = fieldType == type)
                         }
                     }
                 }
@@ -1615,10 +1573,10 @@ private fun PresetFieldEditorDialog(
                 },
                 enabled = fieldName.isNotBlank(),
             ) {
-                Text("保存")
+                Text(stringResource(Res.string.save))
             }
         },
-        dismissButton = { TextButton(onClick = onDismiss) { Text("取消") } },
+        dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(Res.string.attachment_move_dialog_cancel)) } },
     )
 }
 
@@ -1664,7 +1622,7 @@ private fun ConfirmationDialog(
                 Text(confirmLabel, color = if (destructive) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.primary)
             }
         },
-        dismissButton = { TextButton(onClick = onDismiss) { Text("取消") } },
+        dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(Res.string.attachment_move_dialog_cancel)) } },
     )
 }
 

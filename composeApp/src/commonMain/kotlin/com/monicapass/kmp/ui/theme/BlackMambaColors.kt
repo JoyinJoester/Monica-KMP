@@ -1,0 +1,33 @@
+package com.monicapass.kmp.ui.theme
+
+import androidx.compose.ui.graphics.Color
+
+// Values migrated from Monica Android ui/theme/Color.kt (GPL-3.0).
+internal val BlackMambaOnPrimary = Color(0xFFFFFFFF)
+internal val BlackMambaOnPrimaryContainer = Color(0xFFFFFFFF)
+internal val BlackMambaOnSecondary = Color(0xFF000000)
+internal val BlackMambaSecondaryContainer = Color(0xFFFFE082)
+internal val BlackMambaOnSecondaryContainer = Color(0xFF5D4037)
+internal val BlackMambaOnTertiary = Color(0xFFFFFFFF)
+internal val BlackMambaTertiaryContainer = Color(0xFF4A4A4A)
+internal val BlackMambaOnTertiaryContainer = Color(0xFFE0E0E0)
+internal val BlackMambaOnSurface = Color(0xFF1A1A1A)
+internal val BlackMambaSurfaceVariant = Color(0xFFF5F5F5)
+internal val BlackMambaOnSurfaceVariant = Color(0xFF424242)
+internal val BlackMambaBackground = Color(0xFFFFFFFF)
+internal val BlackMambaOnBackground = Color(0xFF1A1A1A)
+internal val BlackMambaOutline = Color(0xFFBDBDBD)
+internal val BlackMambaOutlineVariant = Color(0xFFE0E0E0)
+internal val BlackMambaOnPrimaryDark = Color(0xFF1A0033)
+internal val BlackMambaOnPrimaryContainerDark = Color(0xFFE1BEE7)
+internal val BlackMambaOnSecondaryDark = Color(0xFF3E2723)
+internal val BlackMambaOnSecondaryContainerDark = Color(0xFFFFF8E1)
+internal val BlackMambaOnTertiaryDark = Color(0xFFFFFFFF)
+internal val BlackMambaOnTertiaryContainerDark = Color(0xFFE0E0E0)
+internal val BlackMambaOnSurfaceDark = Color(0xFFE0E0E0)
+internal val BlackMambaSurfaceVariantDark = Color(0xFF2A2A2A)
+internal val BlackMambaOnSurfaceVariantDark = Color(0xFFBDBDBD)
+internal val BlackMambaBackgroundDark = Color(0xFF121212)
+internal val BlackMambaOnBackgroundDark = Color(0xFFE0E0E0)
+internal val BlackMambaOutlineDark = Color(0xFF616161)
+internal val BlackMambaOutlineVariantDark = Color(0xFF424242)

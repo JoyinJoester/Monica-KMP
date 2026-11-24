@@ -1,0 +1,7 @@
+<resources>
+    <string name="kmp_otp_invalid">Không thể tạo mã. Hãy kiểm tra khóa bí mật và tham số.</string>
+    <string name="kmp_otp_unsupported">Chưa hỗ trợ mã Yandex. Bản ghi gốc vẫn được giữ lại.</string>
+    <string name="kmp_motp_fixed_parameters">mOTP sử dụng 6 ký tự thập lục phân, MD5 và chu kỳ 10 giây.</string>
+    <string name="kmp_otp_export_unavailable">Chưa hỗ trợ xuất loại mã này. Hãy giữ bản sao lưu kho đã mã hóa.</string>
+    <string name="kmp_auth_local_storage_description">Được lưu trong kho Monica đã mã hóa trên thiết bị này. Chọn danh mục để sắp xếp trình xác thực.</string>
+</resources>

@@ -1,0 +1,7 @@
+<resources>
+    <string name="keepass_pc_copy_steam_in">Steam アカウントを KeePass にコピー</string>
+    <string name="keepass_pc_copy_steam_out">Steam アカウントをローカル保管庫にコピー</string>
+    <string name="keepass_pc_copy_scope">Steam のログイン情報とトークンをコピーします。元のアカウント、関連項目、添付ファイル、その他の設定は保持されます。</string>
+    <string name="keepass_pc_copy_atomic">KeePass に独立した新しい項目を作成し、フィールドと maFile 添付ファイルをまとめて保存します。maFile 添付ファイルの上限は 1 MiB です。</string>
+    <string name="keepass_pc_copy_failed">コピーに失敗しました。現在のコピー元とコピー先を確認してから再試行してください。</string>
+</resources>

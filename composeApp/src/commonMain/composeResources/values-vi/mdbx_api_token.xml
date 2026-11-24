@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="mdbx_pc_token_add">Thêm API Token</string>
+    <string name="mdbx_pc_token_edit">Sửa API Token</string>
+    <string name="mdbx_pc_token_unknown">Định dạng mã này chỉ cho phép xem. Dữ liệu gốc được giữ lại.</string>
+    <string name="mdbx_pc_token_endpoint">Địa chỉ API</string>
+    <string name="mdbx_pc_token_validation">Nhập nhà cung cấp và mã. Địa chỉ API tùy chọn phải là URL HTTP hoặc HTTPS không chứa thông tin đăng nhập.</string>
+    <string name="mdbx_pc_token_fields">Trường tùy chỉnh</string>
+    <string name="mdbx_pc_token_field_value">Giá trị</string>
+    <string name="mdbx_pc_token_protected">Bảo vệ giá trị này</string>
+    <string name="mdbx_pc_token_add_field">Thêm trường</string>
+    <string name="mdbx_pc_token_import">Nhập JSON</string>
+    <string name="mdbx_pc_token_discard">Bỏ các thay đổi chưa lưu?</string>
+    <string name="mdbx_pc_token_discard_action">Bỏ thay đổi</string>
+</resources>

@@ -1,0 +1,20 @@
+<resources>
+    <string name="pc_steam_enroll_intro">Sign in first, then review the account before adding a Steam mobile authenticator.</string>
+    <string name="pc_steam_enroll_title">Add Steam authenticator</string>
+    <string name="pc_steam_enroll_saved">Activation material is encrypted in this vault. You can close this window and continue later.</string>
+    <string name="pc_steam_enroll_local_save">Steam confirmed activation. Save the authenticator to this vault.</string>
+    <string name="pc_steam_enroll_rejected">Steam declined this request. An existing authenticator is preserved. Review the account in Steam.</string>
+    <string name="pc_steam_enroll_unknown">The result is unknown. Check your account in Steam before taking further action. The request will not be resent automatically; any recovery material is retained.</string>
+    <string name="pc_steam_enroll_review">Add a new mobile authenticator to this account. This may change account security and trading restrictions. Verify your Monica master password to continue.</string>
+    <string name="pc_steam_enroll_complete">The Steam authenticator was activated and saved.</string>
+    <string name="pc_steam_enroll_status">Steam status: %1$d</string>
+    <string name="pc_steam_enroll_email">Enter the activation code sent by email.</string>
+    <string name="pc_steam_enroll_sms">Enter the activation code sent by SMS.</string>
+    <string name="pc_steam_enroll_export">Export recovery material</string>
+    <string name="pc_steam_enroll_export_warning">This exports an unencrypted maFile containing authenticator secrets and session tokens. Store it privately. An unknown activation result does not mean activation succeeded.</string>
+    <string name="pc_steam_enroll_activate">Activate and save</string>
+    <string name="pc_steam_enroll_request">Request authenticator</string>
+    <string name="pc_steam_enroll_resume">Continue activation</string>
+    <string name="pc_steam_enroll_dismiss">Dismiss declined request</string>
+    <string name="pc_steam_enroll_unsaved">The received recovery material could not be saved. Retry saving now. It is held only in this unlocked session and will be lost when the app locks, goes into the background or closes. No request will be resent.</string>
+</resources>

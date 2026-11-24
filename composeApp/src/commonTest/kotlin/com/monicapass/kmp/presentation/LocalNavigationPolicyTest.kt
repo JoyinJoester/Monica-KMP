@@ -1,0 +1,79 @@
+package com.monicapass.kmp.presentation
+
+import com.monicapass.kmp.domain.ProductCapabilities
+import com.monicapass.kmp.domain.ProductFeature
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertFalse
+import kotlin.test.assertTrue
+
+class LocalNavigationPolicyTest {
+    @Test fun desktopSendSurvivesNavigationRestoreWithoutEnablingAndroidSystemProvider() {
+        assertEquals(VaultDestination.SEND, DesktopNavigationPolicy.resolveRoute(VaultDestination.SEND))
+        assertEquals(listOf(VaultDestination.SEND, VaultDestination.SETTINGS),
+            DesktopNavigationPolicy.normalizeDestinations(listOf(VaultDestination.SEND, VaultDestination.SEND)))
+        assertTrue(VaultDestination.SEND in DesktopNavigationPolicy.normalizeDestinationOrder(emptyList()))
+        assertFalse(ProductCapabilities.Desktop.supports(ProductFeature.PASSKEY_PROVIDER))
+        assertEquals(VaultDestination.PASSWORDS, LocalNavigationPolicy.resolveRoute(VaultDestination.SEND))
+    }
+    @Test
+    fun initialNavigationMatchesAndroidLocalDefaults() {
+        assertEquals(
+            listOf(
+                VaultDestination.PASSWORDS, VaultDestination.AUTHENTICATOR,
+                VaultDestination.WALLET, VaultDestination.NOTES, VaultDestination.SETTINGS,
+            ),
+            LocalNavigationPolicy.defaultDestinations,
+        )
+        assertFalse(VaultDestination.GENERATOR in LocalNavigationPolicy.defaultDestinations)
+        assertTrue(VaultDestination.GENERATOR in LocalNavigationPolicy.destinationOptions)
+        assertTrue(VaultDestination.STEAM in LocalNavigationPolicy.destinationOptions)
+    }
+
+    @Test
+    fun legacyTabsCannotRestoreProviderPagesOrDuplicateAuthenticator() {
+        val restored = LocalNavigationPolicy.normalizeDestinations(
+            listOf(
+                VaultDestination.SEND, VaultDestination.PASSKEY, VaultDestination.SETTINGS,
+                VaultDestination.AUTHENTICATOR, VaultDestination.VAULT_V2,
+                VaultDestination.NOTES, VaultDestination.NOTES,
+            ),
+        )
+        assertEquals(
+            listOf(VaultDestination.AUTHENTICATOR, VaultDestination.NOTES, VaultDestination.SETTINGS),
+            restored,
+        )
+    }
+
+    @Test
+    fun emptyOrUnsupportedPreferencesRestoreUsableDefaultNavigation() {
+        listOf(
+            emptyList(),
+            listOf(VaultDestination.SETTINGS),
+            listOf(VaultDestination.VAULT_V2, VaultDestination.SEND),
+        ).forEach {
+            assertEquals(LocalNavigationPolicy.defaultDestinations, LocalNavigationPolicy.normalizeDestinations(it))
+        }
+    }
+
+    @Test
+    fun selectedOrderAndOptionalToolsSurviveNormalization() {
+        val custom = listOf(VaultDestination.NOTES, VaultDestination.STEAM, VaultDestination.GENERATOR)
+        assertEquals(custom + VaultDestination.SETTINGS, LocalNavigationPolicy.normalizeDestinations(custom))
+    }
+
+    @Test
+    fun passkeyRemainsAChildRouteWhileSharingTheAuthenticatorDock() {
+        assertTrue(ProductCapabilities.LocalOnly.supports(ProductFeature.PASSKEY_METADATA))
+        assertFalse(ProductCapabilities.LocalOnly.supports(ProductFeature.PASSKEY_PROVIDER))
+        assertEquals(VaultDestination.PASSKEY, LocalNavigationPolicy.resolveRoute(VaultDestination.PASSKEY))
+        assertEquals(VaultDestination.AUTHENTICATOR, LocalNavigationPolicy.dockDestination(VaultDestination.PASSKEY))
+    }
+
+    @Test
+    fun oldDeepLinksFallBackToTheLocalPasswordList() {
+        assertFalse(ProductCapabilities.LocalOnly.supports(ProductFeature.BITWARDEN_SEND))
+        assertEquals(VaultDestination.PASSWORDS, LocalNavigationPolicy.resolveRoute(VaultDestination.SEND))
+        assertEquals(VaultDestination.PASSWORDS, LocalNavigationPolicy.resolveRoute(VaultDestination.VAULT_V2))
+    }
+}

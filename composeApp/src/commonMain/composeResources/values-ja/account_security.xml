@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="providers_account_security">アカウントの安全性</string>
+    <string name="providers_account_password">マスターパスワードを変更</string>
+    <string name="providers_account_kdf">鍵導出を変更</string>
+    <string name="providers_account_delete">サーバーのアカウントを削除</string>
+    <string name="providers_account_new_password">新しいマスターパスワード</string>
+    <string name="providers_account_confirm_password">新しいマスターパスワードを確認</string>
+    <string name="providers_account_algorithm">鍵導出アルゴリズム</string>
+    <string name="providers_account_iterations">反復回数</string>
+    <string name="providers_account_memory">メモリ（MiB）</string>
+    <string name="providers_account_parallelism">並列度</string>
+    <string name="providers_account_delete_identity">このアカウントのメールアドレスを入力</string>
+    <string name="providers_account_review">復元方法とサーバー変更の注意事項を理解しました</string>
+    <string name="providers_account_recovery_note">送信前に Monica はこのローカル保管庫の独立した暗号化バックアップを作成して検証します。変更前のローカル保管庫パスワードを保管し、復元ファイルを別の場所に書き出してください。サーバーの変更により他のクライアントがログアウトすることがあります。</string>
+    <string name="providers_account_delete_note">サーバーのアカウント削除は取り消せません。この端末の暗号化されたローカルコピーと復元ファイルは保持されます。</string>
+    <string name="providers_account_paused">このアカウントの通信は停止しています。続行する前に古いまたは新しいマスターパスワードでアカウントを検証してください。</string>
+    <string name="providers_account_deleted_local">サーバーのアカウントは削除されました。この端末は暗号化されたローカルコピーと復元ファイルを保持しています。</string>
+    <string name="providers_account_recover">アカウントを検証して通信を再開</string>
+    <string name="providers_account_export">暗号化された復元ファイルを書き出す</string>
+    <string name="providers_account_unsupported">アカウントの変更には対応する個人のマスターパスワードアカウントが必要です。未検証の操作があってはなりません。</string>
+    <string name="providers_account_password_strength">12 文字以上の強力で使い回さないマスターパスワードを使用してください。</string>
+</resources>
+

@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="pc_steam_history_title">Steam session history</string>
+    <string name="pc_steam_history_open">View recovery points</string>
+    <string name="pc_steam_history_restore_title">Restore Steam session</string>
+    <string name="pc_steam_history_review">Review this version</string>
+    <string name="pc_steam_history_confirm">Restore this version</string>
+    <string name="pc_steam_history_revision">Original revision: %1$s</string>
+    <string name="pc_steam_history_message">Verify both retained encrypted files and the complete current item before restoring the original maFile bytes. Later changes prevent restoration. The original file may have no SteamID. Restoration creates a new replacement and a new recovery point.</string>
+    <string name="pc_steam_history_retained">Keep existing history, other fields and attachments. Interrupted operations retain recovery data and require verification before further writes.</string>
+    <string name="pc_steam_history_unavailable">This version cannot be restored now. It may no longer match, writes may be paused, or recovery capacity may be full. Close and review the current version before retrying.</string>
+    <string name="pc_steam_history_failed">Restoration could not be verified. Keep recovery data and review saved progress before retrying.</string>
+</resources>

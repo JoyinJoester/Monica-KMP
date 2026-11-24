@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="desktop_shortcuts_title">Quick actions and shortcuts</string>
+    <string name="desktop_shortcuts_search">Search actions or shortcuts</string>
+    <string name="desktop_shortcuts_scope">Actions follow the current page. Leaving unsaved changes still requires confirmation.</string>
+    <string name="desktop_shortcuts_native">Text fields: Ctrl+C / X / V / A, Ctrl+Z / Y. Lists: ↑ / ↓, Home / End, Enter, Space, Shift+↑ / ↓, Ctrl+A. Menus: Shift+F10, ↑ / ↓, Enter, Esc. Open this panel: Ctrl+K, Ctrl+Shift+P or F1.</string>
+    <string name="desktop_shortcuts_empty">No matching actions</string>
+    <string name="desktop_shortcuts_unavailable">Unavailable on this page</string>
+    <string name="desktop_shortcut_search_page">Search current page</string>
+    <string name="desktop_shortcut_back">Back</string>
+    <string name="desktop_shortcut_next_page">Next page</string>
+    <string name="desktop_shortcut_previous_page">Previous page</string>
+    <string name="desktop_shortcut_navigation_item">Navigation item %1$d</string>
+</resources>

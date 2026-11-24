@@ -32,25 +32,37 @@ class WindowsDeliveryAssetsTest {
     }
 
     @Test
-    fun `Windows registration and unregistration scripts are reversible`() {
-        val install = resource("native-messaging/install-windows.ps1")
-        val uninstall = resource("native-messaging/uninstall-windows.ps1")
-
-        listOf(
-            "Google\\Chrome\\NativeMessagingHosts",
-            "Microsoft\\Edge\\NativeMessagingHosts",
-            "Mozilla\\NativeMessagingHosts",
-            "Software\\Classes\\monica-kmp",
-            "CurrentVersion\\Run",
-        ).forEach { key ->
-            assertTrue(install.contains(key), "install script is missing $key")
+    fun `v2 scripts install and revoke only owned host registrations`() {
+        org.junit.Assume.assumeTrue(System.getProperty("os.name").startsWith("Windows"))
+        val directory = java.nio.file.Files.createTempDirectory("monica-native-assets-").toFile()
+        try {
+            java.io.File(directory, "install.ps1").writeText(resource("native-messaging/install-windows.ps1"))
+            java.io.File(directory, "uninstall.ps1").writeText(resource("native-messaging/uninstall-windows.ps1"))
+            val contract = java.io.File(directory, "contract.ps1").apply { writeText(resource("verification/native-registration-lifecycle.ps1")) }
+            val launcher = java.io.File(directory, "distribution/app/resources/native-messaging/MonicaBrowserNative.exe")
+            check(launcher.parentFile.mkdirs()); launcher.writeBytes(byteArrayOf())
+            val output = java.io.File(directory, "output.txt")
+            val powershell = java.io.File(System.getenv("SystemRoot"), "System32/WindowsPowerShell/v1.0/powershell.exe")
+            val process = ProcessBuilder(powershell.path, "-NoProfile", "-NonInteractive", "-File", contract.path, "-Root", directory.path)
+                .redirectErrorStream(true).redirectOutput(output).start()
+            try {
+                val finished = process.waitFor(30, java.util.concurrent.TimeUnit.SECONDS)
+                if (!finished) process.destroyForcibly().waitFor(5, java.util.concurrent.TimeUnit.SECONDS)
+                val log = output.readText()
+                assertTrue(finished, "Isolated installation contract timed out: $log")
+                assertEquals(0, process.exitValue(), log)
+                val facts = Json.parseToJsonElement(log.lineSequence().last { it.startsWith("{") }).jsonObject
+                assertEquals("2", facts.getValue("created").jsonPrimitive.content)
+                assertEquals("2", facts.getValue("removed").jsonPrimitive.content)
+                for (flag in listOf("noStartupWrites", "changedRegistrationPreserved", "changedManifestPreserved")) {
+                    assertEquals("true", facts.getValue(flag).jsonPrimitive.content, log)
+                }
+            } finally { if (process.isAlive) { process.destroyForcibly(); process.waitFor(5, java.util.concurrent.TimeUnit.SECONDS) } }
+        } finally {
+            check(directory.canonicalFile.parentFile == java.io.File(System.getProperty("java.io.tmpdir")).canonicalFile &&
+                directory.name.startsWith("monica-native-assets-"))
+            check(directory.deleteRecursively())
         }
-        assertTrue(install.contains("Monica KMP.exe"))
-        assertTrue(install.contains("--startup"))
-        assertTrue(uninstall.contains("Remove-Item"))
-        assertTrue(uninstall.contains("Remove-ItemProperty"))
-        assertFalse(install.contains("HKLM:"))
-        assertFalse(uninstall.contains("HKLM:"))
     }
 
     private fun resource(name: String): String {

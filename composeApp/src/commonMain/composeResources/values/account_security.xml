@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="providers_account_security">Account security</string>
+    <string name="providers_account_password">Change master password</string>
+    <string name="providers_account_kdf">Change key derivation</string>
+    <string name="providers_account_delete">Delete server account</string>
+    <string name="providers_account_new_password">New master password</string>
+    <string name="providers_account_confirm_password">Confirm new master password</string>
+    <string name="providers_account_algorithm">Key derivation algorithm</string>
+    <string name="providers_account_iterations">Iterations</string>
+    <string name="providers_account_memory">Memory (MiB)</string>
+    <string name="providers_account_parallelism">Parallelism</string>
+    <string name="providers_account_delete_identity">Type this account’s email address</string>
+    <string name="providers_account_review">I understand the recovery and server-change warning</string>
+    <string name="providers_account_recovery_note">Before sending, Monica creates and verifies a separate encrypted backup of this local vault. Keep the local vault password used before this change, and export the recovery file to an independent location. Server changes may sign other clients out.</string>
+    <string name="providers_account_delete_note">Server account deletion is permanent. The encrypted local copy and recovery file are retained on this device.</string>
+    <string name="providers_account_paused">This account’s network access is paused. Use the old or new master password to verify the account before continuing.</string>
+    <string name="providers_account_deleted_local">The server account was deleted. This device retains an encrypted local copy and its recovery file.</string>
+    <string name="providers_account_recover">Verify account and resume</string>
+    <string name="providers_account_export">Export encrypted recovery file</string>
+    <string name="providers_account_unsupported">Account changes require a supported personal account with a master password and no unresolved operation.</string>
+    <string name="providers_account_password_strength">Use at least 12 characters and a strong, distinct master password.</string>
+</resources>
+

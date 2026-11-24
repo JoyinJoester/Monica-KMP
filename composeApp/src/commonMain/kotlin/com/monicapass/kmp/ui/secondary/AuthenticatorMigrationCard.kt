@@ -1,0 +1,393 @@
+package com.monicapass.kmp.ui.secondary
+
+import com.monicapass.kmp.ui.components.MonicaDropdownMenu
+import com.monicapass.kmp.ui.components.MonicaDropdownMenuItem
+import androidx.compose.foundation.combinedClickable
+import androidx.compose.animation.core.animateDpAsState
+import androidx.compose.animation.core.snap
+import androidx.compose.animation.core.spring
+import androidx.compose.foundation.interaction.DragInteraction
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyListState
+import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.lazy.grid.rememberLazyGridState
+import sh.calvin.reorderable.ReorderableItem
+import sh.calvin.reorderable.rememberReorderableLazyListState
+import sh.calvin.reorderable.rememberReorderableLazyGridState
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.grid.GridCells
+import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
+import androidx.compose.foundation.lazy.grid.items
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.*
+import androidx.compose.runtime.*
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.platform.LocalHapticFeedback
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.text.font.FontFamily
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
+import com.monicapass.kmp.domain.*
+import com.monicapass.kmp.presentation.VaultAppState
+import com.monicapass.kmp.ui.icons.MonicaIcons
+import com.monicapass.kmp.ui.platform.LocalSensitiveClipboard
+import com.monicapass.kmp.ui.platform.LocalAppResumed
+import com.monicapass.kmp.ui.gestures.SwipeActionCard
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.flow.collect
+import monica_kmp.composeapp.generated.resources.*
+import org.jetbrains.compose.resources.stringResource
+import com.monicapass.kmp.ui.desktop.*
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.DragHandle
+
+/** Wall time is sampled afresh; HMAC is cached by generation window, never by displayed seconds. */
+@Composable
+internal fun rememberAuthenticatorClock(smooth: Boolean = false): State<Long> {
+    val clock = remember { mutableLongStateOf(System.currentTimeMillis()) }
+    val resumed = LocalAppResumed.current
+    LaunchedEffect(smooth, resumed) {
+        if (!resumed) return@LaunchedEffect
+        while (true) {
+            val now = System.currentTimeMillis()
+            clock.longValue = now
+            delay(if (smooth) 50L else (1_000L - now % 1_000L).coerceAtLeast(16L))
+        }
+    }
+    return clock
+}
+
+@Composable
+internal fun AuthenticatorItemsPane(
+    state: VaultAppState,
+    items: List<VaultSecureItem>,
+    selectedIds: Set<String>,
+    onSelect: (String) -> Unit,
+    onDelete: (VaultSecureItem) -> Unit,
+    modifier: Modifier = Modifier,
+    steam: Boolean = false,
+    selectionMode: Boolean = selectedIds.isNotEmpty(),
+    pendingDeleteId: String? = null,
+    interactionKey: Any? = null,
+    reorderAllowed: Boolean = true,
+    steamListState: LazyListState? = null,
+    onOpenSteam: ((VaultSecureItem) -> Unit)? = null,
+    onSetSelection: ((Set<String>) -> Unit)? = null,
+) {
+    val prefs = state.uiCustomizationPreferences
+    val tile = !steam && state.authenticatorLayoutMode == "TILE"
+    val seconds = rememberAuthenticatorClock()
+    val progress = rememberAuthenticatorClock(prefs.validatorSmoothProgress)
+    val clipboard = LocalSensitiveClipboard.current
+    val scope = rememberCoroutineScope()
+    var activeRow by rememberSaveable { mutableStateOf<String?>(null) }
+    var selectionAnchor by remember { mutableStateOf<String?>(null) }
+    val listFocus = remember { FocusRequester() }
+    var localItems by remember { mutableStateOf(items) }
+    var qrItemId by remember { mutableStateOf<String?>(null) }
+    var dragging by remember { mutableStateOf(false) }
+    var invalidated by remember { mutableStateOf(false) }
+    var saving by remember { mutableStateOf(false) }
+    var baseline by remember { mutableStateOf<List<VaultSecureItem>>(emptyList()) }
+    var visibleBaseline by remember { mutableStateOf<List<VaultSecureItem>>(emptyList()) }
+    var generation by remember { mutableLongStateOf(0L) }
+    val dragInteractions = remember { MutableInteractionSource() }
+    val resumed = LocalAppResumed.current
+    val latestItems by rememberUpdatedState(items)
+    val latestResumed by rememberUpdatedState(resumed)
+    val latestSelection by rememberUpdatedState(selectionMode)
+    val latestKey by rememberUpdatedState(Triple(interactionKey, tile, reorderAllowed))
+    var baselineKey by remember { mutableStateOf<Any?>(null) }
+    var baselineSearch by remember { mutableStateOf("") }
+    val haptic = LocalHapticFeedback.current
+    val reorderEnabled = selectionMode && reorderAllowed && state.searchQuery.isBlank() && resumed && state.isUnlocked && !saving
+    val latestReorderEnabled by rememberUpdatedState(reorderEnabled)
+    fun restore() { localItems = latestItems }
+    fun sourceUnchanged() = state.secureItems == baseline && latestItems == visibleBaseline &&
+        state.authenticatorReorderGeneration == generation && latestKey == baselineKey && state.searchQuery == baselineSearch
+    fun startDrag() {
+        if (!latestReorderEnabled) return
+        baseline = state.secureItems.toList()
+        visibleBaseline = latestItems.toList()
+        baselineKey = latestKey
+        baselineSearch = state.searchQuery
+        generation = state.authenticatorReorderGeneration
+        localItems = visibleBaseline
+        invalidated = false
+        dragging = true
+        haptic.performHapticFeedback(HapticFeedbackType.LongPress)
+    }
+    LaunchedEffect(items, state.secureItems, resumed, selectionMode, interactionKey, tile, state.searchQuery, reorderAllowed) {
+        if (dragging && (!resumed || !selectionMode || !reorderAllowed || !sourceUnchanged())) {
+            invalidated = true
+            restore()
+        } else if (!dragging && !saving) restore()
+    }
+    LaunchedEffect(dragInteractions) {
+        dragInteractions.interactions.collect { interaction ->
+            when (interaction) {
+                is DragInteraction.Cancel -> if (dragging) {
+                    invalidated = true; dragging = false; restore()
+                }
+                is DragInteraction.Stop -> if (dragging) {
+                    dragging = false
+                    val order = localItems.map { it.id }
+                    if (invalidated || !latestResumed || !latestSelection || !sourceUnchanged() ||
+                        order == visibleBaseline.map { it.id }) restore()
+                    else {
+                        saving = true
+                        try {
+                            if (if (steam) state.applyLocalSteamSortOrders(order, baseline, generation)
+                                else state.applyAuthenticatorSortOrders(order, baseline, generation)) {
+                                haptic.performHapticFeedback(HapticFeedbackType.LongPress)
+                            }
+                        } finally { saving = false; restore() }
+                    }
+                }
+                else -> Unit
+            }
+        }
+    }
+    fun move(from: Any, to: Any) {
+        if (!dragging || invalidated || saving || !sourceUnchanged()) return
+        val fromIndex = localItems.indexOfFirst { it.id == from }
+        val toIndex = localItems.indexOfFirst { it.id == to }
+        if (fromIndex >= 0 && toIndex >= 0) localItems = localItems.toMutableList().apply { add(toIndex, removeAt(fromIndex)) }
+    }
+    val defaultListState = rememberLazyListState()
+    val listState = steamListState ?: defaultListState
+    val gridState = rememberLazyGridState()
+    val listReorder = rememberReorderableLazyListState(listState) { from, to ->
+        move(from.key, to.key)
+    }
+    val gridReorder = rememberReorderableLazyGridState(gridState) { from, to ->
+        move(from.key, to.key)
+    }
+    val orderedIds = localItems.map { it.id }
+    fun modifySelection(id: String, control: Boolean, shift: Boolean) {
+        if (onSetSelection == null) { onSelect(id); return }
+        val next = desktopRangeSelection(orderedIds, selectedIds, selectionAnchor, id, control, shift)
+        onSetSelection(next.ids); selectionAnchor = next.anchor; activeRow = id
+        runCatching { listFocus.requestFocus() }
+    }
+    val keyboardModifier = Modifier.focusRequester(listFocus).desktopListKeyboardNavigation(orderedIds, activeRow,
+        onActiveChange = { id -> activeRow = id; scope.launch {
+            val index = orderedIds.indexOf(id)
+            if (index >= 0) { if (tile) gridState.animateScrollToItem(index) else listState.animateScrollToItem(index) }
+        } },
+        onOpen = { id -> items.firstOrNull { it.id == id }?.let { item -> onOpenSteam?.invoke(item) ?: state.openSecondaryDetail(id) } },
+        onEdit = if (steam) null else ({ id -> if (!saving && resumed && state.isUnlocked) state.desktopWorkspace.requestLeave {
+            state.desktopWorkspace.resetEditors(); state.openSecondaryEditor(id)
+        } }),
+        onSelectAll = onSetSelection?.let { select -> { select(orderedIds.toSet()) } },
+        onToggleSelection = { modifySelection(it, true, false) },
+        onRangeSelection = { anchor, id -> if (selectionAnchor == null) selectionAnchor = anchor; modifySelection(id, false, true) })
+    val isDragging = if (tile) gridReorder.isAnyItemDragging else listReorder.isAnyItemDragging
+    val card: @Composable (VaultSecureItem, Modifier) -> Unit = { item, itemModifier ->
+        val interactive = !saving && resumed && state.isUnlocked
+        AuthenticatorMigratedCodeCard(
+            item = item, nowMillis = seconds.value + state.totpTimeOffsetSeconds * 1_000L,
+            progressMillis = progress, preferences = prefs, timeOffsetSeconds = state.totpTimeOffsetSeconds, compact = tile,
+            selectionMode = selectionMode, selected = item.id in selectedIds,
+            onSelect = { if (interactive && !isDragging) onSelect(item.id) },
+            onOpen = if (steam) ({ onOpenSteam?.invoke(item) ?: state.openSecondaryDetail(item.id) }) else null,
+            onCopy = { code -> if (code.isNotEmpty()) scope.launch { clipboard.copySensitive(code) } },
+            onEdit = if (steam) null else ({ state.openSecondaryEditor(item.id) }),
+            onDetail = { if (steam) onOpenSteam?.invoke(item) ?: state.openSecondaryDetail(item.id) else state.openSecondaryDetail(item.id) },
+            onFavorite = if (steam) null else ({ state.toggleSecureItemFavorite(item.id) }),
+            onNext = { state.incrementHotpCounter(item.id) },
+            onQr = if (steam) null else ({ qrItemId = item.id }),
+            onDelete = if (steam) null else ({ onDelete(item) }),
+            modifier = itemModifier.testTag("authenticator_card_${item.id}"),
+            enabled = interactive,
+            onModifiedClick = if (onSetSelection != null) ({ control, shift -> if (interactive) modifySelection(item.id, control, shift) }) else null,
+            onActivated = { activeRow = item.id; selectionAnchor = item.id; runCatching { listFocus.requestFocus() } },
+            focused = activeRow == item.id,
+        )
+    }
+    items.firstOrNull { it.id == qrItemId }?.let { qrItem ->
+        AuthenticatorQrDialog(qrItem, onDismiss = { qrItemId = null }, onSave = { state.exportAuthenticatorQr(qrItem.id) })
+    }
+    Column(modifier) {
+    if (saving) LinearProgressIndicator(Modifier.fillMaxWidth().testTag("authenticator_reorder_saving"))
+    if (tile) {
+        Box(Modifier.weight(1f).fillMaxWidth().then(keyboardModifier)) {
+        LazyVerticalGrid(columns = if (isDesktopUi) GridCells.Adaptive(260.dp) else GridCells.Fixed(2), state = gridState, modifier = Modifier.fillMaxSize().testTag("authenticator_grid"),
+            userScrollEnabled = !isDragging,
+            contentPadding = PaddingValues(12.dp, 12.dp, if (isDesktopUi) 28.dp else 12.dp, 104.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            items(localItems, key = { it.id }) { item ->
+                ReorderableItem(gridReorder, key = item.id, enabled = reorderEnabled) { dragging ->
+                    val elevation by animateDpAsState(if (dragging) 8.dp else 0.dp,
+                        animationSpec = if (state.reduceAnimations) snap() else spring(), label = "authenticator_grid_drag_elevation")
+                    Box(Modifier.testTag("authenticator_row_${item.id}").graphicsLayer { shadowElevation = elevation.toPx() }) {
+                        card(item, Modifier.longPressDraggableHandle(enabled = reorderEnabled, interactionSource = dragInteractions,
+                            onDragStarted = { startDrag() }))
+                        if (isDesktopUi && reorderEnabled) Box(Modifier.align(Alignment.TopEnd).padding(top = 4.dp, end = 40.dp)) {
+                            DesktopTooltip(stringResource(Res.string.desktop_drag_reorder)) {
+                                Icon(Icons.Default.DragHandle, stringResource(Res.string.desktop_drag_reorder), Modifier.size(24.dp).draggableHandle(enabled = reorderEnabled,
+                                    interactionSource = dragInteractions, onDragStarted = { startDrag() }))
+                            }
+                        }
+                    }
+                }
+            }
+        }
+        DesktopGridScrollbar(gridState, Modifier.align(Alignment.CenterEnd).fillMaxHeight())
+        }
+    } else {
+        Box(Modifier.weight(1f).fillMaxWidth().then(keyboardModifier)) {
+        LazyColumn(state = listState, modifier = Modifier.fillMaxSize().testTag("authenticator_list"), contentPadding = if (steam) PaddingValues(16.dp, 16.dp, if (isDesktopUi) 28.dp else 16.dp, if (selectionMode) 112.dp else 80.dp) else PaddingValues(12.dp, 12.dp, if (isDesktopUi) 28.dp else 12.dp, 104.dp),
+            userScrollEnabled = !isDragging,
+            verticalArrangement = Arrangement.spacedBy(if (steam) 12.dp else 8.dp)) {
+            items(localItems, key = { it.id }) { item ->
+                ReorderableItem(listReorder, key = item.id, enabled = reorderEnabled) { dragging ->
+                    val elevation by animateDpAsState(if (dragging) 8.dp else 0.dp,
+                        animationSpec = if (state.reduceAnimations) snap() else spring(), label = "authenticator_list_drag_elevation")
+                    Box(Modifier.testTag("authenticator_row_${item.id}").graphicsLayer { shadowElevation = elevation.toPx() }) {
+                        SwipeActionCard(item.id, onSelect = { onSelect(item.id) }, onDelete = { onDelete(item) },
+                            enabled = !isDragging && !saving && resumed && state.isUnlocked,
+                            allowDelete = !selectionMode && !steam, deletionPending = pendingDeleteId == item.id,
+                            reduceAnimations = state.reduceAnimations) {
+                            card(item, Modifier.longPressDraggableHandle(enabled = reorderEnabled, interactionSource = dragInteractions,
+                                onDragStarted = { startDrag() }))
+                        }
+                        if (isDesktopUi && reorderEnabled) Box(Modifier.align(Alignment.TopEnd).padding(top = 4.dp, end = 40.dp)) {
+                            DesktopTooltip(stringResource(Res.string.desktop_drag_reorder)) {
+                                Icon(Icons.Default.DragHandle, stringResource(Res.string.desktop_drag_reorder), Modifier.size(24.dp).draggableHandle(enabled = reorderEnabled,
+                                    interactionSource = dragInteractions, onDragStarted = { startDrag() }))
+                            }
+                        }
+                    }
+                }
+            }
+        }
+        DesktopListScrollbar(listState, Modifier.align(Alignment.CenterEnd).fillMaxHeight())
+        }
+    }
+    }
+}
+
+@Composable
+internal fun AuthenticatorMigratedCodeCard(
+    item: VaultSecureItem, nowMillis: Long, progressMillis: State<Long>, preferences: UiCustomizationPreferences,
+    timeOffsetSeconds: Int = 0, compact: Boolean = false, selectionMode: Boolean = false, selected: Boolean = false,
+    onSelect: () -> Unit = {}, onOpen: (() -> Unit)? = null, onCopy: (String) -> Unit,
+    onEdit: (() -> Unit)? = null, onDetail: (() -> Unit)? = null, onFavorite: (() -> Unit)? = null,
+    onNext: (() -> Unit)? = null, onQr: (() -> Unit)? = null, onDelete: (() -> Unit)? = null,
+    modifier: Modifier = Modifier,
+    enabled: Boolean = true,
+    showActions: Boolean = true,
+    onModifiedClick: ((Boolean, Boolean) -> Unit)? = null,
+    onActivated: () -> Unit = {},
+    focused: Boolean = false,
+) {
+    val data = item.authenticator ?: return
+    val seconds = nowMillis / 1_000L
+    val window = if (data.otpType == VaultOtpType.HOTP) data.counter else seconds / vaultOtpPeriodSeconds(data)
+    val code = remember(data, window) { generateVaultOtp(data, seconds) }
+    val next = remember(data, window) { if (data.otpType == VaultOtpType.HOTP) "" else generateVaultOtp(data, seconds + vaultOtpPeriodSeconds(data)) }
+    val remaining = vaultOtpRemainingSeconds(data, seconds)
+    var revealed by remember(item.id, preferences.authenticatorCardHideCodeByDefault) { mutableStateOf(!preferences.authenticatorCardHideCodeByDefault) }
+    var menu by remember(item.id) { mutableStateOf(false) }
+    fun copy() {
+        val freshSeconds = System.currentTimeMillis() / 1_000L + timeOffsetSeconds
+        val fresh = vaultOtpCodeForCopy(data, freshSeconds, preferences.copyNextCodeWhenExpiring)
+        if (fresh.isNotEmpty()) onCopy(fresh)
+    }
+    val contextActions = if (!enabled) emptyList() else buildList {
+        add(DesktopMenuAction(stringResource(Res.string.copy), shortcut = DesktopMenuShortcut.COPY, icon = com.monicapass.kmp.ui.icons.MonicaIcons.Action.copy) { copy() })
+        if (onDetail != null) add(DesktopMenuAction(stringResource(Res.string.migration_auth_content_details), action = onDetail, shortcut = DesktopMenuShortcut.OPEN, icon = com.monicapass.kmp.ui.icons.MonicaIcons.Field.document))
+        if (onEdit != null) add(DesktopMenuAction(stringResource(Res.string.edit), action = onEdit, shortcut = DesktopMenuShortcut.EDIT, icon = com.monicapass.kmp.ui.icons.MonicaIcons.Action.edit))
+        if (onQr != null && supportsOtpAuthExport(data)) add(DesktopMenuAction(stringResource(Res.string.show_qr_code), action = onQr, icon = com.monicapass.kmp.ui.icons.MonicaIcons.Action.scan))
+        add(DesktopMenuAction(stringResource(Res.string.desktop_select_item), action = onSelect, shortcut = DesktopMenuShortcut.SELECT, group = DesktopMenuGroup.SELECTION, icon = com.monicapass.kmp.ui.icons.MonicaIcons.Action.checklist))
+        if (onFavorite != null) add(DesktopMenuAction(stringResource(if (item.isFavorite) Res.string.remove_from_favorites else Res.string.add_to_favorites), action = onFavorite, group = DesktopMenuGroup.ORGANIZE, icon = com.monicapass.kmp.ui.icons.MonicaIcons.Action.favorite))
+        if (onDelete != null) add(DesktopMenuAction(stringResource(Res.string.delete), action = onDelete, icon = com.monicapass.kmp.ui.icons.MonicaIcons.Action.delete, destructive = true))
+    }.withDesktopSelectionScope(1)
+    DesktopItemContextMenu(contextActions) {
+    Surface(modifier = modifier.fillMaxWidth().desktopItemClickable(
+        enabled = enabled,
+        onClick = { onActivated(); when { selectionMode -> onSelect(); onOpen != null -> onOpen(); preferences.authenticatorCardHideCodeByDefault -> revealed = !revealed; else -> copy() } },
+            onDoubleClick = if (!selectionMode) onEdit else null,
+        onModifiedClick = onModifiedClick,
+        // In selection mode the long press belongs to the reorder handle. Even an empty
+        // combinedClickable long-click callback consumes the gesture and cancels dragging.
+        onLongClick = if (selectionMode) null else ({
+            if (onOpen != null || preferences.authenticatorCardHideCodeByDefault) copy() else onSelect()
+        }),
+    ), shape = RoundedCornerShape(16.dp), color = if (selected || (isDesktopUi && focused)) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surfaceContainerLow) {
+        Column(Modifier.padding(if (compact) 12.dp else 16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                AuthenticatorLeadingIcon(item, data, preferences, compact)
+                Column(Modifier.weight(1f).heightIn(min = if (compact) 32.dp else 48.dp)) {
+                    Text(item.title, style = if (compact) MaterialTheme.typography.titleSmall else MaterialTheme.typography.titleMedium,
+                        fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    preferences.authenticatorCardDisplayFields.distinct().take(if (compact) 1 else 2).forEach { field ->
+                        val text = when (field) { UiCustomizationPreferences.AUTHENTICATOR_FIELD_ISSUER -> data.issuer; else -> data.accountName }
+                        Text(text.ifBlank { " " }, style = if (compact) MaterialTheme.typography.labelSmall else MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    }
+                }
+                if (selectionMode) Checkbox(selected, { onSelect() }, enabled = enabled, modifier = Modifier.size(32.dp).testTag("authenticator_select_${item.id}")) else if (showActions) Box {
+                    IconButton(onClick = { menu = true }, enabled = enabled, modifier = Modifier.size(if (compact) 32.dp else 40.dp).testTag("authenticator_item_actions_${item.id}")) {
+                        Icon(if (item.isFavorite) MonicaIcons.Action.favorite else MonicaIcons.Action.more, stringResource(Res.string.more_options))
+                    }
+                    MonicaDropdownMenu(menu, { menu = false }) {
+                        if (onDetail != null) MonicaDropdownMenuItem(text = { Text(stringResource(Res.string.migration_auth_content_details)) }, onClick = { menu = false; onDetail() },
+                            leadingIcon = { androidx.compose.material3.Icon(com.monicapass.kmp.ui.icons.MonicaIcons.Field.document, null) })
+                        if (onFavorite != null) MonicaDropdownMenuItem(text = { Text(stringResource(if (item.isFavorite) Res.string.remove_from_favorites else Res.string.add_to_favorites)) }, onClick = { menu = false; onFavorite() },
+                            leadingIcon = { androidx.compose.material3.Icon(com.monicapass.kmp.ui.icons.MonicaIcons.Action.favorite, null) })
+                        if (onEdit != null) MonicaDropdownMenuItem(text = { Text(stringResource(Res.string.edit)) }, onClick = { menu = false; onEdit() },
+                            leadingIcon = { androidx.compose.material3.Icon(com.monicapass.kmp.ui.icons.MonicaIcons.Action.edit, null) })
+                        if (onQr != null) MonicaDropdownMenuItem(text = { Text(stringResource(Res.string.show_qr_code)) }, enabled = supportsOtpAuthExport(data), onClick = { menu = false; onQr() },
+                            leadingIcon = { androidx.compose.material3.Icon(com.monicapass.kmp.ui.icons.MonicaIcons.Action.visibility, null) })
+                        MonicaDropdownMenuItem(text = { Text(stringResource(Res.string.migration_auth_select)) }, onClick = { menu = false; onSelect() },
+                            leadingIcon = { androidx.compose.material3.Icon(com.monicapass.kmp.ui.icons.MonicaIcons.Action.checklist, null) })
+                        if (onDelete != null) MonicaDropdownMenuItem(text = { Text(stringResource(Res.string.delete), color = MaterialTheme.colorScheme.error) }, onClick = { menu = false; onDelete() },
+                            destructive = true,
+                            leadingIcon = { androidx.compose.material3.Icon(com.monicapass.kmp.ui.icons.MonicaIcons.Action.delete, null) })
+                    }
+                }
+            }
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text(if (code.isEmpty()) otpUnavailableText(data) else if (revealed) formatAuthenticatorCode(code) else maskAuthenticatorCode(code),
+                    modifier = Modifier.weight(1f), maxLines = 1, softWrap = false,
+                    style = if (compact) MaterialTheme.typography.headlineSmall else MaterialTheme.typography.headlineLarge,
+                    fontFamily = FontFamily.Monospace, fontWeight = FontWeight.ExtraBold,
+                    color = when { data.otpType == VaultOtpType.STEAM -> MaterialTheme.colorScheme.tertiary; data.otpType != VaultOtpType.HOTP && remaining <= 5 -> MaterialTheme.colorScheme.error; else -> MaterialTheme.colorScheme.primary })
+                if (!compact && next.isNotEmpty()) Column(Modifier.width(88.dp), horizontalAlignment = Alignment.End) {
+                    Text("Next", style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.primary)
+                    Text(if (revealed) formatAuthenticatorCode(next) else maskAuthenticatorCode(next), style = MaterialTheme.typography.labelSmall, fontFamily = FontFamily.Monospace, maxLines = 1)
+                }
+            }
+            if (data.otpType == VaultOtpType.HOTP && onNext != null) {
+                if (!compact) Text(stringResource(Res.string.counter_value, data.counter), style = MaterialTheme.typography.bodySmall)
+                OutlinedButton(onClick = onNext, enabled = enabled && code.isNotEmpty() && data.counter < Long.MAX_VALUE, contentPadding = PaddingValues(8.dp)) { Text(stringResource(Res.string.generate_next), maxLines = 1) }
+            } else if (code.isNotEmpty() && !(preferences.validatorUnifiedProgressBar == UiCustomizationPreferences.UNIFIED_PROGRESS_ENABLED && vaultOtpPeriodSeconds(data) in setOf(30, 60))) {
+                AuthenticatorProgressRow(data, progressMillis, preferences, timeOffsetSeconds)
+            }
+            if (compact && next.isNotEmpty()) Text("Next  ${if (revealed) formatAuthenticatorCode(next) else maskAuthenticatorCode(next)}", style = MaterialTheme.typography.labelSmall, fontFamily = FontFamily.Monospace, maxLines = 1)
+        }
+    }
+    }
+}
+
+/** Original InfoCard: an empty title consumes no line or extra heading spacing. */
+@Composable
+internal fun AuthenticatorEditorSection(title: String = "", content: @Composable () -> Unit) {
+    Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        if (title.isNotBlank()) Text(title, modifier = Modifier.padding(horizontal = 12.dp),
+            style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(12.dp)) { content() }
+    }
+}

@@ -2,6 +2,7 @@ package com.monicapass.kmp.ui.icons
 
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.Send
+import androidx.compose.material.icons.automirrored.filled.Login
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.AutoAwesome
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
@@ -82,6 +83,7 @@ object MonicaIcons {
     }
 
     object Action {
+        val login: ImageVector = Icons.AutoMirrored.Filled.Login
         val add: ImageVector = Icons.Default.Add
         val archive: ImageVector = Icons.Default.Archive
         val clear: ImageVector = Icons.Default.Clear

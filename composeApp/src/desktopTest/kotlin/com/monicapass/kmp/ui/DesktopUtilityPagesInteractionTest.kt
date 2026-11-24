@@ -1,0 +1,236 @@
+package com.monicapass.kmp.ui
+
+import androidx.compose.foundation.layout.*
+import androidx.compose.material3.Surface
+import androidx.compose.runtime.*
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.unit.Density
+import com.monicapass.kmp.exchange.*
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.toArgb
+import androidx.compose.ui.graphics.toPixelMap
+import androidx.compose.ui.test.*
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.dp
+import com.monicapass.kmp.presentation.*
+import com.monicapass.kmp.send.*
+import com.monicapass.kmp.ui.platform.*
+import com.monicapass.kmp.ui.secondary.*
+import com.monicapass.kmp.ui.settings.SettingsScreen
+import com.monicapass.kmp.vault.VaultCreateResult
+import kotlinx.coroutines.runBlocking
+import org.junit.Test
+import java.awt.image.BufferedImage
+import java.io.File
+import javax.imageio.ImageIO
+import kotlin.test.*
+
+@OptIn(ExperimentalTestApi::class)
+class DesktopUtilityPagesInteractionTest {
+    @Test fun generatorResultStaysBesideOptionsAndResizeRetainsGpgInput() = withPage(VaultDestination.GENERATOR) { state, width, _ ->
+        panes()
+        waitUntil(timeoutMillis = 15_000) { onAllNodesWithTag("generator_result").fetchSemanticsNodes().isNotEmpty() }
+        val resultBounds = onNodeWithTag("generator_result").fetchSemanticsNode().boundsInRoot
+        val optionsBounds = onNodeWithTag("desktop_master_list").fetchSemanticsNode().boundsInRoot
+        assertTrue(resultBounds.left >= optionsBounds.right)
+        capture("generator-wide")
+        onNodeWithContentDescription("Switch generator type").performClick()
+        onNode(hasText("GPG key") and hasAnyAncestor(isPopup())).performClick()
+        onNodeWithTag("gpg_name").performScrollTo().performTextReplacement("Synthetic draft identity")
+        onNodeWithTag("gpg_email").performScrollTo().performTextReplacement("draft@example.invalid")
+        onNodeWithTag("desktop_split_handle").performMouseInput {
+            moveTo(center); press(); moveBy(Offset(60f, 0f), delayMillis = 120); release()
+        }
+        runOnIdle { width.value = 700.dp }
+        onNodeWithTag("desktop_split_handle").assertDoesNotExist()
+        onNodeWithTag("gpg_name").performScrollTo().assertTextContains("Synthetic draft identity")
+        runOnIdle { width.value = 1200.dp }
+        panes()
+        onNodeWithTag("gpg_email").performScrollTo().assertTextContains("draft@example.invalid")
+        assertTrue(state.generatorHistory.none { it.mode == "GPG_KEY" })
+    }
+
+    @Test fun settingsDirectoryRemainsBesideSelectedAndNestedPages() = withPage(VaultDestination.SETTINGS) { state, width, _ ->
+        panes()
+        onNode(hasText("Appearance") and hasClickAction() and hasAnyAncestor(hasTestTag("desktop_master_list"))).performScrollTo().performClick()
+        onNode(hasText("Dark") and hasAnyAncestor(hasTestTag("desktop_master_detail"))).performClick()
+        waitUntil(timeoutMillis = 15_000) { state.themeMode == VaultThemeMode.DARK }
+        capture("settings-wide")
+        runOnIdle { width.value = 700.dp }
+        onNodeWithTag("desktop_master_list").assertDoesNotExist()
+        onNodeWithTag("desktop_master_detail").assertIsDisplayed()
+        onNodeWithText("Dark").assertIsDisplayed()
+        runOnIdle { width.value = 1200.dp }
+        panes()
+        onNode(hasText("Page Customization") and hasClickAction() and hasAnyAncestor(hasTestTag("desktop_master_list"))).performScrollTo().performClick()
+        onNode(hasText("密码列表自定义") and hasClickAction() and hasAnyAncestor(hasTestTag("desktop_master_detail"))).performScrollTo().performClick()
+        onNodeWithContentDescription("Back").performClick()
+        onNode(hasText("密码列表自定义") and hasAnyAncestor(hasTestTag("desktop_master_detail"))).assertExists()
+        panes()
+    }
+
+    @Test fun disconnectedSendReservesBoundedListAndDetail() = withPage(VaultDestination.SEND) { _, width, service ->
+        panes()
+        capture("send-disconnected-wide")
+        assertEquals(0, service.logins)
+        runOnIdle { width.value = 700.dp }
+        onNodeWithTag("desktop_split_handle").assertDoesNotExist()
+        assertEquals(0, service.logins)
+    }
+
+    @Test fun sendCreateAndEditRetainDraftsAcrossResizeAndProtectSwitching() = withPage(VaultDestination.SEND) { state, width, service ->
+        runOnIdle { state.beginBitwardenSendLogin("https://vault.example.invalid", "synthetic@example.invalid", "synthetic") }
+        waitUntil(timeoutMillis = 15_000) { state.bitwardenSends.size == 2 && !state.bitwardenSendBusy }
+        panes()
+        onNodeWithTag("send-row-alpha").performMouseInput { doubleClick() }
+        onNodeWithTag("send-edit-name").performTextReplacement("Unsaved edit")
+        runOnIdle { width.value = 700.dp }
+        onNodeWithTag("send-edit-name").assertTextContains("Unsaved edit")
+        runOnIdle { width.value = 1200.dp }
+        onNodeWithTag("send-row-beta").performMouseInput { click() }
+        onNodeWithText("Discard unsaved changes?").assertIsDisplayed()
+        onNode(hasText("Cancel") and hasAnyAncestor(isDialog())).performClick()
+        onNodeWithTag("send-edit-name").assertTextContains("Unsaved edit")
+        onNodeWithTag("send-row-beta").performMouseInput { click() }
+        onNodeWithText("Discard and continue").performClick()
+        onNodeWithContentDescription("Create Send").performClick()
+        onNode(hasText("Title") and hasSetTextAction()).performTextReplacement("Unsaved create")
+        runOnIdle { width.value = 700.dp }
+        onNode(hasText("Title") and hasSetTextAction()).assertTextContains("Unsaved create")
+        runOnIdle { width.value = 1200.dp }
+        panes()
+        capture("send-create-wide")
+        assertEquals(0, service.writes)
+    }
+
+    @Test fun selectedSendFileSurvivesResizeAndIsClearedOnlyAfterDiscard() = withPage(VaultDestination.SEND) { state, width, service ->
+        runOnIdle { state.beginBitwardenSendLogin("https://vault.example.invalid", "synthetic@example.invalid", "synthetic") }
+        waitUntil(timeoutMillis = 15_000) { state.bitwardenSends.size == 2 && !state.bitwardenSendBusy }
+        onNodeWithContentDescription("Create Send").performClick()
+        onNode(hasText("File") and hasClickAction() and hasAnyAncestor(hasTestTag("desktop_master_detail"))).performScrollTo().performClick()
+        onNodeWithText("Select file").performScrollTo().performClick()
+        waitUntil(timeoutMillis = 15_000) { onAllNodesWithText("synthetic-send.txt", substring = true).fetchSemanticsNodes().isNotEmpty() }
+        val original = service.fileBytes.copyOf()
+        runOnIdle { width.value = 700.dp }
+        assertContentEquals(original, service.fileBytes)
+        runOnIdle { width.value = 1200.dp }
+        panes()
+        assertContentEquals(original, service.fileBytes)
+        capture("send-file-wide")
+        onNodeWithContentDescription("Back").performClick()
+        onNode(hasText("Cancel") and hasAnyAncestor(isDialog())).performClick()
+        assertContentEquals(original, service.fileBytes)
+        onNodeWithContentDescription("Back").performClick()
+        onNodeWithText("Discard and continue").performClick()
+        assertTrue(service.fileBytes.all { it == 0.toByte() })
+        assertEquals(0, service.writes)
+    }
+
+    @Test fun rightClickEditSavesTheSameSendAfterResize() = withPage(VaultDestination.SEND) { state, width, service ->
+        runOnIdle { state.beginBitwardenSendLogin("https://vault.example.invalid", "synthetic@example.invalid", "synthetic") }
+        waitUntil(timeoutMillis = 15_000) { state.bitwardenSends.size == 2 && !state.bitwardenSendBusy }
+        onNodeWithTag("send-row-alpha").performMouseInput { rightClick() }
+        onNode(hasText("Edit Send") and hasAnyAncestor(isPopup())).performClick()
+        onNodeWithTag("send-edit-name").performTextReplacement("Saved resized Send")
+        runOnIdle { width.value = 700.dp }
+        onNodeWithTag("send-edit-name").assertTextContains("Saved resized Send")
+        runOnIdle { width.value = 1200.dp }
+        onNodeWithTag("send-edit-save").performClick()
+        waitUntil(timeoutMillis = 15_000) { !state.bitwardenSendBusy && state.bitwardenSends.first { it.id == "alpha" }.name == "Saved resized Send" }
+        assertEquals(1, service.writes)
+        assertEquals("alpha", service.edits.single().first.id)
+        assertEquals("Synthetic body alpha", service.edits.single().second.text)
+        assertEquals("Synthetic beta", state.bitwardenSends.first { it.id == "beta" }.name)
+        panes()
+    }
+
+    @Test fun chineseLargeFontPagesRetainBothColumns() {
+        listOf(VaultDestination.GENERATOR, VaultDestination.SEND, VaultDestination.SETTINGS).forEach { destination ->
+            withPage(destination, language = VaultLanguage.CHINESE, fontScale = 1.5f) { _, _, _ ->
+                panes()
+                if (destination == VaultDestination.GENERATOR) waitUntil(timeoutMillis = 15_000) {
+                    onAllNodesWithTag("generator_result").fetchSemanticsNodes().isNotEmpty()
+                }
+                capture("${destination.name.lowercase()}-zh-large")
+            }
+        }
+    }
+
+    private fun ComposeUiTest.panes() {
+        onNodeWithTag("desktop_master_list").assertIsDisplayed()
+        onNodeWithTag("desktop_master_detail").assertIsDisplayed()
+        onNodeWithTag("desktop_split_handle").assertIsDisplayed()
+    }
+
+    private fun withPage(destination: VaultDestination, language: VaultLanguage = VaultLanguage.ENGLISH, fontScale: Float = 1f, body: ComposeUiTest.(VaultAppState, MutableState<Dp>, SendService) -> Unit) {
+        MigrationInteractionFixture().use { fixture ->
+            runBlocking { assertIs<VaultCreateResult.Success>(fixture.service.create(MASTER)); fixture.service.lock() }
+            runDesktopComposeUiTest(width = 1200, height = 1000) {
+                lateinit var state: VaultAppState
+                val width = mutableStateOf(1200.dp)
+                val sendService = SendService()
+                setContent {
+                    val scope = rememberCoroutineScope()
+                    state = remember { VaultAppState(fixture.service, scope, System::currentTimeMillis, bitwardenSendService = sendService, fileGateway = sendService.fileGateway) }
+                    state.desktopWorkspace.enabled = true
+                    LaunchedEffect(state) { state.initialize(); state.unlock(MASTER); state.selectDestination(destination) }
+                    CompositionLocalProvider(LocalDesktopWorkspace provides state.desktopWorkspace, LocalDensity provides Density(1f, fontScale)) {
+                        MonicaResourceProvider(language) { MonicaTheme(VaultThemeMode.DARK) {
+                            Surface(Modifier.width(width.value).fillMaxHeight()) { if (state.isUnlocked) when (destination) {
+                                VaultDestination.GENERATOR -> GeneratorVaultScreen(state)
+                                VaultDestination.SEND -> SendVaultScreen(state)
+                                else -> SettingsScreen(state)
+                            } }
+                            if (state.desktopWorkspace.leaveConfirmationVisible) DesktopLeaveConfirmation(state.desktopWorkspace)
+                        } }
+                    }
+                }
+                waitUntil(timeoutMillis = 15_000) { state.isUnlocked && !state.isBusy }
+                waitForIdle()
+                body(state, width, sendService)
+            }
+        }
+    }
+
+    private fun ComposeUiTest.capture(name: String) {
+        val bitmap = onRoot().captureToImage(); val pixels = bitmap.toPixelMap()
+        val image = BufferedImage(bitmap.width, bitmap.height, BufferedImage.TYPE_INT_ARGB)
+        for (y in 0 until bitmap.height) for (x in 0 until bitmap.width) image.setRGB(x, y, pixels[x, y].toArgb())
+        val directory = File(System.getProperty("monica.kmp.uiEvidenceDir"), "utility-layout-20261123").apply { mkdirs() }
+        ImageIO.write(image, "png", File(directory, "$name.png"))
+    }
+
+    private class SendService : BitwardenSendService {
+        var logins = 0
+        var writes = 0
+        val edits = mutableListOf<Pair<BitwardenSendItem, BitwardenSendEditDraft>>()
+        val fileBytes = byteArrayOf(83, 89, 78, 84, 72, 69, 84, 73, 67)
+        val fileGateway = object : ExchangeFileGateway {
+            override suspend fun open(types: List<ExchangeFileType>) = ExchangeFile("synthetic-send.txt", fileBytes)
+            override suspend fun save(request: ExchangeSaveRequest): String? = error("unused")
+        }
+        private val connection = BitwardenSendConnection("https://vault.example.invalid", "https://identity.example.invalid", "https://api.example.invalid",
+            "synthetic@example.invalid", "synthetic-device", "synthetic-token", vaultKeyBase64 = "synthetic-key", premium = true)
+        private var items = listOf("alpha", "beta").map { BitwardenSendItem(it, "access-$it", "synthetic-key", 0, "Synthetic $it",
+            textContent = "Synthetic body $it", deletionAtEpochMillis = System.currentTimeMillis() + 7L * 86_400_000L) }
+        override suspend fun beginLogin(vaultUrl: String, email: String, password: String, captchaResponse: String?): BitwardenLoginResult {
+            logins++; return BitwardenLoginResult.Ready(connection)
+        }
+        override suspend fun sync(connection: BitwardenSendConnection) = BitwardenSendSyncResult(connection, items)
+        override suspend fun submitTwoFactor(pendingSessionId: String, code: String, provider: Int, remember: Boolean): BitwardenLoginResult = error("unused")
+        override suspend fun requestEmailCode(pendingSessionId: String): Boolean = error("unused")
+        override suspend fun createTextSend(connection: BitwardenSendConnection, draft: BitwardenTextSendDraft, nowEpochMillis: Long): BitwardenSendCreateResult { writes++; error("unexpected write") }
+        override suspend fun createFileSend(connection: BitwardenSendConnection, draft: BitwardenFileSendDraft, nowEpochMillis: Long): BitwardenSendCreateResult { writes++; error("unexpected write") }
+        override suspend fun deleteSend(connection: BitwardenSendConnection, sendId: String): BitwardenSendConnection { writes++; error("unexpected write") }
+        override suspend fun editSend(connection: BitwardenSendConnection, expected: BitwardenSendItem, draft: BitwardenSendEditDraft, nowEpochMillis: Long): BitwardenSendCreateResult {
+            writes++; edits += expected to draft
+            val updated = expected.copy(name = draft.name, textContent = draft.text, notes = draft.notes)
+            items = items.map { if (it.id == updated.id) updated else it }
+            return BitwardenSendCreateResult(connection, updated)
+        }
+        override fun cancel(pendingSessionId: String) = Unit
+    }
+
+    companion object { private const val MASTER = "Synthetic-Utility-Layout-Master!" }
+}

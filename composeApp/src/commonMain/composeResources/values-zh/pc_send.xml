@@ -1,0 +1,15 @@
+<resources>
+    <string name="pc_send_pending">“%1$s”的上次提交尚未确认。请先刷新并检查服务器结果，再进行修改。未完成的文件分享可能需要在服务器上处理。</string>
+    <string name="pc_send_review">我已核对服务器结果</string>
+    <string name="pc_send_review_confirm">确认处理此次提交？</string>
+    <string name="pc_send_review_warning">此操作仅记录你已核对并允许新的修改，不会重试、撤销或证明上次操作成功。请保留服务器上仍需要的项目。</string>
+    <string name="pc_send_edit">编辑分享</string>
+    <string name="pc_send_renew">重新设置有效天数（1–30，留空保留原日期）</string>
+    <string name="pc_send_password_keep">保留访问密码</string>
+    <string name="pc_send_password_replace">替换访问密码</string>
+    <string name="pc_send_password_remove">移除访问密码</string>
+    <string name="pc_send_failed">无法确认操作结果，已保留本机记录。请检查连接并刷新后再处理。</string>
+    <string name="pc_send_completed">操作完成</string>
+    <string name="pc_send_enable_navigation">在导航设置中显示 Send</string>
+    <string name="pc_send_use_account">使用 %1$s · %2$s</string>
+</resources>

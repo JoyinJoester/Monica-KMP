@@ -41,7 +41,7 @@ fun runDesktopWindowsDiagnostics(
     }
     return DesktopWindowsDiagnosticResult(
         dpapi = dpapi,
-        windowsHello = if (runCatching { authenticator.isAvailable }.getOrDefault(false)) "Available" else "Unavailable",
+        windowsHello = if (runCatching { runBlocking { authenticator.checkAvailability() } }.getOrDefault(false)) "Available" else "Unavailable",
         errorType = errorType,
     )
 }

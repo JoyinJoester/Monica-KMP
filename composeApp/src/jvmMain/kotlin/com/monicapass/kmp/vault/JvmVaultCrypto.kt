@@ -11,7 +11,7 @@ import javax.crypto.spec.PBEKeySpec
 import javax.crypto.spec.SecretKeySpec
 
 class JvmVaultCrypto(
-    override val defaultKdfIterations: Int = 100_000,
+    override val defaultKdfIterations: Int = 600_000,
     private val secureRandom: SecureRandom = SecureRandom(),
 ) : VaultCrypto {
     init {
@@ -21,6 +21,12 @@ class JvmVaultCrypto(
     override fun randomBytes(size: Int): ByteArray = ByteArray(size).also(secureRandom::nextBytes)
 
     override fun sha256(data: ByteArray): ByteArray = MessageDigest.getInstance("SHA-256").digest(data)
+
+    override fun validatePasskeyMaterial(passkey: com.monicapass.kmp.domain.VaultPasskey) {
+        if (passkey.passkeyMode == com.monicapass.kmp.domain.VaultPasskey.MODE_SOFTWARE_ES256) {
+            com.monicapass.kmp.passkey.PortablePasskeyCrypto.validate(passkey)
+        } else require(passkey.privateKeyPkcs8 == null) { "Private material must use an explicit software mode" }
+    }
 
     override fun deriveKey(password: CharArray, salt: ByteArray, iterations: Int): ByteArray {
         require(salt.size >= 16)

@@ -1,0 +1,35 @@
+<resources>
+    <string name="global_fill_title">Global fill</string>
+    <string name="global_fill_shortcut">Shortcut</string>
+    <string name="global_fill_close">Close</string>
+    <string name="global_fill_shortcut_hint">Enter a combination such as Ctrl+Alt+Space. A conflict keeps the previous working shortcut.</string>
+    <string name="global_fill_shortcut_invalid">This shortcut is invalid or reserved by Windows.</string>
+    <string name="global_fill_apply">Apply</string>
+    <string name="global_fill_locked">Unlock Monica before choosing an account.</string>
+    <string name="global_fill_unlock">Unlock Monica</string>
+    <string name="global_fill_no_target">Focus the target field and invoke the shortcut. No supported external target was found.</string>
+    <string name="global_fill_target">Target: %1$s</string>
+    <string name="global_fill_search">Search accounts</string>
+    <string name="global_fill_unnamed">Unnamed account</string>
+    <string name="global_fill_choose_field">Choose what to fill</string>
+    <string name="global_fill_keyboard_permission">Allow keyboard input into this target field</string>
+    <string name="global_fill_login">Fill login form</string>
+    <string name="global_fill_username">Username</string>
+    <string name="global_fill_password">Password</string>
+    <string name="global_fill_otp">Current OTP</string>
+    <string name="global_fill_no_submit">Only the selected fields are sent. The form is never submitted automatically.</string>
+    <string name="global_fill_unsupported">This field or OTP type is unsupported. Focus a supported field and invoke global fill again.</string>
+    <string name="global_fill_stale">The target changed or expired. Focus the intended field and invoke global fill again.</string>
+    <string name="global_fill_partial">The selected fields may have changed, and completion was not confirmed. Check the target before trying again.</string>
+    <string name="global_fill_failed">The operation failed, and the selected fields may have changed. Check the target before trying again.</string>
+    <string name="global_fill_timeout">The operation timed out, and the selected fields may have changed. Check the target before trying again.</string>
+    <string name="global_fill_shortcut_conflict">Another application uses this shortcut. The previous working shortcut is still active.</string>
+    <string name="global_fill_shortcut_unavailable">Windows could not register a global shortcut.</string>
+    <string name="global_fill_shortcut_save_failed">The shortcut works for this session, but its preference could not be saved.</string>
+    <string name="global_fill_open_monica">Open Monica</string>
+    <string name="global_fill_lock">Lock vault</string>
+    <string name="global_fill_exit">Exit Monica</string>
+    <string name="global_fill_placement">Fill window position</string>
+    <string name="global_fill_floating">Floating · drag the title to move</string>
+    <string name="global_fill_fixed">Fixed · bottom right</string>
+</resources>

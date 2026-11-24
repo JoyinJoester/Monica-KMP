@@ -1,0 +1,4 @@
+<resources>
+    <string name="kmp_import_file_too_large">Выбранный файл превышает ограничение импорта %1$d МиБ. Хранилище не изменено.</string>
+    <string name="kmp_import_read_failed">Не удалось прочитать выбранный файл. Хранилище не изменено.</string>
+</resources>

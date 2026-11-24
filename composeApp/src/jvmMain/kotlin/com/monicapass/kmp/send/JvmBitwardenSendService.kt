@@ -1,9 +1,7 @@
 package com.monicapass.kmp.send
 
 import java.io.ByteArrayOutputStream
-import java.net.HttpURLConnection
 import java.net.URI
-import java.net.URL
 import java.net.URLEncoder
 import java.time.Instant
 import java.util.Base64
@@ -14,6 +12,8 @@ import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.withContext
+import kotlinx.coroutines.ensureActive
+import okhttp3.RequestBody.Companion.toRequestBody
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonElement
@@ -31,6 +31,7 @@ internal data class BitwardenHttpRequest(
     val url: String,
     val headers: Map<String, String> = emptyMap(),
     val body: ByteArray? = null,
+    val maxResponseBytes: Int? = null,
 )
 
 internal data class BitwardenHttpResponse(
@@ -49,60 +50,74 @@ internal fun interface BitwardenHttpTransport {
     suspend fun execute(request: BitwardenHttpRequest): BitwardenHttpResponse
 }
 
+/** Each request is cancellable; redirects, authentication retries and connection retries are disabled. */
 internal class JvmBitwardenHttpTransport(
-    private val connectTimeoutMillis: Int = 15_000,
-    private val readTimeoutMillis: Int = 45_000,
+    connectTimeoutMillis: Int = 15_000,
+    readTimeoutMillis: Int = 45_000,
     private val maxResponseBytes: Int = 64 * 1024 * 1024,
+    client: okhttp3.OkHttpClient = okhttp3.OkHttpClient(),
 ) : BitwardenHttpTransport {
-    override suspend fun execute(request: BitwardenHttpRequest): BitwardenHttpResponse = withContext(Dispatchers.IO) {
-        val uri = URI(request.url)
-        require(uri.scheme.equals("https", ignoreCase = true) && !uri.host.isNullOrBlank()) {
-            "Bitwarden requests require HTTPS"
-        }
-        require(uri.userInfo == null) { "Bitwarden URL must not contain credentials" }
-        val connection = URL(request.url).openConnection() as? HttpURLConnection
-            ?: error("Current platform does not support Bitwarden HTTPS requests")
-        try {
-            connection.instanceFollowRedirects = false
-            connection.connectTimeout = connectTimeoutMillis
-            connection.readTimeout = readTimeoutMillis
-            connection.requestMethod = request.method.uppercase()
-            request.headers.forEach(connection::setRequestProperty)
-            request.body?.let { body ->
-                connection.doOutput = true
-                connection.setFixedLengthStreamingMode(body.size)
-                connection.outputStream.use { it.write(body) }
-            }
-            val status = connection.responseCode
-            val stream = if (status in 200..399) connection.inputStream else connection.errorStream
-            val body = stream?.use { readBounded(it) } ?: ByteArray(0)
-            BitwardenHttpResponse(
-                statusCode = status,
-                headers = connection.headerFields
-                    .filterKeys { it != null }
-                    .mapKeys { it.key.orEmpty() }
-                    .mapValues { it.value.orEmpty() },
-                body = body,
-            )
-        } catch (failure: CancellationException) {
-            throw failure
-        } finally {
-            connection.disconnect()
-        }
-    }
+    private val client = client.newBuilder().followRedirects(false).followSslRedirects(false)
+        .retryOnConnectionFailure(false).authenticator(okhttp3.Authenticator.NONE)
+        .proxyAuthenticator(okhttp3.Authenticator.NONE).cookieJar(okhttp3.CookieJar.NO_COOKIES)
+        .connectTimeout(connectTimeoutMillis.toLong(), java.util.concurrent.TimeUnit.MILLISECONDS)
+        .readTimeout(readTimeoutMillis.toLong(), java.util.concurrent.TimeUnit.MILLISECONDS)
+        .callTimeout((connectTimeoutMillis + readTimeoutMillis).toLong(), java.util.concurrent.TimeUnit.MILLISECONDS)
+        .build()
 
-    private fun readBounded(input: java.io.InputStream): ByteArray {
-        val output = ByteArrayOutputStream()
-        val buffer = ByteArray(DEFAULT_BUFFER_SIZE)
-        var total = 0
-        while (true) {
-            val count = input.read(buffer)
-            if (count < 0) break
-            total += count
-            require(total <= maxResponseBytes) { "Bitwarden response exceeds the size limit" }
-            output.write(buffer, 0, count)
+    override suspend fun execute(request: BitwardenHttpRequest): BitwardenHttpResponse {
+        kotlinx.coroutines.currentCoroutineContext().ensureActive()
+        val responseLimit = request.maxResponseBytes?.also { require(it > 0) }?.coerceAtMost(maxResponseBytes) ?: maxResponseBytes
+        val uri = URI(request.url)
+        require(uri.scheme.equals("https", true) && !uri.host.isNullOrBlank() && uri.userInfo == null && uri.fragment == null) {
+            "Bitwarden requests require a credential-free HTTPS URL"
         }
-        return output.toByteArray()
+        val builder = okhttp3.Request.Builder().url(request.url)
+        request.headers.forEach { (name, value) -> builder.header(name, value) }
+        val method = request.method.uppercase()
+        val outgoing = request.body?.copyOf()
+        val payload = outgoing?.toRequestBody() ?: if (method !in setOf("GET", "HEAD")) ByteArray(0).toRequestBody() else null
+        builder.method(method, payload?.let { original -> object : okhttp3.RequestBody() {
+            override fun contentType() = original.contentType()
+            override fun contentLength() = original.contentLength()
+            override fun writeTo(sink: okio.BufferedSink) = original.writeTo(sink)
+            override fun isOneShot() = true
+        } })
+        val call = client.newCall(builder.build())
+        return kotlinx.coroutines.suspendCancellableCoroutine { continuation ->
+            continuation.invokeOnCancellation { call.cancel() }
+            call.enqueue(object : okhttp3.Callback {
+                override fun onFailure(call: okhttp3.Call, failure: java.io.IOException) {
+                    outgoing?.fill(0)
+                    continuation.resumeWith(Result.failure(failure))
+                }
+                override fun onResponse(call: okhttp3.Call, response: okhttp3.Response) {
+                    try {
+                        val result = response.use {
+                            val input = it.body
+                            require(input == null || input.contentLength() <= responseLimit) { "Bitwarden response exceeds the size limit" }
+                            val bytes = input?.byteStream()?.use { stream ->
+                                val output = object : ByteArrayOutputStream() { fun clear() { buf.fill(0); reset() } }
+                                val buffer = ByteArray(DEFAULT_BUFFER_SIZE)
+                                try {
+                                    while (true) {
+                                        if (!continuation.isActive) throw CancellationException("Bitwarden request revoked")
+                                        val count = stream.read(buffer)
+                                        if (count < 0) break
+                                        require(output.size().toLong() + count <= responseLimit) { "Bitwarden response exceeds the size limit" }
+                                        output.write(buffer, 0, count)
+                                    }
+                                    output.toByteArray()
+                                } finally { buffer.fill(0); output.clear() }
+                            } ?: ByteArray(0)
+                            BitwardenHttpResponse(it.code, it.headers.toMultimap(), bytes)
+                        }
+                        continuation.resume(result) { _, value, _ -> value.body.fill(0) }
+                    } catch (failure: Throwable) { continuation.resumeWith(Result.failure(failure)) }
+                    finally { outgoing?.fill(0) }
+                }
+            })
+        }
     }
 }
 
@@ -130,6 +145,7 @@ internal class JvmBitwardenSendService(
         val stretchedKey: JvmBitwardenCrypto.SymmetricKey,
         val providers: List<Int>,
         val newDeviceVerification: Boolean,
+        val passwordVerification: BitwardenPasswordVerification,
     ) {
         fun clear() = stretchedKey.clear()
     }
@@ -209,6 +225,7 @@ internal class JvmBitwardenSendService(
                 passwordHash = passwordHash,
                 deviceIdentifier = deviceIdentifier,
                 stretchedKey = stretchedKey,
+                passwordVerification = BitwardenPasswordVerification(kdfType, iterations, memory, parallelism),
             )
             result
         } catch (failure: CancellationException) {
@@ -263,7 +280,7 @@ internal class JvmBitwardenSendService(
             if (response.isSuccessful && !root.string("access_token").isNullOrBlank()) {
                 val ready = buildConnection(root, pending.urls, pending.email, pending.deviceIdentifier, pending.stretchedKey)
                 pendingLogins.remove(pendingSessionId)?.clear()
-                BitwardenLoginResult.Ready(ready)
+                BitwardenLoginResult.Ready(ready, pending.passwordVerification.copy(keyEnvelope = root.string("key", "Key").orEmpty()))
             } else {
                 BitwardenLoginResult.Failure(tokenErrorMessage(root, response.statusCode))
             }
@@ -311,14 +328,21 @@ internal class JvmBitwardenSendService(
             "Bitwarden Send sync failed: HTTP ${response.statusCode}"
         }
         val root = parseObject(response.body)
+        return projectSync(authorized, root)
+    }
+
+    internal fun projectSync(authorized: BitwardenSendConnection, root: JsonObject): BitwardenSendSyncResult {
+        val rawSends = (root["sends"] ?: root["Sends"]) as? JsonArray
+            ?: error("Bitwarden returned an incomplete Send collection")
         val vaultKey = JvmBitwardenCrypto.decodeKey(authorized.vaultKeyBase64)
-        val rawSends = root.array("sends", "Sends")?.mapNotNull { it as? JsonObject }.orEmpty()
         val items = try {
-            rawSends.mapNotNull { mapSend(authorized.vaultUrl, it, vaultKey) }
+            rawSends.map { value ->
+                val source = value as? JsonObject ?: error("Bitwarden returned an invalid Send")
+                mapSend(authorized.vaultUrl, source, vaultKey) ?: error("Bitwarden returned an unreadable Send")
+            }
         } finally {
             vaultKey.clear()
         }
-        require(rawSends.isEmpty() || items.isNotEmpty()) { "Bitwarden returned Sends that could not be decrypted" }
         val profile = root.obj("profile", "Profile")
         val premium = profile?.boolean("premium", "Premium") == true ||
             profile?.boolean("premiumFromOrganization", "PremiumFromOrganization") == true
@@ -359,7 +383,7 @@ internal class JvmBitwardenSendService(
                 put(
                     "text",
                     buildJsonObject {
-                        put("text", JvmBitwardenCrypto.encryptString(draft.text.trim(), sendKey))
+                        put("text", JvmBitwardenCrypto.encryptString(draft.text, sendKey))
                         put("hidden", draft.hideText)
                     },
                 )
@@ -409,7 +433,6 @@ internal class JvmBitwardenSendService(
         val keyMaterial = JvmBitwardenCrypto.generateSendKeyMaterial()
         val sendKey = JvmBitwardenCrypto.deriveSendKey(keyMaterial)
         var encryptedFile: ByteArray? = null
-        var createdSendId: String? = null
         var authorizedConnection = connection
         return try {
             encryptedFile = JvmBitwardenCrypto.encryptFile(draft.fileBytes, sendKey)
@@ -458,7 +481,6 @@ internal class JvmBitwardenSendService(
                 ?: error("Bitwarden file Send response has no Send data")
             val sendId = sendResponse.string("id", "Id")?.takeIf(String::isNotBlank)
                 ?: error("Bitwarden file Send response has no Send ID")
-            createdSendId = sendId
             val fileId = sendResponse.obj("file", "File")?.string("id", "Id")?.takeIf(String::isNotBlank)
                 ?: error("Bitwarden file Send response has no file ID")
             uploadFileSend(
@@ -477,13 +499,6 @@ internal class JvmBitwardenSendService(
                 mappedVaultKey.clear()
             } ?: error("Bitwarden created the file Send but returned an unreadable response")
             BitwardenSendCreateResult(authorizedConnection, mapped)
-        } catch (failure: Throwable) {
-            createdSendId?.let { sendId ->
-                withContext(NonCancellable) {
-                    runCatching { deleteSend(authorizedConnection, sendId) }
-                }
-            }
-            throw failure
         } finally {
             encryptedFile?.fill(0)
             vaultKey.clear()
@@ -508,6 +523,80 @@ internal class JvmBitwardenSendService(
             "Bitwarden Send deletion failed: HTTP ${response.statusCode}"
         }
         return authorized
+    }
+
+    override suspend fun editSend(connection: BitwardenSendConnection, expected: BitwardenSendItem,
+        draft: BitwardenSendEditDraft, nowEpochMillis: Long): BitwardenSendCreateResult {
+        require(expected.id.matches(SAFE_ID) && expected.encryptedJson.isNotBlank())
+        require(draft.valid(nowEpochMillis, expected.isTextType))
+        require(expected.type in setOf(BitwardenSendItem.TYPE_TEXT, BitwardenSendItem.TYPE_FILE))
+        val baseline = json.parseToJsonElement(expected.encryptedJson).jsonObject
+        val (authorized, observed) = authorizedRequest(connection) { current ->
+            BitwardenHttpRequest("GET", "${current.apiUrl}/sends/${expected.id}", authorizedHeaders(current))
+        }
+        require(observed.isSuccessful && !observed.isRedirect)
+        val current = parseObject(observed.body)
+        fun normalized(value: JsonObject) = value.entries.associate { it.key.lowercase() to it.value }
+            .filterKeys { it != "accesscount" }
+        require(normalized(current) == normalized(baseline)) { "Send changed; refresh before editing" }
+        val keyMaterial = Base64.getDecoder().decode(expected.keyBase64)
+        val key = JvmBitwardenCrypto.deriveSendKey(keyMaterial)
+        val patch = try {
+            val values = current.toMutableMap()
+            fun put(name: String, value: JsonElement) {
+                values.keys.filter { it.equals(name, true) }.forEach(values::remove)
+                values[name] = value
+            }
+            put("name", JsonPrimitive(JvmBitwardenCrypto.encryptString(draft.name.trim(), key)))
+            put("notes", JsonPrimitive(JvmBitwardenCrypto.encryptString(draft.notes, key)))
+            put("password", if (draft.passwordAction == SendPasswordAction.REPLACE)
+                JsonPrimitive(JvmBitwardenCrypto.hashSendPassword(draft.password, keyMaterial)) else kotlinx.serialization.json.JsonNull)
+            put("disabled", JsonPrimitive(draft.disabled)); put("hideEmail", JsonPrimitive(draft.hideEmail))
+            put("maxAccessCount", draft.maxAccessCount?.let(::JsonPrimitive) ?: kotlinx.serialization.json.JsonNull)
+            put("deletionDate", JsonPrimitive(Instant.ofEpochMilli(draft.deletionAtEpochMillis).toString()))
+            put("expirationDate", draft.expirationAtEpochMillis?.let { JsonPrimitive(Instant.ofEpochMilli(it).toString()) } ?: kotlinx.serialization.json.JsonNull)
+            if (expected.isTextType) {
+                val text = (current.obj("text") ?: error("Missing Send text")).toMutableMap()
+                text.keys.filter { it.equals("text", true) || it.equals("hidden", true) }.forEach(text::remove)
+                text["text"] = JsonPrimitive(JvmBitwardenCrypto.encryptString(draft.text, key))
+                text["hidden"] = JsonPrimitive(draft.hideText)
+                put("text", JsonObject(text))
+            }
+            JsonObject(values)
+        } finally { key.clear(); keyMaterial.fill(0) }
+        val body = patch.toString().encodeToByteArray()
+        val (updated, response) = try { authorizedRequest(authorized) { account ->
+            BitwardenHttpRequest("PUT", "${account.apiUrl}/sends/${expected.id}", authorizedHeaders(account), body)
+        } } finally { body.fill(0) }
+        require(response.isSuccessful && !response.isRedirect)
+        val returned = parseObject(response.body)
+        fun mapped(account: BitwardenSendConnection, value: JsonObject): BitwardenSendItem {
+            val vaultKey = JvmBitwardenCrypto.decodeKey(account.vaultKeyBase64)
+            return try { mapSend(account.vaultUrl, value, vaultKey) ?: error("Unreadable Send update") }
+            finally { vaultKey.clear() }
+        }
+        var item = mapped(updated, returned)
+        fun contentVerified(item: BitwardenSendItem) = item.id == expected.id && item.type == expected.type &&
+            item.name == draft.name.trim() && item.notes == draft.notes && item.keyBase64 == expected.keyBase64 &&
+            (!expected.isTextType || item.isTextHidden == draft.hideText && item.textContent == draft.text) &&
+            (!expected.isFileType || item.fileName == expected.fileName && item.fileSize == expected.fileSize) && item.disabled == draft.disabled &&
+            item.hideEmail == draft.hideEmail && item.maxAccessCount == draft.maxAccessCount &&
+            item.deletionAtEpochMillis == draft.deletionAtEpochMillis && item.expirationAtEpochMillis == draft.expirationAtEpochMillis
+        require(contentVerified(item) &&
+            (if (draft.passwordAction == SendPasswordAction.REPLACE) item.hasPassword else item.hasPassword == expected.hasPassword)) {
+            "Send update was not verified"
+        }
+        var finalConnection = updated
+        if (draft.passwordAction == SendPasswordAction.REMOVE && expected.hasPassword) {
+            val (account, removed) = authorizedRequest(updated) { account ->
+                BitwardenHttpRequest("PUT", "${account.apiUrl}/sends/${expected.id}/remove-password", authorizedHeaders(account))
+            }
+            require(removed.isSuccessful && !removed.isRedirect)
+            finalConnection = account
+            item = mapped(account, parseObject(removed.body))
+            require(contentVerified(item) && !item.hasPassword) { "Password removal was not verified" }
+        }
+        return BitwardenSendCreateResult(finalConnection, item)
     }
 
     private suspend fun uploadFileSend(
@@ -592,10 +681,12 @@ internal class JvmBitwardenSendService(
         passwordHash: String,
         deviceIdentifier: String,
         stretchedKey: JvmBitwardenCrypto.SymmetricKey,
+        passwordVerification: BitwardenPasswordVerification,
     ): BitwardenLoginResult {
         val root = parseObject(response.body)
         if (response.isSuccessful && !root.string("access_token").isNullOrBlank()) {
-            return BitwardenLoginResult.Ready(buildConnection(root, urls, email, deviceIdentifier, stretchedKey))
+            return BitwardenLoginResult.Ready(buildConnection(root, urls, email, deviceIdentifier, stretchedKey),
+                passwordVerification.copy(keyEnvelope = root.string("key", "Key").orEmpty()))
         }
         val providers = root.array("twoFactorProviders", "TwoFactorProviders")
             ?.mapNotNull { element ->
@@ -615,6 +706,7 @@ internal class JvmBitwardenSendService(
                 stretchedKey = stretchedKey.copy(),
                 providers = available,
                 newDeviceVerification = newDevice,
+                passwordVerification = passwordVerification,
             )
             return BitwardenLoginResult.ChallengeRequired(
                 BitwardenTwoFactorChallenge(pendingId, available, newDevice),
@@ -657,7 +749,8 @@ internal class JvmBitwardenSendService(
         }
     }
 
-    private suspend fun authorizedRequest(
+    /** Shared native-vault transport; retries only an explicit authentication rejection. */
+    internal suspend fun authorizedRequest(
         connection: BitwardenSendConnection,
         request: (BitwardenSendConnection) -> BitwardenHttpRequest,
     ): Pair<BitwardenSendConnection, BitwardenHttpResponse> {
@@ -727,22 +820,33 @@ internal class JvmBitwardenSendService(
         }
         val sendKey = JvmBitwardenCrypto.deriveSendKey(keyMaterial)
         try {
+            fun decrypted(container: JsonObject?, lower: String, upper: String, required: Boolean = false): String {
+                val raw = container?.get(lower) ?: container?.get(upper)
+                if (raw == null || raw is kotlinx.serialization.json.JsonNull) {
+                    require(!required) { "Required Send field missing" }
+                    return ""
+                }
+                require(raw is JsonPrimitive && raw.isString && raw.content.isNotBlank()) { "Invalid Send field" }
+                val bytes = JvmBitwardenCrypto.decrypt(raw.content, sendKey)
+                return try { bytes.decodeToString(throwOnInvalidSequence = true) } finally { bytes.fill(0) }
+            }
             val id = source.string("id", "Id")?.takeIf(String::isNotBlank) ?: return@runCatching null
-            val accessId = source.string("accessId", "AccessId").orEmpty()
+            val accessId = source.string("accessId", "AccessId")?.takeIf(String::isNotBlank) ?: return@runCatching null
             val text = source.obj("text", "Text")
             val file = source.obj("file", "File")
+            val type = source.int("type", "Type") ?: return@runCatching null
+            require(type == BitwardenSendItem.TYPE_TEXT || type == BitwardenSendItem.TYPE_FILE)
             BitwardenSendItem(
+                encryptedJson = source.toString(),
                 id = id,
                 accessId = accessId,
                 keyBase64 = Base64.getEncoder().encodeToString(keyMaterial),
-                type = source.int("type", "Type") ?: BitwardenSendItem.TYPE_TEXT,
-                name = JvmBitwardenCrypto.decryptToString(source.string("name", "Name"), sendKey)
-                    ?.ifBlank { "Untitled Send" }
-                    ?: "Untitled Send",
-                notes = JvmBitwardenCrypto.decryptToString(source.string("notes", "Notes"), sendKey).orEmpty(),
-                textContent = JvmBitwardenCrypto.decryptToString(text?.string("text", "Text"), sendKey).orEmpty(),
+                type = type,
+                name = decrypted(source, "name", "Name", required = true),
+                notes = decrypted(source, "notes", "Notes"),
+                textContent = decrypted(text, "text", "Text", required = type == BitwardenSendItem.TYPE_TEXT),
                 isTextHidden = text?.boolean("hidden", "Hidden") == true,
-                fileName = JvmBitwardenCrypto.decryptToString(file?.string("fileName", "FileName"), sendKey).orEmpty(),
+                fileName = decrypted(file, "fileName", "FileName", required = type == BitwardenSendItem.TYPE_FILE),
                 fileSize = file?.string("size", "Size").orEmpty(),
                 accessCount = source.int("accessCount", "AccessCount") ?: 0,
                 maxAccessCount = source.int("maxAccessCount", "MaxAccessCount"),
@@ -804,7 +908,11 @@ internal class JvmBitwardenSendService(
     private suspend fun execute(request: BitwardenHttpRequest): BitwardenHttpResponse {
         val body = request.body
         return try {
-            transport.execute(request)
+            kotlinx.coroutines.currentCoroutineContext().ensureActive()
+            transport.execute(request).also { response ->
+                try { kotlinx.coroutines.currentCoroutineContext().ensureActive() }
+                catch (failure: Throwable) { response.body.fill(0); throw failure }
+            }
         } finally {
             body?.fill(0)
         }

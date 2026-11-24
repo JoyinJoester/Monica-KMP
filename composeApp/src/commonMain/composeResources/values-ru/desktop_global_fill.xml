@@ -1,0 +1,35 @@
+<resources>
+    <string name="global_fill_title">Глобальное заполнение</string>
+    <string name="global_fill_shortcut">Сочетание клавиш</string>
+    <string name="global_fill_close">Закрыть</string>
+    <string name="global_fill_shortcut_hint">Введите сочетание, например Ctrl+Alt+Space. При конфликте прежнее рабочее сочетание сохранится.</string>
+    <string name="global_fill_shortcut_invalid">Недопустимое сочетание или сочетание, зарезервированное Windows.</string>
+    <string name="global_fill_apply">Применить</string>
+    <string name="global_fill_locked">Разблокируйте Monica, прежде чем выбрать аккаунт.</string>
+    <string name="global_fill_unlock">Разблокировать Monica</string>
+    <string name="global_fill_no_target">Установите фокус в нужном поле и нажмите сочетание клавиш. Поддерживаемая внешняя цель не найдена.</string>
+    <string name="global_fill_target">Цель: %1$s</string>
+    <string name="global_fill_search">Поиск аккаунтов</string>
+    <string name="global_fill_unnamed">Аккаунт без названия</string>
+    <string name="global_fill_choose_field">Выберите поле для заполнения</string>
+    <string name="global_fill_keyboard_permission">Разрешить ввод с клавиатуры в это целевое поле</string>
+    <string name="global_fill_login">Заполнить форму входа</string>
+    <string name="global_fill_username">Имя пользователя</string>
+    <string name="global_fill_password">Пароль</string>
+    <string name="global_fill_otp">Текущий одноразовый код</string>
+    <string name="global_fill_no_submit">Передаются только выбранные поля. Форма не отправляется автоматически.</string>
+    <string name="global_fill_unsupported">Это поле или тип кода не поддерживается. Установите фокус в поддерживаемом поле и вызовите заполнение снова.</string>
+    <string name="global_fill_stale">Цель изменилась или устарела. Установите фокус в нужном поле и вызовите заполнение снова.</string>
+    <string name="global_fill_partial">Выбранные поля могли измениться; завершение не подтверждено. Проверьте цель перед повторной попыткой.</string>
+    <string name="global_fill_failed">Операция завершилась с ошибкой; выбранные поля могли измениться. Проверьте цель перед повторной попыткой.</string>
+    <string name="global_fill_timeout">Истекло время ожидания; выбранные поля могли измениться. Проверьте цель перед повторной попыткой.</string>
+    <string name="global_fill_shortcut_conflict">Это сочетание используется другим приложением. Прежнее рабочее сочетание остаётся активным.</string>
+    <string name="global_fill_shortcut_unavailable">Windows не смогла зарегистрировать глобальное сочетание.</string>
+    <string name="global_fill_shortcut_save_failed">Сочетание работает в этом сеансе, но сохранить настройку не удалось.</string>
+    <string name="global_fill_open_monica">Открыть Monica</string>
+    <string name="global_fill_lock">Заблокировать хранилище</string>
+    <string name="global_fill_exit">Выйти из Monica</string>
+    <string name="global_fill_placement">Расположение окна заполнения</string>
+    <string name="global_fill_floating">Плавающее · перетащите заголовок</string>
+    <string name="global_fill_fixed">Фиксированное · справа внизу</string>
+</resources>

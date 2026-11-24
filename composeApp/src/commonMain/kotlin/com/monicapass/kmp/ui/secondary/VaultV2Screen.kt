@@ -1,5 +1,7 @@
 package com.monicapass.kmp.ui.secondary
 
+import com.monicapass.kmp.ui.components.MonicaDropdownMenu
+import com.monicapass.kmp.ui.components.MonicaDropdownMenuItem
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
@@ -20,8 +22,6 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
-import androidx.compose.material3.DropdownMenu
-import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
@@ -182,18 +182,16 @@ fun VaultV2Screen(state: VaultAppState, modifier: Modifier = Modifier) {
                         IconButton(onClick = { moreMenuExpanded = true }) {
                             Icon(MonicaIcons.Action.more, contentDescription = "更多选项")
                         }
-                        DropdownMenu(
+                        MonicaDropdownMenu(
                             expanded = moreMenuExpanded,
-                            onDismissRequest = { moreMenuExpanded = false },
-                        ) {
-                            DropdownMenuItem(
+                            onDismissRequest = { moreMenuExpanded = false }) {
+                            MonicaDropdownMenuItem(
                                 text = { Text("设置") },
                                 leadingIcon = { Icon(MonicaIcons.Navigation.settings, contentDescription = null) },
                                 onClick = {
                                     moreMenuExpanded = false
                                     state.selectDestination(VaultDestination.SETTINGS)
-                                },
-                            )
+                                })
                         }
                     }
                 },

@@ -1,0 +1,40 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="mdbx_pc_title">Cơ sở dữ liệu MDBX</string>
+    <string name="mdbx_pc_intro">Mở và quản lý cơ sở dữ liệu MDBX gốc.</string>
+    <string name="mdbx_pc_locked">Đã khóa</string>
+    <string name="mdbx_pc_more">Tải thêm</string>
+    <string name="mdbx_pc_recovery_saved">Đã lưu bản sao khôi phục được mã hóa trước khi thay đổi.</string>
+    <string name="mdbx_pc_native_record">Mục này được giữ nguyên định dạng gốc.</string>
+    <string name="mdbx_pc_change_review">Thay đổi “%1$s”? Bản sao khôi phục được mã hóa sẽ được lưu trước.</string>
+    <string name="mdbx_pc_key_selected">Đã chọn tệp khóa</string>
+    <string name="mdbx_pc_remove_key">Bỏ tệp khóa đã chọn</string>
+    <string name="mdbx_pc_glitter">Glitter: mật khẩu và tệp khóa</string>
+    <string name="mdbx_pc_migration">Cơ sở dữ liệu cần nâng cấp định dạng. Tệp gốc chưa được nâng cấp.</string>
+    <string name="mdbx_pc_policy">Chính sách cơ sở dữ liệu yêu cầu xác thực hoặc bảo vệ bổ sung trước khi hiển thị nội dung.</string>
+    <string name="mdbx_pc_uncertain">Chưa xác định kết quả lưu. Hãy mở lại và kiểm tra cơ sở dữ liệu trước khi thay đổi tiếp.</string>
+    <string name="mdbx_pc_recovery_failed">Không thể xác minh bản sao khôi phục được mã hóa. Chưa gửi thay đổi.</string>
+    <string name="mdbx_pc_json_help">Chỉnh sửa các trường JSON gốc. Giữ nguyên các trường không cần thay đổi.</string>
+    <string name="mdbx_pc_attachment_limits">Tối đa 128 tệp đính kèm; tổng tệp tải lên mới không quá 64 MiB mỗi lần lưu. Tệp lớn vẫn có thể bị từ chối dù dưới giới hạn này. Hãy giữ các tệp gốc.</string>
+    <string name="mdbx_pc_preview_truncated">Bản xem trước đã được rút gọn. Toàn bộ nội dung gốc vẫn được giữ lại.</string>
+    <string name="mdbx_pc_change_count">%1$d thay đổi</string>
+    <string name="mdbx_pc_copy_steam_in">Sao chép tài khoản Steam cục bộ vào đây</string>
+    <string name="mdbx_pc_copy_steam_out">Sao chép tài khoản Steam vào kho cục bộ</string>
+    <string name="mdbx_pc_copy_scope">Sao chép thông tin đăng nhập và mã thông báo Steam. Tài khoản gốc, mục liên kết, tệp đính kèm và các cài đặt khác vẫn ở nguồn.</string>
+    <string name="mdbx_pc_copy_local_conflict">Tài khoản cục bộ hiện có chỉ được cập nhật nếu thông tin đăng nhập vẫn khớp lần nhập trước. Các thay đổi cục bộ được giữ lại.</string>
+    <string name="mdbx_pc_copy_done">Đã sao chép tài khoản Steam. Nguồn vẫn được giữ lại.</string>
+    <string name="mdbx_pc_no_steam">Không có tài khoản Steam cục bộ.</string>
+    <string name="mdbx_pc_snapshots">Ảnh chụp trạng thái</string>
+    <string name="mdbx_pc_snapshot_new">Tạo ảnh chụp</string>
+    <string name="mdbx_pc_snapshot_restore">Khôi phục phiên bản này</string>
+    <string name="mdbx_pc_snapshot_empty">Chưa có ảnh chụp trạng thái.</string>
+    <string name="mdbx_pc_snapshot_intact">Đã xác minh tính toàn vẹn</string>
+    <string name="mdbx_pc_snapshot_corrupt">Xác minh tính toàn vẹn thất bại</string>
+    <string name="mdbx_pc_snapshot_current">Phiên bản hiện tại</string>
+    <string name="mdbx_pc_snapshot_saved">Phiên bản đã chụp</string>
+    <string name="mdbx_pc_snapshot_added">Đã thêm</string>
+    <string name="mdbx_pc_snapshot_removed">Đã xóa</string>
+    <string name="mdbx_pc_snapshot_modified">Đã sửa</string>
+    <string name="mdbx_pc_snapshot_restore_review">Khôi phục nội dung được lưu trong ảnh chụp này. Nội dung thêm sau đó sẽ được đánh dấu đã xóa. Một bản sao khôi phục được mã hóa sẽ được lưu trước.</string>
+    <string name="mdbx_pc_snapshot_delete_review">Xóa ảnh chụp này? Nội dung hiện tại của cơ sở dữ liệu sẽ được giữ lại. Một bản sao khôi phục được mã hóa sẽ được lưu trước.</string>
+</resources>

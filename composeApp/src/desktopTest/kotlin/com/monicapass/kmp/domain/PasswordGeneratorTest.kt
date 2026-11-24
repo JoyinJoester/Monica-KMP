@@ -131,8 +131,8 @@ class PasswordGeneratorTest {
 
         val words = phrase.split('-')
         assertEquals(4, words.size)
-        assertTrue(words.any { it.startsWith("Monica") })
+        assertTrue(words.any { word -> listOf("Monica", "Alpha", "Beta", "Gamma").any(word::startsWith) })
         assertTrue(words.all { it.first().isUpperCase() })
-        assertTrue(words.last().takeLast(2).all(Char::isDigit))
+        assertEquals(1, words.count { it.takeLast(2).all(Char::isDigit) })
     }
 }

@@ -1,0 +1,4 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="field_barcode_linear_too_wide">このバーコードの表示には画面の幅が足りません。端末を横向きにするか、QR コードを使用してください。</string>
+</resources>

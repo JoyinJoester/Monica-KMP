@@ -1,0 +1,1808 @@
+{
+  "status": "automated_validation_passed_native_acceptance_partial",
+  "taskComplete": false,
+  "run": "takeover-hello-full02",
+  "buildDuration": "10m",
+  "desktopTests": {
+    "run": "takeover-hello-full02",
+    "suiteCount": 174,
+    "tests": 946,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0,
+    "time": 315.226,
+    "sourceFiles": 1840,
+    "sourceChangedDuringRun": [],
+    "suites": [
+      {
+        "name": "com.monicapass.kmp.domain.AuthenticatorMigrationTest",
+        "tests": 6,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0,
+        "time": 0.283,
+        "failedMethods": []
+      },
+      {
+        "name": "com.monicapass.kmp.domain.GeneratedSecretAnalysisTest",
+        "tests": 2,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0,
+        "time": 0.012,
+        "failedMethods": []
+      },
+      {
+        "name": "com.monicapass.kmp.domain.GeneratorStrengthTest",
+        "tests": 3,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0,
+        "time": 0.314,
+        "failedMethods": []
+      },
+      {
+        "name": "com.monicapass.kmp.domain.LocalSteamIdentityTest",
+        "tests": 4,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0,
+        "time": 0.022,
+        "failedMethods": []
+      },
+      {
+        "name": "com.monicapass.kmp.domain.PasskeyDiagnosticsTest",
+        "tests": 1,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0,
+        "time": 0.013,
+        "failedMethods": []
+      },
+      {
+        "name": "com.monicapass.kmp.domain.PasswordGeneratorTest",
+        "tests": 8,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0,
+        "time": 0.304,
+        "failedMethods": []
+      },
+      {
+        "name": "com.monicapass.kmp.domain.PasswordSecurityAnalyzerTest",
+        "tests": 1,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0,
+        "time": 0.035,
+        "failedMethods": []
+      },
+      {
+        "name": "com.monicapass.kmp.domain.ProductCapabilitiesTest",
+        "tests": 4,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0,
+        "time": 0.007,
+        "failedMethods": []
+      },
+      {
+        "name": "com.monicapass.kmp.domain.QrImportTest",
+        "tests": 3,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0,
+        "time": 0.04,
+        "failedMethods": []
+      },
+      {
+        "name": "com.monicapass.kmp.domain.UiCustomizationPreferencesTest",
+        "tests": 4,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0,
+        "time": 0.012,
+        "failedMethods": []
+      },
+      {
+        "name": "com.monicapass.kmp.domain.VaultOtpGeneratorTest",
+        "tests": 11,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0,
+        "time": 0.042,
+        "failedMethods": []
+      },
+      {
+        "name": "com.monicapass.kmp.domain.WifiMetadataCodecTest",
+        "tests": 5,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0,
+        "time": 0.066,
+        "failedMethods": []
+      },
+      {
+        "name": "com.monicapass.kmp.domain.WordPasswordTest",
+        "tests": 2,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0,
+        "time": 0.008,
+        "failedMethods": []
+      },
+      {
+        "name": "com.monicapass.kmp.exchange.BitwardenJsonCodecTest",
+        "tests": 4,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0,
+        "time": 0.161,
+        "failedMethods": []
+      },
+      {
+        "name": "com.monicapass.kmp.exchange.BoundedFileReadTest",
+        "tests": 6,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0,
+        "time": 0.161,
+        "failedMethods": []
+      },
+      {
+        "name": "com.monicapass.kmp.exchange.DesktopExchangeDialogOwnerTest",
+        "tests": 1,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0,
+        "time": 3.109,
+        "failedMethods": []
+      },
+      {
+        "name": "com.monicapass.kmp.exchange.DesktopExportSafetyTest",
+        "tests": 12,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0,
+        "time": 3.875,
+        "failedMethods": []
+      },
+      {
+        "name": "com.monicapass.kmp.exchange.DesktopFileWorkflowTest",
+        "tests": 7,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0,
+        "time": 1.545,
+        "failedMethods": []
+      },
+      {
+        "name": "com.monicapass.kmp.exchange.ExchangeByteWriterTest",
+        "tests": 3,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0,
+        "time": 0.018,
+        "failedMethods": []
+      },
+      {
+        "name": "com.monicapass.kmp.exchange.KeePassKdbxCodecTest",
+        "tests": 3,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0,
+        "time": 2.749,
+        "failedMethods": []
+      },
+      {
+        "name": "com.monicapass.kmp.exchange.LocalSteamFileCodecTest",
+        "tests": 4,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0,
+        "time": 0.35,
+        "failedMethods": []
+      },
+      {
+        "name": "com.monicapass.kmp.exchange.MdbxMigrationBundleCodecTest",
+        "tests": 3,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0,
+        "time": 0.245,
+        "failedMethods": []
+      },
+      {
+        "name": "com.monicapass.kmp.exchange.MdbxProviderCodecTest",
+        "tests": 3,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0,
+        "time": 0.041,
+        "failedMethods": []
+      },
+      {
+        "name": "com.monicapass.kmp.exchange.MonicaAndroidMigrationCodecTest",
+        "tests": 10,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0,
+        "time": 0.403,
+        "failedMethods": []
+      },
+      {
+        "name": "com.monicapass.kmp.exchange.PasswordCsvCodecTest",
+        "tests": 3,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0,
+        "time": 0.014,
+        "failedMethods": []
+      },
+      {
+        "name": "com.monicapass.kmp.exchange.PortableVaultCodecTest",
+        "tests": 3,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0,
+        "time": 0.044,
+        "failedMethods": []
+      },
+      {
+        "name": "com.monicapass.kmp.exchange.SteamMaFileParserTest",
+        "tests": 4,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0,
+        "time": 0.005,
+        "failedMethods": []
+      },
+      {
+        "name": "com.monicapass.kmp.passkey.PasskeyWebAuthnTest",
+        "tests": 4,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0,
+        "time": 0.025,
+        "failedMethods": []
+      },
+      {
+        "name": "com.monicapass.kmp.platform.AttachmentPdfPreviewTest",
+        "tests": 3,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0,
+        "time": 0.495,
+        "failedMethods": []
+      },
+      {
+        "name": "com.monicapass.kmp.platform.AutofillMatchPolicyTest",
+        "tests": 3,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0,
+        "time": 0.004,
+        "failedMethods": []
+      },
+      {
+        "name": "com.monicapass.kmp.platform.BoardingPassBarcodeRendererTest",
+        "tests": 4,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0,
+        "time": 1.19,
+        "failedMethods": []
+      },
+      {
+        "name": "com.monicapass.kmp.platform.BrowserBridgeTest",
+        "tests": 3,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0,
+        "time": 0.633,
+        "failedMethods": []
+      },
+      {
+        "name": "com.monicapass.kmp.platform.DesktopAppFocusObserverTest",
+        "tests": 3,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0,
+        "time": 0.002,
+        "failedMethods": []
+      },
+      {
+        "name": "com.monicapass.kmp.platform.DesktopFillTrayTest",
+        "tests": 4,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0,
+        "time": 0.079,
+        "failedMethods": []
+      },
+      {
+        "name": "com.monicapass.kmp.platform.DesktopGlobalFillPolicyTest",
+        "tests": 8,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0,
+        "time": 0.132,
+        "failedMethods": []
+      },
+      {
+        "name": "com.monicapass.kmp.platform.DesktopLaunchRequestTest",
+        "tests": 2,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0,
+        "time": 0.016,
+        "failedMethods": []
+      },
+      {
+        "name": "com.monicapass.kmp.platform.DesktopLifecycleLockControllerTest",
+        "tests": 5,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0,
+        "time": 0.279,
+        "failedMethods": []
+      },
+      {
+        "name": "com.monicapass.kmp.platform.DesktopQrCodeRendererTest",
+        "tests": 2,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0,
+        "time": 0.239,
+        "failedMethods": []
+      },
+      {
+        "name": "com.monicapass.kmp.platform.DesktopSensitiveClipboardTest",
+        "tests": 5,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0,
+        "time": 0.264,
+        "failedMethods": []
+      },
+      {
+        "name": "com.monicapass.kmp.platform.DesktopTrayMenuInteractionTest",
+        "tests": 3,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0,
+        "time": 3.204,
+        "failedMethods": []
+      },
+      {
+        "name": "com.monicapass.kmp.platform.DesktopWindowsDiagnosticsTest",
+        "tests": 1,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0,
+        "time": 0.011,
+        "failedMethods": []
+      },
+      {
+        "name": "com.monicapass.kmp.platform.DesktopWorkspaceInstanceTest",
+        "tests": 1,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0,
+        "time": 0.015,
+        "failedMethods": []
+      },
+      {
+        "name": "com.monicapass.kmp.platform.DesktopWorkspacePreferencesTest",
+        "tests": 8,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0,
+        "time": 0.099,
+        "failedMethods": []
+      },
+      {
+        "name": "com.monicapass.kmp.platform.DesktopWorkspaceProcessLockTest",
+        "tests": 3,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0,
+        "time": 1.772,
+        "failedMethods": []
+      },
+      {
+        "name": "com.monicapass.kmp.platform.ExternalAttachmentGatewayTest",
+        "tests": 7,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0,
+        "time": 0.378,
+        "failedMethods": []
+      },
+      {
+        "name": "com.monicapass.kmp.platform.globalfill.GlobalFillPickerInteractionTest",
+        "tests": 10,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0,
+        "time": 4.759,
+        "failedMethods": []
+      },
+      {
+        "name": "com.monicapass.kmp.platform.globalfill.WindowsAccessibilityBackendTest",
+        "tests": 8,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0,
+        "time": 2.523,
+        "failedMethods": []
+      },
+      {
+        "name": "com.monicapass.kmp.platform.globalfill.WindowsAccessibilityFillTest",
+        "tests": 12,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0,
+        "time": 0.049,
+        "failedMethods": []
+      },
+      {
+        "name": "com.monicapass.kmp.platform.GlobalFillShortcutTest",
+        "tests": 4,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0,
+        "time": 0.004,
+        "failedMethods": []
+      },
+      {
+        "name": "com.monicapass.kmp.platform.JvmSshKeyGeneratorTest",
+        "tests": 2,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0,
+        "time": 0.694,
+        "failedMethods": []
+      },
+      {
+        "name": "com.monicapass.kmp.platform.JvmUpdateDeliveryTest",
+        "tests": 3,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0,
+        "time": 0.029,
+        "failedMethods": []
+      },
+      {
+        "name": "com.monicapass.kmp.platform.NativeMessagingProtocolTest",
+        "tests": 3,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0,
+        "time": 0.084,
+        "failedMethods": []
+      },
+      {
+        "name": "com.monicapass.kmp.platform.PhotoCaptureFilesTest",
+        "tests": 2,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0,
+        "time": 0.023,
+        "failedMethods": []
+      },
+      {
+        "name": "com.monicapass.kmp.platform.PhotoImportProcessorTest",
+        "tests": 6,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0,
+        "time": 2.115,
+        "failedMethods": []
+      },
+      {
+        "name": "com.monicapass.kmp.platform.ScheduledBackupPolicyTest",
+        "tests": 2,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0,
+        "time": 0.003,
+        "failedMethods": []
+      },
+      {
+        "name": "com.monicapass.kmp.platform.SecureSecretEnvelopeTest",
+        "tests": 3,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0,
+        "time": 0.004,
+        "failedMethods": []
+      },
+      {
+        "name": "com.monicapass.kmp.platform.WalletBarcodeRoundTripTest",
+        "tests": 2,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0,
+        "time": 0.465,
+        "failedMethods": []
+      },
+      {
+        "name": "com.monicapass.kmp.platform.WindowsDeliveryAssetsTest",
+        "tests": 2,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0,
+        "time": 0.006,
+        "failedMethods": []
+      },
+      {
+        "name": "com.monicapass.kmp.platform.WindowsDpapiSecretStoreTest",
+        "tests": 6,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0,
+        "time": 0.141,
+        "failedMethods": []
+      },
+      {
+        "name": "com.monicapass.kmp.platform.WindowsGlobalHotkeyTest",
+        "tests": 8,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0,
+        "time": 0.04,
+        "failedMethods": []
+      },
+      {
+        "name": "com.monicapass.kmp.platform.WindowsHelloAuthenticatorTest",
+        "tests": 7,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0,
+        "time": 0.034,
+        "failedMethods": []
+      },
+      {
+        "name": "com.monicapass.kmp.platform.WindowsHelloRuntimeTest",
+        "tests": 14,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0,
+        "time": 1.183,
+        "failedMethods": []
+      },
+      {
+        "name": "com.monicapass.kmp.presentation.AuthenticatorMigrationStateTest",
+        "tests": 6,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0,
+        "time": 0.211,
+        "failedMethods": []
+      },
+      {
+        "name": "com.monicapass.kmp.presentation.BiometricUnlockStateTest",
+        "tests": 10,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0,
+        "time": 0.533,
+        "failedMethods": []
+      },
+      {
+        "name": "com.monicapass.kmp.presentation.BitwardenSendVaultAppStateTest",
+        "tests": 5,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0,
+        "time": 0.101,
+        "failedMethods": []
+      },
+      {
+        "name": "com.monicapass.kmp.presentation.BoardingPassScanStateTest",
+        "tests": 3,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0,
+        "time": 0.037,
+        "failedMethods": []
+      },
+      {
+        "name": "com.monicapass.kmp.presentation.DesktopDropAndCloseSafetyTest",
+        "tests": 6,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0,
+        "time": 0.242,
+        "failedMethods": []
+      },
+      {
+        "name": "com.monicapass.kmp.presentation.DesktopWorkspaceStateTest",
+        "tests": 7,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0,
+        "time": 0.013,
+        "failedMethods": []
+      },
+      {
+        "name": "com.monicapass.kmp.presentation.EmbeddedWalletDetailAccessTest",
+        "tests": 7,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0,
+        "time": 0.894,
+        "failedMethods": []
+      },
+      {
+        "name": "com.monicapass.kmp.presentation.EmbeddedWalletDraftSessionTest",
+        "tests": 5,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0,
+        "time": 0.376,
+        "failedMethods": []
+      },
+      {
+        "name": "com.monicapass.kmp.presentation.LocalNavigationPolicyTest",
+        "tests": 6,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0,
+        "time": 0.001,
+        "failedMethods": []
+      },
+      {
+        "name": "com.monicapass.kmp.presentation.LocalPageSearchStateTest",
+        "tests": 1,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0,
+        "time": 0.017,
+        "failedMethods": []
+      },
+      {
+        "name": "com.monicapass.kmp.presentation.LocalSteamBindingStateTest",
+        "tests": 6,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0,
+        "time": 0.696,
+        "failedMethods": []
+      },
+      {
+        "name": "com.monicapass.kmp.presentation.LocalSteamEditStateTest",
+        "tests": 6,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0,
+        "time": 0.541,
+        "failedMethods": []
+      },
+      {
+        "name": "com.monicapass.kmp.presentation.LocalSteamImportStateTest",
+        "tests": 7,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0,
+        "time": 0.659,
+        "failedMethods": []
+      },
+      {
+        "name": "com.monicapass.kmp.presentation.LocalVaultLifecycleTest",
+        "tests": 8,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0,
+        "time": 0.132,
+        "failedMethods": []
+      },
+      {
+        "name": "com.monicapass.kmp.presentation.NavigationSettingsMigrationTest",
+        "tests": 2,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0,
+        "time": 0.058,
+        "failedMethods": []
+      },
+      {
+        "name": "com.monicapass.kmp.presentation.PasswordContentOwnerAccessTest",
+        "tests": 10,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0,
+        "time": 3.616,
+        "failedMethods": []
+      },
+      {
+        "name": "com.monicapass.kmp.presentation.PasswordDisplayPolicyTest",
+        "tests": 7,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0,
+        "time": 0.012,
+        "failedMethods": []
+      },
+      {
+        "name": "com.monicapass.kmp.presentation.PhotoImportStateTest",
+        "tests": 6,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0,
+        "time": 0.225,
+        "failedMethods": []
+      },
+      {
+        "name": "com.monicapass.kmp.presentation.SavedAttachmentDetailAccessTest",
+        "tests": 5,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0,
+        "time": 0.251,
+        "failedMethods": []
+      },
+      {
+        "name": "com.monicapass.kmp.presentation.SteamVaultAppStateTest",
+        "tests": 6,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0,
+        "time": 0.098,
+        "failedMethods": []
+      },
+      {
+        "name": "com.monicapass.kmp.presentation.VaultAppStateTest",
+        "tests": 13,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0,
+        "time": 0.199,
+        "failedMethods": []
+      },
+      {
+        "name": "com.monicapass.kmp.presentation.VaultExchangeStateTest",
+        "tests": 7,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0,
+        "time": 0.122,
+        "failedMethods": []
+      },
+      {
+        "name": "com.monicapass.kmp.send.JvmBitwardenSendServiceTest",
+        "tests": 12,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0,
+        "time": 0.739,
+        "failedMethods": []
+      },
+      {
+        "name": "com.monicapass.kmp.steam.JvmSteamAuthenticationServiceTest",
+        "tests": 5,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0,
+        "time": 0.139,
+        "failedMethods": []
+      },
+      {
+        "name": "com.monicapass.kmp.steam.JvmSteamCommunityServiceTest",
+        "tests": 5,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0,
+        "time": 0.068,
+        "failedMethods": []
+      },
+      {
+        "name": "com.monicapass.kmp.sync.DefaultSyncCoordinatorTest",
+        "tests": 9,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0,
+        "time": 0.118,
+        "failedMethods": []
+      },
+      {
+        "name": "com.monicapass.kmp.sync.OneDriveRemoteObjectTransportTest",
+        "tests": 1,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0,
+        "time": 0.07,
+        "failedMethods": []
+      },
+      {
+        "name": "com.monicapass.kmp.sync.RemoteTransportTest",
+        "tests": 5,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0,
+        "time": 0.03,
+        "failedMethods": []
+      },
+      {
+        "name": "com.monicapass.kmp.sync.WebDavRemoteObjectTransportTest",
+        "tests": 1,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0,
+        "time": 0.037,
+        "failedMethods": []
+      },
+      {
+        "name": "com.monicapass.kmp.ui.AttachmentCarouselInteractionTest",
+        "tests": 7,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0,
+        "time": 14.355,
+        "failedMethods": []
+      },
+      {
+        "name": "com.monicapass.kmp.ui.AttachmentPreviewInteractionTest",
+        "tests": 6,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0,
+        "time": 0.942,
+        "failedMethods": []
+      },
+      {
+        "name": "com.monicapass.kmp.ui.components.SensitiveDetailInteractionTest",
+        "tests": 3,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0,
+        "time": 1.492,
+        "failedMethods": []
+      },
+      {
+        "name": "com.monicapass.kmp.ui.CustomMaterialColorSchemeTest",
+        "tests": 4,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0,
+        "time": 0.09,
+        "failedMethods": []
+      },
+      {
+        "name": "com.monicapass.kmp.ui.desktop.DesktopEditorDragInteractionTest",
+        "tests": 3,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0,
+        "time": 0.952,
+        "failedMethods": []
+      },
+      {
+        "name": "com.monicapass.kmp.ui.desktop.DesktopKeyboardInteractionTest",
+        "tests": 8,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0,
+        "time": 0.308,
+        "failedMethods": []
+      },
+      {
+        "name": "com.monicapass.kmp.ui.desktop.DesktopMouseAndLayoutInteractionTest",
+        "tests": 14,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0,
+        "time": 6.121,
+        "failedMethods": []
+      },
+      {
+        "name": "com.monicapass.kmp.ui.desktop.DesktopRangeSelectionTest",
+        "tests": 3,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0,
+        "time": 0.0,
+        "failedMethods": []
+      },
+      {
+        "name": "com.monicapass.kmp.ui.desktop.WalletListDragInteractionTest",
+        "tests": 6,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0,
+        "time": 3.175,
+        "failedMethods": []
+      },
+      {
+        "name": "com.monicapass.kmp.ui.DesktopAppearanceInteractionTest",
+        "tests": 3,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0,
+        "time": 1.999,
+        "failedMethods": []
+      },
+      {
+        "name": "com.monicapass.kmp.ui.DesktopLargeDataInteractionTest",
+        "tests": 1,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0,
+        "time": 3.227,
+        "failedMethods": []
+      },
+      {
+        "name": "com.monicapass.kmp.ui.DesktopWorkspaceSafetyInteractionTest",
+        "tests": 5,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0,
+        "time": 10.961,
+        "failedMethods": []
+      },
+      {
+        "name": "com.monicapass.kmp.ui.generator.GeneratorMigrationPolicyTest",
+        "tests": 3,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0,
+        "time": 0.275,
+        "failedMethods": []
+      },
+      {
+        "name": "com.monicapass.kmp.ui.icons.BrandIconCatalogTest",
+        "tests": 5,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0,
+        "time": 0.003,
+        "failedMethods": []
+      },
+      {
+        "name": "com.monicapass.kmp.ui.icons.BundledBrandIconsTest",
+        "tests": 2,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0,
+        "time": 5.861,
+        "failedMethods": []
+      },
+      {
+        "name": "com.monicapass.kmp.ui.icons.EmojiIconSupportTest",
+        "tests": 12,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0,
+        "time": 0.001,
+        "failedMethods": []
+      },
+      {
+        "name": "com.monicapass.kmp.ui.LocalDesktopComposeAcceptanceTest",
+        "tests": 1,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0,
+        "time": 6.935,
+        "failedMethods": []
+      },
+      {
+        "name": "com.monicapass.kmp.ui.LocalSteamDetailInteractionTest",
+        "tests": 8,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0,
+        "time": 4.937,
+        "failedMethods": []
+      },
+      {
+        "name": "com.monicapass.kmp.ui.LocalSteamListInteractionTest",
+        "tests": 7,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0,
+        "time": 7.656,
+        "failedMethods": []
+      },
+      {
+        "name": "com.monicapass.kmp.ui.LocalSteamPageInteractionTest",
+        "tests": 6,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0,
+        "time": 4.028,
+        "failedMethods": []
+      },
+      {
+        "name": "com.monicapass.kmp.ui.MigrationAuthenticationInteractionTest",
+        "tests": 4,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0,
+        "time": 3.401,
+        "failedMethods": []
+      },
+      {
+        "name": "com.monicapass.kmp.ui.MigrationAuthenticatorEditorInteractionTest",
+        "tests": 4,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0,
+        "time": 3.833,
+        "failedMethods": []
+      },
+      {
+        "name": "com.monicapass.kmp.ui.MigrationAuthenticatorGestureInteractionTest",
+        "tests": 8,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0,
+        "time": 10.647,
+        "failedMethods": []
+      },
+      {
+        "name": "com.monicapass.kmp.ui.MigrationEmbeddedWalletCopyInteractionTest",
+        "tests": 3,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0,
+        "time": 7.237,
+        "failedMethods": []
+      },
+      {
+        "name": "com.monicapass.kmp.ui.MigrationEmbeddedWalletDetailInteractionTest",
+        "tests": 3,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0,
+        "time": 19.692,
+        "failedMethods": []
+      },
+      {
+        "name": "com.monicapass.kmp.ui.MigrationEmbeddedWalletEditorInteractionTest",
+        "tests": 5,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0,
+        "time": 22.423,
+        "failedMethods": []
+      },
+      {
+        "name": "com.monicapass.kmp.ui.MigrationGeneratorInteractionTest",
+        "tests": 4,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0,
+        "time": 4.805,
+        "failedMethods": []
+      },
+      {
+        "name": "com.monicapass.kmp.ui.MigrationGoogleAuthenticatorInteractionTest",
+        "tests": 5,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0,
+        "time": 3.381,
+        "failedMethods": []
+      },
+      {
+        "name": "com.monicapass.kmp.ui.MigrationNavigationInteractionTest",
+        "tests": 2,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0,
+        "time": 1.536,
+        "failedMethods": []
+      },
+      {
+        "name": "com.monicapass.kmp.ui.MigrationOfflineIconInteractionTest",
+        "tests": 7,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0,
+        "time": 8.021,
+        "failedMethods": []
+      },
+      {
+        "name": "com.monicapass.kmp.ui.MigrationPasswordContentOwnerInteractionTest",
+        "tests": 4,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0,
+        "time": 9.949,
+        "failedMethods": []
+      },
+      {
+        "name": "com.monicapass.kmp.ui.MigrationPasswordDetailOrderInteractionTest",
+        "tests": 3,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0,
+        "time": 7.137,
+        "failedMethods": []
+      },
+      {
+        "name": "com.monicapass.kmp.ui.MigrationPasswordOtpInteractionTest",
+        "tests": 2,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0,
+        "time": 2.424,
+        "failedMethods": []
+      },
+      {
+        "name": "com.monicapass.kmp.ui.MigrationWalletNoteInteractionTest",
+        "tests": 11,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0,
+        "time": 9.521,
+        "failedMethods": []
+      },
+      {
+        "name": "com.monicapass.kmp.ui.MonicaLocalizationTest",
+        "tests": 2,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0,
+        "time": 0.014,
+        "failedMethods": []
+      },
+      {
+        "name": "com.monicapass.kmp.ui.MonicaResourceFormattingTest",
+        "tests": 1,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0,
+        "time": 0.03,
+        "failedMethods": []
+      },
+      {
+        "name": "com.monicapass.kmp.ui.NoteDetailInteractionTest",
+        "tests": 8,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0,
+        "time": 10.001,
+        "failedMethods": []
+      },
+      {
+        "name": "com.monicapass.kmp.ui.NoteDraftEditorInteractionTest",
+        "tests": 9,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0,
+        "time": 6.785,
+        "failedMethods": []
+      },
+      {
+        "name": "com.monicapass.kmp.ui.password.EmbeddedWalletCopyMappingTest",
+        "tests": 4,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0,
+        "time": 0.002,
+        "failedMethods": []
+      },
+      {
+        "name": "com.monicapass.kmp.ui.password.EmbeddedWalletDraftAdapterTest",
+        "tests": 7,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0,
+        "time": 0.007,
+        "failedMethods": []
+      },
+      {
+        "name": "com.monicapass.kmp.ui.password.IndependentCredentialDraftTest",
+        "tests": 6,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0,
+        "time": 0.005,
+        "failedMethods": []
+      },
+      {
+        "name": "com.monicapass.kmp.ui.password.MigrationPasswordInteractionTest",
+        "tests": 13,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0,
+        "time": 35.603,
+        "failedMethods": []
+      },
+      {
+        "name": "com.monicapass.kmp.ui.password.PasswordDetailContentPlanTest",
+        "tests": 5,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0,
+        "time": 0.003,
+        "failedMethods": []
+      },
+      {
+        "name": "com.monicapass.kmp.ui.password.PasswordDetailScopeTest",
+        "tests": 6,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0,
+        "time": 0.003,
+        "failedMethods": []
+      },
+      {
+        "name": "com.monicapass.kmp.ui.password.PasswordEditorPanePolicyTest",
+        "tests": 4,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0,
+        "time": 0.001,
+        "failedMethods": []
+      },
+      {
+        "name": "com.monicapass.kmp.ui.password.PasswordEmbeddedWalletDetailProjectionTest",
+        "tests": 4,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0,
+        "time": 0.001,
+        "failedMethods": []
+      },
+      {
+        "name": "com.monicapass.kmp.ui.password.PasswordListPolicyTest",
+        "tests": 10,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0,
+        "time": 0.002,
+        "failedMethods": []
+      },
+      {
+        "name": "com.monicapass.kmp.ui.password.PasswordProjectMigrationTest",
+        "tests": 17,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0,
+        "time": 0.014,
+        "failedMethods": []
+      },
+      {
+        "name": "com.monicapass.kmp.ui.PhotoImportInteractionTest",
+        "tests": 9,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0,
+        "time": 5.966,
+        "failedMethods": []
+      },
+      {
+        "name": "com.monicapass.kmp.ui.secondary.AuthenticatorEditorDraftTest",
+        "tests": 5,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0,
+        "time": 0.002,
+        "failedMethods": []
+      },
+      {
+        "name": "com.monicapass.kmp.ui.secondary.BoardingPassCodeInteractionTest",
+        "tests": 6,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0,
+        "time": 0.91,
+        "failedMethods": []
+      },
+      {
+        "name": "com.monicapass.kmp.ui.secondary.EpochDateFormatterTest",
+        "tests": 2,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0,
+        "time": 0.001,
+        "failedMethods": []
+      },
+      {
+        "name": "com.monicapass.kmp.ui.secondary.MarkdownPreviewParityTest",
+        "tests": 7,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0,
+        "time": 0.002,
+        "failedMethods": []
+      },
+      {
+        "name": "com.monicapass.kmp.ui.secondary.NoteContentCodecTest",
+        "tests": 8,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0,
+        "time": 0.006,
+        "failedMethods": []
+      },
+      {
+        "name": "com.monicapass.kmp.ui.secondary.NoteEditorMotionFrameTest",
+        "tests": 2,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0,
+        "time": 0.039,
+        "failedMethods": []
+      },
+      {
+        "name": "com.monicapass.kmp.ui.secondary.VaultCardCropGeometryTest",
+        "tests": 7,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0,
+        "time": 0.004,
+        "failedMethods": []
+      },
+      {
+        "name": "com.monicapass.kmp.ui.secondary.WalletBillingCodecTest",
+        "tests": 2,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0,
+        "time": 0.002,
+        "failedMethods": []
+      },
+      {
+        "name": "com.monicapass.kmp.ui.secondary.WalletBoardingPassParityTest",
+        "tests": 4,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0,
+        "time": 0.001,
+        "failedMethods": []
+      },
+      {
+        "name": "com.monicapass.kmp.ui.secondary.WalletCommonNameSourceTest",
+        "tests": 4,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0,
+        "time": 0.004,
+        "failedMethods": []
+      },
+      {
+        "name": "com.monicapass.kmp.ui.secondary.WalletNoteOrderParityTest",
+        "tests": 4,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0,
+        "time": 0.001,
+        "failedMethods": []
+      },
+      {
+        "name": "com.monicapass.kmp.ui.secondary.WalletPaymentExpiryEditTest",
+        "tests": 7,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0,
+        "time": 0.001,
+        "failedMethods": []
+      },
+      {
+        "name": "com.monicapass.kmp.ui.secondary.WalletPoliciesTest",
+        "tests": 5,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0,
+        "time": 0.003,
+        "failedMethods": []
+      },
+      {
+        "name": "com.monicapass.kmp.ui.secondary.WalletStackMotionParityTest",
+        "tests": 12,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0,
+        "time": 0.006,
+        "failedMethods": []
+      },
+      {
+        "name": "com.monicapass.kmp.ui.settings.CustomColorMathTest",
+        "tests": 3,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0,
+        "time": 0.003,
+        "failedMethods": []
+      },
+      {
+        "name": "com.monicapass.kmp.ui.VaultAccessAppearanceInteractionTest",
+        "tests": 8,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0,
+        "time": 1.397,
+        "failedMethods": []
+      },
+      {
+        "name": "com.monicapass.kmp.ui.WalletAttachmentCarouselInteractionTest",
+        "tests": 3,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0,
+        "time": 1.747,
+        "failedMethods": []
+      },
+      {
+        "name": "com.monicapass.kmp.ui.WalletCommonNameInteractionTest",
+        "tests": 7,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0,
+        "time": 4.547,
+        "failedMethods": []
+      },
+      {
+        "name": "com.monicapass.kmp.ui.WalletDraftEditorInteractionTest",
+        "tests": 5,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0,
+        "time": 3.047,
+        "failedMethods": []
+      },
+      {
+        "name": "com.monicapass.kmp.ui.WindowsLocalUsabilityInteractionTest",
+        "tests": 8,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0,
+        "time": 7.964,
+        "failedMethods": []
+      },
+      {
+        "name": "com.monicapass.kmp.vault.ArchitectureMigrationPersistenceTest",
+        "tests": 12,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0,
+        "time": 0.173,
+        "failedMethods": []
+      },
+      {
+        "name": "com.monicapass.kmp.vault.AuthenticatorMigrationPersistenceTest",
+        "tests": 6,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0,
+        "time": 0.072,
+        "failedMethods": []
+      },
+      {
+        "name": "com.monicapass.kmp.vault.AuthenticatorReorderPersistenceTest",
+        "tests": 6,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0,
+        "time": 0.081,
+        "failedMethods": []
+      },
+      {
+        "name": "com.monicapass.kmp.vault.CommonNameTemplatePersistenceTest",
+        "tests": 3,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0,
+        "time": 0.043,
+        "failedMethods": []
+      },
+      {
+        "name": "com.monicapass.kmp.vault.IndependentCredentialPersistenceTest",
+        "tests": 8,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0,
+        "time": 0.141,
+        "failedMethods": []
+      },
+      {
+        "name": "com.monicapass.kmp.vault.LocalEmbeddedWalletCopyTest",
+        "tests": 12,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0,
+        "time": 1.734,
+        "failedMethods": []
+      },
+      {
+        "name": "com.monicapass.kmp.vault.LocalSteamImportReliabilityTest",
+        "tests": 12,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0,
+        "time": 0.516,
+        "failedMethods": []
+      },
+      {
+        "name": "com.monicapass.kmp.vault.LocalSteamListPersistenceTest",
+        "tests": 7,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0,
+        "time": 0.776,
+        "failedMethods": []
+      },
+      {
+        "name": "com.monicapass.kmp.vault.RecoveryQuestionsMigrationTest",
+        "tests": 3,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0,
+        "time": 0.091,
+        "failedMethods": []
+      },
+      {
+        "name": "com.monicapass.kmp.vault.SecureAttachmentContentTest",
+        "tests": 4,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0,
+        "time": 0.043,
+        "failedMethods": []
+      },
+      {
+        "name": "com.monicapass.kmp.vault.SecureVaultServiceTest",
+        "tests": 13,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0,
+        "time": 0.191,
+        "failedMethods": []
+      },
+      {
+        "name": "com.monicapass.kmp.vault.VaultRestoreFileSafetyTest",
+        "tests": 7,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0,
+        "time": 0.721,
+        "failedMethods": []
+      },
+      {
+        "name": "com.monicapass.kmp.vault.VaultSessionRevocationTest",
+        "tests": 6,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0,
+        "time": 0.071,
+        "failedMethods": []
+      },
+      {
+        "name": "com.monicapass.kmp.vault.VaultWorkerDispatchTest",
+        "tests": 1,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0,
+        "time": 0.018,
+        "failedMethods": []
+      }
+    ]
+  },
+  "windowsDistributionBuildPassed": true,
+  "sharedAndroidCompilePassed": true,
+  "sourceManifestSha256": "e9af52d14dac8b4b975d611c55ace2eab8d8ecdfb0a87fd787b05c0d513021e8",
+  "distributionFiles": 217,
+  "applicationJar": "composeApp-desktop-d1a889a8e4987acda24448b9797a7c.jar",
+  "applicationJarSha256": "5306e9b5564e2902d768891c031099005b6b94dbde7c81e19777e11d7042026f",
+  "launcherSha256": "d5fa1043b7a0f9477801b19e3306690bb3cf3beefc755dcb7dd736b2032c105f",
+  "packagedUiaHelperMatchesSource": true,
+  "historicalFailuresRetained": [
+    "takeover-target01",
+    "takeover-target02",
+    "takeover-full01",
+    "takeover-wallet01",
+    "takeover-wallet-diagnostic01",
+    "takeover-full03",
+    "takeover-keyboard-native01",
+    "takeover-hello-target01: compile failed before tests; stale copied menu XML excluded",
+    "takeover-hello-target02: test compilation failed before methods ran",
+    "takeover-hello-target03: 178/181; three UI test-contract failures retained",
+    "takeover-hello-input05: new settings fixture clock/timeout compile errors before methods ran"
+  ],
+  "nativeInputAcceptancePassed": false,
+  "commitPushReleaseOrInstallerDeliveryPerformed": false,
+  "nativeAttempt": {
+    "date": "2026-11-17",
+    "status": "partial_native_acceptance",
+    "taskComplete": false,
+    "runtime": "native-debug01; full04 app with fixture-restricted screen-capture facade overlay; loose compiled class directories on classpath",
+    "fixture": "independent synthetic encrypted workspace, freshly prepared and cold verified; no user vault",
+    "userAuthorization": "User explicitly requested a debug version without screenshot protection, then command-driven control analogous to Android adb.",
+    "checks": {
+      "nativeUnlock": true,
+      "searchIconAndSyntheticQueryOneResult": true,
+      "repeatedSearchShortcutWithFocusedFieldPreservesQuery": true,
+      "ctrlFAfterFocusClear": false,
+      "nativeCtrlAltSpacePicker": true,
+      "exactSyntheticUsernameAndPasswordViaAppUiAutomationFill": true,
+      "automaticSubmitCount": 0,
+      "explicitKeyboardFallback": "not run; automatic approval rejected launch-and-test command with blocked by policy, no detailed reason"
+    },
+    "fillEvidence": {
+      "event": "snapshot",
+      "pid": 82472,
+      "fixtureMode": "App",
+      "usernameMatches": true,
+      "passwordMatches": true,
+      "usernameLength": 27,
+      "passwordLength": 18,
+      "enterCount": 0,
+      "rawPath": "raw/native-globalfill-fixture/native-target-events.jsonl"
+    },
+    "keyboardFailure": "Native AWT trace confirms Ctrl+F delivery with modifier128, but no focused Compose child means the host preview handler is not reached. Regression takeover-keyboard-native01 fails; production host fallback focus fixes all8 keyboard tests in takeover-keyboard-native02. Full05 and native recheck pending.",
+    "limitations": [
+      "Debug capture exclusion is intentionally disabled only for the synthetic directory; screenshot protection itself is not validated by this run.",
+      "Only one local standard WinForms login target and one account were filled; no universal software or browser document binding claim.",
+      "Runtime used loose compiled class directories before its app JAR; follow-up uses distribution JAR only and must recheck the final build.",
+      "Native keyboard fallback, tray persistence/conflict, target expiry/cancel/lock, file chooser/drop, Chinese IME and complete layout/lifecycle acceptance remain open."
+    ],
+    "cleanup": "Owned debug app and WinForms target stopped by matching PID and creation ticks; raw/native-command-cleanup01.json. Synthetic data preserved. No commit/push/release/installer delivery.",
+    "freshFixtureColdOpen": {
+      "passed": true,
+      "counts": {
+        "passwordCount": 40,
+        "noteCount": 24,
+        "cardCount": 8,
+        "authenticatorCount": 4
+      },
+      "preparedSha256": "4fc6f93be1dd7e408fea3c940c74b61392ac946c4090c5fc7b0228099ba1d590",
+      "coldVerifiedSha256": "4fc6f93be1dd7e408fea3c940c74b61392ac946c4090c5fc7b0228099ba1d590",
+      "unchangedAtColdVerification": true
+    },
+    "historicalFixtureNote": "The pre-reset fixture ciphertext mismatch is preserved in native-app03-fixture-history.json and native-workspace-fixture-before-reset-20261117. The fresh reset manifest must not be used to rewrite that historical comparison."
+  },
+  "activeFollowUp": "Shared menu and security analysis design completed; configured native Hello and prior OS desktop acceptance remain pending",
+  "sharedLockInput": {
+    "shape": "28dp capsule outline with inside hint and accessible name",
+    "sharedAndroidCompilationPassed": true,
+    "candidateEnterGuardCovered": true,
+    "offscreenLightDarkRenderingHashes": {
+      "vault-access-dark.png": "015fb02d3d4fd217d7ea982ed16c61d23705df277e1acd99d7fd9840705ed16e",
+      "vault-access-light.png": "27b72e2bb129ed0d3c30459b039f9486e192e66c34bd28fd54684174f941c9bb"
+    },
+    "nativeWindowsLockInputAcceptancePassed": false
+  },
+  "windowsHello": {
+    "focusedRun": "takeover-hello-input06",
+    "focusedTests": {
+      "run": "takeover-hello-input06",
+      "suiteCount": 1,
+      "tests": 8,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "time": 9.246,
+      "sourceFiles": 1840,
+      "sourceChangedDuringRun": []
+    },
+    "packagedHelperMatchesSource": true,
+    "helperSha256": "7a09553c9ed48868da3006ea5b9841823107849b8437538c76ff2dc3a69e6efa",
+    "nativeNonInteractiveProbe": {
+      "run": "hello-native02",
+      "recordedAt": "2026-11-17T19:00:19.4734204+08:00",
+      "helperSha256": "7A09553C9ED48868DA3006EA5B9841823107849B8437538C76FF2DC3A69E6EFA",
+      "osVersion": "10.0.27919.0",
+      "records": [
+        {
+          "operation": "check",
+          "status": "DeviceNotPresent",
+          "elapsedMillis": 2196,
+          "exitCode": 0,
+          "stderr": "",
+          "ownerHwnd": 0,
+          "promptRequested": false
+        },
+        {
+          "operation": "verify",
+          "status": "InvalidOwner",
+          "elapsedMillis": 1240,
+          "exitCode": 0,
+          "stderr": "",
+          "ownerHwnd": 0,
+          "promptRequested": false
+        }
+      ],
+      "realConfiguredHelloVerification": false
+    },
+    "configuredNativeHelloVerificationPassed": false,
+    "protectionBoundary": "Explicit window-bound user consent plus current-user DPAPI; no TPM or Hello-sealed key release claim",
+    "passwordFallbackPreserved": true,
+    "automaticDesktopPrompt": false,
+    "nativePending": [
+      "configured PIN/biometric enrollment and unlock",
+      "native prompt cancel/close and cold restart"
+    ]
+  },
+  "modernTrayMenu": {
+    "productionMenu": "Owned Compose M3 popup; no legacy AWT PopupMenu attached in production",
+    "actions": [
+      "global fill",
+      "open Monica",
+      "lock vault",
+      "exit"
+    ],
+    "targetLifetime": "Exact descriptor captured before popup activation; original 60-second expiry retained",
+    "focusedRun": "takeover-menu-target02",
+    "focusedTests": {
+      "run": "takeover-menu-target02",
+      "suiteCount": 22,
+      "tests": 137,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "time": 66.815,
+      "sourceFiles": 1835,
+      "sourceChangedDuringRun": []
+    },
+    "newMenuMethodsPassed": 3,
+    "newFakeTrayMethodPassed": 1,
+    "offscreenRenderingHashes": {
+      "tray-menu-dark.png": "840b11a1eee83e2c9c3ae18dcf7db362544a80eb562ad3993ce882510030f823",
+      "tray-menu-light.png": "510707494c58c5a1c9092d8a384d2bc09491c1755c03732355a97c26624fd317"
+    },
+    "nativeActionsAccepted": false
+  },
+  "nativeWindowAppearance": {
+    "darkCaptionAndSurfaceRgb": [
+      20,
+      18,
+      24
+    ],
+    "lightCaptionAndSurfaceRgb": [
+      248,
+      249,
+      255
+    ],
+    "captionMatchesSurface": true,
+    "mainAndPopupMonicaIconsObserved": true,
+    "popupNativeCornerExcluded": true,
+    "dwmColorGetterSupported": false,
+    "provenance": "native-chrome-final01, before new menu source; not a native check of the new menu"
+  },
+  "nativeFollowUp": {
+    "provenance": "native-debug02 and tasks/validation/NEW-CHAT-TAKEOVER-AUDIT-20261117.md",
+    "runtime": "Built distribution JARs plus the explicitly authorized synthetic-fixture capture-only facade",
+    "ctrlFAfterFocusClearPassed": true,
+    "explicitKeyboardFallback": "Later explicitly authorized keyboard-only WPF target; canValue=false/canKeyboard=true; exact password equality and zero Enter",
+    "representativeChecks": [
+      "password draft cancel/save/lock",
+      "note/wallet resize",
+      "Unicode export and chooser directory memory",
+      "custom hotkey activation"
+    ],
+    "importEvidence": "Existing import-preview record is a successful 77-item import, not cancelled review",
+    "naturalExitAccepted": false,
+    "cleanup": "Exact PID/creation identity Stop-Process; not natural application Exit"
+  },
+  "interactiveAcceptancePending": [
+    "new native tray actions, natural exit and shortcut persistence after restart",
+    "Explorer drag and cancelled import review",
+    "IME candidate confirmation",
+    "final cold-window appearance and representative background resume",
+    "configured PIN/biometric enrollment and unlock",
+    "native prompt cancel/close and cold restart"
+  ],
+  "userDesktopConstraint": "No global pointer/keyboard injection or foreground takeover while user works; broader later permission has not yet arrived",
+  "latestAutomatedFollowUp": {
+    "scope": "Android-aligned menus and security analysis",
+    "run": "takeover-parity-full01",
+    "suiteCount": 175,
+    "tests": 958,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0,
+    "sourceFiles": 1848,
+    "distributionFiles": 217,
+    "applicationJarSha256": "7e4d4e1d456b7f2b10e4ec993f8a31860f63c4f3fb0c99b0b5d6ebca499eeec9",
+    "sourceChangedDuringRun": [],
+    "windowsDistributionBuildPassed": true,
+    "sharedAndroidCompilationPassed": true,
+    "scopeComplete": true,
+    "desktopEpicComplete": false,
+    "detailedReport": "android-menus-security-20261117-result.json"
+  }
+}

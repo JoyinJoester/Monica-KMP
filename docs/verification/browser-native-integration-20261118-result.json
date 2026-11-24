@@ -1,0 +1,67 @@
+{
+  "acceptedAt": "2026-11-18T11:44:39.597027+08:00",
+  "browserIntegrationAccepted": true,
+  "portablePasskeyInteroperabilityAccepted": true,
+  "coreFull": {
+    "run": "takeover-browser-full13",
+    "suiteCount": 201,
+    "tests": 1166,
+    "failures": 1,
+    "errors": 0,
+    "skipped": 0,
+    "time": 510.087,
+    "sourceFiles": 1948,
+    "sourceChangedDuringRun": []
+  },
+  "finalFocused": {
+    "run": "takeover-browser-final14",
+    "suiteCount": 12,
+    "tests": 85,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0,
+    "time": 20.53,
+    "sourceFiles": 1949,
+    "sourceChangedDuringRun": []
+  },
+  "currentMethodsPassedAcrossRuns": 1166,
+  "singleFullBatchGreen": false,
+  "buildDuration": "3m 43s",
+  "nativeBrowser": {
+    "passed": true,
+    "nativeMessaging": true,
+    "registration": true,
+    "assertion": true,
+    "signatureVerified": true,
+    "exactLoginFill": true,
+    "submitCount": 0,
+    "replacedFieldRejected": true,
+    "abortSignalCancelled": true,
+    "navigationCancelled": true,
+    "tabSwitchCancelled": true,
+    "registryRestored": true
+  },
+  "nativeHost": {
+    "passed": true,
+    "operations": 4,
+    "fills": 2,
+    "received": 7,
+    "coldEncryptedRead": true
+  },
+  "finalSourceFiles": 1949,
+  "coreToFinalDelta": [
+    "browserExtension/background.js",
+    "browserExtension/manifest.json",
+    "composeApp/src/desktopTest/kotlin/com/monicapass/kmp/platform/WindowsDeliveryAssetsTest.kt",
+    "composeApp/src/desktopTest/resources/verification/native-registration-lifecycle.ps1"
+  ],
+  "distributionFiles": 220,
+  "packagedLauncherMatches": true,
+  "packagedHostClassesMatch": true,
+  "packagedInstallersMatch": true,
+  "unmodifiedExtensionCopy": true,
+  "originalAndroidReferenceHashesUnchanged": true,
+  "androidSystemProviderEnabled": false,
+  "nativeDesktopHelloAcceptance": false,
+  "commercialGoalComplete": false
+}

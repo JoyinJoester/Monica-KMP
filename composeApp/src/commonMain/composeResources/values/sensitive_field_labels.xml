@@ -1,0 +1,4 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="field_barcode_linear_too_wide">This barcode needs more screen width. Rotate your device or use a QR code.</string>
+</resources>

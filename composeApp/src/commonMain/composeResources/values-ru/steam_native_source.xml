@@ -1,0 +1,9 @@
+<resources>
+    <string name="pc_steam_native_scope">Аккаунты читаются непосредственно из этой базы. Обновление сеанса сохраняется только в исходной записи после проверки её текущей версии.</string>
+    <string name="pc_steam_native_stale">Источник заблокирован или изменён. Откройте базу заново и снова выберите источник.</string>
+    <string name="pc_steam_native_reload">Перечитать аккаунты</string>
+    <string name="pc_steam_native_checking">Проверка аккаунтов…</string>
+    <string name="pc_steam_native_refresh_session">Обновить сеанс</string>
+    <string name="pc_steam_native_readonly">Для обновления сеанса нужна доступная для записи исходная запись с проверенным Steam ID. Локальные копии остаются отдельными.</string>
+    <string name="pc_steam_native_open">Использовать эту базу в Steam</string>
+</resources>

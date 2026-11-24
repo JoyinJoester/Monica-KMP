@@ -1,0 +1,47 @@
+package com.monicapass.kmp.ui.generator
+
+import androidx.compose.foundation.layout.*
+import androidx.compose.runtime.*
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.layout.Layout
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.unit.Constraints
+import androidx.compose.ui.unit.dp
+import com.monicapass.kmp.ui.desktop.DesktopSplitHandle
+import com.monicapass.kmp.ui.desktop.desktopSplitWidth
+
+/** Measuring the same two trees preserves controls and focus without moving between lazy compositions. */
+@Composable
+internal fun DesktopGeneratorPanels(modifier: Modifier = Modifier,
+    options: @Composable () -> Unit, result: @Composable () -> Unit) {
+    BoxWithConstraints(modifier.fillMaxSize()) {
+        val available = maxWidth
+        val wide = available >= 900.dp
+        var requestedWidth by rememberSaveable { mutableStateOf<Float?>(null) }
+        val split = desktopSplitWidth(requestedWidth?.dp ?: (available * .40f).coerceIn(340.dp, 520.dp), available)
+        Layout(modifier = Modifier.fillMaxSize(), content = {
+            Box(Modifier.testTag("desktop_master_list")) { options() }
+            Box(Modifier.testTag("desktop_master_detail")) { result() }
+            if (wide) DesktopSplitHandle(split, available, { requestedWidth = it.value })
+        }) { children, constraints ->
+            val width = constraints.maxWidth
+            val height = constraints.maxHeight
+            if (wide) {
+                val listWidth = split.roundToPx()
+                val handleWidth = 10.dp.roundToPx()
+                val list = children[0].measure(Constraints.fixed(listWidth, height))
+                val detail = children[1].measure(Constraints.fixed((width - listWidth - handleWidth).coerceAtLeast(0), height))
+                val handle = children[2].measure(Constraints.fixed(handleWidth, height))
+                layout(width, height) {
+                    list.placeRelative(0, 0); handle.placeRelative(listWidth, 0); detail.placeRelative(listWidth + handleWidth, 0)
+                }
+            } else {
+                val resultHeight = 320.dp.roundToPx().coerceAtMost(height / 3)
+                val list = children[0].measure(Constraints.fixed(width, height - resultHeight))
+                val detail = children[1].measure(Constraints.fixed(width, resultHeight))
+                layout(width, height) { detail.placeRelative(0, 0); list.placeRelative(0, resultHeight) }
+            }
+        }
+    }
+}

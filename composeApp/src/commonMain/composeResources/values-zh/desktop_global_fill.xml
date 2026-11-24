@@ -1,0 +1,35 @@
+<resources>
+    <string name="global_fill_title">全局填充</string>
+    <string name="global_fill_shortcut">快捷键</string>
+    <string name="global_fill_close">关闭</string>
+    <string name="global_fill_shortcut_hint">输入 Ctrl+Alt+Space 等组合；冲突时保留原有可用快捷键。</string>
+    <string name="global_fill_shortcut_invalid">此快捷键无效或已被 Windows 保留。</string>
+    <string name="global_fill_apply">应用</string>
+    <string name="global_fill_locked">请先解锁 Monica，再选择账号。</string>
+    <string name="global_fill_unlock">解锁 Monica</string>
+    <string name="global_fill_no_target">请聚焦目标输入框后按快捷键；当前没有受支持的外部目标。</string>
+    <string name="global_fill_target">目标：%1$s</string>
+    <string name="global_fill_search">搜索账号</string>
+    <string name="global_fill_unnamed">未命名账号</string>
+    <string name="global_fill_choose_field">选择要填充的字段</string>
+    <string name="global_fill_keyboard_permission">允许向此目标输入框发送键盘输入</string>
+    <string name="global_fill_login">填充登录表单</string>
+    <string name="global_fill_username">账号</string>
+    <string name="global_fill_password">密码</string>
+    <string name="global_fill_otp">当前动态码</string>
+    <string name="global_fill_no_submit">仅发送选择的字段，不会自动提交表单。</string>
+    <string name="global_fill_unsupported">不支持此输入框或动态码类型，请聚焦受支持的输入框后重新唤起。</string>
+    <string name="global_fill_stale">目标已改变或过期，请聚焦正确的输入框后重新唤起。</string>
+    <string name="global_fill_partial">所选字段可能已改变，尚未确认填充完成。请先检查目标，再决定是否重试。</string>
+    <string name="global_fill_failed">操作失败，所选字段可能已改变。请先检查目标，再决定是否重试。</string>
+    <string name="global_fill_timeout">操作超时，所选字段可能已改变。请先检查目标，再决定是否重试。</string>
+    <string name="global_fill_shortcut_conflict">此快捷键已被其他应用占用，原有可用快捷键仍然有效。</string>
+    <string name="global_fill_shortcut_unavailable">Windows 无法注册全局快捷键。</string>
+    <string name="global_fill_shortcut_save_failed">此快捷键在本次运行中有效，但未能保存偏好。</string>
+    <string name="global_fill_open_monica">打开 Monica</string>
+    <string name="global_fill_lock">锁定保险库</string>
+    <string name="global_fill_exit">退出 Monica</string>
+    <string name="global_fill_placement">填充窗口位置</string>
+    <string name="global_fill_floating">悬浮 · 拖动标题移动</string>
+    <string name="global_fill_fixed">固定 · 右下角</string>
+</resources>

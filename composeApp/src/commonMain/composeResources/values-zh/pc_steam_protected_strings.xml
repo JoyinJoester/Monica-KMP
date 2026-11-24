@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="pc_steam_protected_open">查看当前 Steam 验证码</string>
+    <string name="pc_steam_protected_title">Steam 验证码</string>
+    <string name="pc_steam_protected_copy">确认并复制当前码</string>
+    <string name="pc_steam_protected_scope">仅本次读取当前验证码。复制需要再次确认主密码。</string>
+    <string name="pc_steam_protected_expiry">本次 30 秒窗口结束后隐藏验证码。再次查看需要确认主密码。</string>
+</resources>

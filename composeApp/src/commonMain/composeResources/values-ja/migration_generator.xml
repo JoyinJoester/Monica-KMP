@@ -1,0 +1,19 @@
+<resources>
+    <string name="generator_create_password">このパスワードで項目を作成</string>
+    <string name="generator_create_username">このユーザー名で項目を作成</string>
+    <string name="gpg_copy_fingerprint">フィンガープリントをコピー</string>
+    <string name="gpg_copy_private">秘密鍵をコピー</string>
+    <string name="gpg_copy_public">公開鍵をコピー</string>
+    <string name="gpg_days">%1$d 日</string>
+    <string name="gpg_email">メールアドレス（任意）</string>
+    <string name="gpg_expiry">有効期限</string>
+    <string name="gpg_export_pair">鍵ペアをエクスポート</string>
+    <string name="gpg_export_private">秘密鍵をエクスポート</string>
+    <string name="gpg_export_public">公開鍵をエクスポート</string>
+    <string name="gpg_name">名前</string>
+    <string name="gpg_no_expiry">有効期限なし</string>
+    <string name="gpg_options">生成オプション</string>
+    <string name="gpg_passphrase">パスフレーズ（任意）</string>
+    <string name="gpg_title">GPG 鍵</string>
+    <string name="legacy_ui_security_level">セキュリティレベル</string>
+</resources>

@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="dock_edit">Edit Dock</string>
+    <string name="dock_done">Done</string>
+    <string name="dock_hide">Hide from Dock</string>
+    <string name="dock_add">Add to Dock</string>
+    <string name="dock_hidden">Hidden</string>
+    <string name="dock_hidden_empty">Drag here to hide</string>
+    <string name="dock_hide_item">Hide %1$s from Dock</string>
+</resources>

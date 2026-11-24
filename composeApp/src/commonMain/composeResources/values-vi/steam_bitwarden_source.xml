@@ -1,0 +1,4 @@
+<resources>
+    <string name="pc_steam_bitwarden_scope">Đọc tệp maFile đính kèm có dấu Steam và có thể đọc trong Bitwarden. Bỏ qua tệp chưa tải lên xong, mục yêu cầu xác minh lại mật khẩu và định dạng chưa hỗ trợ.</string>
+    <string name="pc_steam_bitwarden_readonly">Đọc nguồn Bitwarden gốc · chưa hỗ trợ ghi lại phiên.</string>
+</resources>

@@ -1,0 +1,4 @@
+<resources>
+    <string name="kmp_update_channel_unavailable">KMP 发布通道暂不可用，或尚无公开版本。暂时无法确认当前版本是否最新。</string>
+    <string name="kmp_update_platform_unavailable">KMP 已有新版本，但尚未发布可明确匹配当前平台的安装包。</string>
+</resources>

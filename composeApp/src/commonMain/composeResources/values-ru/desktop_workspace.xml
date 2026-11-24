@@ -1,0 +1,7 @@
+<resources>
+    <string name="desktop_discard_title">Отменить несохранённые изменения?</string>
+    <string name="desktop_discard_message">Текущие изменения будут отменены. Нажмите «Отмена», чтобы вернуться к редактору и сохранить их.</string>
+    <string name="desktop_discard_action">Отменить изменения и продолжить</string>
+    <string name="desktop_close_blocked_title">Подождите перед закрытием окна</string>
+    <string name="desktop_close_blocked_message">Операция ещё выполняется или не удалось сохранить черновик заметки. Оставьте окно открытым и повторите попытку после завершения операции.</string>
+</resources>

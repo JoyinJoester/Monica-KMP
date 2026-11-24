@@ -1,0 +1,15 @@
+<resources>
+    <string name="pc_send_pending">Результат последней отправки «%1$s» не подтверждён. Обновите список и проверьте сервер перед изменениями. Незавершённый файловый Send может потребовать удаления на сервере.</string>
+    <string name="pc_send_review">Я проверил результат на сервере</string>
+    <string name="pc_send_review_confirm">Подтвердить проверку отправки?</string>
+    <string name="pc_send_review_warning">Будет записано подтверждение проверки и разрешены новые изменения. Это не повторяет и не отменяет прошлую операцию и не доказывает её успех. Сохраните нужные элементы на сервере.</string>
+    <string name="pc_send_edit">Изменить Send</string>
+    <string name="pc_send_renew">Продлить на дни (1–30; пусто — сохранить даты)</string>
+    <string name="pc_send_password_keep">Сохранить пароль доступа</string>
+    <string name="pc_send_password_replace">Заменить пароль доступа</string>
+    <string name="pc_send_password_remove">Удалить пароль доступа</string>
+    <string name="pc_send_failed">Результат операции не подтверждён. Локальные записи сохранены. Проверьте соединение и обновите список.</string>
+    <string name="pc_send_completed">Операция завершена</string>
+    <string name="pc_send_enable_navigation">Показать Send в настройках навигации</string>
+    <string name="pc_send_use_account">Использовать %1$s · %2$s</string>
+</resources>

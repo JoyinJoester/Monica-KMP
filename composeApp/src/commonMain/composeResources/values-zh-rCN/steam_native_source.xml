@@ -1,0 +1,9 @@
+<resources>
+    <string name="pc_steam_native_scope">账号直接读取此数据库。核验当前版本后，会话更新只保存到原项目。</string>
+    <string name="pc_steam_native_stale">来源已锁定或修改。请重新打开数据库并选择来源。</string>
+    <string name="pc_steam_native_reload">重新读取账号</string>
+    <string name="pc_steam_native_checking">正在核验账号…</string>
+    <string name="pc_steam_native_refresh_session">刷新会话</string>
+    <string name="pc_steam_native_readonly">更新会话需要可写的原生项目和已核验的 Steam ID。本机副本独立保留。</string>
+    <string name="pc_steam_native_open">在 Steam 中使用此数据库</string>
+</resources>

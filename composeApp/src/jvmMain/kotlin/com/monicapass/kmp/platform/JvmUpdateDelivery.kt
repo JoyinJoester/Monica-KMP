@@ -68,44 +68,72 @@ private class JvmUpdateHttpTransport(
 
 class JvmUpdateDelivery internal constructor(
     private val transport: UpdateHttpTransport = JvmUpdateHttpTransport(),
-    private val json: Json = Json { ignoreUnknownKeys = true; isLenient = true },
+    private val json: Json = Json { ignoreUnknownKeys = true },
+    private val platform: UpdatePlatform = UpdatePlatform.WINDOWS_X64,
 ) : UpdateDelivery {
     override val isAvailable: Boolean = true
 
-    override suspend fun checkLatestRelease(currentVersion: String): Result<UpdateRelease> = runCatching {
+    override suspend fun checkLatestRelease(currentVersion: String): Result<UpdateRelease> = try {
+        Result.success(checkRelease(currentVersion))
+    } catch (cancelled: CancellationException) {
+        throw cancelled
+    } catch (failure: Exception) {
+        Result.failure(failure)
+    }
+
+    private suspend fun checkRelease(currentVersion: String): UpdateRelease {
+        compareReleaseVersions(currentVersion, currentVersion)
+        val repository = com.monicapass.kmp.KmpBuildInfo.RELEASE_REPOSITORY
+        val releaseBase = "https://github.com/$repository/releases"
         val request = UpdateHttpRequest(
             method = "GET",
-            url = RELEASE_API_URL,
+            url = "https://api.github.com/repos/$repository/releases/latest",
             headers = mapOf(
                 "Accept" to "application/vnd.github+json",
                 "User-Agent" to "Monica-KMP",
             ),
         )
         val response = transport.execute(request)
+        // GitHub also returns 404 for private/unavailable repositories: do not call this up-to-date.
+        if (response.statusCode == 404) return UpdateRelease(currentVersion, currentVersion, null,
+            releaseBase, null, null, null, channelAvailable = false)
         require(response.statusCode in 200..299) { "GitHub Releases request failed: HTTP ${response.statusCode}" }
         require(response.body.isNotEmpty()) { "GitHub Releases response is empty" }
         val release = json.decodeFromString(GitHubRelease.serializer(), response.body.decodeToString())
-        val latestVersion = release.tagName.trim()
-        require(latestVersion.isNotBlank() && release.htmlUrl.startsWith("https://github.com/")) {
-            "GitHub release response is invalid"
-        }
-        val apk = release.assets.firstOrNull { asset ->
-            asset.name.endsWith(".apk", ignoreCase = true) ||
-                asset.contentType.equals("application/vnd.android.package-archive", ignoreCase = true)
-        }
-        UpdateRelease(
+        val latestVersion = release.tagName
+        require(!release.draft && !release.prerelease && isStableReleaseVersion(latestVersion)) { "A stable KMP release is required" }
+        require(release.htmlUrl == "$releaseBase/tag/$latestVersion") { "Unexpected release repository or tag" }
+        val asset = release.assets.filter { asset ->
+            val name = asset.name.lowercase()
+            val kmp = name.contains("monica") && name.contains("kmp")
+            val matches = when (platform) {
+                UpdatePlatform.WINDOWS_X64 -> kmp && name.endsWith(".msi") &&
+                    !Regex("(?:^|[-_. ])(?:arm64|aarch64|x86|i386)(?:[-_. ]|$)").containsMatchIn(name)
+                UpdatePlatform.ANDROID -> kmp && name.endsWith(".apk") &&
+                    (name.contains("universal") || !Regex("(?:arm64|armeabi|x86|aarch64)").containsMatchIn(name))
+            }
+            matches && asset.size > 0 && trustedAssetUrl(asset.downloadUrl, "$releaseBase/download/$latestVersion/", asset.name)
+        }.singleOrNull()
+        return UpdateRelease(
             currentVersion = currentVersion,
             latestVersion = latestVersion,
             releaseName = release.name?.takeIf(String::isNotBlank),
             releaseUrl = release.htmlUrl,
-            apkAssetName = apk?.name,
-            apkDownloadUrl = apk?.downloadUrl,
+            assetName = asset?.name,
+            downloadUrl = asset?.downloadUrl,
             releaseNotes = release.body?.takeIf(String::isNotBlank),
         )
     }
 
-    private companion object {
-        const val RELEASE_API_URL = "https://api.github.com/repos/Monica-Pass/Monica/releases/latest"
+    private fun trustedAssetUrl(value: String, prefix: String, name: String): Boolean = runCatching {
+        val uri = URI(value)
+        uri.scheme == "https" && uri.host == "github.com" && uri.port == -1 && uri.userInfo == null &&
+            uri.rawQuery == null && uri.rawFragment == null && uri.path == URI(prefix).path + name &&
+            name.isNotBlank() && name.none { it == '/' || it == '\\' || it.isISOControl() } && name !in setOf(".", "..")
+    }.getOrDefault(false)
+
+    companion object {
+        fun forAndroid(): JvmUpdateDelivery = JvmUpdateDelivery(platform = UpdatePlatform.ANDROID)
     }
 }
 
@@ -116,6 +144,8 @@ private data class GitHubRelease(
     val name: String? = null,
     val body: String? = null,
     val assets: List<GitHubReleaseAsset> = emptyList(),
+    val draft: Boolean = false,
+    val prerelease: Boolean = false,
 )
 
 @Serializable
@@ -123,4 +153,5 @@ private data class GitHubReleaseAsset(
     val name: String,
     @SerialName("browser_download_url") val downloadUrl: String,
     @SerialName("content_type") val contentType: String? = null,
+    val size: Long = 0,
 )

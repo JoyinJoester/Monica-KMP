@@ -1,0 +1,132 @@
+{
+  "status": "verified",
+  "tests": {
+    "suites": 206,
+    "tests": 1207,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0,
+    "seconds": 181.857
+  },
+  "frozenInputs": 2026,
+  "androidReferences": 130,
+  "packageFiles": 220,
+  "packageBytes": 194784059,
+  "matchingClasses": 8,
+  "resources": [
+    {
+      "locale": "values",
+      "keys": 96,
+      "newKeys": 7
+    },
+    {
+      "locale": "values-zh",
+      "keys": 96,
+      "newKeys": 7
+    },
+    {
+      "locale": "values-ja",
+      "keys": 96,
+      "newKeys": 7
+    },
+    {
+      "locale": "values-ru",
+      "keys": 96,
+      "newKeys": 7
+    },
+    {
+      "locale": "values-vi",
+      "keys": 96,
+      "newKeys": 7
+    }
+  ],
+  "runtimeChanges": [
+    {
+      "path": "Monica-KMP\\composeApp\\src\\jvmMain\\kotlin\\com\\monicapass\\kmp\\send\\JvmBitwardenSendService.kt",
+      "sha256": "2af7ffbe7dd029da24799c011e1d3d41b48b1a8ff1a079fefd09e111b75fa961",
+      "bytes": 42952
+    },
+    {
+      "path": "Monica-KMP\\composeApp\\src\\jvmMain\\kotlin\\com\\monicapass\\kmp\\providers\\bitwarden\\BitwardenNativeDocument.kt",
+      "sha256": "0e4819e9363a8aa8adc8dfe1e7406ebd9a74a4483b13bfb3d8d4d4dc28344f52",
+      "bytes": 21434
+    },
+    {
+      "path": "Monica-KMP\\composeApp\\src\\jvmMain\\kotlin\\com\\monicapass\\kmp\\providers\\bitwarden\\JvmBitwardenVaultService.kt",
+      "sha256": "6d47292008f486443a84a1475a3a318aef0645bf5b70c82a3bcab05b1537c9c9",
+      "bytes": 42475
+    },
+    {
+      "path": "Monica-KMP\\composeApp\\src\\desktopTest\\kotlin\\com\\monicapass\\kmp\\presentation\\BitwardenReliabilityStateTest.kt",
+      "sha256": "0f0c8671ef3f1dc29c9d1a8d4d05c3599ff45ed0d00f9ea92d5b668c638d233f",
+      "bytes": 10535
+    },
+    {
+      "path": "Monica-KMP\\composeApp\\src\\desktopTest\\kotlin\\com\\monicapass\\kmp\\presentation\\ProviderWorkspaceStateTest.kt",
+      "sha256": "ac5939a6397fe63c768641d5ce2b2baef83be761103884375e447c41b3ca74a4",
+      "bytes": 20009
+    },
+    {
+      "path": "Monica-KMP\\composeApp\\src\\desktopTest\\kotlin\\com\\monicapass\\kmp\\ui\\providers\\ProviderWorkspaceInteractionTest.kt",
+      "sha256": "1f52212836279363a81cc623bdeff39b804b2196ef73abf24c2bc784ab49b9f7",
+      "bytes": 25150
+    },
+    {
+      "path": "Monica-KMP\\composeApp\\src\\desktopTest\\kotlin\\com\\monicapass\\kmp\\providers\\bitwarden\\JvmBitwardenVaultServiceTest.kt",
+      "sha256": "6ecbe5d540d58a62ec87b8a77cbf138d1d66fe9fd6450144d5a173d4104e9b0a",
+      "bytes": 39223
+    },
+    {
+      "path": "Monica-KMP\\composeApp\\src\\commonMain\\kotlin\\com\\monicapass\\kmp\\presentation\\ProviderWorkspaceState.kt",
+      "sha256": "09ac7d50c1d745043f2bd19edaae54e80f28e434bde691ccfa1a801aa2f20834",
+      "bytes": 39477
+    },
+    {
+      "path": "Monica-KMP\\composeApp\\src\\commonMain\\kotlin\\com\\monicapass\\kmp\\send\\BitwardenSendService.kt",
+      "sha256": "88644a6b995e5d178beb414176e632c769dd846456d68e1a0628a3610d4c55dd",
+      "bytes": 6900
+    },
+    {
+      "path": "Monica-KMP\\composeApp\\src\\commonMain\\kotlin\\com\\monicapass\\kmp\\ui\\providers\\NativeFieldLabels.kt",
+      "sha256": "9e23a14db23f1e82b76104f6a0af2e63a5a4e2afa22882c8199a3ea93a92db2b",
+      "bytes": 3771
+    },
+    {
+      "path": "Monica-KMP\\composeApp\\src\\commonMain\\kotlin\\com\\monicapass\\kmp\\ui\\providers\\ProviderWorkspaceScreen.kt",
+      "sha256": "343e06aaffa675bbc3e269029112bd69c1ce1a729154e96cd2143c7aff93a22b",
+      "bytes": 56431
+    },
+    {
+      "path": "Monica-KMP\\composeApp\\src\\commonMain\\kotlin\\com\\monicapass\\kmp\\providers\\bitwarden\\BitwardenVaultService.kt",
+      "sha256": "17bb7cbeae876416890cbfe385eb6b00da9d90691bf3562ae2c3df498f52df43",
+      "bytes": 9592
+    },
+    {
+      "path": "Monica-KMP\\composeApp\\src\\commonMain\\composeResources\\values\\provider_strings.xml",
+      "sha256": "2ef33bddcf781caa3612c34b505f15479c79f0817f32b214a03374c3ff0ca5e0",
+      "bytes": 7981
+    },
+    {
+      "path": "Monica-KMP\\composeApp\\src\\commonMain\\composeResources\\values-ja\\provider_strings.xml",
+      "sha256": "b0f3ace1ddb1b77bb6f4d9993bfc2ce6188add9a374bad8c2cdc76c4ae301cd0",
+      "bytes": 9056
+    },
+    {
+      "path": "Monica-KMP\\composeApp\\src\\commonMain\\composeResources\\values-ru\\provider_strings.xml",
+      "sha256": "2f2c602667efdc8b42c83f0a4e7e9b76de7d415da185a381907c445f05b979c4",
+      "bytes": 10766
+    },
+    {
+      "path": "Monica-KMP\\composeApp\\src\\commonMain\\composeResources\\values-vi\\provider_strings.xml",
+      "sha256": "19e925292402591962510424e3831b1587d6a337a69a7a3e96ed47d9fd50a9c9",
+      "bytes": 8736
+    },
+    {
+      "path": "Monica-KMP\\composeApp\\src\\commonMain\\composeResources\\values-zh\\provider_strings.xml",
+      "sha256": "be2528d73773af54be30eb34579ccf0d204216c291ff886195c6a874cff9c459",
+      "bytes": 7582
+    }
+  ],
+  "packageManifestSha256": "eb583e274c920f23f4c85d47f8f4edf92ccd4e7c2af64d7a1a6ceb04988dfd9b",
+  "classManifestSha256": "9fc34599fd21ca115b6dfe6d436ffb8883de4ab235fc09389d504e941ccd83ca"
+}

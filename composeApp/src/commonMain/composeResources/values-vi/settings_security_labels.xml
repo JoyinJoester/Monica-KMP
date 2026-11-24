@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="settings_security_duration_seconds">%1$d giây</string>
+    <string name="clipboard_auto_clear_title">Xóa bảng nhớ tạm</string>
+    <string name="clipboard_auto_clear_never">Không bao giờ</string>
+    <string name="clipboard_auto_clear_seconds">%1$d giây</string>
+</resources>

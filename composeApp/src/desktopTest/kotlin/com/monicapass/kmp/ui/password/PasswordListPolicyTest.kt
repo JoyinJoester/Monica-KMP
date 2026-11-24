@@ -9,7 +9,7 @@ import com.monicapass.kmp.domain.VaultSecureItem
 import com.monicapass.kmp.domain.VaultSecureItemType
 import com.monicapass.kmp.domain.generateVaultOtp
 import com.monicapass.kmp.presentation.PasswordSourceFilter
-import com.monicapass.kmp.ui.screens.passwordAddButtonConfig
+import com.monicapass.kmp.ui.navigation.passwordAddButtonConfig
 import kotlin.test.Test
 import kotlin.test.assertEquals
 

@@ -10,6 +10,7 @@ import java.util.concurrent.ConcurrentHashMap
 import javax.crypto.Cipher
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.ensureActive
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
@@ -39,9 +40,29 @@ class JvmSteamAuthenticationService(
 
     private val pendingSessions = ConcurrentHashMap<String, PendingSession>()
 
-    override suspend fun beginCredentialLogin(
-        accountName: String,
-        password: String,
+    override suspend fun beginAuthenticator(enrollment: SteamEnrollment): SteamEnrollmentStart {
+        val request = SteamEnrollmentProtocol.beginRequest(enrollment, System.currentTimeMillis() / 1000)
+        val bytes = try { callProtobuf("ITwoFactorService", "AddAuthenticator", request,
+            enrollment.session.accessToken, requireAcknowledgement = true) }
+        catch (failure: SteamAuthApiException) {
+            if (failure.eResult in setOf(29, 73, 84)) return SteamEnrollmentStart.Rejected(requireNotNull(failure.eResult))
+            throw failure
+        }
+        return try { SteamEnrollmentProtocol.parseBegin(enrollment, bytes) } finally { bytes.fill(0) }
+    }
+
+    override suspend fun finalizeAuthenticator(enrollment: SteamEnrollment, activationCode: String): SteamEnrollmentFinish {
+        val request = SteamEnrollmentProtocol.finishRequest(enrollment, activationCode, System.currentTimeMillis() / 1000)
+        val bytes = callProtobuf("ITwoFactorService", "FinalizeAddAuthenticator", request,
+            enrollment.session.accessToken, requireAcknowledgement = true)
+        return try { SteamEnrollmentProtocol.parseFinish(bytes) } finally { bytes.fill(0) }
+    }
+
+    override suspend fun beginCredentialLogin(accountName: String, password: String): SteamCredentialLoginResult =
+        beginCredentialLoginInternal(accountName, password)
+
+    private suspend fun beginCredentialLoginInternal(
+        accountName: String, password: String, deferPolling: Boolean = false,
     ): SteamCredentialLoginResult {
         val normalizedAccount = accountName.trim()
         if (normalizedAccount.isBlank() || password.isBlank()) {
@@ -96,7 +117,7 @@ class JvmSteamAuthenticationService(
                 challenges = challenges,
             )
             pendingSessions[pendingId] = pending
-            if (challenges.isEmpty()) {
+            if (challenges.isEmpty() && !deferPolling) {
                 pollCredentialTokens(pendingId, pending, MAX_INITIAL_POLL_ATTEMPTS)
             } else {
                 pending.asCredentialChallenge(pendingId)
@@ -234,12 +255,53 @@ class JvmSteamAuthenticationService(
     ): SteamAuthenticatedSession? {
         if (steamId.isBlank() || refreshToken.isBlank()) return null
         return try {
-            generateAccessToken(steamId, refreshToken, accountName = steamId)
+            generateAccessToken(steamId, refreshToken, accountName = steamId)?.also { refreshed ->
+                // Bind the authoritative HTTPS response to the reviewed account. This is a
+                // subject consistency check, not a replacement for server authentication.
+                require(steamIdFromJwt(refreshed.accessToken) == steamId) { "Steam refreshed account mismatch" }
+            }
         } catch (failure: CancellationException) {
             throw failure
         } catch (_: Throwable) {
             null
         }
+    }
+
+    override suspend fun revokeDevice(session: SteamSession, tokenId: String, accountName: String, password: String) {
+        require(session.hasRealSteamId && session.sharedSecret.isNotBlank())
+        val target = requireNotNull(tokenId.toULongOrNull()).also { require(it > 0u) }.toLong()
+        val result = beginCredentialLoginInternal(accountName, password, deferPolling = true)
+        val challenge = result as? SteamCredentialLoginResult.ChallengeRequired ?: error("Steam device authentication failed")
+        val pendingId = challenge.pendingSessionId
+        try {
+            val pending = requireNotNull(pendingSessions[pendingId])
+            require(pending.steamId == session.steamId) { "Steam account mismatch" }
+            require(pending.challenges.isEmpty() || pending.challenges.any { it.confirmationType == SteamLoginChallenge.DEVICE_CODE })
+            val seconds = currentEpochSeconds()
+            val remaining = 30 - seconds % 30
+            if (remaining <= 2) delay((remaining + 1) * 1000)
+            val code = com.monicapass.kmp.domain.evaluateVaultOtp(com.monicapass.kmp.domain.VaultAuthenticatorData(
+                secret = "steam://" + session.sharedSecret, otpType = com.monicapass.kmp.domain.VaultOtpType.STEAM,
+                steamSharedSecretBase64 = session.sharedSecret), currentEpochSeconds()).code
+            require(!code.isNullOrBlank())
+            callProtobuf("IAuthenticationService", "UpdateAuthSessionWithSteamGuardCode", SteamProtoWriter().apply {
+                writeUint64(1, requireNotNull(parseUnsigned64AsSignedLong(pending.clientId)))
+                writeFixed64(2, session.steamId.toLong()); writeString(3, code)
+                writeVarint(4, SteamLoginChallenge.DEVICE_CODE.toLong())
+            }, requireAcknowledgement = true)
+            kotlinx.coroutines.currentCoroutineContext().ensureActive()
+            // This polling request performs the targeted revocation. Send it once; an unknown reply is never replayed.
+            val fields = SteamProtoReader(callProtobuf("IAuthenticationService", "PollAuthSessionStatus", SteamProtoWriter().apply {
+                writeUint64(1, requireNotNull(parseUnsigned64AsSignedLong(pending.clientId)))
+                writeBytes(2, requireNotNull(decodeRequestId(pending.requestId)))
+                writeFixed64(3, target)
+            }, requireAcknowledgement = true)).parseAll()
+            val access = requireNotNull(fields.firstString(4)) { "Unconfirmed Steam device revocation" }
+            val refresh = requireNotNull(fields.firstString(3)) { "Unconfirmed Steam device revocation" }
+            callProtobuf("IAuthenticationService", "RevokeToken", SteamProtoWriter().apply {
+                writeString(1, refresh); writeVarint(2, 1)
+            }, accessToken = access, requireAcknowledgement = true)
+        } finally { pendingSessions.remove(pendingId) }
     }
 
     override fun cancel(pendingSessionId: String) {
@@ -361,6 +423,8 @@ class JvmSteamAuthenticationService(
         iface: String,
         method: String,
         request: SteamProtoWriter,
+        accessToken: String? = null,
+        requireAcknowledgement: Boolean = false,
     ): ByteArray {
         require(iface.matches(SAFE_API_COMPONENT) && method.matches(SAFE_API_COMPONENT)) { "Invalid Steam API method" }
         val encoded = Base64.getEncoder().encodeToString(request.toByteArray())
@@ -369,7 +433,7 @@ class JvmSteamAuthenticationService(
             val response = transport.execute(
                 SteamHttpRequest(
                     method = "POST",
-                    url = "https://$AUTH_HOST/$iface/$method/v1/",
+                    url = "https://$AUTH_HOST/$iface/$method/v1/" + (accessToken?.let { "?access_token=" + urlEncode(it) } ?: ""),
                     headers = mapOf(
                         "User-Agent" to PROTO_USER_AGENT,
                         "Accept" to "application/json, text/plain, */*",
@@ -378,7 +442,7 @@ class JvmSteamAuthenticationService(
                     body = body,
                 ),
             )
-            val eResult = response.header("x-eresult")?.toIntOrNull() ?: ERESULT_OK
+            val eResult = response.header("x-eresult")?.toIntOrNull() ?: if (requireAcknowledgement) -1 else ERESULT_OK
             if (!response.isSuccessful || response.isRedirect || eResult != ERESULT_OK) {
                 throw SteamAuthApiException(
                     response.header("x-error_message")

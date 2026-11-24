@@ -96,8 +96,9 @@ class JvmSteamAuthenticationServiceTest {
 
     @Test
     fun refreshSessionUsesRefreshTokenWithoutExposingItInUrl() = runTest {
+        val access = "e30." + java.util.Base64.getUrlEncoder().withoutPadding().encodeToString("{\"sub\":\"$STEAM_ID\"}".encodeToByteArray()) + ".synthetic"
         val response = SteamProtoWriter().apply {
-            writeString(1, "new-access")
+            writeString(1, access)
             writeString(2, "new-refresh")
         }.toByteArray()
         val transport = QueueTransport(listOf(protoResponse(response)))
@@ -105,10 +106,19 @@ class JvmSteamAuthenticationServiceTest {
 
         val refreshed = service.refreshSession(STEAM_ID, "old-refresh")
 
-        assertEquals("new-access", refreshed?.accessToken)
+        assertEquals(access, refreshed?.accessToken)
         assertEquals("new-refresh", refreshed?.refreshToken)
         assertFalse(transport.requests.single().url.contains("old-refresh"))
         assertFalse(transport.requests.single().body!!.decodeToString().contains("old-refresh"))
+    }
+
+    @Test fun refreshRejectsMissingOrDifferentSubject() = runTest {
+        for (access in listOf("malformed", "e30." + java.util.Base64.getUrlEncoder().withoutPadding()
+            .encodeToString("{\"sub\":\"76561198000000001\"}".encodeToByteArray()) + ".synthetic")) {
+            val transport = QueueTransport(listOf(protoResponse(SteamProtoWriter().apply { writeString(1, access) }.toByteArray())))
+            kotlin.test.assertNull(JvmSteamAuthenticationService(transport).refreshSession(STEAM_ID, "synthetic"))
+            assertEquals(1, transport.requests.size)
+        }
     }
 
     @Test
@@ -131,6 +141,38 @@ class JvmSteamAuthenticationServiceTest {
         assertFailsWith<CancellationException> {
             service.beginCredentialLogin("alice", "super-secret")
         }
+    }
+
+    @Test fun deviceRevocationChecksAccountAndNeverReplaysItsTargetedPoll() = runTest {
+        val key = KeyPairGenerator.getInstance("RSA").apply { initialize(2048) }.generateKeyPair().public as RSAPublicKey
+        fun rsa() = jsonResponse("""{"response":{"publickey_mod":"${key.modulus.toString(16)}","publickey_exp":"${key.publicExponent.toString(16)}","timestamp":"1700000000"}}""")
+        fun begin(id: String) = protoResponse(SteamProtoWriter().apply {
+            writeUint64(1, 1234); writeBytes(2, byteArrayOf(1, 2)); writeUint64(5, id.toLong())
+            writeMessage(4, SteamProtoWriter().apply { writeVarint(1, 3) })
+        }.toByteArray())
+        val session = SteamSession(STEAM_ID, "", "", sharedSecret = "MTIzNDU2Nzg5MDEyMzQ1Njc4OTA=")
+        val mismatch = QueueTransport(listOf(rsa(), begin("76561198000000001")))
+        assertFailsWith<IllegalArgumentException> { JvmSteamAuthenticationService(mismatch).revokeDevice(session, "99", "alice", "synthetic-password") }
+        assertEquals(2, mismatch.requests.size)
+        val calls = mutableListOf<SteamHttpRequest>()
+        val responses = mutableListOf(rsa(), begin(STEAM_ID), protoResponse(byteArrayOf()), protoResponse(SteamProtoWriter().apply {
+            writeString(3, "temporary-refresh"); writeString(4, "temporary-access")
+        }.toByteArray()), protoResponse(byteArrayOf()))
+        val service = JvmSteamAuthenticationService(object : SteamHttpTransport {
+            override suspend fun execute(request: SteamHttpRequest): SteamHttpResponse {
+                calls += request.copy(body = request.body?.copyOf()); return responses.removeAt(0)
+            }
+        })
+        service.revokeDevice(session, "18446744073709551615", "alice", "synthetic-password")
+        assertEquals(1, calls.count { it.url.contains("PollAuthSessionStatus") })
+        val poll = calls.single { it.url.contains("PollAuthSessionStatus") }
+        val fields = SteamProtoReader(Base64.getDecoder().decode(java.net.URLDecoder.decode(poll.body!!.decodeToString().substringAfter('='), "UTF-8"))).parse()
+        assertEquals(1, fields[3]?.wireType)
+        kotlin.test.assertContentEquals(ByteArray(8) { -1 }, fields[3]?.bytes)
+        assertTrue(calls.last().url.contains("RevokeToken"))
+        val unknown = QueueTransport(listOf(rsa(), begin(STEAM_ID), protoResponse(byteArrayOf()), protoResponse(byteArrayOf())))
+        assertFailsWith<IllegalArgumentException> { JvmSteamAuthenticationService(unknown).revokeDevice(session, "99", "alice", "synthetic-password") }
+        assertEquals(1, unknown.requests.count { it.url.contains("PollAuthSessionStatus") })
     }
 
     private fun jsonResponse(body: String) = SteamHttpResponse(

@@ -6,8 +6,14 @@ import android.view.WindowManager
 import androidx.fragment.app.FragmentActivity
 import androidx.activity.compose.setContent
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.setValue
 import com.monicapass.kmp.exchange.AndroidExchangeFileGateway
-import com.monicapass.kmp.sync.JvmRemoteTransportFactory
+import com.monicapass.kmp.exchange.ExchangeReadLimits
+import com.monicapass.kmp.exchange.ExchangeFileTooLargeException
+import com.monicapass.kmp.exchange.readExchangeBytes
+import com.monicapass.kmp.exchange.localizedExchangeReadError
+import com.monicapass.kmp.sync.UnavailableRemoteTransportFactory
 import com.monicapass.kmp.platform.AndroidAppLifecycleLock
 import com.monicapass.kmp.platform.AndroidBiometricAuthenticator
 import com.monicapass.kmp.platform.AndroidKeystoreSecretStore
@@ -16,33 +22,45 @@ import com.monicapass.kmp.platform.ShareInbox
 import com.monicapass.kmp.platform.ShareInput
 import com.monicapass.kmp.platform.AndroidSensitiveClipboard
 import com.monicapass.kmp.platform.AndroidQrScanner
+import com.monicapass.kmp.platform.AndroidPhotoCaptureGateway
+import com.monicapass.kmp.platform.AndroidExternalAttachmentGateway
 import com.monicapass.kmp.platform.AndroidPresentationDiscovery
-import com.monicapass.kmp.platform.AndroidScheduledBackupController
 import com.monicapass.kmp.platform.JvmSshKeyGenerator
-import com.monicapass.kmp.steam.JvmSteamCommunityService
-import com.monicapass.kmp.steam.JvmSteamAuthenticationService
-import com.monicapass.kmp.send.JvmBitwardenSendService
+import com.monicapass.kmp.platform.setPlatformScreenCaptureProtection
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
+import android.widget.Toast
 import androidx.lifecycle.lifecycleScope
 
 class MainActivity : FragmentActivity() {
+    private var appResumed by androidx.compose.runtime.mutableStateOf(false)
     private val shareInbox = ShareInbox()
+    private var shareReadJob: Job? = null
+    private var workspaceState: com.monicapass.kmp.presentation.VaultAppState? = null
+    private var workspaceSuspended = false
+    private lateinit var exchangeGateway: AndroidExchangeFileGateway
+    private lateinit var keepassGateway: com.monicapass.kmp.providers.AndroidLocalKeePassGateway
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         window.addFlags(WindowManager.LayoutParams.FLAG_SECURE)
         val fileGateway = AndroidExchangeFileGateway(this)
-        val remoteTransportFactory = JvmRemoteTransportFactory()
+        exchangeGateway = fileGateway
+        keepassGateway = com.monicapass.kmp.providers.AndroidLocalKeePassGateway(this)
         val lifecycleLock = AndroidAppLifecycleLock(this)
         val biometricAuthenticator = AndroidBiometricAuthenticator(this)
         val secureSecretStore = AndroidKeystoreSecretStore(this)
         val sensitiveClipboard = AndroidSensitiveClipboard(
             getSystemService(android.content.Context.CLIPBOARD_SERVICE) as android.content.ClipboardManager,
         )
-        val qrScanner = AndroidQrScanner(this)
+        val qrScanner = AndroidQrScanner(this, fileGateway)
+        val photoCaptureGateway = AndroidPhotoCaptureGateway(this)
+        val externalAttachmentGateway = AndroidExternalAttachmentGateway(this)
         val presentationDiscovery = AndroidPresentationDiscovery(this)
-        val scheduledBackupController = AndroidScheduledBackupController(this)
         setContent {
             val vaultService = remember {
                 AndroidVaultRuntime.get(this)
@@ -50,7 +68,8 @@ class MainActivity : FragmentActivity() {
             App(
                 vaultService,
                 fileGateway,
-                remoteTransportFactory,
+                UnavailableRemoteTransportFactory,
+                appResumed = appResumed,
                 nowEpochMillis = System::currentTimeMillis,
                 lifecycleLock = lifecycleLock,
                 biometricAuthenticator = biometricAuthenticator,
@@ -58,12 +77,16 @@ class MainActivity : FragmentActivity() {
                 shareInbox = shareInbox,
                 sensitiveClipboard = sensitiveClipboard,
                 qrScanner = qrScanner,
+                photoCaptureGateway = photoCaptureGateway,
+                externalAttachmentGateway = externalAttachmentGateway,
                 presentationDiscovery = presentationDiscovery,
-                scheduledBackupController = scheduledBackupController,
                 sshKeyGenerator = remember { JvmSshKeyGenerator() },
-                steamCommunityService = remember { JvmSteamCommunityService() },
-                steamAuthenticationService = remember { JvmSteamAuthenticationService() },
-                bitwardenSendService = remember { JvmBitwardenSendService() },
+                screenCaptureProtection = { enabled -> setPlatformScreenCaptureProtection(window, enabled) },
+                localKeePassGateway = keepassGateway,
+                backupPayloadStore = remember { com.monicapass.kmp.providers.JvmBackupPayloadStore(java.io.File(filesDir, "pending-providers")) },
+                bitwardenVaultService = remember { com.monicapass.kmp.providers.bitwarden.JvmBitwardenVaultService() },
+                updateDelivery = remember { com.monicapass.kmp.platform.JvmUpdateDelivery.forAndroid() },
+                onStateReady = { workspaceState = it },
             )
         }
         handleShareIntent(intent)
@@ -75,15 +98,65 @@ class MainActivity : FragmentActivity() {
         handleShareIntent(intent)
     }
 
+    override fun onResume() {
+        super.onResume()
+        appResumed = true
+        if (workspaceSuspended) {
+            workspaceSuspended = false
+            val candidate = workspaceState
+            candidate?.providers?.resumeAfterBackground()
+            lifecycleScope.launch {
+                if (candidate != null && candidate === workspaceState && candidate.isUnlocked && appResumed) candidate.providers.hydrate()
+            }
+        }
+    }
+
+    override fun onPause() {
+        appResumed = false
+        if (::exchangeGateway.isInitialized && ::keepassGateway.isInitialized &&
+            (exchangeGateway.isSelectionPending || keepassGateway.isSelectionPending)) workspaceState?.providers?.clearProtectedDetail()
+        else workspaceState?.providers?.cancelProtectedOperation()
+        super.onPause()
+    }
+
+    override fun onStop() {
+        // Preserve the owned SAF result lease; Home/other apps revoke provider plaintext and work.
+        if (::exchangeGateway.isInitialized && ::keepassGateway.isInitialized &&
+            !exchangeGateway.isSelectionPending && !keepassGateway.isSelectionPending) {
+            workspaceState?.providers?.suspendForBackground()
+            workspaceSuspended = true
+        }
+        super.onStop()
+    }
+
     private fun handleShareIntent(intent: Intent?) {
         if (intent?.action != Intent.ACTION_SEND && intent?.action != Intent.ACTION_PROCESS_TEXT) return
-        lifecycleScope.launch(Dispatchers.IO) {
-            runCatching {
+        shareReadJob?.cancel()
+        shareReadJob = lifecycleScope.launch(Dispatchers.IO) {
+            var bytes: ByteArray? = null
+            var submitted = false
+            try {
                 val mime = intent.type ?: "text/plain"
                 val stream = intent.getParcelableExtra<android.net.Uri>(Intent.EXTRA_STREAM)
-                val bytes = stream?.let { uri -> contentResolver.openInputStream(uri)?.use { it.readBytes() } }
+                val limit = ExchangeReadLimits.forShare(mime, stream?.lastPathSegment)
+                bytes = stream?.let { uri ->
+                    require(uri.scheme == "content") { "Shared file must use a content URI" }
+                    contentResolver.openInputStream(uri)?.use { it.readExchangeBytes(limit) }
+                        ?: error("Shared content is unavailable")
+                }
                 val text = intent.getStringExtra(Intent.EXTRA_TEXT)
                     ?: intent.getCharSequenceExtra(Intent.EXTRA_PROCESS_TEXT)?.toString()
+                if (text != null) {
+                    // Binder text is already in memory; cap both characters and its encoded bytes.
+                    if (text.length > limit) throw ExchangeFileTooLargeException(limit)
+                    val encodedText = text.encodeToByteArray()
+                    try {
+                        if (encodedText.size > limit) throw ExchangeFileTooLargeException(limit)
+                    } finally {
+                        encodedText.fill(0)
+                    }
+                }
+                ensureActive()
                 if (bytes != null || !text.isNullOrBlank()) {
                     shareInbox.submit(
                         ShareInput(
@@ -93,7 +166,17 @@ class MainActivity : FragmentActivity() {
                             bytes = bytes,
                         ),
                     )
+                    submitted = true
                 }
+            } catch (cancelled: CancellationException) {
+                throw cancelled
+            } catch (failure: Exception) {
+                val message = localizedExchangeReadError(failure)
+                withContext(Dispatchers.Main.immediate) {
+                    Toast.makeText(this@MainActivity, message, Toast.LENGTH_LONG).show()
+                }
+            } finally {
+                if (!submitted) bytes?.fill(0)
             }
         }
     }

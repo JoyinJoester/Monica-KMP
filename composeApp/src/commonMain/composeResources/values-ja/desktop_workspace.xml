@@ -1,0 +1,7 @@
+<resources>
+    <string name="desktop_discard_title">未保存の変更を破棄しますか？</string>
+    <string name="desktop_discard_message">現在の変更は破棄されます。キャンセルすると編集画面に戻り、変更を保存できます。</string>
+    <string name="desktop_discard_action">破棄して続行</string>
+    <string name="desktop_close_blocked_title">ウィンドウを閉じる前にお待ちください</string>
+    <string name="desktop_close_blocked_message">操作が進行中、またはノートの下書きを保存できませんでした。ウィンドウを開いたままにし、操作終了後に再試行してください。</string>
+</resources>

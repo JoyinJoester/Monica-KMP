@@ -1,0 +1,7 @@
+<resources>
+    <string name="desktop_discard_title">Discard unsaved changes?</string>
+    <string name="desktop_discard_message">Your current edits will be discarded. Cancel to return to the editor and save them.</string>
+    <string name="desktop_discard_action">Discard and continue</string>
+    <string name="desktop_close_blocked_title">Please wait before closing</string>
+    <string name="desktop_close_blocked_message">An operation is still running, or a note draft could not be saved. Keep the window open and try again when the operation finishes.</string>
+</resources>

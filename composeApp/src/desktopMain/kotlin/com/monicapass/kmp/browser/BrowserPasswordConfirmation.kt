@@ -1,0 +1,155 @@
+package com.monicapass.kmp.browser
+
+import com.monicapass.kmp.domain.VaultEntry
+import com.monicapass.kmp.passkey.*
+import com.monicapass.kmp.vault.*
+import com.monicapass.kmp.providers.*
+import com.monicapass.kmp.providers.bitwarden.*
+import java.security.MessageDigest
+import java.util.concurrent.atomic.AtomicBoolean
+import kotlinx.coroutines.*
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.serialization.encodeToString
+import kotlinx.serialization.json.*
+import okhttp3.HttpUrl.Companion.toHttpUrlOrNull
+
+/** Preview keeps summaries and fingerprints only. Passwords are read after explicit selection/proof. */
+internal class BrowserPasswordConfirmation(
+    private val vault: SecureVaultService, parentScope: CoroutineScope,
+    private val document: BrowserDocumentIdentity, private val callerCurrent: () -> Boolean,
+    private val respond: (JsonObject) -> Unit, private val abort: () -> Unit,
+    private val localDevelopment: Boolean = false,
+    private val bitwarden: BitwardenVaultService = JvmBitwardenVaultService(),
+) : AutoCloseable {
+    private val monitor = Any()
+    private val active = AtomicBoolean(true)
+    private val job = SupervisorJob(parentScope.coroutineContext[Job])
+    private val scope = CoroutineScope(parentScope.coroutineContext + job)
+    private val generation = vault.sessionGeneration
+    private class Choice(val entryId: String, val hash: String, val sourceId: String? = null)
+    private class Credential(val username: String, val password: String)
+    private val choices = linkedMapOf<String, Choice>()
+    private val started = AtomicBoolean(false)
+    private val mutable = MutableStateFlow(CredentialConfirmationViewState(kind = PasskeyOperationKind.ASSERT))
+    val view = mutable.asStateFlow()
+    init { job.invokeOnCompletion { close() } }
+    fun start() {
+        if (!started.compareAndSet(false, true)) return
+        scope.launch {
+            try {
+                val host = checkNotNull(document.url.toHttpUrlOrNull()).host
+                val site = PasskeySitePolicy.validateWebOrigin(document.origin, host, localDevelopment)
+                val candidates = vault.inspectCredentialSources(generation) { records, connections ->
+                    val found = records.filter(::matches).map { entry ->
+                        Choice(entry.id, fingerprint(entry)) to PasskeyCandidate(entry.id, entry.username, entry.title, host)
+                    }.toMutableList()
+                    for (saved in connections.bitwarden) {
+                        checkCurrent()
+                        if (!eligible(saved, connections)) continue
+                        try {
+                            val view = bitwarden.inspectCached(saved.account, saved.snapshot)
+                            checkCurrent()
+                            if (!searchableBitwardenAccount(saved.copy(account = view.account))) continue
+                            val hash = bitwardenSearchRevision(saved)
+                            for (cipher in view.ciphers.filter(::matches)) {
+                                val id = java.util.UUID.randomUUID().toString()
+                                found += Choice(cipher.id, hash, saved.account.providerIdentity()) to
+                                    PasskeyCandidate(id, cipher.values.getValue("username"), cipher.name, host,
+                                        "Bitwarden · ${saved.account.email} · ${saved.account.vaultUrl}")
+                            }
+                        } catch (cancelled: CancellationException) { throw cancelled }
+                        catch (_: BitwardenVaultException) { /* An unreadable source cannot supply a credential. */ }
+                    }
+                    found
+                }
+                synchronized(monitor) {
+                    checkCurrent()
+                    candidates.forEach { (choice, summary) -> choices[summary.id] = choice }
+                    mutable.value = CredentialConfirmationViewState(phase = CredentialConfirmationPhase.CHOOSE,
+                        kind = PasskeyOperationKind.ASSERT, site = site, candidates = candidates.map { it.second })
+                }
+            } catch (_: Exception) { close() }
+        }
+    }
+    fun select(id: String) = synchronized(monitor) {
+        if (!active.get() || mutable.value.phase != CredentialConfirmationPhase.CHOOSE) return@synchronized
+        val selected = mutable.value.candidates.singleOrNull { it.id == id } ?: return@synchronized
+        mutable.value = mutable.value.copy(phase = CredentialConfirmationPhase.VERIFY, account = selected, candidates = emptyList())
+    }
+    fun verify(password: String) {
+        if (password.isEmpty()) return
+        val account = synchronized(monitor) {
+            if (!active.get() || mutable.value.phase != CredentialConfirmationPhase.VERIFY) null else mutable.value.account?.also {
+                mutable.value = mutable.value.copy(phase = CredentialConfirmationPhase.PROCESSING, passwordRejected = false)
+            }
+        } ?: return
+        scope.launch {
+            try {
+                val choice = synchronized(monitor) { checkNotNull(choices[account.id]) }
+                vault.executeCredentialSourceRead(generation, password, ::checkCurrent, read = { records, connections ->
+                    if (choice.sourceId == null) {
+                        val entry = records.singleOrNull { it.id == choice.entryId && matches(it) } ?: error("Account unavailable")
+                        check(fingerprint(entry) == choice.hash) { "Account changed" }
+                        Credential(entry.username, entry.password)
+                    } else {
+                        val saved = connections.bitwarden.singleOrNull { it.account.providerIdentity() == choice.sourceId } ?: error("Source unavailable")
+                        check(eligible(saved, connections) && bitwardenSearchRevision(saved) == choice.hash) { "Source changed" }
+                        val view = bitwarden.inspectCached(saved.account, saved.snapshot)
+                        check(searchableBitwardenAccount(saved.copy(account = view.account)))
+                        val cipher = view.ciphers.singleOrNull { it.id == choice.entryId && matches(it) } ?: error("Account unavailable")
+                        Credential(cipher.values.getValue("username"), cipher.values.getValue("password"))
+                    }
+                }, publish = { credential ->
+                    synchronized(monitor) {
+                        checkCurrent()
+                        respond(buildJsonObject { put("username", credential.username); put("password", credential.password) })
+                        active.set(false); choices.clear()
+                        mutable.value = mutable.value.copy(phase = CredentialConfirmationPhase.SUCCESS, account = null)
+                    }
+                })
+            } catch (_: PasskeyPasswordRejectedException) {
+                synchronized(monitor) { if (active.get()) mutable.value = mutable.value.copy(phase = CredentialConfirmationPhase.VERIFY, passwordRejected = true) }
+            } catch (_: Exception) { close() }
+        }
+    }
+    fun refresh() { if (active.get() && (!callerCurrent() || !vault.isUnlocked || generation != vault.sessionGeneration)) close() }
+    private fun checkCurrent() { check(active.get() && job.isActive && callerCurrent() && vault.isUnlocked && generation == vault.sessionGeneration) }
+    private fun matches(entry: VaultEntry): Boolean = !entry.isDeleted && !entry.isArchived && entry.loginType == VaultEntry.LOGIN_TYPE_PASSWORD &&
+        entry.keepassDatabaseId == null && entry.bitwardenVaultId == null && entry.mdbxDatabaseId == null &&
+        entry.username.length in 1..4096 && entry.password.length in 1..4096 && '\u0000' !in entry.username && '\u0000' !in entry.password &&
+        entry.allWebsites.any { website ->
+            val url = (if ("://" in website) website else "https://$website").toHttpUrlOrNull()
+            url != null && url.username.isEmpty() && url.password.isEmpty() &&
+                "${url.scheme}://${url.host}" + (if (url.port == (if (url.scheme == "https") 443 else 80)) "" else ":${url.port}") == document.origin
+        }
+    private fun eligible(saved: SavedBitwardenConnection, connections: ProviderConnections) =
+        searchableBitwardenAccount(saved) && "bitwarden:${saved.account.providerIdentity()}" !in connections.pendingWrites
+    private fun matches(cipher: BitwardenVaultCipher): Boolean = searchableBitwardenCipher(cipher) && cipher.type == 1 &&
+        listOf(cipher.values["username"].orEmpty(), cipher.values["password"].orEmpty()).all { it.length in 1..4096 && '\u0000' !in it } &&
+        cipher.uris.any { uri ->
+            // Never expand regex/domain/starts-with matching to other origins; Never remains excluded.
+            uri.match in setOf(null, 0, 1, 2, 3) && uri.uri.toHttpUrlOrNull()?.let { url ->
+                url.username.isEmpty() && url.password.isEmpty() && url.scheme == "https" &&
+                    "${url.scheme}://${url.host}" + (if (url.port == 443) "" else ":${url.port}") == document.origin &&
+                    (uri.match != 3 || url.toString() == document.url.toHttpUrlOrNull()?.toString()) &&
+                    (uri.match != 2 || document.url.toHttpUrlOrNull()?.toString()?.startsWith(url.toString()) == true)
+            } == true
+        }
+    private fun fingerprint(entry: VaultEntry): String {
+        val bytes = Json.encodeToString(entry).encodeToByteArray()
+        return try { MessageDigest.getInstance("SHA-256").digest(bytes).joinToString("") { "%02x".format(it.toInt() and 255) } }
+        finally { bytes.fill(0) }
+    }
+    override fun close() {
+        val notify = synchronized(monitor) {
+            val wasActive = active.getAndSet(false)
+            choices.clear()
+            mutable.value = CredentialConfirmationViewState(phase = if (vault.isUnlocked) CredentialConfirmationPhase.CANCELLED else CredentialConfirmationPhase.LOCKED, kind = PasskeyOperationKind.ASSERT)
+            wasActive
+        }
+        job.cancel()
+        bitwarden.lock()
+        if (notify) runCatching(abort)
+    }
+}

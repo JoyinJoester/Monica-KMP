@@ -1,0 +1,4 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="field_barcode_linear_too_wide">Mã vạch này cần màn hình rộng hơn. Hãy xoay thiết bị hoặc dùng mã QR.</string>
+</resources>

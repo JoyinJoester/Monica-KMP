@@ -4,6 +4,7 @@ import com.monicapass.kmp.sync.OneDriveConnection
 import com.monicapass.kmp.sync.WebDavConnection
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.SharedFlow
+import kotlinx.coroutines.ensureActive
 
 interface AppLifecycleLock {
     fun attach(onBackground: () -> Unit)
@@ -13,6 +14,9 @@ interface AppLifecycleLock {
 
 interface SensitiveClipboard {
     suspend fun copySensitive(text: String, expiresAfterMillis: Long = DEFAULT_CLIPBOARD_EXPIRY_MILLIS)
+    /** Implementations must check current immediately before publication, with no suspension between. */
+    suspend fun copySensitiveIfCurrent(text: String, expiresAfterMillis: Long = DEFAULT_CLIPBOARD_EXPIRY_MILLIS,
+        current: () -> Boolean): Boolean = false
     fun clearOwned()
     fun close()
 }
@@ -29,6 +33,8 @@ class ConfiguredSensitiveClipboard(
     private val delegate: SensitiveClipboard,
     private val defaultExpiryMillis: () -> Long,
 ) : SensitiveClipboard {
+    override suspend fun copySensitiveIfCurrent(text: String, expiresAfterMillis: Long, current: () -> Boolean): Boolean =
+        delegate.copySensitiveIfCurrent(text, if (expiresAfterMillis == DEFAULT_CLIPBOARD_EXPIRY_MILLIS) defaultExpiryMillis() else expiresAfterMillis, current)
     override suspend fun copySensitive(text: String, expiresAfterMillis: Long) {
         val effectiveExpiry = if (expiresAfterMillis == DEFAULT_CLIPBOARD_EXPIRY_MILLIS) {
             defaultExpiryMillis()
@@ -45,7 +51,11 @@ class ConfiguredSensitiveClipboard(
 interface QrScanner {
     val isAvailable: Boolean
     suspend fun scan(): String?
+    suspend fun scanBarcode(): ScannedBarcode? = scan()?.let { ScannedBarcode(it, "QR_CODE") }
+    suspend fun scanBoardingPass(): ScannedBarcode? = scanBarcode()?.takeIf { it.isSupportedBoardingPass() }
 }
+
+data class ScannedBarcode(val rawValue: String, val format: String)
 
 object UnavailableQrScanner : QrScanner {
     override val isAvailable: Boolean = false
@@ -142,8 +152,12 @@ object NoOpAppLifecycleLock : AppLifecycleLock {
     override fun updateGracePeriodMillis(gracePeriodMillis: Long) = Unit
 }
 
+enum class BiometricAuthenticationKind { BIOMETRIC, WINDOWS_HELLO }
+
 interface BiometricAuthenticator {
     val isAvailable: Boolean
+    val kind: BiometricAuthenticationKind get() = BiometricAuthenticationKind.BIOMETRIC
+    suspend fun checkAvailability(): Boolean = isAvailable
     suspend fun authenticate(reason: String): Boolean
 }
 
@@ -152,6 +166,14 @@ interface SecureSecretStore {
     suspend fun get(alias: String): ByteArray?
     suspend fun contains(alias: String): Boolean
     suspend fun delete(alias: String)
+    /** Keep byte ownership through cancellation; callers never receive an unwiped late buffer. */
+    suspend fun <T> withSecret(alias: String, action: suspend (ByteArray?) -> T): T {
+        val secret = get(alias)
+        try {
+            kotlinx.coroutines.currentCoroutineContext().ensureActive()
+            return action(secret)
+        } finally { secret?.fill(0) }
+    }
 }
 
 object UnavailableBiometricAuthenticator : BiometricAuthenticator {

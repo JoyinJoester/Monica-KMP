@@ -1,0 +1,35 @@
+<resources>
+    <string name="kmp_maintenance_title">本地整理与恢复</string>
+    <string name="kmp_sync_review">预览 WebDAV 同步</string>
+    <string name="kmp_dedup_review">审阅重复项目</string>
+    <string name="kmp_recovery_review">预览选择恢复</string>
+    <string name="kmp_maintenance_failed">操作被拒绝或失败，原恢复证据已保留。请关闭后重新预览。</string>
+    <string name="kmp_dedup_scope">仅分析独立的本地密码项目。单个保留项目必须完整包含候选的受支持字段、历史与附件。关联、分组、外部、未知内容和 Passkey 项目保留。</string>
+    <string name="kmp_dedup_warning">分析可能误判或遗漏。请先保存独立备份并逐项审阅。核验加密恢复点后，仅将选中的候选移入回收站。</string>
+    <string name="kmp_dedup_analyze">开始只读分析</string>
+    <string name="kmp_recovery_points">加密恢复点</string>
+    <string name="kmp_maintenance_empty">没有可显示的项目</string>
+    <string name="kmp_sync_scope">请明确勾选远端新增或替换项。未选项目和远端省略不改变本机数据；远端删除也需勾选。仅支持同源保险库，不同步连接、设置、Passkey、分组或未知内容和活动草稿。</string>
+    <string name="kmp_recovery_scope">仅恢复本次操作后未再改变的项目，保留后续编辑。选中的新增项目会从本机移除，其余项目恢复原值。恢复文件继续保留。</string>
+    <string name="kmp_maintenance_retained">范围外保留：%1$d</string>
+    <string name="kmp_sync_add">远端新增 · 勾选合入</string>
+    <string name="kmp_sync_conflict">内容冲突 · 勾选使用远端，否则保留本机</string>
+    <string name="kmp_sync_delete">远端已删除 · 勾选将本机项目移入回收站</string>
+    <string name="kmp_dedup_candidate">勾选候选移入回收站</string>
+    <string name="kmp_dedup_keeper">保留：%1$s</string>
+    <string name="kmp_recovery_available">未再修改 · 可选择恢复</string>
+    <string name="kmp_recovery_changed">已保留后续修改 · 禁止覆盖恢复</string>
+    <string name="kmp_maintenance_reviewed">我已审阅选中改动及恢复条件。</string>
+    <string name="kmp_sync_apply">确认合入本机</string>
+    <string name="kmp_dedup_apply">确认移入回收站</string>
+    <string name="kmp_recovery_apply">确认选择恢复</string>
+    <string name="kmp_sync_publish">发布加密同步版本</string>
+    <string name="kmp_sync_publish_scope">在当前 WebDAV 目录发布独立加密版本。另一台设备先恢复同一份 KMP 备份，再选择该版本并审阅合入。已有远端文件保留。只含本地记录，不含连接、设置、Passkey、分组或未知内容和活动草稿。</string>
+    <string name="kmp_sync_field_account">账号／密码</string>
+    <string name="kmp_sync_field_website">网站／应用</string>
+    <string name="kmp_sync_field_notes">备注</string>
+    <string name="kmp_sync_field_fields">自定义字段</string>
+    <string name="kmp_sync_field_history">历史</string>
+    <string name="kmp_sync_field_attachments">附件</string>
+    <string name="kmp_sync_field_other">其他属性</string>
+</resources>

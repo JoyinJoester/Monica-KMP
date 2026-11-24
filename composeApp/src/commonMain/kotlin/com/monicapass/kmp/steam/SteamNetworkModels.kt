@@ -8,7 +8,11 @@ data class SteamSession(
     val steamLoginSecure: String = "",
     val sessionId: String = "",
     val language: String = "english",
+    val sharedSecret: String = "",
+    val revocationCode: String = "",
 ) {
+    override fun toString(): String = "SteamSession([redacted])"
+
     val hasRealSteamId: Boolean
         get() = steamId.matches(STEAM_ID_PATTERN)
 
@@ -115,6 +119,14 @@ data class SteamWalletInfo(
     val marketMinimum: Int,
     val currencyIncrement: Int,
 ) {
+    val currencyCode: String?
+        get() = mapOf(1 to "USD", 2 to "GBP", 3 to "EUR", 4 to "CHF", 5 to "RUB", 6 to "PLN",
+            7 to "BRL", 8 to "JPY", 9 to "NOK", 10 to "IDR", 11 to "MYR", 12 to "PHP", 13 to "SGD",
+            14 to "THB", 15 to "VND", 16 to "KRW", 17 to "TRY", 18 to "UAH", 19 to "MXN", 20 to "CAD",
+            21 to "AUD", 22 to "NZD", 23 to "CNY", 24 to "INR", 25 to "CLP", 26 to "PEN", 27 to "COP",
+            28 to "ZAR", 29 to "HKD", 30 to "TWD", 31 to "SAR", 32 to "AED", 33 to "SEK", 34 to "ARS",
+            35 to "ILS", 36 to "BYN", 37 to "KZT", 38 to "KWD", 39 to "QAR", 40 to "CRC")[currency]
+
     companion object {
         val Fallback = SteamWalletInfo(
             currency = 1,

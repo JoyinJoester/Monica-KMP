@@ -1,0 +1,15 @@
+<resources>
+    <string name="pc_send_pending">Lần gửi trước của “%1$s” chưa được xác nhận. Hãy làm mới và kiểm tra kết quả trên máy chủ trước khi thay đổi. Send tệp chưa hoàn tất có thể cần được xử lý trên máy chủ.</string>
+    <string name="pc_send_review">Tôi đã kiểm tra kết quả trên máy chủ</string>
+    <string name="pc_send_review_confirm">Xác nhận đã kiểm tra lần gửi này?</string>
+    <string name="pc_send_review_warning">Thao tác này ghi nhận việc kiểm tra và cho phép thay đổi mới. Nó không thử lại, hoàn tác hay chứng minh thao tác trước đã thành công. Hãy giữ các mục còn cần trên máy chủ.</string>
+    <string name="pc_send_edit">Sửa Send</string>
+    <string name="pc_send_renew">Gia hạn số ngày (1–30, để trống để giữ ngày cũ)</string>
+    <string name="pc_send_password_keep">Giữ mật khẩu truy cập</string>
+    <string name="pc_send_password_replace">Thay mật khẩu truy cập</string>
+    <string name="pc_send_password_remove">Xóa mật khẩu truy cập</string>
+    <string name="pc_send_failed">Không thể xác nhận kết quả. Dữ liệu cục bộ vẫn được giữ. Hãy kiểm tra kết nối và làm mới.</string>
+    <string name="pc_send_completed">Đã hoàn tất thao tác</string>
+    <string name="pc_send_enable_navigation">Hiện Send trong cài đặt điều hướng</string>
+    <string name="pc_send_use_account">Dùng %1$s · %2$s</string>
+</resources>

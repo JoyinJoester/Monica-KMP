@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="pc_steam_online_read_title">Tài khoản Steam được bảo vệ</string>
+    <string name="pc_steam_online_read_scope">Cho phép truy cập trực tuyến tài khoản này trong hai phút. Rời trang, đổi nguồn hoặc chuyển sang nền sẽ kết thúc truy cập.</string>
+    <string name="pc_steam_online_read_open">Mở tài khoản này</string>
+    <string name="pc_steam_online_read_remaining">Truy cập trực tuyến tạm thời · còn %1$d giây</string>
+    <string name="pc_steam_online_read_end">Kết thúc truy cập tạm thời</string>
+    <string name="pc_steam_online_write_password">Lưu phiên cần xác nhận lại mật khẩu chính Bitwarden. Quyền đọc này không cho phép sửa maFile.</string>
+</resources>

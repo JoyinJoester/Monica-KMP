@@ -1,0 +1,160 @@
+{
+  "status": "verified",
+  "tests": {
+    "suites": 211,
+    "tests": 1228,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0,
+    "seconds": 201.385
+  },
+  "frozenInputs": 2037,
+  "readonlyAndroidReferences": 126,
+  "runtimeChanges": [
+    {
+      "path": "Monica-KMP\\composeApp\\src\\jvmMain\\kotlin\\com\\monicapass\\kmp\\providers\\webdav\\JvmWebDavClient.kt",
+      "sha256": "f40c7158bc7cf2d0ab8ad8c83474f14806c44ff69b25ccf3d93500739884ecdd",
+      "bytes": 25514
+    },
+    {
+      "path": "Monica-KMP\\composeApp\\src\\desktopTest\\kotlin\\com\\monicapass\\kmp\\presentation\\ProviderWebDavLifetimeTest.kt",
+      "sha256": "47867d81d6983f24df8ab4dd5d4038115b1f2005b67f998e666a7e0bc05905b8",
+      "bytes": 3598
+    },
+    {
+      "path": "Monica-KMP\\composeApp\\src\\desktopTest\\kotlin\\com\\monicapass\\kmp\\ui\\NoteCheckpointInteractionTest.kt",
+      "sha256": "5423f4a35fe501d3aa0bdd1aa699ca3ebad7d36a62f3e64e8f6cf0193190678a",
+      "bytes": 4724
+    },
+    {
+      "path": "Monica-KMP\\composeApp\\src\\desktopTest\\kotlin\\com\\monicapass\\kmp\\ui\\providers\\AutomaticBackupInteractionTest.kt",
+      "sha256": "21e8d706fd8a25a15cfaa8143d1b722842b334377ec574f8727c9ec7d8a60bd0",
+      "bytes": 5349
+    },
+    {
+      "path": "Monica-KMP\\composeApp\\src\\desktopTest\\kotlin\\com\\monicapass\\kmp\\providers\\backup\\AutomaticBackupProcessTest.kt",
+      "sha256": "45a5a8640bb6e02d3073254d3284a2c40682c1c75f2a91c89816957eb1521e63",
+      "bytes": 5606
+    },
+    {
+      "path": "Monica-KMP\\composeApp\\src\\desktopTest\\kotlin\\com\\monicapass\\kmp\\providers\\backup\\AutomaticBackupServiceTest.kt",
+      "sha256": "866977cbf11b2651b6ab2379959de2565868592e25e213f772298ef226306f0a",
+      "bytes": 12673
+    },
+    {
+      "path": "Monica-KMP\\composeApp\\src\\desktopMain\\kotlin\\com\\monicapass\\kmp\\Main.kt",
+      "sha256": "b7f1b68da5a5dae83d2e48647e21170d2add043993bf948438b122eece2a1259",
+      "bytes": 12271
+    },
+    {
+      "path": "Monica-KMP\\composeApp\\src\\desktopMain\\kotlin\\com\\monicapass\\kmp\\providers\\JvmBackupPayloadStore.kt",
+      "sha256": "a2fa1927b86427abf8696ec66134419c10c39ef0930d8c4f58af72e0572bf94d",
+      "bytes": 2870
+    },
+    {
+      "path": "Monica-KMP\\composeApp\\src\\commonMain\\kotlin\\com\\monicapass\\kmp\\App.kt",
+      "sha256": "c1a793053e25c2758be6268c7d5a3dce45643772bd40f90b6e3cf87d9e26e4ca",
+      "bytes": 13633
+    },
+    {
+      "path": "Monica-KMP\\composeApp\\src\\commonMain\\kotlin\\com\\monicapass\\kmp\\presentation\\AutomaticBackupState.kt",
+      "sha256": "1fc069ff3f4cdd110bfec71de0cb0985e014c998038dd75494cf76088d27be2d",
+      "bytes": 1884
+    },
+    {
+      "path": "Monica-KMP\\composeApp\\src\\commonMain\\kotlin\\com\\monicapass\\kmp\\presentation\\ProviderWorkspaceState.kt",
+      "sha256": "c220abef001dc577093f6dd213a53c38d1c1dc5daba5a3624cdcf9af279c2f26",
+      "bytes": 40396
+    },
+    {
+      "path": "Monica-KMP\\composeApp\\src\\commonMain\\kotlin\\com\\monicapass\\kmp\\presentation\\VaultAppState.kt",
+      "sha256": "7c87db6081a2d5299d0bfc000d74b5026872f94f7df61e831f4f108fd50b8285",
+      "bytes": 168755
+    },
+    {
+      "path": "Monica-KMP\\composeApp\\src\\commonMain\\kotlin\\com\\monicapass\\kmp\\vault\\SecureVaultService.kt",
+      "sha256": "7d0b629ff389f6031bdebd5d3640541c9cc6cc4fa9c5949f57ac6622b789809d",
+      "bytes": 119743
+    },
+    {
+      "path": "Monica-KMP\\composeApp\\src\\commonMain\\kotlin\\com\\monicapass\\kmp\\ui\\providers\\AutomaticBackupPanel.kt",
+      "sha256": "e77e05b015fdd174b7fd819170eba5312e464916cc02bbdb9b5ef9f2143927fd",
+      "bytes": 4895
+    },
+    {
+      "path": "Monica-KMP\\composeApp\\src\\commonMain\\kotlin\\com\\monicapass\\kmp\\ui\\providers\\ProviderWorkspaceScreen.kt",
+      "sha256": "cdc6c6bdbe2a7eb0ed35d180714d0787cf59d1e60ff2d581cf0708cb4dd8a906",
+      "bytes": 56682
+    },
+    {
+      "path": "Monica-KMP\\composeApp\\src\\commonMain\\kotlin\\com\\monicapass\\kmp\\ui\\secondary\\StandaloneNoteEditor.kt",
+      "sha256": "64d9d6d19dd4f67a9e1a23776891fe0c19ebdb0f9100a1342984ee08b040f4f4",
+      "bytes": 9296
+    },
+    {
+      "path": "Monica-KMP\\composeApp\\src\\commonMain\\kotlin\\com\\monicapass\\kmp\\providers\\backup\\AutomaticBackupService.kt",
+      "sha256": "bc970e007e5c6eaca25808d2cdec6765c358ba70cdbc058767826b03892e59b2",
+      "bytes": 11823
+    },
+    {
+      "path": "Monica-KMP\\composeApp\\src\\commonMain\\kotlin\\com\\monicapass\\kmp\\providers\\webdav\\WebDavClient.kt",
+      "sha256": "3f0c52c1c32dd30050df23d352e0cc9c28374ccf65f583f4a9d98b7acd8be1f2",
+      "bytes": 7069
+    },
+    {
+      "path": "Monica-KMP\\composeApp\\src\\commonMain\\composeResources\\values\\provider_strings.xml",
+      "sha256": "26c31e3726629bfb840e7e3a5caf6a0fa65ad25805141ce3376a4f2f8fe823cd",
+      "bytes": 9811
+    },
+    {
+      "path": "Monica-KMP\\composeApp\\src\\commonMain\\composeResources\\values-ja\\provider_strings.xml",
+      "sha256": "70173bf52e359cf9eafd1be96580fcfaa461306f533db80894ed67b21e26e65c",
+      "bytes": 11172
+    },
+    {
+      "path": "Monica-KMP\\composeApp\\src\\commonMain\\composeResources\\values-ru\\provider_strings.xml",
+      "sha256": "b71b0845e7573e66a0a5c9b0d8a892a98dd64696723285925090edd5259d1bf8",
+      "bytes": 13360
+    },
+    {
+      "path": "Monica-KMP\\composeApp\\src\\commonMain\\composeResources\\values-vi\\provider_strings.xml",
+      "sha256": "2db9239aced52c909314560ae9210a70e631ea383ce23b901ceecc317ff9836c",
+      "bytes": 10740
+    },
+    {
+      "path": "Monica-KMP\\composeApp\\src\\commonMain\\composeResources\\values-zh\\provider_strings.xml",
+      "sha256": "fc5cd0840c2bdf21fc66b5934864a35045c803473ba130f5b74ff76efe45905b",
+      "bytes": 9295
+    }
+  ],
+  "packageFiles": 220,
+  "packageBytes": 194932276,
+  "matchingClasses": 10,
+  "resources": [
+    {
+      "locale": "values",
+      "keys": 114,
+      "newKeys": 18
+    },
+    {
+      "locale": "values-zh",
+      "keys": 114,
+      "newKeys": 18
+    },
+    {
+      "locale": "values-ja",
+      "keys": 114,
+      "newKeys": 18
+    },
+    {
+      "locale": "values-ru",
+      "keys": 114,
+      "newKeys": 18
+    },
+    {
+      "locale": "values-vi",
+      "keys": 114,
+      "newKeys": 18
+    }
+  ]
+}

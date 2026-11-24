@@ -1,0 +1,4 @@
+<resources>
+    <string name="kmp_export_file_exists">同名文件已存在，请换一个文件名。原文件不会被覆盖。</string>
+    <string name="kmp_export_save_failed">无法保存文件，请选择可写入的文件夹后重试。没有覆盖任何原有文件。</string>
+</resources>

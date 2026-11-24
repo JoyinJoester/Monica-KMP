@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="pc_steam_history_title">Steam 会话历史</string>
+    <string name="pc_steam_history_open">查看恢复点</string>
+    <string name="pc_steam_history_restore_title">恢复 Steam 会话</string>
+    <string name="pc_steam_history_review">审阅此版本</string>
+    <string name="pc_steam_history_confirm">恢复此版本</string>
+    <string name="pc_steam_history_revision">原版本：%1$s</string>
+    <string name="pc_steam_history_message">恢复原始 maFile 字节前，核验两份留存密文和当前完整项目。后续修改会阻止恢复。原文件可以没有 SteamID。恢复将建立一次新的完整替换和恢复点。</string>
+    <string name="pc_steam_history_retained">保留现有历史、其他字段和附件。中断时保留恢复数据，进一步写入前须核验结果。</string>
+    <string name="pc_steam_history_unavailable">暂时不能恢复此版本：可能已不匹配、写入已暂停或恢复容量已满。关闭并重新审阅当前版本后再尝试。</string>
+    <string name="pc_steam_history_failed">无法核验恢复结果。保留恢复数据，重试前先审阅已保存进度。</string>
+</resources>

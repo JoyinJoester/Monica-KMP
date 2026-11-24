@@ -1,0 +1,15 @@
+<resources>
+    <string name="pc_send_pending">「%1$s」の前回の送信結果は未確認です。更新してサーバーの結果を確認してから変更してください。未完了のファイルSendはサーバー側で処理が必要な場合があります。</string>
+    <string name="pc_send_review">サーバーの結果を確認しました</string>
+    <string name="pc_send_review_confirm">この送信の確認を記録しますか？</string>
+    <string name="pc_send_review_warning">確認を記録し、新しい変更を許可します。前回の操作を再試行、取り消し、または成功と証明するものではありません。必要なサーバー項目は保持してください。</string>
+    <string name="pc_send_edit">Sendを編集</string>
+    <string name="pc_send_renew">有効日数を更新（1～30、空欄は現在の日付を保持）</string>
+    <string name="pc_send_password_keep">アクセスパスワードを保持</string>
+    <string name="pc_send_password_replace">アクセスパスワードを変更</string>
+    <string name="pc_send_password_remove">アクセスパスワードを削除</string>
+    <string name="pc_send_failed">操作結果を確認できませんでした。ローカル記録は保持されています。接続を確認して更新してください。</string>
+    <string name="pc_send_completed">操作が完了しました</string>
+    <string name="pc_send_enable_navigation">ナビゲーション設定でSendを表示</string>
+    <string name="pc_send_use_account">%1$s · %2$s を使用</string>
+</resources>

@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="mdbx_pc_token_add">API Token を追加</string>
+    <string name="mdbx_pc_token_edit">API Token を編集</string>
+    <string name="mdbx_pc_token_unknown">このトークン形式は読み取り専用です。元のデータは保持されます。</string>
+    <string name="mdbx_pc_token_endpoint">API アドレス</string>
+    <string name="mdbx_pc_token_validation">プロバイダーとトークンを入力してください。API アドレスは、認証情報を含まない HTTP または HTTPS URL にしてください。</string>
+    <string name="mdbx_pc_token_fields">カスタムフィールド</string>
+    <string name="mdbx_pc_token_field_value">値</string>
+    <string name="mdbx_pc_token_protected">この値を保護</string>
+    <string name="mdbx_pc_token_add_field">フィールドを追加</string>
+    <string name="mdbx_pc_token_import">JSON をインポート</string>
+    <string name="mdbx_pc_token_discard">未保存の変更を破棄しますか？</string>
+    <string name="mdbx_pc_token_discard_action">変更を破棄</string>
+</resources>

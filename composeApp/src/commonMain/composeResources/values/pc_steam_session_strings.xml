@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="pc_steam_session_review_title">Update Steam session</string>
+    <string name="pc_steam_session_review_message">Verify an encrypted recovery copy of the original maFile, upload and verify the new session, then remove the old attachment. Other fields and attachments are retained. If interrupted, keep the receipt and verify this operation before further writes.</string>
+    <string name="pc_steam_session_confirm">Confirm session update</string>
+    <string name="pc_steam_session_progress_title">Updating original maFile</string>
+    <string name="pc_steam_session_preparing">Verifying the original recovery copy…</string>
+    <string name="pc_steam_session_uploading">Uploading and verifying the new attachment…</string>
+    <string name="pc_steam_session_ready">New attachment verified; preparing to remove the original…</string>
+    <string name="pc_steam_session_removing">Removing the original attachment…</string>
+    <string name="pc_steam_session_verifying">Verifying the final item…</string>
+    <string name="pc_steam_session_interruption_message">Closing cancels this attempt and retains any saved progress. A submitted request may still finish on the server; verify its state before continuing.</string>
+    <string name="pc_steam_session_keep_progress">Close and keep progress</string>
+    <string name="pc_steam_session_source_ready">Original Bitwarden vault · review session updates for writable items.</string>
+    <string name="pc_steam_recovery_title">Steam session recovery</string>
+    <string name="pc_steam_recovery_open">Review saved progress</string>
+    <string name="pc_steam_recovery_reconcile">Verify this operation</string>
+    <string name="pc_steam_recovery_continue">Continue removing the old attachment</string>
+    <string name="pc_steam_recovery_message">Verify the saved new attachment and the complete item on the server. This check does not repeat allocation, upload or an uncertain removal. The encrypted recovery copy and write hold remain until the result is verified.</string>
+    <string name="pc_steam_recovery_continue_message">After verification, confirm removal of this operation’s original attachment. Other fields and attachments are retained. A request already submitted is never repeated.</string>
+    <string name="pc_steam_recovery_unresolved">The result is still unresolved. Keep the recovery copy and verify again; other writes remain paused.</string>
+    <string name="pc_steam_recovery_uploading">Upload result awaiting verification</string>
+    <string name="pc_steam_recovery_ready">New attachment verified; old attachment retained</string>
+    <string name="pc_steam_recovery_removing">Removal submitted; result awaiting verification</string>
+    <string name="pc_steam_recovery_removed">Original removed; final item awaiting verification</string>
+    <string name="pc_steam_recovery_verified">Final item verified; saving the receipt</string>
+</resources>

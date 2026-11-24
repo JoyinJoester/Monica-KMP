@@ -1,0 +1,20 @@
+<resources>
+    <string name="pc_steam_enroll_intro">先登录并核对账号，再新增 Steam 手机令牌。</string>
+    <string name="pc_steam_enroll_title">新增 Steam 令牌</string>
+    <string name="pc_steam_enroll_saved">激活资料已加密保存在本机保险库。关闭窗口后可继续。</string>
+    <string name="pc_steam_enroll_local_save">Steam 已确认激活。将令牌保存到本机保险库。</string>
+    <string name="pc_steam_enroll_rejected">Steam 拒绝了此次请求，已有令牌保持不变。请在 Steam 中核对账号。</string>
+    <string name="pc_steam_enroll_unknown">操作结果未知。请先在 Steam 中核对账号；不会自动重发请求，已有恢复资料会保留。</string>
+    <string name="pc_steam_enroll_review">为此账号新增手机令牌，可能影响账号安全状态和交易限制。验证 Monica 主密码后继续。</string>
+    <string name="pc_steam_enroll_complete">Steam 令牌已激活并保存。</string>
+    <string name="pc_steam_enroll_status">Steam 状态：%1$d</string>
+    <string name="pc_steam_enroll_email">输入邮件中的激活码。</string>
+    <string name="pc_steam_enroll_sms">输入短信中的激活码。</string>
+    <string name="pc_steam_enroll_export">导出恢复资料</string>
+    <string name="pc_steam_enroll_export_warning">将导出未加密的 maFile，包含令牌密钥和会话凭据，请妥善保管。结果未知不代表激活成功。</string>
+    <string name="pc_steam_enroll_activate">激活并保存</string>
+    <string name="pc_steam_enroll_request">申请令牌</string>
+    <string name="pc_steam_enroll_resume">继续激活</string>
+    <string name="pc_steam_enroll_dismiss">移除已拒绝的请求</string>
+    <string name="pc_steam_enroll_unsaved">收到的恢复资料尚未保存。请立即重试保存。资料仅在当前解锁会话中保留，锁定、转到后台或关闭应用后会丢失；不会重新发送请求。</string>
+</resources>

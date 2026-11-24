@@ -8,6 +8,22 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 
 class DesktopSensitiveClipboardTest {
+    @Test fun guardedPublicationPreservesOtherOwnersAndConfiguredExpiry() = runBlocking {
+        val clipboard = Clipboard("guard-test")
+        clipboard.setContents(StringSelection("original"), null)
+        val service = DesktopSensitiveClipboard(clipboard)
+        try {
+            val configured = ConfiguredSensitiveClipboard(service) { 40L }
+            assertEquals(false, configured.copySensitiveIfCurrent("revoked") { false })
+            assertEquals("original", clipboard.getData(DataFlavor.stringFlavor))
+            assertEquals(true, configured.copySensitiveIfCurrent("accepted") { true })
+            assertEquals("accepted", clipboard.getData(DataFlavor.stringFlavor))
+            waitUntil { clipboard.getData(DataFlavor.stringFlavor) == "" }
+            clipboard.setContents(StringSelection("replacement"), null)
+            assertEquals(false, configured.copySensitiveIfCurrent("revoked") { false })
+            assertEquals("replacement", clipboard.getData(DataFlavor.stringFlavor))
+        } finally { service.close() }
+    }
     @Test
     fun configuredClipboardUsesPreferenceForDefaultCopies() = runBlocking {
         var receivedExpiry = 0L

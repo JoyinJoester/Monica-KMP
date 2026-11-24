@@ -1,0 +1,19 @@
+<resources>
+    <string name="totp_migration_review_title">Import authenticators</string>
+    <string name="totp_migration_review_summary">Found %1$d authenticators · %2$d selected</string>
+    <string name="totp_migration_import_selected">Import %1$d</string>
+    <string name="totp_migration_totp_parameters">%1$s · %2$s · %3$d digits · %4$ds</string>
+    <string name="totp_migration_hotp_parameters">%1$s · %2$s · %3$d digits · counter %4$d</string>
+    <string name="totp_migration_existing_item">Already exists: %1$s. Select manually to import another copy.</string>
+    <string name="totp_migration_batch_duplicate">Duplicate entry in this QR code</string>
+    <string name="totp_migration_error_invalid">This Google Authenticator migration QR code is invalid or incomplete.</string>
+    <string name="totp_migration_error_too_large">This migration QR code contains too much data.</string>
+    <string name="totp_migration_error_multiple_qr">This export contains multiple QR codes. Import one complete single-QR export at a time.</string>
+    <string name="totp_migration_error_version">This Google Authenticator migration format is not supported yet.</string>
+    <string name="totp_migration_error_parameters">The migration contains an unsupported algorithm, code length, or authenticator type.</string>
+    <string name="totp_migration_error_missing_name">An authenticator in this migration has no account name.</string>
+    <string name="google_migration_save_failed">Could not finish the import. Review the selection and try again.</string>
+    <string name="google_migration_review_changed">The stored authenticators changed. Review the updated duplicates and confirm again.</string>
+    <string name="google_migration_imported">Imported %1$d authenticators.</string>
+    <string name="google_migration_uri_help">Paste an otpauth:// link or a Google Authenticator otpauth-migration:// export.</string>
+</resources>

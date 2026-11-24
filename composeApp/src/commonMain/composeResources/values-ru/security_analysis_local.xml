@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="kmp_security_weak">Слабые пароли</string>
+    <string name="kmp_security_stale">Давно не обновлялись</string>
+    <string name="kmp_security_http">Сайты HTTP</string>
+    <string name="kmp_security_weak_description">Используйте длинный уникальный пароль с разными типами символов.</string>
+    <string name="kmp_security_reused_description">Один пароль используется в нескольких аккаунтах.</string>
+    <string name="kmp_security_stale_description">Эти пароли не обновлялись как минимум год.</string>
+    <string name="kmp_security_http_description">Эти аккаунты содержат сайт с незашифрованным HTTP.</string>
+    <string name="kmp_security_scope">Открытое хранилище · %1$d аккаунтов с паролем</string>
+    <string name="kmp_security_scope_description">Проверяются аккаунты с паролем в загруженном хранилище. Архивные и удалённые записи исключены.</string>
+    <string name="kmp_security_distribution">Риски аккаунтов</string>
+    <string name="kmp_security_distribution_counts">Требуют внимания: %1$d · Без рисков: %2$d</string>
+    <string name="kmp_security_category_empty">Аккаунтов с этим риском нет.</string>
+    <string name="kmp_security_no_passwords">Нет паролей для анализа</string>
+    <string name="kmp_security_summary_description">Проверка слабых, повторных и старых паролей и сайтов HTTP</string>
+</resources>

@@ -1,0 +1,7 @@
+<resources>
+    <string name="desktop_discard_title">Bỏ thay đổi chưa lưu?</string>
+    <string name="desktop_discard_message">Các thay đổi hiện tại sẽ bị bỏ. Hủy để quay lại trình chỉnh sửa và lưu thay đổi.</string>
+    <string name="desktop_discard_action">Bỏ và tiếp tục</string>
+    <string name="desktop_close_blocked_title">Vui lòng chờ trước khi đóng cửa sổ</string>
+    <string name="desktop_close_blocked_message">Thao tác vẫn đang chạy hoặc không thể lưu bản nháp ghi chú. Giữ cửa sổ mở và thử lại khi thao tác hoàn tất.</string>
+</resources>

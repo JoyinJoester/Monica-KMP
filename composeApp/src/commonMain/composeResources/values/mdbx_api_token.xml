@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="mdbx_pc_token_add">New API Token</string>
+    <string name="mdbx_pc_token_edit">Edit API Token</string>
+    <string name="mdbx_pc_token_unknown">This token format is read-only. Its original data is retained.</string>
+    <string name="mdbx_pc_token_endpoint">API address</string>
+    <string name="mdbx_pc_token_validation">Enter a provider and token. An optional API address must be an HTTP or HTTPS URL without embedded credentials.</string>
+    <string name="mdbx_pc_token_fields">Custom fields</string>
+    <string name="mdbx_pc_token_field_value">Value</string>
+    <string name="mdbx_pc_token_protected">Protect this value</string>
+    <string name="mdbx_pc_token_add_field">Add field</string>
+    <string name="mdbx_pc_token_import">Import JSON</string>
+    <string name="mdbx_pc_token_discard">Discard unsaved changes?</string>
+    <string name="mdbx_pc_token_discard_action">Discard changes</string>
+</resources>

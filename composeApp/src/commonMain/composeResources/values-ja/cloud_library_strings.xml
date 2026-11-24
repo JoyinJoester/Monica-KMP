@@ -1,0 +1,12 @@
+<resources>
+    <string name="cloud_saved_libraries">保存したクラウドデータベース</string>
+    <string name="cloud_description">説明（任意）</string>
+    <string name="cloud_library_account_missing">元のアカウントに再接続してください</string>
+    <string name="cloud_forget_library_note">保存したローカル接続と記憶した認証情報のみを削除します。リモートファイルと復元記録は保持されます。</string>
+    <string name="cloud_save_connection">この接続を保存</string>
+    <string name="cloud_remember_password">暗号化された保管庫にパスワードを記憶</string>
+    <string name="cloud_keep_key_copy">暗号化したキーファイルのコピーを保存</string>
+    <string name="cloud_key_required">このデータベースを開くには元のキーファイルを再選択してください。</string>
+    <string name="cloud_password_kept">この接続には保存済みのパスワードがあります。空欄のままにすると使用できます。</string>
+    <string name="cloud_credentials_note">記憶した認証情報は暗号化されたローカル保管庫に保存されます。キーのコピーを保存しない場合、開き直す際にキーファイルを再選択してください。</string>
+</resources>

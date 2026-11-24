@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="steam_identity_title">Steam 身份标识</string>
+    <string name="steam_identity_subtitle">根据 SteamID64 在本地换算，不使用第三方服务。</string>
+    <string name="steam_identity_friend_code">好友码</string>
+    <string name="steam_identity_tap_for_details">点击查看并复制全部 Steam ID</string>
+    <string name="steam_identity_steamid64">SteamID64</string>
+    <string name="steam_identity_steamid3">SteamID3</string>
+    <string name="steam_identity_steamid2">SteamID2</string>
+    <string name="steam_identity_open_profile">打开 Steam 个人资料</string>
+    <string name="steam_identity_open_failed">当前没有可打开 Steam 个人资料的应用。</string>
+    <string name="local_steam_identity_unavailable">此本地令牌没有有效的 SteamID。仍可生成验证码，但无法计算身份信息。</string>
+</resources>

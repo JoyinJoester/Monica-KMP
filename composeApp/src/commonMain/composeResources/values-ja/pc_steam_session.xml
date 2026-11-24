@@ -1,0 +1,4 @@
+<resources>
+    <string name="pc_steam_refresh_session">セッションを更新</string>
+    <string name="pc_steam_refresh_session_failed">セッションを更新できませんでした。有効期限が切れている場合は、再度ログインしてください。</string>
+</resources>

@@ -1,0 +1,12 @@
+<resources>
+    <string name="cloud_saved_libraries">Saved cloud libraries</string>
+    <string name="cloud_description">Description (optional)</string>
+    <string name="cloud_library_account_missing">Connect the original account again</string>
+    <string name="cloud_forget_library_note">Remove only this saved local connection and its remembered credentials. Remote files and recovery records are retained.</string>
+    <string name="cloud_save_connection">Save this connection</string>
+    <string name="cloud_remember_password">Remember password in the encrypted vault</string>
+    <string name="cloud_keep_key_copy">Keep an encrypted key file copy</string>
+    <string name="cloud_key_required">Choose the original key file again to open this database.</string>
+    <string name="cloud_password_kept">A password is already saved for this connection. Leave this field empty to use it.</string>
+    <string name="cloud_credentials_note">Remembered credentials stay in the encrypted local vault. Without a saved key copy, choose the key file again when reopening.</string>
+</resources>

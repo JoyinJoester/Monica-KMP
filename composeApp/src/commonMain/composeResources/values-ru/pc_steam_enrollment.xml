@@ -1,0 +1,20 @@
+<resources>
+    <string name="pc_steam_enroll_intro">Войдите и проверьте аккаунт перед добавлением мобильного аутентификатора Steam.</string>
+    <string name="pc_steam_enroll_title">Добавить аутентификатор Steam</string>
+    <string name="pc_steam_enroll_saved">Данные активации зашифрованы в этом хранилище. Можно закрыть окно и продолжить позже.</string>
+    <string name="pc_steam_enroll_local_save">Steam подтвердил активацию. Сохраните аутентификатор в хранилище.</string>
+    <string name="pc_steam_enroll_rejected">Steam отклонил запрос. Существующий аутентификатор сохранён. Проверьте аккаунт в Steam.</string>
+    <string name="pc_steam_enroll_unknown">Результат неизвестен. Сначала проверьте аккаунт в Steam. Запрос не будет повторён автоматически; данные восстановления сохранены.</string>
+    <string name="pc_steam_enroll_review">Добавление мобильного аутентификатора может повлиять на безопасность аккаунта и торговые ограничения. Подтвердите мастер-пароль Monica.</string>
+    <string name="pc_steam_enroll_complete">Аутентификатор Steam активирован и сохранён.</string>
+    <string name="pc_steam_enroll_status">Статус Steam: %1$d</string>
+    <string name="pc_steam_enroll_email">Введите код активации из письма.</string>
+    <string name="pc_steam_enroll_sms">Введите код активации из SMS.</string>
+    <string name="pc_steam_enroll_export">Экспорт данных восстановления</string>
+    <string name="pc_steam_enroll_export_warning">Будет сохранён незашифрованный maFile с секретами аутентификатора и токенами сеанса. Храните его в безопасном месте. Неизвестный результат не означает успешную активацию.</string>
+    <string name="pc_steam_enroll_activate">Активировать и сохранить</string>
+    <string name="pc_steam_enroll_request">Запросить аутентификатор</string>
+    <string name="pc_steam_enroll_resume">Продолжить активацию</string>
+    <string name="pc_steam_enroll_dismiss">Убрать отклонённый запрос</string>
+    <string name="pc_steam_enroll_unsaved">Не удалось сохранить полученные данные восстановления. Повторите сохранение сейчас. Данные остаются только в текущем разблокированном сеансе и будут потеряны при блокировке, уходе в фон или закрытии. Запрос не будет отправлен повторно.</string>
+</resources>

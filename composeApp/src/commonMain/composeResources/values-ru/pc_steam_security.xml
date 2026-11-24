@@ -1,0 +1,14 @@
+<resources>
+    <string name="pc_steam_security">Безопасность аккаунта</string>
+    <string name="pc_steam_login_warning">Подтверждайте только начатый вами вход. Проверьте устройство, место и IP-адрес. QR-ссылка сначала считывается; подтверждение выполняется отдельно.</string>
+    <string name="pc_steam_qr_link">QR-ссылка для входа в Steam</string>
+    <string name="pc_steam_inspect_login">Прочитать данные входа</string>
+    <string name="pc_steam_refresh_logins">Обновить запросы входа</string>
+    <string name="pc_steam_refresh_devices">Обновить авторизованные устройства</string>
+    <string name="pc_steam_current_device">Текущий сеанс</string>
+    <string name="pc_steam_first_seen">Первое использование: %1$s · %2$s</string>
+    <string name="pc_steam_last_seen">Последнее использование: %1$s · %2$s</string>
+    <string name="pc_steam_remove_warning">Удаление аутентификатора на сервере отключает мобильную защиту Guard и может ограничить торговлю. Локальные данные восстановления сохраняются. Проверьте аккаунт. Если результат неизвестен, проверьте его в Steam перед новым действием.</string>
+    <string name="pc_steam_remove">Удалить аутентификатор на сервере</string>
+    <string name="pc_steam_minor_amount">%1$d минимальных денежных единиц · %2$s</string>
+</resources>

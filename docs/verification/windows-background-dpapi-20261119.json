@@ -1,0 +1,84 @@
+{
+  "passed": true,
+  "processes": [
+    {
+      "mode": "write",
+      "label": "write",
+      "pid": 83376,
+      "exitCode": 0,
+      "elapsedSeconds": 0.57,
+      "normalExit": true
+    },
+    {
+      "mode": "restore",
+      "label": "restore",
+      "pid": 62052,
+      "exitCode": 0,
+      "elapsedSeconds": 0.485,
+      "normalExit": true
+    },
+    {
+      "mode": "oversize",
+      "label": "oversize",
+      "pid": 71308,
+      "exitCode": 0,
+      "elapsedSeconds": 0.239,
+      "normalExit": true
+    },
+    {
+      "mode": "tamper",
+      "label": "tamper",
+      "pid": 82320,
+      "exitCode": 0,
+      "elapsedSeconds": 0.512,
+      "normalExit": true
+    },
+    {
+      "mode": "restore",
+      "label": "restore-after-tamper",
+      "pid": 69284,
+      "exitCode": 0,
+      "elapsedSeconds": 0.472,
+      "normalExit": true
+    },
+    {
+      "mode": "delete",
+      "label": "delete",
+      "pid": 82300,
+      "exitCode": 0,
+      "elapsedSeconds": 0.245,
+      "normalExit": true
+    }
+  ],
+  "nativeDpapi": true,
+  "independentJvmRestore": true,
+  "tamperRejectedAndPreserved": true,
+  "oversizedReplacementRejectedAndPreserved": true,
+  "ownedAliasDeleted": true,
+  "unrelatedMarkerRetained": true,
+  "originalProtectedSha256": "6cbb0348a271a48fbdf5d2b77525d716d64e4927200d243f12eaa94bfd100e32",
+  "tamperedProtectedSha256": "5f8085c3f4ae3e5cd8c70c68a6b2ef9b6292edd9ba3dffef1d2086f2890d769c",
+  "packageFilesUnchanged": 220,
+  "inputInjected": false,
+  "foregroundManipulated": false,
+  "windowOpened": false,
+  "helloAuthenticationVerified": false,
+  "syntheticOnly": true,
+  "probeSourceSha256": "bc8851a426851d80721533952f2f2b8558361fedc1b37682fb7a8dda34292157",
+  "probeClassSha256": "8ec35c20c61da9d9e167a5b6b92824fe11cf030db904e83aa1eb0e9b7a028141",
+  "verifiedAt": "2026-11-19T11:31:02.218776+08:00",
+  "productionChanges": 0,
+  "frozenInputsVerified": 1960,
+  "readonlyAndroidReferences": 126,
+  "packagedDpapiClass": {
+    "jar": "app\\composeApp-desktop-1c773de62134782824f5ed1d126fb7e.jar",
+    "className": "com/monicapass/kmp/platform/WindowsDpapiSecretStore.class",
+    "sha256": "98702c41cc3422a7ca770361d6e3795bef0ad2e09f128af4b6931805be65ccac"
+  },
+  "desktopInteractiveRestriction": "User explicitly retained mouse/keyboard; no input/foreground/visible acceptance windows",
+  "configuredHelloStillPending": true,
+  "committed": false,
+  "pushed": false,
+  "released": false,
+  "packageDelivered": false
+}

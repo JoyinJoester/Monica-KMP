@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="pc_steam_session_review_title">Обновить сеанс Steam</string>
+    <string name="pc_steam_session_review_message">Сначала создайте и проверьте зашифрованную копию исходного maFile, затем загрузите и проверьте новый сеанс и удалите старое вложение. Остальные поля и вложения сохраняются. При прерывании сохраните запись операции и проверьте её перед дальнейшей записью.</string>
+    <string name="pc_steam_session_confirm">Подтвердить обновление</string>
+    <string name="pc_steam_session_progress_title">Обновление исходного maFile</string>
+    <string name="pc_steam_session_preparing">Проверка копии для восстановления…</string>
+    <string name="pc_steam_session_uploading">Загрузка и проверка нового вложения…</string>
+    <string name="pc_steam_session_ready">Новое вложение проверено; подготовка к удалению исходного…</string>
+    <string name="pc_steam_session_removing">Удаление исходного вложения…</string>
+    <string name="pc_steam_session_verifying">Проверка итогового состояния…</string>
+    <string name="pc_steam_session_interruption_message">Закрытие отменяет эту попытку и сохраняет записанный ход операции. Отправленный запрос может завершиться на сервере; перед продолжением проверьте его состояние.</string>
+    <string name="pc_steam_session_keep_progress">Закрыть и сохранить ход операции</string>
+    <string name="pc_steam_session_source_ready">Исходное хранилище Bitwarden · обновление сеанса доступно после проверки для записываемых элементов.</string>
+    <string name="pc_steam_recovery_title">Восстановление сеанса Steam</string>
+    <string name="pc_steam_recovery_open">Проверить сохранённый ход операции</string>
+    <string name="pc_steam_recovery_reconcile">Проверить эту операцию</string>
+    <string name="pc_steam_recovery_continue">Продолжить удаление старого вложения</string>
+    <string name="pc_steam_recovery_message">Проверьте новое вложение и весь элемент на сервере. Проверка не повторяет выделение, загрузку или удаление с неизвестным результатом. До подтверждения результата зашифрованная копия сохраняется, а другие записи приостановлены.</string>
+    <string name="pc_steam_recovery_continue_message">После проверки подтвердите удаление исходного вложения этой операции. Другие поля и вложения сохранятся. Уже отправленный запрос не повторяется.</string>
+    <string name="pc_steam_recovery_unresolved">Результат ещё не подтверждён. Сохраните копию и повторите проверку; другие записи остаются приостановленными.</string>
+    <string name="pc_steam_recovery_uploading">Результат загрузки ожидает проверки</string>
+    <string name="pc_steam_recovery_ready">Новое вложение проверено; старое сохранено</string>
+    <string name="pc_steam_recovery_removing">Запрос удаления отправлен; результат ожидает проверки</string>
+    <string name="pc_steam_recovery_removed">Исходное вложение удалено; элемент ожидает проверки</string>
+    <string name="pc_steam_recovery_verified">Элемент проверен; сохранение результата</string>
+</resources>

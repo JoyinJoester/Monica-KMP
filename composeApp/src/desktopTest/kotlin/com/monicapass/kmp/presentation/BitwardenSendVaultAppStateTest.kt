@@ -19,6 +19,7 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertNull
+import kotlin.test.assertNotNull
 import kotlin.test.assertTrue
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -30,6 +31,67 @@ import kotlinx.coroutines.withContext
 
 @OptIn(ExperimentalCoroutinesApi::class)
 class BitwardenSendVaultAppStateTest {
+    @Test fun queuedAppearanceSaveCannotErasePendingSendSubmission() = runTest {
+        val storage=MemoryVaultStorage()
+        val vault=SecureVaultService(storage, JvmVaultCrypto(defaultKdfIterations=10_000))
+        vault.create("master-password")
+        val old=vault.getUiPreferences()
+        val pending=com.monicapass.kmp.send.BitwardenSendPendingOperation("intent", "create-text", "Synthetic", null, NOW, emptySet())
+        val saved=com.monicapass.kmp.send.BitwardenSendPreferences(connection=CONNECTION, pendingOperation=pending)
+        vault.saveSendPreferences(saved, vault.sessionGeneration)
+        vault.saveUiPreferences(old.copy(language="ja"))
+        assertEquals(saved,vault.getUiPreferences().bitwardenSend)
+        assertEquals("ja",vault.getUiPreferences().language)
+        vault.close()
+        val cold=SecureVaultService(storage,JvmVaultCrypto(defaultKdfIterations=10_000))
+        cold.unlock("master-password")
+        assertEquals(saved,cold.getUiPreferences().bitwardenSend)
+        cold.close()
+    }
+
+    @Test fun formerlyIndependentSendCannotBypassAnAddedFrozenVaultAccount() = runTest {
+        var requests = 0
+        val sendService = object : EmptySendService() {
+            override suspend fun sync(connection: BitwardenSendConnection): BitwardenSendSyncResult { requests++; error("Network forbidden") }
+            override suspend fun createTextSend(connection: BitwardenSendConnection, draft: BitwardenTextSendDraft, nowEpochMillis: Long): BitwardenSendCreateResult { requests++; error("Network forbidden") }
+        }
+        val vault = SecureVaultService(MemoryVaultStorage(), JvmVaultCrypto(defaultKdfIterations = 10_000))
+        vault.create("master-password")
+        vault.saveSendPreferences(com.monicapass.kmp.send.BitwardenSendPreferences(connection = CONNECTION, cachedItems = listOf(SEND_ITEM)), vault.sessionGeneration)
+        val account = com.monicapass.kmp.providers.bitwarden.BitwardenVaultAccount("account", CONNECTION.vaultUrl,
+            CONNECTION.identityUrl, CONNECTION.apiUrl, CONNECTION.email, CONNECTION.deviceIdentifier,
+            CONNECTION.accessToken, vaultKeyBase64 = CONNECTION.vaultKeyBase64, securityOperationId = "uncertain")
+        val saved = com.monicapass.kmp.providers.SavedBitwardenConnection(account,
+            com.monicapass.kmp.providers.bitwarden.BitwardenVaultSnapshot(account.accountId, account.vaultUrl, account.email, "{}", NOW))
+        vault.saveProviderConnections(com.monicapass.kmp.providers.ProviderConnections(bitwarden = listOf(saved)), vault.sessionGeneration, expected = vault.getProviderConnections())
+        vault.lock()
+        val state = VaultAppState(vault, this, { NOW }, bitwardenSendService = sendService)
+        state.unlock("master-password"); advanceUntilIdle()
+        state.refreshBitwardenSends(); advanceUntilIdle()
+        state.createBitwardenTextSend(BitwardenTextSendDraft("Synthetic", "body")); advanceUntilIdle()
+        assertEquals(0, requests)
+        assertNotNull(state.bitwardenSendError)
+        assertNull(state.bitwardenSendPreferences.pendingOperation)
+        assertEquals(listOf(SEND_ITEM), state.bitwardenSends)
+        vault.close()
+    }
+
+    @Test fun backgroundRevokesLateLogin() = runTest {
+        val delayed=CompletableDeferred<BitwardenLoginResult>()
+        val service=object: EmptySendService() {
+            override suspend fun beginLogin(vaultUrl:String,email:String,password:String,captchaResponse:String?) =
+                withContext(NonCancellable) { delayed.await() }
+        }
+        val state=unlockedState(service)
+        state.beginBitwardenSendLogin(CONNECTION.vaultUrl,CONNECTION.email,"synthetic")
+        runCurrent(); state.updateSendForeground(false)
+        delayed.complete(BitwardenLoginResult.Ready(CONNECTION)); advanceUntilIdle()
+        assertNull(state.bitwardenSendConnection)
+        assertFalse(state.bitwardenSendBusy)
+        state.updateSendForeground(true)
+        assertNull(state.bitwardenSendConnection)
+    }
+
     @Test
     fun connectionAndSendCachePersistEncryptedAcrossLockAndUnlock() = runTest {
         val storage = MemoryVaultStorage()
@@ -134,6 +196,23 @@ class BitwardenSendVaultAppStateTest {
         assertTrue(state.bitwardenSendError.orEmpty().contains("create failed"))
         assertNull(state.bitwardenSendMessage)
 
+        assertTrue(state.bitwardenSendWriteFrozen)
+        state.disconnectBitwardenSend()
+        assertNotNull(state.bitwardenSendConnection)
+        state.deleteBitwardenSend(SEND_ITEM.id)
+        advanceUntilIdle()
+        assertEquals("create-text", state.bitwardenSendPreferences.pendingOperation?.action)
+        state.lock(); advanceUntilIdle()
+        state.unlock("master-password"); advanceUntilIdle()
+        assertTrue(state.bitwardenSendWriteFrozen)
+        assertFalse(state.bitwardenSendReviewReady)
+        state.acknowledgeReviewedSendSubmission(); advanceUntilIdle()
+        assertTrue(state.bitwardenSendWriteFrozen)
+        state.refreshBitwardenSends(); advanceUntilIdle()
+        assertTrue(state.bitwardenSendWriteFrozen)
+        state.acknowledgeReviewedSendSubmission(); advanceUntilIdle()
+        assertFalse(state.bitwardenSendWriteFrozen)
+        assertEquals(1, state.bitwardenSendPreferences.reviewedOperations.size)
         state.clearBitwardenSendResult()
         service.failDelete = true
         state.deleteBitwardenSend(SEND_ITEM.id)

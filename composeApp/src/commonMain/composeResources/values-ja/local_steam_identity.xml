@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="steam_identity_title">Steam の ID 情報</string>
+    <string name="steam_identity_subtitle">外部サービスを使わず、SteamID64 からローカルで変換します。</string>
+    <string name="steam_identity_friend_code">フレンドコード</string>
+    <string name="steam_identity_tap_for_details">タップしてすべての Steam ID を表示・コピー</string>
+    <string name="steam_identity_steamid64">SteamID64</string>
+    <string name="steam_identity_steamid3">SteamID3</string>
+    <string name="steam_identity_steamid2">SteamID2</string>
+    <string name="steam_identity_open_profile">Steam プロフィールを開く</string>
+    <string name="steam_identity_open_failed">この Steam プロフィールを開けるアプリがありません。</string>
+    <string name="local_steam_identity_unavailable">このローカル認証器には有効な SteamID がありません。コードは引き続き利用できますが、ID 情報は計算できません。</string>
+</resources>

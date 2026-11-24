@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="steam_identity_friend_code">Код друга</string>
+    <string name="steam_identity_open_failed">Нет приложения, способного открыть этот профиль Steam.</string>
+    <string name="steam_identity_open_profile">Открыть профиль Steam</string>
+    <string name="steam_identity_steamid2">SteamID2</string>
+    <string name="steam_identity_steamid3">SteamID3</string>
+    <string name="steam_identity_steamid64">SteamID64</string>
+    <string name="steam_identity_subtitle">Преобразовано локально из SteamID64 без стороннего сервиса.</string>
+    <string name="steam_identity_tap_for_details">Нажмите, чтобы увидеть и скопировать все Steam ID</string>
+    <string name="steam_identity_title">Идентификатор Steam</string>
+    <string name="local_steam_identity_unavailable">У этого локального аутентификатора нет действительного SteamID. Коды доступны, но данные идентификатора рассчитать нельзя.</string>
+</resources>

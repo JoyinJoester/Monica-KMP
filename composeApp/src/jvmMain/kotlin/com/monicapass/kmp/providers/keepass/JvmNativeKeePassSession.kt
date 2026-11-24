@@ -1,0 +1,499 @@
+package com.monicapass.kmp.providers.keepass
+
+import app.keemobile.kotpass.cryptography.EncryptedValue
+import app.keemobile.kotpass.database.*
+import app.keemobile.kotpass.database.modifiers.binaries
+import app.keemobile.kotpass.database.modifiers.modifyBinaries
+import app.keemobile.kotpass.cryptography.format.BaseCiphers
+import app.keemobile.kotpass.cryptography.format.TwofishCipher
+import app.keemobile.kotpass.models.*
+import com.monicapass.kmp.exchange.KdbxCredentials
+import kotlinx.coroutines.*
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
+import java.io.ByteArrayOutputStream
+import java.security.MessageDigest
+import java.time.Instant
+import java.time.temporal.ChronoUnit
+import java.util.UUID
+import java.util.concurrent.atomic.AtomicLong
+
+actual fun createNativeKeePassSession(source: KeePassSource): NativeKeePassSession = JvmNativeKeePassSession(source)
+
+class JvmNativeKeePassSession(private val source: KeePassSource) : NativeKeePassSession {
+    private data class State(val db: KeePassDatabase, val bytes: ByteArray, val revision: String, val reasons: Set<KeePassReadOnlyReason>)
+    private val historyPolicy = NativeKeePassHistoryPolicy(::now)
+    private val mutex = Mutex()
+    private val generation = AtomicLong()
+    private val publication = Any()
+    @Volatile private var state: State? = null
+    override fun lock() { synchronized(publication) { generation.incrementAndGet(); state = null } }
+
+    override suspend fun open(credentials: KdbxCredentials): NativeKeePassWorkspace = initialize { guard ->
+        val snapshot = source.read()
+        guard()
+        val compatibility = KeePassCompatibility(snapshot.bytes)
+        val db = decode(snapshot.bytes, translate { credentials.toNative() }, compatibility)
+        if (!source.writable) compatibility.reasons += KeePassReadOnlyReason.SOURCE_READ_ONLY
+        State(db, snapshot.bytes.copyOf(), snapshot.revision, compatibility.reasons.toSet())
+    }
+    override suspend fun create(name: String, credentials: KdbxCredentials): NativeKeePassWorkspace = initialize { guard ->
+        if (!source.writable) failure(KeePassFailureCode.READ_ONLY)
+        validateName(name)
+        val db = translate { KeePassDatabase.Ver4x.create(name, Meta(generator = "Monica KMP", name = name), credentials.toNative()) }
+        val encoded = encode(db)
+        guard()
+        val revision = source.create(encoded, guard)
+        guard()
+        State(decode(encoded, db.credentials, KeePassCompatibility(encoded)), encoded, revision, emptySet())
+    }
+    private suspend fun initialize(block: suspend (() -> Unit) -> State): NativeKeePassWorkspace {
+        val token = synchronized(publication) { state = null; generation.incrementAndGet() }
+        return withContext(Dispatchers.IO) {
+            mutex.withLock {
+                val context = currentCoroutineContext()
+                val guard = { context.ensureActive(); checkGeneration(token) }
+                guard()
+                // Source failures retain their adapter-specific type (e.g. TLS/auth/network).
+                // Only native credential/XML/crypto operations translate to KeePass failures.
+                val result = block(guard)
+                synchronized(publication) { guard(); state = result }
+                snapshot(result)
+            }
+        }
+    }
+    private fun checkGeneration(token: Long) { if (generation.get() != token) failure(KeePassFailureCode.LOCKED) }
+    private suspend fun <T> read(block: (State) -> T): T {
+        val token = generation.get()
+        return withContext(Dispatchers.IO) {
+            mutex.withLock {
+                ensureActive(); checkGeneration(token)
+                val current = state ?: failure(KeePassFailureCode.LOCKED)
+                val result = translate { block(current) }
+                ensureActive(); checkGeneration(token)
+                result
+            }
+        }
+    }
+    private suspend fun mutate(expectedRevision: String? = null, block: (KeePassDatabase) -> KeePassDatabase): NativeKeePassWorkspace {
+        val token = generation.get()
+        return withContext(Dispatchers.IO) {
+            mutex.withLock {
+                val context = currentCoroutineContext()
+                val guard = { context.ensureActive(); checkGeneration(token) }
+                guard()
+                val old = state ?: failure(KeePassFailureCode.LOCKED)
+                if (old.reasons.isNotEmpty() || !source.writable) failure(KeePassFailureCode.READ_ONLY)
+                if (expectedRevision != null) validateSource(old, expectedRevision, guard)
+                val next = translate { block(old.db) }
+                guard()
+                if (next == old.db) return@withLock snapshot(old)
+                val bytes = encode(next)
+                // Decode before writing and compare all modeled native values, not portable entries.
+                val compatibility = KeePassCompatibility(bytes)
+                val verified = decode(bytes, next.credentials, compatibility)
+                if (compatibility.reasons.isNotEmpty() || !semanticHash(next).contentEquals(semanticHash(verified))) {
+                    synchronized(publication) { guard(); state = old.copy(reasons = old.reasons + KeePassReadOnlyReason.UNSUPPORTED_XML) }
+                    failure(KeePassFailureCode.READ_ONLY)
+                }
+                guard()
+                val revision = try { source.write(old.revision, old.bytes.copyOf(), bytes.copyOf(), guard) }
+                catch (error: KeePassProviderException) {
+                    if (error.code in setOf(KeePassFailureCode.CONFLICT, KeePassFailureCode.WRITE_UNCERTAIN)) synchronized(publication) {
+                        if (generation.get() == token) { state = null; generation.incrementAndGet() }
+                    }
+                    throw error
+                }
+                val result = State(verified, bytes, revision, emptySet())
+                synchronized(publication) { guard(); state = result }
+                snapshot(result)
+            }
+        }
+    }
+    override suspend fun workspace() = read(::snapshot)
+    override suspend fun validateRevision(expectedRevision: String) {
+        val token = generation.get()
+        withContext(Dispatchers.IO) {
+            mutex.withLock {
+                val guard = { ensureActive(); checkGeneration(token) }
+                guard()
+                validateSource(state ?: failure(KeePassFailureCode.LOCKED), expectedRevision, guard)
+                guard()
+            }
+        }
+    }
+    private suspend fun validateSource(current: State, expectedRevision: String, guard: () -> Unit) {
+        if (current.revision != expectedRevision) failure(KeePassFailureCode.CONFLICT)
+        val observed = source.read()
+        try {
+            guard()
+            if (observed.revision != current.revision || !observed.bytes.contentEquals(current.bytes))
+                failure(KeePassFailureCode.CONFLICT)
+        } finally { observed.bytes.fill(0) }
+    }
+    override suspend fun checkedEntry(id: String, expectedRevision: String): NativeKeePassEntryDetail {
+        val token = generation.get()
+        return withContext(Dispatchers.IO) {
+            mutex.withLock {
+                ensureActive(); checkGeneration(token)
+                val current = state ?: failure(KeePassFailureCode.LOCKED)
+                if (current.revision != expectedRevision) failure(KeePassFailureCode.CONFLICT)
+                val observed = source.read()
+                try {
+                    ensureActive(); checkGeneration(token)
+                    if (observed.revision != current.revision || !observed.bytes.contentEquals(current.bytes))
+                        failure(KeePassFailureCode.CONFLICT)
+                    val (group, entry) = findEntry(current.db.content.group, uuid(id))
+                    if (isRecycled(current.db, group.uuid)) failure(KeePassFailureCode.NOT_FOUND)
+                    val result = detail(current, group, entry, entry.uuid)
+                    ensureActive(); checkGeneration(token)
+                    result
+                } finally { observed.bytes.fill(0) }
+            }
+        }
+    }
+    override suspend fun entry(id: String, historyIndex: Int?) = read { current -> selectedDetail(current, id, historyIndex) }
+    private fun selectedDetail(current: State, id: String, historyIndex: Int?): NativeKeePassEntryDetail {
+        val (group, entry) = findEntry(current.db.content.group, uuid(id))
+        val result = detail(current, group, historical(entry, historyIndex), entry.uuid)
+        return result.copy(entry = result.entry.copy(historyCount = entry.history.size,
+            writable = historyIndex == null && result.entry.writable))
+    }
+    override suspend fun createGroup(parentId: String, name: String, notes: String) = mutate { db ->
+        validateName(name)
+        val parent = findGroup(db.content.group, uuid(parentId))
+        requireActiveGroup(db, parent.uuid)
+        db.withRoot(changeGroup(db.content.group, parent.uuid) { it.copy(groups = it.groups + Group(UUID.randomUUID(), name, notes, times = times())) })
+    }
+    override suspend fun updateGroup(id: String, name: String, notes: String) = mutate { db ->
+        validateName(name)
+        findGroup(db.content.group, uuid(id))
+        db.withRoot(changeGroup(db.content.group, uuid(id)) { it.copy(name = name, notes = notes, times = touch(it.times)) })
+    }
+    override suspend fun moveGroup(id: String, parentId: String) = mutate { db -> moveGroup(db, uuid(id), uuid(parentId), false) }
+    override suspend fun createEntry(groupId: String, patch: NativeKeePassEntryPatch) = mutate { db ->
+        val target = uuid(groupId)
+        findGroup(db.content.group, target)
+        requireActiveGroup(db, target)
+        val entry = applyPatch(Entry(UUID.randomUUID(), times = times()), patch, db.content.meta)
+        db.withRoot(changeGroup(db.content.group, target) { it.copy(entries = it.entries + entry) })
+    }
+    override suspend fun createEntryWithAttachment(groupId: String, patch: NativeKeePassEntryPatch,
+        name: String, bytes: ByteArray, expectedRevision: String): NativeKeePassWorkspace {
+        validateName(name)
+        if (bytes.size !in 1..MAX_ATTACHMENT_BYTES) failure(KeePassFailureCode.RESOURCE_LIMIT)
+        val copy = bytes.copyOf()
+        val capturedPatch = patch.copy(fields = patch.fields.toList(), removedFieldNames = patch.removedFieldNames.toSet(), tags = patch.tags?.toList())
+        return try { mutate(expectedRevision) { db ->
+            val target = uuid(groupId)
+            findGroup(db.content.group, target); requireActiveGroup(db, target)
+            // KDBX3 XML has no binary memory-protection bit; KDBX4 inner headers do.
+            val binary = BinaryData.Uncompressed(db is KeePassDatabase.Ver4x, copy)
+            val entry = applyPatch(Entry(UUID.randomUUID(), times = times()), capturedPatch, db.content.meta)
+                .copy(binaries = listOf(BinaryReference(binary.hash, name)))
+            db.modifyBinaries { it + (binary.hash to binary) }
+                .withRoot(changeGroup(db.content.group, target) { it.copy(entries = it.entries + entry) })
+        } } finally { copy.fill(0) }
+    }
+    override suspend fun checkedEntryWithAttachment(id: String, expectedRevision: String,
+        name: String, maxBytes: Int): NativeKeePassAttachmentRead {
+        if (maxBytes !in 1..MAX_ATTACHMENT_BYTES) failure(KeePassFailureCode.RESOURCE_LIMIT)
+        val token = generation.get()
+        return withContext(Dispatchers.IO) { mutex.withLock {
+            val context = currentCoroutineContext()
+            val guard = { context.ensureActive(); checkGeneration(token) }
+            guard()
+            val current = state ?: failure(KeePassFailureCode.LOCKED)
+            validateSource(current, expectedRevision, guard)
+            val (group, entry) = findEntry(current.db.content.group, uuid(id))
+            if (isRecycled(current.db, group.uuid)) failure(KeePassFailureCode.NOT_FOUND)
+            val ref = entry.binaries.singleOrNull { it.name == name } ?: failure(KeePassFailureCode.NOT_FOUND)
+            val binary = current.db.binaries[ref.hash] ?: failure(KeePassFailureCode.INVALID_FORMAT)
+            val bytes = binary.inputStream().use { it.readLimited(maxBytes) }
+            try {
+                if (bytes.size !in 1..maxBytes) failure(KeePassFailureCode.RESOURCE_LIMIT)
+                guard()
+                NativeKeePassAttachmentRead(detail(current, group, entry, entry.uuid), bytes)
+            } catch (error: Throwable) { bytes.fill(0); throw error }
+        } }
+    }
+    override suspend fun replaceAttachment(id: String, name: String, expectedHash: String, bytes: ByteArray,
+        expectedRevision: String): NativeKeePassWorkspace {
+        validateName(name)
+        if (bytes.size !in 1..MAX_ATTACHMENT_BYTES) failure(KeePassFailureCode.RESOURCE_LIMIT)
+        val copy = bytes.copyOf()
+        return try { mutate(expectedRevision) { db ->
+            val (group, original) = findEntry(db.content.group, uuid(id))
+            requireActiveGroup(db, group.uuid)
+            val ref = original.binaries.singleOrNull { it.name == name } ?: failure(KeePassFailureCode.NOT_FOUND)
+            if (ref.hash.hex() != expectedHash) failure(KeePassFailureCode.CONFLICT)
+            val old = db.binaries[ref.hash] ?: failure(KeePassFailureCode.INVALID_FORMAT)
+            // KDBX3 cannot persist a binary memory-protection bit. KDBX4 keeps the original bit.
+            val binary = BinaryData.Uncompressed(db is KeePassDatabase.Ver4x && old.memoryProtection, copy)
+            if (binary.hash == ref.hash) return@mutate db
+            val updated = original.copy(binaries = original.binaries.map {
+                if (it == ref) BinaryReference(binary.hash, name) else it
+            })
+            changeEntry(db.modifyBinaries { it + (binary.hash to binary) }, original.uuid) {
+                editHistory(db, it, updated)
+            }
+        } } finally { copy.fill(0) }
+    }
+    override suspend fun updateEntry(id: String, patch: NativeKeePassEntryPatch) = mutate { db ->
+        changeEntry(db, uuid(id)) { entry -> editHistory(db, entry, applyPatch(entry, patch, db.content.meta)) }
+    }
+    override suspend fun moveEntry(id: String, groupId: String) = mutate { db -> moveEntry(db, uuid(id), uuid(groupId), false) }
+    override suspend fun trashEntry(id: String) = mutate { db ->
+        val prepared = ensureRecycle(db)
+        val target = prepared.content.meta.recycleBinUuid!!
+        val (group, _) = findEntry(prepared.content.group, uuid(id))
+        if (isRecycled(prepared, group.uuid)) failure(KeePassFailureCode.INVALID_OPERATION)
+        moveEntry(prepared, uuid(id), target, true)
+    }
+    override suspend fun restoreEntry(id: String, groupId: String?) = mutate { db ->
+        val (group, entry) = findEntry(db.content.group, uuid(id))
+        if (!isRecycled(db, group.uuid)) failure(KeePassFailureCode.INVALID_OPERATION)
+        val target = groupId?.let(::uuid) ?: entry.previousParentGroup?.takeIf { runCatching { findGroup(db.content.group, it); !isRecycled(db, it) }.getOrDefault(false) } ?: db.content.group.uuid
+        moveEntry(db, entry.uuid, target, false)
+    }
+    override suspend fun trashGroup(id: String) = mutate { db ->
+        val prepared = ensureRecycle(db)
+        if (isRecycled(prepared, uuid(id))) failure(KeePassFailureCode.INVALID_OPERATION)
+        moveGroup(prepared, uuid(id), prepared.content.meta.recycleBinUuid!!, true)
+    }
+    override suspend fun restoreGroup(id: String, parentId: String?) = mutate { db ->
+        val group = findGroup(db.content.group, uuid(id))
+        if (!isRecycled(db, group.uuid) || group.uuid == db.content.meta.recycleBinUuid) failure(KeePassFailureCode.INVALID_OPERATION)
+        val target = parentId?.let(::uuid) ?: group.previousParentGroup?.takeIf { runCatching { findGroup(db.content.group, it); !isRecycled(db, it) }.getOrDefault(false) } ?: db.content.group.uuid
+        moveGroup(db, group.uuid, target, false)
+    }
+    override suspend fun restoreHistory(id: String, historyIndex: Int, expectedRevision: String) = mutate(expectedRevision) { db ->
+        changeEntry(db, uuid(id)) { entry ->
+            val previous = historical(entry, historyIndex)
+            editHistory(db, entry, previous.copy(uuid = entry.uuid, history = entry.history))
+        }
+    }
+    override suspend fun deleteHistory(id: String, historyIndex: Int, expectedRevision: String) = mutate(expectedRevision) { db ->
+        changeEntry(db, uuid(id)) { entry ->
+            historical(entry, historyIndex)
+            entry.copy(history = entry.history.filterIndexed { index, _ -> index != historyIndex })
+        }
+    }
+    override suspend fun checkedHistoryEntry(id: String, historyIndex: Int?, expectedRevision: String): NativeKeePassEntryDetail {
+        val token = generation.get()
+        return withContext(Dispatchers.IO) { mutex.withLock {
+            val context = currentCoroutineContext()
+            val guard = { context.ensureActive(); checkGeneration(token) }
+            guard()
+            val current = state ?: failure(KeePassFailureCode.LOCKED)
+            validateSource(current, expectedRevision, guard)
+            val result = selectedDetail(current, id, historyIndex)
+            guard()
+            result
+        } }
+    }
+    override suspend fun readAttachment(id: String, name: String, historyIndex: Int?) = read { current ->
+        val (_, entry) = findEntry(current.db.content.group, uuid(id))
+        val ref = historical(entry, historyIndex).binaries.singleOrNull { it.name == name } ?: failure(KeePassFailureCode.NOT_FOUND)
+        val binary = current.db.binaries[ref.hash] ?: failure(KeePassFailureCode.INVALID_FORMAT)
+        binary.inputStream().use { it.readLimited(MAX_ATTACHMENT_BYTES) }
+    }
+    override suspend fun addAttachment(id: String, name: String, bytes: ByteArray): NativeKeePassWorkspace {
+        validateName(name)
+        if (bytes.size > MAX_ATTACHMENT_BYTES) failure(KeePassFailureCode.RESOURCE_LIMIT)
+        val copy = bytes.copyOf()
+        return mutate { db ->
+            val binary = BinaryData.Uncompressed(db is KeePassDatabase.Ver4x, copy)
+            val prepared = db.modifyBinaries { it + (binary.hash to binary) }
+            changeEntry(prepared, uuid(id)) { entry ->
+                if (entry.binaries.any { it.name == name }) failure(KeePassFailureCode.INVALID_OPERATION)
+                editHistory(prepared, entry, entry.copy(binaries = entry.binaries + BinaryReference(binary.hash, name)))
+            }
+        }
+    }
+    override suspend fun removeAttachment(id: String, name: String) = mutate { db ->
+        changeEntry(db, uuid(id)) { entry ->
+            if (entry.binaries.none { it.name == name }) failure(KeePassFailureCode.NOT_FOUND)
+            editHistory(db, entry, entry.copy(binaries = entry.binaries.filterNot { it.name == name }))
+        }
+    }
+
+    private fun snapshot(current: State): NativeKeePassWorkspace {
+        val db = current.db
+        val projection = NativeKeePassFieldProjection(db.content.group)
+        val writable = current.reasons.isEmpty() && source.writable
+        val groups = mutableListOf<NativeKeePassGroup>()
+        val entries = mutableListOf<NativeKeePassEntry>()
+        fun walk(group: Group, parent: UUID?, deleted: Boolean) {
+            val recycled = deleted || group.uuid == db.content.meta.recycleBinUuid
+            groups += NativeKeePassGroup(group.uuid.toString(), parent?.toString(), group.name, group.notes, recycled, writable)
+            entries += group.entries.map { summary(it, group, recycled, writable, projection) }
+            group.groups.forEach { walk(it, group.uuid, recycled) }
+        }
+        walk(db.content.group, null, false)
+        return NativeKeePassWorkspace(db.content.meta.name, db.content.group.uuid.toString(), groups, entries, current.revision, writable, current.reasons)
+    }
+    private fun summary(entry: Entry, group: Group, recycled: Boolean, writable: Boolean,
+        projection: NativeKeePassFieldProjection) = NativeKeePassEntry(
+        entry.uuid.toString(), group.uuid.toString(), projection.value(entry, "Title"),
+        projection.value(entry, "UserName"), projection.value(entry, "URL"), recycled, entry.history.size, writable,
+        KeePassFieldReferenceResolver.getRawFieldValue(entry, "Title"),
+    )
+    private fun detail(current: State, group: Group, selected: Entry, id: UUID): NativeKeePassEntryDetail {
+        val projection = NativeKeePassFieldProjection(current.db.content.group)
+        return NativeKeePassEntryDetail(
+            summary(selected.copy(uuid = id), group, isRecycled(current.db, group.uuid), current.reasons.isEmpty() && source.writable, projection),
+            projection.fields(selected),
+            selected.binaries.map { NativeKeePassAttachment(it.name, it.hash.hex()) }, selected.tags,
+            selected.times?.takeIf { it.expires }?.expiryTime?.toEpochMilli(),
+            current.revision,
+            findEntry(current.db.content.group, id).second.history.mapIndexed { index, version ->
+                NativeKeePassHistoryVersion(index, projection.value(version, "Title"),
+                    version.times?.lastModificationTime?.toEpochMilli(), version.fields.size)
+            },
+        )
+    }
+    private fun uuid(value: String) = try { UUID.fromString(value) } catch (_: Exception) { failure(KeePassFailureCode.INVALID_OPERATION) }
+    private fun validateName(name: String) { if (name.isBlank() || name.length > 4096 || '\u0000' in name) failure(KeePassFailureCode.INVALID_OPERATION) }
+    private fun now() = Instant.now().truncatedTo(ChronoUnit.SECONDS)
+    private fun times() = TimeData.create().let { it.copy(creationTime = now(), lastAccessTime = now(), lastModificationTime = now(), locationChanged = now()) }
+    private fun touch(times: TimeData?) = times?.copy(lastModificationTime = now()) ?: times()
+    private fun applyPatch(entry: Entry, patch: NativeKeePassEntryPatch, meta: Meta): Entry {
+        if (patch.fields.map { it.name }.distinct().size != patch.fields.size || patch.fields.any { it.name in patch.removedFieldNames }) failure(KeePassFailureCode.INVALID_OPERATION)
+        var fields = entry.fields.toMap() - patch.removedFieldNames
+        for (field in patch.fields) {
+            validateName(field.name)
+            if (field.value.length > 1_000_000) failure(KeePassFailureCode.RESOURCE_LIMIT)
+            val protected = fields[field.name] is EntryValue.Encrypted || field.protected || field.name == "Password" || meta.memoryProtection.any { it.value.removePrefix("Protect") == field.name }
+            fields = fields + (field.name to if (protected) EntryValue.Encrypted(EncryptedValue.fromString(field.value)) else EntryValue.Plain(field.value))
+        }
+        if (patch.tags?.any { it.length > 4096 || ',' in it || ';' in it } == true) failure(KeePassFailureCode.INVALID_OPERATION)
+        return entry.copy(fields = EntryFields(fields), tags = patch.tags ?: entry.tags)
+    }
+    private fun editHistory(db: KeePassDatabase, old: Entry, updated: Entry) = historyPolicy.edit(old, db.content.meta, db.binaries) { updated }
+    private fun historical(entry: Entry, index: Int?) = if (index == null) entry else entry.history.getOrNull(index) ?: failure(KeePassFailureCode.NOT_FOUND)
+    private fun findGroup(root: Group, id: UUID): Group {
+        if (root.uuid == id) return root
+        for (child in root.groups) runCatching { findGroup(child, id) }.getOrNull()?.let { return it }
+        failure(KeePassFailureCode.NOT_FOUND)
+    }
+    private fun findEntry(root: Group, id: UUID): Pair<Group, Entry> {
+        root.entries.firstOrNull { it.uuid == id }?.let { return root to it }
+        for (child in root.groups) runCatching { findEntry(child, id) }.getOrNull()?.let { return it }
+        failure(KeePassFailureCode.NOT_FOUND)
+    }
+    private fun parentOf(root: Group, id: UUID): Group? {
+        if (root.groups.any { it.uuid == id }) return root
+        return root.groups.firstNotNullOfOrNull { parentOf(it, id) }
+    }
+    private fun changeGroup(root: Group, id: UUID, block: (Group) -> Group): Group =
+        if (root.uuid == id) block(root) else root.copy(groups = root.groups.map { changeGroup(it, id, block) })
+    private fun changeEntry(db: KeePassDatabase, id: UUID, block: (Entry) -> Entry): KeePassDatabase {
+        val (group, _) = findEntry(db.content.group, id)
+        return db.withRoot(changeGroup(db.content.group, group.uuid) { it.copy(entries = it.entries.map { e -> if (e.uuid == id) block(e) else e }) })
+    }
+    private fun KeePassDatabase.withRoot(root: Group) = withContent(content.copy(group = root))
+    private fun KeePassDatabase.withContent(content: DatabaseContent): KeePassDatabase = when (this) {
+        is KeePassDatabase.Ver3x -> copy(content = content)
+        is KeePassDatabase.Ver4x -> copy(content = content)
+    }
+    private fun isRecycled(db: KeePassDatabase, groupId: UUID): Boolean {
+        var id: UUID? = groupId
+        while (id != null) {
+            if (id == db.content.meta.recycleBinUuid) return true
+            id = parentOf(db.content.group, id)?.uuid
+        }
+        return false
+    }
+    private fun requireActiveGroup(db: KeePassDatabase, id: UUID) { if (isRecycled(db, id)) failure(KeePassFailureCode.INVALID_OPERATION) }
+    private fun ensureRecycle(db: KeePassDatabase): KeePassDatabase {
+        db.content.meta.recycleBinUuid?.let { existing -> if (runCatching { findGroup(db.content.group, existing) }.isSuccess) {
+            return if (db.content.meta.recycleBinEnabled) db else db.withContent(db.content.copy(meta = db.content.meta.copy(recycleBinEnabled = true, recycleBinChanged = now())))
+        } }
+        val recycle = Group.createRecycleBin("Recycle Bin").copy(times = times())
+        return db.withContent(db.content.copy(group = db.content.group.copy(groups = db.content.group.groups + recycle), meta = db.content.meta.copy(recycleBinEnabled = true, recycleBinUuid = recycle.uuid, recycleBinChanged = now())))
+    }
+    private fun moveEntry(db: KeePassDatabase, id: UUID, targetId: UUID, recycle: Boolean): KeePassDatabase {
+        val (sourceGroup, entry) = findEntry(db.content.group, id)
+        findGroup(db.content.group, targetId)
+        if (!recycle) requireActiveGroup(db, targetId)
+        if (sourceGroup.uuid == targetId) return db
+        var root = changeGroup(db.content.group, sourceGroup.uuid) { it.copy(entries = it.entries.filterNot { e -> e.uuid == id }) }
+        val supportsPrevious = db.header.version.isAtLeast(4, 1)
+        val moved = entry.copy(previousParentGroup = if (supportsPrevious) sourceGroup.uuid else entry.previousParentGroup, times = (entry.times ?: times()).copy(locationChanged = now()))
+        root = changeGroup(root, targetId) { it.copy(entries = it.entries + moved) }
+        return db.withRoot(root)
+    }
+    private fun moveGroup(db: KeePassDatabase, id: UUID, targetId: UUID, recycle: Boolean): KeePassDatabase {
+        if (id == db.content.group.uuid || id == db.content.meta.recycleBinUuid || id == targetId) failure(KeePassFailureCode.INVALID_OPERATION)
+        val group = findGroup(db.content.group, id)
+        val parent = parentOf(db.content.group, id) ?: failure(KeePassFailureCode.NOT_FOUND)
+        findGroup(db.content.group, targetId)
+        if (runCatching { findGroup(group, targetId) }.isSuccess) failure(KeePassFailureCode.INVALID_OPERATION)
+        if (!recycle) requireActiveGroup(db, targetId)
+        var root = changeGroup(db.content.group, parent.uuid) { it.copy(groups = it.groups.filterNot { g -> g.uuid == id }) }
+        val moved = group.copy(previousParentGroup = if (db.header.version.isAtLeast(4, 1)) parent.uuid else group.previousParentGroup, times = (group.times ?: times()).copy(locationChanged = now()))
+        root = changeGroup(root, targetId) { it.copy(groups = it.groups + moved) }
+        return db.withRoot(root)
+    }
+    private fun KdbxCredentials.toNative(): Credentials {
+        if (password == null && keyFileBytes == null) failure(KeePassFailureCode.INVALID_CREDENTIALS)
+        if (keyFileBytes?.size?.let { it > 1024 * 1024 } == true) failure(KeePassFailureCode.RESOURCE_LIMIT)
+        keyFileBytes?.let { bytes ->
+            if (bytes.toString(Charsets.UTF_8).trimStart().removePrefix("\uFEFF").trimStart().startsWith("<")) {
+                val reader = javax.xml.parsers.SAXParserFactory.newInstance().newSAXParser().xmlReader
+                reader.setFeature("http://apache.org/xml/features/disallow-doctype-decl", true)
+                reader.setFeature("http://xml.org/sax/features/external-general-entities", false)
+                reader.setFeature("http://xml.org/sax/features/external-parameter-entities", false)
+                reader.parse(org.xml.sax.InputSource(bytes.inputStream()))
+            }
+        }
+        return when {
+            password != null && keyFileBytes != null -> Credentials.from(EncryptedValue.fromString(password), keyFileBytes.copyOf())
+            password != null -> Credentials.from(EncryptedValue.fromString(password))
+            else -> Credentials.from(keyFileBytes!!.copyOf())
+        }
+    }
+    private fun decode(bytes: ByteArray, credentials: Credentials, compatibility: KeePassCompatibility): KeePassDatabase = translate {
+        KeePassDatabase.decode(bytes.inputStream(), credentials, contentParser = NativeKeePassXmlParser(compatibility.reasons), cipherProviders = compatibility.ciphers)
+    }
+    private fun encode(db: KeePassDatabase): ByteArray = translate {
+        ByteArrayOutputStream().also { db.encode(it, NativeKeePassXmlParser(mutableSetOf()), BaseCiphers.entries + TwofishCipher) }.toByteArray().also {
+            if (it.size > MAX_NATIVE_BYTES) failure(KeePassFailureCode.RESOURCE_LIMIT)
+        }
+    }
+    private inline fun <T> translate(block: () -> T): T = try { block() } catch (e: CancellationException) { throw e }
+        catch (e: KeePassProviderException) { throw e }
+        catch (e: Exception) {
+            failure(if (e.javaClass.name.contains("CryptoError") || e.javaClass.name.contains("KeyfileError")) KeePassFailureCode.INVALID_CREDENTIALS else KeePassFailureCode.INVALID_FORMAT)
+        }
+
+    private fun semanticHash(db: KeePassDatabase): ByteArray {
+        val digest = MessageDigest.getInstance("SHA-256")
+        fun text(value: Any?) {
+            val bytes = value?.toString()?.toByteArray(Charsets.UTF_8) ?: byteArrayOf()
+            digest.update(java.nio.ByteBuffer.allocate(4).putInt(bytes.size).array()); digest.update(bytes); bytes.fill(0)
+        }
+        fun normalized(times: TimeData?) = times?.copy(
+            creationTime = times.creationTime?.truncatedTo(ChronoUnit.SECONDS), lastModificationTime = times.lastModificationTime?.truncatedTo(ChronoUnit.SECONDS),
+            lastAccessTime = times.lastAccessTime?.truncatedTo(ChronoUnit.SECONDS), expiryTime = times.expiryTime?.truncatedTo(ChronoUnit.SECONDS), locationChanged = times.locationChanged?.truncatedTo(ChronoUnit.SECONDS),
+        )
+        fun walkEntry(entry: Entry) {
+            text(entry.copy(fields = EntryFields(emptyMap()), history = emptyList(), times = normalized(entry.times)))
+            for ((key, value) in entry.fields) { text(key); text(value is EntryValue.Encrypted); text(value.content) }
+            entry.history.forEach { walkEntry(it) }
+        }
+        fun walkGroup(group: Group) {
+            text(group.copy(entries = emptyList(), groups = emptyList(), times = normalized(group.times)))
+            group.entries.forEach { walkEntry(it) }; group.groups.forEach { walkGroup(it) }
+        }
+        val meta = db.content.meta
+        text(listOf(meta.generator, meta.settingsChanged?.truncatedTo(ChronoUnit.SECONDS), meta.name, meta.nameChanged?.truncatedTo(ChronoUnit.SECONDS), meta.description, meta.descriptionChanged?.truncatedTo(ChronoUnit.SECONDS), meta.defaultUser, meta.defaultUserChanged?.truncatedTo(ChronoUnit.SECONDS), meta.maintenanceHistoryDays, meta.color, meta.masterKeyChanged?.truncatedTo(ChronoUnit.SECONDS), meta.masterKeyChangeRec, meta.masterKeyChangeForce, meta.recycleBinEnabled, meta.recycleBinUuid, meta.recycleBinChanged?.truncatedTo(ChronoUnit.SECONDS), meta.entryTemplatesGroup, meta.entryTemplatesGroupChanged?.truncatedTo(ChronoUnit.SECONDS), meta.historyMaxItems, meta.historyMaxSize, meta.lastSelectedGroup, meta.lastTopVisibleGroup, meta.memoryProtection, meta.customData))
+        for ((id, icon) in meta.customIcons) { text(id); digest.update(icon.data); text(icon.name); text(icon.lastModified?.truncatedTo(ChronoUnit.SECONDS)) }
+        walkGroup(db.content.group)
+        db.content.deletedObjects.forEach { text(it.copy(deletionTime = it.deletionTime.truncatedTo(ChronoUnit.SECONDS))) }
+        // Compare decompressed bytes, since KDBX4 stores native binary data uncompressed.
+        for ((_, binary) in db.binaries) { text(binary.memoryProtection); val bytes = binary.inputStream().use { it.readLimited(MAX_NATIVE_BYTES) }; digest.update(bytes); bytes.fill(0) }
+        return digest.digest()
+    }
+}

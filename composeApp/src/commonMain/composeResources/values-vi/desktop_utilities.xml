@@ -1,0 +1,5 @@
+<resources>
+    <string name="desktop_generator_result_hint">Chọn tùy chọn rồi tạo kết quả.</string>
+    <string name="desktop_settings_select_hint">Chọn trang cài đặt từ danh sách.</string>
+    <string name="desktop_send_select_hint">Chọn Send để xem chi tiết hoặc tạo Send mới.</string>
+</resources>

@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="pc_steam_protected_open">View current Steam code</string>
+    <string name="pc_steam_protected_title">Steam Guard code</string>
+    <string name="pc_steam_protected_copy">Verify and copy current code</string>
+    <string name="pc_steam_protected_scope">Read the current code once. Copying requires another password confirmation.</string>
+    <string name="pc_steam_protected_expiry">The code is hidden when this 30-second window ends. Verify your password to view it again.</string>
+</resources>

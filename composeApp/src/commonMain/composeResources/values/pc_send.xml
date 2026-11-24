@@ -1,0 +1,15 @@
+<resources>
+    <string name="pc_send_pending">The last submission for “%1$s” has not been confirmed. Refresh and inspect the server before making another change. An incomplete file Send may need removal on the server.</string>
+    <string name="pc_send_review">I checked the server result</string>
+    <string name="pc_send_review_confirm">Resolve this submission?</string>
+    <string name="pc_send_review_warning">This records your review and enables new changes. It does not retry, undo, or prove that the previous operation succeeded. Keep any server item you still need.</string>
+    <string name="pc_send_edit">Edit Send</string>
+    <string name="pc_send_renew">Renew for days (1–30, blank keeps current dates)</string>
+    <string name="pc_send_password_keep">Keep access password</string>
+    <string name="pc_send_password_replace">Replace access password</string>
+    <string name="pc_send_password_remove">Remove access password</string>
+    <string name="pc_send_failed">The operation could not be confirmed. Your local records are retained. Check the connection and refresh before retrying.</string>
+    <string name="pc_send_completed">Operation completed</string>
+    <string name="pc_send_enable_navigation">Show Send in navigation settings</string>
+    <string name="pc_send_use_account">Use %1$s · %2$s</string>
+</resources>

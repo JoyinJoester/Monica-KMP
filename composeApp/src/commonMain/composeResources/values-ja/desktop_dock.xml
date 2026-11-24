@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="dock_edit">Dock を編集</string>
+    <string name="dock_done">完了</string>
+    <string name="dock_hide">Dock から非表示</string>
+    <string name="dock_add">Dock に追加</string>
+    <string name="dock_hidden">非表示</string>
+    <string name="dock_hidden_empty">ここにドラッグして非表示</string>
+    <string name="dock_hide_item">%1$s を Dock から非表示</string>
+</resources>

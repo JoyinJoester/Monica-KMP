@@ -1,0 +1,9 @@
+<resources>
+    <string name="pc_steam_native_scope">Accounts are read directly from this database. Session updates are saved only to the original entry after checking its current version.</string>
+    <string name="pc_steam_native_stale">The source was locked or changed. Reopen the database and select the source again.</string>
+    <string name="pc_steam_native_reload">Reload accounts</string>
+    <string name="pc_steam_native_checking">Checking accounts…</string>
+    <string name="pc_steam_native_refresh_session">Refresh session</string>
+    <string name="pc_steam_native_readonly">Updating a session requires a writable native entry with a verified Steam ID. Local copies remain separate.</string>
+    <string name="pc_steam_native_open">Use this database in Steam</string>
+</resources>

@@ -1,0 +1,16 @@
+<resources>
+    <string name="migration_auth_content_details">内容详情</string>
+    <string name="migration_auth_add_content">添加内容</string>
+    <string name="migration_auth_list_layout">列表布局</string>
+    <string name="migration_auth_tile_layout">平铺布局</string>
+    <string name="migration_auth_select">选择</string>
+    <string name="migration_auth_delete_message">将 %1$d 个验证器移至回收站？</string>
+    <string name="migration_auth_bound_delete">这些验证器已绑定密码。删除后，验证器列表不再显示其验证码；关联密码项目保留：%1$s</string>
+    <string name="migration_auth_passkey_delete">永久删除 %1$d 条本地 Passkey 记录？请验证主密码。</string>
+    <string name="migration_auth_encrypted_mafile">加密 maFile</string>
+    <string name="migration_auth_mafile_help">先选择 maFile，再选择对应的 manifest.json，并输入原 SDA 密码。</string>
+    <string name="migration_auth_export_mafile">导出 maFile</string>
+    <string name="migration_auth_export_warning">maFile 包含共享密钥及导入的恢复码或会话凭据，请妥善保存。</string>
+    <string name="migration_auth_storage_material">私钥的存储方式取决于导入的记录。此版本尚不支持系统 Passkey 注册与签名。</string>
+    <string name="migration_auth_qr_failed">无法生成此二维码。</string>
+</resources>

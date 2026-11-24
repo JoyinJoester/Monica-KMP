@@ -1,0 +1,9 @@
+<resources>
+    <string name="desktop_menu_current_item">Mục hiện tại</string>
+    <string name="desktop_menu_selected_count">Đã chọn %1$d mục</string>
+    <string name="desktop_menu_single_item_only">Chọn một mục để dùng thao tác này</string>
+    <string name="desktop_tool_detach">Mở cửa sổ riêng</string>
+    <string name="desktop_tool_dock">Trở về cửa sổ chính</string>
+    <string name="desktop_analysis_all">Tất cả rủi ro</string>
+    <string name="desktop_analysis_live">Phân tích cục bộ; mở mục trong cửa sổ chính</string>
+</resources>

@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="pc_steam_online_read_title">保護された Steam アカウント</string>
+    <string name="pc_steam_online_read_scope">このアカウントのオンラインアクセスを2分間許可します。ページを離れる、参照元を切り替える、またはバックグラウンドに移ると終了します。</string>
+    <string name="pc_steam_online_read_open">このアカウントを開く</string>
+    <string name="pc_steam_online_read_remaining">一時的なオンラインアクセス · 残り %1$d 秒</string>
+    <string name="pc_steam_online_read_end">一時的なアクセスを終了</string>
+    <string name="pc_steam_online_write_password">セッションの保存には Bitwarden のマスターパスワードを再確認する必要があります。この読み取り許可では maFile を変更できません。</string>
+</resources>

@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="desktop_shortcuts_title">Thao tác nhanh và phím tắt</string>
+    <string name="desktop_shortcuts_search">Tìm thao tác hoặc phím tắt</string>
+    <string name="desktop_shortcuts_scope">Thao tác phụ thuộc vào trang hiện tại. Rời phần chỉnh sửa chưa lưu vẫn cần xác nhận.</string>
+    <string name="desktop_shortcuts_native">Ô nhập: Ctrl+C / X / V / A, Ctrl+Z / Y. Danh sách: ↑ / ↓, Home / End, Enter, Space, Shift+↑ / ↓, Ctrl+A. Menu: Shift+F10, ↑ / ↓, Enter, Esc. Mở bảng này: Ctrl+K, Ctrl+Shift+P hoặc F1.</string>
+    <string name="desktop_shortcuts_empty">Không có thao tác phù hợp</string>
+    <string name="desktop_shortcuts_unavailable">Không khả dụng trên trang này</string>
+    <string name="desktop_shortcut_search_page">Tìm trong trang hiện tại</string>
+    <string name="desktop_shortcut_back">Quay lại</string>
+    <string name="desktop_shortcut_next_page">Trang tiếp theo</string>
+    <string name="desktop_shortcut_previous_page">Trang trước</string>
+    <string name="desktop_shortcut_navigation_item">Mục điều hướng %1$d</string>
+</resources>

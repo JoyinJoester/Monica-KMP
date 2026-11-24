@@ -1,0 +1,9 @@
+<resources>
+    <string name="providers_search_all">接続済み保管庫を検索</string>
+    <string name="providers_search_locked">検索するにはこの保管庫のロックを解除してください</string>
+    <string name="providers_search_unavailable">このソースは利用できません</string>
+    <string name="providers_search_reauthenticate">使用するには再認証が必要です</string>
+    <string name="providers_search_protected">保護された項目は個別の確認が必要です</string>
+    <string name="providers_search_local">ローカル保管庫</string>
+    <string name="providers_search_empty">検索可能な保管庫に一致する項目はありません</string>
+</resources>

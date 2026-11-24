@@ -1,0 +1,16 @@
+<resources>
+    <string name="migration_auth_content_details">Chi tiết nội dung</string>
+    <string name="migration_auth_add_content">Thêm nội dung</string>
+    <string name="migration_auth_list_layout">Bố cục danh sách</string>
+    <string name="migration_auth_tile_layout">Bố cục ô</string>
+    <string name="migration_auth_select">Chọn</string>
+    <string name="migration_auth_delete_message">Chuyển %1$d mã xác thực vào thùng rác?</string>
+    <string name="migration_auth_bound_delete">Các mã này liên kết với mật khẩu. Xóa sẽ bỏ mã khỏi danh sách; bản ghi mật khẩu vẫn còn: %1$s</string>
+    <string name="migration_auth_passkey_delete">Xóa vĩnh viễn %1$d bản ghi passkey cục bộ? Xác minh mật khẩu chính để tiếp tục.</string>
+    <string name="migration_auth_encrypted_mafile">maFile được mã hóa</string>
+    <string name="migration_auth_mafile_help">Chọn maFile và manifest.json tương ứng, rồi nhập mật khẩu SDA gốc.</string>
+    <string name="migration_auth_export_mafile">Xuất maFile</string>
+    <string name="migration_auth_export_warning">maFile chứa khóa dùng chung và thông tin khôi phục hoặc phiên đã nhập. Hãy lưu an toàn.</string>
+    <string name="migration_auth_storage_material">Cách lưu khóa riêng tùy thuộc bản ghi được nhập. Phiên bản này chưa hỗ trợ đăng ký và ký passkey hệ thống.</string>
+    <string name="migration_auth_qr_failed">Không thể tạo mã QR này.</string>
+</resources>

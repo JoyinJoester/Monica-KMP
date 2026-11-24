@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="local_startup_failed">Не удалось прочитать хранилище. Существующие данные сохранены. Повторите попытку.</string>
+    <string name="local_retry">Повторить</string>
+    <string name="local_lock_vault">Заблокировать хранилище</string>
+    <string name="local_clear_filters">Сбросить фильтры</string>
+    <string name="local_item_count">Элементов: %1$d</string>
+</resources>

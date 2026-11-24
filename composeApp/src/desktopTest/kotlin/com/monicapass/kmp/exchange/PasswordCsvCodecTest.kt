@@ -11,13 +11,19 @@ class PasswordCsvCodecTest {
             javaClass.classLoader.getResourceAsStream("fixtures/passwords-rfc4180.csv"),
         ).use { it.readBytes() }
 
-        val records = PasswordCsvCodec.decode(encoded)
+        // Git may check this text fixture out as LF or CRLF. Exercise both actual inputs,
+        // and require the quoted field to retain the exact newline it was given.
+        val lfFixture = encoded.decodeToString().replace("\r\n", "\n")
+        listOf("\n", "\r\n").forEach { newline ->
+            val input = lfFixture.replace("\n", newline).encodeToByteArray()
+            val records = PasswordCsvCodec.decode(input)
 
-        assertEquals(2, records.size)
-        assertEquals("Account, Primary", records[0].title)
-        assertEquals("p\"ass", records[0].password)
-        assertEquals("line one\nline two", records[0].notes)
-        assertEquals(true, records[0].isFavorite)
+            assertEquals(2, records.size)
+            assertEquals("Account, Primary", records[0].title)
+            assertEquals("p\"ass", records[0].password)
+            assertEquals("line one${newline}line two", records[0].notes)
+            assertEquals(true, records[0].isFavorite)
+        }
     }
 
     @Test
@@ -28,7 +34,7 @@ class PasswordCsvCodecTest {
                 username = "user",
                 password = "secret,with,commas",
                 website = "https://example.com",
-                notes = "first\nsecond",
+                notes = "first\nsecond\r\nthird\rfourth",
                 category = "Work",
                 isFavorite = true,
             ),

@@ -1,0 +1,19 @@
+<resources>
+    <string name="totp_migration_review_title">認証器をインポート</string>
+    <string name="totp_migration_review_summary">%1$d 件の認証器を検出 · %2$d 件選択済み</string>
+    <string name="totp_migration_import_selected">%1$d 件をインポート</string>
+    <string name="totp_migration_totp_parameters">%1$s · %2$s · %3$d 桁 · %4$d 秒</string>
+    <string name="totp_migration_hotp_parameters">%1$s · %2$s · %3$d 桁 · カウンター %4$d</string>
+    <string name="totp_migration_existing_item">既存: %1$s。別のコピーをインポートするには手動で選択してください。</string>
+    <string name="totp_migration_batch_duplicate">この QR コード内の重複エントリー</string>
+    <string name="totp_migration_error_invalid">この Google Authenticator 移行用 QR コードは無効か、不完全です。</string>
+    <string name="totp_migration_error_too_large">この移行用 QR コードにはデータが多すぎます。</string>
+    <string name="totp_migration_error_multiple_qr">このエクスポートには複数の QR コードが含まれています。1 つの QR コードで完結するエクスポートを、1 件ずつインポートしてください。</string>
+    <string name="totp_migration_error_version">この Google Authenticator 移行形式にはまだ対応していません。</string>
+    <string name="totp_migration_error_parameters">移行データに未対応のアルゴリズム、コードの長さ、または認証器の種類が含まれています。</string>
+    <string name="totp_migration_error_missing_name">移行データにアカウント名のない認証器があります。</string>
+    <string name="google_migration_save_failed">インポートを完了できませんでした。選択を確認して再試行してください。</string>
+    <string name="google_migration_review_changed">保存済みの認証情報が変更されました。重複を再確認してから確定してください。</string>
+    <string name="google_migration_imported">%1$d 件の認証情報をインポートしました。</string>
+    <string name="google_migration_uri_help">otpauth:// リンク、または Google Authenticator の otpauth-migration:// エクスポートを貼り付けます。</string>
+</resources>

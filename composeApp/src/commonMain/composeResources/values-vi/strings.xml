@@ -63,7 +63,7 @@
     <string name="biometric_hw_unavailable">Phần cứng sinh trắc học không khả dụng</string>
     <string name="biometric_none_enrolled">Chưa đăng ký sinh trắc học. Vui lòng thiết lập vân tay hoặc khuôn mặt trong cài đặt hệ thống</string>
     <string name="biometric_not_available">Xác thực sinh trắc học không khả dụng</string>
-    <string name="biometric_error">Lỗi xác thực sinh trắc học: %s</string>
+    <string name="biometric_error">Lỗi xác thực sinh trắc học: %1$s</string>
     <string name="biometric_success">Xác thực thành công</string>
     <string name="biometric_unlock">Mở khóa bằng vân tay</string>
     <string name="biometric_unlock_enabled">Đã bật mở khóa bằng vân tay</string>
@@ -121,8 +121,8 @@
 
     <!-- Password Generator -->
     <string name="password_generator_title">Trình tạo mật khẩu</string>
-    <string name="length">Độ dài: %d</string>
-    <string name="length_value">Độ dài: %d</string>
+    <string name="length">Độ dài: %1$d</string>
+    <string name="length_value">Độ dài: %1$d</string>
     <string name="uppercase_letters">Chữ hoa (A-Z)</string>
     <string name="uppercase_az">Chữ hoa (A-Z)</string>
     <string name="lowercase_letters">Chữ thường (a-z)</string>
@@ -133,7 +133,7 @@
     <string name="exclude_similar">Loại trừ ký tự giống nhau</string>
     <string name="analyze_common_passwords">Phân tích mật khẩu phổ biến</string>
     <string name="analyze_common_passwords_desc">Phân tích mật khẩu đã lưu để tạo mật khẩu tương tự và dễ nhớ</string>
-    <string name="analyze_weight_label">Mức độ tương đồng: %d</string>
+    <string name="analyze_weight_label">Mức độ tương đồng: %1$d</string>
     <string name="use_password">Sử dụng mật khẩu</string>
     <string name="generate_new_password">Tạo mật khẩu mới</string>
     <string name="show">Hiển thị</string>
@@ -177,7 +177,7 @@
     <string name="otp_type_yandex">Yandex</string>
     <string name="otp_type_motp">Mobile-OTP</string>
     <string name="initial_counter">Bộ đếm ban đầu</string>
-    <string name="counter_value">Bộ đếm: %d</string>
+    <string name="counter_value">Bộ đếm: %1$d</string>
     <string name="generate_next">Tạo tiếp theo</string>
     <string name="pin_code">Mã PIN</string>
     <string name="pin_code_hint">Mã PIN cần thiết cho Mobile-OTP</string>
@@ -259,8 +259,8 @@
     <string name="issuing_authority">Cơ quan cấp</string>
     <string name="issuing_authority_example">Ví dụ: Công an tỉnh ABC</string>
     <string name="document_encryption_notice">Tất cả thông tin tài liệu và ảnh được mã hóa và lưu trữ cục bộ trên thiết bị của bạn</string>
-    <string name="document_photo_front">Ảnh %s (Mặt trước)</string>
-    <string name="document_photo_back">Ảnh %s (Mặt sau, Tùy chọn)</string>
+    <string name="document_photo_front">Ảnh %1$s (Mặt trước)</string>
+    <string name="document_photo_back">Ảnh %1$s (Mặt sau, Tùy chọn)</string>
 
     <!-- Document Card Labels -->
     <string name="document_number_label">Số giấy tờ</string>
@@ -296,11 +296,11 @@
     <string name="no_authenticators_title">Chưa có xác thực</string>
     <string name="no_authenticators_description">Nhấn nút + ở góc dưới bên phải để thêm xác thực</string>
     <string name="delete_authenticator_title">Xóa xác thực</string>
-    <string name="delete_authenticator_message">Bạn có chắc chắn muốn xóa "%s"? Hành động này không thể hoàn tác.</string>
+    <string name="delete_authenticator_message">Bạn có chắc chắn muốn xóa "%1$s"? Hành động này không thể hoàn tác.</string>
     <string name="delete_document_title">Xóa tài liệu</string>
-    <string name="delete_document_message">Bạn có chắc chắn muốn xóa "%s"? Hành động này không thể hoàn tác.</string>
+    <string name="delete_document_message">Bạn có chắc chắn muốn xóa "%1$s"? Hành động này không thể hoàn tác.</string>
     <string name="delete_bank_card_title">Xóa thẻ ngân hàng</string>
-    <string name="delete_bank_card_message">Bạn có chắc chắn muốn xóa "%s"? Hành động này không thể hoàn tác.</string>
+    <string name="delete_bank_card_message">Bạn có chắc chắn muốn xóa "%1$s"? Hành động này không thể hoàn tác.</string>
 
     <!-- QR Scanner -->
     <string name="scan_qr_code_title">Quét mã QR</string>
@@ -354,9 +354,9 @@
     <string name="import_data_file_hint_csv">Nhấn để chọn tệp .csv</string>
     <string name="import_data_file_hint_csv_alipay">Nhấn để chọn tệp Alipay .csv</string>
     <string name="import_data_file_hint_json">Nhấn để chọn tệp .json</string>
-    <string name="import_data_success_normal">Đã nhập thành công %d mục dữ liệu</string>
-    <string name="import_data_success_alipay">Đã nhập thành công %d giao dịch Alipay</string>
-    <string name="import_data_error_exception">Nhập thất bại: %s</string>
+    <string name="import_data_success_normal">Đã nhập thành công %1$d mục dữ liệu</string>
+    <string name="import_data_success_alipay">Đã nhập thành công %1$d giao dịch Alipay</string>
+    <string name="import_data_error_exception">Nhập thất bại: %1$s</string>
     <string name="import_data_notice">Dữ liệu đã nhập sẽ được thêm vào dữ liệu hiện có, dữ liệu hiện tại sẽ không bị xóa</string>
 
     <!-- Support Author -->
@@ -374,7 +374,7 @@
     <string name="storage_permission_needed">Cần quyền lưu trữ để lưu ảnh</string>
     <string name="qr_code_saved">Mã QR đã được lưu vào album</string>
     <string name="save_failed">Lưu thất bại</string>
-    <string name="save_failed_with_error">Lưu thất bại: %s</string>
+    <string name="save_failed_with_error">Lưu thất bại: %1$s</string>
 
     <!-- Password Entry Card -->
     <string name="username">Tên người dùng</string>
@@ -382,7 +382,7 @@
     <string name="password">Mật khẩu</string>
     <string name="password_hidden">••••••••</string>
     <string name="delete_password_title">Xóa mật khẩu</string>
-    <string name="delete_password_message">Bạn có chắc chắn muốn xóa "%s"?</string>
+    <string name="delete_password_message">Bạn có chắc chắn muốn xóa "%1$s"?</string>
     <string name="password_detail_storage_info">Thông tin lưu trữ</string>
     <string name="password_detail_time_info">Thông tin thời gian</string>
     <string name="password_detail_last_modified">Chỉnh sửa lần cuối</string>
@@ -495,13 +495,13 @@
     <string name="answer_security_questions">Trả lời câu hỏi bảo mật</string>
     <string name="verify_master_password_desc">Vui lòng nhập mật khẩu chính để tiếp tục</string>
     <string name="wrong_password">Sai mật khẩu</string>
-    <string name="notes_delete_selected_confirm">Bạn có chắc muốn xóa %d ghi chú đã chọn không?</string>
+    <string name="notes_delete_selected_confirm">Bạn có chắc muốn xóa %1$d ghi chú đã chọn không?</string>
     <string name="security_questions_verify_description">Vui lòng trả lời câu hỏi bảo mật của bạn để đặt lại mật khẩu</string>
     <string name="question_1">Câu hỏi 1:</string>
     <string name="question_2">Câu hỏi 2:</string>
     <string name="verify_answers">Xác minh câu trả lời</string>
     <string name="incorrect_answers">Câu trả lời không chính xác. Vui lòng thử lại.</string>
-    <string name="verification_attempts" formatted="false">Lần thử: %d / %d</string>
+    <string name="verification_attempts" formatted="false">Lần thử: %1$d / %2$d</string>
     <string name="too_many_attempts">Quá nhiều lần thử không chính xác. Vui lòng liên hệ hỗ trợ hoặc sử dụng tùy chọn đặt lại hoàn toàn.</string>
     <string name="back_to_login">Quay lại đăng nhập</string>
 
@@ -548,7 +548,7 @@
     <string name="no_notes_title">Chưa có ghi chú</string>
     <string name="no_notes_description">Nhấn nút + để tạo ghi chú bảo mật đầu tiên của bạn</string>
     <string name="delete_note_title">Xóa ghi chú</string>
-    <string name="delete_note_message">Bạn có chắc chắn muốn xóa "%s"? Hành động này không thể hoàn tác.</string>
+    <string name="delete_note_message">Bạn có chắc chắn muốn xóa "%1$s"? Hành động này không thể hoàn tác.</string>
     <string name="search_notes">Tìm kiếm ghi chú</string>
     <string name="batch_delete_notes_title">Xóa ghi chú</string>
     <string name="batch_delete_notes_message">Xóa %1$d ghi chú đã chọn?</string>
@@ -752,14 +752,14 @@
     <string name="webdav_test_connection">Kiểm tra kết nối</string>
     <string name="webdav_reconfigure">Cấu hình lại</string>
     <string name="webdav_connection_success">Kết nối thành công</string>
-    <string name="webdav_connection_failed">Kết nối thất bại: %s</string>
+    <string name="webdav_connection_failed">Kết nối thất bại: %1$s</string>
     <string name="webdav_fill_all_fields">Vui lòng nhập URL máy chủ</string>
     <string name="webdav_backup_list">Danh sách sao lưu</string>
     <string name="webdav_no_backups">Không tìm thấy bản sao lưu</string>
     <string name="delete_backup">Xóa bản sao lưu</string>
-    <string name="delete_backup_confirm">Bạn có chắc chắn muốn xóa bản sao lưu:\n%s?</string>
+    <string name="delete_backup_confirm">Bạn có chắc chắn muốn xóa bản sao lưu:\n%1$s?</string>
     <string name="backup_deleted">Đã xóa bản sao lưu</string>
-    <string name="delete_failed">Xóa thất bại: %s</string>
+    <string name="delete_failed">Xóa thất bại: %1$s</string>
     <string name="refresh">Làm mới</string>
 
     <!-- WebDAV Encryption -->
@@ -784,18 +784,18 @@
     <string name="webdav_auto_backup_disabled">Đã tắt sao lưu tự động</string>
     <string name="webdav_last_backup">Lần sao lưu cuối</string>
     <string name="webdav_last_backup_never">Chưa từng</string>
-    <string name="webdav_last_backup_time">%s trước</string>
+    <string name="webdav_last_backup_time">%1$s trước</string>
     <string name="webdav_backup_now">Sao lưu ngay</string>
     <string name="webdav_backup_in_progress">Đang sao lưu…</string>
     <string name="webdav_backup_success">Sao lưu thành công</string>
-    <string name="webdav_backup_failed">Sao lưu thất bại: %s</string>
+    <string name="webdav_backup_failed">Sao lưu thất bại: %1$s</string>
     <string name="webdav_clear_config">Xóa cấu hình</string>
     <string name="webdav_config_cleared">Đã xóa cấu hình WebDAV</string>
     <string name="webdav_network_unreachable">Không thể kết nối mạng, vui lòng kiểm tra kết nối mạng</string>
     <string name="webdav_connection_timeout">Hết thời gian kết nối, vui lòng kiểm tra địa chỉ máy chủ và kết nối mạng</string>
     <string name="webdav_auth_failed">Xác thực thất bại, vui lòng kiểm tra tên người dùng và mật khẩu</string>
     <string name="webdav_path_not_found">Không tìm thấy đường dẫn máy chủ, vui lòng kiểm tra địa chỉ máy chủ</string>
-    <string name="webdav_backup_trigger_failed">Không thể kích hoạt sao lưu: %s</string>
+    <string name="webdav_backup_trigger_failed">Không thể kích hoạt sao lưu: %1$s</string>
     <!-- OpenList / WebDAV error classification -->
     <string name="webdav_error_rate_limited">Máy chủ đang giới hạn tốc độ. Vui lòng thử lại sau %1$d giây.</string>
     <string name="webdav_error_rate_limited_toast">Máy chủ đang giới hạn sao lưu. Thử lại sau.</string>
@@ -805,32 +805,32 @@
     <string name="webdav_error_malformed_response">Máy chủ trả về định dạng phản hồi không hợp lệ.</string>
     <string name="webdav_create_backup_failed">Không thể tạo bản sao lưu</string>
     <string name="webdav_create_new_backup">Tạo bản sao lưu mới</string>
-    <string name="webdav_backup_success_detail">Sao lưu thành công: %s</string>
-    <string name="webdav_backup_passwords">Mật khẩu: %d</string>
-    <string name="webdav_backup_authenticators">Trình xác thực: %d</string>
-    <string name="webdav_backup_documents">Tài liệu: %d</string>
-    <string name="webdav_backup_bank_cards">Thẻ ngân hàng: %d</string>
+    <string name="webdav_backup_success_detail">Sao lưu thành công: %1$s</string>
+    <string name="webdav_backup_passwords">Mật khẩu: %1$d</string>
+    <string name="webdav_backup_authenticators">Trình xác thực: %1$d</string>
+    <string name="webdav_backup_documents">Tài liệu: %1$d</string>
+    <string name="webdav_backup_bank_cards">Thẻ ngân hàng: %1$d</string>
 
     <!-- Selection Mode -->
-    <string name="selected_items">%d mục đã chọn</string>
+    <string name="selected_items">%1$d mục đã chọn</string>
     <string name="exit_selection_mode">Thoát chế độ chọn</string>
     <string name="select_all">Chọn tất cả</string>
     <string name="batch_delete">Xóa hàng loạt</string>
     <string name="batch_delete_passwords_title">Xóa mật khẩu hàng loạt</string>
-    <string name="batch_delete_passwords_message">Bạn có chắc chắn muốn xóa %d mật khẩu?</string>
+    <string name="batch_delete_passwords_message">Bạn có chắc chắn muốn xóa %1$d mật khẩu?</string>
     <string name="batch_delete_totp_title">Xóa TOTP hàng loạt</string>
-    <string name="batch_delete_totp_message">Bạn có chắc chắn muốn xóa %d mục TOTP?</string>
+    <string name="batch_delete_totp_message">Bạn có chắc chắn muốn xóa %1$d mục TOTP?</string>
     <string name="batch_delete_documents_title">Xóa tài liệu hàng loạt</string>
-    <string name="batch_delete_documents_message">Bạn có chắc chắn muốn xóa %d tài liệu?</string>
+    <string name="batch_delete_documents_message">Bạn có chắc chắn muốn xóa %1$d tài liệu?</string>
     <string name="batch_delete_bankcards_title">Xóa thẻ ngân hàng hàng loạt</string>
-    <string name="batch_delete_bankcards_message">Bạn có chắc chắn muốn xóa %d thẻ ngân hàng?</string>
-    <string name="deleted_items">Đã xóa %d mục</string>
+    <string name="batch_delete_bankcards_message">Bạn có chắc chắn muốn xóa %1$d thẻ ngân hàng?</string>
+    <string name="deleted_items">Đã xóa %1$d mục</string>
     <string name="deleted">Đã xóa</string>
     <string name="batch_favorite">Yêu thích hàng loạt</string>
-    <string name="batch_favorited">Đã thêm %d mật khẩu vào yêu thích</string>
-    <string name="batch_unfavorited">Đã xóa %d mật khẩu khỏi yêu thích</string>
-    <string name="group_favorited">Đã thêm toàn bộ nhóm %d mật khẩu vào yêu thích</string>
-    <string name="group_unfavorited">Đã xóa toàn bộ nhóm %d mật khẩu khỏi yêu thích</string>
+    <string name="batch_favorited">Đã thêm %1$d mật khẩu vào yêu thích</string>
+    <string name="batch_unfavorited">Đã xóa %1$d mật khẩu khỏi yêu thích</string>
+    <string name="group_favorited">Đã thêm toàn bộ nhóm %1$d mật khẩu vào yêu thích</string>
+    <string name="group_unfavorited">Đã xóa toàn bộ nhóm %1$d mật khẩu khỏi yêu thích</string>
     <string name="add_to_favorites">Thêm vào yêu thích</string>
     <string name="remove_from_favorites">Xóa khỏi yêu thích</string>
     <string name="enter_master_password_confirm">Vui lòng nhập mật khẩu chính để xác nhận</string>
@@ -885,9 +885,9 @@
     <string name="checking_compromised_passwords">Đang kiểm tra vi phạm mật khẩu…</string>
     <string name="checking_2fa_status">Đang kiểm tra trạng thái 2FA…</string>
     <string name="analysis_complete">Phân tích hoàn tất!</string>
-    <string name="used_in_accounts">Được sử dụng trong %d tài khoản</string>
-    <string name="count_accounts">%d tài khoản</string>
-    <string name="breached_times">Bị vi phạm %,d lần</string>
+    <string name="used_in_accounts">Được sử dụng trong %1$d tài khoản</string>
+    <string name="count_accounts">%1$d tài khoản</string>
+    <string name="breached_times">Bị vi phạm %1$d lần</string>
     <string name="supports_twofa">Hỗ trợ 2FA</string>
     <string name="no_duplicate_passwords">Tuyệt vời! Không tìm thấy mật khẩu trùng lặp</string>
     <string name="no_duplicate_urls">Tuyệt vời! Không tìm thấy URL trùng lặp</string>
@@ -1006,7 +1006,7 @@
     <string name="autofill_blacklist_enable">Bật danh sách đen</string>
     <string name="autofill_blacklist_enable_desc">Ngăn các ứng dụng cụ thể sử dụng tự động điền</string>
     <string name="autofill_blacklist_manage">Quản lý ứng dụng danh sách đen</string>
-    <string name="autofill_blacklist_manage_desc">Đã thêm %d ứng dụng</string>
+    <string name="autofill_blacklist_manage_desc">Đã thêm %1$d ứng dụng</string>
     <string name="autofill_blacklist_dialog_title">Quản lý danh sách đen</string>
     <string name="autofill_blacklist_dialog_desc">Các ứng dụng trong danh sách đen sẽ không thể sử dụng tự động điền</string>
     <string name="autofill_blacklist_dialog_done">Xong</string>
@@ -1026,7 +1026,7 @@
     <string name="autofill_auto_copy_otp_desc">Tự động sao chép mã xác thực 2 bước vào bảng nhớ tạm khi tự động điền</string>
     <string name="autofill_otp_notification_duration">Thời gian hiển thị thông báo</string>
     <string name="autofill_otp_notification_duration_desc">Thời gian thông báo được giữ lại (giây)</string>
-    <string name="autofill_otp_copy_action">Sao chép %s</string>
+    <string name="autofill_otp_copy_action">Sao chép %1$s</string>
     <string name="autofill_otp_notification_channel">Mã xác thực tự động điền</string>
 
     <string name="autofill_respect_disabled_flag_title">Tôn trọng cờ tắt tự động điền</string>
@@ -1038,7 +1038,7 @@
     <string name="autofill_status_enable_prompt">Vui lòng bật Monica làm dịch vụ tự động điền trong cài đặt hệ thống</string>
     <string name="autofill_status_go_to_settings">Đi tới cài đặt hệ thống</string>
     <string name="autofill_status_compatibility_issues">Phát hiện vấn đề tương thích:</string>
-    <string name="autofill_status_more_issues">Còn %d vấn đề khác...</string>
+    <string name="autofill_status_more_issues">Còn %1$d vấn đề khác...</string>
     <string name="autofill_status_troubleshoot">Khắc phục sự cố</string>
     <string name="autofill_status_summary_operational">Dịch vụ tự động điền hoạt động bình thường</string>
     <string name="autofill_status_summary_not_declared">Dịch vụ không được khai báo đúng cách</string>
@@ -1094,9 +1094,9 @@
     <string name="autofill_troubleshoot_stat_warning_count">Số cảnh báo</string>
     <string name="autofill_troubleshoot_recent_requests">Yêu cầu gần đây</string>
     <string name="autofill_troubleshoot_request_details">Trường: %1$d, Khớp: %2$d, Bộ dữ liệu: %3$d</string>
-    <string name="autofill_troubleshoot_request_error">Lỗi: %s</string>
+    <string name="autofill_troubleshoot_request_error">Lỗi: %1$s</string>
     <string name="autofill_troubleshoot_detected_issues">Vấn đề đã phát hiện</string>
-    <string name="autofill_troubleshoot_issue_affected">Ảnh hưởng %d yêu cầu</string>
+    <string name="autofill_troubleshoot_issue_affected">Ảnh hưởng %1$d yêu cầu</string>
     <string name="autofill_troubleshoot_recommendations">Khuyến nghị</string>
     <string name="autofill_troubleshoot_export_logs">Xuất nhật ký</string>
     <string name="autofill_troubleshoot_close">Đóng</string>
@@ -1141,14 +1141,14 @@
     <string name="developer_bitwarden_forensics_dir_cleared">Đã xóa thư mục xuất forensics</string>
     <string name="developer_warning">⚠️ Chức năng nhà phát triển chỉ dành cho kiểm thử, không bật trong môi trường sản xuất</string>
     <string name="developer_log_buffer_cleared">Đã xóa bộ đệm nhật ký</string>
-    <string name="developer_clear_failed">Xóa thất bại: %s</string>
-    <string name="developer_share_failed">Chia sẻ thất bại: %s</string>
+    <string name="developer_clear_failed">Xóa thất bại: %1$s</string>
+    <string name="developer_share_failed">Chia sẻ thất bại: %1$s</string>
     <string name="developer_share_subject">Nhật ký ứng dụng Monica</string>
     <string name="developer_share_title">Chia sẻ nhật ký</string>
     <string name="developer_system_logs">Nhật ký hệ thống</string>
     <string name="developer_loading_logs">Đang tải nhật ký...</string>
     <string name="developer_no_logs">Không có nhật ký\n\nMẹo: Đảm bảo ứng dụng đã chạy một số thao tác</string>
-    <string name="developer_load_failed">Tải thất bại: %s\n\nCó thể cần quyền gỡ lỗi để đọc nhật ký</string>
+    <string name="developer_load_failed">Tải thất bại: %1$s\n\nCó thể cần quyền gỡ lỗi để đọc nhật ký</string>
     <string name="developer_refresh">Làm mới</string>
     <string name="developer_close">Đóng</string>
 
@@ -1190,7 +1190,7 @@
     <string name="card_holder">Chủ thẻ</string>
     <string name="credit_card_encrypted">Thông tin thẻ tín dụng đã được mã hóa</string>
     <string name="expand">Mở rộng</string>
-    <string name="copied">Đã sao chép %s</string>
+    <string name="copied">Đã sao chép %1$s</string>
 
     <!-- Generator Screen -->
     <string name="generator_symbol">Ký hiệu</string>
@@ -1204,8 +1204,8 @@
     <string name="clear_history">Xóa lịch sử</string>
     <string name="copied_to_clipboard">Đã sao chép vào clipboard</string>
     <string name="copy_password_desc">Sao chép mật khẩu</string>
-    <string name="saved_from_generator_history">Đã lưu từ lịch sử trình tạo mật khẩu\nThời gian tạo: %s</string>
-    <string name="word_count">Số từ: %d</string>
+    <string name="saved_from_generator_history">Đã lưu từ lịch sử trình tạo mật khẩu\nThời gian tạo: %1$s</string>
+    <string name="word_count">Số từ: %1$d</string>
     <string name="delimiter">Ký tự phân cách</string>
     <string name="delimiter_placeholder">Ví dụ: - hoặc _ hoặc . hoặc khoảng trắng</string>
     <string name="capitalize_first_letter">Viết hoa chữ cái đầu</string>
@@ -1219,23 +1219,23 @@
     <string name="include_numbers">Bao gồm số (0-9)</string>
     <string name="include_symbols">Bao gồm ký hiệu (!@#$%)</string>
     <string name="passphrase_generator">Trình tạo cụm mật khẩu</string>
-    <string name="pin_length">Độ dài PIN: %d</string>
-    <string name="length_label">Độ dài: %d</string>
-    <string name="length_chars">Độ dài: %d ký tự</string>
+    <string name="pin_length">Độ dài PIN: %1$d</string>
+    <string name="length_label">Độ dài: %1$d</string>
+    <string name="length_chars">Độ dài: %1$d ký tự</string>
 
     <!-- Generator - Minimum Characters -->
     <string name="minimum_characters_requirement">Yêu cầu ký tự tối thiểu</string>
-    <string name="min_uppercase">Tối thiểu chữ hoa: %d</string>
-    <string name="min_lowercase">Tối thiểu chữ thường: %d</string>
-    <string name="min_numbers">Tối thiểu số: %d</string>
-    <string name="min_symbols">Tối thiểu ký hiệu: %d</string>
+    <string name="min_uppercase">Tối thiểu chữ hoa: %1$d</string>
+    <string name="min_lowercase">Tối thiểu chữ thường: %1$d</string>
+    <string name="min_numbers">Tối thiểu số: %1$d</string>
+    <string name="min_symbols">Tối thiểu ký hiệu: %1$d</string>
 
     <!-- Generator - Actions -->
     <string name="regenerate">Tạo lại</string>
     <string name="save_to_vault">Lưu vào kho</string>
     <string name="already_in_vault">Đã có trong kho</string>
     <string name="saved_to_vault">Đã lưu vào kho</string>
-    <string name="username_label">Tên người dùng: %s</string>
+    <string name="username_label">Tên người dùng: %1$s</string>
 
     <!-- Generator History Filter -->
     <string name="filter_history">Lọc lịch sử</string>
@@ -2128,8 +2128,8 @@
     <string name="notification_validator_ready">Thông báo xác thực đang bắt đầu...</string>
     <string name="notification_validator_no_match">Chưa có trình xác thực phù hợp</string>
     <string name="collapse">Sụp đổ</string>
-    <string name="collapse_group">Thu gọn mật khẩu %d</string>
-    <string name="passwords_count">Mật khẩu %d</string>
+    <string name="collapse_group">Thu gọn mật khẩu %1$d</string>
+    <string name="passwords_count">Mật khẩu %1$d</string>
     <string name="stack_mode_menu_title">Chế độ hiển thị ngăn xếp</string>
     <string name="stack_mode_auto">Tự động xếp chồng</string>
     <string name="stack_mode_auto_desc">Tự động xếp chồng hoặc mở rộng dựa trên loại thẻ</string>
@@ -2209,12 +2209,12 @@
     <string name="use_sso">bạn</string>
     <string name="sso_ref_account">关联账号</string>
     <string name="common_info">Thông tin chung</string>
-    <string name="password_list">Danh sách mật khẩu (%d)</string>
-    <string name="password_item_title">Mật khẩu %d</string>
+    <string name="password_list">Danh sách mật khẩu (%1$d)</string>
+    <string name="password_item_title">Mật khẩu %1$d</string>
     <string name="label_website">Trang web</string>
     <string name="label_username">Tên người dùng</string>
     <string name="label_notes">Ghi chú</string>
-    <string name="copied_text">%s đã sao chép</string>
+    <string name="copied_text">%1$s đã sao chép</string>
     <string name="oled_pure_black">OLED đen tuyền</string>
     <string name="oled_pure_black_description">Buộc nền và vùng chứa bề mặt sử dụng màu đen tuyệt đối ở chế độ tối.</string>
     <string name="oled_pure_black_dark_mode_hint">Màu đen thuần túy chỉ có hiệu lực khi ứng dụng ở chế độ tối.</string>
@@ -2364,7 +2364,7 @@
     <string name="card_back">Mặt sau</string>
     <string name="reset_zoom">Đặt lại thu phóng</string>
     <string name="batch_delete_title">Xóa hàng loạt</string>
-    <string name="batch_delete_message">Xóa các mục %d?</string>
+    <string name="batch_delete_message">Xóa các mục %1$d?</string>
     <string name="multi_del_batch_delete">Xóa hàng loạt</string>
     <string name="multi_del_select_all">Chọn tất cả</string>
     <string name="multi_del_select_items">Vui lòng chọn mục cần xóa</string>
@@ -2570,7 +2570,7 @@
     <string name="asset_select_currency">Chọn tiền tệ</string>
     <string name="asset_close">Đóng</string>
     <string name="biometric_auth_failed">Xác thực sinh trắc học không thành công. Vui lòng thử lại.</string>
-    <string name="biometric_auth_error">Lỗi xác thực: %s</string>
+    <string name="biometric_auth_error">Lỗi xác thực: %1$s</string>
     <string name="passwords_title">Mật khẩu</string>
     <string name="authenticator">Trình xác thực</string>
     <string name="documents">Tài liệu</string>
@@ -2607,7 +2607,7 @@
     <string name="generator_custom_symbols_label">Biểu tượng tùy chỉnh</string>
     <string name="generator_custom_symbols_placeholder">Ví dụ: *_-.@</string>
     <string name="generator_custom_symbols_reset">Cài lại</string>
-    <string name="generator_effective_symbols">Ký hiệu hiệu quả: %s</string>
+    <string name="generator_effective_symbols">Ký hiệu hiệu quả: %1$s</string>
     <string name="generator_custom_symbols_empty_error">Không có biểu tượng nào sau bộ lọc. Thêm các biểu tượng được phép hoặc tắt tùy chọn loại trừ.</string>
     <string name="generator_symbols_setup">Quy tắc biểu tượng</string>
     <string name="generator_symbols_mode_exclude">Loại trừ khỏi mặc định</string>
@@ -2999,7 +2999,7 @@ Làm mới hoặc đồng bộ hóa cơ sở dữ liệu KeePass này, sau đó 
     <string name="timeline_restore_snapshot_result_legacy">Đã khôi phục ảnh chụp nhanh (chế độ cũ): mật khẩu %1$d đã xóa, các mục bảo mật %2$d</string>
     <string name="timeline_redo_operation">Làm lại hành động</string>
     <string name="photo_import_dialog_title">Nhập ảnh</string>
-    <string name="photo_import_dialog_quality">Chất lượng nén: %1$d%%</string>
+    <string name="photo_import_dialog_quality">Chất lượng nén: %1$d%</string>
     <string name="photo_import_dialog_original_size">Kích thước ban đầu: %1$s</string>
     <string name="photo_import_dialog_estimated_size">Kích thước đã lưu ước tính: %1$s</string>
     <string name="photo_import_dialog_hint">Chất lượng thấp hơn làm giảm kích thước lưu trữ và sao lưu. Hình ảnh đã nhập sẽ được lưu sau khi nén.</string>
@@ -3535,4 +3535,25 @@ Làm mới hoặc đồng bộ hóa cơ sở dữ liệu KeePass này, sau đó 
     <string name="extensions_steam_settings">Steam</string>
     <string name="steam_mini_profile_background_title">Nền hồ sơ thu nhỏ</string>
     <string name="steam_mini_profile_background_description">Hiển thị nền hồ sơ thu nhỏ Steam trên thẻ mã và chi tiết tài khoản. Nền động chỉ phát khi hiển thị; bộ nhớ đệm tối đa 64 MB.</string>
+    <string name="use_windows_hello">Sử dụng Windows Hello</string>
+    <string name="windows_hello_title">Windows Hello</string>
+    <string name="providers_recover_attachment">Xác minh tệp đính kèm đang chờ</string>
+    <string name="providers_export_keepass">Xuất KDBX đã mã hóa</string>
+    <string name="providers_copy_keepass">Tạo bản sao có thể chỉnh sửa</string>
+    <string name="providers_saf_read_only">Tài liệu đã chọn chỉ được đọc. Tạo bản sao độc lập để chỉnh sửa, sau đó chủ động xuất tệp.</string>
+    <string name="providers_operation_confirmation">Xác nhận thao tác này bằng mật khẩu chính của tài khoản Bitwarden này. Xác nhận xem không cho phép thao tác khác.</string>
+    <string name="steam_login_title">Đăng nhập Steam</string>
+    <string name="mdbx_token_collection">Danh sách API Token</string>
+    <string name="mdbx_token_all_folders">Tất cả thư mục</string>
+    <string name="mdbx_token_loaded">Đã tải %1$d mục phù hợp · Tải thêm để xem tiếp; mỗi lần chọn tối đa 32 mục.</string>
+    <string name="mdbx_token_selected">Đã chọn %1$d mục</string>
+    <string name="mdbx_token_exit_selection">Thoát chọn</string>
+    <string name="mdbx_token_select_all">Chọn tất cả</string>
+    <string name="mdbx_token_stack">Nhóm</string>
+    <string name="mdbx_token_ungroup">Bỏ nhóm</string>
+    <string name="mdbx_token_stack_count">Nhóm · %1$d mục</string>
+    <string name="mdbx_token_up">Lên trên</string>
+    <string name="mdbx_token_down">Xuống dưới</string>
+    <string name="mdbx_token_review">Hãy xem lại các mục này. Bản sao khôi phục được mã hóa sẽ được xác minh trước khi thay đổi dữ liệu gốc. Khi nguồn thay đổi, xác nhận này mất hiệu lực.</string>
+    <string name="mdbx_token_move_scope">Di chuyển trong cơ sở dữ liệu MDBX này. Các trường, mục yêu thích và tệp đính kèm đã xác minh được giữ lại. Nhãn, liên kết chưa hỗ trợ hoặc chính sách bảo mật khác nhau sẽ ngăn di chuyển; mục gốc được giữ nguyên.</string>
 </resources>

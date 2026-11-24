@@ -150,7 +150,7 @@
     <string name="biometric_hw_unavailable">生物识别硬件不可用</string>
     <string name="biometric_none_enrolled">未录入生物信息。请在系统设置中设置指纹或面部识别</string>
     <string name="biometric_not_available">生物识别认证不可用</string>
-    <string name="biometric_error">生物识别认证错误: %s</string>
+    <string name="biometric_error">生物识别认证错误: %1$s</string>
     <string name="biometric_requires_password_reentry">生物识别已通过，但安全密钥尚未完成初始化。请先使用主密码解锁一次，随后即可继续使用生物识别。</string>
     <string name="biometric_success">认证成功</string>
     <string name="biometric_unlock">指纹解锁</string>
@@ -225,8 +225,8 @@
 
     <!-- Password Group Actions -->
     <string name="collapse">收起</string>
-    <string name="collapse_group">收起 %d 个密码</string>
-    <string name="passwords_count">%d 个密码</string>
+    <string name="collapse_group">收起 %1$d 个密码</string>
+    <string name="passwords_count">%1$d 个密码</string>
 
     <!-- Stack card modes -->
     <string name="stack_mode_menu_title">堆叠展示模式</string>
@@ -403,8 +403,8 @@
     <string name="password_fill_mode_common">填充</string>
     <string name="password_fill_no_templates">暂无常用密码模板</string>
     <string name="password_fill_no_templates_hint">请先在“常用账号信息”里创建密码类型模板。</string>
-    <string name="length">长度：%d</string>
-    <string name="length_value">长度：%d</string>
+    <string name="length">长度：%1$d</string>
+    <string name="length_value">长度：%1$d</string>
     <string name="uppercase_letters">大写字母 (A-Z)</string>
     <string name="uppercase_az">大写字母 (A-Z)</string>
     <string name="lowercase_letters">小写字母 (a-z)</string>
@@ -415,7 +415,7 @@
     <string name="exclude_similar">排除相似字符</string>
     <string name="analyze_common_passwords">常用密码分析</string>
     <string name="analyze_common_passwords_desc">分析已保存的密码并生成相似且易记的密码</string>
-    <string name="analyze_weight_label">关联强度：%d</string>
+    <string name="analyze_weight_label">关联强度：%1$d</string>
     <string name="use_password">使用密码</string>
     <string name="generate_new_password">生成新密码</string>
     <string name="show">显示</string>
@@ -459,7 +459,7 @@
     <string name="otp_type_yandex">Yandex</string>
     <string name="otp_type_motp">Mobile-OTP</string>
     <string name="initial_counter">初始计数器</string>
-    <string name="counter_value">计数器: %d</string>
+    <string name="counter_value">计数器: %1$d</string>
     <string name="generate_next">生成下一个</string>
     <string name="pin_code">PIN码</string>
     <string name="pin_code_hint">Mobile-OTP所需的PIN码</string>
@@ -525,7 +525,7 @@
     <string name="billing_address_contact_title">联系方式</string>
     <string name="delete_billing_address_title">删除账单地址？</string>
     <string name="delete_billing_address_message">此账单地址将被移入回收站。</string>
-    <string name="delete_billing_address_list_message">确定要删除“%s”吗？此操作无法撤销。</string>
+    <string name="delete_billing_address_list_message">确定要删除“%1$s”吗？此操作无法撤销。</string>
     <string name="remove_billing_address">移除账单地址</string>
     <string name="billing_address_removed">已移除账单地址</string>
     <string name="street_address">街道地址</string>
@@ -574,8 +574,8 @@
     <string name="issuing_authority">签发机关</string>
     <string name="issuing_authority_example">例如: XX市公安局</string>
     <string name="document_encryption_notice">所有证件信息和照片将加密存储在本地设备</string>
-    <string name="document_photo_front">%s照片（正面）</string>
-    <string name="document_photo_back">%s照片（反面，可选）</string>
+    <string name="document_photo_front">%1$s照片（正面）</string>
+    <string name="document_photo_back">%1$s照片（反面，可选）</string>
 
     <!-- Document Card Labels -->
     <string name="document_number_label">证件号码</string>
@@ -611,11 +611,11 @@
     <string name="no_authenticators_title">暂无验证器</string>
     <string name="no_authenticators_description">点击右下角 + 按钮添加验证器</string>
     <string name="delete_authenticator_title">删除验证器</string>
-    <string name="delete_authenticator_message">确定要删除 \"%s\" 吗？此操作无法撤销。</string>
+    <string name="delete_authenticator_message">确定要删除 \"%1$s\" 吗？此操作无法撤销。</string>
     <string name="delete_document_title">删除证件</string>
-    <string name="delete_document_message">确定要删除 \"%s\" 吗？此操作无法撤销。</string>
+    <string name="delete_document_message">确定要删除 \"%1$s\" 吗？此操作无法撤销。</string>
     <string name="delete_bank_card_title">删除银行卡</string>
-    <string name="delete_bank_card_message">确定要删除 \"%s\" 吗？此操作无法撤销。</string>
+    <string name="delete_bank_card_message">确定要删除 \"%1$s\" 吗？此操作无法撤销。</string>
 
     <!-- QR Scanner -->
     <string name="scan_qr_code_title">扫描二维码</string>
@@ -695,9 +695,9 @@
     <string name="import_data_file_hint_csv">点击选择 .csv 文件</string>
     <string name="import_data_file_hint_csv_alipay">点击选择支付宝 .csv 文件</string>
     <string name="import_data_file_hint_json">点击选择 .json 文件</string>
-    <string name="import_data_success_normal">成功导入 %d 条数据</string>
-    <string name="import_data_success_alipay">成功导入 %d 条支付宝交易</string>
-    <string name="import_data_error_exception">导入失败：%s</string>
+    <string name="import_data_success_normal">成功导入 %1$d 条数据</string>
+    <string name="import_data_success_alipay">成功导入 %1$d 条支付宝交易</string>
+    <string name="import_data_error_exception">导入失败：%1$s</string>
     <string name="import_data_notice">导入的数据将添加到现有数据中，不会删除当前数据</string>
 
     <!-- Support Author -->
@@ -715,14 +715,14 @@
     <string name="storage_permission_needed">需要存储权限才能保存图片</string>
     <string name="qr_code_saved">二维码已保存到相册</string>
     <string name="save_failed">保存失败</string>
-    <string name="save_failed_with_error">保存失败: %s</string>
+    <string name="save_failed_with_error">保存失败: %1$s</string>
 
     <!-- Password Entry Card -->
     <string name="username">用户名</string>
     <string name="password">密码</string>
     <string name="password_hidden">••••••••</string>
     <string name="delete_password_title">删除密码</string>
-    <string name="delete_password_message">确定要删除「%s」吗？</string>
+    <string name="delete_password_message">确定要删除「%1$s」吗？</string>
 
     <!-- Error Messages -->
     <string name="error_password_too_short">主密码至少需要3个字符</string>
@@ -858,8 +858,8 @@
     <string name="answer_security_questions">回答密保问题</string>
     <string name="verify_master_password_desc">请输入主密码以继续</string>
     <string name="wrong_password">密码错误</string>
-    <string name="notes_delete_selected_confirm">确定要删除选中的 %d 条笔记吗？</string>
-    <string name="vault_batch_delete_title">删除 %d 个条目？</string>
+    <string name="notes_delete_selected_confirm">确定要删除选中的 %1$d 条笔记吗？</string>
+    <string name="vault_batch_delete_title">删除 %1$d 个条目？</string>
     <string name="vault_batch_delete_message">选中的条目将移入回收站，之后可以恢复。</string>
     <string name="vault_batch_delete_item_type">条目</string>
     <string name="security_questions_verify_description">请回答您的密保问题以重置密码</string>
@@ -867,7 +867,7 @@
     <string name="question_2">问题 2：</string>
     <string name="verify_answers">验证答案</string>
     <string name="incorrect_answers">答案不正确。请重试。</string>
-    <string name="verification_attempts" formatted="false">尝试次数：%d / %d</string>
+    <string name="verification_attempts" formatted="false">尝试次数：%1$d / %2$d</string>
     <string name="too_many_attempts">错误尝试次数过多。请联系客服或使用完全重置选项。</string>
     <string name="back_to_login">返回登录</string>
 
@@ -1560,7 +1560,7 @@
     <string name="mdbx_create_new_vault_button">创建新 Vault</string>
     <string name="mdbx_your_vaults">你的 Vault</string>
     <string name="mdbx_delete_vault_title">删除 Vault</string>
-    <string name="mdbx_delete_vault_message">确定要删除 \"%s\" 吗？\n\n此操作仅移除本地引用，WebDAV 上的文件不会被删除。</string>
+    <string name="mdbx_delete_vault_message">确定要删除 \"%1$s\" 吗？\n\n此操作仅移除本地引用，WebDAV 上的文件不会被删除。</string>
     <string name="mdbx_delete">删除</string>
     <string name="mdbx_cancel">取消</string>
     <string name="mdbx_set_default">设为默认</string>
@@ -1632,14 +1632,14 @@
     <string name="webdav_test_connection">测试连接</string>
     <string name="webdav_reconfigure">重新配置</string>
     <string name="webdav_connection_success">连接成功</string>
-    <string name="webdav_connection_failed">连接失败: %s</string>
+    <string name="webdav_connection_failed">连接失败: %1$s</string>
     <string name="webdav_fill_all_fields">请输入服务器地址</string>
     <string name="webdav_backup_list">备份列表</string>
     <string name="webdav_no_backups">未找到备份</string>
     <string name="delete_backup">删除备份</string>
-    <string name="delete_backup_confirm">确定要删除备份吗:\n%s?</string>
+    <string name="delete_backup_confirm">确定要删除备份吗:\n%1$s?</string>
     <string name="backup_deleted">备份已删除</string>
-    <string name="delete_failed">删除失败: %s</string>
+    <string name="delete_failed">删除失败: %1$s</string>
     <string name="refresh">刷新</string>
 
     <!-- WebDAV Encryption -->
@@ -1664,18 +1664,18 @@
     <string name="webdav_auto_backup_disabled">已禁用自动备份</string>
     <string name="webdav_last_backup">上次备份</string>
     <string name="webdav_last_backup_never">从未备份</string>
-    <string name="webdav_last_backup_time">%s 前</string>
+    <string name="webdav_last_backup_time">%1$s 前</string>
     <string name="webdav_backup_now">立即备份</string>
     <string name="webdav_backup_in_progress">正在备份…</string>
     <string name="webdav_backup_success">备份成功</string>
-    <string name="webdav_backup_failed">备份失败: %s</string>
+    <string name="webdav_backup_failed">备份失败: %1$s</string>
     <string name="webdav_clear_config">清除配置</string>
     <string name="webdav_config_cleared">已清除WebDAV配置</string>
     <string name="webdav_network_unreachable">网络不可达，请检查网络连接</string>
     <string name="webdav_connection_timeout">连接超时，请检查服务器地址和网络连接</string>
     <string name="webdav_auth_failed">认证失败，请检查用户名和密码</string>
     <string name="webdav_path_not_found">服务器路径未找到，请检查服务器地址</string>
-    <string name="webdav_backup_trigger_failed">触发备份失败: %s</string>
+    <string name="webdav_backup_trigger_failed">触发备份失败: %1$s</string>
     <!-- OpenList / WebDAV 错误分类 -->
     <string name="webdav_error_rate_limited">服务器正在限流，请在 %1$d 秒后重试。</string>
     <string name="webdav_error_rate_limited_toast">服务器正在限流备份请求，请稍后再试。</string>
@@ -1685,11 +1685,11 @@
     <string name="webdav_error_malformed_response">服务器返回的响应格式不合规。</string>
     <string name="webdav_create_backup_failed">创建备份失败</string>
     <string name="webdav_create_new_backup">创建新备份</string>
-    <string name="webdav_backup_success_detail">备份成功: %s</string>
-    <string name="webdav_backup_passwords">密码: %d 个</string>
-    <string name="webdav_backup_authenticators">验证器: %d 个</string>
-    <string name="webdav_backup_documents">证件: %d 个</string>
-    <string name="webdav_backup_bank_cards">银行卡: %d 个</string>
+    <string name="webdav_backup_success_detail">备份成功: %1$s</string>
+    <string name="webdav_backup_passwords">密码: %1$d 个</string>
+    <string name="webdav_backup_authenticators">验证器: %1$d 个</string>
+    <string name="webdav_backup_documents">证件: %1$d 个</string>
+    <string name="webdav_backup_bank_cards">银行卡: %1$d 个</string>
 
     <!-- Restore Settings -->
     <string name="webdav_restore_settings">恢复设置</string>
@@ -1697,14 +1697,14 @@
     <string name="webdav_overwrite_local_desc">从备份恢复前清除所有本地数据</string>
 
     <!-- Selection Mode -->
-    <string name="selected_items">已选择 %d 项</string>
+    <string name="selected_items">已选择 %1$d 项</string>
     <string name="exit_selection_mode">退出选择模式</string>
     <string name="select_all">全选</string>
     <string name="batch_delete">批量删除</string>
     <string name="batch_delete_passwords_title">批量删除密码</string>
-    <string name="batch_delete_passwords_message">确定要删除 %d 个密码吗?</string>
+    <string name="batch_delete_passwords_message">确定要删除 %1$d 个密码吗?</string>
     <string name="batch_delete_totp_title">批量删除TOTP</string>
-    <string name="batch_delete_totp_message">确定要删除 %d 个TOTP项吗?</string>
+    <string name="batch_delete_totp_message">确定要删除 %1$d 个TOTP项吗?</string>
     <string name="bound_totp_delete_warning_title_single">删除已绑定的验证器？</string>
     <string name="bound_totp_delete_warning_title_multi">删除已绑定的验证器？</string>
     <string name="bound_totp_delete_warning_message_single">这个验证器已绑定到一个密码。删除后，也会从该密码中移除验证器密钥。</string>
@@ -1712,9 +1712,9 @@
     <string name="bound_totp_delete_missing_password">缺失的密码 #%1$d</string>
     <string name="bound_totp_delete_warning_continue">继续</string>
     <string name="batch_delete_documents_title">批量删除证件</string>
-    <string name="batch_delete_documents_message">确定要删除 %d 个证件吗?</string>
+    <string name="batch_delete_documents_message">确定要删除 %1$d 个证件吗?</string>
     <string name="batch_delete_bankcards_title">批量删除银行卡</string>
-    <string name="batch_delete_bankcards_message">确定要删除 %d 张银行卡吗?</string>
+    <string name="batch_delete_bankcards_message">确定要删除 %1$d 张银行卡吗?</string>
     <string name="batch_delete_in_progress_title">正在删除项目</string>
     <string name="batch_delete_in_progress_message">正在删除所选项目，请稍候。</string>
     <string name="batch_delete_in_progress_count">%1$d / %2$d</string>
@@ -1726,7 +1726,7 @@
     <string name="batch_delete_notification_done_detail_success">已删除 %1$d 项</string>
     <string name="batch_delete_notification_done_detail_partial">已删除 %1$d 项，失败 %2$d 项</string>
     <string name="batch_delete_settings_card_title">批量删除进行中</string>
-    <string name="deleted_items">已删除 %d 项</string>
+    <string name="deleted_items">已删除 %1$d 项</string>
     <string name="deleted">已删除</string>
     <string name="batch_favorite">批量收藏</string>
     <string name="batch_stack">堆叠</string>
@@ -1741,10 +1741,10 @@
     <string name="batch_stack_success">已堆叠 %1$d 个密码</string>
     <string name="batch_stack_auto_success">已将 %1$d 个密码恢复为自动堆叠</string>
     <string name="batch_stack_never_success">已将 %1$d 个密码设为不堆叠</string>
-    <string name="batch_favorited">已将 %d 个密码添加到收藏</string>
-    <string name="batch_unfavorited">已将 %d 个密码从收藏中移除</string>
-    <string name="group_favorited">已将整组 %d 个密码添加到收藏</string>
-    <string name="group_unfavorited">已将整组 %d 个密码从收藏中移除</string>
+    <string name="batch_favorited">已将 %1$d 个密码添加到收藏</string>
+    <string name="batch_unfavorited">已将 %1$d 个密码从收藏中移除</string>
+    <string name="group_favorited">已将整组 %1$d 个密码添加到收藏</string>
+    <string name="group_unfavorited">已将整组 %1$d 个密码从收藏中移除</string>
     <string name="add_to_favorites">添加到收藏</string>
     <string name="remove_from_favorites">取消收藏</string>
     <string name="enter_master_password_confirm">请输入主密码确认</string>
@@ -1881,9 +1881,9 @@
     <string name="checking_compromised_passwords">正在检查密码泄露情况…</string>
     <string name="checking_2fa_status">正在检查2FA状态…</string>
     <string name="analysis_complete">分析完成！</string>
-    <string name="used_in_accounts">在 %d 个账户中使用</string>
-    <string name="count_accounts">%d 个账户</string>
-    <string name="breached_times">泄露 %,d 次</string>
+    <string name="used_in_accounts">在 %1$d 个账户中使用</string>
+    <string name="count_accounts">%1$d 个账户</string>
+    <string name="breached_times">泄露 %1$d 次</string>
     <string name="supports_twofa">支持双重验证</string>
     <string name="no_duplicate_passwords">太好了！未发现重复密码</string>
     <string name="no_duplicate_urls">太好了！未发现重复URL</string>
@@ -1896,7 +1896,7 @@
 
     <!-- Phase 8: 生物识别自动填充 -->
     <string name="biometric_auth_failed">生物识别认证失败,请重试。</string>
-    <string name="biometric_auth_error">认证错误: %s</string>
+    <string name="biometric_auth_error">认证错误: %1$s</string>
 
     <!-- 自动填充设置 - 通用 -->
     <string name="autofill_settings_title">自动填充</string>
@@ -1953,7 +1953,7 @@
     <string name="autofill_blacklist_enable">启用黑名单</string>
     <string name="autofill_blacklist_enable_desc">禁止特定应用使用自动填充功能</string>
     <string name="autofill_blacklist_manage">管理黑名单应用</string>
-    <string name="autofill_blacklist_manage_desc">已添加 %d 个应用</string>
+    <string name="autofill_blacklist_manage_desc">已添加 %1$d 个应用</string>
     <string name="autofill_save_blocked_targets_title">不保存目标</string>
     <string name="autofill_save_blocked_targets_manage">管理不保存名单</string>
     <string name="autofill_save_blocked_targets_manage_desc">共有 %1$d 个应用或网站不会再弹出保存提示。</string>
@@ -1968,7 +1968,7 @@
     <string name="autofill_blacklist_dialog_desc">黑名单中的应用将无法使用自动填充功能</string>
     <string name="autofill_blacklist_dialog_done">完成</string>
     <string name="autofill_blacklist_no_apps">未找到已安装的应用</string>
-    <string name="autofill_blacklist_no_match">未找到匹配"%s"的应用</string>
+    <string name="autofill_blacklist_no_match">未找到匹配"%1$s"的应用</string>
 
     <!-- 自动填充设置 - 信息卡片 -->
     <string name="autofill_info_card_text">自动填充功能需要Android 8.0及以上版本。启用后，Monica将在您访问应用和网站时自动填充保存的密码。</string>
@@ -1985,7 +1985,7 @@
     <string name="autofill_auto_copy_otp_desc">自动填充时自动复制两步验证码到剪贴板</string>
     <string name="autofill_otp_notification_duration">通知显示时长</string>
     <string name="autofill_otp_notification_duration_desc">通知保留的时间 (秒)</string>
-    <string name="autofill_otp_copy_action">复制 %s</string>
+    <string name="autofill_otp_copy_action">复制 %1$s</string>
     <string name="autofill_otp_notification_channel">自动填充验证码</string>
 
     <string name="autofill_respect_disabled_flag_title">尊重禁止自动填充标识</string>
@@ -1998,7 +1998,7 @@
     <string name="autofill_status_enable_prompt">请在系统设置中启用 Monica 作为自动填充服务</string>
     <string name="autofill_status_go_to_settings">前往系统设置</string>
     <string name="autofill_status_compatibility_issues">检测到兼容性问题:</string>
-    <string name="autofill_status_more_issues">还有 %d 个问题...</string>
+    <string name="autofill_status_more_issues">还有 %1$d 个问题...</string>
     <string name="autofill_status_troubleshoot">故障排查</string>
     <string name="autofill_status_summary_operational">自动填充服务运行正常</string>
     <string name="autofill_status_summary_not_declared">服务未正确声明</string>
@@ -2054,9 +2054,9 @@
     <string name="autofill_troubleshoot_stat_warning_count">警告数</string>
     <string name="autofill_troubleshoot_recent_requests">最近的请求</string>
     <string name="autofill_troubleshoot_request_details">字段: %1$d, 匹配: %2$d, 数据集: %3$d</string>
-    <string name="autofill_troubleshoot_request_error">错误: %s</string>
+    <string name="autofill_troubleshoot_request_error">错误: %1$s</string>
     <string name="autofill_troubleshoot_detected_issues">检测到的问题</string>
-    <string name="autofill_troubleshoot_issue_affected">影响 %d 次请求</string>
+    <string name="autofill_troubleshoot_issue_affected">影响 %1$d 次请求</string>
     <string name="autofill_troubleshoot_recommendations">解决建议</string>
     <string name="autofill_troubleshoot_export_logs">导出日志</string>
     <string name="autofill_troubleshoot_close">关闭</string>
@@ -2105,14 +2105,14 @@
     <string name="developer_bitwarden_forensics_dir_cleared">取证输出目录已清除</string>
     <string name="developer_warning">⚠️ 开发者功能仅供测试使用，请勿在生产环境中启用</string>
     <string name="developer_log_buffer_cleared">日志缓冲区已清除</string>
-    <string name="developer_clear_failed">清除失败: %s</string>
-    <string name="developer_share_failed">分享失败: %s</string>
+    <string name="developer_clear_failed">清除失败: %1$s</string>
+    <string name="developer_share_failed">分享失败: %1$s</string>
     <string name="developer_share_subject">Monica 应用日志</string>
     <string name="developer_share_title">分享日志</string>
     <string name="developer_system_logs">系统日志</string>
     <string name="developer_loading_logs">正在加载日志...</string>
     <string name="developer_no_logs">暂无日志\n\n提示: 确保应用已运行过一些操作</string>
-    <string name="developer_load_failed">加载失败: %s\n\n可能需要调试权限才能读取日志</string>
+    <string name="developer_load_failed">加载失败: %1$s\n\n可能需要调试权限才能读取日志</string>
     <string name="developer_filter_all">全部</string>
     <string name="developer_filter_errors">错误</string>
     <string name="developer_filter_warnings">警告</string>
@@ -2158,7 +2158,7 @@
     <string name="card_holder">持卡人</string>
     <string name="credit_card_encrypted">信用卡信息已加密存储</string>
     <string name="expand">展开</string>
-    <string name="copied">已复制%s</string>
+    <string name="copied">已复制%1$s</string>
 
     <!-- Generator Screen -->
     <string name="generator_symbol">符号</string>
@@ -2175,8 +2175,8 @@
     <string name="clear_password_history">清空历史密码</string>
     <string name="copied_to_clipboard">已复制到剪贴板</string>
     <string name="copy_password_desc">复制密码</string>
-    <string name="saved_from_generator_history">从密码生成器历史记录保存\n生成时间: %s</string>
-    <string name="word_count">单词数量: %d</string>
+    <string name="saved_from_generator_history">从密码生成器历史记录保存\n生成时间: %1$s</string>
+    <string name="word_count">单词数量: %1$d</string>
     <string name="delimiter">分隔符</string>
     <string name="delimiter_placeholder">例如: - 或 _ 或 . 或空格</string>
     <string name="capitalize_first_letter">首字母大写</string>
@@ -2195,7 +2195,7 @@
     <string name="generator_custom_symbols_label">自定义符号</string>
     <string name="generator_custom_symbols_placeholder">例如: *_-.@</string>
     <string name="generator_custom_symbols_reset">重置</string>
-    <string name="generator_effective_symbols">生效符号: %s</string>
+    <string name="generator_effective_symbols">生效符号: %1$s</string>
     <string name="generator_custom_symbols_empty_error">过滤后没有可用符号，请添加允许的符号或关闭排除选项。</string>
     <string name="generator_symbols_setup">符号规则</string>
     <string name="generator_symbols_mode_exclude">从默认中排除</string>
@@ -2204,23 +2204,23 @@
     <string name="generator_exclude_amp_bang">排除 &amp; 和 !</string>
     <string name="generator_require_symbol">必须包含符号</string>
     <string name="passphrase_generator">密码短语生成器</string>
-    <string name="pin_length">PIN码长度: %d</string>
-    <string name="length_label">长度: %d</string>
-    <string name="length_chars">长度: %d 字符</string>
+    <string name="pin_length">PIN码长度: %1$d</string>
+    <string name="length_label">长度: %1$d</string>
+    <string name="length_chars">长度: %1$d 字符</string>
 
     <!-- Generator - Minimum Characters -->
     <string name="minimum_characters_requirement">最小字符数要求</string>
-    <string name="min_uppercase">最少大写字母: %d</string>
-    <string name="min_lowercase">最少小写字母: %d</string>
-    <string name="min_numbers">最少数字: %d</string>
-    <string name="min_symbols">最少符号: %d</string>
+    <string name="min_uppercase">最少大写字母: %1$d</string>
+    <string name="min_lowercase">最少小写字母: %1$d</string>
+    <string name="min_numbers">最少数字: %1$d</string>
+    <string name="min_symbols">最少符号: %1$d</string>
 
     <!-- Generator - Actions -->
     <string name="regenerate">重新生成</string>
     <string name="save_to_vault">保存到密码库</string>
     <string name="already_in_vault">已存在于密码库</string>
     <string name="saved_to_vault">已保存到密码库</string>
-    <string name="username_label">用户名: %s</string>
+    <string name="username_label">用户名: %1$s</string>
 
     <!-- Generator History Filter -->
     <string name="filter_history">筛选历史</string>
@@ -2587,12 +2587,12 @@
 
     <!-- Multi Password Dialog -->
     <string name="common_info">共同信息</string>
-    <string name="password_list">密码列表 (%d)</string>
-    <string name="password_item_title">密码 %d</string>
+    <string name="password_list">密码列表 (%1$d)</string>
+    <string name="password_item_title">密码 %1$d</string>
     <string name="label_website">网站</string>
     <string name="label_username">用户名</string>
     <string name="label_notes">备注</string>
-    <string name="copied_text">已复制 %s</string>
+    <string name="copied_text">已复制 %1$s</string>
 
     <!-- Quick Actions Panel -->
     <string name="quick_actions_title">快捷操作</string>
@@ -3033,7 +3033,7 @@
     <string name="photo_save_failed">保存图片失败</string>
     <string name="photo_process_failed">处理图片失败: %1$s</string>
     <string name="photo_import_dialog_title">导入照片</string>
-    <string name="photo_import_dialog_quality">压缩质量：%1$d%%</string>
+    <string name="photo_import_dialog_quality">压缩质量：%1$d%</string>
     <string name="photo_import_dialog_original_size">原始大小：%1$s</string>
     <string name="photo_import_dialog_estimated_size">预计保存大小：%1$s</string>
     <string name="photo_import_dialog_hint">调低质量可以减小存储占用和备份体积，确认后会按当前质量压缩保存。</string>
@@ -4052,4 +4052,53 @@
     <string name="timeline_show_sensitive_values">显示敏感内容</string>
     <string name="timeline_hide_sensitive_values">隐藏敏感内容</string>
     <string name="timeline_restore_failed">无法恢复，条目可能在此版本之后又发生了修改。</string>
+    <string name="use_windows_hello">使用 Windows Hello 验证</string>
+    <string name="windows_hello_title">Windows Hello</string>
+    <string name="forgot_password">忘记密码？</string>
+    <string name="credential_request_create_title">创建通行密钥</string>
+    <string name="credential_request_use_title">使用通行密钥登录</string>
+    <string name="credential_request_verify_title">验证你的身份</string>
+    <string name="credential_request_site">网站</string>
+    <string name="credential_request_domain">通行密钥域名：%1$s</string>
+    <string name="credential_request_account">账号</string>
+    <string name="credential_request_create_body">为这个账号创建通行密钥。</string>
+    <string name="credential_request_verify_body">请输入 Monica 主密码进行确认。</string>
+    <string name="credential_request_continue">继续</string>
+    <string name="credential_request_no_accounts">没有匹配的通行密钥。请回到网站，选择其他登录方式。</string>
+    <string name="credential_request_no_search_results">没有符合搜索条件的账号。</string>
+    <string name="credential_request_verifying">正在验证请求…</string>
+    <string name="credential_request_saved">通行密钥已保存</string>
+    <string name="credential_request_sent">已向网站返回验证结果</string>
+    <string name="credential_request_success_body">请在网站上继续。</string>
+    <string name="credential_request_cancelled">请求已取消</string>
+    <string name="credential_request_cancelled_body">你可以回到网站继续操作。</string>
+    <string name="credential_request_expired">请求已过期</string>
+    <string name="credential_request_expired_body">请回到网站发起新的请求。</string>
+    <string name="credential_request_locked">请先解锁 Monica</string>
+    <string name="credential_request_locked_body">解锁保险库后，再回到网站重试。</string>
+    <string name="credential_request_blocked">无法处理这个请求</string>
+    <string name="credential_request_blocked_body">请回到网站，选择其他登录方式。</string>
+    <string name="credential_request_failed">无法确认操作结果</string>
+    <string name="credential_request_failed_body">请回到网站查看结果，再进行重试。</string>
+    <string name="credential_request_open_main">打开 Monica</string>
+    <string name="credential_request_loading">正在准备请求…</string>
+    <string name="credential_request_shortcuts">方向键选择 · Enter 继续 · Esc 取消</string>
+    <string name="providers_recover_attachment">核验待处理附件</string>
+    <string name="providers_export_keepass">导出加密 KDBX</string>
+    <string name="providers_copy_keepass">创建可编辑副本</string>
+    <string name="providers_saf_read_only">所选文档保持只读。创建独立副本后编辑，再明确导出。</string>
+    <string name="providers_operation_confirmation">使用此 Bitwarden 账号的主密码确认本次操作。查看确认不会授权其他操作。</string>
+    <string name="mdbx_token_collection">API Token 列表</string>
+    <string name="mdbx_token_all_folders">全部目录</string>
+    <string name="mdbx_token_loaded">已加载 %1$d 个匹配项目 · 继续加载可查看更多；每次最多选择 32 项。</string>
+    <string name="mdbx_token_selected">已选 %1$d 项</string>
+    <string name="mdbx_token_exit_selection">退出选择</string>
+    <string name="mdbx_token_select_all">全选</string>
+    <string name="mdbx_token_stack">堆叠</string>
+    <string name="mdbx_token_ungroup">取消堆叠</string>
+    <string name="mdbx_token_stack_count">堆叠 · %1$d 项</string>
+    <string name="mdbx_token_up">上移</string>
+    <string name="mdbx_token_down">下移</string>
+    <string name="mdbx_token_review">请审阅这些项目。原生操作前先核验加密恢复副本；来源变化后本次审阅失效。</string>
+    <string name="mdbx_token_move_scope">仅在此 MDBX 数据库内移动。字段、收藏和已核验附件随项目保留。未知标签、关联或不同安全策略会阻止移动，来源保留。</string>
 </resources>

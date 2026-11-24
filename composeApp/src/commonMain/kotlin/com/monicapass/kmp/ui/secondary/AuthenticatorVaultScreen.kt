@@ -1,5 +1,14 @@
 package com.monicapass.kmp.ui.secondary
 
+import com.monicapass.kmp.ui.components.MonicaMenuStyle
+import com.monicapass.kmp.ui.components.MonicaDropdownMenu
+import com.monicapass.kmp.ui.components.MonicaDropdownMenuItem
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.spring
+import androidx.compose.animation.core.snap
+import androidx.compose.animation.core.Spring
+import androidx.compose.foundation.Image
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.background
@@ -23,6 +32,7 @@ import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.itemsIndexed
@@ -37,12 +47,12 @@ import androidx.compose.material.icons.filled.Language
 import androidx.compose.material.icons.filled.Numbers
 import androidx.compose.material.icons.filled.Pin
 import androidx.compose.material.icons.filled.Timer
+import androidx.compose.material.icons.filled.UnfoldMore
 import androidx.compose.material.icons.filled.VpnKey
 import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
-import androidx.compose.material3.DropdownMenu
-import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.Checkbox
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.AlertDialog
@@ -73,13 +83,16 @@ import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.platform.testTag
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.text.font.FontWeight
@@ -98,6 +111,10 @@ import com.monicapass.kmp.domain.VaultPasskey
 import com.monicapass.kmp.domain.VaultSecureItem
 import com.monicapass.kmp.domain.VaultSecureItemType
 import com.monicapass.kmp.domain.generateVaultOtp
+import com.monicapass.kmp.domain.evaluateVaultOtp
+import com.monicapass.kmp.domain.vaultOtpPeriodSeconds
+import com.monicapass.kmp.domain.supportsOtpAuthExport
+import androidx.compose.material3.SmallFloatingActionButton
 import com.monicapass.kmp.domain.buildOtpAuthUri
 import com.monicapass.kmp.domain.parseQrImport
 import com.monicapass.kmp.domain.vaultOtpRemainingSeconds
@@ -107,6 +124,13 @@ import com.monicapass.kmp.presentation.VaultDestination
 import com.monicapass.kmp.ui.components.ActionStrip
 import com.monicapass.kmp.ui.components.ActionStripItem
 import com.monicapass.kmp.ui.icons.MonicaIcons
+import com.monicapass.kmp.ui.icons.EntryIconContent
+import com.monicapass.kmp.ui.icons.EntryIconPicker
+import com.monicapass.kmp.ui.icons.resolveEntryIcon
+import com.monicapass.kmp.ui.password.PasswordEditorAppPicker
+import com.monicapass.kmp.platform.decodeImageBitmap
+import kotlin.io.encoding.Base64
+import kotlin.io.encoding.ExperimentalEncodingApi
 import monica_kmp.composeapp.generated.resources.Res
 import monica_kmp.composeapp.generated.resources.*
 import org.jetbrains.compose.resources.stringResource
@@ -118,7 +142,11 @@ import kotlin.math.sin
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun AuthenticatorVaultScreen(state: VaultAppState, modifier: Modifier = Modifier) {
+fun AuthenticatorVaultScreen(
+    state: VaultAppState,
+    modifier: Modifier = Modifier,
+    sectionHeader: @Composable () -> Unit = {},
+) {
     val editorItem = state.secondaryEditorItemId?.let { id ->
         state.secureItems.firstOrNull { it.id == id && it.itemType == VaultSecureItemType.AUTHENTICATOR }
     }
@@ -127,23 +155,33 @@ fun AuthenticatorVaultScreen(state: VaultAppState, modifier: Modifier = Modifier
     }
 
     BoxWithConstraints(modifier) {
+        val availableWidth = maxWidth
+        var desktopListWidth by rememberSaveable { mutableStateOf(420f) }
         val useWidePane = maxWidth >= 840.dp
         if (!useWidePane) {
             AuthenticatorListScaffold(
                 state = state,
-                modifier = Modifier.fillMaxSize(),
+                modifier = Modifier.fillMaxSize().testTag(if (state.isSecondaryEditorOpen || detailItem != null)
+                    "desktop_master_detail" else "desktop_master_list"),
                 inlineEditor = true,
+                sectionHeader = sectionHeader,
             )
             return@BoxWithConstraints
         }
 
+        val splitWidth = com.monicapass.kmp.ui.desktop.desktopSplitWidth(desktopListWidth.dp, availableWidth)
+        val listModifier = if (com.monicapass.kmp.ui.desktop.isDesktopUi) Modifier.width(splitWidth)
+            .testTag("desktop_master_list") else Modifier.widthIn(min = 360.dp, max = 420.dp)
         Row(Modifier.fillMaxSize()) {
             AuthenticatorListScaffold(
                 state = state,
-                modifier = Modifier.widthIn(min = 360.dp, max = 420.dp).fillMaxHeight(),
+                modifier = listModifier.fillMaxHeight(),
                 inlineEditor = false,
+                sectionHeader = sectionHeader,
             )
-            VerticalDivider()
+            if (com.monicapass.kmp.ui.desktop.isDesktopUi) {
+                com.monicapass.kmp.ui.desktop.DesktopSplitHandle(splitWidth, availableWidth, { desktopListWidth = it.value })
+            } else VerticalDivider()
             when {
                 state.isSecondaryEditorOpen -> AuthenticatorEditor(
                     state = state,
@@ -151,16 +189,16 @@ fun AuthenticatorVaultScreen(state: VaultAppState, modifier: Modifier = Modifier
                     onBack = state::closeSecondaryEditor,
                     onSave = { state.saveSecureItem(it, closeEditorAfterSave = false) },
                     createId = state::createItemId,
-                    modifier = Modifier.weight(1f).fillMaxHeight(),
+                    modifier = Modifier.weight(1f).fillMaxHeight().testTag("desktop_master_detail"),
                 )
                 detailItem != null -> AuthenticatorDetailPage(
                     item = detailItem,
                     state = state,
                     onBack = state::closeSecondaryDetail,
-                    modifier = Modifier.weight(1f).fillMaxHeight(),
+                    modifier = Modifier.weight(1f).fillMaxHeight().testTag("desktop_master_detail"),
                 )
                 else -> Box(
-                    modifier = Modifier.weight(1f).fillMaxHeight(),
+                    modifier = Modifier.weight(1f).fillMaxHeight().testTag("desktop_master_detail"),
                     contentAlignment = Alignment.Center,
                 ) {
                     Text(
@@ -196,40 +234,38 @@ private fun AuthenticatorListFilterAction(
     onCategorySelected: (String?) -> Unit,
 ) {
     var expanded by remember { mutableStateOf(false) }
-    val filters = buildList {
-        add(AuthenticatorListFilter.ALL to "全部")
-        add(AuthenticatorListFilter.LOCAL to "Monica")
-        add(AuthenticatorListFilter.FAVORITES to "收藏")
-        add(AuthenticatorListFilter.UNCATEGORIZED to "未分类")
-        if (items.any { it.keepassDatabaseId != null }) add(AuthenticatorListFilter.KEEPASS to "KeePass")
-        if (items.any { it.mdbxDatabaseId != null }) add(AuthenticatorListFilter.MDBX to "MDBX")
-        if (items.any { it.bitwardenVaultId != null }) add(AuthenticatorListFilter.BITWARDEN to "Bitwarden")
-    }
+    val filters = listOf(
+        AuthenticatorListFilter.ALL to stringResource(Res.string.filter_all),
+        AuthenticatorListFilter.LOCAL to stringResource(Res.string.filter_monica),
+        AuthenticatorListFilter.FAVORITES to stringResource(Res.string.filter_starred),
+        AuthenticatorListFilter.UNCATEGORIZED to stringResource(Res.string.filter_uncategorized),
+    )
     Box {
         IconButton(onClick = { expanded = true }) {
             Icon(MonicaIcons.Action.folder, contentDescription = "验证器来源与分类")
         }
-        DropdownMenu(expanded = expanded, onDismissRequest = { expanded = false }) {
+        MonicaDropdownMenu(expanded = expanded, onDismissRequest = { expanded = false },
+            style = MonicaMenuStyle.CHOICE) {
             filters.forEach { (filter, label) ->
-                DropdownMenuItem(
+                MonicaDropdownMenuItem(
                     text = { Text(label) },
                     trailingIcon = if (selectedCategoryId == null && selectedFilter == filter) {
                         { Icon(MonicaIcons.Action.check, contentDescription = null) }
                     } else null,
                     onClick = { onFilterSelected(filter); expanded = false },
-                )
+                    selected = selectedCategoryId == null && selectedFilter == filter)
             }
             if (categories.isNotEmpty()) {
                 HorizontalDivider()
                 categories.forEach { category ->
-                    DropdownMenuItem(
+                    MonicaDropdownMenuItem(
                         text = { Text(category.name) },
                         leadingIcon = { Icon(MonicaIcons.Action.folder, contentDescription = null) },
                         trailingIcon = if (selectedCategoryId == category.id) {
                             { Icon(MonicaIcons.Action.check, contentDescription = null) }
                         } else null,
                         onClick = { onCategorySelected(category.id); expanded = false },
-                    )
+                        selected = selectedCategoryId == category.id)
                 }
             }
         }
@@ -253,16 +289,17 @@ private fun matchesAuthenticatorFilter(
     }
 }
 
+@Composable
 private fun authenticatorFilterTitle(
     filter: AuthenticatorListFilter,
     categoryId: String?,
     categories: List<VaultCategory>,
 ): String = categoryId?.let { selected -> categories.firstOrNull { it.id == selected }?.name }
     ?: when (filter) {
-        AuthenticatorListFilter.ALL -> "验证器"
+        AuthenticatorListFilter.ALL -> stringResource(Res.string.nav_authenticator)
         AuthenticatorListFilter.LOCAL -> "Monica"
-        AuthenticatorListFilter.FAVORITES -> "收藏的验证器"
-        AuthenticatorListFilter.UNCATEGORIZED -> "未分类验证器"
+        AuthenticatorListFilter.FAVORITES -> stringResource(Res.string.filter_starred)
+        AuthenticatorListFilter.UNCATEGORIZED -> stringResource(Res.string.filter_uncategorized)
         AuthenticatorListFilter.KEEPASS -> "KeePass"
         AuthenticatorListFilter.MDBX -> "MDBX"
         AuthenticatorListFilter.BITWARDEN -> "Bitwarden"
@@ -276,65 +313,47 @@ private fun AuthenticatorStorageCard(
     onCategorySelected: (String?) -> Unit,
 ) {
     var expanded by remember { mutableStateOf(false) }
-    val categoryName = categories.firstOrNull { it.id == selectedCategoryId }?.name ?: "未分类"
-    SecondaryEditorSection(
-        title = "保存位置",
-        subtitle = authenticatorStorageDescription(item),
-    ) {
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            Surface(
-                modifier = Modifier.size(42.dp),
-                shape = CircleShape,
-                color = MaterialTheme.colorScheme.secondaryContainer,
-            ) {
-                Box(contentAlignment = Alignment.Center) {
-                    Icon(MonicaIcons.Field.source, contentDescription = null)
+    val categoryName = categories.firstOrNull { it.id == selectedCategoryId }?.name ?: stringResource(Res.string.category_none)
+    Box {
+        Surface(onClick = { expanded = !expanded }, modifier = Modifier.testTag("item_editor_storage"),
+            shape = RoundedCornerShape(20.dp), color = MaterialTheme.colorScheme.secondaryContainer, tonalElevation = 2.dp) {
+            Row(Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 12.dp),
+                horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
+                Surface(shape = RoundedCornerShape(14.dp), color = MaterialTheme.colorScheme.secondary,
+                    modifier = Modifier.size(40.dp)) {
+                    Box(contentAlignment = Alignment.Center) {
+                        Icon(MonicaIcons.Navigation.authenticator, null, Modifier.size(20.dp), tint = MaterialTheme.colorScheme.onSecondary)
+                    }
                 }
-            }
-            Spacer(Modifier.width(12.dp))
-            Column(Modifier.weight(1f)) {
-                Text(authenticatorStorageLabel(item), fontWeight = FontWeight.Bold)
-                Text(
-                    if (item?.replicaGroupId.isNullOrBlank()) "当前加密项目" else "副本组 ${item?.replicaGroupId}",
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                )
+                Column(Modifier.weight(1f)) {
+                    Text(stringResource(Res.string.storage_location), style = MaterialTheme.typography.titleSmall,
+                        fontWeight = FontWeight.SemiBold, color = MaterialTheme.colorScheme.onSecondaryContainer)
+                    Text("${authenticatorStorageLabel(item)} · $categoryName", style = MaterialTheme.typography.labelMedium,
+                        color = MaterialTheme.colorScheme.onSecondaryContainer.copy(alpha = .78f), maxLines = 2, overflow = TextOverflow.Ellipsis)
+                }
+                Icon(androidx.compose.material.icons.Icons.Default.UnfoldMore, null, tint = MaterialTheme.colorScheme.onSecondaryContainer)
             }
         }
-        Box {
-            OutlinedButton(
-                onClick = { expanded = true },
-                modifier = Modifier.fillMaxWidth(),
-                shape = RoundedCornerShape(12.dp),
-            ) {
-                Icon(MonicaIcons.Action.folder, contentDescription = null)
-                Spacer(Modifier.width(8.dp))
-                Text("分类：$categoryName", modifier = Modifier.weight(1f))
-                Icon(MonicaIcons.Action.expandMore, contentDescription = null)
-            }
-            DropdownMenu(expanded = expanded, onDismissRequest = { expanded = false }) {
-                DropdownMenuItem(
-                    text = { Text("未分类") },
+        MonicaDropdownMenu(expanded = expanded, onDismissRequest = { expanded = false },
+            style = MonicaMenuStyle.CHOICE) {
+                MonicaDropdownMenuItem(
+                    text = { Text(stringResource(Res.string.password_list_quick_filter_uncategorized)) },
                     trailingIcon = if (selectedCategoryId == null) {
                         { Icon(MonicaIcons.Action.check, contentDescription = null) }
                     } else null,
                     onClick = { onCategorySelected(null); expanded = false },
-                )
+                    selected = selectedCategoryId == null,
+                    leadingIcon = { androidx.compose.material3.Icon(com.monicapass.kmp.ui.icons.MonicaIcons.Action.folder, null) })
                 categories.forEach { category ->
-                    DropdownMenuItem(
+                    MonicaDropdownMenuItem(
                         text = { Text(category.name) },
                         trailingIcon = if (selectedCategoryId == category.id) {
                             { Icon(MonicaIcons.Action.check, contentDescription = null) }
                         } else null,
                         onClick = { onCategorySelected(category.id); expanded = false },
-                    )
+                        selected = selectedCategoryId == category.id,
+                        leadingIcon = { androidx.compose.material3.Icon(com.monicapass.kmp.ui.icons.MonicaIcons.Action.folder, null) })
                 }
-            }
         }
     }
 }
@@ -359,7 +378,7 @@ private fun AuthenticatorInlinePreview(data: VaultAuthenticatorData, nowSeconds:
             tonalElevation = 1.dp,
         ) {
             Text(
-                formatAuthenticatorCode(code),
+                if (code.isEmpty()) otpUnavailableText(data) else formatAuthenticatorCode(code),
                 modifier = Modifier.padding(horizontal = 16.dp, vertical = 14.dp),
                 style = MaterialTheme.typography.titleLarge,
                 fontWeight = FontWeight.Bold,
@@ -398,8 +417,11 @@ private fun AuthenticatorCollapsibleSection(
     icon: ImageVector,
     expanded: Boolean,
     onExpandedChange: (Boolean) -> Unit,
+    reduceAnimations: Boolean = false,
     content: @Composable () -> Unit,
 ) {
+    val rotation by animateFloatAsState(if (expanded) 180f else 0f,
+        animationSpec = if (reduceAnimations) snap() else spring(dampingRatio = Spring.DampingRatioNoBouncy, stiffness = Spring.StiffnessMediumLow))
     Card(
         modifier = Modifier.fillMaxWidth(),
         shape = MaterialTheme.shapes.large,
@@ -415,11 +437,12 @@ private fun AuthenticatorCollapsibleSection(
                 Spacer(Modifier.width(12.dp))
                 Text(title, modifier = Modifier.weight(1f), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
                 Icon(
-                    if (expanded) MonicaIcons.Action.expandLess else MonicaIcons.Action.expandMore,
-                    contentDescription = if (expanded) "收起" else "展开",
+                    MonicaIcons.Action.expandMore,
+                    contentDescription = stringResource(if (expanded) Res.string.collapse else Res.string.expand),
+                    modifier = Modifier.graphicsLayer { rotationZ = rotation },
                 )
             }
-            if (expanded) {
+            AuthenticatorExpandableContent(expanded, reduceAnimations) {
                 Column(
                     modifier = Modifier.fillMaxWidth().padding(start = 16.dp, end = 16.dp, bottom = 16.dp),
                     verticalArrangement = Arrangement.spacedBy(12.dp),
@@ -454,15 +477,16 @@ private fun <T> AuthenticatorDropdownField(
             }
             Icon(MonicaIcons.Action.expandMore, contentDescription = null)
         }
-        DropdownMenu(expanded = expanded, onDismissRequest = { expanded = false }) {
+        MonicaDropdownMenu(expanded = expanded, onDismissRequest = { expanded = false },
+            style = MonicaMenuStyle.CHOICE) {
             options.forEach { (option, optionLabel) ->
-                DropdownMenuItem(
+                MonicaDropdownMenuItem(
                     text = { Text(optionLabel) },
                     trailingIcon = if (optionLabel == value) {
                         { Icon(MonicaIcons.Action.check, contentDescription = null) }
                     } else null,
                     onClick = { onSelected(option); expanded = false },
-                )
+                    selected = optionLabel == value)
             }
         }
     }
@@ -519,55 +543,10 @@ private fun AuthenticatorIconPickerDialog(
     otpType: VaultOtpType,
     onSelect: (String, String?) -> Unit,
     onDismiss: () -> Unit,
-) {
-    val options = listOf(
-        Triple("自动", null, authenticatorIconFor(VaultEntry.ICON_TYPE_NONE, null, otpType)),
-        Triple("盾牌", "shield", MonicaIcons.Navigation.authenticator),
-        Triple("密钥", "key", MonicaIcons.Navigation.passkey),
-        Triple("账户", "account", MonicaIcons.Field.account),
-        Triple("网站", "website", MonicaIcons.Field.website),
-        Triple("密码锁", "lock", MonicaIcons.Navigation.passwords),
-        Triple("Steam", "steam", MonicaIcons.Navigation.steam),
-    )
-    AlertDialog(
-        onDismissRequest = onDismiss,
-        title = { Text("验证器图标") },
-        text = {
-            Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                options.forEach { (label, value, icon) ->
-                    val selected = if (value == null) {
-                        currentType == VaultEntry.ICON_TYPE_NONE
-                    } else {
-                        currentType == VaultEntry.ICON_TYPE_SIMPLE && currentValue == value
-                    }
-                    Row(
-                        modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).clickable {
-                            onSelect(if (value == null) VaultEntry.ICON_TYPE_NONE else VaultEntry.ICON_TYPE_SIMPLE, value)
-                        }.padding(12.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                    ) {
-                        Icon(icon, contentDescription = null)
-                        Spacer(Modifier.width(12.dp))
-                        Text(label, modifier = Modifier.weight(1f))
-                        if (selected) Icon(MonicaIcons.Action.check, contentDescription = "已选择")
-                    }
-                }
-                if (currentType == VaultEntry.ICON_TYPE_UPLOADED || currentType == VaultEntry.ICON_TYPE_FAVICON) {
-                    HorizontalDivider()
-                    Text(
-                        "当前项目包含 Android 导入的外部图标引用；在选择新图标前会继续保留。",
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
-                }
-            }
-        },
-        confirmButton = { TextButton(onClick = onDismiss) { Text("关闭") } },
-    )
-}
+) = EntryIconPicker(currentType, currentValue, allowEmoji = false, onSelect = onSelect, onDismiss = onDismiss)
 
 @Composable
-private fun AuthenticatorPasswordPickerDialog(
+internal fun AuthenticatorPasswordPickerDialog(
     entries: List<VaultEntry>,
     selectedId: String?,
     onSelect: (VaultEntry) -> Unit,
@@ -575,7 +554,7 @@ private fun AuthenticatorPasswordPickerDialog(
 ) {
     AlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text("选择要绑定的密码") },
+        title = { Text(stringResource(Res.string.select_password_to_bind)) },
         text = {
             if (entries.isEmpty()) {
                 Text("当前没有可绑定的密码项目")
@@ -610,24 +589,25 @@ private fun AuthenticatorPasswordPickerDialog(
                                         overflow = TextOverflow.Ellipsis,
                                     )
                                 }
-                                if (entry.id == selectedId) Icon(MonicaIcons.Action.check, contentDescription = "已选择")
+                                if (entry.id == selectedId) Icon(MonicaIcons.Action.check, contentDescription = stringResource(Res.string.local_settings_selected))
                             }
                         }
                     }
                 }
             }
         },
-        confirmButton = { TextButton(onClick = onDismiss) { Text("取消") } },
+        confirmButton = { TextButton(onClick = onDismiss) { Text(stringResource(Res.string.attachment_move_dialog_cancel)) } },
     )
 }
 
-private fun otpTypeLabel(type: VaultOtpType): String = when (type) {
-    VaultOtpType.TOTP -> "TOTP · 基于时间"
-    VaultOtpType.HOTP -> "HOTP · 基于计数器"
-    VaultOtpType.STEAM -> "Steam Guard"
-    VaultOtpType.YANDEX -> "Yandex OTP"
-    VaultOtpType.MOTP -> "mOTP"
-}
+@Composable
+internal fun otpTypeLabel(type: VaultOtpType): String = stringResource(when (type) {
+    VaultOtpType.TOTP -> Res.string.otp_type_totp
+    VaultOtpType.HOTP -> Res.string.otp_type_hotp
+    VaultOtpType.STEAM -> Res.string.otp_type_steam
+    VaultOtpType.YANDEX -> Res.string.otp_type_yandex
+    VaultOtpType.MOTP -> Res.string.otp_type_motp
+})
 
 private fun authenticatorIconFor(type: String, value: String?, otpType: VaultOtpType): ImageVector = when {
     type == VaultEntry.ICON_TYPE_SIMPLE -> when (value?.lowercase()) {
@@ -645,43 +625,27 @@ private fun authenticatorIconFor(type: String, value: String?, otpType: VaultOtp
 }
 
 @Composable
-private fun AuthenticatorLeadingIcon(
+internal fun AuthenticatorLeadingIcon(
     item: VaultSecureItem,
     data: VaultAuthenticatorData,
     customization: UiCustomizationPreferences,
+    compact: Boolean = false,
 ) {
     if (!customization.iconCardsEnabled || !customization.authenticatorPageIconEnabled) return
-    val hasMatchedIcon = (
-        data.customIconType != VaultEntry.ICON_TYPE_NONE && !data.customIconValue.isNullOrBlank()
-        ) || data.otpType == VaultOtpType.STEAM
-    if (!hasMatchedIcon && customization.unmatchedIconHandlingStrategy == UiCustomizationPreferences.UNMATCHED_HIDE) {
-        return
-    }
-    Surface(
-        modifier = Modifier.size(44.dp),
-        shape = CircleShape,
-        color = MaterialTheme.colorScheme.secondaryContainer,
-    ) {
+    val fallback = "steam".takeIf { data.otpType == VaultOtpType.STEAM }
+    val hasMatchedIcon = resolveEntryIcon(data.customIconType, data.customIconValue, data.link,
+        data.issuer.ifBlank { item.title }, data.associatedApp, fallback).matched
+    if (!hasMatchedIcon && customization.unmatchedIconHandlingStrategy == UiCustomizationPreferences.UNMATCHED_HIDE) return
+    Surface(modifier = Modifier.size(if (compact) 30.dp else 40.dp), shape = CircleShape,
+        color = MaterialTheme.colorScheme.secondaryContainer) {
         Box(contentAlignment = Alignment.Center) {
-            if (!hasMatchedIcon &&
-                customization.unmatchedIconHandlingStrategy == UiCustomizationPreferences.UNMATCHED_INITIAL
-            ) {
-                Text(
-                    text = resolveIconInitial(data.link, data.issuer.ifBlank { item.title }),
-                    color = MaterialTheme.colorScheme.onSecondaryContainer,
-                    style = MaterialTheme.typography.titleLarge,
-                    fontWeight = FontWeight.SemiBold,
-                )
-            } else {
-                Icon(
-                    authenticatorIconFor(data.customIconType, data.customIconValue, data.otpType),
-                    contentDescription = null,
-                    tint = MaterialTheme.colorScheme.onSecondaryContainer,
-                )
-            }
+            EntryIconContent(data.customIconType, data.customIconValue, data.link, data.issuer.ifBlank { item.title }, data.associatedApp,
+                fallbackBrand = fallback, defaultIcon = authenticatorIconFor(data.customIconType, data.customIconValue, data.otpType),
+                size = if (compact) 22.dp else 26.dp,
+                initialWhenUnmatched = customization.unmatchedIconHandlingStrategy == UiCustomizationPreferences.UNMATCHED_INITIAL)
         }
     }
-    Spacer(Modifier.width(12.dp))
+    Spacer(Modifier.width(if (compact) 8.dp else 12.dp))
 }
 
 @Composable
@@ -736,11 +700,12 @@ private fun authenticatorStorageLabel(item: VaultSecureItem?): String = when {
     else -> "Monica"
 }
 
+@Composable
 private fun authenticatorStorageDescription(item: VaultSecureItem?): String = when (authenticatorStorageLabel(item)) {
     "Bitwarden" -> "保留 Bitwarden 来源标识；编辑结果写入当前 Monica 加密保险库。"
     "KeePass" -> "保留 KeePass 数据库与分组标识；编辑结果写入当前 Monica 加密保险库。"
     "MDBX" -> "保留 MDBX 数据库标识；编辑结果写入当前 Monica 加密保险库。"
-    else -> "选择 Monica 分类。跨存储副本管理会在同步模块中继续实现。"
+    else -> stringResource(Res.string.kmp_auth_local_storage_description)
 }
 
 internal data class AuthenticatorEditorDraft(
@@ -784,6 +749,7 @@ internal data class AuthenticatorEditorDraft(
         }
 
     fun credentialValidationMessage(): String? {
+        if (otpType == VaultOtpType.YANDEX) return OTP_UNSUPPORTED_ERROR
         if (resolvedSecret.isBlank()) return "请输入验证器密钥"
         val normalizedBase32 = resolvedSecret
             .removePrefix("steam://")
@@ -798,15 +764,16 @@ internal data class AuthenticatorEditorDraft(
         if (otpType == VaultOtpType.HOTP && (counter.toLongOrNull() ?: -1L) < 0L) {
             return "HOTP 计数器必须是非负整数"
         }
-        if (otpType != VaultOtpType.HOTP && otpType != VaultOtpType.STEAM) {
+        if (otpType == VaultOtpType.TOTP || otpType == VaultOtpType.YANDEX) {
             val parsedPeriod = period.toIntOrNull()
             if (parsedPeriod == null || parsedPeriod !in 5..300) return "周期必须在 5 到 300 秒之间"
         }
-        if (otpType != VaultOtpType.STEAM) {
+        if (otpType != VaultOtpType.STEAM && otpType != VaultOtpType.MOTP) {
             val parsedDigits = digits.toIntOrNull()
             if (parsedDigits == null || parsedDigits !in 5..8) return "验证码位数必须在 5 到 8 位之间"
         }
         if (algorithm.uppercase() !in SUPPORTED_ALGORITHMS) return "请选择受支持的算法"
+        if (evaluateVaultOtp(buildAuthenticatorData(VaultAuthenticatorData("")), 0).code == null) return OTP_INVALID_ERROR
         return null
     }
 
@@ -826,8 +793,8 @@ internal data class AuthenticatorEditorDraft(
         issuer = issuer,
         accountName = accountName,
         otpType = otpType,
-        period = if (otpType == VaultOtpType.STEAM) 30 else period.toIntOrNull() ?: 30,
-        digits = if (otpType == VaultOtpType.STEAM) 5 else digits.toIntOrNull() ?: 6,
+        period = when (otpType) { VaultOtpType.STEAM -> 30; VaultOtpType.MOTP -> 10; else -> period.toIntOrNull() ?: 30 },
+        digits = when (otpType) { VaultOtpType.STEAM -> 5; VaultOtpType.MOTP -> 6; else -> digits.toIntOrNull() ?: 6 },
         algorithm = algorithm,
         counter = counter.toLongOrNull() ?: 0,
         pin = pin,
@@ -952,19 +919,21 @@ private fun AuthenticatorListScaffold(
     state: VaultAppState,
     modifier: Modifier = Modifier,
     inlineEditor: Boolean,
+    sectionHeader: @Composable () -> Unit,
 ) {
     var showManualImport by remember { mutableStateOf(false) }
     var manualPayload by remember { mutableStateOf("") }
     var selectedIds by remember { mutableStateOf<Set<String>>(emptySet()) }
+    var selectionMode by remember { mutableStateOf(false) }
+    fun exitSelection() { selectionMode = false; selectedIds = emptySet() }
     var selectedCategoryId by remember { mutableStateOf<String?>(null) }
     var selectedFilter by remember { mutableStateOf(AuthenticatorListFilter.ALL) }
     var itemToDelete by remember { mutableStateOf<VaultSecureItem?>(null) }
     var showBatchDelete by remember { mutableStateOf(false) }
     var showCategoryPicker by remember { mutableStateOf(false) }
     var showTopActionsMenu by remember { mutableStateOf(false) }
-    val nowMillisState = remember { mutableLongStateOf(System.currentTimeMillis()) }
-    val progressMillisState = remember { mutableLongStateOf(System.currentTimeMillis()) }
     val customization = state.uiCustomizationPreferences
+    val progressMillisState = rememberAuthenticatorClock(customization.validatorSmoothProgress)
     val clipboard = LocalSensitiveClipboard.current
     val clipboardScope = rememberCoroutineScope()
     val editorItem = state.secondaryEditorItemId?.let { id ->
@@ -1002,60 +971,43 @@ private fun AuthenticatorListScaffold(
 
     val filteredItems = state.visibleSecureItems(VaultSecureItemType.AUTHENTICATOR)
         .filter { item -> matchesAuthenticatorFilter(item, selectedFilter, selectedCategoryId) }
-        .sortedWith(compareBy<VaultSecureItem>({ it.sortOrder }, { it.title.lowercase() }))
+        .sortedWith(compareBy<VaultSecureItem>({ it.sortOrder }, { it.title.lowercase() }, { it.id }))
     val hasUnifiedTimedItems = filteredItems.any { item ->
         val data = item.authenticator
-        data != null && data.otpType != VaultOtpType.HOTP && data.period in setOf(30, 60)
+        data != null && data.otpType != VaultOtpType.HOTP && vaultOtpPeriodSeconds(data) in setOf(30, 60)
     }
     val unifiedProgressEnabled = customization.validatorUnifiedProgressBar ==
         UiCustomizationPreferences.UNIFIED_PROGRESS_ENABLED && hasUnifiedTimedItems
-    val individualProgressNeeded = filteredItems.any { item ->
-        val data = item.authenticator
-        data != null && data.otpType != VaultOtpType.HOTP &&
-            !(unifiedProgressEnabled && data.period in setOf(30, 60))
-    }
-    val progressTickerNeeded = unifiedProgressEnabled || individualProgressNeeded
-    LaunchedEffect(filteredItems.isNotEmpty()) {
-        if (filteredItems.isEmpty()) return@LaunchedEffect
-        while (true) {
-            nowMillisState.longValue = System.currentTimeMillis()
-            delay(1_000L)
-        }
-    }
-    LaunchedEffect(progressTickerNeeded, customization.validatorSmoothProgress) {
-        if (!progressTickerNeeded) return@LaunchedEffect
-        val tickMillis = if (customization.validatorSmoothProgress) 100L else 1_000L
-        while (true) {
-            progressMillisState.longValue = System.currentTimeMillis()
-            delay(tickMillis)
-        }
+    com.monicapass.kmp.ui.platform.PlatformBackHandler(selectionMode) { exitSelection() }
+    LaunchedEffect(filteredItems.map { it.id }) {
+        selectedIds = selectedIds.intersect(filteredItems.mapTo(mutableSetOf()) { it.id })
     }
     val topBarTitle = authenticatorFilterTitle(selectedFilter, selectedCategoryId, state.categoryRecords)
     Scaffold(
         modifier = modifier,
         topBar = {
-            if (selectedIds.isNotEmpty()) {
+            if (selectionMode) {
                 TopAppBar(
-                    title = { Text("已选择 ${selectedIds.size} 项") },
+                    title = { Text(stringResource(Res.string.selected_items, selectedIds.size), Modifier.testTag("authenticator_selection_count")) },
                     navigationIcon = {
-                        IconButton(onClick = { selectedIds = emptySet() }) {
-                            Icon(MonicaIcons.Navigation.back, contentDescription = "取消选择")
+                        IconButton(onClick = { exitSelection() }, modifier = Modifier.testTag("authenticator_selection_exit")) {
+                            Icon(MonicaIcons.Navigation.back, contentDescription = stringResource(Res.string.cancel))
                         }
                     },
                     actions = {
                         IconButton(onClick = {
                             val visibleIds = filteredItems.mapTo(linkedSetOf(), VaultSecureItem::id)
                             selectedIds = if (selectedIds.containsAll(visibleIds)) emptySet() else visibleIds
-                        }) { Icon(MonicaIcons.Action.check, contentDescription = "全选") }
+                        }, modifier = Modifier.testTag("authenticator_selection_all")) { Icon(MonicaIcons.Action.check, contentDescription = stringResource(Res.string.multi_del_select_all)) }
                         IconButton(onClick = {
                             state.toggleSecureItemsFavorite(selectedIds)
-                            selectedIds = emptySet()
-                        }) { Icon(MonicaIcons.Action.favorite, contentDescription = "收藏所选") }
-                        IconButton(onClick = { showCategoryPicker = true }) {
-                            Icon(MonicaIcons.Action.folder, contentDescription = "移动到分类")
+                            exitSelection()
+                        }, enabled = selectedIds.isNotEmpty(), modifier = Modifier.testTag("authenticator_selection_favorite")) { Icon(MonicaIcons.Action.favorite, contentDescription = stringResource(Res.string.add_to_favorites)) }
+                        IconButton(onClick = { showCategoryPicker = true }, enabled = selectedIds.isNotEmpty(), modifier = Modifier.testTag("authenticator_selection_move")) {
+                            Icon(MonicaIcons.Action.folder, contentDescription = stringResource(Res.string.move_to_category))
                         }
-                        IconButton(onClick = { showBatchDelete = true }) {
-                            Icon(MonicaIcons.Action.delete, contentDescription = "删除所选")
+                        IconButton(onClick = { showBatchDelete = true }, enabled = selectedIds.isNotEmpty(), modifier = Modifier.testTag("authenticator_selection_delete")) {
+                            Icon(MonicaIcons.Action.delete, contentDescription = stringResource(Res.string.delete))
                         }
                     },
                 )
@@ -1073,42 +1025,44 @@ private fun AuthenticatorListScaffold(
                             onFilterSelected = {
                                 selectedFilter = it
                                 selectedCategoryId = null
-                                selectedIds = emptySet()
+                                exitSelection()
                             },
                             onCategorySelected = {
                                 selectedFilter = AuthenticatorListFilter.ALL
                                 selectedCategoryId = it
-                                selectedIds = emptySet()
+                                exitSelection()
                             },
                         )
                         Box {
-                            IconButton(onClick = { showTopActionsMenu = true }) {
+                            IconButton(onClick = { showTopActionsMenu = true }, modifier = Modifier.testTag("authenticator_list_more")) {
                                 Icon(MonicaIcons.Action.more, contentDescription = "更多选项")
                             }
-                            DropdownMenu(
+                            MonicaDropdownMenu(
                                 expanded = showTopActionsMenu,
-                                onDismissRequest = { showTopActionsMenu = false },
-                            ) {
+                                onDismissRequest = { showTopActionsMenu = false }) {
+                                MonicaDropdownMenuItem(
+                                    text = { Text(stringResource(if (state.authenticatorLayoutMode == "TILE") Res.string.migration_auth_list_layout else Res.string.migration_auth_tile_layout)) },
+                                    leadingIcon = { Icon(if (state.authenticatorLayoutMode == "TILE") MonicaIcons.Action.list else MonicaIcons.Action.grid, null) },
+                                    onClick = { state.updateAuthenticatorLayoutMode(if (state.authenticatorLayoutMode == "TILE") "LIST" else "TILE"); showTopActionsMenu = false })
                                 if (state.qrScanAvailable) {
-                                    DropdownMenuItem(
-                                        text = { Text("扫描二维码") },
+                                    MonicaDropdownMenuItem(
+                                        text = { Text(stringResource(Res.string.quick_action_scan_qr)) },
+                                        modifier = Modifier.testTag("authenticator_list_scan"),
                                         leadingIcon = { Icon(MonicaIcons.Action.scan, contentDescription = null) },
-                                        onClick = { showTopActionsMenu = false; state.scanQrCode() },
-                                    )
+                                        onClick = { showTopActionsMenu = false; state.scanQrCode(selectedCategoryId) })
                                 }
-                                DropdownMenuItem(
-                                    text = { Text("手动导入 otpauth URI") },
+                                MonicaDropdownMenuItem(
+                                    text = { Text(stringResource(Res.string.totp_import_uri_action)) },
+                                    modifier = Modifier.testTag("authenticator_list_import"),
                                     leadingIcon = { Icon(MonicaIcons.Action.add, contentDescription = null) },
-                                    onClick = { showTopActionsMenu = false; manualPayload = ""; showManualImport = true },
-                                )
-                                DropdownMenuItem(
-                                    text = { Text("验证器设置") },
+                                    onClick = { showTopActionsMenu = false; manualPayload = ""; showManualImport = true })
+                                MonicaDropdownMenuItem(
+                                    text = { Text(stringResource(if (state.shouldAutoHideBottomNavigation) Res.string.nav_settings else Res.string.extensions_totp_settings)) },
                                     leadingIcon = { Icon(MonicaIcons.Navigation.settings, contentDescription = null) },
                                     onClick = {
                                         showTopActionsMenu = false
                                         state.selectDestination(com.monicapass.kmp.presentation.VaultDestination.SETTINGS)
-                                    },
-                                )
+                                    })
                             }
                         }
                     },
@@ -1116,322 +1070,93 @@ private fun AuthenticatorListScaffold(
             }
         },
         floatingActionButton = {
-            FloatingActionButton(onClick = { state.openSecondaryEditor(null) }) {
-                Icon(MonicaIcons.Action.add, contentDescription = "新增验证器")
+            if (!selectionMode) Column(horizontalAlignment = Alignment.End, verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                SmallFloatingActionButton(
+                    onClick = { state.selectDestination(VaultDestination.PASSKEY) },
+                    containerColor = MaterialTheme.colorScheme.tertiaryContainer,
+                    contentColor = MaterialTheme.colorScheme.onTertiaryContainer,
+                ) {
+                    Icon(MonicaIcons.Navigation.passkey, contentDescription = stringResource(Res.string.nav_passkey))
+                }
+                FloatingActionButton(onClick = { state.openSecondaryEditor(null) }) {
+                    Icon(MonicaIcons.Action.add, contentDescription = stringResource(Res.string.add_totp_title))
+                }
             }
         },
     ) { padding ->
         Column(Modifier.fillMaxSize().padding(padding)) {
+            if (!selectionMode) sectionHeader()
             if (unifiedProgressEnabled) {
                 AuthenticatorUnifiedProgress(
                     nowMillisState = progressMillisState,
                     customization = customization,
                     modifier = Modifier.fillMaxWidth(),
+                    timeOffsetSeconds = state.totpTimeOffsetSeconds,
                 )
             }
-            LazyColumn(
-                modifier = Modifier.weight(1f).fillMaxWidth(),
-                contentPadding = PaddingValues(16.dp, 4.dp, 16.dp, 96.dp),
-                verticalArrangement = Arrangement.spacedBy(10.dp),
-            ) {
-                if (filteredItems.isEmpty()) {
-                    item("empty") { SecondaryEmptyState("暂无验证器") }
-                }
-                items(filteredItems, key = VaultSecureItem::id) { item ->
-                    val data = checkNotNull(item.authenticator)
-                    val nowMillis = nowMillisState.longValue
-                    val nowSeconds = nowMillis / 1_000L
-                    val code = remember(data, nowSeconds) { generateVaultOtp(data, nowSeconds) }
-                    var itemMenuExpanded by remember(item.id) { mutableStateOf(false) }
-                    var codeVisible by remember(item.id, customization.authenticatorCardHideCodeByDefault) {
-                        mutableStateOf(!customization.authenticatorCardHideCodeByDefault)
-                    }
-                    Card(
-                        modifier = Modifier.fillMaxWidth().combinedClickable(
-                            onClick = {
-                                if (selectedIds.isNotEmpty()) {
-                                    selectedIds = if (item.id in selectedIds) selectedIds - item.id else selectedIds + item.id
-                                } else if (customization.authenticatorCardHideCodeByDefault) {
-                                    codeVisible = !codeVisible
-                                } else {
-                                    val copiedCode = vaultOtpCodeForCopy(
-                                        data = data,
-                                        currentSeconds = nowSeconds,
-                                        copyNextCodeWhenExpiring = customization.copyNextCodeWhenExpiring,
-                                    )
-                                    clipboardScope.launch { clipboard.copySensitive(copiedCode) }
-                                }
-                            },
-                            onLongClick = {
-                                if (selectedIds.isNotEmpty()) {
-                                    selectedIds = if (item.id in selectedIds) selectedIds - item.id else selectedIds + item.id
-                                } else if (customization.authenticatorCardHideCodeByDefault) {
-                                    val copiedCode = vaultOtpCodeForCopy(
-                                        data = data,
-                                        currentSeconds = nowSeconds,
-                                        copyNextCodeWhenExpiring = customization.copyNextCodeWhenExpiring,
-                                    )
-                                    clipboardScope.launch { clipboard.copySensitive(copiedCode) }
-                                } else {
-                                    selectedIds = selectedIds + item.id
-                                }
-                            },
-                        ),
-                        shape = MaterialTheme.shapes.medium,
-                        elevation = CardDefaults.cardElevation(defaultElevation = 2.dp),
-                        colors = if (item.id in selectedIds) {
-                            CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.primaryContainer)
-                        } else {
-                            CardDefaults.cardColors()
-                        },
-                    ) {
-                        Column(
-                            modifier = Modifier.fillMaxWidth().padding(16.dp),
-                            verticalArrangement = Arrangement.spacedBy(8.dp),
-                        ) {
-                            Row(verticalAlignment = Alignment.CenterVertically) {
-                                if (selectedIds.isNotEmpty()) {
-                                    Checkbox(
-                                        checked = item.id in selectedIds,
-                                        onCheckedChange = { checked ->
-                                            selectedIds = if (checked) selectedIds + item.id else selectedIds - item.id
-                                        },
-                                    )
-                                }
-                                AuthenticatorLeadingIcon(item, data, customization)
-                                Column(Modifier.weight(1f)) {
-                                    Text(item.title, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
-                                    val boundTitle = state.entries.firstOrNull { it.id == data.boundPasswordId }?.title.orEmpty()
-                                    val configuredFields = customization.authenticatorCardDisplayFields.mapNotNull { field ->
-                                        when (field) {
-                                            UiCustomizationPreferences.AUTHENTICATOR_FIELD_ISSUER -> data.issuer
-                                            UiCustomizationPreferences.AUTHENTICATOR_FIELD_ACCOUNT_NAME -> data.accountName
-                                            else -> null
-                                        }.orEmpty().takeIf(String::isNotBlank)
-                                    }
-                                    Text(
-                                        (configuredFields + boundTitle.takeIf(String::isNotBlank)?.let { "绑定：$it" }.orEmpty())
-                                            .filter(String::isNotBlank)
-                                            .joinToString("\n"),
-                                        style = MaterialTheme.typography.bodySmall,
-                                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                    )
-                                    if (authenticatorStorageLabel(item) != "Monica" || item.syncStatus != "NONE") {
-                                        Text(
-                                            listOf(authenticatorStorageLabel(item), item.syncStatus.takeUnless { it == "NONE" }.orEmpty())
-                                                .filter(String::isNotBlank)
-                                                .joinToString(" · "),
-                                            style = MaterialTheme.typography.labelSmall,
-                                            color = MaterialTheme.colorScheme.tertiary,
-                                        )
-                                    }
-                                }
-                                if (selectedIds.isEmpty()) {
-                                    if (item.isFavorite) {
-                                        Icon(
-                                            MonicaIcons.Action.favorite,
-                                            contentDescription = "已收藏",
-                                            tint = MaterialTheme.colorScheme.primary,
-                                            modifier = Modifier.size(20.dp),
-                                        )
-                                        Spacer(Modifier.width(4.dp))
-                                    }
-                                    Box {
-                                        IconButton(onClick = { itemMenuExpanded = true }) {
-                                            Icon(MonicaIcons.Action.more, contentDescription = "更多选项")
-                                        }
-                                        DropdownMenu(
-                                            expanded = itemMenuExpanded,
-                                            onDismissRequest = { itemMenuExpanded = false },
-                                        ) {
-                                            DropdownMenuItem(
-                                                text = { Text(if (item.isFavorite) "取消收藏" else "添加到收藏") },
-                                                leadingIcon = {
-                                                    Icon(
-                                                        if (item.isFavorite) MonicaIcons.Action.favoriteBorder else MonicaIcons.Action.favorite,
-                                                        contentDescription = null,
-                                                        tint = MaterialTheme.colorScheme.primary,
-                                                    )
-                                                },
-                                                onClick = {
-                                                    itemMenuExpanded = false
-                                                    state.toggleSecureItemFavorite(item.id)
-                                                },
-                                            )
-                                            DropdownMenuItem(
-                                                text = { Text("编辑") },
-                                                leadingIcon = { Icon(MonicaIcons.Action.edit, contentDescription = null) },
-                                                onClick = {
-                                                    itemMenuExpanded = false
-                                                    state.openSecondaryEditor(item.id)
-                                                },
-                                            )
-                                            DropdownMenuItem(
-                                                text = { Text("显示二维码") },
-                                                leadingIcon = { Icon(MonicaIcons.Action.scan, contentDescription = null) },
-                                                onClick = {
-                                                    itemMenuExpanded = false
-                                                    state.exportAuthenticatorQr(item.id)
-                                                },
-                                            )
-                                            DropdownMenuItem(
-                                                text = { Text("删除") },
-                                                leadingIcon = {
-                                                    Icon(
-                                                        MonicaIcons.Action.delete,
-                                                        contentDescription = null,
-                                                        tint = MaterialTheme.colorScheme.error,
-                                                    )
-                                                },
-                                                onClick = {
-                                                    itemMenuExpanded = false
-                                                    itemToDelete = item
-                                                },
-                                            )
-                                        }
-                                    }
-                                }
-                            }
-                            Row(verticalAlignment = Alignment.CenterVertically) {
-                                Text(
-                                    if (codeVisible) formatAuthenticatorCode(code) else maskAuthenticatorCode(code),
-                                    modifier = Modifier.weight(1f),
-                                    style = MaterialTheme.typography.headlineLarge,
-                                    color = MaterialTheme.colorScheme.primary,
-                                    fontWeight = FontWeight.ExtraBold,
-                                    fontFamily = FontFamily.Monospace,
-                                )
-                                if (data.otpType != VaultOtpType.HOTP) {
-                                    val nextCode = remember(data, nowSeconds) {
-                                        generateVaultOtp(data, nowSeconds + data.period)
-                                    }
-                                    Column(horizontalAlignment = Alignment.End) {
-                                        Text("Next", style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.primary)
-                                        Text(
-                                            if (codeVisible) formatAuthenticatorCode(nextCode) else maskAuthenticatorCode(nextCode),
-                                            style = MaterialTheme.typography.labelSmall,
-                                            fontFamily = FontFamily.Monospace,
-                                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                        )
-                                    }
-                                }
-                                if (data.otpType == VaultOtpType.HOTP) {
-                                    IconButton(onClick = {
-                                        val copiedCode = vaultOtpCodeForCopy(
-                                            data = data,
-                                            currentSeconds = nowSeconds,
-                                            copyNextCodeWhenExpiring = customization.copyNextCodeWhenExpiring,
-                                        )
-                                        clipboardScope.launch { clipboard.copySensitive(copiedCode) }
-                                    }) {
-                                        Icon(MonicaIcons.Action.copy, contentDescription = "复制验证码")
-                                    }
-                                }
-                            }
-                            if (data.otpType == VaultOtpType.HOTP) {
-                                Row(
-                                    modifier = Modifier.fillMaxWidth(),
-                                    horizontalArrangement = Arrangement.SpaceBetween,
-                                    verticalAlignment = Alignment.CenterVertically,
-                                ) {
-                                    Text("计数器 ${data.counter}", color = MaterialTheme.colorScheme.onSurfaceVariant)
-                                    OutlinedButton(
-                                        onClick = {
-                                            state.saveSecureItem(
-                                                item.copy(authenticator = data.copy(counter = data.counter + 1)),
-                                                closeEditorAfterSave = !state.isSecondaryEditorOpen,
-                                            )
-                                        },
-                                    ) {
-                                        Icon(MonicaIcons.Action.sync, contentDescription = null, modifier = Modifier.size(18.dp))
-                                        Spacer(Modifier.width(4.dp))
-                                        Text("生成下一个")
-                                    }
-                                }
-                            } else {
-                                val unifiedOwnsProgress = unifiedProgressEnabled && data.period in setOf(30, 60)
-                                if (!unifiedOwnsProgress) {
-                                    AuthenticatorProgressRow(
-                                        data = data,
-                                        nowMillisState = progressMillisState,
-                                        customization = customization,
-                                    )
-                                }
-                            }
-                        }
-                    }
-                }
+            if (filteredItems.isEmpty()) {
+                AuthenticatorEmptyState(Modifier.weight(1f).fillMaxWidth())
+            } else {
+                AuthenticatorItemsPane(
+                    state = state,
+                    items = filteredItems,
+                    selectedIds = selectedIds,
+                    onSelect = { id -> selectionMode = true; selectedIds = if (id in selectedIds) selectedIds - id else selectedIds + id },
+                    onSetSelection = { ids -> selectedIds = ids; selectionMode = ids.isNotEmpty() },
+                    onDelete = { itemToDelete = it },
+                    selectionMode = selectionMode,
+                    pendingDeleteId = itemToDelete?.id,
+                    interactionKey = selectedFilter to selectedCategoryId,
+                    modifier = Modifier.weight(1f).fillMaxWidth(),
+                )
             }
         }
     }
 
     itemToDelete?.let { item ->
-        AlertDialog(
-            onDismissRequest = { itemToDelete = null },
-            title = { Text("删除验证器") },
-            text = { Text("确定要把“${item.title}”移到回收站吗？") },
-            confirmButton = {
-                TextButton(onClick = {
-                    state.deleteSecureItem(item.id)
-                    itemToDelete = null
-                }) { Text("删除") }
-            },
-            dismissButton = { TextButton(onClick = { itemToDelete = null }) { Text("取消") } },
-        )
+        AuthenticatorDeleteDialog(state, listOf(item), onDismiss = { itemToDelete = null })
     }
-
     if (showBatchDelete) {
-        AlertDialog(
-            onDismissRequest = { showBatchDelete = false },
-            title = { Text("删除所选验证器") },
-            text = { Text("确定要把 ${selectedIds.size} 个验证器移到回收站吗？") },
-            confirmButton = {
-                TextButton(onClick = {
-                    state.deleteSecureItems(selectedIds)
-                    selectedIds = emptySet()
-                    showBatchDelete = false
-                }) { Text("删除", color = MaterialTheme.colorScheme.error) }
-            },
-            dismissButton = { TextButton(onClick = { showBatchDelete = false }) { Text("取消") } },
-        )
+        AuthenticatorDeleteDialog(state, filteredItems.filter { it.id in selectedIds },
+            onDismiss = { showBatchDelete = false }, onDeleted = { exitSelection() })
     }
 
     if (showCategoryPicker) {
         AlertDialog(
             onDismissRequest = { showCategoryPicker = false },
-            title = { Text("移动到分类") },
+            title = { Text(stringResource(Res.string.move_to_category)) },
             text = {
                 Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
                     TextButton(onClick = {
                         state.moveSecureItemsToCategory(selectedIds, null)
-                        selectedIds = emptySet()
+                        exitSelection()
                         showCategoryPicker = false
-                    }) { Text("未分类") }
+                    }) { Text(stringResource(Res.string.password_list_quick_filter_uncategorized)) }
                     state.categoryRecords.forEach { category ->
                         TextButton(onClick = {
                             state.moveSecureItemsToCategory(selectedIds, category.id)
-                            selectedIds = emptySet()
+                            exitSelection()
                             showCategoryPicker = false
                         }) { Text(category.name) }
                     }
                 }
             },
-            confirmButton = { TextButton(onClick = { showCategoryPicker = false }) { Text("取消") } },
+            confirmButton = { TextButton(onClick = { showCategoryPicker = false }) { Text(stringResource(Res.string.attachment_move_dialog_cancel)) } },
         )
     }
 
     if (showManualImport) {
         AlertDialog(
             onDismissRequest = { showManualImport = false },
-            title = { Text("手动导入验证器") },
+            title = { Text(stringResource(Res.string.totp_import_uri_dialog_title)) },
             text = {
                 Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Text("粘贴 Android 版常用的 otpauth:// URI，也支持 WIFI: 或普通条码内容。", style = MaterialTheme.typography.bodySmall)
+                    Text(stringResource(Res.string.google_migration_uri_help), style = MaterialTheme.typography.bodySmall)
                     OutlinedTextField(
                         value = manualPayload,
                         onValueChange = { manualPayload = it },
-                        modifier = Modifier.fillMaxWidth(),
-                        label = { Text("二维码内容") },
+                        modifier = Modifier.fillMaxWidth().testTag("authenticator_list_import_uri"),
+                        label = { Text(stringResource(Res.string.totp_import_uri_dialog_label)) },
                         minLines = 3,
                         maxLines = 8,
                     )
@@ -1440,24 +1165,26 @@ private fun AuthenticatorListScaffold(
             confirmButton = {
                 Button(
                     onClick = {
-                        state.previewQrPayload(manualPayload)
+                        state.previewQrPayload(manualPayload, selectedCategoryId)
+                        manualPayload = ""
                         showManualImport = false
                     },
                     enabled = manualPayload.isNotBlank(),
-                ) { Text("解析") }
+                ) { Text(stringResource(Res.string.confirm)) }
             },
-            dismissButton = { TextButton(onClick = { showManualImport = false }) { Text("取消") } },
+            dismissButton = { TextButton(onClick = { showManualImport = false }) { Text(stringResource(Res.string.attachment_move_dialog_cancel)) } },
         )
     }
 }
 
 @Composable
-private fun AuthenticatorUnifiedProgress(
+internal fun AuthenticatorUnifiedProgress(
     nowMillisState: State<Long>,
     customization: UiCustomizationPreferences,
     modifier: Modifier = Modifier,
+    timeOffsetSeconds: Int = 0,
 ) {
-    val nowMillis = nowMillisState.value
+    val nowMillis = nowMillisState.value + timeOffsetSeconds * 1_000L
     val period = 30
     val progress = authenticatorProgress(period, nowMillis, customization.validatorSmoothProgress)
     val effectiveMillis = if (customization.validatorSmoothProgress) nowMillis else (nowMillis / 1_000L) * 1_000L
@@ -1488,14 +1215,15 @@ private fun AuthenticatorUnifiedProgress(
 }
 
 @Composable
-private fun AuthenticatorProgressRow(
+internal fun AuthenticatorProgressRow(
     data: VaultAuthenticatorData,
     nowMillisState: State<Long>,
     customization: UiCustomizationPreferences,
+    timeOffsetSeconds: Int = 0,
 ) {
-    val nowMillis = nowMillisState.value
+    val nowMillis = nowMillisState.value + timeOffsetSeconds * 1_000L
     val remaining = vaultOtpRemainingSeconds(data, nowMillis / 1_000)
-    val progress = authenticatorProgress(data.period, nowMillis, customization.validatorSmoothProgress)
+    val progress = authenticatorProgress(vaultOtpPeriodSeconds(data), nowMillis, customization.validatorSmoothProgress)
     val progressColor = if (remaining <= 5) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.primary
     Row(verticalAlignment = Alignment.CenterVertically) {
         Box(Modifier.weight(1f)) {
@@ -1572,44 +1300,39 @@ private fun remainingSecondsForPeriod(nowMillis: Long, periodSeconds: Int): Int 
     return ((periodMillis - elapsed + 999L) / 1_000L).toInt()
 }
 
-private fun formatAuthenticatorCode(code: String): String = when (code.length) {
+internal fun formatAuthenticatorCode(code: String): String = when (code.length) {
     5 -> "${code.take(2)} ${code.drop(2)}"
     6 -> "${code.take(3)} ${code.drop(3)}"
     8 -> "${code.take(4)} ${code.drop(4)}"
     else -> code
 }
 
-private fun maskAuthenticatorCode(code: String): String = formatAuthenticatorCode("•".repeat(code.length))
+internal fun maskAuthenticatorCode(code: String): String = formatAuthenticatorCode("•".repeat(code.length))
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-private fun AuthenticatorDetailPage(
+internal fun AuthenticatorDetailPage(
     item: VaultSecureItem,
     state: VaultAppState,
     onBack: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val data = item.authenticator ?: return
-    var nowSeconds by remember(item.id) { mutableLongStateOf(System.currentTimeMillis() / 1_000L) }
+    var showDelete by remember(item.id) { mutableStateOf(false) }
+    val nowSeconds = rememberAuthenticatorClock().value / 1_000L + state.totpTimeOffsetSeconds
     var secretVisible by remember(item.id) { mutableStateOf(false) }
     val clipboard = LocalSensitiveClipboard.current
     val scope = rememberCoroutineScope()
     val code = remember(data, nowSeconds) { generateVaultOtp(data, nowSeconds) }
-    val otpAuthUri = buildOtpAuthUri(data)
+    val otpAuthUri = if (supportsOtpAuthExport(data)) buildOtpAuthUri(data) else null
     val remaining = remember(data, nowSeconds) { vaultOtpRemainingSeconds(data, nowSeconds) }
-    LaunchedEffect(item.id) {
-        while (true) {
-            nowSeconds = System.currentTimeMillis() / 1_000L
-            delay(1_000L)
-        }
-    }
     Scaffold(
         modifier = modifier.fillMaxSize(),
         topBar = {
             TopAppBar(
                 title = { Text(item.title, maxLines = 1) },
                 navigationIcon = {
-                    IconButton(onClick = onBack) { Icon(MonicaIcons.Navigation.back, contentDescription = "返回") }
+                    IconButton(onClick = onBack) { Icon(MonicaIcons.Navigation.back, contentDescription = stringResource(Res.string.developer_settings_back)) }
                 },
                 actions = {
                     IconButton(onClick = { state.toggleSecureItemFavorite(item.id) }) {
@@ -1619,12 +1342,9 @@ private fun AuthenticatorDetailPage(
                         )
                     }
                     IconButton(onClick = { state.openSecondaryEditor(item.id) }) {
-                        Icon(MonicaIcons.Action.edit, contentDescription = "编辑")
+                        Icon(MonicaIcons.Action.edit, contentDescription = stringResource(Res.string.timeline_op_update))
                     }
-                    IconButton(onClick = {
-                        state.deleteSecureItem(item.id)
-                        onBack()
-                    }) { Icon(MonicaIcons.Action.delete, contentDescription = "移至回收站") }
+                    IconButton(onClick = { showDelete = true }) { Icon(MonicaIcons.Action.delete, contentDescription = stringResource(Res.string.kmp_move_to_trash)) }
                 },
             )
         },
@@ -1640,18 +1360,18 @@ private fun AuthenticatorDetailPage(
                 colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.primaryContainer),
             ) {
                 Column(Modifier.fillMaxWidth().padding(22.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                    Text(code, style = MaterialTheme.typography.displaySmall, color = MaterialTheme.colorScheme.onPrimaryContainer, fontWeight = FontWeight.Bold)
+                    Text(if (code.isEmpty()) otpUnavailableText(data) else code, style = MaterialTheme.typography.displaySmall, color = MaterialTheme.colorScheme.onPrimaryContainer, fontWeight = FontWeight.Bold)
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Text(if (remaining > 0) "${remaining}s 后刷新" else "计数器 ${data.counter}", modifier = Modifier.weight(1f), color = MaterialTheme.colorScheme.onPrimaryContainer)
-                        IconButton(onClick = {
+                        IconButton(enabled = code.isNotEmpty(), onClick = {
                             val copiedCode = vaultOtpCodeForCopy(
                                 data = data,
                                 currentSeconds = nowSeconds,
                                 copyNextCodeWhenExpiring = state.uiCustomizationPreferences.copyNextCodeWhenExpiring,
                             )
-                            scope.launch { clipboard.copySensitive(copiedCode) }
+                            if (copiedCode.isNotEmpty()) scope.launch { clipboard.copySensitive(copiedCode) }
                         }) {
-                            Icon(MonicaIcons.Action.copy, contentDescription = "复制验证码", tint = MaterialTheme.colorScheme.onPrimaryContainer)
+                            Icon(MonicaIcons.Action.copy, contentDescription = stringResource(Res.string.copy_verification_code), tint = MaterialTheme.colorScheme.onPrimaryContainer)
                         }
                     }
                 }
@@ -1664,11 +1384,11 @@ private fun AuthenticatorDetailPage(
                     DetailField("签发方", data.issuer)
                     DetailField("账户", data.accountName)
                     DetailField("类型", data.otpType.name)
-                    DetailField("算法", data.algorithm)
+                    DetailField("算法", if (data.otpType == VaultOtpType.MOTP) "MD5" else if (data.otpType == VaultOtpType.STEAM) "SHA1" else data.algorithm)
                     DetailField("位数", data.digits.toString())
-                    DetailField("周期", if (data.otpType == VaultOtpType.TOTP) "${data.period} 秒" else "HOTP 计数器 ${data.counter}")
+                    DetailField("周期", if (data.otpType != VaultOtpType.HOTP) "${vaultOtpPeriodSeconds(data)} 秒" else "HOTP 计数器 ${data.counter}")
                     Row(verticalAlignment = Alignment.CenterVertically) {
-                        Text("密钥", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.weight(1f))
+                        Text(stringResource(Res.string.totp_secret), style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.weight(1f))
                         Text(if (secretVisible) data.secret else "••••••••••••", maxLines = 1)
                         IconButton(onClick = { secretVisible = !secretVisible }) {
                             Icon(if (secretVisible) MonicaIcons.Action.visibilityOff else MonicaIcons.Action.visibility, contentDescription = "显示密钥")
@@ -1676,8 +1396,12 @@ private fun AuthenticatorDetailPage(
                     }
                 }
             }
+            if (otpAuthUri == null) {
+                Text(stringResource(Res.string.kmp_otp_export_unavailable), color = MaterialTheme.colorScheme.onSurfaceVariant)
+            }
             OutlinedButton(
-                onClick = { scope.launch { clipboard.copySensitive(otpAuthUri) } },
+                onClick = { otpAuthUri?.let { uri -> scope.launch { clipboard.copySensitive(uri) } } },
+                enabled = otpAuthUri != null,
                 modifier = Modifier.fillMaxWidth(),
             ) {
                 Icon(MonicaIcons.Action.copy, contentDescription = null)
@@ -1685,6 +1409,7 @@ private fun AuthenticatorDetailPage(
             }
             OutlinedButton(
                 onClick = { state.exportAuthenticatorQr(item.id) },
+                enabled = otpAuthUri != null,
                 modifier = Modifier.fillMaxWidth(),
             ) {
                 Icon(MonicaIcons.Action.exportFile, contentDescription = null)
@@ -1692,11 +1417,13 @@ private fun AuthenticatorDetailPage(
             }
             if (item.notes.isNotBlank()) {
                 HorizontalDivider()
-                Text("备注", style = MaterialTheme.typography.titleMedium)
+                Text(stringResource(Res.string.passkey_remark), style = MaterialTheme.typography.titleMedium)
                 Text(item.notes, color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
         }
     }
+    if (showDelete) AuthenticatorDeleteDialog(state, listOf(item),
+        onDismiss = { showDelete = false }, onDeleted = onBack)
 }
 
 @Composable
@@ -1710,7 +1437,11 @@ private fun DetailField(label: String, value: String) {
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun PasskeyVaultScreen(state: VaultAppState, modifier: Modifier = Modifier) {
+fun PasskeyVaultScreen(
+    state: VaultAppState,
+    modifier: Modifier = Modifier,
+    sectionHeader: @Composable () -> Unit = {},
+) {
     var selectedCategoryId by remember { mutableStateOf<String?>(null) }
     val topBarTitle = state.categoryRecords.firstOrNull { it.id == selectedCategoryId }?.name ?: "Passkey"
     val detailItem = state.passkeyDetailItemId?.let { id -> state.passkeys.firstOrNull { it.id == id } }
@@ -1731,6 +1462,9 @@ fun PasskeyVaultScreen(state: VaultAppState, modifier: Modifier = Modifier) {
                 title = topBarTitle,
         searchHint = stringResource(Res.string.kmp_search_passkeys),
                 actions = {
+                    IconButton(onClick = { state.selectDestination(VaultDestination.AUTHENTICATOR) }) {
+                        Icon(MonicaIcons.Navigation.back, contentDescription = stringResource(Res.string.back))
+                    }
                     SecondaryCategoryAction(
                         categories = state.categoryRecords,
                         selectedCategoryId = selectedCategoryId,
@@ -1740,11 +1474,14 @@ fun PasskeyVaultScreen(state: VaultAppState, modifier: Modifier = Modifier) {
             )
         },
     ) { padding ->
-        PasskeyListContent(
-            state = state,
-            modifier = Modifier.fillMaxSize().padding(padding),
-            selectedCategoryId = selectedCategoryId,
-        )
+        Column(Modifier.fillMaxSize().padding(padding)) {
+            sectionHeader()
+            PasskeyListContent(
+                state = state,
+                modifier = Modifier.weight(1f).fillMaxWidth(),
+                selectedCategoryId = selectedCategoryId,
+            )
+        }
     }
 }
 
@@ -1757,6 +1494,7 @@ private fun PasskeyListContent(
     var selectedIds by remember { mutableStateOf<Set<String>>(emptySet()) }
     var showBatchDelete by remember { mutableStateOf(false) }
     var showCategoryPicker by remember { mutableStateOf(false) }
+    com.monicapass.kmp.ui.platform.PlatformBackHandler(selectedIds.isNotEmpty()) { selectedIds = emptySet() }
     val passkeys = state.visiblePasskeys.filter { selectedCategoryId == null || it.categoryId == selectedCategoryId }
     val passkeyGroups = passkeys
         .groupBy { it.rpId.ifBlank { it.rpName.ifBlank { "其他" } } }
@@ -1821,7 +1559,7 @@ private fun PasskeyListContent(
                                 },
                             )
                         } else {
-                            Icon(MonicaIcons.Navigation.forward, contentDescription = "查看详情", tint = MaterialTheme.colorScheme.onSurfaceVariant)
+                            Icon(MonicaIcons.Navigation.forward, contentDescription = stringResource(Res.string.attachment_move_dialog_details), tint = MaterialTheme.colorScheme.onSurfaceVariant)
                         }
                     }
                 }
@@ -1860,10 +1598,10 @@ private fun PasskeyListContent(
                         },
                         modifier = Modifier.size(40.dp),
                     ) {
-                        Icon(MonicaIcons.Action.check, contentDescription = "全选")
+                        Icon(MonicaIcons.Action.check, contentDescription = stringResource(Res.string.multi_del_select_all))
                     }
                     IconButton(onClick = { showCategoryPicker = true }, modifier = Modifier.size(40.dp)) {
-                        Icon(MonicaIcons.Action.folder, contentDescription = "移动到分类")
+                        Icon(MonicaIcons.Action.folder, contentDescription = stringResource(Res.string.move_to_category))
                     }
                     IconButton(onClick = { showBatchDelete = true }, modifier = Modifier.size(40.dp)) {
                         Icon(MonicaIcons.Action.delete, contentDescription = "删除所选")
@@ -1877,32 +1615,19 @@ private fun PasskeyListContent(
         }
     }
 
-    if (showBatchDelete) {
-        AlertDialog(
-            onDismissRequest = { showBatchDelete = false },
-            title = { Text("删除所选 Passkey") },
-            text = { Text("确定要永久删除 ${selectedIds.size} 条 Passkey 元数据吗？平台私钥不会被导出或恢复。") },
-            confirmButton = {
-                TextButton(onClick = {
-                    selectedIds.forEach(state::deletePasskey)
-                    selectedIds = emptySet()
-                    showBatchDelete = false
-                }) { Text("删除", color = MaterialTheme.colorScheme.error) }
-            },
-            dismissButton = { TextButton(onClick = { showBatchDelete = false }) { Text("取消") } },
-        )
-    }
+    if (showBatchDelete) AuthenticatorPasskeyDeleteDialog(state, selectedIds,
+        onDismiss = { showBatchDelete = false }, onDeleted = { selectedIds = emptySet() })
     if (showCategoryPicker) {
         AlertDialog(
             onDismissRequest = { showCategoryPicker = false },
-            title = { Text("移动到分类") },
+            title = { Text(stringResource(Res.string.move_to_category)) },
             text = {
                 Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
                     TextButton(onClick = {
                         state.movePasskeysToCategory(selectedIds, null)
                         selectedIds = emptySet()
                         showCategoryPicker = false
-                    }) { Text("未分类") }
+                    }) { Text(stringResource(Res.string.password_list_quick_filter_uncategorized)) }
                     state.categoryRecords.forEach { category ->
                         TextButton(onClick = {
                             state.movePasskeysToCategory(selectedIds, category.id)
@@ -1912,7 +1637,7 @@ private fun PasskeyListContent(
                     }
                 }
             },
-            confirmButton = { TextButton(onClick = { showCategoryPicker = false }) { Text("取消") } },
+            confirmButton = { TextButton(onClick = { showCategoryPicker = false }) { Text(stringResource(Res.string.attachment_move_dialog_cancel)) } },
         )
     }
 }
@@ -1970,14 +1695,14 @@ private fun PasskeyDetailPage(
             TopAppBar(
                 title = { Text(passkey.displayTitle(), maxLines = 1) },
                 navigationIcon = {
-                    IconButton(onClick = onBack) { Icon(MonicaIcons.Navigation.back, contentDescription = "返回") }
+                    IconButton(onClick = onBack) { Icon(MonicaIcons.Navigation.back, contentDescription = stringResource(Res.string.developer_settings_back)) }
                 },
                 actions = {
                     IconButton(onClick = {
                         remarkInput = passkey.notes
                         showRemarkDialog = true
                     }) {
-                        Icon(MonicaIcons.Action.edit, contentDescription = "编辑备注")
+                        Icon(MonicaIcons.Action.edit, contentDescription = stringResource(Res.string.passkey_edit_remark))
                     }
                 },
             )
@@ -2010,7 +1735,7 @@ private fun PasskeyDetailPage(
                     add(
                         ActionStripItem(
                             icon = MonicaIcons.Action.delete,
-                            contentDescription = "删除",
+                            contentDescription = stringResource(Res.string.attachment_delete),
                             onClick = { showDeleteConfirm = true },
                             tint = MaterialTheme.colorScheme.error,
                         ),
@@ -2061,7 +1786,7 @@ private fun PasskeyDetailPage(
                 PasskeyDetailRow("Credential ID", passkey.credentialId)
                 PasskeyDetailRow("AAGUID", passkey.aaguid)
                 PasskeyDetailRow("同步状态", readablePasskeySync(passkey.syncStatus))
-                PasskeyDetailRow("私钥", "受平台凭据存储保护")
+                Text(stringResource(Res.string.migration_auth_storage_material), style = MaterialTheme.typography.bodySmall)
             }
             Card(
                 modifier = Modifier.fillMaxWidth(),
@@ -2071,10 +1796,10 @@ private fun PasskeyDetailPage(
                 Column(Modifier.fillMaxWidth().padding(20.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
                     Row(horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.CenterVertically) {
                         Icon(MonicaIcons.Action.delete, contentDescription = null, tint = MaterialTheme.colorScheme.error)
-                        Text("删除", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.error)
+                        Text(stringResource(Res.string.attachment_delete), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.error)
                     }
                     Text(
-                        "删除 ${passkey.displayTitle()} 的 Passkey 元数据。平台凭据私钥仍由系统凭据存储管理。",
+                        stringResource(Res.string.migration_auth_passkey_delete, 1),
                         color = MaterialTheme.colorScheme.onErrorContainer,
                     )
                     Button(
@@ -2094,7 +1819,7 @@ private fun PasskeyDetailPage(
     if (showPasswordPicker) {
         AlertDialog(
             onDismissRequest = { showPasswordPicker = false },
-            title = { Text("选择要绑定的密码") },
+            title = { Text(stringResource(Res.string.select_password_to_bind)) },
             text = {
                 LazyColumn(
                     modifier = Modifier.fillMaxWidth().heightIn(max = 360.dp),
@@ -2112,7 +1837,7 @@ private fun PasskeyDetailPage(
                             ),
                         ) { Text("不绑定密码", modifier = Modifier.padding(14.dp)) }
                     }
-                    items(state.entries, key = { "binding:${it.id}" }) { entry ->
+                    items(state.entries.filter { !it.isDeleted && !it.isArchived }, key = { "binding:${it.id}" }) { entry ->
                         Card(
                             modifier = Modifier.fillMaxWidth().clickable {
                                 state.savePasskey(passkey.copy(boundPasswordId = entry.id))
@@ -2131,35 +1856,22 @@ private fun PasskeyDetailPage(
                     }
                 }
             },
-            confirmButton = { TextButton(onClick = { showPasswordPicker = false }) { Text("取消") } },
+            confirmButton = { TextButton(onClick = { showPasswordPicker = false }) { Text(stringResource(Res.string.attachment_move_dialog_cancel)) } },
         )
     }
-    if (showDeleteConfirm) {
-        AlertDialog(
-            onDismissRequest = { showDeleteConfirm = false },
-            title = { Text("删除 Passkey") },
-            text = { Text("将删除 Monica 中保存的 Passkey 元数据。平台凭据私钥仍由系统凭据存储管理。") },
-            confirmButton = {
-                TextButton(onClick = {
-                    state.deletePasskey(passkey.id)
-                    showDeleteConfirm = false
-                    onBack()
-                }) { Text("删除", color = MaterialTheme.colorScheme.error) }
-            },
-            dismissButton = { TextButton(onClick = { showDeleteConfirm = false }) { Text("取消") } },
-        )
-    }
+    if (showDeleteConfirm) AuthenticatorPasskeyDeleteDialog(state, setOf(passkey.id),
+        onDismiss = { showDeleteConfirm = false }, onDeleted = onBack)
     if (showRemarkDialog) {
         AlertDialog(
             onDismissRequest = { showRemarkDialog = false },
             icon = { Icon(MonicaIcons.Action.edit, contentDescription = null) },
-            title = { Text("编辑备注") },
+            title = { Text(stringResource(Res.string.passkey_edit_remark)) },
             text = {
                 OutlinedTextField(
                     value = remarkInput,
                     onValueChange = { remarkInput = it.take(80) },
                     modifier = Modifier.fillMaxWidth(),
-                    label = { Text("备注") },
+                    label = { Text(stringResource(Res.string.passkey_remark)) },
                     supportingText = { Text("备注会优先作为 Passkey 的显示标题") },
                     singleLine = true,
                 )
@@ -2168,9 +1880,9 @@ private fun PasskeyDetailPage(
                 TextButton(onClick = {
                     state.savePasskey(passkey.copy(notes = remarkInput.trim()))
                     showRemarkDialog = false
-                }) { Text("保存") }
+                }) { Text(stringResource(Res.string.save)) }
             },
-            dismissButton = { TextButton(onClick = { showRemarkDialog = false }) { Text("取消") } },
+            dismissButton = { TextButton(onClick = { showRemarkDialog = false }) { Text(stringResource(Res.string.attachment_move_dialog_cancel)) } },
         )
     }
 }
@@ -2195,7 +1907,7 @@ private fun PasskeyHeroCard(passkey: VaultPasskey, onEditRemark: () -> Unit) {
             }
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
                 Text(passkey.rpId, style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                TextButton(onClick = onEditRemark) { Text("编辑备注") }
+                TextButton(onClick = onEditRemark) { Text(stringResource(Res.string.passkey_edit_remark)) }
             }
         }
     }
@@ -2214,11 +1926,11 @@ private fun PasskeyBindingCard(
         Text(boundPasswordTitle, style = MaterialTheme.typography.bodyLarge, fontWeight = FontWeight.SemiBold)
         LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             if (!hasBoundPassword) {
-                item { androidx.compose.material3.FilledTonalButton(onClick = onBind) { Text("绑定密码") } }
+                item { androidx.compose.material3.FilledTonalButton(onClick = onBind) { Text(stringResource(Res.string.bind_password)) } }
             } else {
-                item { androidx.compose.material3.FilledTonalButton(onClick = onOpen) { Text("查看详情") } }
+                item { androidx.compose.material3.FilledTonalButton(onClick = onOpen) { Text(stringResource(Res.string.attachment_move_dialog_details)) } }
                 item { OutlinedButton(onClick = onBind) { Text("更改绑定") } }
-                item { OutlinedButton(onClick = onUnbind) { Text("解除绑定") } }
+                item { OutlinedButton(onClick = onUnbind) { Text(stringResource(Res.string.unbind)) } }
             }
         }
     }
@@ -2286,39 +1998,57 @@ internal fun AuthenticatorEditor(
     initialOtpType: VaultOtpType? = null,
 ) {
     val baseData = item?.authenticator ?: VaultAuthenticatorData("")
-    var draft by remember(item?.id, initialOtpType) {
+    val originalDraft = com.monicapass.kmp.ui.platform.rememberDesktopEditorValue("authenticator.original", item?.id, initialOtpType) { AuthenticatorEditorDraft.from(item, initialOtpType) }
+    val guardedBack = com.monicapass.kmp.ui.platform.rememberDesktopLeave(onBack)
+    var draft by com.monicapass.kmp.ui.platform.rememberDesktopEditorValue("authenticator.draft", item?.id, initialOtpType) {
         mutableStateOf(AuthenticatorEditorDraft.from(item, initialOtpType))
     }
-    var nowSeconds by remember { mutableLongStateOf(System.currentTimeMillis() / 1_000) }
-    var secretVisible by remember(item?.id) { mutableStateOf(false) }
-    var showAdvanced by remember(item?.id) { mutableStateOf(false) }
-    var showAssociation by remember(item?.id) { mutableStateOf(false) }
+    val nowSeconds = rememberAuthenticatorClock().value / 1_000L + state.totpTimeOffsetSeconds
+    var showAdvanced by remember(item?.id, initialOtpType) { mutableStateOf(draft.otpType != VaultOtpType.TOTP || baseData.period != 30 || baseData.digits != 6 || baseData.algorithm != "SHA1" || baseData.pin.isNotBlank() || baseData.counter != 0L) }
+    var showNotes by remember(item?.id) { mutableStateOf(item?.notes?.isNotBlank() == true) }
+    var showAddContent by remember { mutableStateOf(false) }
+    var requestedSection by remember { mutableStateOf<Pair<String, Int>?>(null) }
+    var showAssociation by remember(item?.id) { mutableStateOf(baseData.link.isNotBlank() || baseData.associatedApp.isNotBlank() || baseData.boundPasswordId != null) }
     var showSteamDetails by remember(item?.id) { mutableStateOf(false) }
     var showIconPicker by remember { mutableStateOf(false) }
+    var showAppPicker by remember { mutableStateOf(false) }
     var showPasswordPicker by remember { mutableStateOf(false) }
     var showImportUri by remember { mutableStateOf(false) }
     var importUri by remember { mutableStateOf("") }
     var importError by remember { mutableStateOf<String?>(null) }
+    val editorListState = rememberLazyListState()
 
-    LaunchedEffect(Unit) {
-        while (true) {
-            nowSeconds = System.currentTimeMillis() / 1_000
-            delay(1_000)
+    LaunchedEffect(requestedSection) {
+        val key = requestedSection?.first ?: return@LaunchedEffect
+        androidx.compose.runtime.withFrameNanos { }
+        val index = 4 + when (key) {
+            "notes" -> 0
+            "advanced" -> if (showNotes) 1 else 0
+            else -> (if (showNotes) 1 else 0) + (if (showAdvanced) 1 else 0)
         }
+        if (state.reduceAnimations) editorListState.scrollToItem(index) else editorListState.animateScrollToItem(index)
     }
-    LaunchedEffect(draft.otpType) {
-        draft = when {
-            draft.otpType == VaultOtpType.STEAM && draft.digits != "5" -> draft.copy(digits = "5", period = "30")
-            draft.otpType != VaultOtpType.STEAM && draft.digits == "5" -> draft.copy(digits = "6")
-            else -> draft
-        }
+
+    LaunchedEffect(draft.otpType, draft.period, draft.digits, draft.algorithm, draft.pin, draft.counter) {
+        if (draft.otpType != VaultOtpType.TOTP || draft.period != "30" || draft.digits != "6" ||
+            draft.algorithm != "SHA1" || draft.pin.isNotBlank() || draft.counter != "0") showAdvanced = true
     }
 
     val previewData = draft.previewData(baseData)
-    val saveValidation = draft.saveValidationMessage()
+    val saveValidation = localizedOtpValidation(draft.saveValidationMessage())
     val boundPassword = state.entries.firstOrNull { it.id == draft.boundPasswordId }
     val availablePasswords = state.entries.filter { !it.isDeleted && !it.isArchived }
     val nextSortOrder = (state.secureItems.maxOfOrNull(VaultSecureItem::sortOrder) ?: -1) + 1
+
+    fun revealSection(key: String) {
+        when (key) {
+            "notes" -> showNotes = true
+            "advanced" -> showAdvanced = true
+            "association" -> showAssociation = true
+        }
+        requestedSection = key to ((requestedSection?.second ?: 0) + 1)
+        showAddContent = false
+    }
 
     fun applyImported(imported: VaultSecureItem) {
         draft = draft.applyImported(imported)
@@ -2326,39 +2056,36 @@ internal fun AuthenticatorEditor(
     }
 
     fun importFromUri() {
-        runCatching {
-            val preview = parseQrImport(importUri, createId, System.currentTimeMillis())
-            require(preview is QrImportPreview.Authenticator) { "内容不是受支持的 otpauth 验证器" }
-            preview.item
-        }.onSuccess { imported ->
-            applyImported(imported)
+        if (state.previewAuthenticatorForEditor(importUri, draft.categoryId, ::applyImported)) {
             showImportUri = false
             importUri = ""
-        }.onFailure { failure ->
-            importError = failure.message ?: "无法解析验证器 URI"
         }
     }
 
     fun save() {
-        if (!draft.canSave) return
+        if (!draft.canSave || state.editorSaveBusy) return
         onSave(draft.toItem(item, createId, nextSortOrder))
     }
+
+    com.monicapass.kmp.ui.platform.TrackDesktopEditorChanges("authenticator", draft != originalDraft)
+    com.monicapass.kmp.ui.desktop.RegisterDesktopCommand(com.monicapass.kmp.ui.desktop.DesktopCommand.SAVE, draft.canSave && !state.editorSaveBusy) { save() }
+    com.monicapass.kmp.ui.platform.PlatformBackHandler(!showIconPicker && !showAppPicker && !showPasswordPicker && !showImportUri && !showAddContent && !state.editorSaveBusy) { guardedBack() }
 
     Scaffold(
         modifier = modifier,
         topBar = {
             TopAppBar(
-                title = { Text(if (item == null) "新增验证器" else "编辑验证器") },
+                title = { Text(stringResource(if (item == null) Res.string.add_totp_title else Res.string.edit_totp_title)) },
                 navigationIcon = {
-                    IconButton(onClick = onBack) {
-                        Icon(MonicaIcons.Navigation.back, contentDescription = "返回")
+                    IconButton(onClick = guardedBack) {
+                        Icon(MonicaIcons.Navigation.back, contentDescription = stringResource(Res.string.back))
                     }
                 },
                 actions = {
                     IconButton(onClick = { draft = draft.copy(isFavorite = !draft.isFavorite) }) {
                         Icon(
                             if (draft.isFavorite) MonicaIcons.Action.favorite else MonicaIcons.Action.favoriteBorder,
-                            contentDescription = if (draft.isFavorite) "取消收藏" else "收藏",
+                            contentDescription = stringResource(if (draft.isFavorite) Res.string.remove_from_favorites else Res.string.add_to_favorites),
                             tint = if (draft.isFavorite) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
                         )
                     }
@@ -2368,16 +2095,18 @@ internal fun AuthenticatorEditor(
         floatingActionButton = {
             FloatingActionButton(
                 onClick = ::save,
-                containerColor = if (draft.canSave) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surfaceVariant,
-                contentColor = if (draft.canSave) MaterialTheme.colorScheme.onPrimaryContainer else MaterialTheme.colorScheme.onSurfaceVariant,
+                containerColor = if (draft.canSave && !state.editorSaveBusy) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surfaceVariant,
+                contentColor = if (draft.canSave && !state.editorSaveBusy) MaterialTheme.colorScheme.onPrimaryContainer else MaterialTheme.colorScheme.onSurfaceVariant,
             ) {
-                Icon(MonicaIcons.Action.check, contentDescription = "保存")
+                if (state.editorSaveBusy) androidx.compose.material3.CircularProgressIndicator(Modifier.size(22.dp), strokeWidth = 2.dp)
+                else Icon(MonicaIcons.Action.check, contentDescription = stringResource(Res.string.save))
             }
         },
     ) { padding ->
         LazyColumn(
-            modifier = Modifier.fillMaxSize().padding(padding),
-            contentPadding = PaddingValues(start = 16.dp, end = 16.dp, bottom = 96.dp),
+            modifier = Modifier.fillMaxSize().padding(padding).testTag("authenticator_editor_list"),
+            state = editorListState,
+            contentPadding = PaddingValues(start = 12.dp, top = 8.dp, end = 12.dp, bottom = 112.dp),
             verticalArrangement = Arrangement.spacedBy(16.dp),
         ) {
             item {
@@ -2388,235 +2117,135 @@ internal fun AuthenticatorEditor(
                     onCategorySelected = { draft = draft.copy(categoryId = it) },
                 )
             }
-            item {
-                SecondaryEditorSection(title = "验证器信息") {
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(10.dp),
+            item("identity") {
+                Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    if (state.uiCustomizationPreferences.iconCardsEnabled) FilledTonalIconButton(
+                        onClick = { showIconPicker = true }, modifier = Modifier.size(56.dp).testTag("item_editor_icon"),
                     ) {
-                        FilledTonalIconButton(
-                            onClick = { showIconPicker = true },
-                            modifier = Modifier.size(48.dp),
-                        ) {
-                            Icon(
-                                authenticatorIconFor(draft.customIconType, draft.customIconValue, draft.otpType),
-                                contentDescription = "选择图标",
-                            )
-                        }
-                        OutlinedTextField(
-                            value = draft.title,
-                            onValueChange = { draft = draft.copy(title = it) },
-                            modifier = Modifier.weight(1f),
-                            label = { Text("名称（必填）") },
-                            placeholder = { Text("例如 GitHub") },
-                            leadingIcon = { Icon(Icons.AutoMirrored.Filled.Label, contentDescription = null) },
-                            singleLine = true,
-                            isError = draft.title.isBlank(),
-                            shape = RoundedCornerShape(12.dp),
-                        )
+                        EntryIconContent(draft.customIconType, draft.customIconValue, draft.link, draft.issuer.ifBlank { draft.title }, draft.associatedApp,
+                            fallbackBrand = "steam".takeIf { draft.otpType == VaultOtpType.STEAM },
+                            defaultIcon = MonicaIcons.Action.image, contentDescription = stringResource(Res.string.custom_icon_button))
                     }
-                    OutlinedTextField(
+                    AuthenticatorEditorTextField(draft.title, { draft = draft.copy(title = it) },
+                        modifier = Modifier.weight(1f).testTag("item_editor_title"),
+                        label = { Text(stringResource(Res.string.totp_name_required)) }, singleLine = true)
+                }
+            }
+            item("secret") {
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    AuthenticatorEditorTextField(
                         value = draft.secret,
                         onValueChange = { value ->
-                            val normalized = if (draft.otpType in BASE32_EDITOR_TYPES) value.uppercase() else value
-                            draft = draft.copy(secret = normalized)
+                            draft = draft.copy(secret = if (draft.otpType in BASE32_EDITOR_TYPES) value.uppercase() else value)
                         },
-                        modifier = Modifier.fillMaxWidth(),
-                        label = { Text("密钥（必填）") },
-                        placeholder = { Text("JBSWY3DPEHPK3PXP") },
-                        leadingIcon = { Icon(Icons.Default.VpnKey, contentDescription = null) },
-                        trailingIcon = {
-                            IconButton(onClick = { secretVisible = !secretVisible }) {
-                                Icon(
-                                    if (secretVisible) MonicaIcons.Action.visibilityOff else MonicaIcons.Action.visibility,
-                                    contentDescription = if (secretVisible) "隐藏密钥" else "显示密钥",
-                                )
-                            }
-                        },
-                        visualTransformation = if (secretVisible) VisualTransformation.None else PasswordVisualTransformation(),
+                        modifier = Modifier.fillMaxWidth().testTag("item_editor_secret"),
+                        label = { Text(stringResource(Res.string.secret_key_required)) },
+                        placeholder = { Text(stringResource(Res.string.secret_key_example)) },
+                        leadingIcon = { Icon(Icons.Default.VpnKey, null) },
+                        trailingIcon = { AuthenticatorAdvancedMenu { revealSection("advanced") } },
                         singleLine = true,
-                        isError = draft.credentialValidationMessage() != null,
-                        supportingText = {
-                            Text(
-                                draft.credentialValidationMessage()
-                                    ?: "密钥只在已解锁会话中使用，并加密保存",
-                            )
-                        },
-                        shape = RoundedCornerShape(12.dp),
+                        isError = draft.secret.isNotBlank() && draft.credentialValidationMessage() != null,
                     )
-                    previewData?.let { data ->
-                        AuthenticatorInlinePreview(data = data, nowSeconds = nowSeconds)
+                    Text(localizedOtpValidation(draft.credentialValidationMessage()).takeIf { draft.secret.isNotBlank() }
+                        ?: stringResource(Res.string.secret_key_hint), style = MaterialTheme.typography.bodySmall,
+                        color = if (draft.secret.isNotBlank() && draft.credentialValidationMessage() != null) MaterialTheme.colorScheme.error
+                            else MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier.padding(horizontal = 12.dp))
+                    AuthenticatorExpandableContent(previewData != null, state.reduceAnimations) {
+                        previewData?.let { data -> AuthenticatorInlinePreview(data, nowSeconds) }
                     }
                     if (item == null) {
-                        if (state.qrScanAvailable) {
-                            Row(
-                                modifier = Modifier.fillMaxWidth(),
-                                horizontalArrangement = Arrangement.spacedBy(10.dp),
-                            ) {
-                                FilledTonalButton(
-                                    onClick = { state.scanAuthenticatorForEditor(::applyImported) },
-                                    modifier = Modifier.weight(1f),
-                                    shape = RoundedCornerShape(12.dp),
-                                ) {
-                                    Icon(MonicaIcons.Action.scan, contentDescription = null)
-                                    Spacer(Modifier.width(8.dp))
-                                    Text("扫描二维码")
-                                }
-                                OutlinedButton(
-                                    onClick = { importError = null; showImportUri = true },
-                                    modifier = Modifier.weight(1f),
-                                    shape = RoundedCornerShape(12.dp),
-                                ) {
-                                    Icon(MonicaIcons.Action.link, contentDescription = null)
-                                    Spacer(Modifier.width(8.dp))
-                                    Text("导入 URI")
-                                }
-                            }
-                        } else {
-                            OutlinedButton(
-                                onClick = { importError = null; showImportUri = true },
-                                modifier = Modifier.fillMaxWidth(),
-                                shape = RoundedCornerShape(12.dp),
-                            ) {
-                                Icon(MonicaIcons.Action.link, contentDescription = null)
-                                Spacer(Modifier.width(8.dp))
-                                Text("导入 otpauth URI")
-                            }
+                        if (state.qrScanAvailable) FilledTonalButton(onClick = { state.scanAuthenticatorForEditor(draft.categoryId, ::applyImported) },
+                            modifier = Modifier.fillMaxWidth().testTag("authenticator_editor_scan")) {
+                            Icon(MonicaIcons.Action.scan, null)
+                            Spacer(Modifier.width(8.dp))
+                            Text(stringResource(Res.string.scan_qr_code))
+                        }
+                        // Android Material3 1.5.0-alpha16 OutlinedButton tokens; CMP 1.8 defaults are older.
+                        OutlinedButton(onClick = { importError = null; showImportUri = true }, modifier = Modifier.fillMaxWidth().testTag("authenticator_import_uri_open"),
+                            colors = ButtonDefaults.outlinedButtonColors(contentColor = MaterialTheme.colorScheme.onSurfaceVariant),
+                            border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)) {
+                            Icon(MonicaIcons.Action.link, null)
+                            Spacer(Modifier.width(8.dp))
+                            Text(stringResource(Res.string.totp_import_uri_action), style = MaterialTheme.typography.labelLarge)
                         }
                     }
-                    OutlinedTextField(
+                }
+            }
+            item("account") {
+                Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                    AuthenticatorEditorTextField(
                         value = draft.issuer,
                         onValueChange = { draft = draft.copy(issuer = it) },
                         modifier = Modifier.fillMaxWidth(),
-                        label = { Text("发行者") },
-                        placeholder = { Text("GitHub") },
+                        label = { Text(stringResource(Res.string.issuer)) },
+                        placeholder = { Text(stringResource(Res.string.issuer_example)) },
                         leadingIcon = { Icon(Icons.Default.Business, contentDescription = null) },
                         singleLine = true,
-                        shape = RoundedCornerShape(12.dp),
+                        shape = RoundedCornerShape(24.dp),
                     )
-                    OutlinedTextField(
+                    AuthenticatorEditorTextField(
                         value = draft.accountName,
                         onValueChange = { draft = draft.copy(accountName = it) },
                         modifier = Modifier.fillMaxWidth(),
-                        label = { Text("账户名称") },
-                        placeholder = { Text("name@example.com") },
+                        label = { Text(stringResource(Res.string.account_name)) },
+                        placeholder = { Text(stringResource(Res.string.account_name_example)) },
                         leadingIcon = { Icon(MonicaIcons.Field.account, contentDescription = null) },
                         singleLine = true,
-                        shape = RoundedCornerShape(12.dp),
+                        shape = RoundedCornerShape(24.dp),
                     )
                 }
             }
-            item {
-                SecondaryEditorSection(title = "备注") {
-                    OutlinedTextField(
+            if (showNotes) item("notes") {
+                AuthenticatorOptionalEditorSection("notes", requestedSection, stringResource(Res.string.section_notes)) {
+                    AuthenticatorEditorTextField(
                         value = draft.notes,
                         onValueChange = { draft = draft.copy(notes = it) },
-                        modifier = Modifier.fillMaxWidth(),
-                        label = { Text("备注") },
-                        placeholder = { Text("可选") },
+                        modifier = Modifier.fillMaxWidth().height(100.dp),
+                        label = { Text(stringResource(Res.string.notes)) },
+                        placeholder = { Text(stringResource(Res.string.notes_optional)) },
                         leadingIcon = { Icon(MonicaIcons.Field.notes, contentDescription = null) },
                         minLines = 2,
-                        maxLines = 5,
-                        shape = RoundedCornerShape(12.dp),
+                        maxLines = 4,
+                        shape = RoundedCornerShape(24.dp),
                     )
                 }
             }
-            item {
-                AuthenticatorCollapsibleSection(
-                    title = "高级选项",
-                    icon = MonicaIcons.Navigation.settings,
-                    expanded = showAdvanced,
-                    onExpandedChange = { showAdvanced = it },
-                ) {
-                    AuthenticatorDropdownField(
-                        label = "验证码类型",
-                        value = otpTypeLabel(draft.otpType),
-                        icon = Icons.Default.Category,
-                        options = VaultOtpType.entries.map { it to otpTypeLabel(it) },
-                        onSelected = { selected ->
-                            draft = draft.copy(
-                                otpType = selected,
-                                digits = if (selected == VaultOtpType.STEAM) "5" else draft.digits.let { if (it == "5") "6" else it },
-                                period = if (selected == VaultOtpType.STEAM) "30" else draft.period,
-                            )
-                        },
-                    )
-                    if (draft.otpType == VaultOtpType.HOTP) {
-                        AuthenticatorNumberField(
-                            value = draft.counter,
-                            onValueChange = { draft = draft.copy(counter = it) },
-                            label = "初始计数器",
-                            icon = Icons.Default.Numbers,
-                            supporting = "每次生成下一个 HOTP 后自动递增",
-                        )
-                    }
-                    if (draft.otpType == VaultOtpType.MOTP) {
-                        AuthenticatorNumberField(
-                            value = draft.pin,
-                            onValueChange = { draft = draft.copy(pin = it.take(4)) },
-                            label = "PIN 码",
-                            icon = Icons.Default.Pin,
-                            supporting = "mOTP 使用 4 位数字 PIN",
-                        )
-                    }
-                    if (draft.otpType != VaultOtpType.HOTP && draft.otpType != VaultOtpType.STEAM) {
-                        AuthenticatorNumberField(
-                            value = draft.period,
-                            onValueChange = { draft = draft.copy(period = it) },
-                            label = "周期（秒）",
-                            icon = Icons.Default.Timer,
-                            supporting = "通常为 30 秒",
-                        )
-                    }
-                    AuthenticatorNumberField(
-                        value = draft.digits,
-                        onValueChange = { draft = draft.copy(digits = it.take(1)) },
-                        label = "验证码位数",
-                        icon = Icons.Default.Dialpad,
-                        supporting = if (draft.otpType == VaultOtpType.STEAM) "Steam 固定使用 5 位字符" else "支持 5 到 8 位",
-                        enabled = draft.otpType != VaultOtpType.STEAM,
-                    )
-                    AuthenticatorDropdownField(
-                        label = "算法",
-                        value = draft.algorithm.uppercase(),
-                        icon = MonicaIcons.Field.security,
-                        options = listOf("SHA1", "SHA256", "SHA512").map { it to it },
-                        onSelected = { draft = draft.copy(algorithm = it) },
-                    )
+            if (showAdvanced) item("advanced") {
+                AuthenticatorOptionalEditorSection("advanced", requestedSection, stringResource(Res.string.advanced_options)) {
+                    AuthenticatorAdvancedFields(draft) { draft = it }
                 }
             }
-            item {
-                AuthenticatorCollapsibleSection(
-                    title = "关联选项",
-                    icon = MonicaIcons.Action.link,
-                    expanded = showAssociation,
-                    onExpandedChange = { showAssociation = it },
-                ) {
-                    OutlinedTextField(
+            if (showAssociation) item("association") {
+                AuthenticatorOptionalEditorSection("association", requestedSection, stringResource(Res.string.association_options)) {
+                    AuthenticatorEditorTextField(
                         value = draft.link,
                         onValueChange = { draft = draft.copy(link = it) },
                         modifier = Modifier.fillMaxWidth(),
-                        label = { Text("关联链接") },
+                        label = { Text(stringResource(Res.string.associated_link)) },
                         placeholder = { Text("https://example.com") },
                         leadingIcon = { Icon(Icons.Default.Language, contentDescription = null) },
                         singleLine = true,
-                        shape = RoundedCornerShape(12.dp),
+                        shape = RoundedCornerShape(24.dp),
                     )
-                    OutlinedTextField(
+                    AuthenticatorEditorTextField(
                         value = draft.associatedApp,
                         onValueChange = { draft = draft.copy(associatedApp = it) },
                         modifier = Modifier.fillMaxWidth(),
-                        label = { Text("关联应用标识") },
+                        label = { Text(stringResource(Res.string.associated_app)) },
                         placeholder = { Text("com.example.app") },
                         leadingIcon = { Icon(Icons.Default.Apps, contentDescription = null) },
+                        trailingIcon = { if (state.appDiscoveryAvailable) IconButton(onClick = { showAppPicker = true }) {
+                            Icon(MonicaIcons.Action.search, stringResource(Res.string.select_app))
+                        } },
                         singleLine = true,
-                        shape = RoundedCornerShape(12.dp),
+                        shape = RoundedCornerShape(24.dp),
                     )
                     boundPassword?.let { password ->
                         Surface(
                             modifier = Modifier.fillMaxWidth(),
-                            shape = RoundedCornerShape(12.dp),
+                            shape = RoundedCornerShape(24.dp),
                             color = MaterialTheme.colorScheme.secondaryContainer,
                         ) {
                             Row(
@@ -2641,11 +2270,11 @@ internal fun AuthenticatorEditor(
                     OutlinedButton(
                         onClick = { showPasswordPicker = true },
                         modifier = Modifier.fillMaxWidth(),
-                        shape = RoundedCornerShape(12.dp),
+                        shape = RoundedCornerShape(24.dp),
                     ) {
                         Icon(MonicaIcons.Action.link, contentDescription = null)
                         Spacer(Modifier.width(8.dp))
-                        Text(if (boundPassword == null) "绑定密码" else "更改绑定密码")
+                        Text(stringResource(if (boundPassword == null) Res.string.bind_password else Res.string.bound_password_change))
                     }
                     if (draft.boundPasswordId != null) {
                         TextButton(
@@ -2656,7 +2285,7 @@ internal fun AuthenticatorEditor(
                         ) {
                             Icon(MonicaIcons.Action.linkOff, contentDescription = null)
                             Spacer(Modifier.width(8.dp))
-                            Text("解除绑定", color = MaterialTheme.colorScheme.error)
+                            Text(stringResource(Res.string.unbind), color = MaterialTheme.colorScheme.error)
                         }
                     }
                 }
@@ -2668,6 +2297,7 @@ internal fun AuthenticatorEditor(
                         icon = MonicaIcons.Navigation.steam,
                         expanded = showSteamDetails,
                         onExpandedChange = { showSteamDetails = it },
+                        reduceAnimations = state.reduceAnimations,
                     ) {
                         Text(
                             "这些字段用于 Steam Guard 迁移与确认流程，全部随保险库加密保存。",
@@ -2689,7 +2319,15 @@ internal fun AuthenticatorEditor(
                     }
                 }
             }
-            if (saveValidation != null) {
+            item("add-content") {
+                FilledTonalButton(onClick = { showAddContent = true }, enabled = !state.editorSaveBusy,
+                    modifier = Modifier.fillMaxWidth().testTag("item_editor_add_content")) {
+                    Icon(MonicaIcons.Action.add, null, Modifier.size(20.dp))
+                    Spacer(Modifier.width(8.dp))
+                    Text(stringResource(Res.string.migration_auth_add_content))
+                }
+            }
+            if (saveValidation != null && draft.secret.isNotBlank()) {
                 item {
                     Text(
                         saveValidation,
@@ -2702,6 +2340,13 @@ internal fun AuthenticatorEditor(
         }
     }
 
+    if (showAddContent) AuthenticatorAddContentSheet(showNotes, showAssociation, showAdvanced,
+        onSelect = ::revealSection, onDismiss = { showAddContent = false })
+
+    if (showAppPicker) PasswordEditorAppPicker(state::discoverApps, onDismiss = { showAppPicker = false }) { app ->
+        draft = draft.copy(associatedApp = app.packageName)
+        showAppPicker = false
+    }
     if (showIconPicker) {
         AuthenticatorIconPickerDialog(
             currentType = draft.customIconType,
@@ -2711,7 +2356,7 @@ internal fun AuthenticatorEditor(
                 draft = draft.copy(
                     customIconType = type,
                     customIconValue = value,
-                    customIconUpdatedAt = System.currentTimeMillis(),
+                    customIconUpdatedAt = if (draft.customIconType != type || draft.customIconValue != value) System.currentTimeMillis() else draft.customIconUpdatedAt,
                 )
                 showIconPicker = false
             },
@@ -2736,15 +2381,16 @@ internal fun AuthenticatorEditor(
     if (showImportUri) {
         AlertDialog(
             onDismissRequest = { showImportUri = false },
-            title = { Text("导入验证器 URI") },
+            title = { Text(stringResource(Res.string.totp_import_uri_dialog_title)) },
             text = {
                 Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Text("粘贴 otpauth:// URI，解析结果会填入当前编辑器，保存前仍可检查和修改。")
-                    OutlinedTextField(
+                    Text(stringResource(Res.string.google_migration_uri_help), style = MaterialTheme.typography.bodySmall)
+                    AuthenticatorEditorTextField(
                         value = importUri,
                         onValueChange = { importUri = it; importError = null },
-                        modifier = Modifier.fillMaxWidth(),
-                        label = { Text("otpauth URI") },
+                        modifier = Modifier.fillMaxWidth().testTag("authenticator_import_uri"),
+                        label = { Text(stringResource(Res.string.totp_import_uri_dialog_label)) },
+                        placeholder = { Text(stringResource(Res.string.totp_import_uri_dialog_hint)) },
                         minLines = 3,
                         maxLines = 8,
                         isError = importError != null,
@@ -2753,9 +2399,9 @@ internal fun AuthenticatorEditor(
                 }
             },
             confirmButton = {
-                Button(onClick = ::importFromUri, enabled = importUri.isNotBlank()) { Text("解析") }
+                Button(onClick = ::importFromUri, enabled = importUri.isNotBlank(), modifier = Modifier.testTag("authenticator_import_uri_confirm")) { Text(stringResource(Res.string.confirm)) }
             },
-            dismissButton = { TextButton(onClick = { showImportUri = false }) { Text("取消") } },
+            dismissButton = { TextButton(onClick = { showImportUri = false }) { Text(stringResource(Res.string.cancel)) } },
         )
     }
 }

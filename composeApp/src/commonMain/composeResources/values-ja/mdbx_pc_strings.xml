@@ -1,0 +1,40 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="mdbx_pc_title">MDBX データベース</string>
+    <string name="mdbx_pc_intro">ネイティブ MDBX データベースを開いて管理します。</string>
+    <string name="mdbx_pc_locked">ロック中</string>
+    <string name="mdbx_pc_more">さらに読み込む</string>
+    <string name="mdbx_pc_recovery_saved">変更前に暗号化された復元用コピーを保存しました。</string>
+    <string name="mdbx_pc_native_record">この項目は元のネイティブ形式で保持されています。</string>
+    <string name="mdbx_pc_change_review">「%1$s」を変更しますか？先に暗号化された復元用コピーを保存します。</string>
+    <string name="mdbx_pc_key_selected">キーファイル選択済み</string>
+    <string name="mdbx_pc_remove_key">選択したキーファイルを解除</string>
+    <string name="mdbx_pc_glitter">Glitter：パスワードとキーファイル</string>
+    <string name="mdbx_pc_migration">データベースの形式を更新する必要があります。元のファイルは更新されていません。</string>
+    <string name="mdbx_pc_policy">内容を表示するには、データベースのポリシーに従って追加の認証または保護が必要です。</string>
+    <string name="mdbx_pc_uncertain">保存結果を確認できません。再度開いて内容を確認してから変更してください。</string>
+    <string name="mdbx_pc_recovery_failed">暗号化された復元用コピーを検証できません。変更は送信されていません。</string>
+    <string name="mdbx_pc_json_help">ネイティブ JSON フィールドを編集します。変更しないフィールドはそのまま残してください。</string>
+    <string name="mdbx_pc_attachment_limits">添付ファイルは最大 128 件。保存ごとの新規アップロードは合計 64 MiB 以下です。この上限以下でも大きなファイルを保存できない場合があります。元のファイルを保管してください。</string>
+    <string name="mdbx_pc_preview_truncated">プレビューを省略しています。元の内容は完全に保持されています。</string>
+    <string name="mdbx_pc_change_count">%1$d 件の変更</string>
+    <string name="mdbx_pc_copy_steam_in">ローカルの Steam アカウントをここにコピー</string>
+    <string name="mdbx_pc_copy_steam_out">Steam アカウントをローカル保管庫にコピー</string>
+    <string name="mdbx_pc_copy_scope">Steam のログイン情報とトークンをコピーします。元のアカウント、関連項目、添付ファイル、その他の設定はコピー元に残ります。</string>
+    <string name="mdbx_pc_copy_local_conflict">既存のローカルアカウントは、認証情報が前回のインポートと一致する場合のみ更新します。ローカルの変更は保持します。</string>
+    <string name="mdbx_pc_copy_done">Steam アカウントをコピーしました。コピー元は保持されています。</string>
+    <string name="mdbx_pc_no_steam">利用できるローカル Steam アカウントはありません。</string>
+    <string name="mdbx_pc_snapshots">スナップショット</string>
+    <string name="mdbx_pc_snapshot_new">スナップショットを作成</string>
+    <string name="mdbx_pc_snapshot_restore">このバージョンを復元</string>
+    <string name="mdbx_pc_snapshot_empty">スナップショットはまだありません。</string>
+    <string name="mdbx_pc_snapshot_intact">整合性を確認済み</string>
+    <string name="mdbx_pc_snapshot_corrupt">整合性の確認に失敗</string>
+    <string name="mdbx_pc_snapshot_current">現在のバージョン</string>
+    <string name="mdbx_pc_snapshot_saved">保存されたバージョン</string>
+    <string name="mdbx_pc_snapshot_added">追加</string>
+    <string name="mdbx_pc_snapshot_removed">削除</string>
+    <string name="mdbx_pc_snapshot_modified">変更</string>
+    <string name="mdbx_pc_snapshot_restore_review">このスナップショットに保存された内容を復元します。その後に追加された内容は削除済みになります。操作前に暗号化された復旧用コピーを保存します。</string>
+    <string name="mdbx_pc_snapshot_delete_review">このスナップショットを削除しますか？現在のデータベースの内容は保持されます。操作前に暗号化された復旧用コピーを保存します。</string>
+</resources>

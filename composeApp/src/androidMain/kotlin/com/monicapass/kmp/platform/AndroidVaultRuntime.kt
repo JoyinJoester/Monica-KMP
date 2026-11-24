@@ -6,6 +6,7 @@ import com.monicapass.kmp.vault.JvmVaultCrypto
 import com.monicapass.kmp.vault.SecureVaultService
 import com.monicapass.kmp.vault.JvmFileAttachmentBlobStorage
 import java.io.File
+import kotlinx.coroutines.Dispatchers
 
 object AndroidVaultRuntime {
     @Volatile
@@ -18,6 +19,7 @@ object AndroidVaultRuntime {
             attachmentStorage = JvmFileAttachmentBlobStorage(
                 File(context.applicationContext.filesDir, "attachments"),
             ),
+            workerContext = Dispatchers.IO.limitedParallelism(1),
         ).also { instance = it }
     }
 }

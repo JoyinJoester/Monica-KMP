@@ -1,0 +1,35 @@
+<resources>
+    <string name="kmp_maintenance_title">Local maintenance and recovery</string>
+    <string name="kmp_sync_review">Review WebDAV synchronization</string>
+    <string name="kmp_dedup_review">Review duplicate projects</string>
+    <string name="kmp_recovery_review">Review selective recovery</string>
+    <string name="kmp_maintenance_failed">The operation was refused or failed. Original recovery evidence is retained. Close and preview again.</string>
+    <string name="kmp_dedup_scope">Only standalone local password projects are analyzed. A single retained project must contain every supported field, history and attachment of a candidate. Linked, grouped, external, unknown and Passkey projects are retained.</string>
+    <string name="kmp_dedup_warning">Analysis may miss duplicates or misclassify them. Save an independent backup and review each selection. Only selected candidates move to Trash after an encrypted recovery point is verified.</string>
+    <string name="kmp_dedup_analyze">Read-only analysis</string>
+    <string name="kmp_recovery_points">Encrypted recovery points</string>
+    <string name="kmp_maintenance_empty">No items to display</string>
+    <string name="kmp_sync_scope">Select remote additions or replacements explicitly. Unselected items and remote omissions leave local data unchanged. Deleted remote items require selection. Same-vault copies only; connections, settings, Passkeys, grouped or unknown content, and active drafts are excluded.</string>
+    <string name="kmp_recovery_scope">Only records unchanged since this operation can be restored. Later edits are retained. Added records selected here are removed locally; other records return to their previous values. Recovery files remain available.</string>
+    <string name="kmp_maintenance_retained">Retained outside this scope: %1$d</string>
+    <string name="kmp_sync_add">Remote addition — select to import</string>
+    <string name="kmp_sync_conflict">Different content — select remote; otherwise keep local</string>
+    <string name="kmp_sync_delete">Remote deletion — select to move local item to Trash</string>
+    <string name="kmp_dedup_candidate">Selected candidate moves to Trash</string>
+    <string name="kmp_dedup_keeper">Retain: %1$s</string>
+    <string name="kmp_recovery_available">Unchanged — eligible for recovery</string>
+    <string name="kmp_recovery_changed">Later changes retained — recovery disabled</string>
+    <string name="kmp_maintenance_reviewed">I reviewed the selected changes and recovery conditions.</string>
+    <string name="kmp_sync_apply">Confirm local merge</string>
+    <string name="kmp_dedup_apply">Confirm move to Trash</string>
+    <string name="kmp_recovery_apply">Confirm selected recovery</string>
+    <string name="kmp_sync_publish">Publish encrypted sync version</string>
+    <string name="kmp_sync_publish_scope">Publish an immutable encrypted version in this WebDAV folder. Initialize the other device from the same KMP backup, then select this version there and review changes. Existing remote files are preserved. Local records only; connections, settings, Passkeys, grouped or unknown content, and active drafts are excluded.</string>
+    <string name="kmp_sync_field_account">Account / password</string>
+    <string name="kmp_sync_field_website">Sites / apps</string>
+    <string name="kmp_sync_field_notes">Notes</string>
+    <string name="kmp_sync_field_fields">Custom fields</string>
+    <string name="kmp_sync_field_history">History</string>
+    <string name="kmp_sync_field_attachments">Attachments</string>
+    <string name="kmp_sync_field_other">Other properties</string>
+</resources>

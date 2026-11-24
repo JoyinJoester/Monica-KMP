@@ -1,62 +1,30 @@
-param(
-    [switch]$NoStartup
-)
-
+param([Parameter(Mandatory)][string]$DistributionDirectory)
 $ErrorActionPreference = 'Stop'
-$hostName = 'com.monicapass.kmp'
-$chromeOrigin = 'chrome-extension://dhocecodmplfgimajabbfokjbpdglnik/'
-$firefoxExtension = 'monica-kmp@monicapass.com'
-$scriptRoot = (Resolve-Path -LiteralPath $PSScriptRoot).Path
-$searchRoot = (Get-Item -LiteralPath $scriptRoot).Parent.Parent.Parent.FullName
-$exe = Get-ChildItem -LiteralPath $searchRoot -Filter 'Monica KMP.exe' -Recurse -File | Select-Object -First 1
-if ($null -eq $exe) {
-    throw 'Monica KMP.exe was not found below the distribution directory.'
-}
-$exePath = $exe.FullName
-$manifestRoot = Join-Path $env:LOCALAPPDATA 'Monica KMP\native-messaging'
-New-Item -ItemType Directory -Force -Path $manifestRoot | Out-Null
-
-$chromeManifest = [ordered]@{
-    name = $hostName
-    description = 'Monica KMP native messaging host'
-    path = $exePath
-    type = 'stdio'
-    allowed_origins = @($chromeOrigin)
-} | ConvertTo-Json -Depth 4
-$firefoxManifest = [ordered]@{
-    name = $hostName
-    description = 'Monica KMP native messaging host'
-    path = $exePath
-    type = 'stdio'
-    allowed_extensions = @($firefoxExtension)
-} | ConvertTo-Json -Depth 4
-Set-Content -LiteralPath (Join-Path $manifestRoot "$hostName.json") -Value $chromeManifest -Encoding UTF8
-Set-Content -LiteralPath (Join-Path $manifestRoot "$hostName.firefox.json") -Value $firefoxManifest -Encoding UTF8
-
-$registrations = @(
-    "HKCU:\Software\Google\Chrome\NativeMessagingHosts\$hostName",
-    "HKCU:\Software\Microsoft\Edge\NativeMessagingHosts\$hostName",
-    "HKCU:\Software\Mozilla\NativeMessagingHosts\$hostName"
-)
-foreach ($key in $registrations) {
-    New-Item -Force -Path $key | Out-Null
-    $manifestPath = if ($key -like '*Mozilla*') {
-        Join-Path $manifestRoot "$hostName.firefox.json"
-    } else {
-        Join-Path $manifestRoot "$hostName.json"
+$distribution = (Resolve-Path -LiteralPath $DistributionDirectory).Path
+$launcher = Join-Path $distribution 'app/resources/native-messaging/MonicaBrowserNative.exe'
+if (-not (Test-Path -LiteralPath $launcher -PathType Leaf)) { throw 'The packaged browser native launcher is missing.' }
+$hostName = 'com.monicapass.kmp.credentials.native_v2'
+$manifestDirectory = Join-Path $env:LOCALAPPDATA 'Monica KMP/browser-native-v2'
+New-Item -ItemType Directory -Force -Path $manifestDirectory | Out-Null
+$manifestPath = Join-Path $manifestDirectory "$hostName.json"
+foreach ($browser in @('Google/Chrome', 'Microsoft/Edge')) {
+    $key = "HKCU:\Software\$browser\NativeMessagingHosts\$hostName"
+    if ((Test-Path -LiteralPath $key) -and (Get-Item -LiteralPath $key).GetValue('') -ne $manifestPath) {
+        throw 'An existing browser registration uses another manifest. Preserve it and review the registration first.'
     }
+}
+if (Test-Path -LiteralPath $manifestPath) {
+    $previous = Get-Content -LiteralPath $manifestPath -Raw | ConvertFrom-Json
+    if ($previous.name -ne $hostName -or $previous.type -ne 'stdio' -or
+        @($previous.allowed_origins).Count -ne 1 -or $previous.allowed_origins[0] -ne 'chrome-extension://ocblbekhljjegadaehklnpblapjnpeho/') {
+        throw 'An existing manifest has a different identity. Preserve it and review it first.'
+    }
+}
+$manifest = [ordered]@{name=$hostName;description='Monica KMP credential connection';path=$launcher;type='stdio';allowed_origins=@('chrome-extension://ocblbekhljjegadaehklnpblapjnpeho/')} | ConvertTo-Json
+[System.IO.File]::WriteAllText($manifestPath, $manifest, [System.Text.UTF8Encoding]::new($false))
+foreach ($browser in @('Google/Chrome', 'Microsoft/Edge')) {
+    $key = "HKCU:\Software\$browser\NativeMessagingHosts\$hostName"
+    New-Item -Force -Path $key | Out-Null
     Set-Item -LiteralPath $key -Value $manifestPath
 }
-
-$protocolKey = 'HKCU:\Software\Classes\monica-kmp'
-New-Item -Force -Path "$protocolKey\shell\open\command" | Out-Null
-Set-Item -LiteralPath $protocolKey -Value 'URL:Monica KMP Protocol'
-Set-ItemProperty -LiteralPath $protocolKey -Name 'URL Protocol' -Value ''
-Set-Item -LiteralPath "$protocolKey\shell\open\command" -Value ('"{0}" "%1"' -f $exePath)
-
-if (-not $NoStartup) {
-    $runKey = 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Run'
-    Set-ItemProperty -LiteralPath $runKey -Name 'Monica KMP' -Value ('"{0}" --startup' -f $exePath)
-}
-
-Write-Output "Installed $hostName native messaging and monica-kmp:// registration for the current user."
+Write-Output 'Registered the Monica KMP browser connection for the current user.'

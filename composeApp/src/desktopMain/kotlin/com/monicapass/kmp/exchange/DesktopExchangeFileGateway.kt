@@ -1,38 +1,46 @@
 package com.monicapass.kmp.exchange
 
 import java.io.File
+import java.awt.Component
+import java.io.IOException
+import java.util.concurrent.atomic.AtomicReference
 import javax.swing.JFileChooser
 import javax.swing.SwingUtilities
 import javax.swing.filechooser.FileNameExtensionFilter
+import java.nio.file.FileAlreadyExistsException
+import com.monicapass.kmp.platform.DesktopWorkspacePreferences
+import monica_kmp.composeapp.generated.resources.*
+import org.jetbrains.compose.resources.getString
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.suspendCancellableCoroutine
 import kotlinx.coroutines.withContext
 import kotlin.coroutines.resume
+import kotlin.coroutines.resumeWithException
 
-class DesktopExchangeFileGateway : ExchangeFileGateway {
-    override suspend fun open(types: List<ExchangeFileType>): ExchangeFile? {
-        val file = chooseFile(save = false, suggestedName = null, types = types) ?: return null
-        val bytes = withContext(Dispatchers.IO) { file.readBytes() }
-        return ExchangeFile(file.name, bytes)
-    }
+class DesktopExchangeFileGateway(
+    private val owner: Component,
+    private val workspacePreferences: DesktopWorkspacePreferences? = null,
+    private val chooserFactory: () -> JFileChooser = { DesktopExportFileChooser() },
+) : ExchangeFileGateway {
+    private val writer = DesktopExportFileWriter()
+    override suspend fun open(types: List<ExchangeFileType>): ExchangeFile? = openFile(types, null)
 
     override suspend fun openBounded(types: List<ExchangeFileType>, maxBytes: Int): ExchangeFile? {
         require(maxBytes > 0) { "Maximum file size must be positive" }
+        return openFile(types, maxBytes)
+    }
+
+    private suspend fun openFile(types: List<ExchangeFileType>, maxBytes: Int?): ExchangeFile? {
         val file = chooseFile(save = false, suggestedName = null, types = types) ?: return null
         return withContext(Dispatchers.IO) {
-            require(file.length() <= maxBytes.toLong()) { "Selected file exceeds the ${maxBytes / (1024 * 1024)} MiB limit" }
-            file.inputStream().use { input ->
-                val output = java.io.ByteArrayOutputStream(minOf(maxBytes, 64 * 1024))
-                val buffer = ByteArray(DEFAULT_BUFFER_SIZE)
-                var total = 0
-                while (true) {
-                    val read = input.read(buffer)
-                    if (read < 0) break
-                    total += read
-                    require(total <= maxBytes) { "Selected file exceeds the ${maxBytes / (1024 * 1024)} MiB limit" }
-                    output.write(buffer, 0, read)
-                }
-                ExchangeFile(file.name, output.toByteArray())
+            try {
+                val limit = ExchangeReadLimits.forSelection(types, file.name, maxBytes)
+                ExchangeFile(file.name, file.readExchangeBytes(limit))
+            } catch (cancelled: CancellationException) {
+                throw cancelled
+            } catch (failure: Exception) {
+                throw IOException(localizedExchangeReadError(failure), failure)
             }
         }
     }
@@ -44,41 +52,57 @@ class DesktopExchangeFileGateway : ExchangeFileGateway {
         } else {
             listOf(ExchangeFileType(extension.uppercase(), listOf(extension), listOf(request.mimeType)))
         }
-        val selected = chooseFile(save = true, suggestedName = request.suggestedName, types = types) ?: return null
-        val file = if (extension.isNotBlank() && !selected.name.endsWith(".$extension", ignoreCase = true)) {
-            File(selected.parentFile, "${selected.name}.$extension")
-        } else {
-            selected
-        }
-        withContext(Dispatchers.IO) {
-            file.parentFile?.mkdirs()
-            val temporary = File(file.parentFile, ".${file.name}.tmp")
-            temporary.writeBytes(request.bytes)
-            if (file.exists() && !file.delete()) error("Cannot replace ${file.name}")
-            if (!temporary.renameTo(file)) {
-                temporary.copyTo(file, overwrite = true)
-                temporary.delete()
-            }
+        val selected = chooseFile(save = true, suggestedName = request.suggestedName, types = types,
+            existsMessage = getString(Res.string.kmp_export_file_exists)) ?: return null
+        val file = desktopExportTarget(selected, request.suggestedName)
+        try {
+            writer.write(file.toPath(), request.bytes)
+        } catch (cancelled: CancellationException) {
+            throw cancelled
+        } catch (failure: Exception) {
+            val message = getString(if (failure is FileAlreadyExistsException) Res.string.kmp_export_file_exists else Res.string.kmp_export_save_failed)
+            throw IOException(message, failure)
         }
         return file.absolutePath
     }
 
-    private suspend fun chooseFile(
+    internal suspend fun chooseFile(
         save: Boolean,
         suggestedName: String?,
         types: List<ExchangeFileType>,
+        existsMessage: String? = null,
     ): File? = suspendCancellableCoroutine { continuation ->
+        val activeChooser = AtomicReference<JFileChooser?>(null)
+        continuation.invokeOnCancellation {
+            SwingUtilities.invokeLater { activeChooser.get()?.cancelSelection() }
+        }
         SwingUtilities.invokeLater {
             if (!continuation.isActive) return@invokeLater
-            val chooser = JFileChooser().apply {
-                isAcceptAllFileFilterUsed = true
-                suggestedName?.let { selectedFile = File(it) }
-                types.forEach { type ->
-                    addChoosableFileFilter(FileNameExtensionFilter(type.label, *type.extensions.toTypedArray()))
+            try {
+                val chooser = chooserFactory().apply {
+                    workspacePreferences?.directory(save)?.let { currentDirectory = it }
+                    if (save && this is DesktopExportFileChooser && suggestedName != null && existsMessage != null) {
+                        configureExport(suggestedName, existsMessage)
+                    }
+                    isAcceptAllFileFilterUsed = true
+                    suggestedName?.let { name -> selectedFile = File(currentDirectory, File(name).name) }
+                    types.forEach { type ->
+                        addChoosableFileFilter(FileNameExtensionFilter(type.label, *type.extensions.toTypedArray()))
+                    }
                 }
+                activeChooser.set(chooser)
+                if (!continuation.isActive) return@invokeLater
+                val result = if (save) chooser.showSaveDialog(owner) else chooser.showOpenDialog(owner)
+                // Remember the directory even after a user cancels; no file content is read or written.
+                chooser.currentDirectory?.let { workspacePreferences?.rememberDirectory(save, it) }
+                if (continuation.isActive) {
+                    continuation.resume(chooser.selectedFile.takeIf { result == JFileChooser.APPROVE_OPTION })
+                }
+            } catch (failure: Exception) {
+                if (continuation.isActive) continuation.resumeWithException(failure)
+            } finally {
+                activeChooser.set(null)
             }
-            val result = if (save) chooser.showSaveDialog(null) else chooser.showOpenDialog(null)
-            continuation.resume(chooser.selectedFile.takeIf { result == JFileChooser.APPROVE_OPTION })
         }
     }
 }

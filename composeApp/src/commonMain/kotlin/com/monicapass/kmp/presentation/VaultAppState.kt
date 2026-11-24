@@ -1,17 +1,28 @@
 package com.monicapass.kmp.presentation
 
+import com.monicapass.kmp.ui.password.PasswordDetailScope
+import com.monicapass.kmp.ui.password.resolvePasswordDetailScope
+
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import com.monicapass.kmp.domain.VaultEntry
 import com.monicapass.kmp.domain.VaultCategory
 import com.monicapass.kmp.domain.VaultAttachment
+import com.monicapass.kmp.domain.toEntry
+import com.monicapass.kmp.domain.localPasswordProjectIdentity
 import com.monicapass.kmp.domain.PasswordEntryDraft
 import com.monicapass.kmp.domain.PasswordGeneratorPolicy
 import com.monicapass.kmp.domain.PasswordSecurityReport
 import com.monicapass.kmp.domain.analyzePasswordSecurity
 import com.monicapass.kmp.domain.QrImportPreview
+import com.monicapass.kmp.domain.AuthenticatorMigrationPlan
+import com.monicapass.kmp.domain.AuthenticatorMigrationFailure
+import com.monicapass.kmp.domain.AuthenticatorMigrationException
+import com.monicapass.kmp.domain.AuthenticatorMigrationReviewChangedException
+import com.monicapass.kmp.domain.buildAuthenticatorMigrationPlan
 import com.monicapass.kmp.domain.parseQrImport
+import com.monicapass.kmp.domain.supportsOtpAuthExport
 import com.monicapass.kmp.domain.buildOtpAuthUri
 import com.monicapass.kmp.domain.VaultPasskey
 import com.monicapass.kmp.domain.VaultSecureItem
@@ -63,10 +74,12 @@ import com.monicapass.kmp.steam.SteamQrLoginResult
 import com.monicapass.kmp.steam.UnavailableSteamAuthenticationService
 import com.monicapass.kmp.send.BitwardenLoginResult
 import com.monicapass.kmp.platform.UpdateDelivery
+import com.monicapass.kmp.platform.isSupportedBoardingPass
 import com.monicapass.kmp.platform.UpdateRelease
 import com.monicapass.kmp.platform.UnavailableUpdateDelivery
 import com.monicapass.kmp.send.BitwardenFileSendDraft
 import com.monicapass.kmp.send.BitwardenSendConnection
+import com.monicapass.kmp.providers.providerIdentity
 import com.monicapass.kmp.send.BitwardenSendItem
 import com.monicapass.kmp.send.BitwardenSendPreferences
 import com.monicapass.kmp.send.BitwardenSendService
@@ -91,6 +104,8 @@ import com.monicapass.kmp.platform.UnavailableSecureSecretStore
 import com.monicapass.kmp.platform.ShareInput
 import com.monicapass.kmp.platform.QrScanner
 import com.monicapass.kmp.platform.UnavailableQrScanner
+import com.monicapass.kmp.platform.PhotoCaptureGateway
+import com.monicapass.kmp.platform.UnavailablePhotoCaptureGateway
 import com.monicapass.kmp.platform.DiscoveredApp
 import com.monicapass.kmp.platform.DiscoveredFavicon
 import com.monicapass.kmp.platform.PresentationDiscovery
@@ -104,82 +119,17 @@ import com.monicapass.kmp.platform.SshKeyResult
 import com.monicapass.kmp.platform.UnavailableSshKeyGenerator
 import com.monicapass.kmp.platform.BrowserBridgeCapability
 import com.monicapass.kmp.platform.renderQrCodePng
+import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
-
-enum class VaultDestination {
-    VAULT_V2,
-    PASSWORDS,
-    AUTHENTICATOR,
-    PASSKEY,
-    NOTES,
-    SEND,
-    WALLET,
-    GENERATOR,
-    STEAM,
-    SETTINGS,
-}
-
-enum class VaultThemeMode { SYSTEM, LIGHT, DARK }
-
-enum class SteamAuthenticationIssue { ACCOUNT_MISMATCH, TIMEOUT }
-
-enum class VaultLanguage(
-    val preferenceValue: String,
-    val languageCode: String,
-    val regionCode: String,
-) {
-    SYSTEM("SYSTEM", "", ""),
-    ENGLISH("en", "en", "US"),
-    CHINESE("zh", "zh", "CN"),
-    VIETNAMESE("vi", "vi", "VN"),
-    JAPANESE("ja", "ja", "JP"),
-    RUSSIAN("ru", "ru", "RU"),
-    ;
-
-    companion object {
-        fun fromPreference(value: String): VaultLanguage = entries.firstOrNull {
-            it.preferenceValue.equals(value, ignoreCase = true) || it.name.equals(value, ignoreCase = true)
-        } ?: SYSTEM
-    }
-}
-
-enum class PasswordSourceFilter { ALL, LOCAL, KEEPASS, BITWARDEN, MDBX }
-
-enum class VaultColorScheme {
-    DEFAULT,
-    OCEAN_BLUE,
-    SUNSET_ORANGE,
-    FOREST_GREEN,
-    TECH_PURPLE,
-    BLACK_MAMBA,
-    GREY_STYLE,
-    WATER_LILIES,
-    IMPRESSION_SUNRISE,
-    JAPANESE_BRIDGE,
-    HAYSTACKS,
-    ROUEN_CATHEDRAL,
-    PARLIAMENT_FOG,
-    CATPPUCCIN_LATTE,
-    CATPPUCCIN_FRAPPE,
-    CATPPUCCIN_MACCHIATO,
-    CATPPUCCIN_MOCHA,
-    CUSTOM,
-}
-
-private val DEFAULT_DESTINATIONS = listOf(
-    VaultDestination.VAULT_V2,
-    VaultDestination.PASSWORDS,
-    VaultDestination.AUTHENTICATOR,
-    VaultDestination.WALLET,
-    VaultDestination.PASSKEY,
-    VaultDestination.NOTES,
-    VaultDestination.SEND,
-    VaultDestination.STEAM,
-    VaultDestination.SETTINGS,
-)
+import kotlinx.coroutines.ensureActive
+import kotlinx.coroutines.currentCoroutineContext
+import kotlinx.coroutines.NonCancellable
+import kotlinx.coroutines.withContext
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 
 class VaultAppState(
     private val vault: SecureVaultService,
@@ -190,25 +140,55 @@ class VaultAppState(
     private val biometricAuthenticator: BiometricAuthenticator = UnavailableBiometricAuthenticator,
     private val secureSecretStore: SecureSecretStore = UnavailableSecureSecretStore,
     private val qrScanner: QrScanner = UnavailableQrScanner,
+    private val photoCaptureGateway: PhotoCaptureGateway = UnavailablePhotoCaptureGateway,
     private val presentationDiscovery: PresentationDiscovery = UnavailablePresentationDiscovery,
     private val scheduledBackupController: ScheduledBackupController = UnavailableScheduledBackupController,
     private val sshKeyGenerator: SshKeyGenerator = UnavailableSshKeyGenerator,
     val browserBridgeCapability: BrowserBridgeCapability = BrowserBridgeCapability(),
     private val steamCommunityService: SteamCommunityService = UnavailableSteamCommunityService,
     private val steamAuthenticationService: SteamAuthenticationService = UnavailableSteamAuthenticationService,
+    private val steamAccountSecurityService: com.monicapass.kmp.steam.SteamAccountSecurityService = com.monicapass.kmp.steam.UnavailableSteamAccountSecurityService,
     private val bitwardenSendService: BitwardenSendService = UnavailableBitwardenSendService,
+    val sendReceiverFactory: com.monicapass.kmp.send.receiver.SendReceiverFactory = com.monicapass.kmp.send.receiver.UnavailableSendReceiverFactory,
     private val updateDelivery: UpdateDelivery = UnavailableUpdateDelivery,
+    initialAppearance: VaultAppearance = VaultAppearance(),
+    localKeePassGateway: com.monicapass.kmp.providers.LocalKeePassGateway = com.monicapass.kmp.providers.UnavailableLocalKeePassGateway,
+    bitwardenVaultService: com.monicapass.kmp.providers.bitwarden.BitwardenVaultService = com.monicapass.kmp.providers.bitwarden.UnavailableBitwardenVaultService,
+    backupPayloadStore: com.monicapass.kmp.providers.backup.BackupPayloadStore = com.monicapass.kmp.providers.backup.UnavailableBackupPayloadStore,
+    val navigationPolicy: VaultNavigationPolicy = LocalNavigationPolicy,
+    mdbxGateway: com.monicapass.kmp.providers.mdbx.MdbxWorkspaceGateway = com.monicapass.kmp.providers.mdbx.UnavailableMdbxWorkspaceGateway,
+    cloudGateway: com.monicapass.kmp.providers.cloud.CloudGateway = com.monicapass.kmp.providers.cloud.UnavailableCloudGateway,
 ) {
+    fun currentEpochMillis(): Long = nowEpochMillis()
+    val providers = ProviderWorkspaceState(vault, scope, fileGateway, localKeePassGateway, bitwardenVaultService, onVaultRestored = ::lock,
+        backupPayloads = backupPayloadStore, backupClock = nowEpochMillis, onLocalChanged = ::refreshAll, mdbxGateway = mdbxGateway, cloudGateway = cloudGateway)
     var isInitialized by mutableStateOf(false)
+        private set
+    var initializationFailed by mutableStateOf(false)
         private set
     var vaultExists by mutableStateOf(false)
         private set
+    val desktopWorkspace = DesktopWorkspaceState()
+    val desktopSecurityTool = DesktopToolState()
     var isUnlocked by mutableStateOf(false)
         private set
     var isBusy by mutableStateOf(false)
         private set
     var autoLockSeconds by mutableStateOf(300)
         private set
+    var walletStackLoopEnabled by mutableStateOf(false)
+        private set
+    fun updateWalletStackLoopEnabled(enabled: Boolean) { walletStackLoopEnabled = enabled; persistUiPreferences() }
+    var oledPureBlackEnabled by mutableStateOf(initialAppearance.oledPureBlackEnabled)
+        private set
+    var interfaceScalePercent by mutableStateOf(100)
+        private set
+    var reduceAnimations by mutableStateOf(false)
+        private set
+
+    fun updateOledPureBlackEnabled(enabled: Boolean) { oledPureBlackEnabled = enabled; persistUiPreferences() }
+    fun updateInterfaceScalePercent(percent: Int) { interfaceScalePercent = percent.coerceIn(80, 120); persistUiPreferences() }
+    fun updateReduceAnimations(enabled: Boolean) { reduceAnimations = enabled; persistUiPreferences() }
     var clipboardClearSeconds by mutableStateOf(0)
         private set
     var accessError by mutableStateOf<String?>(null)
@@ -221,6 +201,8 @@ class VaultAppState(
         private set
     var exchangeError by mutableStateOf<String?>(null)
         private set
+    var localSteamExchangeIsExport by mutableStateOf(false)
+        private set
     var migrationPreview by mutableStateOf<MonicaMigrationPreview?>(null)
         private set
     private var pendingMigration: Pair<MonicaAndroidMigrationResult, PortableImportMode>? = null
@@ -228,12 +210,32 @@ class VaultAppState(
         private set
     var biometricEnabled by mutableStateOf(false)
         private set
+    val usesWindowsHello: Boolean get() = biometricAuthenticator.kind == com.monicapass.kmp.platform.BiometricAuthenticationKind.WINDOWS_HELLO
+    private val biometricSecretMutex = Mutex()
+    private var biometricRequestVersion = 0L
+    private var biometricAccessJob: Job? = null
+    private var biometricEnableJob: Job? = null
     var pendingShareInput by mutableStateOf<ShareInput?>(null)
         private set
     var qrScanAvailable by mutableStateOf(false)
         private set
     var pendingQrImport by mutableStateOf<QrImportPreview?>(null)
         private set
+    var pendingAuthenticatorMigration by mutableStateOf<AuthenticatorMigrationPlan?>(null)
+        private set
+    var authenticatorMigrationBusy by mutableStateOf(false)
+        private set
+    var authenticatorMigrationFailure by mutableStateOf<AuthenticatorMigrationFailure?>(null)
+        private set
+    var authenticatorMigrationSaveFailed by mutableStateOf(false)
+        private set
+    var authenticatorMigrationReviewChanged by mutableStateOf(false)
+        private set
+    var authenticatorMigrationImportedCount by mutableStateOf<Int?>(null)
+        private set
+    var passwordAuthenticatorMigrationCount by mutableStateOf<Int?>(null)
+        private set
+    private var authenticatorScanRequest = 0L
     var scheduledBackupSettings by mutableStateOf(ScheduledBackupSettings())
         private set
     var entries by mutableStateOf<List<VaultEntry>>(emptyList())
@@ -244,10 +246,28 @@ class VaultAppState(
         private set
     var passkeys by mutableStateOf<List<VaultPasskey>>(emptyList())
         private set
-    var selectedEntryId by mutableStateOf<String?>(null)
-        private set
-    var searchQuery by mutableStateOf("")
-    var isAddDialogOpen by mutableStateOf(false)
+    private var passwordViewGeneration by mutableStateOf(0L)
+    internal val passwordDetailGeneration: Long get() = passwordViewGeneration
+    private var selectedPasswordId by mutableStateOf<String?>(null)
+    var selectedEntryId: String?
+        get() = selectedPasswordId
+        private set(value) {
+            if (selectedPasswordId != value) passwordViewGeneration += 1
+            selectedPasswordId = value
+        }
+    private val destinationSearchQueries = androidx.compose.runtime.mutableStateMapOf<VaultDestination, String>()
+    var searchQuery: String
+        get() = destinationSearchQueries[currentDestination].orEmpty()
+        set(value) { destinationSearchQueries[currentDestination] = value }
+    private var passwordEditorOpen by mutableStateOf(false)
+    private var activePasswordContentEdit: PasswordContentEditSession? = null
+    var isAddDialogOpen: Boolean
+        get() = passwordEditorOpen
+        set(value) {
+            if (passwordEditorOpen != value) passwordViewGeneration += 1
+            passwordEditorOpen = value
+            if (!value) activePasswordContentEdit = null
+        }
     var isSecondaryEditorOpen by mutableStateOf(false)
         private set
     var secondaryEditorItemId by mutableStateOf<String?>(null)
@@ -256,7 +276,7 @@ class VaultAppState(
         private set
     var passkeyDetailItemId by mutableStateOf<String?>(null)
         private set
-    var currentDestination by mutableStateOf(VaultDestination.VAULT_V2)
+    var currentDestination by mutableStateOf(VaultDestination.PASSWORDS)
         private set
     var favoriteOnly by mutableStateOf(false)
     var notesOnly by mutableStateOf(false)
@@ -264,18 +284,40 @@ class VaultAppState(
     var attachmentsOnly by mutableStateOf(false)
     var selectedPasswordSource by mutableStateOf(PasswordSourceFilter.ALL)
     var selectedCategory by mutableStateOf<String?>(null)
-    var themeMode by mutableStateOf(VaultThemeMode.SYSTEM)
+    var themeMode by mutableStateOf(initialAppearance.themeMode)
         private set
     var language by mutableStateOf(VaultLanguage.SYSTEM)
         private set
-    var colorScheme by mutableStateOf(VaultColorScheme.DEFAULT)
+    var colorScheme by mutableStateOf(initialAppearance.colorScheme)
         private set
-    var customColorSeeds by mutableStateOf(CustomColorSeeds())
+    var customColorSeeds by mutableStateOf(initialAppearance.customColorSeeds.normalized())
         private set
-    var screenshotProtectionEnabled by mutableStateOf(false)
+    val appearance: VaultAppearance
+        get() = VaultAppearance(themeMode, colorScheme, customColorSeeds, oledPureBlackEnabled)
+    var screenshotProtectionEnabled by mutableStateOf(true)
         private set
-    var visibleDestinations by mutableStateOf(DEFAULT_DESTINATIONS)
+    var visibleDestinations by mutableStateOf(navigationPolicy.defaultDestinations)
         private set
+    var navigationDestinationOrder by mutableStateOf(navigationPolicy.originalDestinationOrder)
+        private set
+    var autoHideBottomNavWhenSingleTab by mutableStateOf(false)
+        private set
+    var settingsDetailVisible by mutableStateOf(false)
+        private set
+    fun updateSettingsDetailVisibility(visible: Boolean) { settingsDetailVisible = visible }
+    val shouldAutoHideBottomNavigation: Boolean
+        get() = autoHideBottomNavWhenSingleTab && visibleDestinations.count { it != VaultDestination.SETTINGS } == 1
+    var walletStacks by mutableStateOf<List<com.monicapass.kmp.domain.VaultWalletStack>>(emptyList())
+        private set
+    var noteTileOrder by mutableStateOf<List<String>>(emptyList())
+        private set
+    var walletItemOrder by mutableStateOf<List<String>>(emptyList())
+        private set
+    var authenticatorLayoutMode by mutableStateOf("LIST")
+        private set
+    var totpTimeOffsetSeconds by mutableStateOf(0)
+        private set
+
     var noteGridMode by mutableStateOf(true)
         private set
     var generatorHistory by mutableStateOf<List<GeneratedHistoryRecord>>(emptyList())
@@ -289,6 +331,8 @@ class VaultAppState(
 
     var steamNetworkBusy by mutableStateOf(false)
         private set
+    private var steamNativeReloadRequested by mutableStateOf(false)
+    val steamNativeReloading get() = steamNetworkBusy && steamNativeReloadRequested
     var steamNetworkError by mutableStateOf<String?>(null)
         private set
     var steamNetworkMessage by mutableStateOf<String?>(null)
@@ -309,6 +353,30 @@ class VaultAppState(
         private set
     var steamMarketSellResult by mutableStateOf<SteamMarketSellResult?>(null)
         private set
+    var steamPendingLogins by mutableStateOf<List<com.monicapass.kmp.steam.SteamPendingLogin>>(emptyList())
+        private set
+    var steamAuthorizedDevices by mutableStateOf<List<com.monicapass.kmp.steam.SteamAuthorizedDevice>>(emptyList())
+        private set
+    private var steamNetworkJob: Job? = null
+    var steamOperations by mutableStateOf(com.monicapass.kmp.steam.SteamOperationJournal())
+        private set
+    var steamReviewReady by mutableStateOf<Set<String>>(emptySet())
+        private set
+    var steamForeground by mutableStateOf(true)
+        private set
+    val steamOnlineAvailable get() = steamCommunityService !== UnavailableSteamCommunityService
+    fun pendingSteamAction(itemId: String?) = itemId?.let(::steamSession)?.steamId?.let { id ->
+        steamOperations.pending.firstOrNull { it.steamId == id }
+    }
+    fun updateSteamForeground(foreground: Boolean) {
+        if (steamForeground == foreground) return
+        steamForeground = foreground
+        if (!foreground) {
+            if (steamNativeSource != null) clearSteamNativeSource()
+            providers.mdbx.finishSteam()
+            clearSteamNetworkResults(); cancelSteamAuthentication(); steamEnrollmentUnsaved = null
+        }
+    }
     private var steamNetworkRequestToken = 0L
     val steamAuthenticationAvailable: Boolean
         get() = steamAuthenticationService !== UnavailableSteamAuthenticationService
@@ -328,6 +396,21 @@ class VaultAppState(
         private set
     private var steamAuthRequestToken = 0L
     private var steamAuthJob: Job? = null
+    private var steamAuthExpectedItem: VaultSecureItem? = null
+    private var steamAuthExpectedNative: com.monicapass.kmp.steam.NativeSteamAccount? = null
+    private var steamAuthExpectedGeneration: Long = -1L
+    private var steamCompletingNativeIdentity = false
+    var steamNativeIdentityReview by mutableStateOf<com.monicapass.kmp.steam.NativeSteamIdentityReview?>(null)
+        private set
+    /** Completion notice only; never a source lease or a grant for another operation. */
+    var steamCompletedNativeIdentityId by mutableStateOf<String?>(null)
+        private set
+    var steamNewAccountSession by mutableStateOf<SteamAuthenticatedSession?>(null)
+        private set
+    var steamEnrollments by mutableStateOf<List<com.monicapass.kmp.steam.SteamEnrollment>>(emptyList())
+        private set
+    var steamEnrollmentUnsaved by mutableStateOf<com.monicapass.kmp.steam.SteamEnrollmentUnsaved?>(null)
+        private set
     val bitwardenSendAvailable: Boolean
         get() = bitwardenSendService !== UnavailableBitwardenSendService
     var bitwardenSendPreferences by mutableStateOf(BitwardenSendPreferences())
@@ -336,6 +419,9 @@ class VaultAppState(
         get() = bitwardenSendPreferences.connection?.takeIf(BitwardenSendConnection::isConfigured)
     val bitwardenSends: List<BitwardenSendItem>
         get() = bitwardenSendPreferences.cachedItems
+    val bitwardenSendWriteFrozen get() = bitwardenSendPreferences.pendingOperation != null
+    var bitwardenSendReviewReady by mutableStateOf(false)
+        private set
     var bitwardenSendBusy by mutableStateOf(false)
         private set
     var bitwardenSendError by mutableStateOf<String?>(null)
@@ -350,7 +436,7 @@ class VaultAppState(
         private set
     private var bitwardenSendRequestToken = 0L
     private var bitwardenSendJob: Job? = null
-    enum class UpdateCheckStatus { IDLE, CHECKING, AVAILABLE, UP_TO_DATE, FAILED }
+    enum class UpdateCheckStatus { IDLE, CHECKING, AVAILABLE, UP_TO_DATE, CHANNEL_UNAVAILABLE, PLATFORM_UNAVAILABLE, FAILED }
     var updateCheckStatus by mutableStateOf(UpdateCheckStatus.IDLE)
         private set
     var updateRelease by mutableStateOf<UpdateRelease?>(null)
@@ -360,7 +446,7 @@ class VaultAppState(
     val updateDeliveryAvailable: Boolean
         get() = updateDelivery.isAvailable
     val navigationDestinationOptions: List<VaultDestination>
-        get() = DEFAULT_DESTINATIONS
+        get() = navigationPolicy.destinationOptions
 
     val selectedEntry: VaultEntry?
         get() = entries.firstOrNull { it.id == selectedEntryId }
@@ -397,21 +483,115 @@ class VaultAppState(
         get() = analyzePasswordSecurity(entries, nowEpochMillis())
 
     fun initialize() {
+        isInitialized = false
+        initializationFailed = false
         scope.launch {
             try {
                 vaultExists = vault.hasVault()
-                biometricAvailable = biometricAuthenticator.isAvailable
-                biometricEnabled = secureSecretStore.contains(BIOMETRIC_MASTER_ALIAS)
-                qrScanAvailable = qrScanner.isAvailable
-                scheduledBackupSettings = scheduledBackupController.load()
+                recoveryQuestions = vault.getRecoveryQuestions()
+                // Optional platform capabilities cannot block the master-password route.
+                // Hello's optional native probe must not hold the initial password page.
+                scope.launch { biometricAvailable = optionalCapability(false) { biometricAuthenticator.checkAvailability() } }
+                biometricEnabled = optionalCapability(false) { biometricSecretMutex.withLock { secureSecretStore.contains(BIOMETRIC_MASTER_ALIAS) } }
+                qrScanAvailable = optionalCapability(false) { qrScanner.isAvailable }
+                scheduledBackupSettings = optionalCapability(ScheduledBackupSettings()) { scheduledBackupController.load() }
             } catch (failure: CancellationException) {
                 throw failure
             } catch (failure: Throwable) {
                 accessError = failure.message ?: "无法读取保险库"
-                vaultExists = false
+                initializationFailed = true
             } finally {
                 isInitialized = true
             }
+        }
+    }
+
+    private suspend fun <T> optionalCapability(fallback: T, block: suspend () -> T): T = try {
+        block()
+    } catch (cancelled: CancellationException) {
+        throw cancelled
+    } catch (_: Exception) {
+        fallback
+    }
+
+    var recoveryQuestions by mutableStateOf<com.monicapass.kmp.domain.VaultRecoveryQuestions?>(null)
+        private set
+    suspend fun saveRecoveryQuestions(questions: com.monicapass.kmp.domain.VaultRecoveryQuestions, firstAnswer: String, secondAnswer: String): Boolean = runConfirmedSessionOperation {
+        val generation = uiGeneration
+        vault.setRecoveryQuestions(questions, firstAnswer, secondAnswer)
+        if (generation == uiGeneration && isUnlocked) recoveryQuestions = questions
+    }
+    suspend fun verifyRecoveryAnswers(firstAnswer: String, secondAnswer: String): Boolean {
+        val generation = uiGeneration
+        return try { vault.verifyRecoveryAnswers(firstAnswer, secondAnswer) && generation == uiGeneration }
+        catch (cancelled: CancellationException) { throw cancelled }
+        catch (failure: Exception) { if (generation == uiGeneration) accessError = failure.message; false }
+    }
+    suspend fun resetPasswordWithRecovery(firstAnswer: String, secondAnswer: String, newPassword: String, confirmation: String): Boolean {
+        if (isUnlocked || isBusy || newPassword != confirmation) return false
+        val generation = uiGeneration
+        isBusy = true
+        return try {
+            val success = vault.recoverMasterPassword(firstAnswer, secondAnswer, newPassword)
+            if (success && generation == uiGeneration) {
+                revokeBiometricRequests()
+                deleteBiometricSecret()
+                biometricEnabled = false
+                accessError = null
+            }
+            success && generation == uiGeneration
+        } catch (cancelled: CancellationException) { throw cancelled }
+        catch (failure: Exception) { if (generation == uiGeneration) accessError = failure.message; false }
+        finally { if (generation == uiGeneration) isBusy = false }
+    }
+
+    var quickSetupCompleted by mutableStateOf(false)
+        private set
+    var isQuickSetupVisible by mutableStateOf(false)
+        private set
+
+    fun openQuickSetup() { if (isUnlocked) isQuickSetupVisible = true }
+    fun completeQuickSetup() { launchInSession { finishQuickSetup() } }
+    suspend fun finishQuickSetup(): Boolean = runConfirmedSessionOperation {
+        val generation = uiGeneration
+        vault.saveUiPreferences(buildUiPreferences().copy(quickSetupCompleted = true))
+        if (generation != uiGeneration || !isUnlocked) throw com.monicapass.kmp.vault.VaultLockedException()
+        quickSetupCompleted = true
+        isQuickSetupVisible = false
+    }
+    fun updateQuickSetupNavigation(order: List<VaultDestination>, visible: List<VaultDestination>) {
+        launchInSession { applyQuickSetupNavigation(order, visible) }
+    }
+    suspend fun applyQuickSetupNavigation(order: List<VaultDestination>, visible: List<VaultDestination>): Boolean =
+        applyNavigationSettings(order, visible, false)
+
+    suspend fun applyNavigationSettings(order: List<VaultDestination>, visible: List<VaultDestination>, autoHide: Boolean = autoHideBottomNavWhenSingleTab,
+        keepCurrentDestination: Boolean = false): Boolean = runConfirmedSessionOperation {
+        val generation = uiGeneration
+        val normalizedOrder = navigationPolicy.normalizeDestinationOrder(order)
+        val shown = visible.toSet()
+        require(normalizedOrder.any { it in shown }) { "At least one tab must remain visible" }
+        val next = navigationPolicy.normalizeDestinations(normalizedOrder.filter { it in shown })
+        vault.saveUiPreferences(buildUiPreferences().copy(destinationOrder = next.map(VaultDestination::name),
+            navigationDestinationOrder = normalizedOrder.map(VaultDestination::name), autoHideBottomNavWhenSingleTab = autoHide))
+        if (generation != uiGeneration || !isUnlocked) throw com.monicapass.kmp.vault.VaultLockedException()
+        navigationDestinationOrder = normalizedOrder
+        visibleDestinations = next
+        autoHideBottomNavWhenSingleTab = autoHide
+        if (!keepCurrentDestination && currentDestination !in visibleDestinations) currentDestination = visibleDestinations.first()
+    }
+
+    private suspend fun runConfirmedSessionOperation(block: suspend () -> Unit): Boolean {
+        if (!isUnlocked) return false
+        val generation = uiGeneration
+        operationError = null
+        return try {
+            block()
+            generation == uiGeneration && isUnlocked
+        } catch (cancelled: CancellationException) { throw cancelled }
+        catch (failure: Exception) {
+            if (generation == uiGeneration && isUnlocked) operationError = failure.message
+            false
         }
     }
 
@@ -424,6 +604,9 @@ class VaultAppState(
             when (val result = vault.create(masterPassword)) {
                 VaultCreateResult.Success -> {
                     vaultExists = true
+                    vault.saveUiPreferences(vault.getUiPreferences().copy(generator = com.monicapass.kmp.domain.originalGeneratorDefaults(),
+                        destinationOrder = navigationPolicy.originalDefaultDestinations.map(VaultDestination::name),
+                        navigationDestinationOrder = navigationPolicy.originalDestinationOrder.map(VaultDestination::name)))
                     loadUnlockedEntries()
                 }
                 VaultCreateResult.AlreadyExists -> {
@@ -453,30 +636,56 @@ class VaultAppState(
         }
     }
 
+    fun changeMasterPassword(oldPassword: String, newPassword: String, confirmation: String) {
+        launchInSession { changeMasterPasswordConfirmed(oldPassword, newPassword, confirmation) }
+    }
+    suspend fun changeMasterPasswordConfirmed(oldPassword: String, newPassword: String, confirmation: String): Boolean = runConfirmedSessionOperation {
+        require(newPassword == confirmation) { "Passwords do not match" }
+        vault.changeMasterPassword(oldPassword, newPassword)
+        revokeBiometricRequests()
+        biometricEnabled = false
+        deleteBiometricSecret()
+    }
+
     fun unlockWithBiometric() {
-        if (!biometricAvailable || isBusy) return
+        if (!biometricAvailable || !biometricEnabled || isBusy || isUnlocked) return
+        val generation = uiGeneration
+        val request = ++biometricRequestVersion
+        val vaultGeneration = vault.sessionGeneration
         launchAccessOperation {
-            if (!biometricAuthenticator.authenticate("验证身份以解锁保险库")) {
-                accessError = "生物识别验证未通过"
-                return@launchAccessOperation
-            }
-            val passwordBytes = secureSecretStore.get(BIOMETRIC_MASTER_ALIAS)
-                ?: run {
-                    biometricEnabled = false
-                    accessError = "生物识别凭据不存在，请使用主密码"
+            biometricAccessJob = currentCoroutineContext()[Job]
+            try {
+                ensureBiometricRequest(generation, request)
+                val accepted = biometricAuthenticator.authenticate("验证身份以解锁 Monica 保险库")
+                ensureBiometricRequest(generation, request)
+                if (!accepted) {
+                    accessError = if (usesWindowsHello) "Windows Hello 验证未通过，请使用主密码" else "生物识别验证未通过"
                     return@launchAccessOperation
                 }
-            try {
-                when (vault.unlock(passwordBytes.decodeToString())) {
-                    VaultOpenResult.Success -> loadUnlockedEntries()
-                    else -> {
-                        secureSecretStore.delete(BIOMETRIC_MASTER_ALIAS)
+                val result = biometricSecretMutex.withLock {
+                    ensureBiometricRequest(generation, request)
+                    secureSecretStore.withSecret(BIOMETRIC_MASTER_ALIAS) { passwordBytes ->
+                        currentCoroutineContext().ensureActive()
+                        if (passwordBytes == null) null
+                        else vault.unlock(passwordBytes.decodeToString(), expectedSessionGeneration = vaultGeneration)
+                    }.also { ensureBiometricRequest(generation, request) }
+                }
+                when (result) {
+                    VaultOpenResult.Success -> { ensureBiometricRequest(generation, request); loadUnlockedEntries() }
+                    null -> {
+                        biometricEnabled = false
+                        accessError = "生物识别凭据不存在，请使用主密码"
+                    }
+                    VaultOpenResult.InvalidCredentials -> {
+                        deleteBiometricSecret()
+                        ensureBiometricRequest(generation, request)
                         biometricEnabled = false
                         accessError = "生物识别凭据已失效，请使用主密码"
                     }
+                    else -> accessError = "无法读取保险库，请使用主密码重试"
                 }
             } finally {
-                passwordBytes.fill(0)
+                if (biometricAccessJob === currentCoroutineContext()[Job]) biometricAccessJob = null
             }
         }
     }
@@ -486,67 +695,277 @@ class VaultAppState(
             exchangeError = "当前设备不支持生物识别"
             return
         }
+        if (biometricEnabled || exchangeBusy || isBusy || !isUnlocked) return
+        val generation = uiGeneration
+        val request = ++biometricRequestVersion
+        val vaultGeneration = vault.sessionGeneration
         launchExchange {
-            require(vault.isUnlocked) { "请先解锁保险库" }
-            require(vault.verifyMasterPassword(masterPassword)) { "主密码错误" }
-            require(biometricAuthenticator.authenticate("确认启用 Monica Pass 生物识别解锁")) {
-                "生物识别验证未通过"
-            }
-            val passwordBytes = masterPassword.encodeToByteArray()
+            biometricEnableJob = currentCoroutineContext()[Job]
             try {
-                secureSecretStore.put(BIOMETRIC_MASTER_ALIAS, passwordBytes)
+                ensureBiometricRequest(generation, request, requireUnlocked = true)
+                val passwordAccepted = vault.verifyMasterPassword(masterPassword)
+                ensureBiometricRequest(generation, request, requireUnlocked = true)
+                require(passwordAccepted) { "主密码错误" }
+                val accepted = biometricAuthenticator.authenticate("确认启用 Monica 保险库快捷解锁")
+                ensureBiometricRequest(generation, request, requireUnlocked = true)
+                require(accepted) { if (usesWindowsHello) "Windows Hello 验证未通过" else "生物识别验证未通过" }
+                val passwordBytes = masterPassword.encodeToByteArray()
+                try {
+                    biometricSecretMutex.withLock {
+                        ensureBiometricRequest(generation, request, requireUnlocked = true)
+                        var committed = false
+                        try {
+                            // Install rollback before put dispatches. The same alias lease
+                            // prevents this old cleanup from deleting a later enablement.
+                            withContext(NonCancellable) {
+                                if (generation != uiGeneration || request != biometricRequestVersion ||
+                                    !vault.isUnlocked || vaultGeneration != vault.sessionGeneration) throw CancellationException()
+                                secureSecretStore.put(BIOMETRIC_MASTER_ALIAS, passwordBytes)
+                            }
+                            ensureBiometricRequest(generation, request, requireUnlocked = true)
+                            if (vaultGeneration != vault.sessionGeneration) throw CancellationException()
+                            biometricEnabled = true
+                            committed = true
+                        } finally {
+                            if (!committed) withContext(NonCancellable) { secureSecretStore.delete(BIOMETRIC_MASTER_ALIAS) }
+                        }
+                    }
+                } finally { passwordBytes.fill(0) }
+                if (usesWindowsHello) "Windows Hello 解锁已启用" else "生物识别解锁已启用"
             } finally {
-                passwordBytes.fill(0)
+                if (biometricEnableJob === currentCoroutineContext()[Job]) biometricEnableJob = null
             }
-            biometricEnabled = true
-            "生物识别解锁已启用"
         }
     }
 
-    fun disableBiometric() = launchExchange {
-        secureSecretStore.delete(BIOMETRIC_MASTER_ALIAS)
+    fun disableBiometric() {
+        biometricRequestVersion++
+        biometricEnableJob?.cancel()
+        biometricAccessJob?.let { job ->
+            job.cancel()
+            if (accessJob === job) { accessJob = null; isBusy = false }
+        }
         biometricEnabled = false
-        "生物识别解锁已关闭"
+        val generation = uiGeneration
+        // Start the ordered removal even if a pending enablement is being cancelled.
+        scope.launch(start = CoroutineStart.UNDISPATCHED) {
+            try {
+                deleteBiometricSecret()
+                if (generation == uiGeneration) exchangeMessage = if (usesWindowsHello) "Windows Hello 解锁已关闭" else "生物识别解锁已关闭"
+            } catch (failure: Exception) {
+                if (generation == uiGeneration) exchangeError = "无法移除快捷解锁凭据，请重试"
+            }
+        }
+    }
+
+    private suspend fun ensureBiometricRequest(generation: Long, request: Long, requireUnlocked: Boolean = false) {
+        currentCoroutineContext().ensureActive()
+        if (generation != uiGeneration || request != biometricRequestVersion ||
+            requireUnlocked && (!isUnlocked || !vault.isUnlocked)) throw CancellationException("Biometric request is no longer current")
+    }
+
+    private suspend fun deleteBiometricSecret() = withContext(NonCancellable) {
+        biometricSecretMutex.withLock { secureSecretStore.delete(BIOMETRIC_MASTER_ALIAS) }
+    }
+
+    private fun revokeBiometricRequests() {
+        biometricRequestVersion++
+        biometricAccessJob?.cancel()
+        biometricEnableJob?.cancel()
     }
 
     fun receiveShareInput(input: ShareInput) {
+        if (pendingShareInput !== input) releaseDesktopDrop()
         pendingShareInput = input
     }
 
     fun dismissShareInput() {
+        releaseDesktopDrop()
         pendingShareInput = null
     }
 
-    fun scanQrCode() {
-        scope.launch {
+    private var ownedDesktopDrop: ShareInput? = null
+    private fun releaseDesktopDrop() { ownedDesktopDrop?.bytes?.fill(0); ownedDesktopDrop = null }
+    val canReceiveDesktopDrop: Boolean get() = isUnlocked && !isBusy && !exchangeBusy && !editorSaveBusy &&
+        !isAddDialogOpen && !isSecondaryEditorOpen && pendingShareInput == null && pendingMigration == null
+    fun receiveDesktopDrop(fileName: String, read: suspend () -> ByteArray): Boolean {
+        if (!canReceiveDesktopDrop || !fileName.endsWith(".csv", true) && !fileName.endsWith(".json", true)) return false
+        val generation = uiGeneration
+        launchExchange {
+            val bytes = read()
+            if (generation != uiGeneration || !isUnlocked || isAddDialogOpen || isSecondaryEditorOpen || pendingShareInput != null) {
+                bytes.fill(0)
+            } else {
+                val input = ShareInput(if (fileName.endsWith(".csv", true)) "text/csv" else "application/json", fileName = fileName, bytes = bytes)
+                receiveShareInput(input)
+                ownedDesktopDrop = input
+            }
+            null
+        }
+        return true
+    }
+
+    fun scanQrCode(categoryId: String? = null) {
+        if (!isUnlocked || authenticatorMigrationBusy) return
+        val request = ++authenticatorScanRequest
+        val generation = uiGeneration
+        launchInSession {
             persistOperation {
                 require(qrScanner.isAvailable) { "当前设备没有可用相机" }
                 val payload = qrScanner.scan() ?: return@persistOperation
-                pendingQrImport = parseQrImport(payload, vault::createEntryId, nowEpochMillis())
+                if (generation == uiGeneration && isUnlocked && request == authenticatorScanRequest) previewQrPayload(payload, categoryId)
             }
         }
     }
 
-    fun scanAuthenticatorForEditor(onResult: (VaultSecureItem) -> Unit) {
-        scope.launch {
+    fun scanAuthenticatorForEditor(categoryId: String? = null, onResult: (VaultSecureItem) -> Unit) {
+        if (!isUnlocked || authenticatorMigrationBusy) return
+        val request = ++authenticatorScanRequest
+        val generation = uiGeneration
+        launchInSession {
             persistOperation {
                 require(qrScanner.isAvailable) { "当前设备没有可用相机" }
                 val payload = qrScanner.scan() ?: return@persistOperation
-                val preview = parseQrImport(payload, vault::createEntryId, nowEpochMillis())
-                require(preview is QrImportPreview.Authenticator) { "二维码不是受支持的验证器" }
-                onResult(preview.item)
+                if (generation == uiGeneration && isUnlocked && request == authenticatorScanRequest) previewAuthenticatorForEditor(payload, categoryId, onResult)
             }
         }
     }
 
-    fun previewQrPayload(payload: String) {
+    /** The password OTP field fills only its draft, including the first entry of a migration QR. */
+    fun scanPasswordAuthenticatorForEditor(onResult: (VaultSecureItem) -> Unit) {
+        if (!isUnlocked || !isAddDialogOpen || editorSaveBusy || authenticatorMigrationBusy) return
+        val request = ++authenticatorScanRequest
+        val generation = uiGeneration
+        passwordAuthenticatorMigrationCount = null
+        operationError = null
+        fun isCurrentRequest() = generation == uiGeneration && isUnlocked && isAddDialogOpen && !editorSaveBusy &&
+            currentDestination == VaultDestination.PASSWORDS && request == authenticatorScanRequest
+        launchInSession {
+            try {
+                require(qrScanner.isAvailable) { "当前设备没有可用相机" }
+                val payload = qrScanner.scan() ?: return@launchInSession
+                if (!isCurrentRequest()) return@launchInSession
+                when (val preview = parseQrImport(payload, vault::createEntryId, nowEpochMillis())) {
+                    is QrImportPreview.Authenticator -> onResult(preview.item)
+                    is QrImportPreview.AuthenticatorBatch -> {
+                        onResult(preview.items.first())
+                        passwordAuthenticatorMigrationCount = preview.items.size
+                    }
+                    else -> error("二维码不是受支持的验证器")
+                }
+            } catch (cancelled: CancellationException) {
+                throw cancelled
+            } catch (failure: AuthenticatorMigrationException) {
+                if (isCurrentRequest()) authenticatorMigrationFailure = failure.reason
+            } catch (failure: Exception) {
+                if (isCurrentRequest()) operationError = failure.message ?: "无法解析二维码内容"
+            }
+        }
+    }
+
+    fun cancelPasswordAuthenticatorScan() {
+        authenticatorScanRequest++
+        passwordAuthenticatorMigrationCount = null
+    }
+
+    fun previewQrPayload(payload: String, categoryId: String? = null) {
+        if (!isUnlocked || authenticatorMigrationBusy) return
+        authenticatorScanRequest++
         runCatching {
             parseQrImport(payload, vault::createEntryId, nowEpochMillis())
         }.onSuccess { preview ->
-            pendingQrImport = preview
+            if (preview is QrImportPreview.AuthenticatorBatch) previewAuthenticatorMigration(preview.items, categoryId, false)
+            else pendingQrImport = preview
             operationError = null
         }.onFailure { failure ->
-            operationError = failure.message ?: "无法解析二维码内容"
+            if (failure is AuthenticatorMigrationException) authenticatorMigrationFailure = failure.reason
+            else operationError = failure.message ?: "无法解析二维码内容"
+        }
+    }
+
+    fun previewAuthenticatorForEditor(payload: String, categoryId: String?, onSingle: (VaultSecureItem) -> Unit): Boolean {
+        if (!isUnlocked || authenticatorMigrationBusy) return false
+        authenticatorScanRequest++
+        return try {
+            when (val preview = parseQrImport(payload, vault::createEntryId, nowEpochMillis())) {
+                is QrImportPreview.Authenticator -> onSingle(preview.item)
+                is QrImportPreview.AuthenticatorBatch -> previewAuthenticatorMigration(preview.items, categoryId, true)
+                else -> error("二维码不是受支持的验证器")
+            }
+            true
+        } catch (failure: AuthenticatorMigrationException) {
+            authenticatorMigrationFailure = failure.reason
+            false
+        } catch (_: Exception) {
+            authenticatorMigrationFailure = AuthenticatorMigrationFailure.MALFORMED
+            false
+        }
+    }
+
+    private fun previewAuthenticatorMigration(items: List<VaultSecureItem>, categoryId: String?, fromEditor: Boolean) {
+        val firstSortOrder = (secureItems.maxOfOrNull { it.sortOrder } ?: -1) + 1
+        val candidates = items.mapIndexed { index, item -> item.copy(categoryId = categoryId, sortOrder = firstSortOrder + index) }
+        pendingQrImport = null
+        pendingAuthenticatorMigration = buildAuthenticatorMigrationPlan(candidates, secureItems, vault.sessionGeneration, fromEditor)
+        authenticatorMigrationSaveFailed = false
+        authenticatorMigrationReviewChanged = false
+    }
+
+    fun dismissAuthenticatorMigration() {
+        if (!authenticatorMigrationBusy) {
+            authenticatorScanRequest++
+            pendingAuthenticatorMigration = null
+            authenticatorMigrationSaveFailed = false
+            authenticatorMigrationReviewChanged = false
+        }
+    }
+
+    fun dismissAuthenticatorMigrationMessage() {
+        authenticatorMigrationFailure = null
+        authenticatorMigrationImportedCount = null
+        passwordAuthenticatorMigrationCount = null
+    }
+
+    fun confirmAuthenticatorMigration(selectedIds: Set<String>) {
+        val plan = pendingAuthenticatorMigration ?: return
+        if (!isUnlocked || authenticatorMigrationBusy) return
+        val selection = selectedIds.toSet()
+        authenticatorMigrationBusy = true
+        authenticatorMigrationSaveFailed = false
+        authenticatorMigrationReviewChanged = false
+        val generation = uiGeneration
+        launchInSession {
+            try {
+                val count = vault.importAuthenticatorMigrationBatch(plan, selection)
+                if (generation != uiGeneration || !isUnlocked || pendingAuthenticatorMigration !== plan) return@launchInSession
+                refreshAll()
+                if (generation != uiGeneration || !isUnlocked) return@launchInSession
+                pendingAuthenticatorMigration = null
+                authenticatorMigrationImportedCount = count
+                if (plan.fromEditor) closeSecondaryEditor()
+            } catch (cancelled: CancellationException) {
+                throw cancelled
+            } catch (_: AuthenticatorMigrationReviewChangedException) {
+                if (generation == uiGeneration && isUnlocked) {
+                    val refreshed = try { refreshAll(); true } catch (cancelled: CancellationException) { throw cancelled }
+                    catch (_: Exception) {
+                        if (generation == uiGeneration && isUnlocked) {
+                            if (!vault.isUnlocked) lock() else authenticatorMigrationSaveFailed = true
+                        }
+                        false
+                    }
+                    if (refreshed && generation == uiGeneration && isUnlocked) {
+                        pendingAuthenticatorMigration = buildAuthenticatorMigrationPlan(plan.items, secureItems, vault.sessionGeneration, plan.fromEditor)
+                        authenticatorMigrationReviewChanged = true
+                    }
+                }
+            } catch (_: Exception) {
+                if (generation == uiGeneration && isUnlocked) {
+                    if (!vault.isUnlocked) lock() else authenticatorMigrationSaveFailed = true
+                }
+            } finally {
+                if (generation == uiGeneration) authenticatorMigrationBusy = false
+            }
         }
     }
 
@@ -554,66 +973,301 @@ class VaultAppState(
         val item = secureItems.firstOrNull { it.id == itemId && !it.isDeleted }
             ?: error("验证器不存在")
         val data = item.authenticator ?: error("验证器数据无效")
+        require(supportsOtpAuthExport(data)) { "此验证器类型不能无损导出为 otpauth 二维码" }
         val fileName = item.title.filter { it.isLetterOrDigit() || it == '-' || it == '_' }
             .ifBlank { "authenticator" }
-        val path = fileGateway.save(
-            ExchangeSaveRequest(
-                suggestedName = "$fileName-qr.png",
-                bytes = renderQrCodePng(buildOtpAuthUri(data)),
-                mimeType = "image/png",
-            ),
-        ) ?: return@launchExchange null
+        val bytes = renderQrCodePng(buildOtpAuthUri(data.copy(accountName = data.accountName.ifBlank { item.title })))
+        val path = try { fileGateway.save(ExchangeSaveRequest("$fileName-qr.png", bytes, "image/png")) }
+            finally { bytes.fill(0) }
+        if (path == null) return@launchExchange null
+
         "二维码已导出到 $path"
     }
 
-    fun importSteamMaFile() = launchExchange {
-        val source = fileGateway.open(
-            listOf(
-                ExchangeFileType(
-                    label = "Steam maFile",
-                    extensions = listOf("maFile", "json"),
-                    mimeTypes = listOf("application/json", "text/plain"),
-                ),
-            ),
-        ) ?: return@launchExchange null
-        val payload = SteamMaFileParser.parse(source.bytes, source.displayName)
-        val now = nowEpochMillis()
-        val title = payload.displayName.ifBlank { payload.accountName.ifBlank { payload.steamId.ifBlank { "Steam" } } }
-        val item = VaultSecureItem(
-            id = vault.createEntryId(),
-            itemType = VaultSecureItemType.AUTHENTICATOR,
-            title = title,
-                authenticator = VaultAuthenticatorData(
-                secret = "steam://${payload.sharedSecretBase64}",
-                issuer = "Steam",
-                accountName = payload.accountName.ifBlank { payload.steamId },
-                period = 30,
-                digits = 5,
-                otpType = VaultOtpType.STEAM,
-                link = "https://store.steampowered.com",
-                associatedApp = "com.valvesoftware.android.steam.community",
-                    steamFingerprint = payload.fingerprint,
-                    steamId = payload.steamId,
-                    steamDeviceId = payload.deviceId,
-                steamSerialNumber = payload.serialNumber,
-                steamSharedSecretBase64 = payload.sharedSecretBase64,
-                steamRevocationCode = payload.revocationCode,
-                steamIdentitySecret = payload.identitySecret,
-                    steamTokenGid = payload.tokenGid,
-                    steamAccessToken = payload.accessToken,
-                    steamRefreshToken = payload.refreshToken,
-                    steamLoginSecure = payload.steamLoginSecure,
-                    steamSessionId = payload.sessionId,
-                    steamRawJson = payload.rawJson,
-                ),
-        )
-        vault.saveSecureItem(item, now)
-        refreshAll()
-        "已导入 Steam Guard：$title"
+    suspend fun scanWalletBarcode(): com.monicapass.kmp.domain.VaultBoardingPassBarcode? {
+        if (!isUnlocked) return null
+        val generation = uiGeneration
+        val result = if (qrScanner.isAvailable) qrScanner.scanBoardingPass() else {
+            val selected = fileGateway.open(listOf(IMAGE_ATTACHMENT_FILE_TYPE)) ?: return null
+            try {
+                require(selected.bytes.size <= MAX_ATTACHMENT_BYTES)
+                com.monicapass.kmp.platform.decodeBarcodeImage(selected.bytes)
+            } finally { selected.bytes.fill(0) }
+        }
+        if (generation != uiGeneration || !isUnlocked) return null
+        return result?.takeIf { it.isSupportedBoardingPass() }
+            ?.let { com.monicapass.kmp.domain.VaultBoardingPassBarcode(it.rawValue, it.format) }
+    }
+
+    fun importSteamMaFile(password: String = "", useManifest: Boolean = false) = launchExchange {
+        localSteamExchangeIsExport = false
+        val generation = vault.sessionGeneration
+        val uiRequest = uiGeneration
+        val expectedItems = vault.getSecureItems()
+        val source = fileGateway.openBounded(listOf(ExchangeFileType(
+            label = "Steam maFile", extensions = listOf("maFile", "json"),
+            mimeTypes = listOf("application/json", "text/plain"),
+        )), com.monicapass.kmp.exchange.LocalSteamImportPolicy.MAX_BYTES) ?: return@launchExchange null
+        try {
+            val manifest = if (useManifest) fileGateway.openBounded(listOf(ExchangeFileType(
+                label = "SDA manifest.json", extensions = listOf("json"), mimeTypes = listOf("application/json", "text/plain"),
+            )), com.monicapass.kmp.exchange.LocalSteamImportPolicy.MAX_BYTES) ?: return@launchExchange null else null
+            try {
+                val payload = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.Default) {
+                    com.monicapass.kmp.exchange.LocalSteamFileCodec.decode(source.bytes, source.displayName, manifest?.bytes, password)
+                }
+                if (uiRequest != uiGeneration || !isUnlocked) return@launchExchange null
+                val item = vault.upsertLocalSteamImport(payload, expectedItems, generation, nowEpochMillis())
+                if (uiRequest != uiGeneration || !isUnlocked) return@launchExchange null
+                refreshAll()
+                "已导入 Steam Guard：${item.title}"
+            } finally { manifest?.bytes?.fill(0) }
+        } catch (cancelled: CancellationException) {
+            throw cancelled
+        } catch (failure: Exception) {
+            if (uiRequest == uiGeneration && !vault.isUnlocked) lock()
+            throw failure
+        } finally { source.bytes.fill(0) }
+    }
+
+    fun exportLocalSteamMaFile(id: String) = launchExchange {
+        localSteamExchangeIsExport = true
+        val item = requireNotNull(secureItems.firstOrNull { it.id == id && !it.isDeleted })
+        val bytes = com.monicapass.kmp.exchange.LocalSteamFileCodec.encode(item)
+        try {
+            fileGateway.save(ExchangeSaveRequest(
+                com.monicapass.kmp.exchange.LocalSteamFileCodec.fileName(item), bytes, "application/json",
+            )) ?: return@launchExchange null
+            "Steam maFile 已导出"
+        } finally { bytes.fill(0) }
+    }
+
+    val localSteamEditGeneration: Long get() = vault.sessionGeneration
+
+    suspend fun saveLocalSteamKeyOnly(account: String, secret: String, remark: String,
+        expectedItems: List<VaultSecureItem>, expectedGeneration: Long): Boolean = localSteamEdit(expectedGeneration) {
+        val payload = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.Default) {
+            localSteamKeyOnlyPayload(account, secret, remark)
+        }
+        vault.upsertLocalSteamImport(payload, expectedItems, expectedGeneration, nowEpochMillis())
+    }
+
+    suspend fun saveLocalSteamRemark(expectedItem: VaultSecureItem, remark: String,
+        expectedGeneration: Long): Boolean = localSteamEdit(expectedGeneration) {
+        vault.updateLocalSteamRemark(expectedItem, remark, expectedGeneration, nowEpochMillis())
+    }
+
+    internal suspend fun saveLocalSteamBinding(expectedItem: VaultSecureItem, expectedTarget: VaultEntry?,
+        expectedGeneration: Long): Boolean = localSteamEdit(expectedGeneration) {
+        vault.updateLocalSteamBinding(expectedItem, expectedTarget, expectedGeneration, nowEpochMillis())
+    }
+
+    private suspend fun localSteamEdit(expectedGeneration: Long, action: suspend () -> Unit): Boolean {
+        if (!isUnlocked || vault.sessionGeneration != expectedGeneration) return false
+        val request = uiGeneration
+        return try {
+            action()
+            if (request != uiGeneration || !isUnlocked) false else { refreshAll(); true }
+        } catch (cancelled: CancellationException) { throw cancelled }
+        catch (_: Exception) {
+            if (request == uiGeneration && !vault.isUnlocked) lock()
+            false
+        }
+    }
+
+    internal suspend fun moveLocalSteamItems(ids: Set<String>, target: VaultCategory?, expectedItems: List<VaultSecureItem>,
+        expectedGeneration: Long): Boolean = localSteamEdit(expectedGeneration) {
+        vault.moveLocalSteamItems(ids, target, expectedItems, expectedGeneration, nowEpochMillis())
+    }
+
+    internal suspend fun applyLocalSteamSortOrders(orderedIds: List<String>, expectedItems: List<VaultSecureItem>,
+        expectedGeneration: Long): Boolean {
+        val request = uiGeneration
+        operationError = null
+        val saved = localSteamEdit(expectedGeneration) {
+            vault.reorderLocalSteamAccounts(orderedIds, expectedItems, expectedGeneration, nowEpochMillis())
+        }
+        if (!saved && request == uiGeneration && isUnlocked) operationError = "Steam order could not be saved; review the current accounts and retry"
+        return saved
+    }
+
+    var steamNativeSource by mutableStateOf<com.monicapass.kmp.steam.NativeSteamSource?>(null)
+        private set
+    private var nativeSteamAccounts by mutableStateOf<List<com.monicapass.kmp.steam.NativeSteamAccount>>(emptyList())
+    private var nativeSteamSourceRejected by mutableStateOf(false)
+    internal val nativeSteamGuard = com.monicapass.kmp.steam.NativeSteamGuard(
+        accounts = { if (steamNativeSourceCurrent) nativeSteamAccounts else emptyList() },
+        reject = { rejectNativeSteamSource(IllegalArgumentException("Source validation failed", it)) }, offset = { totpTimeOffsetSeconds },
+        nextWhenExpiring = { uiCustomizationPreferences.copyNextCodeWhenExpiring })
+    val steamNativeSourceCurrent get() = steamNativeSource?.current == true && !nativeSteamSourceRejected && isUnlocked && steamForeground
+    // Online content search must not revoke the selected account or its loaded results.
+    val steamOnlineAccounts: List<com.monicapass.kmp.steam.SteamOnlineAccount> get() =
+        if (steamNativeSource != null) {
+            if (steamNativeSourceCurrent) nativeSteamAccounts.map { it.online } else emptyList()
+        } else filterSecureItems(secureItems, "").filter {
+            it.itemType == VaultSecureItemType.AUTHENTICATOR && it.authenticator?.otpType == VaultOtpType.STEAM
+        }
+            .map { com.monicapass.kmp.steam.SteamOnlineAccount(it.id, it.title, it.authenticator?.accountName.orEmpty()) }
+
+    fun clearSteamNativeSource() {
+        cancelProtectedSteamOnline()
+        nativeSteamGuard.clear()
+        steamNativeSource?.close()
+        steamNativeSource = null; nativeSteamAccounts = emptyList(); nativeSteamSourceRejected = false
+        clearSteamNetworkResults(); cancelSteamAuthentication(); steamNetworkItemId = null
+    }
+    fun leaveSteamSources() { clearSteamNativeSource(); providers.mdbx.finishSteam() }
+    var protectedSteamOnlineReview by mutableStateOf<ProtectedSteamOnlineReview?>(null)
+        private set
+    var protectedSteamOnlineBusy by mutableStateOf(false)
+        private set
+    private var protectedSteamOnlineJob: Job? = null
+    private var protectedSteamOnlineOwner = 0L
+    fun beginProtectedSteamOnline() {
+        if (!steamOnlineAvailable || protectedSteamOnlineBusy) return
+        val review = providers.protectedSteamOnlineReview() ?: return
+        cancelProtectedSteamOnline(); protectedSteamOnlineReview = review
+    }
+    fun cancelProtectedSteamOnline() {
+        protectedSteamOnlineOwner++; protectedSteamOnlineJob?.cancel(); protectedSteamOnlineJob = null
+        protectedSteamOnlineReview = null; protectedSteamOnlineBusy = false
+    }
+    fun confirmProtectedSteamOnline(review: ProtectedSteamOnlineReview, password: String) {
+        if (password.isBlank() || protectedSteamOnlineBusy || protectedSteamOnlineReview !== review ||
+            !providers.protectedSteamOnlineReviewCurrent(review)) return
+        val owner = ++protectedSteamOnlineOwner
+        protectedSteamOnlineBusy = true
+        protectedSteamOnlineJob = scope.launch {
+            var source: com.monicapass.kmp.steam.NativeSteamSource? = null
+            try {
+                source = providers.acquireProtectedSteamSource(review, password)
+                currentCoroutineContext().ensureActive()
+                check(owner == protectedSteamOnlineOwner && protectedSteamOnlineReview === review && isUnlocked && source.current)
+                protectedSteamOnlineReview = null; protectedSteamOnlineBusy = false; protectedSteamOnlineJob = null
+                openNativeSteamSource(source)
+                source = null
+            } catch (cancelled: CancellationException) { throw cancelled }
+            catch (_: Exception) { /* Provider problem is localized by the owning password dialog. */ }
+            finally {
+                source?.close()
+                if (owner == protectedSteamOnlineOwner) { protectedSteamOnlineBusy = false; protectedSteamOnlineJob = null }
+            }
+        }
+    }
+    fun expireProtectedSteamOnline() {
+        val review = protectedSteamOnlineReview
+        if (review != null && !providers.protectedSteamOnlineReviewCurrent(review)) cancelProtectedSteamOnline()
+        val source = steamNativeSource ?: return
+        if (source.expiresAtEpochMillis != null && !source.current && !steamNativeSessionWritePending) clearSteamNativeSource()
+    }
+    fun openNativeSteamSource(source: com.monicapass.kmp.steam.NativeSteamSource?) {
+        if (source == null || !source.current || !steamOnlineAvailable) return
+        if (source.key.startsWith("mdbx:")) providers.mdbx.retainForSteam()
+        providers.hide(); selectDestination(VaultDestination.STEAM); selectSteamNativeSource(source)
+    }
+    fun selectSteamNativeSource(source: com.monicapass.kmp.steam.NativeSteamSource?, nativeReload: Boolean = false) {
+        clearSteamNativeSource()
+        if (source == null || !source.current || !isUnlocked || !steamForeground) return
+        steamNativeSource = source
+        launchSteamNetwork(nativeReload = nativeReload) { token ->
+            val accounts = source.accounts()
+            check(isCurrentSteamRequest(token) && steamNativeSource === source && source.current)
+            nativeSteamAccounts = accounts
+            steamNetworkItemId = accounts.firstOrNull()?.id
+        }
+    }
+    fun refreshSteamNativeAccounts() {
+        val source = steamNativeSource ?: return
+        val key = source.key
+        if (key.startsWith("bitwarden:") && providers.busy) return
+        if (source.expiresAtEpochMillis != null) {
+            // Reload only verifies the account in the existing read grant. Rebuilding
+            // the ordinary provider source would discard its scope and deadline.
+            if (!steamNativeSourceCurrent) { clearSteamNativeSource(); return }
+            launchSteamNetwork(nativeReload = true) { token ->
+                // The network wrapper validates a selected account before this block.
+                if (steamNetworkItemId == null) source.validateCurrent()
+                check(isCurrentSteamRequest(token) && steamNativeSource === source && source.current)
+            }
+            return
+        }
+        val candidate = listOfNotNull(providers.nativeSteamSource(), providers.mdbx.nativeSteamSource()).firstOrNull { it.key == key }
+        if (candidate == null) { clearSteamNativeSource(); return }
+        selectSteamNativeSource(candidate, nativeReload = true)
+    }
+    private fun nativeSteamAccount(itemId: String) = nativeSteamAccounts.firstOrNull { it.id == itemId }
+        ?.takeIf { steamNativeSourceCurrent }
+    fun canUpdateNativeSteamSession(itemId: String) = nativeSteamAccount(itemId)?.let { it.writable && it.session.hasRealSteamId } == true
+    fun canCompleteNativeSteamIdentity(itemId: String) = nativeSteamAccount(itemId)?.let {
+        it.writable && (it.payload.steamId.isBlank() || it.payload.steamId.matches(Regex("monica-missing-steamid-[0-9a-f]{16,64}")))
+    } == true
+    fun beginNativeSteamIdentityLogin(itemId: String, accountName: String, password: String) {
+        if (!steamAuthenticationAvailable || steamAuthBusy || steamNetworkBusy || !canCompleteNativeSteamIdentity(itemId)) return
+        prepareSteamAuthentication(itemId)
+        steamCompletingNativeIdentity = true
+        launchSteamAuthentication { token ->
+            handleSteamCredentialResult(token, steamAuthenticationService.beginCredentialLogin(accountName, password))
+        }
+    }
+    fun confirmNativeSteamIdentity(review: com.monicapass.kmp.steam.NativeSteamIdentityReview) {
+        if (steamAuthBusy || steamNetworkBusy || steamNativeIdentityReview !== review ||
+            !canCompleteNativeSteamIdentity(review.account.id)) return
+        steamNativeIdentityReview = null
+        launchSteamAuthentication { token ->
+            check(steamCompletingNativeIdentity && steamAuthExpectedNative === review.account &&
+                vault.sessionGeneration == steamAuthExpectedGeneration)
+            check(nativeSteamAccounts.none { it !== review.account && it.payload.steamId == review.steamId })
+            saveNativeSteamAuthentication(token, review.account, review.authenticated, true)
+        }
+    }
+    fun canRefreshNativeSteamSession(itemId: String) = canUpdateNativeSteamSession(itemId) && nativeSteamAccount(itemId)?.payload?.refreshToken?.isNotBlank() == true
+    var steamNativeSessionReview by mutableStateOf<com.monicapass.kmp.steam.NativeSteamSessionReview?>(null)
+        private set
+    var steamNativeSessionWritePending by mutableStateOf(false)
+        private set
+    fun confirmNativeSteamSession(review: com.monicapass.kmp.steam.NativeSteamSessionReview, password: String? = null) {
+        if (steamAuthBusy || steamNetworkBusy || steamNativeSessionReview !== review ||
+            review.requiresPassword && password.isNullOrBlank() ||
+            steamAuthRequestToken != review.requestToken || vault.sessionGeneration != review.generation ||
+            steamAuthExpectedNative !== review.account || nativeSteamAccount(review.account.id) !== review.account ||
+            (if (review.completingIdentity) !canCompleteNativeSteamIdentity(review.account.id) else !canUpdateNativeSteamSession(review.account.id))) return
+        steamNativeSessionReview = null
+        steamNativeSessionWritePending = true
+        launchSteamAuthentication { token ->
+            try {
+                check(vault.sessionGeneration == review.generation && steamAuthExpectedNative === review.account)
+                if (review.completingIdentity) check(nativeSteamAccounts.none { it !== review.account && it.payload.steamId == review.steamId })
+                saveNativeSteamAuthentication(token, review.account, review.authenticated, review.completingIdentity, password)
+            } finally { if (token == steamAuthRequestToken) steamNativeSessionWritePending = false }
+        }
+    }
+    private suspend fun validateSteamSource(itemId: String) {
+        if (steamNativeSource != null || itemId.startsWith("native-steam:")) {
+            val account = requireNotNull(nativeSteamAccount(itemId)) { "Steam source was locked or changed" }
+            account.owner.validate(account)
+            check(nativeSteamAccount(itemId) === account)
+        }
+    }
+    private fun steamSourceKey(itemId: String) = nativeSteamAccount(itemId)?.owner?.key ?: "local"
+    private fun rejectNativeSteamSource(failure: Throwable) {
+        if (steamNativeSource != null && (failure is com.monicapass.kmp.providers.keepass.KeePassProviderException ||
+                failure is com.monicapass.kmp.providers.bitwarden.BitwardenVaultException ||
+                failure is com.monicapass.kmp.providers.mdbx.MdbxWorkspaceException || failure is IllegalArgumentException)) {
+            nativeSteamSourceRejected = true; nativeSteamAccounts = emptyList(); steamReviewReady = emptySet()
+            steamNativeSource?.close()
+            steamNativeIdentityReview = null
+            steamNativeSessionReview = null
+            steamNativeSessionWritePending = false
+            steamCompletedNativeIdentityId = null
+            nativeSteamGuard.clear()
+            steamConfirmations = emptyList(); steamPendingLogins = emptyList(); steamAuthorizedDevices = emptyList()
+            steamInventoryOverview = null; steamInventoryPage = null; steamMarketListings = null; steamBatchQuotes = emptyList()
+        }
     }
 
     fun steamSession(itemId: String): SteamSession? {
-        val data = secureItems.firstOrNull { it.id == itemId }?.authenticator
+        if (steamNativeSource != null || itemId.startsWith("native-steam:")) return nativeSteamAccount(itemId)?.session
+        val data = secureItems.firstOrNull { it.id == itemId && !it.isDeleted }?.authenticator
             ?.takeIf { it.otpType == VaultOtpType.STEAM }
             ?: return null
         return SteamSession(
@@ -623,17 +1277,150 @@ class VaultAppState(
             accessToken = data.steamAccessToken,
             steamLoginSecure = data.steamLoginSecure,
             sessionId = data.steamSessionId,
+            sharedSecret = data.steamSharedSecretBase64,
+            revocationCode = data.steamRevocationCode,
         ).takeIf { it.steamId.isNotBlank() || it.accessToken.isNotBlank() || it.steamLoginSecure.isNotBlank() }
     }
 
+    internal suspend fun steamItemImage(url: String): ByteArray? {
+        val generation = desktopSessionVersion
+        if (!isUnlocked || !steamForeground) return null
+        val bytes = steamCommunityService.fetchItemImage(url)
+        if (!isUnlocked || !steamForeground || generation != desktopSessionVersion) { bytes?.fill(0); return null }
+        return bytes
+    }
+
     fun beginSteamCredentialLogin(itemId: String, accountName: String, password: String) {
-        if (!steamAuthenticationAvailable || steamAuthBusy) return
+        if (!steamAuthenticationAvailable || steamAuthBusy || steamNetworkBusy) return
         prepareSteamAuthentication(itemId)
         launchSteamAuthentication { requestToken ->
             handleSteamCredentialResult(
                 requestToken,
                 steamAuthenticationService.beginCredentialLogin(accountName, password),
             )
+        }
+    }
+
+    private var steamNewAccountRemark: String = ""
+
+    fun beginSteamNewAccountLogin(accountName: String, password: String, qr: Boolean = false, remark: String = "") {
+        if (!steamAuthenticationAvailable || steamAuthBusy || steamNetworkBusy || !isUnlocked || !steamForeground || steamEnrollmentUnsaved != null) return
+        cancelSteamAuthentication()
+        steamNewAccountRemark = remark.trim().take(1024)
+        clearSteamNetworkResults()
+        steamAuthTargetItemId = "new-steam-account"
+        steamAuthExpectedGeneration = vault.sessionGeneration
+        launchSteamAuthentication { token ->
+            if (qr) handleSteamQrResult(token, steamAuthenticationService.beginQrLogin())
+            else handleSteamCredentialResult(token, steamAuthenticationService.beginCredentialLogin(accountName, password))
+        }
+    }
+
+    fun requestSteamAuthenticator(expected: SteamAuthenticatedSession, password: String) {
+        if (steamAuthBusy || steamNetworkBusy || steamNewAccountSession != expected) return
+        launchSteamAuthentication { token ->
+            check(verifyOperationPassword(password))
+            check(isCurrentSteamAuthentication(token) && steamNewAccountSession == expected &&
+                steamAuthExpectedGeneration == vault.sessionGeneration)
+            val id = createItemId()
+            val device = createItemId().let { "android:${it.take(8)}-${it.substring(8, 12)}-${it.substring(12, 16)}-${it.substring(16, 20)}-${it.substring(20)}" }
+            val draft = com.monicapass.kmp.steam.SteamEnrollment(id, expected, device, nowEpochMillis(), remark = steamNewAccountRemark)
+            val generation = vault.sessionGeneration
+            vault.saveSteamEnrollment(draft, null, generation)
+            refreshAll()
+            check(isCurrentSteamAuthentication(token))
+            vault.checkSteamEnrollment(draft, generation)
+            val result = steamAuthenticationService.beginAuthenticator(draft)
+            check(isCurrentSteamAuthentication(token))
+            val updated = when (result) {
+                is com.monicapass.kmp.steam.SteamEnrollmentStart.Activation -> draft.copy(
+                    stage = com.monicapass.kmp.steam.SteamEnrollmentStage.AWAITING_CODE,
+                    payload = result.payload, confirmationType = result.confirmationType, hint = result.hint)
+                is com.monicapass.kmp.steam.SteamEnrollmentStart.Rejected -> draft.copy(
+                    stage = com.monicapass.kmp.steam.SteamEnrollmentStage.REJECTED, resultCode = result.code)
+            }
+            persistReceivedSteamEnrollment(updated, draft, generation)
+            refreshAll()
+            steamNewAccountSession = null
+        }
+    }
+
+    fun finalizeSteamAuthenticator(expected: com.monicapass.kmp.steam.SteamEnrollment, code: String, password: String) {
+        if (steamAuthBusy || steamNetworkBusy || expected !in steamEnrollments ||
+            expected.stage !in setOf(com.monicapass.kmp.steam.SteamEnrollmentStage.AWAITING_CODE,
+                com.monicapass.kmp.steam.SteamEnrollmentStage.CONFIRMED)) return
+        val generation = vault.sessionGeneration
+        launchSteamAuthentication { token ->
+            check(verifyOperationPassword(password))
+            check(isCurrentSteamAuthentication(token) && generation == vault.sessionGeneration && expected in steamEnrollments)
+            var confirmed = expected
+            if (expected.stage == com.monicapass.kmp.steam.SteamEnrollmentStage.AWAITING_CODE) {
+                require(code.trim().matches(Regex("[A-Za-z0-9]{4,16}")))
+                val pending = expected.copy(stage = com.monicapass.kmp.steam.SteamEnrollmentStage.FINALIZING)
+                vault.saveSteamEnrollment(pending, expected, generation)
+                refreshAll()
+                check(isCurrentSteamAuthentication(token))
+                vault.checkSteamEnrollment(pending, generation)
+                val result = steamAuthenticationService.finalizeAuthenticator(pending, code)
+                check(isCurrentSteamAuthentication(token))
+                confirmed = when (result) {
+                    com.monicapass.kmp.steam.SteamEnrollmentFinish.Confirmed -> pending.copy(stage = com.monicapass.kmp.steam.SteamEnrollmentStage.CONFIRMED,
+                        payload = (kotlinx.serialization.json.Json.parseToJsonElement(pending.payload) as kotlinx.serialization.json.JsonObject).let {
+                            kotlinx.serialization.json.JsonObject(it + ("fully_enrolled" to kotlinx.serialization.json.JsonPrimitive(true))).toString()
+                        })
+                    is com.monicapass.kmp.steam.SteamEnrollmentFinish.CodeRequired -> pending.copy(
+                        stage = com.monicapass.kmp.steam.SteamEnrollmentStage.AWAITING_CODE, resultCode = result.code)
+                }
+                persistReceivedSteamEnrollment(confirmed, pending, generation)
+                refreshAll()
+                if (confirmed.stage != com.monicapass.kmp.steam.SteamEnrollmentStage.CONFIRMED) return@launchSteamAuthentication
+            }
+            check(isCurrentSteamAuthentication(token))
+            vault.completeSteamEnrollment(confirmed, generation, nowEpochMillis())
+            refreshAll()
+            if (isCurrentSteamAuthentication(token)) steamAuthMessage = "completed"
+        }
+    }
+
+    private suspend fun persistReceivedSteamEnrollment(value: com.monicapass.kmp.steam.SteamEnrollment,
+        expected: com.monicapass.kmp.steam.SteamEnrollment, generation: Long) {
+        try { vault.saveSteamEnrollment(value, expected, generation) }
+        catch (cancelled: CancellationException) { throw cancelled }
+        catch (failure: Exception) {
+            if (isUnlocked && vault.isUnlocked && steamForeground && vault.sessionGeneration == generation)
+                steamEnrollmentUnsaved = com.monicapass.kmp.steam.SteamEnrollmentUnsaved(value, expected, generation)
+            throw failure
+        }
+    }
+
+    fun retrySteamEnrollmentSave(expected: com.monicapass.kmp.steam.SteamEnrollmentUnsaved, password: String) {
+        if (steamAuthBusy || steamNetworkBusy || steamEnrollmentUnsaved != expected) return
+        launchSteamAuthentication { token ->
+            check(verifyOperationPassword(password))
+            check(isCurrentSteamAuthentication(token) && steamEnrollmentUnsaved == expected && vault.sessionGeneration == expected.generation)
+            vault.saveSteamEnrollment(expected.value, expected.expected, expected.generation)
+            refreshAll()
+            if (isCurrentSteamAuthentication(token)) { steamEnrollmentUnsaved = null; steamNewAccountSession = null }
+        }
+    }
+
+    fun dismissRejectedSteamEnrollment(expected: com.monicapass.kmp.steam.SteamEnrollment) {
+        if (steamAuthBusy || steamNetworkBusy || expected.stage != com.monicapass.kmp.steam.SteamEnrollmentStage.REJECTED) return
+        val generation = vault.sessionGeneration
+        launchSteamAuthentication {
+            vault.dismissRejectedSteamEnrollment(expected, generation)
+            refreshAll()
+        }
+    }
+
+    fun exportSteamEnrollmentRecovery(expected: com.monicapass.kmp.steam.SteamEnrollment, password: String) {
+        if (steamAuthBusy || expected.payload.isBlank() || expected !in steamEnrollments) return
+        launchSteamAuthentication { token ->
+            check(verifyOperationPassword(password))
+            check(isCurrentSteamAuthentication(token) && expected in steamEnrollments)
+            val bytes = expected.payload.encodeToByteArray()
+            try { fileGateway.save(ExchangeSaveRequest("steam-activation-recovery.maFile", bytes, "application/json")) }
+            finally { bytes.fill(0) }
         }
     }
 
@@ -664,7 +1451,7 @@ class VaultAppState(
     }
 
     fun beginSteamQrLogin(itemId: String) {
-        if (!steamAuthenticationAvailable || steamAuthBusy) return
+        if (!steamAuthenticationAvailable || steamAuthBusy || steamNetworkBusy) return
         prepareSteamAuthentication(itemId)
         launchSteamAuthentication { requestToken ->
             handleSteamQrResult(requestToken, steamAuthenticationService.beginQrLogin())
@@ -693,16 +1480,53 @@ class VaultAppState(
         steamAuthMessage = null
         steamAuthIssue = null
         steamAuthTargetItemId = null
+        steamAuthExpectedItem = null
+        steamAuthExpectedNative = null
+        steamCompletingNativeIdentity = false; steamNativeIdentityReview = null; steamNativeSessionReview = null; steamNativeSessionWritePending = false
+        steamCompletedNativeIdentityId = null
+        steamAuthExpectedGeneration = -1L
+        steamNewAccountSession = null
+        steamNewAccountRemark = ""
         steamCredentialChallenge = null
         steamQrChallenge = null
     }
 
     private fun prepareSteamAuthentication(itemId: String) {
         cancelSteamAuthentication()
-        require(secureItems.any { item ->
-            item.id == itemId && item.authenticator?.otpType == VaultOtpType.STEAM
+        nativeSteamAccount(itemId)?.let { account ->
+            require(account.writable)
+            clearSteamNetworkResults()
+            steamAuthExpectedNative = account; steamAuthExpectedGeneration = vault.sessionGeneration; steamAuthTargetItemId = itemId
+            return
+        }
+        val item = requireNotNull(secureItems.firstOrNull { item ->
+            item.id == itemId && !item.isDeleted && item.authenticator?.otpType == VaultOtpType.STEAM
         }) { "Steam authenticator is unavailable" }
+        clearSteamNetworkResults()
+        steamAuthExpectedItem = item
+        steamAuthExpectedGeneration = vault.sessionGeneration
         steamAuthTargetItemId = itemId
+    }
+
+    fun refreshSteamSession(itemId: String) {
+        if (!steamAuthenticationAvailable || steamAuthBusy || steamNetworkBusy || !isUnlocked || !steamForeground) return
+        nativeSteamAccount(itemId)?.let { account ->
+            if (!account.writable || account.payload.refreshToken.isBlank()) return
+            prepareSteamAuthentication(itemId)
+            launchSteamAuthentication { token ->
+                validateSteamSource(itemId)
+                val result = requireNotNull(steamAuthenticationService.refreshSession(account.payload.steamId, account.payload.refreshToken))
+                completeSteamAuthentication(token, result)
+            }
+            return
+        }
+        val data = secureItems.firstOrNull { it.id == itemId && !it.isDeleted }?.authenticator ?: return
+        if (data.steamRefreshToken.isBlank() || data.steamId.isBlank()) return
+        prepareSteamAuthentication(itemId)
+        launchSteamAuthentication { token ->
+            val result = requireNotNull(steamAuthenticationService.refreshSession(data.steamId, data.steamRefreshToken)) { "Steam session refresh failed" }
+            completeSteamAuthentication(token, result)
+        }
     }
 
     fun timeoutSteamAuthentication() {
@@ -716,30 +1540,39 @@ class VaultAppState(
         steamAuthError = null
         steamAuthMessage = null
         steamAuthIssue = SteamAuthenticationIssue.TIMEOUT
+        steamNativeIdentityReview = null
+        steamNativeSessionReview = null
+        steamNativeSessionWritePending = false
+        steamCompletedNativeIdentityId = null
         steamCredentialChallenge = null
         steamQrChallenge = null
     }
 
     private fun launchSteamAuthentication(block: suspend (Long) -> Unit) {
+        if (!steamForeground || !isUnlocked) return
         steamAuthJob?.cancel()
         val requestToken = ++steamAuthRequestToken
         steamAuthBusy = true
         steamAuthError = null
         steamAuthMessage = null
+        steamCompletedNativeIdentityId = null
         steamAuthIssue = null
-        steamAuthJob = scope.launch {
+        steamAuthJob = launchInSession {
             try {
+                steamAuthExpectedNative?.let { validateSteamSource(it.id) }
                 block(requestToken)
             } catch (failure: CancellationException) {
                 throw failure
             } catch (failure: Throwable) {
                 if (isCurrentSteamAuthentication(requestToken)) {
                     steamAuthError = failure.message ?: "Steam authentication failed"
+                    rejectNativeSteamSource(failure)
                 }
             } finally {
                 if (requestToken == steamAuthRequestToken) {
                     steamAuthBusy = false
                     steamAuthJob = null
+                    steamNativeSessionWritePending = false
                 }
             }
         }
@@ -802,9 +1635,54 @@ class VaultAppState(
         authenticated: SteamAuthenticatedSession,
     ) {
         if (!isCurrentSteamAuthentication(requestToken)) return
+        if (steamAuthTargetItemId == "new-steam-account") {
+            check(steamAuthExpectedGeneration == vault.sessionGeneration)
+            require(authenticated.steamId.matches(Regex("7656119[0-9]{10}")) && authenticated.accessToken.isNotBlank())
+            check(secureItems.none { it.authenticator?.steamId == authenticated.steamId } &&
+                steamEnrollments.none { it.session.steamId == authenticated.steamId }) { "Steam account or activation already exists" }
+            steamNewAccountSession = authenticated
+            steamCredentialChallenge = null
+            steamQrChallenge = null
+            return
+        }
         val itemId = steamAuthTargetItemId ?: return
-        val item = secureItems.firstOrNull { it.id == itemId }
-            ?: error("Steam authenticator is unavailable")
+        steamAuthExpectedNative?.let { account ->
+            check(vault.sessionGeneration == steamAuthExpectedGeneration && nativeSteamAccount(itemId) === account)
+            if (account.owner.requiresSessionReview) {
+                if (steamCompletingNativeIdentity) {
+                    check(canCompleteNativeSteamIdentity(itemId))
+                    check(nativeSteamAccounts.none { it !== account && it.payload.steamId == authenticated.steamId })
+                } else check(account.payload.steamId == authenticated.steamId) { "This Steam login belongs to a different account" }
+                val checked = if (steamCompletingNativeIdentity) com.monicapass.kmp.steam.SteamMaFileSessionUpdate.completeIdentity(account.payload, authenticated, com.monicapass.kmp.steam.BitwardenSteamPayload.MAX_BYTES)
+                    else com.monicapass.kmp.steam.SteamMaFileSessionUpdate.encode(account.payload, authenticated, com.monicapass.kmp.steam.BitwardenSteamPayload.MAX_BYTES)
+                checked.fill(0)
+                validateSteamSource(itemId)
+                if (!isCurrentSteamAuthentication(requestToken)) return
+                steamNativeSessionReview = com.monicapass.kmp.steam.NativeSteamSessionReview(account, authenticated,
+                    requestToken, steamAuthExpectedGeneration, steamCompletingNativeIdentity)
+                steamCredentialChallenge = null; steamQrChallenge = null
+                return
+            }
+            if (steamCompletingNativeIdentity) {
+                check(canCompleteNativeSteamIdentity(itemId))
+                require(authenticated.steamId.matches(Regex("7656119[0-9]{10}")) && authenticated.accountName.isNotBlank() && authenticated.accessToken.isNotBlank())
+                check(nativeSteamAccounts.none { it !== account && it.payload.steamId == authenticated.steamId })
+                validateSteamSource(itemId)
+                if (!isCurrentSteamAuthentication(requestToken)) return
+                steamNativeIdentityReview = com.monicapass.kmp.steam.NativeSteamIdentityReview(account, authenticated)
+                steamCredentialChallenge = null; steamQrChallenge = null
+                return
+            }
+            if (account.payload.steamId != authenticated.steamId) {
+                steamAuthIssue = SteamAuthenticationIssue.ACCOUNT_MISMATCH
+                steamCredentialChallenge = null; steamQrChallenge = null
+                error("This Steam login belongs to a different account")
+            }
+            saveNativeSteamAuthentication(requestToken, account, authenticated, false)
+            return
+        }
+        val item = steamAuthExpectedItem ?: return
+        check(secureItems.firstOrNull { it.id == itemId } == item && vault.sessionGeneration == steamAuthExpectedGeneration) { "Steam account changed" }
         val data = item.authenticator?.takeIf { it.otpType == VaultOtpType.STEAM }
             ?: error("Steam authenticator is unavailable")
         if (data.steamId.isNotBlank() && data.steamId != authenticated.steamId) {
@@ -813,18 +1691,10 @@ class VaultAppState(
             steamQrChallenge = null
             error("This Steam login belongs to a different account")
         }
-        val updated = item.copy(
-            authenticator = data.copy(
-                accountName = data.accountName.ifBlank { authenticated.accountName },
-                steamId = authenticated.steamId,
-                steamAccessToken = authenticated.accessToken,
-                steamRefreshToken = authenticated.refreshToken,
-                steamLoginSecure = authenticated.steamLoginSecure,
-            ).normalized(),
-        )
-        vault.saveSecureItem(updated, nowEpochMillis())
+        vault.saveSteamSession(item, authenticated, steamAuthExpectedGeneration, nowEpochMillis())
         refreshAll()
         if (!isCurrentSteamAuthentication(requestToken)) return
+        clearSteamNetworkResults()
         steamNetworkItemId = itemId
         steamCredentialChallenge = null
         steamQrChallenge = null
@@ -833,8 +1703,27 @@ class VaultAppState(
         steamAuthMessage = "Steam session saved"
     }
 
+    private suspend fun saveNativeSteamAuthentication(requestToken: Long, account: com.monicapass.kmp.steam.NativeSteamAccount,
+        authenticated: SteamAuthenticatedSession, completeIdentity: Boolean, password: String? = null) {
+        val itemId = account.id
+        validateSteamSource(itemId)
+        if (!isCurrentSteamAuthentication(requestToken)) return
+        account.owner.saveSessionAuthorized(account, authenticated, password, completeIdentity)
+        if (!isCurrentSteamAuthentication(requestToken)) return
+        val source = listOfNotNull(providers.nativeSteamSource(), providers.mdbx.nativeSteamSource()).single { it.key == account.owner.key }
+        val accounts = source.accounts()
+        if (!isCurrentSteamAuthentication(requestToken)) return
+        steamNativeSource?.close(); steamNativeSource = source; nativeSteamAccounts = accounts
+        clearSteamNetworkResults(); steamNetworkItemId = itemId
+        steamAuthExpectedNative = accounts.singleOrNull { it.id == itemId }
+        steamCredentialChallenge = null; steamQrChallenge = null; steamAuthError = null; steamAuthIssue = null
+        steamCompletingNativeIdentity = false; steamNativeIdentityReview = null; steamNativeSessionReview = null
+        steamCompletedNativeIdentityId = itemId.takeIf { completeIdentity }
+        steamAuthMessage = "Steam session saved"
+    }
+
     private fun isCurrentSteamAuthentication(requestToken: Long): Boolean =
-        requestToken == steamAuthRequestToken && isUnlocked
+        requestToken == steamAuthRequestToken && isUnlocked && steamForeground
 
     fun beginBitwardenSendLogin(
         vaultUrl: String,
@@ -842,7 +1731,13 @@ class VaultAppState(
         password: String,
         captchaResponse: String? = null,
     ) {
-        if (!bitwardenSendAvailable || bitwardenSendBusy) return
+        if (!bitwardenSendAvailable || bitwardenSendBusy || bitwardenSendWriteFrozen) return
+        providers.connections.bitwarden.firstOrNull {
+            it.account.vaultUrl.trimEnd('/') == vaultUrl.trim().trimEnd('/') && it.account.email.equals(email.trim(), true)
+        }?.let {
+            useBitwardenAccountForSend(it.account.providerIdentity())
+            return
+        }
         cancelBitwardenSendLogin()
         launchBitwardenSend { requestToken ->
             handleBitwardenLoginResult(
@@ -883,7 +1778,10 @@ class VaultAppState(
         val connection = bitwardenSendConnection ?: return
         if (bitwardenSendBusy) return
         launchBitwardenSend { requestToken ->
-            val result = bitwardenSendService.sync(connection)
+            val result = bindSendAccount()?.let {
+                val shared = providers.performSend(it, com.monicapass.kmp.providers.bitwarden.BitwardenAccountSendCommand.Sync, connection)
+                com.monicapass.kmp.send.BitwardenSendSyncResult(shared.connection, shared.items)
+            } ?: bitwardenSendService.sync(connection)
             if (!isCurrentBitwardenSendRequest(requestToken)) return@launchBitwardenSend
             updateBitwardenSendPreferences(
                 bitwardenSendPreferences.copy(
@@ -892,21 +1790,27 @@ class VaultAppState(
                     lastSyncAtEpochMillis = nowEpochMillis(),
                 ),
             )
+            bitwardenSendReviewReady = bitwardenSendWriteFrozen
             bitwardenSendMessage = "Bitwarden Send synchronized"
         }
     }
 
     fun createBitwardenTextSend(draft: BitwardenTextSendDraft) {
         val connection = bitwardenSendConnection ?: return
-        if (!draft.canCreate || bitwardenSendBusy) return
+        if (!draft.canCreate || bitwardenSendBusy || bitwardenSendWriteFrozen) return
         launchBitwardenSend { requestToken ->
-            val result = bitwardenSendService.createTextSend(connection, draft, nowEpochMillis())
+            recordSendSubmission(requestToken, "create-text", draft.name)
+            val result = bindSendAccount()?.let {
+                val shared = providers.performSend(it, com.monicapass.kmp.providers.bitwarden.BitwardenAccountSendCommand.CreateText(draft, nowEpochMillis()), connection)
+                com.monicapass.kmp.send.BitwardenSendCreateResult(shared.connection, shared.items.single())
+            } ?: bitwardenSendService.createTextSend(connection, draft, nowEpochMillis())
             if (!isCurrentBitwardenSendRequest(requestToken)) return@launchBitwardenSend
             updateBitwardenSendPreferences(
                 bitwardenSendPreferences.copy(
                     connection = result.connection,
                     cachedItems = listOf(result.item) + bitwardenSendPreferences.cachedItems.filterNot { it.id == result.item.id },
                     lastSyncAtEpochMillis = nowEpochMillis(),
+                    pendingOperation = null,
                 ),
             )
             bitwardenSendMessage = "Bitwarden Send created"
@@ -918,13 +1822,17 @@ class VaultAppState(
 
     fun createBitwardenFileSend(draft: BitwardenFileSendDraft) {
         val connection = bitwardenSendConnection
-        if (connection == null || !connection.premium || !draft.canCreate || bitwardenSendBusy) {
+        if (!sendForeground || connection == null || !connection.premium || !draft.canCreate || bitwardenSendBusy || bitwardenSendWriteFrozen) {
             draft.fileBytes.fill(0)
             return
         }
         launchBitwardenSend { requestToken ->
             try {
-                val result = bitwardenSendService.createFileSend(connection, draft, nowEpochMillis())
+                recordSendSubmission(requestToken, "create-file", draft.name)
+                val result = bindSendAccount()?.let {
+                    val shared = providers.performSend(it, com.monicapass.kmp.providers.bitwarden.BitwardenAccountSendCommand.CreateFile(draft, nowEpochMillis()), connection)
+                    com.monicapass.kmp.send.BitwardenSendCreateResult(shared.connection, shared.items.single())
+                } ?: bitwardenSendService.createFileSend(connection, draft, nowEpochMillis())
                 if (!isCurrentBitwardenSendRequest(requestToken)) return@launchBitwardenSend
                 updateBitwardenSendPreferences(
                     bitwardenSendPreferences.copy(
@@ -932,6 +1840,7 @@ class VaultAppState(
                         cachedItems = listOf(result.item) +
                             bitwardenSendPreferences.cachedItems.filterNot { it.id == result.item.id },
                         lastSyncAtEpochMillis = nowEpochMillis(),
+                        pendingOperation = null,
                     ),
                 )
                 bitwardenSendMessage = "Bitwarden file Send created"
@@ -943,14 +1852,19 @@ class VaultAppState(
 
     fun deleteBitwardenSend(sendId: String) {
         val connection = bitwardenSendConnection ?: return
-        if (bitwardenSendBusy) return
+        val item = bitwardenSends.singleOrNull { it.id == sendId } ?: return
+        if (bitwardenSendBusy || bitwardenSendWriteFrozen) return
         launchBitwardenSend { requestToken ->
-            val updatedConnection = bitwardenSendService.deleteSend(connection, sendId)
+            recordSendSubmission(requestToken, "delete", item.name, sendId)
+            val updatedConnection = bindSendAccount()?.let {
+                providers.performSend(it, com.monicapass.kmp.providers.bitwarden.BitwardenAccountSendCommand.Delete(sendId), connection).connection
+            } ?: bitwardenSendService.deleteSend(connection, sendId)
             if (!isCurrentBitwardenSendRequest(requestToken)) return@launchBitwardenSend
             updateBitwardenSendPreferences(
                 bitwardenSendPreferences.copy(
                     connection = updatedConnection,
                     cachedItems = bitwardenSendPreferences.cachedItems.filterNot { it.id == sendId },
+                    pendingOperation = null,
                 ),
             )
             bitwardenSendMessage = "Bitwarden Send deleted"
@@ -958,12 +1872,72 @@ class VaultAppState(
     }
 
     fun disconnectBitwardenSend() {
+        if (bitwardenSendBusy || bitwardenSendWriteFrozen) return
         cancelBitwardenSendLogin()
-        bitwardenSendPreferences = BitwardenSendPreferences()
-        persistUiPreferences()
+        launchBitwardenSend { updateBitwardenSendPreferences(BitwardenSendPreferences()) }
+    }
+
+    fun useBitwardenAccountForSend(identity: String) {
+        if (bitwardenSendBusy || bitwardenSendWriteFrozen || providers.busy) return
+        launchBitwardenSend { token ->
+            val result = providers.performSend(identity, com.monicapass.kmp.providers.bitwarden.BitwardenAccountSendCommand.Sync)
+            if (!isCurrentBitwardenSendRequest(token)) return@launchBitwardenSend
+            updateBitwardenSendPreferences(BitwardenSendPreferences(connection = result.connection,
+                cachedItems = result.items, lastSyncAtEpochMillis = nowEpochMillis(), providerAccountIdentity = identity))
+        }
+    }
+
+    private suspend fun bindSendAccount(): String? {
+        val identity = com.monicapass.kmp.providers.bitwarden.resolveSendAccount(bitwardenSendPreferences, providers.connections)
+        check(identity == null || providers.sendAccounts.any { it.account.providerIdentity() == identity }) {
+            "Send account requires review or authentication"
+        }
+        if (identity != null && identity != bitwardenSendPreferences.providerAccountIdentity) {
+            updateBitwardenSendPreferences(bitwardenSendPreferences.copy(providerAccountIdentity = identity))
+        }
+        return identity
+    }
+
+    private suspend fun recordSendSubmission(token: Long, action: String, title: String, sendId: String? = null) {
+        check(isCurrentBitwardenSendRequest(token) && !bitwardenSendWriteFrozen)
+        bindSendAccount()
+        val pending = com.monicapass.kmp.send.BitwardenSendPendingOperation(createItemId(), action, title,
+            sendId, nowEpochMillis(), bitwardenSends.mapTo(hashSetOf()) { it.id })
+        updateBitwardenSendPreferences(bitwardenSendPreferences.copy(pendingOperation = pending))
+        bitwardenSendReviewReady = false
+        currentCoroutineContext().ensureActive()
+        check(isCurrentBitwardenSendRequest(token))
+    }
+
+    fun acknowledgeReviewedSendSubmission() {
+        val pending = bitwardenSendPreferences.pendingOperation ?: return
+        if (bitwardenSendBusy || !bitwardenSendReviewReady) return
+        launchBitwardenSend {
+            updateBitwardenSendPreferences(bitwardenSendPreferences.copy(pendingOperation = null,
+                reviewedOperations = bitwardenSendPreferences.reviewedOperations + pending))
+            bitwardenSendReviewReady = false
+        }
+    }
+
+    fun editBitwardenSend(expected: BitwardenSendItem, draft: com.monicapass.kmp.send.BitwardenSendEditDraft) {
+        val connection = bitwardenSendConnection ?: return
+        if (bitwardenSendBusy || bitwardenSendWriteFrozen || expected !in bitwardenSends ||
+            !draft.valid(nowEpochMillis(), expected.isTextType)) return
+        launchBitwardenSend { token ->
+            recordSendSubmission(token, "edit", expected.name, expected.id)
+            val result = bindSendAccount()?.let {
+                val shared = providers.performSend(it, com.monicapass.kmp.providers.bitwarden.BitwardenAccountSendCommand.Edit(expected, draft, nowEpochMillis()), connection)
+                com.monicapass.kmp.send.BitwardenSendCreateResult(shared.connection, shared.items.single())
+            } ?: bitwardenSendService.editSend(connection, expected, draft, nowEpochMillis())
+            if (!isCurrentBitwardenSendRequest(token)) return@launchBitwardenSend
+            updateBitwardenSendPreferences(bitwardenSendPreferences.copy(connection = result.connection,
+                cachedItems = bitwardenSends.map { if (it.id == expected.id) result.item else it }, pendingOperation = null))
+            bitwardenSendMessage = "Bitwarden Send updated"
+        }
     }
 
     fun cancelBitwardenSendLogin() {
+        bitwardenSendReviewReady = false
         bitwardenSendLoginChallenge?.pendingSessionId?.let(bitwardenSendService::cancel)
         bitwardenSendRequestToken++
         bitwardenSendJob?.cancel()
@@ -986,14 +1960,15 @@ class VaultAppState(
         updateCheckStatus = UpdateCheckStatus.CHECKING
         updateRelease = null
         updateCheckError = null
-        scope.launch {
+        launchInSession {
             updateDelivery.checkLatestRelease(CURRENT_VERSION)
                 .onSuccess { release ->
                     updateRelease = release
-                    updateCheckStatus = if (release.isUpdateAvailable) {
-                        UpdateCheckStatus.AVAILABLE
-                    } else {
-                        UpdateCheckStatus.UP_TO_DATE
+                    updateCheckStatus = when {
+                        !release.channelAvailable -> UpdateCheckStatus.CHANNEL_UNAVAILABLE
+                        release.isUpdateAvailable -> UpdateCheckStatus.AVAILABLE
+                        release.downloadUrl == null && com.monicapass.kmp.platform.compareReleaseVersions(release.latestVersion, release.currentVersion) > 0 -> UpdateCheckStatus.PLATFORM_UNAVAILABLE
+                        else -> UpdateCheckStatus.UP_TO_DATE
                     }
                 }
                 .onFailure { failure ->
@@ -1004,13 +1979,14 @@ class VaultAppState(
     }
 
     private fun launchBitwardenSend(block: suspend (Long) -> Unit) {
+        if (!sendForeground || !isUnlocked) return
         val requestToken = ++bitwardenSendRequestToken
         bitwardenSendBusy = true
         bitwardenSendError = null
         bitwardenSendMessage = null
         bitwardenSendCaptchaMessage = null
         bitwardenSendCaptchaSiteKey = null
-        bitwardenSendJob = scope.launch {
+        bitwardenSendJob = launchInSession {
             try {
                 block(requestToken)
             } catch (failure: CancellationException) {
@@ -1046,10 +2022,13 @@ class VaultAppState(
                     BitwardenSendPreferences(connection = result.connection),
                 )
                 if (!isCurrentBitwardenSendRequest(requestToken)) return
-                val synced = bitwardenSendService.sync(result.connection)
+                val synced = bindSendAccount()?.let { identity ->
+                    val shared = providers.performSend(identity, com.monicapass.kmp.providers.bitwarden.BitwardenAccountSendCommand.Sync, result.connection)
+                    com.monicapass.kmp.send.BitwardenSendSyncResult(shared.connection, shared.items)
+                } ?: bitwardenSendService.sync(result.connection)
                 if (!isCurrentBitwardenSendRequest(requestToken)) return
                 updateBitwardenSendPreferences(
-                    BitwardenSendPreferences(
+                    bitwardenSendPreferences.copy(
                         connection = synced.connection,
                         cachedItems = synced.items,
                         lastSyncAtEpochMillis = nowEpochMillis(),
@@ -1077,31 +2056,130 @@ class VaultAppState(
     }
 
     private suspend fun updateBitwardenSendPreferences(preferences: BitwardenSendPreferences) {
+        val generation = vault.sessionGeneration
+        vault.saveSendPreferences(preferences, generation, bitwardenSendPreferences)
+        currentCoroutineContext().ensureActive()
+        check(isUnlocked && generation == vault.sessionGeneration)
         bitwardenSendPreferences = preferences
-        vault.saveUiPreferences(buildUiPreferences())
     }
 
     private fun isCurrentBitwardenSendRequest(requestToken: Long): Boolean =
-        requestToken == bitwardenSendRequestToken && isUnlocked
+        requestToken == bitwardenSendRequestToken && isUnlocked && sendForeground
+
+    var sendForeground by mutableStateOf(true)
+        private set
+    fun updateSendForeground(foreground: Boolean) {
+        if (sendForeground == foreground) return
+        sendForeground = foreground
+        if (!foreground) cancelBitwardenSendLogin()
+    }
 
     fun selectSteamNetworkItem(itemId: String?) {
+        cancelSteamAuthentication()
         steamNetworkItemId = itemId
         clearSteamNetworkResults()
     }
 
     fun clearSteamNetworkResults() {
         steamNetworkRequestToken++
+        steamNetworkJob?.cancel(); steamNetworkJob = null
+        steamReviewReady = emptySet()
         steamNetworkBusy = false
+        steamNativeReloadRequested = false
         steamNetworkError = null
         steamNetworkMessage = null
         steamConfirmations = emptyList()
+        steamPendingLogins = emptyList()
+        steamAuthorizedDevices = emptyList()
         steamInventoryOverview = null
         steamInventoryPage = null
         steamMarketPrice = null
+        steamMarketPriceTarget = null
         steamMarketHistory = emptyList()
+        steamMarketHistoryTarget = null
         steamMarketListings = null
         steamMarketSellResult = null
+        steamBatchQuotes = emptyList()
     }
+
+    var steamBatchQuotes by mutableStateOf<List<com.monicapass.kmp.steam.SteamItemQuote>>(emptyList())
+        private set
+    private var steamBatchQuoteToken: Long? = null
+
+    fun cancelSteamBatchQuotes() {
+        if (steamBatchQuoteToken == steamNetworkRequestToken) {
+            steamNetworkRequestToken++
+            steamNetworkJob?.cancel(); steamNetworkJob = null; steamNetworkBusy = false
+        }
+        steamBatchQuoteToken = null
+    }
+
+    fun loadSteamBatchQuotes(itemId: String, items: List<SteamInventoryItem>, wallet: com.monicapass.kmp.steam.SteamWalletInfo) {
+        val reviewed = items.toList()
+        if (reviewed.isEmpty() || reviewed.size > 100 || steamNetworkItemId != itemId || wallet.currencyCode == null) return
+        launchSteamNetwork { token ->
+            steamBatchQuoteToken = token
+            val session = requireNotNull(steamSession(itemId))
+            steamBatchQuotes = emptyList()
+            try { for (item in reviewed) {
+                check(steamInventoryOverview?.wallet == wallet && item in steamInventoryPage?.items.orEmpty())
+                val price = steamCommunityService.fetchMarketPrice(item.appId, item.marketHashName, wallet.currency)
+                val history = steamCommunityService.fetchMarketHistory(session, item.appId, item.marketHashName)
+                check(isCurrentSteamRequest(token) && steamSession(itemId) == session && steamInventoryOverview?.wallet == wallet)
+                steamBatchQuotes = steamBatchQuotes + com.monicapass.kmp.steam.SteamItemQuote(item, wallet, price, history)
+            } } finally { if (steamBatchQuoteToken == token) steamBatchQuoteToken = null }
+        }
+    }
+
+    fun refreshSteamPendingLogins(itemId: String) = launchSteamNetwork { token ->
+        val session = requireNotNull(steamSession(itemId))
+        val rows = steamAccountSecurityService.pendingLogins(session)
+        if (!isCurrentSteamRequest(token) || steamSession(itemId) != session) return@launchSteamNetwork
+        steamNetworkItemId = itemId
+        steamPendingLogins = rows
+        markSteamReview(itemId, "login")
+        steamNetworkMessage = "completed"
+    }
+
+    fun inspectSteamLoginQr(itemId: String, raw: String) = launchSteamNetwork { token ->
+        val session = requireNotNull(steamSession(itemId))
+        val row = steamAccountSecurityService.inspectQr(session, raw)
+        if (!isCurrentSteamRequest(token) || steamSession(itemId) != session) return@launchSteamNetwork
+        steamNetworkItemId = itemId
+        steamPendingLogins = listOf(row)
+    }
+
+    fun respondSteamLogin(itemId: String, login: com.monicapass.kmp.steam.SteamPendingLogin, approve: Boolean, password: String) =
+        launchSteamMutation(itemId, if (approve) "login-approve" else "login-reject", login.clientId, login.deviceName, password,
+            valid = { login in steamPendingLogins && steamSession(itemId)?.sharedSecret?.isNotBlank() == true }) { session, current ->
+            steamAccountSecurityService.respondLogin(session, login, approve); current()
+            steamPendingLogins = steamPendingLogins.filterNot { it.clientId == login.clientId }
+        }
+
+    fun refreshSteamAuthorizedDevices(itemId: String) = launchSteamNetwork { token ->
+        val session = requireNotNull(steamSession(itemId))
+        val rows = steamAccountSecurityService.authorizedDevices(session)
+        if (!isCurrentSteamRequest(token) || steamSession(itemId) != session) return@launchSteamNetwork
+        steamNetworkItemId = itemId
+        steamAuthorizedDevices = rows
+        markSteamReview(itemId, "device")
+        steamNetworkMessage = "completed"
+    }
+
+    fun revokeSteamDevice(itemId: String, device: com.monicapass.kmp.steam.SteamAuthorizedDevice,
+        accountName: String, steamPassword: String, password: String) =
+        launchSteamMutation(itemId, "revoke-device", device.tokenId, device.description, password,
+            valid = { !device.isCurrent && device in steamAuthorizedDevices && steamSession(itemId)?.sharedSecret?.isNotBlank() == true &&
+                accountName.isNotBlank() && steamPassword.isNotBlank() }) { session, current ->
+            steamAuthenticationService.revokeDevice(session, device.tokenId, accountName, steamPassword); current()
+            steamAuthorizedDevices = steamAuthorizedDevices.filterNot { it.tokenId == device.tokenId }
+        }
+
+    fun removeSteamAuthenticator(itemId: String, password: String) =
+        launchSteamMutation(itemId, "remove-authenticator", "authenticator", steamSession(itemId)?.steamId.orEmpty(), password,
+            valid = { steamSession(itemId)?.revocationCode?.isNotBlank() == true }) { session, current ->
+            steamAccountSecurityService.removeAuthenticator(session); current()
+        }
 
     fun refreshSteamConfirmations(itemId: String) = launchSteamNetwork { requestToken ->
         val session = requireNotNull(steamSession(itemId)) { "Steam 项目缺少会话字段" }
@@ -1109,22 +2187,21 @@ class VaultAppState(
         if (!isCurrentSteamRequest(requestToken)) return@launchSteamNetwork
         steamNetworkItemId = itemId
         steamConfirmations = result
-        steamNetworkMessage = "已刷新 ${steamConfirmations.size} 条确认请求"
+        markSteamReview(itemId, "confirmation")
+        steamNetworkMessage = "completed"
     }
 
-    fun respondSteamConfirmation(itemId: String, confirmation: SteamConfirmation, accept: Boolean) = launchSteamNetwork { requestToken ->
-        val session = requireNotNull(steamSession(itemId)) { "Steam 项目缺少会话字段" }
-        val success = steamCommunityService.respondConfirmation(
-            session = session,
-            confirmation = confirmation,
-            accept = accept,
-            nowSeconds = nowEpochMillis() / 1_000L,
-        )
-        if (!isCurrentSteamRequest(requestToken)) return@launchSteamNetwork
-        require(success) { "Steam 未接受此确认操作" }
-        steamConfirmations = steamConfirmations.filterNot { it.id == confirmation.id }
-        steamNetworkMessage = if (accept) "确认请求已允许" else "确认请求已拒绝"
-    }
+    fun respondSteamConfirmation(itemId: String, confirmation: SteamConfirmation, accept: Boolean, password: String) =
+        respondSteamConfirmations(itemId, listOf(confirmation), accept, password)
+
+    fun respondSteamConfirmations(itemId: String, confirmations: List<SteamConfirmation>, accept: Boolean, password: String) =
+        launchSteamMutations(itemId, confirmations.map { confirmation ->
+            SteamMutation(if (accept) "confirmation-allow" else "confirmation-reject", confirmation.id, confirmation.headline,
+                valid = { confirmation in steamConfirmations }) { session, current ->
+                check(steamCommunityService.respondConfirmation(session, confirmation, accept, nowEpochMillis() / 1_000L)); current()
+                steamConfirmations = steamConfirmations.filterNot { it.id == confirmation.id }
+            }
+        }, password)
 
     fun refreshSteamInventory(itemId: String) = launchSteamNetwork { requestToken ->
         val session = requireNotNull(steamSession(itemId)) { "Steam 项目缺少社区会话" }
@@ -1133,7 +2210,7 @@ class VaultAppState(
         steamNetworkItemId = itemId
         steamInventoryOverview = result
         steamInventoryPage = null
-        steamNetworkMessage = "已刷新库存概览"
+        steamNetworkMessage = "completed"
     }
 
     fun loadSteamInventory(itemId: String, appId: Int, contextId: String, startAssetId: String? = null) = launchSteamNetwork { requestToken ->
@@ -1146,85 +2223,182 @@ class VaultAppState(
         )
         if (!isCurrentSteamRequest(requestToken)) return@launchSteamNetwork
         steamNetworkItemId = itemId
-        steamInventoryPage = result
-        steamNetworkMessage = "已加载库存物品"
+        val previous = steamInventoryPage
+        steamInventoryPage = if (startAssetId != null && previous?.lastAssetId == startAssetId &&
+            previous.items.all { it.appId == appId && it.contextId == contextId })
+            result.copy(items = (previous.items + result.items).distinctBy { it.assetId }) else result
+        steamNetworkMessage = "completed"
     }
+
+    var steamMarketPriceTarget by mutableStateOf<Pair<Int, String>?>(null)
+        private set
+    var steamMarketHistoryTarget by mutableStateOf<Pair<Int, String>?>(null)
+        private set
 
     fun loadSteamMarketPrice(appId: Int, marketHashName: String) = launchSteamNetwork { requestToken ->
-        val result = steamCommunityService.fetchMarketPrice(appId, marketHashName)
+        val wallet = requireNotNull(steamInventoryOverview?.wallet)
+        check(wallet.currencyCode != null)
+        steamMarketPrice = null; steamMarketPriceTarget = null
+        val result = steamCommunityService.fetchMarketPrice(appId, marketHashName, wallet.currency)
         if (!isCurrentSteamRequest(requestToken)) return@launchSteamNetwork
+        check(steamInventoryOverview?.wallet == wallet)
         steamMarketPrice = result
-        steamNetworkMessage = if (steamMarketPrice == null) "没有可用的市场报价" else "已加载市场报价"
+        steamMarketPriceTarget = appId to marketHashName
+        steamNetworkMessage = "completed"
     }
 
-    fun refreshSteamMarket(itemId: String) = launchSteamNetwork { requestToken ->
+    fun refreshSteamMarket(itemId: String, start: Int = 0) = launchSteamNetwork { requestToken ->
+        val previous = steamMarketListings
+        require(start == 0 || (steamNetworkItemId == itemId && previous?.hasMore == true && previous.nextStart == start))
         val session = requireNotNull(steamSession(itemId)) { "Steam 项目缺少社区会话" }
-        val result = steamCommunityService.fetchMyListings(session)
+        val result = steamCommunityService.fetchMyListings(session, start = start)
         if (!isCurrentSteamRequest(requestToken)) return@launchSteamNetwork
         steamNetworkItemId = itemId
-        steamMarketListings = result
+        steamMarketListings = if (start > 0 && previous != null) result.copy(items =
+            (previous.items + result.items).distinctBy { it.listingId }) else result
         steamMarketHistory = emptyList()
-        steamNetworkMessage = "已刷新我的市场挂单"
+        if (start == 0) markSteamReview(itemId, "market")
+        steamNetworkMessage = "completed"
     }
 
     fun loadSteamMarketHistory(itemId: String, appId: Int, marketHashName: String) = launchSteamNetwork { requestToken ->
+        steamMarketHistory = emptyList(); steamMarketHistoryTarget = null
         val session = requireNotNull(steamSession(itemId)) { "Steam 项目缺少社区会话" }
         val result = steamCommunityService.fetchMarketHistory(session, appId, marketHashName)
         if (!isCurrentSteamRequest(requestToken)) return@launchSteamNetwork
         steamNetworkItemId = itemId
         steamMarketHistory = result
-        steamNetworkMessage = "已加载市场历史"
+        steamMarketHistoryTarget = appId to marketHashName
+        steamNetworkMessage = "completed"
     }
 
-    fun sellSteamInventoryItem(itemId: String, item: SteamInventoryItem, priceReceive: Int) = launchSteamNetwork { requestToken ->
-        val session = requireNotNull(steamSession(itemId)) { "Steam 项目缺少社区会话" }
-        val result = steamCommunityService.sellInventoryItem(session, item, priceReceive)
-        if (!isCurrentSteamRequest(requestToken)) return@launchSteamNetwork
-        steamMarketSellResult = result
-        steamNetworkMessage = when {
-            result.success && result.requiresConfirmation -> "出售请求已提交，等待 Steam 手机确认"
-            result.success -> "出售请求已提交"
-            else -> result.message ?: "Steam 未接受出售请求"
+    fun sellSteamInventoryItem(itemId: String, item: SteamInventoryItem, priceReceive: Int, reviewedWallet: com.monicapass.kmp.steam.SteamWalletInfo, password: String) =
+        sellSteamInventoryItems(itemId, listOf(com.monicapass.kmp.steam.SteamSaleEntry(item, priceReceive)), reviewedWallet, password)
+
+    fun sellSteamInventoryItems(itemId: String, entries: List<com.monicapass.kmp.steam.SteamSaleEntry>,
+        wallet: com.monicapass.kmp.steam.SteamWalletInfo, password: String) =
+        launchSteamMutations(itemId, entries.map { (item, price) ->
+            SteamMutation("sell", "${item.appId}/${item.contextId}/${item.assetId}", item.name, price,
+                valid = { steamInventoryOverview?.wallet == wallet && item in steamInventoryPage?.items.orEmpty() &&
+                    item.marketable && item.tradable && item.amount > 0 &&
+                    com.monicapass.kmp.steam.SteamBatchPricing.buyerPays(price, wallet, item.publisherFeePercent) != null }) { session, current ->
+                val result = steamCommunityService.sellInventoryItem(session, item, price)
+                current(); check(result.success)
+                steamMarketSellResult = result
+                steamInventoryPage = steamInventoryPage?.let { page -> page.copy(items = page.items.mapNotNull { row ->
+                    if (row != item) row else if (row.amount > 1) row.copy(amount = row.amount - 1) else null
+                }, totalCount = (page.totalCount - 1).coerceAtLeast(0)) }
+            }
+        }, password)
+
+    fun cancelSteamMarketListing(itemId: String, listing: SteamMarketListing, password: String) =
+        cancelSteamMarketListings(itemId, listOf(listing), password)
+
+    fun cancelSteamMarketListings(itemId: String, listings: List<SteamMarketListing>, password: String) =
+        launchSteamMutations(itemId, listings.map { listing ->
+            SteamMutation("cancel-listing", listing.listingId, listing.name,
+                valid = { listing in steamMarketListings?.items.orEmpty() && listing.active }) { session, current ->
+                check(steamCommunityService.cancelMarketListing(session, listing)); current()
+                steamMarketListings = steamMarketListings?.let { it.copy(items = it.items.filterNot { row -> row.listingId == listing.listingId },
+                    totalActive = (it.totalActive - 1).coerceAtLeast(0)) }
+            }
+        }, password)
+
+    private class SteamMutation(val action: String, val targetId: String, val title: String, val price: Int? = null,
+        val valid: () -> Boolean, val execute: suspend (SteamSession, () -> Unit) -> Unit)
+
+    private fun launchSteamMutation(itemId: String, action: String, targetId: String, title: String, password: String,
+        price: Int? = null, valid: () -> Boolean, execute: suspend (SteamSession, () -> Unit) -> Unit) =
+        launchSteamMutations(itemId, listOf(SteamMutation(action, targetId, title, price, valid, execute)), password)
+
+    private fun launchSteamMutations(itemId: String, actions: List<SteamMutation>, password: String) {
+        val expectedSession = steamSession(itemId) ?: return
+        if (actions.isEmpty() || actions.size > 100 || actions.map { it.action to it.targetId }.distinct().size != actions.size ||
+            pendingSteamAction(itemId) != null || steamNetworkItemId != itemId || actions.any { !it.valid() }) return
+        launchSteamNetwork { token ->
+            check(verifyOperationPassword(password))
+            fun requireCurrent() = check(isCurrentSteamRequest(token) && steamNetworkItemId == itemId && steamSession(itemId) == expectedSession)
+            requireCurrent()
+            check(actions.all { it.valid() })
+            // Each member is its own durable intent. A failed/unknown member stops the loop;
+            // acknowledged earlier members stay applied and later members never start.
+            for (action in actions) {
+                currentCoroutineContext().ensureActive()
+                requireCurrent()
+                check(pendingSteamAction(itemId) == null && action.valid())
+                val intent = com.monicapass.kmp.steam.SteamOperationIntent(createItemId(), itemId, expectedSession.steamId,
+                    action.action, action.targetId, action.title, nowEpochMillis(), action.price, steamInventoryOverview?.wallet?.currency)
+                val sourcedIntent = intent.copy(sourceKey = steamSourceKey(itemId))
+                saveSteamJournal(steamOperations.copy(pending = steamOperations.pending + sourcedIntent))
+                requireCurrent()
+                check(action.valid())
+                validateSteamSource(itemId); requireCurrent()
+                action.execute(expectedSession, ::requireCurrent)
+                currentCoroutineContext().ensureActive()
+                requireCurrent()
+                saveSteamJournal(steamOperations.copy(pending = steamOperations.pending.filterNot { it.id == intent.id }))
+            }
+            steamNetworkMessage = "completed"
         }
     }
 
-    fun cancelSteamMarketListing(itemId: String, listing: SteamMarketListing) = launchSteamNetwork { requestToken ->
-        val session = requireNotNull(steamSession(itemId)) { "Steam 项目缺少社区会话" }
-        val success = steamCommunityService.cancelMarketListing(session, listing)
-        if (!isCurrentSteamRequest(requestToken)) return@launchSteamNetwork
-        require(success) { "Steam 未接受撤单请求；可能需要手机确认或挂单已变化" }
-        steamMarketListings?.let { current ->
-            steamMarketListings = current.copy(
-                items = current.items.filterNot { it.listingId == listing.listingId },
-                totalActive = (current.totalActive - 1).coerceAtLeast(0),
-            )
+    private fun markSteamReview(itemId: String, list: String) {
+        pendingSteamAction(itemId)?.let { pending ->
+            if (pending.sourceKey != steamSourceKey(itemId)) return
+            if ((pending.action.startsWith("confirmation-") && list == "confirmation") ||
+                (pending.action in setOf("sell", "cancel-listing") && list == "market") ||
+                (pending.action.startsWith("login-") && list == "login") ||
+                (pending.action in setOf("remove-authenticator", "revoke-device") && list == "device")) steamReviewReady += pending.id
         }
-        steamNetworkMessage = "挂单已撤销"
     }
 
-    private fun launchSteamNetwork(block: suspend (Long) -> Unit) {
-        if (steamNetworkBusy) return
+    fun acknowledgeSteamReview(itemId: String) {
+        val pending = pendingSteamAction(itemId) ?: return
+        if (pending.id !in steamReviewReady || pending.sourceKey != steamSourceKey(itemId)) return
+        launchSteamNetwork {
+            check(pending == pendingSteamAction(itemId) && pending.id in steamReviewReady)
+            saveSteamJournal(steamOperations.copy(pending = steamOperations.pending - pending,
+                reviewed = steamOperations.reviewed + pending))
+            steamReviewReady -= pending.id
+        }
+    }
+
+    private suspend fun saveSteamJournal(value: com.monicapass.kmp.steam.SteamOperationJournal) {
+        val generation = vault.sessionGeneration
+        vault.saveSteamOperations(value, steamOperations, generation)
+        currentCoroutineContext().ensureActive()
+        check(isUnlocked && generation == vault.sessionGeneration)
+        steamOperations = value
+    }
+
+    private fun launchSteamNetwork(nativeReload: Boolean = false, block: suspend (Long) -> Unit) {
+        if (steamNetworkBusy || steamAuthBusy || !steamForeground || !isUnlocked) return
         val requestToken = ++steamNetworkRequestToken
+        steamNativeReloadRequested = nativeReload
         steamNetworkBusy = true
         steamNetworkError = null
         steamNetworkMessage = null
-        scope.launch {
+        steamNetworkJob = launchInSession {
             try {
+                steamNetworkItemId?.let { validateSteamSource(it) }
                 block(requestToken)
             } catch (failure: CancellationException) {
                 throw failure
             } catch (failure: Throwable) {
-                if (requestToken == steamNetworkRequestToken && isUnlocked) {
+                if (isCurrentSteamRequest(requestToken)) {
                     steamNetworkError = failure.message ?: "Steam 网络操作失败"
+                    rejectNativeSteamSource(failure)
                 }
             } finally {
-                if (requestToken == steamNetworkRequestToken) steamNetworkBusy = false
+                if (requestToken == steamNetworkRequestToken) {
+                    steamNetworkBusy = false; steamNativeReloadRequested = false; steamNetworkJob = null
+                }
             }
         }
     }
 
     private fun isCurrentSteamRequest(requestToken: Long): Boolean =
-        requestToken == steamNetworkRequestToken && isUnlocked
+        requestToken == steamNetworkRequestToken && isUnlocked && steamForeground && (steamNativeSource == null || steamNativeSourceCurrent)
 
     fun dismissQrImport() {
         pendingQrImport = null
@@ -1233,11 +2407,12 @@ class VaultAppState(
     fun confirmQrImport() {
         val preview = pendingQrImport ?: return
         pendingQrImport = null
-        scope.launch {
+        launchInSession {
             persistOperation {
                 when (preview) {
                     is QrImportPreview.Authenticator -> vault.saveSecureItem(preview.item, nowEpochMillis())
                     is QrImportPreview.Password -> vault.saveEntry(preview.entry, nowEpochMillis())
+                    is QrImportPreview.AuthenticatorBatch -> error("Batch import requires review")
                 }
                 refreshAll()
             }
@@ -1245,10 +2420,14 @@ class VaultAppState(
     }
 
     fun importPendingShare() {
+        if (exchangeBusy) return
         val input = pendingShareInput ?: return
+        val ownsBytes = input === ownedDesktopDrop
+        if (ownsBytes) ownedDesktopDrop = null
         pendingShareInput = null
         pendingQrImport = null
-        launchExchange {
+        launchExchange(onCompletion = { if (ownsBytes) input.bytes?.fill(0) }) {
+            try {
             require(vault.isUnlocked) { "请先解锁保险库" }
             val bytes = input.bytes ?: input.text?.encodeToByteArray()
                 ?: error("分享内容为空")
@@ -1265,6 +2444,7 @@ class VaultAppState(
             vault.importPortableData(data, PortableImportMode.MERGE, nowEpochMillis())
             refreshAll()
             "分享内容已导入 ${data.entries.size + data.secureItems.size} 项"
+            } finally { if (ownsBytes) input.bytes?.fill(0) }
         }
     }
 
@@ -1279,6 +2459,7 @@ class VaultAppState(
     fun clearExchangeResult() {
         exchangeMessage = null
         exchangeError = null
+        localSteamExchangeIsExport = false
     }
 
     fun exportEncryptedBackup() = launchExchange {
@@ -1289,7 +2470,7 @@ class VaultAppState(
                 bytes = bytes,
                 mimeType = "application/octet-stream",
             ),
-        )?.let { "加密备份已保存" }
+        )?.let { "加密备份已保存\n$it" }
     }
 
     fun restoreEncryptedBackup(masterPassword: String) = launchExchange {
@@ -1314,7 +2495,22 @@ class VaultAppState(
                 bytes = PortableVaultCodec.encode(data),
                 mimeType = "application/json",
             ),
-        )?.let { "Portable JSON 已保存；文件包含明文敏感数据" }
+        )?.let { "Portable JSON 已保存；文件包含明文敏感数据\n$it" }
+    }
+
+    fun exportAndroidBackup(password: String, enhanced: Boolean = true) = launchExchange {
+        require(password.isNotBlank()) { "请输入备份密码" }
+        val data = vault.exportPortableData(nowEpochMillis())
+        val zip = com.monicapass.kmp.exchange.encodeAndroidArchive(data)
+        val encrypted = try {
+            com.monicapass.kmp.exchange.AndroidBackupEncryption.encrypt(zip, password,
+                if (enhanced) com.monicapass.kmp.exchange.AndroidBackupFormat.ENHANCED_V2
+                else com.monicapass.kmp.exchange.AndroidBackupFormat.COMPATIBLE_V1)
+        } finally { zip.fill(0) }
+        try {
+            fileGateway.save(ExchangeSaveRequest("monica-android-${nowEpochMillis()}.enc.zip", encrypted, "application/zip"))
+                ?.let { "Android 兼容加密备份已保存\n$it" }
+        } finally { encrypted.fill(0) }
     }
 
     fun importPortableJson(mode: PortableImportMode) = launchExchange {
@@ -1334,7 +2530,7 @@ class VaultAppState(
                 bytes = bytes,
                 mimeType = "text/csv",
             ),
-        )?.let { "密码 CSV 已保存；文件包含明文密码" }
+        )?.let { "密码 CSV 已保存；文件包含明文密码\n$it" }
     }
 
     fun importPasswordCsv(mode: PortableImportMode) = launchExchange {
@@ -1359,7 +2555,7 @@ class VaultAppState(
                 bytes = bytes,
                 mimeType = "application/x-keepass2",
             ),
-        )?.let { "KeePass KDBX 已保存" }
+        )?.let { "KeePass KDBX 已保存\n$it" }
     }
 
     fun importKeePass(password: String, mode: PortableImportMode) = launchExchange {
@@ -1391,13 +2587,16 @@ class VaultAppState(
     }
 
     fun previewMonicaAndroidMigration(password: String, mode: PortableImportMode) = launchExchange {
-        val selected = fileGateway.open(listOf(MONICA_MIGRATION_FILE_TYPE, CSV_FILE_TYPE))
+        val generation = uiGeneration
+        val selected = fileGateway.openBounded(listOf(MONICA_MIGRATION_FILE_TYPE, CSV_FILE_TYPE), 96 * 1024 * 1024)
             ?: return@launchExchange null
-        val result = vault.decodeMonicaAndroidMigration(
+        if (generation != uiGeneration || !isUnlocked) { selected.bytes.fill(0); return@launchExchange null }
+        val result = try { vault.decodeMonicaAndroidMigration(
             encoded = selected.bytes,
             password = password,
             importedAtEpochMillis = nowEpochMillis(),
-        )
+        ) } finally { selected.bytes.fill(0) }
+        if (generation != uiGeneration || !isUnlocked) return@launchExchange null
         pendingMigration = result to mode
         migrationPreview = result.preview
         null
@@ -1414,7 +2613,7 @@ class VaultAppState(
         pendingMigration = null
         migrationPreview = null
         refreshAll()
-        "已导入 ${pending.first.preview.importCount} 项；跳过 ${pending.first.preview.skippedItems.size} 项"
+        "已导入 ${pending.first.preview.importCount} 项；另有 ${pending.first.preview.skippedItems.size} 项保留或未启用"
     }
 
     fun uploadWebDav(connection: WebDavConnection) = launchExchange {
@@ -1437,15 +2636,70 @@ class VaultAppState(
         downloadRemote("onedrive", remoteTransportFactory.oneDrive(connection), masterPassword)
     }
 
+    // UI-owned jobs are revoked together, including file pickers and import previews.
+    private val sessionJobs = mutableSetOf<Job>()
+
+    private fun launchInSession(block: suspend CoroutineScope.() -> Unit): Job {
+        val generation = uiGeneration
+        val job = scope.launch(start = CoroutineStart.LAZY) {
+            if (generation == uiGeneration) block()
+        }
+        sessionJobs += job
+        job.invokeOnCompletion { sessionJobs -= job }
+        job.start()
+        return job
+    }
+
+    private var accessJob: Job? = null
+    private var editorSaveJob: Job? = null
+    private val pendingEditorSaves = mutableSetOf<String>()
+    var editorSaveBusy by mutableStateOf(false)
+        private set
+    private var uiGeneration = 0L
+    val desktopSessionVersion: Long get() = uiGeneration
+    var desktopSessionInvalidation: (() -> Unit)? = null
+
     fun lock() {
-        if (!isUnlocked && !vault.isUnlocked) return
+        requestedPasswordDetailId = null
+        providers.lock()
+        biometricRequestVersion++
+        biometricAccessJob = null
+        biometricEnableJob = null
+        desktopSessionInvalidation?.invoke()
+        desktopWorkspace.clear()
+        desktopSecurityTool.close()
+        val draftsToSave = pendingNoteDrafts.values.toList()
+        val previousVaultGeneration = vault.sessionGeneration
+        pendingNoteDrafts.clear()
+        uiGeneration += 1
+        vault.invalidateSessionAccess()
+        accessJob?.cancel()
+        accessJob = null
+        editorSaveJob?.cancel()
+        editorSaveJob = null
+        pendingEditorSaves.clear()
+        editorSaveBusy = false
+        isBusy = false
+        sessionJobs.toList().forEach(Job::cancel)
+        sessionJobs.clear()
+        exchangeBusy = false
         clearDecryptedUiState()
         scope.launch {
-            vault.lock()
+            vault.clearRevokedSession(draftsToSave, previousVaultGeneration)
         }
     }
 
     private fun clearDecryptedUiState() {
+        providers.lock()
+        desktopSessionInvalidation?.invoke()
+        releaseDesktopDrop()
+        dismissSecureItemsDeletion()
+        isQuickSetupVisible = false
+        requestedSettingsPage = null
+        settingsDetailVisible = false
+        noteDrafts = emptyList()
+        commonAccountTemplates = emptyList()
+        commonBillingAddress = null
         cancelSteamAuthentication()
         cancelBitwardenSendLogin()
         isUnlocked = false
@@ -1454,14 +2708,28 @@ class VaultAppState(
         secureItems = emptyList()
         passkeys = emptyList()
         bitwardenSendPreferences = BitwardenSendPreferences()
+        steamOperations = com.monicapass.kmp.steam.SteamOperationJournal()
+        cancelProtectedSteamOnline(); steamNativeSource?.close(); steamNativeSource = null; nativeSteamAccounts = emptyList()
+        nativeSteamGuard.clear()
+        steamEnrollments = emptyList()
+        steamEnrollmentUnsaved = null
         selectedEntryId = null
         pendingShareInput = null
+        pendingQrImport = null
+        generatorHistory = emptyList()
+        pendingAuthenticatorMigration = null
+        authenticatorMigrationBusy = false
+        authenticatorMigrationFailure = null
+        authenticatorMigrationSaveFailed = false
+        authenticatorMigrationReviewChanged = false
+        authenticatorMigrationImportedCount = null
+        passwordAuthenticatorMigrationCount = null
         steamNetworkBusy = false
         steamNetworkItemId = null
         clearSteamNetworkResults()
         isAddDialogOpen = false
         closeSecondaryEditor()
-        searchQuery = ""
+        destinationSearchQueries.clear()
         operationError = null
         exchangeMessage = null
         exchangeError = null
@@ -1471,10 +2739,85 @@ class VaultAppState(
         clearFilters()
     }
 
+    var requestedSettingsPage by mutableStateOf<String?>(null)
+        private set
+    private val pendingNoteDrafts = mutableMapOf<String, com.monicapass.kmp.domain.VaultNoteDraft>()
+    fun cacheNoteDraft(draft: com.monicapass.kmp.domain.VaultNoteDraft) {
+        if (isUnlocked) pendingNoteDrafts[draft.key] = draft
+    }
+    fun clearCachedNoteDraft(key: String) { pendingNoteDrafts.remove(key) }
+    private var noteDrafts by mutableStateOf<List<com.monicapass.kmp.domain.VaultNoteDraft>>(emptyList())
+    fun noteDraft(key: String): com.monicapass.kmp.domain.VaultNoteDraft? = noteDrafts.firstOrNull { it.key == key }
+    fun saveNoteDraft(draft: com.monicapass.kmp.domain.VaultNoteDraft) { launchInSession { saveNoteDraftConfirmed(draft) } }
+    suspend fun saveNoteDraftConfirmed(draft: com.monicapass.kmp.domain.VaultNoteDraft): Boolean = runConfirmedSessionOperation {
+        val generation = uiGeneration
+        vault.saveNoteDraft(draft)
+        if (pendingNoteDrafts[draft.key] == draft) pendingNoteDrafts.remove(draft.key)
+        val loaded = vault.getNoteDrafts()
+        if (generation == uiGeneration && isUnlocked) noteDrafts = loaded
+    }
+    fun discardNoteDraft(key: String) { pendingNoteDrafts.remove(key); launchInSession { persistOperation { vault.discardNoteDraft(key); refreshAll() } } }
+    suspend fun discardNoteDraftConfirmed(key: String): Boolean = runConfirmedSessionOperation {
+        val generation = uiGeneration
+        val cached = pendingNoteDrafts[key]
+        vault.discardNoteDraft(key)
+        if (generation == uiGeneration && isUnlocked) {
+            if (pendingNoteDrafts[key] == cached) pendingNoteDrafts.remove(key)
+            val loaded = vault.getNoteDrafts()
+            if (generation == uiGeneration && isUnlocked) noteDrafts = loaded
+        }
+    }
+
+    var commonAccountTemplates by mutableStateOf<List<com.monicapass.kmp.domain.VaultCommonAccountTemplate>>(emptyList())
+        private set
+    var commonBillingAddress by mutableStateOf<com.monicapass.kmp.domain.VaultBillingAddressData?>(null)
+        private set
+
+    fun openSettingsPage(page: String) { requestedSettingsPage = page; selectDestination(VaultDestination.SETTINGS) }
+    fun clearRequestedSettingsPage() { requestedSettingsPage = null }
+    fun saveCommonAccountTemplate(template: com.monicapass.kmp.domain.VaultCommonAccountTemplate) {
+        launchInSession { persistOperation { vault.saveCommonAccountTemplate(template); refreshAll() } }
+    }
+
+    suspend fun saveCommonNameTemplateConfirmed(name: String, localizedNameType: String): Boolean = runConfirmedSessionOperation {
+        val expected = vault.sessionGeneration
+        vault.saveCommonNameTemplate(name, localizedNameType, expected)
+        refreshAll()
+    }
+    fun deleteCommonAccountTemplate(id: String) {
+        launchInSession { persistOperation { vault.deleteCommonAccountTemplate(id); refreshAll() } }
+    }
+    fun saveCommonBillingAddress(address: com.monicapass.kmp.domain.VaultBillingAddressData?) {
+        launchInSession { persistOperation { vault.saveCommonBillingAddress(address); refreshAll() } }
+    }
+
+    suspend fun prepareDesktopClose(): Boolean {
+        if (editorSaveBusy || exchangeBusy || isBusy || providers.busy) return false
+        val drafts = pendingNoteDrafts.values.toList()
+        return drafts.all { saveNoteDraftConfirmed(it) }
+    }
+
+    var desktopCloseBlocked by mutableStateOf(false)
+    private var desktopClosing = false
+    fun requestDesktopClose(onReady: () -> Unit) {
+        if (desktopClosing) return
+        if (editorSaveBusy || exchangeBusy || isBusy || providers.busy) { desktopCloseBlocked = true; return }
+        desktopWorkspace.requestLeave {
+            desktopClosing = true
+            scope.launch {
+                try {
+                    if (prepareDesktopClose()) { lock(); onReady() }
+                    else desktopCloseBlocked = true
+                } finally { desktopClosing = false }
+            }
+        }
+    }
+
     fun selectDestination(destination: VaultDestination) {
+        if (currentDestination != destination) passwordViewGeneration += 1
         closeSecondaryEditor()
         closeSecondaryDetail()
-        currentDestination = destination
+        currentDestination = navigationPolicy.resolveRoute(destination)
     }
 
     fun openSecondaryEditor(itemId: String?) {
@@ -1484,6 +2827,7 @@ class VaultAppState(
     }
 
     fun closeSecondaryEditor() {
+        authenticatorScanRequest++
         isSecondaryEditorOpen = false
         secondaryEditorItemId = null
     }
@@ -1509,6 +2853,16 @@ class VaultAppState(
         selectedEntryId = entryId
     }
 
+    var requestedPasswordDetailId by mutableStateOf<String?>(null)
+        private set
+    fun openLocalSearchResult(entryId: String) {
+        if (!isUnlocked || entries.none { it.id == entryId && com.monicapass.kmp.providers.searchableLocalEntry(it) }) return
+        selectDestination(VaultDestination.PASSWORDS)
+        select(entryId)
+        requestedPasswordDetailId = entryId
+    }
+    fun consumePasswordDetailRequest() { requestedPasswordDetailId = null }
+
     fun addEntry(title: String, username: String, password: String, website: String) {
         saveEntry(
             existingId = null,
@@ -1522,7 +2876,7 @@ class VaultAppState(
     }
 
     fun addAttachment(entryId: String) {
-        scope.launch {
+        launchInSession {
             persistOperation {
                 val selected = fileGateway.open(listOf(ATTACHMENT_FILE_TYPE)) ?: return@persistOperation
                 require(selected.bytes.size <= MAX_ATTACHMENT_BYTES) { "附件不能超过 32 MB" }
@@ -1547,7 +2901,7 @@ class VaultAppState(
                     try {
                         vault.saveEntry(entry.copy(attachments = entry.attachments + attachment), now)
                     } catch (failure: Throwable) {
-                        vault.deleteAttachmentContent(attachmentId)
+                        // The file replacement may have committed before throwing. Preserve the blob.
                         throw failure
                     }
                     refresh(entryId)
@@ -1559,7 +2913,7 @@ class VaultAppState(
     }
 
     fun addSecureItemImage(itemId: String) {
-        scope.launch {
+        launchInSession {
             persistOperation {
                 val selected = fileGateway.open(listOf(IMAGE_ATTACHMENT_FILE_TYPE)) ?: return@persistOperation
                 require(selected.bytes.size <= MAX_ATTACHMENT_BYTES) { "图片不能超过 32 MB" }
@@ -1585,7 +2939,7 @@ class VaultAppState(
                     try {
                         vault.saveSecureItem(item.copy(attachments = item.attachments + attachment), now)
                     } catch (failure: Throwable) {
-                        vault.deleteAttachmentContent(attachmentId)
+                        // The file replacement may have committed before throwing. Preserve the blob.
                         throw failure
                     }
                     refreshAll()
@@ -1596,8 +2950,312 @@ class VaultAppState(
         }
     }
 
+    internal val photoCaptureAvailable: Boolean get() = photoCaptureGateway.isAvailable
+
+    internal suspend fun preparePhotoImportSelection(ownerId: String, camera: Boolean = false): PhotoImportSelection? {
+        if (!isUnlocked) return null
+        val generation = uiGeneration
+        val expected = vault.sessionGeneration
+        val selected = (if (camera) photoCaptureGateway.capture()
+            else fileGateway.openBounded(listOf(IMAGE_ATTACHMENT_FILE_TYPE), MAX_ATTACHMENT_BYTES)) ?: return null
+        return try {
+            if (generation != uiGeneration || !isUnlocked) return null
+            val photo = com.monicapass.kmp.platform.preparePhotoImport(selected.bytes)
+                ?: error("Invalid image")
+            if (generation != uiGeneration || !isUnlocked) return null
+            val fileName = selected.displayName.substringAfterLast('/').substringAfterLast('\\')
+                .substringBeforeLast('.').filterNot { it.code < 32 }.take(160).ifBlank { "photo" } + ".jpg"
+            PhotoImportSelection(ownerId, fileName,
+                photo, generation, expected)
+        } finally { selected.bytes.fill(0) }
+    }
+
+    internal suspend fun confirmPhotoImport(selection: PhotoImportSelection, quality: Int,
+        crop: com.monicapass.kmp.domain.VaultCardCropGeometry? = null, role: String? = null): VaultAttachment? {
+        if (!isUnlocked || selection.uiGeneration != uiGeneration || selection.vaultGeneration != vault.sessionGeneration ||
+            selection.confirming || selection.used) return null
+        require(role == null || role == VaultAttachment.PHOTO_FRONT || role == VaultAttachment.PHOTO_BACK)
+        selection.confirming = true
+        return try {
+            val bytes = com.monicapass.kmp.platform.encodeImportedPhoto(selection.photo, quality, crop)
+            try {
+                if (!isUnlocked || selection.uiGeneration != uiGeneration) return null
+                val id = vault.createEntryId()
+                val blob = vault.putAttachmentContent(id, bytes, selection.ownerId, selection.vaultGeneration)
+                if (!isUnlocked || selection.uiGeneration != uiGeneration) return null
+                selection.used = true
+                val now = nowEpochMillis()
+                VaultAttachment(id, VaultAttachment.SOURCE_LOCAL, selection.fileName, "image/jpeg", blob.plaintextSize,
+                    sha256Hex = blob.sha256Hex, wrappedCek = blob.wrappedCek, localPath = blob.encryptedPath,
+                    downloadState = VaultAttachment.DOWNLOAD_DOWNLOADED, createdAtEpochMillis = now,
+                    updatedAtEpochMillis = now, walletPhotoRole = role)
+            } finally { bytes.fill(0) }
+        } finally { selection.confirming = false }
+    }
+
+    suspend fun prepareSecureItemAttachmentDraft(itemId: String, imageOnly: Boolean): VaultAttachment? {
+        if (!isUnlocked) return null
+        val generation = uiGeneration
+        val expected = vault.sessionGeneration
+        return try {
+            val selected = fileGateway.open(listOf(if (imageOnly) IMAGE_ATTACHMENT_FILE_TYPE else ATTACHMENT_FILE_TYPE)) ?: return null
+            try {
+                if (generation != uiGeneration || !isUnlocked) return null
+                require(selected.bytes.size <= MAX_ATTACHMENT_BYTES) { "Attachment exceeds 32 MB" }
+                if (imageOnly) require(isSupportedImage(selected.displayName)) { "Unsupported image format" }
+                val id = vault.createEntryId()
+                val blob = vault.putAttachmentContent(id, selected.bytes, itemId, expected)
+                if (generation != uiGeneration || !isUnlocked) {
+                    vault.discardSecureItemAttachmentDrafts(itemId)
+                    return null
+                }
+                val now = nowEpochMillis()
+                VaultAttachment(id = id, source = VaultAttachment.SOURCE_LOCAL, fileName = selected.displayName,
+                    mimeType = mimeTypeFor(selected.displayName), sizeBytes = blob.plaintextSize,
+                    sha256Hex = blob.sha256Hex, wrappedCek = blob.wrappedCek, localPath = blob.encryptedPath,
+                    downloadState = VaultAttachment.DOWNLOAD_DOWNLOADED, createdAtEpochMillis = now, updatedAtEpochMillis = now)
+            } finally { selected.bytes.fill(0) }
+        } catch (failure: CancellationException) { throw failure }
+        catch (failure: Exception) {
+            if (generation == uiGeneration) operationError = failure.message
+            null
+        }
+    }
+
+    suspend fun preparePasswordAttachmentDraft(draftOwnerId: String): VaultAttachment? =
+        prepareSecureItemAttachmentDraft(draftOwnerId, imageOnly = false)
+
+    internal fun createEmbeddedWalletDraftSession(ownerId: String,
+        readExisting: suspend (String) -> ByteArray?): EmbeddedWalletDraftSession {
+        val generation = uiGeneration
+        val expected = vault.sessionGeneration
+        val edit = activePasswordContentEdit
+        return EmbeddedWalletDraftSession(ownerId, expected, generation, vault, scope,
+            current = { isUnlocked && generation == uiGeneration && isAddDialogOpen && !editorSaveBusy &&
+                (edit == null || isPasswordContentEditCurrent(edit)) },
+            now = nowEpochMillis,
+            openFile = { imageOnly -> fileGateway.openBounded(listOf(if (imageOnly) IMAGE_ATTACHMENT_FILE_TYPE else ATTACHMENT_FILE_TYPE), MAX_ATTACHMENT_BYTES) },
+            openPhoto = { camera -> preparePhotoImportSelection(ownerId, camera) }, readExisting = readExisting,
+            saveFile = { request -> fileGateway.save(request) })
+    }
+
+    internal fun createEmbeddedWalletDetailAccess(parent: VaultEntry,
+        assets: List<EmbeddedWalletDetailAsset>,
+        detailScope: PasswordDetailScope = resolvePasswordDetailScope(parent, entries)): EmbeddedWalletDetailAccess {
+        val generation = uiGeneration
+        val expected = vault.sessionGeneration
+        val view = passwordViewGeneration
+        fun current() = isUnlocked && generation == uiGeneration && view == passwordViewGeneration && !isAddDialogOpen &&
+            selectedEntryId == detailScope.navigationEntry.id && parent == detailScope.contentOwner && detailScope.matches(entries)
+        return EmbeddedWalletDetailAccess(parent, assets, expected, vault,
+            current = ::current,
+            saveFile = { request ->
+                vault.verifyPasswordProjectMembers(detailScope.projectEntries, expected)
+                if (current()) fileGateway.save(request)
+            }, expectedProjectMembers = detailScope.projectEntries)
+    }
+
+    internal fun createPasswordAttachmentDetailAccess(expected: VaultEntry,
+        detailScope: PasswordDetailScope = resolvePasswordDetailScope(expected, entries)): SavedAttachmentDetailAccess {
+        val ui = uiGeneration
+        val session = vault.sessionGeneration
+        val view = passwordViewGeneration
+        fun current() = isUnlocked && uiGeneration == ui && vault.sessionGeneration == session && view == passwordViewGeneration && !isAddDialogOpen &&
+            selectedEntryId == detailScope.navigationEntry.id && expected == detailScope.contentOwner && detailScope.matches(entries)
+        return SavedAttachmentDetailAccess(expected.attachments,
+            current = ::current,
+            readFile = { vault.readPasswordDetailAttachment(expected, it, session, detailScope.projectEntries) },
+            saveFile = {
+                vault.verifyPasswordProjectMembers(detailScope.projectEntries, session)
+                if (current()) fileGateway.save(it)
+            })
+    }
+
+    internal fun beginPasswordContentEdit(detailScope: PasswordDetailScope): PasswordContentEditSession? {
+        if (!isUnlocked || !detailScope.ownerResolved || !detailScope.matches(entries) || selectedEntryId != detailScope.navigationEntry.id) return null
+        isAddDialogOpen = true
+        return PasswordContentEditSession(detailScope, passwordViewGeneration, uiGeneration, vault.sessionGeneration).also { activePasswordContentEdit = it }
+    }
+
+    internal fun isPasswordContentEditCurrent(edit: PasswordContentEditSession): Boolean =
+        isUnlocked && isAddDialogOpen && edit.viewGeneration == passwordViewGeneration && edit.uiGeneration == uiGeneration &&
+            edit.vaultGeneration == vault.sessionGeneration && selectedEntryId == edit.detailScope.navigationEntry.id && edit.detailScope.matches(entries)
+
+    internal suspend fun preparePasswordContentAttachment(edit: PasswordContentEditSession, draftOwner: String): VaultAttachment? {
+        if (!isPasswordContentEditCurrent(edit)) return null
+        return try {
+            vault.verifyPasswordProjectMembers(edit.detailScope.projectEntries, edit.vaultGeneration)
+            val selected = fileGateway.openBounded(listOf(ATTACHMENT_FILE_TYPE), MAX_ATTACHMENT_BYTES) ?: return null
+            var attachment: VaultAttachment? = null
+            var accepted = false
+            try {
+                if (!isPasswordContentEditCurrent(edit)) return null
+                vault.verifyPasswordProjectMembers(edit.detailScope.projectEntries, edit.vaultGeneration)
+                val id = vault.createEntryId()
+                kotlinx.coroutines.withContext(kotlinx.coroutines.NonCancellable) {
+                    val blob = vault.putAttachmentContent(id, selected.bytes, draftOwner, edit.vaultGeneration)
+                    val now = nowEpochMillis()
+                    attachment = VaultAttachment(id, VaultAttachment.SOURCE_LOCAL, selected.displayName, mimeTypeFor(selected.displayName), blob.plaintextSize,
+                        sha256Hex = blob.sha256Hex, wrappedCek = blob.wrappedCek, localPath = blob.encryptedPath,
+                        downloadState = VaultAttachment.DOWNLOAD_DOWNLOADED, createdAtEpochMillis = now, updatedAtEpochMillis = now)
+                }
+                kotlinx.coroutines.currentCoroutineContext().ensureActive()
+                if (!isPasswordContentEditCurrent(edit)) return null
+                vault.verifyPasswordProjectMembers(edit.detailScope.projectEntries, edit.vaultGeneration)
+                accepted = true
+                attachment
+            } finally {
+                selected.bytes.fill(0)
+                if (!accepted && attachment != null) kotlinx.coroutines.withContext(kotlinx.coroutines.NonCancellable) { vault.discardSecureItemAttachmentDrafts(draftOwner) }
+            }
+        } catch (cancelled: CancellationException) { throw cancelled }
+        catch (failure: Exception) {
+            if (isPasswordContentEditCurrent(edit)) operationError = failure.message
+            null
+        }
+    }
+
+    internal suspend fun loadPasswordContentEditorAttachment(edit: PasswordContentEditSession, draftOwner: String, id: String): ByteArray? {
+        if (!isPasswordContentEditCurrent(edit)) return null
+        vault.verifyPasswordProjectMembers(edit.detailScope.projectEntries, edit.vaultGeneration)
+        var bytes: ByteArray? = null
+        try {
+            kotlinx.coroutines.withContext(kotlinx.coroutines.NonCancellable) {
+                bytes = loadPasswordDraftAttachmentBytes(draftOwner, id) ?: vault.readPasswordDetailAttachment(
+                    edit.detailScope.contentOwner, id, edit.vaultGeneration, edit.detailScope.projectEntries)
+            }
+            kotlinx.coroutines.currentCoroutineContext().ensureActive()
+            if (!isPasswordContentEditCurrent(edit)) { bytes?.fill(0); return null }
+            return bytes
+        } catch (failure: Throwable) { bytes?.fill(0); throw failure }
+    }
+
+    internal fun bindPasswordContentNote(detailScope: PasswordDetailScope, noteId: String?) {
+        if (!detailScope.ownerResolved || !detailScope.matches(entries) || selectedEntryId != detailScope.navigationEntry.id) return
+        val view = passwordViewGeneration
+        val generation = vault.sessionGeneration
+        fun current() = isUnlocked && !isAddDialogOpen && view == passwordViewGeneration &&
+            selectedEntryId == detailScope.navigationEntry.id && detailScope.matches(entries)
+        launchInSession { persistOperation {
+            vault.bindPasswordContentNote(detailScope.contentOwner, detailScope.projectEntries, noteId, generation, nowEpochMillis(), ::current)
+            refresh(detailScope.navigationEntry.id)
+        } }
+    }
+
+    internal fun createSecureItemAttachmentDetailAccess(expected: VaultSecureItem): SavedAttachmentDetailAccess {
+        val ui = uiGeneration
+        val session = vault.sessionGeneration
+        return SavedAttachmentDetailAccess(expected.attachments,
+            current = { isUnlocked && uiGeneration == ui && vault.sessionGeneration == session && !isSecondaryEditorOpen &&
+                secondaryDetailItemId == expected.id && secureItems.firstOrNull { it.id == expected.id && !it.isDeleted } == expected },
+            readFile = { vault.readSecureItemDetailAttachment(expected, it, session) },
+            saveFile = { fileGateway.save(it) })
+    }
+
+    internal suspend fun prepareLocalEmbeddedWalletCopy(source: VaultSecureItem, ownerId: String): com.monicapass.kmp.domain.PreparedLocalWalletCopy? {
+        if (!isUnlocked || !isAddDialogOpen || editorSaveBusy) return null
+        val generation = uiGeneration
+        val expected = vault.sessionGeneration
+        val edit = activePasswordContentEdit
+        if (edit != null) {
+            if (!isPasswordContentEditCurrent(edit)) return null
+            vault.verifyPasswordProjectMembers(edit.detailScope.projectEntries, expected)
+        }
+        val prepared = vault.prepareLocalEmbeddedWalletCopy(source, ownerId, expected, nowEpochMillis())
+        if (edit != null) {
+            try { vault.verifyPasswordProjectMembers(edit.detailScope.projectEntries, expected) }
+            catch (failure: Throwable) {
+                kotlinx.coroutines.withContext(kotlinx.coroutines.NonCancellable) { vault.discardLocalEmbeddedWalletCopy(prepared) }
+                throw failure
+            }
+        }
+        if (generation != uiGeneration || !isUnlocked || !isAddDialogOpen || editorSaveBusy ||
+            (edit != null && !isPasswordContentEditCurrent(edit))) {
+            kotlinx.coroutines.withContext(kotlinx.coroutines.NonCancellable) { vault.discardLocalEmbeddedWalletCopy(prepared) }
+            return null
+        }
+        return prepared
+    }
+
+    internal suspend fun discardLocalEmbeddedWalletCopy(copy: com.monicapass.kmp.domain.PreparedLocalWalletCopy) {
+        kotlinx.coroutines.withContext(kotlinx.coroutines.NonCancellable) { vault.discardLocalEmbeddedWalletCopy(copy) }
+    }
+
+    suspend fun loadPasswordDraftAttachmentBytes(ownerId: String, attachmentId: String): ByteArray? {
+        val generation = uiGeneration
+        if (!isUnlocked) return null
+        return try {
+            val bytes = vault.readPasswordDraftAttachment(ownerId, attachmentId)
+            if (generation != uiGeneration || !isUnlocked) { bytes.fill(0); null } else bytes
+        } catch (failure: CancellationException) { throw failure }
+        catch (_: Exception) { null }
+    }
+
+    fun discardPasswordAttachmentDrafts(ownerId: String) = discardSecureItemAttachmentDrafts(ownerId)
+
+    suspend fun loadSecureItemDraftAttachmentBytes(itemId: String, attachmentId: String): ByteArray? {
+        val generation = uiGeneration
+        if (!isUnlocked) return null
+        return try {
+            val bytes = vault.readSecureItemDraftAttachment(itemId, attachmentId)
+            if (generation != uiGeneration || !isUnlocked) { bytes.fill(0); null } else bytes
+        } catch (failure: CancellationException) { throw failure }
+        catch (_: Exception) { null }
+    }
+
+    fun discardSecureItemAttachmentDrafts(itemId: String) {
+        scope.launch { vault.discardSecureItemAttachmentDrafts(itemId) }
+    }
+
+    var pendingPasswordEntryDeletion by mutableStateOf<Set<String>?>(null)
+        private set
+    var pendingSecureItemDeletion by mutableStateOf<Set<String>?>(null)
+        private set
+    var deletionVerificationBusy by mutableStateOf(false)
+        private set
+    private var deletionRequestVersion = 0L
+
+    fun requestSecureItemsDeletion(ids: Set<String>) {
+        if (!isUnlocked || ids.isEmpty()) return
+        deletionRequestVersion += 1
+        pendingPasswordEntryDeletion = null
+        pendingSecureItemDeletion = ids.toSet()
+    }
+
+    fun dismissSecureItemsDeletion() {
+        deletionRequestVersion += 1
+        pendingPasswordEntryDeletion = null
+        pendingSecureItemDeletion = null
+        deletionVerificationBusy = false
+    }
+
+    fun confirmSecureItemsDeletion(password: String, useBiometric: Boolean = false, biometricReason: String = "") {
+        val passwordIds = pendingPasswordEntryDeletion
+        val ids = passwordIds ?: pendingSecureItemDeletion ?: return
+        if (deletionVerificationBusy || !isUnlocked) return
+        val request = deletionRequestVersion
+        val expected = vault.sessionGeneration
+        deletionVerificationBusy = true
+        launchInSession {
+            try {
+                persistOperation {
+                    val verified = if (useBiometric) biometricEnabled && biometricAvailable && biometricAuthenticator.authenticate(biometricReason)
+                        else verifyOperationPassword(password)
+                    require(verified) { "Authentication failed" }
+                    if (request != deletionRequestVersion) return@persistOperation
+                    if (passwordIds != null) vault.softDeletePasswordEntriesVerified(ids, expected, nowEpochMillis())
+                    else vault.softDeleteSecureItemsVerified(ids, expected, nowEpochMillis())
+                    dismissSecureItemsDeletion()
+                    closeSecondaryDetail()
+                    refreshAll()
+                    if (passwordIds != null && selectedEntryId in passwordIds) selectedEntryId = visibleEntries.firstOrNull()?.id
+                }
+            } finally { if (request == deletionRequestVersion) deletionVerificationBusy = false }
+        }
+    }
+
     fun exportSecureItemImage(itemId: String, attachmentId: String) {
-        scope.launch {
+        launchInSession {
             persistOperation {
                 val attachment = secureItems.firstOrNull { it.id == itemId }
                     ?.attachments?.firstOrNull { it.id == attachmentId }
@@ -1612,6 +3270,13 @@ class VaultAppState(
         }
     }
 
+    suspend fun loadAttachmentBytes(entryId: String, attachmentId: String): ByteArray? {
+        if (!isUnlocked || entries.none { it.id == entryId && it.attachments.any { file -> file.id == attachmentId } }) return null
+        val generation = uiGeneration
+        val bytes = vault.readAttachmentContent(attachmentId)
+        return if (generation == uiGeneration && isUnlocked) bytes else { bytes.fill(0); null }
+    }
+
     suspend fun loadSecureItemImageBytes(itemId: String, attachmentId: String): ByteArray {
         val attachment = secureItems.firstOrNull { it.id == itemId }
             ?.attachments?.firstOrNull { it.id == attachmentId }
@@ -1621,7 +3286,7 @@ class VaultAppState(
     }
 
     fun deleteSecureItemImage(itemId: String, attachmentId: String) {
-        scope.launch {
+        launchInSession {
             persistOperation {
                 val item = secureItems.firstOrNull { it.id == itemId } ?: error("安全项目不存在")
                 val attachment = item.attachments.firstOrNull { it.id == attachmentId } ?: return@persistOperation
@@ -1633,7 +3298,7 @@ class VaultAppState(
     }
 
     fun exportAttachment(entryId: String, attachmentId: String) {
-        scope.launch {
+        launchInSession {
             persistOperation {
                 val attachment = entries.firstOrNull { it.id == entryId }
                     ?.attachments?.firstOrNull { it.id == attachmentId }
@@ -1651,7 +3316,7 @@ class VaultAppState(
     }
 
     fun deleteAttachment(entryId: String, attachmentId: String) {
-        scope.launch {
+        launchInSession {
             persistOperation {
                 val entry = entries.firstOrNull { it.id == entryId } ?: error("密码条目不存在")
                 val attachment = entry.attachments.firstOrNull { it.id == attachmentId } ?: return@persistOperation
@@ -1676,7 +3341,8 @@ class VaultAppState(
     ) {
         saveEntry(
             existingId = existingId,
-            draft = PasswordEntryDraft(
+            draft = (entries.firstOrNull { it.id == existingId }?.let(PasswordEntryDraft::fromEntry)
+                ?: PasswordEntryDraft()).copy(
                 title = title,
                 username = username,
                 password = password,
@@ -1687,89 +3353,160 @@ class VaultAppState(
         )
     }
 
-    fun saveEntry(existingId: String?, draft: PasswordEntryDraft) {
-        if (!draft.canSave) return
-        val existing = existingId?.let { id -> entries.firstOrNull { it.id == id } }
+    fun saveEntry(existingId: String?, draft: PasswordEntryDraft) =
+        savePasswordProject(listOf(existingId to draft))
+
+    /** Independent accounts share a submission, never a project identity or a deletion set. */
+    internal fun saveIndependentPasswordCredentials(drafts: List<Pair<String?, PasswordEntryDraft>>, expectedEntries: List<VaultEntry>,
+        contentEdit: PasswordContentEditSession? = null) {
+        if (!isAddDialogOpen) return
+        val ids = drafts.mapNotNull { it.first }
+        if (expectedEntries.size > 1 || ids.size > 1 || ids.toSet() != expectedEntries.map { it.id }.toSet() ||
+            drafts.any { (id, draft) -> draft.loginType != VaultEntry.LOGIN_TYPE_PASSWORD ||
+                (id == null && draft.passwordGroupId != null) } ||
+            drafts.mapNotNull { it.second.attachmentDraftOwnerId }.distinct().size != drafts.size) {
+            operationError = "账号已不再可编辑，请重新打开"
+            return
+        }
+        savePasswordProject(drafts, expectedEntries = expectedEntries, acceptObservedCommit = true, contentEdit = contentEdit)
+    }
+
+    /** A project is one write; an invalid or stale member prevents all members from being changed. */
+    internal fun savePasswordProject(drafts: List<Pair<String?, PasswordEntryDraft>>, removedEntryIds: Set<String> = emptySet(), expectedEntries: List<VaultEntry>? = null,
+        acceptObservedCommit: Boolean = false, contentEdit: PasswordContentEditSession? = null) {
+        if (drafts.isEmpty() || drafts.any { !it.second.canSave } || editorSaveBusy || !isUnlocked) return
+        if (contentEdit != null && (!isPasswordContentEditCurrent(contentEdit) || expectedEntries?.sortedBy { it.id } != contentEdit.detailScope.projectEntries)) {
+            operationError = "项目已不再可编辑，请重新打开"
+            return
+        }
+        val ids = drafts.mapNotNull { it.first }
+        if (ids.distinct().size != ids.size || ids.any { id -> entries.none { it.id == id && !it.isDeleted } }) {
+            operationError = "项目已不再可编辑，请重新打开"
+            return
+        }
         val now = nowEpochMillis()
-        val entry = existing?.copy(
-            title = draft.title.trim(),
-            username = draft.username.trim(),
-            password = draft.password,
-            website = draft.website.trim(),
-            websites = draft.websites.map(String::trim).filter(String::isNotBlank).distinct(),
-            notes = draft.notes.trim(),
-            category = draft.category.trim().ifBlank { "未分类" },
-            loginType = draft.loginType,
-            ssoProvider = draft.ssoProvider.trim(),
-            appPackageName = draft.appPackageName.trim(),
-            appName = draft.appName.trim(),
-            email = draft.email.trim(),
-            phone = draft.phone.trim(),
-            addressLine = draft.addressLine.trim(),
-            city = draft.city.trim(),
-            state = draft.state.trim(),
-            zipCode = draft.zipCode.trim(),
-            country = draft.country.trim(),
-            creditCardNumber = draft.creditCardNumber.trim(),
-            creditCardHolder = draft.creditCardHolder.trim(),
-            creditCardExpiry = draft.creditCardExpiry.trim(),
-            creditCardCVV = draft.creditCardCVV.trim(),
-            authenticatorKey = draft.authenticatorKey.trim(),
-            wifiMetadata = draft.wifiMetadata.trim(),
-            barcodePayload = draft.barcodePayload.trim(),
-            sshKeyData = draft.sshKeyData.trim(),
-            customIconType = draft.customIconType,
-            customIconValue = draft.customIconValue,
-            customIconUpdatedAt = if (draft.customIconValue != existing.customIconValue) now else existing.customIconUpdatedAt,
-            customFields = draft.customFields,
-        ) ?: VaultEntry(
-            id = vault.createEntryId(),
-            title = draft.title.trim(),
-            username = draft.username.trim(),
-            password = draft.password,
-            website = draft.website.trim(),
-            websites = draft.websites.map(String::trim).filter(String::isNotBlank).distinct(),
-            notes = draft.notes.trim(),
-            category = draft.category.trim().ifBlank { "未分类" },
-            loginType = draft.loginType,
-            ssoProvider = draft.ssoProvider.trim(),
-            appPackageName = draft.appPackageName.trim(),
-            appName = draft.appName.trim(),
-            email = draft.email.trim(),
-            phone = draft.phone.trim(),
-            addressLine = draft.addressLine.trim(),
-            city = draft.city.trim(),
-            state = draft.state.trim(),
-            zipCode = draft.zipCode.trim(),
-            country = draft.country.trim(),
-            creditCardNumber = draft.creditCardNumber.trim(),
-            creditCardHolder = draft.creditCardHolder.trim(),
-            creditCardExpiry = draft.creditCardExpiry.trim(),
-            creditCardCVV = draft.creditCardCVV.trim(),
-            authenticatorKey = draft.authenticatorKey.trim(),
-            wifiMetadata = draft.wifiMetadata.trim(),
-            barcodePayload = draft.barcodePayload.trim(),
-            sshKeyData = draft.sshKeyData.trim(),
-            customIconType = draft.customIconType,
-            customIconValue = draft.customIconValue,
-            customIconUpdatedAt = if (draft.customIconValue != null) now else 0,
-            customFields = draft.customFields,
-            createdAtEpochMillis = now,
-            updatedAtEpochMillis = now,
-        )
-        scope.launch {
-            persistOperation {
-                vault.saveEntry(entry, changedAtEpochMillis = now)
-                refresh(entry.id)
-                isAddDialogOpen = false
+        val baseline = expectedEntries ?: entries.filter { it.id in ids || it.id in removedEntryIds }
+        val updated = drafts.map { (id, draft) ->
+            val original = baseline.firstOrNull { it.id == id }
+            val mapped = draft.toEntry(original, now, vault::createEntryId)
+            if (contentEdit != null && original != null && id != drafts.first().first) original.copy(
+                title = mapped.title, category = mapped.category, categoryId = mapped.categoryId, isFavorite = mapped.isFavorite,
+                username = if (draft.username == original.username) original.username else mapped.username,
+                password = mapped.password,
+                authenticatorKey = if (draft.authenticatorKey == original.authenticatorKey) original.authenticatorKey else mapped.authenticatorKey,
+                passwordGroupId = mapped.passwordGroupId, customFields = draft.customFields,
+            ) else mapped
+        }
+        launchEditorSave {
+            try {
+                vault.savePasswordProject(updated, ids.toSet(), now, removedEntryIds, baseline,
+                    updated.zip(drafts).mapNotNull { (entry, input) -> input.second.attachmentDraftOwnerId?.let { entry.id to it } }.toMap(),
+                    acceptObservedCommit = acceptObservedCommit,
+                    expectedProjectMembers = contentEdit?.detailScope?.projectEntries,
+                    accessIsCurrent = { contentEdit == null || isPasswordContentEditCurrent(contentEdit) })
+            } catch (cancelled: CancellationException) {
+                throw cancelled
+            } catch (failure: Exception) {
+                if (acceptObservedCommit && !vault.isUnlocked) lock()
+                throw failure
             }
+            // Once the independent batch is confirmed, stale UI callbacks must not submit it again,
+            // even if refreshing the displayed list subsequently fails.
+            if (acceptObservedCommit) isAddDialogOpen = false
+            refresh(contentEdit?.detailScope?.navigationEntry?.id ?: updated.first().id)
+            isAddDialogOpen = false
         }
     }
+
+    internal fun applyLocalMutation(mutation: com.monicapass.kmp.domain.LocalVaultMutation) {
+        if (!isUnlocked) return
+        val now = nowEpochMillis()
+        launchInSession { persistOperation { vault.applyLocalMutation(mutation, now); refreshAll() } }
+    }
+
+    fun toggleEntriesFavorite(ids: Set<String>) = applyLocalMutation(com.monicapass.kmp.domain.LocalVaultMutation.Favorite(ids, entries.any { it.id in ids && !it.isFavorite }))
+    fun moveEntriesToCategory(ids: Set<String>, categoryId: String?) = applyLocalMutation(com.monicapass.kmp.domain.LocalVaultMutation.Move(ids, categoryId))
+    fun deleteEntries(ids: Set<String>) {
+        if (!isUnlocked || ids.isEmpty()) return
+        deletionRequestVersion += 1
+        pendingSecureItemDeletion = null
+        pendingPasswordEntryDeletion = ids.toSet()
+    }
+    fun setEntriesArchived(ids: Set<String>, archived: Boolean) = applyLocalMutation(com.monicapass.kmp.domain.LocalVaultMutation.Archive(ids, archived))
+    fun stackEntries(ids: Set<String>) = applyLocalMutation(com.monicapass.kmp.domain.LocalVaultMutation.Stack(ids, createItemId()))
+    fun unstackEntries(ids: Set<String>) = applyLocalMutation(com.monicapass.kmp.domain.LocalVaultMutation.Stack(ids, null))
+    fun setEntriesNeverStack(ids: Set<String>) = applyLocalMutation(com.monicapass.kmp.domain.LocalVaultMutation.Stack(ids, null, neverStack = true))
+    fun resetEntryStacking(ids: Set<String>) = applyLocalMutation(com.monicapass.kmp.domain.LocalVaultMutation.Stack(ids, null))
+    fun setEntryGroupCover(id: String, groupIds: Set<String> = setOf(id)) = applyLocalMutation(com.monicapass.kmp.domain.LocalVaultMutation.Cover(id, groupIds))
+    fun clearEntryPasswordHistory(id: String) = applyLocalMutation(com.monicapass.kmp.domain.LocalVaultMutation.History(id, null))
+    fun deleteEntryPasswordHistory(entryId: String, historyId: String) = applyLocalMutation(com.monicapass.kmp.domain.LocalVaultMutation.History(entryId, historyId))
+    fun bindEntryNote(entryId: String, noteId: String?) = applyLocalMutation(com.monicapass.kmp.domain.LocalVaultMutation.BindNote(entryId, noteId))
+
+    fun updateSecureItemSortOrders(orderedIds: List<String>) {
+        launchInSession { persistOperation { vault.updateSecureItemSortOrders(orderedIds, nowEpochMillis()); refreshAll() } }
+    }
+
+    val authenticatorReorderGeneration: Long get() = vault.sessionGeneration
+
+    suspend fun applyAuthenticatorSortOrders(orderedIds: List<String>, expectedItems: List<VaultSecureItem>,
+        expectedGeneration: Long): Boolean {
+        if (!isUnlocked || vault.sessionGeneration != expectedGeneration) return false
+        val generation = uiGeneration
+        operationError = null
+        return try {
+            vault.reorderAuthenticators(orderedIds, expectedItems, expectedGeneration, nowEpochMillis())
+            if (generation != uiGeneration || !isUnlocked) false else { refreshAll(); true }
+        } catch (cancelled: CancellationException) { throw cancelled }
+        catch (failure: Exception) {
+            if (generation == uiGeneration && isUnlocked) {
+                if (!vault.isUnlocked) lock() else {
+                    // Refresh an externally changed source before restoring the local drag preview.
+                    try { refreshAll() } catch (cancelled: CancellationException) { throw cancelled } catch (_: Exception) { }
+                    if (generation == uiGeneration && isUnlocked) operationError = failure.message ?: "保存保险库失败"
+                }
+            }
+            false
+        }
+    }
+
+    fun incrementHotpCounter(id: String) {
+        launchInSession { persistOperation { vault.incrementHotpCounter(id, nowEpochMillis()); refreshAll() } }
+    }
+
+    suspend fun verifyOperationPassword(password: String): Boolean {
+        val generation = uiGeneration
+        val vaultGeneration = vault.sessionGeneration
+        if (!isUnlocked || !vault.isUnlocked) return false
+        val verified = vault.verifyMasterPassword(password)
+        return verified && generation == uiGeneration && vaultGeneration == vault.sessionGeneration && isUnlocked && vault.isUnlocked
+    }
+
+    fun deletePasskeysWithVerification(ids: Set<String>, password: String) {
+        if (ids.isEmpty()) return
+        val expected = vault.sessionGeneration
+        launchInSession { persistOperation {
+            require(verifyOperationPassword(password)) { "主密码错误" }
+            vault.deletePasskeysVerified(ids, expected)
+            refreshAll()
+        } }
+    }
+
+    fun saveWalletStack(stack: com.monicapass.kmp.domain.VaultWalletStack) {
+        val normalized = stack.normalized(secureItems.filterNot { it.isDeleted }.map { it.id }.toSet()) ?: return
+        val other = walletStacks.filterNot { it.id == stack.id }.mapNotNull { old -> old.copy(memberIds = old.memberIds - normalized.memberIds.toSet()).normalized(secureItems.map { it.id }.toSet()) }
+        walletStacks = other + normalized
+        persistUiPreferences()
+    }
+    fun dissolveWalletStack(id: String) { walletStacks = walletStacks.filterNot { it.id == id }; persistUiPreferences() }
+    fun reorderWalletItems(ids: List<String>) { walletItemOrder = ids.distinct(); persistUiPreferences() }
+    fun reorderNotes(ids: List<String>) { noteTileOrder = ids.distinct(); persistUiPreferences() }
+    fun updateAuthenticatorLayoutMode(mode: String) { authenticatorLayoutMode = if (mode == "TILE") "TILE" else "LIST"; persistUiPreferences() }
+    fun updateTotpTimeOffsetSeconds(offset: Int) { totpTimeOffsetSeconds = offset.coerceIn(-86400, 86400); persistUiPreferences() }
 
     fun toggleFavorite() {
         val current = selectedEntry ?: return
         val now = nowEpochMillis()
-        scope.launch {
+        launchInSession {
             persistOperation {
                 vault.setFavorite(current.id, !current.isFavorite, now)
                 refresh(current.id)
@@ -1780,7 +3517,7 @@ class VaultAppState(
     fun toggleArchived() {
         val current = selectedEntry ?: return
         val now = nowEpochMillis()
-        scope.launch {
+        launchInSession {
             persistOperation {
                 vault.setArchived(current.id, !current.isArchived, now)
                 refresh(current.id)
@@ -1790,13 +3527,8 @@ class VaultAppState(
 
     fun deleteSelected() {
         val current = selectedEntry ?: return
-        val now = nowEpochMillis()
-        scope.launch {
-            persistOperation {
-                vault.softDelete(current.id, now)
-                refresh(null)
-            }
-        }
+        val identity = current.localPasswordProjectIdentity()
+        deleteEntries(entries.filter { !it.isDeleted && it.localPasswordProjectIdentity() == identity }.mapTo(hashSetOf()) { it.id })
     }
 
     fun createItemId(): String = vault.createEntryId()
@@ -1846,26 +3578,31 @@ class VaultAppState(
         "自动加密备份已停用"
     }
 
-    fun saveSecureItem(item: VaultSecureItem, closeEditorAfterSave: Boolean = true) {
+    fun saveSecureItem(item: VaultSecureItem, closeEditorAfterSave: Boolean = true,
+        updateEditorRoute: Boolean = true, onComplete: ((Boolean) -> Unit)? = null) {
+        if (!isUnlocked || "secure:${item.id}" in pendingEditorSaves) { onComplete?.invoke(false); return }
         val now = nowEpochMillis()
-        scope.launch {
-            persistOperation {
-                vault.saveSecureItem(item, now)
-                refreshAll()
-                if (closeEditorAfterSave) {
-                    closeSecondaryEditor()
-                } else if (isSecondaryEditorOpen) {
-                    secondaryEditorItemId = item.id
-                    isSecondaryEditorOpen = true
-                }
+        launchEditorSave("secure:${item.id}") {
+            var completed = false
+            try {
+            vault.saveSecureItem(item, now)
+            pendingNoteDrafts.entries.removeAll { it.value.item.id == item.id }
+            refreshAll()
+            if (closeEditorAfterSave) {
+                closeSecondaryEditor()
+            } else if (updateEditorRoute && isSecondaryEditorOpen) {
+                secondaryEditorItemId = item.id
+                isSecondaryEditorOpen = true
             }
+            completed = true
+            } finally { onComplete?.invoke(completed) }
         }
     }
 
     fun toggleSecureItemFavorite(id: String) {
         val current = secureItems.firstOrNull { it.id == id } ?: return
         val now = nowEpochMillis()
-        scope.launch {
+        launchInSession {
             persistOperation {
                 vault.setSecureItemFavorite(id, !current.isFavorite, now)
                 refreshAll()
@@ -1875,7 +3612,7 @@ class VaultAppState(
 
     fun deleteSecureItem(id: String) {
         val now = nowEpochMillis()
-        scope.launch {
+        launchInSession {
             persistOperation {
                 vault.softDeleteSecureItem(id, now)
                 refreshAll()
@@ -1885,7 +3622,7 @@ class VaultAppState(
 
     fun restoreDeletedEntry(id: String) {
         val now = nowEpochMillis()
-        scope.launch {
+        launchInSession {
             persistOperation {
                 vault.restore(id, now)
                 refreshAll()
@@ -1894,7 +3631,7 @@ class VaultAppState(
     }
 
     fun permanentlyDeleteEntry(id: String) {
-        scope.launch {
+        launchInSession {
             persistOperation {
                 vault.permanentlyDelete(id)
                 refreshAll()
@@ -1904,7 +3641,7 @@ class VaultAppState(
 
     fun restoreDeletedSecureItem(id: String) {
         val now = nowEpochMillis()
-        scope.launch {
+        launchInSession {
             persistOperation {
                 vault.restoreSecureItem(id, now)
                 refreshAll()
@@ -1913,7 +3650,7 @@ class VaultAppState(
     }
 
     fun permanentlyDeleteSecureItem(id: String) {
-        scope.launch {
+        launchInSession {
             persistOperation {
                 vault.permanentlyDeleteSecureItem(id)
                 refreshAll()
@@ -1925,7 +3662,7 @@ class VaultAppState(
         val entryIds = entries.filter(VaultEntry::isDeleted).map(VaultEntry::id)
         val secureItemIds = secureItems.filter(VaultSecureItem::isDeleted).map(VaultSecureItem::id)
         if (entryIds.isEmpty() && secureItemIds.isEmpty()) return
-        scope.launch {
+        launchInSession {
             persistOperation {
                 entryIds.forEach { vault.permanentlyDelete(it) }
                 secureItemIds.forEach { vault.permanentlyDeleteSecureItem(it) }
@@ -1937,7 +3674,7 @@ class VaultAppState(
     fun deleteSecureItems(ids: Set<String>) {
         if (ids.isEmpty()) return
         val now = nowEpochMillis()
-        scope.launch {
+        launchInSession {
             persistOperation {
                 ids.forEach { vault.softDeleteSecureItem(it, now) }
                 refreshAll()
@@ -1950,7 +3687,7 @@ class VaultAppState(
         val now = nowEpochMillis()
         val selected = secureItems.filter { it.id in ids }
         val shouldFavorite = selected.any { !it.isFavorite }
-        scope.launch {
+        launchInSession {
             persistOperation {
                 ids.forEach { id -> vault.setSecureItemFavorite(id, shouldFavorite, now) }
                 refreshAll()
@@ -1961,7 +3698,7 @@ class VaultAppState(
     fun moveSecureItemsToCategory(ids: Set<String>, categoryId: String?) {
         if (ids.isEmpty()) return
         val now = nowEpochMillis()
-        scope.launch {
+        launchInSession {
             persistOperation {
                 vault.setSecureItemsCategory(ids, categoryId, now)
                 refreshAll()
@@ -1978,7 +3715,7 @@ class VaultAppState(
             name = trimmed,
             sortOrder = categoryRecords.size,
         )
-        scope.launch {
+        launchInSession {
             persistOperation {
                 vault.upsertCategory(category)
                 refreshAll()
@@ -1987,7 +3724,7 @@ class VaultAppState(
     }
 
     fun deleteCategory(id: String) {
-        scope.launch {
+        launchInSession {
             persistOperation {
                 vault.deleteCategory(id)
                 refreshAll()
@@ -1997,7 +3734,7 @@ class VaultAppState(
 
     fun savePasskey(passkey: VaultPasskey) {
         val now = nowEpochMillis()
-        scope.launch {
+        launchInSession {
             persistOperation {
                 vault.savePasskey(passkey, now)
                 refreshAll()
@@ -2018,7 +3755,7 @@ class VaultAppState(
     }
 
     fun deletePasskey(id: String) {
-        scope.launch {
+        launchInSession {
             persistOperation {
                 vault.permanentlyDeletePasskey(id)
                 refreshAll()
@@ -2029,7 +3766,7 @@ class VaultAppState(
     fun movePasskeysToCategory(ids: Set<String>, categoryId: String?) {
         if (ids.isEmpty()) return
         val now = nowEpochMillis()
-        scope.launch {
+        launchInSession {
             persistOperation {
                 vault.setPasskeysCategory(ids, categoryId, now)
                 refreshAll()
@@ -2086,9 +3823,7 @@ class VaultAppState(
             visibleDestinations.filterNot { it == destination }
         }
         if (updated.none { it != VaultDestination.SETTINGS }) return
-        visibleDestinations = (updated + VaultDestination.SETTINGS).distinct()
-        if (currentDestination !in visibleDestinations) currentDestination = visibleDestinations.first()
-        persistUiPreferences()
+        launchInSession { applyNavigationSettings(navigationDestinationOrder, updated) }
     }
 
     fun moveDestination(destination: VaultDestination, offset: Int) {
@@ -2099,12 +3834,23 @@ class VaultAppState(
         val to = (from + offset).coerceIn(0, items.lastIndex)
         if (from == to) return
         items.add(to, items.removeAt(from))
-        visibleDestinations = items + VaultDestination.SETTINGS
-        persistUiPreferences()
+        val fullOrder = navigationDestinationOrder.toMutableList()
+        val moved = items.iterator()
+        fullOrder.indices.forEach { index -> if (fullOrder[index] in items) fullOrder[index] = moved.next() }
+        launchInSession { applyNavigationSettings(fullOrder, items) }
     }
 
-    fun recordGeneratedValue(mode: String, value: String) {
-        if (value.isBlank()) return
+    suspend fun copyGeneratedValue(mode: String, value: String, copy: suspend (String) -> Unit) {
+        if (!isUnlocked || value.isBlank()) return
+        val generation = uiGeneration
+        val vaultGeneration = vault.sessionGeneration
+        copy(value)
+        if (!isUnlocked || !vault.isUnlocked || generation != uiGeneration || vaultGeneration != vault.sessionGeneration) return
+        recordGeneratedValue(mode, value)
+    }
+
+    private fun recordGeneratedValue(mode: String, value: String) {
+        if (!isUnlocked || value.isBlank()) return
         val record = GeneratedHistoryRecord(
             id = "${nowEpochMillis()}-${value.hashCode()}",
             mode = mode,
@@ -2113,6 +3859,40 @@ class VaultAppState(
         )
         generatorHistory = (listOf(record) + generatorHistory.filterNot { it.value == value }).take(50)
         persistUiPreferences()
+    }
+
+    fun generateSimilarPassword(policy: PasswordGeneratorPolicy, weight: Int): String = vault.generateSimilarPassword(policy, weight)
+
+    fun generateWordPassword(policy: com.monicapass.kmp.domain.WordPasswordPolicy): String = vault.generateWordPassword(policy)
+
+    fun deleteGeneratedHistory(id: String) {
+        generatorHistory = generatorHistory.filterNot { it.id == id }
+        persistUiPreferences()
+    }
+
+    suspend fun saveGeneratedPasswordDraft(draft: PasswordEntryDraft): Boolean = runConfirmedSessionOperation {
+        require(draft.canSave)
+        val now = nowEpochMillis()
+        val entry = draft.toEntry(null, now, vault::createEntryId)
+        vault.savePasswordProject(listOf(entry), emptySet(), now, expectedEntries = emptyList(),
+            attachmentDraftOwners = draft.attachmentDraftOwnerId?.let { mapOf(entry.id to it) }.orEmpty())
+        refreshAll()
+    }
+
+    suspend fun importPasswordContentText(): String? {
+        if (!isUnlocked) return null
+        val generation = uiGeneration
+        val file = fileGateway.openBounded(listOf(ExchangeFileType("Key file", listOf("asc", "gpg", "pem", "key", "pub", "txt"), listOf("*/*"))), 1024 * 1024) ?: return null
+        return try {
+            require(file.bytes.size <= 1024 * 1024)
+            if (generation != uiGeneration || !isUnlocked) null else file.bytes.decodeToString(throwOnInvalidSequence = true)
+        } finally { file.bytes.fill(0) }
+    }
+
+    suspend fun exportPasswordContentText(name: String, text: String) {
+        if (!isUnlocked) return
+        val bytes = text.encodeToByteArray()
+        try { fileGateway.save(ExchangeSaveRequest(name, bytes, "text/plain")) } finally { bytes.fill(0) }
     }
 
     fun clearGeneratedHistory() {
@@ -2166,27 +3946,50 @@ class VaultAppState(
         if (isBusy) return
         isBusy = true
         accessError = null
-        scope.launch {
+        val generation = uiGeneration
+        val job = scope.launch(start = CoroutineStart.LAZY) {
             try {
                 block()
             } catch (failure: CancellationException) {
                 throw failure
             } catch (failure: Throwable) {
-                accessError = failure.message ?: "保险库操作失败"
+                if (generation == uiGeneration) accessError = failure.message ?: "保险库操作失败"
             } finally {
-                isBusy = false
+                if (generation == uiGeneration && accessJob === currentCoroutineContext()[Job]) {
+                    isBusy = false
+                    accessJob = null
+                }
             }
         }
+        accessJob = job
+        job.start()
     }
 
     private suspend fun loadUnlockedEntries() {
-        entries = vault.getAll()
-        categoryRecords = vault.getCategories()
-        secureItems = vault.getSecureItems()
-        passkeys = vault.getPasskeys()
-        applyUiPreferences(vault.getUiPreferences())
+        val generation = uiGeneration
+        providers.hydrate()
+        val loadedEntries = vault.getAll()
+        val loadedCategories = vault.getCategories()
+        val loadedItems = vault.getSecureItems()
+        val loadedPasskeys = vault.getPasskeys()
+        val loadedDrafts = vault.getNoteDrafts()
+        val loadedTemplates = vault.getCommonAccountTemplates()
+        val loadedBillingAddress = vault.getCommonBillingAddress()
+        val loadedRecovery = vault.getRecoveryQuestions()
+        val preferences = vault.getUiPreferences()
+        if (generation != uiGeneration || !vault.isUnlocked) return
+        entries = loadedEntries
+        categoryRecords = loadedCategories
+        secureItems = loadedItems
+        passkeys = loadedPasskeys
+        noteDrafts = loadedDrafts
+        commonAccountTemplates = loadedTemplates
+        commonBillingAddress = loadedBillingAddress
+        recoveryQuestions = loadedRecovery
+        applyUiPreferences(preferences)
         selectedEntryId = visibleEntries.firstOrNull()?.id
         isUnlocked = true
+        isQuickSetupVisible = !quickSetupCompleted
         accessError = null
     }
 
@@ -2198,13 +4001,33 @@ class VaultAppState(
     }
 
     private suspend fun refreshAll() {
-        entries = vault.getAll()
-        categoryRecords = vault.getCategories()
-        secureItems = vault.getSecureItems()
-        passkeys = vault.getPasskeys()
+        val generation = uiGeneration
+        providers.hydrate()
+        val loadedEntries = vault.getAll()
+        val loadedCategories = vault.getCategories()
+        val loadedItems = vault.getSecureItems()
+        val loadedPasskeys = vault.getPasskeys()
+        val loadedDrafts = vault.getNoteDrafts()
+        val loadedTemplates = vault.getCommonAccountTemplates()
+        val loadedBillingAddress = vault.getCommonBillingAddress()
+        val loadedSteamEnrollments = vault.getUiPreferences().steamEnrollments
+        if (generation != uiGeneration || !vault.isUnlocked) return
+        entries = loadedEntries
+        categoryRecords = loadedCategories
+        secureItems = loadedItems
+        passkeys = loadedPasskeys
+        noteDrafts = loadedDrafts
+        commonAccountTemplates = loadedTemplates
+        commonBillingAddress = loadedBillingAddress
+        steamEnrollments = loadedSteamEnrollments
     }
 
     private fun applyUiPreferences(preferences: VaultUiPreferences) {
+        quickSetupCompleted = preferences.quickSetupCompleted
+        walletStackLoopEnabled = preferences.walletStackLoopEnabled
+        oledPureBlackEnabled = preferences.oledPureBlackEnabled
+        interfaceScalePercent = preferences.interfaceScalePercent.coerceIn(80, 120)
+        reduceAnimations = preferences.reduceAnimations
         themeMode = runCatching { VaultThemeMode.valueOf(preferences.themeMode) }
             .getOrDefault(VaultThemeMode.SYSTEM)
         language = VaultLanguage.fromPreference(preferences.language)
@@ -2231,26 +4054,47 @@ class VaultAppState(
         val restored = preferences.destinationOrder.mapNotNull { name ->
             runCatching { VaultDestination.valueOf(name) }.getOrNull()
         }.filterNot { it == VaultDestination.SETTINGS }.distinct()
-        visibleDestinations = (restored.ifEmpty { DEFAULT_DESTINATIONS.filterNot { it == VaultDestination.SETTINGS } } +
-            VaultDestination.SETTINGS).distinct()
+        visibleDestinations = navigationPolicy.normalizeDestinations(restored)
+        val fullOrder = preferences.navigationDestinationOrder.mapNotNull { name -> runCatching { VaultDestination.valueOf(name) }.getOrNull() }
+        navigationDestinationOrder = navigationPolicy.normalizeDestinationOrder(fullOrder.ifEmpty { restored })
+        autoHideBottomNavWhenSingleTab = preferences.autoHideBottomNavWhenSingleTab
+        walletStacks = preferences.walletStacks
+        noteTileOrder = preferences.noteTileOrder
+        walletItemOrder = preferences.walletItemOrder
+        authenticatorLayoutMode = preferences.authenticatorLayoutMode
+        totpTimeOffsetSeconds = preferences.totpTimeOffsetSeconds.coerceIn(-86400, 86400)
         noteGridMode = preferences.noteGridMode
         generatorHistory = preferences.generatorHistory.take(50)
         generatorPreferences = preferences.generator
         vaultV2Preferences = preferences.vaultV2
         uiCustomizationPreferences = preferences.customization.normalized()
         bitwardenSendPreferences = preferences.bitwardenSend
+        steamOperations = preferences.steamOperations
+        steamEnrollments = preferences.steamEnrollments
     }
 
     private fun buildUiPreferences(): VaultUiPreferences = VaultUiPreferences(
         defaultsVersion = 2,
+        quickSetupCompleted = quickSetupCompleted,
         themeMode = themeMode.name,
         language = language.preferenceValue,
         colorScheme = colorScheme.name,
         customColorSeeds = customColorSeeds.normalized(),
+        walletStackLoopEnabled = walletStackLoopEnabled,
+        oledPureBlackEnabled = oledPureBlackEnabled,
+        interfaceScalePercent = interfaceScalePercent,
+        reduceAnimations = reduceAnimations,
         screenshotProtectionEnabled = screenshotProtectionEnabled,
         autoLockSeconds = autoLockSeconds,
         clipboardClearSeconds = clipboardClearSeconds,
         destinationOrder = visibleDestinations.map(VaultDestination::name),
+        navigationDestinationOrder = navigationDestinationOrder.map(VaultDestination::name),
+        autoHideBottomNavWhenSingleTab = autoHideBottomNavWhenSingleTab,
+        walletStacks = walletStacks,
+        noteTileOrder = noteTileOrder,
+        walletItemOrder = walletItemOrder,
+        authenticatorLayoutMode = authenticatorLayoutMode,
+        totpTimeOffsetSeconds = totpTimeOffsetSeconds,
         noteGridMode = noteGridMode,
         generatorHistory = generatorHistory,
         generator = generatorPreferences,
@@ -2261,7 +4105,7 @@ class VaultAppState(
 
     private fun persistUiPreferences() {
         if (!isUnlocked) return
-        scope.launch {
+        launchInSession {
             persistOperation {
                 vault.saveUiPreferences(buildUiPreferences())
             }
@@ -2269,31 +4113,52 @@ class VaultAppState(
     }
 
     private suspend fun persistOperation(block: suspend () -> Unit) {
+        val generation = uiGeneration
         operationError = null
         try {
             block()
         } catch (failure: CancellationException) {
             throw failure
         } catch (failure: Throwable) {
-            operationError = failure.message ?: "保存保险库失败"
+            if (generation == uiGeneration) operationError = failure.message ?: "保存保险库失败"
         }
     }
 
-    private fun launchExchange(block: suspend () -> String?) {
-        if (exchangeBusy) return
+    /** Reserve the editor write before launching, so repeated Save events cannot create duplicates. */
+    private fun launchEditorSave(operationKey: String = "password", block: suspend () -> Unit) {
+        if (!isUnlocked || !pendingEditorSaves.add(operationKey)) return
+        editorSaveBusy = true
+        val generation = uiGeneration
+        editorSaveJob = launchInSession {
+            try {
+                persistOperation(block)
+            } finally {
+                if (generation == uiGeneration) {
+                    pendingEditorSaves.remove(operationKey)
+                    editorSaveBusy = pendingEditorSaves.isNotEmpty()
+                }
+            }
+        }
+    }
+
+    private fun launchExchange(onCompletion: () -> Unit = {}, block: suspend () -> String?) {
+        if (exchangeBusy) { onCompletion(); return }
         exchangeBusy = true
         clearExchangeResult()
-        scope.launch {
+        val generation = uiGeneration
+        val operation = launchInSession {
             try {
-                exchangeMessage = block()
+                val result = block()
+                if (generation == uiGeneration) exchangeMessage = result
             } catch (failure: CancellationException) {
                 throw failure
             } catch (failure: Throwable) {
-                exchangeError = failure.message ?: "数据交换失败"
+                if (generation == uiGeneration) exchangeError = failure.message ?: "数据交换失败"
             } finally {
-                exchangeBusy = false
+                if (generation == uiGeneration) exchangeBusy = false
             }
         }
+        operation.invokeOnCompletion { onCompletion() }
     }
 
     private val remoteEtags = mutableMapOf<String, String?>()
@@ -2344,7 +4209,9 @@ class VaultAppState(
     }
 
     private companion object {
-        val BACKUP_FILE_TYPE = ExchangeFileType("Monica 加密备份", listOf("mkv"), listOf("application/octet-stream"))
+        // Some document providers classify .mkv as video. The authenticated vault codec,
+        // not the provider's MIME guess, decides whether a selected backup is valid.
+        val BACKUP_FILE_TYPE = ExchangeFileType("Monica 加密备份", listOf("mkv"), listOf("*/*"))
         val JSON_FILE_TYPE = ExchangeFileType("JSON", listOf("json"), listOf("application/json"))
         val CSV_FILE_TYPE = ExchangeFileType("CSV", listOf("csv"), listOf("text/csv", "text/comma-separated-values"))
         val MONICA_MIGRATION_FILE_TYPE = ExchangeFileType(
@@ -2363,7 +4230,7 @@ class VaultAppState(
         val REMOTE_BACKUP_PATH = RemoteObjectPath("monica/backup.mkv")
         const val BIOMETRIC_MASTER_ALIAS = "monica.biometric.master.v1"
         const val MAX_ATTACHMENT_BYTES = 32 * 1024 * 1024
-        const val CURRENT_VERSION = "1.0.0"
+        const val CURRENT_VERSION = com.monicapass.kmp.KmpBuildInfo.VERSION_NAME
     }
 }
 
@@ -2408,168 +4275,4 @@ fun filterPasskeys(items: List<VaultPasskey>, query: String): List<VaultPasskey>
         }
         .sortedBy { it.displayTitle().lowercase() }
         .toList()
-}
-
-fun filterVaultEntries(
-    entries: List<VaultEntry>,
-    query: String,
-    favoriteOnly: Boolean = false,
-    notesOnly: Boolean = false,
-    authenticatorOnly: Boolean = false,
-    attachmentsOnly: Boolean = false,
-    category: String? = null,
-    sourceFilter: PasswordSourceFilter = PasswordSourceFilter.ALL,
-    smartDeduplicationEnabled: Boolean = false,
-): List<VaultEntry> {
-    val normalized = query.trim().lowercase()
-    val filtered = entries
-        .asSequence()
-        .filter { entry ->
-            normalized.isEmpty() ||
-                entry.title.lowercase().contains(normalized) ||
-                entry.username.lowercase().contains(normalized) ||
-                entry.allWebsites.any { it.lowercase().contains(normalized) } ||
-                entry.email.lowercase().contains(normalized) ||
-                entry.appName.lowercase().contains(normalized) ||
-                entry.category.lowercase().contains(normalized) ||
-                entry.customFields.any { field ->
-                    !field.isProtected && when (field.title) {
-                        VaultCustomField.USERNAME_ALIAS_FIELD_TITLE -> field.value.lowercase().contains(normalized)
-                        VaultCustomField.USERNAME_ALIAS_META_FIELD_TITLE,
-                        VaultCustomField.MANUAL_STACK_GROUP_FIELD_TITLE,
-                        VaultCustomField.NO_STACK_FIELD_TITLE -> false
-                        else -> field.title.lowercase().contains(normalized) ||
-                            field.value.lowercase().contains(normalized)
-                    }
-                }
-        }
-        .filter { !favoriteOnly || it.isFavorite }
-        .filter { !notesOnly || it.notes.isNotBlank() }
-        .filter { !authenticatorOnly || it.hasAuthenticator }
-        .filter { !attachmentsOnly || it.attachments.any { attachment -> !attachment.isDeleted } }
-        .filter { category == null || it.category == category }
-        .filter { it.matchesSourceFilter(sourceFilter) }
-        .filter { !it.isDeleted && !it.isArchived }
-        .toList()
-
-    val isUnfilteredAllView = normalized.isEmpty() &&
-        !favoriteOnly && !notesOnly && !authenticatorOnly && !attachmentsOnly &&
-        category == null && sourceFilter == PasswordSourceFilter.ALL
-    val displayEntries = when {
-        !isUnfilteredAllView -> filtered
-        smartDeduplicationEnabled -> smartDedupeVaultEntries(filtered)
-        else -> dedupeExactVaultEntries(filtered)
-    }
-    return displayEntries
-        .asSequence()
-        .sortedWith(compareByDescending<VaultEntry> { it.isFavorite }.thenBy { it.title.lowercase() })
-        .toList()
-}
-
-fun smartDedupeVaultEntries(entries: List<VaultEntry>): List<VaultEntry> {
-    if (entries.size <= 1) return entries
-    val indexById = entries.mapIndexed { index, entry -> entry.id to index }.toMap()
-    val result = entries
-        .groupBy(::buildSmartDedupeKey)
-        .values
-        .flatMap { accountEntries ->
-            if (accountEntries.size <= 1) {
-                accountEntries
-            } else {
-                accountEntries.groupBy(VaultEntry::password).values.mapNotNull(::pickBestVaultEntry)
-            }
-        }
-    return result.sortedBy { indexById[it.id] ?: Int.MAX_VALUE }
-}
-
-private fun dedupeExactVaultEntries(entries: List<VaultEntry>): List<VaultEntry> {
-    if (entries.size <= 1) return entries
-    val indexById = entries.mapIndexed { index, entry -> entry.id to index }.toMap()
-    return entries
-        .groupBy(::buildExactDisplayKey)
-        .values
-        .mapNotNull(::pickBestVaultEntry)
-        .sortedBy { indexById[it.id] ?: Int.MAX_VALUE }
-}
-
-private fun VaultEntry.matchesSourceFilter(filter: PasswordSourceFilter): Boolean = when (filter) {
-    PasswordSourceFilter.ALL -> true
-    PasswordSourceFilter.LOCAL -> resolveOwnership() is VaultPasswordOwnership.MonicaLocal
-    PasswordSourceFilter.KEEPASS -> when (val ownership = resolveOwnership()) {
-        is VaultPasswordOwnership.KeePass -> true
-        is VaultPasswordOwnership.Conflict -> ownership.hasKeePass
-        else -> false
-    }
-    PasswordSourceFilter.BITWARDEN -> when (val ownership = resolveOwnership()) {
-        is VaultPasswordOwnership.Bitwarden -> true
-        is VaultPasswordOwnership.Conflict -> ownership.hasBitwarden
-        else -> false
-    }
-    PasswordSourceFilter.MDBX -> when (val ownership = resolveOwnership()) {
-        is VaultPasswordOwnership.Mdbx -> true
-        is VaultPasswordOwnership.Conflict -> ownership.hasMdbx
-        else -> false
-    }
-}
-
-private fun buildSmartDedupeKey(entry: VaultEntry): String = listOf(
-    normalizeComparableText(entry.title),
-    normalizeComparableText(entry.username),
-    normalizeWebsiteForDedupe(entry.website),
-).joinToString("|")
-
-private fun buildExactDisplayKey(entry: VaultEntry): String = listOf(
-    exactSourceKey(entry),
-    normalizeComparableText(entry.title),
-    normalizeComparableText(entry.username),
-    normalizeWebsiteForDedupe(entry.website),
-    entry.password,
-).joinToString("|")
-
-private fun exactSourceKey(entry: VaultEntry): String = when (val ownership = entry.resolveOwnership()) {
-    is VaultPasswordOwnership.KeePass ->
-        "kp:${ownership.databaseId}:${entry.keepassEntryUuid.orEmpty()}:${entry.keepassGroupPath.orEmpty()}"
-    is VaultPasswordOwnership.Bitwarden ->
-        "bw:${ownership.vaultId}:${entry.bitwardenCipherId.orEmpty()}:${entry.bitwardenFolderId.orEmpty()}"
-    is VaultPasswordOwnership.Mdbx -> "mdbx:${ownership.databaseId}"
-    is VaultPasswordOwnership.Conflict ->
-        "conflict:${entry.keepassDatabaseId}:${entry.bitwardenVaultId}:${entry.mdbxDatabaseId}:" +
-            "${entry.keepassEntryUuid.orEmpty()}:${entry.bitwardenCipherId.orEmpty()}"
-    VaultPasswordOwnership.MonicaLocal -> "local:${entry.categoryId.orEmpty()}"
-}
-
-private fun pickBestVaultEntry(candidates: List<VaultEntry>): VaultEntry? = candidates.maxWithOrNull(
-    compareBy<VaultEntry> { it.notes.trim().length }
-        .thenBy { normalizeWebsiteForDedupe(it.website).length }
-        .thenBy { normalizeComparableText(it.username).length }
-        .thenBy { if (it.isFavorite) 1 else 0 }
-        .thenBy(::ownershipPreference)
-        .thenBy(VaultEntry::updatedAtEpochMillis),
-)
-
-private fun ownershipPreference(entry: VaultEntry): Int = when (entry.resolveOwnership()) {
-    is VaultPasswordOwnership.Conflict -> 2
-    is VaultPasswordOwnership.KeePass,
-    is VaultPasswordOwnership.Mdbx,
-    is VaultPasswordOwnership.Bitwarden -> 1
-    VaultPasswordOwnership.MonicaLocal -> 0
-}
-
-private fun normalizeComparableText(value: String): String = value.trim().lowercase()
-
-private fun normalizeWebsiteForDedupe(value: String): String {
-    val raw = value.trim().lowercase()
-    if (raw.isEmpty()) return ""
-    val withoutFragment = raw.substringBefore('#').substringBefore('?')
-    val scheme = withoutFragment.substringBefore("://", missingDelimiterValue = "")
-    val withoutScheme = if (scheme.isNotEmpty()) withoutFragment.substringAfter("://") else withoutFragment
-    val authority = withoutScheme.substringBefore('/').substringAfterLast('@')
-    val path = withoutScheme.substringAfter('/', missingDelimiterValue = "").trimEnd('/')
-    val withoutWww = authority.removePrefix("www.")
-    val host = when {
-        withoutWww.endsWith(":80") && (scheme.isEmpty() || scheme == "http") -> withoutWww.removeSuffix(":80")
-        withoutWww.endsWith(":443") && (scheme.isEmpty() || scheme == "https") -> withoutWww.removeSuffix(":443")
-        else -> withoutWww
-    }
-    return if (path.isBlank()) host else "$host/$path"
 }

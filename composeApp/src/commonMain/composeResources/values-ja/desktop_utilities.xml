@@ -1,0 +1,5 @@
+<resources>
+    <string name="desktop_generator_result_hint">オプションを選択してから生成してください。</string>
+    <string name="desktop_settings_select_hint">一覧から設定ページを選択してください。</string>
+    <string name="desktop_send_select_hint">Sendを選択して詳細を表示するか、新しいSendを作成してください。</string>
+</resources>

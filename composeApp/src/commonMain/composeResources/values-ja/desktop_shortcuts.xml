@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="desktop_shortcuts_title">クイック操作とショートカット</string>
+    <string name="desktop_shortcuts_search">操作やショートカットを検索</string>
+    <string name="desktop_shortcuts_scope">操作は現在のページに対応します。未保存の編集から移動する場合は確認が必要です。</string>
+    <string name="desktop_shortcuts_native">入力欄：Ctrl+C / X / V / A、Ctrl+Z / Y。リスト：↑ / ↓、Home / End、Enter、Space、Shift+↑ / ↓、Ctrl+A。メニュー：Shift+F10、↑ / ↓、Enter、Esc。このパネル：Ctrl+K、Ctrl+Shift+P または F1。</string>
+    <string name="desktop_shortcuts_empty">一致する操作はありません</string>
+    <string name="desktop_shortcuts_unavailable">このページでは使用できません</string>
+    <string name="desktop_shortcut_search_page">現在のページを検索</string>
+    <string name="desktop_shortcut_back">戻る</string>
+    <string name="desktop_shortcut_next_page">次のページ</string>
+    <string name="desktop_shortcut_previous_page">前のページ</string>
+    <string name="desktop_shortcut_navigation_item">ナビゲーション項目 %1$d</string>
+</resources>

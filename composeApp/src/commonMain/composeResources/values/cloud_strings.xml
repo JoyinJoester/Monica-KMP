@@ -1,0 +1,34 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="cloud_title">Cloud files</string>
+    <string name="cloud_intro">Connect OneDrive or Google Drive to browse folders and open a KeePass database.</string>
+    <string name="cloud_sign_in">Sign in</string>
+    <string name="cloud_reauthorize">Sign in again</string>
+    <string name="cloud_disconnect">Disconnect</string>
+    <string name="cloud_disconnect_note">Remove this local authorization. Remote files and local recovery records are retained.</string>
+    <string name="cloud_configuration">A registered desktop client is required. Configure this provider before signing in.</string>
+    <string name="cloud_search">Search this folder</string>
+    <string name="cloud_open_selected">Open selected</string>
+    <string name="cloud_loading">Loading files…</string>
+    <string name="cloud_authorizing">Complete authorization in your browser.</string>
+    <string name="cloud_choose_account">Choose an account to browse its files.</string>
+    <string name="cloud_empty">No matching files</string>
+    <string name="cloud_details">File details</string>
+    <string name="cloud_folder">Folder</string>
+    <string name="cloud_file">File</string>
+    <string name="cloud_unsupported_item">Unsupported item</string>
+    <string name="cloud_size">Size: %1$s bytes</string>
+    <string name="cloud_unsupported_note">This item or operation is not supported. Native cloud documents and shortcuts cannot be opened.</string>
+    <string name="cloud_authentication">Authorization or database password was rejected. Sign in again or check the database credentials.</string>
+    <string name="cloud_account_changed">The saved account changed. Reopen the account before continuing.</string>
+    <string name="cloud_conflict">The remote state changed. Refresh and review before continuing.</string>
+    <string name="cloud_folder_uncertain">Folder creation needs review. Its remote outcome is unconfirmed; automatic retry is blocked.</string>
+    <string name="cloud_inspect">Inspect remote folder</string>
+    <string name="cloud_review_note">Compare the listed folders and their IDs. Acknowledging only clears the local pending operation; it does not create or delete a remote folder.</string>
+    <string name="cloud_no_matches">No folder with this exact name was found.</string>
+    <string name="cloud_acknowledge">Acknowledge review</string>
+    <string name="cloud_invalid_name">Use a name without reserved characters, leading or trailing spaces, or a trailing dot.</string>
+    <string name="cloud_network">The operation could not be completed. Check your connection and try again.</string>
+    <string name="cloud_native_note">Open the original KDBX using its password and optional key file. Cloud editing requires verified save support.</string>
+    <string name="cloud_remove_key">Remove key file</string>
+</resources>

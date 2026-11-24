@@ -1,0 +1,35 @@
+<resources>
+    <string name="global_fill_title">グローバル入力</string>
+    <string name="global_fill_shortcut">ショートカット</string>
+    <string name="global_fill_close">閉じる</string>
+    <string name="global_fill_shortcut_hint">Ctrl+Alt+Space などの組み合わせを入力します。競合した場合は以前の有効な設定を維持します。</string>
+    <string name="global_fill_shortcut_invalid">このショートカットは無効、または Windows で予約されています。</string>
+    <string name="global_fill_apply">適用</string>
+    <string name="global_fill_locked">アカウントを選ぶ前に Monica を解除してください。</string>
+    <string name="global_fill_unlock">Monica を解除</string>
+    <string name="global_fill_no_target">入力先にフォーカスしてショートカットを押してください。対応する外部入力先が見つかりません。</string>
+    <string name="global_fill_target">入力先：%1$s</string>
+    <string name="global_fill_search">アカウントを検索</string>
+    <string name="global_fill_unnamed">名前のないアカウント</string>
+    <string name="global_fill_choose_field">入力する項目を選択</string>
+    <string name="global_fill_keyboard_permission">この入力先へのキーボード入力を許可</string>
+    <string name="global_fill_login">ログインフォームに入力</string>
+    <string name="global_fill_username">ユーザー名</string>
+    <string name="global_fill_password">パスワード</string>
+    <string name="global_fill_otp">現在のワンタイムコード</string>
+    <string name="global_fill_no_submit">選択した項目だけを送信します。フォームは自動送信しません。</string>
+    <string name="global_fill_unsupported">この入力欄またはコードの種類には対応していません。対応する入力欄で再度呼び出してください。</string>
+    <string name="global_fill_stale">入力先が変更されたか期限切れです。正しい入力欄で再度呼び出してください。</string>
+    <string name="global_fill_partial">選択した項目が変更された可能性があり、完了を確認できませんでした。再試行する前に入力先を確認してください。</string>
+    <string name="global_fill_failed">操作に失敗しましたが、選択した項目が変更された可能性があります。再試行する前に入力先を確認してください。</string>
+    <string name="global_fill_timeout">操作がタイムアウトしましたが、選択した項目が変更された可能性があります。再試行する前に入力先を確認してください。</string>
+    <string name="global_fill_shortcut_conflict">他のアプリがこのショートカットを使用しています。以前の有効な設定を維持しています。</string>
+    <string name="global_fill_shortcut_unavailable">Windows にグローバルショートカットを登録できません。</string>
+    <string name="global_fill_shortcut_save_failed">今回の実行中は有効ですが、設定を保存できませんでした。</string>
+    <string name="global_fill_open_monica">Monica を開く</string>
+    <string name="global_fill_lock">保管庫をロック</string>
+    <string name="global_fill_exit">Monica を終了</string>
+    <string name="global_fill_placement">入力ウィンドウの位置</string>
+    <string name="global_fill_floating">フローティング・タイトルをドラッグして移動</string>
+    <string name="global_fill_fixed">固定・右下</string>
+</resources>

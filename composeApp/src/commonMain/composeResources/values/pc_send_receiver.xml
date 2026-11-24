@@ -1,0 +1,16 @@
+<resources>
+    <string name="pc_send_receive">Receive Send</string>
+    <string name="pc_send_link">Share link</string>
+    <string name="pc_send_inspect">Check link</string>
+    <string name="pc_send_api">API address</string>
+    <string name="pc_send_identity">Identity address</string>
+    <string name="pc_send_target_review">I recognize this server and approve these destinations.</string>
+    <string name="pc_send_counted">Opening this share may consume one access. No automatic retry will be made.</string>
+    <string name="pc_send_open">Open share</string>
+    <string name="pc_send_email">Email address</string>
+    <string name="pc_send_credential">Password or email code</string>
+    <string name="pc_send_reveal">Show text</string>
+    <string name="pc_send_receive_failed">The share could not be opened or saved. Check the link, server and access requirements.</string>
+    <string name="pc_send_counted_unknown">This access may already have been counted. Close this dialog before deliberately opening the share again.</string>
+    <string name="pc_send_file_saved">File saved</string>
+</resources>

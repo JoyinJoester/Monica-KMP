@@ -1,0 +1,7 @@
+<resources>
+    <string name="keepass_pc_copy_steam_in">Sao chép tài khoản Steam sang KeePass</string>
+    <string name="keepass_pc_copy_steam_out">Sao chép tài khoản Steam vào kho cục bộ</string>
+    <string name="keepass_pc_copy_scope">Sao chép thông tin đăng nhập và mã thông báo Steam. Tài khoản nguồn, mục liên kết, tệp đính kèm và các cài đặt khác được giữ lại.</string>
+    <string name="keepass_pc_copy_atomic">Một mục mới độc lập được tạo trong KeePass. Các trường và tệp đính kèm maFile được lưu cùng nhau. Tệp đính kèm maFile có dung lượng tối đa 1 MiB.</string>
+    <string name="keepass_pc_copy_failed">Sao chép thất bại. Hãy kiểm tra nguồn và đích hiện tại trước khi thử lại.</string>
+</resources>

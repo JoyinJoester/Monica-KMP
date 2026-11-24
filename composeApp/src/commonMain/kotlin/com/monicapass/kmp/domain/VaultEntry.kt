@@ -61,6 +61,7 @@ data class VaultEntry(
     val deletedAtEpochMillis: Long? = null,
     val archivedAtEpochMillis: Long? = null,
     val replicaGroupId: String? = null,
+    val passwordGroupId: String? = null,
     val bitwardenVaultId: Long? = null,
     val bitwardenCipherId: String? = null,
     val bitwardenFolderId: String? = null,
@@ -70,6 +71,8 @@ data class VaultEntry(
     val customFields: List<VaultCustomField> = emptyList(),
     val passwordHistory: List<VaultPasswordHistoryEntry> = emptyList(),
     val attachments: List<VaultAttachment> = emptyList(),
+    /** Original portable metadata, encrypted with the record; preserves fields a newer Android client understands. */
+    val androidBackupMetadata: kotlinx.serialization.json.JsonObject? = null,
 ) {
     val allWebsites: List<String>
         get() = (listOf(website) + websites).filter(String::isNotBlank).distinct()

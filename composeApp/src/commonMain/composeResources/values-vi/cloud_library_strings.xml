@@ -1,0 +1,12 @@
+<resources>
+    <string name="cloud_saved_libraries">Cơ sở dữ liệu đám mây đã lưu</string>
+    <string name="cloud_description">Mô tả (tùy chọn)</string>
+    <string name="cloud_library_account_missing">Kết nối lại tài khoản gốc</string>
+    <string name="cloud_forget_library_note">Chỉ xóa kết nối cục bộ đã lưu và thông tin đăng nhập đã nhớ. Tệp trên máy chủ và bản ghi khôi phục được giữ lại.</string>
+    <string name="cloud_save_connection">Lưu kết nối này</string>
+    <string name="cloud_remember_password">Nhớ mật khẩu trong kho mã hóa</string>
+    <string name="cloud_keep_key_copy">Giữ bản sao tệp khóa đã mã hóa</string>
+    <string name="cloud_key_required">Chọn lại tệp khóa gốc để mở cơ sở dữ liệu này.</string>
+    <string name="cloud_password_kept">Kết nối này đã lưu mật khẩu. Để trống ô này để dùng mật khẩu đã lưu.</string>
+    <string name="cloud_credentials_note">Thông tin đã nhớ nằm trong kho cục bộ được mã hóa. Nếu không giữ bản sao khóa, hãy chọn lại tệp khóa khi mở lại.</string>
+</resources>

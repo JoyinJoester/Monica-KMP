@@ -1,0 +1,4 @@
+<resources>
+    <string name="kmp_export_file_exists">Đã có tệp trùng tên. Hãy chọn tên khác. Tệp hiện có sẽ không bị thay thế.</string>
+    <string name="kmp_export_save_failed">Không thể lưu tệp. Hãy chọn thư mục có quyền ghi rồi thử lại. Không có tệp hiện có nào bị thay thế.</string>
+</resources>

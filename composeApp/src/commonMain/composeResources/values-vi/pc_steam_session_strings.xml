@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="pc_steam_session_review_title">Cập nhật phiên Steam</string>
+    <string name="pc_steam_session_review_message">Tạo và xác minh bản khôi phục được mã hóa của maFile gốc, tải lên và xác minh phiên mới rồi xóa tệp đính kèm cũ. Giữ nguyên các trường và tệp đính kèm khác. Nếu bị gián đoạn, giữ biên nhận và xác minh thao tác này trước khi ghi tiếp.</string>
+    <string name="pc_steam_session_confirm">Xác nhận cập nhật phiên</string>
+    <string name="pc_steam_session_progress_title">Đang cập nhật maFile gốc</string>
+    <string name="pc_steam_session_preparing">Đang xác minh bản khôi phục gốc…</string>
+    <string name="pc_steam_session_uploading">Đang tải lên và xác minh tệp mới…</string>
+    <string name="pc_steam_session_ready">Đã xác minh tệp mới; đang chuẩn bị xóa tệp gốc…</string>
+    <string name="pc_steam_session_removing">Đang xóa tệp đính kèm gốc…</string>
+    <string name="pc_steam_session_verifying">Đang xác minh mục cuối cùng…</string>
+    <string name="pc_steam_session_interruption_message">Đóng sẽ hủy lần thử này và giữ tiến độ đã lưu. Yêu cầu đã gửi vẫn có thể hoàn tất trên máy chủ; hãy xác minh trạng thái trước khi tiếp tục.</string>
+    <string name="pc_steam_session_keep_progress">Đóng và giữ tiến độ</string>
+    <string name="pc_steam_session_source_ready">Kho Bitwarden gốc · xem xét cập nhật phiên cho các mục có thể ghi.</string>
+    <string name="pc_steam_recovery_title">Khôi phục phiên Steam</string>
+    <string name="pc_steam_recovery_open">Xem tiến trình đã lưu</string>
+    <string name="pc_steam_recovery_reconcile">Chỉ kiểm tra thao tác này</string>
+    <string name="pc_steam_recovery_continue">Tiếp tục xóa tệp đính kèm cũ</string>
+    <string name="pc_steam_recovery_message">Kiểm tra tệp đính kèm mới và toàn bộ mục trên máy chủ. Việc kiểm tra không lặp lại bước cấp phát, tải lên hoặc yêu cầu xóa chưa rõ kết quả. Giữ bản khôi phục đã mã hóa và tạm dừng các thao tác ghi khác cho đến khi xác minh xong.</string>
+    <string name="pc_steam_recovery_continue_message">Sau khi kiểm tra, xác nhận xóa tệp đính kèm gốc của thao tác này. Giữ nguyên các trường và tệp đính kèm khác. Yêu cầu đã gửi sẽ không được gửi lại.</string>
+    <string name="pc_steam_recovery_unresolved">Kết quả vẫn chưa xác định. Giữ bản khôi phục và kiểm tra lại; các thao tác ghi khác vẫn tạm dừng.</string>
+    <string name="pc_steam_recovery_uploading">Kết quả tải lên đang chờ kiểm tra</string>
+    <string name="pc_steam_recovery_ready">Đã xác minh tệp mới; vẫn giữ tệp cũ</string>
+    <string name="pc_steam_recovery_removing">Đã gửi yêu cầu xóa; chờ kiểm tra kết quả</string>
+    <string name="pc_steam_recovery_removed">Đã xóa tệp gốc; chờ kiểm tra toàn bộ mục</string>
+    <string name="pc_steam_recovery_verified">Đã xác minh toàn bộ mục; đang lưu kết quả</string>
+</resources>

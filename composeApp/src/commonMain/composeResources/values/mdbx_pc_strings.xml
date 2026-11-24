@@ -1,0 +1,40 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="mdbx_pc_title">MDBX databases</string>
+    <string name="mdbx_pc_intro">Open and manage native MDBX databases.</string>
+    <string name="mdbx_pc_locked">Locked</string>
+    <string name="mdbx_pc_more">Load more</string>
+    <string name="mdbx_pc_recovery_saved">An encrypted recovery copy was saved before this change.</string>
+    <string name="mdbx_pc_native_record">This native item is preserved in its original format.</string>
+    <string name="mdbx_pc_change_review">Change “%1$s”? An encrypted recovery copy will be saved first.</string>
+    <string name="mdbx_pc_key_selected">Key file selected</string>
+    <string name="mdbx_pc_remove_key">Remove selected key file</string>
+    <string name="mdbx_pc_glitter">Glitter: password and key file</string>
+    <string name="mdbx_pc_migration">This database requires a format upgrade. Its original file has not been upgraded.</string>
+    <string name="mdbx_pc_policy">The database policy requires additional authentication or protection before showing this content.</string>
+    <string name="mdbx_pc_uncertain">The save result is unknown. Reopen and review the database before making further changes.</string>
+    <string name="mdbx_pc_recovery_failed">The encrypted recovery copy could not be verified. No edit was submitted.</string>
+    <string name="mdbx_pc_json_help">Edit the native JSON fields. Keep fields you do not intend to change.</string>
+    <string name="mdbx_pc_attachment_limits">Up to 128 attachments; new uploads total at most 64 MiB per save. Larger uploads may be rejected below this limit. Keep the original files.</string>
+    <string name="mdbx_pc_preview_truncated">This preview is truncated. The complete original content is retained.</string>
+    <string name="mdbx_pc_change_count">%1$d changes</string>
+    <string name="mdbx_pc_copy_steam_in">Copy local Steam account here</string>
+    <string name="mdbx_pc_copy_steam_out">Copy Steam account to local vault</string>
+    <string name="mdbx_pc_copy_scope">Copy Steam login credentials and tokens. The original account, linked items, attachments and other settings remain at the source.</string>
+    <string name="mdbx_pc_copy_local_conflict">An existing local account is updated only if its credentials still match the previous import. Local changes are preserved.</string>
+    <string name="mdbx_pc_copy_done">Steam account copied. The source was retained.</string>
+    <string name="mdbx_pc_no_steam">No local Steam accounts are available.</string>
+    <string name="mdbx_pc_snapshots">Snapshots</string>
+    <string name="mdbx_pc_snapshot_new">Create snapshot</string>
+    <string name="mdbx_pc_snapshot_restore">Restore this version</string>
+    <string name="mdbx_pc_snapshot_empty">No snapshots yet.</string>
+    <string name="mdbx_pc_snapshot_intact">Integrity verified</string>
+    <string name="mdbx_pc_snapshot_corrupt">Integrity verification failed</string>
+    <string name="mdbx_pc_snapshot_current">Current version</string>
+    <string name="mdbx_pc_snapshot_saved">Snapshot version</string>
+    <string name="mdbx_pc_snapshot_added">Added</string>
+    <string name="mdbx_pc_snapshot_removed">Removed</string>
+    <string name="mdbx_pc_snapshot_modified">Modified</string>
+    <string name="mdbx_pc_snapshot_restore_review">Restore the contents captured in this snapshot. Later additions will be marked deleted. An encrypted recovery copy will be saved first.</string>
+    <string name="mdbx_pc_snapshot_delete_review">Delete this snapshot? Current database contents will be retained. An encrypted recovery copy will be saved first.</string>
+</resources>

@@ -1,0 +1,5 @@
+<resources>
+    <string name="desktop_generator_result_hint">Выберите параметры и создайте результат.</string>
+    <string name="desktop_settings_select_hint">Выберите страницу настроек в списке.</string>
+    <string name="desktop_send_select_hint">Выберите Send для просмотра сведений или создайте новый.</string>
+</resources>

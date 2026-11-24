@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="kmp_security_weak">Weak passwords</string>
+    <string name="kmp_security_stale">Passwords not updated</string>
+    <string name="kmp_security_http">HTTP websites</string>
+    <string name="kmp_security_weak_description">Use a long, unique password with varied characters.</string>
+    <string name="kmp_security_reused_description">The same password is used by more than one account.</string>
+    <string name="kmp_security_stale_description">These passwords have not been updated for at least one year.</string>
+    <string name="kmp_security_http_description">These accounts include a website using unencrypted HTTP.</string>
+    <string name="kmp_security_scope">Unlocked vault · %1$d password accounts</string>
+    <string name="kmp_security_scope_description">Checks active password accounts in the loaded vault. Archived and deleted entries are excluded.</string>
+    <string name="kmp_security_distribution">Accounts with risks</string>
+    <string name="kmp_security_distribution_counts">Needs attention: %1$d · No risks found: %2$d</string>
+    <string name="kmp_security_category_empty">No accounts have this risk.</string>
+    <string name="kmp_security_no_passwords">No passwords to analyze</string>
+    <string name="kmp_security_summary_description">Check weak, reused and old passwords, and HTTP websites</string>
+</resources>

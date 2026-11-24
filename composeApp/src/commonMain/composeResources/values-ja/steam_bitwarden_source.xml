@@ -1,0 +1,4 @@
+<resources>
+    <string name="pc_steam_bitwarden_scope">Bitwarden の Steam マーカー付きの読み取り可能な maFile 添付ファイルを読み込みます。アップロード未完了、パスワード再確認が必要な項目、非対応形式は表示しません。</string>
+    <string name="pc_steam_bitwarden_readonly">Bitwarden の元データを読み取り · セッションの書き戻しはまだ利用できません。</string>
+</resources>

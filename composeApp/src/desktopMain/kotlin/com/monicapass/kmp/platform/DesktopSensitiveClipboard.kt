@@ -13,6 +13,7 @@ import java.util.concurrent.ScheduledExecutorService
 import java.util.concurrent.ScheduledFuture
 import java.util.concurrent.ThreadFactory
 import java.util.concurrent.TimeUnit
+import kotlinx.coroutines.ensureActive
 
 class DesktopSensitiveClipboard(
     private val clipboard: Clipboard = Toolkit.getDefaultToolkit().systemClipboard,
@@ -23,9 +24,19 @@ class DesktopSensitiveClipboard(
     private var expiry: ScheduledFuture<*>? = null
 
     override suspend fun copySensitive(text: String, expiresAfterMillis: Long) {
+        publish(text, expiresAfterMillis) { true }
+    }
+
+    override suspend fun copySensitiveIfCurrent(text: String, expiresAfterMillis: Long, current: () -> Boolean): Boolean {
+        kotlinx.coroutines.currentCoroutineContext().ensureActive()
+        return publish(text, expiresAfterMillis, current)
+    }
+
+    private fun publish(text: String, expiresAfterMillis: Long, current: () -> Boolean): Boolean {
         val token = UUID.randomUUID().toString()
         val transferable = OwnedTransferable(text, token)
         synchronized(lock) {
+            if (!current()) return false
             expiry?.cancel(false)
             currentToken = token
             clipboard.setContents(transferable, OwnershipLost)
@@ -34,6 +45,7 @@ class DesktopSensitiveClipboard(
             } else {
                 null
             }
+            return true
         }
     }
 

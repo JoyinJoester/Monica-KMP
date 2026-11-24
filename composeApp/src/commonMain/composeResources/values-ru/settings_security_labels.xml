@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="settings_security_duration_seconds">%1$d сек.</string>
+    <string name="clipboard_auto_clear_title">Очистка буфера обмена</string>
+    <string name="clipboard_auto_clear_never">Никогда</string>
+    <string name="clipboard_auto_clear_seconds">%1$d сек.</string>
+</resources>

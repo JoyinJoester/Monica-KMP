@@ -107,7 +107,7 @@
     <string name="biometric_hw_unavailable">Биометрическое оборудование недоступно</string>
     <string name="biometric_none_enrolled">Биометрия не настроена. Настройте отпечаток или распознавание лица в системных настройках</string>
     <string name="biometric_not_available">Биометрическая аутентификация недоступна</string>
-    <string name="biometric_error">Ошибка биометрии: %s</string>
+    <string name="biometric_error">Ошибка биометрии: %1$s</string>
     <string name="biometric_requires_password_reentry">Биометрия сработала. Разблокируйте один раз мастер-паролем, затем попробуйте снова.</string>
     <string name="biometric_success">Аутентификация прошла успешно</string>
     <string name="biometric_unlock">Разблокировка по отпечатку</string>
@@ -185,8 +185,8 @@
 
     <!-- Password Group Actions -->
     <string name="collapse">Свернуть</string>
-    <string name="collapse_group">Свернуть %d паролей</string>
-    <string name="passwords_count">%d паролей</string>
+    <string name="collapse_group">Свернуть %1$d паролей</string>
+    <string name="passwords_count">%1$d паролей</string>
 
     <!-- Stack card modes -->
     <string name="stack_mode_menu_title">Режим отображения стопки</string>
@@ -260,8 +260,8 @@
     <string name="password_fill_mode_common">Подбор</string>
     <string name="password_fill_no_templates">Шаблонов пока нет</string>
     <string name="password_fill_no_templates_hint">Сначала создайте шаблон в разделе «Основная информация».</string>
-    <string name="length">Длина: %d</string>
-    <string name="length_value">Длина: %d</string>
+    <string name="length">Длина: %1$d</string>
+    <string name="length_value">Длина: %1$d</string>
     <string name="uppercase_letters">Заглавные (A-Z)</string>
     <string name="uppercase_az">Заглавные (A-Z)</string>
     <string name="lowercase_letters">Строчные (a-z)</string>
@@ -272,7 +272,7 @@
     <string name="exclude_similar">Исключить похожие</string>
     <string name="analyze_common_passwords">Анализ частых паролей</string>
     <string name="analyze_common_passwords_desc">Анализировать сохранённые пароли для генерации похожего и легко запоминаемого пароля</string>
-    <string name="analyze_weight_label">Степень сходства: %d</string>
+    <string name="analyze_weight_label">Степень сходства: %1$d</string>
     <string name="use_password">Использовать пароль</string>
     <string name="generate_new_password">Сгенерировать новый</string>
     <string name="show">Показать</string>
@@ -316,7 +316,7 @@
     <string name="otp_type_yandex">Яндекс</string>
     <string name="otp_type_motp">Mobile-OTP</string>
     <string name="initial_counter">Начальный счётчик</string>
-    <string name="counter_value">Счётчик: %d</string>
+    <string name="counter_value">Счётчик: %1$d</string>
     <string name="generate_next">Сгенерировать следующий</string>
     <string name="pin_code">PIN-код</string>
     <string name="pin_code_hint">PIN-код нужен для Mobile-OTP</string>
@@ -402,8 +402,8 @@
     <string name="issuing_authority">Кем выдан</string>
     <string name="issuing_authority_example">Например: ОУФМС России</string>
     <string name="document_encryption_notice">Все данные и фотографии документов хранятся в зашифрованном виде локально на устройстве</string>
-    <string name="document_photo_front">Фото %s (лицо)</string>
-    <string name="document_photo_back">Фото %s (оборот, необязательно)</string>
+    <string name="document_photo_front">Фото %1$s (лицо)</string>
+    <string name="document_photo_back">Фото %1$s (оборот, необязательно)</string>
 
     <!-- Document Card Labels -->
     <string name="document_number_label">Номер документа</string>
@@ -439,11 +439,11 @@
     <string name="no_authenticators_title">Аутентификаторов нет</string>
     <string name="no_authenticators_description">Нажмите + внизу справа, чтобы добавить аутентификатор</string>
     <string name="delete_authenticator_title">Удалить аутентификатор</string>
-    <string name="delete_authenticator_message">Удалить «%s»? Это действие нельзя отменить.</string>
+    <string name="delete_authenticator_message">Удалить «%1$s»? Это действие нельзя отменить.</string>
     <string name="delete_document_title">Удалить документ</string>
-    <string name="delete_document_message">Удалить «%s»? Это действие нельзя отменить.</string>
+    <string name="delete_document_message">Удалить «%1$s»? Это действие нельзя отменить.</string>
     <string name="delete_bank_card_title">Удалить карту</string>
-    <string name="delete_bank_card_message">Удалить «%s»? Это действие нельзя отменить.</string>
+    <string name="delete_bank_card_message">Удалить «%1$s»? Это действие нельзя отменить.</string>
 
     <!-- QR Scanner -->
     <string name="scan_qr_code_title">Сканировать QR-код</string>
@@ -523,9 +523,9 @@
     <string name="import_data_file_hint_csv">Нажмите для выбора .csv файла</string>
     <string name="import_data_file_hint_csv_alipay">Нажмите для выбора .csv файла Alipay</string>
     <string name="import_data_file_hint_json">Нажмите для выбора .json файла</string>
-    <string name="import_data_success_normal">Успешно импортировано %d записей</string>
-    <string name="import_data_success_alipay">Успешно импортировано %d транзакций Alipay</string>
-    <string name="import_data_error_exception">Ошибка импорта: %s</string>
+    <string name="import_data_success_normal">Успешно импортировано %1$d записей</string>
+    <string name="import_data_success_alipay">Успешно импортировано %1$d транзакций Alipay</string>
+    <string name="import_data_error_exception">Ошибка импорта: %1$s</string>
     <string name="import_data_notice">Импортированные данные добавятся к существующим, текущие данные не удаляются</string>
 
     <!-- Support Author -->
@@ -549,14 +549,14 @@
     <string name="storage_permission_needed">Для сохранения изображений нужно разрешение на хранилище</string>
     <string name="qr_code_saved">QR-код сохранён</string>
     <string name="save_failed">Не удалось сохранить</string>
-    <string name="save_failed_with_error">Ошибка сохранения: %s</string>
+    <string name="save_failed_with_error">Ошибка сохранения: %1$s</string>
 
     <!-- Password Entry Card -->
     <string name="username">Логин</string>
     <string name="password">Пароль</string>
     <string name="password_hidden">••••••••</string>
     <string name="delete_password_title">Удалить пароль</string>
-    <string name="delete_password_message">Удалить «%s»?</string>
+    <string name="delete_password_message">Удалить «%1$s»?</string>
 
     <!-- Error Messages -->
     <string name="error_password_too_short">Мастер-пароль должен быть не менее 3 символов</string>
@@ -573,12 +573,12 @@
 
     <!-- Multi Password Dialog -->
     <string name="common_info">Основная информация</string>
-    <string name="password_list">Список паролей (%d)</string>
-    <string name="password_item_title">Пароль %d</string>
+    <string name="password_list">Список паролей (%1$d)</string>
+    <string name="password_item_title">Пароль %1$d</string>
     <string name="label_website">Сайт</string>
     <string name="label_username">Логин</string>
     <string name="label_notes">Заметки</string>
-    <string name="copied_text">%s скопировано</string>
+    <string name="copied_text">%1$s скопировано</string>
 
     <!-- Settings Screen -->
     <string name="settings_title">Настройки</string>
@@ -684,12 +684,12 @@
     <string name="question_2">Вопрос 2:</string>
     <string name="verify_answers">Проверить ответы</string>
     <string name="incorrect_answers">Неверные ответы. Попробуйте снова.</string>
-    <string name="verification_attempts" formatted="false">Попытки: %d из %d</string>
+    <string name="verification_attempts" formatted="false">Попытки: %1$d из %2$d</string>
     <string name="too_many_attempts">Слишком много неудачных попыток. Обратитесь в поддержку или используйте полный сброс.</string>
     <string name="verify_identity_to_delete">Подтвердите личность для удаления</string>
     <string name="verify_master_password_desc">Введите мастер-пароль для продолжения</string>
     <string name="wrong_password">Неверный пароль</string>
-    <string name="notes_delete_selected_confirm">Удалить %d выбранных заметок?</string>
+    <string name="notes_delete_selected_confirm">Удалить %1$d выбранных заметок?</string>
     <string name="back_to_login">Вернуться к входу</string>
 
     <!-- Main Screen Bottom Navigation -->
@@ -878,7 +878,7 @@
 
     <!-- Selection Mode -->
     <string name="batch_delete_title">Массовое удаление</string>
-    <string name="batch_delete_message">Удалить %d элементов?</string>
+    <string name="batch_delete_message">Удалить %1$d элементов?</string>
     <string name="multi_del_batch_delete">Удалить выбранные</string>
     <string name="multi_del_select_all">Выбрать все</string>
     <string name="multi_del_select_items">Выберите элементы для удаления</string>
@@ -911,7 +911,7 @@
     <string name="no_notes_title">Заметок пока нет</string>
     <string name="no_notes_description">Нажмите +, чтобы создать первую защищённую заметку</string>
     <string name="delete_note_title">Удалить заметку</string>
-    <string name="delete_note_message">Удалить «%s»? Это действие нельзя отменить.</string>
+    <string name="delete_note_message">Удалить «%1$s»? Это действие нельзя отменить.</string>
     <string name="search_notes">Поиск заметок</string>
     <string name="batch_delete_notes_title">Удалить заметки</string>
     <string name="batch_delete_notes_message">Удалить %1$d выбранных заметок?</string>
@@ -1178,14 +1178,14 @@
     <string name="webdav_test_connection">Проверить соединение</string>
     <string name="webdav_reconfigure">Перенастроить</string>
     <string name="webdav_connection_success">Соединение установлено</string>
-    <string name="webdav_connection_failed">Ошибка соединения: %s</string>
+    <string name="webdav_connection_failed">Ошибка соединения: %1$s</string>
     <string name="webdav_fill_all_fields">Введите URL сервера</string>
     <string name="webdav_backup_list">Список копий</string>
     <string name="webdav_no_backups">Копий не найдено</string>
     <string name="delete_backup">Удалить копию</string>
-    <string name="delete_backup_confirm">Удалить копию?\n%s?</string>
+    <string name="delete_backup_confirm">Удалить копию?\n%1$s?</string>
     <string name="backup_deleted">Копия удалена</string>
-    <string name="delete_failed">Ошибка удаления: %s</string>
+    <string name="delete_failed">Ошибка удаления: %1$s</string>
     <string name="refresh">Обновить</string>
 
     <!-- WebDAV Encryption -->
@@ -1210,18 +1210,18 @@
     <string name="webdav_auto_backup_disabled">Автокопирование отключено</string>
     <string name="webdav_last_backup">Последняя копия</string>
     <string name="webdav_last_backup_never">Никогда</string>
-    <string name="webdav_last_backup_time">%s назад</string>
+    <string name="webdav_last_backup_time">%1$s назад</string>
     <string name="webdav_backup_now">Скопировать сейчас</string>
     <string name="webdav_backup_in_progress">Копирование…</string>
     <string name="webdav_backup_success">Копирование завершено</string>
-    <string name="webdav_backup_failed">Ошибка копирования: %s</string>
+    <string name="webdav_backup_failed">Ошибка копирования: %1$s</string>
     <string name="webdav_clear_config">Очистить настройки</string>
     <string name="webdav_config_cleared">Настройки WebDAV очищены</string>
     <string name="webdav_network_unreachable">Сеть недоступна, проверьте подключение</string>
     <string name="webdav_connection_timeout">Таймаут соединения, проверьте адрес сервера и сеть</string>
     <string name="webdav_auth_failed">Ошибка авторизации, проверьте логин и пароль</string>
     <string name="webdav_path_not_found">Путь не найден, проверьте адрес сервера</string>
-    <string name="webdav_backup_trigger_failed">Не удалось запустить копирование: %s</string>
+    <string name="webdav_backup_trigger_failed">Не удалось запустить копирование: %1$s</string>
     <!-- OpenList / WebDAV error classification -->
     <string name="webdav_error_rate_limited">Сервер ограничивает запросы. Повторите через %1$d сек.</string>
     <string name="webdav_error_rate_limited_toast">Сервер ограничивает резервные копии. Попробуйте позже.</string>
@@ -1231,11 +1231,11 @@
     <string name="webdav_error_malformed_response">Сервер вернул ответ неверного формата.</string>
     <string name="webdav_create_backup_failed">Не удалось создать копию</string>
     <string name="webdav_create_new_backup">Создать новую копию</string>
-    <string name="webdav_backup_success_detail">Копирование выполнено: %s</string>
-    <string name="webdav_backup_passwords">Пароли: %d</string>
-    <string name="webdav_backup_authenticators">Аутентификаторы: %d</string>
-    <string name="webdav_backup_documents">Документы: %d</string>
-    <string name="webdav_backup_bank_cards">Карты: %d</string>
+    <string name="webdav_backup_success_detail">Копирование выполнено: %1$s</string>
+    <string name="webdav_backup_passwords">Пароли: %1$d</string>
+    <string name="webdav_backup_authenticators">Аутентификаторы: %1$d</string>
+    <string name="webdav_backup_documents">Документы: %1$d</string>
+    <string name="webdav_backup_bank_cards">Карты: %1$d</string>
 
     <!-- Restore Settings -->
     <string name="webdav_restore_settings">Восстановить настройки</string>
@@ -1243,20 +1243,20 @@
     <string name="webdav_overwrite_local_desc">Очистить все локальные данные перед восстановлением из копии</string>
 
     <!-- Selection Mode -->
-    <string name="selected_items">Выбрано: %d</string>
+    <string name="selected_items">Выбрано: %1$d</string>
     <string name="exit_selection_mode">Выйти из выбора</string>
     <string name="select_all">Выбрать все</string>
     <string name="move">Переместить</string>
     <string name="move_to_category">Переместить в категорию</string>
     <string name="batch_delete">Массовое удаление</string>
     <string name="batch_delete_passwords_title">Массовое удаление паролей</string>
-    <string name="batch_delete_passwords_message">Удалить %d паролей?</string>
+    <string name="batch_delete_passwords_message">Удалить %1$d паролей?</string>
     <string name="batch_delete_totp_title">Массовое удаление TOTP</string>
-    <string name="batch_delete_totp_message">Удалить %d элементов TOTP?</string>
+    <string name="batch_delete_totp_message">Удалить %1$d элементов TOTP?</string>
     <string name="batch_delete_documents_title">Массовое удаление документов</string>
-    <string name="batch_delete_documents_message">Удалить %d документов?</string>
+    <string name="batch_delete_documents_message">Удалить %1$d документов?</string>
     <string name="batch_delete_bankcards_title">Массовое удаление карт</string>
-    <string name="batch_delete_bankcards_message">Удалить %d карт?</string>
+    <string name="batch_delete_bankcards_message">Удалить %1$d карт?</string>
     <string name="batch_delete_in_progress_title">Удаление</string>
     <string name="batch_delete_in_progress_message">Подождите, идёт удаление выбранных элементов.</string>
     <string name="batch_delete_in_progress_count">%1$d / %2$d</string>
@@ -1268,7 +1268,7 @@
     <string name="batch_delete_notification_done_detail_success">Удалено %1$d элементов</string>
     <string name="batch_delete_notification_done_detail_partial">Удалено %1$d, не удалось %2$d</string>
     <string name="batch_delete_settings_card_title">Массовое удаление в процессе</string>
-    <string name="deleted_items">Удалено %d элементов</string>
+    <string name="deleted_items">Удалено %1$d элементов</string>
     <string name="deleted">Удалено</string>
     <string name="batch_favorite">Массовое добавление в избранное</string>
     <string name="batch_stack">Стопка</string>
@@ -1283,10 +1283,10 @@
     <string name="batch_stack_success">Сгруппировано %1$d паролей</string>
     <string name="batch_stack_auto_success">%1$d паролей переведено на автостопку</string>
     <string name="batch_stack_never_success">%1$d паролям установлен режим «никогда не группировать»</string>
-    <string name="batch_favorited">Добавлено %d паролей в избранное</string>
-    <string name="batch_unfavorited">Удалено %d паролей из избранного</string>
-    <string name="group_favorited">Вся группа из %d паролей добавлена в избранное</string>
-    <string name="group_unfavorited">Вся группа из %d паролей удалена из избранного</string>
+    <string name="batch_favorited">Добавлено %1$d паролей в избранное</string>
+    <string name="batch_unfavorited">Удалено %1$d паролей из избранного</string>
+    <string name="group_favorited">Вся группа из %1$d паролей добавлена в избранное</string>
+    <string name="group_unfavorited">Вся группа из %1$d паролей удалена из избранного</string>
     <string name="add_to_favorites">В избранное</string>
     <string name="remove_from_favorites">Из избранного</string>
     <string name="enter_master_password_confirm">Введите мастер-пароль для подтверждения</string>
@@ -1427,9 +1427,9 @@
     <string name="checking_compromised_passwords">Проверка утечек паролей…</string>
     <string name="checking_2fa_status">Проверка статуса 2FA…</string>
     <string name="analysis_complete">Анализ завершён!</string>
-    <string name="used_in_accounts">Используется в %d аккаунтах</string>
-    <string name="count_accounts">%d аккаунтов</string>
-    <string name="breached_times">Утечек: %,d</string>
+    <string name="used_in_accounts">Используется в %1$d аккаунтах</string>
+    <string name="count_accounts">%1$d аккаунтов</string>
+    <string name="breached_times">Утечек: %1$d</string>
     <string name="supports_twofa">Поддерживает 2FA</string>
     <string name="no_duplicate_passwords">Отлично! Дубликатов паролей не найдено</string>
     <string name="no_duplicate_urls">Отлично! Дубликатов URL не найдено</string>
@@ -1532,7 +1532,7 @@
 
     <!-- Phase 8: Biometric Autofill -->
     <string name="biometric_auth_failed">Ошибка биометрии. Попробуйте снова.</string>
-    <string name="biometric_auth_error">Ошибка аутентификации: %s</string>
+    <string name="biometric_auth_error">Ошибка аутентификации: %1$s</string>
 
     <!-- Tablet UI -->
     <string name="passwords_title">Пароли</string>
@@ -1584,7 +1584,7 @@
     <string name="autofill_auto_copy_otp_desc">Автоматически копировать код 2FA при автозаполнении</string>
     <string name="autofill_otp_notification_duration">Длительность уведомления</string>
     <string name="autofill_otp_notification_duration_desc">Секунды показа уведомления</string>
-    <string name="autofill_otp_copy_action">Копировать %s</string>
+    <string name="autofill_otp_copy_action">Копировать %1$s</string>
     <string name="autofill_otp_notification_channel">Код подтверждения автозаполнения</string>
 
     <!-- Autofill Settings - Save Behavior -->
@@ -1607,7 +1607,7 @@
     <string name="autofill_blacklist_enable">Включить чёрный список</string>
     <string name="autofill_blacklist_enable_desc">Запретить автозаполнение для отдельных приложений</string>
     <string name="autofill_blacklist_manage">Управление списком</string>
-    <string name="autofill_blacklist_manage_desc">Добавлено %d приложений</string>
+    <string name="autofill_blacklist_manage_desc">Добавлено %1$d приложений</string>
     <string name="autofill_save_blocked_targets_title">Запрещённые цели</string>
     <string name="autofill_save_blocked_targets_manage">Управление запрещёнными целями</string>
     <string name="autofill_save_blocked_targets_manage_desc">Для %1$d целей предложения сохранения отключены.</string>
@@ -1634,7 +1634,7 @@
     <string name="autofill_status_enable_prompt">Включите Monica как сервис автозаполнения в системных настройках</string>
     <string name="autofill_status_go_to_settings">Перейти в настройки</string>
     <string name="autofill_status_compatibility_issues">Обнаружены проблемы совместимости:</string>
-    <string name="autofill_status_more_issues">и ещё %d...</string>
+    <string name="autofill_status_more_issues">и ещё %1$d...</string>
     <string name="autofill_status_troubleshoot">Диагностика</string>
     <string name="autofill_status_summary_operational">Сервис автозаполнения работает</string>
     <string name="autofill_status_summary_not_declared">Сервис не объявлен</string>
@@ -1690,9 +1690,9 @@
     <string name="autofill_troubleshoot_stat_warning_count">Предупреждений</string>
     <string name="autofill_troubleshoot_recent_requests">Последние запросы</string>
     <string name="autofill_troubleshoot_request_details">Полей: %1$d, совпало: %2$d, наборов: %3$d</string>
-    <string name="autofill_troubleshoot_request_error">Ошибка: %s</string>
+    <string name="autofill_troubleshoot_request_error">Ошибка: %1$s</string>
     <string name="autofill_troubleshoot_detected_issues">Обнаруженные проблемы</string>
-    <string name="autofill_troubleshoot_issue_affected">Затронуто %d запросов</string>
+    <string name="autofill_troubleshoot_issue_affected">Затронуто %1$d запросов</string>
     <string name="autofill_troubleshoot_recommendations">Рекомендации</string>
     <string name="autofill_troubleshoot_export_logs">Экспорт логов</string>
     <string name="autofill_troubleshoot_close">Закрыть</string>
@@ -1739,14 +1739,14 @@
     <string name="developer_bitwarden_forensics_dir_cleared">Папка вывода очищена</string>
     <string name="developer_warning">Функции разработчика только для тестирования, не включайте в продакшене</string>
     <string name="developer_log_buffer_cleared">Буфер логов очищен</string>
-    <string name="developer_clear_failed">Ошибка очистки: %s</string>
-    <string name="developer_share_failed">Ошибка отправки: %s</string>
+    <string name="developer_clear_failed">Ошибка очистки: %1$s</string>
+    <string name="developer_share_failed">Ошибка отправки: %1$s</string>
     <string name="developer_share_subject">Логи Monica</string>
     <string name="developer_share_title">Поделиться логами</string>
     <string name="developer_system_logs">Системные логи</string>
     <string name="developer_loading_logs">Загрузка логов...</string>
     <string name="developer_no_logs">Логов нет\n\nСовет: убедитесь, что приложение выполняло какие-то операции</string>
-    <string name="developer_load_failed">Ошибка загрузки: %s\n\nМогут потребоваться права отладки для чтения логов</string>
+    <string name="developer_load_failed">Ошибка загрузки: %1$s\n\nМогут потребоваться права отладки для чтения логов</string>
     <string name="developer_filter_all">Все</string>
     <string name="developer_filter_errors">Ошибки</string>
     <string name="developer_filter_warnings">Предупреждения</string>
@@ -1792,7 +1792,7 @@
     <string name="card_holder">Держатель карты</string>
     <string name="credit_card_encrypted">Данные карты зашифрованы</string>
     <string name="expand">Развернуть</string>
-    <string name="copied">Скопировано: %s</string>
+    <string name="copied">Скопировано: %1$s</string>
 
     <!-- Generator Screen -->
     <string name="generator_symbol">Символ</string>
@@ -1809,8 +1809,8 @@
     <string name="clear_password_history">Очистить историю паролей</string>
     <string name="copied_to_clipboard">Скопировано</string>
     <string name="copy_password_desc">Копировать пароль</string>
-    <string name="saved_from_generator_history">Сохранено из истории генератора\nСгенерировано: %s</string>
-    <string name="word_count">Количество слов: %d</string>
+    <string name="saved_from_generator_history">Сохранено из истории генератора\nСгенерировано: %1$s</string>
+    <string name="word_count">Количество слов: %1$d</string>
     <string name="delimiter">Разделитель</string>
     <string name="delimiter_placeholder">Например: - или _ или . или пробел</string>
     <string name="capitalize_first_letter">Заглавная первая буква</string>
@@ -1829,7 +1829,7 @@
     <string name="generator_custom_symbols_label">Свои символы</string>
     <string name="generator_custom_symbols_placeholder">Например: *_-.@</string>
     <string name="generator_custom_symbols_reset">Сбросить</string>
-    <string name="generator_effective_symbols">Доступные символы: %s</string>
+    <string name="generator_effective_symbols">Доступные символы: %1$s</string>
     <string name="generator_custom_symbols_empty_error">Нет символов после фильтрации. Добавьте допустимые символы или отключите исключения.</string>
     <string name="generator_symbols_setup">Правила символов</string>
     <string name="generator_symbols_mode_exclude">Исключить из стандартных</string>
@@ -1838,23 +1838,23 @@
     <string name="generator_exclude_amp_bang">Исключить &amp; и !</string>
     <string name="generator_require_symbol">Обязательно включить символ</string>
     <string name="passphrase_generator">Генератор парольных фраз</string>
-    <string name="pin_length">Длина PIN: %d</string>
-    <string name="length_label">Длина: %d</string>
-    <string name="length_chars">Длина: %d символов</string>
+    <string name="pin_length">Длина PIN: %1$d</string>
+    <string name="length_label">Длина: %1$d</string>
+    <string name="length_chars">Длина: %1$d символов</string>
 
     <!-- Generator - Minimum Characters -->
     <string name="minimum_characters_requirement">Минимальные требования к символам</string>
-    <string name="min_uppercase">Минимум заглавных: %d</string>
-    <string name="min_lowercase">Минимум строчных: %d</string>
-    <string name="min_numbers">Минимум цифр: %d</string>
-    <string name="min_symbols">Минимум символов: %d</string>
+    <string name="min_uppercase">Минимум заглавных: %1$d</string>
+    <string name="min_lowercase">Минимум строчных: %1$d</string>
+    <string name="min_numbers">Минимум цифр: %1$d</string>
+    <string name="min_symbols">Минимум символов: %1$d</string>
 
     <!-- Generator - Actions -->
     <string name="regenerate">Сгенерировать заново</string>
     <string name="save_to_vault">Сохранить в хранилище</string>
     <string name="already_in_vault">Уже в хранилище</string>
     <string name="saved_to_vault">Сохранено в хранилище</string>
-    <string name="username_label">Логин: %s</string>
+    <string name="username_label">Логин: %1$s</string>
 
     <!-- Generator History Filter -->
     <string name="filter_history">Фильтр истории</string>
@@ -2631,7 +2631,7 @@
     <string name="photo_save_failed">Не удалось сохранить фото</string>
     <string name="photo_process_failed">Ошибка обработки фото: %1$s</string>
     <string name="photo_import_dialog_title">Импорт фото</string>
-    <string name="photo_import_dialog_quality">Качество сжатия: %1$d%%</string>
+    <string name="photo_import_dialog_quality">Качество сжатия: %1$d%</string>
     <string name="photo_import_dialog_original_size">Исходный размер: %1$s</string>
     <string name="photo_import_dialog_estimated_size">Примерный размер: %1$s</string>
     <string name="photo_import_dialog_hint">Снижение качества уменьшает размер хранилища и копии. Изображение будет сохранено после сжатия.</string>
@@ -3618,4 +3618,25 @@
     <string name="extensions_steam_settings">Steam</string>
     <string name="steam_mini_profile_background_title">Фон мини-профиля</string>
     <string name="steam_mini_profile_background_description">Показывать фон мини-профиля Steam на карточках токена и аккаунта. Анимация работает только на экране, размер кэша ограничен 64 МБ.</string>
+    <string name="use_windows_hello">Использовать Windows Hello</string>
+    <string name="windows_hello_title">Windows Hello</string>
+    <string name="providers_recover_attachment">Проверить ожидающее вложение</string>
+    <string name="providers_export_keepass">Экспорт зашифрованного KDBX</string>
+    <string name="providers_copy_keepass">Создать редактируемую копию</string>
+    <string name="providers_saf_read_only">Выбранный документ доступен только для чтения. Создайте независимую копию для редактирования, затем явно экспортируйте её.</string>
+    <string name="providers_operation_confirmation">Подтвердите это действие мастер-паролем данного аккаунта Bitwarden. Просмотр не разрешает другое действие.</string>
+    <string name="steam_login_title">Вход в Steam</string>
+    <string name="mdbx_token_collection">API-токены</string>
+    <string name="mdbx_token_all_folders">Все папки</string>
+    <string name="mdbx_token_loaded">Загружено совпадений: %1$d · Загрузите ещё для продолжения. Можно выбрать до 32 элементов.</string>
+    <string name="mdbx_token_selected">Выбрано: %1$d</string>
+    <string name="mdbx_token_exit_selection">Снять выделение</string>
+    <string name="mdbx_token_select_all">Выбрать все</string>
+    <string name="mdbx_token_stack">Сгруппировать</string>
+    <string name="mdbx_token_ungroup">Разгруппировать</string>
+    <string name="mdbx_token_stack_count">Группа · %1$d элементов</string>
+    <string name="mdbx_token_up">Вверх</string>
+    <string name="mdbx_token_down">Вниз</string>
+    <string name="mdbx_token_review">Проверьте эти элементы. Перед изменением проверяется зашифрованная копия для восстановления. Изменение источника отменяет это подтверждение.</string>
+    <string name="mdbx_token_move_scope">Перемещение внутри этой базы MDBX. Поля, избранное и проверенные вложения сохраняются. Неизвестные метки, связи или различия политик безопасности блокируют перемещение; исходный элемент остаётся на месте.</string>
 </resources>

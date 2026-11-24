@@ -19,6 +19,7 @@ import kotlinx.coroutines.test.advanceUntilIdle
 import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlin.test.Test
+import kotlin.test.assertContentEquals
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertTrue
@@ -48,6 +49,12 @@ class VaultAppStateTest {
         assertTrue(state.selectedEntry?.isFavorite == true)
 
         state.deleteSelected()
+        advanceUntilIdle()
+        assertFalse(state.entries.single().isDeleted)
+        state.confirmSecureItemsDeletion("wrong-password")
+        advanceUntilIdle()
+        assertFalse(state.entries.single().isDeleted)
+        state.confirmSecureItemsDeletion("master-password")
         advanceUntilIdle()
         assertTrue(state.visibleEntries.isEmpty())
         assertTrue(state.entries.single().isDeleted)
@@ -193,29 +200,12 @@ class VaultAppStateTest {
     }
 
     @Test
-    fun fullEditorDraftPreservesProviderAttachmentsAndAddsHistory() = runTest {
+    fun fullLocalEditorDraftPreservesExternalAttachmentsAndAddsHistory() = runTest {
         val service = service()
         service.create("master-password")
-        val original = VaultEntry(
-            id = "provider-entry",
-            title = "Original",
-            username = "user",
-            password = "old-password",
-            bitwardenVaultId = 7,
-            bitwardenCipherId = "cipher",
-            bitwardenFolderId = "folder",
-            bitwardenRevisionDate = "revision",
-            customFields = listOf(VaultCustomField("field", "PIN", "1234", true)),
-            attachments = listOf(
-                VaultAttachment(
-                    id = "attachment",
-                    source = VaultAttachment.SOURCE_BITWARDEN,
-                    fileName = "file.pdf",
-                    sizeBytes = 100,
-                    createdAtEpochMillis = 1,
-                    updatedAtEpochMillis = 1,
-                ),
-            ),
+        val original = providerEditorFixture().copy(
+            id = "local-entry", bitwardenVaultId = null, bitwardenCipherId = null,
+            bitwardenFolderId = null, bitwardenRevisionDate = null,
         )
         service.saveEntry(original, 100)
         val state = VaultAppState(service, this, nowEpochMillis = { 200 })
@@ -225,21 +215,75 @@ class VaultAppStateTest {
         state.saveEntry(
             existingId = original.id,
             draft = PasswordEntryDraft.fromEntry(original).copy(
-                title = "Updated",
-                password = "new-password",
-                email = "mail@example.com",
+                title = "Updated", password = "new-password", email = "mail@example.com",
             ),
         )
         advanceUntilIdle()
 
         val updated = state.selectedEntry
+        assertEquals(null, state.operationError)
         assertEquals("Updated", updated?.title)
-        assertEquals("cipher", updated?.bitwardenCipherId)
-        assertEquals("folder", updated?.bitwardenFolderId)
-        assertEquals(listOf("attachment"), updated?.attachments?.map { it.id })
-        assertEquals(listOf("field"), updated?.customFields?.map { it.id })
+        assertEquals("new-password", updated?.password)
+        assertEquals("mail@example.com", updated?.email)
+        assertEquals(null, updated?.bitwardenVaultId)
+        assertEquals(null, updated?.bitwardenCipherId)
+        assertEquals(original.attachments, updated?.attachments)
+        assertEquals(VaultAttachment.SOURCE_BITWARDEN, updated?.attachments?.single()?.source)
+        assertEquals(original.customFields, updated?.customFields)
         assertEquals(listOf("old-password"), updated?.passwordHistory?.map { it.password })
+        assertEquals(updated, service.getAll().single())
     }
+
+    @Test
+    fun localEditorRejectsProviderOwnedEntryWithoutChangingAnyStoredBytes() = runTest {
+        val storage = MemoryVaultStorage()
+        val service = SecureVaultService(storage, JvmVaultCrypto(defaultKdfIterations = 10_000))
+        service.create("master-password")
+        val original = providerEditorFixture()
+        service.saveEntry(original, 100)
+        val state = VaultAppState(service, this, nowEpochMillis = { 200 })
+        state.unlock("master-password")
+        advanceUntilIdle()
+        val before = service.getAll()
+        val ciphertext = checkNotNull(storage.read())
+
+        state.saveEntry(original.id, PasswordEntryDraft.fromEntry(original).copy(
+            title = "Rejected replacement", password = "must-not-be-saved", email = "rejected@example.com",
+        ))
+        advanceUntilIdle()
+
+        assertEquals("Project changed; reopen before saving", state.operationError)
+        assertFalse(state.editorSaveBusy)
+        assertEquals(before, state.entries)
+        assertEquals(before, service.getAll())
+        assertContentEquals(ciphertext, storage.read())
+        assertEquals("cipher", service.getAll().single().bitwardenCipherId)
+        assertEquals("folder", service.getAll().single().bitwardenFolderId)
+        assertEquals(original.attachments, service.getAll().single().attachments)
+        assertTrue(service.getAll().single().passwordHistory.isEmpty())
+    }
+
+    private fun providerEditorFixture() = VaultEntry(
+        id = "provider-entry",
+        title = "Original",
+        username = "user",
+        password = "old-password",
+        bitwardenVaultId = 7,
+        bitwardenCipherId = "cipher",
+        bitwardenFolderId = "folder",
+        bitwardenRevisionDate = "revision",
+        customFields = listOf(VaultCustomField("field", "PIN", "1234", true)),
+        attachments = listOf(
+            VaultAttachment(
+                id = "attachment",
+                source = VaultAttachment.SOURCE_BITWARDEN,
+                fileName = "file.pdf",
+                sizeBytes = 100,
+                createdAtEpochMillis = 1,
+                updatedAtEpochMillis = 1,
+            ),
+        ),
+    )
 
     @Test
     fun searchIndexesPublicFieldsButNotProtectedValues() {

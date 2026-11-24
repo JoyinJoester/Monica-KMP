@@ -1,0 +1,4 @@
+<resources>
+    <string name="embedded_wallet_detail_title">Wallet information</string>
+    <string name="embedded_wallet_detail_export_failed">Could not save the attachment. Please try again.</string>
+</resources>

@@ -1,0 +1,4 @@
+<resources>
+    <string name="pc_steam_bitwarden_scope">Читаются доступные вложения maFile с меткой Steam в Bitwarden. Незавершённые загрузки, записи с повторной проверкой пароля и неподдерживаемые форматы исключены.</string>
+    <string name="pc_steam_bitwarden_readonly">Исходное хранилище Bitwarden · запись сеанса пока недоступна.</string>
+</resources>

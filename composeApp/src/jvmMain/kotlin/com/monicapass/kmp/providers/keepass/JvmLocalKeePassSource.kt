@@ -1,0 +1,156 @@
+package com.monicapass.kmp.providers.keepass
+
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.ensureActive
+import kotlinx.coroutines.currentCoroutineContext
+import kotlinx.coroutines.withContext
+import java.nio.ByteBuffer
+import java.nio.channels.FileChannel
+import java.nio.file.Files
+import java.nio.file.LinkOption.NOFOLLOW_LINKS
+import java.nio.file.Path
+import java.nio.file.StandardCopyOption.ATOMIC_MOVE
+import java.nio.file.StandardCopyOption.REPLACE_EXISTING
+import java.nio.file.StandardOpenOption.*
+import java.nio.file.attribute.BasicFileAttributes
+import java.security.MessageDigest
+import java.util.UUID
+
+/** Local encrypted files only. Backups stay alongside the database in .monica-recovery.
+ * The final replace is atomic or refused, with snapshot/content/identity checks before and after.
+ * A stable adjacent lock coordinates cooperating writers without locking Windows' replace target.
+ * External rename races report uncertainty where observable.
+ */
+class JvmLocalKeePassSource(path: String, writable: Boolean = true) : KeePassSource {
+    private val allowWrites = writable
+    private val target = java.nio.file.Paths.get(path).toAbsolutePath().normalize()
+    private val parent = target.parent ?: failure(KeePassFailureCode.INVALID_OPERATION)
+    private val writerLock = parent.resolve(".monica-kdbx-${hash(target.fileName.toString().toByteArray()).take(24)}.lock")
+    override val writable: Boolean get() = allowWrites && (!Files.exists(target, NOFOLLOW_LINKS) || Files.isWritable(target))
+
+    override suspend fun read(): KeePassSourceSnapshot = withContext(Dispatchers.IO) {
+        ensureActive()
+        translateIO {
+            checkPath(target)
+            val before = attributes(target)
+            val bytes = Files.newInputStream(target, NOFOLLOW_LINKS).use { it.readLimited(MAX_NATIVE_BYTES) }
+            val after = attributes(target)
+            if (before.fileKey() != after.fileKey() || before.size() != after.size() || before.lastModifiedTime() != after.lastModifiedTime()) failure(KeePassFailureCode.CONFLICT)
+            KeePassSourceSnapshot(bytes, revision(after, bytes))
+        }
+    }
+    override suspend fun write(expectedRevision: String, previousBytes: ByteArray, newBytes: ByteArray, ensureActive: () -> Unit): String = withContext(Dispatchers.IO) {
+        if (!writable) failure(KeePassFailureCode.READ_ONLY)
+        requireSize(newBytes)
+        var replaced = false
+        var temp: Path? = null
+        try {
+            checkPath(target)
+            if (!Files.isWritable(target)) failure(KeePassFailureCode.READ_ONLY)
+            val parentKey = attributes(parent).fileKey()
+            FileChannel.open(writerLock, CREATE, READ, WRITE, NOFOLLOW_LINKS).use { coordination ->
+                coordination.lock().use {
+                    checkPath(writerLock)
+                    val originalAttributes = verifyOriginal(expectedRevision, previousBytes, parentKey)
+                    createRecovery(previousBytes)
+                    temp = Files.createTempFile(parent, ".monica-kdbx-", ".tmp")
+                    writeForced(temp!!, newBytes)
+                    ensureActive()
+                    checkPath(target)
+                    verifyOriginal(expectedRevision, previousBytes, parentKey)
+                    ensureActive()
+                    // All original read handles are closed before Windows' atomic replace.
+                    // Recheck the exact inode and revision after the cancellation/session callback.
+                    val finalAttributes = verifyOriginal(expectedRevision, previousBytes, parentKey)
+                    if (finalAttributes.fileKey() != originalAttributes.fileKey()) failure(KeePassFailureCode.CONFLICT)
+                    currentCoroutineContext().ensureActive()
+                    ensureActive()
+                    checkPath(target)
+                    val immediate = attributes(target)
+                    if (immediate.fileKey() != finalAttributes.fileKey() || immediate.size() != finalAttributes.size() || immediate.lastModifiedTime() != finalAttributes.lastModifiedTime()) failure(KeePassFailureCode.CONFLICT)
+                    Files.move(temp!!, target, ATOMIC_MOVE, REPLACE_EXISTING)
+                    replaced = true
+                    temp = null
+                    checkPath(target)
+                    val verified = Files.newInputStream(target, NOFOLLOW_LINKS).use { stream -> stream.readLimited(MAX_NATIVE_BYTES) }
+                    if (attributes(parent).fileKey() != parentKey || !verified.contentEquals(newBytes)) failure(KeePassFailureCode.WRITE_UNCERTAIN)
+                    revision(attributes(target), verified)
+                }
+            }
+        } catch (e: KeePassProviderException) { if (replaced) failure(KeePassFailureCode.WRITE_UNCERTAIN); throw e }
+        catch (e: kotlinx.coroutines.CancellationException) { if (replaced) failure(KeePassFailureCode.WRITE_UNCERTAIN); throw e }
+        catch (_: java.nio.channels.OverlappingFileLockException) { failure(KeePassFailureCode.CONFLICT) }
+        catch (_: Exception) { failure(if (replaced) KeePassFailureCode.WRITE_UNCERTAIN else KeePassFailureCode.IO_ERROR) }
+        finally { temp?.let { runCatching { Files.deleteIfExists(it) } } }
+    }
+    override suspend fun create(newBytes: ByteArray, ensureActive: () -> Unit): String = withContext(Dispatchers.IO) {
+        if (!writable) failure(KeePassFailureCode.READ_ONLY)
+        requireSize(newBytes)
+        var created = false
+        try {
+            checkPath(parent)
+            if (Files.exists(target, NOFOLLOW_LINKS)) failure(KeePassFailureCode.CONFLICT)
+            ensureActive()
+            FileChannel.open(target, CREATE_NEW, WRITE, NOFOLLOW_LINKS).use { channel ->
+                created = true
+                var buffer = ByteBuffer.wrap(newBytes)
+                while (buffer.hasRemaining()) channel.write(buffer)
+                channel.force(true)
+            }
+            val bytes = Files.newInputStream(target, NOFOLLOW_LINKS).use { it.readLimited(MAX_NATIVE_BYTES) }
+            if (!bytes.contentEquals(newBytes)) failure(KeePassFailureCode.WRITE_UNCERTAIN)
+            revision(attributes(target), bytes)
+        } catch (e: KeePassProviderException) { throw e }
+        catch (_: java.nio.file.FileAlreadyExistsException) { failure(KeePassFailureCode.CONFLICT) }
+        catch (e: kotlinx.coroutines.CancellationException) { if (created) failure(KeePassFailureCode.WRITE_UNCERTAIN); throw e }
+        catch (_: Exception) { failure(if (created) KeePassFailureCode.WRITE_UNCERTAIN else KeePassFailureCode.IO_ERROR) }
+    }
+    private fun createRecovery(bytes: ByteArray) {
+        val directory = parent.resolve(".monica-recovery")
+        try {
+            if (!Files.exists(directory, NOFOLLOW_LINKS)) Files.createDirectory(directory)
+            checkPath(directory)
+            val backup = directory.resolve("${UUID.randomUUID()}.kdbx")
+            FileChannel.open(backup, CREATE_NEW, WRITE, NOFOLLOW_LINKS).use { channel ->
+                val buffer = ByteBuffer.wrap(bytes)
+                while (buffer.hasRemaining()) channel.write(buffer)
+                channel.force(true)
+            }
+            val read = Files.newInputStream(backup, NOFOLLOW_LINKS).use { it.readLimited(MAX_NATIVE_BYTES) }
+            if (!read.contentEquals(bytes)) failure(KeePassFailureCode.RECOVERY_FAILED)
+        } catch (_: Exception) { failure(KeePassFailureCode.RECOVERY_FAILED) }
+    }
+    private fun writeForced(path: Path, bytes: ByteArray) {
+        FileChannel.open(path, WRITE, TRUNCATE_EXISTING, NOFOLLOW_LINKS).use { channel ->
+            val buffer = ByteBuffer.wrap(bytes)
+            while (buffer.hasRemaining()) channel.write(buffer)
+            channel.force(true)
+        }
+    }
+    private fun verifyOriginal(expectedRevision: String, previousBytes: ByteArray, parentKey: Any?): BasicFileAttributes {
+        checkPath(target)
+        val before = attributes(target)
+        val current = Files.newInputStream(target, NOFOLLOW_LINKS).use { it.readLimited(MAX_NATIVE_BYTES) }
+        val after = attributes(target)
+        if (attributes(parent).fileKey() != parentKey || before.fileKey() != after.fileKey() ||
+            revision(before, current) != expectedRevision || revision(after, current) != expectedRevision || !current.contentEquals(previousBytes)) failure(KeePassFailureCode.CONFLICT)
+        return after
+    }
+    private fun requireSize(bytes: ByteArray) { if (bytes.size !in 12..MAX_NATIVE_BYTES) failure(KeePassFailureCode.RESOURCE_LIMIT) }
+    private fun attributes(path: Path) = Files.readAttributes(path, BasicFileAttributes::class.java, NOFOLLOW_LINKS)
+    private fun checkPath(path: Path) {
+        var current: Path? = path
+        while (current != null) {
+            val attributes = attributes(current)
+            if (attributes.isSymbolicLink || attributes.isOther) failure(KeePassFailureCode.INVALID_OPERATION)
+            current = current.parent
+        }
+    }
+    private fun revision(attributes: BasicFileAttributes, bytes: ByteArray): String {
+        return "${attributes.fileKey()}:${attributes.size()}:${attributes.lastModifiedTime().toMillis()}:${hash(bytes)}"
+    }
+    private fun hash(bytes: ByteArray) = MessageDigest.getInstance("SHA-256").digest(bytes).joinToString("") { "%02x".format(it) }
+    private inline fun <T> translateIO(block: () -> T): T = try { block() } catch (e: KeePassProviderException) { throw e }
+        catch (_: java.nio.file.NoSuchFileException) { failure(KeePassFailureCode.NOT_FOUND) }
+        catch (_: Exception) { failure(KeePassFailureCode.IO_ERROR) }
+}

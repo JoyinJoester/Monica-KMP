@@ -1,0 +1,133 @@
+package com.monicapass.kmp.providers.keepass
+
+import com.monicapass.kmp.exchange.KdbxCredentials
+
+enum class KeePassFailureCode {
+    LOCKED, READ_ONLY, CONFLICT, WRITE_UNCERTAIN, INVALID_CREDENTIALS, INVALID_FORMAT,
+    RESOURCE_LIMIT, NOT_FOUND, INVALID_OPERATION, IO_ERROR, RECOVERY_FAILED,
+}
+
+class KeePassProviderException(val code: KeePassFailureCode) : Exception(code.name)
+
+enum class KeePassReadOnlyReason { SOURCE_READ_ONLY, UNSUPPORTED_HEADER, UNSUPPORTED_XML, DUPLICATE_FIELDS }
+
+data class KeePassSourceSnapshot(val bytes: ByteArray, val revision: String)
+
+/** Backing adapters must save and verify encrypted previousBytes before a conditional write.
+ * A write with an unknown result throws WRITE_UNCERTAIN; callers must reload rather than retry.
+ * Invoke ensureActive immediately before the side effect. Source adapters must not follow links.
+ */
+interface KeePassSource {
+    val writable: Boolean
+    suspend fun read(): KeePassSourceSnapshot
+    suspend fun write(
+        expectedRevision: String,
+        previousBytes: ByteArray,
+        newBytes: ByteArray,
+        ensureActive: () -> Unit,
+    ): String
+    suspend fun create(newBytes: ByteArray, ensureActive: () -> Unit): String =
+        throw KeePassProviderException(KeePassFailureCode.READ_ONLY)
+}
+
+/** value is the original expression used for editing and writing; displayValue is read-only. */
+data class NativeKeePassField(val name: String, val value: String, val protected: Boolean,
+    val displayValue: String = value)
+data class NativeKeePassAttachment(val name: String, val hash: String)
+
+data class NativeKeePassAttachmentRead(val detail: NativeKeePassEntryDetail, val bytes: ByteArray)
+data class NativeKeePassGroup(
+    val id: String,
+    val parentId: String?,
+    val name: String,
+    val notes: String,
+    val recycled: Boolean,
+    val writable: Boolean,
+)
+data class NativeKeePassEntry(
+    val id: String,
+    val groupId: String,
+    val title: String,
+    val userName: String,
+    val url: String,
+    val recycled: Boolean,
+    val historyCount: Int,
+    val writable: Boolean,
+    val rawTitle: String = title,
+)
+data class NativeKeePassEntryDetail(
+    val entry: NativeKeePassEntry,
+    val fields: List<NativeKeePassField>,
+    val attachments: List<NativeKeePassAttachment>,
+    val tags: List<String>,
+    val expiresAtEpochMillis: Long?,
+    val sourceRevision: String = "",
+    val historyVersions: List<NativeKeePassHistoryVersion> = emptyList(),
+)
+
+/** Original native indices are retained even when display order differs. */
+data class NativeKeePassHistoryVersion(val index: Int, val title: String,
+    val modifiedAtEpochMillis: Long?, val fieldCount: Int)
+
+fun List<NativeKeePassHistoryVersion>.newestFirst() = sortedWith(
+    compareByDescending<NativeKeePassHistoryVersion> { it.modifiedAtEpochMillis }.thenByDescending { it.index })
+data class NativeKeePassWorkspace(
+    val name: String,
+    val rootGroupId: String,
+    val groups: List<NativeKeePassGroup>,
+    val entries: List<NativeKeePassEntry>,
+    val revision: String,
+    val writable: Boolean,
+    val readOnlyReasons: Set<KeePassReadOnlyReason>,
+)
+
+/** Field updates are patches: unmentioned fields, protection and native metadata are retained. */
+data class NativeKeePassEntryPatch(
+    val fields: List<NativeKeePassField>,
+    val removedFieldNames: Set<String> = emptySet(),
+    val tags: List<String>? = null,
+)
+
+interface NativeKeePassSession {
+    suspend fun open(credentials: KdbxCredentials): NativeKeePassWorkspace
+    suspend fun create(name: String, credentials: KdbxCredentials): NativeKeePassWorkspace
+    suspend fun workspace(): NativeKeePassWorkspace
+    /** Checks the retained revision and encrypted source without projecting entry credentials. */
+    suspend fun validateRevision(expectedRevision: String): Unit = throw KeePassProviderException(KeePassFailureCode.INVALID_OPERATION)
+    suspend fun entry(id: String, historyIndex: Int? = null): NativeKeePassEntryDetail
+    /** Revalidates the encrypted source before resolving a previously displayed search result. */
+    suspend fun checkedEntry(id: String, expectedRevision: String): NativeKeePassEntryDetail
+    suspend fun checkedHistoryEntry(id: String, historyIndex: Int?, expectedRevision: String): NativeKeePassEntryDetail =
+        throw KeePassProviderException(KeePassFailureCode.INVALID_OPERATION)
+    suspend fun createGroup(parentId: String, name: String, notes: String = ""): NativeKeePassWorkspace
+    suspend fun updateGroup(id: String, name: String, notes: String): NativeKeePassWorkspace
+    suspend fun moveGroup(id: String, parentId: String): NativeKeePassWorkspace
+    suspend fun createEntry(groupId: String, patch: NativeKeePassEntryPatch): NativeKeePassWorkspace
+    /** One conditional save, with the attachment present from the first persisted version. */
+    suspend fun createEntryWithAttachment(groupId: String, patch: NativeKeePassEntryPatch,
+        name: String, bytes: ByteArray, expectedRevision: String): NativeKeePassWorkspace
+    /** Detail and bounded attachment are read together after encrypted-source revalidation. */
+    suspend fun checkedEntryWithAttachment(id: String, expectedRevision: String,
+        name: String, maxBytes: Int): NativeKeePassAttachmentRead
+    /** Replace one attachment in one conditional save, retaining native fields and attachment history. */
+    suspend fun replaceAttachment(id: String, name: String, expectedHash: String, bytes: ByteArray,
+        expectedRevision: String): NativeKeePassWorkspace = throw KeePassProviderException(KeePassFailureCode.INVALID_OPERATION)
+    suspend fun updateEntry(id: String, patch: NativeKeePassEntryPatch): NativeKeePassWorkspace
+    suspend fun moveEntry(id: String, groupId: String): NativeKeePassWorkspace
+    suspend fun trashEntry(id: String): NativeKeePassWorkspace
+    suspend fun restoreEntry(id: String, groupId: String? = null): NativeKeePassWorkspace
+    suspend fun trashGroup(id: String): NativeKeePassWorkspace
+    suspend fun restoreGroup(id: String, parentId: String? = null): NativeKeePassWorkspace
+    /** Reviewed version actions revalidate the exact retained ciphertext before the conditional write. */
+    suspend fun restoreHistory(id: String, historyIndex: Int, expectedRevision: String): NativeKeePassWorkspace =
+        throw KeePassProviderException(KeePassFailureCode.INVALID_OPERATION)
+    suspend fun deleteHistory(id: String, historyIndex: Int, expectedRevision: String): NativeKeePassWorkspace =
+        throw KeePassProviderException(KeePassFailureCode.INVALID_OPERATION)
+    suspend fun readAttachment(id: String, name: String, historyIndex: Int? = null): ByteArray
+    suspend fun addAttachment(id: String, name: String, bytes: ByteArray): NativeKeePassWorkspace
+    suspend fun removeAttachment(id: String, name: String): NativeKeePassWorkspace
+    /** Immediately revokes pending reads and writes; does not wait for a slow source/KDF. */
+    fun lock()
+}
+
+expect fun createNativeKeePassSession(source: KeePassSource): NativeKeePassSession

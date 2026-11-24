@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="desktop_shortcuts_title">快捷操作与快捷键</string>
+    <string name="desktop_shortcuts_search">搜索操作或快捷键</string>
+    <string name="desktop_shortcuts_scope">操作跟随当前页面。离开未保存的编辑仍需确认。</string>
+    <string name="desktop_shortcuts_native">输入框：Ctrl+C / X / V / A、Ctrl+Z / Y。列表：↑ / ↓、Home / End、Enter、Space、Shift+↑ / ↓、Ctrl+A。菜单：Shift+F10、↑ / ↓、Enter、Esc。打开此面板：Ctrl+K、Ctrl+Shift+P 或 F1。</string>
+    <string name="desktop_shortcuts_empty">没有匹配的操作</string>
+    <string name="desktop_shortcuts_unavailable">当前页面不可用</string>
+    <string name="desktop_shortcut_search_page">搜索当前页面</string>
+    <string name="desktop_shortcut_back">返回</string>
+    <string name="desktop_shortcut_next_page">下一页</string>
+    <string name="desktop_shortcut_previous_page">上一页</string>
+    <string name="desktop_shortcut_navigation_item">第 %1$d 个导航项目</string>
+</resources>

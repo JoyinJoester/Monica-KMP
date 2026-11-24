@@ -1,0 +1,9 @@
+<resources>
+    <string name="pc_steam_native_scope">Tài khoản được đọc trực tiếp từ cơ sở dữ liệu này. Phiên chỉ được cập nhật vào mục gốc sau khi kiểm tra phiên bản hiện tại.</string>
+    <string name="pc_steam_native_stale">Nguồn đã bị khóa hoặc thay đổi. Hãy mở lại cơ sở dữ liệu và chọn lại nguồn.</string>
+    <string name="pc_steam_native_reload">Đọc lại tài khoản</string>
+    <string name="pc_steam_native_checking">Đang kiểm tra tài khoản…</string>
+    <string name="pc_steam_native_refresh_session">Làm mới phiên</string>
+    <string name="pc_steam_native_readonly">Cập nhật phiên cần mục gốc có thể ghi và Steam ID đã xác minh. Các bản sao cục bộ được giữ riêng.</string>
+    <string name="pc_steam_native_open">Dùng cơ sở dữ liệu này trong Steam</string>
+</resources>

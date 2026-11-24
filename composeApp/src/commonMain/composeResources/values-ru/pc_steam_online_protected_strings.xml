@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="pc_steam_online_read_title">Защищённый аккаунт Steam</string>
+    <string name="pc_steam_online_read_scope">Разрешить доступ к этому аккаунту на две минуты. При выходе со страницы, смене источника или переходе в фон доступ прекращается.</string>
+    <string name="pc_steam_online_read_open">Открыть этот аккаунт</string>
+    <string name="pc_steam_online_read_remaining">Временный онлайн-доступ · осталось %1$d с</string>
+    <string name="pc_steam_online_read_end">Завершить временный доступ</string>
+    <string name="pc_steam_online_write_password">Для сохранения сеанса нужно заново подтвердить мастер-пароль Bitwarden. Это разрешение на чтение не позволяет изменять maFile.</string>
+</resources>

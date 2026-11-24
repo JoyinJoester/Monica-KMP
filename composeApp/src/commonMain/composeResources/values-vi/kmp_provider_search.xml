@@ -1,0 +1,9 @@
+<resources>
+    <string name="providers_search_all">Tìm trong các kho đã kết nối</string>
+    <string name="providers_search_locked">Hãy mở khóa nguồn này trước khi tìm kiếm</string>
+    <string name="providers_search_unavailable">Nguồn này không khả dụng</string>
+    <string name="providers_search_reauthenticate">Cần xác thực lại nguồn này trước khi sử dụng</string>
+    <string name="providers_search_protected">Mục được bảo vệ cần xác nhận riêng</string>
+    <string name="providers_search_local">Kho cục bộ</string>
+    <string name="providers_search_empty">Không có mục phù hợp trong các nguồn có thể tìm kiếm</string>
+</resources>

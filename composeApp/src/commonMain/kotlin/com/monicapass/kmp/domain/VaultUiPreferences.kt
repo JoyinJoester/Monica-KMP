@@ -13,6 +13,14 @@ data class GeneratedHistoryRecord(
 
 @Serializable
 data class GeneratorUiPreferences(
+    val wordPasswordLength: Int = 12,
+    val pinLength: Int = 6,
+    val passphraseSeparator: String = "-",
+    val historyHiddenModes: List<String> = emptyList(),
+    val useSymbolExclusionMode: Boolean = true,
+    val excludedSymbols: String = "",
+    val analyzeCommonPasswords: Boolean = false,
+    val analyzeWeight: Int = 50,
     val mode: String = "PASSWORD",
     val length: Int = 20,
     val wordCount: Int = 5,
@@ -37,6 +45,10 @@ data class GeneratorUiPreferences(
     val passphraseIncludeNumber: Boolean = false,
     val passphraseCustomWord: String = "",
     val passphraseCustomWords: String = "",
+    // These word-generator controls are independent from the symbol character sets.
+    // Missing fields in an older encrypted snapshot use the original Android defaults.
+    val wordFirstLetterUppercase: Boolean = false,
+    val wordIncludeNumbers: Boolean = true,
 )
 
 @Serializable
@@ -116,6 +128,7 @@ data class PresetCustomFieldPreference(
 
 @Serializable
 data class UiCustomizationPreferences(
+    val passwordContentEditorEnabled: Boolean = false,
     val passwordPageAggregateEnabled: Boolean = false,
     val passwordPageVisibleContentTypes: List<String> = DEFAULT_PASSWORD_CONTENT_TYPES,
     val passwordListQuickFiltersEnabled: Boolean = false,
@@ -312,6 +325,7 @@ data class UiCustomizationPreferences(
         val PASSWORD_CARD_FIELDS = setOf(
             PASSWORD_FIELD_USERNAME,
             PASSWORD_FIELD_WEBSITE,
+            "APP_NAME", "NOTE_PREVIEW", "UPDATED_AT",
         )
         val PASSWORD_CONTENT_TYPES = setOf(
             PASSWORD_CONTENT_PASSWORD,
@@ -399,18 +413,32 @@ data class UiCustomizationPreferences(
 @Serializable
 data class VaultUiPreferences(
     val defaultsVersion: Int = 0,
+    val quickSetupCompleted: Boolean = false,
     val themeMode: String = "SYSTEM",
     val language: String = "SYSTEM",
     val colorScheme: String = "DEFAULT",
     val customColorSeeds: CustomColorSeeds = CustomColorSeeds(),
-    val screenshotProtectionEnabled: Boolean = false,
+    val oledPureBlackEnabled: Boolean = false,
+    val interfaceScalePercent: Int = 100,
+    val reduceAnimations: Boolean = false,
+    val screenshotProtectionEnabled: Boolean = true,
     val autoLockSeconds: Int = 300,
     val clipboardClearSeconds: Int = 0,
     val destinationOrder: List<String> = emptyList(),
+    val navigationDestinationOrder: List<String> = emptyList(),
+    val autoHideBottomNavWhenSingleTab: Boolean = false,
     val noteGridMode: Boolean = true,
+    val walletStackLoopEnabled: Boolean = false,
+    val walletStacks: List<VaultWalletStack> = emptyList(),
+    val noteTileOrder: List<String> = emptyList(),
+    val walletItemOrder: List<String> = emptyList(),
+    val authenticatorLayoutMode: String = "LIST",
+    val totpTimeOffsetSeconds: Int = 0,
     val generatorHistory: List<GeneratedHistoryRecord> = emptyList(),
     val generator: GeneratorUiPreferences = GeneratorUiPreferences(),
     val vaultV2: VaultV2UiPreferences = VaultV2UiPreferences(),
     val customization: UiCustomizationPreferences = UiCustomizationPreferences(),
     val bitwardenSend: BitwardenSendPreferences = BitwardenSendPreferences(),
+    val steamOperations: com.monicapass.kmp.steam.SteamOperationJournal = com.monicapass.kmp.steam.SteamOperationJournal(),
+    val steamEnrollments: List<com.monicapass.kmp.steam.SteamEnrollment> = emptyList(),
 )

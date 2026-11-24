@@ -1,0 +1,33 @@
+{
+  "acceptedAt": "2026-11-18T12:37:35.612934+08:00",
+  "run": "shared-provider01",
+  "tests": 108,
+  "failures": 0,
+  "sourceFiles": 1959,
+  "buildDuration": "5m 2s",
+  "nativeBrowser": {
+    "passed": true,
+    "nativeMessaging": true,
+    "registration": true,
+    "assertion": true,
+    "signatureVerified": true,
+    "exactLoginFill": true,
+    "submitCount": 0,
+    "replacedFieldRejected": true,
+    "abortSignalCancelled": true,
+    "navigationCancelled": true,
+    "tabSwitchCancelled": true,
+    "registryRestored": true
+  },
+  "nativeHost": {
+    "passed": true,
+    "operations": 4,
+    "fills": 2,
+    "received": 7,
+    "coldEncryptedRead": true
+  },
+  "packagedClassesMatch": true,
+  "providerEnabled": false,
+  "androidSystemAcceptance": false,
+  "commercialGoalComplete": false
+}

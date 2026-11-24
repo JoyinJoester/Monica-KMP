@@ -1,0 +1,9 @@
+<resources>
+    <string name="desktop_menu_current_item">Current item</string>
+    <string name="desktop_menu_selected_count">%1$d items selected</string>
+    <string name="desktop_menu_single_item_only">Select a single item to use this action</string>
+    <string name="desktop_tool_detach">Open in separate window</string>
+    <string name="desktop_tool_dock">Return to main window</string>
+    <string name="desktop_analysis_all">All findings</string>
+    <string name="desktop_analysis_live">Live local analysis; opens records in the main workspace</string>
+</resources>

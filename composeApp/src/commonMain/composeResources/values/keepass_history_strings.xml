@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="kp_history_saved_versions">Saved versions (%1$d)</string>
+    <string name="kp_history_time_unknown">Modification time unavailable</string>
+    <string name="kp_history_field_count">%1$d fields</string>
+    <string name="kp_history_preview">Viewing a saved version</string>
+    <string name="kp_history_delete">Delete saved version</string>
+    <string name="kp_history_restore_message">Restore this saved version? The current entry is saved in history before restoration. Database history limits still apply.</string>
+    <string name="kp_history_delete_message">Delete only this saved version? The current entry is retained.</string>
+</resources>

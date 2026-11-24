@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="pc_steam_protected_open">現在の Steam コードを表示</string>
+    <string name="pc_steam_protected_title">Steam Guard コード</string>
+    <string name="pc_steam_protected_copy">確認して現在のコードをコピー</string>
+    <string name="pc_steam_protected_scope">現在のコードを一度だけ読み取ります。コピーには再度パスワード確認が必要です。</string>
+    <string name="pc_steam_protected_expiry">この30秒の期間が終わるとコードを非表示にします。再表示にはパスワード確認が必要です。</string>
+</resources>

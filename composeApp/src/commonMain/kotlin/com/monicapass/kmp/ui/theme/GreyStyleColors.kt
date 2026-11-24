@@ -1,0 +1,33 @@
+package com.monicapass.kmp.ui.theme
+
+import androidx.compose.ui.graphics.Color
+
+// Values migrated from Monica Android ui/theme/Color.kt (GPL-3.0).
+internal val GreyStyleOnPrimary = Color(0xFFFFFFFF)
+internal val GreyStylePrimaryContainer = Color(0xFF9E9E9E)
+internal val GreyStyleOnPrimaryContainer = Color(0xFF212121)
+internal val GreyStyleOnSecondary = Color(0xFF000000)
+internal val GreyStyleSecondaryContainer = Color(0xFFF5F5F5)
+internal val GreyStyleOnSecondaryContainer = Color(0xFF424242)
+internal val GreyStyleOnTertiary = Color(0xFFFFFFFF)
+internal val GreyStyleTertiaryContainer = Color(0xFF546E7A)
+internal val GreyStyleOnTertiaryContainer = Color(0xFFFFFFFF)
+internal val GreyStyleSurfaceVariant = Color(0xFFEEEEEE)
+internal val GreyStyleOnSurfaceVariant = Color(0xFF455A64)
+internal val GreyStyleBackground = Color(0xFFFFFFFF)
+internal val GreyStyleOnBackground = Color(0xFF263238)
+internal val GreyStyleOutline = Color(0xFFB0BEC5)
+internal val GreyStyleOutlineVariant = Color(0xFFCFD8DC)
+internal val GreyStyleOnPrimaryDark = Color(0xFF000000)
+internal val GreyStyleOnPrimaryContainerDark = Color(0xFFE0E0E0)
+internal val GreyStyleOnSecondaryDark = Color(0xFFFFFFFF)
+internal val GreyStyleOnSecondaryContainerDark = Color(0xFFE0E0E0)
+internal val GreyStyleOnTertiaryDark = Color(0xFFFFFFFF)
+internal val GreyStyleOnTertiaryContainerDark = Color(0xFFCFD8DC)
+internal val GreyStyleOnSurfaceDark = Color(0xFFE0E0E0)
+internal val GreyStyleSurfaceVariantDark = Color(0xFF263238)
+internal val GreyStyleOnSurfaceVariantDark = Color(0xFFB0BEC5)
+internal val GreyStyleBackgroundDark = Color(0xFF121212)
+internal val GreyStyleOnBackgroundDark = Color(0xFFE0E0E0)
+internal val GreyStyleOutlineDark = Color(0xFF546E7A)
+internal val GreyStyleOutlineVariantDark = Color(0xFF37474F)

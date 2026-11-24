@@ -1,0 +1,16 @@
+<resources>
+    <string name="migration_auth_content_details">内容の詳細</string>
+    <string name="migration_auth_add_content">内容を追加</string>
+    <string name="migration_auth_list_layout">リスト表示</string>
+    <string name="migration_auth_tile_layout">タイル表示</string>
+    <string name="migration_auth_select">選択</string>
+    <string name="migration_auth_delete_message">%1$d 件の認証コードをゴミ箱に移動しますか？</string>
+    <string name="migration_auth_bound_delete">これらはパスワードに関連付けられています。削除すると認証コード一覧から消えます。パスワードは保持されます：%1$s</string>
+    <string name="migration_auth_passkey_delete">%1$d 件のローカルパスキーを完全に削除しますか？マスターパスワードを確認してください。</string>
+    <string name="migration_auth_encrypted_mafile">暗号化 maFile</string>
+    <string name="migration_auth_mafile_help">maFile と対応する manifest.json を選択し、元の SDA パスワードを入力してください。</string>
+    <string name="migration_auth_export_mafile">maFile を書き出す</string>
+    <string name="migration_auth_export_warning">maFile には共有シークレットと復元・セッション情報が含まれます。安全に保管してください。</string>
+    <string name="migration_auth_storage_material">秘密鍵の保存方式はインポート元に依存します。この版ではシステムへの登録と署名は利用できません。</string>
+    <string name="migration_auth_qr_failed">この QR コードを生成できませんでした。</string>
+</resources>

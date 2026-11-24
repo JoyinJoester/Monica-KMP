@@ -1,0 +1,19 @@
+<resources>
+    <string name="totp_migration_batch_duplicate">Дублирующаяся запись в этом QR-коде</string>
+    <string name="totp_migration_error_invalid">Этот QR-код переноса Google Authenticator недействителен или неполный.</string>
+    <string name="totp_migration_error_missing_name">У одного из аутентификаторов в этом переносе нет имени аккаунта.</string>
+    <string name="totp_migration_error_multiple_qr">Этот экспорт содержит несколько QR-кодов. Импортируйте один полный QR-экспорт за раз.</string>
+    <string name="totp_migration_error_parameters">Перенос содержит неподдерживаемый алгоритм, длину кода или тип аутентификатора.</string>
+    <string name="totp_migration_error_too_large">Этот QR-код переноса содержит слишком много данных.</string>
+    <string name="totp_migration_error_version">Этот формат переноса Google Authenticator пока не поддерживается.</string>
+    <string name="totp_migration_existing_item">Уже существует: %1$s. Выберите вручную, чтобы импортировать ещё одну копию.</string>
+    <string name="totp_migration_hotp_parameters">%1$s · %2$s · %3$d цифр · счётчик %4$d</string>
+    <string name="totp_migration_import_selected">Импортировать %1$d</string>
+    <string name="totp_migration_review_summary">Найдено аутентификаторов: %1$d · выбрано: %2$d</string>
+    <string name="totp_migration_review_title">Импорт аутентификаторов</string>
+    <string name="totp_migration_totp_parameters">%1$s · %2$s · %3$d цифр · %4$dс</string>
+    <string name="google_migration_save_failed">Не удалось завершить импорт. Проверьте выбор и повторите попытку.</string>
+    <string name="google_migration_review_changed">Сохранённые аутентификаторы изменились. Проверьте дубликаты и подтвердите снова.</string>
+    <string name="google_migration_imported">Импортировано аутентификаторов: %1$d.</string>
+    <string name="google_migration_uri_help">Вставьте ссылку otpauth:// или экспорт Google Authenticator otpauth-migration://.</string>
+</resources>

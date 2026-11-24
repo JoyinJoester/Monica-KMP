@@ -1,0 +1,211 @@
+package com.monicapass.kmp.ui.secondary
+
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.Image
+import androidx.compose.foundation.background
+import androidx.compose.foundation.gestures.rememberTransformableState
+import androidx.compose.foundation.gestures.transformable
+import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.*
+import androidx.compose.runtime.*
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.ImageBitmap
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.dp
+import com.monicapass.kmp.domain.*
+import com.monicapass.kmp.presentation.VaultAppState
+import com.monicapass.kmp.ui.components.ActionStrip
+import com.monicapass.kmp.ui.components.ActionStripItem
+import com.monicapass.kmp.ui.icons.MonicaIcons
+import com.monicapass.kmp.ui.platform.LocalSensitiveClipboard
+import com.monicapass.kmp.ui.platform.FullScreenDialog
+import com.monicapass.kmp.ui.attachments.AttachmentPreviewDialog
+import com.monicapass.kmp.ui.attachments.AttachmentCarousel
+import kotlinx.coroutines.launch
+import monica_kmp.composeapp.generated.resources.*
+import org.jetbrains.compose.resources.stringResource
+
+internal class WalletEmbeddedDetailAccess(val ownerId: String,
+    val read: suspend (String) -> ByteArray?, val export: (String) -> Unit,
+    val files: List<VaultAttachment>, val onBack: () -> Unit,
+    val isCurrent: () -> Boolean = { true }, val save: suspend (String) -> Unit = { export(it) },
+    val ownerKey: Any = ownerId)
+
+private val legacyManagedCardFaceName = Regex("^monica_card_face_[a-z0-9]{16,64}\\.jpg$")
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+internal fun MigratedWalletDetail(item: VaultSecureItem, state: VaultAppState, modifier: Modifier = Modifier,
+    embeddedAccess: WalletEmbeddedDetailAccess? = null) {
+    var delete by remember(item.id) { mutableStateOf(false) }
+    var customizeFace by remember(item.id) { mutableStateOf(false) }
+    var selectedFile by remember(item, embeddedAccess?.ownerKey) { mutableStateOf<VaultAttachment?>(null) }
+    val savedAccess = if (embeddedAccess == null) remember(item, state) { state.createSecureItemAttachmentDetailAccess(item) } else null
+    DisposableEffect(savedAccess) { onDispose { savedAccess?.close() } }
+    val fields = item.bankCard?.let { walletBankFields(it) {} } ?: item.document?.let { walletDocumentFields(it) {} } ?: item.billingAddress?.let { walletAddressFields(it) {} }.orEmpty()
+    val sectionTitles = mapOf("primary" to Res.string.migration_wallet_section_basic_info, "name_parts" to Res.string.migration_wallet_wallet_name_parts,
+        "billing" to Res.string.migration_wallet_billing_address, "extended" to Res.string.migration_wallet_extended_fields_title,
+        "identity" to Res.string.migration_wallet_document_identity_extended_title, "address" to Res.string.migration_wallet_document_address_extra_title,
+        "address_extra" to Res.string.migration_wallet_wallet_address_extra, "home_contact" to Res.string.migration_wallet_wallet_home_contact,
+        "work_contact" to Res.string.migration_wallet_wallet_work_contact, "contact" to Res.string.migration_wallet_billing_address_contact_title)
+    val template = item.document?.let { VaultWalletPassTemplate.fromStored(it.walletTemplate) }
+    val read: suspend (String) -> ByteArray? = embeddedAccess?.read ?: { savedAccess?.read(it) }
+    val fileAccessCurrent = { state.isUnlocked && (embeddedAccess?.isCurrent?.invoke() ?: (savedAccess?.isCurrent == true)) }
+    Scaffold(modifier, topBar = { TopAppBar(title = { Text(item.title) }, navigationIcon = { IconButton(
+        onClick = embeddedAccess?.onBack ?: state::closeSecondaryDetail,
+        modifier = if (embeddedAccess != null) Modifier.testTag("embedded_wallet_detail_back") else Modifier
+    ) { Icon(MonicaIcons.Navigation.back, stringResource(Res.string.migration_wallet_back)) } }) },
+        floatingActionButton = { if (embeddedAccess == null) ActionStrip(listOf(
+            ActionStripItem(if (item.isFavorite) MonicaIcons.Action.favorite else MonicaIcons.Action.favoriteBorder, stringResource(Res.string.migration_wallet_favorite), { state.toggleSecureItemFavorite(item.id) }),
+            ActionStripItem(MonicaIcons.Action.edit, stringResource(Res.string.migration_wallet_edit), { state.openSecondaryEditor(item.id) }),
+            ActionStripItem(MonicaIcons.Action.delete, stringResource(Res.string.migration_wallet_delete), { delete = true }, tint = MaterialTheme.colorScheme.error)),
+            containerColor = MaterialTheme.colorScheme.tertiaryContainer, contentColor = MaterialTheme.colorScheme.onTertiaryContainer) }) { padding ->
+        Column(Modifier.fillMaxSize().padding(padding).verticalScroll(rememberScrollState()).padding(12.dp)
+            .then(if (embeddedAccess != null) Modifier.testTag("embedded_wallet_detail_list") else Modifier), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
+                WalletStackFace(item, state, Modifier.widthIn(max = 520.dp).fillMaxWidth().aspectRatio(85.6f / 53.98f)
+                    .then(if (embeddedAccess == null) Modifier.clickable { customizeFace = true } else Modifier), elevation = 0.dp, readAttachment = read)
+                if (embeddedAccess == null) Text(stringResource(Res.string.migration_wallet_card_face_preview_hint), Modifier.padding(top = 8.dp), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            }
+            item.bankCard?.let { bank ->
+                WalletDetailGroup(stringResource(Res.string.card_details), spacing = 16.dp) {
+                    WalletMigrationCopyField(stringResource(Res.string.migration_wallet_card_number), bank.cardNumber.chunked(4).joinToString(" "), copyValue = bank.cardNumber)
+                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(16.dp)) {
+                        Box(Modifier.weight(1f)) { WalletMigrationCopyField(stringResource(Res.string.expiry_date), "${bank.expiryMonth}/${bank.expiryYear}") }
+                        Box(Modifier.weight(1f)) { WalletMigrationCopyField(stringResource(Res.string.migration_wallet_cvv), bank.cvv, hidden = true) }
+                    }
+                    WalletMigrationCopyField(stringResource(Res.string.card_holder), bank.cardholderName)
+                    if (bank.bankName.isNotBlank()) WalletMigrationCopyField(stringResource(Res.string.migration_wallet_bank_name), bank.bankName)
+                    if (bank.bankBranch.isNotBlank()) WalletMigrationCopyField(stringResource(Res.string.migration_wallet_bank_branch), bank.bankBranch)
+                }
+            }
+            fields.forEach { (section, values) ->
+                val shown = values.filter { it.value.isNotBlank() }
+                if (shown.isNotEmpty() && !((template != null || item.bankCard != null) && section == "primary")) WalletDetailGroup(stringResource(sectionTitles.getValue(section))) {
+                    shown.forEach { field -> WalletMigrationCopyField(stringResource(field.label), if (section == "billing") formatWalletBillingAddress(field.value) else field.value, field.hidden) }
+                }
+            }
+            if (template != null && item.document != null) {
+                val data = item.document
+                WalletDetailGroup(stringResource(when(template) { VaultWalletPassTemplate.MEMBERSHIP -> Res.string.migration_wallet_wallet_membership_card; VaultWalletPassTemplate.REWARDS -> Res.string.migration_wallet_wallet_rewards_card; VaultWalletPassTemplate.TRAVEL -> Res.string.migration_wallet_wallet_travel_pass })) {
+                    WalletMigrationCopyField(stringResource(Res.string.migration_wallet_wallet_pass_issuer), data.issuedBy)
+                    WalletMigrationCopyField(stringResource(if (template == VaultWalletPassTemplate.TRAVEL) Res.string.migration_wallet_wallet_pass_booking else Res.string.migration_wallet_wallet_pass_number), data.documentNumber)
+                    WalletMigrationCopyField(stringResource(if (template == VaultWalletPassTemplate.TRAVEL) Res.string.migration_wallet_wallet_pass_passenger else Res.string.migration_wallet_wallet_pass_holder), data.fullName)
+                    template.walletFields().forEach { (key, label) -> if (!data.walletFields[key].isNullOrBlank()) WalletMigrationCopyField(stringResource(label), data.walletFields.getValue(key)) }
+                    if (data.expiryDate.isNotBlank()) WalletMigrationCopyField(stringResource(Res.string.migration_wallet_expiry_date_label), data.expiryDate)
+                    WalletPassCode(data, onAddCode = if (embeddedAccess == null) ({ state.openSecondaryEditor(item.id) }) else null)
+                }
+            }
+            NoteCustomFieldDetails(item.bankCard?.customFields ?: item.document?.customFields ?: item.billingAddress?.customFields.orEmpty())
+            if (item.notes.isNotBlank()) WalletDetailGroup(stringResource(Res.string.migration_wallet_notes)) { Text(item.notes) }
+            val front = item.attachments.walletPhoto(VaultAttachment.PHOTO_FRONT)
+            val back = item.attachments.walletPhoto(VaultAttachment.PHOTO_BACK)
+            if (embeddedAccess != null) {
+                WalletEmbeddedDetailPhotos(item, state, embeddedAccess)
+                AttachmentCarousel(embeddedAccess.files, embeddedAccess.ownerKey, state.isUnlocked,
+                    readThumbnail = { read(it.id) }, isCurrent = fileAccessCurrent, onOpen = { selectedFile = it })
+            } else {
+            listOf(VaultAttachment.PHOTO_FRONT to front, VaultAttachment.PHOTO_BACK to back).forEach { (role, photo) ->
+                if (photo != null) WalletPhotoCard(item.id, photo,
+                    stringResource(if (role == VaultAttachment.PHOTO_FRONT) Res.string.photo_front_label else Res.string.photo_back_label),
+                    state, role.lowercase(), onExport = { state.exportSecureItemImage(item.id, photo.id) })
+            }
+            val cardFaceName = item.walletCardFace()?.imageAttachmentName
+            AttachmentCarousel(item.attachments.filter {
+                it.id != front?.id && it.id != back?.id && it.id != cardFaceName && it.fileName != cardFaceName &&
+                    !legacyManagedCardFaceName.matches(it.fileName)
+            }, savedAccess ?: item, state.isUnlocked,
+                readThumbnail = { read(it.id) }, isCurrent = fileAccessCurrent, onOpen = { selectedFile = it })
+            }
+            Spacer(Modifier.height(96.dp))
+        }
+    }
+    selectedFile?.takeIf { selected -> fileAccessCurrent() && (embeddedAccess?.files ?: item.attachments).any { it == selected } }?.let { file ->
+        AttachmentPreviewDialog(file, embeddedAccess?.ownerId ?: item.id, state.isUnlocked,
+            read = { read(file.id) }, isCurrent = fileAccessCurrent,
+            onSave = { if (embeddedAccess != null) embeddedAccess.save(file.id) else savedAccess?.export(file.id) },
+            onDismiss = { selectedFile = null })
+    }
+    if (customizeFace && embeddedAccess == null) WalletDetailFaceCustomizer(item, state) { customizeFace = false }
+    if (delete && embeddedAccess == null) AlertDialog(onDismissRequest = { delete = false }, title = { Text(stringResource(Res.string.migration_wallet_delete)) },
+        text = { Text(stringResource(Res.string.migration_wallet_delete_card_message)) },
+        confirmButton = { TextButton(onClick = { delete = false; state.requestSecureItemsDeletion(setOf(item.id)) }) { Text(stringResource(Res.string.migration_wallet_delete), color = MaterialTheme.colorScheme.error) } },
+        dismissButton = { TextButton(onClick = { delete = false }) { Text(stringResource(Res.string.migration_wallet_cancel)) } })
+}
+
+@Composable
+private fun WalletEmbeddedDetailPhotos(item: VaultSecureItem, state: VaultAppState, access: WalletEmbeddedDetailAccess) {
+    var shown by remember(item.id) { mutableStateOf<Pair<VaultAttachment, ImageBitmap>?>(null) }
+    val photos = listOf(VaultAttachment.PHOTO_FRONT, VaultAttachment.PHOTO_BACK).mapNotNull { role ->
+        item.attachments.walletPhoto(role)?.let { role to it }
+    }
+    if (photos.isNotEmpty()) WalletDetailGroup(stringResource(Res.string.card_photos)) {
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+            photos.forEach { (role, photo) ->
+                val preview = rememberAttachmentPhoto(access.ownerId, photo, state, access.read)
+                val label = stringResource(if (role == VaultAttachment.PHOTO_FRONT) Res.string.photo_front_label else Res.string.photo_back_label)
+                Box(Modifier.weight(1f).aspectRatio(1.6f).clip(RoundedCornerShape(8.dp))
+                    .background(MaterialTheme.colorScheme.surfaceContainer).testTag("embedded_wallet_photo_${role.lowercase()}")
+                    .then(if (preview is PhotoPreview.Ready) Modifier.clickable { shown = photo to preview.bitmap } else Modifier), contentAlignment = Alignment.Center) {
+                    when (preview) {
+                        is PhotoPreview.Ready -> Image(preview.bitmap, label, Modifier.fillMaxSize(), contentScale = ContentScale.Crop)
+                        PhotoPreview.Failed -> Text(stringResource(Res.string.photo_preview_failed), color = MaterialTheme.colorScheme.error)
+                        PhotoPreview.Loading -> CircularProgressIndicator(Modifier.size(24.dp))
+                    }
+                    Surface(Modifier.align(Alignment.BottomStart).padding(4.dp), color = MaterialTheme.colorScheme.surface.copy(alpha = .8f), shape = RoundedCornerShape(4.dp)) {
+                        Text(label, Modifier.padding(horizontal = 6.dp, vertical = 2.dp), style = MaterialTheme.typography.labelSmall)
+                    }
+                }
+            }
+        }
+    }
+    shown?.takeIf { state.isUnlocked }?.let { (photo, bitmap) ->
+        WalletEmbeddedImageDialog(bitmap, photo.id, onDismiss = { shown = null },
+            onExport = if (item.document != null) ({ access.export(photo.id) }) else null)
+    }
+}
+
+@Composable
+private fun WalletEmbeddedImageDialog(bitmap: ImageBitmap, id: String, onDismiss: () -> Unit, onExport: (() -> Unit)?) {
+    var scale by remember(bitmap) { mutableFloatStateOf(1f) }
+    var offset by remember(bitmap) { mutableStateOf(Offset.Zero) }
+    val transform = rememberTransformableState { zoom, pan, _ -> scale = (scale * zoom).coerceIn(.5f, 5f); offset += pan }
+    FullScreenDialog(onDismissRequest = onDismiss, darkBackground = true) {
+        Box(Modifier.fillMaxSize().testTag("embedded_wallet_image_dialog").background(MaterialTheme.colorScheme.scrim.copy(alpha = .9f))
+            .clickable { if (scale <= 1.05f) onDismiss() }, contentAlignment = Alignment.Center) {
+            Image(bitmap, null, Modifier.fillMaxWidth().padding(16.dp).graphicsLayer {
+                scaleX = scale; scaleY = scale; translationX = offset.x; translationY = offset.y
+            }.transformable(transform), contentScale = ContentScale.Fit)
+            IconButton(onDismiss, Modifier.align(Alignment.TopEnd).padding(16.dp).testTag("embedded_wallet_image_close")) {
+                Icon(MonicaIcons.Action.clear, stringResource(Res.string.migration_wallet_close), tint = Color.White)
+            }
+            if (onExport != null) IconButton(onExport, Modifier.align(Alignment.TopStart).padding(16.dp).testTag("embedded_wallet_photo_export_$id")) {
+                Icon(MonicaIcons.Action.exportFile, stringResource(Res.string.migration_notes_export_data_button), tint = Color.White)
+            }
+            if (scale > 1.05f) FilledTonalButton(onClick = { scale = 1f; offset = Offset.Zero }, modifier = Modifier.align(Alignment.BottomCenter).padding(bottom = 32.dp)) {
+                Text(stringResource(Res.string.migration_notes_reset_zoom))
+            }
+        }
+    }
+}
+
+@Composable
+private fun WalletDetailGroup(title: String, spacing: androidx.compose.ui.unit.Dp = 12.dp, content: @Composable ColumnScope.() -> Unit) {
+    Surface(shape = RoundedCornerShape(24.dp), color = MaterialTheme.colorScheme.surfaceContainerLow) {
+        Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(spacing)) {
+            Text(title, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+            content()
+        }
+    }
+}
+

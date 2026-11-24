@@ -1,0 +1,16 @@
+<resources>
+    <string name="pc_send_receive">Sendを受信</string>
+    <string name="pc_send_link">共有リンク</string>
+    <string name="pc_send_inspect">リンクを確認</string>
+    <string name="pc_send_api">APIアドレス</string>
+    <string name="pc_send_identity">認証アドレス</string>
+    <string name="pc_send_target_review">このサーバーと接続先を確認しました。</string>
+    <string name="pc_send_counted">共有を開くとアクセス回数を1回消費する場合があります。自動再試行は行いません。</string>
+    <string name="pc_send_open">共有を開く</string>
+    <string name="pc_send_email">メールアドレス</string>
+    <string name="pc_send_credential">パスワードまたはメールコード</string>
+    <string name="pc_send_reveal">テキストを表示</string>
+    <string name="pc_send_receive_failed">共有を開くか保存できませんでした。リンク、サーバー、アクセス条件を確認してください。</string>
+    <string name="pc_send_counted_unknown">このアクセスは既に計上された可能性があります。再度開く場合は、この画面を閉じてから明示的に開いてください。</string>
+    <string name="pc_send_file_saved">ファイルを保存しました</string>
+</resources>

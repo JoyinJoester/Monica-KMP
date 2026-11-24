@@ -47,4 +47,20 @@ class SteamMaFileParserTest {
             SteamMaFileParser.parse("encrypted-data".encodeToByteArray(), "account.maFile")
         }
     }
+    @Test
+    fun rejectsMalformedTruncatedAndNonCanonicalSharedSecrets() {
+        listOf("!", "c2VjcmV0", "MTIzNDU2Nzg5MDEyMzQ1Njc4OTB=", "MTIzNDU2Nzg5MDEyMzQ1Njc4OTA===").forEach { secret ->
+            assertFailsWith<IllegalArgumentException> {
+                SteamMaFileParser.parse("{\"shared_secret\":\"$secret\"}".encodeToByteArray(), "test.maFile")
+            }
+        }
+    }
+
+    @Test
+    fun acceptsUnpaddedTwentyByteSharedSecret() {
+        val payload = SteamMaFileParser.parse(
+            "{\"shared_secret\":\"MTIzNDU2Nzg5MDEyMzQ1Njc4OTA\"}".encodeToByteArray(), "test.maFile",
+        )
+        assertEquals("MTIzNDU2Nzg5MDEyMzQ1Njc4OTA", payload.sharedSecretBase64)
+    }
 }

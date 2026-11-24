@@ -1,0 +1,5 @@
+<resources>
+    <string name="desktop_generator_result_hint">设置参数后生成结果。</string>
+    <string name="desktop_settings_select_hint">从左侧选择设置页面。</string>
+    <string name="desktop_send_select_hint">选择一条发送以查看详情，或创建新的发送。</string>
+</resources>

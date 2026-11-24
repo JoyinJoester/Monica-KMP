@@ -2,10 +2,13 @@ package com.monicapass.kmp
 
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import monica_kmp.composeapp.generated.resources.*
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Surface
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.remember
@@ -13,7 +16,10 @@ import androidx.compose.runtime.rememberCoroutineScope
 import kotlinx.coroutines.launch
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.toArgb
+import androidx.compose.ui.graphics.luminance
 import com.monicapass.kmp.presentation.VaultAppState
+import com.monicapass.kmp.presentation.VaultAppearance
 import com.monicapass.kmp.presentation.VaultDestination
 import com.monicapass.kmp.exchange.ExchangeFileGateway
 import com.monicapass.kmp.sync.RemoteTransportFactory
@@ -29,6 +35,11 @@ import com.monicapass.kmp.platform.SensitiveClipboard
 import com.monicapass.kmp.platform.ConfiguredSensitiveClipboard
 import com.monicapass.kmp.platform.QrScanner
 import com.monicapass.kmp.platform.UnavailableQrScanner
+import com.monicapass.kmp.platform.PhotoCaptureGateway
+import com.monicapass.kmp.platform.ExternalAttachmentGateway
+import com.monicapass.kmp.platform.UnavailableExternalAttachmentGateway
+import com.monicapass.kmp.ui.platform.LocalExternalAttachmentGateway
+import com.monicapass.kmp.platform.UnavailablePhotoCaptureGateway
 import com.monicapass.kmp.platform.PresentationDiscovery
 import com.monicapass.kmp.platform.UnavailablePresentationDiscovery
 import com.monicapass.kmp.platform.ScheduledBackupController
@@ -43,6 +54,7 @@ import com.monicapass.kmp.ui.MonicaTheme
 import com.monicapass.kmp.ui.MonicaResourceProvider
 import com.monicapass.kmp.ui.screens.PasswordVaultScreen
 import com.monicapass.kmp.ui.screens.VaultAccessScreen
+import com.monicapass.kmp.ui.screens.VaultStartupErrorScreen
 import com.monicapass.kmp.ui.platform.LocalSensitiveClipboard
 import com.monicapass.kmp.vault.SecureVaultService
 import com.monicapass.kmp.steam.SteamCommunityService
@@ -64,17 +76,32 @@ fun App(
     shareInbox: ShareInbox? = null,
     sensitiveClipboard: SensitiveClipboard = NoOpSensitiveClipboard,
     privacyShieldVisible: Boolean = false,
+    appResumed: Boolean = true,
     qrScanner: QrScanner = UnavailableQrScanner,
+    photoCaptureGateway: PhotoCaptureGateway = UnavailablePhotoCaptureGateway,
+    externalAttachmentGateway: ExternalAttachmentGateway = UnavailableExternalAttachmentGateway,
     presentationDiscovery: PresentationDiscovery = UnavailablePresentationDiscovery,
     scheduledBackupController: ScheduledBackupController = UnavailableScheduledBackupController,
     sshKeyGenerator: SshKeyGenerator = UnavailableSshKeyGenerator,
     browserBridgeCapability: BrowserBridgeCapability = BrowserBridgeCapability(),
     steamCommunityService: SteamCommunityService = UnavailableSteamCommunityService,
     steamAuthenticationService: SteamAuthenticationService = UnavailableSteamAuthenticationService,
+    steamAccountSecurityService: com.monicapass.kmp.steam.SteamAccountSecurityService = com.monicapass.kmp.steam.UnavailableSteamAccountSecurityService,
     bitwardenSendService: BitwardenSendService = UnavailableBitwardenSendService,
+    sendReceiverFactory: com.monicapass.kmp.send.receiver.SendReceiverFactory = com.monicapass.kmp.send.receiver.UnavailableSendReceiverFactory,
     updateDelivery: UpdateDelivery = UnavailableUpdateDelivery,
-    initialDestination: VaultDestination = VaultDestination.VAULT_V2,
+    initialDestination: VaultDestination = VaultDestination.PASSWORDS,
     screenCaptureProtection: (Boolean) -> Unit = {},
+    desktopWorkspaceEnabled: Boolean = false,
+    onStateReady: (VaultAppState?) -> Unit = {},
+    initialAppearance: VaultAppearance = VaultAppearance(),
+    onAppearanceChanged: (VaultAppearance) -> Unit = {},
+    onThemeSurfaceChanged: (surfaceArgb: Int, textArgb: Int, dark: Boolean) -> Unit = { _, _, _ -> },
+    localKeePassGateway: com.monicapass.kmp.providers.LocalKeePassGateway = com.monicapass.kmp.providers.UnavailableLocalKeePassGateway,
+    backupPayloadStore: com.monicapass.kmp.providers.backup.BackupPayloadStore = com.monicapass.kmp.providers.backup.UnavailableBackupPayloadStore,
+    bitwardenVaultService: com.monicapass.kmp.providers.bitwarden.BitwardenVaultService = com.monicapass.kmp.providers.bitwarden.UnavailableBitwardenVaultService,
+    mdbxGateway: com.monicapass.kmp.providers.mdbx.MdbxWorkspaceGateway = com.monicapass.kmp.providers.mdbx.UnavailableMdbxWorkspaceGateway,
+    cloudGateway: com.monicapass.kmp.providers.cloud.CloudGateway = com.monicapass.kmp.providers.cloud.UnavailableCloudGateway,
 ) {
     val scope = rememberCoroutineScope()
     val state = remember(vaultService, scope) {
@@ -87,17 +114,50 @@ fun App(
             biometricAuthenticator = biometricAuthenticator,
             secureSecretStore = secureSecretStore,
             qrScanner = qrScanner,
+            photoCaptureGateway = photoCaptureGateway,
             presentationDiscovery = presentationDiscovery,
             scheduledBackupController = scheduledBackupController,
             sshKeyGenerator = sshKeyGenerator,
             browserBridgeCapability = browserBridgeCapability,
             steamCommunityService = steamCommunityService,
             steamAuthenticationService = steamAuthenticationService,
+            steamAccountSecurityService = steamAccountSecurityService,
             bitwardenSendService = bitwardenSendService,
+            sendReceiverFactory = sendReceiverFactory,
+            updateDelivery = updateDelivery,
+            navigationPolicy = if (desktopWorkspaceEnabled) com.monicapass.kmp.presentation.DesktopNavigationPolicy else com.monicapass.kmp.presentation.LocalNavigationPolicy,
+            initialAppearance = initialAppearance,
+            localKeePassGateway = localKeePassGateway,
+            backupPayloadStore = backupPayloadStore,
+            bitwardenVaultService = bitwardenVaultService,
+            mdbxGateway = mdbxGateway,
+            cloudGateway = cloudGateway,
         )
     }
     val configuredClipboard = remember(sensitiveClipboard, state) {
         ConfiguredSensitiveClipboard(sensitiveClipboard) { state.clipboardClearSeconds * 1_000L }
+    }
+    state.desktopWorkspace.enabled = desktopWorkspaceEnabled
+    state.desktopWorkspace.suspending = desktopWorkspaceEnabled && privacyShieldVisible && state.isUnlocked
+    LaunchedEffect(state.isUnlocked, state.desktopSessionVersion, appResumed) {
+        if (state.isUnlocked && (desktopWorkspaceEnabled || appResumed) && state.providers.automaticBackups.available) {
+            while (true) {
+                state.providers.automaticBackups.tick()
+                kotlinx.coroutines.delay(30_000)
+            }
+        }
+    }
+    DisposableEffect(state) {
+        onStateReady(state)
+        onDispose { state.providers.lock(); state.desktopSecurityTool.close(); state.desktopWorkspace.clear(); onStateReady(null) }
+    }
+    SideEffect { externalAttachmentGateway.updateSession(state.isUnlocked, appResumed) }
+    SideEffect { state.updateSendForeground(appResumed && !privacyShieldVisible); state.updateSteamForeground(appResumed && !privacyShieldVisible) }
+    SideEffect { state.providers.mdbx.updateForeground(appResumed && !privacyShieldVisible) }
+    SideEffect { state.providers.cloud.updateFocused(appResumed && !privacyShieldVisible) }
+    SideEffect { onAppearanceChanged(state.appearance) }
+    DisposableEffect(externalAttachmentGateway) {
+        onDispose { externalAttachmentGateway.close() }
     }
 
     LaunchedEffect(state) {
@@ -107,8 +167,8 @@ fun App(
     LaunchedEffect(state.autoLockSeconds) {
         lifecycleLock.updateGracePeriodMillis(state.autoLockSeconds * 1_000L)
     }
-    LaunchedEffect(state.screenshotProtectionEnabled) {
-        screenCaptureProtection(state.screenshotProtectionEnabled)
+    LaunchedEffect(state.screenshotProtectionEnabled, state.isUnlocked) {
+        screenCaptureProtection(!state.isUnlocked || state.screenshotProtectionEnabled)
     }
     LaunchedEffect(state, shareInbox) {
         shareInbox?.inputs?.collect(state::receiveShareInput)
@@ -123,9 +183,28 @@ fun App(
         }
     }
 
-    CompositionLocalProvider(LocalSensitiveClipboard provides configuredClipboard) {
+    val baseDensity = androidx.compose.ui.platform.LocalDensity.current
+    val appDensity = remember(baseDensity, state.interfaceScalePercent) {
+        androidx.compose.ui.unit.Density(baseDensity.density * state.interfaceScalePercent / 100f, baseDensity.fontScale)
+    }
+    CompositionLocalProvider(
+        LocalSensitiveClipboard provides configuredClipboard,
+        LocalExternalAttachmentGateway provides externalAttachmentGateway,
+        com.monicapass.kmp.ui.platform.LocalAppResumed provides appResumed,
+        androidx.compose.ui.platform.LocalDensity provides appDensity,
+        com.monicapass.kmp.ui.platform.LocalDesktopWorkspace provides
+            state.desktopWorkspace.takeIf { desktopWorkspaceEnabled },
+    ) {
         MonicaResourceProvider(state.language) {
-            MonicaTheme(state.themeMode, state.colorScheme, state.customColorSeeds) {
+            MonicaTheme(state.themeMode, state.colorScheme, state.customColorSeeds, state.oledPureBlackEnabled) {
+                val colors = androidx.compose.material3.MaterialTheme.colorScheme
+                SideEffect {
+                    onThemeSurfaceChanged(colors.surface.toArgb(), colors.onSurface.toArgb(), colors.surface.luminance() < 0.5f)
+                }
+                if (desktopWorkspaceEnabled) com.monicapass.kmp.ui.settings.DesktopSecurityToolHost(state, appResumed && !privacyShieldVisible)
+                com.monicapass.kmp.ui.desktop.DesktopCommandHost(enabled = state.isUnlocked && appResumed && !privacyShieldVisible) {
+                com.monicapass.kmp.ui.desktop.RegisterDesktopCommand(com.monicapass.kmp.ui.desktop.DesktopCommand.LOCK, state.isUnlocked) { state.lock() }
+                com.monicapass.kmp.ui.desktop.DesktopShortcutHelpHost(enabled = state.isUnlocked && appResumed && !privacyShieldVisible) {
                 Surface(modifier = Modifier.fillMaxSize()) {
                     when {
                         privacyShieldVisible && state.isUnlocked -> Box(Modifier.fillMaxSize())
@@ -134,18 +213,33 @@ fun App(
                                 CircularProgressIndicator()
                             }
                         }
+                        state.initializationFailed -> VaultStartupErrorScreen(state::initialize)
+                        state.isUnlocked && state.isQuickSetupVisible -> com.monicapass.kmp.ui.settings.QuickSetupMigrationScreen(state)
+                        state.isUnlocked && state.providers.visible -> com.monicapass.kmp.ui.providers.ProviderWorkspaceScreen(state)
                         state.isUnlocked -> PasswordVaultScreen(state)
-                        else -> VaultAccessScreen(
-                            vaultExists = state.vaultExists,
-                            isBusy = state.isBusy,
-                            errorMessage = state.accessError,
-                            onInputChanged = state::clearAccessError,
-                            onUnlock = state::unlock,
-                            biometricAvailable = state.biometricAvailable && state.biometricEnabled,
-                            onBiometricUnlock = state::unlockWithBiometric,
-                            onCreateVault = state::createVault,
-                        )
+                        else -> com.monicapass.kmp.ui.screens.VaultAuthenticationFlow(state)
                     }
+                }
+                if (desktopWorkspaceEnabled && state.isUnlocked && !privacyShieldVisible && state.desktopWorkspace.leaveConfirmationVisible) {
+                    com.monicapass.kmp.ui.platform.DesktopLeaveConfirmation(state.desktopWorkspace)
+                }
+                if (desktopWorkspaceEnabled && !privacyShieldVisible && state.desktopCloseBlocked) {
+                    androidx.compose.material3.AlertDialog(
+                        onDismissRequest = { state.desktopCloseBlocked = false },
+                        title = { androidx.compose.material3.Text(org.jetbrains.compose.resources.stringResource(monica_kmp.composeapp.generated.resources.Res.string.desktop_close_blocked_title)) },
+                        text = { androidx.compose.material3.Text(org.jetbrains.compose.resources.stringResource(monica_kmp.composeapp.generated.resources.Res.string.desktop_close_blocked_message)) },
+                        confirmButton = { androidx.compose.material3.TextButton(onClick = { state.desktopCloseBlocked = false }) {
+                            androidx.compose.material3.Text(org.jetbrains.compose.resources.stringResource(monica_kmp.composeapp.generated.resources.Res.string.cancel))
+                        } },
+                    )
+                }
+                if (desktopWorkspaceEnabled && state.exchangeBusy && state.isUnlocked && !privacyShieldVisible) {
+                    androidx.compose.material3.LinearProgressIndicator(modifier = Modifier.align(Alignment.TopCenter).fillMaxWidth())
+                }
+                if (state.isUnlocked && !privacyShieldVisible) {
+                    com.monicapass.kmp.platform.PlatformScannerHost(qrScanner)
+                }
+                }
                 }
             }
         }

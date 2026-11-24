@@ -1,0 +1,138 @@
+package com.monicapass.kmp.browser
+
+import com.monicapass.kmp.domain.VaultEntry
+import com.monicapass.kmp.passkey.*
+import com.monicapass.kmp.vault.*
+import java.util.concurrent.atomic.AtomicBoolean
+import kotlinx.coroutines.*
+import kotlinx.coroutines.flow.first
+import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.jsonPrimitive
+import kotlinx.serialization.json.*
+import com.monicapass.kmp.providers.*
+import com.monicapass.kmp.providers.bitwarden.*
+import com.monicapass.kmp.send.*
+import kotlin.test.*
+
+class BrowserPasswordConfirmationTest {
+    private fun provider(host: String, uri: String = document.origin, match: Int? = null, reprompt: Int = 0): SavedBitwardenConnection {
+        val key = JvmBitwardenCrypto.SymmetricKey(ByteArray(32) { it.toByte() }, ByteArray(32) { (it + 32).toByte() })
+        try {
+            val account = BitwardenVaultAccount("cloned-account", "https://$host", "https://$host/identity", "https://$host/api", "synthetic@$host", "device", "token", vaultKeyBase64 = JvmBitwardenCrypto.encodeKey(key))
+            val root = buildJsonObject {
+                put("profile", buildJsonObject { put("id", account.accountId); put("email", account.email) })
+                put("folders", JsonArray(emptyList()))
+                put("ciphers", buildJsonArray { add(buildJsonObject {
+                    put("id", "account"); put("type", 1); put("reprompt", reprompt); put("revisionDate", "revision")
+                    put("name", JvmBitwardenCrypto.encryptString("Provider account", key))
+                    put("login", buildJsonObject {
+                        put("username", JvmBitwardenCrypto.encryptString("provider-$host", key))
+                        put("password", JvmBitwardenCrypto.encryptString("secret-$host", key))
+                        put("uris", buildJsonArray { add(buildJsonObject {
+                            put("uri", JvmBitwardenCrypto.encryptString(uri, key)); if (match != null) put("match", match)
+                        }) })
+                    })
+                }) })
+            }
+            return SavedBitwardenConnection(account, BitwardenVaultSnapshot(account.accountId, account.vaultUrl, account.email, root.toString(), 1))
+        } finally { key.clear() }
+    }
+
+    @Test fun encryptedClonedProviderAccountsRequireSelectionProofAndRetainSourceIdentity() = runBlocking { fixture { vault, scope ->
+        val sources = listOf(provider("first.test"), provider("second.test"))
+        vault.saveProviderConnections(ProviderConnections(bitwarden = sources), vault.sessionGeneration, expected = vault.getProviderConnections())
+        var result: JsonObject? = null
+        BrowserPasswordConfirmation(vault, scope, document, { true }, { result = it }, {}).use { c ->
+            c.start(); c.start()
+            val candidates = await(c, CredentialConfirmationPhase.CHOOSE).candidates
+            assertEquals(3, candidates.size); assertEquals(3, candidates.map { it.id }.toSet().size)
+            assertFalse(candidates.toString().contains("secret-"))
+            val chosen = candidates.single { it.sourceName?.contains("second.test") == true }
+            c.select(chosen.id); c.verify("wrong")
+            withTimeout(10_000) { c.view.first { it.passwordRejected } }; assertNull(result)
+            c.verify(password); await(c, CredentialConfirmationPhase.SUCCESS)
+            assertEquals("secret-second.test", result!!["password"]!!.jsonPrimitive.content)
+            assertEquals("provider-second.test", result!!["username"]!!.jsonPrimitive.content)
+            assertEquals(1, vault.getAll().size)
+        }
+    } }
+
+    @Test fun sourceChangeAndLockRejectPendingProviderSelection() = runBlocking { fixture { vault, scope ->
+        for (lock in listOf(false, true)) {
+            val source = provider("first.test")
+            vault.saveProviderConnections(ProviderConnections(bitwarden = listOf(source)), vault.sessionGeneration, expected = vault.getProviderConnections())
+            var delivered = false
+            BrowserPasswordConfirmation(vault, scope, document, { true }, { delivered = true }, {}).use { c ->
+                c.start(); val selected = await(c, CredentialConfirmationPhase.CHOOSE).candidates.single { it.sourceName != null }
+                c.select(selected.id)
+                if (lock) vault.lock() else vault.saveProviderConnections(ProviderConnections(bitwarden = listOf(source.copy(snapshot = source.snapshot.copy(syncedAtEpochMillis = 2)))), vault.sessionGeneration, expected = vault.getProviderConnections())
+                c.verify(password); await(c, if (lock) CredentialConfirmationPhase.LOCKED else CredentialConfirmationPhase.CANCELLED)
+                assertFalse(delivered)
+            }
+        }
+    } }
+
+    @Test fun protectedFrozenNeverMatchAndForeignOriginProviderCredentialsAreExcluded() = runBlocking { fixture { vault, scope ->
+        val sources = listOf(provider("protected.test", reprompt = 1), provider("never.test", match = 5),
+            provider("regex.test", match = 4), provider("path.test", document.origin + "/different", match = 2),
+            provider("exact.test", document.origin + "/different", match = 3), provider("other.test", "https://evil.login.example.com"),
+            provider("port.test", "https://login.example.com:444"), provider("http.test", "http://login.example.com"),
+            provider("frozen.test").let { it.copy(account = it.account.copy(requiresReconciliation = true)) },
+            provider("reauth.test").let { it.copy(account = it.account.copy(requiresReauthentication = true)) })
+        vault.saveProviderConnections(ProviderConnections(bitwarden = sources), vault.sessionGeneration, expected = vault.getProviderConnections())
+        BrowserPasswordConfirmation(vault, scope, document, { true }, { error("Must not deliver") }, {}).use { c ->
+            c.start(); assertEquals(listOf("account"), await(c, CredentialConfirmationPhase.CHOOSE).candidates.map { it.id })
+        }
+    } }
+
+    private class Storage : VaultStorage {
+        var bytes: ByteArray? = null
+        override suspend fun exists() = bytes != null
+        override suspend fun read() = bytes?.copyOf()
+        override suspend fun write(data: ByteArray) { bytes = data.copyOf() }
+    }
+    private val password = "synthetic-master"
+    private val document = BrowserDocumentIdentity.fromAuthenticatedSender(1,0,"synthetic-document","https://login.example.com/signin","https://login.example.com")
+    private suspend fun fixture(test: suspend (SecureVaultService, CoroutineScope) -> Unit) {
+        val vault = SecureVaultService(Storage(), JvmVaultCrypto(defaultKdfIterations = 10_000)); vault.create(password)
+        vault.saveEntry(VaultEntry("account", "Synthetic account", "synthetic-user", "synthetic-secret", website = document.origin), 1)
+        val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
+        try { test(vault, scope) } finally { scope.cancel(); vault.lock() }
+    }
+    private suspend fun await(c: BrowserPasswordConfirmation, phase: CredentialConfirmationPhase) = withTimeout(10_000) { c.view.first { it.phase == phase } }
+    @Test fun passwordRequiresChosenAccountAndProofAndDeliversOnlyOneAccount() = runBlocking { fixture { vault, scope ->
+        vault.saveEntry(VaultEntry("other", "Other", "other-user", "other-secret", website = document.origin), 1)
+        var result: JsonObject? = null; var deliveries = 0
+        BrowserPasswordConfirmation(vault, scope, document, { true }, { result = it; deliveries++ }, {}).use { c ->
+            c.start(); val view = await(c, CredentialConfirmationPhase.CHOOSE)
+            assertEquals(2, view.candidates.size); assertFalse(view.toString().contains("synthetic-secret"))
+            c.verify(password); assertNull(result)
+            c.select("account"); c.verify("wrong"); withTimeout(10_000) { c.view.first { it.passwordRejected } }; assertNull(result)
+            c.verify(password); await(c, CredentialConfirmationPhase.SUCCESS)
+            assertEquals("synthetic-user", result!!["username"]!!.jsonPrimitive.content)
+            assertEquals("synthetic-secret", result!!["password"]!!.jsonPrimitive.content)
+            assertEquals(setOf("username", "password"), result!!.keys); assertEquals(1, deliveries)
+            c.verify(password); assertEquals(1, deliveries)
+        }
+    } }
+    @Test fun editedAccountOrNavigationCannotUseOldSelection() = runBlocking { fixture { vault, scope ->
+        for (navigate in listOf(false, true)) {
+            val current = AtomicBoolean(true); var delivered = false
+            BrowserPasswordConfirmation(vault, scope, document, current::get, { delivered = true }, {}).use { c ->
+                c.start(); await(c, CredentialConfirmationPhase.CHOOSE); c.select("account")
+                if (navigate) current.set(false) else vault.saveEntry(vault.getAll().single().copy(password = "changed-secret"), 2)
+                c.verify(password); await(c, CredentialConfirmationPhase.CANCELLED); assertFalse(delivered)
+            }
+        }
+    } }
+    @Test fun exactHttpsOriginAndLocalOwnershipAreRequiredAndLockClearsSummaries() = runBlocking { fixture { vault, scope ->
+        for ((id, url) in listOf("subdomain" to "https://evil.login.example.com", "port" to "https://login.example.com:444", "http" to "http://login.example.com"))
+            vault.saveEntry(VaultEntry(id, id, "other-user", "other-secret", website = url), 1)
+        vault.saveEntry(VaultEntry("provider", "Provider", "other-user", "other-secret", website = document.origin, keepassDatabaseId = 1), 1)
+        BrowserPasswordConfirmation(vault, scope, document, { true }, { error("Must not deliver") }, {}).use { c ->
+            c.start(); assertEquals(listOf("account"), await(c, CredentialConfirmationPhase.CHOOSE).candidates.map { it.id })
+            vault.lock(); c.refresh(); val view = await(c, CredentialConfirmationPhase.LOCKED)
+            assertTrue(view.candidates.isEmpty()); assertNull(view.account)
+        }
+    } }
+}

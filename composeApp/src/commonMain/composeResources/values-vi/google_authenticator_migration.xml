@@ -1,0 +1,19 @@
+<resources>
+    <string name="totp_migration_review_title">Nhập trình xác thực</string>
+    <string name="totp_migration_review_summary">Tìm thấy %1$d trình xác thực · đã chọn %2$d</string>
+    <string name="totp_migration_import_selected">Nhập %1$d</string>
+    <string name="totp_migration_totp_parameters">%1$s · %2$s · %3$d chữ số · %4$d giây</string>
+    <string name="totp_migration_hotp_parameters">%1$s · %2$s · %3$d chữ số · bộ đếm %4$d</string>
+    <string name="totp_migration_existing_item">Đã tồn tại: %1$s. Chọn thủ công để nhập bản sao khác.</string>
+    <string name="totp_migration_batch_duplicate">Mục trùng lặp trong mã QR này</string>
+    <string name="totp_migration_error_invalid">Mã QR chuyển Google Authenticator này không hợp lệ hoặc không đầy đủ.</string>
+    <string name="totp_migration_error_too_large">Mã QR chuyển dữ liệu này chứa quá nhiều dữ liệu.</string>
+    <string name="totp_migration_error_multiple_qr">Bản xuất này chứa nhiều mã QR. Hãy nhập từng bản xuất đầy đủ chỉ có một mã QR.</string>
+    <string name="totp_migration_error_version">Chưa hỗ trợ định dạng chuyển Google Authenticator này.</string>
+    <string name="totp_migration_error_parameters">Dữ liệu chuyển chứa thuật toán, độ dài mã hoặc loại trình xác thực không được hỗ trợ.</string>
+    <string name="totp_migration_error_missing_name">Một trình xác thực trong dữ liệu chuyển không có tên tài khoản.</string>
+    <string name="google_migration_save_failed">Không thể hoàn tất nhập. Hãy kiểm tra lựa chọn rồi thử lại.</string>
+    <string name="google_migration_review_changed">Các trình xác thực đã lưu đã thay đổi. Kiểm tra mục trùng lặp rồi xác nhận lại.</string>
+    <string name="google_migration_imported">Đã nhập %1$d trình xác thực.</string>
+    <string name="google_migration_uri_help">Dán liên kết otpauth:// hoặc bản xuất Google Authenticator otpauth-migration://.</string>
+</resources>

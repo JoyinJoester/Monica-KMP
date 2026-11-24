@@ -1,0 +1,35 @@
+<resources>
+    <string name="kmp_maintenance_title">Bảo trì và khôi phục cục bộ</string>
+    <string name="kmp_sync_review">Xem trước đồng bộ WebDAV</string>
+    <string name="kmp_dedup_review">Xem xét mục trùng lặp</string>
+    <string name="kmp_recovery_review">Xem trước khôi phục có chọn lọc</string>
+    <string name="kmp_maintenance_failed">Thao tác bị từ chối hoặc thất bại. Dữ liệu khôi phục gốc vẫn được giữ. Hãy đóng và xem trước lại.</string>
+    <string name="kmp_dedup_scope">Chỉ phân tích mục mật khẩu cục bộ độc lập. Một mục giữ lại phải chứa đủ trường được hỗ trợ, lịch sử và tệp đính kèm của mục ứng viên. Giữ nguyên mục liên kết, nhóm, bên ngoài, không rõ và Passkey.</string>
+    <string name="kmp_dedup_warning">Phân tích có thể bỏ sót hoặc nhận nhầm. Hãy lưu bản sao lưu độc lập và kiểm tra từng lựa chọn. Chỉ chuyển mục đã chọn vào Thùng rác sau khi xác minh điểm khôi phục mã hóa.</string>
+    <string name="kmp_dedup_analyze">Phân tích chỉ đọc</string>
+    <string name="kmp_recovery_points">Điểm khôi phục mã hóa</string>
+    <string name="kmp_maintenance_empty">Không có mục để hiển thị</string>
+    <string name="kmp_sync_scope">Chọn rõ mục từ xa cần thêm hoặc thay thế. Mục không chọn hoặc vắng ở phía từ xa không làm đổi dữ liệu cục bộ. Mục đã xóa cũng cần được chọn. Chỉ hỗ trợ bản sao cùng kho; loại trừ kết nối, cài đặt, Passkey, nội dung nhóm hoặc không rõ và bản nháp đang mở.</string>
+    <string name="kmp_recovery_scope">Chỉ khôi phục mục chưa đổi sau thao tác này; giữ lại chỉnh sửa sau đó. Mục mới được chọn sẽ bị gỡ khỏi máy, mục khác trở về giá trị cũ. Tệp khôi phục vẫn được giữ.</string>
+    <string name="kmp_maintenance_retained">Giữ lại ngoài phạm vi: %1$d</string>
+    <string name="kmp_sync_add">Mục mới từ xa — chọn để nhập</string>
+    <string name="kmp_sync_conflict">Nội dung khác nhau — chọn bản từ xa, nếu không giữ bản cục bộ</string>
+    <string name="kmp_sync_delete">Đã xóa từ xa — chọn để chuyển mục cục bộ vào Thùng rác</string>
+    <string name="kmp_dedup_candidate">Mục ứng viên được chọn sẽ vào Thùng rác</string>
+    <string name="kmp_dedup_keeper">Giữ lại: %1$s</string>
+    <string name="kmp_recovery_available">Chưa đổi — có thể khôi phục</string>
+    <string name="kmp_recovery_changed">Giữ chỉnh sửa sau đó — không cho khôi phục đè</string>
+    <string name="kmp_maintenance_reviewed">Tôi đã xem xét thay đổi đã chọn và điều kiện khôi phục.</string>
+    <string name="kmp_sync_apply">Xác nhận hợp nhất cục bộ</string>
+    <string name="kmp_dedup_apply">Xác nhận chuyển vào Thùng rác</string>
+    <string name="kmp_recovery_apply">Xác nhận khôi phục đã chọn</string>
+    <string name="kmp_sync_publish">Đăng phiên bản đồng bộ mã hóa</string>
+    <string name="kmp_sync_publish_scope">Đăng phiên bản mã hóa bất biến trong thư mục WebDAV này. Khởi tạo thiết bị kia từ cùng bản sao lưu KMP, rồi chọn phiên bản này và xem xét thay đổi. Giữ nguyên tệp từ xa hiện có. Chỉ gồm mục cục bộ; loại trừ kết nối, cài đặt, Passkey, nội dung nhóm hoặc không rõ và bản nháp đang mở.</string>
+    <string name="kmp_sync_field_account">Tài khoản / mật khẩu</string>
+    <string name="kmp_sync_field_website">Trang web / ứng dụng</string>
+    <string name="kmp_sync_field_notes">Ghi chú</string>
+    <string name="kmp_sync_field_fields">Trường tùy chỉnh</string>
+    <string name="kmp_sync_field_history">Lịch sử</string>
+    <string name="kmp_sync_field_attachments">Tệp đính kèm</string>
+    <string name="kmp_sync_field_other">Thuộc tính khác</string>
+</resources>

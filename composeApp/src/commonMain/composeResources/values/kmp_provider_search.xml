@@ -1,0 +1,9 @@
+<resources>
+    <string name="providers_search_all">Search connected vaults</string>
+    <string name="providers_search_locked">Unlock this source before searching</string>
+    <string name="providers_search_unavailable">This source is unavailable</string>
+    <string name="providers_search_reauthenticate">Re-authenticate this source before using it</string>
+    <string name="providers_search_protected">Protected items need their own confirmation</string>
+    <string name="providers_search_local">Local vault</string>
+    <string name="providers_search_empty">No matching items in the searchable sources</string>
+</resources>

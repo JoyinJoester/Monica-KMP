@@ -15,7 +15,7 @@ data class PasswordGeneratorPolicy(
     val symbolsMin: Int = 1,
 ) {
     init {
-        require(length in 8..128) { "Password length must be between 8 and 128" }
+        require(length in 1..128) { "Password length must be between 1 and 128" }
         require(includeUppercase || includeLowercase || includeDigits || includeSymbols) {
             "At least one character group must be enabled"
         }

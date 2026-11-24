@@ -1,0 +1,7 @@
+<resources>
+    <string name="keepass_pc_copy_steam_in">复制 Steam 账号到 KeePass</string>
+    <string name="keepass_pc_copy_steam_out">复制 Steam 账号到本机保险库</string>
+    <string name="keepass_pc_copy_scope">复制 Steam 登录和令牌资料。来源账号、绑定项目、附件和其他设置保留。</string>
+    <string name="keepass_pc_copy_atomic">在 KeePass 中创建独立的新项目，字段和 maFile 附件一起保存；maFile 附件最大 1 MiB。</string>
+    <string name="keepass_pc_copy_failed">复制失败。请重新查看当前来源和目标后再试。</string>
+</resources>
