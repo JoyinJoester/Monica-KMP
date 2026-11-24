@@ -31,11 +31,12 @@ class DesktopFillTray internal constructor(
     private val backend: DesktopFillTrayBackend,
     onShowMenu: ((Point) -> Unit)? = null,
     private val menuAnchor: (Point) -> Point = ::desktopTrayClickPosition,
+    private val fillSupported: Boolean = true,
 ) : AutoCloseable {
     constructor(labels: DesktopFillTrayLabels = DesktopFillTrayLabels(), onShowFill: () -> Unit,
                 onOpenMonica: () -> Unit, onLock: () -> Unit, onExit: () -> Unit,
-                onInteractionStart: () -> Unit = {}, onShowMenu: ((Point) -> Unit)? = null) :
-        this(labels, onShowFill, onOpenMonica, onLock, onExit, onInteractionStart, AwtDesktopFillTrayBackend, onShowMenu)
+                onInteractionStart: () -> Unit = {}, onShowMenu: ((Point) -> Unit)? = null, fillSupported: Boolean = true) :
+        this(labels, onShowFill, onOpenMonica, onLock, onExit, onInteractionStart, AwtDesktopFillTrayBackend, onShowMenu, fillSupported = fillSupported)
 
     private enum class Action { SHOW_FILL, OPEN, LOCK, EXIT }
     private data class Callbacks(val showFill: () -> Unit, val open: () -> Unit, val lock: () -> Unit,
@@ -56,6 +57,7 @@ class DesktopFillTray internal constructor(
         runCatching {
             val popup = if (customMenu) null else PopupMenu().apply {
                 listOf(Action.SHOW_FILL, Action.OPEN, Action.LOCK, Action.EXIT).forEach { action ->
+                    if (action == Action.SHOW_FILL && !fillSupported) return@forEach
                     if (action == Action.LOCK) addSeparator()
                     val item = MenuItem(labelFor(action))
                     item.addActionListener { dispatch(action) }
@@ -123,7 +125,7 @@ class DesktopFillTray internal constructor(
         val current = callbacks ?: return
         runCatching {
             when (action) {
-                Action.SHOW_FILL -> current.showFill()
+                Action.SHOW_FILL -> if (fillSupported) current.showFill() else current.open()
                 Action.OPEN -> current.open()
                 Action.LOCK -> current.lock()
                 Action.EXIT -> current.exit()

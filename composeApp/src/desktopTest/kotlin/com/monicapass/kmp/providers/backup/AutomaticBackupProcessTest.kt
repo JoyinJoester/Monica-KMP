@@ -46,7 +46,7 @@ class AutomaticBackupProcessTest {
                     "kotlinx.atomicfu.AtomicRef", "okhttp3.OkHttpClient", "okio.ByteString").map { name ->
                     File(Class.forName(name).protectionDomain.codeSource.location.toURI()).absolutePath
                 }
-                val java = File(System.getProperty("java.home"), "bin/java.exe")
+                val java = File(System.getProperty("java.home"), "bin/${if (System.getProperty("os.name").startsWith("Windows")) "java.exe" else "java"}")
                 return ProcessBuilder(java.absolutePath, "-Dfile.encoding=UTF-8", "-cp", paths.distinct().joinToString(File.pathSeparator),
                     AutomaticBackupProcessProbe::class.java.name, mode, root.absolutePath, dav.endpoint).redirectErrorStream(true).start()
             }

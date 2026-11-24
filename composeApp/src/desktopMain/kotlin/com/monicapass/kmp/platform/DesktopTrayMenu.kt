@@ -42,16 +42,17 @@ internal fun DesktopTrayMenu(
     onExit: () -> Unit,
     onDismiss: () -> Unit,
     modifier: Modifier = Modifier,
+    fillSupported: Boolean = true,
 ) {
     val focus = remember { List(4) { FocusRequester() } }
     val focusManager = LocalFocusManager.current
-    LaunchedEffect(Unit) { focus.first().requestFocus() }
+    LaunchedEffect(fillSupported) { focus[if (fillSupported) 0 else 1].requestFocus() }
     Surface(modifier.fillMaxSize().testTag("desktop_tray_menu").onPreviewKeyEvent {
         if (it.type != KeyEventType.KeyDown) false else when (it.key) {
             Key.Escape -> { onDismiss(); true }
             Key.DirectionDown -> { focusManager.moveFocus(FocusDirection.Next); true }
             Key.DirectionUp -> { focusManager.moveFocus(FocusDirection.Previous); true }
-            Key.MoveHome -> { focus.first().requestFocus(); true }
+            Key.MoveHome -> { focus[if (fillSupported) 0 else 1].requestFocus(); true }
             Key.MoveEnd -> { focus.last().requestFocus(); true }
             else -> false
         }
@@ -61,7 +62,7 @@ internal fun DesktopTrayMenu(
             Text("Monica", style = MaterialTheme.typography.labelMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp))
-            TrayMenuAction(stringResource(Res.string.global_fill_title), Icons.Default.AutoAwesome,
+            if (fillSupported) TrayMenuAction(stringResource(Res.string.global_fill_title), Icons.Default.AutoAwesome,
                 onShowFill, Modifier.focusRequester(focus[0]).testTag("desktop_tray_fill"), emphasized = true)
             TrayMenuAction(stringResource(Res.string.global_fill_open_monica), Icons.AutoMirrored.Filled.OpenInNew,
                 onOpenMonica, Modifier.focusRequester(focus[1]).testTag("desktop_tray_open"))

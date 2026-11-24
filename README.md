@@ -1,8 +1,10 @@
 # Monica KMP
 
-Monica KMP 是独立的 Kotlin Multiplatform 客户端，以 Monica Android 的功能和界面为对照。当前面向 **Android 和 Windows Desktop JVM**，包含 Monica 本地功能；Android 与 Windows 均已组装 KeePass、WebDAV 与 Bitwarden 连接工作区；平台文件访问能力不同。原版 Android 工程不作为本项目的构建依赖，也不会被本项目修改。
+Monica KMP 是独立的 Kotlin Multiplatform 客户端，以 Monica Android 的功能和界面为对照。当前面向 **Android、Windows 与 Linux Desktop JVM**，另有尚未测试的 macOS 桌面适配，包含 Monica 本地功能；Android 与 Windows 均已组装 KeePass、WebDAV 与 Bitwarden 连接工作区；平台文件访问能力不同。原版 Android 工程不作为本项目的构建依赖，也不会被本项目修改。
 
 ## 当前状态
+
+2026-11-24 增加 Linux 与 macOS 桌面适配：共享 Compose UI 与本地加密库沿用现有实现，MDBX 根据宿主构建并校验 `.so`／`.dylib`，浏览器 v2 使用 jpackage 生成的 Unix 原生 stdio 入口。Linux 使用 Secret Service（`secret-tool`），macOS 使用原生 Keychain API 保存浏览器连接材料；provider 不可用时不会退回明文文件。Linux 已完成分发包、合成库冷恢复与相关回归；全量回归和原生退出仍有遗留问题，实测范围见 [Unix 桌面验证](docs/verification/kmp-unix-desktop-20261124.md)。macOS 按用户要求未构建或运行测试，ARM64 也未实测。
 
 2026-11-24 当前源码包含单篇笔记编辑／阅读／源码预览工作台、M3E 分组工具与大字号适配，以及 Windows 全局填充选择器和资源预算修复。同一篇笔记支持左右或上下源码预览分屏。最终笔记改动的 70 项相关桌面测试、Windows 分发打包和 Android 共享编译通过；这不是全项目或完整原生平台验收。见 [笔记 M3E 验证](docs/verification/kmp-note-m3e-20261124.md)、[单篇笔记与全局填充](docs/verification/kmp-single-note-global-fill-20261124.md)和[Windows 性能记录](docs/verification/windows-performance-20261124.md)。
 
@@ -52,7 +54,7 @@ composeApp/
   src/commonTest/    共享行为测试
   src/jvmMain/       Android / Desktop 共用加密、文件、OTP 等实现
   src/androidMain/   Activity、SAF、Keystore、自动填充与系统适配
-  src/desktopMain/   Windows / Desktop 启动器与平台适配
+  src/desktopMain/   Windows / Linux / macOS 启动器与平台适配
   src/desktopTest/   JVM 业务、安全边界及存储测试
 docs/
   ANDROID-PARITY-20261108.md  当前范围、差距与重构记录
@@ -88,11 +90,35 @@ composeApp/build/outputs/apk/debug/composeApp-debug.apk
 ./gradlew.bat :composeApp:run
 ```
 
-Android 包名为 `com.monicapass.kmp`，与原版隔离。桌面端默认数据目录为 `%APPDATA%/Monica Pass`；运行时 JVM 属性 `monica.kmp.dataDir` 可指定独立测试目录。验收应使用合成数据和独立目录，不能把旧任务的安装包或测试结果当成本轮产物。
+Android 包名为 `com.monicapass.kmp`，与原版隔离。Windows 桌面端默认数据目录为 `%APPDATA%/Monica Pass`；运行时 JVM 属性 `monica.kmp.dataDir` 可指定独立测试目录。验收应使用合成数据和独立目录，不能把旧任务的安装包或测试结果当成本轮产物。
+
+### Linux / macOS 桌面构建
+
+在目标操作系统上安装 JDK 17、Python 3、Rust/Cargo、C/C++ 编译与链接工具，以及 `uniffi-bindgen 0.31.1`。Linux 打包 DEB 需要 `dpkg-deb`、`fakeroot`，运行系统密钥存储需要 libsecret 的 `secret-tool` 和已解锁的 Secret Service（如 GNOME Keyring），图形界面需要可用的 X11／桌面会话及字体。macOS 需 Xcode Command Line Tools；DMG、签名和 Keychain 行为须在对应 Mac 上另行验证。当前只打包宿主系统和宿主架构，不生成其他系统的安装包。
+
+```sh
+cargo install uniffi --version 0.31.1 --features cli --locked
+sh ./gradlew :composeApp:desktopTest :mdbxNative:test
+sh ./gradlew :composeApp:createDistributable
+sh ./gradlew :composeApp:packageDeb  # Linux
+sh ./gradlew :composeApp:packageDmg  # macOS，尚未验证
+```
+
+| 系统 | 默认数据目录 | 系统密钥存储 |
+|---|---|---|
+| Windows | `%APPDATA%/Monica Pass` | 原有 DPAPI |
+| Linux | 绝对 `$XDG_DATA_HOME/Monica Pass`，缺省 `~/.local/share/Monica Pass` | Secret Service |
+| macOS | `~/Library/Application Support/Monica Pass` | Keychain |
+
+`monica.kmp.dataDir` 可继续指定独立目录；Unix 系统密钥按规范化数据目录和 alias 隔离。主密码加密库保留原格式，系统密钥不可用不会删除或重建用户库。Linux / macOS 暂不提供 Windows 全局系统填充、Windows Hello 或 Windows 截图阻止；托盘保留打开、锁定和退出，浏览器填充仍需显式注册并逐次确认。
+
+jpackage 额外生成 Linux `bin/MonicaBrowserNative` 与 macOS `Contents/MacOS/MonicaBrowserNative` 原生入口，和主应用使用同一组 JAR 与 runtime。Unix 浏览器注册使用应用资源目录中的 `install-unix.py install --app <Linux应用目录或macOS.app目录>`，卸载用 `uninstall`。脚本只操作当前用户的 Chrome／Chromium／Edge／Brave 原生消息 manifest，保留外来或修改后的注册，不写开机启动；需要 Python 3。Snap／Flatpak 等浏览器沙箱未验证。
+
+发布 DEB／DMG 时文件名必须带明确架构标记（`amd64`／`x86_64`／`x64` 或 `arm64`／`aarch64`），例如 `monica-kmp_1.0.0_amd64.deb`、`Monica-KMP-1.0.0-arm64.dmg`。更新检查拒绝架构不明、矛盾或有多个候选的安装包；没有可用资源时只提供发行页。macOS DMG 的默认名称可能没有架构，上传前需明确重命名。
 
 ## 保护与数据边界
 
-- 截图保护默认开启，锁屏页面强制保护。仅在设置中主动关闭后，解锁页面才允许截图；这也适用于模拟器截图验收。
+- Android / Windows 截图保护默认开启，锁屏页面强制保护。仅在设置中主动关闭后，解锁页面才允许截图；这也适用于模拟器截图验收。
 - 锁定立即撤销会话访问；后台 KDF/解密、文件读取和自动填充晚到结果需要重新核验会话。Keystore 读取失败不会自动生成替代密钥或删除原密文。
 - 本地导入在读取阶段限制大小：CSV 16 MiB、原版迁移 CSV 32 MiB、JSON 64 MiB、maFile 2 MiB、迁移归档 96 MiB、加密备份 256 MiB，附件还遵循操作自身更小的限额。超限或读取失败不提交导入，选择器取消返回取消结果。
 - KMP 的 `.mkv` 是独立加密格式，不能直接覆盖原版 Room 数据库。迁移只覆盖明确支持的输入，未知字段、图片字节、内容块和绑定关系需另行核验。

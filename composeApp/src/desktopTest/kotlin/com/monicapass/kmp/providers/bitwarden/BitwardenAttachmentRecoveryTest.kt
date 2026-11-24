@@ -170,7 +170,8 @@ class BitwardenAttachmentRecoveryTest {
         val owned = mutableListOf<Process>()
         try {
             for (mode in listOf("crash", "recover")) {
-                val process = ProcessBuilder(File(System.getProperty("java.home"), "bin/java.exe").absolutePath, "-cp", paths.distinct().joinToString(File.pathSeparator),
+                val executable = File(System.getProperty("java.home"), "bin/${if (System.getProperty("os.name").startsWith("Windows")) "java.exe" else "java"}")
+                val process = ProcessBuilder(executable.absolutePath, "-cp", paths.distinct().joinToString(File.pathSeparator),
                     BitwardenAttachmentRestartProbe::class.java.name, mode, root.absolutePath).redirectErrorStream(true).start()
                 owned += process
                 assertTrue(process.waitFor(45, TimeUnit.SECONDS), "Owned attachment probe timed out")

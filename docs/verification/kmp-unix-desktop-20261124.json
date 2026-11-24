@@ -1,0 +1,307 @@
+{
+  "date": "2026-11-24",
+  "baseline": "7aa62f4e31758051abef1e2e54ad6ea8ebc89737",
+  "platforms": {
+    "linux": "WSL archlinux x86_64, X11/Xvfb/Openbox, isolated synthetic XDG directories and GNOME Secret Service",
+    "macos": "implementation only; no build or runtime testing on either architecture",
+    "windows": "related desktop regression and app image, x64",
+    "android": "shared production compilation only; no device testing in this change"
+  },
+  "linuxFull": {
+    "tests": 1799,
+    "failures": 31,
+    "errors": 0,
+    "skipped": 9,
+    "reportedPasses": 1759
+  },
+  "linuxRelated": {
+    "tests": 74,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0,
+    "reportedPasses": 74
+  },
+  "linuxUnixTray": {
+    "tests": 1,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0,
+    "reportedPasses": 1
+  },
+  "windowsRelated": {
+    "tests": 85,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 1,
+    "reportedPasses": 84
+  },
+  "linuxNative": {
+    "tests": 26,
+    "failures": 1,
+    "errors": 0,
+    "skipped": 1,
+    "reportedPasses": 24
+  },
+  "windowsNative": {
+    "tests": 26,
+    "failures": 1,
+    "errors": 0,
+    "skipped": 0,
+    "reportedPasses": 25
+  },
+  "timingsSeconds": {
+    "linux-validation02": 888.6821677684784,
+    "linux-regression03": 321.7679600715637,
+    "linux-package07": 70.52109551429749,
+    "unix-windows02": 407.1625956,
+    "unix-android01": 146.8990091,
+    "unix-native-windows01": 46.0699596
+  },
+  "linuxFullFailures": [
+    {
+      "class": "com.monicapass.kmp.platform.DesktopFillTrayTest",
+      "method": "menuAndDefaultActionOnlyDispatchConfiguredCallbacksAndCloseRevokesThem[desktop]",
+      "message": "java.lang.AssertionError: Expected value to be true."
+    },
+    {
+      "class": "com.monicapass.kmp.platform.DesktopFillTrayTest",
+      "method": "liveLabelUpdatesPreserveOnlyLocalMenuTextAndCleanupDetachesTheIcon[desktop]",
+      "message": "java.lang.AssertionError: Expected value to be true."
+    },
+    {
+      "class": "com.monicapass.kmp.platform.DesktopFillTrayTest",
+      "method": "customMenuHasNoLegacyPopupAndEachRightClickDispatchesOnceWithCloseRevokingEveryListener[desktop]",
+      "message": "java.lang.AssertionError: Expected value to be true."
+    },
+    {
+      "class": "com.monicapass.kmp.platform.DesktopTrayMenuInteractionTest",
+      "method": "compactNativeFootprintKeepsFourMouseTargetsVisibleInFiveLanguages[desktop]",
+      "message": "java.lang.AssertionError: Compact mouse target must remain usable: Rect.fromLTRB(4.0, 156.0, 204.0, 176.0)"
+    },
+    {
+      "class": "com.monicapass.kmp.platform.DesktopWorkspacePreferencesTest",
+      "method": "restoredMaximizedWindowRetainsItsNormalBoundsAndObserverDetaches[desktop]",
+      "message": "java.lang.AssertionError: expected:<DesktopWindowBounds(x=45, y=65, width=980, height=690, maximized=true)> but was:<DesktopWindowBounds(x=0, y=0, width=1920, height=1040, maximized=false)>"
+    },
+    {
+      "class": "com.monicapass.kmp.platform.DesktopWorkspaceProcessLockTest",
+      "method": "independentDirectoriesRemainUsableWhileAnotherProcessOwnsItsWorkspace[desktop]",
+      "message": "org.junit.ComparisonFailure: expected:<[BUSY]> but was:<[ACQUIRED_AND_RELEASED]>"
+    },
+    {
+      "class": "com.monicapass.kmp.presentation.DesktopDraftRestartTest",
+      "method": "completedCheckpointSurvivesOwningProcessTerminationWithoutSavingTheOriginalNote[desktop]",
+      "message": "java.io.IOException: Stream closed"
+    },
+    {
+      "class": "com.monicapass.kmp.ui.desktop.DesktopDockInteractionTest",
+      "method": "contextMenuHideRestoreLastTabGuardAndEscape[desktop]",
+      "message": "java.lang.AssertionError: Failed: assertDoesNotExist.\nReason: Did not expect any node but found '1' node that satisfies: (TestTag = 'dock_done')\nNode found:\nNode #117596 at (l=0.0, t=4.0, r=80.0, b=44.0)px, Tag: 'dock_done'\nFocused = 'false'\nRole = 'Button'\nText = '[Done]'\nActions = [ClearTextSubstitution, GetTextLayoutResult, OnClick, RequestFocus, SetTextSubstitution, ShowTextSubstitution]\nMergeDescendants = 'true'\nHas 2 siblings\n"
+    },
+    {
+      "class": "com.monicapass.kmp.ui.DesktopUtilityPagesInteractionTest",
+      "method": "sendCreateAndEditRetainDraftsAcrossResizeAndProtectSwitching[desktop]",
+      "message": "java.lang.AssertionError: Failed to perform isDisplayed check.\nReason: Expected exactly '1' node but could not find any node that satisfies: (Text + InputText + EditableText contains 'Discard unsaved changes?' (ignoreCase: false))\n"
+    },
+    {
+      "class": "com.monicapass.kmp.ui.LocalDesktopComposeAcceptanceTest",
+      "method": "localVaultCreationEditingNavigationLockingAndReopening[desktop]",
+      "message": "java.lang.AssertionError: Failed to inject mouse input.\nReason: Expected exactly '1' node but could not find any node that satisfies: ((Text + InputText + EditableText contains 'Settings' (ignoreCase: false)) && (Role = 'Tab'))\n"
+    },
+    {
+      "class": "com.monicapass.kmp.ui.LocalSteamPageInteractionTest",
+      "method": "detailAndBackRenderOnlyCurrentPageWithIntermediateScaleAndFade[desktop]",
+      "message": "java.lang.AssertionError: Current page starts at compact scale"
+    },
+    {
+      "class": "com.monicapass.kmp.ui.MigrationAuthenticatorGestureInteractionTest",
+      "method": "gridHasNoSwipeButLongPressSelectionAndCancelledOrReleasedReorderWork[desktop]",
+      "message": "androidx.compose.ui.test.ComposeTimeoutException: Condition still not satisfied after 30000 ms"
+    },
+    {
+      "class": "com.monicapass.kmp.ui.MigrationWalletNoteInteractionTest",
+      "method": "noteFullscreenSaveStaysInEditorWithoutRebuildingDraftAndFurtherChangesSurviveBack[desktop]",
+      "message": "java.lang.AssertionError: Failed to perform text input.\nReason: Expected exactly '1' node but could not find any node that satisfies: ((SetText is defined) && (Text + InputText + EditableText contains 'Write something...' (ignoreCase: false)))\n"
+    },
+    {
+      "class": "com.monicapass.kmp.ui.MigrationWalletNoteInteractionTest",
+      "method": "lockingWhileTheSaveDraftWorkerIsQueuedPreservesTheLastInput[desktop]",
+      "message": "java.lang.AssertionError: Failed to perform text input.\nReason: Expected exactly '1' node but could not find any node that satisfies: ((SetText is defined) && (Text + InputText + EditableText contains 'Write something...' (ignoreCase: false)))\n"
+    },
+    {
+      "class": "com.monicapass.kmp.ui.MigrationWalletNoteInteractionTest",
+      "method": "revertingAnAutosavedNoteEditRemovesTheStaleDraftBeforeBack[desktop]",
+      "message": "java.lang.AssertionError: Failed to inject mouse input.\nReason: Expected exactly '1' node but could not find any node that satisfies: (ContentDescription = 'Back' (ignoreCase: false))\n"
+    },
+    {
+      "class": "com.monicapass.kmp.ui.MigrationWalletNoteInteractionTest",
+      "method": "noteBackPersistsEncryptedDraftAndRestoreThenSaveConsumesIt[desktop]",
+      "message": "java.lang.AssertionError: Failed to perform text input.\nReason: Expected exactly '1' node but could not find any node that satisfies: ((SetText is defined) && (Text + InputText + EditableText contains 'Write something...' (ignoreCase: false)))\n"
+    },
+    {
+      "class": "com.monicapass.kmp.ui.MigrationWalletNoteInteractionTest",
+      "method": "existingNoteSaveAndStayUsesTheNewPublishedBaselineForFurtherEdits[desktop]",
+      "message": "java.lang.AssertionError: Failed to inject mouse input.\nReason: Expected exactly '1' node but could not find any node that satisfies: (ContentDescription = 'Edit full screen' (ignoreCase: false))\n"
+    },
+    {
+      "class": "com.monicapass.kmp.ui.NoteDraftEditorInteractionTest",
+      "method": "attachmentWaitBlocksSaveAndRepeatedImportsButAllowsFullscreenExitAndBack[desktop]",
+      "message": "java.lang.AssertionError: Expected value to be true."
+    },
+    {
+      "class": "com.monicapass.kmp.ui.password.MigrationPasswordInteractionTest",
+      "method": "smallPlusKeepsFullPrivateScopesAndAttachmentsWhileProjectContentEntryRemainsSeparate[desktop]",
+      "message": "androidx.compose.ui.test.ComposeTimeoutException: Condition still not satisfied after 30000 ms"
+    },
+    {
+      "class": "com.monicapass.kmp.ui.password.MigrationPasswordInteractionTest",
+      "method": "supportedSshEditingPreservesUnknownStructuredMetadataAndColdReopens[desktop]",
+      "message": "java.lang.AssertionError: Failed: performScrollToNode((Text + InputText + EditableText contains 'Identity / comment' (ignoreCase: false)) && (SetText is defined))\nThe node is no longer in the tree, last known semantics:\nNode #142293 at (l=511.0, t=64.0, r=1180.0, b=800.0)px, Tag: 'password_content_editor'\nCollectionInfo = 'androidx.compose.ui.semantics.CollectionInfo@1743c249'\nIsTraversalGroup = 'true'\nVerticalScrollAxisRange = 'ScrollAxisRange(value=0.0, maxValue=100.0, reverseScrolling=false)'\nActions = [GetScrollViewportLength, IndexForKey, ScrollBy, ScrollByOffset, ScrollToIndex]\nHas 19 children, 2 siblings\nOriginal selector: ((TestTag = 'password_content_editor') || (TestTag = 'password_classic_editor')) || (TestTag = 'independent_editor')\n"
+    },
+    {
+      "class": "com.monicapass.kmp.ui.password.MigrationPasswordInteractionTest",
+      "method": "originalBarcodePasswordPayloadDisplaysAndEditsWithoutDiscardingLegacyStorage[desktop]",
+      "message": "androidx.compose.ui.test.ComposeTimeoutException: Condition still not satisfied after 5000 ms"
+    },
+    {
+      "class": "com.monicapass.kmp.ui.password.MigrationPasswordInteractionTest",
+      "method": "futureSshFieldsRemainReadOnlyAndRenamePreservesTheirExactBytes[desktop]",
+      "message": "java.lang.AssertionError: Failed to perform SetText action.\nThe node is no longer in the tree, last known semantics:\nNode #145213 at (l=587.0, t=174.0, r=1168.0, b=230.0)px\nContentDataType = 'PlatformContentDataType(type=1)'\nEditableText = 'Future SSH'\nFocused = 'false'\nImeAction = 'Default'\nInputText = 'Future SSH'\nIsEditable = 'true'\nText = '[Title *]'\nTextSelectionRange = 'TextRange(0, 0)'\nActions = [ClearTextSubstitution, GetTextLayoutResult, InsertTextAtCursor, OnAutofillText, OnClick, OnLongClick, PasteText, PerformImeAction, RequestFocus, SetSelection, SetText, SetTextSubstitution, ShowTextSubstitution]\nMergeDescendants = 'true'\nHas 9 siblings\nOriginal selector: (Text + InputText + EditableText contains 'Title *' (ignoreCase: false)) && (SetText is defined)\n"
+    },
+    {
+      "class": "com.monicapass.kmp.ui.providers.CloudWorkspaceInteractionTest",
+      "method": "reachableCloudRowsSupportSelectionRightClickDoubleClickKeyboardAndLongList[desktop]",
+      "message": "java.lang.AssertionError: expected:<CloudFileKey(<redacted>)> but was:<null>"
+    },
+    {
+      "class": "com.monicapass.kmp.ui.providers.ProviderWorkspaceInteractionTest",
+      "method": "nativeCardAndIdentityValuesAreMaskedAndRepromptRecordShowsRetainedReason[desktop]",
+      "message": "java.lang.AssertionError: Failed to assert count of nodes.\nReason: Expected '4' nodes but could not find any node that satisfies: (Text + InputText + EditableText contains '••••••••••••' (ignoreCase: false))\n"
+    },
+    {
+      "class": "com.monicapass.kmp.ui.providers.ProviderWorkspaceInteractionTest",
+      "method": "protectedItemRequiresRemotePasswordClearsInputAndReturnsToUnconfirmedAfterClose[desktop]",
+      "message": "java.lang.AssertionError: Failed to inject mouse input.\nReason: Expected exactly '1' node but could not find any node that satisfies: (TestTag = 'provider-verify-protected')\n"
+    },
+    {
+      "class": "com.monicapass.kmp.ui.providers.ProviderWorkspaceInteractionTest",
+      "method": "editableProtectedProjectionStillRequestsNewConfirmationForEachSave[desktop]",
+      "message": "java.lang.AssertionError: Failed to inject mouse input.\nReason: Expected exactly '1' node but could not find any node that satisfies: (TestTag = 'provider-verify-protected')\n"
+    },
+    {
+      "class": "com.monicapass.kmp.ui.providers.ProviderWorkspaceInteractionTest",
+      "method": "cancellingBusyProtectedConfirmationRejectsLateResultAtLargeFont[desktop]",
+      "message": "java.lang.AssertionError: Failed to inject mouse input.\nReason: Expected exactly '1' node but could not find any node that satisfies: (TestTag = 'provider-verify-protected')\n"
+    },
+    {
+      "class": "com.monicapass.kmp.ui.providers.ProviderWorkspaceInteractionTest",
+      "method": "lockedSearchSourceOpensExistingUnlockDialogWithoutUnlockingItself[desktop]",
+      "message": "java.lang.AssertionError: Failed to perform isDisplayed check.\nReason: Expected exactly '1' node but could not find any node that satisfies: (Text + InputText + EditableText contains 'Choose a key file (optional)' (ignoreCase: false))\n"
+    },
+    {
+      "class": "com.monicapass.kmp.ui.providers.ProviderWorkspaceInteractionTest",
+      "method": "connectionCardsAndPasswordDialogUseThemeAndDoNotStartAConnectionUntilChosen[desktop]",
+      "message": "java.lang.AssertionError: Failed to perform isDisplayed check.\nReason: Expected exactly '1' node but could not find any node that satisfies: (Text + InputText + EditableText contains 'Choose a key file (optional)' (ignoreCase: false))\n"
+    },
+    {
+      "class": "com.monicapass.kmp.ui.WindowsLocalUsabilityInteractionTest",
+      "method": "noteListAndGridRestoreTheScrolledAnchorAfterDetailReturn[desktop]",
+      "message": "androidx.compose.ui.test.ComposeTimeoutException: Condition still not satisfied after 15000 ms"
+    },
+    {
+      "class": "com.monicapass.kmp.ui.WindowsLocalUsabilityInteractionTest",
+      "method": "noteCategoryAndTagSurviveDetailAndReturn[desktop]",
+      "message": "androidx.compose.ui.test.ComposeTimeoutException: Condition still not satisfied after 15000 ms"
+    }
+  ],
+  "nativeFailure": "NativeMdbxAttachmentCapacityTest.nativeTransactionAcceptsExactly64MiBRejectsExtraByteAndColdAuthenticates: resource limit exceeded for sync delta payload bytes: 16777218 > 16777216",
+  "gui": {
+    "run": "gui05",
+    "vaultCreatedThroughRealUi": true,
+    "defaultXdgDirectoryUsed": true,
+    "mainWindowScreenshotReviewed": true,
+    "wrongPasswordRejectedByColdProbe": true,
+    "coldAuthenticationPassed": true,
+    "coldReadPreservedVaultHash": true,
+    "launcherExitCode": 0,
+    "cleanExitVerified": false,
+    "remainingNativeLog": "pure virtual method called; terminate called without an active exception"
+  },
+  "browser": {
+    "run": "packaged-smoke05",
+    "nativeJpackageLauncher": true,
+    "executableMode": "0755 in app image and DEB",
+    "realSecretService": true,
+    "framedStdioHandshakeAndResponse": true,
+    "wrongOriginRejected": true,
+    "missingDescriptorRejected": true,
+    "actualBrowserWebpageFlowTestedOnLinux": false
+  },
+  "sourceIntegrity": {
+    "linuxFinalInputFiles": 2694,
+    "source07ManifestSha256": "94fa314da687e1f66ca821c4abfa657e294622f75c4652e79f437a85a2b402d7",
+    "linuxPackage07InputsUnchanged": true,
+    "windowsFinalInputFiles": 1492,
+    "windowsInputsUnchanged": true,
+    "windowsWorkingSourceMatchesLinuxInputManifestBeforeDocumentation": true
+  },
+  "limits": [
+    "Full Linux suite is not green; no claim all 31 failures fixed.",
+    "Six legacy DPAPI tests return early on Unix: reported passes are not Linux DPAPI coverage.",
+    "Native 64 MiB capacity case fails on both systems; fixed 16 MiB sync-delta safety limit was not weakened.",
+    "GUI launcher exit 0 coexists with native teardown error; clean shutdown not established.",
+    "No macOS, ARM64, Wayland, musl, other Linux distributions, real cloud accounts, or browser sandbox validation.",
+    "Linux native library referenced highest GLIBC version 2.34 in this build; this does not certify all GLIBC 2.34 systems.",
+    "No release, installation-package delivery, force push, or user-vault operation."
+  ],
+  "testedChangedFilesSha256": {
+    "browserNative/install-unix.py": "1299cae6348d888a732705eaeb350b1e44f6c993c6c0ebb33acb74b0252307ed",
+    "browserNative/tests/test_unix_assets.py": "0e3b5b0ec9eff6188ed45b88bd8d1c86133b9665e295cfa5f8868c90c27c0fea",
+    "composeApp/build.gradle.kts": "72945b8d5ce803c654770d41b3a8a92bb9ee1f0a9b1cfc751d2948b611d36209",
+    "composeApp/src/commonMain/kotlin/com/monicapass/kmp/platform/UpdateDelivery.kt": "6dd26c0fd5fba023545b4d8c12e0d16aa540fe9d70d43741f5a32be9c54c1c8a",
+    "composeApp/src/desktopMain/kotlin/com/monicapass/kmp/Main.kt": "80c7f51b65b7187a3fda0341c75f277ee5722ee442abd4a5d52c5bdcf815ba85",
+    "composeApp/src/desktopMain/kotlin/com/monicapass/kmp/browser/BrowserNativeChannel.kt": "40f4bee416b8a2ac2f466666d6ad7d50169f7deff7d8a1e00990a3150fe3c241",
+    "composeApp/src/desktopMain/kotlin/com/monicapass/kmp/browser/BrowserNativeHostMain.kt": "8d9b066ad1596430f29235aff8c349af8401047d919a518b017032674d32a702",
+    "composeApp/src/desktopMain/kotlin/com/monicapass/kmp/platform/DesktopEnvironment.kt": "02f7c6cd486a788a1a30902e0fcbc932779d5f030d98fa48dd5bac633fa04a0b",
+    "composeApp/src/desktopMain/kotlin/com/monicapass/kmp/platform/DesktopFillTray.kt": "0f30d8a580ca43b859510e8a18c9ffad8e987cc4e9b50f418b67986c5707424c",
+    "composeApp/src/desktopMain/kotlin/com/monicapass/kmp/platform/DesktopGlobalFillController.kt": "104bba1878fcc65d804339a6de1f735c6c09280f4a176f3cb634ac9e2a7a7f64",
+    "composeApp/src/desktopMain/kotlin/com/monicapass/kmp/platform/DesktopTrayMenu.kt": "af7a62c9c9c0969621658c5a7c7b1d2855071feda30f4a50606341b6937b2927",
+    "composeApp/src/desktopMain/kotlin/com/monicapass/kmp/platform/DesktopWorkspaceInstance.kt": "9f0eb970abd4da45dd58ca64a960317182027f04de7ef228dbe181d398141fa6",
+    "composeApp/src/desktopMain/kotlin/com/monicapass/kmp/platform/LinuxSecretServiceStore.kt": "a3f8493fac8b64375cd738794712ac4e3d83cb4473d07f6608b416c1d5d495c0",
+    "composeApp/src/desktopMain/kotlin/com/monicapass/kmp/platform/MacKeychainSecretStore.kt": "6487e29d0149856557d669a03ef57907de64c932f4bdb207803a347859f918a5",
+    "composeApp/src/desktopMain/kotlin/com/monicapass/kmp/providers/DesktopMdbxWorkspaceGateway.kt": "9ad90216fe9e0da4ef93175a43cb6f2164a0f5955a32ca749497e53ac0c03723",
+    "composeApp/src/desktopTest/kotlin/com/monicapass/kmp/platform/DesktopEnvironmentTest.kt": "d8cf830bf273921a32cbecffb155eddb8ce5f0065063f78f2419823700888397",
+    "composeApp/src/desktopTest/kotlin/com/monicapass/kmp/platform/DesktopTrayMenuInteractionTest.kt": "2649ee423f04b9ccd5838a511a2b792fd13a30ed7fb0159ff926166dfc770ecc",
+    "composeApp/src/desktopTest/kotlin/com/monicapass/kmp/platform/DesktopWorkspaceProcessLockTest.kt": "b1036dc3cd286ddc3d2d20a57a6eaef40c42428628155e89707b7e0295ae2817",
+    "composeApp/src/desktopTest/kotlin/com/monicapass/kmp/platform/JvmUpdateDeliveryTest.kt": "0e00e33986c1c86f82d5780255f1d5b72ed9c64d8bdd87411dd7435beea0f72f",
+    "composeApp/src/desktopTest/kotlin/com/monicapass/kmp/platform/LinuxSecretServiceStoreTest.kt": "e784cf320117f810d7bb91423e39e782c4fdc0f55cb95c40d9d1ca7841132a28",
+    "composeApp/src/desktopTest/kotlin/com/monicapass/kmp/presentation/DesktopDraftRestartTest.kt": "46885a50c15220fd0906f1f76defe340851afe0bdf36bc83477fb9fc6a4f1343",
+    "composeApp/src/desktopTest/kotlin/com/monicapass/kmp/providers/backup/AutomaticBackupProcessTest.kt": "09f03f6de7039e8cad1efa5cbaaa543595dc8a98a66e1a5be4c664ea10bc2e50",
+    "composeApp/src/desktopTest/kotlin/com/monicapass/kmp/providers/bitwarden/BitwardenAttachmentRecoveryTest.kt": "6e3ebb6dec40edd3e44a5b118c5222b8fd0d851a6aa17bfcc840ed5c1394e156",
+    "composeApp/src/jvmMain/kotlin/com/monicapass/kmp/platform/JvmUpdateDelivery.kt": "8c9e77f98898e06b672f3379e3f57e943fe30ac050fb85c8ee90547abf72500d",
+    "mdbxNative/build-native.py": "b9ff29c64a084c685bfd1895de79c5952454266b9f866e7ce997a63f8af453e6",
+    "mdbxNative/build.gradle.kts": "4124df2b472972bf2cd9c4c97a133cb55477793bbe9ab93ca72c88274c4769bd",
+    "mdbxNative/src/main/kotlin/com/monicapass/kmp/mdbx/MdbxNativePlatform.kt": "48b49f4ad198c66bcb51b92ff16eb514d02e51325dddfeacb225d453ea65214f",
+    "mdbxNative/src/main/kotlin/com/monicapass/kmp/mdbx/MdbxNativeRuntime.kt": "d7b4821ad1f24c6a7022bff20f8838de71b634a5ab0f040994cb2859690ffbfe",
+    "mdbxNative/src/main/kotlin/com/monicapass/kmp/mdbx/NativeMdbxSession.kt": "63bfecf20ba3f25f85cd4406243fa14af881101ee8a669e639e9af8826adc366",
+    "mdbxNative/src/test/kotlin/com/monicapass/kmp/mdbx/MdbxNativePlatformTest.kt": "f2c28e3905a6567b164404aabf1c13ed87f2174e178939a89e33918df43c61fa",
+    "mdbxNative/src/test/kotlin/com/monicapass/kmp/mdbx/NativeMdbxSessionTest.kt": "58b960dd45aa277a5174966b353e06bb803d89dc5598128c7c9ee603127d10a9"
+  },
+  "linuxArtifacts": {
+    "project01/composeApp/build/compose/binaries/main/deb/monica-kmp_1.0.0-1_amd64.deb": {
+      "sha256": "e8eb61521d54ec657274ae13589ffebab90c8aa59f00b868e7903822deea7310",
+      "bytes": 136024112,
+      "mode": "0o644"
+    },
+    "project01/composeApp/build/compose/binaries/main/app/Monica KMP/bin/MonicaBrowserNative": {
+      "sha256": "d26106c43beaf41d3bfa47b052e74629c0277a988953df4bb4365e1c31695942",
+      "bytes": 62816,
+      "mode": "0o755"
+    },
+    "project01/mdbxNative/build/generated/resources/monica-native/linux-x86_64/libmdbx_ffi.so": {
+      "sha256": "481462aca5d8d71b2c486be1394f54510af55e53aac54151b99157f3e9ca62e5",
+      "bytes": 12271592,
+      "mode": "0o755"
+    }
+  }
+}

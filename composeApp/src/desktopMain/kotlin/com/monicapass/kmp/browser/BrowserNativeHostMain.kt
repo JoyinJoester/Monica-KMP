@@ -1,7 +1,7 @@
 package com.monicapass.kmp.browser
 
 import com.monicapass.kmp.platform.SecureSecretStore
-import com.monicapass.kmp.platform.WindowsDpapiSecretStore
+import com.monicapass.kmp.platform.desktopSecureSecretStore
 import java.io.InputStream
 import java.io.OutputStream
 import java.net.InetSocketAddress
@@ -12,7 +12,7 @@ import kotlinx.serialization.json.*
 /** Dedicated launcher target: stdout is exclusively framed native messages. */
 internal class BrowserNativeHost(
     private val origins: Set<String>,
-    private val secrets: SecureSecretStore = WindowsDpapiSecretStore(),
+    private val secrets: SecureSecretStore = desktopSecureSecretStore(),
     private val nowMillis: () -> Long = System::currentTimeMillis,
 ) {
     fun run(input: InputStream, output: OutputStream, origin: String): Int {

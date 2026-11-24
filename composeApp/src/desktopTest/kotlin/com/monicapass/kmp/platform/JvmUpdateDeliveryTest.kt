@@ -23,7 +23,7 @@ class JvmUpdateDeliveryTest {
 
     @Test fun windowsUsesIndependentRepositoryAndNeverOffersAndroidApk() = runTest {
         val transport = FakeUpdateTransport(release(assets = listOf(asset("Monica-KMP-universal.apk"), asset("Monica KMP-1.3.0.msi"))))
-        val result = JvmUpdateDelivery(transport).checkLatestRelease("1.2.0").getOrThrow()
+        val result = JvmUpdateDelivery(transport, platform = UpdatePlatform.WINDOWS_X64).checkLatestRelease("1.2.0").getOrThrow()
         assertTrue(result.isUpdateAvailable)
         assertEquals("Monica KMP-1.3.0.msi", result.assetName)
         assertEquals("$releaseBase/download/v1.3.0/Monica%20KMP-1.3.0.msi", result.downloadUrl)
@@ -37,6 +37,20 @@ class JvmUpdateDeliveryTest {
         val result = JvmUpdateDelivery(transport, platform = UpdatePlatform.ANDROID).checkLatestRelease("1.0.0").getOrThrow()
         assertEquals("Monica-KMP-universal.apk", result.assetName)
         assertTrue(result.isUpdateAvailable)
+    }
+
+    @Test fun linuxOffersOnlyTheMatchingDebianArchitecture() = runTest {
+        val artifacts = listOf(asset("Monica-KMP-linux-amd64.deb"), asset("Monica-KMP-linux-arm64.deb"),
+            asset("Monica-KMP-macos-arm64.dmg"), asset("Monica-KMP-universal.apk"))
+        for ((platform, name) in listOf(UpdatePlatform.LINUX_X64 to "Monica-KMP-linux-amd64.deb", UpdatePlatform.LINUX_ARM64 to "Monica-KMP-linux-arm64.deb")) {
+            val result = JvmUpdateDelivery(FakeUpdateTransport(release(assets = artifacts)), platform = platform).checkLatestRelease("1.0.0").getOrThrow()
+            assertEquals(name, result.assetName)
+            assertTrue(result.isUpdateAvailable)
+        }
+        for (name in listOf("Monica-KMP.deb", "Monica-KMP-linux-x86.deb", "Monica-KMP-linux-arm64-amd64.deb")) {
+            assertNull(JvmUpdateDelivery(FakeUpdateTransport(release(assets = listOf(asset(name)))), platform = UpdatePlatform.LINUX_X64)
+                .checkLatestRelease("1.0.0").getOrThrow().assetName)
+        }
     }
 
     @Test fun missingOrAmbiguousPlatformArtifactsNeverReportAnInstallableUpdate() = runTest {

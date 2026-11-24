@@ -175,8 +175,22 @@ android {
 }
 
 val browserLauncherDirectory = layout.buildDirectory.dir("browser-native-launcher")
+val windowsDesktopHost = System.getProperty("os.name").startsWith("Windows")
+val unixBrowserLauncherProperties = browserLauncherDirectory.map { it.file("MonicaBrowserNative.properties") }
+val prepareUnixBrowserNativeLauncher by tasks.registering {
+    onlyIf { !windowsDesktopHost }
+    outputs.file(unixBrowserLauncherProperties)
+    doLast {
+        unixBrowserLauncherProperties.get().asFile.apply {
+            parentFile.mkdirs()
+            writeText("main-class=com.monicapass.kmp.browser.BrowserNativeHostMainKt\n" +
+                "arguments=\njava-options=-Xms16m -Xmx256m -XX:ActiveProcessorCount=2 -XX:+UseSerialGC -Djava.awt.headless=true\n" +
+                "linux-shortcut=false\n")
+        }
+    }
+}
 val compileBrowserNativeLauncher by tasks.registering(Exec::class) {
-    onlyIf { System.getProperty("os.name").startsWith("Windows") }
+    onlyIf { windowsDesktopHost }
     val source = rootProject.file("browserNative/BrowserNativeLauncher.cs")
     val output = browserLauncherDirectory.map { it.file("MonicaBrowserNative.exe") }
     inputs.file(source)
@@ -186,11 +200,10 @@ val compileBrowserNativeLauncher by tasks.registering(Exec::class) {
         "/out:${output.get().asFile.absolutePath}", source.absolutePath)
 }
 val browserApplicationResources = layout.buildDirectory.dir("browser-application-resources")
-// The browser stdio host needs java.exe; Compose's default jlink image strips native commands.
+// The browser stdio host needs java; Compose's default jlink image strips native commands.
 val browserRuntime = layout.buildDirectory.dir("browser-runtime")
-val packagingJdk = providers.environmentVariable("JAVA_HOME")
+val packagingJdk = providers.environmentVariable("JAVA_HOME").orElse(System.getProperty("java.home"))
 val createBrowserRuntime by tasks.registering(Exec::class) {
-    onlyIf { System.getProperty("os.name").startsWith("Windows") }
     inputs.file(packagingJdk.map { "$it/release" })
     outputs.dir(browserRuntime)
     val runtimeOutput = browserRuntime.get().asFile
@@ -200,7 +213,7 @@ val createBrowserRuntime by tasks.registering(Exec::class) {
         check(output.name == "browser-runtime" && intendedBuild.name == "build" && intendedBuild.parentFile.name == "composeApp")
         if (output.exists()) check(output.deleteRecursively())
     }
-    commandLine(packagingJdk.map { "$it/bin/jlink.exe" }.get(), "--module-path", packagingJdk.map { "$it/jmods" }.get(),
+    commandLine(packagingJdk.map { "$it/bin/jlink${if (windowsDesktopHost) ".exe" else ""}" }.get(), "--module-path", packagingJdk.map { "$it/jmods" }.get(),
         "--add-modules", "java.base,java.desktop,java.logging,jdk.crypto.ec,jdk.httpserver", "--strip-debug", "--no-header-files", "--no-man-pages",
         "--output", browserRuntime.get().asFile.absolutePath)
 }
@@ -218,7 +231,11 @@ val prepareBrowserApplicationResources by tasks.registering(Sync::class) {
     from("src/desktopMain/appResources") {
         exclude("common/native-messaging/*.json.template")
     }
-    from(browserLauncherDirectory) { into("windows/native-messaging") }
+    if (windowsDesktopHost) from(browserLauncherDirectory) { into("windows/native-messaging") }
+    else from(rootProject.file("browserNative")) {
+        include("install-unix.py")
+        into("common/native-messaging")
+    }
     into(browserApplicationResources)
 }
 tasks.matching { it.name == "createDistributable" || it.name == "prepareAppResources" || it.name.startsWith("package") }.configureEach {
@@ -242,6 +259,8 @@ compose.desktop {
             modules("jdk.httpserver")
             appResourcesRootDir.set(browserApplicationResources)
             windows { iconFile.set(project.file("src/desktopMain/resources/icons/monica.ico")) }
+            linux { iconFile.set(project.file("src/desktopMain/resources/icons/monica.png")) }
+            macOS { bundleID = "com.monicapass.kmp" }
         }
     }
 }
@@ -249,13 +268,16 @@ compose.desktop {
 // Apply after Compose has assigned its default runtime provider.
 afterEvaluate {
     tasks.withType<org.jetbrains.compose.desktop.application.tasks.AbstractJPackageTask>().configureEach {
-        if (System.getProperty("os.name").startsWith("Windows")) {
-            dependsOn(createBrowserRuntime)
-            dependsOn(prepareBrowserApplicationResources)
-            // Compose does not otherwise invalidate an existing app image when
-            // a separately generated browser launcher changes.
-            inputs.dir(browserApplicationResources).withPropertyName("kmpBrowserApplicationResources")
-            runtimeImage.set(browserRuntime)
+        dependsOn(createBrowserRuntime)
+        dependsOn(prepareBrowserApplicationResources)
+        // Compose does not otherwise invalidate an existing app image when
+        // a separately generated browser launcher changes.
+        inputs.dir(browserApplicationResources).withPropertyName("kmpBrowserApplicationResources")
+        if (!windowsDesktopHost) {
+            dependsOn(prepareUnixBrowserNativeLauncher)
+            inputs.file(unixBrowserLauncherProperties)
+            freeArgs.addAll("--add-launcher", "MonicaBrowserNative=${unixBrowserLauncherProperties.get().asFile.absolutePath}")
         }
+        runtimeImage.set(browserRuntime)
     }
 }

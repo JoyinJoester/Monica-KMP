@@ -11,6 +11,26 @@ import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
 
+internal fun currentDesktopUpdatePlatform(os: String = System.getProperty("os.name"), architecture: String = System.getProperty("os.arch")): UpdatePlatform {
+    require(architecture.lowercase() in setOf("amd64", "x86_64", "arm64", "aarch64")) { "Unsupported desktop architecture" }
+    val arm = architecture.lowercase() in setOf("arm64", "aarch64")
+    return when {
+        os.startsWith("Windows") && !arm -> UpdatePlatform.WINDOWS_X64
+        os == "Linux" -> if (arm) UpdatePlatform.LINUX_ARM64 else UpdatePlatform.LINUX_X64
+        os == "Mac OS X" || os == "Darwin" -> if (arm) UpdatePlatform.MACOS_ARM64 else UpdatePlatform.MACOS_X64
+        else -> error("Unsupported desktop update platform")
+    }
+}
+
+private fun assetArchitecture(name: String): String? {
+    val tokens = Regex("(?<![A-Za-z0-9])(x86_64|x64|amd64|arm64|aarch64|i386|i686|armv7|x86)(?![A-Za-z0-9])")
+        .findAll(name.lowercase()).map { it.value }.toList()
+    val x64 = tokens.any { it in setOf("x64", "x86_64", "amd64") }
+    val arm = tokens.any { it in setOf("arm64", "aarch64") }
+    val other = tokens.any { it in setOf("i386", "i686", "armv7", "x86") }
+    return if (x64 && !arm && !other) "x64" else if (arm && !x64 && !other) "arm64" else null
+}
+
 internal data class UpdateHttpRequest(
     val method: String,
     val url: String,
@@ -69,7 +89,7 @@ private class JvmUpdateHttpTransport(
 class JvmUpdateDelivery internal constructor(
     private val transport: UpdateHttpTransport = JvmUpdateHttpTransport(),
     private val json: Json = Json { ignoreUnknownKeys = true },
-    private val platform: UpdatePlatform = UpdatePlatform.WINDOWS_X64,
+    private val platform: UpdatePlatform = currentDesktopUpdatePlatform(),
 ) : UpdateDelivery {
     override val isAvailable: Boolean = true
 
@@ -111,6 +131,10 @@ class JvmUpdateDelivery internal constructor(
                     !Regex("(?:^|[-_. ])(?:arm64|aarch64|x86|i386)(?:[-_. ]|$)").containsMatchIn(name)
                 UpdatePlatform.ANDROID -> kmp && name.endsWith(".apk") &&
                     (name.contains("universal") || !Regex("(?:arm64|armeabi|x86|aarch64)").containsMatchIn(name))
+                UpdatePlatform.LINUX_X64 -> kmp && name.endsWith(".deb") && assetArchitecture(name) == "x64"
+                UpdatePlatform.LINUX_ARM64 -> kmp && name.endsWith(".deb") && assetArchitecture(name) == "arm64"
+                UpdatePlatform.MACOS_X64 -> kmp && name.endsWith(".dmg") && assetArchitecture(name) == "x64"
+                UpdatePlatform.MACOS_ARM64 -> kmp && name.endsWith(".dmg") && assetArchitecture(name) == "arm64"
             }
             matches && asset.size > 0 && trustedAssetUrl(asset.downloadUrl, "$releaseBase/download/$latestVersion/", asset.name)
         }.singleOrNull()

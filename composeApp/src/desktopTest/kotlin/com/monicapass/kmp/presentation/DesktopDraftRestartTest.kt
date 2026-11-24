@@ -67,7 +67,10 @@ class DesktopDraftRestartTest {
                 "coldBytesUnchanged=true firstNormalExit=${!crash} secondNormalExit=true")
         } finally {
             owned.forEach { if (it.isAlive) { it.destroyForcibly(); check(it.waitFor(15, TimeUnit.SECONDS)) } }
-            readers.values.forEach { reader -> reader.use { val remaining = it.readText(); if (remaining.isNotBlank()) println(remaining) } }
+            readers.forEach { (process, reader) ->
+                try { reader.use { val remaining = it.readText(); if (remaining.isNotBlank()) println(remaining) } }
+                catch (failure: java.io.IOException) { if (process.isAlive) throw failure }
+            }
             check(root.name.startsWith("monica-desktop-draft-restart-"))
             root.deleteRecursively()
         }

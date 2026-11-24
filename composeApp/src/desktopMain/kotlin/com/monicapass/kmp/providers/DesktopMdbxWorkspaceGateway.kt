@@ -12,7 +12,7 @@ import kotlinx.coroutines.*
 import uniffi.mdbx_ffi.MdbxWriteCommand
 
 class DesktopMdbxWorkspaceGateway(private val files: DesktopExchangeFileGateway) : MdbxWorkspaceGateway {
-    override val available = System.getProperty("os.name").startsWith("Windows") && System.getProperty("os.arch") in setOf("amd64", "x86_64")
+    override val available get() = com.monicapass.kmp.mdbx.MdbxNativeRuntime.isAvailable
     override suspend fun choose(create: Boolean): SavedMdbxConnection? {
         val selected = files.chooseFile(create, if (create) "vault.mdbx" else null, listOf(ExchangeFileType("MDBX", listOf("mdbx")))) ?: return null
         val file = if (create && !selected.name.endsWith(".mdbx", true)) java.io.File(selected.parentFile, selected.name + ".mdbx") else selected

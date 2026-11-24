@@ -464,7 +464,10 @@ class NativeMdbxSession(path: Path, private val deviceId: String, private val di
         checkPath(target)
         val attrs = Files.readAttributes(target, BasicFileAttributes::class.java, NOFOLLOW_LINKS)
         if (!attrs.isRegularFile) fail(NativeMdbxFailure.INVALID_PATH)
-        return attrs.fileKey() ?: windowsFileIdentity(target)
+        return attrs.fileKey() ?: if (System.getProperty("os.name").startsWith("Windows")) windowsFileIdentity(target)
+        else try {
+            listOf(Files.getAttribute(target, "unix:dev", NOFOLLOW_LINKS), Files.getAttribute(target, "unix:ino", NOFOLLOW_LINKS))
+        } catch (_: Exception) { fail(NativeMdbxFailure.INVALID_PATH) }
     }
     private fun checkPath(path: Path) {
         var part: Path? = path

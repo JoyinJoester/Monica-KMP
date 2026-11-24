@@ -1,7 +1,7 @@
 package com.monicapass.kmp.browser
 
 import com.monicapass.kmp.platform.SecureSecretStore
-import com.monicapass.kmp.platform.WindowsDpapiSecretStore
+import com.monicapass.kmp.platform.desktopSecureSecretStore
 import java.net.InetAddress
 import java.net.ServerSocket
 import java.net.Socket
@@ -37,7 +37,7 @@ internal class BrowserNativeDescriptor(val version: Int = 2, val port: Int, val 
     override fun toString() = "BrowserNativeDescriptor(<protected>)"
 }
 
-/** One allowlisted extension/native connection in the current Windows user account.
+/** One allowlisted extension/native connection in the current desktop user account.
  * The browser native-host launch contract and protected token form the peer boundary;
  * an arbitrary same-user native process is not independently attested by this channel. */
 internal class BrowserNativePeer internal constructor(
@@ -85,7 +85,7 @@ internal class BrowserNativeChannel(
     private val allowedOrigins: Set<String>,
     private val onMessage: (BrowserNativePeer, JsonObject) -> Unit,
     private val onDisconnected: (BrowserNativePeer) -> Unit,
-    private val secrets: SecureSecretStore = WindowsDpapiSecretStore(),
+    private val secrets: SecureSecretStore = desktopSecureSecretStore(),
     private val nowMillis: () -> Long = System::currentTimeMillis,
 ) : AutoCloseable {
     private val origins = allowedOrigins.toSet().also { require(it.isNotEmpty() && it.all { origin -> origin.matches(Regex("chrome-extension://[a-p]{32}/")) }) }

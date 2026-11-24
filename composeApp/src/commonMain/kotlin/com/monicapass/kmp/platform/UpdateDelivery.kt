@@ -14,7 +14,7 @@ data class UpdateRelease(
         get() = channelAvailable && downloadUrl != null && compareReleaseVersions(latestVersion, currentVersion) > 0
 }
 
-enum class UpdatePlatform { WINDOWS_X64, ANDROID }
+enum class UpdatePlatform { WINDOWS_X64, ANDROID, LINUX_X64, LINUX_ARM64, MACOS_X64, MACOS_ARM64 }
 
 interface UpdateDelivery {
     val isAvailable: Boolean

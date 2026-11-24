@@ -80,6 +80,23 @@ class DesktopWorkspaceProcessLockTest {
         }
     }
 
+    @Test fun hardLinkedLockAliasDoesNotReleaseTheLocalOwnersProcessLock() = withDirectory { directory ->
+        val owner = assertNotNull(DesktopWorkspaceInstance.acquire(directory.toFile()))
+        try {
+            val alias = Files.createDirectory(directory.resolve("hard-link-alias"))
+            Files.createLink(alias.resolve(".instance.lock"), directory.resolve(".instance.lock"))
+            assertNull(DesktopWorkspaceInstance.acquire(alias.toFile()))
+            start("attempt", directory).use { contender ->
+                assertEquals("BUSY", contender.line())
+                contender.assertExitedNormally()
+            }
+        } finally { owner.close(); owner.close() }
+        start("attempt", directory).use { contender ->
+            assertEquals("ACQUIRED_AND_RELEASED", contender.line())
+            contender.assertExitedNormally()
+        }
+    }
+
     private fun start(mode: String, directory: Path): ManagedProcess {
         val executable = File(System.getProperty("java.home"), "bin/${if (System.getProperty("os.name").startsWith("Windows")) "java.exe" else "java"}")
         val classPath = listOf(DesktopWorkspaceProcessLockProbe::class.java, DesktopWorkspaceInstance::class.java, Unit::class.java)

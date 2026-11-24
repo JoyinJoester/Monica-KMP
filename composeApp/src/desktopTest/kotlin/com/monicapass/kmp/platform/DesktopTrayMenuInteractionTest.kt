@@ -44,6 +44,18 @@ class DesktopTrayMenuInteractionTest {
         assertEquals(listOf("fill", "open", "lock", "exit"), actions)
     }
 
+    @Test fun unsupportedSystemFillLeavesOnlyReachableLocalTrayActions() = runDesktopComposeUiTest(width = 208, height = 176) {
+        val actions = mutableListOf<String>()
+        setContent { MonicaResourceProvider(VaultLanguage.ENGLISH) { MonicaTheme(VaultThemeMode.LIGHT) {
+            DesktopTrayMenu({ actions += "fill" }, { actions += "open" }, { actions += "lock" }, { actions += "exit" }, {}, fillSupported = false)
+        } } }
+        onNodeWithTag("desktop_tray_fill").assertDoesNotExist()
+        onNodeWithTag("desktop_tray_open").assertIsFocused().performKeyInput { pressKey(Key.Enter) }
+        onNodeWithTag("desktop_tray_lock").performClick()
+        onNodeWithTag("desktop_tray_exit").performClick()
+        assertEquals(listOf("open", "lock", "exit"), actions)
+    }
+
     @Test fun darkMenuSupportsArrowHomeEndTabEnterAndEscapeWithoutRunningOtherActions() = runDesktopComposeUiTest(width = 208, height = 176) {
         val actions = mutableListOf<String>()
         val visible = mutableStateOf(true)

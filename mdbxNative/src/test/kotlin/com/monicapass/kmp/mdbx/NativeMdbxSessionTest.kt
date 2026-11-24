@@ -21,6 +21,7 @@ class NativeMdbxSessionTest {
     }
 
     @Test fun windowsIdentityDetectsReplacementEvenWithSameSizeAndTimestamp() = fixture { root ->
+        org.junit.Assume.assumeTrue(com.sun.jna.Platform.isWindows())
         val path = root.resolve("identity.bin")
         Files.write(path, byteArrayOf(1, 2, 3))
         val before = windowsFileIdentity(path)

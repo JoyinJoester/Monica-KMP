@@ -23,7 +23,8 @@ import com.monicapass.kmp.platform.DesktopAppLifecycleLock
 import com.monicapass.kmp.platform.DesktopAppFocusObserver
 import com.monicapass.kmp.platform.DesktopSensitiveClipboard
 import com.monicapass.kmp.platform.DesktopExternalAttachmentGateway
-import com.monicapass.kmp.platform.WindowsDpapiSecretStore
+import com.monicapass.kmp.platform.desktopSecureSecretStore
+import com.monicapass.kmp.platform.desktopAppDirectory
 import com.monicapass.kmp.platform.WindowsHelloAuthenticator
 import com.monicapass.kmp.platform.JvmSshKeyGenerator
 import com.monicapass.kmp.platform.NativeMessagingOrigins
@@ -135,7 +136,7 @@ private fun runDesktopApplication(launchRequest: DesktopLaunchRequest, preferenc
                 onExit = { openMain(); appState?.requestDesktopClose(::exitApplication) ?: exitApplication() })
         }
         val browserController = remember(window) {
-            if (com.sun.jna.Platform.isWindows()) com.monicapass.kmp.browser.DesktopBrowserCredentials(window, vaultService, { appState }, ::openMain) else null
+            com.monicapass.kmp.browser.DesktopBrowserCredentials(window, vaultService, { appState }, ::openMain)
         }
         DisposableEffect(browserController) {
             browserController?.start()
@@ -177,9 +178,11 @@ private fun runDesktopApplication(launchRequest: DesktopLaunchRequest, preferenc
             onDispose { drop.close() }
         }
         val helloAuthenticator = remember(window) {
-            WindowsHelloAuthenticator(ownerWindow = { if (window.isDisplayable) com.sun.jna.Native.getWindowID(window) else null })
+            if (com.sun.jna.Platform.isWindows()) WindowsHelloAuthenticator(ownerWindow = {
+                if (window.isDisplayable) com.sun.jna.Native.getWindowID(window) else null
+            }) else com.monicapass.kmp.platform.UnavailableBiometricAuthenticator
         }
-        DisposableEffect(helloAuthenticator) { onDispose { helloAuthenticator.close() } }
+        DisposableEffect(helloAuthenticator) { onDispose { (helloAuthenticator as? AutoCloseable)?.close() } }
         androidx.compose.runtime.CompositionLocalProvider(com.monicapass.kmp.ui.desktop.LocalDesktopToolOwner provides window) {
         App(
             vaultService,
@@ -188,7 +191,7 @@ private fun runDesktopApplication(launchRequest: DesktopLaunchRequest, preferenc
             nowEpochMillis = System::currentTimeMillis,
             lifecycleLock = lifecycleLock,
             biometricAuthenticator = helloAuthenticator,
-            secureSecretStore = remember { WindowsDpapiSecretStore() },
+            secureSecretStore = remember { desktopSecureSecretStore() },
             sensitiveClipboard = sensitiveClipboard,
             externalAttachmentGateway = externalAttachmentGateway,
             localKeePassGateway = remember(fileGateway) { com.monicapass.kmp.providers.DesktopLocalKeePassGateway(fileGateway) },
@@ -232,10 +235,5 @@ private fun defaultVaultFile(): File {
 private fun defaultAttachmentDirectory(): File = File(defaultAppDirectory(), "attachments")
 
 private fun defaultAppDirectory(): File {
-    System.getProperty("monica.kmp.dataDir")?.takeIf(String::isNotBlank)?.let { return File(it) }
-    val baseDirectory = System.getenv("APPDATA")
-        ?.takeIf(String::isNotBlank)
-        ?.let(::File)
-        ?: File(System.getProperty("user.home"), ".monica-kmp")
-    return File(baseDirectory, "Monica Pass")
+    return desktopAppDirectory()
 }

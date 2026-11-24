@@ -124,7 +124,8 @@ class DesktopGlobalFillController(
     private val hotkey = WindowsGlobalHotkey(::showFill)
     private val tray = DesktopFillTray(onShowFill = ::showFill, onOpenMonica = { onEdt { dismiss(); onOpenMain() } },
         onLock = { onEdt { dismiss(); onLock() } }, onExit = { onEdt { dismiss(); onExit() } },
-        onInteractionStart = { captureTrayTarget() }, onShowMenu = if (com.sun.jna.Platform.isWindows()) null else ::showTrayMenu)
+        onInteractionStart = { captureTrayTarget() }, onShowMenu = if (com.sun.jna.Platform.isWindows()) null else ::showTrayMenu,
+        fillSupported = com.sun.jna.Platform.isWindows())
     private var popup: JDialog? = null
     private var popupFocus: WindowAdapter? = null
     private var uiUnlocked by mutableStateOf(false)
@@ -140,6 +141,7 @@ class DesktopGlobalFillController(
     fun start() {
         if (!started.compareAndSet(false, true) || closed.get()) return
         onEdt { if (!closed.get()) tray.start() }
+        if (!com.sun.jna.Platform.isWindows()) return
         scope.launch {
             shortcutMutex.withLock {
                 val requested = withContext(Dispatchers.IO) { shortcutStore.read() } ?: GlobalFillShortcut.DEFAULT
@@ -254,7 +256,7 @@ class DesktopGlobalFillController(
                             if (current()) { closePopup(); showPicker(target, anchor = anchor) }
                         }, onOpenMonica = { action(onOpenMain) }, onLock = { action(onLock) },
                             onExit = { action(onExit) }, onDismiss = { if (current()) dismiss() },
-                            modifier = Modifier.background(popupColor))
+                            modifier = Modifier.background(popupColor), fillSupported = com.sun.jna.Platform.isWindows())
                     }
                 }
             }
