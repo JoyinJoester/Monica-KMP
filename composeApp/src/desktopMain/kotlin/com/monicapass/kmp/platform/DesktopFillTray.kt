@@ -67,7 +67,7 @@ class DesktopFillTray internal constructor(
             }
             val trayIcon = TrayIcon(createIcon(), labels.tooltip.take(128), popup).apply {
                 isImageAutoSize = true
-                addActionListener { dispatch(Action.SHOW_FILL) }
+                addActionListener { dispatch(Action.OPEN) }
                 addMouseListener(object : MouseAdapter() {
                     private var menuShownOnPress = false
                     override fun mousePressed(event: MouseEvent) {

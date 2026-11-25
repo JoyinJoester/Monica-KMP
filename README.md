@@ -4,6 +4,8 @@ Monica KMP 是独立的 Kotlin Multiplatform 客户端，以 Monica Android 的�
 
 ## 当前状态
 
+2026-11-25 修复 Windows 关闭到托盘后默认激活无法恢复主窗口：恢复同步 Compose 与原生窗口状态并保留最大化、模态确认与截图保护。55 项相关桌面回归、20 次生产托盘 listener 恢复和 8 次直接 EXE 最小化／恢复通过，Windows 分发包已更新；黑缩略图可能由截图保护产生，重复启动唤回与通用渲染卡死未在本次解决。见 [Windows 窗口恢复验证](docs/verification/windows-window-restore-20261125.md)。
+
 2026-11-24 增加 Linux 与 macOS 桌面适配：共享 Compose UI 与本地加密库沿用现有实现，MDBX 根据宿主构建并校验 `.so`／`.dylib`，浏览器 v2 使用 jpackage 生成的 Unix 原生 stdio 入口。Linux 使用 Secret Service（`secret-tool`），macOS 使用原生 Keychain API 保存浏览器连接材料；provider 不可用时不会退回明文文件。Linux 已完成分发包、合成库冷恢复与相关回归；全量回归和原生退出仍有遗留问题，实测范围见 [Unix 桌面验证](docs/verification/kmp-unix-desktop-20261124.md)。macOS 按用户要求未构建或运行测试，ARM64 也未实测。
 
 2026-11-24 当前源码包含单篇笔记编辑／阅读／源码预览工作台、M3E 分组工具与大字号适配，以及 Windows 全局填充选择器和资源预算修复。同一篇笔记支持左右或上下源码预览分屏。最终笔记改动的 70 项相关桌面测试、Windows 分发打包和 Android 共享编译通过；这不是全项目或完整原生平台验收。见 [笔记 M3E 验证](docs/verification/kmp-note-m3e-20261124.md)、[单篇笔记与全局填充](docs/verification/kmp-single-note-global-fill-20261124.md)和[Windows 性能记录](docs/verification/windows-performance-20261124.md)。

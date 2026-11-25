@@ -1,0 +1,186 @@
+{
+  "date": "2026-11-25",
+  "baselineCommit": "4ff0935552df5dd527f3872bd8c8214d7446faca",
+  "confirmedCause": "Default tray activation opened global fill while the main window stayed hidden.",
+  "changes": [
+    "Default tray activation opens main window.",
+    "Guarded EDT restore updates Compose and native visibility/minimized state, retains maximized state, reapplies current capture protection, and focuses existing owned modal confirmation.",
+    "Closed/disposed restorer rejects queued requests."
+  ],
+  "regression": {
+    "run": "restore-green04",
+    "tests": 55,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0,
+    "suites": [
+      {
+        "name": "com.monicapass.kmp.platform.DesktopAppFocusObserverTest",
+        "tests": 3,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0
+      },
+      {
+        "name": "com.monicapass.kmp.platform.DesktopFillTrayTest",
+        "tests": 5,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0
+      },
+      {
+        "name": "com.monicapass.kmp.platform.DesktopGlobalFillPolicyTest",
+        "tests": 8,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0
+      },
+      {
+        "name": "com.monicapass.kmp.platform.DesktopGlobalFillSessionInteractionTest",
+        "tests": 1,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0
+      },
+      {
+        "name": "com.monicapass.kmp.platform.DesktopLifecycleLockControllerTest",
+        "tests": 5,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0
+      },
+      {
+        "name": "com.monicapass.kmp.platform.DesktopMainWindowRestorerTest",
+        "tests": 3,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0
+      },
+      {
+        "name": "com.monicapass.kmp.platform.DesktopTrayMenuInteractionTest",
+        "tests": 5,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0
+      },
+      {
+        "name": "com.monicapass.kmp.platform.DesktopWorkspaceInstanceTest",
+        "tests": 1,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0
+      },
+      {
+        "name": "com.monicapass.kmp.platform.DesktopWorkspacePreferencesTest",
+        "tests": 9,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0
+      },
+      {
+        "name": "com.monicapass.kmp.platform.DesktopWorkspaceProcessLockTest",
+        "tests": 4,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0
+      },
+      {
+        "name": "com.monicapass.kmp.platform.globalfill.GlobalFillPickerInteractionTest",
+        "tests": 11,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0
+      }
+    ],
+    "combinedBuildExitCode": 1,
+    "combinedBuildSeconds": 296.2590064,
+    "interruption": "Client disconnected after tests and before packaging."
+  },
+  "package": {
+    "exitCode": 0,
+    "activeProcessorCount": 2,
+    "packageOnly": true,
+    "elapsedSeconds": 27.7576105,
+    "maxHeapMiB": 1024,
+    "reusedVerifiedCompilation": true,
+    "maxWorkers": 1,
+    "frozenInputCount": 1495,
+    "inputManifestsEqual": true,
+    "packagedRestorerMatchesTestedClass": true,
+    "artifacts": {
+      "Monica KMP.exe": "d5fa1043b7a0f9477801b19e3306690bb3cf3beefc755dcb7dd736b2032c105f",
+      "app/composeApp-desktop-379dc4d51cc628d7adfb9d88d7cc1c56.jar": "f0c7cdf78e068ffb2f1145aba01acbf5163286ae50703068d438ae1762786635"
+    }
+  },
+  "nativeTrayProbe": {
+    "run": "final01",
+    "isolatedSyntheticData": true,
+    "driver": "Packaged application JARs on matching host JDK17 with agent dispatch through production AWT TrayIcon listeners, including mousePressed before default action; not Explorer mouse double-click.",
+    "hiddenDefaultRestore": true,
+    "explicitOpenRestore": true,
+    "minimizeDefaultRestoreCycles": 20,
+    "maximizedPreservedCycles": 10,
+    "allVisibleResponsiveNonIconic": true,
+    "captureAffinityAll": 17
+  },
+  "nativeExecutableProbe": {
+    "run": "native-final02",
+    "isolatedSyntheticData": true,
+    "directPackagedExe": true,
+    "minimizeRestoreCycles": 8,
+    "allVisibleResponsiveNonIconic": true,
+    "captureAffinityAll": 17
+  },
+  "sourceSha256": {
+    "composeApp/src/desktopMain/kotlin/com/monicapass/kmp/Main.kt": "f00d8fa006ab9745467a249267c8bff7542164b44695bcdcc9128d93b3aaa59d",
+    "composeApp/src/desktopMain/kotlin/com/monicapass/kmp/platform/DesktopFillTray.kt": "8fe8ff9a81a4fc109a03bf94fceaa8be2b0b4f1b87636299ea4041fa93311a62",
+    "composeApp/src/desktopMain/kotlin/com/monicapass/kmp/platform/DesktopMainWindowRestorer.kt": "f5dd0d1d467f4f319b3e45e5d1b5392e1aa07d906850068aaad88d9c9e8eed70",
+    "composeApp/src/desktopTest/kotlin/com/monicapass/kmp/platform/DesktopFillTrayTest.kt": "e6879028baa44b89e44d65e9954ea847e94006f86db021ab895ffc49673b8e0b",
+    "composeApp/src/desktopTest/kotlin/com/monicapass/kmp/platform/DesktopMainWindowRestorerTest.kt": "10a5ac8cb1879c665fb4170b70f159cfa4c56c8d3c4f3de30d4268a57eb326f1"
+  },
+  "limitations": [
+    "Black thumbnails can be expected with WDA_EXCLUDEFROMCAPTURE; capture protection remains enabled when policy requires it.",
+    "No general rendering/EDT deadlock reproduced.",
+    "Second application launch still reports an existing instance instead of waking its main window.",
+    "No new Android, Linux or macOS validation in this desktop-only fix.",
+    "Native probes use isolated locked/synthetic data, not the user vault."
+  ],
+  "attempts": [
+    {
+      "run": "restore-red01",
+      "outcome": "New default tray regression failed as expected against old production code."
+    },
+    {
+      "run": "restore-green01",
+      "outcome": "Client disconnected; no completed regression result."
+    },
+    {
+      "run": "restore-green02",
+      "outcome": "Memory preflight rejected build; not started."
+    },
+    {
+      "run": "restore-green03",
+      "outcome": "2GiB heap saturated with repeated GC; only own Gradle daemon stopped, logs retained."
+    },
+    {
+      "run": "restore-green04",
+      "outcome": "55 tests passed; combined command disconnected before package."
+    },
+    {
+      "run": "restore-package05",
+      "outcome": "Memory preflight rejected package; not started."
+    },
+    {
+      "run": "restore-package06",
+      "outcome": "Package successful using unchanged tested compilation."
+    }
+  ],
+  "cleanup": {
+    "testProcessTreesStopped": true,
+    "userDataPreserved": true,
+    "otherTaskDaemonsPreserved": true,
+    "windowsBuildGarbage": "Earlier recursive cleanup attempts rejected by automatic approval review with blocked by policy; about 2.70GB remains. No bypass attempted.",
+    "distributionRetained": true,
+    "rawDiagnosticEvidenceRetainedLocally": true
+  }
+}

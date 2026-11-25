@@ -12,6 +12,27 @@ import kotlin.test.*
 
 /** Fake tray backend: no OS tray icon or native window is installed by these tests. */
 class DesktopFillTrayTest {
+    @Test fun defaultTrayActivationOpensTheMainWindowWhileFillRemainsInTheMenu() {
+        if (GraphicsEnvironment.isHeadless()) return
+        val backend = Backend(true)
+        val actions = mutableListOf<String>()
+        val tray = DesktopFillTray(DesktopFillTrayLabels(), { actions += "fill" }, { actions += "open" },
+            {}, {}, {}, backend)
+        try {
+            assertTrue(tray.start())
+            val icon = assertNotNull(backend.icon)
+            EventQueue.invokeAndWait {
+                icon.actionListeners.forEach { it.actionPerformed(ActionEvent(icon, ActionEvent.ACTION_PERFORMED, "restore-hidden-main")) }
+            }
+            assertEquals(listOf("open"), actions)
+            EventQueue.invokeAndWait {
+                val fill = icon.popupMenu.getItem(0)
+                fill.actionListeners.forEach { it.actionPerformed(ActionEvent(fill, ActionEvent.ACTION_PERFORMED, "explicit-fill")) }
+            }
+            assertEquals(listOf("open", "fill"), actions)
+        } finally { tray.close() }
+    }
+
     @Test fun unsupportedTrayDoesNotPublishAnIconAndClosingIsIdempotent() {
         val backend = Backend(false)
         val tray = DesktopFillTray(DesktopFillTrayLabels(), {}, {}, {}, {}, {}, backend)
@@ -41,7 +62,7 @@ class DesktopFillTrayTest {
                     item.actionListeners.forEach { it.actionPerformed(ActionEvent(item, ActionEvent.ACTION_PERFORMED, "synthetic-menu")) }
                 }
             }
-            assertEquals(listOf("fill", "fill", "open", "lock", "exit"), actions)
+            assertEquals(listOf("open", "fill", "open", "lock", "exit"), actions)
             tray.close()
             EventQueue.invokeAndWait {
                 icon.actionListeners.forEach { it.actionPerformed(ActionEvent(icon, ActionEvent.ACTION_PERFORMED, "stale-default")) }
@@ -78,7 +99,7 @@ class DesktopFillTrayTest {
         val backend = Backend(true)
         val actions = mutableListOf<String>()
         val anchors = mutableListOf<Point>()
-        val tray = DesktopFillTray(DesktopFillTrayLabels(), { actions += "fill" }, {}, {}, {},
+        val tray = DesktopFillTray(DesktopFillTrayLabels(), { actions += "fill" }, { actions += "open" }, {}, {},
             { actions += "capture" }, backend, onShowMenu = { actions += "menu"; anchors += it },
             menuAnchor = { point -> Point(point) })
         try {
@@ -100,7 +121,7 @@ class DesktopFillTrayTest {
                 click(false, false, MouseEvent.BUTTON1, Point(300, 500))
                 icon.actionListeners.forEach { it.actionPerformed(ActionEvent(icon, ActionEvent.ACTION_PERFORMED, "synthetic-default")) }
             }
-            assertEquals(listOf("capture", "menu", "capture", "menu", "capture", "menu", "capture", "fill"), actions)
+            assertEquals(listOf("capture", "menu", "capture", "menu", "capture", "menu", "capture", "open"), actions)
             assertEquals(listOf(Point(1400, 1000), Point(500, 700), Point(-580, 430)), anchors)
             tray.updateLabels(DesktopFillTrayLabels(tooltip = "Monica · Ctrl+Alt+Space"))
             assertEquals("Monica · Ctrl+Alt+Space", icon.toolTip)

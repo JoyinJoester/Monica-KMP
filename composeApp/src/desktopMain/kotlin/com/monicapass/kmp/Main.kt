@@ -121,14 +121,21 @@ private fun runDesktopApplication(launchRequest: DesktopLaunchRequest, preferenc
         state = windowState,
         visible = mainVisible,
     ) {
+        val mainRestorer = remember(window) {
+            com.monicapass.kmp.platform.DesktopMainWindowRestorer(window,
+                protectWindow = {
+                    setPlatformScreenCaptureProtection(window,
+                        appState?.let { !it.isUnlocked || it.screenshotProtectionEnabled } ?: true)
+                },
+                onShowRequested = { mainVisible = true; windowState.isMinimized = false })
+        }
+        DisposableEffect(mainRestorer) { onDispose { mainRestorer.close() } }
         DisposableEffect(window) {
             window.iconImages = DesktopMonicaIcon.sizes
             onDispose { }
         }
         fun openMain() {
-            mainVisible = true
-            windowState.isMinimized = false
-            javax.swing.SwingUtilities.invokeLater { window.toFront(); window.requestFocus() }
+            mainRestorer.restore()
         }
         val fillController = remember(window) {
             DesktopGlobalFillController(window, preferences, defaultAppDirectory(), { appState },
