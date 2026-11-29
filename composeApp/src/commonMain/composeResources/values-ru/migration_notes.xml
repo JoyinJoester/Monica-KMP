@@ -52,7 +52,7 @@
     <string name="migration_notes_note_mode_preview">Просмотр</string>
     <string name="migration_notes_note_placeholder">Напишите что-нибудь...</string>
     <string name="migration_notes_note_tags_placeholder">Тег1, Тег2</string>
-    <string name="migration_notes_notes_delete_selected_confirm">Удалить %d выбранных заметок?</string>
+    <string name="migration_notes_notes_delete_selected_confirm">Удалить %1$d выбранных заметок?</string>
     <string name="migration_notes_photo_file_missing_or_empty">Файл не существует или пуст</string>
     <string name="migration_notes_remove">Удалить</string>
     <string name="migration_notes_remove_from_favorites">Из избранного</string>

@@ -49,7 +49,7 @@
     <string name="qs_lang_german">Deutsch</string>
     <string name="qs_lang_spanish">Español</string>
     <string name="qs_lang_french">Français</string>
-    <string name="local_recovery_save_failed">Could not safely save the master password. Original data has been preserved.</string>
+    <string name="local_recovery_save_failed">マスターパスワードを安全に保存できませんでした。オリジナルデータは保存されています。</string>
     <string name="security_question_born_city">生まれた市区町村はどこですか？</string>
     <string name="security_question_childhood_food">子どもの頃に好きだった食べ物は何ですか？</string>
     <string name="security_question_first_car">初めての車の車種は何ですか？</string>

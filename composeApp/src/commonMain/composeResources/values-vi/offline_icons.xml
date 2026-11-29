@@ -1,0 +1,8 @@
+<resources>
+    <string name="offline_icon_emoji">Dùng emoji</string>
+    <string name="offline_icon_emoji_hint">Nhập một emoji</string>
+    <string name="offline_icon_emoji_support">Một emoji được lưu cùng mục này, không cần gói biểu tượng bổ sung.</string>
+    <string name="offline_icon_emoji_invalid">Chỉ nhập đúng một emoji.</string>
+    <string name="offline_icon_clear">Sử dụng biểu tượng tự động</string>
+    <string name="offline_icon_attribution">Stratum Auth v1.4.0 · GPL-3.0. Tên thương hiệu và logo thuộc về chủ sở hữu tương ứng của họ.</string>
+</resources>

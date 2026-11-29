@@ -1,0 +1,6 @@
+<resources>
+    <string name="android_backup_title">Android バックアップ交換</string>
+    <string name="android_backup_detail">暗号化された Android ZIP バックアップを使用して、パスワード、メモ、OTP、カード、フォルダー、リンク、履歴、ゴミ箱、ポータブル添付ファイルを交換します。インポートにはレビューが必要です。元のプラットフォーム資産は、ローカルで有効にしなくても暗号化されて保持されます。エクスポートでは V2 (600,000 反復) を使用します。 V1 は古いクライアントで利用できます。</string>
+    <string name="android_backup_export">暗号化された Android バックアップをエクスポートする</string>
+    <string name="android_backup_legacy_export">古い Android クライアント用の V1 のエクスポート (100,000 回の反復)</string>
+</resources>

@@ -1,0 +1,4 @@
+<resources>
+    <string name="embedded_wallet_detail_title">Информация о кошельке</string>
+    <string name="embedded_wallet_detail_export_failed">Не удалось сохранить вложение. Пожалуйста, попробуйте еще раз.</string>
+</resources>

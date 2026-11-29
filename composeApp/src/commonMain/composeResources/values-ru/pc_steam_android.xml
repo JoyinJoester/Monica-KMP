@@ -56,7 +56,7 @@
     <string name="steam_empty_field">Недоступно</string>
     <string name="steam_empty_message">Добавьте локальный аккаунт Steam, чтобы видеть коды и подтверждения.</string>
     <string name="steam_empty_title">Нет аккаунта Steam</string>
-    <string name="steam_id_label">Steam ID</string>
+    <string name="steam_id_label">Steam Идентификатор</string>
     <string name="steam_import_button">Импорт</string>
     <string name="steam_import_failed">Импорт Steam не удался</string>
     <string name="steam_invalid_qr_link">Недействительная QR-ссылка Steam</string>

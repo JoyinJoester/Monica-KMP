@@ -1,0 +1,6 @@
+<resources>
+    <string name="android_backup_title">Trao đổi sao lưu Android</string>
+    <string name="android_backup_detail">Trao đổi mật khẩu, ghi chú, OTP, thẻ, thư mục, liên kết, lịch sử, thùng rác và tệp đính kèm di động bằng cách sử dụng bản sao lưu ZIP Android được mã hóa. Nhập khẩu yêu cầu xem xét. Tài sản nền tảng ban đầu được giữ lại mã hóa mà không cần kích hoạt chúng cục bộ. Xuất sử dụng V2 (600.000 lần lặp); V1 có sẵn cho khách hàng lớn tuổi.</string>
+    <string name="android_backup_export">Xuất bản sao lưu Android được mã hóa</string>
+    <string name="android_backup_legacy_export">Xuất V1 cho máy khách Android cũ hơn (100.000 lần lặp)</string>
+</resources>

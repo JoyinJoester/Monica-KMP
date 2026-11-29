@@ -1,6 +1,6 @@
 <resources>
     <string name="local_settings_platform">Платформа</string>
-    <string name="local_settings_platform_value">Android / Desktop · Compose Multiplatform</string>
+    <string name="local_settings_platform_value">Android / Desktop · Создание мультиплатформы</string>
     <string name="local_settings_theme_detail">Выберите оформление на этом устройстве.</string>
     <string name="local_settings_selected">Выбрано</string>
     <string name="local_settings_capabilities_summary">Биометрия, защита экрана и возможности устройства</string>

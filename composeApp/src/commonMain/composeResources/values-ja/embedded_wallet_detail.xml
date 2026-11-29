@@ -1,0 +1,4 @@
+<resources>
+    <string name="embedded_wallet_detail_title">ウォレット情報</string>
+    <string name="embedded_wallet_detail_export_failed">添付ファイルを保存できませんでした。もう一度試してください。</string>
+</resources>

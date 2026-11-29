@@ -1,0 +1,8 @@
+<resources>
+    <string name="offline_icon_emoji">Использовать эмодзи</string>
+    <string name="offline_icon_emoji_hint">Введите один эмодзи</string>
+    <string name="offline_icon_emoji_support">Один эмодзи сохраняется вместе с записью, дополнительный набор значков не нужен.</string>
+    <string name="offline_icon_emoji_invalid">Введите ровно один эмодзи.</string>
+    <string name="offline_icon_clear">Использовать автоматический значок</string>
+    <string name="offline_icon_attribution">Stratum Auth v1.4.0 · GPL-3.0. Названия брендов и логотипы принадлежат их владельцам.</string>
+</resources>

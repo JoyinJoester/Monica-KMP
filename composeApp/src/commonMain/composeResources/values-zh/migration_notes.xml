@@ -52,7 +52,7 @@
     <string name="migration_notes_note_mode_preview">预览</string>
     <string name="migration_notes_note_placeholder">记点什么...</string>
     <string name="migration_notes_note_tags_placeholder">标签1, 标签2</string>
-    <string name="migration_notes_notes_delete_selected_confirm">确定要删除选中的 %d 条笔记吗？</string>
+    <string name="migration_notes_notes_delete_selected_confirm">确定要删除选中的 %1$d 条笔记吗？</string>
     <string name="migration_notes_photo_file_missing_or_empty">文件不存在或为空</string>
     <string name="migration_notes_remove">移除</string>
     <string name="migration_notes_remove_from_favorites">取消收藏</string>

@@ -16,7 +16,7 @@
     <string name="kmp_send_login">登录</string>
     <string name="kmp_send_security_title">安全说明</string>
     <string name="kmp_send_security_description">主密码只用于派生 Bitwarden 加密密钥，不会被保存。令牌、保险库密钥与 Send 缓存均存放在 Monica 的加密保险库中。</string>
-    <string name="kmp_send_captcha_response">Captcha response</string>
+    <string name="kmp_send_captcha_response">验证码结果</string>
     <string name="kmp_send_captcha_site_key">Captcha 站点密钥：%1$s</string>
     <string name="kmp_send_two_factor_title">两步验证</string>
     <string name="kmp_send_verification_method">验证方式</string>

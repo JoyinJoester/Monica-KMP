@@ -52,7 +52,7 @@
     <string name="migration_notes_note_mode_preview">Xem trước</string>
     <string name="migration_notes_note_placeholder">Viết một cái gì đó...</string>
     <string name="migration_notes_note_tags_placeholder">Thẻ1, Thẻ2</string>
-    <string name="migration_notes_notes_delete_selected_confirm">Bạn có chắc muốn xóa %d ghi chú đã chọn không?</string>
+    <string name="migration_notes_notes_delete_selected_confirm">Bạn có chắc muốn xóa %1$d ghi chú đã chọn không?</string>
     <string name="migration_notes_photo_file_missing_or_empty">Tệp không tồn tại hoặc rỗng</string>
     <string name="migration_notes_remove">Di dời</string>
     <string name="migration_notes_remove_from_favorites">Xóa khỏi yêu thích</string>

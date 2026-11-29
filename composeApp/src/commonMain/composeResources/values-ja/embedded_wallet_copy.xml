@@ -1,0 +1,11 @@
+<resources>
+    <string name="embedded_wallet_copy_card">コピーカード</string>
+    <string name="embedded_wallet_copy_document">ドキュメントのコピー</string>
+    <string name="embedded_wallet_copy_card_search">カード名・銀行名・末尾の番号で検索</string>
+    <string name="embedded_wallet_copy_results">検索結果：%1$d</string>
+    <string name="embedded_wallet_copy_local">Monica ローカル</string>
+    <string name="embedded_wallet_copy_note">メモをコピー</string>
+    <string name="embedded_wallet_independent_assets">独立したコピー · %1$d 添付ファイル</string>
+    <string name="embedded_wallet_copy_existing">既存の項目をコピーします</string>
+    <string name="embedded_wallet_copy_empty">ご当地アイテムがありません</string>
+</resources>

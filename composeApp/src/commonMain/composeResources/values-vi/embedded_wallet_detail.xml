@@ -1,0 +1,4 @@
+<resources>
+    <string name="embedded_wallet_detail_title">Thông tin ví</string>
+    <string name="embedded_wallet_detail_export_failed">Không thể lưu phần đính kèm. Vui lòng thử lại.</string>
+</resources>

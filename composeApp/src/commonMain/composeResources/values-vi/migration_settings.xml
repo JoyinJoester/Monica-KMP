@@ -49,7 +49,7 @@
     <string name="qs_lang_german">Deutsch</string>
     <string name="qs_lang_spanish">Español</string>
     <string name="qs_lang_french">Français</string>
-    <string name="local_recovery_save_failed">Could not safely save the master password. Original data has been preserved.</string>
+    <string name="local_recovery_save_failed">Không thể lưu mật khẩu chính một cách an toàn. Dữ liệu gốc đã được bảo tồn.</string>
     <string name="security_question_born_city">Bạn sinh ra ở thành phố nào?</string>
     <string name="security_question_childhood_food">Món ăn yêu thích thời thơ ấu của bạn là gì?</string>
     <string name="security_question_first_car">Chiếc ô tô đầu tiên của bạn là mẫu nào?</string>

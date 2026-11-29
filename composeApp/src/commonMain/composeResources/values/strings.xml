@@ -695,10 +695,10 @@
     <string name="your_support_message">Your support is my motivation to keep developing!</string>
 
     <!-- SSO -->
-    <string name="sso_login_title">第三方账号登录</string>
-    <string name="sso_login_btn">登录</string>
-    <string name="use_sso">使用</string>
-    <string name="sso_ref_account">关联账号</string>
+    <string name="sso_login_title">Third-party sign-in</string>
+    <string name="sso_login_btn">Sign in</string>
+    <string name="use_sso">Use</string>
+    <string name="sso_ref_account">Linked account</string>
     <string name="thank_you_title">Thank you for using Monica Password Manager!</string>
     <string name="thank_you_message">Hope it brings security and convenience to your digital life.</string>
     <string name="storage_permission_needed">Storage permission is required to save images</string>
@@ -2653,30 +2653,30 @@
 
     <!-- Monica Plus -->
     <string name="monica_plus_title">Monica plus</string>
-    <string name="monica_plus_card_desc">求各位股东入资，月收益10块，买不起token了，要饿死了😭😭😭😭</string>
-    <string name="click_to_pay">点击付款</string>
-    <string name="monica_plus_features_title">Plus 功能</string>
-    <string name="monica_plus_features_placeholder">更多功能敬请期待...</string>
-    <string name="payment_page_title">支持作者</string>
-    <string name="payment_qr_code_title">收款二维码</string>
-    <string name="free_donation_toggle">自由打赏</string>
+    <string name="monica_plus_card_desc">With Monica Pass, you can activate Monica Plus for free — just tap the activate button. If you can, please support Monica's development.</string>
+    <string name="click_to_pay">Pay now</string>
+    <string name="monica_plus_features_title">Plus features</string>
+    <string name="monica_plus_features_placeholder">More features coming soon...</string>
+    <string name="payment_page_title">Support the author</string>
+    <string name="payment_qr_code_title">Payment QR code</string>
+    <string name="free_donation_toggle">Custom amount</string>
     <string name="payment_kofi_link">ko-fi.com/joyinjoester</string>
-    <string name="payment_paid_button">我已付款，激活plus</string>
+    <string name="payment_paid_button">I've paid — activate Plus</string>
 
     <!-- Saison Plus Copy -->
     <string name="plus_title">Monica Plus</string>
-    <string name="plus_subtitle_active">已激活</string>
-    <string name="plus_subtitle_inactive">支持开发</string>
-    <string name="plus_description">求各位股东入资，月收益10块，买不起token了，要饿死了😭😭😭😭</string>
-    <string name="plus_activation_title">Plus 状态</string>
-    <string name="plus_status_activated">已激活</string>
-    <string name="plus_payment_button">点击付款</string>
-    <string name="plus_features_title">Plus 功能</string>
-    <string name="plus_feature_unlocked">已解锁</string>
-    <string name="plus_feature_locked">需要 Plus</string>
-    <string name="cd_back">返回</string>
-    <string name="plus_thank_you">感谢您的支持！</string>
-    <string name="plus_payment_links_title">支付链接</string>
+    <string name="plus_subtitle_active">Activated</string>
+    <string name="plus_subtitle_inactive">Support development</string>
+    <string name="plus_description">With Monica Pass, you can activate Monica Plus for free — just tap the activate button. If you can, please support Monica's development.</string>
+    <string name="plus_activation_title">Plus status</string>
+    <string name="plus_status_activated">Activated</string>
+    <string name="plus_payment_button">Pay now</string>
+    <string name="plus_features_title">Plus features</string>
+    <string name="plus_feature_unlocked">Unlocked</string>
+    <string name="plus_feature_locked">Requires Plus</string>
+    <string name="cd_back">Back</string>
+    <string name="plus_thank_you">Thank you for your support!</string>
+    <string name="plus_payment_links_title">Payment links</string>
 
     <!-- TOTP Association -->
     <string name="association_options">Association Options</string>
@@ -4010,8 +4010,8 @@
     <string name="qs_next">Next</string>
     <string name="qs_skip">Skip</string>
     <string name="qs_previous">Previous</string>
-    <string name="qs_welcome_heading">Monica has a lot of settings. Want a quick setup walkthrough?</string>
-    <string name="qs_welcome_description">We'll cover only the settings that matter most at first. You can skip or reopen this later.</string>
+    <string name="qs_welcome_heading">Make Monica your own</string>
+    <string name="qs_welcome_description">Choose a layout, set up protection, and bring your data. You can revisit this guide in Settings.</string>
     <string name="qs_language_selection">Language</string>
     <string name="qs_collapse">Collapse</string>
     <string name="qs_change">Change</string>
@@ -4027,7 +4027,7 @@
     <string name="qs_completed">Completed</string>
     <string name="qs_go_setup">Go setup</string>
     <string name="qs_biometric">Biometric verification</string>
-    <string name="qs_biometric_desc">Enable to unlock faster with fingerprint or face</string>
+    <string name="qs_biometric_desc">Verify your identity to enable faster unlocking with fingerprint or face</string>
     <string name="qs_security_questions">Security questions</string>
     <string name="qs_security_questions_set">Already set, used to verify identity when you forget your master password</string>
     <string name="qs_security_questions_unset">Easier to recover if you forget your master password</string>
