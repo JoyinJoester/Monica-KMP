@@ -48,7 +48,7 @@ class DesktopMouseAndLayoutInteractionTest {
     @Test fun realWalletDetailPaneResizesAndReturnsThroughCompactNavigation() =
         checkRealPageResizableDetail(VaultDestination.WALLET, wallet("a", "Synthetic pane wallet"))
 
-    @Test fun realAuthenticatorDetailPaneResizesAndReturnsThroughCompactNavigation() =
+    @Test fun realAuthenticatorEditorPaneResizesAndReturnsThroughCompactNavigation() =
         checkRealPageResizableDetail(VaultDestination.AUTHENTICATOR, authenticator("a", "Synthetic pane OTP"))
 
     @Test fun controlAndShiftClicksDoNotAlsoRunThePrimaryClickAndDoubleClickUsesItsOwnAction() = runComposeUiTest {
@@ -106,7 +106,7 @@ class DesktopMouseAndLayoutInteractionTest {
         assertContentEquals(original, fixture.vaultFile.readBytes())
     }
 
-    @Test fun desktopDoubleClickOpensTheActualEditorOnEachLocalPage() {
+    @Test fun desktopEditorActivationRespectsEachLocalPageInteraction() {
         val entries = listOf(password("p", "Synthetic password"))
         val items = listOf(note("n", "Synthetic note"), wallet("w", "Synthetic wallet"), authenticator("a", "Synthetic authenticator"))
         listOf(VaultDestination.PASSWORDS to "Synthetic password", VaultDestination.NOTES to "Synthetic note",
@@ -118,6 +118,12 @@ class DesktopMouseAndLayoutInteractionTest {
                 // the stable page rather than resolving the removed row for click two.
                 val position = onNode(hasText(title) and hasClickAction()).fetchSemanticsNode().boundsInRoot.center
                 onRoot().performMouseInput { doubleClick(position) }
+                if (destination == VaultDestination.AUTHENTICATOR) {
+                    waitForIdle()
+                    assertFalse(state.isSecondaryEditorOpen)
+                    onRoot().performMouseInput { click(position, button = MouseButton.Secondary) }
+                    onNode(hasText("Edit") and hasAnyAncestor(isPopup())).performClick()
+                }
                 waitUntil(timeoutMillis = 15_000) { if (destination == VaultDestination.PASSWORDS) state.isAddDialogOpen else state.isSecondaryEditorOpen }
                 if (destination == VaultDestination.PASSWORDS) {
                     onNodeWithTag("password_editor_save").assertExists()
@@ -205,15 +211,13 @@ class DesktopMouseAndLayoutInteractionTest {
         onNodeWithText("Grid note 3").assertIsDisplayed()
     }
 
-    @Test fun explicitDesktopNoteHandleReordersWithoutWaitingForALongPress() = withUi(
+    @Test fun desktopNoteCardReordersWithoutWaitingForALongPress() = withUi(
         secure = listOf(note("a", "Drag Alpha"), note("b", "Drag Beta"), note("c", "Drag Gamma")), width = 1180, directNotes = true,
     ) { state, fixture ->
         runOnIdle { state.updateNoteGridMode(true) }
         await(hasText("Drag Alpha") and hasClickAction())
-        modifiedClick(hasText("Drag Alpha") and hasClickAction(), Key.CtrlLeft)
-        await(hasContentDescription("Drag to reorder"))
-        val start = onAllNodesWithContentDescription("Drag to reorder")[0].fetchSemanticsNode().boundsInRoot.center
-        val target = onAllNodesWithContentDescription("Drag to reorder")[1].fetchSemanticsNode().boundsInRoot.center
+        val start = onNodeWithTag("note_card_a").fetchSemanticsNode().boundsInRoot.center
+        val target = onNodeWithTag("note_card_b").fetchSemanticsNode().boundsInRoot.center
         val betaBefore = onNodeWithText("Drag Beta").fetchSemanticsNode().boundsInRoot.left
         val orderBefore = state.noteTileOrder.toList()
         val notesRoot = onNode(isRoot() and hasAnyDescendant(hasTestTag("desktop_mouse_main_content")))
@@ -245,15 +249,13 @@ class DesktopMouseAndLayoutInteractionTest {
         }
     }
 
-    @Test fun changingVisibleNotesDuringAnActiveHandleDragDiscardsThePendingOrder() = withUi(
+    @Test fun changingVisibleNotesDuringAnActiveCardDragDiscardsThePendingOrder() = withUi(
         secure = listOf(note("a", "Drag Alpha"), note("b", "Drag Beta"), note("c", "Drag Gamma")), width = 1180, directNotes = true,
     ) { state, fixture ->
         runOnIdle { state.updateNoteGridMode(true) }
         await(hasText("Drag Alpha") and hasClickAction())
-        modifiedClick(hasText("Drag Alpha") and hasClickAction(), Key.CtrlLeft)
-        await(hasContentDescription("Drag to reorder"))
-        val start = onAllNodesWithContentDescription("Drag to reorder")[0].fetchSemanticsNode().boundsInRoot.center
-        val target = onAllNodesWithContentDescription("Drag to reorder")[1].fetchSemanticsNode().boundsInRoot.center
+        val start = onNodeWithTag("note_card_a").fetchSemanticsNode().boundsInRoot.center
+        val target = onNodeWithTag("note_card_b").fetchSemanticsNode().boundsInRoot.center
         val betaBefore = onNodeWithText("Drag Beta").fetchSemanticsNode().boundsInRoot.left
         val orderBefore = state.noteTileOrder.toList()
         val notesRoot = onNode(isRoot() and hasAnyDescendant(hasTestTag("desktop_mouse_main_content")))
@@ -340,13 +342,13 @@ class DesktopMouseAndLayoutInteractionTest {
                 if (destination == VaultDestination.AUTHENTICATOR) {
                     await(hasTestTag("authenticator_card_${item.id}"))
                     onNodeWithTag("authenticator_card_${item.id}").performMouseInput { click(button = MouseButton.Secondary) }
-                    await(hasText("Content details") and hasAnyAncestor(isPopup()))
-                    onNode(hasText("Content details") and hasAnyAncestor(isPopup())).performClick()
+                    await(hasText("Edit") and hasAnyAncestor(isPopup()))
+                    onNode(hasText("Edit") and hasAnyAncestor(isPopup())).performClick()
                 } else {
                     await(hasText(item.title) and hasClickAction())
                     onNode(hasText(item.title) and hasClickAction()).performClick()
                 }
-                waitUntil(timeoutMillis = 15_000) { state.secondaryDetailItemId == item.id }
+                waitUntil(timeoutMillis = 15_000) { (if (destination == VaultDestination.AUTHENTICATOR) state.secondaryEditorItemId else state.secondaryDetailItemId) == item.id }
                 await(hasTestTag("desktop_split_handle"))
                 waitForIdle()
             }
@@ -359,7 +361,7 @@ class DesktopMouseAndLayoutInteractionTest {
             val resized = onNodeWithTag("desktop_master_list").fetchSemanticsNode().boundsInRoot.width
             assertTrue(resized > before + 40f, "$destination list must resize through its real split handle")
             assertTrue(onNodeWithTag("desktop_master_detail").fetchSemanticsNode().boundsInRoot.width >= 360f)
-            assertEquals(item.id, state.secondaryDetailItemId)
+            assertEquals(item.id, if (destination == VaultDestination.AUTHENTICATOR) state.secondaryEditorItemId else state.secondaryDetailItemId)
             runOnIdle { contentWidth.value = if (destination == VaultDestination.AUTHENTICATOR) 840.dp else 900.dp }
             waitForIdle()
             onNodeWithTag("desktop_split_handle").assertIsDisplayed()
@@ -372,9 +374,9 @@ class DesktopMouseAndLayoutInteractionTest {
             onNodeWithTag("desktop_split_handle").assertDoesNotExist()
             onNodeWithTag("desktop_master_list").assertDoesNotExist()
             onNodeWithTag("desktop_master_detail").assertIsDisplayed()
-            assertEquals(item.id, state.secondaryDetailItemId)
+            assertEquals(item.id, if (destination == VaultDestination.AUTHENTICATOR) state.secondaryEditorItemId else state.secondaryDetailItemId)
             onNodeWithContentDescription("Back").performClick()
-            waitUntil(timeoutMillis = 15_000) { state.secondaryDetailItemId == null }
+            waitUntil(timeoutMillis = 15_000) { state.secondaryDetailItemId == null && !state.isSecondaryEditorOpen }
             onNodeWithTag("desktop_split_handle").assertDoesNotExist()
             onNodeWithText(item.title).assertIsDisplayed()
             runOnIdle { contentWidth.value = 1100.dp }

@@ -85,7 +85,7 @@ internal fun AuthenticatorItemsPane(
     onSetSelection: ((Set<String>) -> Unit)? = null,
 ) {
     val prefs = state.uiCustomizationPreferences
-    val tile = !steam && state.authenticatorLayoutMode == "TILE"
+    val tile = !steam && (isDesktopUi || state.authenticatorLayoutMode == "TILE")
     val seconds = rememberAuthenticatorClock()
     val progress = rememberAuthenticatorClock(prefs.validatorSmoothProgress)
     val clipboard = LocalSensitiveClipboard.current
@@ -105,12 +105,13 @@ internal fun AuthenticatorItemsPane(
     val resumed = LocalAppResumed.current
     val latestItems by rememberUpdatedState(items)
     val latestResumed by rememberUpdatedState(resumed)
-    val latestSelection by rememberUpdatedState(selectionMode)
+    val directDesktopDrag = isDesktopUi && !steam
+    val latestSelection by rememberUpdatedState(selectionMode || directDesktopDrag)
     val latestKey by rememberUpdatedState(Triple(interactionKey, tile, reorderAllowed))
     var baselineKey by remember { mutableStateOf<Any?>(null) }
     var baselineSearch by remember { mutableStateOf("") }
     val haptic = LocalHapticFeedback.current
-    val reorderEnabled = selectionMode && reorderAllowed && state.searchQuery.isBlank() && resumed && state.isUnlocked && !saving
+    val reorderEnabled = (selectionMode || directDesktopDrag) && reorderAllowed && state.searchQuery.isBlank() && resumed && state.isUnlocked && !saving
     val latestReorderEnabled by rememberUpdatedState(reorderEnabled)
     fun restore() { localItems = latestItems }
     fun sourceUnchanged() = state.secureItems == baseline && latestItems == visibleBaseline &&
@@ -128,8 +129,11 @@ internal fun AuthenticatorItemsPane(
         haptic.performHapticFeedback(HapticFeedbackType.LongPress)
     }
     LaunchedEffect(items, state.secureItems, resumed, selectionMode, interactionKey, tile, state.searchQuery, reorderAllowed) {
-        if (dragging && (!resumed || !selectionMode || !reorderAllowed || !sourceUnchanged())) {
+        if (dragging && (!resumed || (!selectionMode && !directDesktopDrag) || !reorderAllowed || !sourceUnchanged())) {
             invalidated = true
+            // Removing/rebinding a tile can dispose its gesture before Cancel is delivered.
+            // End the preview now so subsequent filter results can repopulate the grid.
+            dragging = false
             restore()
         } else if (!dragging && !saving) restore()
     }
@@ -231,14 +235,11 @@ internal fun AuthenticatorItemsPane(
                     val elevation by animateDpAsState(if (dragging) 8.dp else 0.dp,
                         animationSpec = if (state.reduceAnimations) snap() else spring(), label = "authenticator_grid_drag_elevation")
                     Box(Modifier.testTag("authenticator_row_${item.id}").graphicsLayer { shadowElevation = elevation.toPx() }) {
-                        card(item, Modifier.longPressDraggableHandle(enabled = reorderEnabled, interactionSource = dragInteractions,
-                            onDragStarted = { startDrag() }))
-                        if (isDesktopUi && reorderEnabled) Box(Modifier.align(Alignment.TopEnd).padding(top = 4.dp, end = 40.dp)) {
-                            DesktopTooltip(stringResource(Res.string.desktop_drag_reorder)) {
-                                Icon(Icons.Default.DragHandle, stringResource(Res.string.desktop_drag_reorder), Modifier.size(24.dp).draggableHandle(enabled = reorderEnabled,
-                                    interactionSource = dragInteractions, onDragStarted = { startDrag() }))
-                            }
-                        }
+                        val dragModifier = if (directDesktopDrag) Modifier.draggableHandle(
+                            enabled = reorderEnabled, interactionSource = dragInteractions, onDragStarted = { startDrag() })
+                        else Modifier.longPressDraggableHandle(enabled = reorderEnabled, interactionSource = dragInteractions,
+                            onDragStarted = { startDrag() })
+                        card(item, dragModifier)
                     }
                 }
             }
@@ -317,12 +318,12 @@ internal fun AuthenticatorMigratedCodeCard(
     DesktopItemContextMenu(contextActions) {
     Surface(modifier = modifier.fillMaxWidth().desktopItemClickable(
         enabled = enabled,
-        onClick = { onActivated(); when { selectionMode -> onSelect(); onOpen != null -> onOpen(); preferences.authenticatorCardHideCodeByDefault -> revealed = !revealed; else -> copy() } },
-            onDoubleClick = if (!selectionMode) onEdit else null,
+        onClick = { onActivated(); when { selectionMode -> onSelect(); onOpen != null -> onOpen(); isDesktopUi -> copy(); preferences.authenticatorCardHideCodeByDefault -> revealed = !revealed; else -> copy() } },
+        onDoubleClick = if (!selectionMode && !isDesktopUi) onEdit else null,
         onModifiedClick = onModifiedClick,
         // In selection mode the long press belongs to the reorder handle. Even an empty
         // combinedClickable long-click callback consumes the gesture and cancels dragging.
-        onLongClick = if (selectionMode) null else ({
+        onLongClick = if (selectionMode || (isDesktopUi && onOpen == null)) null else ({
             if (onOpen != null || preferences.authenticatorCardHideCodeByDefault) copy() else onSelect()
         }),
     ), shape = RoundedCornerShape(16.dp), color = if (selected || (isDesktopUi && focused)) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surfaceContainerLow) {
@@ -366,7 +367,7 @@ internal fun AuthenticatorMigratedCodeCard(
                     fontFamily = FontFamily.Monospace, fontWeight = FontWeight.ExtraBold,
                     color = when { data.otpType == VaultOtpType.STEAM -> MaterialTheme.colorScheme.tertiary; data.otpType != VaultOtpType.HOTP && remaining <= 5 -> MaterialTheme.colorScheme.error; else -> MaterialTheme.colorScheme.primary })
                 if (!compact && next.isNotEmpty()) Column(Modifier.width(88.dp), horizontalAlignment = Alignment.End) {
-                    Text("Next", style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.primary)
+                    Text(stringResource(Res.string.kmp_ui_next_code), style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.primary)
                     Text(if (revealed) formatAuthenticatorCode(next) else maskAuthenticatorCode(next), style = MaterialTheme.typography.labelSmall, fontFamily = FontFamily.Monospace, maxLines = 1)
                 }
             }
@@ -376,7 +377,7 @@ internal fun AuthenticatorMigratedCodeCard(
             } else if (code.isNotEmpty() && !(preferences.validatorUnifiedProgressBar == UiCustomizationPreferences.UNIFIED_PROGRESS_ENABLED && vaultOtpPeriodSeconds(data) in setOf(30, 60))) {
                 AuthenticatorProgressRow(data, progressMillis, preferences, timeOffsetSeconds)
             }
-            if (compact && next.isNotEmpty()) Text("Next  ${if (revealed) formatAuthenticatorCode(next) else maskAuthenticatorCode(next)}", style = MaterialTheme.typography.labelSmall, fontFamily = FontFamily.Monospace, maxLines = 1)
+            if (compact && next.isNotEmpty()) Text(if (revealed) formatAuthenticatorCode(next) else maskAuthenticatorCode(next), style = MaterialTheme.typography.titleMedium, fontFamily = FontFamily.Monospace, maxLines = 1)
         }
     }
     }

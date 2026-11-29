@@ -39,8 +39,6 @@ import sh.calvin.reorderable.rememberReorderableLazyGridState
 import com.monicapass.kmp.ui.desktop.*
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.DragHandle
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.flow.collect
 import com.monicapass.kmp.ui.platform.LocalAppResumed
@@ -255,17 +253,19 @@ private fun MigratedNoteGrid(
     var visibleBase by remember { mutableStateOf<List<VaultSecureItem>>(emptyList()) }
     var orderBase by remember { mutableStateOf<List<String>>(emptyList()) }
     var sessionVersion by remember { mutableLongStateOf(0) }
+    var searchBase by remember { mutableStateOf("") }
     var invalidated by remember { mutableStateOf(false) }
     var pendingOrder by remember { mutableStateOf<List<String>?>(null) }
     val interactions = remember { MutableInteractionSource() }
     val resumed = LocalAppResumed.current
     val latestItems by rememberUpdatedState(items)
     val latestAllItems by rememberUpdatedState(allItems)
-    val latestSelection by rememberUpdatedState(selected.isNotEmpty())
+    val latestSelection by rememberUpdatedState(selected.isNotEmpty() || isDesktopUi)
     val latestResumed by rememberUpdatedState(resumed)
     val latestOnOrder by rememberUpdatedState(onOrder)
-    val reorderEnabled = selected.isNotEmpty() && resumed && state.isUnlocked
-    fun sourceUnchanged() = state.isUnlocked && latestResumed && latestSelection &&
+    val reorderEnabled = (selected.isNotEmpty() || isDesktopUi) && resumed && state.isUnlocked && !state.editorSaveBusy
+    fun sourceUnchanged() = state.isUnlocked && latestResumed && latestSelection && !state.editorSaveBusy &&
+        state.searchQuery == searchBase &&
         state.desktopSessionVersion == sessionVersion && state.noteTileOrder == orderBase &&
         latestAllItems == dragBase && latestItems == visibleBase
     fun startDrag() {
@@ -273,6 +273,7 @@ private fun MigratedNoteGrid(
         dragBase = latestAllItems.toList()
         visibleBase = latestItems.toList()
         orderBase = state.noteTileOrder.toList()
+        searchBase = state.searchQuery
         sessionVersion = state.desktopSessionVersion
         localItems = visibleBase
         invalidated = false
@@ -318,21 +319,15 @@ private fun MigratedNoteGrid(
         horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
         items(localItems, key = { it.id }) { item ->
             ReorderableItem(reorder, key = item.id, enabled = reorderEnabled) {
-                Box {
                 MigratedNoteCard(item, item.id in selected, tile = true,
-                    onClick = { onClick(item.id) }, onLongClick = if (selected.isEmpty()) ({ onLongClick(item.id) }) else null,
-                    modifier = if (selected.isNotEmpty()) Modifier.longPressDraggableHandle(enabled = reorderEnabled,
-                        interactionSource = interactions, onDragStarted = { startDrag() }) else Modifier,
+                    onClick = { onClick(item.id) }, onLongClick = if (selected.isEmpty() && !isDesktopUi) ({ onLongClick(item.id) }) else null,
+                    modifier = (if (isDesktopUi) Modifier.draggableHandle(enabled = reorderEnabled,
+                        interactionSource = interactions, onDragStarted = { startDrag() })
+                    else if (selected.isNotEmpty()) Modifier.longPressDraggableHandle(enabled = reorderEnabled,
+                        interactionSource = interactions, onDragStarted = { startDrag() }) else Modifier).testTag("note_card_${item.id}"),
                     onDoubleClick = if (selected.isEmpty()) ({ onEdit(item.id) }) else null,
                     onModifiedClick = { control, shift -> onModifiedClick(item.id, control, shift) },
                     contextActions = contextActions(item), focused = activeId == item.id)
-                if (selected.isNotEmpty() && isDesktopUi) Box(Modifier.align(Alignment.TopEnd).padding(6.dp)) {
-                    DesktopTooltip(stringResource(Res.string.desktop_drag_reorder)) {
-                        Icon(Icons.Default.DragHandle, stringResource(Res.string.desktop_drag_reorder), Modifier.size(24.dp).draggableHandle(enabled = reorderEnabled,
-                            interactionSource = interactions, onDragStarted = { startDrag() }))
-                    }
-                }
-                }
             }
         }
     }

@@ -26,7 +26,7 @@ import kotlin.test.*
 /** Real Compose pointer delivery and production encrypted storage; only synthetic records. */
 @OptIn(ExperimentalTestApi::class)
 class MigrationAuthenticatorGestureInteractionTest {
-    @Test fun swipeFramesThresholdAndRealPointerCancellationDoNotWriteOrSelect() = Fixture().use { fixture ->
+    @Test fun steamSwipeFramesThresholdAndRealPointerCancellationDoNotWriteOrSelect() = Fixture(steam = true).use { fixture ->
         runDesktopComposeUiTest(width = 440, height = 1100) {
             content(fixture)
             await(hasTestTag("swipe_foreground_a"))
@@ -67,10 +67,10 @@ class MigrationAuthenticatorGestureInteractionTest {
     @Test fun authenticatorKeepsZeroSelectionModeAndDisablesEmptyBatchActions() = Fixture().use { fixture ->
         runDesktopComposeUiTest(width = 440, height = 1100) {
             content(fixture)
-            await(hasTestTag("swipe_foreground_a"))
+            await(hasTestTag("authenticator_card_a"))
             val bytes = fixture.file.readBytes()
-            swipeAndSettle("a")
-            swipeAndSettle("b")
+            selectFromMenu("a")
+            selectFromMenu("b")
             onNodeWithTag("authenticator_select_a", useUnmergedTree = true).assertIsOn()
             onNodeWithTag("authenticator_select_b", useUnmergedTree = true).assertIsOn()
             onNodeWithTag("authenticator_selection_all").performClick()
@@ -78,9 +78,7 @@ class MigrationAuthenticatorGestureInteractionTest {
             onNodeWithTag("authenticator_selection_count").assertExists()
             for (action in listOf("favorite", "move", "delete")) onNodeWithTag("authenticator_selection_$action").assertIsNotEnabled()
             onNodeWithContentDescription("Add Authenticator").assertDoesNotExist()
-            swipeAndSettle("a", left = true)
-            onNodeWithText("Delete Authenticator").assertDoesNotExist()
-            onNodeWithTag("authenticator_select_a", useUnmergedTree = true).assertIsOff()
+            onNodeWithTag("swipe_foreground_a", useUnmergedTree = true).assertDoesNotExist()
             onNodeWithTag("authenticator_selection_exit").performClick()
             onNodeWithTag("authenticator_selection_count").assertDoesNotExist()
             onNodeWithContentDescription("Add Authenticator").assertExists()
@@ -88,16 +86,15 @@ class MigrationAuthenticatorGestureInteractionTest {
         }
     }
 
-    @Test fun leftSwipeShowsExistingDeleteConfirmationAndCancelRestoresCardAndFile() = Fixture().use { fixture ->
+    @Test fun contextDeleteShowsExistingConfirmationAndCancelPreservesCardAndFile() = Fixture().use { fixture ->
         runDesktopComposeUiTest(width = 440, height = 1100) {
             content(fixture)
-            await(hasTestTag("swipe_foreground_a"))
-            val bytes = fixture.file.readBytes(); val resting = foregroundLeft("a")
-            swipeAndSettle("a", left = true)
+            await(hasTestTag("authenticator_card_a"))
+            val bytes = fixture.file.readBytes()
+            onNodeWithTag("authenticator_card_a").performMouseInput { click(button = MouseButton.Secondary) }
+            onNode(hasText("Delete") and hasAnyAncestor(isPopup())).performClick()
             onNodeWithText("Delete Authenticator").assertIsDisplayed()
             onNodeWithText("Cancel").performClick()
-            mainClock.advanceTimeBy(2_000)
-            assertNear(resting, foregroundLeft("a"))
             assertContentEquals(bytes, fixture.file.readBytes())
             onNodeWithTag("authenticator_item_actions_a").assertExists()
         }
@@ -120,24 +117,23 @@ class MigrationAuthenticatorGestureInteractionTest {
         }
     }
 
-    @Test fun listDragCancelAndWriteFailureRestoreOrderThenSuccessfulReleaseSurvivesColdRead() = Fixture().use { fixture ->
+    @Test fun gridDragCancelAndWriteFailureRestoreOrderThenSuccessfulReleaseSurvivesColdRead() = Fixture().use { fixture ->
         lateinit var state: VaultAppState
         runDesktopComposeUiTest(width = 440, height = 1100) {
             content(fixture) { state = it }
-            await(hasTestTag("swipe_foreground_a"))
-            swipeAndSettle("a")
+            await(hasTestTag("authenticator_card_a"))
             val bytes = fixture.file.readBytes()
             dragFirstOntoSecond()
             assertVisualOrder(listOf("b", "a", "c"))
             assertEquals(listOf("a", "b", "c"), stateOrder(state))
             assertContentEquals(bytes, fixture.file.readBytes())
-            cancelActiveGesture()
+            cancelMouseGesture()
             assertVisualOrder(listOf("a", "b", "c"))
             assertContentEquals(bytes, fixture.file.readBytes())
 
             fixture.storage.failBeforeWrite = true
             dragFirstOntoSecond()
-            onRoot().performTouchInput { up() }
+            onRoot().performMouseInput { release() }
             await(hasText(FAILURE))
             assertContentEquals(bytes, fixture.file.readBytes())
             assertEquals(listOf("a", "b", "c"), stateOrder(state))
@@ -145,31 +141,28 @@ class MigrationAuthenticatorGestureInteractionTest {
             assertVisualOrder(listOf("a", "b", "c"))
             fixture.storage.failBeforeWrite = false
             dragFirstOntoSecond()
-            onRoot().performTouchInput { up() }
+            onRoot().performMouseInput { release() }
             waitUntil(timeoutMillis = 30_000) { stateOrder(state) == listOf("b", "a", "c") }
             assertVisualOrder(listOf("b", "a", "c"))
         }
         assertEquals(listOf("b", "a", "c"), fixture.coldOrder())
     }
 
-    @Test fun gridHasNoSwipeButLongPressSelectionAndCancelledOrReleasedReorderWork() = Fixture(tile = true).use { fixture ->
+    @Test fun gridHasNoSwipeAndReordersWithoutEnteringSelection() = Fixture(tile = true).use { fixture ->
         lateinit var state: VaultAppState
         runDesktopComposeUiTest(width = 440, height = 1100) {
             content(fixture) { state = it }
             await(hasTestTag("authenticator_grid"))
             val bytes = fixture.file.readBytes()
             onNodeWithTag("swipe_foreground_a", useUnmergedTree = true).assertDoesNotExist()
-            onNodeWithTag("authenticator_card_a", useUnmergedTree = true).performTouchInput { swipeRight(durationMillis = 150) }
-            onNodeWithTag("authenticator_selection_count").assertDoesNotExist()
-            onNodeWithTag("authenticator_card_a", useUnmergedTree = true).performTouchInput { longClick() }
-            await(hasTestTag("authenticator_selection_count"))
             dragFirstOntoSecond()
+            onNodeWithTag("authenticator_selection_count").assertDoesNotExist()
             assertContentEquals(bytes, fixture.file.readBytes())
-            cancelActiveGesture()
+            cancelMouseGesture()
             assertVisualOrder(listOf("a", "b", "c"), grid = true)
             assertContentEquals(bytes, fixture.file.readBytes())
             dragFirstOntoSecond()
-            onRoot().performTouchInput { up() }
+            onRoot().performMouseInput { release() }
             waitUntil(timeoutMillis = 30_000) { stateOrder(state) == listOf("b", "a", "c") }
             assertVisualOrder(listOf("b", "a", "c"), grid = true)
         }
@@ -181,18 +174,19 @@ class MigrationAuthenticatorGestureInteractionTest {
         val resumed = mutableStateOf(true)
         runDesktopComposeUiTest(width = 440, height = 1100) {
             content(fixture, resumed) { state = it }
-            await(hasTestTag("swipe_foreground_a")); swipeAndSettle("a")
+            await(hasTestTag("authenticator_card_a"))
             val bytes = fixture.file.readBytes()
             dragFirstOntoSecond()
             runOnIdle { resumed.value = false }
-            onRoot().performTouchInput { up() }
+            onRoot().performMouseInput { release() }
             runOnIdle { resumed.value = true }
             assertVisualOrder(listOf("a", "b", "c"))
             assertContentEquals(bytes, fixture.file.readBytes())
             dragFirstOntoSecond()
             runOnIdle { state.searchQuery = "Alpha" }
-            onRoot().performTouchInput { up() }
+            onRoot().performMouseInput { release() }
             runOnIdle { state.searchQuery = "" }
+            await(hasTestTag("authenticator_row_b"))
             assertVisualOrder(listOf("a", "b", "c"))
             assertContentEquals(bytes, fixture.file.readBytes())
         }
@@ -203,17 +197,17 @@ class MigrationAuthenticatorGestureInteractionTest {
         lateinit var state: VaultAppState
         runDesktopComposeUiTest(width = 440, height = 1100) {
             content(fixture) { state = it }
-            await(hasTestTag("swipe_foreground_a")); swipeAndSettle("a")
+            await(hasTestTag("authenticator_card_a"))
             dragFirstOntoSecond()
             runOnIdle { state.toggleSecureItemFavorite("c") }
             waitUntil(timeoutMillis = 30_000) { state.secureItems.single { it.id == "c" }.isFavorite }
             val changedBytes = fixture.file.readBytes()
-            onRoot().performTouchInput { up() }
+            onRoot().performMouseInput { release() }
             assertVisualOrder(listOf("a", "b", "c"))
             assertContentEquals(changedBytes, fixture.file.readBytes())
             dragFirstOntoSecond()
             runOnIdle { state.lock() }
-            cancelActiveGesture()
+            cancelMouseGesture()
             assertContentEquals(changedBytes, fixture.file.readBytes())
         }
         assertEquals(listOf("a", "b", "c"), fixture.coldOrder())
@@ -236,16 +230,31 @@ class MigrationAuthenticatorGestureInteractionTest {
     private fun ComposeUiTest.foregroundLeft(id: String) =
         onNodeWithTag("swipe_foreground_$id", useUnmergedTree = true).fetchSemanticsNode().boundsInRoot.left
     private fun assertNear(expected: Float, actual: Float) = assertTrue(abs(expected - actual) < 1f, "Expected $expected, actual $actual")
+    private fun ComposeUiTest.selectFromMenu(id: String) {
+        onNodeWithTag("authenticator_card_$id").performMouseInput { click(button = MouseButton.Secondary) }
+        onNode(hasText("Select item") and hasAnyAncestor(isPopup())).performClick()
+    }
     private fun ComposeUiTest.dragFirstOntoSecond() {
         val start = onNodeWithTag("authenticator_card_a", useUnmergedTree = true).fetchSemanticsNode().boundsInRoot.center
         val target = onNodeWithTag("authenticator_card_b", useUnmergedTree = true).fetchSemanticsNode().boundsInRoot.center
-        onRoot().performTouchInput { down(start); advanceEventTime(700); moveTo(target, 400) }
-        mainClock.advanceTimeBy(300); waitForIdle()
-        capture("drag-preview")
-        // Every cancellation/invalidation case must first prove a real reordered preview.
-        // Otherwise a detector that never starts dragging could pass those cases vacuously.
-        assertVisualOrder(listOf("b", "a", "c"),
-            grid = onAllNodesWithTag("authenticator_grid", useUnmergedTree = true).fetchSemanticsNodes().isNotEmpty())
+        val auto = mainClock.autoAdvance
+        mainClock.autoAdvance = false
+        try {
+            onRoot().performMouseInput { moveTo(start); press(); moveBy(Offset(0f, 24f), delayMillis = 16) }
+            repeat(3) { mainClock.advanceTimeByFrame(); waitForIdle() }
+            onRoot().performMouseInput { moveTo(target, delayMillis = 64) }
+            repeat(10) {
+                mainClock.advanceTimeByFrame(); waitForIdle()
+                onRoot().performMouseInput { moveTo(target + Offset(0f, if (it % 2 == 0) 2f else -2f), delayMillis = 8) }
+            }
+            assertVisualOrder(listOf("b", "a", "c"), grid = true)
+        } finally { mainClock.autoAdvance = auto }
+    }
+    @OptIn(InternalComposeUiApi::class)
+    private fun ComposeUiTest.cancelMouseGesture() {
+        runOnUiThread { (this as SkikoComposeUiTest).scene.cancelPointerInput() }
+        onRoot().performMouseInput { release() }
+        mainClock.advanceTimeBy(2_000); waitForIdle()
     }
     @OptIn(InternalComposeUiApi::class)
     private fun ComposeUiTest.cancelActiveGesture() {

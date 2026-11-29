@@ -157,7 +157,7 @@ fun AuthenticatorVaultScreen(
     BoxWithConstraints(modifier) {
         val availableWidth = maxWidth
         var desktopListWidth by rememberSaveable { mutableStateOf(420f) }
-        val useWidePane = maxWidth >= 840.dp
+        val useWidePane = maxWidth >= 840.dp && state.isSecondaryEditorOpen
         if (!useWidePane) {
             AuthenticatorListScaffold(
                 state = state,
@@ -1040,7 +1040,7 @@ private fun AuthenticatorListScaffold(
                             MonicaDropdownMenu(
                                 expanded = showTopActionsMenu,
                                 onDismissRequest = { showTopActionsMenu = false }) {
-                                MonicaDropdownMenuItem(
+                                if (!com.monicapass.kmp.ui.desktop.isDesktopUi) MonicaDropdownMenuItem(
                                     text = { Text(stringResource(if (state.authenticatorLayoutMode == "TILE") Res.string.migration_auth_list_layout else Res.string.migration_auth_tile_layout)) },
                                     leadingIcon = { Icon(if (state.authenticatorLayoutMode == "TILE") MonicaIcons.Action.list else MonicaIcons.Action.grid, null) },
                                     onClick = { state.updateAuthenticatorLayoutMode(if (state.authenticatorLayoutMode == "TILE") "LIST" else "TILE"); showTopActionsMenu = false })
