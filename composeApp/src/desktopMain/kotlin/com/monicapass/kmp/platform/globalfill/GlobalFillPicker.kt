@@ -12,6 +12,10 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.Close
+import androidx.compose.material.icons.outlined.PictureInPictureAlt
+import androidx.compose.material.icons.outlined.Settings
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
@@ -65,6 +69,7 @@ fun globalFillOtpData(entry: VaultEntry, secureItems: List<VaultSecureItem>): Va
     return candidates.distinct().singleOrNull()?.takeIf { it.otpType != VaultOtpType.HOTP }
 }
 
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun GlobalFillPicker(
     unlocked: Boolean,
@@ -117,18 +122,25 @@ fun GlobalFillPicker(
                         .pointerHoverIcon(PointerIcon.Hand).pointerInput(placement) {
                             detectDragGestures { change, amount -> change.consume(); currentDrag(amount) }
                         } else Modifier))
-                TextButton(onClick = { settings = !settings }, modifier = Modifier.testTag("global_fill_settings")) { Text(stringResource(Res.string.settings)) }
-                TextButton(onClick = onDismiss) { Text(stringResource(Res.string.global_fill_close)) }
-            }
-            if (settings) {
-                Text(stringResource(Res.string.global_fill_placement), style = MaterialTheme.typography.labelLarge)
-                DesktopFillPlacement.entries.forEach { value ->
-                    Row(Modifier.fillMaxWidth().clickable { onPlacementChange(value) }.testTag("global_fill_placement_${value.name}"),
-                        verticalAlignment = Alignment.CenterVertically) {
-                        RadioButton(placement == value, { onPlacementChange(value) })
-                        Text(stringResource(if (value == DesktopFillPlacement.FLOATING) Res.string.global_fill_floating else Res.string.global_fill_fixed))
+                val floating = placement == DesktopFillPlacement.FLOATING
+                val placementAction = stringResource(if (floating) Res.string.global_fill_fixed else Res.string.global_fill_floating)
+                TooltipBox(positionProvider = TooltipDefaults.rememberPlainTooltipPositionProvider(),
+                    tooltip = { PlainTooltip { Text(placementAction) } }, state = rememberTooltipState()) {
+                    IconToggleButton(checked = floating,
+                        onCheckedChange = { onPlacementChange(if (it) DesktopFillPlacement.FLOATING else DesktopFillPlacement.FIXED) },
+                        colors = IconButtonDefaults.iconToggleButtonColors(
+                            checkedContainerColor = MaterialTheme.colorScheme.secondaryContainer,
+                            checkedContentColor = MaterialTheme.colorScheme.onSecondaryContainer),
+                        modifier = Modifier.testTag("global_fill_placement_toggle")) {
+                        Icon(Icons.Outlined.PictureInPictureAlt, placementAction)
                     }
                 }
+                IconButton(onClick = { settings = !settings }, modifier = Modifier.testTag("global_fill_settings")) {
+                    Icon(Icons.Outlined.Settings, stringResource(Res.string.settings))
+                }
+                IconButton(onClick = onDismiss) { Icon(Icons.Outlined.Close, stringResource(Res.string.global_fill_close)) }
+            }
+            if (settings) {
                 OutlinedTextField(shortcutDraft, { shortcutDraft = it.take(80); shortcutInvalid = false },
                     label = { Text(stringResource(Res.string.global_fill_shortcut)) }, singleLine = true,
                     modifier = Modifier.fillMaxWidth().testTag("global_fill_shortcut_input"), enabled = !shortcutBusy)
