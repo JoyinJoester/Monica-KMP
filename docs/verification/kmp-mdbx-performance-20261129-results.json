@@ -1,0 +1,1065 @@
+{
+  "label": "performance-final01",
+  "percentileMethod": "nearest rank; 3-sample p95/p99 are observed maximum, not stable tail estimates",
+  "scope": "Windows NTFS x86_64 synthetic baseline/final. 30 saves except 64MiB replacement x3. Three new JVM cold opens per case; OS disk caches not flushed. Final includes journal/ACK; baseline preserves its historical safety behavior. Whole-process peak includes fixture setup; process write counters are OS reported writes, not physical NAND bytes.",
+  "limitations": [
+    "No KDBX comparison or reduced KDF",
+    "No end-to-end ByteArray streaming",
+    "Immutable hardlink recovery blob reuse predates this task",
+    "Standalone recovery and native transaction probes are separate, not subtractive components",
+    "Fixed baseline-then-final order, synthetic inputs, limited sampling",
+    "Host was not globally quiescent: Android fixture compilation/device instrumentation overlapped some samples; no universal speedup inferred.",
+    "Android five-save limit protects shared AVD space; maximum is not a stable p95 estimate."
+  ],
+  "rows": [
+    {
+      "mode": "baseline",
+      "scenario": "small",
+      "samples": 30,
+      "saveMs": {
+        "p50": 52.181,
+        "p95": 64.463,
+        "p99": 69.368
+      },
+      "refreshMs": {
+        "p50": 2.133,
+        "p95": 4.067,
+        "p99": 4.621
+      },
+      "coldHandleMs": {
+        "p50": 117.405,
+        "p95": 176.196,
+        "p99": 176.196
+      },
+      "coldProcesses": [
+        {
+          "metric": "cold-process",
+          "pid": 58156,
+          "openMs": 179.6389,
+          "loadAndOpenMs": 588.4184
+        },
+        {
+          "metric": "cold-process",
+          "pid": 42544,
+          "openMs": 198.0044,
+          "loadAndOpenMs": 590.679
+        },
+        {
+          "metric": "cold-process",
+          "pid": 67568,
+          "openMs": 197.9399,
+          "loadAndOpenMs": 576.3845
+        }
+      ],
+      "standalone": {
+        "standalone-recovery": {
+          "samples": 3,
+          "p50": 49.184,
+          "p95": 49.261
+        },
+        "standalone-native-transaction": {
+          "samples": 30,
+          "p50": 4.028,
+          "p95": 9.05
+        }
+      },
+      "projectionMs": 10.9295,
+      "logicalBytesAdded": 25025761,
+      "uniqueAllocatedBytesAdded": 25157632,
+      "processWriteBytes": 26109793,
+      "recoveryBackupsAdded": 30,
+      "distinctCommits": 30,
+      "peakWorkingSetBytes": 182657024,
+      "noOpMs": 49.8345,
+      "noOpBackupsAdded": 1
+    },
+    {
+      "mode": "final",
+      "scenario": "small",
+      "samples": 30,
+      "saveMs": {
+        "p50": 96.718,
+        "p95": 130.181,
+        "p99": 230.515
+      },
+      "refreshMs": {
+        "p50": 1.359,
+        "p95": 2.683,
+        "p99": 3.602
+      },
+      "coldHandleMs": {
+        "p50": 159.22,
+        "p95": 244.513,
+        "p99": 244.513
+      },
+      "coldProcesses": [
+        {
+          "metric": "cold-process",
+          "pid": 72684,
+          "openMs": 304.8228,
+          "loadAndOpenMs": 783.6275
+        },
+        {
+          "metric": "cold-process",
+          "pid": 66928,
+          "openMs": 261.8461,
+          "loadAndOpenMs": 802.0765
+        },
+        {
+          "metric": "cold-process",
+          "pid": 73204,
+          "openMs": 230.9919,
+          "loadAndOpenMs": 656.2009
+        }
+      ],
+      "standalone": {
+        "standalone-recovery": {
+          "samples": 3,
+          "p50": 44.915,
+          "p95": 49.067
+        },
+        "standalone-native-transaction": {
+          "samples": 30,
+          "p50": 3.943,
+          "p95": 8.827
+        }
+      },
+      "projectionMs": 10.9902,
+      "logicalBytesAdded": 25058400,
+      "uniqueAllocatedBytesAdded": 25186304,
+      "processWriteBytes": 26232242,
+      "recoveryBackupsAdded": 30,
+      "distinctCommits": 30,
+      "peakWorkingSetBytes": 208351232,
+      "noOpMs": 12.2818,
+      "noOpBackupsAdded": 0
+    },
+    {
+      "mode": "baseline",
+      "scenario": "dense",
+      "samples": 30,
+      "saveMs": {
+        "p50": 717.983,
+        "p95": 861.721,
+        "p99": 898.393
+      },
+      "refreshMs": {
+        "p50": 20.992,
+        "p95": 30.496,
+        "p99": 34.223
+      },
+      "coldHandleMs": {
+        "p50": 121.572,
+        "p95": 179.64,
+        "p99": 179.64
+      },
+      "coldProcesses": [
+        {
+          "metric": "cold-process",
+          "pid": 25792,
+          "openMs": 160.7713,
+          "loadAndOpenMs": 482.3601
+        },
+        {
+          "metric": "cold-process",
+          "pid": 60116,
+          "openMs": 158.5802,
+          "loadAndOpenMs": 477.723
+        },
+        {
+          "metric": "cold-process",
+          "pid": 74176,
+          "openMs": 175.2841,
+          "loadAndOpenMs": 497.8006
+        }
+      ],
+      "standalone": {
+        "standalone-recovery": {
+          "samples": 3,
+          "p50": 612.092,
+          "p95": 616.226
+        },
+        "standalone-native-transaction": {
+          "samples": 30,
+          "p50": 27.976,
+          "p95": 32.306
+        }
+      },
+      "projectionMs": 1793.0426,
+      "logicalBytesAdded": 1477352961,
+      "uniqueAllocatedBytesAdded": 1477509120,
+      "processWriteBytes": 1478859297,
+      "recoveryBackupsAdded": 30,
+      "distinctCommits": 30,
+      "peakWorkingSetBytes": 203546624,
+      "noOpMs": 627.2752,
+      "noOpBackupsAdded": 1
+    },
+    {
+      "mode": "final",
+      "scenario": "dense",
+      "samples": 30,
+      "saveMs": {
+        "p50": 686.359,
+        "p95": 783.834,
+        "p99": 828.575
+      },
+      "refreshMs": {
+        "p50": 19.216,
+        "p95": 23.137,
+        "p99": 26.102
+      },
+      "coldHandleMs": {
+        "p50": 107.587,
+        "p95": 176.226,
+        "p99": 176.226
+      },
+      "coldProcesses": [
+        {
+          "metric": "cold-process",
+          "pid": 74284,
+          "openMs": 225.1395,
+          "loadAndOpenMs": 631.3872
+        },
+        {
+          "metric": "cold-process",
+          "pid": 60208,
+          "openMs": 198.1443,
+          "loadAndOpenMs": 566.1429
+        },
+        {
+          "metric": "cold-process",
+          "pid": 70984,
+          "openMs": 222.6881,
+          "loadAndOpenMs": 581.2083
+        }
+      ],
+      "standalone": {
+        "standalone-recovery": {
+          "samples": 3,
+          "p50": 640.45,
+          "p95": 668.923
+        },
+        "standalone-native-transaction": {
+          "samples": 30,
+          "p50": 30.802,
+          "p95": 36.653
+        }
+      },
+      "projectionMs": 1364.1567,
+      "logicalBytesAdded": 1477304241,
+      "uniqueAllocatedBytesAdded": 1477468160,
+      "processWriteBytes": 1478929059,
+      "recoveryBackupsAdded": 30,
+      "distinctCommits": 30,
+      "peakWorkingSetBytes": 227110912,
+      "noOpMs": 6.2925,
+      "noOpBackupsAdded": 0
+    },
+    {
+      "mode": "baseline",
+      "scenario": "history",
+      "samples": 30,
+      "saveMs": {
+        "p50": 81.995,
+        "p95": 98.697,
+        "p99": 104.874
+      },
+      "refreshMs": {
+        "p50": 1.468,
+        "p95": 2.094,
+        "p99": 3.673
+      },
+      "coldHandleMs": {
+        "p50": 120.674,
+        "p95": 170.534,
+        "p99": 170.534
+      },
+      "coldProcesses": [
+        {
+          "metric": "cold-process",
+          "pid": 68740,
+          "openMs": 185.9346,
+          "loadAndOpenMs": 534.1635
+        },
+        {
+          "metric": "cold-process",
+          "pid": 73424,
+          "openMs": 211.5196,
+          "loadAndOpenMs": 618.2598
+        },
+        {
+          "metric": "cold-process",
+          "pid": 55880,
+          "openMs": 250.8465,
+          "loadAndOpenMs": 665.6282
+        }
+      ],
+      "standalone": {
+        "standalone-recovery": {
+          "samples": 3,
+          "p50": 76.281,
+          "p95": 76.552
+        },
+        "standalone-native-transaction": {
+          "samples": 30,
+          "p50": 1.835,
+          "p95": 3.662
+        }
+      },
+      "projectionMs": 9.05,
+      "logicalBytesAdded": 151748474,
+      "uniqueAllocatedBytesAdded": 151896064,
+      "processWriteBytes": 154208382,
+      "recoveryBackupsAdded": 30,
+      "distinctCommits": 30,
+      "peakWorkingSetBytes": 212111360,
+      "noOpMs": 77.4007,
+      "noOpBackupsAdded": 1
+    },
+    {
+      "mode": "final",
+      "scenario": "history",
+      "samples": 30,
+      "saveMs": {
+        "p50": 167.77,
+        "p95": 184.06,
+        "p99": 252.158
+      },
+      "refreshMs": {
+        "p50": 1.359,
+        "p95": 2.409,
+        "p99": 2.791
+      },
+      "coldHandleMs": {
+        "p50": 127.172,
+        "p95": 221.427,
+        "p99": 221.427
+      },
+      "coldProcesses": [
+        {
+          "metric": "cold-process",
+          "pid": 73044,
+          "openMs": 239.768,
+          "loadAndOpenMs": 653.6518
+        },
+        {
+          "metric": "cold-process",
+          "pid": 69728,
+          "openMs": 243.5397,
+          "loadAndOpenMs": 707.3514
+        },
+        {
+          "metric": "cold-process",
+          "pid": 25572,
+          "openMs": 243.1019,
+          "loadAndOpenMs": 646.8828
+        }
+      ],
+      "standalone": {
+        "standalone-recovery": {
+          "samples": 3,
+          "p50": 113.52,
+          "p95": 120.646
+        },
+        "standalone-native-transaction": {
+          "samples": 30,
+          "p50": 4.045,
+          "p95": 12.767
+        }
+      },
+      "projectionMs": 7.3116,
+      "logicalBytesAdded": 151675048,
+      "uniqueAllocatedBytesAdded": 151842816,
+      "processWriteBytes": 155497170,
+      "recoveryBackupsAdded": 30,
+      "distinctCommits": 30,
+      "peakWorkingSetBytes": 211193856,
+      "noOpMs": 9.7746,
+      "noOpBackupsAdded": 0
+    },
+    {
+      "mode": "baseline",
+      "scenario": "large",
+      "samples": 30,
+      "saveMs": {
+        "p50": 912.673,
+        "p95": 1057.008,
+        "p99": 1918.346
+      },
+      "refreshMs": {
+        "p50": 1.581,
+        "p95": 2.509,
+        "p99": 3.156
+      },
+      "coldHandleMs": {
+        "p50": 101.792,
+        "p95": 147.006,
+        "p99": 147.006
+      },
+      "coldProcesses": [
+        {
+          "metric": "cold-process",
+          "pid": 12388,
+          "openMs": 211.3462,
+          "loadAndOpenMs": 789.9487
+        },
+        {
+          "metric": "cold-process",
+          "pid": 53932,
+          "openMs": 205.849,
+          "loadAndOpenMs": 617.2947
+        },
+        {
+          "metric": "cold-process",
+          "pid": 71380,
+          "openMs": 169.6471,
+          "loadAndOpenMs": 561.3471
+        }
+      ],
+      "standalone": {
+        "standalone-recovery": {
+          "samples": 3,
+          "p50": 1444.875,
+          "p95": 1863.966
+        },
+        "standalone-native-transaction": {
+          "samples": 30,
+          "p50": 2.814,
+          "p95": 4.568
+        }
+      },
+      "projectionMs": 11.7684,
+      "logicalBytesAdded": 2117684470,
+      "uniqueAllocatedBytesAdded": 104521728,
+      "processWriteBytes": 104563574,
+      "recoveryBackupsAdded": 30,
+      "distinctCommits": 30,
+      "peakWorkingSetBytes": 300945408,
+      "noOpMs": 1331.0883,
+      "noOpBackupsAdded": 1
+    },
+    {
+      "mode": "final",
+      "scenario": "large",
+      "samples": 30,
+      "saveMs": {
+        "p50": 858.312,
+        "p95": 1165.482,
+        "p99": 1952.766
+      },
+      "refreshMs": {
+        "p50": 1.16,
+        "p95": 2.727,
+        "p99": 3.137
+      },
+      "coldHandleMs": {
+        "p50": 105.916,
+        "p95": 175.668,
+        "p99": 175.668
+      },
+      "coldProcesses": [
+        {
+          "metric": "cold-process",
+          "pid": 66764,
+          "openMs": 177.1769,
+          "loadAndOpenMs": 501.4223
+        },
+        {
+          "metric": "cold-process",
+          "pid": 50836,
+          "openMs": 182.2184,
+          "loadAndOpenMs": 491.4162
+        },
+        {
+          "metric": "cold-process",
+          "pid": 72164,
+          "openMs": 183.5575,
+          "loadAndOpenMs": 491.2553
+        }
+      ],
+      "standalone": {
+        "standalone-recovery": {
+          "samples": 3,
+          "p50": 860.906,
+          "p95": 1135.581
+        },
+        "standalone-native-transaction": {
+          "samples": 30,
+          "p50": 1.506,
+          "p95": 3.218
+        }
+      },
+      "projectionMs": 7.7707,
+      "logicalBytesAdded": 2117717337,
+      "uniqueAllocatedBytesAdded": 104550400,
+      "processWriteBytes": 104686251,
+      "recoveryBackupsAdded": 30,
+      "distinctCommits": 30,
+      "peakWorkingSetBytes": 300105728,
+      "noOpMs": 8.527,
+      "noOpBackupsAdded": 0
+    },
+    {
+      "mode": "baseline",
+      "scenario": "attachment",
+      "samples": 3,
+      "saveMs": {
+        "p50": 3048.629,
+        "p95": 5255.623,
+        "p99": 5255.623
+      },
+      "refreshMs": {
+        "p50": 2.609,
+        "p95": 22.99,
+        "p99": 22.99
+      },
+      "coldHandleMs": {
+        "p50": 96.926,
+        "p95": 162.411,
+        "p99": 162.411
+      },
+      "coldProcesses": [
+        {
+          "metric": "cold-process",
+          "pid": 68592,
+          "openMs": 161.539,
+          "loadAndOpenMs": 540.2044
+        },
+        {
+          "metric": "cold-process",
+          "pid": 73208,
+          "openMs": 157.545,
+          "loadAndOpenMs": 474.9386
+        },
+        {
+          "metric": "cold-process",
+          "pid": 69456,
+          "openMs": 156.0287,
+          "loadAndOpenMs": 494.2487
+        }
+      ],
+      "standalone": {
+        "standalone-recovery": {
+          "samples": 3,
+          "p50": 3261.972,
+          "p95": 7862.084
+        },
+        "standalone-native-transaction": {
+          "samples": 30,
+          "p50": 3.815,
+          "p95": 8.062
+        }
+      },
+      "projectionMs": 9.5097,
+      "logicalBytesAdded": 811314857,
+      "uniqueAllocatedBytesAdded": 414617600,
+      "processWriteBytes": 426785981,
+      "recoveryBackupsAdded": 3,
+      "distinctCommits": 3,
+      "peakWorkingSetBytes": 479961088,
+      "noOpMs": 5046.5611,
+      "noOpBackupsAdded": 1
+    },
+    {
+      "mode": "final",
+      "scenario": "attachment",
+      "samples": 3,
+      "saveMs": {
+        "p50": 4060.734,
+        "p95": 5152.435,
+        "p99": 5152.435
+      },
+      "refreshMs": {
+        "p50": 1.997,
+        "p95": 2.282,
+        "p99": 2.282
+      },
+      "coldHandleMs": {
+        "p50": 109.289,
+        "p95": 174.749,
+        "p99": 174.749
+      },
+      "coldProcesses": [
+        {
+          "metric": "cold-process",
+          "pid": 72480,
+          "openMs": 252.7568,
+          "loadAndOpenMs": 754.1793
+        },
+        {
+          "metric": "cold-process",
+          "pid": 66544,
+          "openMs": 248.5069,
+          "loadAndOpenMs": 749.4767
+        },
+        {
+          "metric": "cold-process",
+          "pid": 31860,
+          "openMs": 248.054,
+          "loadAndOpenMs": 694.2362
+        }
+      ],
+      "standalone": {
+        "standalone-recovery": {
+          "samples": 3,
+          "p50": 4717.626,
+          "p95": 8058.123
+        },
+        "standalone-native-transaction": {
+          "samples": 30,
+          "p50": 4.61,
+          "p95": 10.191
+        }
+      },
+      "projectionMs": 8.6201,
+      "logicalBytesAdded": 811290219,
+      "uniqueAllocatedBytesAdded": 414601216,
+      "processWriteBytes": 426770796,
+      "recoveryBackupsAdded": 3,
+      "distinctCommits": 3,
+      "peakWorkingSetBytes": 620396544,
+      "noOpMs": 11.691,
+      "noOpBackupsAdded": 0
+    },
+    {
+      "mode": "baseline",
+      "scenario": "batch",
+      "samples": 30,
+      "saveMs": {
+        "p50": 183.266,
+        "p95": 271.357,
+        "p99": 301.487
+      },
+      "refreshMs": {
+        "p50": 2.858,
+        "p95": 4.941,
+        "p99": 5.683
+      },
+      "coldHandleMs": {
+        "p50": 145.963,
+        "p95": 199.941,
+        "p99": 199.941
+      },
+      "coldProcesses": [
+        {
+          "metric": "cold-process",
+          "pid": 57052,
+          "openMs": 213.6692,
+          "loadAndOpenMs": 614.6806
+        },
+        {
+          "metric": "cold-process",
+          "pid": 11372,
+          "openMs": 201.0689,
+          "loadAndOpenMs": 615.8474
+        },
+        {
+          "metric": "cold-process",
+          "pid": 45308,
+          "openMs": 187.5628,
+          "loadAndOpenMs": 570.2919
+        }
+      ],
+      "standalone": {
+        "standalone-recovery": {
+          "samples": 3,
+          "p50": 190.09,
+          "p95": 196.499
+        },
+        "standalone-native-transaction": {
+          "samples": 30,
+          "p50": 2.244,
+          "p95": 3.977
+        }
+      },
+      "projectionMs": 13.4218,
+      "logicalBytesAdded": 223153286,
+      "uniqueAllocatedBytesAdded": 223277056,
+      "processWriteBytes": 248535198,
+      "recoveryBackupsAdded": 30,
+      "distinctCommits": 30,
+      "peakWorkingSetBytes": 182988800,
+      "noOpMs": 212.0972,
+      "noOpBackupsAdded": 1
+    },
+    {
+      "mode": "final",
+      "scenario": "batch",
+      "samples": 30,
+      "saveMs": {
+        "p50": 223.588,
+        "p95": 360.884,
+        "p99": 361.351
+      },
+      "refreshMs": {
+        "p50": 2.032,
+        "p95": 3.092,
+        "p99": 3.131
+      },
+      "coldHandleMs": {
+        "p50": 130.149,
+        "p95": 197.851,
+        "p99": 197.851
+      },
+      "coldProcesses": [
+        {
+          "metric": "cold-process",
+          "pid": 73772,
+          "openMs": 199.8885,
+          "loadAndOpenMs": 651.1374
+        },
+        {
+          "metric": "cold-process",
+          "pid": 45300,
+          "openMs": 210.9984,
+          "loadAndOpenMs": 589.734
+        },
+        {
+          "metric": "cold-process",
+          "pid": 67652,
+          "openMs": 220.5738,
+          "loadAndOpenMs": 576.6016
+        }
+      ],
+      "standalone": {
+        "standalone-recovery": {
+          "samples": 3,
+          "p50": 242.465,
+          "p95": 250.819
+        },
+        "standalone-native-transaction": {
+          "samples": 30,
+          "p50": 3.928,
+          "p95": 9.644
+        }
+      },
+      "projectionMs": 8.9876,
+      "logicalBytesAdded": 223796538,
+      "uniqueAllocatedBytesAdded": 223928320,
+      "processWriteBytes": 249760204,
+      "recoveryBackupsAdded": 30,
+      "distinctCommits": 30,
+      "peakWorkingSetBytes": 212267008,
+      "noOpMs": 13.6582,
+      "noOpBackupsAdded": 0
+    }
+  ],
+  "runs": [
+    {
+      "label": "performance-final01-small-baseline",
+      "logSha256": "042ec6c82e30c6234ca8345f4aa163b38e7ed0e0024776051e5a39a1ae664e15",
+      "seconds": 5.963555000023916,
+      "artifacts": {
+        "C:\\Users\\joyins\\Desktop\\Monica-all\\Monica-KMP\\mdbxNative\\build\\libs\\mdbxNative.jar": "e38411558340cb3f1348044f8128d857794f0569733898076b6b5a0b4fd8f109",
+        "D:\\MonicaEvidence\\20261129-kmp-mdbx-integration\\baseline\\mdbxNative.jar": "a9b59fa75d36c77c2595bb291e1e1f5bd3a229f8d93f45a611233566bef2d662",
+        "C:\\Users\\joyins\\Desktop\\Monica-all\\.codex-tasks\\20261129-kmp-mdbx-integration\\tasks\\B\\PerformanceProbe.kt": "9eb6ba30ba43325f7dbd851a40257b5f28d13fe8652594c6e36204888a840c35"
+      },
+      "coldProcesses": [
+        {
+          "exitCode": 0,
+          "processSeconds": 0.7532738000154495
+        },
+        {
+          "exitCode": 0,
+          "processSeconds": 0.742202699999325
+        },
+        {
+          "exitCode": 0,
+          "processSeconds": 0.7283584999968298
+        }
+      ]
+    },
+    {
+      "label": "performance-final01-small-final",
+      "logSha256": "bee7243eefb7326676fbc47c0c03f73300ee3ea8026e930b89583949eae1c7f5",
+      "seconds": 8.287260099954437,
+      "artifacts": {
+        "C:\\Users\\joyins\\Desktop\\Monica-all\\Monica-KMP\\mdbxNative\\build\\libs\\mdbxNative.jar": "e38411558340cb3f1348044f8128d857794f0569733898076b6b5a0b4fd8f109",
+        "D:\\MonicaEvidence\\20261129-kmp-mdbx-integration\\baseline\\mdbxNative.jar": "a9b59fa75d36c77c2595bb291e1e1f5bd3a229f8d93f45a611233566bef2d662",
+        "C:\\Users\\joyins\\Desktop\\Monica-all\\.codex-tasks\\20261129-kmp-mdbx-integration\\tasks\\B\\PerformanceProbe.kt": "9eb6ba30ba43325f7dbd851a40257b5f28d13fe8652594c6e36204888a840c35"
+      },
+      "coldProcesses": [
+        {
+          "exitCode": 0,
+          "processSeconds": 0.9520400000037625
+        },
+        {
+          "exitCode": 0,
+          "processSeconds": 1.019679199962411
+        },
+        {
+          "exitCode": 0,
+          "processSeconds": 0.862891299999319
+        }
+      ]
+    },
+    {
+      "label": "performance-final01-dense-baseline",
+      "logSha256": "79a3ac041760f73710ddab926dd109742b61b40bd64939f25ec3dc2ee77a2b16",
+      "seconds": 37.85509049997199,
+      "artifacts": {
+        "C:\\Users\\joyins\\Desktop\\Monica-all\\Monica-KMP\\mdbxNative\\build\\libs\\mdbxNative.jar": "e38411558340cb3f1348044f8128d857794f0569733898076b6b5a0b4fd8f109",
+        "D:\\MonicaEvidence\\20261129-kmp-mdbx-integration\\baseline\\mdbxNative.jar": "a9b59fa75d36c77c2595bb291e1e1f5bd3a229f8d93f45a611233566bef2d662",
+        "C:\\Users\\joyins\\Desktop\\Monica-all\\.codex-tasks\\20261129-kmp-mdbx-integration\\tasks\\B\\PerformanceProbe.kt": "9eb6ba30ba43325f7dbd851a40257b5f28d13fe8652594c6e36204888a840c35"
+      },
+      "coldProcesses": [
+        {
+          "exitCode": 0,
+          "processSeconds": 0.6293842999730259
+        },
+        {
+          "exitCode": 0,
+          "processSeconds": 0.6146241999813356
+        },
+        {
+          "exitCode": 0,
+          "processSeconds": 0.6308072000392713
+        }
+      ]
+    },
+    {
+      "label": "performance-final01-dense-final",
+      "logSha256": "7957792828d410dfbffe731166d8e58e40d4043587b84da2b273938380666d05",
+      "seconds": 33.67917109996779,
+      "artifacts": {
+        "C:\\Users\\joyins\\Desktop\\Monica-all\\Monica-KMP\\mdbxNative\\build\\libs\\mdbxNative.jar": "e38411558340cb3f1348044f8128d857794f0569733898076b6b5a0b4fd8f109",
+        "D:\\MonicaEvidence\\20261129-kmp-mdbx-integration\\baseline\\mdbxNative.jar": "a9b59fa75d36c77c2595bb291e1e1f5bd3a229f8d93f45a611233566bef2d662",
+        "C:\\Users\\joyins\\Desktop\\Monica-all\\.codex-tasks\\20261129-kmp-mdbx-integration\\tasks\\B\\PerformanceProbe.kt": "9eb6ba30ba43325f7dbd851a40257b5f28d13fe8652594c6e36204888a840c35"
+      },
+      "coldProcesses": [
+        {
+          "exitCode": 0,
+          "processSeconds": 0.7817285999772139
+        },
+        {
+          "exitCode": 0,
+          "processSeconds": 0.7385278000147082
+        },
+        {
+          "exitCode": 0,
+          "processSeconds": 0.7211898000095971
+        }
+      ]
+    },
+    {
+      "label": "performance-final01-history-baseline",
+      "logSha256": "158973b8019f489a923926ed19edb702add41df3f835de6eded0d2d973988fa3",
+      "seconds": 7.691338100004941,
+      "artifacts": {
+        "C:\\Users\\joyins\\Desktop\\Monica-all\\Monica-KMP\\mdbxNative\\build\\libs\\mdbxNative.jar": "e38411558340cb3f1348044f8128d857794f0569733898076b6b5a0b4fd8f109",
+        "D:\\MonicaEvidence\\20261129-kmp-mdbx-integration\\baseline\\mdbxNative.jar": "a9b59fa75d36c77c2595bb291e1e1f5bd3a229f8d93f45a611233566bef2d662",
+        "C:\\Users\\joyins\\Desktop\\Monica-all\\.codex-tasks\\20261129-kmp-mdbx-integration\\tasks\\B\\PerformanceProbe.kt": "9eb6ba30ba43325f7dbd851a40257b5f28d13fe8652594c6e36204888a840c35"
+      },
+      "coldProcesses": [
+        {
+          "exitCode": 0,
+          "processSeconds": 0.6685136000160128
+        },
+        {
+          "exitCode": 0,
+          "processSeconds": 0.7855635000159964
+        },
+        {
+          "exitCode": 0,
+          "processSeconds": 0.8600943999481387
+        }
+      ]
+    },
+    {
+      "label": "performance-final01-history-final",
+      "logSha256": "73126e50634aa32b293288d8e6ca025f7407f370ef64041523ff4ee6bd4f568f",
+      "seconds": 11.569937299995217,
+      "artifacts": {
+        "C:\\Users\\joyins\\Desktop\\Monica-all\\Monica-KMP\\mdbxNative\\build\\libs\\mdbxNative.jar": "e38411558340cb3f1348044f8128d857794f0569733898076b6b5a0b4fd8f109",
+        "D:\\MonicaEvidence\\20261129-kmp-mdbx-integration\\baseline\\mdbxNative.jar": "a9b59fa75d36c77c2595bb291e1e1f5bd3a229f8d93f45a611233566bef2d662",
+        "C:\\Users\\joyins\\Desktop\\Monica-all\\.codex-tasks\\20261129-kmp-mdbx-integration\\tasks\\B\\PerformanceProbe.kt": "9eb6ba30ba43325f7dbd851a40257b5f28d13fe8652594c6e36204888a840c35"
+      },
+      "coldProcesses": [
+        {
+          "exitCode": 0,
+          "processSeconds": 0.8377470000414178
+        },
+        {
+          "exitCode": 0,
+          "processSeconds": 0.9051643999991938
+        },
+        {
+          "exitCode": 0,
+          "processSeconds": 0.8160241000005044
+        }
+      ]
+    },
+    {
+      "label": "performance-final01-large-baseline",
+      "logSha256": "46fd19ce3f1667985ea4a46e8155d9b9232f11ec27e2b5fd00ec5355c88b6966",
+      "seconds": 44.9061059000087,
+      "artifacts": {
+        "C:\\Users\\joyins\\Desktop\\Monica-all\\Monica-KMP\\mdbxNative\\build\\libs\\mdbxNative.jar": "e38411558340cb3f1348044f8128d857794f0569733898076b6b5a0b4fd8f109",
+        "D:\\MonicaEvidence\\20261129-kmp-mdbx-integration\\baseline\\mdbxNative.jar": "a9b59fa75d36c77c2595bb291e1e1f5bd3a229f8d93f45a611233566bef2d662",
+        "C:\\Users\\joyins\\Desktop\\Monica-all\\.codex-tasks\\20261129-kmp-mdbx-integration\\tasks\\B\\PerformanceProbe.kt": "9eb6ba30ba43325f7dbd851a40257b5f28d13fe8652594c6e36204888a840c35"
+      },
+      "coldProcesses": [
+        {
+          "exitCode": 0,
+          "processSeconds": 0.9643990000477061
+        },
+        {
+          "exitCode": 0,
+          "processSeconds": 0.7898847999749705
+        },
+        {
+          "exitCode": 0,
+          "processSeconds": 0.7215203000232577
+        }
+      ]
+    },
+    {
+      "label": "performance-final01-large-final",
+      "logSha256": "6e493ca13475a184a14cd7c005bb277fbece7505f0f143a0254fbb92db35258d",
+      "seconds": 36.97176089999266,
+      "artifacts": {
+        "C:\\Users\\joyins\\Desktop\\Monica-all\\Monica-KMP\\mdbxNative\\build\\libs\\mdbxNative.jar": "e38411558340cb3f1348044f8128d857794f0569733898076b6b5a0b4fd8f109",
+        "D:\\MonicaEvidence\\20261129-kmp-mdbx-integration\\baseline\\mdbxNative.jar": "a9b59fa75d36c77c2595bb291e1e1f5bd3a229f8d93f45a611233566bef2d662",
+        "C:\\Users\\joyins\\Desktop\\Monica-all\\.codex-tasks\\20261129-kmp-mdbx-integration\\tasks\\B\\PerformanceProbe.kt": "9eb6ba30ba43325f7dbd851a40257b5f28d13fe8652594c6e36204888a840c35"
+      },
+      "coldProcesses": [
+        {
+          "exitCode": 0,
+          "processSeconds": 0.6342284999554977
+        },
+        {
+          "exitCode": 0,
+          "processSeconds": 0.6207319000386633
+        },
+        {
+          "exitCode": 0,
+          "processSeconds": 0.6322920999955386
+        }
+      ]
+    },
+    {
+      "label": "performance-final01-attachment-baseline",
+      "logSha256": "58eef14a9a0fd9ef68e9723acaffe89fdd89966ae24ab36e8d240b83948bf5ef",
+      "seconds": 35.787445799971465,
+      "artifacts": {
+        "C:\\Users\\joyins\\Desktop\\Monica-all\\Monica-KMP\\mdbxNative\\build\\libs\\mdbxNative.jar": "e38411558340cb3f1348044f8128d857794f0569733898076b6b5a0b4fd8f109",
+        "D:\\MonicaEvidence\\20261129-kmp-mdbx-integration\\baseline\\mdbxNative.jar": "a9b59fa75d36c77c2595bb291e1e1f5bd3a229f8d93f45a611233566bef2d662",
+        "C:\\Users\\joyins\\Desktop\\Monica-all\\.codex-tasks\\20261129-kmp-mdbx-integration\\tasks\\B\\PerformanceProbe.kt": "9eb6ba30ba43325f7dbd851a40257b5f28d13fe8652594c6e36204888a840c35"
+      },
+      "coldProcesses": [
+        {
+          "exitCode": 0,
+          "processSeconds": 0.6960427000303753
+        },
+        {
+          "exitCode": 0,
+          "processSeconds": 0.6110211999621242
+        },
+        {
+          "exitCode": 0,
+          "processSeconds": 0.6273397000040859
+        }
+      ]
+    },
+    {
+      "label": "performance-final01-attachment-final",
+      "logSha256": "86dc7216795cbe240b198a6101a133e3145e34ac0827523ed4aee647b062afe2",
+      "seconds": 36.69142669998109,
+      "artifacts": {
+        "C:\\Users\\joyins\\Desktop\\Monica-all\\Monica-KMP\\mdbxNative\\build\\libs\\mdbxNative.jar": "e38411558340cb3f1348044f8128d857794f0569733898076b6b5a0b4fd8f109",
+        "D:\\MonicaEvidence\\20261129-kmp-mdbx-integration\\baseline\\mdbxNative.jar": "a9b59fa75d36c77c2595bb291e1e1f5bd3a229f8d93f45a611233566bef2d662",
+        "C:\\Users\\joyins\\Desktop\\Monica-all\\.codex-tasks\\20261129-kmp-mdbx-integration\\tasks\\B\\PerformanceProbe.kt": "9eb6ba30ba43325f7dbd851a40257b5f28d13fe8652594c6e36204888a840c35"
+      },
+      "coldProcesses": [
+        {
+          "exitCode": 0,
+          "processSeconds": 0.9560081000090577
+        },
+        {
+          "exitCode": 0,
+          "processSeconds": 0.9726296999724582
+        },
+        {
+          "exitCode": 0,
+          "processSeconds": 0.907633499999065
+        }
+      ]
+    },
+    {
+      "label": "performance-final01-batch-baseline",
+      "logSha256": "e0b2279742e534aedaab5fa0b418387defdbc01293a25b4af726c3b28fec8436",
+      "seconds": 10.852717800007667,
+      "artifacts": {
+        "C:\\Users\\joyins\\Desktop\\Monica-all\\Monica-KMP\\mdbxNative\\build\\libs\\mdbxNative.jar": "e38411558340cb3f1348044f8128d857794f0569733898076b6b5a0b4fd8f109",
+        "D:\\MonicaEvidence\\20261129-kmp-mdbx-integration\\baseline\\mdbxNative.jar": "a9b59fa75d36c77c2595bb291e1e1f5bd3a229f8d93f45a611233566bef2d662",
+        "C:\\Users\\joyins\\Desktop\\Monica-all\\.codex-tasks\\20261129-kmp-mdbx-integration\\tasks\\B\\PerformanceProbe.kt": "9eb6ba30ba43325f7dbd851a40257b5f28d13fe8652594c6e36204888a840c35"
+      },
+      "coldProcesses": [
+        {
+          "exitCode": 0,
+          "processSeconds": 0.7750059000100009
+        },
+        {
+          "exitCode": 0,
+          "processSeconds": 0.7833647999796085
+        },
+        {
+          "exitCode": 0,
+          "processSeconds": 0.7738868999877013
+        }
+      ]
+    },
+    {
+      "label": "performance-final01-batch-final",
+      "logSha256": "a2b92c6baf050cd90e6a789451be0c643adcfa110f5613100554924609e706ff",
+      "seconds": 11.449307200033218,
+      "artifacts": {
+        "C:\\Users\\joyins\\Desktop\\Monica-all\\Monica-KMP\\mdbxNative\\build\\libs\\mdbxNative.jar": "e38411558340cb3f1348044f8128d857794f0569733898076b6b5a0b4fd8f109",
+        "D:\\MonicaEvidence\\20261129-kmp-mdbx-integration\\baseline\\mdbxNative.jar": "a9b59fa75d36c77c2595bb291e1e1f5bd3a229f8d93f45a611233566bef2d662",
+        "C:\\Users\\joyins\\Desktop\\Monica-all\\.codex-tasks\\20261129-kmp-mdbx-integration\\tasks\\B\\PerformanceProbe.kt": "9eb6ba30ba43325f7dbd851a40257b5f28d13fe8652594c6e36204888a840c35"
+      },
+      "coldProcesses": [
+        {
+          "exitCode": 0,
+          "processSeconds": 0.8301368999527767
+        },
+        {
+          "exitCode": 0,
+          "processSeconds": 0.756631100026425
+        },
+        {
+          "exitCode": 0,
+          "processSeconds": 0.7182977999909781
+        }
+      ]
+    }
+  ],
+  "android": {
+    "attachmentBytes": 67108864,
+    "saveMs": [
+      1682.670274,
+      3539.256307,
+      2612.718365,
+      2392.408911,
+      2162.431429
+    ],
+    "uniqueAllocatedBytesAdded": 351608832,
+    "processWriteBytes": 346714112,
+    "recoveryBackupsAdded": 5,
+    "distinctCommits": 5,
+    "postSavePssKiB": [
+      299695,
+      300759,
+      301934,
+      302906,
+      304018
+    ],
+    "noOpMs": 13.608976,
+    "noOpBackupsAdded": 0,
+    "sourceColdRead": true,
+    "fixture": "performance-c1d6f0fc-a7fb-4a46-a581-440b1a7ec76f",
+    "logSha256": "7bd66e0805f2ddad6e51b9bdc7d3d494c11e836d2a6e69e94383ce7906f7afec",
+    "scope": "Final-only API32/x86_64 Owner Enforcing. Five saves with64MiB attachment; post-save PSS samples, not true peak. Recovery copies independent. No old Android equivalent."
+  }
+}
