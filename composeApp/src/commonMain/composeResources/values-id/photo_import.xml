@@ -1,0 +1,6 @@
+<resources>
+    <string name="photo_crop_title">Pangkas foto</string>
+    <string name="photo_crop_skip">Lewati pemotongan</string>
+    <string name="photo_crop_continue">Pangkas dan lanjutkan</string>
+    <string name="photo_preview_failed">Tidak dapat melihat pratinjau foto ini</string>
+</resources>

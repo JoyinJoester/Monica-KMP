@@ -8,7 +8,7 @@ import xml.etree.ElementTree as ET
 
 ROOT = Path(__file__).resolve().parents[1]
 RES = ROOT / 'composeApp/src/commonMain/composeResources'
-FORMAT = re.compile(r'%(\d+)\$[sdif]')
+FORMAT = re.compile(r'%(\d+)\$([,0-9.]*[sdif])')
 
 
 def resources(directory):

@@ -1,0 +1,13 @@
+<resources>
+    <string name="desktop_shortcut_back">Geri</string>
+    <string name="desktop_shortcuts_title">Hızlı işlemler ve kısayollar</string>
+    <string name="desktop_shortcuts_search">Eylemleri veya kısayolları arayın</string>
+    <string name="desktop_shortcuts_scope">Eylemler geçerli sayfayı takip eder. Değişikliklerin kaydedilmeden bırakılması yine de onay gerektirir.</string>
+    <string name="desktop_shortcuts_native">Metin alanları: Ctrl+C / X / V / A, Ctrl+Z / Y. Listeler: ↑ / ↓, Home / End, Enter, Space, Shift+↑ / ↓, Ctrl+A. Menüler: Shift+F10, ↑ / ↓, Enter, Esc. Bu paneli açın: Ctrl+K, Ctrl+Shift+P veya F1.</string>
+    <string name="desktop_shortcuts_empty">Eşleşen eylem yok</string>
+    <string name="desktop_shortcuts_unavailable">Bu sayfada mevcut değil</string>
+    <string name="desktop_shortcut_search_page">Geçerli sayfayı ara</string>
+    <string name="desktop_shortcut_next_page">Sonraki sayfa</string>
+    <string name="desktop_shortcut_previous_page">Önceki sayfa</string>
+    <string name="desktop_shortcut_navigation_item">Gezinme öğesi %1$d</string>
+</resources>

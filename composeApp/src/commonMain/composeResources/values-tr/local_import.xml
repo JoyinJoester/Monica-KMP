@@ -1,0 +1,4 @@
+<resources>
+    <string name="kmp_import_file_too_large">Seçilen dosya %1$d MiB içe aktarma sınırını aşıyor. Kasanız değiştirilmedi.</string>
+    <string name="kmp_import_read_failed">Seçilen dosya okunamadı. Kasanız değiştirilmedi.</string>
+</resources>

@@ -1,0 +1,9 @@
+<resources>
+    <string name="kp_history_field_count">bidang %1$d</string>
+    <string name="kp_history_saved_versions">Versi tersimpan (%1$d)</string>
+    <string name="kp_history_time_unknown">Waktu modifikasi tidak tersedia</string>
+    <string name="kp_history_preview">Melihat versi yang disimpan</string>
+    <string name="kp_history_delete">Hapus versi yang disimpan</string>
+    <string name="kp_history_restore_message">Pulihkan versi tersimpan ini? Entri saat ini disimpan dalam sejarah sebelum restorasi. Batasan riwayat database masih berlaku.</string>
+    <string name="kp_history_delete_message">Hapus hanya versi tersimpan ini? Entri saat ini dipertahankan.</string>
+</resources>

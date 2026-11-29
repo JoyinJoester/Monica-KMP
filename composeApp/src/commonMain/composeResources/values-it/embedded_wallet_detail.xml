@@ -1,0 +1,4 @@
+<resources>
+    <string name="embedded_wallet_detail_title">Informazioni sul portafoglio</string>
+    <string name="embedded_wallet_detail_export_failed">Impossibile salvare l'allegato. Per favore riprova.</string>
+</resources>

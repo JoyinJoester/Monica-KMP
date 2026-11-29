@@ -1,0 +1,22 @@
+<resources>
+    <string name="providers_account_security">Keamanan akun</string>
+    <string name="providers_account_password">Ubah kata sandi utama</string>
+    <string name="providers_account_delete">Hapus akun server</string>
+    <string name="providers_account_new_password">Kata sandi utama baru</string>
+    <string name="providers_account_confirm_password">Konfirmasikan kata sandi utama yang baru</string>
+    <string name="providers_account_iterations">Iterasi</string>
+    <string name="providers_account_memory">Memori (MiB)</string>
+    <string name="providers_account_parallelism">Paralelisme</string>
+    <string name="providers_account_kdf">Ubah derivasi kunci</string>
+    <string name="providers_account_algorithm">Algoritma derivasi kunci</string>
+    <string name="providers_account_delete_identity">Ketikkan alamat email akun ini</string>
+    <string name="providers_account_review">Saya memahami peringatan pemulihan dan perubahan server</string>
+    <string name="providers_account_recovery_note">Sebelum mengirim, Monica membuat dan memverifikasi cadangan terenkripsi terpisah dari brankas lokal ini. Simpan kata sandi brankas lokal yang digunakan sebelum perubahan ini, dan ekspor file pemulihan ke lokasi independen. Perubahan server dapat mengeluarkan klien lain.</string>
+    <string name="providers_account_delete_note">Penghapusan akun server bersifat permanen. Salinan lokal terenkripsi dan file pemulihan disimpan di perangkat ini.</string>
+    <string name="providers_account_paused">Akses jaringan akun ini dijeda. Gunakan kata sandi utama lama atau baru untuk memverifikasi akun sebelum melanjutkan.</string>
+    <string name="providers_account_deleted_local">Akun server telah dihapus. Perangkat ini menyimpan salinan lokal terenkripsi dan file pemulihannya.</string>
+    <string name="providers_account_recover">Verifikasi akun dan lanjutkan</string>
+    <string name="providers_account_export">Ekspor file pemulihan terenkripsi</string>
+    <string name="providers_account_unsupported">Perubahan akun memerlukan akun pribadi yang didukung dengan kata sandi utama dan tidak ada operasi yang belum terselesaikan.</string>
+    <string name="providers_account_password_strength">Gunakan setidaknya 12 karakter dan kata sandi utama yang kuat dan berbeda.</string>
+</resources>

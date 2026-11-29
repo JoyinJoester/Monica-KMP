@@ -1,0 +1,20 @@
+<resources>
+    <string name="pc_steam_enroll_intro">Accedi prima, quindi controlla l'account prima di aggiungere un autenticatore mobile Steam.</string>
+    <string name="pc_steam_enroll_title">Aggiungi autenticatore Steam</string>
+    <string name="pc_steam_enroll_saved">Il materiale di attivazione è crittografato in questo deposito. Puoi chiudere questa finestra e continuare più tardi.</string>
+    <string name="pc_steam_enroll_local_save">Steam ha confermato l'attivazione. Salva l'autenticatore in questo vault.</string>
+    <string name="pc_steam_enroll_rejected">Steam ha rifiutato questa richiesta. Un autenticatore esistente viene conservato. Esamina l'account in Steam.</string>
+    <string name="pc_steam_enroll_unknown">Il risultato è sconosciuto. Controlla il tuo account in Steam prima di intraprendere ulteriori azioni. La richiesta non verrà rinviata automaticamente; l'eventuale materiale di recupero viene trattenuto.</string>
+    <string name="pc_steam_enroll_review">Aggiungi un nuovo autenticatore mobile a questo account. Ciò potrebbe modificare la sicurezza del conto e le restrizioni sul trading. Verifica la tua password principale Monica per continuare.</string>
+    <string name="pc_steam_enroll_complete">L'autenticatore Steam è stato attivato e salvato.</string>
+    <string name="pc_steam_enroll_status">Stato Steam: %1$d</string>
+    <string name="pc_steam_enroll_email">Inserire il codice di attivazione inviato via email.</string>
+    <string name="pc_steam_enroll_sms">Inserire il codice di attivazione inviato via SMS.</string>
+    <string name="pc_steam_enroll_export">Esportare materiale di recupero</string>
+    <string name="pc_steam_enroll_export_warning">Esporta un maFile non crittografato contenente segreti dell'autenticatore e token di sessione. Conservalo in privato. Un risultato di attivazione sconosciuto non significa che l'attivazione è riuscita.</string>
+    <string name="pc_steam_enroll_activate">Attiva e salva</string>
+    <string name="pc_steam_enroll_request">Richiedi autenticatore</string>
+    <string name="pc_steam_enroll_resume">Continuare l'attivazione</string>
+    <string name="pc_steam_enroll_dismiss">Ignora la richiesta rifiutata</string>
+    <string name="pc_steam_enroll_unsaved">Impossibile salvare il materiale di recupero ricevuto. Riprova a salvare adesso. Viene conservato solo in questa sessione sbloccata e verrà perso quando l'app si blocca, passa in background o si chiude. Nessuna richiesta verrà rinviata.</string>
+</resources>

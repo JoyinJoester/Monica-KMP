@@ -1,0 +1,13 @@
+<resources>
+    <string name="desktop_shortcut_back">Retour</string>
+    <string name="desktop_shortcuts_title">Actions rapides et raccourcis</string>
+    <string name="desktop_shortcuts_search">Rechercher des actions ou des raccourcis</string>
+    <string name="desktop_shortcuts_scope">Les actions suivent la page en cours. Laisser les modifications non enregistrées nécessite toujours une confirmation.</string>
+    <string name="desktop_shortcuts_native">Champs de texte : Ctrl+C / X / V / A, Ctrl+Z / Y. Listes : ↑ / ↓, Début / Fin, Entrée, Espace, Maj+↑ / ↓, Ctrl+A. Menus : Maj+F10, ↑ / ↓, Entrée, Esc. Ouvrez ce panneau : Ctrl+K, Ctrl+Shift+P ou F1.</string>
+    <string name="desktop_shortcuts_empty">Aucune action correspondante</string>
+    <string name="desktop_shortcuts_unavailable">Non disponible sur cette page</string>
+    <string name="desktop_shortcut_search_page">Rechercher la page actuelle</string>
+    <string name="desktop_shortcut_next_page">Page suivante</string>
+    <string name="desktop_shortcut_previous_page">Page précédente</string>
+    <string name="desktop_shortcut_navigation_item">Élément de navigation %1$d</string>
+</resources>

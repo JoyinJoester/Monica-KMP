@@ -1,0 +1,15 @@
+<resources>
+    <string name="pc_send_edit">Edit Kirim</string>
+    <string name="pc_send_password_remove">Hapus kata sandi akses</string>
+    <string name="pc_send_pending">Pengiriman terakhir untuk “%1$s” belum dikonfirmasi. Segarkan dan periksa server sebelum melakukan perubahan lainnya. File yang tidak lengkap Kirim mungkin perlu dihapus di server.</string>
+    <string name="pc_send_review">Saya memeriksa hasil server</string>
+    <string name="pc_send_review_confirm">Selesaikan kiriman ini?</string>
+    <string name="pc_send_review_warning">Ini mencatat ulasan Anda dan memungkinkan perubahan baru. Itu tidak mencoba ulang, membatalkan, atau membuktikan bahwa operasi sebelumnya berhasil. Simpan item server apa pun yang masih Anda perlukan.</string>
+    <string name="pc_send_renew">Perpanjang selama berhari-hari (1–30, kosongkan tanggal saat ini)</string>
+    <string name="pc_send_password_keep">Simpan kata sandi akses</string>
+    <string name="pc_send_password_replace">Ganti kata sandi akses</string>
+    <string name="pc_send_failed">Operasi tidak dapat dikonfirmasi. Catatan lokal Anda disimpan. Periksa koneksi dan segarkan sebelum mencoba lagi.</string>
+    <string name="pc_send_completed">Operasi selesai</string>
+    <string name="pc_send_enable_navigation">Tampilkan Kirim dalam pengaturan navigasi</string>
+    <string name="pc_send_use_account">Gunakan %1$s · %2$s</string>
+</resources>

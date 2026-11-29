@@ -1,0 +1,35 @@
+<resources>
+    <string name="kmp_sync_field_notes">Notizen</string>
+    <string name="kmp_sync_field_fields">Benutzerdefinierte Felder</string>
+    <string name="kmp_sync_field_history">Verlauf</string>
+    <string name="kmp_sync_field_attachments">Anhänge</string>
+    <string name="kmp_maintenance_title">Lokale Wartung und Wiederherstellung</string>
+    <string name="kmp_sync_review">Überprüfen Sie die WebDAV-Synchronisierung</string>
+    <string name="kmp_dedup_review">Überprüfen Sie doppelte Projekte</string>
+    <string name="kmp_recovery_review">Überprüfen Sie die selektive Wiederherstellung</string>
+    <string name="kmp_maintenance_failed">Der Vorgang wurde abgelehnt oder ist fehlgeschlagen. Die ursprünglichen Wiederherstellungsbeweise bleiben erhalten. Schließen und erneut in der Vorschau anzeigen.</string>
+    <string name="kmp_dedup_scope">Es werden nur eigenständige lokale Passwortprojekte analysiert. Ein einzelnes beibehaltenes Projekt muss alle unterstützten Felder, Historien und Anhänge eines Kandidaten enthalten. Verknüpfte, gruppierte, externe, unbekannte und Passkey-Projekte bleiben erhalten.</string>
+    <string name="kmp_dedup_warning">Bei der Analyse können Duplikate übersehen oder falsch klassifiziert werden. Speichern Sie ein unabhängiges Backup und überprüfen Sie jede Auswahl. Nur ausgewählte Kandidaten werden in den Papierkorb verschoben, nachdem ein verschlüsselter Wiederherstellungspunkt überprüft wurde.</string>
+    <string name="kmp_dedup_analyze">Schreibgeschützte Analyse</string>
+    <string name="kmp_recovery_points">Verschlüsselte Wiederherstellungspunkte</string>
+    <string name="kmp_maintenance_empty">Keine anzuzeigenden Elemente</string>
+    <string name="kmp_sync_scope">Wählen Sie Remote-Ergänzungen oder -Ersetzungen explizit aus. Nicht ausgewählte Elemente und entfernte Auslassungen lassen lokale Daten unverändert. Gelöschte Remote-Elemente müssen ausgewählt werden. Nur Kopien im selben Tresor; Verbindungen, Einstellungen, Passkeys, gruppierte oder unbekannte Inhalte und aktive Entwürfe sind ausgeschlossen.</string>
+    <string name="kmp_recovery_scope">Nur Datensätze, die seit diesem Vorgang unverändert geblieben sind, können wiederhergestellt werden. Spätere Änderungen bleiben erhalten. Hier ausgewählte hinzugefügte Datensätze werden lokal entfernt; Andere Datensätze kehren zu ihren vorherigen Werten zurück. Wiederherstellungsdateien bleiben verfügbar.</string>
+    <string name="kmp_maintenance_retained">Außerhalb dieses Bereichs aufbewahrt: %1$d</string>
+    <string name="kmp_sync_add">Remote-Hinzufügung – zum Importieren auswählen</string>
+    <string name="kmp_sync_conflict">Unterschiedlicher Inhalt – Remote auswählen; Ansonsten bleiben Sie lokal</string>
+    <string name="kmp_sync_delete">Fernlöschung – wählen Sie diese Option aus, um lokale Elemente in den Papierkorb zu verschieben</string>
+    <string name="kmp_dedup_candidate">Ausgewählter Kandidat wird in den Papierkorb verschoben</string>
+    <string name="kmp_dedup_keeper">Behalten: %1$s</string>
+    <string name="kmp_recovery_available">Unverändert – Anspruch auf Wiederherstellung</string>
+    <string name="kmp_recovery_changed">Spätere Änderungen bleiben erhalten – Wiederherstellung deaktiviert</string>
+    <string name="kmp_maintenance_reviewed">Ich habe die ausgewählten Änderungen und Wiederherstellungsbedingungen überprüft.</string>
+    <string name="kmp_sync_apply">Lokale Zusammenführung bestätigen</string>
+    <string name="kmp_dedup_apply">Bestätigen Sie das Verschieben in den Papierkorb</string>
+    <string name="kmp_recovery_apply">Bestätigen Sie die ausgewählte Wiederherstellung</string>
+    <string name="kmp_sync_publish">Verschlüsselte Synchronisierungsversion veröffentlichen</string>
+    <string name="kmp_sync_publish_scope">Veröffentlichen Sie eine unveränderliche verschlüsselte Version in diesem WebDAV-Ordner. Initialisieren Sie das andere Gerät aus demselben KMP-Backup, wählen Sie dann dort diese Version aus und überprüfen Sie die Änderungen. Vorhandene Remote-Dateien bleiben erhalten. Nur lokale Aufzeichnungen; Verbindungen, Einstellungen, Passkeys, gruppierte oder unbekannte Inhalte und aktive Entwürfe sind ausgeschlossen.</string>
+    <string name="kmp_sync_field_account">Konto/Passwort</string>
+    <string name="kmp_sync_field_website">Websites/Apps</string>
+    <string name="kmp_sync_field_other">Andere Eigenschaften</string>
+</resources>

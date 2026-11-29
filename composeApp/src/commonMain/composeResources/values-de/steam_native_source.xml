@@ -1,0 +1,9 @@
+<resources>
+    <string name="pc_steam_native_scope">Konten werden direkt aus dieser Datenbank gelesen. Sitzungsaktualisierungen werden nur im ursprünglichen Eintrag gespeichert, nachdem die aktuelle Version überprüft wurde.</string>
+    <string name="pc_steam_native_stale">Die Quelle wurde gesperrt oder geändert. Öffnen Sie die Datenbank erneut und wählen Sie die Quelle erneut aus.</string>
+    <string name="pc_steam_native_reload">Konten neu laden</string>
+    <string name="pc_steam_native_checking">Girokonten…</string>
+    <string name="pc_steam_native_refresh_session">Sitzung aktualisieren</string>
+    <string name="pc_steam_native_readonly">Das Aktualisieren einer Sitzung erfordert einen beschreibbaren nativen Eintrag mit einer verifizierten Steam-ID. Lokale Kopien bleiben getrennt.</string>
+    <string name="pc_steam_native_open">Verwenden Sie diese Datenbank in Steam</string>
+</resources>

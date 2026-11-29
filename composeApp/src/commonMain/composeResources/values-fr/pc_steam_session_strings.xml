@@ -1,0 +1,26 @@
+<resources>
+    <string name="pc_steam_session_review_title">Mise à jour de la session Steam</string>
+    <string name="pc_steam_session_review_message">Vérifiez une copie de récupération cryptée du maFile d'origine, téléchargez et vérifiez la nouvelle session, puis supprimez l'ancienne pièce jointe. Les autres champs et pièces jointes sont conservés. En cas d'interruption, conservez le reçu et vérifiez cette opération avant d'écrire davantage.</string>
+    <string name="pc_steam_session_confirm">Confirmer la mise à jour de la session</string>
+    <string name="pc_steam_session_progress_title">Mise à jour du maFile d'origine</string>
+    <string name="pc_steam_session_preparing">Vérification de la copie de récupération originale…</string>
+    <string name="pc_steam_session_uploading">Téléchargement et vérification de la nouvelle pièce jointe…</string>
+    <string name="pc_steam_session_ready">Nouvelle pièce jointe vérifiée ; je me prépare à retirer l’original…</string>
+    <string name="pc_steam_session_removing">Suppression de la pièce jointe d'origine…</string>
+    <string name="pc_steam_session_verifying">Vérification de l'élément final…</string>
+    <string name="pc_steam_session_interruption_message">La fermeture annule cette tentative et conserve toute progression enregistrée. Une demande soumise peut toujours se terminer sur le serveur ; vérifiez son état avant de continuer.</string>
+    <string name="pc_steam_session_keep_progress">Fermer et continuer la progression</string>
+    <string name="pc_steam_session_source_ready">Coffre-fort Bitwarden d'origine · Mises à jour de la session de révision pour les éléments inscriptibles.</string>
+    <string name="pc_steam_recovery_title">Récupération de session Steam</string>
+    <string name="pc_steam_recovery_open">Examiner la progression enregistrée</string>
+    <string name="pc_steam_recovery_reconcile">Vérifier cette opération</string>
+    <string name="pc_steam_recovery_continue">Continuer à supprimer l'ancienne pièce jointe</string>
+    <string name="pc_steam_recovery_message">Vérifiez la nouvelle pièce jointe enregistrée et l'élément complet sur le serveur. Cette vérification ne répète pas l'attribution, le téléchargement ou une suppression incertaine. La copie de récupération cryptée et la conservation en écriture restent jusqu'à ce que le résultat soit vérifié.</string>
+    <string name="pc_steam_recovery_continue_message">Après vérification, confirmez la suppression de la pièce jointe d'origine de cette opération. Les autres champs et pièces jointes sont conservés. Une demande déjà soumise n'est jamais répétée.</string>
+    <string name="pc_steam_recovery_unresolved">Le résultat n'est toujours pas résolu. Conservez la copie de récupération et vérifiez à nouveau ; les autres écritures restent en pause.</string>
+    <string name="pc_steam_recovery_uploading">Résultat du téléchargement en attente de vérification</string>
+    <string name="pc_steam_recovery_ready">Nouvelle pièce jointe vérifiée ; ancienne pièce jointe conservée</string>
+    <string name="pc_steam_recovery_removing">Suppression soumise ; résultat en attente de vérification</string>
+    <string name="pc_steam_recovery_removed">Original retiré ; dernier article en attente de vérification</string>
+    <string name="pc_steam_recovery_verified">Élément final vérifié ; sauvegarder le reçu</string>
+</resources>

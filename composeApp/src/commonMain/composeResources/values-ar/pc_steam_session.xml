@@ -1,0 +1,4 @@
+<resources>
+    <string name="pc_steam_refresh_session">جلسة التحديث</string>
+    <string name="pc_steam_refresh_session_failed">فشل تحديث الجلسة. قم بتسجيل الدخول مرة أخرى إذا انتهت صلاحية الجلسة.</string>
+</resources>

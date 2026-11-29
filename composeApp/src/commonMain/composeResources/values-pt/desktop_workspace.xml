@@ -1,0 +1,7 @@
+<resources>
+    <string name="desktop_discard_title">Eliminar alterações não guardadas?</string>
+    <string name="desktop_discard_message">As suas edições atuais serão descartadas. Cancele para voltar ao editor e guardá-los.</string>
+    <string name="desktop_discard_action">Elimine e continue</string>
+    <string name="desktop_close_blocked_title">Aguarde antes de fechar</string>
+    <string name="desktop_close_blocked_message">Uma operação ainda está a ser executada ou não foi possível guardar um rascunho de uma nota. Mantenha a janela aberta e tente novamente quando a operação terminar.</string>
+</resources>

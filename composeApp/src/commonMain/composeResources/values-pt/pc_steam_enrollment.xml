@@ -1,0 +1,20 @@
+<resources>
+    <string name="pc_steam_enroll_intro">Inicie sessão primeiro e reveja a conta antes de adicionar um autenticador móvel Steam.</string>
+    <string name="pc_steam_enroll_title">Adicionar autenticador Steam</string>
+    <string name="pc_steam_enroll_saved">O material de ativação é encriptado neste cofre. Pode fechar esta janela e continuar mais tarde.</string>
+    <string name="pc_steam_enroll_local_save">Steam confirmou a ativação. Guarde o autenticador neste cofre.</string>
+    <string name="pc_steam_enroll_rejected">Steam recusou este pedido. Um autenticador existente é preservado. Reveja a conta em Steam.</string>
+    <string name="pc_steam_enroll_unknown">O resultado é desconhecido. Verifique a sua conta em Steam antes de tomar qualquer ação. A solicitação não será reenviada automaticamente; qualquer material de recuperação é retido.</string>
+    <string name="pc_steam_enroll_review">Adicione um novo autenticador móvel a esta conta. Isto pode alterar a segurança da conta e as restrições comerciais. Verifique a sua palavra-passe mestra Monica para continuar.</string>
+    <string name="pc_steam_enroll_complete">O autenticador Steam foi ativado e guardado.</string>
+    <string name="pc_steam_enroll_status">Steam Estado: %1$d</string>
+    <string name="pc_steam_enroll_email">Introduza o código de ativação enviado por e-mail.</string>
+    <string name="pc_steam_enroll_sms">Introduza o código de ativação enviado por SMS.</string>
+    <string name="pc_steam_enroll_export">Exportar material de recuperação</string>
+    <string name="pc_steam_enroll_export_warning">Isto exporta um maFile não encriptado contendo segredos do autenticador e tokens de sessão. Armazene-o de forma privada. Um resultado de ativação desconhecido não significa que a ativação foi bem-sucedida.</string>
+    <string name="pc_steam_enroll_activate">Ativar e guardar</string>
+    <string name="pc_steam_enroll_request">Solicitar autenticador</string>
+    <string name="pc_steam_enroll_resume">Continuar ativação</string>
+    <string name="pc_steam_enroll_dismiss">Ignorar pedido recusado</string>
+    <string name="pc_steam_enroll_unsaved">O material de recuperação recebido não pôde ser guardado. Tente guardar novamente agora. É mantido apenas nesta sessão desbloqueada e será perdido quando a aplicação for bloqueada, entrar em segundo plano ou fechar. Nenhuma solicitação será reenviada.</string>
+</resources>

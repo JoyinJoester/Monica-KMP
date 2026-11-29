@@ -1,0 +1,16 @@
+<resources>
+    <string name="migration_auth_add_content">增內容</string>
+    <string name="migration_auth_select">择</string>
+    <string name="migration_auth_content_details">内容详情</string>
+    <string name="migration_auth_list_layout">列表布局</string>
+    <string name="migration_auth_tile_layout">平铺布局</string>
+    <string name="migration_auth_delete_message">将 %1$d 验证器移至垃圾箱？</string>
+    <string name="migration_auth_bound_delete">这些验证器与密码相关联。删除它们会从验证器列表中删除它们的代码。链接的密码记录仍然存在：%1$s</string>
+    <string name="migration_auth_passkey_delete">永久删除 %1$d 本地密钥记录？验证您的主密码以继续。</string>
+    <string name="migration_auth_encrypted_mafile">加密的maFile</string>
+    <string name="migration_auth_mafile_help">选择maFile，然后选择manifest.json。输入原始SDA密码。</string>
+    <string name="migration_auth_export_mafile">导出maFile</string>
+    <string name="migration_auth_export_warning">maFile 包含共享密钥和任何导入的恢复或会话凭证。安全存放。</string>
+    <string name="migration_auth_storage_material">私钥存储取决于导入的记录。系统密钥注册和签名在此版本中不可用。</string>
+    <string name="migration_auth_qr_failed">无法生成此二维码。</string>
+</resources>

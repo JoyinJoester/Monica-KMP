@@ -1,0 +1,5 @@
+<resources>
+    <string name="desktop_generator_result_hint">選擇您的選項，然後產生結果。</string>
+    <string name="desktop_settings_select_hint">從清單中選擇設定頁面。</string>
+    <string name="desktop_send_select_hint">選擇發送以查看其詳細信息，或建立新發送。</string>
+</resources>

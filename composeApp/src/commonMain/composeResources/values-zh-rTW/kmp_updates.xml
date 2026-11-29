@@ -1,0 +1,4 @@
+<resources>
+    <string name="kmp_update_channel_unavailable">KMP發布頻道不可用或尚未公開發布。無法檢查您的版本。</string>
+    <string name="kmp_update_platform_unavailable">存在較新的 KMP 版本，但尚未發布該平台的明確安裝程式。</string>
+</resources>

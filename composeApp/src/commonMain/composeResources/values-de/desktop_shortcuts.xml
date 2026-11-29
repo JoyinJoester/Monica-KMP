@@ -1,0 +1,13 @@
+<resources>
+    <string name="desktop_shortcut_back">Zurück</string>
+    <string name="desktop_shortcuts_title">Schnellaktionen und Verknüpfungen</string>
+    <string name="desktop_shortcuts_search">Suchaktionen oder Verknüpfungen</string>
+    <string name="desktop_shortcuts_scope">Aktionen folgen der aktuellen Seite. Das Belassen ungespeicherter Änderungen erfordert weiterhin eine Bestätigung.</string>
+    <string name="desktop_shortcuts_native">Textfelder: Strg+C / Menüs: Umschalt+F10, ↑ / ↓, Eingabetaste, Esc. Öffnen Sie dieses Bedienfeld: Strg+K, Strg+Umschalt+P oder F1.</string>
+    <string name="desktop_shortcuts_empty">Keine passenden Aktionen</string>
+    <string name="desktop_shortcuts_unavailable">Auf dieser Seite nicht verfügbar</string>
+    <string name="desktop_shortcut_search_page">Aktuelle Seite durchsuchen</string>
+    <string name="desktop_shortcut_next_page">Nächste Seite</string>
+    <string name="desktop_shortcut_previous_page">Vorherige Seite</string>
+    <string name="desktop_shortcut_navigation_item">Navigationselement %1$d</string>
+</resources>

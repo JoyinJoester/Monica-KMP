@@ -1,0 +1,14 @@
+<resources>
+    <string name="mdbx_pc_token_fields">自訂欄位</string>
+    <string name="mdbx_pc_token_add_field">新增欄位</string>
+    <string name="mdbx_pc_token_add">新的API代幣</string>
+    <string name="mdbx_pc_token_edit">編輯API代幣</string>
+    <string name="mdbx_pc_token_unknown">該令牌格式是唯讀的。其原始資料被保留。</string>
+    <string name="mdbx_pc_token_endpoint">API位址</string>
+    <string name="mdbx_pc_token_validation">輸入提供者和令牌。選購的 API 位址必須是不含嵌入憑證的 HTTP 或 HTTPS URL。</string>
+    <string name="mdbx_pc_token_field_value">值</string>
+    <string name="mdbx_pc_token_protected">保護該值</string>
+    <string name="mdbx_pc_token_import">導入JSON</string>
+    <string name="mdbx_pc_token_discard">放棄未儲存的變更？</string>
+    <string name="mdbx_pc_token_discard_action">放棄更改</string>
+</resources>

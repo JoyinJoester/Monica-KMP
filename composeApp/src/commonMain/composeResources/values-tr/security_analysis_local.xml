@@ -1,0 +1,16 @@
+<resources>
+    <string name="kmp_security_weak">Zayıf şifreler</string>
+    <string name="kmp_security_stale">Şifreler güncellenmedi</string>
+    <string name="kmp_security_http">HTTP web siteleri</string>
+    <string name="kmp_security_weak_description">Çeşitli karakterlere sahip, uzun ve benzersiz bir şifre kullanın.</string>
+    <string name="kmp_security_reused_description">Aynı şifre birden fazla hesap tarafından kullanılıyor.</string>
+    <string name="kmp_security_stale_description">Bu şifreler en az bir yıldır güncellenmemiş.</string>
+    <string name="kmp_security_http_description">Bu hesaplar şifrelenmemiş HTTP kullanan bir web sitesi içerir.</string>
+    <string name="kmp_security_scope">Kilidi açılmış kasa · %1$d şifre hesapları</string>
+    <string name="kmp_security_scope_description">Yüklenen kasadaki aktif şifre hesaplarını kontrol eder. Arşivlenmiş ve silinmiş girişler hariçtir.</string>
+    <string name="kmp_security_distribution">Riskli hesaplar</string>
+    <string name="kmp_security_distribution_counts">Dikkat edilmesi gerekiyor: %1$d · Risk bulunamadı: %2$d</string>
+    <string name="kmp_security_category_empty">Hiçbir hesapta bu risk yoktur.</string>
+    <string name="kmp_security_no_passwords">Analiz edilecek şifre yok</string>
+    <string name="kmp_security_summary_description">Zayıf, yeniden kullanılan ve eski şifreleri ve HTTP web sitelerini kontrol edin</string>
+</resources>

@@ -1,0 +1,7 @@
+<resources>
+    <string name="local_retry">Wiederholen</string>
+    <string name="local_item_count">%1$d-Elemente</string>
+    <string name="local_startup_failed">Der Tresor konnte nicht gelesen werden. Ihre bestehenden Daten bleiben erhalten. Bitte versuchen Sie es erneut.</string>
+    <string name="local_lock_vault">Tresor sperren</string>
+    <string name="local_clear_filters">Filter löschen</string>
+</resources>

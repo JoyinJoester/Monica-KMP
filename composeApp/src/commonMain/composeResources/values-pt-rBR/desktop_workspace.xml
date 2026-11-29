@@ -1,0 +1,7 @@
+<resources>
+    <string name="desktop_discard_title">Descartar alterações não salvas?</string>
+    <string name="desktop_discard_message">Suas edições atuais serão descartadas. Cancele para retornar ao editor e salvá-los.</string>
+    <string name="desktop_discard_action">Descarte e continue</string>
+    <string name="desktop_close_blocked_title">Aguarde antes de fechar</string>
+    <string name="desktop_close_blocked_message">Uma operação ainda está em execução ou não foi possível salvar um rascunho de nota. Mantenha a janela aberta e tente novamente quando a operação terminar.</string>
+</resources>

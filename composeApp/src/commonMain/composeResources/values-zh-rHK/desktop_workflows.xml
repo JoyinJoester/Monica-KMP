@@ -1,0 +1,9 @@
+<resources>
+    <string name="desktop_menu_selected_count">已選擇 %1$d 項</string>
+    <string name="desktop_menu_current_item">目前項目</string>
+    <string name="desktop_menu_single_item_only">選擇單一項目以使用此操作</string>
+    <string name="desktop_tool_detach">在單獨的視窗中開啟</string>
+    <string name="desktop_tool_dock">返回主窗口</string>
+    <string name="desktop_analysis_all">所有發現</string>
+    <string name="desktop_analysis_live">即時本地分析；在主工作區中開啟記錄</string>
+</resources>

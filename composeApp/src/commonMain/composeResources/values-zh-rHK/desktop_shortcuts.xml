@@ -1,0 +1,13 @@
+<resources>
+    <string name="desktop_shortcut_back">後退</string>
+    <string name="desktop_shortcuts_title">快速操作與快速鍵</string>
+    <string name="desktop_shortcuts_search">搜尋操作或快捷方式</string>
+    <string name="desktop_shortcuts_scope">操作遵循目前頁面。留下未儲存的變更仍需要確認。</string>
+    <string name="desktop_shortcuts_native">文字欄位：Ctrl+C / X / V / A、Ctrl+Z / Y。清單：↑ / ↓、Home / End、Enter、Space、Shift+↑ / ↓、Ctrl+A。選單：Shift+F10、↑ / ↓、Enter、Esc。開啟此面板：Ctrl+K、Ctrl+Shift+P 或 F1。</string>
+    <string name="desktop_shortcuts_empty">沒有配對的動作</string>
+    <string name="desktop_shortcuts_unavailable">此頁面不可用</string>
+    <string name="desktop_shortcut_search_page">搜尋目前頁</string>
+    <string name="desktop_shortcut_next_page">下一頁</string>
+    <string name="desktop_shortcut_previous_page">上一頁</string>
+    <string name="desktop_shortcut_navigation_item">導航項目%1$d</string>
+</resources>

@@ -1,0 +1,14 @@
+<resources>
+    <string name="mdbx_pc_token_fields">自定之栏</string>
+    <string name="mdbx_pc_token_add_field">增栏</string>
+    <string name="mdbx_pc_token_add">新的API代币</string>
+    <string name="mdbx_pc_token_edit">编辑API代币</string>
+    <string name="mdbx_pc_token_unknown">该令牌格式是只读的。其原始数据被保留。</string>
+    <string name="mdbx_pc_token_endpoint">API地址</string>
+    <string name="mdbx_pc_token_validation">输入提供商和令牌。可选的 API 地址必须是不带嵌入凭据的 HTTP 或 HTTPS URL。</string>
+    <string name="mdbx_pc_token_field_value">值</string>
+    <string name="mdbx_pc_token_protected">保护该值</string>
+    <string name="mdbx_pc_token_import">导入JSON</string>
+    <string name="mdbx_pc_token_discard">放弃未保存的更改？</string>
+    <string name="mdbx_pc_token_discard_action">放弃更改</string>
+</resources>

@@ -1,0 +1,9 @@
+<resources>
+    <string name="dock_done">Listo</string>
+    <string name="dock_hidden">Oculto</string>
+    <string name="dock_edit">Editar Muelle</string>
+    <string name="dock_hide">Esconderse del muelle</string>
+    <string name="dock_add">Agregar al muelle</string>
+    <string name="dock_hidden_empty">Arrastra aquí para ocultar</string>
+    <string name="dock_hide_item">Ocultar %1$s del Dock</string>
+</resources>

@@ -1,0 +1,8 @@
+<resources>
+    <string name="offline_icon_emoji">Użyj emoji</string>
+    <string name="offline_icon_emoji_hint">Wpisz jedno emoji</string>
+    <string name="offline_icon_emoji_support">Jedno emoji jest zapisywane z tym wpisem, bez dodatkowego pakietu ikon.</string>
+    <string name="offline_icon_emoji_invalid">Wpisz dokładnie jedno emoji.</string>
+    <string name="offline_icon_clear">Użyj ikony automatycznej</string>
+    <string name="offline_icon_attribution">Uwierzytelnianie warstwy v1.4.0 · GPL-3.0. Nazwy marek i logo należą do ich odpowiednich właścicieli.</string>
+</resources>

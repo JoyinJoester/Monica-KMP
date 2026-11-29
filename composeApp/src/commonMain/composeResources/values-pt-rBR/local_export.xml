@@ -1,0 +1,4 @@
+<resources>
+    <string name="kmp_export_file_exists">Já existe um arquivo com este nome. Escolha outro nome. O arquivo existente não será substituído.</string>
+    <string name="kmp_export_save_failed">Não foi possível salvar o arquivo. Escolha uma pasta gravável e tente novamente. Nenhum arquivo existente foi substituído.</string>
+</resources>

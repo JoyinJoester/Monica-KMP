@@ -1,0 +1,9 @@
+<resources>
+    <string name="pc_steam_native_scope">I conti vengono letti direttamente da questo database. Gli aggiornamenti della sessione vengono salvati solo nella voce originale dopo aver controllato la versione corrente.</string>
+    <string name="pc_steam_native_stale">La ​​sorgente è stata bloccata o modificata. Riaprire il database e selezionare nuovamente l'origine.</string>
+    <string name="pc_steam_native_reload">Ricarica gli account</string>
+    <string name="pc_steam_native_checking">Conti correnti…</string>
+    <string name="pc_steam_native_refresh_session">Aggiorna sessione</string>
+    <string name="pc_steam_native_readonly">L'aggiornamento di una sessione richiede una voce nativa scrivibile con un ID Steam verificato. Le copie locali rimangono separate.</string>
+    <string name="pc_steam_native_open">Utilizzare questo database in Steam</string>
+</resources>

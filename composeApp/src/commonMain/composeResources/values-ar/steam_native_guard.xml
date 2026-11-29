@@ -1,0 +1,8 @@
+<resources>
+    <string name="kmp_steam_guard_next">التالي</string>
+    <string name="kmp_steam_guard_checking">جارٍ التحقق من المصدر...</string>
+    <string name="kmp_steam_guard_remaining">%1$d ثانية متبقية</string>
+    <string name="kmp_steam_guard_read_only">مصدر للقراءة فقط. تحرير هذا الحساب في قاعدة البيانات الأصلية الخاصة به.</string>
+    <string name="kmp_steam_guard_reveal">إظهار الكود</string>
+    <string name="kmp_steam_guard_unavailable">الكود غير متاح</string>
+</resources>

@@ -1,0 +1,19 @@
+<resources>
+    <string name="generator_create_password">以此密新建条目</string>
+    <string name="generator_create_username">以此名新建条目</string>
+    <string name="gpg_copy_fingerprint">复制指纹</string>
+    <string name="gpg_copy_private">复制私钥</string>
+    <string name="gpg_copy_public">复制公钥</string>
+    <string name="gpg_days">%1$d 日</string>
+    <string name="gpg_email">电邮（可略）</string>
+    <string name="gpg_expiry">有效期</string>
+    <string name="gpg_export_pair">导出密钥对</string>
+    <string name="gpg_export_private">导出私钥</string>
+    <string name="gpg_export_public">导出公钥</string>
+    <string name="gpg_name">姓名</string>
+    <string name="gpg_no_expiry">永不过期</string>
+    <string name="gpg_options">造钥选项</string>
+    <string name="gpg_passphrase">私钥口令（可略）</string>
+    <string name="gpg_title">GPG 密钥</string>
+    <string name="legacy_ui_security_level">安危之度</string>
+</resources>

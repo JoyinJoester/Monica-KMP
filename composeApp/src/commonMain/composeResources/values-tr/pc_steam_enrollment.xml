@@ -1,0 +1,20 @@
+<resources>
+    <string name="pc_steam_enroll_intro">Önce oturum açın, ardından Steam mobil kimlik doğrulayıcı eklemeden önce hesabı inceleyin.</string>
+    <string name="pc_steam_enroll_title">Steam kimlik doğrulayıcı ekle</string>
+    <string name="pc_steam_enroll_saved">Etkinleştirme materyali bu kasada şifrelenmiştir. Bu pencereyi kapatıp daha sonra devam edebilirsiniz.</string>
+    <string name="pc_steam_enroll_local_save">Steam etkinleştirmeyi onayladı. Kimlik doğrulayıcıyı bu kasaya kaydedin.</string>
+    <string name="pc_steam_enroll_rejected">Steam bu isteği reddetti. Mevcut bir kimlik doğrulayıcı korunur. Steam'deki hesabı inceleyin.</string>
+    <string name="pc_steam_enroll_unknown">Sonuç bilinmiyor. Daha fazla işlem yapmadan önce Steam'deki hesabınızı kontrol edin. İstek otomatik olarak yeniden gönderilmeyecektir; herhangi bir geri kazanım materyali muhafaza edilir.</string>
+    <string name="pc_steam_enroll_review">Bu hesaba yeni bir mobil kimlik doğrulayıcı ekleyin. Bu, hesap güvenliğini ve işlem kısıtlamalarını değiştirebilir. Devam etmek için Monica ana şifrenizi doğrulayın.</string>
+    <string name="pc_steam_enroll_complete">Steam kimlik doğrulayıcı etkinleştirildi ve kaydedildi.</string>
+    <string name="pc_steam_enroll_status">Steam durumu: %1$d</string>
+    <string name="pc_steam_enroll_email">E-postayla gönderilen aktivasyon kodunu girin.</string>
+    <string name="pc_steam_enroll_sms">SMS ile gönderilen aktivasyon kodunu girin.</string>
+    <string name="pc_steam_enroll_export">Kurtarma malzemesini dışa aktar</string>
+    <string name="pc_steam_enroll_export_warning">Bu, kimlik doğrulayıcı sırlarını ve oturum belirteçlerini içeren şifrelenmemiş bir maFile'ı dışa aktarır. Özel olarak saklayın. Bilinmeyen bir etkinleştirme sonucu, etkinleştirmenin başarılı olduğu anlamına gelmez.</string>
+    <string name="pc_steam_enroll_activate">Etkinleştir ve kaydet</string>
+    <string name="pc_steam_enroll_request">Kimlik doğrulayıcı isteği</string>
+    <string name="pc_steam_enroll_resume">Etkinleştirmeye devam et</string>
+    <string name="pc_steam_enroll_dismiss">Reddedilen isteği reddet</string>
+    <string name="pc_steam_enroll_unsaved">Alınan kurtarma malzemesi kaydedilemedi. Şimdi kaydetmeyi yeniden deneyin. Yalnızca kilidin açık olduğu bu oturumda tutulur ve uygulama kilitlendiğinde, arka plana geçtiğinde veya kapatıldığında kaybolacaktır. Hiçbir istek yeniden gönderilmeyecektir.</string>
+</resources>

@@ -1,0 +1,14 @@
+<resources>
+    <string name="pc_steam_online">Steam online</string>
+    <string name="pc_steam_local">Lokale Guard-Codes</string>
+    <string name="pc_steam_pending">Die letzte Aktion für „%1$s“ hat ein unbestätigtes Ergebnis. Aktualisieren Sie die relevante Serverliste und überprüfen Sie sie, bevor Sie eine weitere Änderung vornehmen.</string>
+    <string name="pc_steam_review">Ich habe das Serverergebnis überprüft</string>
+    <string name="pc_steam_review_confirm">Diese Bewertung aufzeichnen?</string>
+    <string name="pc_steam_review_warning">Dies ermöglicht neue Aktionen nach Ihrer Überprüfung. Es erfolgt kein erneuter Versuch, kein Rückgängigmachen und kein Beweis dafür, dass die vorherige Aktion erfolgreich war.</string>
+    <string name="pc_steam_confirm_action">Steam-Aktion bestätigen</string>
+    <string name="pc_steam_confirm_detail">Konto: %1$s. Überprüfen Sie die ausgewählte Aktion und das ausgewählte Element und geben Sie dann Ihr Monica-Master-Passwort ein.</string>
+    <string name="pc_steam_failed">Die Aktion konnte nicht bestätigt werden. Lokale Aufzeichnungen bleiben erhalten. Aktualisieren und überprüfen Sie den Server, bevor Sie eine neue Aktion ausführen.</string>
+    <string name="pc_steam_completed">Vorgang abgeschlossen</string>
+    <string name="pc_steam_refresh_review">Aktualisieren, um die vorherige Aktion zu überprüfen</string>
+    <string name="pc_steam_sale_confirmation">Der Verkauf wurde übermittelt und erfordert eine Bestätigung in Steam.</string>
+</resources>

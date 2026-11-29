@@ -1,0 +1,4 @@
+<resources>
+    <string name="kmp_import_file_too_large">O arquivo selecionado excede o limite de importação de %1$d MiB. Seu cofre não foi alterado.</string>
+    <string name="kmp_import_read_failed">Não foi possível ler o arquivo selecionado. Seu cofre não foi alterado.</string>
+</resources>

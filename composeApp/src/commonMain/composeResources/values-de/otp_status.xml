@@ -1,0 +1,7 @@
+<resources>
+    <string name="kmp_otp_invalid">Code nicht verfügbar: Überprüfen Sie das Geheimnis und die Parameter.</string>
+    <string name="kmp_otp_unsupported">Yandex-Codes werden noch nicht unterstützt. Die Originalaufzeichnung bleibt erhalten.</string>
+    <string name="kmp_motp_fixed_parameters">mOTP verwendet 6 Hexadezimalzeichen, MD5 und einen 10-Sekunden-Zeitraum.</string>
+    <string name="kmp_otp_export_unavailable">Der Export ist für diesen Codetyp nicht verfügbar. Bewahren Sie ein verschlüsseltes Tresor-Backup auf.</string>
+    <string name="kmp_auth_local_storage_description">Im verschlüsselten Monica-Tresor auf diesem Gerät gespeichert. Wählen Sie eine Kategorie aus, um diesen Authentifikator zu organisieren.</string>
+</resources>

@@ -1,0 +1,9 @@
+<resources>
+    <string name="desktop_menu_selected_count">تم تحديد عناصر %1$d</string>
+    <string name="desktop_menu_current_item">العنصر الحالي</string>
+    <string name="desktop_menu_single_item_only">حدد عنصرًا واحدًا لاستخدام هذا الإجراء</string>
+    <string name="desktop_tool_detach">مفتوح في نافذة منفصلة</string>
+    <string name="desktop_tool_dock">العودة إلى النافذة الرئيسية</string>
+    <string name="desktop_analysis_all">جميع النتائج</string>
+    <string name="desktop_analysis_live">تحليل محلي مباشر؛ يفتح السجلات في مساحة العمل الرئيسية</string>
+</resources>

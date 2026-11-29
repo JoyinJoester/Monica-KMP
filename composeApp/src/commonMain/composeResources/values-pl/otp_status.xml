@@ -1,0 +1,7 @@
+<resources>
+    <string name="kmp_otp_invalid">Kod niedostępny: sprawdź sekret i parametry.</string>
+    <string name="kmp_otp_unsupported">Kody Yandex nie są jeszcze obsługiwane. Zachował się oryginalny zapis.</string>
+    <string name="kmp_motp_fixed_parameters">mOTP używa 6 znaków szesnastkowych, MD5 i 10-sekundowego okresu.</string>
+    <string name="kmp_otp_export_unavailable">Eksport jest niedostępny dla tego typu kodu. Zachowaj zaszyfrowaną kopię zapasową skarbca.</string>
+    <string name="kmp_auth_local_storage_description">Zapisano w zaszyfrowanym skarbcu Monica na tym urządzeniu. Wybierz kategorię, aby uporządkować ten moduł uwierzytelniający.</string>
+</resources>

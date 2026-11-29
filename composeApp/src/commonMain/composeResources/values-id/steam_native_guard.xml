@@ -1,0 +1,8 @@
+<resources>
+    <string name="kmp_steam_guard_next">Selanjutnya</string>
+    <string name="kmp_steam_guard_checking">Memeriksa sumbernya…</string>
+    <string name="kmp_steam_guard_remaining">%1$d detik tersisa</string>
+    <string name="kmp_steam_guard_read_only">Sumber hanya-baca. Edit akun ini di database aslinya.</string>
+    <string name="kmp_steam_guard_reveal">Tampilkan kode</string>
+    <string name="kmp_steam_guard_unavailable">Kode tidak tersedia</string>
+</resources>

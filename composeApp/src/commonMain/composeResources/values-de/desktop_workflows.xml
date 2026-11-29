@@ -1,0 +1,9 @@
+<resources>
+    <string name="desktop_menu_selected_count">%1$d ausgewählte Elemente</string>
+    <string name="desktop_menu_current_item">Aktueller Artikel</string>
+    <string name="desktop_menu_single_item_only">Wählen Sie ein einzelnes Element aus, um diese Aktion zu verwenden</string>
+    <string name="desktop_tool_detach">In separatem Fenster öffnen</string>
+    <string name="desktop_tool_dock">Rückkehr zum Hauptfenster</string>
+    <string name="desktop_analysis_all">Alle Ergebnisse</string>
+    <string name="desktop_analysis_live">Live-Lokalanalyse; öffnet Datensätze im Hauptarbeitsbereich</string>
+</resources>

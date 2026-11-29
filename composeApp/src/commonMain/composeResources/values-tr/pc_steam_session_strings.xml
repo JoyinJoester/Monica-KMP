@@ -1,0 +1,26 @@
+<resources>
+    <string name="pc_steam_session_review_title">Steam oturumunu güncelle</string>
+    <string name="pc_steam_session_review_message">Orijinal maFile'ın şifrelenmiş kurtarma kopyasını doğrulayın, yeni oturumu yükleyin ve doğrulayın, ardından eski eki kaldırın. Diğer alanlar ve ekler korunur. Kesintiye uğrarsa, makbuzu saklayın ve daha fazla yazmadan önce bu işlemi doğrulayın.</string>
+    <string name="pc_steam_session_confirm">Oturum güncellemesini onayla</string>
+    <string name="pc_steam_session_progress_title">Orijinal maFile güncelleniyor</string>
+    <string name="pc_steam_session_preparing">Orijinal kurtarma kopyası doğrulanıyor…</string>
+    <string name="pc_steam_session_uploading">Yeni ek yükleniyor ve doğrulanıyor…</string>
+    <string name="pc_steam_session_ready">Yeni eklenti doğrulandı; orijinali çıkarmaya hazırlanıyor…</string>
+    <string name="pc_steam_session_removing">Orijinal eki çıkarma…</string>
+    <string name="pc_steam_session_verifying">Son öğe doğrulanıyor…</string>
+    <string name="pc_steam_session_interruption_message">Kapatma bu girişimi iptal eder ve kaydedilen ilerlemeyi korur. Gönderilen bir istek yine de sunucuda tamamlanabilir; Devam etmeden önce durumunu doğrulayın.</string>
+    <string name="pc_steam_session_keep_progress">Kapat ve ilerlemeyi sürdür</string>
+    <string name="pc_steam_session_source_ready">Orijinal Bitwarden kasası · yazılabilir öğeler için oturum güncellemelerini gözden geçirin.</string>
+    <string name="pc_steam_recovery_title">Steam oturum kurtarma</string>
+    <string name="pc_steam_recovery_open">Kaydedilen ilerlemeyi gözden geçirin</string>
+    <string name="pc_steam_recovery_reconcile">Bu işlemi doğrulayın</string>
+    <string name="pc_steam_recovery_continue">Eski eklentiyi çıkarmaya devam edin</string>
+    <string name="pc_steam_recovery_message">Kaydedilen yeni eki ve öğenin tamamını sunucuda doğrulayın. Bu kontrol tahsisi, yüklemeyi veya belirsiz bir kaldırma işlemini tekrarlamaz. Şifrelenmiş kurtarma kopyası ve yazmayı bekletme, sonuç doğrulanana kadar kalır.</string>
+    <string name="pc_steam_recovery_continue_message">Doğrulamanın ardından, bu işlemin orijinal eklentisinin kaldırılmasını onaylayın. Diğer alanlar ve ekler korunur. Daha önce gönderilmiş olan bir istek asla tekrarlanmaz.</string>
+    <string name="pc_steam_recovery_unresolved">Sonuç hâlâ çözülmedi. Kurtarma kopyasını saklayın ve tekrar doğrulayın; diğer yazma işlemleri duraklatılmış halde kalır.</string>
+    <string name="pc_steam_recovery_uploading">Yükleme sonucu doğrulamayı bekliyor</string>
+    <string name="pc_steam_recovery_ready">Yeni eklenti doğrulandı; eski eklenti korundu</string>
+    <string name="pc_steam_recovery_removing">Kaldırma işlemi gönderildi; sonuç doğrulanmayı bekliyor</string>
+    <string name="pc_steam_recovery_removed">Orijinal çıkarıldı; Doğrulanmayı bekleyen son öğe</string>
+    <string name="pc_steam_recovery_verified">Son öğe doğrulandı; makbuzun kaydedilmesi</string>
+</resources>

@@ -1,0 +1,9 @@
+<resources>
+    <string name="dock_done">تم</string>
+    <string name="dock_hidden">مخفي</string>
+    <string name="dock_edit">تحرير قفص الاتهام</string>
+    <string name="dock_hide">إخفاء من قفص الاتهام</string>
+    <string name="dock_add">أضف إلى قفص الاتهام</string>
+    <string name="dock_hidden_empty">اسحب هنا للاختباء</string>
+    <string name="dock_hide_item">إخفاء %1$s من Dock</string>
+</resources>

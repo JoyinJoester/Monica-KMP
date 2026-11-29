@@ -1,0 +1,9 @@
+<resources>
+    <string name="providers_search_all">Durchsucht verbundene Tresore</string>
+    <string name="providers_search_locked">Entsperren Sie diese Quelle vor der Suche</string>
+    <string name="providers_search_unavailable">Diese Quelle ist nicht verfügbar</string>
+    <string name="providers_search_reauthenticate">Authentifizieren Sie diese Quelle erneut, bevor Sie sie verwenden</string>
+    <string name="providers_search_protected">Geschützte Elemente benötigen eine eigene Bestätigung</string>
+    <string name="providers_search_local">Lokaler Tresor</string>
+    <string name="providers_search_empty">Keine passenden Elemente in den durchsuchbaren Quellen</string>
+</resources>

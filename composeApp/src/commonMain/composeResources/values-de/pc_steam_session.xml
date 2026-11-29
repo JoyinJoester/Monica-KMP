@@ -1,0 +1,4 @@
+<resources>
+    <string name="pc_steam_refresh_session">Sitzung aktualisieren</string>
+    <string name="pc_steam_refresh_session_failed">Sitzungsaktualisierung fehlgeschlagen. Melden Sie sich erneut an, wenn die Sitzung abgelaufen ist.</string>
+</resources>

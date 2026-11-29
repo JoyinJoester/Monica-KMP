@@ -1,0 +1,5 @@
+<resources>
+    <string name="desktop_generator_result_hint">Seçeneklerinizi seçin ve ardından bir sonuç oluşturun.</string>
+    <string name="desktop_settings_select_hint">Listeden bir ayarlar sayfası seçin.</string>
+    <string name="desktop_send_select_hint">Ayrıntılarını görüntülemek veya yeni bir Gönderim oluşturmak için bir Gönderim seçin.</string>
+</resources>

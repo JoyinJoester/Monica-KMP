@@ -1,0 +1,16 @@
+<resources>
+    <string name="kmp_security_weak">Weak passwords</string>
+    <string name="kmp_security_stale">Password non aggiornate</string>
+    <string name="kmp_security_http">HTTP websites</string>
+    <string name="kmp_security_weak_description">Utilizzare una password lunga e univoca con caratteri diversi.</string>
+    <string name="kmp_security_reused_description">La stessa password viene utilizzata da più di un account.</string>
+    <string name="kmp_security_stale_description">Queste password non sono state aggiornate da almeno un anno.</string>
+    <string name="kmp_security_http_description">These accounts include a website using unencrypted HTTP.</string>
+    <string name="kmp_security_scope">Deposito sbloccato · Account con password %1$d</string>
+    <string name="kmp_security_scope_description">Controlla gli account con password attivi nel deposito caricato. Sono escluse le voci archiviate ed eliminate.</string>
+    <string name="kmp_security_distribution">Conti rischiosi</string>
+    <string name="kmp_security_distribution_counts">Richiede attenzione: %1$d · Nessun rischio trovato: %2$d</string>
+    <string name="kmp_security_category_empty">Nessun account presenta questo rischio.</string>
+    <string name="kmp_security_no_passwords">Nessuna password da analizzare</string>
+    <string name="kmp_security_summary_description">Check weak, reused and old passwords, and HTTP websites</string>
+</resources>

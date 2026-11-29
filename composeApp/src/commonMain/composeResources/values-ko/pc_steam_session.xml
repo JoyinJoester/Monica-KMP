@@ -1,0 +1,4 @@
+<resources>
+    <string name="pc_steam_refresh_session">세션 새로고침</string>
+    <string name="pc_steam_refresh_session_failed">세션을 새로 고치지 못했습니다. 세션이 만료된 경우 다시 로그인하세요.</string>
+</resources>

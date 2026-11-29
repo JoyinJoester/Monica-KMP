@@ -1,0 +1,7 @@
+<resources>
+    <string name="local_retry">Tekrar dene</string>
+    <string name="local_item_count">%1$d öğeleri</string>
+    <string name="local_startup_failed">Kasa okunamadı. Mevcut verileriniz saklandı. Lütfen tekrar deneyin.</string>
+    <string name="local_lock_vault">Kasayı kilitle</string>
+    <string name="local_clear_filters">Filtreleri temizle</string>
+</resources>

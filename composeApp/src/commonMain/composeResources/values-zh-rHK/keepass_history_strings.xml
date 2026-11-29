@@ -1,0 +1,9 @@
+<resources>
+    <string name="kp_history_field_count">%1$d 個欄位</string>
+    <string name="kp_history_saved_versions">已儲存版本 (%1$d)</string>
+    <string name="kp_history_time_unknown">修改時間不可用</string>
+    <string name="kp_history_preview">查看已儲存的版本</string>
+    <string name="kp_history_delete">刪除已儲存的版本</string>
+    <string name="kp_history_restore_message">恢復這個已儲存的版本？目前條目在恢復前保存在歷史記錄中。資料庫歷史記錄限制仍然適用。</string>
+    <string name="kp_history_delete_message">只刪除這個已儲存的版本？目前條目被保留。</string>
+</resources>

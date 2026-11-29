@@ -1,0 +1,16 @@
+<resources>
+    <string name="kmp_security_weak">Słabe hasła</string>
+    <string name="kmp_security_stale">Hasła nie zostały zaktualizowane</string>
+    <string name="kmp_security_http">Strony internetowe HTTP</string>
+    <string name="kmp_security_weak_description">Użyj długiego, unikalnego hasła zawierającego różne znaki.</string>
+    <string name="kmp_security_reused_description">To samo hasło jest używane na więcej niż jednym koncie.</string>
+    <string name="kmp_security_stale_description">Te hasła nie były aktualizowane przez co najmniej rok.</string>
+    <string name="kmp_security_http_description">Konta te obejmują witrynę internetową korzystającą z niezaszyfrowanego protokołu HTTP.</string>
+    <string name="kmp_security_scope">Odblokowany skarbiec · Konta z hasłem %1$d</string>
+    <string name="kmp_security_scope_description">Sprawdza aktywne konta haseł w załadowanym skarbcu. Zarchiwizowane i usunięte wpisy nie są uwzględniane.</string>
+    <string name="kmp_security_distribution">Rachunki z ryzykiem</string>
+    <string name="kmp_security_distribution_counts">Wymaga uwagi: %1$d · Nie znaleziono zagrożeń: %2$d</string>
+    <string name="kmp_security_category_empty">Żadne konto nie jest obciążone tym ryzykiem.</string>
+    <string name="kmp_security_no_passwords">Brak haseł do analizy</string>
+    <string name="kmp_security_summary_description">Sprawdź słabe, ponownie użyte i stare hasła oraz strony HTTP</string>
+</resources>

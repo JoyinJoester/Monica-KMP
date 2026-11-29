@@ -1,0 +1,8 @@
+<resources>
+    <string name="kmp_steam_guard_next">Próximo</string>
+    <string name="kmp_steam_guard_checking">Verificando a fonte…</string>
+    <string name="kmp_steam_guard_remaining">%1$d segundos restantes</string>
+    <string name="kmp_steam_guard_read_only">Fonte somente leitura. Edite esta conta em seu banco de dados original.</string>
+    <string name="kmp_steam_guard_reveal">Mostrar código</string>
+    <string name="kmp_steam_guard_unavailable">Código indisponível</string>
+</resources>

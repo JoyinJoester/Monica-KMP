@@ -1,0 +1,14 @@
+<resources>
+    <string name="pc_steam_security">帳安</string>
+    <string name="pc_steam_login_warning">仅批准您开始的登录。检查设备、位置和 IP 地址。首先读取二维码链接；批准需要单独审查。</string>
+    <string name="pc_steam_qr_link">Steam登录二维码链接</string>
+    <string name="pc_steam_inspect_login">读取登录详细信息</string>
+    <string name="pc_steam_refresh_logins">刷新待登录</string>
+    <string name="pc_steam_refresh_devices">刷新授权设备</string>
+    <string name="pc_steam_current_device">本次会议</string>
+    <string name="pc_steam_first_seen">首次使用：%1$s·%2$s</string>
+    <string name="pc_steam_last_seen">最后使用：%1$s·%2$s</string>
+    <string name="pc_steam_remove_warning">删除服务器验证器会停止此帐户的移动防护保护，并可能限制交易。保留当地回收材料。仔细审查账户；在执行其他操作之前，必须使用 Steam 检查不确定的结果。</string>
+    <string name="pc_steam_remove">删除服务器验证器</string>
+    <string name="pc_steam_minor_amount">%1$d 小货币单位 · %2$s</string>
+</resources>

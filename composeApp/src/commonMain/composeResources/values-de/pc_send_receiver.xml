@@ -1,0 +1,16 @@
+<resources>
+    <string name="pc_send_email">E-Mail-Adresse</string>
+    <string name="pc_send_reveal">Text anzeigen</string>
+    <string name="pc_send_file_saved">Datei gespeichert</string>
+    <string name="pc_send_receive">Empfangen Senden</string>
+    <string name="pc_send_link">Link zum Teilen</string>
+    <string name="pc_send_inspect">Link prüfen</string>
+    <string name="pc_send_api">API-Adresse</string>
+    <string name="pc_send_identity">Identitätsadresse</string>
+    <string name="pc_send_target_review">Ich erkenne diesen Server und genehmige diese Ziele.</string>
+    <string name="pc_send_counted">Das Öffnen dieser Freigabe kann einen Zugriff verbrauchen. Es wird kein automatischer Wiederholungsversuch durchgeführt.</string>
+    <string name="pc_send_open">Freigabe öffnen</string>
+    <string name="pc_send_credential">Passwort oder E-Mail-Code</string>
+    <string name="pc_send_receive_failed">Die Freigabe konnte nicht geöffnet oder gespeichert werden. Überprüfen Sie die Link-, Server- und Zugriffsanforderungen.</string>
+    <string name="pc_send_counted_unknown">Dieser Zugriff wurde möglicherweise bereits gezählt. Schließen Sie diesen Dialog, bevor Sie die Freigabe bewusst erneut öffnen.</string>
+</resources>

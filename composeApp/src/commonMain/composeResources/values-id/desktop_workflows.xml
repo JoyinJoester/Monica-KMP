@@ -1,0 +1,9 @@
+<resources>
+    <string name="desktop_menu_selected_count">%1$d item dipilih</string>
+    <string name="desktop_menu_current_item">Barang saat ini</string>
+    <string name="desktop_menu_single_item_only">Pilih satu item untuk menggunakan tindakan ini</string>
+    <string name="desktop_tool_detach">Buka di jendela terpisah</string>
+    <string name="desktop_tool_dock">Kembali ke jendela utama</string>
+    <string name="desktop_analysis_all">Semua temuan</string>
+    <string name="desktop_analysis_live">Analisis lokal langsung; membuka catatan di ruang kerja utama</string>
+</resources>

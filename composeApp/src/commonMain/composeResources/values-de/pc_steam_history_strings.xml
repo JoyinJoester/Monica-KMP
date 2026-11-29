@@ -1,0 +1,12 @@
+<resources>
+    <string name="pc_steam_history_title">Steam-Sitzungsverlauf</string>
+    <string name="pc_steam_history_open">Wiederherstellungspunkte anzeigen</string>
+    <string name="pc_steam_history_restore_title">Steam-Sitzung wiederherstellen</string>
+    <string name="pc_steam_history_review">Überprüfen Sie diese Version</string>
+    <string name="pc_steam_history_confirm">Diese Version wiederherstellen</string>
+    <string name="pc_steam_history_revision">Originalrevision: %1$s</string>
+    <string name="pc_steam_history_message">Überprüfen Sie beide beibehaltenen verschlüsselten Dateien und das gesamte aktuelle Element, bevor Sie die ursprünglichen maFile-Bytes wiederherstellen. Spätere Änderungen verhindern eine Wiederherstellung. Die Originaldatei hat möglicherweise keine SteamID. Durch die Wiederherstellung werden ein neuer Ersatz und ein neuer Wiederherstellungspunkt erstellt.</string>
+    <string name="pc_steam_history_retained">Vorhandenen Verlauf, andere Felder und Anhänge beibehalten. Bei unterbrochenen Vorgängen bleiben Wiederherstellungsdaten erhalten und müssen vor weiteren Schreibvorgängen überprüft werden.</string>
+    <string name="pc_steam_history_unavailable">Diese Version kann derzeit nicht wiederhergestellt werden. Möglicherweise stimmt es nicht mehr überein, Schreibvorgänge werden möglicherweise angehalten oder die Wiederherstellungskapazität ist erschöpft. Schließen Sie und überprüfen Sie die aktuelle Version, bevor Sie es erneut versuchen.</string>
+    <string name="pc_steam_history_failed">Die Wiederherstellung konnte nicht überprüft werden. Bewahren Sie die Wiederherstellungsdaten auf und überprüfen Sie den gespeicherten Fortschritt, bevor Sie es erneut versuchen.</string>
+</resources>

@@ -1,0 +1,12 @@
+<resources>
+    <string name="steam_identity_title">هوية Steam</string>
+    <string name="steam_identity_subtitle">تم التحويل محليًا من SteamID64 بدون خدمة خارجية.</string>
+    <string name="steam_identity_friend_code">كود الصديق</string>
+    <string name="steam_identity_tap_for_details">اضغط لعرض ونسخ جميع معرفات Steam</string>
+    <string name="steam_identity_steamid64">SteamID64</string>
+    <string name="steam_identity_steamid3">SteamID3</string>
+    <string name="steam_identity_open_profile">افتح الملف الشخصي Steam</string>
+    <string name="steam_identity_open_failed">لا يمكن لأي تطبيق فتح ملف تعريف Steam هذا.</string>
+    <string name="steam_identity_steamid2">SteamID2</string>
+    <string name="local_steam_identity_unavailable">لا يحتوي هذا المصادق المحلي على SteamID صالح. تظل الرموز متاحة؛ لا يمكن حساب تفاصيل الهوية.</string>
+</resources>

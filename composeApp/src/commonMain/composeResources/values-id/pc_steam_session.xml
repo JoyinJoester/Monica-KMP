@@ -1,0 +1,4 @@
+<resources>
+    <string name="pc_steam_refresh_session">Segarkan sesi</string>
+    <string name="pc_steam_refresh_session_failed">Penyegaran sesi gagal. Masuk lagi jika sesi telah berakhir.</string>
+</resources>

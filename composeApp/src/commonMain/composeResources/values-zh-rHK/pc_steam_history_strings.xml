@@ -1,0 +1,12 @@
+<resources>
+    <string name="pc_steam_history_title">Steam 會話歷史記錄</string>
+    <string name="pc_steam_history_open">查看恢復點</string>
+    <string name="pc_steam_history_restore_title">恢復Steam會話</string>
+    <string name="pc_steam_history_review">回顧這個版本</string>
+    <string name="pc_steam_history_confirm">恢復此版本</string>
+    <string name="pc_steam_history_revision">原始修訂版：%1$s</string>
+    <string name="pc_steam_history_message">在還原原始 maFile 位元組之前驗證保留的加密檔案和完整的目前項目。稍後的變更會阻止恢復。原始文件可能沒有SteamID。恢復會建立新的替換點和新的恢復點。</string>
+    <string name="pc_steam_history_retained">保留現有歷史記錄、其他欄位和附件。中斷的操作會保留恢復數據，並需要在進一步寫入之前進行驗證。</string>
+    <string name="pc_steam_history_unavailable">該版本現在無法恢復。它可能不再匹配，寫入可能暫停，或恢復容量可能已滿。重試之前關閉並查看目前版本。</string>
+    <string name="pc_steam_history_failed">無法驗證恢復。重試之前，保留恢復資料並查看已儲存的進度。</string>
+</resources>

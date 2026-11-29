@@ -1,0 +1,33 @@
+<resources>
+    <string name="cloud_sign_in">Iniciar sesión</string>
+    <string name="cloud_folder">Carpeta</string>
+    <string name="cloud_file">Archivo</string>
+    <string name="cloud_remove_key">Quitar archivo de clave</string>
+    <string name="cloud_title">Archivos en la nube</string>
+    <string name="cloud_intro">Conecte OneDrive o Google Drive para explorar carpetas y abrir una base de datos KeePass.</string>
+    <string name="cloud_reauthorize">Iniciar sesión nuevamente</string>
+    <string name="cloud_disconnect">Desconectar</string>
+    <string name="cloud_disconnect_note">Eliminar esta autorización local. Se conservan los archivos remotos y los registros de recuperación locales.</string>
+    <string name="cloud_configuration">Se requiere un cliente de escritorio registrado. Configure este proveedor antes de iniciar sesión.</string>
+    <string name="cloud_search">Buscar en esta carpeta</string>
+    <string name="cloud_open_selected">Abierto seleccionado</string>
+    <string name="cloud_loading">Cargando archivos…</string>
+    <string name="cloud_authorizing">Autorización completa en tu navegador.</string>
+    <string name="cloud_choose_account">Elija una cuenta para explorar sus archivos.</string>
+    <string name="cloud_empty">No hay archivos coincidentes</string>
+    <string name="cloud_details">Detalles del archivo</string>
+    <string name="cloud_unsupported_item">Elemento no compatible</string>
+    <string name="cloud_size">Tamaño: %1$s bytes</string>
+    <string name="cloud_unsupported_note">Este elemento u operación no es compatible. Los documentos y accesos directos nativos de la nube no se pueden abrir.</string>
+    <string name="cloud_authentication">Se rechazó la autorización o la contraseña de la base de datos. Inicie sesión nuevamente o verifique las credenciales de la base de datos.</string>
+    <string name="cloud_account_changed">La ​​cuenta guardada cambió. Vuelva a abrir la cuenta antes de continuar.</string>
+    <string name="cloud_conflict">El estado remoto cambió. Actualice y revise antes de continuar.</string>
+    <string name="cloud_folder_uncertain">Es necesario revisar la creación de carpetas. Su desenlace remoto no está confirmado; El reintento automático está bloqueado.</string>
+    <string name="cloud_inspect">Inspeccionar carpeta remota</string>
+    <string name="cloud_review_note">Compare las carpetas enumeradas y sus ID. El reconocimiento solo borra la operación pendiente local; no crea ni elimina una carpeta remota.</string>
+    <string name="cloud_no_matches">No se encontró ninguna carpeta con este nombre exacto.</string>
+    <string name="cloud_acknowledge">Confirmar revisión</string>
+    <string name="cloud_invalid_name">Utilice un nombre sin caracteres reservados, espacios iniciales o finales, ni un punto final.</string>
+    <string name="cloud_network">No se pudo completar la operación. Comprueba tu conexión y vuelve a intentarlo.</string>
+    <string name="cloud_native_note">Abra el KDBX original usando su contraseña y el archivo de clave opcional. La edición en la nube requiere soporte de guardado verificado.</string>
+</resources>

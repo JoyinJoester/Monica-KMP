@@ -1,0 +1,7 @@
+<resources>
+    <string name="keepass_pc_copy_steam_in">Copia l'account Steam su KeePass</string>
+    <string name="keepass_pc_copy_steam_out">Copia l'account Steam nel vault locale</string>
+    <string name="keepass_pc_copy_scope">Copia credenziali e token di accesso Steam. L'account di origine, gli elementi collegati, gli allegati e altre impostazioni vengono conservati.</string>
+    <string name="keepass_pc_copy_atomic">KeePass riceve una nuova voce indipendente con i suoi campi e l'allegato maFile salvati insieme. Gli allegati maFile devono avere una dimensione massima di 1 MiB.</string>
+    <string name="keepass_pc_copy_failed">Copia non riuscita. Controlla l'origine e la destinazione attuali prima di riprovare.</string>
+</resources>

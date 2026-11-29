@@ -1,0 +1,19 @@
+<resources>
+    <string name="totp_migration_review_title">Importar autenticadores</string>
+    <string name="totp_migration_review_summary">%1$d autenticadores encontrados · %2$d selecionados</string>
+    <string name="totp_migration_import_selected">Importar %1$d</string>
+    <string name="totp_migration_totp_parameters">%1$s · %2$s · %3$d dígitos · %4$ds</string>
+    <string name="totp_migration_hotp_parameters">%1$s · %2$s · %3$d dígitos · contador %4$d</string>
+    <string name="totp_migration_existing_item">Já existe: %1$s. Selecione manualmente para importar outra cópia.</string>
+    <string name="totp_migration_batch_duplicate">Item duplicado neste código QR</string>
+    <string name="totp_migration_error_invalid">Este código QR de migração do Google Authenticator é inválido ou está incompleto.</string>
+    <string name="totp_migration_error_too_large">Este código QR de migração contém dados demais.</string>
+    <string name="totp_migration_error_multiple_qr">Esta exportação contém vários códigos QR. Importe uma exportação completa de um único QR de cada vez.</string>
+    <string name="totp_migration_error_version">Este formato de migração do Google Authenticator ainda não é suportado.</string>
+    <string name="totp_migration_error_parameters">A migração contém um algoritmo, comprimento de código ou tipo de autenticador não suportado.</string>
+    <string name="totp_migration_error_missing_name">Um autenticador nesta migração não tem nome de conta.</string>
+    <string name="google_migration_save_failed">Não foi possível concluir a importação. Revise a seleção e tente novamente.</string>
+    <string name="google_migration_review_changed">Os autenticadores armazenados foram alterados. Revise as duplicatas atualizadas e confirme novamente.</string>
+    <string name="google_migration_imported">Autenticadores %1$d importados.</string>
+    <string name="google_migration_uri_help">Cole um link otpauth:// ou uma exportação do Google Authenticator otpauth-migration://.</string>
+</resources>

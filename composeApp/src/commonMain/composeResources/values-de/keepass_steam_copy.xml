@@ -1,0 +1,7 @@
+<resources>
+    <string name="keepass_pc_copy_steam_in">Steam-Konto nach KeePass kopieren</string>
+    <string name="keepass_pc_copy_steam_out">Steam-Konto in den lokalen Tresor kopieren</string>
+    <string name="keepass_pc_copy_scope">Steam-Anmeldeinformationen und Token kopieren. Das Quellkonto, verknüpfte Elemente, Anhänge und andere Einstellungen bleiben erhalten.</string>
+    <string name="keepass_pc_copy_atomic">KeePass erhält einen neuen unabhängigen Eintrag, dessen Felder und MaFile-Anhang zusammen gespeichert werden. maFile-Anhänge dürfen maximal 1 MiB groß sein.</string>
+    <string name="keepass_pc_copy_failed">Kopieren fehlgeschlagen. Überprüfen Sie die aktuelle Quelle und das aktuelle Ziel, bevor Sie es erneut versuchen.</string>
+</resources>

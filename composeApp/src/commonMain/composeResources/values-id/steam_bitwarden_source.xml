@@ -1,0 +1,4 @@
+<resources>
+    <string name="pc_steam_bitwarden_scope">Membaca lampiran maFile Steam yang ditandai dan dapat dibaca dari Bitwarden. Unggahan yang tertunda, entri yang dilindungi kata sandi, dan format yang tidak didukung tidak termasuk.</string>
+    <string name="pc_steam_bitwarden_readonly">Sumber Bitwarden asli · penulisan balik sesi belum tersedia.</string>
+</resources>

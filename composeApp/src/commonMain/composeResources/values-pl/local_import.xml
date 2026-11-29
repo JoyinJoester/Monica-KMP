@@ -1,0 +1,4 @@
+<resources>
+    <string name="kmp_import_file_too_large">Wybrany plik przekracza limit importu %1$d MiB. Twój skarbiec nie został zmieniony.</string>
+    <string name="kmp_import_read_failed">Nie można odczytać wybranego pliku. Twój skarbiec nie został zmieniony.</string>
+</resources>

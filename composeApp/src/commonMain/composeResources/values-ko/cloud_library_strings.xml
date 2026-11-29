@@ -1,0 +1,12 @@
+<resources>
+    <string name="cloud_saved_libraries">저장된 클라우드 라이브러리</string>
+    <string name="cloud_description">설명(옵션)</string>
+    <string name="cloud_library_account_missing">원래 계정을 다시 연결하세요</string>
+    <string name="cloud_forget_library_note">저장된 로컬 연결과 기억된 자격 증명만 제거합니다. 원격 파일과 복구 기록은 유지됩니다.</string>
+    <string name="cloud_save_connection">이 연결을 저장하세요</string>
+    <string name="cloud_remember_password">암호화된 볼트에 비밀번호를 기억하세요</string>
+    <string name="cloud_keep_key_copy">암호화된 키 파일 사본을 보관하세요</string>
+    <string name="cloud_key_required">이 데이터베이스를 열려면 원본 키 파일을 다시 선택하세요.</string>
+    <string name="cloud_password_kept">이 연결에 대한 비밀번호가 이미 저장되어 있습니다. 사용하려면 이 필드를 비워 두세요.</string>
+    <string name="cloud_credentials_note">기억된 자격 증명은 암호화된 로컬 저장소에 보관됩니다. 저장된 키 사본이 없으면 다시 열 때 키 파일을 다시 선택하세요.</string>
+</resources>

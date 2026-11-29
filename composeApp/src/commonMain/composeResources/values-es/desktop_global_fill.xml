@@ -1,0 +1,35 @@
+<resources>
+    <string name="global_fill_close">Cerrar</string>
+    <string name="global_fill_unlock">Desbloquea Monica</string>
+    <string name="global_fill_target">Destino: %1$s</string>
+    <string name="global_fill_search">Buscar cuentas</string>
+    <string name="global_fill_unnamed">Cuenta sin nombre</string>
+    <string name="global_fill_username">Nombre de usuario</string>
+    <string name="global_fill_password">Contraseña</string>
+    <string name="global_fill_open_monica">Abrir Monica</string>
+    <string name="global_fill_title">Llenado global</string>
+    <string name="global_fill_shortcut">Acceso directo</string>
+    <string name="global_fill_shortcut_hint">Ingrese una combinación como Ctrl+Alt+Espacio. Un conflicto mantiene el atajo de trabajo anterior.</string>
+    <string name="global_fill_shortcut_invalid">Este acceso directo no es válido o está reservado por Windows.</string>
+    <string name="global_fill_apply">Aplicar</string>
+    <string name="global_fill_locked">Desbloquee Monica antes de elegir una cuenta.</string>
+    <string name="global_fill_no_target">Enfoca el campo objetivo e invoca el acceso directo. No se encontró ningún objetivo externo compatible.</string>
+    <string name="global_fill_choose_field">Elige qué llenar</string>
+    <string name="global_fill_keyboard_permission">Permitir la entrada del teclado en este campo de destino</string>
+    <string name="global_fill_login">Llenar formulario de inicio de sesión</string>
+    <string name="global_fill_otp">OTP actual</string>
+    <string name="global_fill_no_submit">Solo se envían los campos seleccionados. El formulario nunca se envía automáticamente.</string>
+    <string name="global_fill_unsupported">Este campo o tipo OTP no es compatible. Enfoque un campo admitido e invoque el relleno global nuevamente.</string>
+    <string name="global_fill_stale">El objetivo cambió o expiró. Enfoque el campo deseado e invoque el relleno global nuevamente.</string>
+    <string name="global_fill_partial">Es posible que los campos seleccionados hayan cambiado y no se haya confirmado la finalización. Verifique el objetivo antes de volver a intentarlo.</string>
+    <string name="global_fill_failed">La operación falló y es posible que los campos seleccionados hayan cambiado. Check the target before trying again.</string>
+    <string name="global_fill_timeout">La operación expiró y los campos seleccionados pueden haber cambiado. Verifique el objetivo antes de volver a intentarlo.</string>
+    <string name="global_fill_shortcut_conflict">Otra aplicación utiliza este acceso directo. El atajo de trabajo anterior todavía está activo.</string>
+    <string name="global_fill_shortcut_unavailable">Windows no pudo registrar un acceso directo global.</string>
+    <string name="global_fill_shortcut_save_failed">El acceso directo funciona para esta sesión, pero no se pudo guardar su preferencia.</string>
+    <string name="global_fill_lock">Bloquear bóveda</string>
+    <string name="global_fill_exit">Salir de Monica</string>
+    <string name="global_fill_placement">Fill window position</string>
+    <string name="global_fill_floating">Floating · drag the title to move</string>
+    <string name="global_fill_fixed">Fijo · abajo a la derecha</string>
+</resources>

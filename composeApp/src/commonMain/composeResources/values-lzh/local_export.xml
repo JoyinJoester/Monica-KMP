@@ -1,0 +1,4 @@
+<resources>
+    <string name="kmp_export_file_exists">同名的文件已存在。选择另一个名称。现有文件不会被替换。</string>
+    <string name="kmp_export_save_failed">无法保存文件。选择一个可写文件夹并重试。没有替换现有文件。</string>
+</resources>

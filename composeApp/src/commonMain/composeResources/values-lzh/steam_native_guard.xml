@@ -1,0 +1,8 @@
+<resources>
+    <string name="kmp_steam_guard_next">次码</string>
+    <string name="kmp_steam_guard_checking">检查来源……</string>
+    <string name="kmp_steam_guard_remaining">%1$d 剩余秒数</string>
+    <string name="kmp_steam_guard_read_only">只读源。在其原始数据库中编辑此帐户。</string>
+    <string name="kmp_steam_guard_reveal">显示代码</string>
+    <string name="kmp_steam_guard_unavailable">代码不可用</string>
+</resources>

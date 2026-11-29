@@ -1,0 +1,4 @@
+<resources>
+    <string name="pc_steam_refresh_session">Oturumu yenile</string>
+    <string name="pc_steam_refresh_session_failed">Oturum yenileme başarısız oldu. Oturumun süresi dolmuşsa tekrar oturum açın.</string>
+</resources>

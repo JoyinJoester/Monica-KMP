@@ -1,0 +1,4 @@
+<resources>
+    <string name="kmp_export_file_exists">File dengan nama ini sudah ada. Pilih nama lain. File yang ada tidak akan diganti.</string>
+    <string name="kmp_export_save_failed">Tidak dapat menyimpan file. Pilih folder yang dapat ditulis dan coba lagi. Tidak ada file yang ada yang diganti.</string>
+</resources>

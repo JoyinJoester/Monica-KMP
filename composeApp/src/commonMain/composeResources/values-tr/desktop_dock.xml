@@ -1,0 +1,9 @@
+<resources>
+    <string name="dock_done">Bitti</string>
+    <string name="dock_hidden">Gizli</string>
+    <string name="dock_edit">Yuvayı Düzenle</string>
+    <string name="dock_hide">Dock'tan Gizle</string>
+    <string name="dock_add">Dock'a Ekle</string>
+    <string name="dock_hidden_empty">Gizlemek için buraya sürükleyin</string>
+    <string name="dock_hide_item">%1$s'yi Dock'tan gizle</string>
+</resources>

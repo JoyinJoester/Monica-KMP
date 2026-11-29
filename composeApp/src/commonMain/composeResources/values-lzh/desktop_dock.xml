@@ -1,0 +1,9 @@
+<resources>
+    <string name="dock_done">畢</string>
+    <string name="dock_hidden">已隐</string>
+    <string name="dock_edit">编辑码头</string>
+    <string name="dock_hide">从 Dock 隐藏</string>
+    <string name="dock_add">添加到Dock</string>
+    <string name="dock_hidden_empty">拖至此处隐藏</string>
+    <string name="dock_hide_item">从 Dock 中隐藏 %1$s</string>
+</resources>

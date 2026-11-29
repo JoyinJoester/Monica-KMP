@@ -1,0 +1,4 @@
+<resources>
+    <string name="kmp_import_file_too_large">Il file selezionato supera il limite di importazione MiB %1$d. Il tuo caveau non è stato modificato.</string>
+    <string name="kmp_import_read_failed">Impossibile leggere il file selezionato. Il tuo caveau non è stato modificato.</string>
+</resources>

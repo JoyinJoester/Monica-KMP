@@ -1,0 +1,33 @@
+<resources>
+    <string name="cloud_sign_in">登入</string>
+    <string name="cloud_folder">目錄</string>
+    <string name="cloud_file">文件</string>
+    <string name="cloud_remove_key">移除金鑰檔案</string>
+    <string name="cloud_title">云文件</string>
+    <string name="cloud_intro">连接 OneDrive 或 Google Drive 浏览文件夹并打开 KeePass 数据库。</string>
+    <string name="cloud_reauthorize">重新登录</string>
+    <string name="cloud_disconnect">断开连接</string>
+    <string name="cloud_disconnect_note">删除该本地授权。保留远程文件和本地恢复记录。</string>
+    <string name="cloud_configuration">需要注册桌面客户端。在登录之前配置此提供商。</string>
+    <string name="cloud_search">搜索该文件夹</string>
+    <string name="cloud_open_selected">打开选定的</string>
+    <string name="cloud_loading">正在加载文件...</string>
+    <string name="cloud_authorizing">在浏览器中完成授权。</string>
+    <string name="cloud_choose_account">选择一个帐户来浏览其文件。</string>
+    <string name="cloud_empty">没有匹配的文件</string>
+    <string name="cloud_details">文件详细信息</string>
+    <string name="cloud_unsupported_item">不支持的项目</string>
+    <string name="cloud_size">大小：%1$s 字节</string>
+    <string name="cloud_unsupported_note">不支持该项目或操作。原生云文档和快捷方式无法打开。</string>
+    <string name="cloud_authentication">授权或数据库密码被拒绝。重新登录或检查数据库凭据。</string>
+    <string name="cloud_account_changed">保存的帐户已更改。在继续之前重新打开帐户。</string>
+    <string name="cloud_conflict">远程状态改变。在继续之前刷新并查看。</string>
+    <string name="cloud_folder_uncertain">文件夹创建需要审核。其远程结果尚未得到证实；自动重试被阻止。</string>
+    <string name="cloud_inspect">检查远程文件夹</string>
+    <string name="cloud_review_note">比较列出的文件夹及其 ID。确认仅清除本地挂起的操作；它不会创建或删除远程文件夹。</string>
+    <string name="cloud_no_matches">未找到具有该确切名称的文件夹。</string>
+    <string name="cloud_acknowledge">确认审核</string>
+    <string name="cloud_invalid_name">使用不带保留字符、前导或尾随空格或尾随点的名称。</string>
+    <string name="cloud_network">操作无法完成。检查您的连接并重试。</string>
+    <string name="cloud_native_note">使用密码和可选密钥文件打开原始 KDBX。云编辑需要经过验证的保存支持。</string>
+</resources>

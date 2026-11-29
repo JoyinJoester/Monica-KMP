@@ -1,0 +1,3 @@
+<resources>
+    <string name="field_barcode_linear_too_wide">Questo codice a barre richiede uno schermo più largo. Ruota il dispositivo o usa un codice QR.</string>
+</resources>

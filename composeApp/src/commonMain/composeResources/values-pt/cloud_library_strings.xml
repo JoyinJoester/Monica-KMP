@@ -1,0 +1,12 @@
+<resources>
+    <string name="cloud_saved_libraries">Bibliotecas na nuvem guardadas</string>
+    <string name="cloud_description">Descrição (opcional)</string>
+    <string name="cloud_library_account_missing">Ligue novamente a conta original</string>
+    <string name="cloud_forget_library_note">Remova apenas esta ligação local guardada e as suas credenciais recordadas. Os ficheiros remotos e os registos de recuperação são retidos.</string>
+    <string name="cloud_save_connection">Guarde esta ligação</string>
+    <string name="cloud_remember_password">Lembre-se da palavra-passe no cofre encriptado</string>
+    <string name="cloud_keep_key_copy">Mantenha uma cópia encriptada do ficheiro de chaves</string>
+    <string name="cloud_key_required">Escolha novamente o ficheiro de chave original para abrir esta base de dados.</string>
+    <string name="cloud_password_kept">Já está guardada uma palavra-passe para esta ligação. Deixe este campo vazio para o utilizar.</string>
+    <string name="cloud_credentials_note">As credenciais recordadas permanecem no cofre local encriptado. Sem uma cópia da chave guardada, escolha novamente o ficheiro da chave ao reabrir.</string>
+</resources>

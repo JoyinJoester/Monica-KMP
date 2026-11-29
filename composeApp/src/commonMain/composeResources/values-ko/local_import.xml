@@ -1,0 +1,4 @@
+<resources>
+    <string name="kmp_import_file_too_large">선택한 파일이 %1$d MiB 가져오기 제한을 초과합니다. 저장소가 변경되지 않았습니다.</string>
+    <string name="kmp_import_read_failed">선택한 파일을 읽을 수 없습니다. 저장소가 변경되지 않았습니다.</string>
+</resources>

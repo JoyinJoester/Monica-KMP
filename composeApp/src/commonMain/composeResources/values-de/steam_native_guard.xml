@@ -1,0 +1,8 @@
+<resources>
+    <string name="kmp_steam_guard_next">Weiter</string>
+    <string name="kmp_steam_guard_checking">Überprüfung der Quelle…</string>
+    <string name="kmp_steam_guard_remaining">%1$d verbleibende Sekunden</string>
+    <string name="kmp_steam_guard_read_only">Schreibgeschützte Quelle. Bearbeiten Sie dieses Konto in seiner ursprünglichen Datenbank.</string>
+    <string name="kmp_steam_guard_reveal">Code anzeigen</string>
+    <string name="kmp_steam_guard_unavailable">Code nicht verfügbar</string>
+</resources>

@@ -1,0 +1,7 @@
+<resources>
+    <string name="keepass_pc_copy_steam_in">Copiar conta Steam para KeePass</string>
+    <string name="keepass_pc_copy_steam_out">Copiar conta Steam para o cofre local</string>
+    <string name="keepass_pc_copy_scope">Copie as credenciais e tokens de login Steam. A conta de origem, os itens vinculados, os anexos e outras configurações são mantidos.</string>
+    <string name="keepass_pc_copy_atomic">KeePass recebe uma nova entrada independente com seus campos e anexo maFile salvos juntos. Os anexos maFile devem ter no máximo 1 MiB.</string>
+    <string name="keepass_pc_copy_failed">Falha na cópia. Revise a origem e o destino atuais antes de tentar novamente.</string>
+</resources>

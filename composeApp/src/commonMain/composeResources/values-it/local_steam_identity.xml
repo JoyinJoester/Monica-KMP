@@ -1,0 +1,12 @@
+<resources>
+    <string name="steam_identity_title">Identità Steam</string>
+    <string name="steam_identity_subtitle">Convertito localmente da SteamID64 senza un servizio di terze parti.</string>
+    <string name="steam_identity_friend_code">Codice amico</string>
+    <string name="steam_identity_tap_for_details">Tocca per visualizzare e copiare tutti gli ID di Steam</string>
+    <string name="steam_identity_steamid64">SteamID64</string>
+    <string name="steam_identity_steamid3">SteamID3</string>
+    <string name="steam_identity_steamid2">SteamID2</string>
+    <string name="steam_identity_open_profile">Apri il profilo Steam</string>
+    <string name="steam_identity_open_failed">Nessuna app può aprire questo profilo Steam.</string>
+    <string name="local_steam_identity_unavailable">Questo autenticatore locale non ha SteamID valido. I codici rimangono disponibili; i dettagli dell'identità non possono essere calcolati.</string>
+</resources>

@@ -1,0 +1,22 @@
+<resources>
+    <string name="providers_account_security">Seguridad de la cuenta</string>
+    <string name="providers_account_password">Cambiar contraseña maestra</string>
+    <string name="providers_account_delete">Eliminar cuenta del servidor</string>
+    <string name="providers_account_new_password">Nueva contraseña maestra</string>
+    <string name="providers_account_confirm_password">Confirmar nueva contraseña maestra</string>
+    <string name="providers_account_iterations">Iteraciones</string>
+    <string name="providers_account_memory">Memoria (MiB)</string>
+    <string name="providers_account_parallelism">Paralelismo</string>
+    <string name="providers_account_kdf">Cambiar derivación de clave</string>
+    <string name="providers_account_algorithm">Algoritmo de derivación de claves</string>
+    <string name="providers_account_delete_identity">Escriba la dirección de correo electrónico de esta cuenta</string>
+    <string name="providers_account_review">Entiendo la advertencia de recuperación y cambio de servidor</string>
+    <string name="providers_account_recovery_note">Antes de enviar, Monica crea y verifica una copia de seguridad cifrada separada de esta bóveda local. Conserve la contraseña del almacén local utilizada antes de este cambio y exporte el archivo de recuperación a una ubicación independiente. Los cambios en el servidor pueden cerrar la sesión de otros clientes.</string>
+    <string name="providers_account_delete_note">La eliminación de la cuenta del servidor es permanente. La copia local cifrada y el archivo de recuperación se conservan en este dispositivo.</string>
+    <string name="providers_account_paused">El acceso a la red de esta cuenta está en pausa. Utilice la contraseña maestra antigua o nueva para verificar la cuenta antes de continuar.</string>
+    <string name="providers_account_deleted_local">La ​​cuenta del servidor fue eliminada. Este dispositivo conserva una copia local cifrada y su archivo de recuperación.</string>
+    <string name="providers_account_recover">Verificar cuenta y reanudar</string>
+    <string name="providers_account_export">Exportar archivo de recuperación cifrado</string>
+    <string name="providers_account_unsupported">Los cambios de cuenta requieren una cuenta personal compatible con una contraseña maestra y ninguna operación sin resolver.</string>
+    <string name="providers_account_password_strength">Utilice al menos 12 caracteres y una contraseña maestra segura y distinta.</string>
+</resources>

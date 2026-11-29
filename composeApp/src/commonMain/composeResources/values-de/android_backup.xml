@@ -1,0 +1,6 @@
+<resources>
+    <string name="android_backup_title">Android-Backup-Austausch</string>
+    <string name="android_backup_detail">Tauschen Sie Passwörter, Notizen, OTP, Karten, Ordner, Links, Verlauf, Papierkorb und tragbare Anhänge mithilfe verschlüsselter Android-ZIP-Backups aus. Der Import erfordert eine Überprüfung. Die ursprünglichen Plattformressourcen bleiben verschlüsselt erhalten, ohne sie lokal zu aktivieren. Beim Export wird V2 (600.000 Iterationen) verwendet. V1 ist für ältere Clients verfügbar.</string>
+    <string name="android_backup_export">Verschlüsseltes Android-Backup exportieren</string>
+    <string name="android_backup_legacy_export">Export V1 für ältere Android-Clients (100.000 Iterationen)</string>
+</resources>

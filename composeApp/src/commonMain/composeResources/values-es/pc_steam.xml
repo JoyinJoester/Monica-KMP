@@ -1,0 +1,14 @@
+<resources>
+    <string name="pc_steam_online">Steam en línea</string>
+    <string name="pc_steam_local">Códigos de Guardia Local</string>
+    <string name="pc_steam_pending">La última acción para “%1$s” tiene un resultado sin confirmar. Actualice la lista de servidores relevantes e inspeccione antes de realizar otro cambio.</string>
+    <string name="pc_steam_review">Revisé el resultado del servidor</string>
+    <string name="pc_steam_review_confirm">¿Grabar esta reseña?</string>
+    <string name="pc_steam_review_warning">Esto habilita nuevas acciones después de su revisión. No reintenta, deshace ni prueba que la acción anterior tuvo éxito.</string>
+    <string name="pc_steam_confirm_action">Confirmar acción Steam</string>
+    <string name="pc_steam_confirm_detail">Cuenta: %1$s. Verifique la acción y el elemento seleccionados, luego ingrese su contraseña maestra Monica.</string>
+    <string name="pc_steam_failed">No se pudo confirmar la acción. Se conservan los registros locales. Actualice y revise el servidor antes de intentar una nueva acción.</string>
+    <string name="pc_steam_completed">Operación completada</string>
+    <string name="pc_steam_refresh_review">Actualizar para revisar la acción anterior</string>
+    <string name="pc_steam_sale_confirmation">La venta fue enviada y requiere confirmación en Steam.</string>
+</resources>

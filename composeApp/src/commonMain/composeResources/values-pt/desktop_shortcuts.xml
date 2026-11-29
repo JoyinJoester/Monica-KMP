@@ -1,0 +1,13 @@
+<resources>
+    <string name="desktop_shortcut_back">Voltar</string>
+    <string name="desktop_shortcuts_title">Ações rápidas e atalhos</string>
+    <string name="desktop_shortcuts_search">Ações ou atalhos de pesquisa</string>
+    <string name="desktop_shortcuts_scope">As ações seguem a página atual. Deixar alterações não guardadas ainda requer confirmação.</string>
+    <string name="desktop_shortcuts_native">Campos de texto: Ctrl+C / X / V / A, Ctrl+Z / Y. Listas: ↑ / ↓, Home / End, Enter, Espaço, Shift+↑ / ↓, Ctrl+A. Menus: Shift+F10, ↑ / ↓, Enter, Esc. Abra este painel: Ctrl+K, Ctrl+Shift+P ou F1.</string>
+    <string name="desktop_shortcuts_empty">Nenhuma ação correspondente</string>
+    <string name="desktop_shortcuts_unavailable">Indisponível nesta página</string>
+    <string name="desktop_shortcut_search_page">Pesquisar página atual</string>
+    <string name="desktop_shortcut_next_page">Próxima página</string>
+    <string name="desktop_shortcut_previous_page">Página anterior</string>
+    <string name="desktop_shortcut_navigation_item">Artigo de navegação %1$d</string>
+</resources>

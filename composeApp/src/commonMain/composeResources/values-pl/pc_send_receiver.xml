@@ -1,0 +1,16 @@
+<resources>
+    <string name="pc_send_email">Adres e-mail</string>
+    <string name="pc_send_reveal">Pokaż tekst</string>
+    <string name="pc_send_file_saved">Zapisano plik</string>
+    <string name="pc_send_receive">Odbierz Wyślij</string>
+    <string name="pc_send_link">Udostępnij link</string>
+    <string name="pc_send_inspect">Sprawdź łącze</string>
+    <string name="pc_send_api">Adres API</string>
+    <string name="pc_send_identity">Adres identyfikacyjny</string>
+    <string name="pc_send_target_review">Rozpoznaję ten serwer i zatwierdzam te miejsca docelowe.</string>
+    <string name="pc_send_counted">Otwarcie tego udziału może zająć jeden dostęp. Nie zostanie wykonana żadna automatyczna ponowna próba.</string>
+    <string name="pc_send_open">Otwórz udział</string>
+    <string name="pc_send_credential">Hasło lub kod e-mail</string>
+    <string name="pc_send_receive_failed">Nie można otworzyć lub zapisać udziału. Sprawdź wymagania dotyczące łącza, serwera i dostępu.</string>
+    <string name="pc_send_counted_unknown">Ten dostęp mógł już zostać policzony. Zamknij to okno dialogowe przed ponownym otwarciem udziału.</string>
+</resources>

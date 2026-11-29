@@ -1,0 +1,16 @@
+<resources>
+    <string name="migration_auth_add_content">Ajouter du contenu</string>
+    <string name="migration_auth_select">Sélectionner</string>
+    <string name="migration_auth_content_details">Détails du contenu</string>
+    <string name="migration_auth_list_layout">Disposition de la liste</string>
+    <string name="migration_auth_tile_layout">Disposition des tuiles</string>
+    <string name="migration_auth_delete_message">Déplacer les authentificateurs %1$d vers la corbeille ?</string>
+    <string name="migration_auth_bound_delete">Ces authentifiants sont liés à des mots de passe. Leur suppression supprime leurs codes de la liste des authentificateurs. Les enregistrements de mots de passe liés restent : %1$s</string>
+    <string name="migration_auth_passkey_delete">Supprimer définitivement les enregistrements de clé d'accès locale %1$d ? Vérifiez votre mot de passe principal pour continuer.</string>
+    <string name="migration_auth_encrypted_mafile">maFichier crypté</string>
+    <string name="migration_auth_mafile_help">Choisissez le maFile, puis son manifest.json. Saisissez le mot de passe SDA d'origine.</string>
+    <string name="migration_auth_export_mafile">Exporter maFichier</string>
+    <string name="migration_auth_export_warning">Le maFile contient le secret partagé et toutes les informations d'identification de récupération ou de session importées. Rangez-le en toute sécurité.</string>
+    <string name="migration_auth_storage_material">Le stockage de la clé privée dépend de l'enregistrement importé. L’enregistrement et la signature du mot de passe système ne sont pas disponibles dans cette version.</string>
+    <string name="migration_auth_qr_failed">Impossible de générer ce code QR.</string>
+</resources>

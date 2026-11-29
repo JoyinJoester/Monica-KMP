@@ -1,0 +1,4 @@
+<resources>
+    <string name="pc_steam_bitwarden_scope">Liest markierte, lesbare Steam maFile-Anhänge von Bitwarden. Ausstehende Uploads, passwortgeschützte Einträge und nicht unterstützte Formate sind ausgeschlossen.</string>
+    <string name="pc_steam_bitwarden_readonly">Ursprüngliche Bitwarden-Quelle · Sitzungs-Writeback ist noch nicht verfügbar.</string>
+</resources>

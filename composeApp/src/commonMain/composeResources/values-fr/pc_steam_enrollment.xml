@@ -1,0 +1,20 @@
+<resources>
+    <string name="pc_steam_enroll_intro">Connectez-vous d'abord, puis vérifiez le compte avant d'ajouter un authentificateur mobile Steam.</string>
+    <string name="pc_steam_enroll_title">Ajouter un authentificateur Steam</string>
+    <string name="pc_steam_enroll_saved">Le matériel d'activation est chiffré dans ce coffre-fort. Vous pouvez fermer cette fenêtre et continuer plus tard.</string>
+    <string name="pc_steam_enroll_local_save">Steam a confirmé l'activation. Enregistrez l'authentificateur dans ce coffre-fort.</string>
+    <string name="pc_steam_enroll_rejected">Steam a décliné cette demande. Un authentificateur existant est conservé. Vérifiez le compte dans Steam.</string>
+    <string name="pc_steam_enroll_unknown">Le résultat est inconnu. Vérifiez votre compte dans Steam avant de prendre d'autres mesures. La demande ne sera pas renvoyée automatiquement ; tout matériel de récupération est conservé.</string>
+    <string name="pc_steam_enroll_review">Ajouter un nouvel authentificateur mobile à ce compte. Cela peut modifier la sécurité du compte et les restrictions de trading. Vérifiez votre mot de passe principal Monica pour continuer.</string>
+    <string name="pc_steam_enroll_complete">L'authentificateur Steam a été activé et enregistré.</string>
+    <string name="pc_steam_enroll_status">État Steam : %1$d</string>
+    <string name="pc_steam_enroll_email">Saisissez le code d'activation envoyé par email.</string>
+    <string name="pc_steam_enroll_sms">Saisissez le code d'activation envoyé par SMS.</string>
+    <string name="pc_steam_enroll_export">Exporter du matériel de récupération</string>
+    <string name="pc_steam_enroll_export_warning">Ceci exporte un maFile non chiffré contenant les secrets d'authentification et les jetons de session. Rangez-le en privé. Un résultat d'activation inconnu ne signifie pas que l'activation a réussi.</string>
+    <string name="pc_steam_enroll_activate">Activer et sauvegarder</string>
+    <string name="pc_steam_enroll_request">Demander un authentificateur</string>
+    <string name="pc_steam_enroll_resume">Continuer l'activation</string>
+    <string name="pc_steam_enroll_dismiss">Rejeter la demande refusée</string>
+    <string name="pc_steam_enroll_unsaved">Le matériel de récupération reçu n'a pas pu être enregistré. Réessayez d'enregistrer maintenant. Il est conservé uniquement dans cette session déverrouillée et sera perdu lorsque l'application se verrouille, passe en arrière-plan ou se ferme. Aucune demande ne sera renvoyée.</string>
+</resources>

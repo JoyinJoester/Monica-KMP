@@ -1,0 +1,5 @@
+<resources>
+    <string name="desktop_generator_result_hint">选择您的选项，然后生成结果。</string>
+    <string name="desktop_settings_select_hint">从列表中选择设置页面。</string>
+    <string name="desktop_send_select_hint">选择发送以查看其详细信息，或创建新发送。</string>
+</resources>

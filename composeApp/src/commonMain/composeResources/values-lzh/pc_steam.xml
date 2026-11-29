@@ -1,0 +1,14 @@
+<resources>
+    <string name="pc_steam_online">Steam在线</string>
+    <string name="pc_steam_local">本地警卫代码</string>
+    <string name="pc_steam_pending">“%1$s”的最后一个操作有一个未经确认的结果。刷新相关服务器列表并在进行其他更改之前检查它。</string>
+    <string name="pc_steam_review">我检查了服务器结果</string>
+    <string name="pc_steam_review_confirm">记录此评论？</string>
+    <string name="pc_steam_review_warning">这将在您审核后启用新操作。它不会重试、撤消或证明先前的操作已成功。</string>
+    <string name="pc_steam_confirm_action">确认Steam动作</string>
+    <string name="pc_steam_confirm_detail">账号：%1$s。检查所选的操作和项目，然后输入您的 Monica 主密码。</string>
+    <string name="pc_steam_failed">无法确认该操作。保留本地记录。在尝试新操作之前刷新并检查服务器。</string>
+    <string name="pc_steam_completed">操作完成</string>
+    <string name="pc_steam_refresh_review">刷新以查看之前的操作</string>
+    <string name="pc_steam_sale_confirmation">销售已提交，需要在 Steam 中确认。</string>
+</resources>

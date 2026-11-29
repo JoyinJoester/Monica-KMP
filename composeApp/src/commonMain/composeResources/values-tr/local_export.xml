@@ -1,0 +1,4 @@
+<resources>
+    <string name="kmp_export_file_exists">Bu adda bir dosya zaten mevcut. Başka bir ad seçin. Mevcut dosya değiştirilmeyecektir.</string>
+    <string name="kmp_export_save_failed">Dosya kaydedilemedi. Yazılabilir bir klasör seçin ve tekrar deneyin. Mevcut hiçbir dosya değiştirilmedi.</string>
+</resources>

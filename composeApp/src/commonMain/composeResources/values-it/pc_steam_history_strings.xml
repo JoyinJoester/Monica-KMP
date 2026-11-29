@@ -1,0 +1,12 @@
+<resources>
+    <string name="pc_steam_history_title">Cronologia della sessione Steam</string>
+    <string name="pc_steam_history_open">Visualizza i punti di ripristino</string>
+    <string name="pc_steam_history_restore_title">Ripristina la sessione Steam</string>
+    <string name="pc_steam_history_review">Rivedi questa versione</string>
+    <string name="pc_steam_history_confirm">Ripristina questa versione</string>
+    <string name="pc_steam_history_revision">Revisione originale: %1$s</string>
+    <string name="pc_steam_history_message">Verificare sia i file crittografati conservati che l'elemento corrente completo prima di ripristinare i byte maFile originali. Le modifiche successive impediscono il restauro. Il file originale potrebbe non avere SteamID. Il ripristino crea una nuova sostituzione e un nuovo punto di ripristino.</string>
+    <string name="pc_steam_history_retained">Mantieni la cronologia esistente, altri campi e allegati. Le operazioni interrotte conservano i dati di ripristino e richiedono la verifica prima di ulteriori scritture.</string>
+    <string name="pc_steam_history_unavailable">Questa versione non può essere ripristinata al momento. Potrebbe non corrispondere più, le scritture potrebbero essere sospese o la capacità di ripristino potrebbe essere piena. Chiudi e controlla la versione corrente prima di riprovare.</string>
+    <string name="pc_steam_history_failed">Impossibile verificare il ripristino. Conserva i dati di ripristino e controlla i progressi salvati prima di riprovare.</string>
+</resources>

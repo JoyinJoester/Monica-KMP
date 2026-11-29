@@ -1,0 +1,13 @@
+<resources>
+    <string name="desktop_shortcut_back">뒤로</string>
+    <string name="desktop_shortcuts_title">빠른 작업 및 단축키</string>
+    <string name="desktop_shortcuts_search">검색 작업 또는 바로가기</string>
+    <string name="desktop_shortcuts_scope">작업은 현재 페이지를 따릅니다. 저장되지 않은 변경사항을 남겨두려면 여전히 확인이 필요합니다.</string>
+    <string name="desktop_shortcuts_native">텍스트 필드: Ctrl+C / X / V / A, Ctrl+Z / Y. 목록: ↑ / ↓, Home / End, Enter, Space, Shift+↑ / ↓, Ctrl+A. 메뉴: Shift+F10, ↑ / ↓, Enter, Esc. 이 패널을 엽니다: Ctrl+K, Ctrl+Shift+P 또는 F1.</string>
+    <string name="desktop_shortcuts_empty">일치하는 작업이 없습니다.</string>
+    <string name="desktop_shortcuts_unavailable">이 페이지에서는 사용할 수 없습니다.</string>
+    <string name="desktop_shortcut_search_page">현재 페이지 검색</string>
+    <string name="desktop_shortcut_next_page">다음 페이지</string>
+    <string name="desktop_shortcut_previous_page">이전 페이지</string>
+    <string name="desktop_shortcut_navigation_item">탐색 항목 %1$d</string>
+</resources>

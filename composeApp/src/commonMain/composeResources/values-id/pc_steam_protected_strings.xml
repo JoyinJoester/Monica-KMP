@@ -1,0 +1,7 @@
+<resources>
+    <string name="pc_steam_protected_open">Lihat kode Steam saat ini</string>
+    <string name="pc_steam_protected_title">Steam Kode penjaga</string>
+    <string name="pc_steam_protected_copy">Verifikasi dan salin kode saat ini</string>
+    <string name="pc_steam_protected_scope">Baca kode saat ini satu kali. Menyalin memerlukan konfirmasi kata sandi lain.</string>
+    <string name="pc_steam_protected_expiry">Kode disembunyikan ketika jendela 30 detik ini berakhir. Verifikasi kata sandi Anda untuk melihatnya lagi.</string>
+</resources>

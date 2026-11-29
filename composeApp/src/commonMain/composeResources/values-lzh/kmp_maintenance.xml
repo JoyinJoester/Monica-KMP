@@ -1,0 +1,35 @@
+<resources>
+    <string name="kmp_sync_field_notes">備註</string>
+    <string name="kmp_sync_field_fields">自定之栏</string>
+    <string name="kmp_sync_field_history">往迹</string>
+    <string name="kmp_sync_field_attachments">附件</string>
+    <string name="kmp_maintenance_title">本地维护与恢复</string>
+    <string name="kmp_sync_review">回顾WebDAV同步</string>
+    <string name="kmp_dedup_review">审查重复项目</string>
+    <string name="kmp_recovery_review">审查选择性恢复</string>
+    <string name="kmp_maintenance_failed">操作被拒绝或失败。保留原始回收证据。关闭并再次预览。</string>
+    <string name="kmp_dedup_scope">仅分析独立的本地密码项目。单个保留项目必须包含候选人的每个受支持的字段、历史记录和附件。保留链接、分组、外部、未知和密钥项目。</string>
+    <string name="kmp_dedup_warning">分析可能会遗漏重复项或对它们进行错误分类。保存独立备份并查看每个选择。在验证加密恢复点后，只有选定的候选者才会移至垃圾箱。</string>
+    <string name="kmp_dedup_analyze">只读分析</string>
+    <string name="kmp_recovery_points">加密恢复点</string>
+    <string name="kmp_maintenance_empty">没有可显示的项目</string>
+    <string name="kmp_sync_scope">明确选择远程添加或替换。未选择的项目和远程遗漏会使本地数据保持不变。删除的远程项目需要选择。仅限同一保管库副本；连接、设置、密钥、分组或未知内容以及活动草稿均被排除。</string>
+    <string name="kmp_recovery_scope">只能恢复自该操作以来未更改的记录。稍后的编辑被保留。此处选择的添加记录将在本地删除；其他记录返回到之前的值。恢复文件仍然可用。</string>
+    <string name="kmp_maintenance_retained">此范围之外保留：%1$d</string>
+    <string name="kmp_sync_add">远程添加——选择导入</string>
+    <string name="kmp_sync_conflict">不同内容——选择远程；否则保留本地</string>
+    <string name="kmp_sync_delete">远程删除 — 选择将本地项目移至废纸篓</string>
+    <string name="kmp_dedup_candidate">所选候选移至垃圾箱</string>
+    <string name="kmp_dedup_keeper">保留：%1$s</string>
+    <string name="kmp_recovery_available">不变 — 有资格恢复</string>
+    <string name="kmp_recovery_changed">保留后来的更改 — 恢复已禁用</string>
+    <string name="kmp_maintenance_reviewed">我审查了选定的更改和恢复条件。</string>
+    <string name="kmp_sync_apply">确认本地合并</string>
+    <string name="kmp_dedup_apply">确认移至垃圾箱</string>
+    <string name="kmp_recovery_apply">确认选择的恢复</string>
+    <string name="kmp_sync_publish">发布加密同步版本</string>
+    <string name="kmp_sync_publish_scope">在此WebDAV文件夹中发布不可变的加密版本。从同一 KMP 备份初始化其他设备，然后选择该版本并查看更改。现有的远程文件将被保留。仅本地记录；连接、设置、密钥、分组或未知内容以及活动草稿均被排除。</string>
+    <string name="kmp_sync_field_account">账号/密码</string>
+    <string name="kmp_sync_field_website">网站/应用程序</string>
+    <string name="kmp_sync_field_other">其他属性</string>
+</resources>

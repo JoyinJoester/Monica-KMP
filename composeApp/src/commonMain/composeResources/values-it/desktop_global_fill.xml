@@ -1,0 +1,35 @@
+<resources>
+    <string name="global_fill_close">Chiudi</string>
+    <string name="global_fill_unlock">Sblocca Monica</string>
+    <string name="global_fill_target">Obiettivo: %1$s</string>
+    <string name="global_fill_search">Account di ricerca</string>
+    <string name="global_fill_unnamed">Account senza nome</string>
+    <string name="global_fill_username">Nome utente</string>
+    <string name="global_fill_open_monica">Apri Monica</string>
+    <string name="global_fill_title">Riempimento globale</string>
+    <string name="global_fill_shortcut">Scorciatoia</string>
+    <string name="global_fill_shortcut_hint">Inserisci una combinazione come Ctrl+Alt+Spazio. Un conflitto mantiene la scorciatoia di lavoro precedente.</string>
+    <string name="global_fill_shortcut_invalid">Questo collegamento non è valido o è riservato da Windows.</string>
+    <string name="global_fill_apply">Applicare</string>
+    <string name="global_fill_locked">Sblocca Monica prima di scegliere un account.</string>
+    <string name="global_fill_no_target">Mettere a fuoco il campo target e richiamare la scorciatoia. Non è stata trovata alcuna destinazione esterna supportata.</string>
+    <string name="global_fill_choose_field">Scegli cosa riempire</string>
+    <string name="global_fill_keyboard_permission">Consenti l'input da tastiera in questo campo di destinazione</string>
+    <string name="global_fill_login">Compila il modulo di accesso</string>
+    <string name="global_fill_password">Parola d'ordine</string>
+    <string name="global_fill_otp">OTP corrente</string>
+    <string name="global_fill_no_submit">Vengono inviati solo i campi selezionati. Il modulo non viene mai inviato automaticamente.</string>
+    <string name="global_fill_unsupported">Questo campo o tipo OTP non è supportato. Mettere a fuoco un campo supportato e richiamare nuovamente il riempimento globale.</string>
+    <string name="global_fill_stale">La destinazione è cambiata o è scaduta. Mettere a fuoco il campo desiderato e richiamare nuovamente il riempimento globale.</string>
+    <string name="global_fill_partial">I campi selezionati potrebbero essere cambiati e il completamento non è stato confermato. Controllare l'obiettivo prima di riprovare.</string>
+    <string name="global_fill_failed">L'operazione non è riuscita e i campi selezionati potrebbero essere cambiati. Controllare l'obiettivo prima di riprovare.</string>
+    <string name="global_fill_timeout">L'operazione è scaduta e i campi selezionati potrebbero essere cambiati. Controllare l'obiettivo prima di riprovare.</string>
+    <string name="global_fill_shortcut_conflict">Un'altra applicazione utilizza questo collegamento. La scorciatoia di lavoro precedente è ancora attiva.</string>
+    <string name="global_fill_shortcut_unavailable">Windows non è riuscito a registrare un collegamento globale.</string>
+    <string name="global_fill_shortcut_save_failed">La scorciatoia funziona per questa sessione, ma non è stato possibile salvare la sua preferenza.</string>
+    <string name="global_fill_lock">Bloccare la cassaforte</string>
+    <string name="global_fill_exit">Esci da Monica</string>
+    <string name="global_fill_placement">Riempi la posizione della finestra</string>
+    <string name="global_fill_floating">Mobile · trascinare il titolo per spostarlo</string>
+    <string name="global_fill_fixed">Fissa · in basso a destra</string>
+</resources>

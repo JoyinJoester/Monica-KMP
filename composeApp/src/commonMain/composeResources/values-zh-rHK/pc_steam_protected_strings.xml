@@ -1,0 +1,7 @@
+<resources>
+    <string name="pc_steam_protected_open">查看目前Steam代碼</string>
+    <string name="pc_steam_protected_title">Steam 防護碼</string>
+    <string name="pc_steam_protected_copy">驗證並複製目前程式碼</string>
+    <string name="pc_steam_protected_scope">讀取目前代碼一次。複製需要再次確認密碼。</string>
+    <string name="pc_steam_protected_expiry">當這個 30 秒的視窗結束時，程式碼被隱藏。驗證您的密碼以再次查看。</string>
+</resources>

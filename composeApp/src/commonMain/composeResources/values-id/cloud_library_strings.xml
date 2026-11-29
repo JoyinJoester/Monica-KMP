@@ -1,0 +1,12 @@
+<resources>
+    <string name="cloud_saved_libraries">Perpustakaan cloud tersimpan</string>
+    <string name="cloud_description">Deskripsi (opsional)</string>
+    <string name="cloud_library_account_missing">Hubungkan kembali akun asli</string>
+    <string name="cloud_forget_library_note">Hapus hanya koneksi lokal yang disimpan ini dan kredensial yang diingatnya. File jarak jauh dan catatan pemulihan disimpan.</string>
+    <string name="cloud_save_connection">Simpan koneksi ini</string>
+    <string name="cloud_remember_password">Ingat kata sandi di brankas terenkripsi</string>
+    <string name="cloud_keep_key_copy">Simpan salinan file kunci terenkripsi</string>
+    <string name="cloud_key_required">Pilih lagi file kunci asli untuk membuka database ini.</string>
+    <string name="cloud_password_kept">Kata sandi telah disimpan untuk koneksi ini. Biarkan bidang ini kosong untuk menggunakannya.</string>
+    <string name="cloud_credentials_note">Kredensial yang diingat tetap berada di brankas lokal terenkripsi. Tanpa salinan kunci yang disimpan, pilih kembali file kunci saat membuka kembali.</string>
+</resources>

@@ -1,0 +1,14 @@
+<resources>
+    <string name="pc_steam_online">Steam online</string>
+    <string name="pc_steam_local">Kody lokalnego strażnika</string>
+    <string name="pc_steam_pending">Ostatnia akcja dla „%1$s” dała niepotwierdzony wynik. Odśwież odpowiednią listę serwerów i sprawdź ją przed dokonaniem kolejnej zmiany.</string>
+    <string name="pc_steam_review">Sprawdziłem wynik serwera</string>
+    <string name="pc_steam_review_confirm">Nagrać tę recenzję?</string>
+    <string name="pc_steam_review_warning">Umożliwia to podjęcie nowych działań po sprawdzeniu. Nie podejmuje ponownej próby, nie cofa ani nie udowadnia, że ​​poprzednia akcja się powiodła.</string>
+    <string name="pc_steam_confirm_action">Potwierdź działanie Steam</string>
+    <string name="pc_steam_confirm_detail">Konto: %1$s. Sprawdź wybraną akcję i element, a następnie wprowadź hasło główne Monica.</string>
+    <string name="pc_steam_failed">Nie udało się potwierdzić akcji. Lokalne zapisy są zachowywane. Odśwież i przejrzyj serwer przed wypróbowaniem nowej akcji.</string>
+    <string name="pc_steam_completed">Operacja zakończona</string>
+    <string name="pc_steam_refresh_review">Odśwież, aby przejrzeć poprzednią akcję</string>
+    <string name="pc_steam_sale_confirmation">Sprzedaż została złożona i wymaga potwierdzenia w Steam.</string>
+</resources>

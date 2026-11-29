@@ -1,0 +1,9 @@
+<resources>
+    <string name="dock_done">Selesai</string>
+    <string name="dock_hidden">Tersembunyi</string>
+    <string name="dock_edit">Sunting Dok</string>
+    <string name="dock_hide">Sembunyikan dari Dock</string>
+    <string name="dock_add">Tambahkan ke Dock</string>
+    <string name="dock_hidden_empty">Seret ke sini untuk bersembunyi</string>
+    <string name="dock_hide_item">Sembunyikan %1$s dari Dock</string>
+</resources>

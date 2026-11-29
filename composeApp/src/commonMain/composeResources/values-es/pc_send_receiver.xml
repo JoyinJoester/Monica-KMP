@@ -1,0 +1,16 @@
+<resources>
+    <string name="pc_send_email">Dirección de correo</string>
+    <string name="pc_send_reveal">Mostrar texto</string>
+    <string name="pc_send_file_saved">Archivo guardado</string>
+    <string name="pc_send_receive">Recibir Enviar</string>
+    <string name="pc_send_link">Compartir enlace</string>
+    <string name="pc_send_inspect">Verificar enlace</string>
+    <string name="pc_send_api">Dirección API</string>
+    <string name="pc_send_identity">Dirección de identidad</string>
+    <string name="pc_send_target_review">Reconozco este servidor y apruebo estos destinos.</string>
+    <string name="pc_send_counted">La apertura de este recurso compartido puede consumir un acceso. No se realizará ningún reintento automático.</string>
+    <string name="pc_send_open">Abrir compartir</string>
+    <string name="pc_send_credential">Contraseña o código de correo electrónico</string>
+    <string name="pc_send_receive_failed">El recurso compartido no se pudo abrir ni guardar. Consulta el enlace, servidor y requisitos de acceso.</string>
+    <string name="pc_send_counted_unknown">Es posible que este acceso ya haya sido contado. Cierre este cuadro de diálogo antes de volver a abrir deliberadamente el recurso compartido.</string>
+</resources>

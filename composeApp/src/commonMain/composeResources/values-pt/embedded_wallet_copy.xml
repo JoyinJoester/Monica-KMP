@@ -1,0 +1,11 @@
+<resources>
+    <string name="embedded_wallet_copy_card">Copiar cartão</string>
+    <string name="embedded_wallet_copy_document">Copiar documento</string>
+    <string name="embedded_wallet_copy_card_search">Pesquisar cartões, bancos ou últimos dígitos</string>
+    <string name="embedded_wallet_copy_results">Resultados: %1$d</string>
+    <string name="embedded_wallet_copy_local">Monica local</string>
+    <string name="embedded_wallet_copy_note">Copiar nota</string>
+    <string name="embedded_wallet_independent_assets">Cópia independente · %1$d anexos</string>
+    <string name="embedded_wallet_copy_existing">Copiar item existente</string>
+    <string name="embedded_wallet_copy_empty">Nenhum item local disponível</string>
+</resources>

@@ -1,0 +1,17 @@
+<resources>
+    <string name="language_chinese_simplified">简体中文</string>
+    <string name="language_chinese_traditional">繁體中文（香港）</string>
+    <string name="language_chinese_traditional_taiwan">繁體中文（台灣）</string>
+    <string name="language_classical_chinese_native">文言文（华夏）</string>
+    <string name="language_korean">한국어</string>
+    <string name="language_german">Allemand</string>
+    <string name="language_spanish">Espagnol</string>
+    <string name="language_french">Français</string>
+    <string name="language_polish">Polski</string>
+    <string name="language_italian">Italiano</string>
+    <string name="language_portuguese_portugal">Português (Portugal)</string>
+    <string name="language_portuguese_brazil">Português (Brasil)</string>
+    <string name="language_indonesian">Bahasa Indonesia</string>
+    <string name="language_turkish">Türkçe</string>
+    <string name="language_arabic">العربية</string>
+</resources>

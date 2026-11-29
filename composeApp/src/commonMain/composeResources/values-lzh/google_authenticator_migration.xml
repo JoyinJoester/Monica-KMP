@@ -1,0 +1,19 @@
+<resources>
+    <string name="totp_migration_review_title">纳验码器</string>
+    <string name="totp_migration_review_summary">寻得 %1$d 个验码器 · 已择 %2$d 个</string>
+    <string name="totp_migration_import_selected">纳 %1$d 个</string>
+    <string name="totp_migration_totp_parameters">%1$s · %2$s · %3$d 位 · %4$d 秒</string>
+    <string name="totp_migration_hotp_parameters">%1$s · %2$s · %3$d 位 · 计数 %4$d</string>
+    <string name="totp_migration_existing_item">已有：%1$s。若欲另纳副本，可亲择之。</string>
+    <string name="totp_migration_batch_duplicate">此二维码内之重复项</string>
+    <string name="totp_migration_error_invalid">此 Google Authenticator 迁移二维码无效，或数据未全。</string>
+    <string name="totp_migration_error_too_large">此迁移二维码所载过多。</string>
+    <string name="totp_migration_error_multiple_qr">此次导出含多张二维码，请每次纳一张完整之单码导出。</string>
+    <string name="totp_migration_error_version">暂不支持此 Google Authenticator 迁移格式。</string>
+    <string name="totp_migration_error_parameters">迁移内容含不可用之算法、验码长度或验码器类别。</string>
+    <string name="totp_migration_error_missing_name">迁移内容有验码器缺名籍之名。</string>
+    <string name="google_migration_save_failed">无法完成导入。检查选择并重试。</string>
+    <string name="google_migration_review_changed">存储的验证器已更改。查看更新的副本并再次确认。</string>
+    <string name="google_migration_imported">进口%1$d认证器。</string>
+    <string name="google_migration_uri_help">粘贴 otpauth:// 链接或 Google 身份验证器 otpauth-migration:// 导出。</string>
+</resources>

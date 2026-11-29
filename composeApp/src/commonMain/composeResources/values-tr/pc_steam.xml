@@ -1,0 +1,14 @@
+<resources>
+    <string name="pc_steam_online">Steam çevrimiçi</string>
+    <string name="pc_steam_local">Yerel Koruma kodları</string>
+    <string name="pc_steam_pending">“%1$s” için son eylemin doğrulanmamış bir sonucu var. İlgili sunucu listesini yenileyin ve başka bir değişiklik yapmadan önce inceleyin.</string>
+    <string name="pc_steam_review">Sunucu sonucunu kontrol ettim</string>
+    <string name="pc_steam_review_confirm">Bu inceleme kaydedilsin mi?</string>
+    <string name="pc_steam_review_warning">Bu, incelemenizin ardından yeni eylemleri etkinleştirir. Önceki eylemin başarılı olduğunu yeniden denemez, geri almaz veya kanıtlamaz.</string>
+    <string name="pc_steam_confirm_action">Steam eylemini onaylayın</string>
+    <string name="pc_steam_confirm_detail">Hesap: %1$s. Seçilen eylemi ve öğeyi kontrol edin, ardından Monica ana şifrenizi girin.</string>
+    <string name="pc_steam_failed">Eylem onaylanamadı. Yerel kayıtlar saklanır. Yeni bir eylem denemeden önce sunucuyu yenileyin ve inceleyin.</string>
+    <string name="pc_steam_completed">İşlem tamamlandı</string>
+    <string name="pc_steam_refresh_review">Önceki eylemi gözden geçirmek için yenileyin</string>
+    <string name="pc_steam_sale_confirmation">Satış gönderildi ve Steam'de onaylanması gerekiyor.</string>
+</resources>

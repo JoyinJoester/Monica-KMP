@@ -1,0 +1,16 @@
+<resources>
+    <string name="migration_auth_add_content">Aggiungi contenuto</string>
+    <string name="migration_auth_select">Seleziona</string>
+    <string name="migration_auth_content_details">Dettagli del contenuto</string>
+    <string name="migration_auth_list_layout">Layout elenco</string>
+    <string name="migration_auth_tile_layout">Disposizione delle tessere</string>
+    <string name="migration_auth_delete_message">Spostare gli autenticatori %1$d nel Cestino?</string>
+    <string name="migration_auth_bound_delete">Questi autenticatori sono collegati alle password. La loro eliminazione rimuove i loro codici dall'elenco degli autenticatori. Rimangono i record delle password collegate: %1$s</string>
+    <string name="migration_auth_passkey_delete">Eliminare permanentemente i record della passkey locale %1$d? Verifica la tua password principale per continuare.</string>
+    <string name="migration_auth_encrypted_mafile">MAFile crittografato</string>
+    <string name="migration_auth_mafile_help">Scegli il maFile, quindi il suo manifest.json. Inserisci la password SDA originale.</string>
+    <string name="migration_auth_export_mafile">Esporta maFile</string>
+    <string name="migration_auth_export_warning">Il maFile contiene il segreto condiviso ed eventuali credenziali di ripristino o di sessione importate. Conservalo in modo sicuro.</string>
+    <string name="migration_auth_storage_material">La memorizzazione della chiave privata dipende dal record importato. La registrazione e la firma della passkey di sistema non sono disponibili in questa build.</string>
+    <string name="migration_auth_qr_failed">Impossibile generare questo codice QR.</string>
+</resources>

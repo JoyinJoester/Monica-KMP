@@ -1,0 +1,19 @@
+<resources>
+    <string name="generator_create_password">Bu şifreyle giriş oluştur</string>
+    <string name="generator_create_username">Bu kullanıcı adıyla giriş oluştur</string>
+    <string name="gpg_copy_fingerprint">Parmak izini kopyala</string>
+    <string name="gpg_copy_private">Özel anahtarı kopyala</string>
+    <string name="gpg_copy_public">Genel anahtarı kopyala</string>
+    <string name="gpg_days">%1$d gün</string>
+    <string name="gpg_email">E-posta (isteğe bağlı)</string>
+    <string name="gpg_expiry">Süresi doluyor</string>
+    <string name="gpg_export_pair">Anahtar çiftini dışa aktar</string>
+    <string name="gpg_export_private">Özel anahtarı dışa aktar</string>
+    <string name="gpg_export_public">Genel anahtarı dışa aktar</string>
+    <string name="gpg_name">Ad</string>
+    <string name="gpg_no_expiry">Süresi asla dolmaz</string>
+    <string name="gpg_options">Oluşturma seçenekleri</string>
+    <string name="gpg_passphrase">Parola (isteğe bağlı)</string>
+    <string name="gpg_title">GPG tuşu</string>
+    <string name="legacy_ui_security_level">Güvenlik düzeyi</string>
+</resources>

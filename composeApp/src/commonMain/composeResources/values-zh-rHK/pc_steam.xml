@@ -1,0 +1,14 @@
+<resources>
+    <string name="pc_steam_online">Steam 在線</string>
+    <string name="pc_steam_local">本地警衛代碼</string>
+    <string name="pc_steam_pending">「%1$s」的最後一個操作有一個未經確認的結果。刷新相關伺服器清單並在進行其他變更之前檢查它。</string>
+    <string name="pc_steam_review">我檢查了伺服器結果</string>
+    <string name="pc_steam_review_confirm">記錄此評論？</string>
+    <string name="pc_steam_review_warning">這將在您審核後啟用新操作。它不會重試、撤消或證明先前的操作已成功。</string>
+    <string name="pc_steam_confirm_action">確認Steam動作</string>
+    <string name="pc_steam_confirm_detail">帳號：%1$s。檢查所選的操作和項目，然後輸入您的 Monica 主密碼。</string>
+    <string name="pc_steam_failed">無法確認該操作。保留本地記錄。在嘗試新操作之前刷新並檢查伺服器。</string>
+    <string name="pc_steam_completed">操作完成</string>
+    <string name="pc_steam_refresh_review">刷新以查看先前的操作</string>
+    <string name="pc_steam_sale_confirmation">銷售已提交，需要在 Steam 中確認。</string>
+</resources>

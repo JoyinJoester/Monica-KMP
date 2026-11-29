@@ -1,0 +1,7 @@
+<resources>
+    <string name="desktop_discard_title">Supprimer les modifications non enregistrées ?</string>
+    <string name="desktop_discard_message">Vos modifications actuelles seront ignorées. Annuler pour revenir à l'éditeur et les sauvegarder.</string>
+    <string name="desktop_discard_action">Supprimer et continuer</string>
+    <string name="desktop_close_blocked_title">Veuillez patienter avant de fermer</string>
+    <string name="desktop_close_blocked_message">Une opération est toujours en cours ou un brouillon de note n'a pas pu être enregistré. Gardez la fenêtre ouverte et réessayez une fois l'opération terminée.</string>
+</resources>

@@ -1,0 +1,9 @@
+<resources>
+    <string name="providers_search_all">Cerca depositi connessi</string>
+    <string name="providers_search_locked">Sblocca questa fonte prima della ricerca</string>
+    <string name="providers_search_unavailable">Questa fonte non è disponibile</string>
+    <string name="providers_search_reauthenticate">Riautenticare questa fonte prima di utilizzarla</string>
+    <string name="providers_search_protected">Gli elementi protetti necessitano della propria conferma</string>
+    <string name="providers_search_local">Deposito locale</string>
+    <string name="providers_search_empty">Nessun elemento corrispondente nelle origini ricercabili</string>
+</resources>

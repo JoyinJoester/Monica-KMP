@@ -1,0 +1,7 @@
+<resources>
+    <string name="pc_steam_protected_open">Aktuellen Steam-Code anzeigen</string>
+    <string name="pc_steam_protected_title">Steam Guard-Code</string>
+    <string name="pc_steam_protected_copy">Überprüfen und kopieren Sie den aktuellen Code</string>
+    <string name="pc_steam_protected_scope">Lesen Sie den aktuellen Code einmal. Das Kopieren erfordert eine erneute Passwortbestätigung.</string>
+    <string name="pc_steam_protected_expiry">Der Code wird ausgeblendet, wenn dieses 30-Sekunden-Fenster endet. Bestätigen Sie Ihr Passwort, um es erneut anzuzeigen.</string>
+</resources>

@@ -1,0 +1,19 @@
+<resources>
+    <string name="totp_migration_review_title">匯入驗證器</string>
+    <string name="totp_migration_review_summary">發現 %1$d 個驗證器 · 已選擇 %2$d 個</string>
+    <string name="totp_migration_import_selected">匯入 %1$d 個</string>
+    <string name="totp_migration_totp_parameters">%1$s · %2$s · %3$d 位 · %4$d 秒</string>
+    <string name="totp_migration_hotp_parameters">%1$s · %2$s · %3$d 位 · 計數器 %4$d</string>
+    <string name="totp_migration_existing_item">已存在：%1$s。仍可手動選中並匯入副本。</string>
+    <string name="totp_migration_batch_duplicate">該QR 碼內的重複驗證器</string>
+    <string name="totp_migration_error_invalid">Google 驗證器遷移QR 碼無效或資料不完整。</string>
+    <string name="totp_migration_error_too_large">遷移QR 碼包含的資料過多。</string>
+    <string name="totp_migration_error_multiple_qr">該匯出包含多張QR 碼，請改為每次匯入一張完整的單QR 碼匯出。</string>
+    <string name="totp_migration_error_version">暫不支援該版本的 Google 驗證器遷移格式。</string>
+    <string name="totp_migration_error_parameters">遷移內容包含不支援的演算法、驗證碼位數或驗證器類型。</string>
+    <string name="totp_migration_error_missing_name">遷移內容中存在缺少帳號名稱的驗證器。</string>
+    <string name="google_migration_save_failed">無法完成導入。檢查選擇並重試。</string>
+    <string name="google_migration_review_changed">儲存的驗證器已變更。查看更新的副本並再次確認。</string>
+    <string name="google_migration_imported">進口%1$d認證器。</string>
+    <string name="google_migration_uri_help">貼上 otpauth:// 連結或 Google 驗證器 otpauth-migration:// 匯出。</string>
+</resources>

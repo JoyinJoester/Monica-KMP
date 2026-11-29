@@ -1,0 +1,14 @@
+<resources>
+    <string name="pc_steam_security">Sécurité du compte</string>
+    <string name="pc_steam_login_warning">Approuvez uniquement une connexion que vous avez démarrée. Vérifiez l'appareil, l'emplacement et l'adresse IP. Un lien QR est lu en premier ; l’approbation nécessite un examen distinct.</string>
+    <string name="pc_steam_qr_link">Lien QR de connexion Steam</string>
+    <string name="pc_steam_inspect_login">Lire les informations de connexion</string>
+    <string name="pc_steam_refresh_logins">Actualiser les connexions en attente</string>
+    <string name="pc_steam_refresh_devices">Actualiser les appareils autorisés</string>
+    <string name="pc_steam_current_device">Cette séance</string>
+    <string name="pc_steam_first_seen">Première utilisation : %1$s · %2$s</string>
+    <string name="pc_steam_last_seen">Dernière utilisation : %1$s · %2$s</string>
+    <string name="pc_steam_remove_warning">La suppression de l'authentificateur de serveur arrête la protection mobile Guard de ce compte et peut restreindre les échanges. Le matériel de récupération local est conservé. Examinez attentivement le compte ; un résultat incertain doit être vérifié avec Steam avant une autre action.</string>
+    <string name="pc_steam_remove">Supprimer l'authentificateur de serveur</string>
+    <string name="pc_steam_minor_amount">Unités monétaires mineures %1$d · %2$s</string>
+</resources>

@@ -1,0 +1,7 @@
+<resources>
+    <string name="desktop_discard_title">¿Descartar cambios no guardados?</string>
+    <string name="desktop_discard_message">Se descartarán sus ediciones actuales. Cancelar para volver al editor y guardarlos.</string>
+    <string name="desktop_discard_action">Descartar y continuar</string>
+    <string name="desktop_close_blocked_title">Por favor espere antes de cerrar</string>
+    <string name="desktop_close_blocked_message">Aún se está ejecutando una operación o no se pudo guardar un borrador de nota. Mantenga la ventana abierta e inténtelo nuevamente cuando finalice la operación.</string>
+</resources>

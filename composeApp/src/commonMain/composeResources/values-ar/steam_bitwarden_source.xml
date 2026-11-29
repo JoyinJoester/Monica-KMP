@@ -1,0 +1,4 @@
+<resources>
+    <string name="pc_steam_bitwarden_scope">يقرأ مرفقات maFile Steam المميزة والقابلة للقراءة من Bitwarden. يتم استبعاد عمليات التحميل المعلقة والإدخالات المحمية بكلمة مرور والتنسيقات غير المدعومة.</string>
+    <string name="pc_steam_bitwarden_readonly">مصدر Bitwarden الأصلي · إعادة كتابة الجلسة غير متاحة بعد.</string>
+</resources>

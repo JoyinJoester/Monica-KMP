@@ -1,0 +1,15 @@
+<resources>
+    <string name="pc_send_edit">Editar Send</string>
+    <string name="pc_send_password_remove">Remover palavra-passe de acesso</string>
+    <string name="pc_send_pending">O último envio para “%1$s” não foi confirmado. Atualize e inspecione o servidor antes de efetuar outra alteração. Um envio de ficheiro incompleto pode ter de ser removido do servidor.</string>
+    <string name="pc_send_review">Verifiquei o resultado do servidor</string>
+    <string name="pc_send_review_confirm">Resolver este envio?</string>
+    <string name="pc_send_review_warning">Isto regista a sua revisão e permite novas alterações. Não tenta novamente, não desfaz ou prova que a operação anterior foi bem-sucedida. Guarde qualquer item de servidor de que ainda necessite.</string>
+    <string name="pc_send_renew">Renovar por dias (1 a 30, em branco mantém as datas atuais)</string>
+    <string name="pc_send_password_keep">Manter palavra-passe de acesso</string>
+    <string name="pc_send_password_replace">Substituir palavra-passe de acesso</string>
+    <string name="pc_send_failed">A operação não pôde ser confirmada. Os seus registos locais são mantidos. Verifique a ligação e atualize antes de tentar novamente.</string>
+    <string name="pc_send_completed">Operação concluída</string>
+    <string name="pc_send_enable_navigation">Mostrar Enviar nas definições de navegação</string>
+    <string name="pc_send_use_account">Usar %1$s · %2$s</string>
+</resources>

@@ -1,0 +1,35 @@
+<resources>
+    <string name="kmp_sync_field_notes">Notas</string>
+    <string name="kmp_sync_field_fields">Campos personalizados</string>
+    <string name="kmp_sync_field_history">Historial</string>
+    <string name="kmp_sync_field_attachments">Adjuntos</string>
+    <string name="kmp_maintenance_title">Mantenimiento y recuperación local</string>
+    <string name="kmp_sync_review">Revisar sincronización WebDAV</string>
+    <string name="kmp_dedup_review">Revisar proyectos duplicados</string>
+    <string name="kmp_recovery_review">Revisar recuperación selectiva</string>
+    <string name="kmp_maintenance_failed">La operación fue rechazada o falló. Se conserva la evidencia de recuperación original. Cierre y obtenga una vista previa nuevamente.</string>
+    <string name="kmp_dedup_scope">Solo se analizan proyectos de contraseñas locales independientes. Un único proyecto retenido debe contener todos los campos admitidos, el historial y los archivos adjuntos de un candidato. Se conservan los proyectos vinculados, agrupados, externos, desconocidos y de clave de acceso.</string>
+    <string name="kmp_dedup_warning">El análisis puede omitir duplicados o clasificarlos erróneamente. Guarde una copia de seguridad independiente y revise cada selección. Solo los candidatos seleccionados pasan a la Papelera después de verificar un punto de recuperación cifrado.</string>
+    <string name="kmp_dedup_analyze">Análisis de solo lectura</string>
+    <string name="kmp_recovery_points">Puntos de recuperación cifrados</string>
+    <string name="kmp_maintenance_empty">No hay elementos para mostrar</string>
+    <string name="kmp_sync_scope">Seleccionar adiciones o reemplazos remotos explícitamente. Los elementos no seleccionados y las omisiones remotas no modifican los datos locales. Los elementos remotos eliminados requieren selección. Sólo copias del mismo almacén; Se excluyen conexiones, configuraciones, claves de acceso, contenido agrupado o desconocido y borradores activos.</string>
+    <string name="kmp_recovery_scope">Sólo se pueden restaurar los registros que no han cambiado desde esta operación. Se conservan las ediciones posteriores. Los registros agregados seleccionados aquí se eliminan localmente; otros registros vuelven a sus valores anteriores. Los archivos de recuperación permanecen disponibles.</string>
+    <string name="kmp_maintenance_retained">Retenido fuera de este alcance: %1$d</string>
+    <string name="kmp_sync_add">Adición remota: seleccione para importar</string>
+    <string name="kmp_sync_conflict">Contenido diferente: seleccione control remoto; de lo contrario manténgase local</string>
+    <string name="kmp_sync_delete">Eliminación remota: seleccione para mover el elemento local a la Papelera</string>
+    <string name="kmp_dedup_candidate">El candidato seleccionado se mueve a la Papelera</string>
+    <string name="kmp_dedup_keeper">Retener: %1$s</string>
+    <string name="kmp_recovery_available">Sin cambios: elegible para recuperación</string>
+    <string name="kmp_recovery_changed">Se conservan los cambios posteriores: recuperación deshabilitada</string>
+    <string name="kmp_maintenance_reviewed">Revisé los cambios seleccionados y las condiciones de recuperación.</string>
+    <string name="kmp_sync_apply">Confirmar fusión local</string>
+    <string name="kmp_dedup_apply">Confirmar mover a la Papelera</string>
+    <string name="kmp_recovery_apply">Confirmar recuperación seleccionada</string>
+    <string name="kmp_sync_publish">Publicar versión de sincronización cifrada</string>
+    <string name="kmp_sync_publish_scope">Publicar una versión cifrada inmutable en esta carpeta WebDAV. Inicialice el otro dispositivo desde la misma copia de seguridad KMP, luego seleccione esta versión allí y revise los cambios. Se conservan los archivos remotos existentes. Sólo registros locales; Se excluyen conexiones, configuraciones, claves de acceso, contenido agrupado o desconocido y borradores activos.</string>
+    <string name="kmp_sync_field_account">Cuenta/contraseña</string>
+    <string name="kmp_sync_field_website">Sitios/aplicaciones</string>
+    <string name="kmp_sync_field_other">Otras propiedades</string>
+</resources>

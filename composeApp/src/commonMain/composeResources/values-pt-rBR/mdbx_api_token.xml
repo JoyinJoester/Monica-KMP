@@ -1,0 +1,14 @@
+<resources>
+    <string name="mdbx_pc_token_fields">Campos personalizados</string>
+    <string name="mdbx_pc_token_add_field">Adicionar campo</string>
+    <string name="mdbx_pc_token_add">Novo token API</string>
+    <string name="mdbx_pc_token_edit">Editar token API</string>
+    <string name="mdbx_pc_token_unknown">Este formato de token é somente leitura. Seus dados originais são retidos.</string>
+    <string name="mdbx_pc_token_endpoint">Endereço API</string>
+    <string name="mdbx_pc_token_validation">Insira um provedor e um token. Um endereço API opcional deve ser HTTP ou HTTPS URL sem credenciais incorporadas.</string>
+    <string name="mdbx_pc_token_field_value">Valor</string>
+    <string name="mdbx_pc_token_protected">Proteja este valor</string>
+    <string name="mdbx_pc_token_import">Importar JSON</string>
+    <string name="mdbx_pc_token_discard">Descartar alterações não salvas?</string>
+    <string name="mdbx_pc_token_discard_action">Descartar alterações</string>
+</resources>

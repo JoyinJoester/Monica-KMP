@@ -1,0 +1,35 @@
+<resources>
+    <string name="kmp_sync_field_notes">메모</string>
+    <string name="kmp_sync_field_fields">사용자 정의 필드</string>
+    <string name="kmp_sync_field_history">내역</string>
+    <string name="kmp_sync_field_attachments">첨부파일</string>
+    <string name="kmp_maintenance_title">로컬 유지관리 및 복구</string>
+    <string name="kmp_sync_review">WebDAV 동기화 검토</string>
+    <string name="kmp_dedup_review">중복 프로젝트 검토</string>
+    <string name="kmp_recovery_review">선택적 복구 검토</string>
+    <string name="kmp_maintenance_failed">작업이 거부되거나 실패했습니다. 원래 복구 증거는 유지됩니다. 닫고 다시 미리 봅니다.</string>
+    <string name="kmp_dedup_scope">독립형 로컬 비밀번호 프로젝트만 분석됩니다. 단일 보유 프로젝트에는 후보자의 지원되는 모든 필드, 내역 및 첨부 파일이 포함되어야 합니다. 연결됨, 그룹화됨, 외부, 알 수 없음 및 암호 키 프로젝트가 유지됩니다.</string>
+    <string name="kmp_dedup_warning">분석에서는 중복 항목이 누락되거나 잘못 분류될 수 있습니다. 독립적인 백업을 저장하고 각 선택 사항을 검토합니다. 암호화된 복구 지점이 확인된 후에는 선택된 후보자만 휴지통으로 이동됩니다.</string>
+    <string name="kmp_dedup_analyze">읽기 전용 분석</string>
+    <string name="kmp_recovery_points">암호화된 복구 지점</string>
+    <string name="kmp_maintenance_empty">표시할 항목이 없습니다.</string>
+    <string name="kmp_sync_scope">원격 추가 또는 교체를 명시적으로 선택합니다. 선택하지 않은 항목과 원격 누락으로 인해 로컬 데이터는 변경되지 않습니다. 삭제된 원격 항목은 선택이 필요합니다. 동일한 볼트 사본만 해당. 연결, 설정, 패스키, 그룹화된 콘텐츠 또는 알 수 없는 콘텐츠, 활성 초안은 제외됩니다.</string>
+    <string name="kmp_recovery_scope">이 작업 이후 변경되지 않은 기록만 복원할 수 있습니다. 이후의 편집 내용은 유지됩니다. 여기에서 선택한 추가된 레코드는 로컬에서 제거됩니다. 다른 레코드는 이전 값으로 돌아갑니다. 복구 파일은 계속 사용할 수 있습니다.</string>
+    <string name="kmp_maintenance_retained">이 범위 밖에서 유지됨: %1$d</string>
+    <string name="kmp_sync_add">원격 추가 - 가져오려면 선택하세요.</string>
+    <string name="kmp_sync_conflict">다른 콘텐츠 - 원격을 선택하세요. 그렇지 않으면 로컬을 유지</string>
+    <string name="kmp_sync_delete">원격 삭제 - 로컬 항목을 휴지통으로 이동하려면 선택하세요.</string>
+    <string name="kmp_dedup_candidate">선택된 후보자는 휴지통으로 이동됩니다.</string>
+    <string name="kmp_dedup_keeper">유지: %1$s</string>
+    <string name="kmp_recovery_available">변경되지 않음 - 복구 가능</string>
+    <string name="kmp_recovery_changed">이후 변경 사항이 유지됨 - 복구가 비활성화됨</string>
+    <string name="kmp_maintenance_reviewed">선정된 변경사항 및 복구조건을 검토하였습니다.</string>
+    <string name="kmp_sync_apply">로컬 병합 확인</string>
+    <string name="kmp_dedup_apply">휴지통으로 이동 확인</string>
+    <string name="kmp_recovery_apply">선택한 복구 확인</string>
+    <string name="kmp_sync_publish">암호화된 동기화 버전 게시</string>
+    <string name="kmp_sync_publish_scope">이 WebDAV 폴더에 변경할 수 없는 암호화 버전을 게시하세요. 동일한 KMP 백업에서 다른 장치를 초기화한 다음 거기에서 이 버전을 선택하고 변경 사항을 검토합니다. 기존 원격 파일은 보존됩니다. 로컬 기록에만 해당. 연결, 설정, 패스키, 그룹화된 콘텐츠 또는 알 수 없는 콘텐츠, 활성 초안은 제외됩니다.</string>
+    <string name="kmp_sync_field_account">계정/비밀번호</string>
+    <string name="kmp_sync_field_website">사이트/앱</string>
+    <string name="kmp_sync_field_other">기타 속성</string>
+</resources>

@@ -1,0 +1,4 @@
+<resources>
+    <string name="kmp_update_channel_unavailable">Der KMP-Veröffentlichungskanal ist nicht verfügbar oder es gibt noch keine öffentliche Veröffentlichung. Ihre Version konnte nicht überprüft werden.</string>
+    <string name="kmp_update_platform_unavailable">Es gibt eine neuere KMP-Version, es wurde jedoch noch kein eindeutiger Installer für diese Plattform veröffentlicht.</string>
+</resources>

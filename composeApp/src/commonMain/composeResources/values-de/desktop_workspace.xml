@@ -1,0 +1,7 @@
+<resources>
+    <string name="desktop_discard_title">Nicht gespeicherte Änderungen verwerfen?</string>
+    <string name="desktop_discard_message">Ihre aktuellen Änderungen werden verworfen. Abbrechen, um zum Editor zurückzukehren und sie zu speichern.</string>
+    <string name="desktop_discard_action">Verwerfen und fortfahren</string>
+    <string name="desktop_close_blocked_title">Bitte warten Sie mit dem Schließen</string>
+    <string name="desktop_close_blocked_message">Ein Vorgang läuft noch oder ein Notizentwurf konnte nicht gespeichert werden. Lassen Sie das Fenster geöffnet und versuchen Sie es erneut, wenn der Vorgang abgeschlossen ist.</string>
+</resources>

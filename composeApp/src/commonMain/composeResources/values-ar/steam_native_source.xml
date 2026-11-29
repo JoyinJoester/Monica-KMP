@@ -1,0 +1,9 @@
+<resources>
+    <string name="pc_steam_native_scope">تتم قراءة الحسابات مباشرة من قاعدة البيانات هذه. يتم حفظ تحديثات الجلسة فقط في الإدخال الأصلي بعد التحقق من نسخته الحالية.</string>
+    <string name="pc_steam_native_stale">تم قفل المصدر أو تغييره. أعد فتح قاعدة البيانات وحدد المصدر مرة أخرى.</string>
+    <string name="pc_steam_native_reload">إعادة تحميل الحسابات</string>
+    <string name="pc_steam_native_checking">جاري التحقق من الحسابات...</string>
+    <string name="pc_steam_native_refresh_session">جلسة التحديث</string>
+    <string name="pc_steam_native_readonly">يتطلب تحديث الجلسة إدخالاً أصليًا قابلاً للكتابة بمعرف Steam تم التحقق منه. تبقى النسخ المحلية منفصلة.</string>
+    <string name="pc_steam_native_open">استخدم قاعدة البيانات هذه في Steam</string>
+</resources>

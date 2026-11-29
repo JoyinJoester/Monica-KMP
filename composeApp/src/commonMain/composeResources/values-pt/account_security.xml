@@ -1,0 +1,22 @@
+<resources>
+    <string name="providers_account_security">Segurança da conta</string>
+    <string name="providers_account_password">Alterar palavra-passe mestra</string>
+    <string name="providers_account_delete">Eliminar conta do servidor</string>
+    <string name="providers_account_new_password">Nova palavra-passe mestra</string>
+    <string name="providers_account_confirm_password">Confirmar nova palavra-passe mestra</string>
+    <string name="providers_account_iterations">Iterações</string>
+    <string name="providers_account_memory">Memória (MiB)</string>
+    <string name="providers_account_parallelism">Paralelismo</string>
+    <string name="providers_account_kdf">Alterar derivação da chave</string>
+    <string name="providers_account_algorithm">Algoritmo de derivação de chaves</string>
+    <string name="providers_account_delete_identity">Introduza o endereço de e-mail desta conta</string>
+    <string name="providers_account_review">Compreendo o aviso de recuperação e alteração de servidor</string>
+    <string name="providers_account_recovery_note">Antes de enviar, o Monica cria e verifica um backup encriptado separado deste cofre local. Mantenha a palavra-passe do cofre local utilizada antes desta alteração e exporte o ficheiro de recuperação para um local independente. As alterações no servidor podem desligar outros clientes.</string>
+    <string name="providers_account_delete_note">A eliminação da conta do servidor é permanente. A cópia local encriptada e o ficheiro de recuperação são retidos neste dispositivo.</string>
+    <string name="providers_account_paused">O acesso à rede desta conta está em pausa. Utilize a palavra-passe mestra antiga ou nova para verificar a conta antes de continuar.</string>
+    <string name="providers_account_deleted_local">A conta do servidor foi eliminada. Este dispositivo retém uma cópia local encriptada e o seu ficheiro de recuperação.</string>
+    <string name="providers_account_recover">Verifique a conta e retome</string>
+    <string name="providers_account_export">Exportar ficheiro de recuperação encriptado</string>
+    <string name="providers_account_unsupported">As alterações de conta requerem uma conta pessoal suportada com uma palavra-passe principal e nenhuma operação não resolvida.</string>
+    <string name="providers_account_password_strength">Utilize pelo menos 12 caracteres e uma palavra-passe mestra forte e distinta.</string>
+</resources>

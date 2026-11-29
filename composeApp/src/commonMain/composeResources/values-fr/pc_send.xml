@@ -1,0 +1,15 @@
+<resources>
+    <string name="pc_send_edit">Modifier le Send</string>
+    <string name="pc_send_password_remove">Supprimer le mot de passe d’accès</string>
+    <string name="pc_send_pending">La dernière soumission pour « %1$s » n'a pas été confirmée. Actualisez et inspectez le serveur avant d’apporter une autre modification. Un fichier Send incomplet peut nécessiter une suppression sur le serveur.</string>
+    <string name="pc_send_review">J'ai vérifié le résultat du serveur</string>
+    <string name="pc_send_review_confirm">Résoudre cette soumission ?</string>
+    <string name="pc_send_review_warning">Ceci enregistre votre avis et permet de nouvelles modifications. Il ne réessaye pas, n'annule pas et ne prouve pas que l'opération précédente a réussi. Conservez tout élément de serveur dont vous avez encore besoin.</string>
+    <string name="pc_send_renew">Renouveler pour les jours (1 à 30, le blanc conserve les dates actuelles)</string>
+    <string name="pc_send_password_keep">Conserver le mot de passe d'accès</string>
+    <string name="pc_send_password_replace">Remplacer le mot de passe d'accès</string>
+    <string name="pc_send_failed">L'opération n'a pas pu être confirmée. Vos dossiers locaux sont conservés. Vérifiez la connexion et actualisez avant de réessayer.</string>
+    <string name="pc_send_completed">Opération terminée</string>
+    <string name="pc_send_enable_navigation">Afficher Envoyer dans les paramètres de navigation</string>
+    <string name="pc_send_use_account">Utiliser %1$s · %2$s</string>
+</resources>

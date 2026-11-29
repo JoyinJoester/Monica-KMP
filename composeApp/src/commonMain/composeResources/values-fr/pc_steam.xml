@@ -1,0 +1,14 @@
+<resources>
+    <string name="pc_steam_online">Steam en ligne</string>
+    <string name="pc_steam_local">Codes de garde locaux</string>
+    <string name="pc_steam_pending">La dernière action pour « %1$s » a un résultat non confirmé. Actualisez la liste des serveurs concernés et inspectez-la avant d'apporter une autre modification.</string>
+    <string name="pc_steam_review">J'ai vérifié le résultat du serveur</string>
+    <string name="pc_steam_review_confirm">Enregistrer cet avis ?</string>
+    <string name="pc_steam_review_warning">Cela permet de nouvelles actions après votre examen. Il ne réessaye pas, n'annule pas et ne prouve pas que l'action précédente a réussi.</string>
+    <string name="pc_steam_confirm_action">Confirmer l'action Steam</string>
+    <string name="pc_steam_confirm_detail">Compte : %1$s. Vérifiez l'action et l'élément sélectionnés, puis entrez votre mot de passe principal Monica.</string>
+    <string name="pc_steam_failed">L'action n'a pas pu être confirmée. Les enregistrements locaux sont conservés. Actualisez et examinez le serveur avant d'essayer une nouvelle action.</string>
+    <string name="pc_steam_completed">Opération terminée</string>
+    <string name="pc_steam_refresh_review">Actualiser pour revoir l'action précédente</string>
+    <string name="pc_steam_sale_confirmation">La vente a été soumise et nécessite une confirmation dans Steam.</string>
+</resources>

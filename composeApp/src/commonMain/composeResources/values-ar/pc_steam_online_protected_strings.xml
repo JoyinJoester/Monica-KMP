@@ -1,0 +1,8 @@
+<resources>
+    <string name="pc_steam_online_read_title">حساب Steam المحمي</string>
+    <string name="pc_steam_online_read_scope">السماح بالوصول عبر الإنترنت إلى هذا الحساب لمدة دقيقتين. يؤدي ترك هذه الصفحة أو تبديل المصادر أو الانتقال إلى الخلفية إلى إنهاء الوصول.</string>
+    <string name="pc_steam_online_read_open">افتح هذا الحساب</string>
+    <string name="pc_steam_online_read_remaining">الوصول المؤقت عبر الإنترنت · %1$d ثانية متبقية</string>
+    <string name="pc_steam_online_read_end">إنهاء الوصول المؤقت</string>
+    <string name="pc_steam_online_write_password">يتطلب حفظ الجلسة تأكيد كلمة المرور الرئيسية Bitwarden الجديدة. لا يسمح ترخيص القراءة هذا بتغيير ملف maFile.</string>
+</resources>

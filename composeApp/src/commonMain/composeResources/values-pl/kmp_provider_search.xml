@@ -1,0 +1,9 @@
+<resources>
+    <string name="providers_search_all">Przeszukaj połączone skarbce</string>
+    <string name="providers_search_locked">Odblokuj to źródło przed wyszukiwaniem</string>
+    <string name="providers_search_unavailable">To źródło jest niedostępne</string>
+    <string name="providers_search_reauthenticate">Ponownie uwierzytelnij to źródło przed jego użyciem</string>
+    <string name="providers_search_protected">Przedmioty chronione wymagają własnego potwierdzenia</string>
+    <string name="providers_search_local">Skarbiec lokalny</string>
+    <string name="providers_search_empty">Brak pasujących pozycji w przeszukiwalnych źródłach</string>
+</resources>

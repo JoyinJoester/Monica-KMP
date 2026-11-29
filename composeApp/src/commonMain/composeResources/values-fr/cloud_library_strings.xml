@@ -1,0 +1,12 @@
+<resources>
+    <string name="cloud_saved_libraries">Bibliothèques cloud enregistrées</string>
+    <string name="cloud_description">Description (facultatif)</string>
+    <string name="cloud_library_account_missing">Connectez à nouveau le compte d'origine</string>
+    <string name="cloud_forget_library_note">Supprimez uniquement cette connexion locale enregistrée et ses informations d'identification mémorisées. Les fichiers distants et les enregistrements de récupération sont conservés.</string>
+    <string name="cloud_save_connection">Enregistrer cette connexion</string>
+    <string name="cloud_remember_password">Mémoriser le mot de passe dans le coffre-fort chiffré</string>
+    <string name="cloud_keep_key_copy">Conserver une copie du fichier de clé cryptée</string>
+    <string name="cloud_key_required">Choisissez à nouveau le fichier de clé d'origine pour ouvrir cette base de données.</string>
+    <string name="cloud_password_kept">Un mot de passe est déjà enregistré pour cette connexion. Laissez ce champ vide pour l'utiliser.</string>
+    <string name="cloud_credentials_note">Les informations d'identification mémorisées restent dans le coffre-fort local chiffré. Sans copie de clé enregistrée, choisissez à nouveau le fichier de clé lors de la réouverture.</string>
+</resources>

@@ -1,0 +1,4 @@
+<resources>
+    <string name="kmp_import_file_too_large">يتجاوز الملف المحدد حد استيراد %1$d MiB. لم يتم تغيير قبو الخاص بك.</string>
+    <string name="kmp_import_read_failed">تعذرت قراءة الملف المحدد. لم يتم تغيير قبو الخاص بك.</string>
+</resources>

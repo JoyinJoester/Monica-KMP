@@ -1,0 +1,7 @@
+<resources>
+    <string name="pc_steam_protected_open">Wyświetl aktualny kod Steam</string>
+    <string name="pc_steam_protected_title">Steam Kod strażnika</string>
+    <string name="pc_steam_protected_copy">Sprawdź i skopiuj aktualny kod</string>
+    <string name="pc_steam_protected_scope">Przeczytaj raz aktualny kod. Kopiowanie wymaga ponownego potwierdzenia hasła.</string>
+    <string name="pc_steam_protected_expiry">Kod zostaje ukryty po zakończeniu tego 30-sekundowego okna. Zweryfikuj swoje hasło, aby wyświetlić je ponownie.</string>
+</resources>

@@ -1,0 +1,16 @@
+<resources>
+    <string name="pc_send_email">Alamat email</string>
+    <string name="pc_send_reveal">Tampilkan teks</string>
+    <string name="pc_send_file_saved">File disimpan</string>
+    <string name="pc_send_receive">Terima Kirim</string>
+    <string name="pc_send_link">Bagikan tautan</string>
+    <string name="pc_send_inspect">Periksa tautan</string>
+    <string name="pc_send_api">Alamat API</string>
+    <string name="pc_send_identity">Alamat identitas</string>
+    <string name="pc_send_target_review">Saya mengenali server ini dan menyetujui tujuan ini.</string>
+    <string name="pc_send_counted">Membuka share ini mungkin menghabiskan satu akses. Tidak ada percobaan ulang otomatis yang akan dilakukan.</string>
+    <string name="pc_send_open">Buka berbagi</string>
+    <string name="pc_send_credential">Kata sandi atau kode email</string>
+    <string name="pc_send_receive_failed">Share tidak dapat dibuka atau disimpan. Periksa tautan, server, dan persyaratan akses.</string>
+    <string name="pc_send_counted_unknown">Akses ini mungkin sudah dihitung. Tutup dialog ini sebelum dengan sengaja membuka kembali share tersebut.</string>
+</resources>

@@ -1,0 +1,22 @@
+<resources>
+    <string name="providers_account_security">أمان الحساب</string>
+    <string name="providers_account_password">تغيير كلمة المرور الرئيسية</string>
+    <string name="providers_account_delete">حذف حساب الخادم</string>
+    <string name="providers_account_new_password">كلمة المرور الرئيسية الجديدة</string>
+    <string name="providers_account_confirm_password">تأكيد كلمة المرور الرئيسية الجديدة</string>
+    <string name="providers_account_iterations">التكرارات</string>
+    <string name="providers_account_memory">الذاكرة (ميجابايت)</string>
+    <string name="providers_account_parallelism">التوازي</string>
+    <string name="providers_account_kdf">تغيير اشتقاق المفتاح</string>
+    <string name="providers_account_algorithm">خوارزمية اشتقاق المفتاح</string>
+    <string name="providers_account_delete_identity">اكتب عنوان البريد الإلكتروني لهذا الحساب</string>
+    <string name="providers_account_review">أفهم تحذير الاسترداد وتغيير الخادم</string>
+    <string name="providers_account_recovery_note">قبل الإرسال، يقوم Monica بإنشاء نسخة احتياطية مشفرة منفصلة لهذا المخزن المحلي والتحقق منها. احتفظ بكلمة مرور المخزن المحلي المستخدمة قبل هذا التغيير، وقم بتصدير ملف الاسترداد إلى موقع مستقل. قد تؤدي تغييرات الخادم إلى تسجيل خروج العملاء الآخرين.</string>
+    <string name="providers_account_delete_note">حذف حساب الخادم نهائي. يتم الاحتفاظ بالنسخة المحلية المشفرة وملف الاسترداد على هذا الجهاز.</string>
+    <string name="providers_account_paused">تم إيقاف الوصول إلى الشبكة لهذا الحساب مؤقتًا. استخدم كلمة المرور الرئيسية القديمة أو الجديدة للتحقق من الحساب قبل المتابعة.</string>
+    <string name="providers_account_deleted_local">تم حذف حساب الخادم. يحتفظ هذا الجهاز بنسخة محلية مشفرة وملف الاسترداد الخاص به.</string>
+    <string name="providers_account_recover">التحقق من الحساب والاستئناف</string>
+    <string name="providers_account_export">تصدير ملف الاسترداد المشفر</string>
+    <string name="providers_account_unsupported">تتطلب تغييرات الحساب حسابًا شخصيًا مدعومًا بكلمة مرور رئيسية ولا توجد عملية لم يتم حلها.</string>
+    <string name="providers_account_password_strength">استخدم 12 حرفًا على الأقل وكلمة مرور رئيسية قوية ومميزة.</string>
+</resources>

@@ -1,0 +1,6 @@
+<resources>
+    <string name="android_backup_title">Android yedekleme değişimi</string>
+    <string name="android_backup_detail">Şifreli Android ZIP yedeklemelerini kullanarak şifreleri, notları, OTP'yi, kartları, klasörleri, bağlantıları, geçmişi, çöp kutusunu ve taşınabilir ekleri değiştirin. İçe aktarma inceleme gerektiriyor. Orijinal platform varlıkları, yerel olarak etkinleştirilmeden şifrelenmiş olarak tutulur. Dışa aktarma V2'yi (600.000 yineleme) kullanır; V1 daha eski istemciler için mevcuttur.</string>
+    <string name="android_backup_export">Şifrelenmiş Android yedeklemesini dışa aktar</string>
+    <string name="android_backup_legacy_export">Eski Android istemcileri için V1'i dışa aktarın (100.000 yineleme)</string>
+</resources>

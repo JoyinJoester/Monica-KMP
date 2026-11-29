@@ -1,0 +1,20 @@
+<resources>
+    <string name="pc_steam_enroll_intro">Melden Sie sich zuerst an und überprüfen Sie dann das Konto, bevor Sie einen mobilen Steam-Authentifikator hinzufügen.</string>
+    <string name="pc_steam_enroll_title">Steam-Authentifikator hinzufügen</string>
+    <string name="pc_steam_enroll_saved">Aktivierungsmaterial wird in diesem Tresor verschlüsselt. Sie können dieses Fenster schließen und später fortfahren.</string>
+    <string name="pc_steam_enroll_local_save">Steam bestätigte Aktivierung. Speichern Sie den Authentifikator in diesem Tresor.</string>
+    <string name="pc_steam_enroll_rejected">Steam hat diese Anfrage abgelehnt. Ein vorhandener Authentifikator bleibt erhalten. Überprüfen Sie das Konto in Steam.</string>
+    <string name="pc_steam_enroll_unknown">Das Ergebnis ist unbekannt. Überprüfen Sie Ihr Konto in Steam, bevor Sie weitere Maßnahmen ergreifen. Die Anfrage wird nicht automatisch erneut gesendet; etwaiges Rückgewinnungsmaterial bleibt erhalten.</string>
+    <string name="pc_steam_enroll_review">Fügen Sie diesem Konto einen neuen mobilen Authentifikator hinzu. Dadurch können sich die Kontosicherheit und die Handelsbeschränkungen ändern. Bestätigen Sie Ihr Monica-Master-Passwort, um fortzufahren.</string>
+    <string name="pc_steam_enroll_complete">Der Steam-Authentifikator wurde aktiviert und gespeichert.</string>
+    <string name="pc_steam_enroll_status">Steam-Status: %1$d</string>
+    <string name="pc_steam_enroll_email">Geben Sie den per E-Mail gesendeten Aktivierungscode ein.</string>
+    <string name="pc_steam_enroll_sms">Geben Sie den per SMS gesendeten Aktivierungscode ein.</string>
+    <string name="pc_steam_enroll_export">Rückgewinnungsmaterial exportieren</string>
+    <string name="pc_steam_enroll_export_warning">Dadurch wird eine unverschlüsselte maFile exportiert, die Authentifikatorgeheimnisse und Sitzungstoken enthält. Bewahren Sie es privat auf. Ein unbekanntes Aktivierungsergebnis bedeutet nicht, dass die Aktivierung erfolgreich war.</string>
+    <string name="pc_steam_enroll_activate">Aktivieren und speichern</string>
+    <string name="pc_steam_enroll_request">Authentifikator anfordern</string>
+    <string name="pc_steam_enroll_resume">Aktivierung fortsetzen</string>
+    <string name="pc_steam_enroll_dismiss">Abgelehnte Anfrage ablehnen</string>
+    <string name="pc_steam_enroll_unsaved">Das empfangene Wiederherstellungsmaterial konnte nicht gespeichert werden. Versuchen Sie es jetzt noch einmal zu speichern. Es wird nur in dieser entsperrten Sitzung gespeichert und geht verloren, wenn die App gesperrt wird, in den Hintergrund wechselt oder geschlossen wird. Es wird keine Anfrage erneut gesendet.</string>
+</resources>

@@ -1,0 +1,14 @@
+<resources>
+    <string name="pc_steam_online">Steam متصل</string>
+    <string name="pc_steam_local">رموز الحرس المحلي</string>
+    <string name="pc_steam_pending">الإجراء الأخير لـ "%1$s" له نتيجة غير مؤكدة. قم بتحديث قائمة الخوادم ذات الصلة وافحصها قبل إجراء تغيير آخر.</string>
+    <string name="pc_steam_review">لقد قمت بفحص نتيجة الخادم</string>
+    <string name="pc_steam_review_confirm">تسجيل هذه المراجعة؟</string>
+    <string name="pc_steam_review_warning">يؤدي ذلك إلى تمكين الإجراءات الجديدة بعد المراجعة. ولا يقوم بإعادة المحاولة أو التراجع أو إثبات نجاح الإجراء السابق.</string>
+    <string name="pc_steam_confirm_action">قم بتأكيد إجراء Steam</string>
+    <string name="pc_steam_confirm_detail">الحساب: %1$s. تحقق من الإجراء والعنصر المحددين، ثم أدخل كلمة المرور الرئيسية لـ Monica.</string>
+    <string name="pc_steam_failed">لا يمكن تأكيد الإجراء. يتم الاحتفاظ بالسجلات المحلية. قم بتحديث الخادم ومراجعته قبل تجربة إجراء جديد.</string>
+    <string name="pc_steam_completed">اكتملت العملية</string>
+    <string name="pc_steam_refresh_review">قم بالتحديث لمراجعة الإجراء السابق</string>
+    <string name="pc_steam_sale_confirmation">تم تقديم البيع ويتطلب التأكيد في Steam.</string>
+</resources>

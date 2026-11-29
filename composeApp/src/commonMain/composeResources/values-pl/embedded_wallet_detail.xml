@@ -1,0 +1,4 @@
+<resources>
+    <string name="embedded_wallet_detail_title">Informacje o portfelu</string>
+    <string name="embedded_wallet_detail_export_failed">Nie można zapisać załącznika. Spróbuj ponownie.</string>
+</resources>

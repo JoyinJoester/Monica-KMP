@@ -1,0 +1,6 @@
+<resources>
+    <string name="android_backup_title">Intercambio de respaldo de Android</string>
+    <string name="android_backup_detail">Intercambie contraseñas, notas, OTP, tarjetas, carpetas, enlaces, historial, papelera y archivos adjuntos portátiles utilizando copias de seguridad ZIP cifradas de Android. La importación requiere revisión. Los activos originales de la plataforma se conservan cifrados sin habilitarlos localmente. La exportación utiliza V2 (600.000 iteraciones); V1 está disponible para clientes mayores.</string>
+    <string name="android_backup_export">Exportar copia de seguridad cifrada de Android</string>
+    <string name="android_backup_legacy_export">Exportar V1 para clientes Android más antiguos (100.000 iteraciones)</string>
+</resources>

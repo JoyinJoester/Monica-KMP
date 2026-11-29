@@ -1,0 +1,6 @@
+<resources>
+    <string name="android_backup_title">Scambio backup Android</string>
+    <string name="android_backup_detail">Scambia password, note, OTP, schede, cartelle, collegamenti, cronologia, cestino e allegati portatili utilizzando i backup ZIP Android crittografati. L'importazione richiede una revisione. Le risorse della piattaforma originale vengono conservate crittografate senza abilitarle localmente. L'esportazione utilizza V2 (600.000 iterazioni); La V1 è disponibile per i client più vecchi.</string>
+    <string name="android_backup_export">Esporta il backup Android crittografato</string>
+    <string name="android_backup_legacy_export">Esporta V1 per client Android meno recenti (100.000 iterazioni)</string>
+</resources>

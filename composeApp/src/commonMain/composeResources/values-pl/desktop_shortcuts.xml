@@ -1,0 +1,13 @@
+<resources>
+    <string name="desktop_shortcut_back">Wstecz</string>
+    <string name="desktop_shortcuts_title">Szybkie akcje i skróty</string>
+    <string name="desktop_shortcuts_search">Wyszukaj akcje lub skróty</string>
+    <string name="desktop_shortcuts_scope">Akcje podążają za bieżącą stroną. Pozostawienie niezapisanych zmian nadal wymaga potwierdzenia.</string>
+    <string name="desktop_shortcuts_native">Pola tekstowe: Ctrl+C / X / V / A, Ctrl+Z / Y. Listy: ↑ / ↓, Home / End, Enter, Spacja, Shift+↑ / ↓, Ctrl+A. Menu: Shift+F10, ↑ / ↓, Enter, Esc. Otwórz ten panel: Ctrl+K, Ctrl+Shift+P lub F1.</string>
+    <string name="desktop_shortcuts_empty">Brak pasujących akcji</string>
+    <string name="desktop_shortcuts_unavailable">Niedostępne na tej stronie</string>
+    <string name="desktop_shortcut_search_page">Wyszukaj bieżącą stronę</string>
+    <string name="desktop_shortcut_next_page">Następna strona</string>
+    <string name="desktop_shortcut_previous_page">Poprzednia strona</string>
+    <string name="desktop_shortcut_navigation_item">Pozycja nawigacyjna %1$d</string>
+</resources>

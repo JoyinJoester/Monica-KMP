@@ -1,0 +1,4 @@
+<resources>
+    <string name="kmp_update_channel_unavailable">Saluran rilis KMP tidak tersedia atau belum ada rilis publik. Versi Anda tidak dapat diperiksa.</string>
+    <string name="kmp_update_platform_unavailable">Ada rilis KMP yang lebih baru, namun belum ada penginstal yang jelas untuk platform ini yang dipublikasikan.</string>
+</resources>

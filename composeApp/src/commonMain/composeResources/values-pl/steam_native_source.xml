@@ -1,0 +1,9 @@
+<resources>
+    <string name="pc_steam_native_scope">Rachunki odczytywane są bezpośrednio z tej bazy. Aktualizacje sesji są zapisywane tylko w oryginalnym wpisie po sprawdzeniu jego aktualnej wersji.</string>
+    <string name="pc_steam_native_stale">Źródło zostało zablokowane lub zmienione. Otwórz ponownie bazę danych i ponownie wybierz źródło.</string>
+    <string name="pc_steam_native_reload">Przeładuj konta</string>
+    <string name="pc_steam_native_checking">Sprawdzanie kont…</string>
+    <string name="pc_steam_native_refresh_session">Odśwież sesję</string>
+    <string name="pc_steam_native_readonly">Aktualizacja sesji wymaga zapisywalnego wpisu natywnego ze zweryfikowanym identyfikatorem Steam. Kopie lokalne pozostają oddzielne.</string>
+    <string name="pc_steam_native_open">Użyj tej bazy danych w Steam</string>
+</resources>

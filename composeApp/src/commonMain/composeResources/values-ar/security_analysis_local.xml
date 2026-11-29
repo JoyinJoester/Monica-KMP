@@ -1,0 +1,16 @@
+<resources>
+    <string name="kmp_security_weak">كلمات مرور ضعيفة</string>
+    <string name="kmp_security_stale">لم يتم تحديث كلمات المرور</string>
+    <string name="kmp_security_http">مواقع HTTP</string>
+    <string name="kmp_security_weak_description">استخدم كلمة مرور طويلة وفريدة بأحرف متنوعة.</string>
+    <string name="kmp_security_reused_description">يتم استخدام نفس كلمة المرور لأكثر من حساب.</string>
+    <string name="kmp_security_stale_description">لم يتم تحديث كلمات المرور هذه لمدة عام على الأقل.</string>
+    <string name="kmp_security_http_description">تتضمن هذه الحسابات موقع ويب يستخدم HTTP غير مشفر.</string>
+    <string name="kmp_security_scope">قبو مفتوح · حسابات كلمة المرور %1$d</string>
+    <string name="kmp_security_scope_description">التحقق من حسابات كلمات المرور النشطة في المخزن المحمل. يتم استبعاد الإدخالات المؤرشفة والمحذوفة.</string>
+    <string name="kmp_security_distribution">حسابات ذات مخاطر</string>
+    <string name="kmp_security_distribution_counts">يحتاج إلى اهتمام: %1$d · لم يتم العثور على مخاطر: %2$d</string>
+    <string name="kmp_security_category_empty">لا توجد حسابات بها هذه المخاطرة.</string>
+    <string name="kmp_security_no_passwords">لا توجد كلمات مرور لتحليلها</string>
+    <string name="kmp_security_summary_description">التحقق من كلمات المرور الضعيفة والمعاد استخدامها والقديمة ومواقع HTTP</string>
+</resources>

@@ -1,0 +1,7 @@
+<resources>
+    <string name="kmp_otp_invalid">الكود غير متاح: تحقق من السر والمعلمات.</string>
+    <string name="kmp_otp_unsupported">رموز ياندكس غير مدعومة حتى الآن. السجل الأصلي محفوظ.</string>
+    <string name="kmp_motp_fixed_parameters">يستخدم mOTP 6 أحرف سداسية عشرية، MD5 وفترة 10 ثوانٍ.</string>
+    <string name="kmp_otp_export_unavailable">التصدير غير متاح لهذا النوع من التعليمات البرمجية. احتفظ بنسخة احتياطية مشفرة من قبو.</string>
+    <string name="kmp_auth_local_storage_description">تم الحفظ في قبو Monica المشفر على هذا الجهاز. اختر فئة لتنظيم هذا المصدق.</string>
+</resources>

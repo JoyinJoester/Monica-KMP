@@ -1,0 +1,35 @@
+<resources>
+    <string name="kmp_sync_field_notes">الملاحظات</string>
+    <string name="kmp_sync_field_fields">الحقول المخصصة</string>
+    <string name="kmp_sync_field_history">التاريخ</string>
+    <string name="kmp_sync_field_attachments">المرفقات</string>
+    <string name="kmp_maintenance_title">الصيانة والاسترداد المحلي</string>
+    <string name="kmp_sync_review">راجع مزامنة WebDAV</string>
+    <string name="kmp_dedup_review">مراجعة المشاريع المكررة</string>
+    <string name="kmp_recovery_review">مراجعة الاسترداد الانتقائي</string>
+    <string name="kmp_maintenance_failed">تم رفض العملية أو فشلها. يتم الاحتفاظ بأدلة الاسترداد الأصلية. إغلاق ومعاينة مرة أخرى.</string>
+    <string name="kmp_dedup_scope">يتم تحليل مشاريع كلمات المرور المحلية المستقلة فقط. يجب أن يحتوي المشروع الواحد المحتفظ به على كل حقل مدعوم وتاريخ ومرفقات المرشح. يتم الاحتفاظ بالمشاريع المرتبطة والمجمعة والخارجية وغير المعروفة ومفتاح المرور.</string>
+    <string name="kmp_dedup_warning">قد يفتقد التحليل التكرارات أو يخطئ في تصنيفها. احفظ نسخة احتياطية مستقلة وراجع كل اختيار. ينتقل المرشحون المحددون فقط إلى سلة المهملات بعد التحقق من نقطة الاسترداد المشفرة.</string>
+    <string name="kmp_dedup_analyze">تحليل للقراءة فقط</string>
+    <string name="kmp_recovery_points">نقاط الاسترداد المشفرة</string>
+    <string name="kmp_maintenance_empty">لا توجد عناصر لعرضها</string>
+    <string name="kmp_sync_scope">حدد الإضافات أو الاستبدالات عن بعد بشكل صريح. العناصر غير المحددة وعمليات الحذف عن بعد تترك البيانات المحلية دون تغيير. تتطلب العناصر البعيدة المحذوفة التحديد. نسخ نفس القبو فقط؛ يتم استبعاد الاتصالات والإعدادات ومفاتيح المرور والمحتوى المجمع أو غير المعروف والمسودات النشطة.</string>
+    <string name="kmp_recovery_scope">يمكن فقط استعادة السجلات التي لم تتغير منذ هذه العملية. يتم الاحتفاظ بالتعديلات اللاحقة. تتم إزالة السجلات المضافة المحددة هنا محليًا؛ تعود السجلات الأخرى إلى قيمها السابقة. تظل ملفات الاسترداد متاحة.</string>
+    <string name="kmp_maintenance_retained">تم الاحتفاظ به خارج هذا النطاق: %1$d</string>
+    <string name="kmp_sync_add">الإضافة عن بعد — اختر للاستيراد</string>
+    <string name="kmp_sync_conflict">محتوى مختلف — حدد جهاز التحكم عن بعد؛ وإلا احتفظ بالمحلية</string>
+    <string name="kmp_sync_delete">الحذف عن بعد — تحديد لنقل العنصر المحلي إلى سلة المهملات</string>
+    <string name="kmp_dedup_candidate">ينتقل المرشح المحدد إلى سلة المهملات</string>
+    <string name="kmp_dedup_keeper">الاحتفاظ: %1$s</string>
+    <string name="kmp_recovery_available">لم يتغير — مؤهل للاسترداد</string>
+    <string name="kmp_recovery_changed">تم الاحتفاظ بالتغييرات اللاحقة — تم تعطيل الاسترداد</string>
+    <string name="kmp_maintenance_reviewed">لقد قمت بمراجعة التغييرات وشروط الاسترداد المحددة.</string>
+    <string name="kmp_sync_apply">تأكيد الدمج المحلي</string>
+    <string name="kmp_dedup_apply">تأكيد النقل إلى سلة المهملات</string>
+    <string name="kmp_recovery_apply">تأكيد الاسترداد المحدد</string>
+    <string name="kmp_sync_publish">نشر نسخة المزامنة المشفرة</string>
+    <string name="kmp_sync_publish_scope">قم بنشر نسخة مشفرة غير قابلة للتغيير في هذا المجلد WebDAV. قم بتهيئة الجهاز الآخر من نفس نسخة KMP الاحتياطية، ثم حدد هذا الإصدار هناك وراجع التغييرات. يتم الاحتفاظ بالملفات البعيدة الموجودة. السجلات المحلية فقط؛ يتم استبعاد الاتصالات والإعدادات ومفاتيح المرور والمحتوى المجمع أو غير المعروف والمسودات النشطة.</string>
+    <string name="kmp_sync_field_account">الحساب/كلمة المرور</string>
+    <string name="kmp_sync_field_website">المواقع/التطبيقات</string>
+    <string name="kmp_sync_field_other">خصائص أخرى</string>
+</resources>

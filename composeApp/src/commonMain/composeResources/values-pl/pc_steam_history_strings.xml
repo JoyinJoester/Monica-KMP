@@ -1,0 +1,12 @@
+<resources>
+    <string name="pc_steam_history_title">Historia sesji Steam</string>
+    <string name="pc_steam_history_open">Wyświetl punkty przywracania</string>
+    <string name="pc_steam_history_restore_title">Przywróć sesję Steam</string>
+    <string name="pc_steam_history_review">Przejrzyj tę wersję</string>
+    <string name="pc_steam_history_confirm">Przywróć tę wersję</string>
+    <string name="pc_steam_history_revision">Wersja oryginalna: %1$s</string>
+    <string name="pc_steam_history_message">Sprawdź zarówno zachowane zaszyfrowane pliki, jak i cały bieżący element przed przywróceniem oryginalnych bajtów maFile. Późniejsze zmiany uniemożliwiają przywrócenie. Oryginalny plik może nie mieć identyfikatora SteamID. Przywrócenie powoduje utworzenie nowego zamiennika i nowego punktu przywracania.</string>
+    <string name="pc_steam_history_retained">Zachowaj istniejącą historię, inne pola i załączniki. Przerwane operacje zachowują dane odzyskiwania i wymagają weryfikacji przed dalszym zapisem.</string>
+    <string name="pc_steam_history_unavailable">Nie można teraz przywrócić tej wersji. Może już nie pasować, zapisy mogą zostać wstrzymane lub pojemność odzyskiwania może być pełna. Zamknij i przejrzyj bieżącą wersję przed ponowną próbą.</string>
+    <string name="pc_steam_history_failed">Nie można zweryfikować przywrócenia. Zachowaj dane odzyskiwania i przejrzyj zapisany postęp przed ponowną próbą.</string>
+</resources>

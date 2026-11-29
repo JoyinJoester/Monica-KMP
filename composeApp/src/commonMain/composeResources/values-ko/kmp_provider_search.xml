@@ -1,0 +1,9 @@
+<resources>
+    <string name="providers_search_all">연결된 볼트 검색</string>
+    <string name="providers_search_locked">검색하기 전에 이 소스를 잠금 해제하세요</string>
+    <string name="providers_search_unavailable">이 소스를 사용할 수 없습니다</string>
+    <string name="providers_search_reauthenticate">이 소스를 사용하기 전에 다시 인증하세요.</string>
+    <string name="providers_search_protected">보호된 항목은 자체 확인이 필요합니다.</string>
+    <string name="providers_search_local">로컬 볼트</string>
+    <string name="providers_search_empty">검색 가능한 소스에 일치하는 항목이 없습니다.</string>
+</resources>

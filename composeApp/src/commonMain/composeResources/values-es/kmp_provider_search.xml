@@ -1,0 +1,9 @@
+<resources>
+    <string name="providers_search_all">Buscar bóvedas conectadas</string>
+    <string name="providers_search_locked">Desbloquea esta fuente antes de buscar</string>
+    <string name="providers_search_unavailable">Esta fuente no está disponible</string>
+    <string name="providers_search_reauthenticate">Vuelva a autenticar esta fuente antes de usarla</string>
+    <string name="providers_search_protected">Los elementos protegidos necesitan su propia confirmación</string>
+    <string name="providers_search_local">Bóveda local</string>
+    <string name="providers_search_empty">No hay elementos coincidentes en las fuentes de búsqueda</string>
+</resources>

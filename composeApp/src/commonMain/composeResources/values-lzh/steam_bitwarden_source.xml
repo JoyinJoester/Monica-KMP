@@ -1,0 +1,4 @@
+<resources>
+    <string name="pc_steam_bitwarden_scope">从 Bitwarden 读取标记的、可读的 Steam maFile 附件。待上传、受密码保护的条目和不受支持的格式均被排除在外。</string>
+    <string name="pc_steam_bitwarden_readonly">原始Bitwarden源·会话写回尚不可用。</string>
+</resources>

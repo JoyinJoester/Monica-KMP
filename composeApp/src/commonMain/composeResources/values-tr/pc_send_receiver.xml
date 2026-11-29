@@ -1,0 +1,16 @@
+<resources>
+    <string name="pc_send_email">E-posta adresi</string>
+    <string name="pc_send_reveal">Metni göster</string>
+    <string name="pc_send_file_saved">Dosya kaydedildi</string>
+    <string name="pc_send_receive">Gönder Gönder</string>
+    <string name="pc_send_link">Bağlantıyı paylaş</string>
+    <string name="pc_send_inspect">Bağlantıyı kontrol et</string>
+    <string name="pc_send_api">API adresi</string>
+    <string name="pc_send_identity">Kimlik adresi</string>
+    <string name="pc_send_target_review">Bu sunucuyu tanıyorum ve bu hedefleri onaylıyorum.</string>
+    <string name="pc_send_counted">Bu paylaşımın açılması bir erişim tüketebilir. Otomatik yeniden deneme yapılmayacaktır.</string>
+    <string name="pc_send_open">Paylaşımı aç</string>
+    <string name="pc_send_credential">Şifre veya e-posta kodu</string>
+    <string name="pc_send_receive_failed">Paylaşım açılamadı veya kaydedilemedi. Bağlantıyı, sunucuyu ve erişim gereksinimlerini kontrol edin.</string>
+    <string name="pc_send_counted_unknown">Bu erişim zaten sayılmış olabilir. Paylaşımı bilinçli olarak yeniden açmadan önce bu iletişim kutusunu kapatın.</string>
+</resources>

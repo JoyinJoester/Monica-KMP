@@ -1,0 +1,7 @@
+<resources>
+    <string name="keepass_pc_copy_steam_in">Steam hesabını KeePass'ye kopyalayın</string>
+    <string name="keepass_pc_copy_steam_out">Steam hesabını yerel kasaya kopyalayın</string>
+    <string name="keepass_pc_copy_scope">Steam oturum açma kimlik bilgilerini ve belirteçlerini kopyalayın. Kaynak hesap, bağlı öğeler, ekler ve diğer ayarlar korunur.</string>
+    <string name="keepass_pc_copy_atomic">KeePass, alanları ve maFile ekinin birlikte kaydedildiği yeni bir bağımsız giriş alır. maFile ekleri en fazla 1 MiB olmalıdır.</string>
+    <string name="keepass_pc_copy_failed">Kopyalama başarısız oldu. Tekrar denemeden önce mevcut kaynağı ve hedefi inceleyin.</string>
+</resources>

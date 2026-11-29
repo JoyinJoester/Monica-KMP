@@ -1,0 +1,20 @@
+<resources>
+    <string name="pc_steam_enroll_intro">先登录，然后检查帐户，然后再添加 Steam 移动验证器。</string>
+    <string name="pc_steam_enroll_title">添加Steam验证器</string>
+    <string name="pc_steam_enroll_saved">激活材料在此保管库中加密。您可以关闭此窗口并稍后继续。</string>
+    <string name="pc_steam_enroll_local_save">Steam 确认激活。将验证器保存到此保管库。</string>
+    <string name="pc_steam_enroll_rejected">Steam 拒绝了该请求。现有的验证器将被保留。查看 Steam 中的帐户。</string>
+    <string name="pc_steam_enroll_unknown">结果未知。在采取进一步行动之前，请检查您在 Steam 中的帐户。该请求不会自动重新发送；保留任何回收材料。</string>
+    <string name="pc_steam_enroll_review">向该帐户添加新的移动验证器。这可能会改变账户安全和交易限制。验证您的 Monica 主密码以继续。</string>
+    <string name="pc_steam_enroll_complete">Steam 验证器已激活并保存。</string>
+    <string name="pc_steam_enroll_status">Steam 状态：%1$d</string>
+    <string name="pc_steam_enroll_email">输入通过电子邮件发送的激活码。</string>
+    <string name="pc_steam_enroll_sms">输入短信发送的激活码。</string>
+    <string name="pc_steam_enroll_export">出口回收料</string>
+    <string name="pc_steam_enroll_export_warning">这将导出包含身份验证器机密和会话令牌的未加密 maFile。私下保存。激活结果未知并不意味着激活成功。</string>
+    <string name="pc_steam_enroll_activate">激活并保存</string>
+    <string name="pc_steam_enroll_request">请求验证器</string>
+    <string name="pc_steam_enroll_resume">继续激活</string>
+    <string name="pc_steam_enroll_dismiss">驳回拒绝的请求</string>
+    <string name="pc_steam_enroll_unsaved">无法保存收到的恢复材料。现在重试保存。它仅在此解锁会话中保留，并且当应用程序锁定、进入后台或关闭时将会丢失。不会重新发送任何请求。</string>
+</resources>

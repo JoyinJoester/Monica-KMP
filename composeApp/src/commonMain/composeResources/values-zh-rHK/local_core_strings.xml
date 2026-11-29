@@ -1,0 +1,7 @@
+<resources>
+    <string name="local_retry">重試</string>
+    <string name="local_item_count">%1$d 條</string>
+    <string name="local_startup_failed">無法讀取保管庫。您現有的資料已被保留。請重試。</string>
+    <string name="local_lock_vault">鎖金庫</string>
+    <string name="local_clear_filters">清除過濾器</string>
+</resources>

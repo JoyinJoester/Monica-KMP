@@ -1,0 +1,16 @@
+<resources>
+    <string name="migration_auth_add_content">Inhalt hinzufügen</string>
+    <string name="migration_auth_select">Auswählen</string>
+    <string name="migration_auth_content_details">Inhaltsdetails</string>
+    <string name="migration_auth_list_layout">Listenlayout</string>
+    <string name="migration_auth_tile_layout">Kachellayout</string>
+    <string name="migration_auth_delete_message">%1$d-Authentifikator(en) in den Papierkorb verschieben?</string>
+    <string name="migration_auth_bound_delete">Diese Authentifikatoren sind mit Passwörtern verknüpft. Durch das Löschen werden ihre Codes aus der Authentifikatorliste entfernt. Verknüpfte Passwortdatensätze bleiben bestehen: %1$s</string>
+    <string name="migration_auth_passkey_delete">%1$d lokalen Passkey-Eintrag(e) dauerhaft löschen? Bestätigen Sie Ihr Master-Passwort, um fortzufahren.</string>
+    <string name="migration_auth_encrypted_mafile">Verschlüsselte maFile</string>
+    <string name="migration_auth_mafile_help">Wählen Sie die maFile und dann deren manifest.json aus. Geben Sie das ursprüngliche SDA-Passwort ein.</string>
+    <string name="migration_auth_export_mafile">MaFile exportieren</string>
+    <string name="migration_auth_export_warning">Die maFile enthält das gemeinsame Geheimnis und alle importierten Wiederherstellungs- oder Sitzungsanmeldeinformationen. Bewahren Sie es sicher auf.</string>
+    <string name="migration_auth_storage_material">Die Speicherung des privaten Schlüssels hängt vom importierten Datensatz ab. Die Registrierung und Signierung von Systemkennwörtern ist in diesem Build nicht verfügbar.</string>
+    <string name="migration_auth_qr_failed">Dieser QR-Code konnte nicht generiert werden.</string>
+</resources>

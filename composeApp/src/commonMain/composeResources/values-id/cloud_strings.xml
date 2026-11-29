@@ -1,0 +1,33 @@
+<resources>
+    <string name="cloud_sign_in">Masuk</string>
+    <string name="cloud_file">Berkas</string>
+    <string name="cloud_remove_key">Hapus file kunci</string>
+    <string name="cloud_title">File awan</string>
+    <string name="cloud_intro">Hubungkan OneDrive atau Google Drive untuk menelusuri folder dan membuka database KeePass.</string>
+    <string name="cloud_reauthorize">Masuk lagi</string>
+    <string name="cloud_disconnect">Putuskan sambungan</string>
+    <string name="cloud_disconnect_note">Hapus otorisasi lokal ini. File jarak jauh dan catatan pemulihan lokal dipertahankan.</string>
+    <string name="cloud_configuration">Diperlukan klien desktop terdaftar. Konfigurasikan penyedia ini sebelum masuk.</string>
+    <string name="cloud_search">Cari folder ini</string>
+    <string name="cloud_open_selected">Buka yang dipilih</string>
+    <string name="cloud_loading">Memuat file…</string>
+    <string name="cloud_authorizing">Selesaikan otorisasi di browser Anda.</string>
+    <string name="cloud_choose_account">Pilih akun untuk menelusuri filenya.</string>
+    <string name="cloud_empty">Tidak ada file yang cocok</string>
+    <string name="cloud_details">Detail berkas</string>
+    <string name="cloud_folder">Map</string>
+    <string name="cloud_unsupported_item">Barang tidak didukung</string>
+    <string name="cloud_size">Ukuran: %1$s byte</string>
+    <string name="cloud_unsupported_note">Item atau operasi ini tidak didukung. Dokumen dan pintasan cloud asli tidak dapat dibuka.</string>
+    <string name="cloud_authentication">Otorisasi atau kata sandi basis data ditolak. Masuk lagi atau periksa kredensial database.</string>
+    <string name="cloud_account_changed">Akun yang disimpan berubah. Buka kembali akun sebelum melanjutkan.</string>
+    <string name="cloud_conflict">Status jarak jauh berubah. Segarkan dan tinjau sebelum melanjutkan.</string>
+    <string name="cloud_folder_uncertain">Pembuatan folder perlu ditinjau. Hasil jangka panjangnya belum dapat dikonfirmasi; percobaan ulang otomatis diblokir.</string>
+    <string name="cloud_inspect">Periksa folder jarak jauh</string>
+    <string name="cloud_review_note">Bandingkan folder yang terdaftar dan ID-nya. Mengakui hanya menyelesaikan operasi lokal yang tertunda; itu tidak membuat atau menghapus folder jarak jauh.</string>
+    <string name="cloud_no_matches">Tidak ditemukan folder dengan nama persis seperti ini.</string>
+    <string name="cloud_acknowledge">Akui ulasan</string>
+    <string name="cloud_invalid_name">Gunakan nama tanpa karakter khusus, spasi di awal atau di akhir, atau titik di akhir.</string>
+    <string name="cloud_network">Operasi tidak dapat diselesaikan. Periksa koneksi Anda dan coba lagi.</string>
+    <string name="cloud_native_note">Buka KDBX asli menggunakan kata sandi dan file kunci opsionalnya. Pengeditan cloud memerlukan dukungan penyimpanan yang terverifikasi.</string>
+</resources>

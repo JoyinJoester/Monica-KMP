@@ -1,0 +1,14 @@
+<resources>
+    <string name="mdbx_pc_token_fields">Champs personnalisés</string>
+    <string name="mdbx_pc_token_add_field">Ajouter un champ</string>
+    <string name="mdbx_pc_token_add">Nouveau jeton API</string>
+    <string name="mdbx_pc_token_edit">Modifier le jeton API</string>
+    <string name="mdbx_pc_token_unknown">Ce format de jeton est en lecture seule. Ses données originales sont conservées.</string>
+    <string name="mdbx_pc_token_endpoint">Adresse API</string>
+    <string name="mdbx_pc_token_validation">Entrez un fournisseur et un jeton. Une adresse API facultative doit être une adresse HTTP ou HTTPS URL sans informations d'identification intégrées.</string>
+    <string name="mdbx_pc_token_field_value">Valeur</string>
+    <string name="mdbx_pc_token_protected">Protéger cette valeur</string>
+    <string name="mdbx_pc_token_import">Importer JSON</string>
+    <string name="mdbx_pc_token_discard">Supprimer les modifications non enregistrées ?</string>
+    <string name="mdbx_pc_token_discard_action">Annuler les modifications</string>
+</resources>

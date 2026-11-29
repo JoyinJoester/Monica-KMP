@@ -1,0 +1,9 @@
+<resources>
+    <string name="kp_history_field_count">Champs %1$d</string>
+    <string name="kp_history_saved_versions">Versions enregistrées (%1$d)</string>
+    <string name="kp_history_time_unknown">Heure de modification indisponible</string>
+    <string name="kp_history_preview">Affichage d'une version enregistrée</string>
+    <string name="kp_history_delete">Supprimer la version enregistrée</string>
+    <string name="kp_history_restore_message">Restaurer cette version enregistrée ? L'entrée actuelle est enregistrée dans l'historique avant la restauration. Les limites de l'historique de la base de données s'appliquent toujours.</string>
+    <string name="kp_history_delete_message">Supprimer uniquement cette version enregistrée ? L'entrée actuelle est conservée.</string>
+</resources>

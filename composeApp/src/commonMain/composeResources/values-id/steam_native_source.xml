@@ -1,0 +1,9 @@
+<resources>
+    <string name="pc_steam_native_scope">Akun dibaca langsung dari database ini. Pembaruan sesi disimpan hanya ke entri asli setelah memeriksa versi saat ini.</string>
+    <string name="pc_steam_native_stale">Sumber dikunci atau diubah. Buka kembali database dan pilih sumbernya lagi.</string>
+    <string name="pc_steam_native_reload">Muat ulang akun</string>
+    <string name="pc_steam_native_checking">Rekening giro…</string>
+    <string name="pc_steam_native_refresh_session">Segarkan sesi</string>
+    <string name="pc_steam_native_readonly">Memperbarui sesi memerlukan entri asli yang dapat ditulis dengan ID Steam yang terverifikasi. Salinan lokal tetap terpisah.</string>
+    <string name="pc_steam_native_open">Gunakan database ini di Steam</string>
+</resources>

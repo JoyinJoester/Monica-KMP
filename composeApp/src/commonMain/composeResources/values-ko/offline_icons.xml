@@ -1,0 +1,8 @@
+<resources>
+    <string name="offline_icon_emoji">이모지 사용</string>
+    <string name="offline_icon_emoji_hint">이모지 하나 입력</string>
+    <string name="offline_icon_emoji_support">이모지 하나가 항목과 함께 저장되며 별도 아이콘 팩이 필요 없습니다.</string>
+    <string name="offline_icon_emoji_invalid">이모지를 정확히 하나만 입력하세요.</string>
+    <string name="offline_icon_clear">자동 아이콘 사용</string>
+    <string name="offline_icon_attribution">Stratum 인증 v1.4.0 · GPL-3.0. 브랜드 이름과 로고는 해당 소유자의 자산입니다.</string>
+</resources>

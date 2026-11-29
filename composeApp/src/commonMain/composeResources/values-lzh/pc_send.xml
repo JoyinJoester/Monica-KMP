@@ -1,0 +1,15 @@
+<resources>
+    <string name="pc_send_edit">編修 Send</string>
+    <string name="pc_send_password_remove">去訪問密碼</string>
+    <string name="pc_send_pending">“%1$s”的最后一次提交尚未得到确认。在进行其他更改之前刷新并检查服务器。发送的不完整文件可能需要在服务器上删除。</string>
+    <string name="pc_send_review">我检查了服务器结果</string>
+    <string name="pc_send_review_confirm">解决此提交吗？</string>
+    <string name="pc_send_review_warning">这会记录您的评论并启用新的更改。它不会重试、撤消或证明先前的操作已成功。保留您仍然需要的任何服务器项目。</string>
+    <string name="pc_send_renew">续订天数（1–30，空白保留当前日期）</string>
+    <string name="pc_send_password_keep">保留访问密码</string>
+    <string name="pc_send_password_replace">更换访问密码</string>
+    <string name="pc_send_failed">无法确认操作。您的本地记录将被保留。检查连接并刷新，然后重试。</string>
+    <string name="pc_send_completed">操作完成</string>
+    <string name="pc_send_enable_navigation">在导航设置中显示发送</string>
+    <string name="pc_send_use_account">使用 %1$s · %2$s</string>
+</resources>

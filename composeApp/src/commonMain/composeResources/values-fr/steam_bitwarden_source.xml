@@ -1,0 +1,4 @@
+<resources>
+    <string name="pc_steam_bitwarden_scope">Lit les pièces jointes maFile Steam marquées et lisibles de Bitwarden. Les téléchargements en attente, les entrées protégées par mot de passe et les formats non pris en charge sont exclus.</string>
+    <string name="pc_steam_bitwarden_readonly">Source Bitwarden originale · la réécriture de session n'est pas encore disponible.</string>
+</resources>

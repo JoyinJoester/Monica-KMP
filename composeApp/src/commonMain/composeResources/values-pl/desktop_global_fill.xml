@@ -1,0 +1,35 @@
+<resources>
+    <string name="global_fill_close">Zamknij</string>
+    <string name="global_fill_unlock">Odblokuj Monicę</string>
+    <string name="global_fill_target">Cel: %1$s</string>
+    <string name="global_fill_search">Szukaj kont</string>
+    <string name="global_fill_unnamed">Konto bez nazwy</string>
+    <string name="global_fill_username">Nazwa użytkownika</string>
+    <string name="global_fill_password">Hasło</string>
+    <string name="global_fill_open_monica">Otwórz Monica</string>
+    <string name="global_fill_title">Wypełnienie globalne</string>
+    <string name="global_fill_shortcut">Skrót</string>
+    <string name="global_fill_shortcut_hint">Wprowadź kombinację, np. Ctrl+Alt+Spacja. Konflikt powoduje zachowanie poprzedniego działającego skrótu.</string>
+    <string name="global_fill_shortcut_invalid">Ten skrót jest nieprawidłowy lub zastrzeżony przez system Windows.</string>
+    <string name="global_fill_apply">Zastosuj</string>
+    <string name="global_fill_locked">Odblokuj Monica przed wybraniem konta.</string>
+    <string name="global_fill_no_target">Zaznacz pole docelowe i wywołaj skrót. Nie znaleziono obsługiwanego celu zewnętrznego.</string>
+    <string name="global_fill_choose_field">Wybierz, co chcesz wypełnić</string>
+    <string name="global_fill_keyboard_permission">Zezwól na wprowadzanie danych z klawiatury w tym polu docelowym</string>
+    <string name="global_fill_login">Wypełnij formularz logowania</string>
+    <string name="global_fill_otp">Aktualny OTP</string>
+    <string name="global_fill_no_submit">Wysyłane są tylko wybrane pola. Formularz nigdy nie jest wysyłany automatycznie.</string>
+    <string name="global_fill_unsupported">To pole lub typ OTP nie jest obsługiwane. Skoncentruj obsługiwane pole i ponownie wywołaj globalne wypełnienie.</string>
+    <string name="global_fill_stale">Cel został zmieniony lub wygasł. Skoncentruj zamierzone pole i ponownie wywołaj globalne wypełnienie.</string>
+    <string name="global_fill_partial">Wybrane pola mogły ulec zmianie, a ich wypełnienie nie zostało potwierdzone. Sprawdź cel przed ponowną próbą.</string>
+    <string name="global_fill_failed">Operacja nie powiodła się, a wybrane pola mogły ulec zmianie. Sprawdź cel przed ponowną próbą.</string>
+    <string name="global_fill_timeout">Upłynął limit czasu operacji i wybrane pola mogły ulec zmianie. Sprawdź cel przed ponowną próbą.</string>
+    <string name="global_fill_shortcut_conflict">Inna aplikacja używa tego skrótu. Poprzedni działający skrót jest nadal aktywny.</string>
+    <string name="global_fill_shortcut_unavailable">System Windows nie mógł zarejestrować skrótu globalnego.</string>
+    <string name="global_fill_shortcut_save_failed">Skrót działa dla tej sesji, ale nie można zapisać jego preferencji.</string>
+    <string name="global_fill_lock">Zablokuj skarbiec</string>
+    <string name="global_fill_exit">Wyjdź z Monica</string>
+    <string name="global_fill_placement">Wypełnij pozycję okna</string>
+    <string name="global_fill_floating">Pływający · przeciągnij tytuł, aby go przenieść</string>
+    <string name="global_fill_fixed">Stałe · prawy dolny róg</string>
+</resources>

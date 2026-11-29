@@ -1,0 +1,15 @@
+<resources>
+    <string name="pc_send_edit">Edytuj Send</string>
+    <string name="pc_send_password_remove">Usuń hasło dostępu</string>
+    <string name="pc_send_pending">Ostatnie zgłoszenie dla „%1$s” nie zostało potwierdzone. Odśwież i sprawdź serwer przed dokonaniem kolejnej zmiany. Niekompletny plik Wyślij może wymagać usunięcia z serwera.</string>
+    <string name="pc_send_review">Sprawdziłem wynik serwera</string>
+    <string name="pc_send_review_confirm">Rozpatrzyć to zgłoszenie?</string>
+    <string name="pc_send_review_warning">Spowoduje to zarejestrowanie Twojej recenzji i umożliwienie wprowadzenia nowych zmian. Nie podejmuje ponownych prób, nie cofa ani nie udowadnia, że ​​poprzednia operacja zakończyła się pomyślnie. Zachowaj wszystkie elementy serwera, których nadal potrzebujesz.</string>
+    <string name="pc_send_renew">Odnów na dni (1–30, puste zachowuje aktualne daty)</string>
+    <string name="pc_send_password_keep">Zachowaj hasło dostępu</string>
+    <string name="pc_send_password_replace">Zmień hasło dostępu</string>
+    <string name="pc_send_failed">Nie udało się potwierdzić operacji. Twoje lokalne dane zostaną zachowane. Sprawdź połączenie i odśwież przed ponowną próbą.</string>
+    <string name="pc_send_completed">Operacja zakończona</string>
+    <string name="pc_send_enable_navigation">Pokaż Wyślij w ustawieniach nawigacji</string>
+    <string name="pc_send_use_account">Użyj %1$s · %2$s</string>
+</resources>

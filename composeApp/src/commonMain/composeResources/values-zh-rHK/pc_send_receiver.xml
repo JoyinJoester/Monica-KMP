@@ -1,0 +1,16 @@
+<resources>
+    <string name="pc_send_email">電郵地址</string>
+    <string name="pc_send_reveal">顯示文字</string>
+    <string name="pc_send_file_saved">檔案已儲存</string>
+    <string name="pc_send_receive">接收 傳送</string>
+    <string name="pc_send_link">分享鏈接</string>
+    <string name="pc_send_inspect">檢查鏈接</string>
+    <string name="pc_send_api">API位址</string>
+    <string name="pc_send_identity">身分地址</string>
+    <string name="pc_send_target_review">我認識該伺服器並批准這些目的地。</string>
+    <string name="pc_send_counted">開啟此共用可能會消耗一次存取權限。不會自動重試。</string>
+    <string name="pc_send_open">開放分享</string>
+    <string name="pc_send_credential">密碼或電子郵件代碼</string>
+    <string name="pc_send_receive_failed">無法開啟或儲存共用。檢查連結、伺服器和存取要求。</string>
+    <string name="pc_send_counted_unknown">該訪問可能已被計數。在有意再次開啟共享之前關閉此對話方塊。</string>
+</resources>

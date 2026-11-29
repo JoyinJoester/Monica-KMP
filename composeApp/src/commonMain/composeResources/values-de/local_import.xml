@@ -1,0 +1,4 @@
+<resources>
+    <string name="kmp_import_file_too_large">Die ausgewählte Datei überschreitet das %1$d MiB-Importlimit. Ihr Tresor wurde nicht geändert.</string>
+    <string name="kmp_import_read_failed">Die ausgewählte Datei konnte nicht gelesen werden. Ihr Tresor wurde nicht geändert.</string>
+</resources>

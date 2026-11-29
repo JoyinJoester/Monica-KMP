@@ -1,0 +1,35 @@
+<resources>
+    <string name="global_fill_close">Tutup</string>
+    <string name="global_fill_unlock">Buka kunci Monica</string>
+    <string name="global_fill_target">Sasaran: %1$s</string>
+    <string name="global_fill_search">Cari akun</string>
+    <string name="global_fill_unnamed">Akun tanpa nama</string>
+    <string name="global_fill_username">Nama pengguna</string>
+    <string name="global_fill_password">Kata sandi</string>
+    <string name="global_fill_open_monica">Buka Monica</string>
+    <string name="global_fill_title">Pengisian global</string>
+    <string name="global_fill_shortcut">Jalan pintas</string>
+    <string name="global_fill_shortcut_hint">Masukkan kombinasi seperti Ctrl+Alt+Spasi. Konflik membuat pintasan sebelumnya tetap berfungsi.</string>
+    <string name="global_fill_shortcut_invalid">Pintasan ini tidak valid atau disediakan oleh Windows.</string>
+    <string name="global_fill_apply">Terapkan</string>
+    <string name="global_fill_locked">Buka kunci Monica sebelum memilih akun.</string>
+    <string name="global_fill_no_target">Fokuskan bidang target dan aktifkan pintasan. Tidak ditemukan target eksternal yang didukung.</string>
+    <string name="global_fill_choose_field">Pilih apa yang ingin diisi</string>
+    <string name="global_fill_keyboard_permission">Izinkan input keyboard ke bidang target ini</string>
+    <string name="global_fill_login">Isi formulir login</string>
+    <string name="global_fill_otp">OTP saat ini</string>
+    <string name="global_fill_no_submit">Hanya kolom terpilih yang dikirim. Formulir tidak pernah dikirimkan secara otomatis.</string>
+    <string name="global_fill_unsupported">Bidang atau jenis OTP ini tidak didukung. Fokuskan bidang yang didukung dan aktifkan pengisian global lagi.</string>
+    <string name="global_fill_stale">Target berubah atau kedaluwarsa. Fokuskan bidang yang diinginkan dan aktifkan pengisian global lagi.</string>
+    <string name="global_fill_partial">Bidang yang dipilih mungkin telah berubah, dan penyelesaiannya belum dikonfirmasi. Periksa target sebelum mencoba lagi.</string>
+    <string name="global_fill_failed">Operasi gagal, dan kolom yang dipilih mungkin telah berubah. Periksa target sebelum mencoba lagi.</string>
+    <string name="global_fill_timeout">Waktu operasi habis, dan kolom yang dipilih mungkin telah berubah. Periksa target sebelum mencoba lagi.</string>
+    <string name="global_fill_shortcut_conflict">Aplikasi lain menggunakan pintasan ini. Pintasan kerja sebelumnya masih aktif.</string>
+    <string name="global_fill_shortcut_unavailable">Windows tidak dapat mendaftarkan pintasan global.</string>
+    <string name="global_fill_shortcut_save_failed">Pintasan berfungsi untuk sesi ini, namun preferensinya tidak dapat disimpan.</string>
+    <string name="global_fill_lock">Kunci brankas</string>
+    <string name="global_fill_exit">Keluar dari Monica</string>
+    <string name="global_fill_placement">Isi posisi jendela</string>
+    <string name="global_fill_floating">Mengambang · seret judul untuk berpindah</string>
+    <string name="global_fill_fixed">Tetap · kanan bawah</string>
+</resources>

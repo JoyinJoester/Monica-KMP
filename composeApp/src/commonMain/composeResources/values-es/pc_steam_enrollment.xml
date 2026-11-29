@@ -1,0 +1,20 @@
+<resources>
+    <string name="pc_steam_enroll_intro">Inicie sesión primero, luego revise la cuenta antes de agregar un autenticador móvil Steam.</string>
+    <string name="pc_steam_enroll_title">Agregar autenticador Steam</string>
+    <string name="pc_steam_enroll_saved">El material de activación está cifrado en esta bóveda. Puede cerrar esta ventana y continuar más tarde.</string>
+    <string name="pc_steam_enroll_local_save">Activación confirmada de Steam. Guarde el autenticador en esta bóveda.</string>
+    <string name="pc_steam_enroll_rejected">Steam rechazó esta solicitud. Se conserva un autenticador existente. Revisar la cuenta en Steam.</string>
+    <string name="pc_steam_enroll_unknown">El resultado es desconocido. Verifique su cuenta en Steam antes de realizar más acciones. La solicitud no se reenviará automáticamente; se conserva cualquier material de recuperación.</string>
+    <string name="pc_steam_enroll_review">Agregar un nuevo autenticador móvil a esta cuenta. Esto puede cambiar la seguridad de la cuenta y las restricciones comerciales. Verifique su contraseña maestra Monica para continuar.</string>
+    <string name="pc_steam_enroll_complete">El autenticador Steam fue activado y guardado.</string>
+    <string name="pc_steam_enroll_status">Estado de Steam: %1$d</string>
+    <string name="pc_steam_enroll_email">Ingrese el código de activación enviado por correo electrónico.</string>
+    <string name="pc_steam_enroll_sms">Ingresar el código de activación enviado por SMS.</string>
+    <string name="pc_steam_enroll_export">Exportar material de recuperación</string>
+    <string name="pc_steam_enroll_export_warning">Esto exporta un archivo maFile sin cifrar que contiene secretos de autenticación y tokens de sesión. Guárdelo de forma privada. Un resultado de activación desconocido no significa que la activación se haya realizado correctamente.</string>
+    <string name="pc_steam_enroll_activate">Activar y guardar</string>
+    <string name="pc_steam_enroll_request">Solicitar autenticador</string>
+    <string name="pc_steam_enroll_resume">Continuar activación</string>
+    <string name="pc_steam_enroll_dismiss">Descartar solicitud rechazada</string>
+    <string name="pc_steam_enroll_unsaved">No se pudo guardar el material de recuperación recibido. Vuelva a intentar guardar ahora. Se mantiene solo en esta sesión desbloqueada y se perderá cuando la aplicación se bloquee, pase a segundo plano o se cierre. No se reenviará ninguna solicitud.</string>
+</resources>

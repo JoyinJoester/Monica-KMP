@@ -1,0 +1,9 @@
+<resources>
+    <string name="kp_history_field_count">%1$d campi</string>
+    <string name="kp_history_saved_versions">Versioni salvate (%1$d)</string>
+    <string name="kp_history_time_unknown">Orario di modifica non disponibile</string>
+    <string name="kp_history_preview">Visualizzazione di una versione salvata</string>
+    <string name="kp_history_delete">Elimina la versione salvata</string>
+    <string name="kp_history_restore_message">Ripristinare questa versione salvata? La voce corrente viene salvata nella cronologia prima del ripristino. Si applicano ancora i limiti della cronologia del database.</string>
+    <string name="kp_history_delete_message">Eliminare solo questa versione salvata? La voce corrente viene mantenuta.</string>
+</resources>

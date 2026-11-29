@@ -1,0 +1,7 @@
+<resources>
+    <string name="keepass_pc_copy_steam_in">Copier le compte Steam vers KeePass</string>
+    <string name="keepass_pc_copy_steam_out">Copier le compte Steam dans le coffre-fort local</string>
+    <string name="keepass_pc_copy_scope">Copiez les informations de connexion et les jetons Steam. Le compte source, les éléments liés, les pièces jointes et autres paramètres sont conservés.</string>
+    <string name="keepass_pc_copy_atomic">KeePass reçoit une nouvelle entrée indépendante avec ses champs et sa pièce jointe maFile enregistrés ensemble. Les pièces jointes maFile doivent faire au maximum 1 Mo.</string>
+    <string name="keepass_pc_copy_failed">La copie a échoué. Vérifiez la source et la destination actuelles avant de réessayer.</string>
+</resources>

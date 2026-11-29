@@ -1,0 +1,11 @@
+<resources>
+    <string name="embedded_wallet_copy_card">نسخة البطاقة</string>
+    <string name="embedded_wallet_copy_document">نسخ الوثيقة</string>
+    <string name="embedded_wallet_copy_card_search">البحث عن البطاقات أو البنوك أو الأرقام الأخيرة</string>
+    <string name="embedded_wallet_copy_results">النتائج: %1$d</string>
+    <string name="embedded_wallet_copy_local">Monica محلي</string>
+    <string name="embedded_wallet_copy_note">انسخ الملاحظة</string>
+    <string name="embedded_wallet_independent_assets">نسخة مستقلة · مرفقات %1$d</string>
+    <string name="embedded_wallet_copy_existing">انسخ العنصر الموجود</string>
+    <string name="embedded_wallet_copy_empty">لا توجد عناصر محلية متاحة</string>
+</resources>

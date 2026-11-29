@@ -1,0 +1,7 @@
+<resources>
+    <string name="local_retry">Réessayer</string>
+    <string name="local_item_count">%1$d éléments</string>
+    <string name="local_startup_failed">Le coffre-fort n'a pas pu être lu. Vos données existantes ont été conservées. Veuillez réessayer.</string>
+    <string name="local_lock_vault">Verrouiller le coffre-fort</string>
+    <string name="local_clear_filters">Effacer les filtres</string>
+</resources>

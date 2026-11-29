@@ -1,0 +1,5 @@
+<resources>
+    <string name="desktop_select_item">Sélectionner cet élément</string>
+    <string name="desktop_drag_reorder">Faites glisser pour réorganiser</string>
+    <string name="desktop_open_details">Ouvrir les détails</string>
+</resources>

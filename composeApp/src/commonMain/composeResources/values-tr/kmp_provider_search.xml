@@ -1,0 +1,9 @@
+<resources>
+    <string name="providers_search_all">Bağlı kasaları arayın</string>
+    <string name="providers_search_locked">Aramadan önce bu kaynağın kilidini açın</string>
+    <string name="providers_search_unavailable">Bu kaynak kullanılamıyor</string>
+    <string name="providers_search_reauthenticate">Kullanmadan önce bu kaynağın kimliğini yeniden doğrulayın</string>
+    <string name="providers_search_protected">Korunan öğelerin kendi onayı gerekiyor</string>
+    <string name="providers_search_local">Yerel kasa</string>
+    <string name="providers_search_empty">Aranabilir kaynaklarda eşleşen öğe yok</string>
+</resources>

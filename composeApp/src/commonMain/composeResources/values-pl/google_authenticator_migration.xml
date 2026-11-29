@@ -1,0 +1,19 @@
+<resources>
+    <string name="totp_migration_review_title">Importuj kody 2FA</string>
+    <string name="totp_migration_review_summary">Znalezione kody: %1$d · Wybrane: %2$d</string>
+    <string name="totp_migration_import_selected">Importuj (%1$d)</string>
+    <string name="totp_migration_totp_parameters">%1$s · %2$s · cyfry: %3$d · %4$ds</string>
+    <string name="totp_migration_hotp_parameters">%1$s · %2$s · cyfry: %3$d · licznik: %4$d</string>
+    <string name="totp_migration_existing_item">Już istnieje: %1$s. Zaznacz ręcznie, aby importować kolejną kopię.</string>
+    <string name="totp_migration_batch_duplicate">Powtórzony wpis w tym kodzie QR</string>
+    <string name="totp_migration_error_invalid">Kod migracyjny QR Google Authenticator jest nieprawidłowy lub niekompletny.</string>
+    <string name="totp_migration_error_too_large">Ten kod migracyjny QR zawiera zbyt dużo danych.</string>
+    <string name="totp_migration_error_multiple_qr">Ten eksport zawiera wiele kodów QR. Importuj po jednym kompletnym eksporcie mieszczącym się w jednym kodzie.</string>
+    <string name="totp_migration_error_version">Ten format migracji Google Authenticator nie jest jeszcze obsługiwany.</string>
+    <string name="totp_migration_error_parameters">Migracja zawiera nieobsługiwany algorytm, długość kodu lub typ uwierzytelniacza.</string>
+    <string name="totp_migration_error_missing_name">Jeden z kodów 2FA w migracji nie ma nazwy konta.</string>
+    <string name="google_migration_save_failed">Nie można dokończyć importu. Przejrzyj wybór i spróbuj ponownie.</string>
+    <string name="google_migration_review_changed">Zmieniono zapisane uwierzytelnienia. Przejrzyj zaktualizowane duplikaty i potwierdź ponownie.</string>
+    <string name="google_migration_imported">Zaimportowano uwierzytelniacze %1$d.</string>
+    <string name="google_migration_uri_help">Wklej link otpauth:// lub eksport otpauth-migration:// Google Authenticator.</string>
+</resources>

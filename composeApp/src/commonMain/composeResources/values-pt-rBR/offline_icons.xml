@@ -1,0 +1,8 @@
+<resources>
+    <string name="offline_icon_emoji">Usar emoji</string>
+    <string name="offline_icon_emoji_hint">Digite um emoji</string>
+    <string name="offline_icon_emoji_support">Um emoji é armazenado com esta entrada, sem precisar de um pacote de ícones adicional.</string>
+    <string name="offline_icon_emoji_invalid">Digite exatamente um emoji.</string>
+    <string name="offline_icon_clear">Usar ícone automático</string>
+    <string name="offline_icon_attribution">Stratum Auth v1.4.0 · GPL-3.0. As marcas e logotipos pertencem aos seus respectivos proprietários.</string>
+</resources>

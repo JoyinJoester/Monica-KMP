@@ -1,0 +1,12 @@
+<resources>
+    <string name="pc_steam_history_title">سجل جلسة Steam</string>
+    <string name="pc_steam_history_open">عرض نقاط الاسترداد</string>
+    <string name="pc_steam_history_restore_title">استعادة جلسة Steam</string>
+    <string name="pc_steam_history_review">قم بمراجعة هذا الإصدار</string>
+    <string name="pc_steam_history_confirm">استعادة هذا الإصدار</string>
+    <string name="pc_steam_history_revision">المراجعة الأصلية: %1$s</string>
+    <string name="pc_steam_history_message">تحقق من الملفات المشفرة المحتجزة وإكمال العنصر الحالي قبل استعادة بايتات maFile الأصلية. التغييرات اللاحقة تمنع الاستعادة. قد لا يحتوي الملف الأصلي على SteamID. تؤدي عملية الاستعادة إلى إنشاء بديل جديد ونقطة استرداد جديدة.</string>
+    <string name="pc_steam_history_retained">الاحتفاظ بالسجل الموجود والحقول والمرفقات الأخرى. تحتفظ العمليات المتقطعة ببيانات الاسترداد وتتطلب التحقق قبل إجراء المزيد من عمليات الكتابة.</string>
+    <string name="pc_steam_history_unavailable">لا يمكن استعادة هذا الإصدار الآن. ربما لم يعد متطابقًا، أو قد يتم إيقاف عمليات الكتابة مؤقتًا، أو قد تكون سعة الاسترداد ممتلئة. قم بإغلاق ومراجعة الإصدار الحالي قبل إعادة المحاولة.</string>
+    <string name="pc_steam_history_failed">لا يمكن التحقق من الاستعادة. احتفظ ببيانات الاسترداد وراجع التقدم المحفوظ قبل إعادة المحاولة.</string>
+</resources>

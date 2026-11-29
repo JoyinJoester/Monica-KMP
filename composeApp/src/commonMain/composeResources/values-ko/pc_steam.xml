@@ -1,0 +1,14 @@
+<resources>
+    <string name="pc_steam_online">Steam 온라인</string>
+    <string name="pc_steam_local">지역 경비대 코드</string>
+    <string name="pc_steam_pending">“%1$s”에 대한 마지막 작업에 확인되지 않은 결과가 있습니다. 다른 변경을 하기 전에 관련 서버 목록을 새로 고치고 검사하세요.</string>
+    <string name="pc_steam_review">서버 결과를 확인해보니</string>
+    <string name="pc_steam_review_confirm">이 리뷰를 기록하시겠습니까?</string>
+    <string name="pc_steam_review_warning">이렇게 하면 검토 후 새로운 작업이 가능해집니다. 이전 작업이 성공했음을 재시도하거나 실행 취소하거나 증명하지 않습니다.</string>
+    <string name="pc_steam_confirm_action">Steam 작업 확인</string>
+    <string name="pc_steam_confirm_detail">계정: %1$s. 선택한 동작과 항목을 확인한 후 Monica 마스터 비밀번호를 입력하세요.</string>
+    <string name="pc_steam_failed">작업을 확인할 수 없습니다. 로컬 기록이 유지됩니다. 새로운 작업을 시도하기 전에 서버를 새로 고치고 검토하세요.</string>
+    <string name="pc_steam_completed">작업 완료</string>
+    <string name="pc_steam_refresh_review">이전 작업을 검토하려면 새로고침하세요.</string>
+    <string name="pc_steam_sale_confirmation">판매가 제출되었으며 Steam에서 확인이 필요합니다.</string>
+</resources>

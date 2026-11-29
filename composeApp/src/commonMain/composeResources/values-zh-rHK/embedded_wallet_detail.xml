@@ -1,0 +1,4 @@
+<resources>
+    <string name="embedded_wallet_detail_title">錢包資訊</string>
+    <string name="embedded_wallet_detail_export_failed">無法儲存附件。請再試一次。</string>
+</resources>

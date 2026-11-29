@@ -1,0 +1,16 @@
+<resources>
+    <string name="kmp_security_weak">Palavras-passe fracas</string>
+    <string name="kmp_security_stale">Palavras-passe não atualizadas</string>
+    <string name="kmp_security_http">Sites HTTP</string>
+    <string name="kmp_security_weak_description">Utilize uma palavra-passe longa e única com caracteres variados.</string>
+    <string name="kmp_security_reused_description">A mesma palavra-passe é utilizada por mais do que uma conta.</string>
+    <string name="kmp_security_stale_description">Estas palavras-passe não são atualizadas há pelo menos um ano.</string>
+    <string name="kmp_security_http_description">Estas contas incluem um site que utiliza HTTP não encriptado.</string>
+    <string name="kmp_security_scope">Cofre desbloqueado · Contas com password %1$d</string>
+    <string name="kmp_security_scope_description">Verifica as contas de palavras-passe ativas no cofre carregado. As entradas arquivadas e eliminadas são eliminadas.</string>
+    <string name="kmp_security_distribution">Contas com riscos</string>
+    <string name="kmp_security_distribution_counts">Requer atenção: %1$d · Nenhum risco encontrado: %2$d</string>
+    <string name="kmp_security_category_empty">Nenhuma conta apresenta este risco.</string>
+    <string name="kmp_security_no_passwords">Sem passwords para analisar</string>
+    <string name="kmp_security_summary_description">Verificar palavras-passe fracas, reutilizadas e antigas e sites HTTP</string>
+</resources>

@@ -1,0 +1,8 @@
+<resources>
+    <string name="offline_icon_emoji">Usar emoji</string>
+    <string name="offline_icon_emoji_hint">Escribe un emoji</string>
+    <string name="offline_icon_emoji_support">Se guarda un emoji con esta entrada; no hace falta ningún paquete de iconos adicional.</string>
+    <string name="offline_icon_emoji_invalid">Introduce exactamente un emoji.</string>
+    <string name="offline_icon_clear">Usar icono automático</string>
+    <string name="offline_icon_attribution">Autenticación de estrato v1.4.0 · GPL-3.0. Los nombres de marcas y logotipos pertenecen a sus respectivos dueños.</string>
+</resources>

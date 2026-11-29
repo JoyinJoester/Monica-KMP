@@ -1,0 +1,9 @@
+<resources>
+    <string name="providers_search_all">Pesquisar cofres conectados</string>
+    <string name="providers_search_locked">Desbloqueie esta fonte antes de pesquisar</string>
+    <string name="providers_search_unavailable">Esta fonte não está disponível</string>
+    <string name="providers_search_reauthenticate">Autentique novamente esta fonte antes de usá-la</string>
+    <string name="providers_search_protected">Itens protegidos precisam de sua própria confirmação</string>
+    <string name="providers_search_local">Cofre local</string>
+    <string name="providers_search_empty">Nenhum item correspondente nas fontes pesquisáveis</string>
+</resources>

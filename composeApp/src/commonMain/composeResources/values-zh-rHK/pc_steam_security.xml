@@ -1,0 +1,14 @@
+<resources>
+    <string name="pc_steam_security">帳號安全</string>
+    <string name="pc_steam_login_warning">僅批准您開始的登入。檢查設備、位置和 IP 位址。首先讀取二維碼連結；批准需要單獨審查。</string>
+    <string name="pc_steam_qr_link">Steam登入二維碼連結</string>
+    <string name="pc_steam_inspect_login">讀取登入詳細信息</string>
+    <string name="pc_steam_refresh_logins">刷新掛起的登入</string>
+    <string name="pc_steam_refresh_devices">刷新授權設備</string>
+    <string name="pc_steam_current_device">本場比賽</string>
+    <string name="pc_steam_first_seen">首次使用：%1$s·%2$s</string>
+    <string name="pc_steam_last_seen">最後使用：%1$s·%2$s</string>
+    <string name="pc_steam_remove_warning">刪除伺服器驗證器會停止此帳戶的行動防護保護，並可能限制交易。保留當地回收材料。仔細審查帳戶；在執行其他操作之前，必須使用 Steam 檢查不確定的結果。</string>
+    <string name="pc_steam_remove">刪除伺服器驗證器</string>
+    <string name="pc_steam_minor_amount">%1$d 小貨幣單位 · %2$s</string>
+</resources>

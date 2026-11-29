@@ -1,0 +1,16 @@
+<resources>
+    <string name="kmp_security_weak">Senhas fracas</string>
+    <string name="kmp_security_stale">Senhas não atualizadas</string>
+    <string name="kmp_security_http">Sites HTTP</string>
+    <string name="kmp_security_weak_description">Use uma senha longa e exclusiva com caracteres variados.</string>
+    <string name="kmp_security_reused_description">A mesma senha é usada por mais de uma conta.</string>
+    <string name="kmp_security_stale_description">Essas senhas não são atualizadas há pelo menos um ano.</string>
+    <string name="kmp_security_http_description">Essas contas incluem um site que usa HTTP não criptografado.</string>
+    <string name="kmp_security_scope">Cofre desbloqueado · Contas com senha %1$d</string>
+    <string name="kmp_security_scope_description">Verifica contas de senha ativas no cofre carregado. As entradas arquivadas e excluídas são excluídas.</string>
+    <string name="kmp_security_distribution">Contas com riscos</string>
+    <string name="kmp_security_distribution_counts">Requer atenção: %1$d · Nenhum risco encontrado: %2$d</string>
+    <string name="kmp_security_category_empty">Nenhuma conta apresenta esse risco.</string>
+    <string name="kmp_security_no_passwords">Sem senhas para analisar</string>
+    <string name="kmp_security_summary_description">Verifique senhas fracas, reutilizadas e antigas e sites HTTP</string>
+</resources>

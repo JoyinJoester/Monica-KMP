@@ -1,0 +1,8 @@
+<resources>
+    <string name="pc_steam_online_read_title">Cuenta Steam protegida</string>
+    <string name="pc_steam_online_read_scope">Permitir el acceso en línea a esta cuenta durante dos minutos. Salir de esta página, cambiar de fuente o pasar a segundo plano finaliza el acceso.</string>
+    <string name="pc_steam_online_read_open">Abrir esta cuenta</string>
+    <string name="pc_steam_online_read_remaining">Acceso temporal en línea · %1$d segundos restantes</string>
+    <string name="pc_steam_online_read_end">Finalizar acceso temporal</string>
+    <string name="pc_steam_online_write_password">Guardar una sesión requiere una nueva confirmación de contraseña maestra Bitwarden. Esta autorización de lectura no permite cambiar el maFile.</string>
+</resources>

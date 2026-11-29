@@ -1,0 +1,4 @@
+<resources>
+    <string name="kmp_update_channel_unavailable">قناة إصدار KMP غير متاحة أو ليس لديها إصدار عام بعد. لا يمكن التحقق من الإصدار الخاص بك.</string>
+    <string name="kmp_update_platform_unavailable">يوجد إصدار أحدث من KMP، ولكن لم يتم نشر أي مثبت واضح لهذا النظام الأساسي حتى الآن.</string>
+</resources>

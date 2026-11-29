@@ -1,0 +1,7 @@
+<resources>
+    <string name="local_retry">Coba lagi</string>
+    <string name="local_item_count">item %1$d</string>
+    <string name="local_startup_failed">Lemari besi tidak dapat dibaca. Data Anda yang ada telah disimpan. Silakan coba lagi.</string>
+    <string name="local_lock_vault">Kunci brankas</string>
+    <string name="local_clear_filters">Hapus filter</string>
+</resources>

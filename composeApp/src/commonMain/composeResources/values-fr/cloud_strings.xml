@@ -1,0 +1,33 @@
+<resources>
+    <string name="cloud_sign_in">登录</string>
+    <string name="cloud_folder">Dossier</string>
+    <string name="cloud_file">Déposer</string>
+    <string name="cloud_remove_key">Retirer le fichier clé</string>
+    <string name="cloud_title">Fichiers cloud</string>
+    <string name="cloud_intro">Connectez OneDrive ou Google Drive pour parcourir les dossiers et ouvrir une base de données KeePass.</string>
+    <string name="cloud_reauthorize">Connectez-vous à nouveau</string>
+    <string name="cloud_disconnect">Déconnecter</string>
+    <string name="cloud_disconnect_note">Supprimer cette autorisation locale. Les fichiers distants et les enregistrements de récupération locaux sont conservés.</string>
+    <string name="cloud_configuration">Un client de bureau enregistré est requis. Configurez ce fournisseur avant de vous connecter.</string>
+    <string name="cloud_search">Rechercher ce dossier</string>
+    <string name="cloud_open_selected">Ouvrir la sélection</string>
+    <string name="cloud_loading">Chargement des fichiers…</string>
+    <string name="cloud_authorizing">Complétez l'autorisation dans votre navigateur.</string>
+    <string name="cloud_choose_account">Choisissez un compte pour parcourir ses fichiers.</string>
+    <string name="cloud_empty">Aucun fichier correspondant</string>
+    <string name="cloud_details">Détails du fichier</string>
+    <string name="cloud_unsupported_item">Élément non pris en charge</string>
+    <string name="cloud_size">Taille : %1$s octets</string>
+    <string name="cloud_unsupported_note">Cet élément ou cette opération n'est pas pris en charge. Les documents et raccourcis cloud natifs ne peuvent pas être ouverts.</string>
+    <string name="cloud_authentication">L'autorisation ou le mot de passe de la base de données a été rejeté. Connectez-vous à nouveau ou vérifiez les informations d'identification de la base de données.</string>
+    <string name="cloud_account_changed">Le compte enregistré a changé. Rouvrez le compte avant de continuer.</string>
+    <string name="cloud_conflict">L'état distant a changé. Actualisez et révisez avant de continuer.</string>
+    <string name="cloud_folder_uncertain">La création du dossier doit être révisée. Son issue lointaine n’est pas confirmée ; la nouvelle tentative automatique est bloquée.</string>
+    <string name="cloud_inspect">Inspecter le dossier distant</string>
+    <string name="cloud_review_note">Comparez les dossiers répertoriés et leurs identifiants. L'accusé de réception efface uniquement l'opération locale en attente ; il ne crée ni ne supprime de dossier distant.</string>
+    <string name="cloud_no_matches">Aucun dossier portant ce nom exact n'a été trouvé.</string>
+    <string name="cloud_acknowledge">Accuser réception de la révision</string>
+    <string name="cloud_invalid_name">Utilisez un nom sans caractères réservés, sans espaces de début ou de fin, ni de point de fin.</string>
+    <string name="cloud_network">L'opération n'a pas pu être terminée. Vérifiez votre connexion et réessayez.</string>
+    <string name="cloud_native_note">Ouvrez le KDBX d'origine en utilisant son mot de passe et son fichier de clé facultatif. L'édition dans le cloud nécessite une prise en charge de sauvegarde vérifiée.</string>
+</resources>

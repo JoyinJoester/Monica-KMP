@@ -1,0 +1,16 @@
+<resources>
+    <string name="kmp_security_weak">弱密碼</string>
+    <string name="kmp_security_stale">密碼未更新</string>
+    <string name="kmp_security_http">HTTP 網站</string>
+    <string name="kmp_security_weak_description">使用包含不同字元的長且唯一的密碼。</string>
+    <string name="kmp_security_reused_description">同一密碼被多個帳戶使用。</string>
+    <string name="kmp_security_stale_description">這些密碼至少一年沒有更新。</string>
+    <string name="kmp_security_http_description">這些帳戶包括使用未加密 HTTP 的網站。</string>
+    <string name="kmp_security_scope">解鎖金庫·%1$d密碼帳戶</string>
+    <string name="kmp_security_scope_description">檢查載入的保管庫中的活動密碼帳戶。已存檔和已刪除的條目不包括在內。</string>
+    <string name="kmp_security_distribution">有風險的帳戶</string>
+    <string name="kmp_security_distribution_counts">需要關注：%1$d · 未發現風險：%2$d</string>
+    <string name="kmp_security_category_empty">沒有帳戶有此風險。</string>
+    <string name="kmp_security_no_passwords">沒有密碼可供分析</string>
+    <string name="kmp_security_summary_description">檢查弱密碼、重複使用密碼、舊密碼、HTTP網站</string>
+</resources>

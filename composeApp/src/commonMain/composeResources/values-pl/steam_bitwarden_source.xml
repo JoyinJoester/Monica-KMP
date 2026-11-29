@@ -1,0 +1,4 @@
+<resources>
+    <string name="pc_steam_bitwarden_scope">Odczytuje zaznaczone, czytelne załączniki maFile Steam z Bitwarden. Oczekujące przesyłanie, wpisy chronione hasłem i nieobsługiwane formaty są wykluczone.</string>
+    <string name="pc_steam_bitwarden_readonly">Oryginalne źródło Bitwarden · Zapis zwrotny sesji nie jest jeszcze dostępny.</string>
+</resources>

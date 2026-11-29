@@ -1,0 +1,7 @@
+<resources>
+    <string name="pc_steam_protected_open">Mevcut Steam kodunu görüntüle</string>
+    <string name="pc_steam_protected_title">Steam Koruma kodu</string>
+    <string name="pc_steam_protected_copy">Geçerli kodu doğrulayın ve kopyalayın</string>
+    <string name="pc_steam_protected_scope">Geçerli kodu bir kez okuyun. Kopyalama başka bir şifre onayı gerektirir.</string>
+    <string name="pc_steam_protected_expiry">Bu 30 saniyelik süre sona erdiğinde kod gizlenir. Tekrar görüntülemek için şifrenizi doğrulayın.</string>
+</resources>

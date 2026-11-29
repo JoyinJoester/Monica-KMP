@@ -1,0 +1,16 @@
+<resources>
+    <string name="migration_auth_add_content">Añadir contenido</string>
+    <string name="migration_auth_select">Seleccionar</string>
+    <string name="migration_auth_content_details">Detalles del contenido</string>
+    <string name="migration_auth_list_layout">Diseño de lista</string>
+    <string name="migration_auth_tile_layout">Diseño de mosaicos</string>
+    <string name="migration_auth_delete_message">¿Mover los autenticadores %1$d a la Papelera?</string>
+    <string name="migration_auth_bound_delete">Estos autenticadores están vinculados a contraseñas. Al eliminarlos, se eliminan sus códigos de la lista de autenticadores. Los registros de contraseña vinculados permanecen: %1$s</string>
+    <string name="migration_auth_passkey_delete">¿Eliminar permanentemente los registros de clave de acceso local %1$d? Verifique su contraseña maestra para continuar.</string>
+    <string name="migration_auth_encrypted_mafile">Archivo ma encriptado</string>
+    <string name="migration_auth_mafile_help">Elija el maFile, luego su manifest.json. Ingrese la contraseña SDA original.</string>
+    <string name="migration_auth_export_mafile">Exportar archivo ma</string>
+    <string name="migration_auth_export_warning">El maFile contiene el secreto compartido y cualquier credencial de sesión o recuperación importada. Guárdelo de forma segura.</string>
+    <string name="migration_auth_storage_material">El almacenamiento de clave privada depende del registro importado. El registro y la firma de la clave de acceso del sistema no están disponibles en esta compilación.</string>
+    <string name="migration_auth_qr_failed">No se pudo generar este código QR.</string>
+</resources>

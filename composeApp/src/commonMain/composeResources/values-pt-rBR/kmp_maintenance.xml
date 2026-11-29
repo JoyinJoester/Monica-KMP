@@ -1,0 +1,35 @@
+<resources>
+    <string name="kmp_sync_field_notes">Notas</string>
+    <string name="kmp_sync_field_fields">Campos personalizados</string>
+    <string name="kmp_sync_field_history">Hist.</string>
+    <string name="kmp_sync_field_attachments">Anexos</string>
+    <string name="kmp_maintenance_title">Manutenção e recuperação local</string>
+    <string name="kmp_sync_review">Revisão da sincronização WebDAV</string>
+    <string name="kmp_dedup_review">Revise projetos duplicados</string>
+    <string name="kmp_recovery_review">Revise a recuperação seletiva</string>
+    <string name="kmp_maintenance_failed">A operação foi recusada ou falhou. A evidência de recuperação original é mantida. Feche e visualize novamente.</string>
+    <string name="kmp_dedup_scope">Somente projetos de senha locais independentes são analisados. Um único projeto retido deve conter todos os campos apoiados, histórico e anexos de um candidato. Projetos vinculados, agrupados, externos, desconhecidos e com chave de acesso são mantidos.</string>
+    <string name="kmp_dedup_warning">A análise pode perder duplicatas ou classificá-las incorretamente. Salve um backup independente e revise cada seleção. Somente os candidatos selecionados são movidos para a Lixeira após a verificação de um ponto de recuperação criptografado.</string>
+    <string name="kmp_dedup_analyze">Análise somente leitura</string>
+    <string name="kmp_recovery_points">Pontos de recuperação criptografados</string>
+    <string name="kmp_maintenance_empty">Nenhum item para exibir</string>
+    <string name="kmp_sync_scope">Selecione explicitamente adições ou substituições remotas. Itens não selecionados e omissões remotas deixam os dados locais inalterados. Itens remotos excluídos requerem seleção. Somente cópias do mesmo vault; conexões, configurações, chaves de acesso, conteúdo agrupado ou desconhecido e rascunhos ativos são excluídos.</string>
+    <string name="kmp_recovery_scope">Somente os registros inalterados desde esta operação poderão ser restaurados. As edições posteriores são mantidas. Os registros adicionados selecionados aqui são removidos localmente; outros registros retornam aos seus valores anteriores. Os arquivos de recuperação permanecem disponíveis.</string>
+    <string name="kmp_maintenance_retained">Retido fora deste escopo: %1$d</string>
+    <string name="kmp_sync_add">Adição remota — selecione para importar</string>
+    <string name="kmp_sync_conflict">Conteúdo diferente – selecione remoto; caso contrário, mantenha o local</string>
+    <string name="kmp_sync_delete">Exclusão remota — selecione para mover o item local para a Lixeira</string>
+    <string name="kmp_dedup_candidate">Candidato selecionado vai para a Lixeira</string>
+    <string name="kmp_dedup_keeper">Reter: %1$s</string>
+    <string name="kmp_recovery_available">Inalterado — elegível para recuperação</string>
+    <string name="kmp_recovery_changed">Alterações posteriores retidas – recuperação desativada</string>
+    <string name="kmp_maintenance_reviewed">Revisei as alterações selecionadas e as condições de recuperação.</string>
+    <string name="kmp_sync_apply">Confirmar mesclagem local</string>
+    <string name="kmp_dedup_apply">Confirme a mudança para a Lixeira</string>
+    <string name="kmp_recovery_apply">Confirme a recuperação selecionada</string>
+    <string name="kmp_sync_publish">Publicar versão de sincronização criptografada</string>
+    <string name="kmp_sync_publish_scope">Publique uma versão criptografada imutável nesta pasta WebDAV. Inicialize o outro dispositivo do mesmo backup KMP, selecione esta versão e revise as alterações. Os arquivos remotos existentes são preservados. Somente registros locais; conexões, configurações, chaves de acesso, conteúdo agrupado ou desconhecido e rascunhos ativos são excluídos.</string>
+    <string name="kmp_sync_field_account">Conta/senha</string>
+    <string name="kmp_sync_field_website">Sites/aplicativos</string>
+    <string name="kmp_sync_field_other">Outras propriedades</string>
+</resources>

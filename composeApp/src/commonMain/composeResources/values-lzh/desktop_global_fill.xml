@@ -1,0 +1,35 @@
+<resources>
+    <string name="global_fill_close">闭</string>
+    <string name="global_fill_unlock">请启封 Monica。</string>
+    <string name="global_fill_target">所往：%1$s</string>
+    <string name="global_fill_search">寻名籍</string>
+    <string name="global_fill_unnamed">未命名账号</string>
+    <string name="global_fill_username">用戶名</string>
+    <string name="global_fill_password">口令</string>
+    <string name="global_fill_open_monica">入 Monica</string>
+    <string name="global_fill_title">全局填充</string>
+    <string name="global_fill_shortcut">快捷方式</string>
+    <string name="global_fill_shortcut_hint">输入组合键，例如 Ctrl+Alt+空格。冲突会保留之前的工作快捷方式。</string>
+    <string name="global_fill_shortcut_invalid">该快捷方式无效或被 Windows 保留。</string>
+    <string name="global_fill_apply">申请</string>
+    <string name="global_fill_locked">选择账户前解锁 Monica。</string>
+    <string name="global_fill_no_target">聚焦目标字段并调用快捷方式。未找到受支持的外部目标。</string>
+    <string name="global_fill_choose_field">选择填写内容</string>
+    <string name="global_fill_keyboard_permission">允许键盘输入到该目标字段</string>
+    <string name="global_fill_login">填写登录表格</string>
+    <string name="global_fill_otp">当前OTP</string>
+    <string name="global_fill_no_submit">仅发送选定的字段。该表单永远不会自动提交。</string>
+    <string name="global_fill_unsupported">不支持该字段或 OTP 类型。聚焦受支持的字段并再次调用全局填充。</string>
+    <string name="global_fill_stale">目标变更或过期。聚焦预期字段并再次调用全局填充。</string>
+    <string name="global_fill_partial">所选字段可能已更改，未确认完成。在重试之前检查目标。</string>
+    <string name="global_fill_failed">操作失败，所选字段可能已更改。在重试之前检查目标。</string>
+    <string name="global_fill_timeout">操作超时，所选字段可能已更改。在重试之前检查目标。</string>
+    <string name="global_fill_shortcut_conflict">另一个应用程序使用此快捷方式。之前的工作快捷方式仍然有效。</string>
+    <string name="global_fill_shortcut_unavailable">Windows 无法注册全局快捷方式。</string>
+    <string name="global_fill_shortcut_save_failed">该快捷方式适用于此会话，但无法保存其首选项。</string>
+    <string name="global_fill_lock">锁金库</string>
+    <string name="global_fill_exit">退出 Monica</string>
+    <string name="global_fill_placement">填充窗口位置</string>
+    <string name="global_fill_floating">浮动·拖动标题移动</string>
+    <string name="global_fill_fixed">固定於右下</string>
+</resources>

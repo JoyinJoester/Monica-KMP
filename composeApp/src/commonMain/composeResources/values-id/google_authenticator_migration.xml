@@ -1,0 +1,19 @@
+<resources>
+    <string name="totp_migration_review_title">Impor pengautentikasi</string>
+    <string name="totp_migration_review_summary">Ditemukan pengautentikasi %1$d · %2$d dipilih</string>
+    <string name="totp_migration_import_selected">Impor %1$d</string>
+    <string name="totp_migration_totp_parameters">%1$s · %2$s · %3$d digit · %4$ds</string>
+    <string name="totp_migration_hotp_parameters">%1$s · %2$s · %3$d digit · penghitung %4$d</string>
+    <string name="totp_migration_existing_item">Sudah ada: %1$s. Pilih secara manual untuk mengimpor salinan lain.</string>
+    <string name="totp_migration_batch_duplicate">Entri duplikat dalam kode QR ini</string>
+    <string name="totp_migration_error_invalid">Kode QR migrasi Authenticator Google ini tidak valid atau tidak lengkap.</string>
+    <string name="totp_migration_error_too_large">Kode QR migrasi ini berisi terlalu banyak data.</string>
+    <string name="totp_migration_error_multiple_qr">Ekspor ini berisi beberapa kode QR. Impor satu ekspor QR tunggal lengkap dalam satu waktu.</string>
+    <string name="totp_migration_error_version">Format migrasi Authenticator Google ini belum didukung.</string>
+    <string name="totp_migration_error_parameters">Migrasi berisi algoritme, panjang kode, atau jenis pengautentikasi yang tidak didukung.</string>
+    <string name="totp_migration_error_missing_name">Pengautentikasi dalam migrasi ini tidak memiliki nama akun.</string>
+    <string name="google_migration_save_failed">Tidak dapat menyelesaikan impor. Tinjau pilihannya dan coba lagi.</string>
+    <string name="google_migration_review_changed">Pengautentikasi yang disimpan berubah. Tinjau duplikat yang diperbarui dan konfirmasi lagi.</string>
+    <string name="google_migration_imported">Pengautentikasi %1$d yang diimpor.</string>
+    <string name="google_migration_uri_help">Tempelkan tautan otpauth:// atau ekspor Google Authenticator otpauth-migration://.</string>
+</resources>

@@ -1,0 +1,3 @@
+<resources>
+    <string name="field_barcode_linear_too_wide">Dieser Barcode benötigt mehr Bildschirmbreite. Drehe dein Gerät oder verwende einen QR-Code.</string>
+</resources>

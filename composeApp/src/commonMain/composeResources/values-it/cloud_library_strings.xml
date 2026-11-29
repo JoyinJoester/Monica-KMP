@@ -1,0 +1,12 @@
+<resources>
+    <string name="cloud_saved_libraries">Librerie cloud salvate</string>
+    <string name="cloud_description">Descrizione (facoltativa)</string>
+    <string name="cloud_library_account_missing">Connettere nuovamente l'account originale</string>
+    <string name="cloud_forget_library_note">Rimuovere solo questa connessione locale salvata e le relative credenziali memorizzate. I file remoti e i record di ripristino vengono conservati.</string>
+    <string name="cloud_save_connection">Salva questa connessione</string>
+    <string name="cloud_remember_password">Ricorda la password nel deposito crittografato</string>
+    <string name="cloud_keep_key_copy">Conservare una copia del file della chiave crittografata</string>
+    <string name="cloud_key_required">Scegliere nuovamente il file della chiave originale per aprire questo database.</string>
+    <string name="cloud_password_kept">Una password è già salvata per questa connessione. Lascia questo campo vuoto per usarlo.</string>
+    <string name="cloud_credentials_note">Le credenziali ricordate rimangono nell'archivio locale crittografato. Senza una copia della chiave salvata, scegliere nuovamente il file della chiave alla riapertura.</string>
+</resources>

@@ -1,0 +1,5 @@
+<resources>
+    <string name="desktop_generator_result_hint">اختر خياراتك، ثم قم بإنشاء النتيجة.</string>
+    <string name="desktop_settings_select_hint">حدد صفحة الإعدادات من القائمة.</string>
+    <string name="desktop_send_select_hint">حدد إرسال لعرض تفاصيله، أو قم بإنشاء إرسال جديد.</string>
+</resources>

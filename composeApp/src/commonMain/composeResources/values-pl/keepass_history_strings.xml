@@ -1,0 +1,9 @@
+<resources>
+    <string name="kp_history_field_count">Pola: %1$d</string>
+    <string name="kp_history_saved_versions">Zapisane wersje (%1$d)</string>
+    <string name="kp_history_time_unknown">Czas modyfikacji niedostępny</string>
+    <string name="kp_history_preview">Przeglądanie zapisanej wersji</string>
+    <string name="kp_history_delete">Usuń zapisaną wersję</string>
+    <string name="kp_history_restore_message">Przywrócić tę zapisaną wersję? Bieżący wpis zostanie zapisany w historii przed przywróceniem. Limity historii bazy danych nadal obowiązują.</string>
+    <string name="kp_history_delete_message">Usunąć tylko tę zapisaną wersję? Bieżący wpis zostaje zachowany.</string>
+</resources>

@@ -1,0 +1,4 @@
+<resources>
+    <string name="embedded_wallet_detail_title">Informations sur le portefeuille</string>
+    <string name="embedded_wallet_detail_export_failed">Impossible d'enregistrer la pièce jointe. Veuillez réessayer.</string>
+</resources>

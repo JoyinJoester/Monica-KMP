@@ -1,0 +1,12 @@
+<resources>
+    <string name="cloud_saved_libraries">已儲存的雲端庫</string>
+    <string name="cloud_description">說明（可選）</string>
+    <string name="cloud_library_account_missing">重新連接原帳戶</string>
+    <string name="cloud_forget_library_note">僅刪除此已儲存的本機連線及其記住的憑證。保留遠端檔案和恢復記錄。</string>
+    <string name="cloud_save_connection">儲存此連接</string>
+    <string name="cloud_remember_password">記住加密庫中的密碼</string>
+    <string name="cloud_keep_key_copy">保留加密的金鑰檔案副本</string>
+    <string name="cloud_key_required">再次選擇原先的金鑰檔案來開啟該資料庫。</string>
+    <string name="cloud_password_kept">已為此連線保存密碼。將此欄位留空即可使用。</string>
+    <string name="cloud_credentials_note">記住的憑證保留在加密的本機保管庫中。如果沒有儲存密鑰副本，請在重新開啟時再次選擇密鑰檔案。</string>
+</resources>

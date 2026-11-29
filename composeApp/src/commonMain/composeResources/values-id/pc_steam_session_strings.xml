@@ -1,0 +1,26 @@
+<resources>
+    <string name="pc_steam_session_review_title">Perbarui sesi Steam</string>
+    <string name="pc_steam_session_review_message">Verifikasi salinan pemulihan terenkripsi dari maFile asli, unggah dan verifikasi sesi baru, lalu hapus lampiran lama. Bidang dan lampiran lainnya dipertahankan. Jika terputus, simpan tanda terima dan verifikasi operasi ini sebelum penulisan lebih lanjut.</string>
+    <string name="pc_steam_session_confirm">Konfirmasi pembaruan sesi</string>
+    <string name="pc_steam_session_progress_title">Memperbarui maFile asli</string>
+    <string name="pc_steam_session_preparing">Memverifikasi salinan pemulihan asli…</string>
+    <string name="pc_steam_session_uploading">Mengunggah dan memverifikasi lampiran baru…</string>
+    <string name="pc_steam_session_ready">Lampiran baru diverifikasi; bersiap untuk menghapus yang asli…</string>
+    <string name="pc_steam_session_removing">Menghapus lampiran asli…</string>
+    <string name="pc_steam_session_verifying">Memverifikasi item terakhir…</string>
+    <string name="pc_steam_session_interruption_message">Penutupan membatalkan upaya ini dan mempertahankan kemajuan yang disimpan. Permintaan yang dikirimkan mungkin masih selesai di server; verifikasi statusnya sebelum melanjutkan.</string>
+    <string name="pc_steam_session_keep_progress">Tutup dan pertahankan kemajuan</string>
+    <string name="pc_steam_session_source_ready">Gudang Bitwarden asli · meninjau pembaruan sesi untuk item yang dapat ditulis.</string>
+    <string name="pc_steam_recovery_title">Pemulihan sesi Steam</string>
+    <string name="pc_steam_recovery_open">Tinjau kemajuan yang disimpan</string>
+    <string name="pc_steam_recovery_reconcile">Verifikasi operasi ini</string>
+    <string name="pc_steam_recovery_continue">Lanjutkan menghapus lampiran lama</string>
+    <string name="pc_steam_recovery_message">Verifikasi lampiran baru yang disimpan dan item lengkap di server. Pemeriksaan ini tidak mengulangi alokasi, unggahan, atau penghapusan yang tidak pasti. Salinan pemulihan terenkripsi dan penangguhan penulisan tetap ada hingga hasilnya diverifikasi.</string>
+    <string name="pc_steam_recovery_continue_message">Setelah verifikasi, konfirmasikan penghapusan lampiran asli operasi ini. Bidang dan lampiran lainnya dipertahankan. Permintaan yang sudah diajukan tidak akan pernah terulang kembali.</string>
+    <string name="pc_steam_recovery_unresolved">Hasilnya masih belum terselesaikan. Simpan salinan pemulihan dan verifikasi lagi; penulisan lainnya tetap dijeda.</string>
+    <string name="pc_steam_recovery_uploading">Hasil upload menunggu verifikasi</string>
+    <string name="pc_steam_recovery_ready">Lampiran baru diverifikasi; keterikatan lama dipertahankan</string>
+    <string name="pc_steam_recovery_removing">Penghapusan telah dikirimkan; hasil menunggu verifikasi</string>
+    <string name="pc_steam_recovery_removed">Asli dihapus; item terakhir menunggu verifikasi</string>
+    <string name="pc_steam_recovery_verified">Item terakhir diverifikasi; menyimpan tanda terima</string>
+</resources>

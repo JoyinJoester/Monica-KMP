@@ -1,0 +1,14 @@
+<resources>
+    <string name="mdbx_pc_token_fields">Bidang khusus</string>
+    <string name="mdbx_pc_token_add_field">Tambahkan bidang</string>
+    <string name="mdbx_pc_token_add">Token API Baru</string>
+    <string name="mdbx_pc_token_edit">Sunting Token API</string>
+    <string name="mdbx_pc_token_unknown">Format token ini hanya dapat dibaca. Data aslinya dipertahankan.</string>
+    <string name="mdbx_pc_token_endpoint">Alamat API</string>
+    <string name="mdbx_pc_token_validation">Masukkan penyedia dan token. Alamat API opsional harus berupa HTTP atau HTTPS URL tanpa kredensial tertanam.</string>
+    <string name="mdbx_pc_token_field_value">Nilai</string>
+    <string name="mdbx_pc_token_protected">Lindungi nilai ini</string>
+    <string name="mdbx_pc_token_import">Impor JSON</string>
+    <string name="mdbx_pc_token_discard">Buang perubahan yang belum disimpan?</string>
+    <string name="mdbx_pc_token_discard_action">Buang perubahan</string>
+</resources>

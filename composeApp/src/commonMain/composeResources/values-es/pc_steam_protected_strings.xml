@@ -1,0 +1,7 @@
+<resources>
+    <string name="pc_steam_protected_open">Ver el código Steam actual</string>
+    <string name="pc_steam_protected_title">Código de protección Steam</string>
+    <string name="pc_steam_protected_copy">Verificar y copiar código actual</string>
+    <string name="pc_steam_protected_scope">Leer el código actual una vez. La copia requiere otra confirmación de contraseña.</string>
+    <string name="pc_steam_protected_expiry">El código queda oculto cuando finaliza esta ventana de 30 segundos. Verifique su contraseña para verla nuevamente.</string>
+</resources>

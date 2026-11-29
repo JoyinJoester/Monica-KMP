@@ -1,0 +1,19 @@
+<resources>
+    <string name="totp_migration_review_title">استيراد الموثقين</string>
+    <string name="totp_migration_review_summary">تم العثور على مصادقات %1$d · تم تحديد %2$d</string>
+    <string name="totp_migration_import_selected">استيراد %1$d</string>
+    <string name="totp_migration_totp_parameters">%1$s · %2$s · أرقام %3$d · %4$ds</string>
+    <string name="totp_migration_hotp_parameters">%1$s · %2$s · أرقام %3$d · العداد %4$d</string>
+    <string name="totp_migration_existing_item">موجود بالفعل: %1$s. حدد يدويًا لاستيراد نسخة أخرى.</string>
+    <string name="totp_migration_batch_duplicate">إدخال مكرر في رمز QR هذا</string>
+    <string name="totp_migration_error_invalid">رمز ترحيل Google Authenticator QR غير صالح أو غير كامل.</string>
+    <string name="totp_migration_error_too_large">يحتوي رمز الترحيل QR هذا على الكثير من البيانات.</string>
+    <string name="totp_migration_error_multiple_qr">يحتوي هذا التصدير على رموز QR متعددة. قم باستيراد تصدير واحد كامل لـ QR في كل مرة.</string>
+    <string name="totp_migration_error_version">تنسيق ترحيل Google Authenticator غير مدعوم حتى الآن.</string>
+    <string name="totp_migration_error_parameters">يحتوي الترحيل على خوارزمية أو طول رمز أو نوع مصدق غير مدعوم.</string>
+    <string name="totp_migration_error_missing_name">المصادق في عملية الترحيل هذه ليس له اسم حساب.</string>
+    <string name="google_migration_save_failed">تعذر إنهاء الاستيراد. قم بمراجعة التحديد ثم حاول مرة أخرى.</string>
+    <string name="google_migration_review_changed">تم تغيير المصادقات المخزنة. قم بمراجعة التكرارات المحدثة والتأكيد مرة أخرى.</string>
+    <string name="google_migration_imported">موثقات %1$d المستوردة.</string>
+    <string name="google_migration_uri_help">الصق رابط otpauth:// أو Google Authenticator otpauth-migration://export.</string>
+</resources>

@@ -1,0 +1,9 @@
+<resources>
+    <string name="pc_steam_native_scope">直接從此資料庫讀取帳戶。檢查目前版本後，會話更新僅儲存到原始條目。</string>
+    <string name="pc_steam_native_stale">來源被鎖定或變更。重新開啟資料庫並再次選擇來源。</string>
+    <string name="pc_steam_native_reload">儲值帳戶</string>
+    <string name="pc_steam_native_checking">檢查帳戶...</string>
+    <string name="pc_steam_native_refresh_session">刷新會話</string>
+    <string name="pc_steam_native_readonly">更新會話需要具有經過驗證的 Steam ID 的可寫入本機條目。本地副本保持獨立。</string>
+    <string name="pc_steam_native_open">在Steam中使用此資料庫</string>
+</resources>

@@ -1,0 +1,4 @@
+<resources>
+    <string name="embedded_wallet_detail_title">Informasi dompet</string>
+    <string name="embedded_wallet_detail_export_failed">Tidak dapat menyimpan lampiran. Silakan coba lagi.</string>
+</resources>

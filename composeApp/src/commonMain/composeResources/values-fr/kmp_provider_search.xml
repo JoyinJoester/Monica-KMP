@@ -1,0 +1,9 @@
+<resources>
+    <string name="providers_search_all">Rechercher les coffres-forts connectés</string>
+    <string name="providers_search_locked">Déverrouillez cette source avant de rechercher</string>
+    <string name="providers_search_unavailable">Cette source n'est pas disponible</string>
+    <string name="providers_search_reauthenticate">Ré-authentifier cette source avant de l'utiliser</string>
+    <string name="providers_search_protected">Les éléments protégés nécessitent leur propre confirmation</string>
+    <string name="providers_search_local">Coffre-fort local</string>
+    <string name="providers_search_empty">Aucun élément correspondant dans les sources consultables</string>
+</resources>

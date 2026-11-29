@@ -1,0 +1,11 @@
+<resources>
+    <string name="embedded_wallet_copy_card">Kartı kopyala</string>
+    <string name="embedded_wallet_copy_document">Belgeyi kopyala</string>
+    <string name="embedded_wallet_copy_card_search">Kartları, bankaları veya son rakamları arayın</string>
+    <string name="embedded_wallet_copy_results">Sonuçlar: %1$d</string>
+    <string name="embedded_wallet_copy_local">Monica yerel</string>
+    <string name="embedded_wallet_copy_note">Notu kopyala</string>
+    <string name="embedded_wallet_independent_assets">Bağımsız kopya · %1$d eklentileri</string>
+    <string name="embedded_wallet_copy_existing">Mevcut öğeyi kopyala</string>
+    <string name="embedded_wallet_copy_empty">Kullanılabilir yerel öğe yok</string>
+</resources>

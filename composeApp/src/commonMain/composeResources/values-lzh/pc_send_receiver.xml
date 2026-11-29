@@ -1,0 +1,16 @@
+<resources>
+    <string name="pc_send_email">邮箱之址</string>
+    <string name="pc_send_reveal">顯文</string>
+    <string name="pc_send_file_saved">檔已存</string>
+    <string name="pc_send_receive">接收 发送</string>
+    <string name="pc_send_link">分享链接</string>
+    <string name="pc_send_inspect">检查链接</string>
+    <string name="pc_send_api">API地址</string>
+    <string name="pc_send_identity">身份地址</string>
+    <string name="pc_send_target_review">我认识该服务器并批准这些目的地。</string>
+    <string name="pc_send_counted">打开此共享可能会消耗一次访问权限。不会自动重试。</string>
+    <string name="pc_send_open">开放分享</string>
+    <string name="pc_send_credential">密码或电子邮件代码</string>
+    <string name="pc_send_receive_failed">无法打开或保存共享。检查链接、服务器和访问要求。</string>
+    <string name="pc_send_counted_unknown">该访问可能已被计数。在有意再次打开共享之前关闭此对话框。</string>
+</resources>

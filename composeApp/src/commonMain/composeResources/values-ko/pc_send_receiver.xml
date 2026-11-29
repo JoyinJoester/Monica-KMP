@@ -1,0 +1,16 @@
+<resources>
+    <string name="pc_send_email">이메일 주소</string>
+    <string name="pc_send_reveal">텍스트 표시</string>
+    <string name="pc_send_file_saved">파일을 저장했습니다</string>
+    <string name="pc_send_receive">수신 송신</string>
+    <string name="pc_send_link">링크 공유</string>
+    <string name="pc_send_inspect">링크 확인</string>
+    <string name="pc_send_api">API 주소</string>
+    <string name="pc_send_identity">신원 주소</string>
+    <string name="pc_send_target_review">나는 이 서버를 인식하고 이 대상을 승인합니다.</string>
+    <string name="pc_send_counted">이 공유를 열면 한 번의 액세스가 소모될 수 있습니다. 자동 재시도는 이루어지지 않습니다.</string>
+    <string name="pc_send_open">공유 열기</string>
+    <string name="pc_send_credential">비밀번호 또는 이메일 코드</string>
+    <string name="pc_send_receive_failed">공유를 열거나 저장할 수 없습니다. 링크, 서버 및 액세스 요구 사항을 확인하세요.</string>
+    <string name="pc_send_counted_unknown">이 액세스는 이미 계산되었을 수 있습니다. 의도적으로 공유를 다시 열기 전에 이 대화 상자를 닫으십시오.</string>
+</resources>

@@ -1,0 +1,13 @@
+<resources>
+    <string name="desktop_shortcut_back">رجوع</string>
+    <string name="desktop_shortcuts_title">الإجراءات والاختصارات السريعة</string>
+    <string name="desktop_shortcuts_search">إجراءات البحث أو الاختصارات</string>
+    <string name="desktop_shortcuts_scope">الإجراءات تتبع الصفحة الحالية. لا يزال ترك التغييرات غير المحفوظة يتطلب التأكيد.</string>
+    <string name="desktop_shortcuts_native">حقول النص: Ctrl+C / X / V / A، Ctrl+Z / Y. القوائم: ↑ / ↓، Home / End، Enter، Space، Shift+↑ / ↓، Ctrl+A. القوائم: Shift+F10، ↑ / ↓، Enter، Esc. افتح هذه اللوحة: Ctrl+K، Ctrl+Shift+P أو F1.</string>
+    <string name="desktop_shortcuts_empty">لا توجد إجراءات مطابقة</string>
+    <string name="desktop_shortcuts_unavailable">غير متوفر في هذه الصفحة</string>
+    <string name="desktop_shortcut_search_page">البحث في الصفحة الحالية</string>
+    <string name="desktop_shortcut_next_page">الصفحة التالية</string>
+    <string name="desktop_shortcut_previous_page">الصفحة السابقة</string>
+    <string name="desktop_shortcut_navigation_item">عنصر التنقل %1$d</string>
+</resources>

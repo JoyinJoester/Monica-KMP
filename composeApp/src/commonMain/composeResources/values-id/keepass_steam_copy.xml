@@ -1,0 +1,7 @@
+<resources>
+    <string name="keepass_pc_copy_steam_in">Salin akun Steam ke KeePass</string>
+    <string name="keepass_pc_copy_steam_out">Salin akun Steam ke brankas lokal</string>
+    <string name="keepass_pc_copy_scope">Salin kredensial dan token login Steam. Akun sumber, item tertaut, lampiran, dan pengaturan lainnya dipertahankan.</string>
+    <string name="keepass_pc_copy_atomic">KeePass menerima entri independen baru dengan bidangnya dan lampiran maFile disimpan bersama. Lampiran maFile harus berukuran maksimal 1 MiB.</string>
+    <string name="keepass_pc_copy_failed">Penyalinan gagal. Tinjau sumber dan tujuan saat ini sebelum mencoba lagi.</string>
+</resources>

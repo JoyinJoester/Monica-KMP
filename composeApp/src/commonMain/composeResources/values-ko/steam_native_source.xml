@@ -1,0 +1,9 @@
+<resources>
+    <string name="pc_steam_native_scope">계정은 이 데이터베이스에서 직접 읽습니다. 세션 업데이트는 현재 버전을 확인한 후 원래 항목에만 저장됩니다.</string>
+    <string name="pc_steam_native_stale">소스가 잠겨 있거나 변경되었습니다. 데이터베이스를 다시 열고 소스를 다시 선택하십시오.</string>
+    <string name="pc_steam_native_reload">계정 새로고침</string>
+    <string name="pc_steam_native_checking">계좌 확인 중…</string>
+    <string name="pc_steam_native_refresh_session">세션 새로고침</string>
+    <string name="pc_steam_native_readonly">세션을 업데이트하려면 확인된 Steam ID가 있는 쓰기 가능한 기본 항목이 필요합니다. 로컬 복사본은 별도로 유지됩니다.</string>
+    <string name="pc_steam_native_open">Steam에서 이 데이터베이스를 사용하세요.</string>
+</resources>

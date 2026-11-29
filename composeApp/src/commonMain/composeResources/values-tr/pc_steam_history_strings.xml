@@ -1,0 +1,12 @@
+<resources>
+    <string name="pc_steam_history_title">Steam oturum geçmişi</string>
+    <string name="pc_steam_history_open">Kurtarma noktalarını görüntüle</string>
+    <string name="pc_steam_history_restore_title">Steam oturumunu geri yükle</string>
+    <string name="pc_steam_history_review">Bu sürümü inceleyin</string>
+    <string name="pc_steam_history_confirm">Bu sürümü geri yükle</string>
+    <string name="pc_steam_history_revision">Orijinal revizyon: %1$s</string>
+    <string name="pc_steam_history_message">Orijinal maFile baytlarını geri yüklemeden önce hem tutulan şifrelenmiş dosyaları hem de mevcut öğenin tamamını doğrulayın. Daha sonra yapılan değişiklikler restorasyonu engeller. Orijinal dosyanın SteamID'si olmayabilir. Restorasyon yeni bir değiştirme ve yeni bir kurtarma noktası yaratır.</string>
+    <string name="pc_steam_history_retained">Mevcut geçmişi, diğer alanları ve ekleri saklayın. Kesintiye uğrayan işlemler kurtarma verilerini korur ve daha fazla yazma işleminden önce doğrulama gerektirir.</string>
+    <string name="pc_steam_history_unavailable">Bu sürüm şu anda geri yüklenemez. Artık eşleşmeyebilir, yazma işlemleri duraklatılmış olabilir veya kurtarma kapasitesi dolmuş olabilir. Yeniden denemeden önce geçerli sürümü kapatın ve inceleyin.</string>
+    <string name="pc_steam_history_failed">Geri yükleme doğrulanamadı. Kurtarma verilerini saklayın ve yeniden denemeden önce kaydedilen ilerlemeyi inceleyin.</string>
+</resources>

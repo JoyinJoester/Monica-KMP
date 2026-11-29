@@ -1,0 +1,22 @@
+<resources>
+    <string name="providers_account_security">Sécurité du compte</string>
+    <string name="providers_account_password">Modifier le mot de passe maître</string>
+    <string name="providers_account_delete">Supprimer le compte du serveur</string>
+    <string name="providers_account_new_password">Nouveau mot de passe principal</string>
+    <string name="providers_account_confirm_password">Confirmer le nouveau mot de passe maître</string>
+    <string name="providers_account_iterations">Itérations</string>
+    <string name="providers_account_memory">Mémoire (MiB)</string>
+    <string name="providers_account_parallelism">Parallélisme</string>
+    <string name="providers_account_kdf">Modifier la dérivation de clé</string>
+    <string name="providers_account_algorithm">Algorithme de dérivation de clé</string>
+    <string name="providers_account_delete_identity">Saisissez l'adresse e-mail de ce compte</string>
+    <string name="providers_account_review">Je comprends l'avertissement de récupération et de changement de serveur</string>
+    <string name="providers_account_recovery_note">Avant l'envoi, Monica crée et vérifie une sauvegarde cryptée distincte de ce coffre-fort local. Conservez le mot de passe du coffre-fort local utilisé avant cette modification et exportez le fichier de récupération vers un emplacement indépendant. Les modifications apportées au serveur peuvent déconnecter d’autres clients.</string>
+    <string name="providers_account_delete_note">La suppression du compte serveur est définitive. La copie locale cryptée et le fichier de récupération sont conservés sur cet appareil.</string>
+    <string name="providers_account_paused">L'accès au réseau de ce compte est suspendu. Utilisez l'ancien ou le nouveau mot de passe principal pour vérifier le compte avant de continuer.</string>
+    <string name="providers_account_deleted_local">Le compte du serveur a été supprimé. Cet appareil conserve une copie locale cryptée et son fichier de récupération.</string>
+    <string name="providers_account_recover">Vérifier le compte et reprendre</string>
+    <string name="providers_account_export">Exporter le fichier de récupération crypté</string>
+    <string name="providers_account_unsupported">Les modifications de compte nécessitent un compte personnel pris en charge avec un mot de passe principal et aucune opération non résolue.</string>
+    <string name="providers_account_password_strength">Utilisez au moins 12 caractères et un mot de passe principal fort et distinct.</string>
+</resources>

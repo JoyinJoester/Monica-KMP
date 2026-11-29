@@ -1,0 +1,7 @@
+<resources>
+    <string name="desktop_discard_title">Odrzucić niezapisane zmiany?</string>
+    <string name="desktop_discard_message">Twoje obecne zmiany zostaną odrzucone. Anuluj, aby wrócić do edytora i zapisać je.</string>
+    <string name="desktop_discard_action">Odrzuć i kontynuuj</string>
+    <string name="desktop_close_blocked_title">Proszę poczekać przed zamknięciem</string>
+    <string name="desktop_close_blocked_message">Operacja nadal trwa lub nie można zapisać wersji roboczej notatki. Pozostaw okno otwarte i spróbuj ponownie po zakończeniu operacji.</string>
+</resources>

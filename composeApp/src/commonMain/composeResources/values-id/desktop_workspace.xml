@@ -1,0 +1,7 @@
+<resources>
+    <string name="desktop_discard_title">Buang perubahan yang belum disimpan?</string>
+    <string name="desktop_discard_message">Hasil edit Anda saat ini akan dibuang. Batalkan untuk kembali ke editor dan menyimpannya.</string>
+    <string name="desktop_discard_action">Buang dan lanjutkan</string>
+    <string name="desktop_close_blocked_title">Harap tunggu sebelum tutup</string>
+    <string name="desktop_close_blocked_message">Operasi masih berjalan, atau draf catatan tidak dapat disimpan. Biarkan jendela tetap terbuka dan coba lagi setelah operasi selesai.</string>
+</resources>

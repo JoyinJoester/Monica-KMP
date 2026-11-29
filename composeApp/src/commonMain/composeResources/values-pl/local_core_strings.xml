@@ -1,0 +1,7 @@
+<resources>
+    <string name="local_retry">Ponów</string>
+    <string name="local_item_count">Wpisy: %1$d</string>
+    <string name="local_startup_failed">Nie można odczytać skarbca. Twoje istniejące dane zostały zachowane. Spróbuj ponownie.</string>
+    <string name="local_lock_vault">Zablokuj skarbiec</string>
+    <string name="local_clear_filters">Wyczyść filtry</string>
+</resources>

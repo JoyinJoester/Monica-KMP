@@ -1,0 +1,14 @@
+<resources>
+    <string name="pc_steam_security">계정 보안</string>
+    <string name="pc_steam_login_warning">자신이 시작한 로그인만 승인합니다. 장치, 위치, IP 주소를 확인하세요. QR 링크가 먼저 읽혀집니다. 승인을 위해서는 별도의 검토가 필요합니다.</string>
+    <string name="pc_steam_qr_link">Steam 로그인 QR 링크</string>
+    <string name="pc_steam_inspect_login">로그인 정보 읽기</string>
+    <string name="pc_steam_refresh_logins">보류 중인 로그인 새로 고침</string>
+    <string name="pc_steam_refresh_devices">승인된 기기 새로고침</string>
+    <string name="pc_steam_current_device">이번 세션</string>
+    <string name="pc_steam_first_seen">최초 사용 : %1$s · %2$s</string>
+    <string name="pc_steam_last_seen">마지막 사용: %1$s · %2$s</string>
+    <string name="pc_steam_remove_warning">서버 인증기를 제거하면 이 계정의 모바일 가드 보호가 중단되고 거래가 제한될 수 있습니다. 로컬 복구 자료는 유지됩니다. 계정을 주의 깊게 검토하세요. 불확실한 결과는 다른 조치를 취하기 전에 Steam로 확인해야 합니다.</string>
+    <string name="pc_steam_remove">서버 인증자 제거</string>
+    <string name="pc_steam_minor_amount">%1$d 소액 화폐 단위 · %2$s</string>
+</resources>

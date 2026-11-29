@@ -1,0 +1,9 @@
+<resources>
+    <string name="providers_search_all">搜索连接的保管库</string>
+    <string name="providers_search_locked">搜索前解锁此来源</string>
+    <string name="providers_search_unavailable">该来源不可用</string>
+    <string name="providers_search_reauthenticate">使用此源之前重新验证它</string>
+    <string name="providers_search_protected">受保护的项目需要自己确认</string>
+    <string name="providers_search_local">本地保管库</string>
+    <string name="providers_search_empty">可搜索来源中没有匹配的项目</string>
+</resources>

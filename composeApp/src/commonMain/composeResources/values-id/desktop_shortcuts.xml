@@ -1,0 +1,13 @@
+<resources>
+    <string name="desktop_shortcut_back">Kembali</string>
+    <string name="desktop_shortcuts_title">Tindakan cepat dan pintasan</string>
+    <string name="desktop_shortcuts_search">Tindakan pencarian atau pintasan</string>
+    <string name="desktop_shortcuts_scope">Tindakan mengikuti halaman saat ini. Membiarkan perubahan yang belum disimpan masih memerlukan konfirmasi.</string>
+    <string name="desktop_shortcuts_native">Bidang teks: Ctrl+C / X / V / A, Ctrl+Z / Y. Daftar: ↑ / ↓, Beranda / Akhir, Enter, Spasi, Shift+↑ / ↓, Ctrl+A. Menu: Shift+F10, ↑ / ↓, Enter, Esc. Buka panel ini: Ctrl+K, Ctrl+Shift+P atau F1.</string>
+    <string name="desktop_shortcuts_empty">Tidak ada tindakan yang cocok</string>
+    <string name="desktop_shortcuts_unavailable">Tidak tersedia di halaman ini</string>
+    <string name="desktop_shortcut_search_page">Cari halaman saat ini</string>
+    <string name="desktop_shortcut_next_page">Halaman berikutnya</string>
+    <string name="desktop_shortcut_previous_page">Halaman sebelumnya</string>
+    <string name="desktop_shortcut_navigation_item">Item navigasi %1$d</string>
+</resources>

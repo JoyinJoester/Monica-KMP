@@ -1,0 +1,14 @@
+<resources>
+    <string name="pc_steam_security">أمان الحساب</string>
+    <string name="pc_steam_login_warning">الموافقة على تسجيل الدخول الذي بدأته فقط. تحقق من الجهاز والموقع وعنوان IP. تتم قراءة رابط QR أولاً؛ تتطلب الموافقة مراجعة منفصلة.</string>
+    <string name="pc_steam_qr_link">رابط QR لتسجيل الدخول Steam</string>
+    <string name="pc_steam_inspect_login">اقرأ تفاصيل تسجيل الدخول</string>
+    <string name="pc_steam_refresh_logins">تحديث عمليات تسجيل الدخول المعلقة</string>
+    <string name="pc_steam_refresh_devices">تحديث الأجهزة المعتمدة</string>
+    <string name="pc_steam_current_device">هذه الجلسة</string>
+    <string name="pc_steam_first_seen">أول استخدام: %1$s · %2$s</string>
+    <string name="pc_steam_last_seen">آخر استخدام: %1$s · %2$s</string>
+    <string name="pc_steam_remove_warning">تؤدي إزالة أداة مصادقة الخادم إلى إيقاف حماية Mobile Guard لهذا الحساب وقد تقيد التداول. يتم الاحتفاظ بمواد الاسترداد المحلية. قم بمراجعة الحساب بعناية؛ يجب التحقق من النتيجة غير المؤكدة باستخدام Steam قبل إجراء آخر.</string>
+    <string name="pc_steam_remove">قم بإزالة مصادق الخادم</string>
+    <string name="pc_steam_minor_amount">%1$d وحدات العملة الثانوية · %2$s</string>
+</resources>

@@ -1,0 +1,16 @@
+<resources>
+    <string name="kmp_security_weak">弱密码</string>
+    <string name="kmp_security_stale">密码未更新</string>
+    <string name="kmp_security_http">HTTP 网站</string>
+    <string name="kmp_security_weak_description">使用具有不同字符的长且唯一的密码。</string>
+    <string name="kmp_security_reused_description">同一密码被多个账户使用。</string>
+    <string name="kmp_security_stale_description">这些密码至少一年没有更新。</string>
+    <string name="kmp_security_http_description">这些帐户包括使用未加密 HTTP 的网站。</string>
+    <string name="kmp_security_scope">解锁金库·%1$d密码帐户</string>
+    <string name="kmp_security_scope_description">检查加载的保管库中的活动密码帐户。已存档和已删除的条目不包括在内。</string>
+    <string name="kmp_security_distribution">有风险的账户</string>
+    <string name="kmp_security_distribution_counts">需要关注：%1$d · 未发现风险：%2$d</string>
+    <string name="kmp_security_category_empty">没有帐户有此风险。</string>
+    <string name="kmp_security_no_passwords">没有密码可供分析</string>
+    <string name="kmp_security_summary_description">检查弱密码、重用密码、旧密码以及HTTP网站</string>
+</resources>

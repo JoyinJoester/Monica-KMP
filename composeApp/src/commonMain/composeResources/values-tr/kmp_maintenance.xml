@@ -1,0 +1,35 @@
+<resources>
+    <string name="kmp_sync_field_notes">Notlar</string>
+    <string name="kmp_sync_field_fields">Özel alanlar</string>
+    <string name="kmp_sync_field_history">Geçmiş</string>
+    <string name="kmp_sync_field_attachments">Ekler</string>
+    <string name="kmp_maintenance_title">Yerel bakım ve kurtarma</string>
+    <string name="kmp_sync_review">WebDAV senkronizasyonunu gözden geçirin</string>
+    <string name="kmp_dedup_review">Yinelenen projeleri inceleyin</string>
+    <string name="kmp_recovery_review">Seçici kurtarmayı gözden geçirin</string>
+    <string name="kmp_maintenance_failed">İşlem reddedildi veya başarısız oldu. Orijinal kurtarma kanıtları korunur. Kapatın ve tekrar önizleyin.</string>
+    <string name="kmp_dedup_scope">Yalnızca bağımsız yerel parola projeleri analiz edilir. Tutulan tek bir proje, bir adayın desteklenen tüm alanlarını, geçmişini ve eklerini içermelidir. Bağlantılı, gruplandırılmış, harici, bilinmeyen ve Geçiş Anahtarı projeleri korunur.</string>
+    <string name="kmp_dedup_warning">Analiz kopyaları kaçırabilir veya yanlış sınıflandırabilir. Bağımsız bir yedekleme kaydedin ve her seçimi inceleyin. Yalnızca seçilen adaylar, şifrelenmiş kurtarma noktası doğrulandıktan sonra Çöp Kutusu'na taşınır.</string>
+    <string name="kmp_dedup_analyze">Salt okunur analiz</string>
+    <string name="kmp_recovery_points">Şifrelenmiş kurtarma noktaları</string>
+    <string name="kmp_maintenance_empty">Görüntülenecek öğe yok</string>
+    <string name="kmp_sync_scope">Uzak eklemeleri veya değiştirmeleri açıkça seçin. Seçilmeyen öğeler ve uzaktan ihmaller, yerel verileri değiştirmeden bırakır. Silinen uzak öğeler seçim gerektirir. Yalnızca aynı kasa kopyaları; bağlantılar, ayarlar, Şifreler, gruplandırılmış veya bilinmeyen içerik ve etkin taslaklar hariç tutulur.</string>
+    <string name="kmp_recovery_scope">Bu işlem geri yüklenebildiği için yalnızca değişmeyen kayıtlar. Daha sonra yapılan düzenlemeler korunur. Burada seçilen eklenen kayıtlar yerel olarak kaldırılır; diğer kayıtlar önceki değerlerine döner. Kurtarma dosyaları kullanılabilir durumda kalır.</string>
+    <string name="kmp_maintenance_retained">Bu kapsamın dışında tutuldu: %1$d</string>
+    <string name="kmp_sync_add">Uzaktan ekleme — içe aktarmayı seçin</string>
+    <string name="kmp_sync_conflict">Farklı içerik — uzaktan kumandayı seçin; aksi takdirde yerel kal</string>
+    <string name="kmp_sync_delete">Uzaktan silme — yerel öğeyi Çöp Kutusu'na taşımak için seçin</string>
+    <string name="kmp_dedup_candidate">Seçilen aday Çöp Kutusu'na taşınıyor</string>
+    <string name="kmp_dedup_keeper">Tut: %1$s</string>
+    <string name="kmp_recovery_available">Değişmedi — kurtarmaya uygun</string>
+    <string name="kmp_recovery_changed">Daha sonra yapılan değişiklikler korundu — kurtarma devre dışı</string>
+    <string name="kmp_maintenance_reviewed">Seçilen değişiklikleri ve kurtarma koşullarını inceledim.</string>
+    <string name="kmp_sync_apply">Yerel birleştirmeyi onayla</string>
+    <string name="kmp_dedup_apply">Çöp Kutusuna taşımayı onaylayın</string>
+    <string name="kmp_recovery_apply">Seçilen kurtarmayı onayla</string>
+    <string name="kmp_sync_publish">Şifrelenmiş senkronizasyon sürümünü yayınla</string>
+    <string name="kmp_sync_publish_scope">Bu WebDAV klasöründe değişmez, şifrelenmiş bir sürüm yayınlayın. Diğer cihazı aynı KMP yedeklemesinden başlatın, ardından bu sürümü seçin ve değişiklikleri inceleyin. Mevcut uzak dosyalar korunur. Yalnızca yerel kayıtlar; bağlantılar, ayarlar, Şifreler, gruplandırılmış veya bilinmeyen içerik ve etkin taslaklar hariç tutulur.</string>
+    <string name="kmp_sync_field_account">Hesap / şifre</string>
+    <string name="kmp_sync_field_website">Siteler / uygulamalar</string>
+    <string name="kmp_sync_field_other">Diğer özellikler</string>
+</resources>

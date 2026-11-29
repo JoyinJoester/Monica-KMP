@@ -1,0 +1,7 @@
+<resources>
+    <string name="local_retry">Riprova</string>
+    <string name="local_item_count">%1$d articoli</string>
+    <string name="local_startup_failed">Impossibile leggere il vault. I tuoi dati esistenti sono stati conservati. Per favore riprova.</string>
+    <string name="local_lock_vault">Bloccare la cassaforte</string>
+    <string name="local_clear_filters">Cancella filtri</string>
+</resources>

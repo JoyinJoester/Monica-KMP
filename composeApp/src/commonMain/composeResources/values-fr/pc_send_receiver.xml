@@ -1,0 +1,16 @@
+<resources>
+    <string name="pc_send_email">Adresse e-mail</string>
+    <string name="pc_send_reveal">Afficher le texte</string>
+    <string name="pc_send_file_saved">Fichier enregistré</string>
+    <string name="pc_send_receive">Réception Envoi</string>
+    <string name="pc_send_link">Partager le lien</string>
+    <string name="pc_send_inspect">Vérifier le lien</string>
+    <string name="pc_send_api">Adresse API</string>
+    <string name="pc_send_identity">Adresse d'identité</string>
+    <string name="pc_send_target_review">Je reconnais ce serveur et approuve ces destinations.</string>
+    <string name="pc_send_counted">L'ouverture de ce partage peut consommer un accès. Aucune nouvelle tentative automatique ne sera effectuée.</string>
+    <string name="pc_send_open">Ouvrir le partage</string>
+    <string name="pc_send_credential">Mot de passe ou code email</string>
+    <string name="pc_send_receive_failed">Le partage n'a pas pu être ouvert ou enregistré. Vérifiez le lien, le serveur et les conditions d'accès.</string>
+    <string name="pc_send_counted_unknown">Cet accès a peut-être déjà été comptabilisé. Fermez cette boîte de dialogue avant de rouvrir délibérément le partage.</string>
+</resources>

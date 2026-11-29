@@ -1,0 +1,26 @@
+<resources>
+    <string name="pc_steam_session_review_title">Aggiorna la sessione Steam</string>
+    <string name="pc_steam_session_review_message">Verificare una copia di ripristino crittografata del maFile originale, caricare e verificare la nuova sessione, quindi rimuovere il vecchio allegato. Gli altri campi e allegati vengono conservati. In caso di interruzione conservare la ricevuta e verificare l'operazione prima di ulteriori scritture.</string>
+    <string name="pc_steam_session_confirm">Conferma aggiornamento sessione</string>
+    <string name="pc_steam_session_progress_title">Aggiornamento maFile originale</string>
+    <string name="pc_steam_session_preparing">Verifica della copia di ripristino originale…</string>
+    <string name="pc_steam_session_uploading">Caricamento e verifica del nuovo allegato…</string>
+    <string name="pc_steam_session_ready">Nuovo allegato verificato; preparandosi a rimuovere l'originale...</string>
+    <string name="pc_steam_session_removing">Rimozione dell'allegato originale…</string>
+    <string name="pc_steam_session_verifying">Verifica dell'elemento finale…</string>
+    <string name="pc_steam_session_interruption_message">La chiusura annulla questo tentativo e conserva tutti i progressi salvati. Una richiesta inviata potrebbe ancora finire sul server; verificarne lo stato prima di continuare.</string>
+    <string name="pc_steam_session_keep_progress">Chiudi e mantieni i progressi</string>
+    <string name="pc_steam_session_source_ready">Vault Bitwarden originale · Aggiornamenti della sessione di revisione per elementi scrivibili.</string>
+    <string name="pc_steam_recovery_title">Ripristino della sessione Steam</string>
+    <string name="pc_steam_recovery_open">Rivedi i progressi salvati</string>
+    <string name="pc_steam_recovery_reconcile">Verificare questa operazione</string>
+    <string name="pc_steam_recovery_continue">Continuare a rimuovere il vecchio allegato</string>
+    <string name="pc_steam_recovery_message">Verificare il nuovo allegato salvato e l'elemento completo sul server. Questo controllo non ripete l'assegnazione, il caricamento o una rimozione incerta. La copia di ripristino crittografata e il blocco in scrittura rimangono finché il risultato non viene verificato.</string>
+    <string name="pc_steam_recovery_continue_message">Dopo la verifica, confermare la rimozione dell'allegato originale di questa operazione. Gli altri campi e allegati vengono conservati. Una richiesta già inoltrata non viene mai ripetuta.</string>
+    <string name="pc_steam_recovery_unresolved">Il risultato è ancora irrisolto. Conserva la copia di ripristino e verifica nuovamente; le altre scritture rimangono in pausa.</string>
+    <string name="pc_steam_recovery_uploading">Carica il risultato in attesa di verifica</string>
+    <string name="pc_steam_recovery_ready">Nuovo allegato verificato; old attachment retained</string>
+    <string name="pc_steam_recovery_removing">Rimozione inviata; risultato in attesa di verifica</string>
+    <string name="pc_steam_recovery_removed">Original removed; elemento finale in attesa di verifica</string>
+    <string name="pc_steam_recovery_verified">Articolo finale verificato; saving the receipt</string>
+</resources>

@@ -1,0 +1,11 @@
+<resources>
+    <string name="embedded_wallet_copy_card">복사카드</string>
+    <string name="embedded_wallet_copy_document">문서 복사</string>
+    <string name="embedded_wallet_copy_card_search">카드, 은행 또는 끝자리 검색</string>
+    <string name="embedded_wallet_copy_results">결과: %1$d</string>
+    <string name="embedded_wallet_copy_local">Monica 로컬</string>
+    <string name="embedded_wallet_copy_note">메모 복사</string>
+    <string name="embedded_wallet_independent_assets">독립 사본 · %1$d 첨부 파일</string>
+    <string name="embedded_wallet_copy_existing">기존 아이템 복사</string>
+    <string name="embedded_wallet_copy_empty">사용 가능한 지역 품목이 없습니다.</string>
+</resources>

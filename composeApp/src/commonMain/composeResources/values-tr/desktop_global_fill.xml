@@ -1,0 +1,35 @@
+<resources>
+    <string name="global_fill_close">Kapat</string>
+    <string name="global_fill_unlock">Monica'nın kilidini açın</string>
+    <string name="global_fill_target">Hedef: %1$s</string>
+    <string name="global_fill_search">Hesapları arayın</string>
+    <string name="global_fill_unnamed">Adsız hesap</string>
+    <string name="global_fill_username">Kullanıcı adı</string>
+    <string name="global_fill_password">Şifre</string>
+    <string name="global_fill_open_monica">Monica'yu açın</string>
+    <string name="global_fill_title">Küresel doldurma</string>
+    <string name="global_fill_shortcut">Kısayol</string>
+    <string name="global_fill_shortcut_hint">Ctrl+Alt+Boşluk gibi bir kombinasyon girin. Bir çakışma önceki çalışma kısayolunu korur.</string>
+    <string name="global_fill_shortcut_invalid">Bu kısayol geçersiz veya Windows tarafından ayrılmış.</string>
+    <string name="global_fill_apply">Uygula</string>
+    <string name="global_fill_locked">Bir hesap seçmeden önce Monica'nin kilidini açın.</string>
+    <string name="global_fill_no_target">Hedef alana odaklanın ve kısayolu çağırın. Desteklenen harici hedef bulunamadı.</string>
+    <string name="global_fill_choose_field">Neyin doldurulacağını seçin</string>
+    <string name="global_fill_keyboard_permission">Bu hedef alana klavye girişine izin ver</string>
+    <string name="global_fill_login">Giriş formunu doldurun</string>
+    <string name="global_fill_otp">Mevcut OTP</string>
+    <string name="global_fill_no_submit">Yalnızca seçilen alanlar gönderilir. Form hiçbir zaman otomatik olarak gönderilmez.</string>
+    <string name="global_fill_unsupported">Bu alan veya OTP türü desteklenmiyor. Desteklenen bir alana odaklanın ve global dolguyu tekrar çağırın.</string>
+    <string name="global_fill_stale">Hedef değişti veya süresi doldu. İstenilen alana odaklanın ve global dolguyu tekrar çağırın.</string>
+    <string name="global_fill_partial">Seçilen alanlar değişmiş olabilir ve tamamlanma onaylanmamıştır. Tekrar denemeden önce hedefi kontrol edin.</string>
+    <string name="global_fill_failed">İşlem başarısız oldu ve seçilen alanlar değişmiş olabilir. Tekrar denemeden önce hedefi kontrol edin.</string>
+    <string name="global_fill_timeout">İşlem zaman aşımına uğradı ve seçilen alanlar değişmiş olabilir. Tekrar denemeden önce hedefi kontrol edin.</string>
+    <string name="global_fill_shortcut_conflict">Başka bir uygulama bu kısayolu kullanıyor. Önceki çalışma kısayolu hâlâ etkindir.</string>
+    <string name="global_fill_shortcut_unavailable">Windows genel bir kısayolu kaydedemedi.</string>
+    <string name="global_fill_shortcut_save_failed">Kısayol bu oturum için çalışıyor ancak tercihi kaydedilemedi.</string>
+    <string name="global_fill_lock">Kasayı kilitle</string>
+    <string name="global_fill_exit">Monica'den çık</string>
+    <string name="global_fill_placement">Doldurma penceresi konumu</string>
+    <string name="global_fill_floating">Kayan · taşımak için başlığı sürükleyin</string>
+    <string name="global_fill_fixed">Sabit · sağ alt</string>
+</resources>

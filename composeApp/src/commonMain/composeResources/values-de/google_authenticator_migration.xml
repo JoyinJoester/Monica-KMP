@@ -1,0 +1,19 @@
+<resources>
+    <string name="totp_migration_review_title">Authentifikatoren importieren</string>
+    <string name="totp_migration_review_summary">%1$d-Authentifikatoren gefunden · %2$d ausgewählt</string>
+    <string name="totp_migration_import_selected">%1$d importieren</string>
+    <string name="totp_migration_totp_parameters">%1$s · %2$s · %3$d Ziffern · %4$ds</string>
+    <string name="totp_migration_hotp_parameters">%1$s · %2$s · %3$d Ziffern · Zähler %4$d</string>
+    <string name="totp_migration_existing_item">Existiert bereits: %1$s. Manuell auswählen, um eine weitere Kopie zu importieren.</string>
+    <string name="totp_migration_batch_duplicate">Doppelter Eintrag in diesem QR-Code</string>
+    <string name="totp_migration_error_invalid">Dieser Google Authenticator-Migrationscode QR ist ungültig oder unvollständig.</string>
+    <string name="totp_migration_error_too_large">Dieser Migrationscode QR enthält zu viele Daten.</string>
+    <string name="totp_migration_error_multiple_qr">Dieser Export enthält mehrere QR-Codes. Importieren Sie jeweils einen vollständigen Einzel-QR-Export.</string>
+    <string name="totp_migration_error_version">Dieses Google-Authentifikator-Migrationsformat wird noch nicht unterstützt.</string>
+    <string name="totp_migration_error_parameters">Die Migration enthält einen nicht unterstützten Algorithmus, eine nicht unterstützte Codelänge oder einen nicht unterstützten Authentifikatortyp.</string>
+    <string name="totp_migration_error_missing_name">Ein Authentifikator in dieser Migration hat keinen Kontonamen.</string>
+    <string name="google_migration_save_failed">Der Import konnte nicht abgeschlossen werden. Überprüfen Sie die Auswahl und versuchen Sie es erneut.</string>
+    <string name="google_migration_review_changed">Die gespeicherten Authentifikatoren haben sich geändert. Überprüfen Sie die aktualisierten Duplikate und bestätigen Sie erneut.</string>
+    <string name="google_migration_imported">Importierte %1$d-Authentifikatoren.</string>
+    <string name="google_migration_uri_help">Fügen Sie einen otpauth://-Link oder einen Google Authenticator otpauth-migration://-Export ein.</string>
+</resources>

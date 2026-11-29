@@ -1,0 +1,15 @@
+<resources>
+    <string name="pc_send_edit">Düzenle Gönder</string>
+    <string name="pc_send_password_remove">Erişim şifresini kaldır</string>
+    <string name="pc_send_pending">“%1$s” için son gönderim onaylanmadı. Başka bir değişiklik yapmadan önce sunucuyu yenileyin ve inceleyin. Eksik bir dosya gönderiminin sunucuda kaldırılması gerekebilir.</string>
+    <string name="pc_send_review">Sunucu sonucunu kontrol ettim</string>
+    <string name="pc_send_review_confirm">Bu gönderim çözümlensin mi?</string>
+    <string name="pc_send_review_warning">Bu, incelemenizi kaydeder ve yeni değişiklikleri etkinleştirir. Önceki işlemin başarılı olduğunu yeniden denemez, geri almaz veya kanıtlamaz. Hala ihtiyacınız olan herhangi bir sunucu öğesini saklayın.</string>
+    <string name="pc_send_renew">Günler boyunca yenile (1–30, boş alan geçerli tarihleri tutar)</string>
+    <string name="pc_send_password_keep">Erişim şifresini sakla</string>
+    <string name="pc_send_password_replace">Erişim şifresini değiştirin</string>
+    <string name="pc_send_failed">İşlem onaylanamadı. Yerel kayıtlarınız saklanır. Bağlantıyı kontrol edin ve yeniden denemeden önce yenileyin.</string>
+    <string name="pc_send_completed">İşlem tamamlandı</string>
+    <string name="pc_send_enable_navigation">Gezinme ayarlarında Gönder'i göster</string>
+    <string name="pc_send_use_account">%1$s · %2$s Kullan</string>
+</resources>

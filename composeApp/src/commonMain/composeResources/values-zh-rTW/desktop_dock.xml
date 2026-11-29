@@ -1,0 +1,9 @@
+<resources>
+    <string name="dock_done">完成</string>
+    <string name="dock_hidden">已隱藏</string>
+    <string name="dock_edit">編輯碼頭</string>
+    <string name="dock_hide">從 Dock 隱藏</string>
+    <string name="dock_add">加入Dock</string>
+    <string name="dock_hidden_empty">拖至此處隱藏</string>
+    <string name="dock_hide_item">從 Dock 隱藏 %1$s</string>
+</resources>

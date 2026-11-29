@@ -1,0 +1,22 @@
+<resources>
+    <string name="providers_account_security">Sicurezza account</string>
+    <string name="providers_account_password">Cambia password principale</string>
+    <string name="providers_account_delete">Elimina account sul server</string>
+    <string name="providers_account_new_password">Nuova password master</string>
+    <string name="providers_account_confirm_password">Conferma nuova password principale</string>
+    <string name="providers_account_iterations">Iterazioni</string>
+    <string name="providers_account_memory">Memoria (MiB)</string>
+    <string name="providers_account_parallelism">Parallelismo</string>
+    <string name="providers_account_kdf">Modifica la derivazione della chiave</string>
+    <string name="providers_account_algorithm">Algoritmo di derivazione della chiave</string>
+    <string name="providers_account_delete_identity">Digita l'indirizzo email di questo account</string>
+    <string name="providers_account_review">Ho compreso l'avviso di ripristino e modifica del server</string>
+    <string name="providers_account_recovery_note">Prima dell'invio, Monica crea e verifica un backup crittografato separato di questo deposito locale. Conserva la password del vault locale utilizzata prima di questa modifica ed esporta il file di ripristino in una posizione indipendente. Le modifiche al server potrebbero disconnettere altri client.</string>
+    <string name="providers_account_delete_note">L'eliminazione dell'account del server è permanente. La copia locale crittografata e il file di ripristino vengono conservati su questo dispositivo.</string>
+    <string name="providers_account_paused">L'accesso alla rete di questo account è sospeso. Utilizza la vecchia o la nuova password principale per verificare l'account prima di continuare.</string>
+    <string name="providers_account_deleted_local">L'account del server è stato eliminato. Questo dispositivo conserva una copia locale crittografata e il relativo file di ripristino.</string>
+    <string name="providers_account_recover">Verifica l'account e riprendi</string>
+    <string name="providers_account_export">Esporta il file di ripristino crittografato</string>
+    <string name="providers_account_unsupported">Le modifiche all'account richiedono un account personale supportato con una password principale e nessuna operazione irrisolta.</string>
+    <string name="providers_account_password_strength">Utilizzare almeno 12 caratteri e una password principale complessa e distinta.</string>
+</resources>

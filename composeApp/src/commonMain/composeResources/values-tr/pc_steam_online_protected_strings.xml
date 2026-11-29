@@ -1,0 +1,8 @@
+<resources>
+    <string name="pc_steam_online_read_title">Korumalı Steam hesabı</string>
+    <string name="pc_steam_online_read_scope">Bu hesaba iki dakika süreyle çevrimiçi erişime izin verin. Bu sayfadan ayrılmak, kaynak değiştirmek veya arka plana gitmek erişimi sonlandırır.</string>
+    <string name="pc_steam_online_read_open">Bu hesabı aç</string>
+    <string name="pc_steam_online_read_remaining">Geçici çevrimiçi erişim · %1$d saniye kaldı</string>
+    <string name="pc_steam_online_read_end">Geçici erişimi sonlandır</string>
+    <string name="pc_steam_online_write_password">Bir oturumun kaydedilmesi, yeni bir Bitwarden ana parola onayı gerektirir. Bu okuma yetkisi maFile'ın değiştirilmesine izin vermez.</string>
+</resources>

@@ -1,0 +1,35 @@
+<resources>
+    <string name="global_fill_close">Fechar</string>
+    <string name="global_fill_unlock">Desbloqueie Monica</string>
+    <string name="global_fill_target">Destino: %1$s</string>
+    <string name="global_fill_search">Pesquisar contas</string>
+    <string name="global_fill_unnamed">Conta sem nome</string>
+    <string name="global_fill_username">Nome de usuário</string>
+    <string name="global_fill_password">Senha</string>
+    <string name="global_fill_open_monica">Abrir Monica</string>
+    <string name="global_fill_title">Preenchimento global</string>
+    <string name="global_fill_shortcut">Atalho</string>
+    <string name="global_fill_shortcut_hint">Insira uma combinação como Ctrl+Alt+Espaço. Um conflito mantém o atalho anterior funcionando.</string>
+    <string name="global_fill_shortcut_invalid">Este atalho é inválido ou reservado pelo Windows.</string>
+    <string name="global_fill_apply">Aplicar</string>
+    <string name="global_fill_locked">Desbloqueie Monica antes de escolher uma conta.</string>
+    <string name="global_fill_no_target">Foque o campo de destino e invoque o atalho. Nenhum destino externo compatível foi encontrado.</string>
+    <string name="global_fill_choose_field">Escolha o que preencher</string>
+    <string name="global_fill_keyboard_permission">Permitir entrada do teclado neste campo de destino</string>
+    <string name="global_fill_login">Preencha o formulário de login</string>
+    <string name="global_fill_otp">OTP atual</string>
+    <string name="global_fill_no_submit">Somente os campos selecionados são enviados. O formulário nunca é enviado automaticamente.</string>
+    <string name="global_fill_unsupported">Este campo ou tipo OTP não é suportado. Foque um campo suportado e invoque o preenchimento global novamente.</string>
+    <string name="global_fill_stale">O alvo mudou ou expirou. Foque o campo pretendido e invoque o preenchimento global novamente.</string>
+    <string name="global_fill_partial">Os campos selecionados podem ter sido alterados e o preenchimento não foi confirmado. Verifique o alvo antes de tentar novamente.</string>
+    <string name="global_fill_failed">A operação falhou e os campos selecionados podem ter sido alterados. Verifique o alvo antes de tentar novamente.</string>
+    <string name="global_fill_timeout">A operação expirou e os campos selecionados podem ter sido alterados. Verifique o alvo antes de tentar novamente.</string>
+    <string name="global_fill_shortcut_conflict">Outro aplicativo usa este atalho. O atalho de trabalho anterior ainda está ativo.</string>
+    <string name="global_fill_shortcut_unavailable">O Windows não conseguiu registrar um atalho global.</string>
+    <string name="global_fill_shortcut_save_failed">O atalho funciona para esta sessão, mas não foi possível salvar sua preferência.</string>
+    <string name="global_fill_lock">Bloquear cofre</string>
+    <string name="global_fill_exit">Sair Monica</string>
+    <string name="global_fill_placement">Preencher posição da janela</string>
+    <string name="global_fill_floating">Flutuante · arraste o título para mover</string>
+    <string name="global_fill_fixed">Fixa · canto inferior direito</string>
+</resources>

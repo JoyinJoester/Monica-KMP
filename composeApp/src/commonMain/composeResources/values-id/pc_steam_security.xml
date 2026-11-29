@@ -1,0 +1,14 @@
+<resources>
+    <string name="pc_steam_security">Keamanan akun</string>
+    <string name="pc_steam_login_warning">Hanya menyetujui login yang Anda mulai. Periksa perangkat, lokasi, dan alamat IP. Tautan QR dibaca terlebih dahulu; persetujuan memerlukan tinjauan terpisah.</string>
+    <string name="pc_steam_qr_link">Tautan QR masuk Steam</string>
+    <string name="pc_steam_inspect_login">Baca detail login</string>
+    <string name="pc_steam_refresh_logins">Segarkan login yang tertunda</string>
+    <string name="pc_steam_refresh_devices">Segarkan perangkat resmi</string>
+    <string name="pc_steam_current_device">Sesi ini</string>
+    <string name="pc_steam_first_seen">Pertama kali digunakan: %1$s · %2$s</string>
+    <string name="pc_steam_last_seen">Terakhir digunakan: %1$s · %2$s</string>
+    <string name="pc_steam_remove_warning">Menghapus pengautentikasi server akan menghentikan perlindungan Penjaga seluler akun ini dan mungkin membatasi perdagangan. Materi pemulihan lokal dipertahankan. Tinjau akun tersebut dengan cermat; hasil yang tidak pasti harus diperiksa dengan Steam sebelum tindakan lainnya.</string>
+    <string name="pc_steam_remove">Hapus pengautentikasi server</string>
+    <string name="pc_steam_minor_amount">Unit mata uang kecil %1$d · %2$s</string>
+</resources>

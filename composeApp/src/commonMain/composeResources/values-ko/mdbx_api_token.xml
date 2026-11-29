@@ -1,0 +1,14 @@
+<resources>
+    <string name="mdbx_pc_token_fields">사용자 정의 필드</string>
+    <string name="mdbx_pc_token_add_field">필드 추가</string>
+    <string name="mdbx_pc_token_add">새로운 API 토큰</string>
+    <string name="mdbx_pc_token_edit">API 토큰 편집</string>
+    <string name="mdbx_pc_token_unknown">이 토큰 형식은 읽기 전용입니다. 원본 데이터는 유지됩니다.</string>
+    <string name="mdbx_pc_token_endpoint">API 주소</string>
+    <string name="mdbx_pc_token_validation">공급자와 토큰을 입력하세요. 선택적 API 주소는 내장된 자격 증명이 없는 HTTP 또는 HTTPS URL여야 합니다.</string>
+    <string name="mdbx_pc_token_field_value">값</string>
+    <string name="mdbx_pc_token_protected">이 값을 보호하세요</string>
+    <string name="mdbx_pc_token_import">JSON 가져오기</string>
+    <string name="mdbx_pc_token_discard">저장되지 않은 변경사항을 삭제하시겠습니까?</string>
+    <string name="mdbx_pc_token_discard_action">변경 사항 취소</string>
+</resources>

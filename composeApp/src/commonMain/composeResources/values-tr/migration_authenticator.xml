@@ -1,0 +1,16 @@
+<resources>
+    <string name="migration_auth_add_content">İçerik ekle</string>
+    <string name="migration_auth_select">Seç</string>
+    <string name="migration_auth_content_details">İçerik ayrıntıları</string>
+    <string name="migration_auth_list_layout">Liste düzeni</string>
+    <string name="migration_auth_tile_layout">Döşeme düzeni</string>
+    <string name="migration_auth_delete_message">%1$d kimlik doğrulayıcı(lar)ı Çöp Kutusuna taşınsın mı?</string>
+    <string name="migration_auth_bound_delete">Bu kimlik doğrulayıcılar şifrelere bağlıdır. Bunları silmek, kodlarını kimlik doğrulayıcı listesinden kaldırır. Bağlı şifre kayıtları kalır: %1$s</string>
+    <string name="migration_auth_passkey_delete">%1$d yerel geçiş anahtarı kayıtları kalıcı olarak silinsin mi? Devam etmek için ana şifrenizi doğrulayın.</string>
+    <string name="migration_auth_encrypted_mafile">Şifrelenmiş maDosyası</string>
+    <string name="migration_auth_mafile_help">maFile'ı ve ardından onun manifest.json'unu seçin. Orijinal SDA şifresini girin.</string>
+    <string name="migration_auth_export_mafile">maDosyasını Dışa Aktar</string>
+    <string name="migration_auth_export_warning">MaFile, paylaşılan sırrı ve içe aktarılan kurtarma veya oturum kimlik bilgilerini içerir. Güvenli bir şekilde saklayın.</string>
+    <string name="migration_auth_storage_material">Özel anahtar depolama, içe aktarılan kayda bağlıdır. Sistem geçiş anahtarı kaydı ve imzalama bu yapıda kullanılamaz.</string>
+    <string name="migration_auth_qr_failed">Bu QR kodu oluşturulamadı.</string>
+</resources>

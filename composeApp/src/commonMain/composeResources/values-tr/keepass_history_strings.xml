@@ -1,0 +1,9 @@
+<resources>
+    <string name="kp_history_field_count">%1$d alanları</string>
+    <string name="kp_history_saved_versions">Kaydedilen sürümler (%1$d)</string>
+    <string name="kp_history_time_unknown">Değişiklik zamanı mevcut değil</string>
+    <string name="kp_history_preview">Kaydedilmiş bir sürümü görüntüleme</string>
+    <string name="kp_history_delete">Kaydedilen sürümü sil</string>
+    <string name="kp_history_restore_message">Bu kayıtlı sürüm geri yüklensin mi? Geçerli giriş, geri yüklemeden önce geçmişe kaydedilir. Veritabanı geçmişi sınırları hâlâ geçerlidir.</string>
+    <string name="kp_history_delete_message">Yalnızca bu kayıtlı sürüm silinsin mi? Geçerli giriş korunur.</string>
+</resources>

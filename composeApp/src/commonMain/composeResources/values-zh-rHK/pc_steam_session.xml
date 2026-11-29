@@ -1,0 +1,4 @@
+<resources>
+    <string name="pc_steam_refresh_session">刷新會話</string>
+    <string name="pc_steam_refresh_session_failed">會話刷新失敗。如果會話已過期，請重新登入。</string>
+</resources>

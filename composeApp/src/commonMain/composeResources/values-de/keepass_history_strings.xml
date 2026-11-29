@@ -1,0 +1,9 @@
+<resources>
+    <string name="kp_history_field_count">%1$d Felder</string>
+    <string name="kp_history_saved_versions">Gespeicherte Versionen (%1$d)</string>
+    <string name="kp_history_time_unknown">Änderungszeit nicht verfügbar</string>
+    <string name="kp_history_preview">Anzeigen einer gespeicherten Version</string>
+    <string name="kp_history_delete">Gespeicherte Version löschen</string>
+    <string name="kp_history_restore_message">Diese gespeicherte Version wiederherstellen? Der aktuelle Eintrag wird vor der Wiederherstellung im Verlauf gespeichert. Es gelten weiterhin Beschränkungen für den Datenbankverlauf.</string>
+    <string name="kp_history_delete_message">Nur diese gespeicherte Version löschen? Der aktuelle Eintrag bleibt erhalten.</string>
+</resources>

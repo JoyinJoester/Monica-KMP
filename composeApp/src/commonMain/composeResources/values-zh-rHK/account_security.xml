@@ -1,0 +1,22 @@
+<resources>
+    <string name="providers_account_security">帳號安全</string>
+    <string name="providers_account_password">變更主密碼</string>
+    <string name="providers_account_delete">刪除伺服器帳號</string>
+    <string name="providers_account_new_password">新主密碼</string>
+    <string name="providers_account_confirm_password">確認新主密碼</string>
+    <string name="providers_account_iterations">迭代次數</string>
+    <string name="providers_account_memory">記憶體（MiB）</string>
+    <string name="providers_account_parallelism">並行度</string>
+    <string name="providers_account_kdf">更改金鑰派生</string>
+    <string name="providers_account_algorithm">密鑰導出演算法</string>
+    <string name="providers_account_delete_identity">輸入此帳號的電子郵件地址</string>
+    <string name="providers_account_review">我了解復原和伺服器變更警告</string>
+    <string name="providers_account_recovery_note">在發送之前，Monica 會建立並驗證此本機保管庫的單獨加密備份。保留此變更之前使用的本機保管庫密碼，並將復原檔案匯出至獨立位置。伺服器更改可能會導致其他客戶端退出。</string>
+    <string name="providers_account_delete_note">伺服器帳戶刪除是永久性的。加密的本機副本和復原檔案保留在此裝置上。</string>
+    <string name="providers_account_paused">該帳號的網路存取已暫停。在繼續之前，請使用舊的或新的主密碼來驗證帳戶。</string>
+    <string name="providers_account_deleted_local">伺服器帳戶已被刪除。該裝置保留加密的本機副本及其復原檔案。</string>
+    <string name="providers_account_recover">驗證帳戶並恢復</string>
+    <string name="providers_account_export">匯出加密復原文件</string>
+    <string name="providers_account_unsupported">帳戶變更需要具有主密碼且無未解決的操作的受支援的個人帳戶。</string>
+    <string name="providers_account_password_strength">使用至少 12 個字元和一個強而獨特的主密碼。</string>
+</resources>

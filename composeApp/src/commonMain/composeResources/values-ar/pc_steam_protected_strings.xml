@@ -1,0 +1,7 @@
+<resources>
+    <string name="pc_steam_protected_open">عرض كود Steam الحالي</string>
+    <string name="pc_steam_protected_title">رمز الحماية Steam</string>
+    <string name="pc_steam_protected_copy">التحقق من الكود الحالي ونسخه</string>
+    <string name="pc_steam_protected_scope">اقرأ الكود الحالي مرة واحدة. يتطلب النسخ تأكيدًا آخر لكلمة المرور.</string>
+    <string name="pc_steam_protected_expiry">يتم إخفاء الكود عند انتهاء هذه النافذة البالغة 30 ثانية. تحقق من كلمة المرور الخاصة بك لمشاهدتها مرة أخرى.</string>
+</resources>

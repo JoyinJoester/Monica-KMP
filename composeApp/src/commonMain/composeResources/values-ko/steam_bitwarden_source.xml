@@ -1,0 +1,4 @@
+<resources>
+    <string name="pc_steam_bitwarden_scope">Bitwarden에서 표시되고 읽을 수 있는 Steam maFile 첨부 파일을 읽습니다. 보류 중인 업로드, 비밀번호로 보호된 항목 및 지원되지 않는 형식은 제외됩니다.</string>
+    <string name="pc_steam_bitwarden_readonly">원본 Bitwarden 소스 · 세션 쓰기 저장은 아직 사용할 수 없습니다.</string>
+</resources>

@@ -1,0 +1,16 @@
+<resources>
+    <string name="kmp_security_weak">취약한 비밀번호</string>
+    <string name="kmp_security_stale">비밀번호가 업데이트되지 않았습니다.</string>
+    <string name="kmp_security_http">HTTP 웹사이트</string>
+    <string name="kmp_security_weak_description">다양한 문자로 구성된 길고 고유한 비밀번호를 사용하세요.</string>
+    <string name="kmp_security_reused_description">두 개 이상의 계정에서 동일한 비밀번호를 사용하고 있습니다.</string>
+    <string name="kmp_security_stale_description">이 비밀번호는 최소 1년 동안 업데이트되지 않았습니다.</string>
+    <string name="kmp_security_http_description">이러한 계정에는 암호화되지 않은 HTTP를 사용하는 웹사이트가 포함되어 있습니다.</string>
+    <string name="kmp_security_scope">잠금 해제된 금고 · %1$d 비밀번호 계정</string>
+    <string name="kmp_security_scope_description">로드된 볼트에서 활성 비밀번호 계정을 확인합니다. 보관된 항목과 삭제된 항목은 제외됩니다.</string>
+    <string name="kmp_security_distribution">위험이 있는 계정</string>
+    <string name="kmp_security_distribution_counts">주의 필요: %1$d · 발견된 위험 없음: %2$d</string>
+    <string name="kmp_security_category_empty">이러한 위험이 있는 계정은 없습니다.</string>
+    <string name="kmp_security_no_passwords">분석할 비밀번호가 없습니다.</string>
+    <string name="kmp_security_summary_description">취약하고 재사용되거나 오래된 비밀번호와 HTTP 웹사이트를 확인하세요</string>
+</resources>

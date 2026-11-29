@@ -1,0 +1,33 @@
+<resources>
+    <string name="cloud_sign_in">Accedi</string>
+    <string name="cloud_folder">Cartella</string>
+    <string name="cloud_file">File</string>
+    <string name="cloud_remove_key">Rimuovi file chiave</string>
+    <string name="cloud_title">File cloud</string>
+    <string name="cloud_intro">Collegare OneDrive o Google Drive per sfogliare le cartelle e aprire un database KeePass.</string>
+    <string name="cloud_reauthorize">Accedi di nuovo</string>
+    <string name="cloud_disconnect">Disconnettersi</string>
+    <string name="cloud_disconnect_note">Rimuovere questa autorizzazione locale. I file remoti e i record di ripristino locali vengono conservati.</string>
+    <string name="cloud_configuration">È richiesto un client desktop registrato. Configura questo provider prima di accedere.</string>
+    <string name="cloud_search">Cerca questa cartella</string>
+    <string name="cloud_open_selected">Apri selezionato</string>
+    <string name="cloud_loading">Caricamento file…</string>
+    <string name="cloud_authorizing">Completa l'autorizzazione nel tuo browser.</string>
+    <string name="cloud_choose_account">Scegli un account per sfogliarne i file.</string>
+    <string name="cloud_empty">Nessun file corrispondente</string>
+    <string name="cloud_details">Dettagli del file</string>
+    <string name="cloud_unsupported_item">Articolo non supportato</string>
+    <string name="cloud_size">Dimensione: %1$s byte</string>
+    <string name="cloud_unsupported_note">Questo elemento o operazione non è supportato. Non è possibile aprire documenti e collegamenti cloud nativi.</string>
+    <string name="cloud_authentication">L'autorizzazione o la password del database è stata rifiutata. Accedi di nuovo o controlla le credenziali del database.</string>
+    <string name="cloud_account_changed">L'account salvato è cambiato. Riapri l'account prima di continuare.</string>
+    <string name="cloud_conflict">Lo stato remoto è cambiato. Aggiorna e rivedi prima di continuare.</string>
+    <string name="cloud_folder_uncertain">È necessario rivedere la creazione della cartella. Il suo esito remoto non è confermato; il nuovo tentativo automatico è bloccato.</string>
+    <string name="cloud_inspect">Ispeziona la cartella remota</string>
+    <string name="cloud_review_note">Confronta le cartelle elencate e i loro ID. La conferma cancella solo l'operazione locale in sospeso; non crea né elimina una cartella remota.</string>
+    <string name="cloud_no_matches">Non è stata trovata alcuna cartella con questo nome esatto.</string>
+    <string name="cloud_acknowledge">Conferma revisione</string>
+    <string name="cloud_invalid_name">Utilizzare un nome senza caratteri riservati, spazi iniziali o finali o un punto finale.</string>
+    <string name="cloud_network">Impossibile completare l'operazione. Controlla la connessione e riprova.</string>
+    <string name="cloud_native_note">Aprire lo KDBX originale utilizzando la password e il file chiave opzionale. La modifica nel cloud richiede il supporto del salvataggio verificato.</string>
+</resources>

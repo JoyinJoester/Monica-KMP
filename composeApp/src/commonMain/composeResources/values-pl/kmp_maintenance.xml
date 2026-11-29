@@ -1,0 +1,35 @@
+<resources>
+    <string name="kmp_sync_field_notes">Notatki</string>
+    <string name="kmp_sync_field_fields">Własne pola</string>
+    <string name="kmp_sync_field_history">Historia</string>
+    <string name="kmp_sync_field_attachments">Załączniki</string>
+    <string name="kmp_maintenance_title">Lokalna konserwacja i odzyskiwanie</string>
+    <string name="kmp_sync_review">Przejrzyj synchronizację WebDAV</string>
+    <string name="kmp_dedup_review">Przejrzyj zduplikowane projekty</string>
+    <string name="kmp_recovery_review">Przejrzyj odzyskiwanie selektywne</string>
+    <string name="kmp_maintenance_failed">Operacja została odrzucona lub nie powiodła się. Zachowano oryginalne dowody odzyskania. Zamknij i wyświetl podgląd ponownie.</string>
+    <string name="kmp_dedup_scope">Analizowane są tylko samodzielne projekty haseł lokalnych. Pojedynczy zachowany projekt musi zawierać wszystkie obsługiwane dziedziny, historię i załączniki kandydata. Projekty połączone, pogrupowane, zewnętrzne, nieznane i klucze dostępu zostaną zachowane.</string>
+    <string name="kmp_dedup_warning">Analiza może pominąć duplikaty lub błędnie je sklasyfikować. Zapisz niezależną kopię zapasową i przejrzyj każdy wybór. Tylko wybrani kandydaci są przenoszeni do Kosza po zweryfikowaniu zaszyfrowanego punktu przywracania.</string>
+    <string name="kmp_dedup_analyze">Analiza tylko do odczytu</string>
+    <string name="kmp_recovery_points">Zaszyfrowane punkty odzyskiwania</string>
+    <string name="kmp_maintenance_empty">Brak elementów do wyświetlenia</string>
+    <string name="kmp_sync_scope">Wybierz jawnie zdalne dodatki lub zamienniki. Niewybrane elementy i zdalne pominięcia pozostawiają dane lokalne niezmienione. Usunięte elementy zdalne wymagają zaznaczenia. Tylko kopie z tego samego skarbca; połączenia, ustawienia, klucze dostępu, zgrupowana lub nieznana zawartość oraz aktywne wersje robocze są wykluczone.</string>
+    <string name="kmp_recovery_scope">Tylko rekordy niezmienione od czasu tej operacji można przywrócić. Późniejsze zmiany zostaną zachowane. Wybrane tutaj dodane rekordy zostaną usunięte lokalnie; inne rekordy wracają do poprzednich wartości. Pliki odzyskiwania pozostają dostępne.</string>
+    <string name="kmp_maintenance_retained">Zachowane poza tym zakresem: %1$d</string>
+    <string name="kmp_sync_add">Zdalne dodanie — wybierz, aby zaimportować</string>
+    <string name="kmp_sync_conflict">Inna treść — wybierz pilota; w przeciwnym razie zachowaj lokalność</string>
+    <string name="kmp_sync_delete">Zdalne usuwanie — wybierz, aby przenieść element lokalny do Kosza</string>
+    <string name="kmp_dedup_candidate">Wybrany kandydat zostaje przeniesiony do Kosza</string>
+    <string name="kmp_dedup_keeper">Zachowaj: %1$s</string>
+    <string name="kmp_recovery_available">Bez zmian – kwalifikuje się do odzyskania</string>
+    <string name="kmp_recovery_changed">Późniejsze zmiany zachowane – odzyskiwanie wyłączone</string>
+    <string name="kmp_maintenance_reviewed">Przejrzałem wybrane zmiany i warunki odzyskiwania.</string>
+    <string name="kmp_sync_apply">Potwierdź połączenie lokalne</string>
+    <string name="kmp_dedup_apply">Potwierdź przeniesienie do Kosza</string>
+    <string name="kmp_recovery_apply">Potwierdź wybrane odzyskiwanie</string>
+    <string name="kmp_sync_publish">Publikuj zaszyfrowaną wersję synchronizacji</string>
+    <string name="kmp_sync_publish_scope">Opublikuj niezmienną, zaszyfrowaną wersję w tym folderze WebDAV. Zainicjuj drugie urządzenie z tej samej kopii zapasowej KMP, następnie wybierz tam tę wersję i przejrzyj zmiany. Istniejące pliki zdalne zostaną zachowane. Tylko zapisy lokalne; połączenia, ustawienia, klucze dostępu, zgrupowana lub nieznana zawartość oraz aktywne wersje robocze są wykluczone.</string>
+    <string name="kmp_sync_field_account">Konto / hasło</string>
+    <string name="kmp_sync_field_website">Witryny/aplikacje</string>
+    <string name="kmp_sync_field_other">Inne właściwości</string>
+</resources>

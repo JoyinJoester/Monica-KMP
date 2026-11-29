@@ -1,0 +1,4 @@
+<resources>
+    <string name="pc_steam_bitwarden_scope">Legge gli allegati maFile Steam contrassegnati e leggibili da Bitwarden. Sono esclusi i caricamenti in sospeso, le voci protette da password e i formati non supportati.</string>
+    <string name="pc_steam_bitwarden_readonly">Sorgente Bitwarden originale · il writeback della sessione non è ancora disponibile.</string>
+</resources>

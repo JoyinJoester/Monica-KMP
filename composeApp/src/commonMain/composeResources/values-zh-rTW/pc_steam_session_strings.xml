@@ -1,0 +1,26 @@
+<resources>
+    <string name="pc_steam_session_review_title">更新Steam會話</string>
+    <string name="pc_steam_session_review_message">驗證原始 maFile 的加密復原副本，上傳並驗證新會話，然後刪除舊附件。其他欄位和附件將被保留。如果中斷，請保留收據並在進一步寫入之前驗證此操作。</string>
+    <string name="pc_steam_session_confirm">確認會話更新</string>
+    <string name="pc_steam_session_progress_title">更新原始maFile</string>
+    <string name="pc_steam_session_preparing">驗證原始恢復副本...</string>
+    <string name="pc_steam_session_uploading">正在上傳並驗證新附件...</string>
+    <string name="pc_steam_session_ready">新附件已驗證；準備刪除原來的...</string>
+    <string name="pc_steam_session_removing">刪除原先的附件...</string>
+    <string name="pc_steam_session_verifying">正在驗證最終項目…</string>
+    <string name="pc_steam_session_interruption_message">關閉會取消此嘗試並保留所有已儲存的進度。提交的請求仍可能在伺服器上完成；在繼續之前驗證其狀態。</string>
+    <string name="pc_steam_session_keep_progress">關閉並保持進度</string>
+    <string name="pc_steam_session_source_ready">原始 Bitwarden 保管庫 · 檢查可寫入項目的會話更新。</string>
+    <string name="pc_steam_recovery_title">Steam 會話恢復</string>
+    <string name="pc_steam_recovery_open">查看已儲存的進度</string>
+    <string name="pc_steam_recovery_reconcile">驗證此操作</string>
+    <string name="pc_steam_recovery_continue">繼續刪除舊附件</string>
+    <string name="pc_steam_recovery_message">驗證伺服器上已儲存的新附件和完整項目。此檢查不會重複指派、上傳或不確定的刪除。加密的恢復副本和寫入保留將保留，直到結果得到驗證。</string>
+    <string name="pc_steam_recovery_continue_message">核實後，確認刪除本次操作的原附件。其他欄位和附件將被保留。已提交的請求絕不會重複。</string>
+    <string name="pc_steam_recovery_unresolved">結果仍未解決。保留恢復副本並再次驗證；其他寫入保持暫停。</string>
+    <string name="pc_steam_recovery_uploading">上傳結果等待驗證</string>
+    <string name="pc_steam_recovery_ready">新附件已驗證；保留舊附件</string>
+    <string name="pc_steam_recovery_removing">已提交刪除；結果等待驗證</string>
+    <string name="pc_steam_recovery_removed">原件已刪除；最終項目等待驗證</string>
+    <string name="pc_steam_recovery_verified">最終項目已驗證；保存收據</string>
+</resources>

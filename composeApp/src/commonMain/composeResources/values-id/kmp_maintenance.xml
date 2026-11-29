@@ -1,0 +1,35 @@
+<resources>
+    <string name="kmp_sync_field_notes">Catatan</string>
+    <string name="kmp_sync_field_fields">Bidang khusus</string>
+    <string name="kmp_sync_field_history">Riway.</string>
+    <string name="kmp_sync_field_attachments">Lampiran</string>
+    <string name="kmp_maintenance_title">Pemeliharaan dan pemulihan lokal</string>
+    <string name="kmp_sync_review">Tinjau sinkronisasi WebDAV</string>
+    <string name="kmp_dedup_review">Tinjau proyek duplikat</string>
+    <string name="kmp_recovery_review">Tinjau pemulihan selektif</string>
+    <string name="kmp_maintenance_failed">Operasi ditolak atau gagal. Bukti pemulihan asli dipertahankan. Tutup dan pratinjau lagi.</string>
+    <string name="kmp_dedup_scope">Hanya proyek kata sandi lokal mandiri yang dianalisis. Sebuah proyek yang dipertahankan harus berisi semua bidang yang didukung, sejarah dan keterikatan seorang kandidat. Proyek yang ditautkan, dikelompokkan, eksternal, tidak diketahui, dan Kunci Sandi dipertahankan.</string>
+    <string name="kmp_dedup_warning">Analisis mungkin melewatkan duplikat atau salah mengklasifikasikannya. Simpan cadangan independen dan tinjau setiap pilihan. Hanya kandidat terpilih yang dipindahkan ke Sampah setelah titik pemulihan terenkripsi diverifikasi.</string>
+    <string name="kmp_dedup_analyze">Analisis hanya baca</string>
+    <string name="kmp_recovery_points">Titik pemulihan terenkripsi</string>
+    <string name="kmp_maintenance_empty">Tidak ada item untuk ditampilkan</string>
+    <string name="kmp_sync_scope">Pilih penambahan atau penggantian jarak jauh secara eksplisit. Item yang tidak dipilih dan penghilangan jarak jauh membuat data lokal tidak berubah. Item jarak jauh yang dihapus memerlukan seleksi. Hanya salinan brankas yang sama; koneksi, pengaturan, Kunci Sandi, konten yang dikelompokkan atau tidak dikenal, dan draf aktif tidak termasuk.</string>
+    <string name="kmp_recovery_scope">Hanya catatan yang tidak berubah sejak operasi ini yang dapat dipulihkan. Pengeditan selanjutnya dipertahankan. Catatan tambahan yang dipilih di sini akan dihapus secara lokal; catatan lain kembali ke nilai sebelumnya. File pemulihan tetap tersedia.</string>
+    <string name="kmp_maintenance_retained">Dipertahankan di luar cakupan ini: %1$d</string>
+    <string name="kmp_sync_add">Penambahan jarak jauh — pilih untuk mengimpor</string>
+    <string name="kmp_sync_conflict">Konten berbeda — pilih jarak jauh; jika tidak, pertahankan lokal</string>
+    <string name="kmp_sync_delete">Penghapusan jarak jauh — pilih untuk memindahkan item lokal ke Sampah</string>
+    <string name="kmp_dedup_candidate">Kandidat terpilih dipindahkan ke Sampah</string>
+    <string name="kmp_dedup_keeper">Pertahankan: %1$s</string>
+    <string name="kmp_recovery_available">Tidak berubah — memenuhi syarat untuk pemulihan</string>
+    <string name="kmp_recovery_changed">Perubahan selanjutnya dipertahankan — pemulihan dinonaktifkan</string>
+    <string name="kmp_maintenance_reviewed">Saya meninjau perubahan yang dipilih dan kondisi pemulihan.</string>
+    <string name="kmp_sync_apply">Konfirmasikan penggabungan lokal</string>
+    <string name="kmp_dedup_apply">Konfirmasi perpindahan ke Sampah</string>
+    <string name="kmp_recovery_apply">Konfirmasi pemulihan yang dipilih</string>
+    <string name="kmp_sync_publish">Publikasikan versi sinkronisasi terenkripsi</string>
+    <string name="kmp_sync_publish_scope">Publikasikan versi terenkripsi yang tidak dapat diubah di folder WebDAV ini. Inisialisasi perangkat lain dari cadangan KMP yang sama, lalu pilih versi ini di sana dan tinjau perubahannya. File jarak jauh yang ada dipertahankan. Hanya catatan lokal; koneksi, pengaturan, Kunci Sandi, konten yang dikelompokkan atau tidak dikenal, dan draf aktif tidak termasuk.</string>
+    <string name="kmp_sync_field_account">Akun / kata sandi</string>
+    <string name="kmp_sync_field_website">Situs / aplikasi</string>
+    <string name="kmp_sync_field_other">Properti lainnya</string>
+</resources>

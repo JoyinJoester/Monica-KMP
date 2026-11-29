@@ -1,0 +1,7 @@
+<resources>
+    <string name="desktop_discard_title">放棄未儲存的變更？</string>
+    <string name="desktop_discard_message">您目前的編輯將被丟棄。取消返回編輯器並儲存它們。</string>
+    <string name="desktop_discard_action">放棄並繼續</string>
+    <string name="desktop_close_blocked_title">關閉前請稍候</string>
+    <string name="desktop_close_blocked_message">操作仍在運行，或無法儲存筆記草稿。保持視窗打開，並在操作完成後重試。</string>
+</resources>

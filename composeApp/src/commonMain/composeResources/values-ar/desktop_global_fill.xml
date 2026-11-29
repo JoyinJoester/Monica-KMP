@@ -1,0 +1,35 @@
+<resources>
+    <string name="global_fill_close">إغلاق</string>
+    <string name="global_fill_unlock">فتح Monica</string>
+    <string name="global_fill_target">الهدف: %1$s</string>
+    <string name="global_fill_search">البحث في الحسابات</string>
+    <string name="global_fill_unnamed">حساب بدون اسم</string>
+    <string name="global_fill_username">اسم المستخدم</string>
+    <string name="global_fill_password">كلمة المرور</string>
+    <string name="global_fill_open_monica">افتح Monica</string>
+    <string name="global_fill_title">تعبئة عالمية</string>
+    <string name="global_fill_shortcut">الاختصار</string>
+    <string name="global_fill_shortcut_hint">أدخل تركيبة مثل Ctrl+Alt+Space. الصراع يحافظ على اختصار العمل السابق.</string>
+    <string name="global_fill_shortcut_invalid">هذا الاختصار غير صالح أو محجوز بواسطة Windows.</string>
+    <string name="global_fill_apply">تطبيق</string>
+    <string name="global_fill_locked">قم بفتح Monica قبل اختيار الحساب.</string>
+    <string name="global_fill_no_target">قم بتركيز الحقل الهدف واستدعاء الاختصار. لم يتم العثور على هدف خارجي مدعوم.</string>
+    <string name="global_fill_choose_field">اختر ما تريد تعبئته</string>
+    <string name="global_fill_keyboard_permission">السماح بإدخال لوحة المفاتيح في هذا الحقل المستهدف</string>
+    <string name="global_fill_login">تعبئة نموذج تسجيل الدخول</string>
+    <string name="global_fill_otp">OTP الحالي</string>
+    <string name="global_fill_no_submit">يتم إرسال الحقول المحددة فقط. لا يتم إرسال النموذج تلقائيًا أبدًا.</string>
+    <string name="global_fill_unsupported">هذا الحقل أو النوع OTP غير مدعوم. قم بتركيز حقل مدعوم واستدعاء التعبئة العامة مرة أخرى.</string>
+    <string name="global_fill_stale">تم تغيير الهدف أو انتهاء صلاحيته. قم بتركيز الحقل المقصود واستدعاء التعبئة العامة مرة أخرى.</string>
+    <string name="global_fill_partial">ربما تغيرت الحقول المحددة، ولم يتم تأكيد الإكمال. تحقق من الهدف قبل المحاولة مرة أخرى.</string>
+    <string name="global_fill_failed">فشلت العملية، وربما تغيرت الحقول المحددة. تحقق من الهدف قبل المحاولة مرة أخرى.</string>
+    <string name="global_fill_timeout">انتهت مهلة العملية، وربما تغيرت الحقول المحددة. تحقق من الهدف قبل المحاولة مرة أخرى.</string>
+    <string name="global_fill_shortcut_conflict">يستخدم تطبيق آخر هذا الاختصار. لا يزال اختصار العمل السابق نشطًا.</string>
+    <string name="global_fill_shortcut_unavailable">تعذر على Windows تسجيل اختصار عام.</string>
+    <string name="global_fill_shortcut_save_failed">يعمل الاختصار لهذه الجلسة، ولكن لا يمكن حفظ تفضيلاته.</string>
+    <string name="global_fill_lock">قبو القفل</string>
+    <string name="global_fill_exit">اخرج من Monica</string>
+    <string name="global_fill_placement">ملء موضع النافذة</string>
+    <string name="global_fill_floating">عائم · اسحب العنوان للتحرك</string>
+    <string name="global_fill_fixed">ثابت · أسفل اليمين</string>
+</resources>

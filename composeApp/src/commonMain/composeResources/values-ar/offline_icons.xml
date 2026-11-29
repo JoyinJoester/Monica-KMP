@@ -1,0 +1,8 @@
+<resources>
+    <string name="offline_icon_emoji">استخدم الرموز التعبيرية</string>
+    <string name="offline_icon_emoji_hint">اكتب ايموجي واحد</string>
+    <string name="offline_icon_emoji_support">يتم تخزين رمز تعبيري واحد مع هذا الإدخال، ولا حاجة إلى حزمة أيقونات إضافية.</string>
+    <string name="offline_icon_emoji_invalid">أدخل رمز تعبيري واحد بالضبط.</string>
+    <string name="offline_icon_clear">استخدم الرمز التلقائي</string>
+    <string name="offline_icon_attribution">مصادقة الطبقة v1.4.0 · GPL-3.0. أسماء العلامات التجارية والشعارات تنتمي إلى أصحابها.</string>
+</resources>

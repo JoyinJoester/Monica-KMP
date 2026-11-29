@@ -1,0 +1,5 @@
+<resources>
+    <string name="desktop_select_item">حدد العنصر</string>
+    <string name="desktop_drag_reorder">اسحب لإعادة الترتيب</string>
+    <string name="desktop_open_details">فتح التفاصيل</string>
+</resources>

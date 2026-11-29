@@ -1,0 +1,4 @@
+<resources>
+    <string name="pc_steam_refresh_session">Odśwież sesję</string>
+    <string name="pc_steam_refresh_session_failed">Odświeżenie sesji nie powiodło się. Zaloguj się ponownie, jeśli sesja wygasła.</string>
+</resources>

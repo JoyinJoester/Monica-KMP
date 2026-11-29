@@ -1,0 +1,16 @@
+<resources>
+    <string name="kmp_security_weak">Schwache Passwörter</string>
+    <string name="kmp_security_stale">Passwörter nicht aktualisiert</string>
+    <string name="kmp_security_http">HTTP-Websites</string>
+    <string name="kmp_security_weak_description">Verwenden Sie ein langes, eindeutiges Passwort mit unterschiedlichen Zeichen.</string>
+    <string name="kmp_security_reused_description">Das gleiche Passwort wird von mehr als einem Konto verwendet.</string>
+    <string name="kmp_security_stale_description">Diese Passwörter wurden seit mindestens einem Jahr nicht aktualisiert.</string>
+    <string name="kmp_security_http_description">Zu diesen Konten gehört eine Website, die unverschlüsseltes HTTP verwendet.</string>
+    <string name="kmp_security_scope">Entsperrter Tresor · %1$d-Passwortkonten</string>
+    <string name="kmp_security_scope_description">Überprüft aktive Passwortkonten im geladenen Tresor. Ausgenommen sind archivierte und gelöschte Einträge.</string>
+    <string name="kmp_security_distribution">Konten mit Risiken</string>
+    <string name="kmp_security_distribution_counts">Erfordert Aufmerksamkeit: %1$d · Keine Risiken gefunden: %2$d</string>
+    <string name="kmp_security_category_empty">Dieses Risiko besteht bei keinem Konto.</string>
+    <string name="kmp_security_no_passwords">Keine Passwörter zum Analysieren</string>
+    <string name="kmp_security_summary_description">Überprüfen Sie schwache, wiederverwendete und alte Passwörter sowie HTTP-Websites</string>
+</resources>

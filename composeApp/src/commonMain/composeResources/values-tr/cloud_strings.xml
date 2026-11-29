@@ -1,0 +1,33 @@
+<resources>
+    <string name="cloud_sign_in">Oturum aç</string>
+    <string name="cloud_folder">Klasör</string>
+    <string name="cloud_file">Dosya</string>
+    <string name="cloud_remove_key">Anahtar dosyasını kaldır</string>
+    <string name="cloud_title">Bulut dosyaları</string>
+    <string name="cloud_intro">Klasörlere göz atmak ve bir KeePass veritabanını açmak için OneDrive veya Google Drive'yi bağlayın.</string>
+    <string name="cloud_reauthorize">Tekrar oturum açın</string>
+    <string name="cloud_disconnect">Bağlantıyı Kes</string>
+    <string name="cloud_disconnect_note">Bu yerel yetkilendirmeyi kaldırın. Uzak dosyalar ve yerel kurtarma kayıtları korunur.</string>
+    <string name="cloud_configuration">Kayıtlı bir masaüstü istemcisi gereklidir. Oturum açmadan önce bu sağlayıcıyı yapılandırın.</string>
+    <string name="cloud_search">Bu klasörü arayın</string>
+    <string name="cloud_open_selected">Seçileni aç</string>
+    <string name="cloud_loading">Dosyalar yükleniyor…</string>
+    <string name="cloud_authorizing">Tarayıcınızda yetkilendirmeyi tamamlayın.</string>
+    <string name="cloud_choose_account">Dosyalarına göz atmak için bir hesap seçin.</string>
+    <string name="cloud_empty">Eşleşen dosya yok</string>
+    <string name="cloud_details">Dosya ayrıntıları</string>
+    <string name="cloud_unsupported_item">Desteklenmeyen öğe</string>
+    <string name="cloud_size">Boyut: %1$s bayt</string>
+    <string name="cloud_unsupported_note">Bu öğe veya işlem desteklenmiyor. Yerel bulut belgeleri ve kısayollar açılamaz.</string>
+    <string name="cloud_authentication">Yetkilendirme veya veritabanı şifresi reddedildi. Tekrar oturum açın veya veritabanı kimlik bilgilerini kontrol edin.</string>
+    <string name="cloud_account_changed">Kaydedilen hesap değişti. Devam etmeden önce hesabı yeniden açın.</string>
+    <string name="cloud_conflict">Uzak durum değişti. Devam etmeden önce yenileyin ve inceleyin.</string>
+    <string name="cloud_folder_uncertain">Klasör oluşturma işleminin gözden geçirilmesi gerekiyor. Uzak sonucu doğrulanmadı; otomatik yeniden deneme engellendi.</string>
+    <string name="cloud_inspect">Uzak klasörü inceleyin</string>
+    <string name="cloud_review_note">Listelenen klasörleri ve kimliklerini karşılaştırın. Onaylama yalnızca yerel bekleyen işlemi temizler; uzak bir klasör oluşturmaz veya silmez.</string>
+    <string name="cloud_no_matches">Tam olarak bu ada sahip bir klasör bulunamadı.</string>
+    <string name="cloud_acknowledge">İncelemeyi onayla</string>
+    <string name="cloud_invalid_name">Ayrılmış karakterler, başında veya sonunda boşluk veya sonunda nokta olmayan bir ad kullanın.</string>
+    <string name="cloud_network">İşlem tamamlanamadı. Bağlantınızı kontrol edip tekrar deneyin.</string>
+    <string name="cloud_native_note">Parolasını ve isteğe bağlı anahtar dosyasını kullanarak orijinal KDBX'yi açın. Bulutta düzenleme, doğrulanmış kaydetme desteği gerektirir.</string>
+</resources>

@@ -1,0 +1,8 @@
+<resources>
+    <string name="offline_icon_emoji">以 Emoji 为图</string>
+    <string name="offline_icon_emoji_hint">录一 Emoji</string>
+    <string name="offline_icon_emoji_support">一 Emoji 随条而存，毋须他图。</string>
+    <string name="offline_icon_emoji_invalid">仅可录一 Emoji。</string>
+    <string name="offline_icon_clear">使用自动图标</string>
+    <string name="offline_icon_attribution">Stratum Auth v1.4.0 · GPL-3.0。品牌名称和徽标属于其各自所有者。</string>
+</resources>

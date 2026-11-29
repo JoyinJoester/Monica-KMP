@@ -1,0 +1,7 @@
+<resources>
+    <string name="kmp_otp_invalid">Code indisponible : vérifier le secret et les paramètres.</string>
+    <string name="kmp_otp_unsupported">Les codes Yandex ne sont pas encore pris en charge. Le dossier original est conservé.</string>
+    <string name="kmp_motp_fixed_parameters">mOTP utilise 6 caractères hexadécimaux, MD5 et une période de 10 secondes.</string>
+    <string name="kmp_otp_export_unavailable">L'exportation n'est pas disponible pour ce type de code. Conservez une sauvegarde de coffre-fort chiffrée.</string>
+    <string name="kmp_auth_local_storage_description">Enregistré dans le coffre-fort Monica chiffré sur cet appareil. Choisissez une catégorie pour organiser cet authentificateur.</string>
+</resources>

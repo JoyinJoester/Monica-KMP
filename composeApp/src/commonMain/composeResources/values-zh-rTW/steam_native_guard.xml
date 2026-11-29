@@ -1,0 +1,8 @@
+<resources>
+    <string name="kmp_steam_guard_next">下一個</string>
+    <string name="kmp_steam_guard_checking">檢查來源...</string>
+    <string name="kmp_steam_guard_remaining">%1$d 剩餘秒數</string>
+    <string name="kmp_steam_guard_read_only">只讀源。在其原始資料庫中編輯此帳戶。</string>
+    <string name="kmp_steam_guard_reveal">顯示代碼</string>
+    <string name="kmp_steam_guard_unavailable">代碼不可用</string>
+</resources>

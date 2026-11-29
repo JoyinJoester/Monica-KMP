@@ -1,0 +1,4 @@
+<resources>
+    <string name="pc_steam_bitwarden_scope">Lee archivos adjuntos maFile Steam marcados y legibles desde Bitwarden. Se excluyen las cargas pendientes, las entradas protegidas con contraseña y los formatos no compatibles.</string>
+    <string name="pc_steam_bitwarden_readonly">Fuente original Bitwarden · La reescritura de sesión no está disponible todavía.</string>
+</resources>

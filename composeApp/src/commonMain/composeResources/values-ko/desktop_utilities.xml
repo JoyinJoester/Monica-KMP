@@ -1,0 +1,5 @@
+<resources>
+    <string name="desktop_generator_result_hint">옵션을 선택한 다음 결과를 생성하세요.</string>
+    <string name="desktop_settings_select_hint">목록에서 설정 페이지를 선택하세요.</string>
+    <string name="desktop_send_select_hint">Send를 선택하여 세부정보를 보거나 새 Send를 생성하세요.</string>
+</resources>

@@ -1,0 +1,9 @@
+<resources>
+    <string name="dock_done">완료</string>
+    <string name="dock_hidden">숨김</string>
+    <string name="dock_edit">도크 편집</string>
+    <string name="dock_hide">Dock에서 숨기기</string>
+    <string name="dock_add">Dock에 추가</string>
+    <string name="dock_hidden_empty">숨기려면 여기를 드래그하세요.</string>
+    <string name="dock_hide_item">Dock에서 %1$s 숨기기</string>
+</resources>

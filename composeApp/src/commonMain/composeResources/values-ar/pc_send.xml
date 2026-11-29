@@ -1,0 +1,15 @@
+<resources>
+    <string name="pc_send_edit">تعديل إرسال</string>
+    <string name="pc_send_password_remove">إزالة كلمة مرور الوصول</string>
+    <string name="pc_send_pending">لم يتم تأكيد الإرسال الأخير لـ "%1$s". قم بتحديث الخادم وفحصه قبل إجراء تغيير آخر. قد يحتاج إرسال الملف غير المكتمل إلى الإزالة على الخادم.</string>
+    <string name="pc_send_review">لقد قمت بفحص نتيجة الخادم</string>
+    <string name="pc_send_review_confirm">هل تريد حل هذا الإرسال؟</string>
+    <string name="pc_send_review_warning">يؤدي هذا إلى تسجيل مراجعتك وتمكين التغييرات الجديدة. ولا يقوم بإعادة المحاولة أو التراجع أو إثبات نجاح العملية السابقة. احتفظ بأي عنصر خادم لا تزال بحاجة إليه.</string>
+    <string name="pc_send_renew">التجديد للأيام (1-30، فارغ يحتفظ بالتواريخ الحالية)</string>
+    <string name="pc_send_password_keep">احتفظ بكلمة مرور الوصول</string>
+    <string name="pc_send_password_replace">استبدال كلمة مرور الوصول</string>
+    <string name="pc_send_failed">لا يمكن تأكيد العملية. يتم الاحتفاظ بسجلاتك المحلية. تحقق من الاتصال وقم بالتحديث قبل إعادة المحاولة.</string>
+    <string name="pc_send_completed">اكتملت العملية</string>
+    <string name="pc_send_enable_navigation">إظهار إرسال في إعدادات التنقل</string>
+    <string name="pc_send_use_account">استخدم %1$s · %2$s</string>
+</resources>

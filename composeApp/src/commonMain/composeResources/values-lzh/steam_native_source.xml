@@ -1,0 +1,9 @@
+<resources>
+    <string name="pc_steam_native_scope">直接从此数据库读取帐户。检查当前版本后，会话更新仅保存到原始条目。</string>
+    <string name="pc_steam_native_stale">源被锁定或更改。重新打开数据库并再次选择源。</string>
+    <string name="pc_steam_native_reload">充值账户</string>
+    <string name="pc_steam_native_checking">检查帐户...</string>
+    <string name="pc_steam_native_refresh_session">刷新会话</string>
+    <string name="pc_steam_native_readonly">更新会话需要具有经过验证的 Steam ID 的可写本机条目。本地副本保持独立。</string>
+    <string name="pc_steam_native_open">在Steam中使用该数据库</string>
+</resources>

@@ -1,0 +1,20 @@
+<resources>
+    <string name="pc_steam_enroll_intro">먼저 로그인한 다음 Steam 모바일 인증기를 추가하기 전에 계정을 검토하세요.</string>
+    <string name="pc_steam_enroll_title">Steam 인증자 추가</string>
+    <string name="pc_steam_enroll_saved">활성화 자료는 이 저장소에 암호화되어 있습니다. 이 창을 닫고 나중에 계속할 수 있습니다.</string>
+    <string name="pc_steam_enroll_local_save">Steam가 활성화를 확인했습니다. 인증자를 이 저장소에 저장합니다.</string>
+    <string name="pc_steam_enroll_rejected">Steam는 이 요청을 거부했습니다. 기존 인증자는 보존됩니다. Steam에서 계정을 검토합니다.</string>
+    <string name="pc_steam_enroll_unknown">결과는 알 수 없습니다. 추가 조치를 취하기 전에 Steam에서 계정을 확인하세요. 요청은 자동으로 재전송되지 않습니다. 모든 복구 자료는 유지됩니다.</string>
+    <string name="pc_steam_enroll_review">이 계정에 새 모바일 인증기를 추가하세요. 이로 인해 계정 보안 및 거래 제한이 변경될 수 있습니다. 계속하려면 Monica 마스터 비밀번호를 확인하세요.</string>
+    <string name="pc_steam_enroll_complete">Steam 인증자가 활성화되고 저장되었습니다.</string>
+    <string name="pc_steam_enroll_status">Steam 상태: %1$d</string>
+    <string name="pc_steam_enroll_email">이메일로 전송된 활성화코드를 입력하세요.</string>
+    <string name="pc_steam_enroll_sms">SMS로 전송된 활성화 코드를 입력하세요.</string>
+    <string name="pc_steam_enroll_export">회수재 수출</string>
+    <string name="pc_steam_enroll_export_warning">인증자 비밀과 세션 토큰이 포함된 암호화되지 않은 maFile을 내보냅니다. 비공개로 저장하세요. 알 수 없는 활성화 결과가 활성화에 성공했다는 의미는 아닙니다.</string>
+    <string name="pc_steam_enroll_activate">활성화 및 저장</string>
+    <string name="pc_steam_enroll_request">인증자 요청</string>
+    <string name="pc_steam_enroll_resume">계속 활성화</string>
+    <string name="pc_steam_enroll_dismiss">거부된 요청 취소</string>
+    <string name="pc_steam_enroll_unsaved">수신된 복구 자료를 저장할 수 없습니다. 지금 다시 저장해 보세요. 이는 잠금 해제된 세션에서만 유지되며 앱이 잠기거나 백그라운드로 들어가거나 닫힐 때 손실됩니다. 요청이 다시 전송되지 않습니다.</string>
+</resources>

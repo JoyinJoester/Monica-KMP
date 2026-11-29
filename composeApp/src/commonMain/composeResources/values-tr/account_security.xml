@@ -1,0 +1,22 @@
+<resources>
+    <string name="providers_account_security">Hesap güvenliği</string>
+    <string name="providers_account_password">Ana şifreyi değiştir</string>
+    <string name="providers_account_delete">Sunucu hesabını sil</string>
+    <string name="providers_account_new_password">Yeni ana şifre</string>
+    <string name="providers_account_confirm_password">Yeni ana şifreyi onaylayın</string>
+    <string name="providers_account_iterations">Yinelemeler</string>
+    <string name="providers_account_memory">Bellek (MiB)</string>
+    <string name="providers_account_parallelism">Paralellik</string>
+    <string name="providers_account_kdf">Anahtar türetmeyi değiştir</string>
+    <string name="providers_account_algorithm">Anahtar türetme algoritması</string>
+    <string name="providers_account_delete_identity">Bu hesabın e-posta adresini yazın</string>
+    <string name="providers_account_review">Kurtarma ve sunucu değişikliği uyarısını anlıyorum</string>
+    <string name="providers_account_recovery_note">Monica, göndermeden önce bu yerel kasanın ayrı bir şifrelenmiş yedeğini oluşturur ve doğrular. Bu değişiklikten önce kullanılan yerel kasa parolasını koruyun ve kurtarma dosyasını bağımsız bir konuma aktarın. Sunucu değişiklikleri diğer istemcilerin oturumunun kapatılmasına neden olabilir.</string>
+    <string name="providers_account_delete_note">Sunucu hesabının silinmesi kalıcıdır. Şifrelenmiş yerel kopya ve kurtarma dosyası bu cihazda saklanır.</string>
+    <string name="providers_account_paused">Bu hesabın ağ erişimi duraklatıldı. Devam etmeden önce hesabı doğrulamak için eski veya yeni ana şifreyi kullanın.</string>
+    <string name="providers_account_deleted_local">Sunucu hesabı silindi. Bu cihaz şifrelenmiş bir yerel kopyayı ve kurtarma dosyasını saklar.</string>
+    <string name="providers_account_recover">Hesabı doğrulayın ve devam ettirin</string>
+    <string name="providers_account_export">Şifrelenmiş kurtarma dosyasını dışa aktar</string>
+    <string name="providers_account_unsupported">Hesap değişiklikleri, ana parolası olan desteklenen bir kişisel hesap gerektirir ve çözülmemiş bir işlem gerektirmez.</string>
+    <string name="providers_account_password_strength">En az 12 karakter ve güçlü, farklı bir ana şifre kullanın.</string>
+</resources>

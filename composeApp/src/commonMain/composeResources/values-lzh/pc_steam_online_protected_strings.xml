@@ -1,0 +1,8 @@
+<resources>
+    <string name="pc_steam_online_read_title">受保护的Steam帐户</string>
+    <string name="pc_steam_online_read_scope">允许该帐户在线访问两分钟。离开此页面、切换源或进入后台会结束访问。</string>
+    <string name="pc_steam_online_read_open">开设此账户</string>
+    <string name="pc_steam_online_read_remaining">临时在线访问·%1$d 剩余秒数</string>
+    <string name="pc_steam_online_read_end">结束临时访问</string>
+    <string name="pc_steam_online_write_password">保存会话需要确认新的 Bitwarden 主密码。此读取授权不允许更改 maFile。</string>
+</resources>

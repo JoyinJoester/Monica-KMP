@@ -1,0 +1,8 @@
+<resources>
+    <string name="pc_steam_online_read_title">Geschütztes Steam-Konto</string>
+    <string name="pc_steam_online_read_scope">Online-Zugriff auf dieses Konto für zwei Minuten zulassen. Wenn Sie diese Seite verlassen, die Quelle wechseln oder in den Hintergrund wechseln, wird der Zugriff beendet.</string>
+    <string name="pc_steam_online_read_open">Dieses Konto eröffnen</string>
+    <string name="pc_steam_online_read_remaining">Temporärer Online-Zugriff · Verbleibende %1$d Sekunden</string>
+    <string name="pc_steam_online_read_end">Temporären Zugriff beenden</string>
+    <string name="pc_steam_online_write_password">Das Speichern einer Sitzung erfordert eine neue Bitwarden-Master-Passwortbestätigung. Diese Leseberechtigung erlaubt keine Änderung der maFile.</string>
+</resources>

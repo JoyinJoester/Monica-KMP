@@ -1,0 +1,16 @@
+<resources>
+    <string name="pc_send_email">عنوان البريد الإلكتروني</string>
+    <string name="pc_send_reveal">إظهار النص</string>
+    <string name="pc_send_file_saved">تم حفظ الملف</string>
+    <string name="pc_send_receive">تلقي إرسال</string>
+    <string name="pc_send_link">رابط المشاركة</string>
+    <string name="pc_send_inspect">تأكد من الرابط</string>
+    <string name="pc_send_api">عنوان API</string>
+    <string name="pc_send_identity">عنوان الهوية</string>
+    <string name="pc_send_target_review">أتعرف على هذا الخادم وأوافق على هذه الوجهات.</string>
+    <string name="pc_send_counted">قد يؤدي فتح هذه المشاركة إلى استهلاك وصول واحد. لن يتم إجراء إعادة المحاولة التلقائية.</string>
+    <string name="pc_send_open">فتح المشاركة</string>
+    <string name="pc_send_credential">كلمة المرور أو رمز البريد الإلكتروني</string>
+    <string name="pc_send_receive_failed">لا يمكن فتح المشاركة أو حفظها. تحقق من متطلبات الارتباط والخادم والوصول.</string>
+    <string name="pc_send_counted_unknown">ربما تم احتساب هذا الوصول بالفعل. أغلق مربع الحوار هذا قبل فتح المشاركة مرة أخرى عمدًا.</string>
+</resources>

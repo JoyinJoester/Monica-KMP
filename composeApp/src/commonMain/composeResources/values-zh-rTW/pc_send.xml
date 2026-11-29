@@ -1,0 +1,15 @@
+<resources>
+    <string name="pc_send_edit">編輯 Send</string>
+    <string name="pc_send_password_remove">移除存取密碼</string>
+    <string name="pc_send_pending">「%1$s」的最後一次提交尚未確認。在進行其他更改之前刷新並檢查伺服器。發送的不完整檔案可能需要在伺服器上刪除。</string>
+    <string name="pc_send_review">我檢查了伺服器結果</string>
+    <string name="pc_send_review_confirm">解決此提交嗎？</string>
+    <string name="pc_send_review_warning">這會記錄您的評論並啟用新的變更。它不會重試、撤消或證明先前的操作已成功。保留您仍然需要的任何伺服器項目。</string>
+    <string name="pc_send_renew">續約天數（1–30，空白保留目前日期）</string>
+    <string name="pc_send_password_keep">保留存取密碼</string>
+    <string name="pc_send_password_replace">更換訪問密碼</string>
+    <string name="pc_send_failed">無法確認操作。您的本地記錄將被保留。檢查連線並刷新，然後重試。</string>
+    <string name="pc_send_completed">操作完成</string>
+    <string name="pc_send_enable_navigation">在導覽設定中顯示發送</string>
+    <string name="pc_send_use_account">使用 %1$s · %2$s</string>
+</resources>

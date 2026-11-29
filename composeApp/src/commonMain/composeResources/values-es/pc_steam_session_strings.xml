@@ -1,0 +1,26 @@
+<resources>
+    <string name="pc_steam_session_review_title">Actualizar sesión Steam</string>
+    <string name="pc_steam_session_review_message">Verifique una copia de recuperación cifrada del maFile original, cargue y verifique la nueva sesión, luego elimine el archivo adjunto anterior. Se conservan otros campos y archivos adjuntos. Si se interrumpe, conserve el recibo y verifique esta operación antes de realizar más escrituras.</string>
+    <string name="pc_steam_session_confirm">Confirmar actualización de sesión</string>
+    <string name="pc_steam_session_progress_title">Actualizando maFile original</string>
+    <string name="pc_steam_session_preparing">Verificando la copia de recuperación original…</string>
+    <string name="pc_steam_session_uploading">Cargando y verificando el nuevo archivo adjunto…</string>
+    <string name="pc_steam_session_ready">Nuevo archivo adjunto verificado; preparándose para quitar el original…</string>
+    <string name="pc_steam_session_removing">Quitando el archivo adjunto original…</string>
+    <string name="pc_steam_session_verifying">Verificando el ítem final…</string>
+    <string name="pc_steam_session_interruption_message">El cierre cancela este intento y retiene cualquier progreso guardado. Una solicitud enviada aún puede finalizar en el servidor; verifique su estado antes de continuar.</string>
+    <string name="pc_steam_session_keep_progress">Cerrar y mantener progreso</string>
+    <string name="pc_steam_session_source_ready">Bóveda original Bitwarden · actualizaciones de sesión de revisión para elementos grabables.</string>
+    <string name="pc_steam_recovery_title">Recuperación de sesión Steam</string>
+    <string name="pc_steam_recovery_open">Revisar el progreso guardado</string>
+    <string name="pc_steam_recovery_reconcile">Verificar esta operación</string>
+    <string name="pc_steam_recovery_continue">Continuar eliminando el archivo adjunto antiguo</string>
+    <string name="pc_steam_recovery_message">Verifique el nuevo archivo adjunto guardado y el elemento completo en el servidor. Esta verificación no repite la asignación, carga o eliminación incierta. La copia de recuperación cifrada y la retención de escritura permanecen hasta que se verifique el resultado.</string>
+    <string name="pc_steam_recovery_continue_message">Después de la verificación, confirme la eliminación del archivo adjunto original de esta operación. Se conservan otros campos y archivos adjuntos. Una solicitud ya enviada nunca se repite.</string>
+    <string name="pc_steam_recovery_unresolved">El resultado aún está sin resolver. Guarde la copia de recuperación y verifique nuevamente; otras escrituras permanecen en pausa.</string>
+    <string name="pc_steam_recovery_uploading">Subir resultado pendiente de verificación</string>
+    <string name="pc_steam_recovery_ready">Nuevo archivo adjunto verificado; antiguo archivo adjunto retenido</string>
+    <string name="pc_steam_recovery_removing">Eliminación enviada; resultado pendiente de verificación</string>
+    <string name="pc_steam_recovery_removed">Original eliminado; artículo final pendiente de verificación</string>
+    <string name="pc_steam_recovery_verified">Artículo final verificado; guardando el recibo</string>
+</resources>

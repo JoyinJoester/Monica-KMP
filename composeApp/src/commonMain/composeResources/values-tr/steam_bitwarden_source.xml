@@ -1,0 +1,4 @@
+<resources>
+    <string name="pc_steam_bitwarden_scope">Bitwarden'den işaretli, okunabilir Steam maFile eklerini okur. Bekleyen yüklemeler, şifre korumalı girişler ve desteklenmeyen formatlar hariçtir.</string>
+    <string name="pc_steam_bitwarden_readonly">Orijinal Bitwarden kaynağı · oturum geri yazma henüz mevcut değil.</string>
+</resources>

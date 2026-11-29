@@ -1,0 +1,3 @@
+<resources>
+    <string name="field_barcode_linear_too_wide">Bu barkodun daha fazla ekran genişliğine ihtiyacı var. Cihazınızı döndürün veya bir QR kodu kullanın.</string>
+</resources>

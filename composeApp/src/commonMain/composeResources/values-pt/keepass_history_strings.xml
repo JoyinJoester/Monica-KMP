@@ -1,0 +1,9 @@
+<resources>
+    <string name="kp_history_field_count">%1$d campos</string>
+    <string name="kp_history_saved_versions">Versões guardadas (%1$d)</string>
+    <string name="kp_history_time_unknown">Tempo de modificação indisponível</string>
+    <string name="kp_history_preview">Visualização de uma versão guardada</string>
+    <string name="kp_history_delete">Apagar versão guardada</string>
+    <string name="kp_history_restore_message">Restaurar esta versão guardada? A entrada atual é guardada no histórico antes da restauração. Os limites do histórico da base de dados ainda se aplicam.</string>
+    <string name="kp_history_delete_message">Apagar apenas esta versão guardada? A entrada atual é mantida.</string>
+</resources>

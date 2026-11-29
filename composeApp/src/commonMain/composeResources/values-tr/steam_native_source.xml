@@ -1,0 +1,9 @@
+<resources>
+    <string name="pc_steam_native_scope">Hesaplar doğrudan bu veritabanından okunur. Oturum güncellemeleri, geçerli sürümü kontrol edildikten sonra yalnızca orijinal girişe kaydedilir.</string>
+    <string name="pc_steam_native_stale">Kaynak kilitlendi veya değiştirildi. Veritabanını yeniden açın ve kaynağı tekrar seçin.</string>
+    <string name="pc_steam_native_reload">Hesapları yeniden yükle</string>
+    <string name="pc_steam_native_checking">Hesaplar kontrol ediliyor…</string>
+    <string name="pc_steam_native_refresh_session">Oturumu yenile</string>
+    <string name="pc_steam_native_readonly">Bir oturumun güncellenmesi, doğrulanmış Steam kimliğine sahip yazılabilir bir yerel giriş gerektirir. Yerel kopyalar ayrı kalır.</string>
+    <string name="pc_steam_native_open">Bu veritabanını Steam'de kullan</string>
+</resources>

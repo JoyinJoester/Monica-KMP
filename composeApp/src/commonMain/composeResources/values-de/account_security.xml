@@ -1,0 +1,22 @@
+<resources>
+    <string name="providers_account_security">Kontosicherheit</string>
+    <string name="providers_account_password">Master-Passwort ändern</string>
+    <string name="providers_account_delete">Serverkonto löschen</string>
+    <string name="providers_account_new_password">Neues Master-Passwort</string>
+    <string name="providers_account_confirm_password">Neues Master-Passwort bestätigen</string>
+    <string name="providers_account_iterations">Iterationen</string>
+    <string name="providers_account_memory">Arbeitsspeicher (MiB)</string>
+    <string name="providers_account_parallelism">Parallelität</string>
+    <string name="providers_account_kdf">Schlüsselableitung ändern</string>
+    <string name="providers_account_algorithm">Schlüsselableitungsalgorithmus</string>
+    <string name="providers_account_delete_identity">Geben Sie die E-Mail-Adresse dieses Kontos ein</string>
+    <string name="providers_account_review">Ich verstehe die Warnung zur Wiederherstellung und zum Serverwechsel</string>
+    <string name="providers_account_recovery_note">Vor dem Senden erstellt und überprüft Monica ein separates verschlüsseltes Backup dieses lokalen Tresors. Behalten Sie das vor dieser Änderung verwendete lokale Tresorkennwort bei und exportieren Sie die Wiederherstellungsdatei an einen unabhängigen Speicherort. Serveränderungen können dazu führen, dass andere Clients abgemeldet werden.</string>
+    <string name="providers_account_delete_note">Die Löschung des Serverkontos ist dauerhaft. Die verschlüsselte lokale Kopie und die Wiederherstellungsdatei bleiben auf diesem Gerät erhalten.</string>
+    <string name="providers_account_paused">Der Netzwerkzugriff dieses Kontos ist pausiert. Verwenden Sie das alte oder neue Master-Passwort, um das Konto zu überprüfen, bevor Sie fortfahren.</string>
+    <string name="providers_account_deleted_local">Das Serverkonto wurde gelöscht. Dieses Gerät behält eine verschlüsselte lokale Kopie und seine Wiederherstellungsdatei.</string>
+    <string name="providers_account_recover">Konto überprüfen und fortfahren</string>
+    <string name="providers_account_export">Verschlüsselte Wiederherstellungsdatei exportieren</string>
+    <string name="providers_account_unsupported">Kontoänderungen erfordern ein unterstütztes persönliches Konto mit einem Master-Passwort und keinen ungelösten Vorgang.</string>
+    <string name="providers_account_password_strength">Verwenden Sie mindestens 12 Zeichen und ein sicheres, eindeutiges Master-Passwort.</string>
+</resources>

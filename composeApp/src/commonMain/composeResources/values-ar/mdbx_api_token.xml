@@ -1,0 +1,14 @@
+<resources>
+    <string name="mdbx_pc_token_fields">الحقول المخصصة</string>
+    <string name="mdbx_pc_token_add_field">إضافة حقل</string>
+    <string name="mdbx_pc_token_add">رمز API الجديد</string>
+    <string name="mdbx_pc_token_edit">تحرير الرمز المميز API</string>
+    <string name="mdbx_pc_token_unknown">تنسيق الرمز المميز هذا للقراءة فقط. يتم الاحتفاظ بالبيانات الأصلية.</string>
+    <string name="mdbx_pc_token_endpoint">عنوان API</string>
+    <string name="mdbx_pc_token_validation">أدخل الموفر والرمز المميز. يجب أن يكون عنوان API الاختياري عبارة عن HTTP أو HTTPS URL بدون بيانات اعتماد مضمنة.</string>
+    <string name="mdbx_pc_token_field_value">القيمة</string>
+    <string name="mdbx_pc_token_protected">حماية هذه القيمة</string>
+    <string name="mdbx_pc_token_import">استيراد JSON</string>
+    <string name="mdbx_pc_token_discard">هل تريد تجاهل التغييرات غير المحفوظة؟</string>
+    <string name="mdbx_pc_token_discard_action">تجاهل التغييرات</string>
+</resources>

@@ -1,0 +1,5 @@
+<resources>
+    <string name="desktop_generator_result_hint">Choisissez vos options, puis générez un résultat.</string>
+    <string name="desktop_settings_select_hint">Sélectionnez une page de paramètres dans la liste.</string>
+    <string name="desktop_send_select_hint">Sélectionnez un envoi pour afficher ses détails ou créez un nouvel envoi.</string>
+</resources>

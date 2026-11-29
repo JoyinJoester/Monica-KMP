@@ -1,0 +1,14 @@
+<resources>
+    <string name="mdbx_pc_token_fields">Özel alanlar</string>
+    <string name="mdbx_pc_token_add_field">Alan ekle</string>
+    <string name="mdbx_pc_token_add">Yeni API Tokenı</string>
+    <string name="mdbx_pc_token_edit">API Jetonunu Düzenle</string>
+    <string name="mdbx_pc_token_unknown">Bu belirteç formatı salt okunurdur. Orijinal verileri korunur.</string>
+    <string name="mdbx_pc_token_endpoint">API adresi</string>
+    <string name="mdbx_pc_token_validation">Bir sağlayıcı ve jeton girin. İsteğe bağlı bir API adresi, yerleşik kimlik bilgileri olmayan bir HTTP veya HTTPS URL olmalıdır.</string>
+    <string name="mdbx_pc_token_field_value">Değer</string>
+    <string name="mdbx_pc_token_protected">Bu değeri koruyun</string>
+    <string name="mdbx_pc_token_import">JSON'yi içe aktar</string>
+    <string name="mdbx_pc_token_discard">Kaydedilmemiş değişiklikler silinsin mi?</string>
+    <string name="mdbx_pc_token_discard_action">Değişiklikleri iptal et</string>
+</resources>

@@ -1,0 +1,12 @@
+<resources>
+    <string name="cloud_saved_libraries">Zapisane biblioteki w chmurze</string>
+    <string name="cloud_description">Opis (opcjonalnie)</string>
+    <string name="cloud_library_account_missing">Podłącz ponownie oryginalne konto</string>
+    <string name="cloud_forget_library_note">Usuń tylko to zapisane połączenie lokalne i jego zapamiętane poświadczenia. Zdalne pliki i zapisy odzyskiwania są zachowywane.</string>
+    <string name="cloud_save_connection">Zapisz to połączenie</string>
+    <string name="cloud_remember_password">Zapamiętaj hasło w zaszyfrowanym skarbcu</string>
+    <string name="cloud_keep_key_copy">Zachowaj zaszyfrowaną kopię pliku klucza</string>
+    <string name="cloud_key_required">Wybierz ponownie oryginalny plik klucza, aby otworzyć tę bazę danych.</string>
+    <string name="cloud_password_kept">Hasło dla tego połączenia zostało już zapisane. Aby z niego skorzystać, pozostaw to pole puste.</string>
+    <string name="cloud_credentials_note">Zapamiętane dane uwierzytelniające pozostają w zaszyfrowanym skarbcu lokalnym. Bez zapisanej kopii klucza wybierz plik klucza ponownie podczas ponownego otwierania.</string>
+</resources>

@@ -1,0 +1,12 @@
+<resources>
+    <string name="pc_steam_history_title">Riwayat sesi Steam</string>
+    <string name="pc_steam_history_open">Lihat titik pemulihan</string>
+    <string name="pc_steam_history_restore_title">Kembalikan sesi Steam</string>
+    <string name="pc_steam_history_review">Tinjau versi ini</string>
+    <string name="pc_steam_history_confirm">Pulihkan versi ini</string>
+    <string name="pc_steam_history_revision">Revisi asli: %1$s</string>
+    <string name="pc_steam_history_message">Verifikasi file terenkripsi yang disimpan dan item lengkap saat ini sebelum memulihkan byte maFile asli. Perubahan selanjutnya mencegah restorasi. File asli mungkin tidak memiliki SteamID. Restorasi menciptakan pengganti baru dan titik pemulihan baru.</string>
+    <string name="pc_steam_history_retained">Simpan riwayat yang ada, bidang lain, dan lampiran. Operasi yang terputus menyimpan data pemulihan dan memerlukan verifikasi sebelum penulisan lebih lanjut.</string>
+    <string name="pc_steam_history_unavailable">Versi ini tidak dapat dipulihkan sekarang. Mungkin tidak cocok lagi, penulisan mungkin dihentikan sementara, atau kapasitas pemulihan mungkin penuh. Tutup dan tinjau versi saat ini sebelum mencoba lagi.</string>
+    <string name="pc_steam_history_failed">Restorasi tidak dapat diverifikasi. Simpan data pemulihan dan tinjau kemajuan yang disimpan sebelum mencoba lagi.</string>
+</resources>

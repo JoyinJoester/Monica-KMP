@@ -1,0 +1,19 @@
+<resources>
+    <string name="generator_create_password">Buat entri dengan kata sandi ini</string>
+    <string name="generator_create_username">Buat entri dengan nama pengguna ini</string>
+    <string name="gpg_copy_fingerprint">Salin sidik jari</string>
+    <string name="gpg_copy_private">Salin kunci pribadi</string>
+    <string name="gpg_copy_public">Salin kunci publik</string>
+    <string name="gpg_days">%1$d hari</string>
+    <string name="gpg_email">Email (opsional)</string>
+    <string name="gpg_expiry">Kedaluwarsa</string>
+    <string name="gpg_export_pair">Ekspor pasangan kunci</string>
+    <string name="gpg_export_private">Ekspor kunci pribadi</string>
+    <string name="gpg_export_public">Ekspor kunci publik</string>
+    <string name="gpg_name">Nama</string>
+    <string name="gpg_no_expiry">Tidak pernah kadaluwarsa</string>
+    <string name="gpg_options">Opsi pembuatan</string>
+    <string name="gpg_passphrase">Frasa sandi (opsional)</string>
+    <string name="gpg_title">Kunci GPG</string>
+    <string name="legacy_ui_security_level">Tingkat keamanan</string>
+</resources>

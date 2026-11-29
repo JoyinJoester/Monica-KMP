@@ -1,0 +1,7 @@
+<resources>
+    <string name="keepass_pc_copy_steam_in">复制Steam账户到KeePass</string>
+    <string name="keepass_pc_copy_steam_out">复制Steam账户到本地保管库</string>
+    <string name="keepass_pc_copy_scope">复制 Steam 登录凭据和令牌。源帐户、链接项目、附件和其他设置将被保留。</string>
+    <string name="keepass_pc_copy_atomic">KeePass 收到一个新的独立条目，其字段和 maFile 附件保存在一起。 maFile 附件的大小不得超过 1 MiB。</string>
+    <string name="keepass_pc_copy_failed">复制失败。在重试之前检查当前的源和目标。</string>
+</resources>

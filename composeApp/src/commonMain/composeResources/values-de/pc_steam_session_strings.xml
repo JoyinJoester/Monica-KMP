@@ -1,0 +1,26 @@
+<resources>
+    <string name="pc_steam_session_review_title">Steam-Sitzung aktualisieren</string>
+    <string name="pc_steam_session_review_message">Überprüfen Sie eine verschlüsselte Wiederherstellungskopie der ursprünglichen maFile, laden Sie die neue Sitzung hoch, überprüfen Sie sie und entfernen Sie dann den alten Anhang. Andere Felder und Anhänge bleiben erhalten. Bewahren Sie im Falle einer Unterbrechung die Quittung auf und überprüfen Sie diesen Vorgang, bevor Sie weitere Schreibvorgänge durchführen.</string>
+    <string name="pc_steam_session_confirm">Sitzungsaktualisierung bestätigen</string>
+    <string name="pc_steam_session_progress_title">OriginalmaFile wird aktualisiert</string>
+    <string name="pc_steam_session_preparing">Überprüfung der ursprünglichen Wiederherstellungskopie…</string>
+    <string name="pc_steam_session_uploading">Der neue Anhang wird hochgeladen und überprüft …</string>
+    <string name="pc_steam_session_ready">Neuer Anhang überprüft; Vorbereitung zum Entfernen des Originals…</string>
+    <string name="pc_steam_session_removing">Entfernen des Originalaufsatzes…</string>
+    <string name="pc_steam_session_verifying">Überprüfung des endgültigen Artikels…</string>
+    <string name="pc_steam_session_interruption_message">Beim Schließen wird dieser Versuch abgebrochen und der gespeicherte Fortschritt bleibt erhalten. Eine übermittelte Anfrage wird möglicherweise noch auf dem Server abgeschlossen. Überprüfen Sie den Status, bevor Sie fortfahren.</string>
+    <string name="pc_steam_session_keep_progress">Schließen und Fortschritt beibehalten</string>
+    <string name="pc_steam_session_source_ready">Ursprünglicher Bitwarden-Tresor · Überprüfungssitzungsaktualisierungen für beschreibbare Elemente.</string>
+    <string name="pc_steam_recovery_title">Steam Sitzungswiederherstellung</string>
+    <string name="pc_steam_recovery_open">Überprüfen Sie den gespeicherten Fortschritt</string>
+    <string name="pc_steam_recovery_reconcile">Überprüfen Sie diesen Vorgang</string>
+    <string name="pc_steam_recovery_continue">Fahren Sie mit dem Entfernen des alten Anhangs fort</string>
+    <string name="pc_steam_recovery_message">Überprüfen Sie den gespeicherten neuen Anhang und das vollständige Element auf dem Server. Bei dieser Prüfung handelt es sich nicht um eine wiederholte Zuordnung, einen erneuten Upload oder eine unsichere Entfernung. Die verschlüsselte Wiederherstellungskopie und die Schreibsperre bleiben bestehen, bis das Ergebnis überprüft wird.</string>
+    <string name="pc_steam_recovery_continue_message">Bestätigen Sie nach der Überprüfung die Entfernung des ursprünglichen Anhangs dieses Vorgangs. Andere Felder und Anhänge bleiben erhalten. Eine bereits eingereichte Anfrage wird niemals wiederholt.</string>
+    <string name="pc_steam_recovery_unresolved">Das Ergebnis ist noch ungelöst. Bewahren Sie die Wiederherstellungskopie auf und überprüfen Sie sie erneut. Andere Schreibvorgänge bleiben angehalten.</string>
+    <string name="pc_steam_recovery_uploading">Upload-Ergebnis wartet auf Überprüfung</string>
+    <string name="pc_steam_recovery_ready">Neuer Anhang überprüft; alter Anhang bleibt erhalten</string>
+    <string name="pc_steam_recovery_removing">Entfernung eingereicht; Ergebnis wartet auf Überprüfung</string>
+    <string name="pc_steam_recovery_removed">Original entfernt; Der letzte Artikel wartet auf die Überprüfung</string>
+    <string name="pc_steam_recovery_verified">Endgültiger Artikel überprüft; Speichern der Quittung</string>
+</resources>

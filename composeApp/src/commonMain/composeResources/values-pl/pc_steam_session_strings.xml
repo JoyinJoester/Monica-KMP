@@ -1,0 +1,26 @@
+<resources>
+    <string name="pc_steam_session_review_title">Aktualizacja sesji Steam</string>
+    <string name="pc_steam_session_review_message">Zweryfikuj zaszyfrowaną kopię odzyskiwania oryginalnego pliku maFile, prześlij i zweryfikuj nową sesję, a następnie usuń stary załącznik. Pozostałe pola i załączniki pozostają bez zmian. W przypadku przerwania zachowaj paragon i sprawdź tę operację przed dalszym zapisem.</string>
+    <string name="pc_steam_session_confirm">Potwierdź aktualizację sesji</string>
+    <string name="pc_steam_session_progress_title">Aktualizacja oryginalnego pliku maFile</string>
+    <string name="pc_steam_session_preparing">Sprawdzanie oryginalnej kopii odzyskiwania…</string>
+    <string name="pc_steam_session_uploading">Przesyłanie i weryfikacja nowego załącznika…</string>
+    <string name="pc_steam_session_ready">Nowy załącznik zweryfikowany; przygotowanie do usunięcia oryginału…</string>
+    <string name="pc_steam_session_removing">Usuwanie oryginalnego załącznika…</string>
+    <string name="pc_steam_session_verifying">Sprawdzanie końcowego elementu…</string>
+    <string name="pc_steam_session_interruption_message">Zamknięcie anuluje tę próbę i zachowuje zapisany postęp. Przesłane żądanie może nadal zakończyć się na serwerze; sprawdź jego stan przed kontynuowaniem.</string>
+    <string name="pc_steam_session_keep_progress">Zamknij i zachowaj postęp</string>
+    <string name="pc_steam_session_source_ready">Oryginalny skarbiec Bitwarden · przeglądaj aktualizacje sesji pod kątem elementów zapisywalnych.</string>
+    <string name="pc_steam_recovery_title">Odzyskiwanie sesji Steam</string>
+    <string name="pc_steam_recovery_open">Przejrzyj zapisany postęp</string>
+    <string name="pc_steam_recovery_reconcile">Sprawdź tę operację</string>
+    <string name="pc_steam_recovery_continue">Kontynuuj usuwanie starego mocowania</string>
+    <string name="pc_steam_recovery_message">Sprawdź zapisany nowy załącznik i kompletną pozycję na serwerze. Ta kontrola nie powtarza alokacji, przesyłania ani niepewnego usunięcia. Zaszyfrowana kopia odzyskiwania i blokada zapisu pozostają do czasu zweryfikowania wyniku.</string>
+    <string name="pc_steam_recovery_continue_message">Po weryfikacji potwierdź usunięcie oryginalnego załącznika tej operacji. Pozostałe pola i załączniki pozostają bez zmian. Żądanie już złożone nie jest nigdy powtarzane.</string>
+    <string name="pc_steam_recovery_unresolved">Wynik jest nadal nierozstrzygnięty. Zachowaj kopię odzyskiwania i sprawdź ponownie; inne zapisy pozostają wstrzymane.</string>
+    <string name="pc_steam_recovery_uploading">Prześlij wynik oczekujący na weryfikację</string>
+    <string name="pc_steam_recovery_ready">Nowy załącznik zweryfikowany; stary załącznik został zachowany</string>
+    <string name="pc_steam_recovery_removing">Zgłoszono usunięcie; wynik oczekuje na weryfikację</string>
+    <string name="pc_steam_recovery_removed">Oryginał usunięty; ostatni element oczekujący na weryfikację</string>
+    <string name="pc_steam_recovery_verified">Zweryfikowano element końcowy; zapisanie paragonu</string>
+</resources>

@@ -1,0 +1,16 @@
+<resources>
+    <string name="kmp_security_weak">Kata sandi yang lemah</string>
+    <string name="kmp_security_stale">Kata sandi tidak diperbarui</string>
+    <string name="kmp_security_http">situs web HTTP</string>
+    <string name="kmp_security_weak_description">Gunakan kata sandi yang panjang dan unik dengan karakter yang bervariasi.</string>
+    <string name="kmp_security_reused_description">Kata sandi yang sama digunakan oleh lebih dari satu akun.</string>
+    <string name="kmp_security_stale_description">Kata sandi ini belum diperbarui setidaknya selama satu tahun.</string>
+    <string name="kmp_security_http_description">Akun ini mencakup situs web yang menggunakan HTTP tidak terenkripsi.</string>
+    <string name="kmp_security_scope">Gudang tidak terkunci · akun kata sandi %1$d</string>
+    <string name="kmp_security_scope_description">Memeriksa akun kata sandi aktif di brankas yang dimuat. Entri yang diarsipkan dan dihapus tidak termasuk.</string>
+    <string name="kmp_security_distribution">Akun dengan risiko</string>
+    <string name="kmp_security_distribution_counts">Perlu perhatian: %1$d · Tidak ditemukan risiko: %2$d</string>
+    <string name="kmp_security_category_empty">Tidak ada akun yang memiliki risiko ini.</string>
+    <string name="kmp_security_no_passwords">Tidak ada kata sandi untuk dianalisis</string>
+    <string name="kmp_security_summary_description">Periksa kata sandi yang lemah, digunakan kembali, dan lama, serta situs web HTTP</string>
+</resources>

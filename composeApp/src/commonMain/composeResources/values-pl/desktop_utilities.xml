@@ -1,0 +1,5 @@
+<resources>
+    <string name="desktop_generator_result_hint">Wybierz opcje, a następnie wygeneruj wynik.</string>
+    <string name="desktop_settings_select_hint">Wybierz stronę ustawień z listy.</string>
+    <string name="desktop_send_select_hint">Wybierz opcję Wyślij, aby wyświetlić jej szczegóły lub utwórz nową opcję Wyślij.</string>
+</resources>

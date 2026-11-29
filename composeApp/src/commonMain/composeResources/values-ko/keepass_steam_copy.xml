@@ -1,0 +1,7 @@
+<resources>
+    <string name="keepass_pc_copy_steam_in">Steam 계정을 KeePass에 복사</string>
+    <string name="keepass_pc_copy_steam_out">Steam 계정을 로컬 볼트에 복사</string>
+    <string name="keepass_pc_copy_scope">Steam 로그인 자격 증명 및 토큰을 복사합니다. 원본 계정, 연결된 항목, 첨부 파일 및 기타 설정은 유지됩니다.</string>
+    <string name="keepass_pc_copy_atomic">KeePass는 해당 필드와 maFile 첨부 파일이 함께 저장된 새로운 독립 항목을 받습니다. maFile 첨부 파일은 최대 1MiB여야 합니다.</string>
+    <string name="keepass_pc_copy_failed">복사에 실패했습니다. 다시 시도하기 전에 현재 소스와 대상을 검토하세요.</string>
+</resources>

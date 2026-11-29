@@ -1,0 +1,19 @@
+<resources>
+    <string name="generator_create_password">قم بإنشاء إدخال بكلمة المرور هذه</string>
+    <string name="generator_create_username">قم بإنشاء إدخال باسم المستخدم هذا</string>
+    <string name="gpg_copy_fingerprint">نسخ بصمة الإصبع</string>
+    <string name="gpg_copy_private">نسخ المفتاح الخاص</string>
+    <string name="gpg_copy_public">انسخ المفتاح العام</string>
+    <string name="gpg_days">%1$d أيام</string>
+    <string name="gpg_email">البريد الإلكتروني (اختياري)</string>
+    <string name="gpg_expiry">تنتهي صلاحيته</string>
+    <string name="gpg_export_pair">تصدير زوج المفاتيح</string>
+    <string name="gpg_export_private">تصدير المفتاح الخاص</string>
+    <string name="gpg_export_public">تصدير المفتاح العام</string>
+    <string name="gpg_name">الاسم</string>
+    <string name="gpg_no_expiry">لا تنتهي صلاحيته أبدًا</string>
+    <string name="gpg_options">خيارات الإنشاء</string>
+    <string name="gpg_passphrase">عبارة المرور (اختياري)</string>
+    <string name="gpg_title">مفتاح GPG</string>
+    <string name="legacy_ui_security_level">مستوى الأمان</string>
+</resources>

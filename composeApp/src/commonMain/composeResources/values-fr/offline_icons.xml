@@ -1,0 +1,8 @@
+<resources>
+    <string name="offline_icon_emoji">Utiliser un emoji</string>
+    <string name="offline_icon_emoji_hint">Saisissez un emoji</string>
+    <string name="offline_icon_emoji_support">Un emoji est enregistré avec cette entrée, sans pack d’icônes supplémentaire.</string>
+    <string name="offline_icon_emoji_invalid">Saisissez exactement un emoji.</string>
+    <string name="offline_icon_clear">Utiliser l'icône automatique</string>
+    <string name="offline_icon_attribution">Authentification de strate v1.4.0 · GPL-3.0. Les noms de marques et logos appartiennent à leurs propriétaires respectifs.</string>
+</resources>

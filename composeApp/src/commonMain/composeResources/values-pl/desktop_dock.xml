@@ -1,0 +1,9 @@
+<resources>
+    <string name="dock_done">Gotowe</string>
+    <string name="dock_hidden">Ukryte</string>
+    <string name="dock_edit">Edytuj stację dokującą</string>
+    <string name="dock_hide">Ukryj przed Dokiem</string>
+    <string name="dock_add">Dodaj do Docka</string>
+    <string name="dock_hidden_empty">Przeciągnij tutaj, aby ukryć</string>
+    <string name="dock_hide_item">Ukryj %1$s w Docku</string>
+</resources>

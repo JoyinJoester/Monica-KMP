@@ -1,0 +1,4 @@
+<resources>
+    <string name="kmp_update_channel_unavailable">KMP yayın kanalı kullanılamıyor veya henüz genel yayınlanmadı. Sürümünüz kontrol edilemedi.</string>
+    <string name="kmp_update_platform_unavailable">Daha yeni bir KMP sürümü mevcut, ancak bu platform için henüz net bir yükleyici yayınlanmadı.</string>
+</resources>

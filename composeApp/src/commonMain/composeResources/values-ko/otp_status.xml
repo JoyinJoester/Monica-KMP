@@ -1,0 +1,7 @@
+<resources>
+    <string name="kmp_otp_invalid">코드를 사용할 수 없습니다. 비밀번호와 매개변수를 확인하세요.</string>
+    <string name="kmp_otp_unsupported">Yandex 코드는 아직 지원되지 않습니다. 원본 기록은 보존됩니다.</string>
+    <string name="kmp_motp_fixed_parameters">mOTP는 6개의 16진수 문자, MD5 및 10초 마침표를 사용합니다.</string>
+    <string name="kmp_otp_export_unavailable">이 코드 유형에는 내보내기를 사용할 수 없습니다. 암호화된 볼트 백업을 유지하세요.</string>
+    <string name="kmp_auth_local_storage_description">이 장치의 암호화된 Monica 볼트에 저장되었습니다. 이 인증자를 구성하려면 카테고리를 선택하세요.</string>
+</resources>

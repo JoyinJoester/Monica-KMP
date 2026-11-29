@@ -1,0 +1,6 @@
+<resources>
+    <string name="android_backup_title">안드로이드 백업 교환</string>
+    <string name="android_backup_detail">암호화된 Android ZIP 백업을 사용하여 비밀번호, 메모, OTP, 카드, 폴더, 링크, 기록, 휴지통 및 휴대용 첨부 파일을 교환합니다. 가져오기에는 검토가 필요합니다. 원래 플랫폼 자산은 로컬에서 활성화하지 않고도 암호화된 상태로 유지됩니다. 내보내기에서는 V2(600,000회 반복)를 사용합니다. V1은 이전 클라이언트에서 사용할 수 있습니다.</string>
+    <string name="android_backup_export">암호화된 Android 백업 내보내기</string>
+    <string name="android_backup_legacy_export">이전 Android 클라이언트용 V1 내보내기(100,000회 반복)</string>
+</resources>

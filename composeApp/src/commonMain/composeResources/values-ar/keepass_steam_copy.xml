@@ -1,0 +1,7 @@
+<resources>
+    <string name="keepass_pc_copy_steam_in">انسخ حساب Steam إلى KeePass</string>
+    <string name="keepass_pc_copy_steam_out">انسخ حساب Steam إلى المخزن المحلي</string>
+    <string name="keepass_pc_copy_scope">انسخ بيانات اعتماد تسجيل الدخول والرموز المميزة Steam. يتم الاحتفاظ بالحساب المصدر والعناصر المرتبطة والمرفقات والإعدادات الأخرى.</string>
+    <string name="keepass_pc_copy_atomic">يتلقى KeePass إدخالاً مستقلاً جديدًا مع حفظ حقوله ومرفقات maFile معًا. يجب أن يكون حجم مرفقات maFile 1 ميجابايت على الأكثر.</string>
+    <string name="keepass_pc_copy_failed">فشل النسخ. قم بمراجعة المصدر والوجهة الحاليين قبل المحاولة مرة أخرى.</string>
+</resources>

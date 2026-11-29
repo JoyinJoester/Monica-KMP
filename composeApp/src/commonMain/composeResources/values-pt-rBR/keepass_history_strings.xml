@@ -1,0 +1,9 @@
+<resources>
+    <string name="kp_history_field_count">%1$d campos</string>
+    <string name="kp_history_saved_versions">Versões salvas (%1$d)</string>
+    <string name="kp_history_time_unknown">Tempo de modificação indisponível</string>
+    <string name="kp_history_preview">Visualizando uma versão salva</string>
+    <string name="kp_history_delete">Excluir versão salva</string>
+    <string name="kp_history_restore_message">Restaurar esta versão salva? A entrada atual é salva no histórico antes da restauração. Os limites do histórico do banco de dados ainda se aplicam.</string>
+    <string name="kp_history_delete_message">Excluir apenas esta versão salva? A entrada atual é mantida.</string>
+</resources>

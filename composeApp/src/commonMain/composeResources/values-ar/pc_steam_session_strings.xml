@@ -1,0 +1,26 @@
+<resources>
+    <string name="pc_steam_session_review_title">تحديث جلسة Steam</string>
+    <string name="pc_steam_session_review_message">تحقق من نسخة الاسترداد المشفرة من ملف maFile الأصلي، ثم قم بتحميل الجلسة الجديدة والتحقق منها، ثم قم بإزالة المرفق القديم. يتم الاحتفاظ بالحقول والمرفقات الأخرى. في حالة المقاطعة، احتفظ بالإيصال وتحقق من هذه العملية قبل إجراء المزيد من الكتابات.</string>
+    <string name="pc_steam_session_confirm">تأكيد تحديث الجلسة</string>
+    <string name="pc_steam_session_progress_title">تحديث ملف maFile الأصلي</string>
+    <string name="pc_steam_session_preparing">جارٍ التحقق من نسخة الاسترداد الأصلية...</string>
+    <string name="pc_steam_session_uploading">جاري تحميل المرفق الجديد والتحقق منه...</string>
+    <string name="pc_steam_session_ready">تم التحقق من المرفق الجديد؛ التحضير لإزالة الأصل ...</string>
+    <string name="pc_steam_session_removing">جارٍ إزالة المرفق الأصلي...</string>
+    <string name="pc_steam_session_verifying">التحقق من العنصر النهائي…</string>
+    <string name="pc_steam_session_interruption_message">يؤدي الإغلاق إلى إلغاء هذه المحاولة والاحتفاظ بأي تقدم محفوظ. قد يستمر الطلب المقدم في الانتهاء على الخادم؛ التحقق من حالته قبل المتابعة.</string>
+    <string name="pc_steam_session_keep_progress">أغلق وحافظ على التقدم</string>
+    <string name="pc_steam_session_source_ready">قبو Bitwarden الأصلي · مراجعة تحديثات الجلسة للعناصر القابلة للكتابة.</string>
+    <string name="pc_steam_recovery_title">استرداد الجلسة Steam</string>
+    <string name="pc_steam_recovery_open">مراجعة التقدم المحفوظ</string>
+    <string name="pc_steam_recovery_reconcile">تحقق من هذه العملية</string>
+    <string name="pc_steam_recovery_continue">متابعة إزالة المرفق القديم</string>
+    <string name="pc_steam_recovery_message">التحقق من المرفق الجديد المحفوظ والعنصر الكامل الموجود على الخادم. لا يكرر هذا الفحص التخصيص أو التحميل أو الإزالة غير المؤكدة. تظل نسخة الاسترداد المشفرة وتعليق الكتابة حتى يتم التحقق من النتيجة.</string>
+    <string name="pc_steam_recovery_continue_message">بعد التحقق، تأكد من إزالة المرفق الأصلي لهذه العملية. يتم الاحتفاظ بالحقول والمرفقات الأخرى. الطلب المقدم بالفعل لن يتكرر أبدًا.</string>
+    <string name="pc_steam_recovery_unresolved">النتيجة ما زالت دون حل. احتفظ بنسخة الاسترداد وتحقق مرة أخرى؛ تظل عمليات الكتابة الأخرى متوقفة مؤقتًا.</string>
+    <string name="pc_steam_recovery_uploading">تحميل النتيجة في انتظار التحقق</string>
+    <string name="pc_steam_recovery_ready">تم التحقق من المرفق الجديد؛ تم الاحتفاظ بالمرفق القديم</string>
+    <string name="pc_steam_recovery_removing">تم إرسال الإزالة؛ النتيجة في انتظار التحقق</string>
+    <string name="pc_steam_recovery_removed">تمت إزالة الأصل؛ البند الأخير في انتظار التحقق</string>
+    <string name="pc_steam_recovery_verified">تم التحقق من البند النهائي؛ حفظ الإيصال</string>
+</resources>

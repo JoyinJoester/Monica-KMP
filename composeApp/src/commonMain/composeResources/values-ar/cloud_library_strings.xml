@@ -1,0 +1,12 @@
+<resources>
+    <string name="cloud_saved_libraries">المكتبات السحابية المحفوظة</string>
+    <string name="cloud_description">الوصف (اختياري)</string>
+    <string name="cloud_library_account_missing">قم بتوصيل الحساب الأصلي مرة أخرى</string>
+    <string name="cloud_forget_library_note">قم بإزالة هذا الاتصال المحلي المحفوظ فقط وبيانات الاعتماد الخاصة به. يتم الاحتفاظ بالملفات البعيدة وسجلات الاسترداد.</string>
+    <string name="cloud_save_connection">احفظ هذا الاتصال</string>
+    <string name="cloud_remember_password">تذكر كلمة المرور في الخزينة المشفرة</string>
+    <string name="cloud_keep_key_copy">احتفظ بنسخة من ملف المفتاح المشفر</string>
+    <string name="cloud_key_required">اختر ملف المفتاح الأصلي مرة أخرى لفتح قاعدة البيانات هذه.</string>
+    <string name="cloud_password_kept">تم حفظ كلمة المرور لهذا الاتصال بالفعل. اترك هذا الحقل فارغًا لاستخدامه.</string>
+    <string name="cloud_credentials_note">تبقى بيانات الاعتماد التي تم تذكرها في المخزن المحلي المشفر. بدون نسخة مفتاح محفوظة، اختر ملف المفتاح مرة أخرى عند إعادة فتحه.</string>
+</resources>

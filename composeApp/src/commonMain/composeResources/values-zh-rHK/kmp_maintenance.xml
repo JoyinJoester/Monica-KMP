@@ -1,0 +1,35 @@
+<resources>
+    <string name="kmp_sync_field_notes">備註</string>
+    <string name="kmp_sync_field_fields">自訂欄位</string>
+    <string name="kmp_sync_field_history">歷史</string>
+    <string name="kmp_sync_field_attachments">附件</string>
+    <string name="kmp_maintenance_title">本地維護與恢復</string>
+    <string name="kmp_sync_review">回顧WebDAV同步</string>
+    <string name="kmp_dedup_review">審查重複項目</string>
+    <string name="kmp_recovery_review">審查選擇性恢復</string>
+    <string name="kmp_maintenance_failed">操作被拒絕或失敗。保留原始回收證據。關閉並再次預覽。</string>
+    <string name="kmp_dedup_scope">僅分析獨立的本地密碼項目。單一保留項目必須包含候選人的每個受支援的欄位、歷史記錄和附件。保留連結、分組、外部、未知和密鑰項目。</string>
+    <string name="kmp_dedup_warning">分析可能會遺漏重複項或對它們進行錯誤分類。儲存獨立備份並查看每個選項。在驗證加密恢復點後，只有選定的候選者才會移至垃圾箱。</string>
+    <string name="kmp_dedup_analyze">唯讀分析</string>
+    <string name="kmp_recovery_points">加密復原點</string>
+    <string name="kmp_maintenance_empty">沒有可顯示的項目</string>
+    <string name="kmp_sync_scope">明確選擇遠端新增或替換。未選擇的項目和遠端遺漏會使本地資料保持不變。刪除的遠端項目需要選擇。僅限同一保管庫副本；連線、設定、金鑰、分組或未知內容以及活動草稿均排除。</string>
+    <string name="kmp_recovery_scope">只能恢復自該操作以來未更改的記錄。稍後的編輯被保留。此處選擇的新增記錄將在本機刪除；其他記錄返回到先前的值。恢復檔案仍然可用。</string>
+    <string name="kmp_maintenance_retained">此範圍之外保留：%1$d</string>
+    <string name="kmp_sync_add">遠端新增－選擇導入</string>
+    <string name="kmp_sync_conflict">不同內容－選擇遠端；否則保留本地</string>
+    <string name="kmp_sync_delete">遠端刪除 — 選擇將本機項目移至廢紙簍</string>
+    <string name="kmp_dedup_candidate">所選候選人移至垃圾箱</string>
+    <string name="kmp_dedup_keeper">保留：%1$s</string>
+    <string name="kmp_recovery_available">不變 — 有資格恢復</string>
+    <string name="kmp_recovery_changed">保留後來的變更 — 復原已停用</string>
+    <string name="kmp_maintenance_reviewed">我審查了選定的變更和復原條件。</string>
+    <string name="kmp_sync_apply">確認本地合併</string>
+    <string name="kmp_dedup_apply">確認移至垃圾箱</string>
+    <string name="kmp_recovery_apply">確認選擇的恢復</string>
+    <string name="kmp_sync_publish">發布加密同步版本</string>
+    <string name="kmp_sync_publish_scope">在此WebDAV資料夾中發布不可變的加密版本。從同一 KMP 備份初始化其他設備，然後選擇該版本並查看變更。現有的遠端文件將被保留。僅本機記錄；連線、設定、金鑰、分組或未知內容以及活動草稿均被排除。</string>
+    <string name="kmp_sync_field_account">帳號/密碼</string>
+    <string name="kmp_sync_field_website">網站/應用程式</string>
+    <string name="kmp_sync_field_other">其他屬性</string>
+</resources>

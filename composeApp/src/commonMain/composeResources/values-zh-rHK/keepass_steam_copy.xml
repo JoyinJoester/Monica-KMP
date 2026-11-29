@@ -1,0 +1,7 @@
+<resources>
+    <string name="keepass_pc_copy_steam_in">複製Steam帳戶到KeePass</string>
+    <string name="keepass_pc_copy_steam_out">複製Steam帳戶到本機保管庫</string>
+    <string name="keepass_pc_copy_scope">複製 Steam 登入憑證和令牌。來源帳戶、連結項目、附件和其他設定將被保留。</string>
+    <string name="keepass_pc_copy_atomic">KeePass 收到一個新的獨立條目，其欄位和 maFile 附件保存在一起。 maFile 附件的大小不得超過 1 MiB。</string>
+    <string name="keepass_pc_copy_failed">複製失敗。在重試之前檢查目前的來源和目標。</string>
+</resources>

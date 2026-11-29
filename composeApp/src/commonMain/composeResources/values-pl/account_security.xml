@@ -1,0 +1,22 @@
+<resources>
+    <string name="providers_account_security">Bezpieczeństwo konta</string>
+    <string name="providers_account_password">Zmień hasło główne</string>
+    <string name="providers_account_delete">Usuń konto na serwerze</string>
+    <string name="providers_account_new_password">Nowe hasło główne</string>
+    <string name="providers_account_confirm_password">Potwierdź nowe hasło główne</string>
+    <string name="providers_account_iterations">Iteracje</string>
+    <string name="providers_account_memory">Pamięć (MiB)</string>
+    <string name="providers_account_parallelism">Równoległość</string>
+    <string name="providers_account_kdf">Zmień wyprowadzenie klucza</string>
+    <string name="providers_account_algorithm">Algorytm wyprowadzania klucza</string>
+    <string name="providers_account_delete_identity">Wpisz adres e-mail tego konta</string>
+    <string name="providers_account_review">Rozumiem ostrzeżenie dotyczące odzyskiwania i zmiany serwera</string>
+    <string name="providers_account_recovery_note">Przed wysłaniem Monica tworzy i weryfikuje oddzielną zaszyfrowaną kopię zapasową tego lokalnego skarbca. Zachowaj hasło do lokalnego skarbca używane przed tą zmianą i wyeksportuj plik odzyskiwania do niezależnej lokalizacji. Zmiany serwera mogą spowodować wylogowanie innych klientów.</string>
+    <string name="providers_account_delete_note">Usunięcie konta serwera jest trwałe. Zaszyfrowana kopia lokalna i plik odzyskiwania są przechowywane na tym urządzeniu.</string>
+    <string name="providers_account_paused">Dostęp sieciowy tego konta jest wstrzymany. Przed kontynuowaniem użyj starego lub nowego hasła głównego, aby zweryfikować konto.</string>
+    <string name="providers_account_deleted_local">Konto serwera zostało usunięte. To urządzenie przechowuje zaszyfrowaną kopię lokalną i plik odzyskiwania.</string>
+    <string name="providers_account_recover">Zweryfikuj konto i wznów</string>
+    <string name="providers_account_export">Eksportuj zaszyfrowany plik odzyskiwania</string>
+    <string name="providers_account_unsupported">Zmiany konta wymagają obsługiwanego konta osobistego z hasłem głównym i żadnych nierozwiązanych operacji.</string>
+    <string name="providers_account_password_strength">Użyj co najmniej 12 znaków i silnego, odrębnego hasła głównego.</string>
+</resources>

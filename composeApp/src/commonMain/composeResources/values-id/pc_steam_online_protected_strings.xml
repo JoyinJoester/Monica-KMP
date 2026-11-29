@@ -1,0 +1,8 @@
+<resources>
+    <string name="pc_steam_online_read_title">Akun Steam yang dilindungi</string>
+    <string name="pc_steam_online_read_scope">Izinkan akses online ke akun ini selama dua menit. Meninggalkan halaman ini, berpindah sumber atau pergi ke latar belakang mengakhiri akses.</string>
+    <string name="pc_steam_online_read_open">Buka akun ini</string>
+    <string name="pc_steam_online_read_remaining">Akses online sementara · %1$d detik tersisa</string>
+    <string name="pc_steam_online_read_end">Akhiri akses sementara</string>
+    <string name="pc_steam_online_write_password">Menyimpan sesi memerlukan konfirmasi kata sandi utama Bitwarden yang baru. Otorisasi baca ini tidak mengizinkan perubahan maFile.</string>
+</resources>

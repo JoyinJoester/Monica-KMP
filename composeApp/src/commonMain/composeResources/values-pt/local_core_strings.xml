@@ -1,0 +1,7 @@
+<resources>
+    <string name="local_retry">Tentar novamente</string>
+    <string name="local_item_count">%1$d itens</string>
+    <string name="local_startup_failed">O cofre não pôde ser lido. Os seus dados existentes foram mantidos. Por favor, tente novamente.</string>
+    <string name="local_lock_vault">Bloquear cofre</string>
+    <string name="local_clear_filters">Limpar filtros</string>
+</resources>

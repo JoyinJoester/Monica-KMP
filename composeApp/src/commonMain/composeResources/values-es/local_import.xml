@@ -1,0 +1,4 @@
+<resources>
+    <string name="kmp_import_file_too_large">El archivo seleccionado excede el límite de importación de MiB %1$d. Su bóveda no fue modificada.</string>
+    <string name="kmp_import_read_failed">No se pudo leer el archivo seleccionado. Su bóveda no fue modificada.</string>
+</resources>

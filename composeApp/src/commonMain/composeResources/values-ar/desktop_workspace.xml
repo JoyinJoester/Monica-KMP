@@ -1,0 +1,7 @@
+<resources>
+    <string name="desktop_discard_title">هل تريد تجاهل التغييرات غير المحفوظة؟</string>
+    <string name="desktop_discard_message">سيتم تجاهل تعديلاتك الحالية. إلغاء للعودة إلى المحرر وحفظها.</string>
+    <string name="desktop_discard_action">تجاهل واستمر</string>
+    <string name="desktop_close_blocked_title">الرجاء الإنتظار قبل الإغلاق</string>
+    <string name="desktop_close_blocked_message">لا تزال العملية قيد التشغيل، أو لا يمكن حفظ مسودة الملاحظة. أبقِ النافذة مفتوحة وحاول مرة أخرى عند انتهاء العملية.</string>
+</resources>

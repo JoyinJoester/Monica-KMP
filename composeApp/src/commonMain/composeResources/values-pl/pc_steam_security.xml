@@ -1,0 +1,14 @@
+<resources>
+    <string name="pc_steam_security">Bezpieczeństwo konta</string>
+    <string name="pc_steam_login_warning">Zatwierdź tylko rozpoczęty login. Sprawdź urządzenie, lokalizację i adres IP. Najpierw czytany jest link QR; zatwierdzenie wymaga osobnej recenzji.</string>
+    <string name="pc_steam_qr_link">Link QR do logowania Steam</string>
+    <string name="pc_steam_inspect_login">Przeczytaj dane logowania</string>
+    <string name="pc_steam_refresh_logins">Odśwież oczekujące loginy</string>
+    <string name="pc_steam_refresh_devices">Odśwież autoryzowane urządzenia</string>
+    <string name="pc_steam_current_device">Ta sesja</string>
+    <string name="pc_steam_first_seen">Pierwsze użycie: %1$s · %2$s</string>
+    <string name="pc_steam_last_seen">Ostatnio używane: %1$s · %2$s</string>
+    <string name="pc_steam_remove_warning">Usunięcie uwierzytelnienia serwera zatrzymuje ochronę mobilną Guard tego konta i może ograniczyć handel. Lokalny materiał do odzysku zostaje zachowany. Dokładnie przejrzyj konto; niepewny wynik należy sprawdzić za pomocą Steam przed wykonaniem kolejnej czynności.</string>
+    <string name="pc_steam_remove">Usuń uwierzytelnienie serwera</string>
+    <string name="pc_steam_minor_amount">%1$d mniejsze jednostki walutowe · %2$s</string>
+</resources>

@@ -1,0 +1,5 @@
+<resources>
+    <string name="desktop_generator_result_hint">Pilih opsi Anda, lalu hasilkan hasilnya.</string>
+    <string name="desktop_settings_select_hint">Pilih halaman pengaturan dari daftar.</string>
+    <string name="desktop_send_select_hint">Pilih Kirim untuk melihat detailnya, atau buat Kirim baru.</string>
+</resources>

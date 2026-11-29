@@ -1,0 +1,20 @@
+<resources>
+    <string name="pc_steam_enroll_intro">先登錄，然後檢查帳戶，然後再新增 Steam 行動驗證器。</string>
+    <string name="pc_steam_enroll_title">添加Steam驗證器</string>
+    <string name="pc_steam_enroll_saved">啟動材料在此保管庫中加密。您可以關閉此視窗並稍後繼續。</string>
+    <string name="pc_steam_enroll_local_save">Steam 確認啟動。將驗證器儲存到此保管庫。</string>
+    <string name="pc_steam_enroll_rejected">Steam 拒絕了該請求。現有的驗證器將被保留。查看 Steam 中的帳戶。</string>
+    <string name="pc_steam_enroll_unknown">結果未知。在採取進一步行動之前，請檢查您在 Steam 中的帳戶。該請求不會自動重新發送；保留任何回收材料。</string>
+    <string name="pc_steam_enroll_review">在該帳戶中新增新的行動驗證器。這可能會改變帳戶安全和交易限制。驗證您的 Monica 主密碼以繼續。</string>
+    <string name="pc_steam_enroll_complete">Steam 驗證器已啟動並儲存。</string>
+    <string name="pc_steam_enroll_status">Steam狀態：%1$d</string>
+    <string name="pc_steam_enroll_email">輸入透過電子郵件傳送的啟動碼。</string>
+    <string name="pc_steam_enroll_sms">輸入簡訊發送的啟動碼。</string>
+    <string name="pc_steam_enroll_export">出口回收料</string>
+    <string name="pc_steam_enroll_export_warning">這會匯出包含驗證器機密和會話令牌的未加密 maFile。私下保存。激活結果未知並不意味著激活成功。</string>
+    <string name="pc_steam_enroll_activate">啟動並保存</string>
+    <string name="pc_steam_enroll_request">請求驗證器</string>
+    <string name="pc_steam_enroll_resume">繼續激活</string>
+    <string name="pc_steam_enroll_dismiss">駁回拒絕的請求</string>
+    <string name="pc_steam_enroll_unsaved">無法保存收到的恢復資料。現在重試保存。它僅在此解鎖會話中保留，並且當應用程式鎖定、進入背景或關閉時將會遺失。不會重新發送任何請求。</string>
+</resources>

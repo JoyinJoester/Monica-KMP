@@ -1,0 +1,12 @@
+<resources>
+    <string name="steam_identity_title">Steam 身份</string>
+    <string name="steam_identity_subtitle">据 SteamID64 于本机换算，不经第三方。</string>
+    <string name="steam_identity_friend_code">友人码</string>
+    <string name="steam_identity_tap_for_details">按此阅摹诸 Steam ID</string>
+    <string name="steam_identity_open_profile">阅 Steam 个人资料</string>
+    <string name="steam_identity_open_failed">无应用可阅此 Steam 个人资料。</string>
+    <string name="steam_identity_steamid64">SteamID64</string>
+    <string name="steam_identity_steamid3">SteamID3</string>
+    <string name="steam_identity_steamid2">SteamID2</string>
+    <string name="local_steam_identity_unavailable">该本地验证器没有有效的 SteamID。代码仍然可用；无法计算身份详细信息。</string>
+</resources>

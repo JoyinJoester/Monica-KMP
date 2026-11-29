@@ -1,0 +1,12 @@
+<resources>
+    <string name="cloud_saved_libraries">Kaydedilen bulut kitaplıkları</string>
+    <string name="cloud_description">Açıklama (isteğe bağlı)</string>
+    <string name="cloud_library_account_missing">Orijinal hesabı tekrar bağlayın</string>
+    <string name="cloud_forget_library_note">Yalnızca bu kaydedilen yerel bağlantıyı ve hatırlanan kimlik bilgilerini kaldırın. Uzak dosyalar ve kurtarma kayıtları korunur.</string>
+    <string name="cloud_save_connection">Bu bağlantıyı kaydet</string>
+    <string name="cloud_remember_password">Şifreli kasadaki şifreyi hatırla</string>
+    <string name="cloud_keep_key_copy">Şifrelenmiş anahtar dosyasının kopyasını saklayın</string>
+    <string name="cloud_key_required">Bu veritabanını açmak için orijinal anahtar dosyasını tekrar seçin.</string>
+    <string name="cloud_password_kept">Bu bağlantı için zaten bir şifre kayıtlı. Kullanmak için bu alanı boş bırakın.</string>
+    <string name="cloud_credentials_note">Hatırlanan kimlik bilgileri şifrelenmiş yerel kasada kalır. Kaydedilmiş bir anahtar kopyası olmadan, yeniden açarken anahtar dosyasını tekrar seçin.</string>
+</resources>

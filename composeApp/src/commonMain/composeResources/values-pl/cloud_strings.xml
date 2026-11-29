@@ -1,0 +1,33 @@
+<resources>
+    <string name="cloud_sign_in">Zaloguj się</string>
+    <string name="cloud_file">Plik</string>
+    <string name="cloud_remove_key">Usuń wybór pliku klucza</string>
+    <string name="cloud_title">Pliki w chmurze</string>
+    <string name="cloud_intro">Podłącz OneDrive lub Google Drive, aby przeglądać foldery i otwierać bazę danych KeePass.</string>
+    <string name="cloud_reauthorize">Zaloguj się ponownie</string>
+    <string name="cloud_disconnect">Rozłącz</string>
+    <string name="cloud_disconnect_note">Usuń tę autoryzację lokalną. Zdalne pliki i lokalne zapisy odzyskiwania są zachowywane.</string>
+    <string name="cloud_configuration">Wymagany jest zarejestrowany klient stacjonarny. Skonfiguruj tego dostawcę przed zalogowaniem.</string>
+    <string name="cloud_search">Przeszukaj ten folder</string>
+    <string name="cloud_open_selected">Wybrano opcję Otwórz</string>
+    <string name="cloud_loading">Ładowanie plików…</string>
+    <string name="cloud_authorizing">Dokończ autoryzację w swojej przeglądarce.</string>
+    <string name="cloud_choose_account">Wybierz konto, aby przeglądać jego pliki.</string>
+    <string name="cloud_empty">Brak pasujących plików</string>
+    <string name="cloud_details">Szczegóły pliku</string>
+    <string name="cloud_folder">Folder</string>
+    <string name="cloud_unsupported_item">Nieobsługiwany element</string>
+    <string name="cloud_size">Rozmiar: %1$s bajtów</string>
+    <string name="cloud_unsupported_note">Ten element lub operacja nie jest obsługiwana. Nie można otwierać natywnych dokumentów i skrótów w chmurze.</string>
+    <string name="cloud_authentication">Autoryzacja lub hasło do bazy danych zostało odrzucone. Zaloguj się ponownie lub sprawdź dane uwierzytelniające bazy danych.</string>
+    <string name="cloud_account_changed">Zapisane konto uległo zmianie. Otwórz ponownie konto, zanim będziesz kontynuować.</string>
+    <string name="cloud_conflict">Zmienił się stan zdalny. Odśwież i przejrzyj przed kontynuowaniem.</string>
+    <string name="cloud_folder_uncertain">Tworzenie folderu wymaga sprawdzenia. Jego odległy wynik jest niepotwierdzony; automatyczna ponowna próba jest zablokowana.</string>
+    <string name="cloud_inspect">Sprawdź folder zdalny</string>
+    <string name="cloud_review_note">Porównaj wymienione foldery i ich identyfikatory. Potwierdzenie kasuje jedynie lokalną oczekującą operację; nie tworzy ani nie usuwa folderu zdalnego.</string>
+    <string name="cloud_no_matches">Nie znaleziono folderu o dokładnie takiej nazwie.</string>
+    <string name="cloud_acknowledge">Potwierdzenie przeglądu</string>
+    <string name="cloud_invalid_name">Użyj nazwy bez znaków zarezerwowanych, spacji początkowych i końcowych oraz kropki na końcu.</string>
+    <string name="cloud_network">Nie można ukończyć operacji. Sprawdź połączenie i spróbuj ponownie.</string>
+    <string name="cloud_native_note">Otwórz oryginalny KDBX używając jego hasła i opcjonalnego pliku klucza. Edycja w chmurze wymaga zweryfikowanej obsługi zapisywania.</string>
+</resources>

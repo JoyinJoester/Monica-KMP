@@ -1,0 +1,16 @@
+<resources>
+    <string name="kmp_security_weak">Contraseñas débiles</string>
+    <string name="kmp_security_stale">Contraseñas no actualizadas</string>
+    <string name="kmp_security_http">Sitios web HTTP</string>
+    <string name="kmp_security_weak_description">Utilice una contraseña larga y única con caracteres variados.</string>
+    <string name="kmp_security_reused_description">La misma contraseña es utilizada por más de una cuenta.</string>
+    <string name="kmp_security_stale_description">Estas contraseñas no se han actualizado durante al menos un año.</string>
+    <string name="kmp_security_http_description">Estas cuentas incluyen un sitio web que utiliza HTTP sin cifrar.</string>
+    <string name="kmp_security_scope">Bóveda desbloqueada · Cuentas de contraseña %1$d</string>
+    <string name="kmp_security_scope_description">Verifica las cuentas de contraseña activas en la bóveda cargada. Se excluyen las entradas archivadas y eliminadas.</string>
+    <string name="kmp_security_distribution">Cuentas con riesgos</string>
+    <string name="kmp_security_distribution_counts">Necesita atención: %1$d · No se encontraron riesgos: %2$d</string>
+    <string name="kmp_security_category_empty">Ninguna cuenta tiene este riesgo.</string>
+    <string name="kmp_security_no_passwords">No hay contraseñas para analizar</string>
+    <string name="kmp_security_summary_description">Verifique contraseñas débiles, reutilizadas y antiguas, y sitios web HTTP</string>
+</resources>

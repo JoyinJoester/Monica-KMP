@@ -1,0 +1,22 @@
+<resources>
+    <string name="providers_account_security">帳安</string>
+    <string name="providers_account_password">改主密碼</string>
+    <string name="providers_account_delete">刪伺服器帳號</string>
+    <string name="providers_account_new_password">新总钥</string>
+    <string name="providers_account_confirm_password">再輸新主密碼</string>
+    <string name="providers_account_iterations">迭代次數</string>
+    <string name="providers_account_memory">記憶體（MiB）</string>
+    <string name="providers_account_parallelism">并行度</string>
+    <string name="providers_account_kdf">更改密钥派生</string>
+    <string name="providers_account_algorithm">密钥导出算法</string>
+    <string name="providers_account_delete_identity">输入此帐户的电子邮件地址</string>
+    <string name="providers_account_review">我了解恢复和服务器更改警告</string>
+    <string name="providers_account_recovery_note">在发送之前，Monica 创建并验证此本地保管库的单独加密备份。保留此更改之前使用的本地保管库密码，并将恢复文件导出到独立位置。服务器更改可能会导致其他客户端退出。</string>
+    <string name="providers_account_delete_note">服务器帐户删除是永久性的。加密的本地副本和恢复文件保留在此设备上。</string>
+    <string name="providers_account_paused">该账号的网络访问已暂停。在继续之前，请使用旧的或新的主密码来验证帐户。</string>
+    <string name="providers_account_deleted_local">服务器帐户已被删除。该设备保留加密的本地副本及其恢复文件。</string>
+    <string name="providers_account_recover">验证帐户并恢复</string>
+    <string name="providers_account_export">导出加密恢复文件</string>
+    <string name="providers_account_unsupported">帐户更改需要具有主密码且无未解决的操作的受支持的个人帐户。</string>
+    <string name="providers_account_password_strength">使用至少 12 个字符和一个强而独特的主密码。</string>
+</resources>

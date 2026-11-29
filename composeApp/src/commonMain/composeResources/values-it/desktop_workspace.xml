@@ -1,0 +1,7 @@
+<resources>
+    <string name="desktop_discard_title">Eliminare le modifiche non salvate?</string>
+    <string name="desktop_discard_message">Le modifiche attuali verranno annullate. Annulla per tornare all'editor e salvarli.</string>
+    <string name="desktop_discard_action">Elimina e continua</string>
+    <string name="desktop_close_blocked_title">Attendere prima della chiusura</string>
+    <string name="desktop_close_blocked_message">Un'operazione è ancora in corso oppure non è stato possibile salvare una bozza di nota. Tieni la finestra aperta e riprova al termine dell'operazione.</string>
+</resources>

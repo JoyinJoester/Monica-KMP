@@ -1,0 +1,16 @@
+<resources>
+    <string name="migration_auth_add_content">Dodaj treść</string>
+    <string name="migration_auth_select">Zaznacz</string>
+    <string name="migration_auth_content_details">Szczegóły zawartości</string>
+    <string name="migration_auth_list_layout">Układ listy</string>
+    <string name="migration_auth_tile_layout">Układ płytek</string>
+    <string name="migration_auth_delete_message">Przenieść uwierzytelniacz %1$d do Kosza?</string>
+    <string name="migration_auth_bound_delete">Te uwierzytelniacze są powiązane z hasłami. Usunięcie ich powoduje usunięcie ich kodów z listy uwierzytelniających. Pozostają powiązane rekordy haseł: %1$s</string>
+    <string name="migration_auth_passkey_delete">Trwale usunąć lokalne rekordy klucza dostępu %1$d? Aby kontynuować, zweryfikuj swoje hasło główne.</string>
+    <string name="migration_auth_encrypted_mafile">Zaszyfrowany plik maFile</string>
+    <string name="migration_auth_mafile_help">Wybierz plik maFile, a następnie jego plik manifest.json. Wprowadź oryginalne hasło SDA.</string>
+    <string name="migration_auth_export_mafile">Eksportuj plik m</string>
+    <string name="migration_auth_export_warning">Plik ma zawiera wspólny sekret i wszelkie zaimportowane dane uwierzytelniające dotyczące odzyskiwania lub sesji. Przechowuj go bezpiecznie.</string>
+    <string name="migration_auth_storage_material">Przechowywanie klucza prywatnego zależy od zaimportowanego rekordu. Rejestracja i podpisywanie hasła systemowego są niedostępne w tej kompilacji.</string>
+    <string name="migration_auth_qr_failed">Nie można wygenerować tego kodu QR.</string>
+</resources>

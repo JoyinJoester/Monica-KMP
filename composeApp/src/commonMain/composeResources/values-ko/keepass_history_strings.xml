@@ -1,0 +1,9 @@
+<resources>
+    <string name="kp_history_field_count">필드 %1$d개</string>
+    <string name="kp_history_saved_versions">저장된 버전(%1$d)</string>
+    <string name="kp_history_time_unknown">수정시간 불가</string>
+    <string name="kp_history_preview">저장된 버전 보기</string>
+    <string name="kp_history_delete">저장된 버전 삭제</string>
+    <string name="kp_history_restore_message">저장된 버전을 복원하시겠습니까? 현재 항목은 복원 전에 기록에 저장됩니다. 데이터베이스 기록 제한은 계속 적용됩니다.</string>
+    <string name="kp_history_delete_message">이 저장된 버전만 삭제하시겠습니까? 현재 항목이 유지됩니다.</string>
+</resources>

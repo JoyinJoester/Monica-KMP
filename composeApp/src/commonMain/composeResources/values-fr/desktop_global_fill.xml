@@ -1,0 +1,35 @@
+<resources>
+    <string name="global_fill_close">Fermer</string>
+    <string name="global_fill_unlock">Déverrouiller Monica</string>
+    <string name="global_fill_target">Cible : %1$s</string>
+    <string name="global_fill_search">Rechercher un compte</string>
+    <string name="global_fill_unnamed">Compte sans nom</string>
+    <string name="global_fill_username">Nom d’utilisateur</string>
+    <string name="global_fill_password">Mot de passe</string>
+    <string name="global_fill_open_monica">Ouvrir Monica</string>
+    <string name="global_fill_title">Remplissage global</string>
+    <string name="global_fill_shortcut">Raccourci</string>
+    <string name="global_fill_shortcut_hint">Entrez une combinaison telle que Ctrl+Alt+Espace. Un conflit conserve le raccourci de travail précédent.</string>
+    <string name="global_fill_shortcut_invalid">Ce raccourci est invalide ou réservé par Windows.</string>
+    <string name="global_fill_apply">Appliquer</string>
+    <string name="global_fill_locked">Débloquez Monica avant de choisir un compte.</string>
+    <string name="global_fill_no_target">Concentrez le champ cible et invoquez le raccourci. Aucune cible externe prise en charge n'a été trouvée.</string>
+    <string name="global_fill_choose_field">Choisissez quoi remplir</string>
+    <string name="global_fill_keyboard_permission">Autoriser la saisie au clavier dans ce champ cible</string>
+    <string name="global_fill_login">Remplir le formulaire de connexion</string>
+    <string name="global_fill_otp">OTP actuel</string>
+    <string name="global_fill_no_submit">Seuls les champs sélectionnés sont envoyés. Le formulaire n’est jamais soumis automatiquement.</string>
+    <string name="global_fill_unsupported">Ce champ ou type OTP n'est pas pris en charge. Focus sur un champ pris en charge et appelez à nouveau le remplissage global.</string>
+    <string name="global_fill_stale">La ​​cible a changé ou a expiré. Concentrez le champ souhaité et appelez à nouveau le remplissage global.</string>
+    <string name="global_fill_partial">Les champs sélectionnés ont peut-être changé et l'achèvement n'a pas été confirmé. Vérifiez la cible avant de réessayer.</string>
+    <string name="global_fill_failed">L'opération a échoué et les champs sélectionnés peuvent avoir changé. Vérifiez la cible avant de réessayer.</string>
+    <string name="global_fill_timeout">L'opération a expiré et les champs sélectionnés peuvent avoir changé. Vérifiez la cible avant de réessayer.</string>
+    <string name="global_fill_shortcut_conflict">Une autre application utilise ce raccourci. Le raccourci de travail précédent est toujours actif.</string>
+    <string name="global_fill_shortcut_unavailable">Windows n'a pas pu enregistrer un raccourci global.</string>
+    <string name="global_fill_shortcut_save_failed">Le raccourci fonctionne pour cette session, mais sa préférence n'a pas pu être enregistrée.</string>
+    <string name="global_fill_lock">Verrouiller le coffre-fort</string>
+    <string name="global_fill_exit">Quitter Monica</string>
+    <string name="global_fill_placement">Remplir la position de la fenêtre</string>
+    <string name="global_fill_floating">Flottant · faites glisser le titre pour le déplacer</string>
+    <string name="global_fill_fixed">Fixe · en bas à droite</string>
+</resources>

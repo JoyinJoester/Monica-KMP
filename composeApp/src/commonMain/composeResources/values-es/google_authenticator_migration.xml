@@ -1,0 +1,19 @@
+<resources>
+    <string name="totp_migration_review_title">Importar autenticadores</string>
+    <string name="totp_migration_review_summary">Autenticadores %1$d encontrados · %2$d seleccionado</string>
+    <string name="totp_migration_import_selected">Importar %1$d</string>
+    <string name="totp_migration_totp_parameters">%1$s · %2$s · %3$d dígitos · %4$ds</string>
+    <string name="totp_migration_hotp_parameters">%1$s · %2$s · %3$d dígitos · contador %4$d</string>
+    <string name="totp_migration_existing_item">Ya existe: %1$s. Seleccione manualmente para importar otra copia.</string>
+    <string name="totp_migration_batch_duplicate">Entrada duplicada en este código QR</string>
+    <string name="totp_migration_error_invalid">Este código QR de migración del autenticador Google no es válido o está incompleto.</string>
+    <string name="totp_migration_error_too_large">Este código de migración QR contiene demasiados datos.</string>
+    <string name="totp_migration_error_multiple_qr">Esta exportación contiene varios códigos QR. Importe una exportación completa de un solo QR a la vez.</string>
+    <string name="totp_migration_error_version">Este formato de migración del autenticador Google aún no es compatible.</string>
+    <string name="totp_migration_error_parameters">La migración contiene un algoritmo, una longitud de código o un tipo de autenticador no admitidos.</string>
+    <string name="totp_migration_error_missing_name">Un autenticador en esta migración no tiene nombre de cuenta.</string>
+    <string name="google_migration_save_failed">No se pudo finalizar la importación. Revise la selección y vuelva a intentarlo.</string>
+    <string name="google_migration_review_changed">Los autenticadores almacenados cambiaron. Revise los duplicados actualizados y confirme nuevamente.</string>
+    <string name="google_migration_imported">Autenticadores %1$d importados.</string>
+    <string name="google_migration_uri_help">Pegue un enlace otpauth:// o una exportación otpauth-migration:// de Google Authenticator.</string>
+</resources>

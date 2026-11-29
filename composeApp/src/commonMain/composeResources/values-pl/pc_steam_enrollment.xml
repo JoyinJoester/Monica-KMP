@@ -1,0 +1,20 @@
+<resources>
+    <string name="pc_steam_enroll_intro">Najpierw zaloguj się, a następnie przejrzyj konto przed dodaniem mobilnego uwierzytelnienia Steam.</string>
+    <string name="pc_steam_enroll_title">Dodaj uwierzytelniacz Steam</string>
+    <string name="pc_steam_enroll_saved">Materiał aktywacyjny jest zaszyfrowany w tym skarbcu. Możesz zamknąć to okno i kontynuować później.</string>
+    <string name="pc_steam_enroll_local_save">Aktywacja Steam potwierdzona. Zapisz moduł uwierzytelniający w tym skarbcu.</string>
+    <string name="pc_steam_enroll_rejected">Steam odrzucił to żądanie. Istniejący moduł uwierzytelniający zostaje zachowany. Przejrzyj konto w Steam.</string>
+    <string name="pc_steam_enroll_unknown">Wynik nieznany. Zanim podejmiesz dalsze działania, sprawdź swoje konto w Steam. Żądanie nie zostanie ponownie przesłane automatycznie; wszelki materiał do odzysku zostaje zachowany.</string>
+    <string name="pc_steam_enroll_review">Dodaj nowy mobilny uwierzytelniacz do tego konta. Może to zmienić bezpieczeństwo konta i ograniczenia handlowe. Aby kontynuować, zweryfikuj swoje hasło główne Monica.</string>
+    <string name="pc_steam_enroll_complete">Authenticator Steam został aktywowany i zapisany.</string>
+    <string name="pc_steam_enroll_status">Stan Steam: %1$d</string>
+    <string name="pc_steam_enroll_email">Wpisz kod aktywacyjny przesłany e-mailem.</string>
+    <string name="pc_steam_enroll_sms">Wpisz kod aktywacyjny przesłany SMS-em.</string>
+    <string name="pc_steam_enroll_export">Eksportuj materiał do odzysku</string>
+    <string name="pc_steam_enroll_export_warning">Eksportuje niezaszyfrowany plik maFile zawierający sekrety uwierzytelniające i tokeny sesji. Przechowuj go prywatnie. Nieznany wynik aktywacji nie oznacza, że ​​aktywacja się powiodła.</string>
+    <string name="pc_steam_enroll_activate">Aktywuj i zapisz</string>
+    <string name="pc_steam_enroll_request">Żądaj uwierzytelnienia</string>
+    <string name="pc_steam_enroll_resume">Kontynuuj aktywację</string>
+    <string name="pc_steam_enroll_dismiss">Odrzuć odrzucone żądanie</string>
+    <string name="pc_steam_enroll_unsaved">Nie można zapisać otrzymanego materiału do odzysku. Spróbuj teraz ponownie zapisać. Jest ona przechowywana tylko w tej odblokowanej sesji i zostanie utracona, gdy aplikacja zostanie zablokowana, przejdzie w tło lub zostanie zamknięta. Żadna prośba nie zostanie ponownie wysłana.</string>
+</resources>

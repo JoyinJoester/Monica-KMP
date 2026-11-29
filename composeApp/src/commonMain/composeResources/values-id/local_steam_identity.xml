@@ -1,0 +1,12 @@
+<resources>
+    <string name="steam_identity_title">identitas Steam</string>
+    <string name="steam_identity_subtitle">Dikonversi secara lokal dari SteamID64 tanpa layanan pihak ketiga.</string>
+    <string name="steam_identity_friend_code">Kode teman</string>
+    <string name="steam_identity_tap_for_details">Ketuk untuk melihat dan menyalin semua ID Steam</string>
+    <string name="steam_identity_open_profile">Buka profil Steam</string>
+    <string name="steam_identity_open_failed">Tidak ada aplikasi yang dapat membuka profil Steam ini.</string>
+    <string name="steam_identity_steamid64">SteamID64</string>
+    <string name="steam_identity_steamid3">SteamID3</string>
+    <string name="steam_identity_steamid2">SteamID2</string>
+    <string name="local_steam_identity_unavailable">Pengautentikasi lokal ini tidak memiliki SteamID yang valid. Kode tetap tersedia; rincian identitas tidak dapat dihitung.</string>
+</resources>

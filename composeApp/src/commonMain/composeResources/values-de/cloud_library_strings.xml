@@ -1,0 +1,12 @@
+<resources>
+    <string name="cloud_saved_libraries">Gespeicherte Cloud-Bibliotheken</string>
+    <string name="cloud_description">Beschreibung (optional)</string>
+    <string name="cloud_library_account_missing">Verbinden Sie das ursprüngliche Konto erneut</string>
+    <string name="cloud_forget_library_note">Entfernen Sie nur diese gespeicherte lokale Verbindung und ihre gespeicherten Anmeldeinformationen. Remote-Dateien und Wiederherstellungsdatensätze bleiben erhalten.</string>
+    <string name="cloud_save_connection">Diese Verbindung speichern</string>
+    <string name="cloud_remember_password">Passwort im verschlüsselten Tresor merken</string>
+    <string name="cloud_keep_key_copy">Bewahren Sie eine verschlüsselte Kopie der Schlüsseldatei auf</string>
+    <string name="cloud_key_required">Wählen Sie die ursprüngliche Schlüsseldatei erneut aus, um diese Datenbank zu öffnen.</string>
+    <string name="cloud_password_kept">Für diese Verbindung ist bereits ein Passwort gespeichert. Lassen Sie dieses Feld leer, um es zu verwenden.</string>
+    <string name="cloud_credentials_note">Gemerkte Anmeldeinformationen bleiben im verschlüsselten lokalen Tresor. Ohne gespeicherte Schlüsselkopie wählen Sie die Schlüsseldatei beim erneuten Öffnen erneut aus.</string>
+</resources>

@@ -1,0 +1,15 @@
+<resources>
+    <string name="pc_send_edit">Send bearbeiten</string>
+    <string name="pc_send_password_remove">Zugriffspasswort entfernen</string>
+    <string name="pc_send_pending">Die letzte Einreichung für „%1$s“ wurde nicht bestätigt. Aktualisieren und überprüfen Sie den Server, bevor Sie eine weitere Änderung vornehmen. Eine unvollständig gesendete Datei muss möglicherweise auf dem Server entfernt werden.</string>
+    <string name="pc_send_review">Ich habe das Serverergebnis überprüft</string>
+    <string name="pc_send_review_confirm">Diese Einreichung lösen?</string>
+    <string name="pc_send_review_warning">Dadurch wird Ihre Bewertung aufgezeichnet und neue Änderungen ermöglicht. Es erfolgt kein erneuter Versuch, kein Rückgängigmachen und kein Nachweis, dass der vorherige Vorgang erfolgreich war. Behalten Sie alle Serverelemente, die Sie noch benötigen.</string>
+    <string name="pc_send_renew">Um Tage verlängern (1–30, leer behält aktuelle Daten bei)</string>
+    <string name="pc_send_password_keep">Zugangspasswort behalten</string>
+    <string name="pc_send_password_replace">Zugangspasswort ersetzen</string>
+    <string name="pc_send_failed">Der Vorgang konnte nicht bestätigt werden. Ihre lokalen Aufzeichnungen bleiben erhalten. Überprüfen Sie die Verbindung und aktualisieren Sie sie, bevor Sie es erneut versuchen.</string>
+    <string name="pc_send_completed">Vorgang abgeschlossen</string>
+    <string name="pc_send_enable_navigation">Senden in den Navigationseinstellungen anzeigen</string>
+    <string name="pc_send_use_account">Verwenden Sie %1$s · %2$s</string>
+</resources>

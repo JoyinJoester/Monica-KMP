@@ -1,0 +1,12 @@
+<resources>
+    <string name="cloud_saved_libraries">已保存的云库</string>
+    <string name="cloud_description">说明（可选）</string>
+    <string name="cloud_library_account_missing">重新连接原账户</string>
+    <string name="cloud_forget_library_note">仅删除此已保存的本地连接及其记住的凭据。保留远程文件和恢复记录。</string>
+    <string name="cloud_save_connection">保存此连接</string>
+    <string name="cloud_remember_password">记住加密库中的密码</string>
+    <string name="cloud_keep_key_copy">保留加密的密钥文件副本</string>
+    <string name="cloud_key_required">再次选择原来的密钥文件打开该数据库。</string>
+    <string name="cloud_password_kept">已为此连接保存密码。将此字段留空即可使用。</string>
+    <string name="cloud_credentials_note">记住的凭据保留在加密的本地保管库中。如果没有保存密钥副本，请在重新打开时再次选择密钥文件。</string>
+</resources>

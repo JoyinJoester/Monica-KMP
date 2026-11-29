@@ -1,0 +1,16 @@
+<resources>
+    <string name="migration_auth_add_content">내용 추가</string>
+    <string name="migration_auth_select">선택</string>
+    <string name="migration_auth_content_details">콘텐츠 세부정보</string>
+    <string name="migration_auth_list_layout">목록 레이아웃</string>
+    <string name="migration_auth_tile_layout">타일 레이아웃</string>
+    <string name="migration_auth_delete_message">%1$d 인증자를 휴지통으로 이동하시겠습니까?</string>
+    <string name="migration_auth_bound_delete">이러한 인증자는 비밀번호와 연결되어 있습니다. 삭제하면 인증자 목록에서 해당 코드가 제거됩니다. 연결된 비밀번호 기록이 남아 있습니다: %1$s</string>
+    <string name="migration_auth_passkey_delete">%1$d 로컬 암호 키 레코드를 영구적으로 삭제하시겠습니까? 계속하려면 마스터 비밀번호를 확인하세요.</string>
+    <string name="migration_auth_encrypted_mafile">암호화된 maFile</string>
+    <string name="migration_auth_mafile_help">maFile을 선택한 다음 해당 매니페스트.json을 선택하세요. 원래 SDA 비밀번호를 입력하세요.</string>
+    <string name="migration_auth_export_mafile">MaFile 내보내기</string>
+    <string name="migration_auth_export_warning">maFile에는 공유 비밀과 가져온 복구 또는 세션 자격 증명이 포함되어 있습니다. 안전하게 보관하세요.</string>
+    <string name="migration_auth_storage_material">개인 키 저장은 가져온 레코드에 따라 다릅니다. 이 빌드에서는 시스템 암호 키 등록 및 서명을 사용할 수 없습니다.</string>
+    <string name="migration_auth_qr_failed">이 QR 코드를 생성할 수 없습니다.</string>
+</resources>

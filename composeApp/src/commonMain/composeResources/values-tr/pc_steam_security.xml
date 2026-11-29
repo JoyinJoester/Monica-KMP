@@ -1,0 +1,14 @@
+<resources>
+    <string name="pc_steam_security">Hesap güvenliği</string>
+    <string name="pc_steam_login_warning">Yalnızca başlattığınız oturum açma işlemini onaylayın. Cihazı, konumu ve IP adresini kontrol edin. Önce bir QR bağlantısı okunur; onay ayrı bir inceleme gerektirir.</string>
+    <string name="pc_steam_qr_link">Steam giriş QR bağlantısı</string>
+    <string name="pc_steam_inspect_login">Oturum açma ayrıntılarını oku</string>
+    <string name="pc_steam_refresh_logins">Bekleyen oturum açma bilgilerini yenile</string>
+    <string name="pc_steam_refresh_devices">Yetkili cihazları yenile</string>
+    <string name="pc_steam_current_device">Bu oturum</string>
+    <string name="pc_steam_first_seen">İlk kullanılan: %1$s · %2$s</string>
+    <string name="pc_steam_last_seen">Son kullanılan: %1$s · %2$s</string>
+    <string name="pc_steam_remove_warning">Sunucu kimlik doğrulayıcısının kaldırılması, bu hesabın mobil Koruma korumasını durdurur ve ticareti kısıtlayabilir. Yerel kurtarma malzemesi korunur. Hesabı dikkatlice inceleyin; belirsiz bir sonuç başka bir işlemden önce Steam ile kontrol edilmelidir.</string>
+    <string name="pc_steam_remove">Sunucu kimlik doğrulayıcısını kaldır</string>
+    <string name="pc_steam_minor_amount">%1$d küçük para birimleri · %2$s</string>
+</resources>

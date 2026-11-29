@@ -1,0 +1,13 @@
+<resources>
+    <string name="desktop_shortcut_back">Indietro</string>
+    <string name="desktop_shortcuts_title">Azioni rapide e scorciatoie</string>
+    <string name="desktop_shortcuts_search">Cerca azioni o scorciatoie</string>
+    <string name="desktop_shortcuts_scope">Le azioni seguono la pagina corrente. Per lasciare le modifiche non salvate è comunque necessaria la conferma.</string>
+    <string name="desktop_shortcuts_native">Campi di testo: Ctrl+C / X / V / A, Ctrl+Z / Y. Elenchi: ↑ / ↓, Home / Fine, Invio, Spazio, Maiusc+↑ / ↓, Ctrl+A. Menu: Maiusc+F10, ↑ / ↓, Invio, Esc. Apri questo pannello: Ctrl+K, Ctrl+Shift+P o F1.</string>
+    <string name="desktop_shortcuts_empty">Nessuna azione corrispondente</string>
+    <string name="desktop_shortcuts_unavailable">Non disponibile in questa pagina</string>
+    <string name="desktop_shortcut_search_page">Cerca la pagina corrente</string>
+    <string name="desktop_shortcut_next_page">Pagina successiva</string>
+    <string name="desktop_shortcut_previous_page">Pagina precedente</string>
+    <string name="desktop_shortcut_navigation_item">Voce di navigazione %1$d</string>
+</resources>

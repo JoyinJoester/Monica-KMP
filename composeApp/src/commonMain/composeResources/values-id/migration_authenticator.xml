@@ -1,0 +1,16 @@
+<resources>
+    <string name="migration_auth_add_content">Tambahkan konten</string>
+    <string name="migration_auth_select">Pilih</string>
+    <string name="migration_auth_content_details">Detail konten</string>
+    <string name="migration_auth_list_layout">Tata letak daftar</string>
+    <string name="migration_auth_tile_layout">Tata letak ubin</string>
+    <string name="migration_auth_delete_message">Pindahkan pengautentikasi %1$d ke Sampah?</string>
+    <string name="migration_auth_bound_delete">Pengautentikasi ini ditautkan ke kata sandi. Menghapusnya akan menghapus kodenya dari daftar pengautentikasi. Catatan kata sandi tertaut tetap ada: %1$s</string>
+    <string name="migration_auth_passkey_delete">Hapus catatan kunci sandi lokal %1$d secara permanen? Verifikasi kata sandi utama Anda untuk melanjutkan.</string>
+    <string name="migration_auth_encrypted_mafile">MaFile terenkripsi</string>
+    <string name="migration_auth_mafile_help">Pilih maFile, lalu manifest.jsonnya. Masukkan kata sandi SDA asli.</string>
+    <string name="migration_auth_export_mafile">Ekspor maFile</string>
+    <string name="migration_auth_export_warning">MaFile berisi rahasia bersama dan kredensial pemulihan atau sesi apa pun yang diimpor. Simpan dengan aman.</string>
+    <string name="migration_auth_storage_material">Penyimpanan kunci privat bergantung pada rekaman yang diimpor. Registrasi dan penandatanganan kunci sandi sistem tidak tersedia di build ini.</string>
+    <string name="migration_auth_qr_failed">Tidak dapat membuat kode QR ini.</string>
+</resources>

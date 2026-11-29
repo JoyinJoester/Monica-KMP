@@ -1,6 +1,10 @@
 package com.monicapass.kmp.ui.settings
 
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
+import androidx.compose.ui.platform.testTag
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -30,8 +34,8 @@ internal fun LanguageSelectionDialog(
         onDismissRequest = onDismiss,
         title = { Text(stringResource(Res.string.language)) },
         text = {
-            Column {
-                VaultLanguage.entries.forEach { language ->
+            LazyColumn(Modifier.fillMaxWidth().heightIn(max = 440.dp).testTag("language_options")) {
+                items(VaultLanguage.entries, key = { it.name }) { language ->
                     LanguageOptionRow(
                         language = language,
                         selected = language == currentLanguage,
@@ -70,7 +74,7 @@ internal fun LanguageOptionRow(
     onClick: () -> Unit,
 ) {
     Row(
-        modifier = Modifier.fillMaxWidth().height(48.dp),
+        modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp).testTag("language_option_${language.name}"),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         RadioButton(
@@ -80,7 +84,7 @@ internal fun LanguageOptionRow(
         Spacer(Modifier.width(8.dp))
         TextButton(
             onClick = onClick,
-            modifier = Modifier.weight(1f).height(48.dp),
+            modifier = Modifier.weight(1f).heightIn(min = 48.dp),
         ) {
             Row(Modifier.fillMaxWidth()) {
                 Text(languageDisplayName(language))
@@ -94,9 +98,23 @@ internal fun languageDisplayName(language: VaultLanguage): String = stringResour
     when (language) {
         VaultLanguage.SYSTEM -> Res.string.language_system
         VaultLanguage.ENGLISH -> Res.string.language_english
-        VaultLanguage.CHINESE -> Res.string.language_chinese
+        VaultLanguage.CHINESE -> Res.string.language_chinese_simplified
         VaultLanguage.VIETNAMESE -> Res.string.language_vietnamese
         VaultLanguage.JAPANESE -> Res.string.language_japanese
         VaultLanguage.RUSSIAN -> Res.string.language_russian
+        VaultLanguage.CLASSICAL_CHINESE -> Res.string.language_classical_chinese_native
+        VaultLanguage.KOREAN -> Res.string.language_korean
+        VaultLanguage.GERMAN -> Res.string.language_german
+        VaultLanguage.SPANISH -> Res.string.language_spanish
+        VaultLanguage.FRENCH -> Res.string.language_french
+        VaultLanguage.POLISH -> Res.string.language_polish
+        VaultLanguage.TRADITIONAL_CHINESE -> Res.string.language_chinese_traditional
+        VaultLanguage.TRADITIONAL_CHINESE_TAIWAN -> Res.string.language_chinese_traditional_taiwan
+        VaultLanguage.ITALIAN -> Res.string.language_italian
+        VaultLanguage.PORTUGUESE_PORTUGAL -> Res.string.language_portuguese_portugal
+        VaultLanguage.PORTUGUESE_BRAZIL -> Res.string.language_portuguese_brazil
+        VaultLanguage.INDONESIAN -> Res.string.language_indonesian
+        VaultLanguage.TURKISH -> Res.string.language_turkish
+        VaultLanguage.ARABIC -> Res.string.language_arabic
     },
 )

@@ -1,0 +1,33 @@
+<resources>
+    <string name="cloud_sign_in">تسجيل الدخول</string>
+    <string name="cloud_folder">مجلد</string>
+    <string name="cloud_file">ملف</string>
+    <string name="cloud_remove_key">إزالة ملف المفتاح</string>
+    <string name="cloud_title">الملفات السحابية</string>
+    <string name="cloud_intro">قم بتوصيل OneDrive أو Google Drive لتصفح المجلدات وفتح قاعدة بيانات KeePass.</string>
+    <string name="cloud_reauthorize">قم بتسجيل الدخول مرة أخرى</string>
+    <string name="cloud_disconnect">قطع الاتصال</string>
+    <string name="cloud_disconnect_note">قم بإزالة هذا التفويض المحلي. يتم الاحتفاظ بالملفات البعيدة وسجلات الاسترداد المحلية.</string>
+    <string name="cloud_configuration">مطلوب عميل سطح مكتب مسجل. قم بتكوين هذا الموفر قبل تسجيل الدخول.</string>
+    <string name="cloud_search">ابحث في هذا المجلد</string>
+    <string name="cloud_open_selected">فتح المحدد</string>
+    <string name="cloud_loading">جارٍ تحميل الملفات...</string>
+    <string name="cloud_authorizing">أكمل التفويض في متصفحك.</string>
+    <string name="cloud_choose_account">اختر حسابًا لتصفح ملفاته.</string>
+    <string name="cloud_empty">لا توجد ملفات مطابقة</string>
+    <string name="cloud_details">تفاصيل الملف</string>
+    <string name="cloud_unsupported_item">عنصر غير مدعوم</string>
+    <string name="cloud_size">الحجم: %1$s بايت</string>
+    <string name="cloud_unsupported_note">هذا العنصر أو العملية غير مدعومة. لا يمكن فتح المستندات والاختصارات السحابية الأصلية.</string>
+    <string name="cloud_authentication">تم رفض التفويض أو كلمة مرور قاعدة البيانات. قم بتسجيل الدخول مرة أخرى أو تحقق من بيانات اعتماد قاعدة البيانات.</string>
+    <string name="cloud_account_changed">تم تغيير الحساب المحفوظ. أعد فتح الحساب قبل المتابعة.</string>
+    <string name="cloud_conflict">تغيرت الحالة البعيدة. قم بالتحديث والمراجعة قبل المتابعة.</string>
+    <string name="cloud_folder_uncertain">إنشاء المجلد يحتاج إلى مراجعة. نتائجها البعيدة غير مؤكدة. تم حظر إعادة المحاولة التلقائية.</string>
+    <string name="cloud_inspect">فحص المجلد البعيد</string>
+    <string name="cloud_review_note">قارن المجلدات المدرجة ومعرفاتها. يؤدي الإقرار إلى مسح العملية المعلقة المحلية فقط؛ ولا يقوم بإنشاء أو حذف مجلد بعيد.</string>
+    <string name="cloud_no_matches">لم يتم العثور على مجلد بهذا الاسم بالضبط.</string>
+    <string name="cloud_acknowledge">إقرار المراجعة</string>
+    <string name="cloud_invalid_name">استخدم اسمًا بدون أحرف محجوزة أو مسافات بادئة أو زائدة أو نقطة زائدة.</string>
+    <string name="cloud_network">لا يمكن إكمال العملية. تحقق من اتصالك وحاول مرة أخرى.</string>
+    <string name="cloud_native_note">افتح KDBX الأصلي باستخدام كلمة المرور وملف المفتاح الاختياري الخاص به. يتطلب التحرير السحابي دعم الحفظ الذي تم التحقق منه.</string>
+</resources>

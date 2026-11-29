@@ -1,0 +1,9 @@
+<resources>
+    <string name="kp_history_field_count">حقول %1$d</string>
+    <string name="kp_history_saved_versions">الإصدارات المحفوظة (%1$d)</string>
+    <string name="kp_history_time_unknown">وقت التعديل غير متاح</string>
+    <string name="kp_history_preview">عرض النسخة المحفوظة</string>
+    <string name="kp_history_delete">حذف النسخة المحفوظة</string>
+    <string name="kp_history_restore_message">هل تريد استعادة هذه النسخة المحفوظة؟ يتم حفظ الإدخال الحالي في السجل قبل الاستعادة. لا تزال حدود محفوظات قاعدة البيانات سارية.</string>
+    <string name="kp_history_delete_message">هل تريد حذف هذه النسخة المحفوظة فقط؟ يتم الاحتفاظ بالإدخال الحالي.</string>
+</resources>

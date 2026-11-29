@@ -1,0 +1,33 @@
+<resources>
+    <string name="cloud_sign_in">Entrar</string>
+    <string name="cloud_folder">Pasta</string>
+    <string name="cloud_file">Arquivo</string>
+    <string name="cloud_remove_key">Remover arquivo de chave</string>
+    <string name="cloud_title">Arquivos na nuvem</string>
+    <string name="cloud_intro">Conecte OneDrive ou Google Drive para navegar nas pastas e abrir um banco de dados KeePass.</string>
+    <string name="cloud_reauthorize">Faça login novamente</string>
+    <string name="cloud_disconnect">Desconectar</string>
+    <string name="cloud_disconnect_note">Remova esta autorização local. Arquivos remotos e registros de recuperação locais são retidos.</string>
+    <string name="cloud_configuration">É necessário um cliente de desktop registrado. Configure este provedor antes de fazer login.</string>
+    <string name="cloud_search">Pesquise esta pasta</string>
+    <string name="cloud_open_selected">Abrir selecionado</string>
+    <string name="cloud_loading">Carregando arquivos…</string>
+    <string name="cloud_authorizing">Conclua a autorização no seu navegador.</string>
+    <string name="cloud_choose_account">Escolha uma conta para navegar em seus arquivos.</string>
+    <string name="cloud_empty">Nenhum arquivo correspondente</string>
+    <string name="cloud_details">Detalhes do arquivo</string>
+    <string name="cloud_unsupported_item">Item não suportado</string>
+    <string name="cloud_size">Tamanho: bytes %1$s</string>
+    <string name="cloud_unsupported_note">Este item ou operação não é suportado. Documentos e atalhos nativos da nuvem não podem ser abertos.</string>
+    <string name="cloud_authentication">A autorização ou senha do banco de dados foi rejeitada. Faça login novamente ou verifique as credenciais do banco de dados.</string>
+    <string name="cloud_account_changed">A conta salva foi alterada. Reabra a conta antes de continuar.</string>
+    <string name="cloud_conflict">O estado remoto mudou. Atualize e revise antes de continuar.</string>
+    <string name="cloud_folder_uncertain">A criação de pastas precisa de revisão. Seu resultado remoto não está confirmado; a nova tentativa automática está bloqueada.</string>
+    <string name="cloud_inspect">Inspecionar pasta remota</string>
+    <string name="cloud_review_note">Compare as pastas listadas e seus IDs. A confirmação apenas limpa a operação local pendente; ele não cria nem exclui uma pasta remota.</string>
+    <string name="cloud_no_matches">Nenhuma pasta com esse nome exato foi encontrada.</string>
+    <string name="cloud_acknowledge">Reconhecer revisão</string>
+    <string name="cloud_invalid_name">Use um nome sem caracteres reservados, espaços iniciais ou finais, ou um ponto final.</string>
+    <string name="cloud_network">A operação não pôde ser concluída. Verifique sua conexão e tente novamente.</string>
+    <string name="cloud_native_note">Abra o KDBX original usando sua senha e arquivo de chave opcional. A edição na nuvem requer suporte verificado para salvamento.</string>
+</resources>

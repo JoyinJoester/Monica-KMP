@@ -1,0 +1,5 @@
+<resources>
+    <string name="desktop_generator_result_hint">Wählen Sie Ihre Optionen und generieren Sie dann ein Ergebnis.</string>
+    <string name="desktop_settings_select_hint">Wählen Sie eine Einstellungsseite aus der Liste aus.</string>
+    <string name="desktop_send_select_hint">Wählen Sie einen Versand aus, um dessen Details anzuzeigen, oder erstellen Sie einen neuen Versand.</string>
+</resources>

@@ -1,0 +1,7 @@
+<resources>
+    <string name="local_retry">Reintentar</string>
+    <string name="local_item_count">elementos %1$d</string>
+    <string name="local_startup_failed">No se pudo leer la bóveda. Sus datos existentes se han conservado. Vuelva a intentarlo.</string>
+    <string name="local_lock_vault">Bloquear bóveda</string>
+    <string name="local_clear_filters">Borrar filtros</string>
+</resources>

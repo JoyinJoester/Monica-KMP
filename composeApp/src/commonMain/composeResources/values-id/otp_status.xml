@@ -1,0 +1,7 @@
+<resources>
+    <string name="kmp_otp_invalid">Kode tidak tersedia: periksa rahasia dan parameternya.</string>
+    <string name="kmp_otp_unsupported">Kode Yandex belum didukung. Catatan aslinya dipertahankan.</string>
+    <string name="kmp_motp_fixed_parameters">mOTP menggunakan 6 karakter heksadesimal, MD5 dan periode 10 detik.</string>
+    <string name="kmp_otp_export_unavailable">Ekspor tidak tersedia untuk jenis kode ini. Simpan cadangan brankas terenkripsi.</string>
+    <string name="kmp_auth_local_storage_description">Disimpan di brankas Monica terenkripsi di perangkat ini. Pilih kategori untuk mengatur pengautentikasi ini.</string>
+</resources>

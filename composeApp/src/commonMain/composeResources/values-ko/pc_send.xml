@@ -1,0 +1,15 @@
+<resources>
+    <string name="pc_send_edit">Send 편집</string>
+    <string name="pc_send_password_remove">접근 비밀번호 제거</string>
+    <string name="pc_send_pending">"%1$s"의 마지막 제출이 확인되지 않았습니다. 다른 변경을 하기 전에 서버를 새로 고치고 검사하세요. 불완전한 파일 보내기를 서버에서 제거해야 할 수도 있습니다.</string>
+    <string name="pc_send_review">서버 결과를 확인해보니</string>
+    <string name="pc_send_review_confirm">이 제출물을 해결하시겠습니까?</string>
+    <string name="pc_send_review_warning">여기에는 귀하의 리뷰가 기록되고 새로운 변경이 가능해집니다. 재시도하거나 실행 취소하거나 이전 작업이 성공했음을 증명하지 않습니다. 필요한 서버 항목을 보관하세요.</string>
+    <string name="pc_send_renew">일수 갱신(1~30일, 공백은 현재 날짜를 유지함)</string>
+    <string name="pc_send_password_keep">접근 비밀번호 유지</string>
+    <string name="pc_send_password_replace">접속 비밀번호 교체</string>
+    <string name="pc_send_failed">동작을 확인할 수 없습니다. 귀하의 지역 기록은 보관됩니다. 다시 시도하기 전에 연결을 확인하고 새로 고치세요.</string>
+    <string name="pc_send_completed">작업 완료</string>
+    <string name="pc_send_enable_navigation">내비게이션 설정에서 보내기 표시</string>
+    <string name="pc_send_use_account">%1$s · %2$s 사용</string>
+</resources>

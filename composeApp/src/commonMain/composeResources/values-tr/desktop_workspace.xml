@@ -1,0 +1,7 @@
+<resources>
+    <string name="desktop_discard_title">Kaydedilmemiş değişiklikler silinsin mi?</string>
+    <string name="desktop_discard_message">Mevcut düzenlemeleriniz silinecek. Düzenleyiciye dönüp bunları kaydetmek için iptal edin.</string>
+    <string name="desktop_discard_action">At ve devam et</string>
+    <string name="desktop_close_blocked_title">Kapatmadan önce lütfen bekleyin</string>
+    <string name="desktop_close_blocked_message">Bir işlem hala yürütülüyor veya not taslağı kaydedilemedi. Pencereyi açık tutun ve işlem bittiğinde tekrar deneyin.</string>
+</resources>

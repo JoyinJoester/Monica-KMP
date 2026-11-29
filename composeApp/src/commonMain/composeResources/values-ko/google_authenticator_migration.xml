@@ -1,0 +1,19 @@
+<resources>
+    <string name="totp_migration_review_title">인증자 가져오기</string>
+    <string name="totp_migration_review_summary">%1$d 인증자를 찾았습니다 · %2$d가 선택되었습니다.</string>
+    <string name="totp_migration_import_selected">%1$d 가져오기</string>
+    <string name="totp_migration_totp_parameters">%1$s · %2$s · %3$d 숫자 · %4$ds</string>
+    <string name="totp_migration_hotp_parameters">%1$s · %2$s · %3$d 숫자 · 카운터 %4$d</string>
+    <string name="totp_migration_existing_item">이미 존재합니다: %1$s. 다른 사본을 가져오려면 수동으로 선택하세요.</string>
+    <string name="totp_migration_batch_duplicate">이 QR 코드에 중복된 항목</string>
+    <string name="totp_migration_error_invalid">이 Google 인증기 마이그레이션 QR 코드가 잘못되었거나 불완전합니다.</string>
+    <string name="totp_migration_error_too_large">이 마이그레이션 QR 코드에 너무 많은 데이터가 포함되어 있습니다.</string>
+    <string name="totp_migration_error_multiple_qr">이 내보내기에는 여러 개가 포함되어 있습니다. QR 코드. 한 번에 하나의 완전한 단일 QR 내보내기를 가져오세요.</string>
+    <string name="totp_migration_error_version">이 Google 인증자 마이그레이션 형식은 아직 지원되지 않습니다.</string>
+    <string name="totp_migration_error_parameters">이전에는 지원되지 않는 알고리즘, 코드 길이 또는 인증자 유형이 포함되어 있습니다.</string>
+    <string name="totp_migration_error_missing_name">이 마이그레이션의 인증자에는 계정 이름이 없습니다.</string>
+    <string name="google_migration_save_failed">가져오기를 완료할 수 없습니다. 선택 사항을 검토하고 다시 시도하세요.</string>
+    <string name="google_migration_review_changed">저장된 인증자가 변경되었습니다. 업데이트된 중복 항목을 검토하고 다시 확인하세요.</string>
+    <string name="google_migration_imported">%1$d 인증자를 가져왔습니다.</string>
+    <string name="google_migration_uri_help">otpauth:// 링크 또는 Google Authenticator otpauth-migration:// 내보내기를 붙여넣으세요.</string>
+</resources>

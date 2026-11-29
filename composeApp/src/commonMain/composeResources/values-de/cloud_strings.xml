@@ -1,0 +1,33 @@
+<resources>
+    <string name="cloud_sign_in">Anmelden</string>
+    <string name="cloud_folder">Ordner</string>
+    <string name="cloud_file">Datei</string>
+    <string name="cloud_remove_key">Schlüsseldatei entfernen</string>
+    <string name="cloud_title">Cloud-Dateien</string>
+    <string name="cloud_intro">Verbinden Sie OneDrive oder Google Drive, um Ordner zu durchsuchen und eine KeePass-Datenbank zu öffnen.</string>
+    <string name="cloud_reauthorize">Melden Sie sich erneut an</string>
+    <string name="cloud_disconnect">Trennen</string>
+    <string name="cloud_disconnect_note">Entfernen Sie diese lokale Autorisierung. Remote-Dateien und lokale Wiederherstellungsdatensätze bleiben erhalten.</string>
+    <string name="cloud_configuration">Ein registrierter Desktop-Client ist erforderlich. Konfigurieren Sie diesen Anbieter, bevor Sie sich anmelden.</string>
+    <string name="cloud_search">Durchsuchen Sie diesen Ordner</string>
+    <string name="cloud_open_selected">Ausgewählte öffnen</string>
+    <string name="cloud_loading">Dateien werden geladen…</string>
+    <string name="cloud_authorizing">Vollständige Autorisierung in Ihrem Browser.</string>
+    <string name="cloud_choose_account">Wählen Sie ein Konto aus, um dessen Dateien zu durchsuchen.</string>
+    <string name="cloud_empty">Keine passenden Dateien</string>
+    <string name="cloud_details">Dateidetails</string>
+    <string name="cloud_unsupported_item">Nicht unterstütztes Element</string>
+    <string name="cloud_size">Größe: %1$s Bytes</string>
+    <string name="cloud_unsupported_note">Dieses Element oder dieser Vorgang wird nicht unterstützt. Native Cloud-Dokumente und Verknüpfungen können nicht geöffnet werden.</string>
+    <string name="cloud_authentication">Autorisierung oder Datenbankpasswort wurde abgelehnt. Melden Sie sich erneut an oder überprüfen Sie die Datenbankanmeldeinformationen.</string>
+    <string name="cloud_account_changed">Das gespeicherte Konto hat sich geändert. Eröffnen Sie das Konto erneut, bevor Sie fortfahren.</string>
+    <string name="cloud_conflict">Der Remote-Status hat sich geändert. Aktualisieren und prüfen Sie, bevor Sie fortfahren.</string>
+    <string name="cloud_folder_uncertain">Die Ordnererstellung muss überprüft werden. Sein entferntes Ergebnis ist unbestätigt; Der automatische Wiederholungsversuch ist blockiert.</string>
+    <string name="cloud_inspect">Remote-Ordner prüfen</string>
+    <string name="cloud_review_note">Vergleichen Sie die aufgelisteten Ordner und ihre IDs. Durch das Bestätigen wird nur der lokal ausstehende Vorgang gelöscht. Es wird kein Remote-Ordner erstellt oder gelöscht.</string>
+    <string name="cloud_no_matches">Es wurde kein Ordner mit genau diesem Namen gefunden.</string>
+    <string name="cloud_acknowledge">Überprüfung bestätigen</string>
+    <string name="cloud_invalid_name">Verwenden Sie einen Namen ohne reservierte Zeichen, führende oder nachgestellte Leerzeichen oder einen nachgestellten Punkt.</string>
+    <string name="cloud_network">Der Vorgang konnte nicht abgeschlossen werden. Überprüfen Sie Ihre Verbindung und versuchen Sie es erneut.</string>
+    <string name="cloud_native_note">Öffnen Sie das ursprüngliche KDBX mit seinem Passwort und optionaler Schlüsseldatei. Für die Cloud-Bearbeitung ist eine verifizierte Speicherunterstützung erforderlich.</string>
+</resources>

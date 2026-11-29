@@ -1,0 +1,4 @@
+<resources>
+    <string name="embedded_wallet_detail_title">Informação da carteira</string>
+    <string name="embedded_wallet_detail_export_failed">Não foi possível guardar o anexo. Por favor, tente novamente.</string>
+</resources>

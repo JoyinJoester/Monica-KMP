@@ -1,0 +1,9 @@
+<resources>
+    <string name="providers_search_all">Cari brankas yang terhubung</string>
+    <string name="providers_search_locked">Buka kunci sumber ini sebelum mencari</string>
+    <string name="providers_search_unavailable">Sumber ini tidak tersedia</string>
+    <string name="providers_search_reauthenticate">Otentikasi ulang sumber ini sebelum menggunakannya</string>
+    <string name="providers_search_protected">Item yang dilindungi memerlukan konfirmasinya sendiri</string>
+    <string name="providers_search_local">Gudang lokal</string>
+    <string name="providers_search_empty">Tidak ada item yang cocok di sumber yang dapat dicari</string>
+</resources>

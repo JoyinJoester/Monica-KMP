@@ -1,0 +1,8 @@
+<resources>
+    <string name="pc_steam_online_read_title">Account Steam protetto</string>
+    <string name="pc_steam_online_read_scope">Consenti l'accesso online a questo account per due minuti. Uscendo da questa pagina, cambiando sorgente o andando in background si interrompe l'accesso.</string>
+    <string name="pc_steam_online_read_open">Apri questo conto</string>
+    <string name="pc_steam_online_read_remaining">Accesso online temporaneo · %1$d secondi rimanenti</string>
+    <string name="pc_steam_online_read_end">Termina l'accesso temporaneo</string>
+    <string name="pc_steam_online_write_password">Il salvataggio di una sessione richiede la conferma di una nuova password principale Bitwarden. Questa autorizzazione di lettura non permette di modificare il maFile.</string>
+</resources>

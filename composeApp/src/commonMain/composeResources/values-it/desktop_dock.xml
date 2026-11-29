@@ -1,0 +1,9 @@
+<resources>
+    <string name="dock_done">Fine</string>
+    <string name="dock_hidden">Nascosto</string>
+    <string name="dock_edit">Modifica Dock</string>
+    <string name="dock_hide">Nascondi dal Dock</string>
+    <string name="dock_add">Aggiungi al Dock</string>
+    <string name="dock_hidden_empty">Trascina qui per nasconderlo</string>
+    <string name="dock_hide_item">Nascondi %1$s dal Dock</string>
+</resources>

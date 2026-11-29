@@ -1,0 +1,12 @@
+<resources>
+    <string name="steam_identity_title">Steam kimliği</string>
+    <string name="steam_identity_subtitle">Üçüncü taraf hizmeti olmadan yerel olarak SteamID64'ten dönüştürüldü.</string>
+    <string name="steam_identity_friend_code">Arkadaş kodu</string>
+    <string name="steam_identity_tap_for_details">Tüm Steam kimliklerini görüntülemek ve kopyalamak için dokunun</string>
+    <string name="steam_identity_open_profile">Steam profilini aç</string>
+    <string name="steam_identity_open_failed">Hiçbir uygulama bu Steam profilini açamaz.</string>
+    <string name="steam_identity_steamid64">SteamID64</string>
+    <string name="steam_identity_steamid3">SteamID3</string>
+    <string name="steam_identity_steamid2">SteamID2</string>
+    <string name="local_steam_identity_unavailable">Bu yerel kimlik doğrulayıcının geçerli bir SteamID'si yok. Kodlar kullanılabilir durumda kalır; kimlik bilgileri hesaplanamaz.</string>
+</resources>

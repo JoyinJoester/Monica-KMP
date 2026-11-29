@@ -1,0 +1,8 @@
+<resources>
+    <string name="offline_icon_emoji">Gunakan emoji</string>
+    <string name="offline_icon_emoji_hint">Ketik satu emoji</string>
+    <string name="offline_icon_emoji_support">Satu emoji disimpan dengan entri ini, tidak diperlukan paket ikon tambahan.</string>
+    <string name="offline_icon_emoji_invalid">Masukkan tepat satu emoji.</string>
+    <string name="offline_icon_clear">Gunakan ikon otomatis</string>
+    <string name="offline_icon_attribution">Stratum Auth v1.4.0 · GPL-3.0. Nama merek dan logo adalah milik pemiliknya masing-masing.</string>
+</resources>

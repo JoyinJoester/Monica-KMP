@@ -1,0 +1,8 @@
+<resources>
+    <string name="kmp_steam_guard_next">다음</string>
+    <string name="kmp_steam_guard_checking">소스 확인 중…</string>
+    <string name="kmp_steam_guard_remaining">%1$d초 남음</string>
+    <string name="kmp_steam_guard_read_only">읽기 전용 소스입니다. 원래 데이터베이스에서 이 계정을 편집하세요.</string>
+    <string name="kmp_steam_guard_reveal">코드 표시</string>
+    <string name="kmp_steam_guard_unavailable">코드를 사용할 수 없음</string>
+</resources>

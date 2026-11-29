@@ -1,0 +1,4 @@
+<resources>
+    <string name="embedded_wallet_detail_title">Información de billetera</string>
+    <string name="embedded_wallet_detail_export_failed">No se pudo guardar el archivo adjunto. Por favor inténtalo de nuevo.</string>
+</resources>

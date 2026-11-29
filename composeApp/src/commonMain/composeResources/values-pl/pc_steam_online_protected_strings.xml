@@ -1,0 +1,8 @@
+<resources>
+    <string name="pc_steam_online_read_title">Chronione konto Steam</string>
+    <string name="pc_steam_online_read_scope">Zezwól na dostęp online do tego konta na dwie minuty. Opuszczenie tej strony, przełączenie źródeł lub przejście do tła kończy dostęp.</string>
+    <string name="pc_steam_online_read_open">Otwórz to konto</string>
+    <string name="pc_steam_online_read_remaining">Tymczasowy dostęp online · Pozostało %1$d sekund</string>
+    <string name="pc_steam_online_read_end">Zakończ dostęp tymczasowy</string>
+    <string name="pc_steam_online_write_password">Zapisanie sesji wymaga potwierdzenia nowego hasła głównego Bitwarden. Ta autoryzacja odczytu nie pozwala na zmianę pliku maFile.</string>
+</resources>

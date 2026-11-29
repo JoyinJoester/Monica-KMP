@@ -1,0 +1,20 @@
+<resources>
+    <string name="pc_steam_enroll_intro">قم بتسجيل الدخول أولاً، ثم قم بمراجعة الحساب قبل إضافة أداة مصادقة الهاتف المحمول Steam.</string>
+    <string name="pc_steam_enroll_title">إضافة أداة المصادقة Steam</string>
+    <string name="pc_steam_enroll_saved">تم تشفير مادة التنشيط في هذا المخزن. يمكنك إغلاق هذه النافذة والمتابعة لاحقًا.</string>
+    <string name="pc_steam_enroll_local_save">أكد Steam التنشيط. احفظ الموثق في هذا القبو.</string>
+    <string name="pc_steam_enroll_rejected">رفض Steam هذا الطلب. يتم الاحتفاظ بالمصادقة الموجودة. قم بمراجعة الحساب في Steam.</string>
+    <string name="pc_steam_enroll_unknown">النتيجة غير معروفة. تحقق من حسابك في Steam قبل اتخاذ أي إجراء آخر. لن يتم إعادة إرسال الطلب تلقائيًا؛ يتم الاحتفاظ بأي مواد الاسترداد.</string>
+    <string name="pc_steam_enroll_review">أضف أداة مصادقة متنقلة جديدة إلى هذا الحساب. قد يؤدي هذا إلى تغيير أمان الحساب وقيود التداول. تحقق من كلمة المرور الرئيسية Monica للمتابعة.</string>
+    <string name="pc_steam_enroll_complete">تم تنشيط أداة المصادقة Steam وحفظها.</string>
+    <string name="pc_steam_enroll_status">حالة Steam: %1$d</string>
+    <string name="pc_steam_enroll_email">أدخل رمز التفعيل المرسل عبر البريد الإلكتروني.</string>
+    <string name="pc_steam_enroll_sms">أدخل رمز التفعيل المرسل عبر الرسائل النصية القصيرة.</string>
+    <string name="pc_steam_enroll_export">تصدير مواد الاسترداد</string>
+    <string name="pc_steam_enroll_export_warning">يؤدي هذا إلى تصدير ملف maFile غير مشفر يحتوي على أسرار المصادق ورموز الجلسة. قم بتخزينه بشكل خاص. نتيجة التنشيط غير المعروفة لا تعني نجاح التنشيط.</string>
+    <string name="pc_steam_enroll_activate">التنشيط والحفظ</string>
+    <string name="pc_steam_enroll_request">طلب المصادقة</string>
+    <string name="pc_steam_enroll_resume">متابعة التنشيط</string>
+    <string name="pc_steam_enroll_dismiss">رفض الطلب المرفوض</string>
+    <string name="pc_steam_enroll_unsaved">تعذر حفظ مادة الاسترداد المستلمة. أعد محاولة الحفظ الآن. يتم الاحتفاظ به فقط في هذه الجلسة غير المؤمّنة وسيتم فقده عند قفل التطبيق أو دخوله إلى الخلفية أو إغلاقه. لن يتم إعادة إرسال أي طلب.</string>
+</resources>

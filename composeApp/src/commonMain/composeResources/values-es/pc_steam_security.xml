@@ -1,0 +1,14 @@
+<resources>
+    <string name="pc_steam_security">Seguridad de la cuenta</string>
+    <string name="pc_steam_login_warning">Aprobar solo un inicio de sesión que usted inició. Verifique el dispositivo, la ubicación y la dirección IP. Primero se lee un enlace QR; la aprobación requiere una revisión por separado.</string>
+    <string name="pc_steam_qr_link">Enlace QR de inicio de sesión de Steam</string>
+    <string name="pc_steam_inspect_login">Leer detalles de inicio de sesión</string>
+    <string name="pc_steam_refresh_logins">Actualizar inicios de sesión pendientes</string>
+    <string name="pc_steam_refresh_devices">Actualizar dispositivos autorizados</string>
+    <string name="pc_steam_current_device">Esta sesión</string>
+    <string name="pc_steam_first_seen">Primer uso: %1$s · %2$s</string>
+    <string name="pc_steam_last_seen">Último uso: %1$s · %2$s</string>
+    <string name="pc_steam_remove_warning">La eliminación del autenticador del servidor detiene la protección Guard móvil de esta cuenta y puede restringir el comercio. Se conserva el material de recuperación local. Revisar la cuenta cuidadosamente; un resultado incierto debe comprobarse con Steam antes de realizar otra acción.</string>
+    <string name="pc_steam_remove">Eliminar el autenticador del servidor</string>
+    <string name="pc_steam_minor_amount">%1$d unidades monetarias menores · %2$s</string>
+</resources>

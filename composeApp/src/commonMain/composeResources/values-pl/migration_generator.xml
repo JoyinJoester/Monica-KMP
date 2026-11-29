@@ -1,0 +1,19 @@
+<resources>
+    <string name="generator_create_password">Utwórz wpis z tym hasłem</string>
+    <string name="generator_create_username">Utwórz wpis z tą nazwą użytkownika</string>
+    <string name="gpg_copy_fingerprint">Kopiuj odcisk</string>
+    <string name="gpg_copy_private">Kopiuj klucz prywatny</string>
+    <string name="gpg_copy_public">Kopiuj klucz publiczny</string>
+    <string name="gpg_days">%1$d dni</string>
+    <string name="gpg_email">E-mail (opcjonalnie)</string>
+    <string name="gpg_expiry">Ważność</string>
+    <string name="gpg_export_pair">Eksportuj parę kluczy</string>
+    <string name="gpg_export_private">Eksportuj klucz prywatny</string>
+    <string name="gpg_export_public">Eksportuj klucz publiczny</string>
+    <string name="gpg_name">Nazwa</string>
+    <string name="gpg_no_expiry">Nigdy nie wygasa</string>
+    <string name="gpg_options">Opcje generowania</string>
+    <string name="gpg_passphrase">Hasło klucza (opcjonalnie)</string>
+    <string name="gpg_title">Klucz GPG</string>
+    <string name="legacy_ui_security_level">Poziom bezpieczeństwa</string>
+</resources>

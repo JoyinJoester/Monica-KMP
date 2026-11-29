@@ -1,0 +1,4 @@
+<resources>
+    <string name="embedded_wallet_detail_title">معلومات المحفظة</string>
+    <string name="embedded_wallet_detail_export_failed">لا يمكن حفظ المرفق. يرجى المحاولة مرة أخرى.</string>
+</resources>

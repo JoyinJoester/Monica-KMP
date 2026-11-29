@@ -1,0 +1,5 @@
+<resources>
+    <string name="desktop_generator_result_hint">Escolha suas opções e gere um resultado.</string>
+    <string name="desktop_settings_select_hint">Selecione uma página de configurações da lista.</string>
+    <string name="desktop_send_select_hint">Selecione um Send para visualizar seus detalhes ou crie um novo Send.</string>
+</resources>

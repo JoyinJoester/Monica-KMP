@@ -1,0 +1,9 @@
+<resources>
+    <string name="providers_search_all">البحث في الخزائن المتصلة</string>
+    <string name="providers_search_locked">افتح هذا المصدر قبل البحث</string>
+    <string name="providers_search_unavailable">هذا المصدر غير متوفر</string>
+    <string name="providers_search_reauthenticate">أعد التحقق من هذا المصدر قبل استخدامه</string>
+    <string name="providers_search_protected">تحتاج العناصر المحمية إلى تأكيد خاص بها</string>
+    <string name="providers_search_local">قبو محلي</string>
+    <string name="providers_search_empty">لا توجد عناصر متطابقة في المصادر القابلة للبحث</string>
+</resources>

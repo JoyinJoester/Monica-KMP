@@ -1,0 +1,16 @@
+<resources>
+    <string name="kmp_security_weak">Mots de passe faibles</string>
+    <string name="kmp_security_stale">Mots de passe non mis à jour</string>
+    <string name="kmp_security_http">Sites Web HTTP</string>
+    <string name="kmp_security_weak_description">Utilisez un mot de passe long et unique avec des caractères variés.</string>
+    <string name="kmp_security_reused_description">Le même mot de passe est utilisé par plusieurs comptes.</string>
+    <string name="kmp_security_stale_description">Ces mots de passe n'ont pas été mis à jour depuis au moins un an.</string>
+    <string name="kmp_security_http_description">Ces comptes incluent un site Web utilisant du HTTP non chiffré.</string>
+    <string name="kmp_security_scope">Coffre-fort déverrouillé · Comptes avec mot de passe %1$d</string>
+    <string name="kmp_security_scope_description">Vérifie les comptes de mot de passe actifs dans le coffre-fort chargé. Les entrées archivées et supprimées sont exclues.</string>
+    <string name="kmp_security_distribution">Comptes à risques</string>
+    <string name="kmp_security_distribution_counts">Attention requise : %1$d · Aucun risque trouvé : %2$d</string>
+    <string name="kmp_security_category_empty">Aucun compte ne présente ce risque.</string>
+    <string name="kmp_security_no_passwords">Aucun mot de passe à analyser</string>
+    <string name="kmp_security_summary_description">Vérifiez les mots de passe faibles, réutilisés et anciens, ainsi que les sites Web HTTP</string>
+</resources>

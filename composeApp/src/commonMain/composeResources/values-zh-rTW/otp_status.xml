@@ -1,0 +1,7 @@
+<resources>
+    <string name="kmp_otp_invalid">密碼不可用：檢查密碼和參數。</string>
+    <string name="kmp_otp_unsupported">尚不支援 Yandex 程式碼。原始記錄被保留。</string>
+    <string name="kmp_motp_fixed_parameters">mOTP 使用 6 個十六進位字元、MD5 和 10 秒週期。</string>
+    <string name="kmp_otp_export_unavailable">此程式碼類型無法匯出。保留加密的保管庫備份。</string>
+    <string name="kmp_auth_local_storage_description">儲存在此裝置上的加密 Monica 保管庫中。選擇一個類別來組織此驗證器。</string>
+</resources>

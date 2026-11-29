@@ -1,0 +1,19 @@
+<resources>
+    <string name="generator_create_password">Crea voce con questa password</string>
+    <string name="generator_create_username">Crea voce con questo nome utente</string>
+    <string name="gpg_copy_fingerprint">Copia impronta</string>
+    <string name="gpg_copy_private">Copia chiave privata</string>
+    <string name="gpg_copy_public">Copia chiave pubblica</string>
+    <string name="gpg_days">%1$d giorni</string>
+    <string name="gpg_email">Email (facoltativa)</string>
+    <string name="gpg_expiry">Scadenza</string>
+    <string name="gpg_export_pair">Esporta coppia di chiavi</string>
+    <string name="gpg_export_private">Esporta chiave privata</string>
+    <string name="gpg_export_public">Esporta chiave pubblica</string>
+    <string name="gpg_name">Nome</string>
+    <string name="gpg_no_expiry">Senza scadenza</string>
+    <string name="gpg_options">Opzioni di generazione</string>
+    <string name="gpg_passphrase">Passphrase (facoltativa)</string>
+    <string name="gpg_title">Chiave GPG</string>
+    <string name="legacy_ui_security_level">Livello di sicurezza</string>
+</resources>

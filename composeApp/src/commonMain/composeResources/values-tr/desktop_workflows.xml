@@ -1,0 +1,9 @@
+<resources>
+    <string name="desktop_menu_selected_count">%1$d öğeleri seçildi</string>
+    <string name="desktop_menu_current_item">Geçerli öğe</string>
+    <string name="desktop_menu_single_item_only">Bu eylemi kullanmak için tek bir öğe seçin</string>
+    <string name="desktop_tool_detach">Ayrı pencerede aç</string>
+    <string name="desktop_tool_dock">Ana pencereye dön</string>
+    <string name="desktop_analysis_all">Tüm bulgular</string>
+    <string name="desktop_analysis_live">Canlı yerel analiz; kayıtları ana çalışma alanında açar</string>
+</resources>

@@ -1,0 +1,20 @@
+<resources>
+    <string name="pc_steam_enroll_intro">Masuk terlebih dahulu, lalu tinjau akun sebelum menambahkan autentikator seluler Steam.</string>
+    <string name="pc_steam_enroll_title">Tambahkan pengautentikasi Steam</string>
+    <string name="pc_steam_enroll_saved">Materi aktivasi dienkripsi di brankas ini. Anda dapat menutup jendela ini dan melanjutkannya nanti.</string>
+    <string name="pc_steam_enroll_local_save">Steam mengonfirmasi aktivasi. Simpan pengautentikasi ke brankas ini.</string>
+    <string name="pc_steam_enroll_rejected">Steam menolak permintaan ini. Pengautentikasi yang ada dipertahankan. Tinjau akun di Steam.</string>
+    <string name="pc_steam_enroll_unknown">Hasilnya tidak diketahui. Periksa akun Anda di Steam sebelum mengambil tindakan lebih lanjut. Permintaan tidak akan dikirim ulang secara otomatis; materi pemulihan apa pun dipertahankan.</string>
+    <string name="pc_steam_enroll_review">Tambahkan pengautentikasi seluler baru ke akun ini. Hal ini dapat mengubah keamanan akun dan batasan perdagangan. Verifikasi kata sandi utama Monica Anda untuk melanjutkan.</string>
+    <string name="pc_steam_enroll_complete">Authenticator Steam telah diaktifkan dan disimpan.</string>
+    <string name="pc_steam_enroll_status">Status Steam: %1$d</string>
+    <string name="pc_steam_enroll_email">Masukkan kode aktivasi yang dikirim melalui email.</string>
+    <string name="pc_steam_enroll_sms">Masukkan kode aktivasi yang dikirim melalui SMS.</string>
+    <string name="pc_steam_enroll_export">Ekspor materi pemulihan</string>
+    <string name="pc_steam_enroll_export_warning">Ini mengekspor maFile tidak terenkripsi yang berisi rahasia pengautentikasi dan token sesi. Simpan secara pribadi. Hasil aktivasi tidak diketahui bukan berarti aktivasi berhasil.</string>
+    <string name="pc_steam_enroll_activate">Aktifkan dan simpan</string>
+    <string name="pc_steam_enroll_request">Minta pengautentikasi</string>
+    <string name="pc_steam_enroll_resume">Lanjutkan aktivasi</string>
+    <string name="pc_steam_enroll_dismiss">Tolak permintaan yang ditolak</string>
+    <string name="pc_steam_enroll_unsaved">Materi pemulihan yang diterima tidak dapat disimpan. Coba simpan lagi sekarang. Ini hanya diadakan pada sesi tidak terkunci ini dan akan hilang saat aplikasi terkunci, masuk ke latar belakang, atau ditutup. Tidak ada permintaan yang akan dikirim ulang.</string>
+</resources>

@@ -1,0 +1,4 @@
+<resources>
+    <string name="kmp_update_channel_unavailable">Kanał wydań KMP jest niedostępny lub nie ma jeszcze żadnych publicznych wydań. Nie można sprawdzić Twojej wersji.</string>
+    <string name="kmp_update_platform_unavailable">Istnieje nowsza wersja KMP, ale nie opublikowano jeszcze jednoznacznego instalatora dla tej platformy.</string>
+</resources>

@@ -1,0 +1,9 @@
+<resources>
+    <string name="pc_steam_native_scope">As contas são lidas diretamente deste banco de dados. As atualizações da sessão são salvas somente na entrada original após verificar sua versão atual.</string>
+    <string name="pc_steam_native_stale">A fonte foi bloqueada ou alterada. Abra novamente o banco de dados e selecione a origem novamente.</string>
+    <string name="pc_steam_native_reload">Recarregar contas</string>
+    <string name="pc_steam_native_checking">Verificando contas…</string>
+    <string name="pc_steam_native_refresh_session">Atualizar sessão</string>
+    <string name="pc_steam_native_readonly">A atualização de uma sessão requer uma entrada nativa gravável com um ID Steam verificado. As cópias locais permanecem separadas.</string>
+    <string name="pc_steam_native_open">Use este banco de dados em Steam</string>
+</resources>

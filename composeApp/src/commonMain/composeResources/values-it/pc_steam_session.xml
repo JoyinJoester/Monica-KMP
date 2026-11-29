@@ -1,0 +1,4 @@
+<resources>
+    <string name="pc_steam_refresh_session">Aggiorna sessione</string>
+    <string name="pc_steam_refresh_session_failed">Aggiornamento della sessione non riuscito. Accedi nuovamente se la sessione è scaduta.</string>
+</resources>

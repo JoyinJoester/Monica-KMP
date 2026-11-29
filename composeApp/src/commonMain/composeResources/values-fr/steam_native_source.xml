@@ -1,0 +1,9 @@
+<resources>
+    <string name="pc_steam_native_scope">Les comptes sont lus directement depuis cette base de données. Les mises à jour de session sont enregistrées uniquement dans l'entrée d'origine après vérification de sa version actuelle.</string>
+    <string name="pc_steam_native_stale">La source a été verrouillée ou modifiée. Rouvrez la base de données et sélectionnez à nouveau la source.</string>
+    <string name="pc_steam_native_reload">Recharger les comptes</string>
+    <string name="pc_steam_native_checking">Vérification des comptes…</string>
+    <string name="pc_steam_native_refresh_session">Rafraîchir la session</string>
+    <string name="pc_steam_native_readonly">La mise à jour d'une session nécessite une entrée native inscriptible avec un ID Steam vérifié. Les copies locales restent séparées.</string>
+    <string name="pc_steam_native_open">Utiliser cette base de données dans Steam</string>
+</resources>

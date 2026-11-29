@@ -1,0 +1,33 @@
+<resources>
+    <string name="cloud_sign_in">登入</string>
+    <string name="cloud_folder">資料夾</string>
+    <string name="cloud_file">檔案</string>
+    <string name="cloud_remove_key">移除金鑰檔案</string>
+    <string name="cloud_title">雲端文件</string>
+    <string name="cloud_intro">連接 OneDrive 或 Google Drive 瀏覽資料夾並開啟 KeePass 資料庫。</string>
+    <string name="cloud_reauthorize">重新登入</string>
+    <string name="cloud_disconnect">斷開連接</string>
+    <string name="cloud_disconnect_note">刪除該本機授權。保留遠端檔案和本機復原記錄。</string>
+    <string name="cloud_configuration">需要註冊桌面用戶端。在登入之前配置此提供者。</string>
+    <string name="cloud_search">搜尋該資料夾</string>
+    <string name="cloud_open_selected">開啟選定的</string>
+    <string name="cloud_loading">正在載入檔案...</string>
+    <string name="cloud_authorizing">在瀏覽器中完成授權。</string>
+    <string name="cloud_choose_account">選擇一個帳戶來瀏覽其文件。</string>
+    <string name="cloud_empty">沒有符合的文件</string>
+    <string name="cloud_details">文件詳細信息</string>
+    <string name="cloud_unsupported_item">不支援的項目</string>
+    <string name="cloud_size">大小：%1$s 位元組</string>
+    <string name="cloud_unsupported_note">不支援該項目或操作。原生雲端文件和捷徑無法開啟。</string>
+    <string name="cloud_authentication">授權或資料庫密碼被拒絕。重新登入或檢查資料庫憑證。</string>
+    <string name="cloud_account_changed">已儲存的帳戶已變更。在繼續之前重新開啟帳戶。</string>
+    <string name="cloud_conflict">遠端狀態改變。在繼續之前刷新並查看。</string>
+    <string name="cloud_folder_uncertain">資料夾建立需要審核。其遠程結果尚未得到證實；自動重試被阻止。</string>
+    <string name="cloud_inspect">檢查遠端資料夾</string>
+    <string name="cloud_review_note">比較列出的資料夾及其 ID。確認僅清除本機掛起的操作；它不會建立或刪除遠端資料夾。</string>
+    <string name="cloud_no_matches">找不到具有該確切名稱的資料夾。</string>
+    <string name="cloud_acknowledge">確認審核</string>
+    <string name="cloud_invalid_name">使用不含保留字元、前導或尾隨空格或尾隨點的名稱。</string>
+    <string name="cloud_network">操作無法完成。檢查您的連線並重試。</string>
+    <string name="cloud_native_note">使用密碼和可選密鑰檔案開啟原始 KDBX。雲端編輯需要經過驗證的保存支援。</string>
+</resources>

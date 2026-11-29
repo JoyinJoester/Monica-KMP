@@ -1,0 +1,14 @@
+<resources>
+    <string name="pc_steam_online">Steam daring</string>
+    <string name="pc_steam_local">Kode Penjaga Lokal</string>
+    <string name="pc_steam_pending">Tindakan terakhir untuk “%1$s” memiliki hasil yang belum dikonfirmasi. Segarkan daftar server yang relevan dan periksa sebelum melakukan perubahan lainnya.</string>
+    <string name="pc_steam_review">Saya memeriksa hasil server</string>
+    <string name="pc_steam_review_confirm">Rekam ulasan ini?</string>
+    <string name="pc_steam_review_warning">Ini memungkinkan tindakan baru setelah Anda meninjau. Itu tidak mencoba ulang, membatalkan, atau membuktikan bahwa tindakan sebelumnya berhasil.</string>
+    <string name="pc_steam_confirm_action">Konfirmasikan tindakan Steam</string>
+    <string name="pc_steam_confirm_detail">Akun: %1$s. Centang tindakan dan item yang dipilih, lalu masukkan kata sandi utama Monica Anda.</string>
+    <string name="pc_steam_failed">Tindakan tersebut tidak dapat dikonfirmasi. Catatan lokal disimpan. Segarkan dan tinjau server sebelum mencoba tindakan baru.</string>
+    <string name="pc_steam_completed">Operasi selesai</string>
+    <string name="pc_steam_refresh_review">Segarkan untuk meninjau tindakan sebelumnya</string>
+    <string name="pc_steam_sale_confirmation">Penjualan telah diserahkan dan memerlukan konfirmasi di Steam.</string>
+</resources>

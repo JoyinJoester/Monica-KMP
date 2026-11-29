@@ -1,0 +1,16 @@
+<resources>
+    <string name="migration_auth_add_content">إضافة محتوى</string>
+    <string name="migration_auth_select">اختر</string>
+    <string name="migration_auth_content_details">تفاصيل المحتوى</string>
+    <string name="migration_auth_list_layout">تخطيط القائمة</string>
+    <string name="migration_auth_tile_layout">تخطيط البلاط</string>
+    <string name="migration_auth_delete_message">هل تريد نقل أداة المصادقة %1$d إلى سلة المهملات؟</string>
+    <string name="migration_auth_bound_delete">ترتبط هذه المصادقات بكلمات المرور. يؤدي حذفها إلى إزالة رموزها من قائمة المصادقين. تظل سجلات كلمات المرور المرتبطة: %1$s</string>
+    <string name="migration_auth_passkey_delete">هل تريد حذف سجل (سجلات) مفتاح المرور المحلي %1$d نهائيًا؟ تحقق من كلمة المرور الرئيسية للمتابعة.</string>
+    <string name="migration_auth_encrypted_mafile">ملف maFile المشفر</string>
+    <string name="migration_auth_mafile_help">اختر ملف maFile، ثم ملف Manifest.json الخاص به. أدخل كلمة مرور SDA الأصلية.</string>
+    <string name="migration_auth_export_mafile">تصدير ملف maFile</string>
+    <string name="migration_auth_export_warning">يحتوي ملف maFile على السر المشترك وأي بيانات اعتماد للاسترداد أو الجلسة مستوردة. قم بتخزينه بشكل آمن.</string>
+    <string name="migration_auth_storage_material">يعتمد تخزين المفتاح الخاص على السجل المستورد. لا يتوفر تسجيل وتوقيع مفتاح مرور النظام في هذا الإصدار.</string>
+    <string name="migration_auth_qr_failed">تعذر إنشاء رمز الاستجابة السريعة هذا.</string>
+</resources>

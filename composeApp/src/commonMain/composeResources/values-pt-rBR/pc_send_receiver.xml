@@ -1,0 +1,16 @@
+<resources>
+    <string name="pc_send_email">Endereço de email</string>
+    <string name="pc_send_reveal">Mostrar texto</string>
+    <string name="pc_send_file_saved">Arquivo salvo</string>
+    <string name="pc_send_receive">Receber Enviar</string>
+    <string name="pc_send_link">Compartilhar link</string>
+    <string name="pc_send_inspect">Verifique o link</string>
+    <string name="pc_send_api">Endereço API</string>
+    <string name="pc_send_identity">Endereço de identidade</string>
+    <string name="pc_send_target_review">Reconheço este servidor e aprovo estes destinos.</string>
+    <string name="pc_send_counted">Abrir este compartilhamento pode consumir um acesso. Nenhuma nova tentativa automática será feita.</string>
+    <string name="pc_send_open">Abrir compartilhamento</string>
+    <string name="pc_send_credential">Senha ou código de e-mail</string>
+    <string name="pc_send_receive_failed">O compartilhamento não pôde ser aberto ou salvo. Verifique o link, servidor e requisitos de acesso.</string>
+    <string name="pc_send_counted_unknown">Esse acesso já pode ter sido contabilizado. Feche esta caixa de diálogo antes de abrir deliberadamente o compartilhamento novamente.</string>
+</resources>

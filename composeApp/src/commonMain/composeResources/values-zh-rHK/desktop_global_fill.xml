@@ -1,0 +1,35 @@
+<resources>
+    <string name="global_fill_close">關閉</string>
+    <string name="global_fill_unlock">完成 Monica 解鎖</string>
+    <string name="global_fill_target">目標：%1$s</string>
+    <string name="global_fill_search">搜尋帳戶</string>
+    <string name="global_fill_unnamed">未命名帳號</string>
+    <string name="global_fill_username">使用者名稱</string>
+    <string name="global_fill_password">密碼</string>
+    <string name="global_fill_open_monica">進入 Monica</string>
+    <string name="global_fill_title">全域填充</string>
+    <string name="global_fill_shortcut">快捷方式</string>
+    <string name="global_fill_shortcut_hint">輸入組合鍵，例如 Ctrl+Alt+空格。衝突會保留先前的工作捷徑。</string>
+    <string name="global_fill_shortcut_invalid">該捷徑無效或被 Windows 保留。</string>
+    <string name="global_fill_apply">申請</string>
+    <string name="global_fill_locked">選擇帳號前解鎖 Monica。</string>
+    <string name="global_fill_no_target">聚焦目標欄位並呼叫捷徑。未找到受支援的外部目標。</string>
+    <string name="global_fill_choose_field">選擇填寫內容</string>
+    <string name="global_fill_keyboard_permission">允許鍵盤輸入到該目標字段</string>
+    <string name="global_fill_login">填寫登入表格</string>
+    <string name="global_fill_otp">目前OTP</string>
+    <string name="global_fill_no_submit">僅傳送選定的欄位。該表單永遠不會自動提交。</string>
+    <string name="global_fill_unsupported">不支援該欄位或 OTP 類型。聚焦支援的欄位並再次呼叫全域填充。</string>
+    <string name="global_fill_stale">目標變更或過期。聚焦預期欄位並再次調用全域填充。</string>
+    <string name="global_fill_partial">所選欄位可能已更改，未確認完成。在重試之前檢查目標。</string>
+    <string name="global_fill_failed">操作失敗，所選欄位可能已變更。在重試之前檢查目標。</string>
+    <string name="global_fill_timeout">操作逾時，所選欄位可能已變更。在重試之前檢查目標。</string>
+    <string name="global_fill_shortcut_conflict">另一個應用程式使用此捷徑。之前的工作快捷方式仍然有效。</string>
+    <string name="global_fill_shortcut_unavailable">Windows 無法註冊全域捷徑。</string>
+    <string name="global_fill_shortcut_save_failed">此捷徑適用於此會話，但無法儲存其首選項。</string>
+    <string name="global_fill_lock">鎖金庫</string>
+    <string name="global_fill_exit">退出 Monica</string>
+    <string name="global_fill_placement">填滿視窗位置</string>
+    <string name="global_fill_floating">浮動·拖曳標題移動</string>
+    <string name="global_fill_fixed">固定 · 右下角</string>
+</resources>

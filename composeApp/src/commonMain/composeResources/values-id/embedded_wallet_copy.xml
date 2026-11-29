@@ -1,0 +1,11 @@
+<resources>
+    <string name="embedded_wallet_copy_card">Salin kartu</string>
+    <string name="embedded_wallet_copy_document">Salin dokumen</string>
+    <string name="embedded_wallet_copy_card_search">Cari kartu, bank, atau digit terakhir</string>
+    <string name="embedded_wallet_copy_results">Hasil: %1$d</string>
+    <string name="embedded_wallet_copy_local">Monica lokal</string>
+    <string name="embedded_wallet_copy_note">Salin catatan</string>
+    <string name="embedded_wallet_independent_assets">Salinan independen · lampiran %1$d</string>
+    <string name="embedded_wallet_copy_existing">Salin item yang ada</string>
+    <string name="embedded_wallet_copy_empty">Tidak ada item lokal yang tersedia</string>
+</resources>

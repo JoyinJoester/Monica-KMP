@@ -1,0 +1,7 @@
+<resources>
+    <string name="kmp_otp_invalid">Kod kullanılamıyor: sırrı ve parametreleri kontrol edin.</string>
+    <string name="kmp_otp_unsupported">Yandex kodları henüz desteklenmiyor. Orijinal kayıt korunur.</string>
+    <string name="kmp_motp_fixed_parameters">mOTP, 6 onaltılık karakter, MD5 ve 10 saniyelik bir süre kullanır.</string>
+    <string name="kmp_otp_export_unavailable">Dışa aktarma bu kod türü için kullanılamaz. Şifrelenmiş bir kasa yedeğini tutun.</string>
+    <string name="kmp_auth_local_storage_description">Bu cihazdaki şifrelenmiş Monica kasasına kaydedildi. Bu kimlik doğrulayıcıyı düzenlemek için bir kategori seçin.</string>
+</resources>

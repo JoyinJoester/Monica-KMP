@@ -1,0 +1,35 @@
+<resources>
+    <string name="kmp_sync_field_fields">Champs personnalisés</string>
+    <string name="kmp_sync_field_history">Hist.</string>
+    <string name="kmp_sync_field_attachments">Pièces jointes</string>
+    <string name="kmp_maintenance_title">Maintenance et récupération locales</string>
+    <string name="kmp_sync_review">Revoir la synchronisation WebDAV</string>
+    <string name="kmp_dedup_review">Examiner les projets en double</string>
+    <string name="kmp_recovery_review">Vérifier la récupération sélective</string>
+    <string name="kmp_maintenance_failed">L'opération a été refusée ou a échoué. Les preuves de récupération originales sont conservées. Fermez et prévisualisez à nouveau.</string>
+    <string name="kmp_dedup_scope">Seuls les projets de mots de passe locaux autonomes sont analysés. Un seul projet retenu doit contenir tous les champs pris en charge, l'historique et les pièces jointes d'un candidat. Les projets liés, groupés, externes, inconnus et Passkey sont conservés.</string>
+    <string name="kmp_dedup_warning">L'analyse peut manquer des doublons ou les classer mal. Enregistrez une sauvegarde indépendante et examinez chaque sélection. Seuls les candidats sélectionnés sont déplacés vers la corbeille après vérification d'un point de récupération chiffré.</string>
+    <string name="kmp_dedup_analyze">Analyse en lecture seule</string>
+    <string name="kmp_recovery_points">Points de récupération chiffrés</string>
+    <string name="kmp_maintenance_empty">Aucun élément à afficher</string>
+    <string name="kmp_sync_scope">Sélectionnez explicitement les ajouts ou les remplacements à distance. Les éléments non sélectionnés et les omissions à distance laissent les données locales inchangées. Les éléments distants supprimés nécessitent une sélection. Copies dans le même coffre-fort uniquement ; les connexions, les paramètres, les mots de passe, le contenu groupé ou inconnu et les brouillons actifs sont exclus.</string>
+    <string name="kmp_recovery_scope">Seuls les enregistrements inchangés puisque cette opération peut être restaurée. Les modifications ultérieures sont conservées. Les enregistrements ajoutés sélectionnés ici sont supprimés localement ; les autres enregistrements reviennent à leurs valeurs précédentes. Les fichiers de récupération restent disponibles.</string>
+    <string name="kmp_maintenance_retained">Retenu hors de ce périmètre : %1$d</string>
+    <string name="kmp_sync_add">Ajout à distance — sélectionnez pour importer</string>
+    <string name="kmp_sync_conflict">Contenu différent — sélectionnez la télécommande ; sinon reste local</string>
+    <string name="kmp_sync_delete">Suppression à distance — sélectionnez pour déplacer l'élément local vers la corbeille</string>
+    <string name="kmp_dedup_candidate">Le candidat sélectionné est déplacé vers la corbeille</string>
+    <string name="kmp_dedup_keeper">Conserver : %1$s</string>
+    <string name="kmp_recovery_available">Inchangé — éligible à la récupération</string>
+    <string name="kmp_recovery_changed">Modifications ultérieures conservées - récupération désactivée</string>
+    <string name="kmp_maintenance_reviewed">J'ai révisé les modifications sélectionnées et les conditions de récupération.</string>
+    <string name="kmp_sync_apply">Confirmer la fusion locale</string>
+    <string name="kmp_dedup_apply">Confirmer le déplacement vers la corbeille</string>
+    <string name="kmp_recovery_apply">Confirmer la récupération sélectionnée</string>
+    <string name="kmp_sync_publish">Publier la version de synchronisation chiffrée</string>
+    <string name="kmp_sync_publish_scope">Publier une version chiffrée immuable dans ce dossier WebDAV. Initialisez l'autre appareil à partir de la même sauvegarde KMP, puis sélectionnez-y cette version et examinez les modifications. Les fichiers distants existants sont conservés. Dossiers locaux uniquement ; les connexions, les paramètres, les mots de passe, le contenu groupé ou inconnu et les brouillons actifs sont exclus.</string>
+    <string name="kmp_sync_field_account">Compte / mot de passe</string>
+    <string name="kmp_sync_field_website">Sites/applications</string>
+    <string name="kmp_sync_field_notes">Remarques</string>
+    <string name="kmp_sync_field_other">Autres propriétés</string>
+</resources>

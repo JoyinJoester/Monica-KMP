@@ -1,0 +1,4 @@
+<resources>
+    <string name="kmp_import_file_too_large">Le fichier sélectionné dépasse la limite d'importation %1$d MiB. Votre coffre-fort n'a pas été modifié.</string>
+    <string name="kmp_import_read_failed">Impossible de lire le fichier sélectionné. Votre coffre-fort n'a pas été modifié.</string>
+</resources>

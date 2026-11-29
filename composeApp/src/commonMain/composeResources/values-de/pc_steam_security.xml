@@ -1,0 +1,14 @@
+<resources>
+    <string name="pc_steam_security">Kontosicherheit</string>
+    <string name="pc_steam_login_warning">Genehmigen Sie nur eine von Ihnen gestartete Anmeldung. Überprüfen Sie das Gerät, den Standort und die IP-Adresse. Ein QR-Link wird zuerst gelesen; Die Genehmigung bedarf einer gesonderten Prüfung.</string>
+    <string name="pc_steam_qr_link">Steam-Login-QR-Link</string>
+    <string name="pc_steam_inspect_login">Anmeldedaten lesen</string>
+    <string name="pc_steam_refresh_logins">Ausstehende Anmeldungen aktualisieren</string>
+    <string name="pc_steam_refresh_devices">Autorisierte Geräte aktualisieren</string>
+    <string name="pc_steam_current_device">Diese Sitzung</string>
+    <string name="pc_steam_first_seen">Erstmals verwendet: %1$s · %2$s</string>
+    <string name="pc_steam_last_seen">Zuletzt verwendet: %1$s · %2$s</string>
+    <string name="pc_steam_remove_warning">Das Entfernen des Server-Authentifikators beendet den Mobile Guard-Schutz dieses Kontos und kann den Handel einschränken. Lokales Rückgewinnungsmaterial bleibt erhalten. Überprüfen Sie das Konto sorgfältig. Ein unsicheres Ergebnis muss vor einer weiteren Aktion mit Steam überprüft werden.</string>
+    <string name="pc_steam_remove">Server-Authentifikator entfernen</string>
+    <string name="pc_steam_minor_amount">Nebenwährungseinheiten %1$d · %2$s</string>
+</resources>

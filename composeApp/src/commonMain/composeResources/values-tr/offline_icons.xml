@@ -1,0 +1,8 @@
+<resources>
+    <string name="offline_icon_emoji">Emoji kullan</string>
+    <string name="offline_icon_emoji_hint">Bir emoji yazın</string>
+    <string name="offline_icon_emoji_support">Bu girişte bir emoji saklanır, ekstra simge paketine gerek yoktur.</string>
+    <string name="offline_icon_emoji_invalid">Tam olarak bir emoji girin.</string>
+    <string name="offline_icon_clear">Otomatik simgeyi kullan</string>
+    <string name="offline_icon_attribution">Stratum Auth v1.4.0 · GPL-3.0. Marka isimleri ve logolar ilgili sahiplerine aittir.</string>
+</resources>

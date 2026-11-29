@@ -1,0 +1,35 @@
+<resources>
+    <string name="kmp_sync_field_notes">Notas</string>
+    <string name="kmp_sync_field_fields">Campos personalizados</string>
+    <string name="kmp_sync_field_history">Hist.</string>
+    <string name="kmp_sync_field_attachments">Anexos</string>
+    <string name="kmp_maintenance_title">Manutenção e recuperação local</string>
+    <string name="kmp_sync_review">Revisão da sincronização WebDAV</string>
+    <string name="kmp_dedup_review">Reveja projetos duplicados</string>
+    <string name="kmp_recovery_review">Reveja a recuperação seletiva</string>
+    <string name="kmp_maintenance_failed">A operação foi recusada ou falhou. A evidência de recuperação original é mantida. Feche e visualize novamente.</string>
+    <string name="kmp_dedup_scope">Apenas os projetos de palavras-passe locais independentes são analisados. Um único projeto retido deve conter todos os campos apoiados, histórico e anexos de um candidato. Os projetos vinculados, agrupados, externos, desconhecidos e com chave de acesso são mantidos.</string>
+    <string name="kmp_dedup_warning">A análise pode perder duplicados ou classificá-los incorretamente. Guarde um backup independente e reveja cada seleção. Apenas os candidatos selecionados são movidos para a Reciclagem após a verificação de um ponto de recuperação encriptado.</string>
+    <string name="kmp_dedup_analyze">Análise de leitura</string>
+    <string name="kmp_recovery_points">Pontos de recuperação encriptados</string>
+    <string name="kmp_maintenance_empty">Nenhum item para visualizar</string>
+    <string name="kmp_sync_scope">Selecione explicitamente adições ou substituições remotas. Os itens não selecionados e as omissões remotas deixam os dados locais inalterados. Os itens remotos eliminados requerem seleção. Apenas cópias do mesmo cofre; ligações, definições, chaves de acesso, conteúdo agrupado ou desconhecido e rascunhos ativos são eliminados.</string>
+    <string name="kmp_recovery_scope">Apenas os registos inalterados desde esta operação poderão ser restaurados. As edições posteriores são mantidas. Os registos adicionados aqui selecionados são removidos localmente; outros registos regressam aos seus valores anteriores. Os ficheiros de recuperação permanecem disponíveis.</string>
+    <string name="kmp_maintenance_retained">Retido fora deste âmbito: %1$d</string>
+    <string name="kmp_sync_add">Adição remota — selecione para importar</string>
+    <string name="kmp_sync_conflict">Conteúdo diferente – selecione remoto; caso contrário, mantenha o local</string>
+    <string name="kmp_sync_delete">Eliminação remota — selecione para mover o item local para a Reciclagem</string>
+    <string name="kmp_dedup_candidate">Candidato selecionado vai para a Reciclagem</string>
+    <string name="kmp_dedup_keeper">Reter: %1$s</string>
+    <string name="kmp_recovery_available">Inalterado — elegível para recuperação</string>
+    <string name="kmp_recovery_changed">Alterações posteriores retidas – recuperação desativada</string>
+    <string name="kmp_maintenance_reviewed">Revi as alterações selecionadas e as condições de recuperação.</string>
+    <string name="kmp_sync_apply">Confirmar fusão local</string>
+    <string name="kmp_dedup_apply">Confirmar a mudança para a Reciclagem</string>
+    <string name="kmp_recovery_apply">Confirme a recuperação selecionada</string>
+    <string name="kmp_sync_publish">Publicar versão de sincronização encriptada</string>
+    <string name="kmp_sync_publish_scope">Publique uma versão encriptada imutável nesta pasta WebDAV. Inicialize o outro dispositivo a partir do mesmo KMP de cópia de segurança, selecione esta versão e reveja as alterações. Os ficheiros remotos existentes são preservados. Apenas registos locais; ligações, definições, chaves de acesso, conteúdo agrupado ou desconhecido e rascunhos ativos são eliminados.</string>
+    <string name="kmp_sync_field_account">Conta/password</string>
+    <string name="kmp_sync_field_website">Sites/aplicações</string>
+    <string name="kmp_sync_field_other">Outras propriedades</string>
+</resources>

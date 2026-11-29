@@ -1,0 +1,12 @@
+<resources>
+    <string name="pc_steam_history_title">Historique des sessions Steam</string>
+    <string name="pc_steam_history_open">Afficher les points de récupération</string>
+    <string name="pc_steam_history_restore_title">Restaurer la session Steam</string>
+    <string name="pc_steam_history_review">Vérifier cette version</string>
+    <string name="pc_steam_history_confirm">Restaurer cette version</string>
+    <string name="pc_steam_history_revision">Révision originale : %1$s</string>
+    <string name="pc_steam_history_message">Vérifiez les fichiers cryptés conservés et l'élément actuel complet avant de restaurer les octets maFile d'origine. Les modifications ultérieures empêchent la restauration. Le fichier original peut ne pas avoir de SteamID. La restauration crée un nouveau remplacement et un nouveau point de récupération.</string>
+    <string name="pc_steam_history_retained">Conserver l'historique existant, les autres champs et les pièces jointes. Les opérations interrompues conservent les données de récupération et nécessitent une vérification avant de nouvelles écritures.</string>
+    <string name="pc_steam_history_unavailable">Cette version ne peut pas être restaurée pour le moment. Il se peut qu'il ne corresponde plus, que les écritures soient suspendues ou que la capacité de récupération soit pleine. Fermez et vérifiez la version actuelle avant de réessayer.</string>
+    <string name="pc_steam_history_failed">La restauration n'a pas pu être vérifiée. Conservez les données de récupération et examinez la progression enregistrée avant de réessayer.</string>
+</resources>

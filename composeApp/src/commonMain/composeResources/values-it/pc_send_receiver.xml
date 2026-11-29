@@ -1,0 +1,16 @@
+<resources>
+    <string name="pc_send_email">Indirizzo email</string>
+    <string name="pc_send_reveal">Mostra testo</string>
+    <string name="pc_send_file_saved">File salvato</string>
+    <string name="pc_send_receive">Ricevi Invia</string>
+    <string name="pc_send_link">Condividi collegamento</string>
+    <string name="pc_send_inspect">Controllare il collegamento</string>
+    <string name="pc_send_api">Indirizzo API</string>
+    <string name="pc_send_identity">Indirizzo identificativo</string>
+    <string name="pc_send_target_review">Riconosco questo server e approvo queste destinazioni.</string>
+    <string name="pc_send_counted">L'apertura di questa condivisione può consumare un accesso. Non verrà effettuato alcun nuovo tentativo automatico.</string>
+    <string name="pc_send_open">Apri condivisione</string>
+    <string name="pc_send_credential">Password o codice email</string>
+    <string name="pc_send_receive_failed">Impossibile aprire o salvare la condivisione. Controlla i requisiti di collegamento, server e accesso.</string>
+    <string name="pc_send_counted_unknown">Questo accesso potrebbe essere già stato conteggiato. Chiudi questa finestra di dialogo prima di riaprire deliberatamente la condivisione.</string>
+</resources>

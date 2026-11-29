@@ -1,0 +1,7 @@
+<resources>
+    <string name="local_retry">أعد المحاولة</string>
+    <string name="local_item_count">عناصر %1$d</string>
+    <string name="local_startup_failed">لا يمكن قراءة الخزنة. تم الاحتفاظ ببياناتك الحالية. يرجى إعادة المحاولة.</string>
+    <string name="local_lock_vault">قبو القفل</string>
+    <string name="local_clear_filters">مسح المرشحات</string>
+</resources>

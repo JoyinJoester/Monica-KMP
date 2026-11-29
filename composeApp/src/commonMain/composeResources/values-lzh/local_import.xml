@@ -1,0 +1,4 @@
+<resources>
+    <string name="kmp_import_file_too_large">所选文件超出了 %1$d MiB 导入限制。您的保管库未更改。</string>
+    <string name="kmp_import_read_failed">无法读取所选文件。您的保管库未更改。</string>
+</resources>

@@ -1,0 +1,35 @@
+<resources>
+    <string name="global_fill_close">Schließen</string>
+    <string name="global_fill_unlock">Entsperren Sie Monica</string>
+    <string name="global_fill_target">Ziel: %1$s</string>
+    <string name="global_fill_search">Konten durchsuchen</string>
+    <string name="global_fill_unnamed">Unbenanntes Konto</string>
+    <string name="global_fill_username">Benutzername</string>
+    <string name="global_fill_password">Passwort</string>
+    <string name="global_fill_open_monica">Monica öffnen</string>
+    <string name="global_fill_title">Globale Füllung</string>
+    <string name="global_fill_shortcut">Verknüpfung</string>
+    <string name="global_fill_shortcut_hint">Geben Sie eine Kombination wie Strg+Alt+Leertaste ein. Bei einem Konflikt bleibt die vorherige Arbeitsverknüpfung erhalten.</string>
+    <string name="global_fill_shortcut_invalid">Diese Verknüpfung ist ungültig oder von Windows reserviert.</string>
+    <string name="global_fill_apply">Anwenden</string>
+    <string name="global_fill_locked">Entsperren Sie Monica, bevor Sie ein Konto auswählen.</string>
+    <string name="global_fill_no_target">Fokussieren Sie das Zielfeld und rufen Sie die Verknüpfung auf. Es wurde kein unterstütztes externes Ziel gefunden.</string>
+    <string name="global_fill_choose_field">Wählen Sie aus, was gefüllt werden soll</string>
+    <string name="global_fill_keyboard_permission">Erlaubt Tastatureingaben in dieses Zielfeld</string>
+    <string name="global_fill_login">Anmeldeformular ausfüllen</string>
+    <string name="global_fill_otp">Aktueller OTP</string>
+    <string name="global_fill_no_submit">Nur die ausgewählten Felder werden gesendet. Das Formular wird niemals automatisch übermittelt.</string>
+    <string name="global_fill_unsupported">Dieses Feld oder der OTP-Typ wird nicht unterstützt. Fokussieren Sie ein unterstütztes Feld und rufen Sie die globale Füllung erneut auf.</string>
+    <string name="global_fill_stale">Das Ziel wurde geändert oder ist abgelaufen. Fokussieren Sie das gewünschte Feld und rufen Sie die globale Füllung erneut auf.</string>
+    <string name="global_fill_partial">Die ausgewählten Felder haben sich möglicherweise geändert und der Abschluss wurde nicht bestätigt. Überprüfen Sie das Ziel, bevor Sie es erneut versuchen.</string>
+    <string name="global_fill_failed">Der Vorgang ist fehlgeschlagen und die ausgewählten Felder haben sich möglicherweise geändert. Überprüfen Sie das Ziel, bevor Sie es erneut versuchen.</string>
+    <string name="global_fill_timeout">Der Vorgang ist abgelaufen und die ausgewählten Felder haben sich möglicherweise geändert. Überprüfen Sie das Ziel, bevor Sie es erneut versuchen.</string>
+    <string name="global_fill_shortcut_conflict">Eine andere Anwendung verwendet diese Verknüpfung. Die bisherige Arbeitsverknüpfung ist weiterhin aktiv.</string>
+    <string name="global_fill_shortcut_unavailable">Windows konnte keine globale Verknüpfung registrieren.</string>
+    <string name="global_fill_shortcut_save_failed">Die Verknüpfung funktioniert für diese Sitzung, ihre Präferenz konnte jedoch nicht gespeichert werden.</string>
+    <string name="global_fill_lock">Tresor sperren</string>
+    <string name="global_fill_exit">Beenden Sie Monica</string>
+    <string name="global_fill_placement">Fensterposition füllen</string>
+    <string name="global_fill_floating">Schwebend · Ziehen Sie den Titel, um ihn zu verschieben</string>
+    <string name="global_fill_fixed">Fest · unten rechts</string>
+</resources>
