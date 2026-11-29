@@ -35,7 +35,7 @@ class NativeMdbxSessionTest {
 
     @Test fun guardedEditCreatesIndependentEncryptedRecoveryAndRejectsStaleReview() = fixture { root ->
         val path = root.resolve("source.mdbx")
-        val session = NativeMdbxSession(path, "session-test")
+        val session = journaledSession(path, "session-test")
         try {
             val empty = session.create(password)
             val project = UUID.randomUUID().toString(); val entry = UUID.randomUUID().toString()
@@ -57,7 +57,7 @@ class NativeMdbxSessionTest {
             session.lock()
             assertEquals(NativeMdbxFailure.LOCKED, assertFailsWith<NativeMdbxException> { session.collections() }.reason)
         } finally { session.close() }
-        NativeMdbxSession(path, "cold-test").let { cold ->
+        journaledSession(path, "cold-test").let { cold ->
             try { val rev = cold.open(password); assertEquals("Work", cold.collections(expected = rev).items.single().title) }
             finally { cold.close() }
         }
@@ -70,7 +70,7 @@ class NativeMdbxSessionTest {
             project = it.createProject("Work").projectId
             unknown = it.createObject(project, "com.future.example", "Future", """{"unknown":[1,1,2]}""", 9u).objectId
         }
-        val session = NativeMdbxSession(path, "session")
+        val session = journaledSession(path, "session")
         try {
             val stale = session.open(password)
             openVault(path.toString(), password, "other-writer").use { it.createEntry(project, "note", "Other", "{}") }
@@ -85,13 +85,13 @@ class NativeMdbxSessionTest {
     @Test fun revokedQueuedUnlockCannotPublishAndKeyInputIsNotRetained() = fixture { root ->
         val path = root.resolve("glitter.mdbx")
         val key = ByteArray(32) { 19 }
-        val seed = NativeMdbxSession(path, "seed")
+        val seed = journaledSession(path, "seed")
         try { seed.create(password, key, glitter = true) } finally { seed.close() }
         val worker = Executors.newSingleThreadExecutor().asCoroutineDispatcher()
         val entered = CountDownLatch(1); val release = CountDownLatch(1)
         val block = CoroutineScope(worker).launch { entered.countDown(); check(release.await(10, TimeUnit.SECONDS)) }
         check(entered.await(5, TimeUnit.SECONDS))
-        val session = NativeMdbxSession(path, "queued", worker)
+        val session = journaledSession(path, "queued", worker)
         try {
             supervisorScope {
                 val pending = async(start = CoroutineStart.UNDISPATCHED) { session.open(password, key) }
@@ -108,7 +108,7 @@ class NativeMdbxSessionTest {
         val path = root.resolve("legacy.mdbx")
         Files.copy(source, path)
         val before = Files.readAllBytes(path)
-        val session = NativeMdbxSession(path, "legacy-check")
+        val session = journaledSession(path, "legacy-check")
         try {
             assertEquals(NativeMdbxFailure.MIGRATION_REQUIRED,
                 assertFailsWith<NativeMdbxException> { session.open("mdbx1-golden-password") }.reason)

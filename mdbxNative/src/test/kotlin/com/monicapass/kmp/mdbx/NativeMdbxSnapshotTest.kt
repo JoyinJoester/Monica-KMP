@@ -12,7 +12,7 @@ class NativeMdbxSnapshotTest {
 
     @Test fun nativeSnapshotsRestoreEntriesAndAttachmentBytesWithIndependentRecovery() = runBlocking {
         val root = Files.createTempDirectory("mdbx-snapshot-")
-        val session = NativeMdbxSession(root.resolve("fixture.mdbx"), "snapshot-test")
+        val session = journaledSession(root.resolve("fixture.mdbx"), "snapshot-test")
         val project = UUID.randomUUID().toString(); val entry = UUID.randomUUID().toString(); val asset = UUID.randomUUID().toString()
         val bytes = "snapshot authenticated bytes".encodeToByteArray()
         try {

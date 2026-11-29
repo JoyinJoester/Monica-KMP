@@ -1,6 +1,9 @@
 //! PC extension of the pinned Android engine. Same transaction owns the causal
 //! frontier check, object edit, encrypted attachments, history and branch head.
 use std::collections::BTreeMap;
+use std::io::Cursor;
+use mdbx_storage::repo::{AttachmentRepo, AttachmentWriteOptions};
+use super::attachment_facade::vault_blob_store;
 use mdbx_storage::error::StorageError;
 use mdbx_storage::repo::{BranchRepo, CommitContext, CommitOperation, OperationCoordinator, OperationExecution, WriteOperationRequest};
 use sha2::{Digest, Sha256};
@@ -11,6 +14,12 @@ use super::attachment_facade::{attachment_batch_changes, attachment_batch_ids,
 
 #[uniffi::export]
 impl MdbxVault {
+    /// Database and verified encrypted companion blobs from the same read view.
+    pub fn create_pc_recovery_backup(&self, destination: String) -> Result<MdbxBackupInfo, MdbxFfiError> {
+        let conn = self.conn.lock().map_err(MdbxFfiError::from)?;
+        Ok(mdbx_storage::pc_revision::recovery_copy(&conn, std::path::Path::new(&destination))?.into())
+    }
+
     pub fn execute_pc_guarded_composite_write(
         &self, expected_vault_id: String, expected_branches: Vec<MdbxBranchInfo>,
         operation_id: String, commands: Vec<MdbxWriteCommand>,
@@ -35,13 +44,20 @@ impl MdbxVault {
             .with_branch_id(main[0].branch_id.clone()))?;
         let limits = MdbxAttachmentBatchLimits { max_commands: 256, max_plaintext_bytes_per_command: 64 * 1024 * 1024,
             max_plaintext_bytes: 64 * 1024 * 1024, chunk_size: 256 * 1024 };
-        let chunk_size = validate_attachment_batch_operation_inputs(&operation_id, &attachments, limits)?;
+        let chunk_size = validate_attachment_batch_operation_inputs(&operation_id, &attachments, limits).map_err(|failure| failure.error)?;
         let attachment_hash = hash_attachment_batch_intent(&operation_id, &attachments, limits);
         let mut hash = Sha256::new();
         hash.update(b"monica-pc-guarded-composite-v1");
         hash.update(expected_vault_id.as_bytes());
         for (id, head) in &expected { hash.update(id.as_bytes()); hash.update(head.as_bytes()); }
         hash.update(prepared.intent_hash()); hash.update(attachment_hash);
+        // Keep small saves embedded. Large saves use the engine's existing encrypted
+        // Blob references; delta limits, chunk size and peer format remain unchanged.
+        let external = attachments.iter().map(|command| match command {
+            MdbxAttachmentBatchCommand::Create { content, .. } |
+            MdbxAttachmentBatchCommand::Replace { content, .. } => content.len(),
+            _ => 0,
+        }).sum::<usize>() > 1024 * 1024;
         let attachment_ids = attachment_batch_ids(&attachments);
         let mut changes = prepared.changed_objects().to_vec();
         changes.extend(attachment_batch_changes(&attachments));
@@ -57,7 +73,13 @@ impl MdbxVault {
                 return Err(StorageError::ConstraintViolation("editor revision changed; reload before saving".into()));
             }
             prepared.apply(&conn, scoped)?;
-            execute_attachment_batch_commands(&conn, scoped, attachments, chunk_size, &attachment_ids)
+            if external {
+                execute_external_commands(&conn, scoped, attachments, chunk_size)?;
+                Ok(())
+            } else {
+                execute_attachment_batch_commands(&conn, scoped, attachments, chunk_size, &attachment_ids)?;
+                Ok(())
+            }
         })?;
         let (commit_id, replay) = match execution {
             OperationExecution::Applied { commit_id, .. } => (commit_id, false),
@@ -65,4 +87,39 @@ impl MdbxVault {
         };
         Ok(super::write_facade::write_operation_result(prepared.changed_objects(), commit_id, replay))
     }
+}
+
+// The existing coordinator owns one revision check, commit and rollback for both
+// object edits and attachment references. A failed save may retain unreferenced
+// encrypted blobs; deleting them here could race another reader or writer.
+fn execute_external_commands(conn: &mdbx_storage::connection::VaultConnection,
+    ctx: &CommitContext, commands: Vec<MdbxAttachmentBatchCommand>, chunk_size: usize,
+) -> mdbx_storage::error::StorageResult<()> {
+    let store = vault_blob_store(conn)?;
+    for command in commands {
+        match command {
+            MdbxAttachmentBatchCommand::Create { attachment_id, project_id, entry_id,
+                file_name, media_type, content } => {
+                let size = content.len() as u64;
+                AttachmentRepo::add_with_id(conn, ctx, &attachment_id,
+                    mdbx_storage::repo::AttachmentCreateRequest { project_id: &project_id,
+                        entry_id: entry_id.as_deref(), file_name: &file_name,
+                        media_type: media_type.as_deref(), content_hash: "", original_size: size })?;
+                AttachmentRepo::write_external_content_from_reader_with_options(conn, ctx,
+                    &attachment_id, &mut Cursor::new(content), AttachmentWriteOptions::exact(chunk_size, size), &store)?;
+            }
+            MdbxAttachmentBatchCommand::Replace { attachment_id, content } => {
+                let size = content.len() as u64;
+                AttachmentRepo::write_external_content_from_reader_with_options(conn, ctx,
+                    &attachment_id, &mut Cursor::new(content), AttachmentWriteOptions::exact(chunk_size, size), &store)?;
+            }
+            MdbxAttachmentBatchCommand::Rename { attachment_id, file_name, media_type } => {
+                AttachmentRepo::rename(conn, ctx, &attachment_id, &file_name, media_type.as_deref())?;
+            }
+            MdbxAttachmentBatchCommand::Delete { attachment_id } => {
+                AttachmentRepo::soft_delete(conn, ctx, &attachment_id)?;
+            }
+        }
+    }
+    Ok(())
 }

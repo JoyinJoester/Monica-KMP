@@ -51,7 +51,8 @@ class NativeMdbxDisclosure internal constructor(val item: NativeMdbxObject, val 
     val attachments: List<NativeMdbxAttachment>) {
     override fun toString() = "NativeMdbxDisclosure(<redacted>)"
 }
-data class NativeMdbxWriteReceipt(val revision: NativeMdbxRevision, val recoveryPath: String, val commitId: String) {
+data class NativeMdbxWriteReceipt(val revision: NativeMdbxRevision, val recoveryPath: String, val commitId: String,
+    val operationId: String? = null, val proof: String? = null, val noOp: Boolean = false) {
     override fun toString() = "NativeMdbxWriteReceipt(<redacted>)"
 }
 
@@ -59,7 +60,8 @@ data class NativeMdbxWriteReceipt(val revision: NativeMdbxRevision, val recovery
  * Call lock() on foreground loss. Revocation is synchronous; native handle retirement runs off UI.
  * A native transaction already entered before lock may finish; its result cannot be published.
  */
-class NativeMdbxSession(path: Path, private val deviceId: String, private val dispatcher: CoroutineDispatcher = Dispatchers.IO) {
+class NativeMdbxSession(path: Path, private val deviceId: String, private val dispatcher: CoroutineDispatcher = Dispatchers.IO,
+    private val journalFactory: ((String) -> NativeMdbxJournal)? = null) {
     private class Opened(val vault: MdbxVault, val identity: Any, val vaultId: String)
     private val target = path.toAbsolutePath().normalize()
     private val mutex = Mutex()
@@ -68,10 +70,15 @@ class NativeMdbxSession(path: Path, private val deviceId: String, private val di
     private val owner = Any()
     private val retiredHandles = mutableListOf<Opened>()
     @Volatile private var opened: Opened? = null
+    private var journalFailure = false
+    private data class NewActionPermit(val revision: NativeMdbxRevision, val operations: Map<String, String>)
+    @Volatile private var newActionPermit: NewActionPermit? = null
+    internal var operationBoundaryObserver: ((String, NativeMdbxOperationRecord) -> Unit)? = null
     private val device get() = MdbxDeviceContext(MdbxDeviceAssurance.STANDARD, false, false, false)
 
     fun lock() {
         synchronized(publication) {
+            newActionPermit = null
             generation.incrementAndGet()
             opened?.let(retiredHandles::add); opened = null
         }
@@ -105,12 +112,13 @@ class NativeMdbxSession(path: Path, private val deviceId: String, private val di
                 mutex.withLock {
                     val context = currentCoroutineContext()
                     fun guard() { context.ensureActive(); checkGeneration(token) }
-                    guard(); MdbxNativeRuntime.ensureLoaded(); checkPath(target.parent)
+                    guard(); confirmedTerminalIdentities.clear(); MdbxNativeRuntime.ensureLoaded(); checkPath(target.parent)
                     if (create) {
                         if (Files.exists(target, NOFOLLOW_LINKS)) fail(NativeMdbxFailure.CHANGED)
                         require(password.isNotEmpty() && (!glitter || keyCopy != null && keyCopy.isNotEmpty()))
                     } else {
                         checkPath(target)
+                        identity() // Reject hardlinked SQLite paths before opening a separate WAL.
                         val migration = inspectVaultMigration(target.toString())
                         if (!migration.initialized || migration.unknownCriticalExtensions) fail(NativeMdbxFailure.UNSUPPORTED)
                         if (migration.requiresUpgrade) fail(NativeMdbxFailure.MIGRATION_REQUIRED)
@@ -131,6 +139,11 @@ class NativeMdbxSession(path: Path, private val deviceId: String, private val di
                         val after = identity()
                         if (before != null && before != after) fail(NativeMdbxFailure.CHANGED)
                         val next = Opened(vault, after, vault.info().vaultId)
+                        journalFailure = false
+                        if (journalFactory != null) try {
+                            journal(next).exclusive { recover(next) }; guard()
+                        } catch (cancelled: CancellationException) { throw cancelled }
+                        catch (_: Exception) { journalFailure = true }
                         val result = revision(next, token)
                         synchronized(publication) { guard(); opened = next; retained = true }
                         result
@@ -181,7 +194,9 @@ class NativeMdbxSession(path: Path, private val deviceId: String, private val di
             if (cursor != null && (page.items.isEmpty() || !seen.add(cursor))) fail(NativeMdbxFailure.CHANGED)
         } while (cursor != null)
         NativeMdbxDisclosure(summary(item), record.payloadJson, attachments.map {
-            NativeMdbxAttachment(it.attachmentId, id, item.collectionId, it.fileName, it.mediaType, it.originalSize, it.contentHash)
+            // The engine retains originalSize on replacement; storedSize is the
+            // current authenticated plaintext length (ciphertext lives in chunks).
+            NativeMdbxAttachment(it.attachmentId, id, item.collectionId, it.fileName, it.mediaType, it.storedSize, it.contentHash)
         })
     }
 
@@ -334,7 +349,7 @@ class NativeMdbxSession(path: Path, private val deviceId: String, private val di
             val currentAttachment = current.vault.getAttachment(attachment.id) ?: fail(NativeMdbxFailure.CHANGED)
             if (currentAttachment.deleted || currentAttachment.entryId != attachment.entryId ||
                 currentAttachment.projectId != attachment.collectionId || currentAttachment.fileName != attachment.name ||
-                currentAttachment.mediaType != attachment.mimeType || currentAttachment.originalSize != attachment.size ||
+                currentAttachment.mediaType != attachment.mimeType || currentAttachment.storedSize != attachment.size ||
                 currentAttachment.contentHash != attachment.sha256) fail(NativeMdbxFailure.CHANGED)
             val bytes = current.vault.readAttachmentContent(attachment.id, NativeMdbxAttachmentLimits.MAX_BYTES.toULong())
             try {
@@ -343,6 +358,16 @@ class NativeMdbxSession(path: Path, private val deviceId: String, private val di
                 if (bytes.size.toULong() != attachment.size || !digest.equals(attachment.sha256, true)) fail(NativeMdbxFailure.CHANGED)
                 bytes
             } catch (error: Throwable) { bytes.fill(0); throw error }
+        }
+
+    /** Independent complete ciphertext copy; never a path-only connection backup. */
+    suspend fun copyComplete(expected: NativeMdbxRevision, destination: Path, restoreManifest: Boolean = false) =
+        read(expected) { current, _ ->
+            checkPath(destination.toAbsolutePath().parent)
+            if (Files.exists(destination, NOFOLLOW_LINKS)) fail(NativeMdbxFailure.CHANGED)
+            val backup = if (restoreManifest) current.vault.restoreCompleteBackup(destination.toString())
+                else current.vault.createBackup(destination.toString())
+            check(backup.vaultId == current.vaultId && Files.size(destination).toULong() == backup.fileSizeBytes)
         }
 
     suspend fun snapshots(expected: NativeMdbxRevision, cursor: String? = null): NativeMdbxPage<NativeMdbxSnapshot> =
@@ -366,31 +391,28 @@ class NativeMdbxSession(path: Path, private val deviceId: String, private val di
     suspend fun changeSnapshot(expected: NativeMdbxRevision, action: NativeMdbxSnapshotAction, value: String): NativeMdbxWriteReceipt {
         if (action == NativeMdbxSnapshotAction.CREATE) require(value.isNotBlank() && value.encodeToByteArray().size <= 256)
         else UUID.fromString(value)
+        val operationId = UUID.randomUUID().toString()
         val token = generation.get()
-        return withContext(dispatcher) {
-            mutex.withLock {
-                ensureActive(); checkGeneration(token)
-                val current = opened ?: fail(NativeMdbxFailure.LOCKED)
-                validate(current, expected, token)
-                val recoveryDir = target.parent.resolve(".monica-mdbx-recovery")
-                if (!Files.exists(recoveryDir, NOFOLLOW_LINKS)) Files.createDirectory(recoveryDir)
-                checkPath(recoveryDir)
-                val backup = recoveryDir.resolve("${UUID.randomUUID()}.mdbx")
-                val saved = current.vault.createBackup(backup.toString())
-                if (saved.vaultId != current.vaultId || Files.size(backup).toULong() != saved.fileSizeBytes) fail(NativeMdbxFailure.RECOVERY)
-                ensureActive(); validate(current, expected, token)
-                val commit = try {
-                    current.vault.executePcGuardedSnapshot(current.vaultId, expected.branches(), action.wire, value, device)
-                } catch (cancelled: CancellationException) { lock(); throw cancelled }
-                catch (_: Exception) { lock(); fail(NativeMdbxFailure.UNCERTAIN) }
-                ensureActive(); checkGeneration(token); checkIdentity(current)
-                NativeMdbxWriteReceipt(revision(current, token), backup.toString(), commit)
+        return withContext(dispatcher) { mutex.withLock {
+            ensureActive(); checkGeneration(token)
+            val current = opened ?: fail(NativeMdbxFailure.LOCKED)
+            validate(current, expected, token)
+            val nativeRevision = current.vault.getVaultRevision()
+            val branch = nativeRevision.branches.single { it.branchName == "main" }.branchId
+            val source = sourceIdentity(current)
+            val proof = current.vault.kmpPreparePrivateSnapshot(nativeRevision, branch, operationId, source, action.wire, value, device)
+            durableWrite(current, expected, token, operationId, proof, "snapshot-${action.wire}",
+                if (action == NativeMdbxSnapshotAction.CREATE) emptyList() else listOf(value),
+                duplicateRisk = action != NativeMdbxSnapshotAction.DELETE) {
+                current.vault.executeKmpPrivateSnapshotReported(nativeRevision, branch, operationId,
+                    "pc-journal-v2:$proof", source, action.wire, value, device)
             }
-        }
+        } }
     }
 
     /** Commands are copied before suspension, so changing an editor cannot change an accepted intent. */
     suspend fun write(expected: NativeMdbxRevision, commands: List<MdbxWriteCommand>, attachments: List<MdbxAttachmentBatchCommand> = emptyList()): NativeMdbxWriteReceipt {
+        val operationId = UUID.randomUUID().toString()
         val intent = commands.map(::copyCommand)
         require(intent.isNotEmpty() && intent.size <= 128)
         require(attachments.size <= NativeMdbxAttachmentLimits.MAX_COMMANDS)
@@ -412,20 +434,24 @@ class NativeMdbxSession(path: Path, private val deviceId: String, private val di
                 ensureActive(); checkGeneration(token)
                 val current = opened ?: fail(NativeMdbxFailure.LOCKED)
                 validate(current, expected, token)
-                val recoveryDir = target.parent.resolve(".monica-mdbx-recovery")
-                if (!Files.exists(recoveryDir, NOFOLLOW_LINKS)) Files.createDirectory(recoveryDir)
-                checkPath(recoveryDir)
-                val backup = recoveryDir.resolve("${UUID.randomUUID()}.mdbx")
-                val saved = current.vault.createBackup(backup.toString())
-                if (saved.vaultId != current.vaultId || Files.size(backup).toULong() != saved.fileSizeBytes) fail(NativeMdbxFailure.RECOVERY)
-                ensureActive(); validate(current, expected, token)
-                val result = try {
-                    if (attachmentIntent.isEmpty()) current.vault.executeGuardedWriteOperation(current.vaultId, expected.branches(), UUID.randomUUID().toString(), intent)
-                    else current.vault.executePcGuardedCompositeWrite(current.vaultId, expected.branches(), UUID.randomUUID().toString(), intent, attachmentIntent)
-                } catch (cancelled: CancellationException) { lock(); throw cancelled }
-                catch (_: Exception) { lock(); fail(NativeMdbxFailure.UNCERTAIN) }
-                ensureActive(); checkGeneration(token); checkIdentity(current)
-                NativeMdbxWriteReceipt(revision(current, token), backup.toString(), result.commitId)
+                val nativeRevision = current.vault.getVaultRevision()
+                if (!expected.matches(nativeRevision.branches)) fail(NativeMdbxFailure.CHANGED)
+                if (attachmentIntent.isEmpty() && isNoOp(current, intent)) {
+                    ensureActive(); validate(current, expected, token)
+                    return@withLock NativeMdbxWriteReceipt(revision(current, token), "",
+                        nativeRevision.branches.single { it.branchName == "main" }.headCommitId, noOp = true)
+                }
+                val limits = defaultCompositeWriteOperationLimits().copy(attachmentLimits = defaultAttachmentBatchLimits().copy(
+                    maxPlaintextBytesPerCommand = NativeMdbxAttachmentLimits.MAX_BYTES.toULong(), maxPlaintextBytes = NativeMdbxAttachmentLimits.MAX_BYTES.toULong()))
+                val branch = nativeRevision.branches.single { it.branchName == "main" }.branchId
+                val source = sourceIdentity(current)
+                val proof = current.vault.kmpPreparePrivateOperation(nativeRevision, branch, operationId, source, intent, attachmentIntent, limits)
+                durableWrite(current, expected, token, operationId, proof, "write", commandSubjects(intent),
+                    duplicateRisk = intent.any { it is MdbxWriteCommand.CreateEntry || it is MdbxWriteCommand.CreateProject || it is MdbxWriteCommand.CreateProjectWithParent || it is MdbxWriteCommand.CreateObjectLabel } ||
+                        attachmentIntent.any { it is MdbxAttachmentBatchCommand.Create }) {
+                    current.vault.executeKmpPrivateNativeOperationReported(nativeRevision, branch, operationId,
+                        "pc-journal-v2:$proof", source, intent, attachmentIntent, limits)
+                }
             }
         } } finally {
             attachmentIntent.forEach { when (it) {
@@ -435,6 +461,222 @@ class NativeMdbxSession(path: Path, private val deviceId: String, private val di
             } }
         }
     }
+
+    private fun sourceIdentity(current: Opened): String = NativeMdbxJournal.digest(
+        (current.vaultId + "\u0000" + current.identity.toString()).toByteArray(Charsets.UTF_8))
+
+    private fun journal(current: Opened): NativeMdbxJournal = journalFactory?.invoke(sourceIdentity(current)) ?: fail(NativeMdbxFailure.RECOVERY)
+
+    suspend fun currentSourceIdentity(): String = read(null) { current, _ -> sourceIdentity(current) }
+
+    suspend fun pendingOperations(): List<NativeMdbxOperationRecord> {
+        val token = generation.get()
+        return withContext(dispatcher) { mutex.withLock {
+            checkGeneration(token)
+            val current = opened ?: fail(NativeMdbxFailure.LOCKED)
+            checkIdentity(current)
+            if (journalFailure) fail(NativeMdbxFailure.RECOVERY)
+            val result = journal(current).exclusive { recover(current); records() }
+            checkGeneration(token); checkIdentity(current); result
+        } }
+    }
+
+    suspend fun acknowledgeOperation(id: String, proof: String, commit: String?) {
+        val token = generation.get()
+        withContext(dispatcher) { mutex.withLock {
+            checkGeneration(token)
+            val current = opened ?: fail(NativeMdbxFailure.LOCKED)
+            if (journalFailure) fail(NativeMdbxFailure.RECOVERY)
+            checkIdentity(current)
+            journal(current).exclusive {
+                val record = records().singleOrNull { it.id == id }
+                if (record != null) {
+                    check(record.vaultId == current.vaultId && record.sourceIdentity == sourceIdentity(current))
+                    check(record.proof == proof && record.commitId == commit && record.status in setOf(
+                        NativeMdbxOperationStatus.COMMITTED, NativeMdbxOperationStatus.NOT_APPLIED, NativeMdbxOperationStatus.ACKED))
+                    confirmedTerminalIdentities[id] = proof to commit
+                    if (confirmedTerminalIdentities.size > 512) confirmedTerminalIdentities.remove(confirmedTerminalIdentities.keys.first())
+                } else {
+                    val receipt = current.vault.getOperationReceipt(id)
+                    if (commit != null) {
+                        check(receipt != null && receipt.item.operationId == id && receipt.item.commitId == commit &&
+                            receipt.item.operationKind == "pc-journal-v2:$proof" &&
+                            receipt.branchId == current.vault.listBranches().single { it.branchName == "main" }.branchId)
+                    } else {
+                        // Missing journal is not evidence of NotApplied. This only
+                        // reconciles an exact terminal identity authenticated earlier
+                        // in this live session, after its maintenance response was lost.
+                        check(receipt == null && confirmedTerminalIdentities[id] == (proof to null))
+                    }
+                }
+                recover(current); checkGeneration(token)
+                if (records().any { it.id == id }) acknowledge(id, proof, commit)
+                checkGeneration(token)
+            }
+        } }
+    }
+
+    private val confirmedTerminalIdentities = mutableMapOf<String, Pair<String, String?>>()
+
+    /** Acquiring the shared source lease excludes live/late journaled executors.
+     * UNKNOWN remains UNKNOWN; fresh observations authorize only existing objects. */
+    suspend fun reviewUnknownOperation(id: String, proof: String): NativeMdbxRevision {
+        val token = generation.get()
+        return withContext(dispatcher) { mutex.withLock {
+            checkGeneration(token)
+            val current = opened ?: fail(NativeMdbxFailure.LOCKED)
+            if (journalFailure) fail(NativeMdbxFailure.RECOVERY)
+            checkIdentity(current)
+            journal(current).exclusive {
+                recover(current)
+                val record = records().single { it.id == id && it.proof == proof }
+                checkGeneration(token); checkIdentity(current)
+                // Re-read native frontier only after obtaining source exclusivity.
+                val fresh = revision(current, token)
+                retainReviewedUnknown(record)
+                checkGeneration(token); fresh
+            }
+        } }
+    }
+
+    /** Explicit duplicate-risk consent for one NEW action, never a replay of the
+     * uncertain intent. Bound to the reviewed records, source and fresh frontier. */
+    suspend fun authorizeNewAction(expected: NativeMdbxRevision, operations: Map<String, String>) {
+        val token = generation.get()
+        withContext(dispatcher) { mutex.withLock {
+            val current = opened ?: fail(NativeMdbxFailure.LOCKED)
+            if (journalFailure) fail(NativeMdbxFailure.RECOVERY)
+            validate(current, expected, token)
+            journal(current).exclusive {
+                recover(current)
+                val unknown = records().filter { it.status == NativeMdbxOperationStatus.UNKNOWN }
+                check(unknown.isNotEmpty() && unknown.all { it.reviewed })
+                check(unknown.associate { it.id to it.proof } == operations)
+                validate(current, expected, token)
+                newActionPermit = NewActionPermit(expected, operations.toMap())
+            }
+        } }
+    }
+
+    private suspend fun NativeMdbxJournal.Access.recover(current: Opened) {
+        for (record in records()) {
+            if (record.vaultId != current.vaultId || record.sourceIdentity != sourceIdentity(current)) fail(NativeMdbxFailure.RECOVERY)
+            val receipt = current.vault.getOperationReceipt(record.id)
+            // The keyed proof binds the complete accepted frontier. Object edits
+            // may use object-history parents rather than the last branch head;
+            // requiring that head as a direct parent would reject valid receipts.
+            if (receipt != null && (receipt.item.operationId != record.id || receipt.item.operationKind != record.operationKind ||
+                    receipt.branchId != record.branchId)) fail(NativeMdbxFailure.RECOVERY)
+            when (record.status) {
+                NativeMdbxOperationStatus.PREPARED -> {
+                    if (receipt != null) fail(NativeMdbxFailure.RECOVERY)
+                    transition(record, record.copy(status = NativeMdbxOperationStatus.NOT_APPLIED))
+                }
+                NativeMdbxOperationStatus.EXECUTING, NativeMdbxOperationStatus.UNKNOWN -> {
+                    val next = if (receipt != null) record.copy(status = NativeMdbxOperationStatus.COMMITTED, commitId = receipt.item.commitId)
+                        else record.copy(status = NativeMdbxOperationStatus.UNKNOWN)
+                    if (next != record) transition(record, next)
+                }
+                NativeMdbxOperationStatus.COMMITTED -> if (receipt?.item?.commitId != record.commitId) fail(NativeMdbxFailure.RECOVERY)
+                NativeMdbxOperationStatus.NOT_APPLIED -> if (receipt != null) fail(NativeMdbxFailure.RECOVERY)
+                NativeMdbxOperationStatus.ACKED -> {
+                    if (record.commitId != receipt?.item?.commitId) fail(NativeMdbxFailure.RECOVERY)
+                    cleanupAcknowledged(record.id)
+                }
+            }
+        }
+    }
+
+    private suspend fun durableWrite(current: Opened, expected: NativeMdbxRevision, token: Long, operationId: String,
+        proof: String, category: String, subjects: List<String>, duplicateRisk: Boolean, execute: () -> MdbxNativeWriteOutcome): NativeMdbxWriteReceipt {
+        if (journalFailure) fail(NativeMdbxFailure.RECOVERY)
+        return journal(current).exclusive {
+            recover(current)
+            val pending = records()
+            val permit = newActionPermit
+            newActionPermit = null
+            val unknown = pending.filter { it.status == NativeMdbxOperationStatus.UNKNOWN }
+            if (pending.any { !it.reviewed && it.status in NativeMdbxJournal.unresolved }) fail(NativeMdbxFailure.UNCERTAIN)
+            if (duplicateRisk && unknown.isNotEmpty()) {
+                if (permit == null || permit.operations != unknown.associate { it.id to it.proof }) fail(NativeMdbxFailure.UNCERTAIN)
+                validate(current, permit.revision, token)
+            }
+            currentCoroutineContext().ensureActive(); validate(current, expected, token)
+            val recoveryDir = target.parent.resolve(".monica-mdbx-recovery")
+            if (!Files.exists(recoveryDir, NOFOLLOW_LINKS)) Files.createDirectory(recoveryDir)
+            checkPath(recoveryDir)
+            val backup = recoveryDir.resolve("$operationId.mdbx")
+            val saved = current.vault.createPcRecoveryBackup(backup.toString())
+            if (saved.vaultId != current.vaultId || Files.size(backup).toULong() != saved.fileSizeBytes) fail(NativeMdbxFailure.RECOVERY)
+            currentCoroutineContext().ensureActive(); validate(current, expected, token)
+            val branches = expected.branches()
+            var record = NativeMdbxOperationRecord(operationId, current.vaultId, sourceIdentity(current),
+                branches.single { it.branchName == "main" }.branchId, branches.associate { it.branchId to it.headCommitId },
+                proof, category, subjects, backup.toString(), processIdentity)
+            prepare(record)
+            operationBoundaryObserver?.invoke("PREPARED", record)
+            currentCoroutineContext().ensureActive(); validate(current, expected, token)
+            val executing = record.copy(status = NativeMdbxOperationStatus.EXECUTING)
+            transition(record, executing); record = executing
+            operationBoundaryObserver?.invoke("EXECUTING", record)
+            val result = withContext(NonCancellable) {
+                try {
+                    checkGeneration(token); checkIdentity(current)
+                    val outcome = execute()
+                    if (outcome is MdbxNativeWriteOutcome.Committed) operationBoundaryObserver?.invoke("NATIVE_COMMITTED", record)
+                    val next = when (outcome) {
+                        is MdbxNativeWriteOutcome.Committed -> record.copy(status = NativeMdbxOperationStatus.COMMITTED, commitId = outcome.result.operation.commitId)
+                        is MdbxNativeWriteOutcome.NotApplied -> record.copy(status = NativeMdbxOperationStatus.NOT_APPLIED)
+                        is MdbxNativeWriteOutcome.Unknown -> record.copy(status = NativeMdbxOperationStatus.UNKNOWN)
+                    }
+                    transition(record, next); record = next
+                    operationBoundaryObserver?.invoke(record.status.name, record)
+                    outcome
+                } catch (failure: Throwable) {
+                    // If local locking prevents sealing, durable EXECUTING is retained.
+                    // Receipt inspection on the next authorized open resolves it.
+                    runCatching { transition(record, record.copy(status = NativeMdbxOperationStatus.UNKNOWN)) }
+                    lock()
+                    throw failure
+                }
+            }
+            when (result) {
+                is MdbxNativeWriteOutcome.Committed -> {
+                    currentCoroutineContext().ensureActive(); checkGeneration(token); checkIdentity(current)
+                    NativeMdbxWriteReceipt(revision(current, token), backup.toString(), result.result.operation.commitId, operationId, proof)
+                }
+                is MdbxNativeWriteOutcome.NotApplied -> fail(if (result.code == MdbxNativeWriteFailureCode.REVISION_CONFLICT) NativeMdbxFailure.CHANGED else NativeMdbxFailure.POLICY)
+                is MdbxNativeWriteOutcome.Unknown -> { lock(); fail(NativeMdbxFailure.UNCERTAIN) }
+            }
+        }
+    }
+
+    private fun isNoOp(current: Opened, commands: List<MdbxWriteCommand>): Boolean = commands.all { command -> when (command) {
+        is MdbxWriteCommand.UpdateEntry -> {
+            val summary = current.vault.getObjectSummary(command.entryId)
+            if (summary == null || summary.deleted || summary.title != command.title || summary.collectionId != command.projectId || summary.objectTypeId != command.entryType) false
+            else {
+                val disclosed = current.vault.revealObjectWithDeviceContextAndLimits(command.entryId, device, MdbxObjectDisclosureLimits(4uL * 1024uL * 1024uL))
+                val actual = disclosed.`object` ?: fail(NativeMdbxFailure.POLICY)
+                Json.parseToJsonElement(actual.payloadJson) == Json.parseToJsonElement(command.payloadJson)
+            }
+        }
+        is MdbxWriteCommand.RenameProject -> current.vault.getCollectionSummary(command.projectId)?.let { !it.deleted && it.title == command.title } == true
+        is MdbxWriteCommand.MoveEntry -> command.projectId == command.targetProjectId
+        else -> false
+    } }
+
+    private fun commandSubjects(commands: List<MdbxWriteCommand>) = commands.mapNotNull { command -> when (command) {
+        is MdbxWriteCommand.CreateEntry -> command.entryId
+        is MdbxWriteCommand.UpdateEntry -> command.entryId
+        is MdbxWriteCommand.DeleteEntry -> command.entryId
+        is MdbxWriteCommand.RestoreEntry -> command.entryId
+        is MdbxWriteCommand.MoveEntry -> command.entryId
+        is MdbxWriteCommand.CreateProject -> command.projectId
+        is MdbxWriteCommand.CreateProjectWithParent -> command.projectId
+        is MdbxWriteCommand.RenameProject -> command.projectId
+        else -> null
+    } }.distinct()
 
     private suspend fun <T> read(expected: NativeMdbxRevision?, rejected: (T) -> Unit = {}, action: (Opened, NativeMdbxRevision) -> T): T {
         val token = generation.get()
@@ -464,9 +706,12 @@ class NativeMdbxSession(path: Path, private val deviceId: String, private val di
         checkPath(target)
         val attrs = Files.readAttributes(target, BasicFileAttributes::class.java, NOFOLLOW_LINKS)
         if (!attrs.isRegularFile) fail(NativeMdbxFailure.INVALID_PATH)
-        return attrs.fileKey() ?: if (System.getProperty("os.name").startsWith("Windows")) windowsFileIdentity(target)
-        else try {
-            listOf(Files.getAttribute(target, "unix:dev", NOFOLLOW_LINKS), Files.getAttribute(target, "unix:ino", NOFOLLOW_LINKS))
+        // SQLite associates WAL/SHM and external blobs with the pathname. A hard
+        // link to the DB alone must never become a second writable database.
+        if (System.getProperty("os.name").startsWith("Windows")) return windowsFileIdentity(target, requireSingleLink = true)
+        return try {
+            if ((Files.getAttribute(target, "unix:nlink", NOFOLLOW_LINKS) as Number).toLong() != 1L) fail(NativeMdbxFailure.INVALID_PATH)
+            attrs.fileKey() ?: listOf(Files.getAttribute(target, "unix:dev", NOFOLLOW_LINKS), Files.getAttribute(target, "unix:ino", NOFOLLOW_LINKS))
         } catch (_: Exception) { fail(NativeMdbxFailure.INVALID_PATH) }
     }
     private fun checkPath(path: Path) {
@@ -499,6 +744,7 @@ class NativeMdbxSession(path: Path, private val deviceId: String, private val di
         else -> fail(NativeMdbxFailure.UNSUPPORTED)
     }
     companion object {
+        private val processIdentity = UUID.randomUUID().toString()
         private val retirement = CoroutineScope(SupervisorJob() + Dispatchers.IO.limitedParallelism(1))
         private fun fail(reason: NativeMdbxFailure): Nothing = throw NativeMdbxException(reason)
     }

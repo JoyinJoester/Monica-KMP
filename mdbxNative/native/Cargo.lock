@@ -1053,6 +1053,7 @@ dependencies = [
 name = "mdbx-ffi"
 version = "0.2.0"
 dependencies = [
+ "hmac 0.12.1",
  "mdbx-core",
  "mdbx-storage",
  "mdbx-sync",

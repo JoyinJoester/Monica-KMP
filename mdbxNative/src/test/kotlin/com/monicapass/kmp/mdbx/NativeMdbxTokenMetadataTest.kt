@@ -12,7 +12,7 @@ class NativeMdbxTokenMetadataTest {
     @Test fun fieldsFavoritesAndAttachmentsAreOneGuardedCommitAndRecoveryRemainsIndependent() = runBlocking {
         val root = Files.createTempDirectory("monica-token-native-")
         val path = root.resolve("token.mdbx")
-        val session = NativeMdbxSession(path, "synthetic-token")
+        val session = journaledSession(path, "synthetic-token")
         val folder = UUID.randomUUID().toString(); val id = UUID.randomUUID().toString(); val asset = UUID.randomUUID().toString()
         // Native labels canonicalize object-key order, while preserving array order and values.
         val metadata = """{"custom_fields":[{"id":11,"protected":true,"title":"same","value":"first-secret","vendor":true},{"id":12,"protected":false,"title":"same","value":"second"}],"notes":"saved","schema":"monica.api-token.fields.v1"}"""
@@ -30,7 +30,7 @@ class NativeMdbxTokenMetadataTest {
             val edited = session.write(saved.revision, listOf(MdbxWriteCommand.UpdateEntry(id, folder, "api-token", "renamed", detail.payload)) +
                 NativeMdbxTokenMetadataStore.commands(id, folder, fields, metadata.replace("saved", "updated"), false))
             assertFalse(session.apiTokenMetadata(id, edited.revision).favorite)
-            val recovery = NativeMdbxSession(Path.of(edited.recoveryPath), "independent")
+            val recovery = journaledSession(Path.of(edited.recoveryPath), "independent")
             try {
                 val revision = recovery.open(password)
                 assertTrue(recovery.apiTokenMetadata(id, revision).favorite)
@@ -44,7 +44,7 @@ class NativeMdbxTokenMetadataTest {
 
     @Test fun failedAttachmentRollsBackTokenAndLabelsAndAmbiguousMetadataIsRejected() = runBlocking {
         val root = Files.createTempDirectory("monica-token-rollback-")
-        val path = root.resolve("token.mdbx"); val session = NativeMdbxSession(path, "synthetic-token")
+        val path = root.resolve("token.mdbx"); val session = journaledSession(path, "synthetic-token")
         val folder = UUID.randomUUID().toString(); val id = UUID.randomUUID().toString()
         try {
             val empty = session.create(password)

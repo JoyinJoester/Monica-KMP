@@ -18,3 +18,12 @@ pub fn with_revision<T>(conn: &VaultConnection, vault_id: &str,
         action()
     })
 }
+
+
+/// A recovery database becomes visible only after its referenced ciphertext has
+/// been copied and verified. The read transaction pins the inventory and backup.
+/// Only a newly created companion directory is cleaned on ordinary errors.
+pub fn recovery_copy(conn: &VaultConnection, destination: &std::path::Path)
+    -> StorageResult<crate::backup::VaultBackupInfo> {
+    crate::complete_backup::create_recovery_copy(conn, destination)
+}

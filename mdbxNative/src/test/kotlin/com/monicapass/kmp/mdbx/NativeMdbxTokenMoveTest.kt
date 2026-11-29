@@ -12,7 +12,7 @@ class NativeMdbxTokenMoveTest {
     private fun id() = UUID.randomUUID().toString()
     @Test fun encodedContentAndNestedEscapedReferencesOrFutureWalletRefuseMoveWithoutChangingSource() = runBlocking {
         val path=Files.createTempDirectory("mdbx-portable-reference-").resolve("tokens.mdbx")
-        val session=NativeMdbxSession(path,"reference-synthetic");val source=id();val target=id();val token=id();val block=id()
+        val session=journaledSession(path,"reference-synthetic");val source=id();val target=id();val token=id();val block=id()
         try {
             val raw="""{"version":1,"id":"$block","kind":"API_KEY","title":"key","data":{"key":"synthetic","notes":"${source.replace("-","\\u002d")}"}}"""
             val bytes=raw.encodeToByteArray()
@@ -43,7 +43,7 @@ class NativeMdbxTokenMoveTest {
     }
     @Test fun sameVaultMoveRetainsEntryFieldsFavoritesBytesAndIndependentRecovery() = runBlocking {
         val root = Files.createTempDirectory("mdbx-token-move-"); val path = root.resolve("tokens.mdbx")
-        val session = NativeMdbxSession(path, "move-synthetic"); val source = id(); val target = id(); val token = id(); val asset = id()
+        val session = journaledSession(path, "move-synthetic"); val source = id(); val target = id(); val token = id(); val asset = id()
         val fields = "{\"custom_fields\":[{\"protected\":true,\"title\":\"Scope\",\"value\":\"synthetic-secret\"}],\"notes\":\"retain\",\"schema\":\"monica.api-token.fields.v1\"}"
         val payload = "{\"schema\":\"monica.gateway.credential.v1\",\"token\":\"synthetic-token\",\"vendor\":[1,1,2]}"
         try {
@@ -59,7 +59,7 @@ class NativeMdbxTokenMoveTest {
             assertEquals(payload, detail.payload); assertEquals(fields, session.apiTokenMetadata(token, moved.revision).payload)
             assertEquals(target, detail.attachments.single().collectionId); assertNotEquals(asset, detail.attachments.single().id)
             assertContentEquals(byteArrayOf(1,2,3,4), session.attachment(moved.revision, detail.attachments.single()))
-            val recovery = NativeMdbxSession(Path.of(moved.recoveryPath), "recovery")
+            val recovery = journaledSession(Path.of(moved.recoveryPath), "recovery")
             try {
                 val revision = recovery.open("synthetic-master")
                 assertEquals(token, recovery.apiTokens(source, revision).items.single().item.id)
@@ -75,7 +75,7 @@ class NativeMdbxTokenMoveTest {
 
     @Test fun unknownLabelsAndEscapedAttachmentReferencesRefuseWithoutPartialMoves() = runBlocking {
         val path = Files.createTempDirectory("mdbx-token-move-refuse-").resolve("tokens.mdbx")
-        val session = NativeMdbxSession(path, "move-synthetic"); val source = id(); val target = id(); val tokens = listOf(id(),id()); val asset = id()
+        val session = journaledSession(path, "move-synthetic"); val source = id(); val target = id(); val tokens = listOf(id(),id()); val asset = id()
         try {
             val empty = session.create("synthetic-master")
             val seeded = session.write(empty, listOf(MdbxWriteCommand.CreateProject(source,"Source"),MdbxWriteCommand.CreateProject(target,"Target")) +
@@ -105,7 +105,7 @@ class NativeMdbxTokenMoveTest {
 
     @Test fun nativeRelationsAreRetainedOnRefusalAndCompositeMoveRollsBackAfterAssetFailure() = runBlocking {
         val path = Files.createTempDirectory("mdbx-token-move-rollback-").resolve("tokens.mdbx")
-        val session = NativeMdbxSession(path,"move-synthetic"); val source=id(); val target=id(); val token=id(); val peer=id(); val asset=id()
+        val session = journaledSession(path,"move-synthetic"); val source=id(); val target=id(); val token=id(); val peer=id(); val asset=id()
         try {
             val empty=session.create("synthetic-master")
             val seeded=session.write(empty,listOf(MdbxWriteCommand.CreateProject(source,"Source"),MdbxWriteCommand.CreateProject(target,"Target"),

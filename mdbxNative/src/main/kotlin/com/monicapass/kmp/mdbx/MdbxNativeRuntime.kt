@@ -31,6 +31,9 @@ object MdbxNativeRuntime {
         System.setProperty("uniffi.component.mdbx_ffi.libraryOverride", library.toAbsolutePath().toString())
         val manifest = mdbxRuntimeManifest()
         check(manifest.ffiAbiProfile == "mdbx-ffi-abi-v1" && manifest.writableStorageFormat == "MDBX-2" && manifest.currentSchemaVersion == 17u)
+        check(mdbxRuntimeCapabilities().containsAll(listOf("kmp-private-operation-proof-v2", "kmp-private-snapshot-operation-v1"))) {
+            "Native runtime lacks durable private operation support"
+        }
         loaded = true
     }
 }

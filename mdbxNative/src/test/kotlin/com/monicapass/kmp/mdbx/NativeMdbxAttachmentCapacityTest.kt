@@ -11,19 +11,29 @@ class NativeMdbxAttachmentCapacityTest {
     private fun id()=UUID.randomUUID().toString()
     @Test fun nativeTransactionAcceptsExactly64MiBRejectsExtraByteAndColdAuthenticates() = runBlocking {
         MdbxNativeRuntime.ensureLoaded()
-        val path=Files.createTempDirectory("mdbx-capacity64-").resolve("vault.mdbx")
+        val root=Files.createTempDirectory("mdbx-capacity64-")
+        val path=root.resolve("vault.mdbx")
+        val receiver=root.resolve("receiver.mdbx")
         val password="synthetic-native-capacity-master"
         val bytes=ByteArray(NativeMdbxAttachmentLimits.MAX_BYTES.toInt()) { (it % 239).toByte() }
         val hash=MessageDigest.getInstance("SHA-256").digest(bytes)
         lateinit var project:String;lateinit var entry:String;val asset=id()
         try {
-            createVault(path.toString(),password,"capacity-test").use { vault ->
+            createVaultWithTigaMode(path.toString(),password,"capacity-test",MdbxTigaMode.SKY).use { vault ->
+                vault.createPcRecoveryBackup(receiver.toString())
                 project=vault.createProject("Capacity").projectId
                 entry=vault.createEntry(project,"api-token","Before","{}").entryId
                 val command=MdbxWriteCommand.UpdateEntry(entry,project,"api-token","Exactly64MiB","{}")
                 val upload=MdbxAttachmentBatchCommand.Create(asset,project,entry,"large.bin","application/octet-stream",bytes)
-                vault.executePcGuardedCompositeWrite(vault.info().vaultId,vault.listBranches(),id(),listOf(command),listOf(upload))
+                val before=vault.listBranches()
+                val operation=id()
+                val saved=vault.executePcGuardedCompositeWrite(vault.info().vaultId,before,operation,listOf(command),listOf(upload))
                 val observed=vault.listBranches()
+                val replay=vault.executePcGuardedCompositeWrite(vault.info().vaultId,before,operation,listOf(command),listOf(upload))
+                assertTrue(replay.alreadyCommitted)
+                assertEquals(saved.commitId,replay.commitId)
+                assertEquals(observed,vault.listBranches())
+                assertFails { vault.executePcGuardedCompositeWrite(vault.info().vaultId,before,id(),listOf(command),listOf(upload.copy(attachmentId=id()))) }
                 val extra=id()
                 assertFails { vault.executePcGuardedCompositeWrite(vault.info().vaultId,observed,id(),
                     listOf(command.copy(title="Rejected")),listOf(upload.copy(attachmentId=id()),
@@ -31,8 +41,44 @@ class NativeMdbxAttachmentCapacityTest {
                 assertEquals("Exactly64MiB",vault.getObjectSummary(entry)?.title)
                 assertEquals(observed.map { it.headCommitId },vault.listBranches().map { it.headCommitId })
                 assertEquals(listOf(asset),vault.listAttachments(project,entry).map { it.attachmentId })
+                val bundle=root.resolve("metadata.mdbx-sync")
+                vault.exportManualSyncBundle(bundle.toString())
+                assertTrue(Files.size(bundle)<16L*1024*1024,"Metadata sync must stay below the existing delta bound")
+                var transferred=0L
+                openVault(receiver.toString(),password,"capacity-receiver").use { target ->
+                    var cursor:String?=null
+                    var references=0
+                    do {
+                        val page=vault.listExternalBlobReferences(cursor,31u)
+                        for(reference in page.items) {
+                            val size=requireNotNull(reference.totalSize)
+                            var offset=0uL
+                            do {
+                                val chunk=vault.readExternalBlobChunk(reference.blobId,size,offset,64u*1024u)
+                                assertTrue(chunk.ciphertext.isNotEmpty() && chunk.ciphertext.size<=64*1024)
+                                target.writeExternalBlobChunk(reference.blobId,size,offset,chunk.ciphertext,chunk.isLast)
+                                offset+=chunk.ciphertext.size.toULong()
+                                transferred+=chunk.ciphertext.size
+                            } while(!chunk.isLast)
+                            assertEquals(size,offset)
+                            references++
+                        }
+                        cursor=page.nextCursor
+                    } while(cursor!=null)
+                    assertTrue(references>=256)
+                    assertTrue(transferred>bytes.size)
+                    val applied=target.applyManualSyncBundle(bundle.toString())
+                    assertEquals(0u,applied.missingParentCount)
+                    assertEquals(0u,target.applyManualSyncBundle(bundle.toString()).appliedCommits)
+                }
+                openVault(receiver.toString(),password,"capacity-receiver-cold").use { target ->
+                    val decoded=target.readAttachmentContent(asset,bytes.size.toULong())
+                    try { assertContentEquals(hash,MessageDigest.getInstance("SHA-256").digest(decoded)) }
+                    finally { decoded.fill(0) }
+                }
+                println("MDBX_EXTERNAL_SYNC plaintextBytes=${bytes.size} metadataBytes=${Files.size(bundle)} ciphertextBytes=$transferred")
             }
-            val cold=NativeMdbxSession(path,"capacity-cold")
+            val cold=journaledSession(path,"capacity-cold")
             try {
                 val revision=cold.open(password)
                 val detail=cold.reveal(entry,revision)
@@ -47,6 +93,9 @@ class NativeMdbxAttachmentCapacityTest {
                 assertEquals(detail.item,cold.reveal(entry,revision).item)
                 assertEquals(detail.attachments,cold.reveal(entry,revision).attachments)
             } finally { cold.close() }
-        } finally { bytes.fill(0);hash.fill(0) }
+        } finally {
+            bytes.fill(0);hash.fill(0)
+            Files.walk(root).use { paths -> paths.sorted(Comparator.reverseOrder()).forEach(Files::delete) }
+        }
     }
 }

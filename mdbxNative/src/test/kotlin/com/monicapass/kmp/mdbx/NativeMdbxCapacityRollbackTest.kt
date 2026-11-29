@@ -5,9 +5,9 @@ import java.util.UUID
 import kotlin.test.*
 import uniffi.mdbx_ffi.*
 
-/** Does not satisfy the separate, still failing, 64 MiB positive acceptance. */
+/** A late native error must roll back both old deletion and a large Blob-backed creation. */
 class NativeMdbxCapacityRollbackTest {
-    @Test fun syncDeltaCapacityFailureRetainsOriginalObjectsAttachmentsAndColdHead() {
+    @Test fun lateExternalAttachmentFailureRetainsOriginalObjectsAttachmentsAndColdHead() {
         MdbxNativeRuntime.ensureLoaded()
         val root = Files.createTempDirectory("mdbx-delta-capacity-")
         val path = root.resolve("vault.mdbx")
@@ -28,13 +28,18 @@ class NativeMdbxCapacityRollbackTest {
                 baseline = vault.listBranches()
                 val original = vault.getObjectSummary(entry)
                 val attachments = vault.listAttachments(project, entry)
+                val missing = UUID.randomUUID().toString()
                 val error = assertFailsWith<MdbxFfiException.Storage> {
                     vault.executePcGuardedCompositeWrite(vault.info().vaultId, baseline, UUID.randomUUID().toString(),
                         listOf(MdbxWriteCommand.UpdateEntry(entry, project, "api-token", "Must roll back", "{}")),
                         listOf(MdbxAttachmentBatchCommand.Delete(asset),
-                            MdbxAttachmentBatchCommand.Create(UUID.randomUUID().toString(), project, entry, "large.bin", null, bytes)))
+                            MdbxAttachmentBatchCommand.Create(UUID.randomUUID().toString(), project, entry, "large.bin", null, bytes),
+                            MdbxAttachmentBatchCommand.Delete(missing)))
                 }
-                assertTrue(error.message.orEmpty().contains("resource limit exceeded for sync delta payload bytes"))
+                assertTrue(error.message.orEmpty().contains(missing), "The later invalid deletion must cause rollback")
+                Files.walk(java.nio.file.Path.of("$path.blobs")).use { paths ->
+                    assertTrue(paths.anyMatch { Files.isRegularFile(it) }, "External ciphertext was written before the later failure")
+                }
                 assertEquals(original, vault.getObjectSummary(entry))
                 assertEquals(attachments, vault.listAttachments(project, entry))
                 assertEquals(baseline, vault.listBranches())

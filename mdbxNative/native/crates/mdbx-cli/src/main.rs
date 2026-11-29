@@ -255,11 +255,15 @@ enum Commands {
         #[command(subcommand)]
         action: IntegrityRootAction,
     },
-    /// 创建经过验证的单文件 vault 备份
+    /// 创建数据库快照（仅数据库文件；外部附件使用 complete-backup）
     Backup {
         /// 输出 `.mdbx` 文件路径；已有文件不会被替换
         output: PathBuf,
     },
+    /// 创建数据库、当前/历史/快照附件与认证清单的独立完整备份（需要解锁）
+    CompleteBackup { output: PathBuf },
+    /// 校验完整备份并恢复到新路径（需要解锁备份）
+    RestoreCompleteBackup { output: PathBuf },
     /// 运行本地 benchmark harness
     #[cfg(feature = "benchmark")]
     Benchmark {
@@ -758,6 +762,18 @@ fn run(cli: Cli) -> Result<(), String> {
             cmd_integrity_root(&conn, action)
         }
         Commands::Backup { output } => cmd_backup(&cli.vault, output),
+        Commands::CompleteBackup { output } => {
+            let conn=open_or_create_vault(&cli.vault,unlock)?;
+            mdbx_storage::complete_backup::create_complete_copy(&conn,&output)
+                .map_err(|e|format!("complete backup failed: {e}"))?;
+            println!("Complete backup created with .blobs and .backup.json companions: {}",output.display()); Ok(())
+        },
+        Commands::RestoreCompleteBackup { output } => {
+            let conn=open_or_create_vault(&cli.vault,unlock)?;
+            mdbx_storage::complete_backup::restore_complete_copy(&conn,&output)
+                .map_err(|e|format!("complete backup restore failed: {e}"))?;
+            println!("Complete backup restored: {}",output.display()); Ok(())
+        },
         #[cfg(feature = "benchmark")]
         Commands::Benchmark {
             iterations,
@@ -2843,7 +2859,7 @@ fn cmd_backup(source: &std::path::Path, output: PathBuf) -> Result<(), String> {
     let info = BackupService::create_portable_copy_path(source, &output)
         .map_err(|error| format!("failed to create portable backup: {error}"))?;
     println!(
-        "Created portable backup: vault={} format={} schema={} bytes={} -> {}",
+        "Created database-only snapshot (external blobs excluded): vault={} format={} schema={} bytes={} -> {}",
         info.vault_id,
         info.format_version,
         info.schema_version,

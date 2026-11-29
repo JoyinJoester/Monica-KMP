@@ -11,7 +11,7 @@ class NativeMdbxTokenCollectionTest {
     private fun id() = UUID.randomUUID().toString()
     @Test fun paginationAndFavoritesUseSummariesEvenWhenFieldDisclosureIsUnsupported() = runBlocking {
         val root = Files.createTempDirectory("mdbx-collection-summary-")
-        val path = root.resolve("tokens.mdbx"); val session = NativeMdbxSession(path, "collection-synthetic")
+        val path = root.resolve("tokens.mdbx"); val session = journaledSession(path, "collection-synthetic")
         val folder = id(); val ids = (1..105).map { id() }
         try {
             val empty = session.create("synthetic-master")
@@ -39,7 +39,7 @@ class NativeMdbxTokenCollectionTest {
 
     @Test fun batchFavoriteAndTrashPreserveFieldsAttachmentsAndVerifiedRecovery() = runBlocking {
         val root = Files.createTempDirectory("mdbx-collection-batch-"); val path = root.resolve("tokens.mdbx")
-        val session = NativeMdbxSession(path, "collection-synthetic"); val folder = id(); val ids = listOf(id(), id())
+        val session = journaledSession(path, "collection-synthetic"); val folder = id(); val ids = listOf(id(), id())
         val fields = "{\"notes\":\"retain-secret\",\"schema\":\"monica.api-token.fields.v1\"}"
         try {
             val empty = session.create("synthetic-master")
@@ -57,7 +57,7 @@ class NativeMdbxTokenCollectionTest {
             assertTrue(session.apiTokens(folder, trashed.revision).items.isEmpty())
             val deleted = session.apiTokens(folder, trashed.revision, deleted = true).items
             assertEquals(2, deleted.size)
-            val recovery = NativeMdbxSession(Path.of(trashed.recoveryPath), "independent-recovery")
+            val recovery = journaledSession(Path.of(trashed.recoveryPath), "independent-recovery")
             try {
                 val revision = recovery.open("synthetic-master")
                 assertEquals(2, recovery.apiTokens(folder, revision).items.size)
@@ -74,7 +74,7 @@ class NativeMdbxTokenCollectionTest {
 
     @Test fun staleExternalWriterAndInvalidLaterTargetCannotPartiallyFavorite() = runBlocking {
         val root = Files.createTempDirectory("mdbx-collection-conflict-"); val path = root.resolve("tokens.mdbx")
-        val session = NativeMdbxSession(path, "collection-synthetic"); val folder = id(); val ids = listOf(id(), id())
+        val session = journaledSession(path, "collection-synthetic"); val folder = id(); val ids = listOf(id(), id())
         try {
             val empty = session.create("synthetic-master")
             val seeded = session.write(empty, listOf(MdbxWriteCommand.CreateProject(folder, "API")) + ids.map {

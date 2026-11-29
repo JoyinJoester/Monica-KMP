@@ -16,7 +16,7 @@ class NativeMdbxAssetsTest {
 
     @Test fun compositeSaveHasOneCommitAuthenticatedBytesAndIndependentRecovery() = fixture { root ->
         val path = root.resolve("source.mdbx")
-        val session = NativeMdbxSession(path, "asset-test")
+        val session = journaledSession(path, "asset-test")
         val project = UUID.randomUUID().toString(); val entry = UUID.randomUUID().toString(); val asset = UUID.randomUUID().toString()
         val bytes = ByteArray(512 * 1024 + 7) { (it % 239).toByte() }
         try {
