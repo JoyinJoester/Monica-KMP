@@ -39,6 +39,28 @@ val generateKmpBuildInfo by tasks.registering {
     }
 }
 
+val prepareAndroidMdbxSources by tasks.registering(Sync::class) {
+    dependsOn(":mdbxNative:generateNative")
+    from(rootProject.file("mdbxNative/src/main/kotlin")) {
+        exclude("**/MdbxNativeRuntime.kt", "**/WindowsFileIdentity.kt", "**/NativeJournalDurability.kt")
+    }
+    from(rootProject.file("mdbxNative/build/generated/bindings"))
+    into(layout.buildDirectory.dir("generated/androidMdbx/kotlin"))
+}
+val buildAndroidMdbx by tasks.registering(Exec::class) {
+    dependsOn(":mdbxNative:generateNative")
+    inputs.dir(rootProject.file("mdbxNative/native"))
+    inputs.dir(rootProject.file("mdbxNative/native-overlay"))
+    inputs.file(rootProject.file("mdbxNative/build-android.py"))
+    val output = layout.buildDirectory.dir("generated/androidMdbx/runtime")
+    outputs.dir(output)
+    commandLine(if (System.getProperty("os.name").startsWith("Windows")) "python" else "python3",
+        rootProject.file("mdbxNative/build-android.py").absolutePath,
+        "--target-dir", providers.gradleProperty("monicaMdbxTarget").orElse(rootProject.layout.buildDirectory.dir("mdbx-android-target").get().asFile.absolutePath).get(),
+        "--output", output.get().asFile.absolutePath,
+        "--ndk", providers.gradleProperty("monicaAndroidNdk").orElse("D:/AndroidSDK/ndk/28.2.13676358").get())
+}
+
 kotlin {
     androidTarget {
         compilerOptions {
@@ -88,7 +110,10 @@ kotlin {
         }
         val androidMain by getting {
             dependsOn(jvmMain)
+            kotlin.srcDir("src/nativeJvmMain/kotlin")
+            kotlin.srcDir(files(layout.buildDirectory.dir("generated/androidMdbx/kotlin")).builtBy(prepareAndroidMdbxSources))
             dependencies {
+                implementation("net.java.dev.jna:jna:5.17.0@aar")
                 implementation(libs.androidx.activity.compose)
                 implementation(libs.androidx.biometric)
                 // Biometric 1.1 pulls Fragment 1.2, whose legacy request-code check
@@ -153,6 +178,7 @@ android {
         versionCode = kmpVersionCode
         versionName = kmpVersionName
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
+        ndk.abiFilters += listOf("arm64-v8a", "x86_64")
     }
     // Local device checks must not replace another user's installed KMP code across Android users.
     if (providers.gradleProperty("monicaIsolatedDeviceTests").orNull == "true") {
@@ -169,11 +195,19 @@ android {
     }
 
     packaging {
+        jniLibs.useLegacyPackaging = true
+        jniLibs.keepDebugSymbols += "**/libmdbx_ffi.so"
         resources.excludes += "/META-INF/{AL2.0,LGPL2.1}"
         // JVM-only OSGi metadata is duplicated by bcprov and jspecify on Android.
         resources.excludes += "META-INF/versions/9/OSGI-INF/MANIFEST.MF"
     }
+    sourceSets.getByName("main") {
+        jniLibs.srcDir(layout.buildDirectory.dir("generated/androidMdbx/runtime/jniLibs"))
+        assets.srcDir(layout.buildDirectory.dir("generated/androidMdbx/runtime/assets"))
+    }
+    sourceSets.getByName("androidTest").java.srcDir("src/androidInstrumentedTest/java")
 }
+tasks.named("preBuild").configure { dependsOn(buildAndroidMdbx) }
 
 val browserLauncherDirectory = layout.buildDirectory.dir("browser-native-launcher")
 val windowsDesktopHost = System.getProperty("os.name").startsWith("Windows")

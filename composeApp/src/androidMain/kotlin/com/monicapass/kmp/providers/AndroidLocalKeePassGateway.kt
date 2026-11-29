@@ -23,6 +23,7 @@ class AndroidLocalKeePassGateway(private val activity: ComponentActivity) : Loca
     override val supportsEditableCopies = true
     private var pending: CancellableContinuation<Uri?>? = null
     val isSelectionPending get() = pending != null
+    val hasActiveSelection get() = pending?.isActive == true
     private val picker = activity.registerForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
         val continuation = pending ?: return@registerForActivityResult
         pending = null

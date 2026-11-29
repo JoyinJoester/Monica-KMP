@@ -212,7 +212,7 @@
     "crates/mdbx-ffi/tests/external_native_operations.rs": "cb261109c317bb308d2f177a172278fe1c72e314207e23a902dbcdc6095a0f16",
     "crates/mdbx-ffi/tests/native_operations.rs": "d1179ce41fd192356af725ed9494949b93bbb7bbc3334c352c10aae1e8751e8d",
     "crates/mdbx-ffi/tests/native_write_outcomes.rs": "68965d7a31ca339ed612dc1721d72a630581408201ad905a464daf76af3d2a21",
-    "crates/mdbx-storage/src/complete_backup.rs": "00ad7f4a3c3f7c0711004fcb06399103a27b7fa103c25309318a2e93fb8e5102",
+    "crates/mdbx-storage/src/complete_backup.rs": "13fafba8add17877920163ab93970a22813b10e80e8c6a2e30fa59ce2082c895",
     "crates/mdbx-ffi/src/kmp_snapshot_facade.rs": "b6887b6a2171a690baa8e3ad44bcd1fc5f4e45fe90b20a4d5222c1de20c0be2b",
     "crates/mdbx-ffi/tests/request_identity_privacy.rs": "dbcd6a8e865746b9980fe4ce7ef2df1ce4abb9a7f39a5cdaf000699d65913422",
     "crates/mdbx-ffi/tests/kmp_private_snapshot.rs": "0fb60668a4fb4dd94c3f059f69ca00138e5d9217511229260b157c88b8d76453"

@@ -40,6 +40,7 @@ class AndroidExchangeFileGateway(
     private var pendingOpen: PendingOpen? = null
     private var pendingSave: PendingSave? = null
     val isSelectionPending get() = pendingOpen != null || pendingSave != null
+    val hasActiveSelection get() = pendingOpen?.continuation?.isActive == true || pendingSave?.continuation?.isActive == true
 
     private val openLauncher = activity.registerForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
         val pending = pendingOpen ?: return@registerForActivityResult
@@ -53,27 +54,12 @@ class AndroidExchangeFileGateway(
                 var delivered = false
                 try {
                     currentCoroutineContext().ensureActive()
-                    val metadata = activity.contentResolver.query(uri, null, null, null, null)?.use { cursor ->
-                        val index = cursor.getColumnIndex(android.provider.OpenableColumns.DISPLAY_NAME)
-                        val sizeIndex = cursor.getColumnIndex(android.provider.OpenableColumns.SIZE)
-                        if (cursor.moveToFirst()) {
-                            (if (index >= 0) cursor.getString(index) else null) to
-                                (if (sizeIndex >= 0 && !cursor.isNull(sizeIndex)) cursor.getLong(sizeIndex) else null)
-                        } else null
-                    }
-                    val name = metadata?.first ?: uri.lastPathSegment ?: "import"
-                    val limit = ExchangeReadLimits.forSelection(pending.types, name, pending.maxBytes)
-                    if ((metadata?.second ?: 0L) > limit.toLong()) {
-                        throw ExchangeFileTooLargeException(limit)
-                    }
-                    currentCoroutineContext().ensureActive()
-                    val bytes = activity.contentResolver.openInputStream(uri)?.use { input ->
-                        input.readExchangeBytes(limit)
-                    } ?: throw IOException("Selected content is unavailable")
+                    val file = readSelectedFile(uri, pending.types, pending.maxBytes)
+                    val bytes = file.bytes
                     loaded = bytes
                     withContext(Dispatchers.Main.immediate) {
                         if (pending.continuation.isActive) {
-                            pending.continuation.resume(ExchangeFile(name, bytes), onCancellation = { _, value, _ ->
+                            pending.continuation.resume(file, onCancellation = { _, value, _ ->
                                 value?.bytes?.fill(0)
                             })
                             delivered = true
@@ -91,6 +77,36 @@ class AndroidExchangeFileGateway(
                 }
             }
         }
+    }
+
+    internal suspend fun readSelectedFile(uri: Uri, types: List<ExchangeFileType>, maxBytes: Int?): ExchangeFile {
+        var loaded: ByteArray? = null
+        try { return withContext(Dispatchers.IO) {
+            currentCoroutineContext().ensureActive()
+            val metadata = activity.contentResolver.query(uri, null, null, null, null)?.use { cursor ->
+                val index = cursor.getColumnIndex(android.provider.OpenableColumns.DISPLAY_NAME)
+                val sizeIndex = cursor.getColumnIndex(android.provider.OpenableColumns.SIZE)
+                if (cursor.moveToFirst()) {
+                    (if (index >= 0) cursor.getString(index) else null) to
+                        (if (sizeIndex >= 0 && !cursor.isNull(sizeIndex)) cursor.getLong(sizeIndex) else null)
+                } else null
+            }
+            val name = metadata?.first ?: uri.lastPathSegment ?: "import"
+            val limit = ExchangeReadLimits.forSelection(types, name, maxBytes)
+            if ((metadata?.second ?: 0L) > limit.toLong()) {
+                throw ExchangeFileTooLargeException(limit)
+            }
+            currentCoroutineContext().ensureActive()
+            val bytes = activity.contentResolver.openInputStream(uri)?.use { input ->
+                input.readExchangeBytes(limit)
+            } ?: throw IOException("Selected content is unavailable")
+            loaded = bytes
+            // MIME is optional metadata. A provider failure cannot invalidate bytes
+            // already read under the bounded content permission checks.
+            val mime = try { activity.contentResolver.getType(uri) } catch (_: Exception) { null }
+            currentCoroutineContext().ensureActive()
+            ExchangeFile(name, bytes, mime)
+        } } catch (failure: Throwable) { loaded?.fill(0); throw failure }
     }
 
     private val saveLauncher = activity.registerForActivityResult(object : ActivityResultContract<SaveTarget, Uri?>() {

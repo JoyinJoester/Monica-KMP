@@ -1,0 +1,470 @@
+{
+  "scope": "Monica-KMP Android native adapter only; synthetic API32 x86_64 isolated package on SELinux Enforcing",
+  "version": "1.0.0/code1; MDBX-2/schema17 unchanged",
+  "sources": {
+    "composeApp/build.gradle.kts": "823796d42b9843cdd3bb1a8d3f3750bd43a5d6f655e87e8b8f040ba2cd89ffdb",
+    "composeApp/src/androidMain/kotlin/com/monicapass/kmp/MainActivity.kt": "62872b639e87ed73bc76a00cd87dd883c154d8ca703ee71ac9a1c9f892cb4b0f",
+    "composeApp/src/androidMain/kotlin/com/monicapass/kmp/exchange/AndroidExchangeFileGateway.kt": "8454f3008cb70386d726c01cd2fb734c8ae0bfe54824326f08c481b4642a3641",
+    "composeApp/src/androidMain/kotlin/com/monicapass/kmp/providers/AndroidLocalKeePassGateway.kt": "8d1f2152776e78bdc18cf8fca81e33281e6e7f4034286ede5da94e25c870982c",
+    "composeApp/src/androidMain/kotlin/com/monicapass/kmp/providers/AndroidMdbxInstallationStore.kt": "06f5757ace5c1508c5d536d87abff44eee707a41b68494d62ddde6894917d8d7",
+    "composeApp/src/androidMain/kotlin/com/monicapass/kmp/providers/AndroidMdbxWorkspaceGateway.kt": "de7cc162c62fcab37de5858801648db3b9f0205e9d434b31b8e138f908e6e5e0",
+    "mdbxNative/build-android.py": "ca29b9e9afc8a912a4a3a58b99b554279a3f3debb019d699e8f6b18c1a8494f9",
+    "mdbxNative/native/ANDROID_SOURCE_MANIFEST.json": "1d14a2684e065bc1966a466d532f2571378c797308c060c6b4d9c93879932f49",
+    "mdbxNative/native/crates/mdbx-storage/src/complete_backup.rs": "13fafba8add17877920163ab93970a22813b10e80e8c6a2e30fa59ce2082c895",
+    "composeApp/src/androidInstrumentedTest/AndroidManifest.xml": "50b031c4be676b385f88fdd015a97ebfcda97a4946f83361c8e4e344ddc13f4a",
+    "composeApp/src/androidMain/kotlin/com/monicapass/kmp/mdbx/AndroidJournalDurability.kt": "a486ee1a00951ab7e35cc63a48d7e053f6ef2470bd1d5d29e3cce0ec73801fbb",
+    "composeApp/src/androidMain/kotlin/com/monicapass/kmp/mdbx/AndroidMdbxNativeRuntime.kt": "76baa29ce19f606c3da07d7181413390697357592a203f3d378277c6891c3342",
+    "composeApp/src/androidInstrumentedTest/java/com/monicapass/kmp/mdbx/SyntheticMdbxImageProvider.java": "546a4a92d42d2ef41c6953ee721626b977d1724f491c80b896c10946ef1020d4",
+    "composeApp/src/androidInstrumentedTest/kotlin/com/monicapass/kmp/recovery/AndroidMdbxImageDeviceTest.kt": "3a0c813eb266fe4d4d7588344ee9055607414df105fb23ffbcbf501bf75a6096",
+    "composeApp/src/androidInstrumentedTest/kotlin/com/monicapass/kmp/recovery/AndroidMdbxMimeIoDeviceTest.kt": "c5825f3f1f82819d843af4a4ad6c3d376bbcbd97320568c1b8d2a899d73ab2a4",
+    "composeApp/src/androidInstrumentedTest/kotlin/com/monicapass/kmp/recovery/AndroidMdbxPublicationDeviceTest.kt": "c2dcd2973b48b70156359c677fad179094e4cc465da804b17fce1353df4c9e1b",
+    "composeApp/src/androidInstrumentedTest/kotlin/com/monicapass/kmp/recovery/AndroidNativeMdbxDeviceTest.kt": "3b4d061bf8e099cf6fbdf895b8c8b787e9f980b08fd275826aa34b1b6b3c83b1",
+    "composeApp/src/androidInstrumentedTest/kotlin/com/monicapass/kmp/recovery/AndroidNativeMdbxUiDeviceTest.kt": "3e0077ee1c8a424ea6ebab6aef7fd1a1687dc1e85ce27b687efd011a531a6882",
+    "composeApp/src/androidInstrumentedTest/kotlin/com/monicapass/kmp/recovery/AndroidPickerLeaseDeviceTest.kt": "3021a58b2b7c3e76dbd2e24a0304b611c3a8cc838a3188b233fa1efbd0a01535"
+  },
+  "package": {
+    "packages": {
+      "main": {
+        "path": "C:\\Users\\joyins\\Desktop\\Monica-all\\Monica-KMP\\composeApp\\build\\outputs\\apk\\debug\\composeApp-debug.apk",
+        "sha256": "150e7653c3c916122a86492b78d817e1fa008a5eff697b06a632d3ae435c90b1",
+        "bytes": 56840511
+      },
+      "test": {
+        "path": "C:\\Users\\joyins\\Desktop\\Monica-all\\Monica-KMP\\composeApp\\build\\outputs\\apk\\androidTest\\debug\\composeApp-debug-androidTest.apk",
+        "sha256": "be9b14f1ed13e3eaf97bf63e549a92488cab8217bfe8d9c885b4e2117e551214",
+        "bytes": 613804
+      }
+    },
+    "abis": [
+      {
+        "abi": "arm64-v8a",
+        "sha256": "81890772b81f0de4df8e854949afa126dda31229297df1a1f7bae46821409b38",
+        "bytes": 11421168
+      },
+      {
+        "abi": "x86_64",
+        "sha256": "6b84a9beff792fe2fee9b79354ada4dee37f29227d50db4fdaca4a40618fde16",
+        "bytes": 12168600
+      }
+    ],
+    "testProviderAbsentFromMainManifest": true,
+    "testProviderPresentOnlyInTestManifest": true,
+    "nativeSourceCount": 217,
+    "nativeSourceBuildManifestSha256": "20db7251e10072b6cd34c9cbac2e8d8724e2e643674fc2b3d5886bda752d79ae",
+    "apkBytesByCategory": {
+      "native": 23914056,
+      "assets": 7882285,
+      "resources": 296546
+    },
+    "dexBytes": 98948424
+  },
+  "deviceRuns": [
+    {
+      "label": "avd-selinux15",
+      "name": "preflight",
+      "seconds": 5.992026099993382,
+      "expectedProcessDeath": false,
+      "logSha256": "98960dc0f2e1d5dbff99c8e350f6118279d9416abd89a398f534af4375c8d3b2"
+    },
+    {
+      "label": "avd-selinux15",
+      "name": "identity",
+      "seconds": 2.868830599996727,
+      "expectedProcessDeath": false,
+      "logSha256": "45ead3dc76ea33a3ec47dc7b7458d5044dc6e59714d38b0ae03979e8d6b69338"
+    },
+    {
+      "label": "avd-selinux15",
+      "name": "directory",
+      "seconds": 6.093083399988245,
+      "expectedProcessDeath": false,
+      "logSha256": "e5900dbd3276a18c1f6045518f834f6f55aeb0d087b18eaa7924f091ced03e05"
+    },
+    {
+      "label": "avd-selinux15",
+      "name": "functional",
+      "seconds": 8.479159799986519,
+      "expectedProcessDeath": false,
+      "logSha256": "903e5fe6b4088cdb4e03f62129d6d43e4dae0c494af66ae5b462124a76516a00"
+    },
+    {
+      "label": "avd-selinux15",
+      "name": "create-PREPARED-seed",
+      "seconds": 6.223269200010691,
+      "expectedProcessDeath": false,
+      "logSha256": "3ccfb052722cac97e558a4587786bc6f5b4c2d507239a2ef7d669ced09d5bdda"
+    },
+    {
+      "label": "avd-selinux15",
+      "name": "create-PREPARED-execute",
+      "seconds": 5.516387999989092,
+      "expectedProcessDeath": true,
+      "logSha256": "20060283c1ef70ff8cbca873b98b1eb8baeb2ae87e6060b77af2952c63603e2c"
+    },
+    {
+      "label": "avd-selinux15",
+      "name": "create-PREPARED-recover",
+      "seconds": 5.94515099999262,
+      "expectedProcessDeath": false,
+      "logSha256": "ceb1849c58a81c6289b0807ce5ec45cf8f26727044a8cec48d91f3711fec88d7"
+    },
+    {
+      "label": "avd-selinux15",
+      "name": "create-EXECUTING-seed",
+      "seconds": 6.536216600041371,
+      "expectedProcessDeath": false,
+      "logSha256": "400c14a445c68dadfa9b17a190496e9c6fd585f252d88415d8f4ee77df0c044b"
+    },
+    {
+      "label": "avd-selinux15",
+      "name": "create-EXECUTING-execute",
+      "seconds": 5.2540138000040315,
+      "expectedProcessDeath": true,
+      "logSha256": "20060283c1ef70ff8cbca873b98b1eb8baeb2ae87e6060b77af2952c63603e2c"
+    },
+    {
+      "label": "avd-selinux15",
+      "name": "create-EXECUTING-recover",
+      "seconds": 5.108059799997136,
+      "expectedProcessDeath": false,
+      "logSha256": "9afa5fceb6bb74df9404dab900fce192136006fc4b6d7891244abaa7015f28e9"
+    },
+    {
+      "label": "avd-selinux15",
+      "name": "create-NATIVE_COMMITTED-seed",
+      "seconds": 5.317036099964753,
+      "expectedProcessDeath": false,
+      "logSha256": "4a7a5fe4f24d9e9595df5b8e2a800f12bc14e47c7fcd6930dea1b3126b690a3a"
+    },
+    {
+      "label": "avd-selinux15",
+      "name": "create-NATIVE_COMMITTED-execute",
+      "seconds": 4.633965099987108,
+      "expectedProcessDeath": true,
+      "logSha256": "20060283c1ef70ff8cbca873b98b1eb8baeb2ae87e6060b77af2952c63603e2c"
+    },
+    {
+      "label": "avd-selinux15",
+      "name": "create-NATIVE_COMMITTED-recover",
+      "seconds": 4.486432200006675,
+      "expectedProcessDeath": false,
+      "logSha256": "851025f2dbf4d9f7722f9a8181ecd4cda58c2c1645d6ad6bcbe3e5368aabc7cb"
+    },
+    {
+      "label": "avd-selinux15",
+      "name": "create-COMMITTED-seed",
+      "seconds": 5.166888499981724,
+      "expectedProcessDeath": false,
+      "logSha256": "fb373a46d910887af4b82155f597bd43aa7b6facc8f849240025acd717223032"
+    },
+    {
+      "label": "avd-selinux15",
+      "name": "create-COMMITTED-execute",
+      "seconds": 4.713046899996698,
+      "expectedProcessDeath": true,
+      "logSha256": "20060283c1ef70ff8cbca873b98b1eb8baeb2ae87e6060b77af2952c63603e2c"
+    },
+    {
+      "label": "avd-selinux15",
+      "name": "create-COMMITTED-recover",
+      "seconds": 4.516230800014455,
+      "expectedProcessDeath": false,
+      "logSha256": "5023f629551677d692f4735536aad75a38b6a26b69ce272856e6073caf6f2cfe"
+    },
+    {
+      "label": "avd-selinux15",
+      "name": "create-ACKED-seed",
+      "seconds": 4.9118285000440665,
+      "expectedProcessDeath": false,
+      "logSha256": "5a47a22673b0183a90edc68118edd416af91ae7d3daee61ccff3c00723acbaed"
+    },
+    {
+      "label": "avd-selinux15",
+      "name": "create-ACKED-execute",
+      "seconds": 4.495815099973697,
+      "expectedProcessDeath": true,
+      "logSha256": "20060283c1ef70ff8cbca873b98b1eb8baeb2ae87e6060b77af2952c63603e2c"
+    },
+    {
+      "label": "avd-selinux15",
+      "name": "create-ACKED-recover",
+      "seconds": 4.373026699991897,
+      "expectedProcessDeath": false,
+      "logSha256": "6255d71aa20e35b975b1e0dff7efa751712e1c77dbc00f740eff134fbf624973"
+    },
+    {
+      "label": "avd-selinux15",
+      "name": "edit-PREPARED-seed",
+      "seconds": 4.898626499983948,
+      "expectedProcessDeath": false,
+      "logSha256": "32b2b3b6102d43e6f0bd5ba6b25528058294d7296dc99787ff48e66b9896d2e9"
+    },
+    {
+      "label": "avd-selinux15",
+      "name": "edit-PREPARED-execute",
+      "seconds": 4.5962203000090085,
+      "expectedProcessDeath": true,
+      "logSha256": "20060283c1ef70ff8cbca873b98b1eb8baeb2ae87e6060b77af2952c63603e2c"
+    },
+    {
+      "label": "avd-selinux15",
+      "name": "edit-PREPARED-recover",
+      "seconds": 4.60680800001137,
+      "expectedProcessDeath": false,
+      "logSha256": "669fcb35c3b5eb05d92cfd3ca634dbc520f450ce1a800068532fc9108277c5a7"
+    },
+    {
+      "label": "avd-selinux15",
+      "name": "edit-EXECUTING-seed",
+      "seconds": 5.067279600014444,
+      "expectedProcessDeath": false,
+      "logSha256": "20adccdcc2507b9bb00007db4efd9e9febfe1200c0cb0f99653ce5ae35bc64ae"
+    },
+    {
+      "label": "avd-selinux15",
+      "name": "edit-EXECUTING-execute",
+      "seconds": 4.367105699959211,
+      "expectedProcessDeath": true,
+      "logSha256": "20060283c1ef70ff8cbca873b98b1eb8baeb2ae87e6060b77af2952c63603e2c"
+    },
+    {
+      "label": "avd-selinux15",
+      "name": "edit-EXECUTING-recover",
+      "seconds": 4.349487399973441,
+      "expectedProcessDeath": false,
+      "logSha256": "330671932ed129b7ebc03d630761ef370cb2b566d2297fc510061c23bf552535"
+    },
+    {
+      "label": "avd-selinux15",
+      "name": "edit-NATIVE_COMMITTED-seed",
+      "seconds": 5.0474038000102155,
+      "expectedProcessDeath": false,
+      "logSha256": "fb373a46d910887af4b82155f597bd43aa7b6facc8f849240025acd717223032"
+    },
+    {
+      "label": "avd-selinux15",
+      "name": "edit-NATIVE_COMMITTED-execute",
+      "seconds": 5.121140200004447,
+      "expectedProcessDeath": true,
+      "logSha256": "20060283c1ef70ff8cbca873b98b1eb8baeb2ae87e6060b77af2952c63603e2c"
+    },
+    {
+      "label": "avd-selinux15",
+      "name": "edit-NATIVE_COMMITTED-recover",
+      "seconds": 5.0206458999891765,
+      "expectedProcessDeath": false,
+      "logSha256": "a1c99e236c220b32d88a9fff0aa1e219eda7ba978e0ccaa51067e1a56645fce2"
+    },
+    {
+      "label": "avd-selinux15",
+      "name": "edit-COMMITTED-seed",
+      "seconds": 5.651796800026204,
+      "expectedProcessDeath": false,
+      "logSha256": "8024e3b8a4e53f7949125ef01acd2d0a7a662af4ba2c15cf698a8faf59e05b04"
+    },
+    {
+      "label": "avd-selinux15",
+      "name": "edit-COMMITTED-execute",
+      "seconds": 5.264412100019399,
+      "expectedProcessDeath": true,
+      "logSha256": "20060283c1ef70ff8cbca873b98b1eb8baeb2ae87e6060b77af2952c63603e2c"
+    },
+    {
+      "label": "avd-selinux15",
+      "name": "edit-COMMITTED-recover",
+      "seconds": 5.088611599989235,
+      "expectedProcessDeath": false,
+      "logSha256": "e6cd938fc1134f23cbfeb8a2cc747c4c619e3b1d4bfbc5181a63b4091ca0d14d"
+    },
+    {
+      "label": "avd-selinux15",
+      "name": "edit-ACKED-seed",
+      "seconds": 5.238114299951121,
+      "expectedProcessDeath": false,
+      "logSha256": "76a3744059b4704db62a00bcd351afd8e31c98cf2a8f8d5857750fb857452b9e"
+    },
+    {
+      "label": "avd-selinux15",
+      "name": "edit-ACKED-execute",
+      "seconds": 5.267239800014067,
+      "expectedProcessDeath": true,
+      "logSha256": "20060283c1ef70ff8cbca873b98b1eb8baeb2ae87e6060b77af2952c63603e2c"
+    },
+    {
+      "label": "avd-selinux15",
+      "name": "edit-ACKED-recover",
+      "seconds": 4.496416200010572,
+      "expectedProcessDeath": false,
+      "logSha256": "0a0a75de6ebd19c1e26a64b8e683988e3e5721f6b25d2e20dc59be5060e569f3"
+    },
+    {
+      "label": "avd-selinux15",
+      "name": "snapshot-PREPARED-seed",
+      "seconds": 4.9178262000204995,
+      "expectedProcessDeath": false,
+      "logSha256": "19012b017c6ce016adf028fc5f19ac06802da29a72420ff4558679bdea3a2ae5"
+    },
+    {
+      "label": "avd-selinux15",
+      "name": "snapshot-PREPARED-execute",
+      "seconds": 4.566533200035337,
+      "expectedProcessDeath": true,
+      "logSha256": "20060283c1ef70ff8cbca873b98b1eb8baeb2ae87e6060b77af2952c63603e2c"
+    },
+    {
+      "label": "avd-selinux15",
+      "name": "snapshot-PREPARED-recover",
+      "seconds": 4.37362910003867,
+      "expectedProcessDeath": false,
+      "logSha256": "fafce4595be393d75952cdb34c8a3b3768dcdf4a440f95565e922b01aa13f193"
+    },
+    {
+      "label": "avd-selinux15",
+      "name": "snapshot-EXECUTING-seed",
+      "seconds": 4.658805100014433,
+      "expectedProcessDeath": false,
+      "logSha256": "b4c1fc52e03132810f4a93d89dd6bbeab11f7c32077c2d3fea64cc071d6f0735"
+    },
+    {
+      "label": "avd-selinux15",
+      "name": "snapshot-EXECUTING-execute",
+      "seconds": 4.4040109000052325,
+      "expectedProcessDeath": true,
+      "logSha256": "20060283c1ef70ff8cbca873b98b1eb8baeb2ae87e6060b77af2952c63603e2c"
+    },
+    {
+      "label": "avd-selinux15",
+      "name": "snapshot-EXECUTING-recover",
+      "seconds": 4.36865580000449,
+      "expectedProcessDeath": false,
+      "logSha256": "d11ac060efa65316b7510eb790df381f57d3bf0324b104a932ff4c86488b44cd"
+    },
+    {
+      "label": "avd-selinux15",
+      "name": "snapshot-NATIVE_COMMITTED-seed",
+      "seconds": 4.660322599986102,
+      "expectedProcessDeath": false,
+      "logSha256": "a4c94a92e817aae2f54e6c768f88be7c6e66b348b5b371d585d2cee4bbb96f0d"
+    },
+    {
+      "label": "avd-selinux15",
+      "name": "snapshot-NATIVE_COMMITTED-execute",
+      "seconds": 4.434136300056707,
+      "expectedProcessDeath": true,
+      "logSha256": "20060283c1ef70ff8cbca873b98b1eb8baeb2ae87e6060b77af2952c63603e2c"
+    },
+    {
+      "label": "avd-selinux15",
+      "name": "snapshot-NATIVE_COMMITTED-recover",
+      "seconds": 4.336761800048407,
+      "expectedProcessDeath": false,
+      "logSha256": "8c1463f6c346ad90b1bc21be3a376ce3eb37bb39f760b64f1d9bc911f7012c13"
+    },
+    {
+      "label": "avd-selinux15",
+      "name": "snapshot-COMMITTED-seed",
+      "seconds": 4.651132499973755,
+      "expectedProcessDeath": false,
+      "logSha256": "1c23d2a8e37fafa4f4f4c1ef3c47039b04ae9f080b7e25f4a3b0c17343b555fb"
+    },
+    {
+      "label": "avd-selinux15",
+      "name": "snapshot-COMMITTED-execute",
+      "seconds": 4.717792100040242,
+      "expectedProcessDeath": true,
+      "logSha256": "20060283c1ef70ff8cbca873b98b1eb8baeb2ae87e6060b77af2952c63603e2c"
+    },
+    {
+      "label": "avd-selinux15",
+      "name": "snapshot-COMMITTED-recover",
+      "seconds": 4.601061199966352,
+      "expectedProcessDeath": false,
+      "logSha256": "02f921588097eb29380149bd19cc7828bcad185ae63d4d6d7ed8a1653fd3d1a2"
+    },
+    {
+      "label": "avd-selinux15",
+      "name": "snapshot-ACKED-seed",
+      "seconds": 5.645958100038115,
+      "expectedProcessDeath": false,
+      "logSha256": "107a1823a13acbec7a366243d56a73bab80296e8d02b4bf083c091a404d90a96"
+    },
+    {
+      "label": "avd-selinux15",
+      "name": "snapshot-ACKED-execute",
+      "seconds": 5.570407199964393,
+      "expectedProcessDeath": true,
+      "logSha256": "20060283c1ef70ff8cbca873b98b1eb8baeb2ae87e6060b77af2952c63603e2c"
+    },
+    {
+      "label": "avd-selinux15",
+      "name": "snapshot-ACKED-recover",
+      "seconds": 4.434745499980636,
+      "expectedProcessDeath": false,
+      "logSha256": "c5954f3aa02af604e083774955af8234767b3b5fe7a32201676b2b8a1bb3ca6b"
+    },
+    {
+      "label": "avd-publication16",
+      "name": "AndroidMdbxPublicationDeviceTest#nativePublicationRefusesTargetsCreatedAfterPreflight",
+      "seconds": 3.1804506999906152,
+      "expectedProcessDeath": false,
+      "logSha256": "e4e4921013cb69a425f9714cd67735d103bf6feea322ebe20b15952b2261118d"
+    },
+    {
+      "label": "avd-publication16",
+      "name": "AndroidMdbxMimeIoDeviceTest#realProviderSlowOrFailedMimeDoesNotBlockMainOrRejectValidBytes",
+      "seconds": 6.084070899989456,
+      "expectedProcessDeath": false,
+      "logSha256": "f96efaaba63335b3dbff6fe3ffc5a567897ba4a8eebf31a95904d324e6c5f433"
+    },
+    {
+      "label": "avd-publication16",
+      "name": "AndroidMdbxImageDeviceTest#actualAndroidAdapterRecognizesImagesAndNativeEmbeddedCardColdReopens",
+      "seconds": 8.885909900011029,
+      "expectedProcessDeath": false,
+      "logSha256": "f824e0f541d0df7260c2aacd19090d46f4d4ed326a57ac71904b64bbeba68217"
+    },
+    {
+      "label": "avd-lease17",
+      "name": "AndroidPickerLeaseDeviceTest#canceledOutstandingPickerThenRealHomeRevokesNativeWorkspace",
+      "seconds": 13.65387840004405,
+      "expectedProcessDeath": false,
+      "logSha256": "aa244120f3dd758b3e1a91d33a1ebb88a10b9c6d75a8ddc6528373dc362dc45b"
+    },
+    {
+      "label": "avd-lease17",
+      "name": "AndroidNativeMdbxDeviceTest#mainActivityNativeGatewayImportsSafPackageAndRetainsWorkingCopyAfterSourceLoss",
+      "seconds": 9.281349199998658,
+      "expectedProcessDeath": false,
+      "logSha256": "8ae7894f616c919d90c7f213ba016afc94c9dfe137906b916b3ba84a5faf9cc0"
+    },
+    {
+      "label": "avd-screen19",
+      "name": "AndroidNativeMdbxUiDeviceTest#realSystemPickerCancelCompleteExportAndHomeRevoke",
+      "seconds": 14.935225200024433,
+      "expectedProcessDeath": false,
+      "logSha256": "70f17aa2fb6a1ca4ae3bfadf14909b0d86d0c8da311eee518e6d9ff3d126d777"
+    },
+    {
+      "label": "avd-slots20",
+      "name": "AndroidPickerLeaseDeviceTest#cancelledResultSlotsBlockNewLaunchButNeverRetainActivePermission",
+      "seconds": 14.218475800007582,
+      "expectedProcessDeath": false,
+      "logSha256": "9a189d498649ecea8dc9bbbf107c85019b4006e7c902347f07188f9e894af4b6"
+    }
+  ],
+  "counts": {
+    "expectedOutcomes": 56,
+    "expectedProcessDeaths": 15,
+    "independentRecoveryScenarios": 15,
+    "normalJUnitCalls": 41
+  },
+  "rawEvidence": "D:/MonicaEvidence/20261129-kmp-mdbx-integration/raw",
+  "limitations": [
+    "Process boundary tests do not prove power loss safety",
+    "arm64-v8a packaged and hashed, not runtime tested",
+    "Release/R8, physical devices and OEMs unverified",
+    "Android copies recovery ciphertext independently; performance cost measured separately",
+    "No Android system Passkey provider or product cloud merge",
+    "Earlier failures retained; method passes span multiple batches, not one all-green batch"
+  ]
+}

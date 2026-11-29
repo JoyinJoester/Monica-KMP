@@ -34,6 +34,22 @@ fn digest_file(path: &Path) -> StorageResult<String> {
     Ok(format!("{:x}",hash.finalize()))
 }
 
+// Android app SELinux policies can forbid hard links even within app-private
+// storage. The existing tempfile no-clobber primitive uses renameat2(NOREPLACE)
+// on Android; unsupported publication fails rather than overwriting anything.
+// Only disposable staging files enter this helper, never a live vault/cache.
+fn publish_staged_file(source: &Path, destination: &Path) -> StorageResult<()> {
+    #[cfg(target_os = "android")]
+    {
+        tempfile::TempPath::try_from_path(source.to_path_buf())?
+            .persist_noclobber(destination)
+            .map_err(|error| StorageError::Io(error.error))?;
+        Ok(())
+    }
+    #[cfg(not(target_os = "android"))]
+    { fs::hard_link(source, destination)?; Ok(()) }
+}
+
 /// Verify the sealed backup before restoring. The unlocked database is authoritative
 /// for required references; editing the JSON manifest cannot hide a missing blob.
 pub fn restore_complete_copy(conn: &VaultConnection, destination: &Path) -> StorageResult<VaultBackupInfo> {
@@ -82,6 +98,9 @@ pub fn create_recovery_copy(conn: &VaultConnection, destination: &Path) -> Stora
 }
 
 fn create_complete_copy_impl(conn: &VaultConnection, destination: &Path, cache_name: Option<&str>) -> StorageResult<VaultBackupInfo> {
+    // Without hard links Android needs independent ciphertext copies. Avoid an
+    // extra unused cache copy; each backup still contains every required blob.
+    let cache_name = if cfg!(target_os = "android") { None } else { cache_name };
     let parent=fs::canonicalize(destination.parent().filter(|p| !p.as_os_str().is_empty()).unwrap_or_else(|| Path::new(".")))?;
     let destination=parent.join(destination.file_name().ok_or_else(|| StorageError::Validation("invalid backup path".into()))?);
     let blobs=suffix(&destination,".blobs"); let manifest=suffix(&destination,".backup.json");
@@ -147,14 +166,14 @@ fn create_complete_copy_impl(conn: &VaultConnection, destination: &Path, cache_n
             for blob in document.blobs {
                 let source=staged.blob_path(&blob.id)?; let destination=target.blob_path(&blob.id)?;
                 fs::create_dir_all(destination.parent().unwrap())?;
-                // Link only our newly written staging bytes, never the source vault's blobs.
-                fs::hard_link(source,destination)?;
+                // Publish only our staging bytes, never the source vault's blobs.
+                publish_staged_file(&source,&destination)?;
             }
         } else { absent(&blobs)?; }
-        // Hard links publish complete synced files atomically and fail if a destination exists.
-        fs::hard_link(&staged_manifest,&manifest)?; own_manifest=true;
+        // Atomically publish complete synced files, refusing existing destinations.
+        publish_staged_file(&staged_manifest,&manifest)?; own_manifest=true;
         absent(&suffix(&destination,"-wal"))?; absent(&suffix(&destination,"-shm"))?;
-        fs::hard_link(&staged_database,&destination)?;
+        publish_staged_file(&staged_database,&destination)?;
         Ok(info)
     })();
     if published.is_err() {

@@ -1,0 +1,7 @@
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+    <application>
+        <provider android:name="com.monicapass.kmp.mdbx.SyntheticMdbxImageProvider"
+            android:authorities="com.monicapass.kmp.recoverytest.mdbxfixture"
+            android:exported="true" />
+    </application>
+</manifest>

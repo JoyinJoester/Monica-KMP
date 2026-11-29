@@ -43,6 +43,7 @@ class MainActivity : FragmentActivity() {
     private var workspaceState: com.monicapass.kmp.presentation.VaultAppState? = null
     private var workspaceSuspended = false
     private lateinit var exchangeGateway: AndroidExchangeFileGateway
+    internal lateinit var mdbxGateway: com.monicapass.kmp.providers.AndroidMdbxWorkspaceGateway
     private lateinit var keepassGateway: com.monicapass.kmp.providers.AndroidLocalKeePassGateway
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -51,6 +52,7 @@ class MainActivity : FragmentActivity() {
         val fileGateway = AndroidExchangeFileGateway(this)
         exchangeGateway = fileGateway
         keepassGateway = com.monicapass.kmp.providers.AndroidLocalKeePassGateway(this)
+        mdbxGateway = com.monicapass.kmp.providers.AndroidMdbxWorkspaceGateway(this, fileGateway, AndroidVaultRuntime.get(this))
         val lifecycleLock = AndroidAppLifecycleLock(this)
         val biometricAuthenticator = AndroidBiometricAuthenticator(this)
         val secureSecretStore = AndroidKeystoreSecretStore(this)
@@ -70,6 +72,7 @@ class MainActivity : FragmentActivity() {
                 fileGateway,
                 UnavailableRemoteTransportFactory,
                 appResumed = appResumed,
+                retainMdbxSelectionOnPause = true,
                 nowEpochMillis = System::currentTimeMillis,
                 lifecycleLock = lifecycleLock,
                 biometricAuthenticator = biometricAuthenticator,
@@ -83,6 +86,7 @@ class MainActivity : FragmentActivity() {
                 sshKeyGenerator = remember { JvmSshKeyGenerator() },
                 screenCaptureProtection = { enabled -> setPlatformScreenCaptureProtection(window, enabled) },
                 localKeePassGateway = keepassGateway,
+                mdbxGateway = mdbxGateway,
                 backupPayloadStore = remember { com.monicapass.kmp.providers.JvmBackupPayloadStore(java.io.File(filesDir, "pending-providers")) },
                 bitwardenVaultService = remember { com.monicapass.kmp.providers.bitwarden.JvmBitwardenVaultService() },
                 updateDelivery = remember { com.monicapass.kmp.platform.JvmUpdateDelivery.forAndroid() },
@@ -114,7 +118,7 @@ class MainActivity : FragmentActivity() {
     override fun onPause() {
         appResumed = false
         if (::exchangeGateway.isInitialized && ::keepassGateway.isInitialized &&
-            (exchangeGateway.isSelectionPending || keepassGateway.isSelectionPending)) workspaceState?.providers?.clearProtectedDetail()
+            (exchangeGateway.hasActiveSelection || keepassGateway.hasActiveSelection || mdbxGateway.hasActiveSelection)) workspaceState?.providers?.clearProtectedDetail()
         else workspaceState?.providers?.cancelProtectedOperation()
         super.onPause()
     }
@@ -122,7 +126,7 @@ class MainActivity : FragmentActivity() {
     override fun onStop() {
         // Preserve the owned SAF result lease; Home/other apps revoke provider plaintext and work.
         if (::exchangeGateway.isInitialized && ::keepassGateway.isInitialized &&
-            !exchangeGateway.isSelectionPending && !keepassGateway.isSelectionPending) {
+            !exchangeGateway.hasActiveSelection && !keepassGateway.hasActiveSelection && !mdbxGateway.hasActiveSelection) {
             workspaceState?.providers?.suspendForBackground()
             workspaceSuspended = true
         }
