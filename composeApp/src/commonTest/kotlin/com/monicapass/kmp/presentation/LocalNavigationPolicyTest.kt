@@ -20,7 +20,7 @@ class LocalNavigationPolicyTest {
     fun initialNavigationMatchesAndroidLocalDefaults() {
         assertEquals(
             listOf(
-                VaultDestination.PASSWORDS, VaultDestination.AUTHENTICATOR,
+                VaultDestination.PASSWORDS, VaultDestination.AUTHENTICATOR, VaultDestination.PASSKEY,
                 VaultDestination.WALLET, VaultDestination.NOTES, VaultDestination.SETTINGS,
             ),
             LocalNavigationPolicy.defaultDestinations,
@@ -40,7 +40,7 @@ class LocalNavigationPolicyTest {
             ),
         )
         assertEquals(
-            listOf(VaultDestination.AUTHENTICATOR, VaultDestination.NOTES, VaultDestination.SETTINGS),
+            listOf(VaultDestination.PASSKEY, VaultDestination.AUTHENTICATOR, VaultDestination.NOTES, VaultDestination.SETTINGS),
             restored,
         )
     }
@@ -63,11 +63,20 @@ class LocalNavigationPolicyTest {
     }
 
     @Test
-    fun passkeyRemainsAChildRouteWhileSharingTheAuthenticatorDock() {
+    fun passkeyHasItsOwnDockDestination() {
         assertTrue(ProductCapabilities.LocalOnly.supports(ProductFeature.PASSKEY_METADATA))
         assertFalse(ProductCapabilities.LocalOnly.supports(ProductFeature.PASSKEY_PROVIDER))
         assertEquals(VaultDestination.PASSKEY, LocalNavigationPolicy.resolveRoute(VaultDestination.PASSKEY))
-        assertEquals(VaultDestination.AUTHENTICATOR, LocalNavigationPolicy.dockDestination(VaultDestination.PASSKEY))
+        assertEquals(VaultDestination.PASSKEY, LocalNavigationPolicy.dockDestination(VaultDestination.PASSKEY))
+    }
+
+    @Test fun upgradeAddsPasskeyOnceAndHonorsLaterHiding() {
+        val old = listOf(VaultDestination.NOTES, VaultDestination.AUTHENTICATOR, VaultDestination.SETTINGS)
+        assertEquals(listOf(VaultDestination.NOTES, VaultDestination.AUTHENTICATOR, VaultDestination.PASSKEY, VaultDestination.SETTINGS),
+            LocalNavigationPolicy.restoreDestinations(old, 2))
+        assertEquals(old, LocalNavigationPolicy.restoreDestinations(old, 3))
+        assertEquals(listOf(VaultDestination.PASSKEY, VaultDestination.SETTINGS),
+            LocalNavigationPolicy.restoreDestinations(listOf(VaultDestination.PASSKEY), 2))
     }
 
     @Test

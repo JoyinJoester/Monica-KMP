@@ -3,7 +3,7 @@ package com.monicapass.kmp.presentation
 import com.monicapass.kmp.domain.ProductCapabilities
 import com.monicapass.kmp.domain.ProductFeature
 
-/** The local client exposes one authenticator destination for codes and passkeys. */
+/** Codes and passkeys have independent, configurable Dock destinations. */
 open class VaultNavigationPolicy(private val capabilities: ProductCapabilities) {
     private val destinationFeatures = mapOf(
         VaultDestination.PASSWORDS to ProductFeature.PASSWORDS,
@@ -27,6 +27,7 @@ open class VaultNavigationPolicy(private val capabilities: ProductCapabilities) 
     val defaultDestinations: List<VaultDestination> = listOf(
         VaultDestination.PASSWORDS,
         VaultDestination.AUTHENTICATOR,
+        VaultDestination.PASSKEY,
         VaultDestination.WALLET,
         VaultDestination.NOTES,
         VaultDestination.SETTINGS,
@@ -42,17 +43,25 @@ open class VaultNavigationPolicy(private val capabilities: ProductCapabilities) 
         defaultDestinations.dropLast(1) + optionalDestinations + VaultDestination.SETTINGS
 
     // SettingsManager's actual new-install defaults; legacy empty preferences keep defaultDestinations.
-    val originalDefaultDestinations = listOf(VaultDestination.PASSWORDS, VaultDestination.AUTHENTICATOR, VaultDestination.WALLET, VaultDestination.SETTINGS)
+    val originalDefaultDestinations = listOf(VaultDestination.PASSWORDS, VaultDestination.AUTHENTICATOR, VaultDestination.PASSKEY, VaultDestination.WALLET, VaultDestination.SETTINGS)
     val originalDestinationOrder = listOf(VaultDestination.PASSWORDS, VaultDestination.AUTHENTICATOR,
-        VaultDestination.WALLET, VaultDestination.NOTES, VaultDestination.STEAM, VaultDestination.GENERATOR)
+        VaultDestination.PASSKEY, VaultDestination.WALLET, VaultDestination.NOTES, VaultDestination.STEAM, VaultDestination.GENERATOR)
 
     fun normalizeDestinationOrder(destinations: List<VaultDestination>): List<VaultDestination> =
         (destinations.map(::dockDestination) + originalDestinationOrder + optionalDestinations)
             .filter { it != VaultDestination.SETTINGS && it in destinationOptions }.distinct()
 
-    fun dockDestination(destination: VaultDestination): VaultDestination = when (destination) {
-        VaultDestination.PASSKEY -> VaultDestination.AUTHENTICATOR
-        else -> destination
+    fun dockDestination(destination: VaultDestination): VaultDestination = destination
+
+    /** Introduce the new page once; subsequent explicit hiding remains respected. */
+    fun restoreDestinations(destinations: List<VaultDestination>, defaultsVersion: Int): List<VaultDestination> {
+        val normalized = normalizeDestinations(destinations)
+        if (defaultsVersion >= 3 || VaultDestination.PASSKEY in normalized ||
+            !isDestinationEnabled(VaultDestination.PASSKEY)) return normalized
+        return normalized.toMutableList().apply {
+            val anchor = indexOf(VaultDestination.AUTHENTICATOR)
+            add(if (anchor >= 0) anchor + 1 else lastIndex, VaultDestination.PASSKEY)
+        }
     }
 
     /** Restore valid order without letting old provider-only tabs reappear. */

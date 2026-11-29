@@ -1071,13 +1071,6 @@ private fun AuthenticatorListScaffold(
         },
         floatingActionButton = {
             if (!selectionMode) Column(horizontalAlignment = Alignment.End, verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                SmallFloatingActionButton(
-                    onClick = { state.selectDestination(VaultDestination.PASSKEY) },
-                    containerColor = MaterialTheme.colorScheme.tertiaryContainer,
-                    contentColor = MaterialTheme.colorScheme.onTertiaryContainer,
-                ) {
-                    Icon(MonicaIcons.Navigation.passkey, contentDescription = stringResource(Res.string.nav_passkey))
-                }
                 FloatingActionButton(onClick = { state.openSecondaryEditor(null) }) {
                     Icon(MonicaIcons.Action.add, contentDescription = stringResource(Res.string.add_totp_title))
                 }
@@ -1443,7 +1436,7 @@ fun PasskeyVaultScreen(
     sectionHeader: @Composable () -> Unit = {},
 ) {
     var selectedCategoryId by remember { mutableStateOf<String?>(null) }
-    val topBarTitle = state.categoryRecords.firstOrNull { it.id == selectedCategoryId }?.name ?: "Passkey"
+    val topBarTitle = state.categoryRecords.firstOrNull { it.id == selectedCategoryId }?.name ?: stringResource(Res.string.nav_passkey)
     val detailItem = state.passkeyDetailItemId?.let { id -> state.passkeys.firstOrNull { it.id == id } }
     if (detailItem != null) {
         PasskeyDetailPage(
@@ -1455,16 +1448,13 @@ fun PasskeyVaultScreen(
         return
     }
     Scaffold(
-        modifier = modifier,
+        modifier = modifier.testTag("passkey_page"),
         topBar = {
             SecondaryExpressiveTopBar(
                 state = state,
                 title = topBarTitle,
         searchHint = stringResource(Res.string.kmp_search_passkeys),
                 actions = {
-                    IconButton(onClick = { state.selectDestination(VaultDestination.AUTHENTICATOR) }) {
-                        Icon(MonicaIcons.Navigation.back, contentDescription = stringResource(Res.string.back))
-                    }
                     SecondaryCategoryAction(
                         categories = state.categoryRecords,
                         selectedCategoryId = selectedCategoryId,

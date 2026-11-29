@@ -14,7 +14,8 @@ import com.monicapass.kmp.ui.settings.SettingsScreen
 @Composable
 internal fun LocalDestinationContent(state: VaultAppState, modifier: Modifier = Modifier) {
     when (state.navigationPolicy.resolveRoute(state.currentDestination)) {
-        VaultDestination.AUTHENTICATOR, VaultDestination.PASSKEY -> AuthenticatorDestinationHost(state, modifier)
+        VaultDestination.AUTHENTICATOR -> com.monicapass.kmp.ui.secondary.AuthenticatorVaultScreen(state, modifier)
+        VaultDestination.PASSKEY -> com.monicapass.kmp.ui.secondary.PasskeyVaultScreen(state, modifier)
         VaultDestination.NOTES -> NoteVaultScreen(state, modifier)
         VaultDestination.WALLET -> WalletVaultScreen(state, modifier)
         VaultDestination.GENERATOR -> GeneratorVaultScreen(state, modifier)

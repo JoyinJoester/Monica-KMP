@@ -215,14 +215,13 @@ fun PasswordVaultScreen(state: VaultAppState) {
                 (currentDestination == VaultDestination.SETTINGS && state.settingsDetailVisible)))
         PlatformBackHandler(
             enabled = passwordDetailOpen || (currentDestination == VaultDestination.PASSWORDS && !state.isAddDialogOpen && state.selectedEntryId != null) || state.isSecondaryEditorOpen ||
-                secondaryDetailOpen || currentDestination == VaultDestination.PASSKEY,
+                secondaryDetailOpen,
         ) {
             when {
                 passwordDetailOpen -> compactDetailVisible = false
                 currentDestination == VaultDestination.PASSWORDS && !state.isAddDialogOpen -> state.select(null)
                 state.isSecondaryEditorOpen -> if (!state.editorSaveBusy) workspace?.requestLeave { state.closeSecondaryEditor() } ?: state.closeSecondaryEditor()
                 secondaryDetailOpen -> state.closeSecondaryDetail()
-                currentDestination == VaultDestination.PASSKEY -> state.selectDestination(VaultDestination.AUTHENTICATOR)
             }
         }
 

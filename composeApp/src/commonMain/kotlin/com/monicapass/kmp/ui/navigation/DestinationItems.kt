@@ -24,6 +24,7 @@ internal data class DestinationItem(
 private val destinationItems = listOf(
     DestinationItem(VaultDestination.PASSWORDS, Res.string.nav_passwords, Res.string.nav_passwords_short, Icons.Default.Lock),
     DestinationItem(VaultDestination.AUTHENTICATOR, Res.string.nav_authenticator, Res.string.nav_authenticator_short, Icons.Default.Security),
+    DestinationItem(VaultDestination.PASSKEY, Res.string.nav_passkey, Res.string.nav_passkey_short, MonicaIcons.Navigation.passkey),
     DestinationItem(VaultDestination.WALLET, Res.string.nav_card_wallet, Res.string.nav_card_wallet_short, Icons.Default.Wallet),
     DestinationItem(VaultDestination.NOTES, Res.string.nav_notes, Res.string.nav_notes_short, Icons.Default.Note),
     DestinationItem(VaultDestination.GENERATOR, Res.string.nav_generator, Res.string.nav_generator_short, Icons.Default.AutoAwesome),

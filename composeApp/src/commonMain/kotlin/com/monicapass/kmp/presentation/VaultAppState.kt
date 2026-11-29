@@ -4054,7 +4054,7 @@ class VaultAppState(
         val restored = preferences.destinationOrder.mapNotNull { name ->
             runCatching { VaultDestination.valueOf(name) }.getOrNull()
         }.filterNot { it == VaultDestination.SETTINGS }.distinct()
-        visibleDestinations = navigationPolicy.normalizeDestinations(restored)
+        visibleDestinations = navigationPolicy.restoreDestinations(restored, preferences.defaultsVersion)
         val fullOrder = preferences.navigationDestinationOrder.mapNotNull { name -> runCatching { VaultDestination.valueOf(name) }.getOrNull() }
         navigationDestinationOrder = navigationPolicy.normalizeDestinationOrder(fullOrder.ifEmpty { restored })
         autoHideBottomNavWhenSingleTab = preferences.autoHideBottomNavWhenSingleTab
@@ -4074,7 +4074,7 @@ class VaultAppState(
     }
 
     private fun buildUiPreferences(): VaultUiPreferences = VaultUiPreferences(
-        defaultsVersion = 2,
+        defaultsVersion = 3,
         quickSetupCompleted = quickSetupCompleted,
         themeMode = themeMode.name,
         language = language.preferenceValue,
