@@ -481,7 +481,7 @@ private fun PasswordQuickFilters(
                 ) {
                     AggregateFilterChip(
                         selected = aggregateTypeFilter == UiCustomizationPreferences.PASSWORD_CONTENT_CARD_WALLET,
-                        label = "卡包",
+                        label = stringResource(Res.string.migration_wallet_nav_card_wallet),
                         icon = MonicaIcons.Navigation.wallet,
                         onClick = {
                             onAggregateTypeFilterChange(
@@ -513,7 +513,7 @@ private fun PasswordQuickFilters(
                 ) {
                     AggregateFilterChip(
                         selected = aggregateTypeFilter == UiCustomizationPreferences.PASSWORD_CONTENT_NOTE,
-                        label = "笔记",
+                        label = stringResource(Res.string.note_detail_title),
                         icon = MonicaIcons.Navigation.notes,
                         onClick = {
                             onAggregateTypeFilterChange(
@@ -555,7 +555,7 @@ private fun PasswordCategoryQuickFilters(state: VaultAppState) {
                 state.selectedCategory = null
                 state.selectedPasswordSource = PasswordSourceFilter.ALL
             },
-            label = { Text("全部分类") },
+            label = { Text(stringResource(Res.string.kmp_ui_all_categories)) },
             leadingIcon = { Icon(MonicaIcons.Action.folder, contentDescription = null) },
         )
         state.categories.forEach { category ->
@@ -771,13 +771,13 @@ private fun PasswordSupplementalCard(
             if (item.isFavorite) {
                 Icon(
                     MonicaIcons.Action.favorite,
-                    contentDescription = "已收藏",
+                    contentDescription = stringResource(Res.string.kmp_ui_favorited),
                     tint = MaterialTheme.colorScheme.primary,
                 )
             }
             Icon(
                 MonicaIcons.Navigation.forward,
-                contentDescription = "打开",
+                contentDescription = stringResource(Res.string.providers_open),
                 tint = MaterialTheme.colorScheme.onSurfaceVariant,
                 modifier = Modifier.padding(start = 8.dp),
             )

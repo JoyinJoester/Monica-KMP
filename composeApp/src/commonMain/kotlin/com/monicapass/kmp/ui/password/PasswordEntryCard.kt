@@ -93,7 +93,7 @@ fun PasswordEntryCard(
             ) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Text(
-                        text = entry.title.ifBlank { "未命名" },
+                        text = entry.title.ifBlank { stringResource(Res.string.kmp_ui_unnamed) },
                         modifier = Modifier.weight(1f),
                         style = MaterialTheme.typography.titleLarge,
                         fontWeight = FontWeight.Bold,

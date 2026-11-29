@@ -71,22 +71,23 @@ private data class SeedPalettePreset(
     val colors: CustomColorSeeds,
 )
 
-private val BUILT_IN_PRESETS = listOf(
-    SeedPalettePreset("默认", CustomColorSeeds()),
+private val BUILT_IN_PRESETS: List<SeedPalettePreset>
+    @Composable get() = listOf(
+    SeedPalettePreset(stringResource(Res.string.default_color_scheme), CustomColorSeeds()),
     SeedPalettePreset(
-        "海洋蓝",
+        stringResource(Res.string.ocean_blue_scheme),
         CustomColorSeeds(0xFF1565C0L, 0xFF0277BDL, 0xFF26C6DAL, 0xFF4F616EL, 0xFF4A6376L),
     ),
     SeedPalettePreset(
-        "日落橙",
+        stringResource(Res.string.sunset_orange_scheme),
         CustomColorSeeds(0xFFE65100L, 0xFFF57C00L, 0xFFFFA726L, 0xFF6B5D57L, 0xFF7A5F4DL),
     ),
     SeedPalettePreset(
-        "森林绿",
+        stringResource(Res.string.forest_green_scheme),
         CustomColorSeeds(0xFF1B5E20L, 0xFF2E7D32L, 0xFF388E3CL, 0xFF4E6350L, 0xFF506A56L),
     ),
     SeedPalettePreset(
-        "科技紫",
+        stringResource(Res.string.tech_purple_scheme),
         CustomColorSeeds(0xFF4A148CL, 0xFF6A1B9AL, 0xFF8E24AAL, 0xFF5E5870L, 0xFF655A7AL),
     ),
 )
@@ -183,19 +184,19 @@ fun CustomColorSettingsScreen(
             ) {
                 Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     Text(
-                        "分别设置主色、次色、第三色、中性色和中性变体色。",
+                        stringResource(Res.string.kmp_ui_set_the_primary_color_secondary_color_tertiary_color_neutral_color_and_neut),
                         style = MaterialTheme.typography.bodyMedium,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
                     Text(
-                        "Monica 会从每个种子色生成完整 HCT 色阶，并实时预览浅色或深色 Material 角色。",
+                        stringResource(Res.string.kmp_ui_preview_the_light_or_dark_material_palette_generated_from_each_seed_color),
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
                 }
             }
 
-            Text("内置配色", style = MaterialTheme.typography.titleMedium)
+            Text(stringResource(Res.string.kmp_ui_built_in_palettes), style = MaterialTheme.typography.titleMedium)
             Row(
                 modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
                 horizontalArrangement = Arrangement.spacedBy(10.dp),
@@ -214,16 +215,16 @@ fun CustomColorSettingsScreen(
                 }
             }
 
-            Text("种子色", style = MaterialTheme.typography.titleMedium)
-            SeedColorCard("主色", draft.primary) { openPicker(SeedTarget.PRIMARY) }
-            SeedColorCard("次色", draft.secondary) { openPicker(SeedTarget.SECONDARY) }
-            SeedColorCard("第三色", draft.tertiary) { openPicker(SeedTarget.TERTIARY) }
-            SeedColorCard("中性色", draft.neutral) { openPicker(SeedTarget.NEUTRAL) }
-            SeedColorCard("中性变体色", draft.neutralVariant) { openPicker(SeedTarget.NEUTRAL_VARIANT) }
+            Text(stringResource(Res.string.kmp_ui_seed_colors), style = MaterialTheme.typography.titleMedium)
+            SeedColorCard(stringResource(Res.string.kmp_ui_primary_color), draft.primary) { openPicker(SeedTarget.PRIMARY) }
+            SeedColorCard(stringResource(Res.string.kmp_ui_secondary_color), draft.secondary) { openPicker(SeedTarget.SECONDARY) }
+            SeedColorCard(stringResource(Res.string.kmp_ui_tertiary_color), draft.tertiary) { openPicker(SeedTarget.TERTIARY) }
+            SeedColorCard(stringResource(Res.string.neutral_color), draft.neutral) { openPicker(SeedTarget.NEUTRAL) }
+            SeedColorCard(stringResource(Res.string.neutral_variant_color), draft.neutralVariant) { openPicker(SeedTarget.NEUTRAL_VARIANT) }
 
             Text(stringResource(Res.string.qs_live_preview), style = MaterialTheme.typography.titleMedium)
             Text(
-                if (previewDarkTheme) "当前按深色模式预览" else "当前按浅色模式预览",
+                if (previewDarkTheme) stringResource(Res.string.kmp_ui_currently_preview_in_dark_mode) else stringResource(Res.string.kmp_ui_currently_preview_in_light_mode),
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
@@ -326,7 +327,7 @@ private fun CustomPalettePreview(scheme: androidx.compose.material3.ColorScheme)
                     Box(Modifier.size(12.dp).clip(CircleShape).background(scheme.primary))
                     Spacer(Modifier.width(8.dp))
                     Text(
-                        "保险库项目",
+                        stringResource(Res.string.kmp_ui_vault_item),
                         color = scheme.onSurface,
                         style = MaterialTheme.typography.labelLarge,
                         modifier = Modifier.weight(1f),
@@ -343,14 +344,14 @@ private fun CustomPalettePreview(scheme: androidx.compose.material3.ColorScheme)
             }
             Surface(shape = RoundedCornerShape(18.dp), color = scheme.surfaceContainerLow) {
                 Column(Modifier.fillMaxWidth().padding(12.dp)) {
-                    Text("表面、轮廓与操作色", color = scheme.onSurface, style = MaterialTheme.typography.bodyMedium)
+                    Text(stringResource(Res.string.kmp_ui_surface_outline_and_action_colors), color = scheme.onSurface, style = MaterialTheme.typography.bodyMedium)
                     Spacer(Modifier.height(6.dp))
                     Box(Modifier.fillMaxWidth().height(1.dp).background(scheme.outlineVariant))
                     Spacer(Modifier.height(10.dp))
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        PreviewLabel("主要操作", scheme.primary, scheme.onPrimary, Modifier.weight(1f))
+                        PreviewLabel(stringResource(Res.string.kmp_ui_primary_action), scheme.primary, scheme.onPrimary, Modifier.weight(1f))
                         PreviewLabel(
-                            "辅助标签",
+                            stringResource(Res.string.kmp_ui_secondary_label),
                             scheme.secondaryContainer,
                             scheme.onSecondaryContainer,
                             Modifier.weight(1f),
@@ -359,7 +360,7 @@ private fun CustomPalettePreview(scheme: androidx.compose.material3.ColorScheme)
                     Spacer(Modifier.height(10.dp))
                     Surface(shape = RoundedCornerShape(12.dp), color = scheme.tertiaryContainer) {
                         Text(
-                            "第三色容器",
+                            stringResource(Res.string.kmp_ui_tertiary_container),
                             modifier = Modifier.fillMaxWidth().padding(horizontal = 10.dp, vertical = 8.dp),
                             color = scheme.onTertiaryContainer,
                             style = MaterialTheme.typography.bodySmall,
@@ -437,7 +438,7 @@ private fun ColorPickerDialog(
                     modifier = Modifier.fillMaxWidth().height(52.dp),
                 ) {}
 
-                Text("快速色板", style = MaterialTheme.typography.bodyMedium)
+                Text(stringResource(Res.string.kmp_ui_quick_swatch), style = MaterialTheme.typography.bodyMedium)
                 Row(
                     modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
                     horizontalArrangement = Arrangement.spacedBy(8.dp),
@@ -453,7 +454,7 @@ private fun ColorPickerDialog(
                     }
                 }
 
-                Text("十六进制颜色", style = MaterialTheme.typography.bodyMedium)
+                Text(stringResource(Res.string.kmp_ui_hexadecimal_color), style = MaterialTheme.typography.bodyMedium)
                 OutlinedTextField(
                     value = hexText,
                     onValueChange = { input ->
@@ -471,10 +472,10 @@ private fun ColorPickerDialog(
                     modifier = Modifier.fillMaxWidth(),
                 )
                 if (hexError) {
-                    Text("请输入 #RRGGBB 格式的颜色。", color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall)
+                    Text(stringResource(Res.string.kmp_ui_please_enter_the_color_in_rrggbb_format), color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall)
                 }
 
-                Text("色相 ${hue.toInt()}°")
+                Text(stringResource(Res.string.kmp_ui_hue_value, hue.toInt()))
                 Slider(
                     value = hue,
                     onValueChange = {
@@ -483,7 +484,7 @@ private fun ColorPickerDialog(
                     },
                     valueRange = 0f..360f,
                 )
-                Text("饱和度 ${(saturation * 100).toInt()}%")
+                Text(stringResource(Res.string.kmp_ui_saturation_value, (saturation * 100).toInt()))
                 Slider(
                     value = saturation,
                     onValueChange = {
@@ -492,7 +493,7 @@ private fun ColorPickerDialog(
                     },
                     valueRange = 0f..1f,
                 )
-                Text("明度 ${(value * 100).toInt()}%")
+                Text(stringResource(Res.string.kmp_ui_brightness_value, (value * 100).toInt()))
                 Slider(
                     value = value,
                     onValueChange = {

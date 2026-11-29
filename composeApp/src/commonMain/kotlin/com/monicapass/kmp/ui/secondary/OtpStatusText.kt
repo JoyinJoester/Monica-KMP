@@ -18,5 +18,13 @@ internal fun otpUnavailableText(data: VaultAuthenticatorData): String = stringRe
 internal fun localizedOtpValidation(message: String?): String? = when (message) {
     OTP_UNSUPPORTED_ERROR -> stringResource(Res.string.kmp_otp_unsupported)
     OTP_INVALID_ERROR -> stringResource(Res.string.kmp_otp_invalid)
+    "请输入验证器密钥" -> stringResource(Res.string.kmp_ui_please_enter_the_authenticator_key)
+    "密钥不是有效的 Base32 内容" -> stringResource(Res.string.kmp_ui_the_key_is_not_valid_base32)
+    "mOTP PIN 必须是 4 位数字" -> stringResource(Res.string.kmp_ui_motp_pin_must_be_4_digits)
+    "HOTP 计数器必须是非负整数" -> stringResource(Res.string.kmp_ui_hotp_counter_must_be_a_non_negative_integer)
+    "周期必须在 5 到 300 秒之间" -> stringResource(Res.string.kmp_ui_period_must_be_between_5_and_300_seconds)
+    "验证码位数必须在 5 到 8 位之间" -> stringResource(Res.string.kmp_ui_code_must_be_between_5_and_8_digits)
+    "请选择受支持的算法" -> stringResource(Res.string.kmp_ui_please_select_a_supported_algorithm)
+    "请输入验证器名称" -> stringResource(Res.string.kmp_ui_enter_an_authenticator_name)
     else -> message
 }

@@ -84,37 +84,37 @@ internal fun PageCustomizationOverviewContent(
     onOpenIcons: () -> Unit,
 ) {
     Text(
-        text = "自定义页面布局与显示行为。这里的选项会直接写入当前加密保险库。",
+        text = stringResource(Res.string.kmp_ui_customize_page_layout_and_display_behavior_the_options_here_will_write_dire),
         style = MaterialTheme.typography.bodyMedium,
         color = MaterialTheme.colorScheme.onSurfaceVariant,
     )
     CustomizationNavigationCard(
-        title = "密码列表自定义",
-        subtitle = "调整聚合类型、添加菜单顺序和顶部快捷筛选入口",
+        title = stringResource(Res.string.settings_page_password_list_customization),
+        subtitle = stringResource(Res.string.kmp_ui_choose_content_types_add_menu_order_and_quick_filters),
         icon = MonicaIcons.Action.list,
         onClick = onOpenPasswordList,
     )
     CustomizationNavigationCard(
-        title = "密码卡片调整",
-        subtitle = "重做密码卡片的内容、堆叠和分组体验",
+        title = stringResource(Res.string.settings_page_password_card_customization),
+        subtitle = stringResource(Res.string.kmp_ui_customize_password_card_content_stacks_and_groups),
         icon = MonicaIcons.Navigation.passwords,
         onClick = onOpenPasswordCard,
     )
     CustomizationNavigationCard(
-        title = "验证器卡片调整",
-        subtitle = "自定义验证码、进度条和卡片字段顺序",
+        title = stringResource(Res.string.settings_page_authenticator_card_customization),
+        subtitle = stringResource(Res.string.kmp_ui_customize_codes_progress_bars_and_card_field_order),
         icon = MonicaIcons.Navigation.authenticator,
         onClick = onOpenAuthenticatorCard,
     )
     CustomizationNavigationCard(
-        title = "添加密码页面字段定制",
-        subtitle = "选择编辑器字段卡片并管理预设自定义字段",
+        title = stringResource(Res.string.extensions_password_field_customization_title),
+        subtitle = stringResource(Res.string.kmp_ui_choose_editor_sections_and_manage_custom_field_presets),
         icon = MonicaIcons.Field.account,
         onClick = onOpenPasswordFields,
     )
     CustomizationNavigationCard(
-        title = "图标设置",
-        subtitle = "按页面控制密码、验证器和 Passkey 卡片图标",
+        title = stringResource(Res.string.settings_page_icon_settings),
+        subtitle = stringResource(Res.string.kmp_ui_control_password_authenticator_and_passkey_card_icons_by_page),
         icon = MonicaIcons.Action.image,
         onClick = onOpenIcons,
     )
@@ -128,21 +128,21 @@ internal fun PasswordListCustomizationContent(state: VaultAppState) {
     }
 
     Text(
-        text = "自定义密码列表顶部入口和聚合内容；密码项目始终保留为第一个内容类型。",
+        text = stringResource(Res.string.kmp_ui_customize_password_list_top_entries_and_aggregate_content_password_items_al),
         style = MaterialTheme.typography.bodyMedium,
         color = MaterialTheme.colorScheme.onSurfaceVariant,
     )
 
     CustomizationSectionCard(
-        title = "密码页面聚合",
-        subtitle = "启用后，卡包、笔记、验证器和 Passkey 可在密码页统一显示。添加按钮会同步切换为对应菜单。",
+        title = stringResource(Res.string.kmp_ui_combined_password_view),
+        subtitle = stringResource(Res.string.kmp_ui_show_wallet_items_notes_authenticators_and_passkeys_on_the_password_page_th),
     ) {
         PreferenceSwitchRow(
-            title = "聚合显示其他内容",
+            title = stringResource(Res.string.kmp_ui_include_other_item_types),
             subtitle = if (preferences.passwordPageAggregateEnabled) {
-                "已启用；添加按钮使用可展开菜单"
+                stringResource(Res.string.kmp_ui_enabled_the_add_button_opens_a_menu)
             } else {
-                "已关闭；添加按钮直接创建密码"
+                stringResource(Res.string.kmp_ui_disabled_the_add_button_creates_a_password)
             },
             icon = MonicaIcons.Navigation.dashboard,
             checked = preferences.passwordPageAggregateEnabled,
@@ -160,21 +160,21 @@ internal fun PasswordListCustomizationContent(state: VaultAppState) {
     }
 
     CustomizationSectionCard(
-        title = "聚合内容与添加菜单顺序",
-        subtitle = "隐藏的类型不会出现在密码页或添加菜单。上下调整会同步添加菜单；聚合列表仍按类型规则和更新时间排序。",
+        title = stringResource(Res.string.kmp_ui_included_content_and_add_menu_order),
+        subtitle = stringResource(Res.string.kmp_ui_hidden_types_are_excluded_from_the_password_page_and_add_menu_reordering_al),
     ) {
         val enabledTypes = preferences.passwordPageVisibleContentTypes.toSet()
         contentOrder.forEachIndexed { index, type ->
             val locked = type == UiCustomizationPreferences.PASSWORD_CONTENT_PASSWORD
             OrderedVisibilityRow(
                 title = passwordContentTypeLabel(type),
-                subtitle = if (locked) "固定启用并保持首位" else passwordContentTypeDescription(type),
+                subtitle = if (locked) stringResource(Res.string.kmp_ui_always_enabled_and_listed_first) else passwordContentTypeDescription(type),
                 icon = passwordContentTypeIcon(type),
                 visible = locked || type in enabledTypes,
                 orderLabel = if (locked || type in enabledTypes) {
-                    "菜单顺序 ${enabledFieldsInOrder(contentOrder, enabledTypes).indexOf(type) + 1}"
+                    stringResource(Res.string.kmp_ui_menu_position_value, enabledFieldsInOrder(contentOrder, enabledTypes).indexOf(type) + 1)
                 } else {
-                    "隐藏"
+                    stringResource(Res.string.migration_wallet_hide)
                 },
                 locked = locked,
                 canMoveUp = !locked && index > 1,
@@ -222,13 +222,13 @@ internal fun PasswordListCustomizationContent(state: VaultAppState) {
     }
 
     CustomizationSectionCard(
-        title = "快捷筛选",
-        subtitle = "控制密码列表顶部的常用筛选和分类入口。",
+        title = stringResource(Res.string.category_selection_menu_quick_filters),
+        subtitle = stringResource(Res.string.kmp_ui_choose_the_filters_and_category_shortcuts_above_the_password_list),
     ) {
         SettingsControlGroup({
             PreferenceSwitchRow(
-            title = "显示快捷筛选",
-            subtitle = "收藏、2FA、笔记、未分类和本地项目等真实筛选入口",
+            title = stringResource(Res.string.qs_quick_filters),
+            subtitle = stringResource(Res.string.kmp_ui_shortcuts_for_favorites_2fa_notes_uncategorized_and_local_items),
             icon = MonicaIcons.Action.search,
             checked = preferences.passwordListQuickFiltersEnabled,
             onCheckedChange = { enabled ->
@@ -238,8 +238,8 @@ internal fun PasswordListCustomizationContent(state: VaultAppState) {
             },
         )}, {
             PreferenceSwitchRow(
-            title = "显示分类快捷筛选",
-            subtitle = "在密码列表顶部显示已有分类的快捷入口",
+            title = stringResource(Res.string.qs_category_quick_filters),
+            subtitle = stringResource(Res.string.kmp_ui_show_category_shortcuts_above_the_password_list),
             icon = MonicaIcons.Action.folder,
             checked = preferences.passwordListCategoryQuickFiltersEnabled,
             onCheckedChange = { enabled ->
@@ -252,18 +252,18 @@ internal fun PasswordListCustomizationContent(state: VaultAppState) {
     }
 
     UnavailableInfoCard(
-        title = "快捷文件夹与路径栏",
-        detail = "Android 原版依赖其文件夹导航模型。Windows 当前没有等价的可持久化路径层级，因此不提供看似可用的开关。",
+        title = stringResource(Res.string.kmp_ui_shortcut_folder_and_path_bar),
+        detail = stringResource(Res.string.kmp_ui_folder_and_path_navigation_is_currently_available_only_in_the_android_app),
         icon = MonicaIcons.Action.folder,
     )
     UnavailableInfoCard(
-        title = "系统返回进入父目录",
-        detail = "Windows 桌面导航不使用 Android 系统返回手势；此能力在当前平台不可用。",
+        title = stringResource(Res.string.password_list_quick_folder_back),
+        detail = stringResource(Res.string.kmp_ui_windows_desktop_navigation_does_not_use_the_android_system_return_gesture_t),
         icon = MonicaIcons.Navigation.back,
     )
     UnavailableInfoCard(
-        title = "快捷入口",
-        detail = "Android 的“最近打开/经常打开”依赖访问次数与最近访问时间统计；当前 KMP 数据模型尚未记录这些指标，因此不提供无效开关。",
+        title = stringResource(Res.string.kmp_ui_quick_access),
+        detail = stringResource(Res.string.kmp_ui_recently_opened_and_frequently_opened_shortcuts_are_not_yet_available_in_th),
         icon = MonicaIcons.Navigation.home,
     )
 }
@@ -288,8 +288,8 @@ internal fun PasswordCardCustomizationContent(state: VaultAppState) {
     }
 
     CustomizationSectionCard(
-        title = "密码卡片预览",
-        subtitle = "使用与密码列表相同的真实 PasswordEntryCard；点击卡片或收藏按钮可检查交互状态。",
+        title = stringResource(Res.string.kmp_ui_password_card_preview),
+        subtitle = stringResource(Res.string.kmp_ui_preview_the_password_card_click_the_card_or_favorite_button_to_try_its_cont),
         containerEmphasis = true,
     ) {
         PasswordEntryCard(
@@ -304,13 +304,13 @@ internal fun PasswordCardCustomizationContent(state: VaultAppState) {
     }
 
     CustomizationSectionCard(
-        title = "内联验证器",
-        subtitle = "密码绑定验证器后，可直接在密码卡片显示当前验证码。",
+        title = stringResource(Res.string.kmp_ui_inline_authenticator),
+        subtitle = stringResource(Res.string.kmp_ui_after_the_password_is_bound_to_the_authenticator_the_current_code_can_be_di),
     ) {
         SettingsControlGroup({
             PreferenceSwitchRow(
-            title = "显示验证器验证码",
-            subtitle = "仅对已绑定验证器的密码卡片生效",
+            title = stringResource(Res.string.kmp_ui_show_authenticator_code),
+            subtitle = stringResource(Res.string.kmp_ui_only_effective_for_password_cards_bound_to_authenticators),
             icon = MonicaIcons.Navigation.authenticator,
             checked = preferences.passwordCardShowAuthenticator,
             onCheckedChange = { enabled ->
@@ -320,8 +320,8 @@ internal fun PasswordCardCustomizationContent(state: VaultAppState) {
             },
         )}, {
             PreferenceSwitchRow(
-            title = "显示验证码时隐藏其他内容",
-            subtitle = "保留标题和验证码，隐藏用户名与网站字段",
+            title = stringResource(Res.string.kmp_ui_hide_other_content_when_showing_code),
+            subtitle = stringResource(Res.string.kmp_ui_keep_the_title_and_code_hide_the_username_and_website_fields),
             icon = MonicaIcons.Action.visibilityOff,
             checked = preferences.passwordCardHideOtherContentWhenAuthenticator,
             enabled = preferences.passwordCardShowAuthenticator,
@@ -335,13 +335,13 @@ internal fun PasswordCardCustomizationContent(state: VaultAppState) {
     }
 
     CustomizationSectionCard(
-        title = "堆叠卡片模式",
-        subtitle = "控制同一分组中的密码是按需展开还是始终完整显示。",
+        title = stringResource(Res.string.kmp_ui_stacked_card_mode),
+        subtitle = stringResource(Res.string.kmp_ui_controls_whether_passwords_in_the_same_group_are_expanded_on_demand_or_alwa),
     ) {
         SettingsControlGroup({
             ChoiceOptionCard(
-            title = "自动",
-            subtitle = "多个项目时显示堆叠数量，并按当前页面状态展开",
+            title = stringResource(Res.string.kmp_ui_automatic),
+            subtitle = stringResource(Res.string.kmp_ui_when_there_are_multiple_items_the_stacking_quantity_is_displayed_and_expand),
             icon = MonicaIcons.Navigation.dashboard,
             selected = preferences.stackCardMode == UiCustomizationPreferences.STACK_CARD_AUTO,
             onClick = {
@@ -351,8 +351,8 @@ internal fun PasswordCardCustomizationContent(state: VaultAppState) {
             },
         )}, {
             ChoiceOptionCard(
-            title = "始终展开",
-            subtitle = "分组中的每个密码始终显示为独立卡片",
+            title = stringResource(Res.string.stack_mode_expand),
+            subtitle = stringResource(Res.string.kmp_ui_each_password_in_a_group_always_appears_as_a_separate_card),
             icon = MonicaIcons.Action.expandMore,
             selected = preferences.stackCardMode == UiCustomizationPreferences.STACK_CARD_ALWAYS_EXPANDED,
             onClick = {
@@ -365,8 +365,8 @@ internal fun PasswordCardCustomizationContent(state: VaultAppState) {
     }
 
     CustomizationSectionCard(
-        title = "分组方式",
-        subtitle = "选择密码卡片生成堆叠分组键的规则。",
+        title = stringResource(Res.string.kmp_ui_grouping_method),
+        subtitle = stringResource(Res.string.kmp_ui_choose_how_password_cards_are_grouped_into_stacks),
     ) {
         passwordGroupOptions.forEach { option ->
             ChoiceOptionCard(
@@ -384,13 +384,13 @@ internal fun PasswordCardCustomizationContent(state: VaultAppState) {
     }
 
     CustomizationSectionCard(
-        title = "网站匹配规则",
-        subtitle = "严格模式按完整网站匹配；宽松模式允许同一主域名的地址进入同一堆叠。",
+        title = stringResource(Res.string.kmp_ui_website_matching_rules),
+        subtitle = stringResource(Res.string.kmp_ui_strict_mode_matches_complete_websites_loose_mode_allows_addresses_with_the),
     ) {
         SettingsControlGroup({
             ChoiceOptionCard(
-            title = "严格匹配",
-            subtitle = "不同子域名或路径保持分离",
+            title = stringResource(Res.string.kmp_ui_strict_match),
+            subtitle = stringResource(Res.string.kmp_ui_keep_different_subdomains_or_paths_separate),
             icon = MonicaIcons.Field.security,
             selected = preferences.passwordWebsiteStackMatchMode == UiCustomizationPreferences.WEBSITE_MATCH_STRICT,
             onClick = {
@@ -400,8 +400,8 @@ internal fun PasswordCardCustomizationContent(state: VaultAppState) {
             },
         )}, {
             ChoiceOptionCard(
-            title = "宽松匹配",
-            subtitle = "按主域名归并相关网站",
+            title = stringResource(Res.string.kmp_ui_loose_matching),
+            subtitle = stringResource(Res.string.kmp_ui_merge_related_websites_according_to_main_domain_name),
             icon = MonicaIcons.Field.website,
             selected = preferences.passwordWebsiteStackMatchMode == UiCustomizationPreferences.WEBSITE_MATCH_RELAXED,
             onClick = {
@@ -414,8 +414,8 @@ internal fun PasswordCardCustomizationContent(state: VaultAppState) {
     }
 
     CustomizationSectionCard(
-        title = "卡片显示字段",
-        subtitle = "用户名和网站可以独立隐藏，并按上下按钮调整显示顺序。",
+        title = stringResource(Res.string.kmp_ui_card_display_field),
+        subtitle = stringResource(Res.string.kmp_ui_username_and_website_can_be_hidden_independently_and_the_display_order_can),
     ) {
         val enabledFields = preferences.passwordCardDisplayFields.toSet()
         fieldOrder.forEachIndexed { index, field ->
@@ -424,7 +424,7 @@ internal fun PasswordCardCustomizationContent(state: VaultAppState) {
                 subtitle = passwordCardFieldDescription(field),
                 icon = passwordCardFieldIcon(field),
                 visible = field in enabledFields,
-                orderLabel = if (field in enabledFields) "顺序 ${enabledFieldsInOrder(fieldOrder, enabledFields).indexOf(field) + 1}" else "隐藏",
+                orderLabel = if (field in enabledFields) stringResource(Res.string.kmp_ui_sequence_value, enabledFieldsInOrder(fieldOrder, enabledFields).indexOf(field) + 1) else stringResource(Res.string.migration_wallet_hide),
                 canMoveUp = index > 0,
                 canMoveDown = index < fieldOrder.lastIndex,
                 onVisibleChange = { visible ->
@@ -462,21 +462,21 @@ internal fun AuthenticatorCardCustomizationContent(state: VaultAppState) {
     }
 
     CustomizationSectionCard(
-        title = "验证器卡片预览",
-        subtitle = "预览会即时反映验证码隐藏、字段、图标和进度条设置。",
+        title = stringResource(Res.string.kmp_ui_authenticator_card_preview),
+        subtitle = stringResource(Res.string.kmp_ui_the_preview_instantly_reflects_code_hiding_field_icon_and_progress_bar_sett),
         containerEmphasis = true,
     ) {
         AuthenticatorSettingsPreview(preferences)
     }
 
     CustomizationSectionCard(
-        title = "验证器设置",
-        subtitle = "这些设置直接用于 Windows 验证器列表。",
+        title = stringResource(Res.string.validator_settings_section),
+        subtitle = stringResource(Res.string.kmp_ui_these_settings_are_used_directly_in_the_windows_authenticator_list),
     ) {
         SettingsControlGroup({
             PreferenceSwitchRow(
-            title = "默认隐藏验证码",
-            subtitle = "进入页面时先显示遮罩，用户主动操作后再查看验证码",
+            title = stringResource(Res.string.authenticator_card_hide_code_title),
+            subtitle = stringResource(Res.string.kmp_ui_hide_codes_until_you_choose_to_reveal_them),
             icon = MonicaIcons.Action.visibilityOff,
             checked = preferences.authenticatorCardHideCodeByDefault,
             onCheckedChange = { enabled ->
@@ -486,8 +486,8 @@ internal fun AuthenticatorCardCustomizationContent(state: VaultAppState) {
             },
         )}, {
             PreferenceSwitchRow(
-            title = "统一进度条",
-            subtitle = "为 TOTP 卡片显示统一的到期进度指示",
+            title = stringResource(Res.string.unified_progress_bar_title),
+            subtitle = stringResource(Res.string.kmp_ui_display_unified_expiration_progress_indication_for_totp_cards),
             icon = MonicaIcons.Action.history,
             checked = preferences.validatorUnifiedProgressBar == UiCustomizationPreferences.UNIFIED_PROGRESS_ENABLED,
             onCheckedChange = { enabled ->
@@ -503,8 +503,8 @@ internal fun AuthenticatorCardCustomizationContent(state: VaultAppState) {
             },
         )}, {
             PreferenceSwitchRow(
-            title = "平滑进度",
-            subtitle = "统一进度条和卡片独立进度都会连续更新；关闭后按整秒更新",
+            title = stringResource(Res.string.kmp_ui_smooth_progress),
+            subtitle = stringResource(Res.string.kmp_ui_both_the_unified_progress_bar_and_the_card_independent_progress_will_be_upd),
             icon = MonicaIcons.Action.refresh,
             checked = preferences.validatorSmoothProgress,
             onCheckedChange = { enabled ->
@@ -514,8 +514,8 @@ internal fun AuthenticatorCardCustomizationContent(state: VaultAppState) {
             },
         )}, {
             PreferenceSwitchRow(
-            title = "临近过期时复制下一组验证码",
-            subtitle = "当前周期剩余 5 秒内复制 TOTP 时，直接写入下一周期验证码",
+            title = stringResource(Res.string.kmp_ui_copy_the_next_set_of_codes_when_expiration_is_approaching),
+            subtitle = stringResource(Res.string.kmp_ui_when_copying_totp_within_the_remaining_5_seconds_of_the_current_cycle_direc),
             icon = MonicaIcons.Action.copy,
             checked = preferences.copyNextCodeWhenExpiring,
             onCheckedChange = { enabled ->
@@ -528,13 +528,13 @@ internal fun AuthenticatorCardCustomizationContent(state: VaultAppState) {
     }
 
     CustomizationSectionCard(
-        title = "进度条样式",
-        subtitle = "样式会应用到验证器卡片的到期进度。",
+        title = stringResource(Res.string.kmp_ui_progress_bar_style),
+        subtitle = stringResource(Res.string.kmp_ui_the_style_will_be_applied_to_the_expiration_progress_of_the_authenticator_c),
     ) {
         SettingsControlGroup({
             ChoiceOptionCard(
-            title = "线性",
-            subtitle = "使用连续水平进度条",
+            title = stringResource(Res.string.progress_bar_style_linear),
+            subtitle = stringResource(Res.string.kmp_ui_use_a_continuous_horizontal_progress_bar),
             icon = MonicaIcons.Action.list,
             selected = preferences.validatorProgressBarStyle == UiCustomizationPreferences.PROGRESS_STYLE_LINEAR,
             onClick = {
@@ -544,8 +544,8 @@ internal fun AuthenticatorCardCustomizationContent(state: VaultAppState) {
             },
         )}, {
             ChoiceOptionCard(
-            title = "波浪",
-            subtitle = "使用连续波形曲线表现剩余时间",
+            title = stringResource(Res.string.progress_bar_style_wave),
+            subtitle = stringResource(Res.string.kmp_ui_use_continuous_waveform_curve_to_express_remaining_time),
             icon = MonicaIcons.Action.more,
             selected = preferences.validatorProgressBarStyle == UiCustomizationPreferences.PROGRESS_STYLE_WAVE,
             onClick = {
@@ -558,8 +558,8 @@ internal fun AuthenticatorCardCustomizationContent(state: VaultAppState) {
     }
 
     CustomizationSectionCard(
-        title = "卡片显示字段",
-        subtitle = "发行者和账户名可以独立隐藏，并调整显示顺序。",
+        title = stringResource(Res.string.kmp_ui_card_display_field),
+        subtitle = stringResource(Res.string.kmp_ui_the_issuer_and_account_name_can_be_hidden_independently_and_the_display_ord),
     ) {
         val enabledFields = preferences.authenticatorCardDisplayFields.toSet()
         fieldOrder.forEachIndexed { index, field ->
@@ -568,7 +568,7 @@ internal fun AuthenticatorCardCustomizationContent(state: VaultAppState) {
                 subtitle = authenticatorCardFieldDescription(field),
                 icon = authenticatorCardFieldIcon(field),
                 visible = field in enabledFields,
-                orderLabel = if (field in enabledFields) "顺序 ${enabledFieldsInOrder(fieldOrder, enabledFields).indexOf(field) + 1}" else "隐藏",
+                orderLabel = if (field in enabledFields) stringResource(Res.string.kmp_ui_sequence_value, enabledFieldsInOrder(fieldOrder, enabledFields).indexOf(field) + 1) else stringResource(Res.string.migration_wallet_hide),
                 canMoveUp = index > 0,
                 canMoveDown = index < fieldOrder.lastIndex,
                 onVisibleChange = { visible ->
@@ -604,8 +604,8 @@ internal fun AuthenticatorCardCustomizationContent(state: VaultAppState) {
     }
 
     UnavailableInfoCard(
-        title = "验证器震动",
-        detail = "Android 原版可在验证码刷新时触发设备震动。Windows 桌面没有对应的触觉反馈通道，此项明确不可用。",
+        title = stringResource(Res.string.validator_vibration),
+        detail = stringResource(Res.string.kmp_ui_the_original_version_of_android_can_trigger_the_device_to_vibrate_when_the),
         icon = MonicaIcons.Navigation.authenticator,
     )
 }
@@ -621,61 +621,61 @@ internal fun PasswordFieldCustomizationContent(state: VaultAppState) {
     var showClearConfirmation by remember { mutableStateOf(false) }
 
     Text(
-        text = "选择添加或编辑密码时显示的字段卡片。关闭卡片不会删除已保存的数据。",
+        text = stringResource(Res.string.kmp_ui_select_the_field_card_that_displays_when_adding_or_editing_a_password_closi),
         style = MaterialTheme.typography.bodyMedium,
         color = MaterialTheme.colorScheme.onSurfaceVariant,
     )
 
     CustomizationSectionCard(
-        title = "字段卡片",
-        subtitle = "包含用户名与账户分离，以及六组可配置字段卡片。",
+        title = stringResource(Res.string.kmp_ui_field_card),
+        subtitle = stringResource(Res.string.kmp_ui_contains_separation_of_username_and_account_and_six_sets_of_configurable_fi),
     ) {
         SettingsControlGroup({
             PreferenceSwitchRow(
-            title = "区分用户名与账户",
-            subtitle = "将登录用户名和账户标识作为独立输入处理",
+            title = stringResource(Res.string.kmp_ui_distinguish_between_username_and_account),
+            subtitle = stringResource(Res.string.kmp_ui_treat_login_username_and_account_id_as_separate_inputs),
             icon = MonicaIcons.Field.account,
             checked = preferences.separateUsernameAccountEnabled,
             onCheckedChange = { state.updateUiCustomizationPreferences(preferences.copy(separateUsernameAccountEnabled = it)) },
         )}, {
             PreferenceSwitchRow(
-            title = "密码安全验证",
-            subtitle = "显示可绑定到密码条目的 TOTP 验证器密钥",
+            title = stringResource(Res.string.kmp_ui_password_security_verification),
+            subtitle = stringResource(Res.string.kmp_ui_displays_the_totp_authenticator_key_that_can_be_bound_to_a_password_entry),
             icon = MonicaIcons.Field.security,
             checked = preferences.passwordFieldSecurityVerification,
             onCheckedChange = { state.updateUiCustomizationPreferences(preferences.copy(passwordFieldSecurityVerification = it)) },
         )}, {
             PreferenceSwitchRow(
-            title = "分类与备注",
-            subtitle = "显示分类选择、标签和备注字段",
+            title = stringResource(Res.string.section_category_notes),
+            subtitle = stringResource(Res.string.kmp_ui_show_category_selection_label_and_note_fields),
             icon = MonicaIcons.Field.notes,
             checked = preferences.passwordFieldCategoryAndNotes,
             onCheckedChange = { state.updateUiCustomizationPreferences(preferences.copy(passwordFieldCategoryAndNotes = it)) },
         )}, {
             PreferenceSwitchRow(
-            title = "应用绑定",
-            subtitle = "显示关联应用、包名和自动填充绑定",
+            title = stringResource(Res.string.kmp_ui_application_binding),
+            subtitle = stringResource(Res.string.kmp_ui_display_associated_applications_package_names_and_autofill_bindings),
             icon = MonicaIcons.Action.link,
             checked = preferences.passwordFieldAppBinding,
             onCheckedChange = { state.updateUiCustomizationPreferences(preferences.copy(passwordFieldAppBinding = it)) },
         )}, {
             PreferenceSwitchRow(
-            title = "个人信息",
-            subtitle = "显示邮箱和电话号码字段",
+            title = stringResource(Res.string.personal_info),
+            subtitle = stringResource(Res.string.kmp_ui_show_email_and_phone_number_fields),
             icon = MonicaIcons.Field.account,
             checked = preferences.passwordFieldPersonalInfo,
             onCheckedChange = { state.updateUiCustomizationPreferences(preferences.copy(passwordFieldPersonalInfo = it)) },
         )}, {
             PreferenceSwitchRow(
-            title = "地址信息",
-            subtitle = "显示街道、城市、地区、邮编和国家字段",
+            title = stringResource(Res.string.address_info),
+            subtitle = stringResource(Res.string.kmp_ui_show_street_city_region_zip_code_and_country_fields),
             icon = MonicaIcons.Navigation.home,
             checked = preferences.passwordFieldAddressInfo,
             onCheckedChange = { state.updateUiCustomizationPreferences(preferences.copy(passwordFieldAddressInfo = it)) },
         )}, {
             PreferenceSwitchRow(
-            title = "支付信息",
-            subtitle = "显示卡号、持卡人、有效期和安全码字段",
+            title = stringResource(Res.string.payment_info),
+            subtitle = stringResource(Res.string.kmp_ui_display_card_number_cardholder_expiration_date_and_security_code_fields),
             icon = MonicaIcons.Navigation.wallet,
             checked = preferences.passwordFieldPaymentInfo,
             onCheckedChange = { state.updateUiCustomizationPreferences(preferences.copy(passwordFieldPaymentInfo = it)) },
@@ -693,7 +693,7 @@ internal fun PasswordFieldCustomizationContent(state: VaultAppState) {
         ) {
             Icon(MonicaIcons.Action.refresh, contentDescription = null)
             Spacer(Modifier.width(8.dp))
-            Text("重置字段卡片")
+            Text(stringResource(Res.string.kmp_ui_reset_field_card))
         }
         OutlinedButton(
             onClick = { showClearConfirmation = true },
@@ -702,17 +702,17 @@ internal fun PasswordFieldCustomizationContent(state: VaultAppState) {
         ) {
             Icon(MonicaIcons.Action.delete, contentDescription = null)
             Spacer(Modifier.width(8.dp))
-            Text("清空预设")
+            Text(stringResource(Res.string.kmp_ui_clear_preset))
         }
     }
 
     CustomizationSectionCard(
-        title = "预设自定义字段",
-        subtitle = "预设会出现在密码编辑器中；字段名不能为空。敏感字段按密码方式展示。",
+        title = stringResource(Res.string.password_field_customization_preset_section_title),
+        subtitle = stringResource(Res.string.kmp_ui_presets_will_appear_in_the_password_editor_field_names_cannot_be_empty_sens),
     ) {
         if (preferences.presetCustomFields.isEmpty()) {
             Text(
-                text = "暂无预设字段",
+                text = stringResource(Res.string.password_field_customization_no_preset_fields),
                 modifier = Modifier.fillMaxWidth().padding(vertical = 16.dp),
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
@@ -765,9 +765,9 @@ internal fun PasswordFieldCustomizationContent(state: VaultAppState) {
 
     deletePreset?.let { preset ->
         ConfirmationDialog(
-            title = "删除预设字段",
-            detail = "确定删除“${preset.fieldName}”吗？已有密码中的自定义字段数据不会被删除。",
-            confirmLabel = "删除",
+            title = stringResource(Res.string.password_field_customization_delete_preset_title),
+            detail = stringResource(Res.string.kmp_ui_are_you_sure_to_delete_value_custom_field_data_in_existing_passwords_will_n, preset.fieldName),
+            confirmLabel = stringResource(Res.string.migration_notes_delete),
             destructive = true,
             onDismiss = { deletePreset = null },
             onConfirm = {
@@ -781,9 +781,9 @@ internal fun PasswordFieldCustomizationContent(state: VaultAppState) {
 
     if (showResetConfirmation) {
         ConfirmationDialog(
-            title = "重置字段卡片",
-            detail = "恢复六组标准字段卡片的默认显示状态；“区分用户名与账户”和预设自定义字段会保留。",
-            confirmLabel = "重置",
+            title = stringResource(Res.string.kmp_ui_reset_field_card),
+            detail = stringResource(Res.string.kmp_ui_restore_the_default_display_state_of_six_groups_of_standard_field_cards_dis),
+            confirmLabel = stringResource(Res.string.migration_wallet_card_face_crop_reset),
             onDismiss = { showResetConfirmation = false },
             onConfirm = {
                 state.updateUiCustomizationPreferences(
@@ -803,9 +803,9 @@ internal fun PasswordFieldCustomizationContent(state: VaultAppState) {
 
     if (showClearConfirmation) {
         ConfirmationDialog(
-            title = "清空全部预设",
-            detail = "这会移除密码编辑器中的全部预设模板，但不会删除已有密码保存的数据。",
-            confirmLabel = "清空",
+            title = stringResource(Res.string.kmp_ui_clear_all_presets),
+            detail = stringResource(Res.string.kmp_ui_this_will_remove_all_preset_templates_in_the_password_editor_but_will_not_d),
+            confirmLabel = stringResource(Res.string.steam_mafile_export_clear),
             destructive = true,
             onDismiss = { showClearConfirmation = false },
             onConfirm = {
@@ -821,18 +821,18 @@ internal fun IconSettingsContent(state: VaultAppState) {
     val preferences = state.uiCustomizationPreferences
 
     Text(
-        text = "统一控制密码、验证器和 Passkey 卡片的图标占位与首字母回退。页面开关只在总开关启用时生效。",
+        text = stringResource(Res.string.kmp_ui_unified_control_over_the_icon_placement_and_initial_letter_fallback_of_pass),
         style = MaterialTheme.typography.bodyMedium,
         color = MaterialTheme.colorScheme.onSurfaceVariant,
     )
 
     CustomizationSectionCard(
-        title = "总开关",
-        subtitle = "关闭后所有支持的卡片都不显示图标，页面级选择会保留。",
+        title = stringResource(Res.string.kmp_ui_main_switch),
+        subtitle = stringResource(Res.string.kmp_ui_all_supported_cards_will_not_display_icons_when_turned_off_and_page_level_s),
     ) {
         PreferenceSwitchRow(
-            title = "在卡片中显示图标",
-            subtitle = "密码、验证器和 Passkey 页的统一图标开关",
+            title = stringResource(Res.string.kmp_ui_show_icon_in_card),
+            subtitle = stringResource(Res.string.kmp_ui_unified_icon_switch_for_password_authenticator_and_passkey_pages),
             icon = MonicaIcons.Action.image,
             checked = preferences.iconCardsEnabled,
             onCheckedChange = { enabled ->
@@ -842,13 +842,13 @@ internal fun IconSettingsContent(state: VaultAppState) {
     }
 
     CustomizationSectionCard(
-        title = "按页面显示",
-        subtitle = "分别控制各页面卡片图标；关闭总开关时暂不生效。",
+        title = stringResource(Res.string.kmp_ui_display_by_page),
+        subtitle = stringResource(Res.string.kmp_ui_control_the_card_icons_on_each_page_separately_it_will_not_take_effect_when),
     ) {
         SettingsControlGroup({
             PreferenceSwitchRow(
-            title = "密码页面",
-            subtitle = "密码卡片的类型矢量图标或标题首字母",
+            title = stringResource(Res.string.icon_settings_password_page_title),
+            subtitle = stringResource(Res.string.kmp_ui_password_card_type_vector_icon_or_title_initials),
             icon = MonicaIcons.Navigation.passwords,
             checked = preferences.passwordPageIconEnabled,
             enabled = preferences.iconCardsEnabled,
@@ -857,8 +857,8 @@ internal fun IconSettingsContent(state: VaultAppState) {
             },
         )}, {
             PreferenceSwitchRow(
-            title = "验证器页面",
-            subtitle = "验证器卡片的类型矢量图标或发行者首字母",
+            title = stringResource(Res.string.icon_settings_authenticator_page_title),
+            subtitle = stringResource(Res.string.kmp_ui_authenticator_card_type_vector_icon_or_issuer_initials),
             icon = MonicaIcons.Navigation.authenticator,
             checked = preferences.authenticatorPageIconEnabled,
             enabled = preferences.iconCardsEnabled,
@@ -867,8 +867,8 @@ internal fun IconSettingsContent(state: VaultAppState) {
             },
         )}, {
             PreferenceSwitchRow(
-            title = "Passkey 页面",
-            subtitle = "Passkey 卡片的依赖方占位图标或首字母",
+            title = stringResource(Res.string.icon_settings_passkey_page_title),
+            subtitle = stringResource(Res.string.kmp_ui_passkey_card_s_relying_party_placeholder_icon_or_initials),
             icon = MonicaIcons.Navigation.passkey,
             checked = preferences.passkeyPageIconEnabled,
             enabled = preferences.iconCardsEnabled,
@@ -880,8 +880,8 @@ internal fun IconSettingsContent(state: VaultAppState) {
     }
 
     CustomizationSectionCard(
-        title = "未匹配图标处理",
-        subtitle = "当项目没有网站图标、上传图标或内置品牌图标时使用。",
+        title = stringResource(Res.string.kmp_ui_unmatched_icon_processing),
+        subtitle = stringResource(Res.string.kmp_ui_used_when_the_item_does_not_have_a_website_icon_upload_icon_or_built_in_bra),
     ) {
         unmatchedIconOptions.forEach { option ->
             ChoiceOptionCard(
@@ -900,10 +900,10 @@ internal fun IconSettingsContent(state: VaultAppState) {
     }
 
     UnavailableInfoCard(
-        title = "当前图标来源限制",
-        detail = "Windows 当前只渲染内置类型矢量图标和首字母；Android 上传图片、favicon 与 Passkey 远程图标尚未接入跨平台图像解码，因此不会把通用占位图声称为真实品牌图标。",
+        title = stringResource(Res.string.kmp_ui_current_icon_source_restrictions),
+        detail = stringResource(Res.string.kmp_ui_this_version_displays_built_in_icons_and_initials_uploaded_images_website_i),
         icon = MonicaIcons.Field.source,
-        unavailableLabel = "真实图片尚未接入",
+        unavailableLabel = stringResource(Res.string.kmp_ui_custom_images_are_not_yet_available),
     )
 }
 
@@ -917,34 +917,34 @@ internal fun ExtensionsSettingsContent(
     val preferences = state.uiCustomizationPreferences
 
     Text(
-        text = "扩展功能沿用 Android 原版分区；Windows 只展示已接入的真实行为。",
+        text = stringResource(Res.string.kmp_ui_configure_additional_display_security_and_authenticator_options),
         style = MaterialTheme.typography.bodyMedium,
         color = MaterialTheme.colorScheme.onSurfaceVariant,
     )
 
-    CustomizationSectionCard(title = "快速初始化") {
+    CustomizationSectionCard(title = stringResource(Res.string.quick_init_section_title)) {
         UnavailableCapabilityRow(
-            title = "重新运行快速初始化",
-            detail = "KMP 当前没有可安全回滚的初始化向导；页面定制、导航和安全设置可在对应页面逐项修改。",
+            title = stringResource(Res.string.kmp_ui_rerun_quick_initialization),
+            detail = stringResource(Res.string.kmp_ui_to_change_your_setup_edit_page_customization_navigation_and_security_settin),
             icon = MonicaIcons.Navigation.settings,
         )
     }
 
-    CustomizationSectionCard(title = "安全设置") {
+    CustomizationSectionCard(title = stringResource(Res.string.qs_step_security_title)) {
         SettingsActionRow(
-            title = "剪贴板自动清除",
+            title = stringResource(Res.string.kmp_ui_automatically_clear_clipboard),
             subtitle = clipboardClearSummary(state.clipboardClearSeconds),
             icon = MonicaIcons.Action.copy,
-            actionLabel = "设置",
+            actionLabel = stringResource(Res.string.migration_notes_nav_settings),
             onClick = onClipboardClick,
         )
     }
 
-    CustomizationSectionCard(title = "显示选项") {
+    CustomizationSectionCard(title = stringResource(Res.string.kmp_ui_display_options)) {
         SettingsControlGroup({
             ChoiceOptionCard(
-            title = "显示全部",
-            subtitle = "标题、用户名和网站",
+            title = stringResource(Res.string.kmp_ui_show_all),
+            subtitle = stringResource(Res.string.kmp_ui_title_username_and_website),
             icon = MonicaIcons.Action.list,
             selected = preferences.passwordCardDisplayMode == UiCustomizationPreferences.PASSWORD_CARD_SHOW_ALL,
             onClick = {
@@ -954,8 +954,8 @@ internal fun ExtensionsSettingsContent(
             },
         )}, {
             ChoiceOptionCard(
-            title = "标题和用户名",
-            subtitle = "隐藏网站字段",
+            title = stringResource(Res.string.kmp_ui_title_and_username),
+            subtitle = stringResource(Res.string.kmp_ui_hide_website_fields),
             icon = MonicaIcons.Field.account,
             selected = preferences.passwordCardDisplayMode == UiCustomizationPreferences.PASSWORD_CARD_TITLE_USERNAME,
             onClick = {
@@ -965,8 +965,8 @@ internal fun ExtensionsSettingsContent(
             },
         )}, {
             ChoiceOptionCard(
-            title = "仅标题",
-            subtitle = "隐藏用户名和网站字段",
+            title = stringResource(Res.string.kmp_ui_title_only),
+            subtitle = stringResource(Res.string.kmp_ui_hide_username_and_website_fields),
             icon = MonicaIcons.Navigation.passwords,
             selected = preferences.passwordCardDisplayMode == UiCustomizationPreferences.PASSWORD_CARD_TITLE_ONLY,
             onClick = {
@@ -977,16 +977,16 @@ internal fun ExtensionsSettingsContent(
         )
         })
         SettingsActionRow(
-            title = "完整卡片调整",
-            subtitle = "当前：${passwordCardModeLabel(preferences.passwordCardDisplayMode)} · 设置字段顺序、验证器和堆叠规则",
+            title = stringResource(Res.string.kmp_ui_more_card_settings),
+            subtitle = stringResource(Res.string.kmp_ui_current_value_set_field_order_authenticators_and_stacking_rules, passwordCardModeLabel(preferences.passwordCardDisplayMode)),
             icon = MonicaIcons.Navigation.passwords,
-            actionLabel = "调整",
+            actionLabel = stringResource(Res.string.kmp_ui_customize),
             onClick = onOpenPasswordCard,
         )
         SettingsControlGroup({
             PreferenceSwitchRow(
-            title = "智能去重",
-            subtitle = "仅在无搜索的全部来源视图合并等价副本；依次优先信息完整、已收藏、Conflict/非本地来源及更新时间较新的项目",
+            title = stringResource(Res.string.smart_deduplication),
+            subtitle = stringResource(Res.string.kmp_ui_only_merge_equivalent_copies_in_the_all_source_view_without_search_prioriti),
             icon = MonicaIcons.Navigation.dashboard,
             checked = preferences.smartDeduplicationEnabled,
             onCheckedChange = { enabled ->
@@ -996,8 +996,8 @@ internal fun ExtensionsSettingsContent(
             },
         )}, {
             PreferenceSwitchRow(
-            title = "密码详情安全分析",
-            subtitle = "在密码详情中显示弱密码、重复使用和不安全网站检查",
+            title = stringResource(Res.string.password_detail_security_analysis_title),
+            subtitle = stringResource(Res.string.kmp_ui_show_weak_passwords_reuse_and_unsafe_website_checks_in_password_details),
             icon = MonicaIcons.Field.security,
             checked = preferences.passwordDetailSecurityAnalysisEnabled,
             onCheckedChange = { enabled ->
@@ -1008,31 +1008,31 @@ internal fun ExtensionsSettingsContent(
         )
         })
         UnavailableCapabilityRow(
-            title = "滑动选择模式",
-            detail = "依赖 Android 触屏滑动手势；Windows 使用鼠标、键盘和显式选择控件。",
+            title = stringResource(Res.string.kmp_ui_slide_selection_mode),
+            detail = stringResource(Res.string.kmp_ui_relies_on_android_touchscreen_swipe_gestures_windows_uses_mouse_keyboard_an),
             icon = MonicaIcons.Action.list,
         )
     }
 
-    CustomizationSectionCard(title = "Steam 设置") {
+    CustomizationSectionCard(title = stringResource(Res.string.kmp_ui_steam_settings)) {
         UnavailableCapabilityRow(
-            title = "Steam 迷你资料背景",
-            detail = "Android 原版依赖移动端 Steam 资料展示和网络会话；Windows 后端尚未接入，不能伪装为已生效。",
+            title = stringResource(Res.string.kmp_ui_steam_mini_profile_background),
+            detail = stringResource(Res.string.kmp_ui_steam_mini_profile_backgrounds_are_not_yet_available_on_windows),
             icon = MonicaIcons.Navigation.steam,
         )
     }
 
-    CustomizationSectionCard(title = "验证器设置") {
+    CustomizationSectionCard(title = stringResource(Res.string.validator_settings_section)) {
         SettingsActionRow(
-            title = "验证器卡片显示",
-            subtitle = "验证码、字段和进度条设置",
+            title = stringResource(Res.string.kmp_ui_authenticator_card_display),
+            subtitle = stringResource(Res.string.kmp_ui_code_field_and_progress_bar_settings),
             icon = MonicaIcons.Navigation.authenticator,
-            actionLabel = "调整",
+            actionLabel = stringResource(Res.string.kmp_ui_customize),
             onClick = onOpenAuthenticatorCard,
         )
         PreferenceSwitchRow(
-            title = "临近过期时复制下一组验证码",
-            subtitle = "当前周期剩余 5 秒内复制 TOTP 时，直接写入下一周期验证码",
+            title = stringResource(Res.string.kmp_ui_copy_the_next_set_of_codes_when_expiration_is_approaching),
+            subtitle = stringResource(Res.string.kmp_ui_when_copying_totp_within_the_remaining_5_seconds_of_the_current_cycle_direc),
             icon = MonicaIcons.Action.copy,
             checked = preferences.copyNextCodeWhenExpiring,
             onCheckedChange = { enabled ->
@@ -1042,22 +1042,22 @@ internal fun ExtensionsSettingsContent(
             },
         )
         UnavailableCapabilityRow(
-            title = "验证器震动",
-            detail = "Windows 桌面没有 Android 设备震动通道，当前不可用。",
+            title = stringResource(Res.string.validator_vibration),
+            detail = stringResource(Res.string.kmp_ui_the_windows_desktop_does_not_have_a_vibration_channel_for_android_devices_a),
             icon = MonicaIcons.Navigation.authenticator,
         )
     }
 
     UnavailableInfoCard(
-        title = "Windows 平台能力",
+        title = stringResource(Res.string.kmp_ui_windows_platform_capabilities),
         detail = buildString {
-            append("本页真实可用：加密持久化设置、剪贴板定时清除、密码显示策略和验证器复制策略。")
-            append(" 浏览器桥接")
-            append(if (state.browserBridgeCapability.available) "已连接。" else "当前未连接。")
-            append(" 移动端手势、震动与 Steam 背景保持明确不可用。")
+            append(stringResource(Res.string.kmp_ui_this_page_is_actually_available_encryption_persistence_settings_clipboard_s))
+            append(stringResource(Res.string.kmp_ui_browser_bridge))
+            append(if (state.browserBridgeCapability.available) stringResource(Res.string.kmp_ui_connected) else stringResource(Res.string.kmp_ui_not_currently_connected))
+            append(stringResource(Res.string.kmp_ui_mobile_gestures_vibration_and_steam_backgrounds_are_unavailable))
         },
         icon = MonicaIcons.Navigation.settings,
-        unavailableLabel = "平台说明",
+        unavailableLabel = stringResource(Res.string.kmp_ui_platform_description),
     )
 }
 
@@ -1210,21 +1210,22 @@ private fun OrderedVisibilityRow(
                 enabled = canMoveUp,
                 modifier = Modifier.size(48.dp),
             ) {
-                Icon(MonicaIcons.Action.expandLess, contentDescription = "$title 上移")
+                Icon(MonicaIcons.Action.expandLess, contentDescription = stringResource(Res.string.kmp_ui_value_move_up, title))
             }
             IconButton(
                 onClick = onMoveDown,
                 enabled = canMoveDown,
                 modifier = Modifier.size(48.dp),
             ) {
-                Icon(MonicaIcons.Action.expandMore, contentDescription = "$title 下移")
+                Icon(MonicaIcons.Action.expandMore, contentDescription = stringResource(Res.string.kmp_ui_value_move_down, title))
             }
+            val visibilityDescription = if (locked) stringResource(Res.string.kmp_ui_value_fixed_enabled, title) else stringResource(Res.string.kmp_ui_value_display_switch, title)
             Switch(
                 checked = visible,
                 onCheckedChange = onVisibleChange,
                 enabled = !locked,
                 modifier = Modifier.sizeIn(minWidth = 48.dp, minHeight = 48.dp).semantics {
-                    contentDescription = if (locked) "$title 固定启用" else "$title 显示开关"
+                    contentDescription = visibilityDescription
                 },
             )
         }
@@ -1240,9 +1241,10 @@ private fun ChoiceOptionCard(
     onClick: () -> Unit,
     enabled: Boolean = true,
 ) {
+    val choiceDescription = stringResource(Res.string.kmp_ui_value_value_value, title, subtitle, if (selected) stringResource(Res.string.local_settings_selected) else stringResource(Res.string.sso_ref_entry_none))
     SettingsControlRow(icon, title, subtitle, onClick = onClick, enabled = enabled, selected = selected,
         modifier = Modifier.heightIn(min = 64.dp).semantics {
-            contentDescription = "$title，$subtitle，${if (selected) "已选择" else "未选择"}"
+            contentDescription = choiceDescription
         })
 }
 
@@ -1286,7 +1288,7 @@ private fun UnavailableInfoCard(
     title: String,
     detail: String,
     icon: ImageVector,
-    unavailableLabel: String = "Windows 不可用",
+    unavailableLabel: String = stringResource(Res.string.kmp_ui_unavailable_on_windows),
 ) {
     Card(
         modifier = Modifier.fillMaxWidth(),
@@ -1327,7 +1329,7 @@ private fun UnavailableCapabilityRow(
             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
                 Text(title, style = MaterialTheme.typography.bodyLarge)
                 Text(detail, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                Text("Windows 不可用", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.tertiary)
+                Text(stringResource(Res.string.kmp_ui_unavailable_on_windows), style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.tertiary)
             }
         }
     }
@@ -1363,7 +1365,7 @@ private fun AuthenticatorSettingsPreview(preferences: UiCustomizationPreferences
                             if (preferences.unmatchedIconHandlingStrategy == UiCustomizationPreferences.UNMATCHED_INITIAL) {
                                 Text("G", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
                             } else {
-                                Icon(MonicaIcons.Navigation.authenticator, contentDescription = "GitHub 验证器图标")
+                                Icon(MonicaIcons.Navigation.authenticator, contentDescription = stringResource(Res.string.kmp_ui_github_authenticator_icon))
                             }
                         }
                     }
@@ -1373,8 +1375,8 @@ private fun AuthenticatorSettingsPreview(preferences: UiCustomizationPreferences
                     preferences.authenticatorCardDisplayFields.forEach { field ->
                         Text(
                             text = when (field) {
-                                UiCustomizationPreferences.AUTHENTICATOR_FIELD_ISSUER -> "发行者：GitHub"
-                                UiCustomizationPreferences.AUTHENTICATOR_FIELD_ACCOUNT_NAME -> "账户：joyins@example.com"
+                                UiCustomizationPreferences.AUTHENTICATOR_FIELD_ISSUER -> stringResource(Res.string.kmp_ui_issuer_github)
+                                UiCustomizationPreferences.AUTHENTICATOR_FIELD_ACCOUNT_NAME -> stringResource(Res.string.kmp_ui_account_joyins_example_com)
                                 else -> ""
                             },
                             style = MaterialTheme.typography.bodySmall,
@@ -1446,8 +1448,8 @@ private fun PresetFieldCard(
                     Text(
                         buildList {
                             add(presetFieldTypeLabel(preset.fieldType))
-                            if (preset.isSensitive) add("敏感")
-                            if (preset.isRequired) add("必填")
+                            if (preset.isSensitive) add(stringResource(Res.string.kmp_ui_sensitive))
+                            if (preset.isRequired) add(stringResource(Res.string.custom_field_required))
                         }.joinToString(" · "),
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
@@ -1455,8 +1457,8 @@ private fun PresetFieldCard(
                     if (preset.defaultValue.isNotBlank() || preset.placeholder.isNotBlank()) {
                         Text(
                             listOfNotNull(
-                                preset.defaultValue.takeIf(String::isNotBlank)?.let { "默认值：$it" },
-                                preset.placeholder.takeIf(String::isNotBlank)?.let { "提示：$it" },
+                                preset.defaultValue.takeIf(String::isNotBlank)?.let { stringResource(Res.string.kmp_ui_default_value_value, it) },
+                                preset.placeholder.takeIf(String::isNotBlank)?.let { stringResource(Res.string.kmp_ui_tip_value, it) },
                             ).joinToString(" · "),
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
@@ -1499,24 +1501,24 @@ private fun PresetFieldEditorDialog(
 
     AlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text(if (preset == null) "添加预设字段" else "编辑预设字段") },
+        title = { Text(if (preset == null) stringResource(Res.string.password_field_customization_add_preset_title) else stringResource(Res.string.password_field_customization_edit_preset_title)) },
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 OutlinedTextField(
                     value = fieldName,
                     onValueChange = { fieldName = it },
                     modifier = Modifier.fillMaxWidth(),
-                    label = { Text("字段名（必填）") },
+                    label = { Text(stringResource(Res.string.kmp_ui_field_name_required)) },
                     singleLine = true,
-                    supportingText = if (fieldName.isBlank()) ({ Text("请输入可识别的字段名称") }) else null,
+                    supportingText = if (fieldName.isBlank()) ({ Text(stringResource(Res.string.kmp_ui_please_enter_a_recognizable_field_name)) }) else null,
                 )
                 Box(Modifier.fillMaxWidth()) {
                     OutlinedButton(
                         onClick = { typeMenuExpanded = true },
                         modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp),
                     ) {
-                        Text("字段类型：${presetFieldTypeLabel(fieldType)}", modifier = Modifier.weight(1f))
-                        Icon(MonicaIcons.Action.expandMore, contentDescription = "展开字段类型")
+                        Text(stringResource(Res.string.kmp_ui_field_type_value, presetFieldTypeLabel(fieldType)), modifier = Modifier.weight(1f))
+                        Icon(MonicaIcons.Action.expandMore, contentDescription = stringResource(Res.string.kmp_ui_expand_field_type))
                     }
                     MonicaDropdownMenu(
                         expanded = typeMenuExpanded,
@@ -1538,20 +1540,20 @@ private fun PresetFieldEditorDialog(
                         }
                     }
                 }
-                DialogSwitchRow("敏感字段", "以密码方式遮罩显示", sensitive) { sensitive = it }
-                DialogSwitchRow("必填字段", "创建密码时要求填写", required) { required = it }
+                DialogSwitchRow(stringResource(Res.string.kmp_ui_sensitive_fields), stringResource(Res.string.kmp_ui_hide_the_value_like_a_password), sensitive) { sensitive = it }
+                DialogSwitchRow(stringResource(Res.string.password_field_customization_required_field), stringResource(Res.string.kmp_ui_required_when_creating_password), required) { required = it }
                 OutlinedTextField(
                     value = defaultValue,
                     onValueChange = { defaultValue = it },
                     modifier = Modifier.fillMaxWidth(),
-                    label = { Text("默认值") },
+                    label = { Text(stringResource(Res.string.kmp_ui_default_value)) },
                     singleLine = true,
                 )
                 OutlinedTextField(
                     value = placeholder,
                     onValueChange = { placeholder = it },
                     modifier = Modifier.fillMaxWidth(),
-                    label = { Text("输入提示") },
+                    label = { Text(stringResource(Res.string.kmp_ui_input_prompt)) },
                     singleLine = true,
                 )
             }
@@ -1659,21 +1661,23 @@ private fun contentTypeToAddAction(type: String): String? = when (type) {
     else -> null
 }
 
+@Composable
 private fun passwordContentTypeLabel(type: String): String = when (type) {
-    UiCustomizationPreferences.PASSWORD_CONTENT_PASSWORD -> "密码"
-    UiCustomizationPreferences.PASSWORD_CONTENT_CARD_WALLET -> "卡包"
-    UiCustomizationPreferences.PASSWORD_CONTENT_NOTE -> "笔记"
-    UiCustomizationPreferences.PASSWORD_CONTENT_AUTHENTICATOR -> "验证器"
+    UiCustomizationPreferences.PASSWORD_CONTENT_PASSWORD -> stringResource(Res.string.global_fill_password)
+    UiCustomizationPreferences.PASSWORD_CONTENT_CARD_WALLET -> stringResource(Res.string.migration_wallet_nav_card_wallet)
+    UiCustomizationPreferences.PASSWORD_CONTENT_NOTE -> stringResource(Res.string.note_detail_title)
+    UiCustomizationPreferences.PASSWORD_CONTENT_AUTHENTICATOR -> stringResource(Res.string.nav_authenticator)
     UiCustomizationPreferences.PASSWORD_CONTENT_PASSKEY -> "Passkey"
     else -> type
 }
 
+@Composable
 private fun passwordContentTypeDescription(type: String): String = when (type) {
-    UiCustomizationPreferences.PASSWORD_CONTENT_CARD_WALLET -> "银行卡和证件等钱包项目"
-    UiCustomizationPreferences.PASSWORD_CONTENT_NOTE -> "安全笔记项目"
-    UiCustomizationPreferences.PASSWORD_CONTENT_AUTHENTICATOR -> "TOTP、HOTP 和 Steam Guard"
-    UiCustomizationPreferences.PASSWORD_CONTENT_PASSKEY -> "保存的 Passkey 元数据"
-    else -> "密码项目"
+    UiCustomizationPreferences.PASSWORD_CONTENT_CARD_WALLET -> stringResource(Res.string.kmp_ui_wallet_items_such_as_bank_cards_and_identity_documents)
+    UiCustomizationPreferences.PASSWORD_CONTENT_NOTE -> stringResource(Res.string.kmp_ui_secure_notes)
+    UiCustomizationPreferences.PASSWORD_CONTENT_AUTHENTICATOR -> stringResource(Res.string.kmp_ui_totp_hotp_and_steam_guard)
+    UiCustomizationPreferences.PASSWORD_CONTENT_PASSKEY -> stringResource(Res.string.kmp_ui_saved_passkey_metadata)
+    else -> stringResource(Res.string.kmp_ui_password_item)
 }
 
 private fun passwordContentTypeIcon(type: String): ImageVector = when (type) {
@@ -1685,16 +1689,18 @@ private fun passwordContentTypeIcon(type: String): ImageVector = when (type) {
     else -> MonicaIcons.Navigation.settings
 }
 
+@Composable
 private fun passwordCardFieldLabel(field: String): String = when (field) {
-    UiCustomizationPreferences.PASSWORD_FIELD_USERNAME -> "用户名"
-    UiCustomizationPreferences.PASSWORD_FIELD_WEBSITE -> "网站"
+    UiCustomizationPreferences.PASSWORD_FIELD_USERNAME -> stringResource(Res.string.migration_wallet_username)
+    UiCustomizationPreferences.PASSWORD_FIELD_WEBSITE -> stringResource(Res.string.migration_wallet_wallet_pass_website)
     else -> field
 }
 
+@Composable
 private fun passwordCardFieldDescription(field: String): String = when (field) {
-    UiCustomizationPreferences.PASSWORD_FIELD_USERNAME -> "登录用户名或账户标识"
-    UiCustomizationPreferences.PASSWORD_FIELD_WEBSITE -> "首个关联网站地址"
-    else -> "卡片字段"
+    UiCustomizationPreferences.PASSWORD_FIELD_USERNAME -> stringResource(Res.string.kmp_ui_login_username_or_account_id)
+    UiCustomizationPreferences.PASSWORD_FIELD_WEBSITE -> stringResource(Res.string.kmp_ui_first_associated_website_address)
+    else -> stringResource(Res.string.kmp_ui_card_field)
 }
 
 private fun passwordCardFieldIcon(field: String): ImageVector = when (field) {
@@ -1703,16 +1709,18 @@ private fun passwordCardFieldIcon(field: String): ImageVector = when (field) {
     else -> MonicaIcons.Field.key
 }
 
+@Composable
 private fun authenticatorCardFieldLabel(field: String): String = when (field) {
-    UiCustomizationPreferences.AUTHENTICATOR_FIELD_ISSUER -> "发行者"
-    UiCustomizationPreferences.AUTHENTICATOR_FIELD_ACCOUNT_NAME -> "账户名"
+    UiCustomizationPreferences.AUTHENTICATOR_FIELD_ISSUER -> stringResource(Res.string.issuer)
+    UiCustomizationPreferences.AUTHENTICATOR_FIELD_ACCOUNT_NAME -> stringResource(Res.string.account_name)
     else -> field
 }
 
+@Composable
 private fun authenticatorCardFieldDescription(field: String): String = when (field) {
-    UiCustomizationPreferences.AUTHENTICATOR_FIELD_ISSUER -> "验证码服务或网站名称"
-    UiCustomizationPreferences.AUTHENTICATOR_FIELD_ACCOUNT_NAME -> "验证码绑定的账户"
-    else -> "验证器字段"
+    UiCustomizationPreferences.AUTHENTICATOR_FIELD_ISSUER -> stringResource(Res.string.kmp_ui_code_service_or_website_name)
+    UiCustomizationPreferences.AUTHENTICATOR_FIELD_ACCOUNT_NAME -> stringResource(Res.string.kmp_ui_account_associated_with_the_code)
+    else -> stringResource(Res.string.kmp_ui_authenticator_field)
 }
 
 private fun authenticatorCardFieldIcon(field: String): ImageVector = when (field) {
@@ -1721,27 +1729,30 @@ private fun authenticatorCardFieldIcon(field: String): ImageVector = when (field
     else -> MonicaIcons.Field.key
 }
 
+@Composable
 private fun passwordCardModeLabel(mode: String): String = when (mode) {
-    UiCustomizationPreferences.PASSWORD_CARD_TITLE_ONLY -> "仅标题"
-    UiCustomizationPreferences.PASSWORD_CARD_TITLE_USERNAME -> "标题和用户名"
-    else -> "显示全部"
+    UiCustomizationPreferences.PASSWORD_CARD_TITLE_ONLY -> stringResource(Res.string.kmp_ui_title_only)
+    UiCustomizationPreferences.PASSWORD_CARD_TITLE_USERNAME -> stringResource(Res.string.kmp_ui_title_and_username)
+    else -> stringResource(Res.string.kmp_ui_show_all)
 }
 
+@Composable
 private fun clipboardClearSummary(seconds: Int): String = when (seconds) {
-    0 -> "从不自动清除"
-    in 1..59 -> "$seconds 秒后清除"
-    else -> if (seconds % 60 == 0) "${seconds / 60} 分钟后清除" else "$seconds 秒后清除"
+    0 -> stringResource(Res.string.kmp_ui_never_clear_automatically)
+    in 1..59 -> stringResource(Res.string.kmp_ui_clear_after_value_seconds, seconds)
+    else -> if (seconds % 60 == 0) stringResource(Res.string.kmp_ui_clear_in_value_minutes, seconds / 60) else stringResource(Res.string.kmp_ui_clear_after_value_seconds, seconds)
 }
 
+@Composable
 private fun presetFieldTypeLabel(type: String): String = when (type) {
-    PresetCustomFieldPreference.TYPE_TEXT -> "文本"
-    PresetCustomFieldPreference.TYPE_PASSWORD -> "密码"
-    PresetCustomFieldPreference.TYPE_NUMBER -> "数字"
-    PresetCustomFieldPreference.TYPE_DATE -> "日期"
-    PresetCustomFieldPreference.TYPE_URL -> "网址"
-    PresetCustomFieldPreference.TYPE_EMAIL -> "邮箱"
-    PresetCustomFieldPreference.TYPE_PHONE -> "电话"
-    else -> "文本"
+    PresetCustomFieldPreference.TYPE_TEXT -> stringResource(Res.string.send_type_text)
+    PresetCustomFieldPreference.TYPE_PASSWORD -> stringResource(Res.string.global_fill_password)
+    PresetCustomFieldPreference.TYPE_NUMBER -> stringResource(Res.string.autofill_generated_password_numbers)
+    PresetCustomFieldPreference.TYPE_DATE -> stringResource(Res.string.password_field_customization_type_date)
+    PresetCustomFieldPreference.TYPE_URL -> stringResource(Res.string.providers_url)
+    PresetCustomFieldPreference.TYPE_EMAIL -> stringResource(Res.string.migration_wallet_email)
+    PresetCustomFieldPreference.TYPE_PHONE -> stringResource(Res.string.document_phone_label)
+    else -> stringResource(Res.string.send_type_text)
 }
 
 private fun nextPresetId(existing: List<PresetCustomFieldPreference>): String {
@@ -1774,56 +1785,58 @@ private data class ChoiceDefinition(
     val icon: ImageVector,
 )
 
-private val passwordGroupOptions = listOf(
+private val passwordGroupOptions: List<ChoiceDefinition>
+    @Composable get() = listOf(
     ChoiceDefinition(
         value = UiCustomizationPreferences.PASSWORD_GROUP_SMART,
-        title = "智能堆叠（备注 > 网站 > 应用 > 标题）",
-        subtitle = "按可用信息自动选择最稳定的分组键",
+        title = stringResource(Res.string.kmp_ui_smart_stacking_notes_website_application_title),
+        subtitle = stringResource(Res.string.kmp_ui_automatically_select_the_most_stable_grouping_key_based_on_available_inform),
         icon = MonicaIcons.Navigation.dashboard,
     ),
     ChoiceDefinition(
         value = UiCustomizationPreferences.PASSWORD_GROUP_NOTE,
-        title = "按备注堆叠",
-        subtitle = "使用备注首个非空行",
+        title = stringResource(Res.string.group_mode_note),
+        subtitle = stringResource(Res.string.kmp_ui_use_the_first_non_blank_line_of_the_note),
         icon = MonicaIcons.Field.notes,
     ),
     ChoiceDefinition(
         value = UiCustomizationPreferences.PASSWORD_GROUP_WEBSITE,
-        title = "按网站堆叠",
-        subtitle = "网站地址优先",
+        title = stringResource(Res.string.group_mode_website),
+        subtitle = stringResource(Res.string.kmp_ui_website_address_takes_priority),
         icon = MonicaIcons.Field.website,
     ),
     ChoiceDefinition(
         value = UiCustomizationPreferences.PASSWORD_GROUP_APP,
-        title = "按应用堆叠",
-        subtitle = "使用应用名称或包标识",
+        title = stringResource(Res.string.group_mode_app),
+        subtitle = stringResource(Res.string.kmp_ui_use_application_name_or_package_id),
         icon = MonicaIcons.Navigation.home,
     ),
     ChoiceDefinition(
         value = UiCustomizationPreferences.PASSWORD_GROUP_TITLE,
-        title = "按标题堆叠",
-        subtitle = "严格按完整标题分组",
+        title = stringResource(Res.string.group_mode_title),
+        subtitle = stringResource(Res.string.group_mode_title_desc),
         icon = MonicaIcons.Field.account,
     ),
 )
 
-private val unmatchedIconOptions = listOf(
+private val unmatchedIconOptions: List<ChoiceDefinition>
+    @Composable get() = listOf(
     ChoiceDefinition(
         value = UiCustomizationPreferences.UNMATCHED_DEFAULT_ICON,
-        title = "显示默认图标",
-        subtitle = "使用与项目类型一致的 Monica 默认矢量图标",
+        title = stringResource(Res.string.kmp_ui_show_default_icon),
+        subtitle = stringResource(Res.string.kmp_ui_use_monica_default_vector_icon_consistent_with_item_type),
         icon = MonicaIcons.Field.key,
     ),
     ChoiceDefinition(
         value = UiCustomizationPreferences.UNMATCHED_INITIAL,
-        title = "显示网站或标题首字母",
-        subtitle = "从网站域名或标题提取可识别字符",
+        title = stringResource(Res.string.kmp_ui_display_website_or_title_initials),
+        subtitle = stringResource(Res.string.kmp_ui_extract_identifiable_characters_from_website_domain_name_or_title),
         icon = MonicaIcons.Field.account,
     ),
     ChoiceDefinition(
         value = UiCustomizationPreferences.UNMATCHED_HIDE,
-        title = "隐藏图标",
-        subtitle = "未匹配到真实图标时不占用卡片空间",
+        title = stringResource(Res.string.icon_settings_unmatched_strategy_hide),
+        subtitle = stringResource(Res.string.kmp_ui_do_not_occupy_card_space_when_no_real_icon_is_matched),
         icon = MonicaIcons.Action.visibilityOff,
     ),
 )

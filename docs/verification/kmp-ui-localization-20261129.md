@@ -1,0 +1,7 @@
+# KMP shared UI localization
+
+Quick setup's customization pages and shared password, authenticator, wallet, settings and vault views now resolve their labels through Compose resources. Added 332 keys in all 19 supported languages; each locale now covers 5,585 keys. Existing stored field aliases and validator messages retain their data meaning, with validation messages translated at the UI boundary.
+
+The desktop `grid-ui-03` run passed all localization methods: resource completeness (4), actual quick setup and enlarged language picker (3), and five customization sections rendered in every language at 1.5× text (1). The settings page navigation regression (7) and wallet/note editing regression (11) also passed. Resource checks report no missing keys, duplicates, unresolved translation markers or mismatched formatting arguments. Representative Chinese, Arabic and Portuguese setup/picker renders were visually inspected; images remain local.
+
+Initial extraction produced invalid composable calls in two join operations. These were corrected before the successful checks; failure logs remain local. Translation coverage and rendering checks do not replace native-speaker review of every sentence. Unrelated local changes remain outside this commit. The separately developed tile interaction change had three outdated test expectations in this run and is committed after its own final verification.

@@ -64,9 +64,9 @@ class DesktopUtilityPagesInteractionTest {
         runOnIdle { width.value = 1200.dp }
         panes()
         onNode(hasText("Page Customization") and hasClickAction() and hasAnyAncestor(hasTestTag("desktop_master_list"))).performScrollTo().performClick()
-        onNode(hasText("密码列表自定义") and hasClickAction() and hasAnyAncestor(hasTestTag("desktop_master_detail"))).performScrollTo().performClick()
+        onNode(hasText("Password List Customization") and hasClickAction() and hasAnyAncestor(hasTestTag("desktop_master_detail"))).performScrollTo().performClick()
         onNodeWithContentDescription("Back").performClick()
-        onNode(hasText("密码列表自定义") and hasAnyAncestor(hasTestTag("desktop_master_detail"))).assertExists()
+        onNode(hasText("Password List Customization") and hasAnyAncestor(hasTestTag("desktop_master_detail"))).assertExists()
         panes()
     }
 

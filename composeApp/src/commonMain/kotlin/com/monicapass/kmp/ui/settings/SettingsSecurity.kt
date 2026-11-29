@@ -1,5 +1,7 @@
 package com.monicapass.kmp.ui.settings
 
+import org.jetbrains.compose.resources.stringResource
+import monica_kmp.composeapp.generated.resources.*
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -14,7 +16,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import com.monicapass.kmp.domain.PasswordSecurityIssue
 import com.monicapass.kmp.domain.PasswordSecurityReport
-import monica_kmp.composeapp.generated.resources.*
 
 @Composable
 internal fun PasswordSecuritySection(report: PasswordSecurityReport, onOpenDetails: () -> Unit) {
@@ -25,9 +26,9 @@ internal fun PasswordSecuritySection(report: PasswordSecurityReport, onOpenDetai
             verticalAlignment = Alignment.CenterVertically,
         ) {
             Column {
-                Text("密码安全", style = MaterialTheme.typography.titleMedium)
+                Text(stringResource(Res.string.kmp_ui_password_security), style = MaterialTheme.typography.titleMedium)
                 Text(
-                    "${report.totalPasswords} 个密码",
+                    stringResource(Res.string.kmp_ui_value_passwords, report.totalPasswords),
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
@@ -39,28 +40,28 @@ internal fun PasswordSecuritySection(report: PasswordSecurityReport, onOpenDetai
             )
         }
         Text(
-            "弱密码 ${report.weakCount} · 重复使用 ${report.reusedCount} · 长期未更新 ${report.staleCount} · 非安全网站 ${report.insecureWebsiteCount}",
+            stringResource(Res.string.kmp_ui_weak_value_reused_value_outdated_value_insecure_websites_value, report.weakCount, report.reusedCount, report.staleCount, report.insecureWebsiteCount),
             style = MaterialTheme.typography.bodyMedium,
         )
         report.findings.take(5).forEach { finding ->
             Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                Text(finding.title.ifBlank { "未命名" }, modifier = Modifier.weight(1f))
+                Text(finding.title.ifBlank { stringResource(Res.string.kmp_ui_unnamed) }, modifier = Modifier.weight(1f))
                 Text(
-                    finding.issues.joinToString(" · ") { issue ->
+                    finding.issues.map { issue ->
                         when (issue) {
-                            PasswordSecurityIssue.WEAK -> "弱"
-                            PasswordSecurityIssue.REUSED -> "重复"
-                            PasswordSecurityIssue.STALE -> "过期"
+                            PasswordSecurityIssue.WEAK -> stringResource(Res.string.password_strength_weak)
+                            PasswordSecurityIssue.REUSED -> stringResource(Res.string.duplicate_short)
+                            PasswordSecurityIssue.STALE -> stringResource(Res.string.kmp_ui_outdated)
                             PasswordSecurityIssue.INSECURE_WEBSITE -> "HTTP"
                         }
-                    },
+                    }.joinToString(" · "),
                     color = MaterialTheme.colorScheme.error,
                     style = MaterialTheme.typography.labelMedium,
                 )
             }
         }
         if (report.findings.size > 5) {
-            TextButton(onClick = onOpenDetails) { Text("查看全部 ${report.findings.size} 项") }
+            TextButton(onClick = onOpenDetails) { Text(stringResource(Res.string.kmp_ui_view_all_value_items, report.findings.size)) }
         }
     }
 }

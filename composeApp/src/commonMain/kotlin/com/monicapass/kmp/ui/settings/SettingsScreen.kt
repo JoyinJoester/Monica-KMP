@@ -217,7 +217,7 @@ fun SettingsScreen(
                         Column {
                             Text(stringResource(Res.string.settings_page_categories), style = MaterialTheme.typography.titleMedium)
                             Text(
-                                "删除分类不会删除项目，只会将关联项目移回未分类。",
+                                stringResource(Res.string.kmp_ui_deleting_a_category_does_not_delete_the_item_it_just_moves_the_associated_i),
                                 style = MaterialTheme.typography.bodySmall,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                             )
@@ -228,7 +228,7 @@ fun SettingsScreen(
                         }
                     }
                     if (state.categoryRecords.isEmpty()) {
-                        SecondarySettingsEmpty("暂无自定义分类")
+                        SecondarySettingsEmpty(stringResource(Res.string.kmp_ui_no_custom_categories))
                     } else {
                         state.categoryRecords.forEach { category ->
                             Row(
@@ -274,7 +274,7 @@ fun SettingsScreen(
                         Column {
                             Text(stringResource(Res.string.timeline_trash_title), style = MaterialTheme.typography.titleMedium)
                             Text(
-                                "共 ${deletedEntries.size + deletedSecureItems.size} 项。恢复会保留原始分类和字段。",
+                                stringResource(Res.string.kmp_ui_total_value_items_restoration_preserves_the_original_categories_and_fields, deletedEntries.size + deletedSecureItems.size),
                                 style = MaterialTheme.typography.bodySmall,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                             )
@@ -288,12 +288,12 @@ fun SettingsScreen(
                         }
                     }
                     if (deletedEntries.isEmpty() && deletedSecureItems.isEmpty()) {
-                        SecondarySettingsEmpty("回收站为空")
+                        SecondarySettingsEmpty(stringResource(Res.string.timeline_trash_empty_title))
                     }
                     deletedEntries.forEach { entry ->
                         TrashSettingsRow(
                             title = entry.title,
-                            detail = "密码 · ${entry.username.ifBlank { entry.website.ifBlank { "未填写账户" } }}",
+                            detail = stringResource(Res.string.kmp_ui_password_value, entry.username.ifBlank { entry.website.ifBlank { stringResource(Res.string.kmp_ui_no_account_provided) } }),
                             onRestore = { state.restoreDeletedEntry(entry.id) },
                             onDelete = { trashTarget = TrashTarget(entry.id, entry.title, false) },
                         )
@@ -368,7 +368,7 @@ fun SettingsScreen(
                 if (page == SettingsPage.COLOR_SCHEME) {
                     Text(stringResource(Res.string.color_scheme), style = MaterialTheme.typography.titleMedium)
                     Text(
-                        "选择会立即应用，并加密保存在当前保险库中。方案名称与 Android 版保持一致。",
+                        stringResource(Res.string.kmp_ui_the_selection_is_applied_immediately_and_stored_encrypted_in_the_current_va),
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
@@ -422,15 +422,15 @@ fun SettingsScreen(
                 if (page == SettingsPage.ICON_SETTINGS) IconSettingsContent(state)
 
                 if (page == SettingsPage.ABOUT) {
-                    SettingsSectionCard("Monica KMP", "基于 Monica for Android 改造的跨平台保险库") {
+                    SettingsSectionCard("Monica KMP", stringResource(Res.string.kmp_ui_cross_platform_vault_based_on_monica_for_android)) {
                         SettingsAboutRow(stringResource(Res.string.local_settings_platform), stringResource(Res.string.local_settings_platform_value))
-                        SettingsAboutRow("版本", "开发构建")
-                        SettingsAboutRow("数据保护", "本地加密保险库；敏感剪贴板支持定时清除")
-                        SettingsAboutRow("色彩引擎", "MaterialKolor / Material Color Utilities（MIT）")
-                        SettingsAboutRow("源项目", "github.com/Monica-Pass/Monica")
+                        SettingsAboutRow(stringResource(Res.string.version), stringResource(Res.string.kmp_ui_development_build))
+                        SettingsAboutRow(stringResource(Res.string.kmp_ui_data_protection), stringResource(Res.string.kmp_ui_local_encrypted_vault_sensitive_clipboard_supports_scheduled_clearing))
+                        SettingsAboutRow(stringResource(Res.string.kmp_ui_color_engine), "MaterialKolor / Material Color Utilities（MIT）")
+                        SettingsAboutRow(stringResource(Res.string.kmp_ui_source_item), "github.com/Monica-Pass/Monica")
                     }
-                    SettingsSectionCard("开源与许可") {
-                        Text("KMP 版本沿用原项目的数据模型和交互基线；第三方组件许可随分发包提供。", style = MaterialTheme.typography.bodyMedium)
+                    SettingsSectionCard(stringResource(Res.string.kmp_ui_open_source_and_licensing)) {
+                        Text(stringResource(Res.string.kmp_ui_the_kmp_version_follows_the_data_model_and_interaction_baseline_of_the_orig), style = MaterialTheme.typography.bodyMedium)
                     }
                     SettingsSectionCard(
                         title = stringResource(Res.string.update_check_title),
@@ -488,17 +488,17 @@ fun SettingsScreen(
                 }
 
                 if (page == SettingsPage.DEVELOPER) {
-                    Text("运行状态", style = MaterialTheme.typography.titleMedium)
-                    CapabilitySettingsRow("保险库", "已解锁 · ${state.entries.size} 个密码条目", state.isUnlocked)
-                    CapabilitySettingsRow("安全项目", "${state.secureItems.size} 项", true)
-                    CapabilitySettingsRow("Passkey 元数据", "${state.passkeys.size} 条", true)
+                    Text(stringResource(Res.string.kmp_ui_running_status), style = MaterialTheme.typography.titleMedium)
+                    CapabilitySettingsRow(stringResource(Res.string.password_picker_filter_vault), stringResource(Res.string.kmp_ui_unlocked_value_password_entries, state.entries.size), state.isUnlocked)
+                    CapabilitySettingsRow(stringResource(Res.string.kmp_ui_secure_items), stringResource(Res.string.kmp_ui_value_items, state.secureItems.size), true)
+                    CapabilitySettingsRow(stringResource(Res.string.kmp_ui_passkey_metadata), stringResource(Res.string.kmp_ui_value_entries, state.passkeys.size), true)
                     CapabilitySettingsRow(
-                        "浏览器桥接",
-                        state.browserBridgeCapability.loopbackEndpoint.ifBlank { "未配置" },
+                        stringResource(Res.string.kmp_ui_browser_bridge_2),
+                        state.browserBridgeCapability.loopbackEndpoint.ifBlank { stringResource(Res.string.common_account_not_configured) },
                         state.browserBridgeCapability.available,
                     )
                     Text(
-                        "开发者页只展示真实运行状态，不提供关闭密码校验等会降低保险库安全性的开关。",
+                        stringResource(Res.string.kmp_ui_the_developer_page_only_displays_the_actual_running_status_and_does_not_pro),
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
@@ -679,7 +679,7 @@ fun SettingsScreen(
         AlertDialog(
             onDismissRequest = { trashTarget = null },
             title = { Text(stringResource(Res.string.timeline_permanent_delete_title)) },
-            text = { Text("永久删除“${target.title}”？此操作无法撤销。") },
+            text = { Text(stringResource(Res.string.kmp_ui_permanently_delete_value_this_action_cannot_be_undone, target.title)) },
             confirmButton = {
                 TextButton(onClick = {
                     if (target.secureItem) state.permanentlyDeleteSecureItem(target.id)
@@ -695,7 +695,7 @@ fun SettingsScreen(
         AlertDialog(
             onDismissRequest = { showEmptyTrashConfirm = false },
             title = { Text(stringResource(Res.string.timeline_empty_trash_title)) },
-            text = { Text("永久删除回收站中的所有密码、验证器、笔记和钱包项目？此操作无法撤销。") },
+            text = { Text(stringResource(Res.string.kmp_ui_permanently_delete_all_passwords_authenticators_notes_and_wallet_items_in_t)) },
             confirmButton = {
                 TextButton(onClick = {
                     state.emptyTrash()
@@ -709,15 +709,15 @@ fun SettingsScreen(
     state.migrationPreview?.let { preview ->
         AlertDialog(
             onDismissRequest = state::cancelMonicaAndroidMigration,
-            title = { Text("确认迁移") },
+            title = { Text(stringResource(Res.string.kmp_ui_confirm_migration)) },
             text = {
                 Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     Text(preview.sourceName)
-                    Text("密码 ${preview.passwordCount} 项，安全项 ${preview.secureItemCount} 项，Passkey ${preview.passkeyCount} 项")
-                    Text(if (preview.authenticated) "文件已通过密码认证" else "这是未加密文件，文件本身没有完整性保护")
+                    Text(stringResource(Res.string.kmp_ui_value_passwords_value_secure_items_value_passkeys, preview.passwordCount, preview.secureItemCount, preview.passkeyCount))
+                    Text(if (preview.authenticated) stringResource(Res.string.kmp_ui_file_has_been_password_authenticated) else stringResource(Res.string.kmp_ui_this_is_an_unencrypted_file_and_the_file_itself_has_no_integrity_protection))
                     if (preview.skippedItems.isNotEmpty()) {
                         Text(
-                            "另有 ${preview.skippedItems.size} 项保留或未启用：" +
+                            stringResource(Res.string.kmp_ui_there_are_value_items_reserved_or_not_enabled, preview.skippedItems.size) +
                                 preview.skippedItems.take(3).joinToString("；") { "${it.title.ifBlank { it.itemType }}（${it.reason}）" },
                             color = MaterialTheme.colorScheme.error,
                             style = MaterialTheme.typography.bodySmall,
@@ -727,7 +727,7 @@ fun SettingsScreen(
             },
             confirmButton = {
                 Button(onClick = state::confirmMonicaAndroidMigration, enabled = !state.exchangeBusy) {
-                    Text("确认导入")
+                    Text(stringResource(Res.string.kmp_ui_confirm_import))
                 }
             },
             dismissButton = {
@@ -740,7 +740,7 @@ fun SettingsScreen(
     if (resultMessage != null) {
         AlertDialog(
             onDismissRequest = state::clearExchangeResult,
-            title = { Text(if (state.exchangeError == null) "操作完成" else "操作失败") },
+            title = { Text(if (state.exchangeError == null) stringResource(Res.string.pc_send_completed) else stringResource(Res.string.kmp_ui_operation_failed)) },
             text = { Text(resultMessage) },
             confirmButton = {
                 TextButton(onClick = state::clearExchangeResult) { Text(stringResource(Res.string.attachment_move_dialog_confirm)) }

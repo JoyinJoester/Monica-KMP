@@ -202,7 +202,7 @@ fun AuthenticatorVaultScreen(
                     contentAlignment = Alignment.Center,
                 ) {
                     Text(
-                        "选择一个验证器进行编辑",
+                        stringResource(Res.string.kmp_ui_select_an_authenticator_to_edit),
                         style = MaterialTheme.typography.bodyLarge,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
@@ -242,7 +242,7 @@ private fun AuthenticatorListFilterAction(
     )
     Box {
         IconButton(onClick = { expanded = true }) {
-            Icon(MonicaIcons.Action.folder, contentDescription = "验证器来源与分类")
+            Icon(MonicaIcons.Action.folder, contentDescription = stringResource(Res.string.kmp_ui_authenticator_source_and_category))
         }
         MonicaDropdownMenu(expanded = expanded, onDismissRequest = { expanded = false },
             style = MonicaMenuStyle.CHOICE) {
@@ -528,7 +528,7 @@ private fun AuthenticatorSensitiveField(value: String, onValueChange: (String) -
             IconButton(onClick = { visible = !visible }) {
                 Icon(
                     if (visible) MonicaIcons.Action.visibilityOff else MonicaIcons.Action.visibility,
-                    contentDescription = if (visible) "隐藏" else "显示",
+                    contentDescription = if (visible) stringResource(Res.string.migration_wallet_hide) else stringResource(Res.string.migration_wallet_show),
                 )
             }
         },
@@ -557,7 +557,7 @@ internal fun AuthenticatorPasswordPickerDialog(
         title = { Text(stringResource(Res.string.select_password_to_bind)) },
         text = {
             if (entries.isEmpty()) {
-                Text("当前没有可绑定的密码项目")
+                Text(stringResource(Res.string.kmp_ui_no_password_entries_are_available_to_link))
             } else {
                 LazyColumn(
                     modifier = Modifier.fillMaxWidth().heightIn(max = 360.dp),
@@ -702,9 +702,9 @@ private fun authenticatorStorageLabel(item: VaultSecureItem?): String = when {
 
 @Composable
 private fun authenticatorStorageDescription(item: VaultSecureItem?): String = when (authenticatorStorageLabel(item)) {
-    "Bitwarden" -> "保留 Bitwarden 来源标识；编辑结果写入当前 Monica 加密保险库。"
-    "KeePass" -> "保留 KeePass 数据库与分组标识；编辑结果写入当前 Monica 加密保险库。"
-    "MDBX" -> "保留 MDBX 数据库标识；编辑结果写入当前 Monica 加密保险库。"
+    "Bitwarden" -> stringResource(Res.string.kmp_ui_preserve_bitwarden_source_identifier_edit_results_are_written_to_the_curren)
+    "KeePass" -> stringResource(Res.string.kmp_ui_retain_the_keepass_database_and_group_identification_write_the_editing_resu)
+    "MDBX" -> stringResource(Res.string.kmp_ui_preserve_mdbx_database_identifier_edit_results_are_written_to_the_current_m)
     else -> stringResource(Res.string.kmp_auth_local_storage_description)
 }
 
@@ -1035,7 +1035,7 @@ private fun AuthenticatorListScaffold(
                         )
                         Box {
                             IconButton(onClick = { showTopActionsMenu = true }, modifier = Modifier.testTag("authenticator_list_more")) {
-                                Icon(MonicaIcons.Action.more, contentDescription = "更多选项")
+                                Icon(MonicaIcons.Action.more, contentDescription = stringResource(Res.string.kmp_ui_more_options))
                             }
                             MonicaDropdownMenu(
                                 expanded = showTopActionsMenu,
@@ -1338,7 +1338,7 @@ internal fun AuthenticatorDetailPage(
                     IconButton(onClick = { state.toggleSecureItemFavorite(item.id) }) {
                         Icon(
                             if (item.isFavorite) MonicaIcons.Action.favorite else MonicaIcons.Action.favoriteBorder,
-                            contentDescription = if (item.isFavorite) "取消收藏" else "收藏",
+                            contentDescription = if (item.isFavorite) stringResource(Res.string.migration_notes_remove_from_favorites) else stringResource(Res.string.desktop_note_favorite),
                         )
                     }
                     IconButton(onClick = { state.openSecondaryEditor(item.id) }) {
@@ -1362,7 +1362,7 @@ internal fun AuthenticatorDetailPage(
                 Column(Modifier.fillMaxWidth().padding(22.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                     Text(if (code.isEmpty()) otpUnavailableText(data) else code, style = MaterialTheme.typography.displaySmall, color = MaterialTheme.colorScheme.onPrimaryContainer, fontWeight = FontWeight.Bold)
                     Row(verticalAlignment = Alignment.CenterVertically) {
-                        Text(if (remaining > 0) "${remaining}s 后刷新" else "计数器 ${data.counter}", modifier = Modifier.weight(1f), color = MaterialTheme.colorScheme.onPrimaryContainer)
+                        Text(if (remaining > 0) stringResource(Res.string.kmp_ui_refresh_in_value_s, remaining) else stringResource(Res.string.kmp_ui_counter_value, data.counter), modifier = Modifier.weight(1f), color = MaterialTheme.colorScheme.onPrimaryContainer)
                         IconButton(enabled = code.isNotEmpty(), onClick = {
                             val copiedCode = vaultOtpCodeForCopy(
                                 data = data,
@@ -1381,17 +1381,17 @@ internal fun AuthenticatorDetailPage(
                 colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerHigh),
             ) {
                 Column(Modifier.fillMaxWidth().padding(18.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                    DetailField("签发方", data.issuer)
-                    DetailField("账户", data.accountName)
-                    DetailField("类型", data.otpType.name)
-                    DetailField("算法", if (data.otpType == VaultOtpType.MOTP) "MD5" else if (data.otpType == VaultOtpType.STEAM) "SHA1" else data.algorithm)
-                    DetailField("位数", data.digits.toString())
-                    DetailField("周期", if (data.otpType != VaultOtpType.HOTP) "${vaultOtpPeriodSeconds(data)} 秒" else "HOTP 计数器 ${data.counter}")
+                    DetailField(stringResource(Res.string.issuer), data.issuer)
+                    DetailField(stringResource(Res.string.field_account), data.accountName)
+                    DetailField(stringResource(Res.string.common_account_template_type), data.otpType.name)
+                    DetailField(stringResource(Res.string.migration_content_block_algorithm), if (data.otpType == VaultOtpType.MOTP) "MD5" else if (data.otpType == VaultOtpType.STEAM) "SHA1" else data.algorithm)
+                    DetailField(stringResource(Res.string.kmp_ui_number_of_digits), data.digits.toString())
+                    DetailField(stringResource(Res.string.kmp_ui_period), if (data.otpType != VaultOtpType.HOTP) stringResource(Res.string.kmp_ui_value_seconds, vaultOtpPeriodSeconds(data)) else stringResource(Res.string.kmp_ui_hotp_counter_value, data.counter))
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Text(stringResource(Res.string.totp_secret), style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.weight(1f))
                         Text(if (secretVisible) data.secret else "••••••••••••", maxLines = 1)
                         IconButton(onClick = { secretVisible = !secretVisible }) {
-                            Icon(if (secretVisible) MonicaIcons.Action.visibilityOff else MonicaIcons.Action.visibility, contentDescription = "显示密钥")
+                            Icon(if (secretVisible) MonicaIcons.Action.visibilityOff else MonicaIcons.Action.visibility, contentDescription = stringResource(Res.string.migration_api_key_show))
                         }
                     }
                 }
@@ -1405,7 +1405,7 @@ internal fun AuthenticatorDetailPage(
                 modifier = Modifier.fillMaxWidth(),
             ) {
                 Icon(MonicaIcons.Action.copy, contentDescription = null)
-                Text("复制 otpauth 导出链接")
+                Text(stringResource(Res.string.kmp_ui_copy_otpauth_export_link))
             }
             OutlinedButton(
                 onClick = { state.exportAuthenticatorQr(item.id) },
@@ -1413,7 +1413,7 @@ internal fun AuthenticatorDetailPage(
                 modifier = Modifier.fillMaxWidth(),
             ) {
                 Icon(MonicaIcons.Action.exportFile, contentDescription = null)
-                Text("导出二维码 PNG")
+                Text(stringResource(Res.string.kmp_ui_export_qr_code_png))
             }
             if (item.notes.isNotBlank()) {
                 HorizontalDivider()
@@ -1497,7 +1497,7 @@ private fun PasskeyListContent(
     com.monicapass.kmp.ui.platform.PlatformBackHandler(selectedIds.isNotEmpty()) { selectedIds = emptySet() }
     val passkeys = state.visiblePasskeys.filter { selectedCategoryId == null || it.categoryId == selectedCategoryId }
     val passkeyGroups = passkeys
-        .groupBy { it.rpId.ifBlank { it.rpName.ifBlank { "其他" } } }
+        .groupBy { it.rpId.ifBlank { it.rpName.ifBlank { stringResource(Res.string.payment_account_type_other) } } }
         .toSortedMap(String.CASE_INSENSITIVE_ORDER)
     Box(modifier = modifier) {
         LazyColumn(
@@ -1506,7 +1506,7 @@ private fun PasskeyListContent(
             verticalArrangement = Arrangement.spacedBy(10.dp),
         ) {
             if (passkeys.isEmpty()) {
-                item("empty") { SecondaryEmptyState("暂无 Passkey") }
+                item("empty") { SecondaryEmptyState(stringResource(Res.string.kmp_ui_no_passkey_yet)) }
             }
             passkeyGroups.forEach { (rpId, groupItems) ->
                 item("group:$rpId") {
@@ -1604,11 +1604,11 @@ private fun PasskeyListContent(
                         Icon(MonicaIcons.Action.folder, contentDescription = stringResource(Res.string.move_to_category))
                     }
                     IconButton(onClick = { showBatchDelete = true }, modifier = Modifier.size(40.dp)) {
-                        Icon(MonicaIcons.Action.delete, contentDescription = "删除所选")
+                        Icon(MonicaIcons.Action.delete, contentDescription = stringResource(Res.string.kmp_ui_delete_selected))
                     }
                     Spacer(Modifier.width(4.dp))
                     IconButton(onClick = { selectedIds = emptySet() }, modifier = Modifier.size(40.dp)) {
-                        Icon(MonicaIcons.Action.clear, contentDescription = "取消选择")
+                        Icon(MonicaIcons.Action.clear, contentDescription = stringResource(Res.string.kmp_ui_cancel_selection))
                     }
                 }
             }
@@ -1711,23 +1711,23 @@ private fun PasskeyDetailPage(
             ActionStrip(
                 actions = buildList {
                     if (boundPassword == null) {
-                        add(ActionStripItem(MonicaIcons.Action.link, "绑定密码", onClick = { showPasswordPicker = true }))
+                        add(ActionStripItem(MonicaIcons.Action.link, stringResource(Res.string.bind_password), onClick = { showPasswordPicker = true }))
                     } else {
                         add(
                             ActionStripItem(
                                 MonicaIcons.Navigation.forward,
-                                "查看绑定密码",
+                                stringResource(Res.string.kmp_ui_view_linked_password),
                                 onClick = {
                                     state.select(boundPassword.id)
                                     state.selectDestination(VaultDestination.PASSWORDS)
                                 },
                             ),
                         )
-                        add(ActionStripItem(MonicaIcons.Action.link, "更改绑定", onClick = { showPasswordPicker = true }))
+                        add(ActionStripItem(MonicaIcons.Action.link, stringResource(Res.string.kmp_ui_change_linked_password), onClick = { showPasswordPicker = true }))
                         add(
                             ActionStripItem(
                                 MonicaIcons.Action.linkOff,
-                                "解除绑定",
+                                stringResource(Res.string.migration_password_unlink),
                                 onClick = { state.savePasskey(passkey.copy(boundPasswordId = null)) },
                             ),
                         )
@@ -1755,13 +1755,13 @@ private fun PasskeyDetailPage(
                 remarkInput = passkey.notes
                 showRemarkDialog = true
             })
-            PasskeySectionCard("活动", MonicaIcons.Action.history) {
-                PasskeyDetailRow("创建时间", formatEpochDate(passkey.createdAtEpochMillis))
-                PasskeyDetailRow("上次使用", formatEpochDate(passkey.lastUsedAtEpochMillis))
-                PasskeyDetailRow("使用次数", passkey.useCount.toString())
+            PasskeySectionCard(stringResource(Res.string.passkey_detail_activity), MonicaIcons.Action.history) {
+                PasskeyDetailRow(stringResource(Res.string.passkey_detail_created), formatEpochDate(passkey.createdAtEpochMillis))
+                PasskeyDetailRow(stringResource(Res.string.kmp_ui_last_used), formatEpochDate(passkey.lastUsedAtEpochMillis))
+                PasskeyDetailRow(stringResource(Res.string.passkey_detail_use_count), passkey.useCount.toString())
             }
             PasskeyBindingCard(
-                boundPasswordTitle = boundPassword?.title ?: "未绑定密码",
+                boundPasswordTitle = boundPassword?.title ?: stringResource(Res.string.kmp_ui_no_linked_password),
                 hasBoundPassword = boundPassword != null,
                 onBind = { showPasswordPicker = true },
                 onOpen = {
@@ -1772,20 +1772,20 @@ private fun PasskeyDetailPage(
                 },
                 onUnbind = { state.savePasskey(passkey.copy(boundPasswordId = null)) },
             )
-            PasskeySectionCard("安全", MonicaIcons.Field.security) {
-                PasskeyDetailRow("可发现凭据", if (passkey.isDiscoverable) "是" else "否")
-                PasskeyDetailRow("需要用户验证", if (passkey.isUserVerificationRequired) "是" else "否")
-                PasskeyDetailRow("凭据存储", readablePasskeyMode(passkey.passkeyMode))
-                PasskeyDetailRow("备份状态", if (passkey.isBackedUp) "已备份" else "仅本机")
+            PasskeySectionCard(stringResource(Res.string.settings_group_security), MonicaIcons.Field.security) {
+                PasskeyDetailRow(stringResource(Res.string.kmp_ui_discoverable_credentials), if (passkey.isDiscoverable) stringResource(Res.string.yes) else stringResource(Res.string.no))
+                PasskeyDetailRow(stringResource(Res.string.kmp_ui_user_authentication_required), if (passkey.isUserVerificationRequired) stringResource(Res.string.yes) else stringResource(Res.string.no))
+                PasskeyDetailRow(stringResource(Res.string.kmp_ui_credential_storage), readablePasskeyMode(passkey.passkeyMode))
+                PasskeyDetailRow(stringResource(Res.string.kmp_ui_backup_status), if (passkey.isBackedUp) stringResource(Res.string.kmp_ui_backed_up) else stringResource(Res.string.kmp_ui_this_device_only))
             }
-            PasskeySectionCard("技术信息", MonicaIcons.Field.source) {
+            PasskeySectionCard(stringResource(Res.string.passkey_detail_technical), MonicaIcons.Field.source) {
                 PasskeyDetailRow("RP ID", passkey.rpId)
-                PasskeyDetailRow("算法", passkeyAlgorithmName(passkey.publicKeyAlgorithm))
-                PasskeyDetailRow("传输方式", passkey.transports.joinToString(", ").ifBlank { "-" })
+                PasskeyDetailRow(stringResource(Res.string.migration_content_block_algorithm), passkeyAlgorithmName(passkey.publicKeyAlgorithm))
+                PasskeyDetailRow(stringResource(Res.string.passkey_detail_transports), passkey.transports.joinToString(", ").ifBlank { "-" })
                 PasskeyDetailRow("User ID", passkey.userId.ifBlank { "-" })
                 PasskeyDetailRow("Credential ID", passkey.credentialId)
                 PasskeyDetailRow("AAGUID", passkey.aaguid)
-                PasskeyDetailRow("同步状态", readablePasskeySync(passkey.syncStatus))
+                PasskeyDetailRow(stringResource(Res.string.keepass_remote_sync_status), readablePasskeySync(passkey.syncStatus))
                 Text(stringResource(Res.string.migration_auth_storage_material), style = MaterialTheme.typography.bodySmall)
             }
             Card(
@@ -1809,7 +1809,7 @@ private fun PasskeyDetailPage(
                             contentColor = MaterialTheme.colorScheme.onError,
                         ),
                     ) {
-                        Text("删除 Passkey")
+                        Text(stringResource(Res.string.passkey_delete_title))
                     }
                 }
             }
@@ -1835,7 +1835,7 @@ private fun PasskeyDetailPage(
                                 containerColor = if (boundPassword == null) MaterialTheme.colorScheme.primaryContainer
                                 else MaterialTheme.colorScheme.surfaceContainerHigh,
                             ),
-                        ) { Text("不绑定密码", modifier = Modifier.padding(14.dp)) }
+                        ) { Text(stringResource(Res.string.kmp_ui_do_not_link_a_password), modifier = Modifier.padding(14.dp)) }
                     }
                     items(state.entries.filter { !it.isDeleted && !it.isArchived }, key = { "binding:${it.id}" }) { entry ->
                         Card(
@@ -1872,7 +1872,7 @@ private fun PasskeyDetailPage(
                     onValueChange = { remarkInput = it.take(80) },
                     modifier = Modifier.fillMaxWidth(),
                     label = { Text(stringResource(Res.string.passkey_remark)) },
-                    supportingText = { Text("备注会优先作为 Passkey 的显示标题") },
+                    supportingText = { Text(stringResource(Res.string.kmp_ui_use_the_note_as_the_passkey_title_when_available)) },
                     singleLine = true,
                 )
             },
@@ -1921,15 +1921,15 @@ private fun PasskeyBindingCard(
     onOpen: () -> Unit,
     onUnbind: () -> Unit,
 ) {
-    PasskeySectionCard("绑定密码", MonicaIcons.Action.link) {
-        Text("将 Passkey 与密码条目关联，方便从同一账户进入。", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+    PasskeySectionCard(stringResource(Res.string.bind_password), MonicaIcons.Action.link) {
+        Text(stringResource(Res.string.kmp_ui_link_the_passkey_to_a_password_entry_for_this_account), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
         Text(boundPasswordTitle, style = MaterialTheme.typography.bodyLarge, fontWeight = FontWeight.SemiBold)
         LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             if (!hasBoundPassword) {
                 item { androidx.compose.material3.FilledTonalButton(onClick = onBind) { Text(stringResource(Res.string.bind_password)) } }
             } else {
                 item { androidx.compose.material3.FilledTonalButton(onClick = onOpen) { Text(stringResource(Res.string.attachment_move_dialog_details)) } }
-                item { OutlinedButton(onClick = onBind) { Text("更改绑定") } }
+                item { OutlinedButton(onClick = onBind) { Text(stringResource(Res.string.kmp_ui_change_linked_password)) } }
                 item { OutlinedButton(onClick = onUnbind) { Text(stringResource(Res.string.unbind)) } }
             }
         }
@@ -1969,20 +1969,22 @@ private fun passkeyAlgorithmName(value: Int): String = when (value) {
     else -> value.toString()
 }
 
+@Composable
 private fun readablePasskeySync(value: String): String = when (value) {
-    "SYNCED" -> "已同步"
-    "SYNCING" -> "同步中"
-    "PENDING" -> "等待同步"
-    "FAILED" -> "同步失败"
-    "CONFLICT" -> "存在冲突"
-    "REFERENCE" -> "引用"
-    else -> "仅本地"
+    "SYNCED" -> stringResource(Res.string.keepass_remote_sync_status_in_sync)
+    "SYNCING" -> stringResource(Res.string.keepass_remote_sync_status_syncing)
+    "PENDING" -> stringResource(Res.string.sync_status_pending_short)
+    "FAILED" -> stringResource(Res.string.keepass_remote_sync_status_failed)
+    "CONFLICT" -> stringResource(Res.string.keepass_remote_sync_status_conflict)
+    "REFERENCE" -> stringResource(Res.string.desktop_note_quote)
+    else -> stringResource(Res.string.keepass_remote_sync_status_local_only)
 }
 
+@Composable
 private fun readablePasskeyMode(value: String): String = when (value) {
     VaultPasskey.MODE_BITWARDEN -> "Bitwarden"
     VaultPasskey.MODE_KEEPASS -> "KeePass"
-    VaultPasskey.MODE_ANDROID_KEYSTORE -> "平台凭据存储"
+    VaultPasskey.MODE_ANDROID_KEYSTORE -> stringResource(Res.string.kmp_ui_platform_credentials_storage)
     else -> "Monica"
 }
 
@@ -2293,23 +2295,23 @@ internal fun AuthenticatorEditor(
             if (draft.otpType == VaultOtpType.STEAM) {
                 item {
                     AuthenticatorCollapsibleSection(
-                        title = "Steam Guard 设备资料",
+                        title = stringResource(Res.string.kmp_ui_steam_guard_device_information),
                         icon = MonicaIcons.Navigation.steam,
                         expanded = showSteamDetails,
                         onExpandedChange = { showSteamDetails = it },
                         reduceAnimations = state.reduceAnimations,
                     ) {
                         Text(
-                            "这些字段用于 Steam Guard 迁移与确认流程，全部随保险库加密保存。",
+                            stringResource(Res.string.kmp_ui_these_fields_are_used_in_the_steam_guard_migration_and_confirmation_process),
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                         )
-                        AuthenticatorSensitiveField(draft.steamDeviceId, { draft = draft.copy(steamDeviceId = it) }, "设备 ID")
-                        AuthenticatorSensitiveField(draft.steamSerialNumber, { draft = draft.copy(steamSerialNumber = it) }, "序列号")
-                        AuthenticatorSensitiveField(draft.steamRevocationCode, { draft = draft.copy(steamRevocationCode = it) }, "撤销码")
-                        AuthenticatorSensitiveField(draft.steamSharedSecretBase64, { draft = draft.copy(steamSharedSecretBase64 = it) }, "共享密钥（Base64）")
-                        AuthenticatorSensitiveField(draft.steamIdentitySecret, { draft = draft.copy(steamIdentitySecret = it) }, "身份密钥")
-                        AuthenticatorSensitiveField(draft.steamFingerprint, { draft = draft.copy(steamFingerprint = it) }, "指纹")
+                        AuthenticatorSensitiveField(draft.steamDeviceId, { draft = draft.copy(steamDeviceId = it) }, stringResource(Res.string.import_type_steam_device_id_label))
+                        AuthenticatorSensitiveField(draft.steamSerialNumber, { draft = draft.copy(steamSerialNumber = it) }, stringResource(Res.string.kmp_steam_serial_number))
+                        AuthenticatorSensitiveField(draft.steamRevocationCode, { draft = draft.copy(steamRevocationCode = it) }, stringResource(Res.string.kmp_ui_revocation_code))
+                        AuthenticatorSensitiveField(draft.steamSharedSecretBase64, { draft = draft.copy(steamSharedSecretBase64 = it) }, stringResource(Res.string.kmp_ui_shared_key_base64))
+                        AuthenticatorSensitiveField(draft.steamIdentitySecret, { draft = draft.copy(steamIdentitySecret = it) }, stringResource(Res.string.kmp_steam_identity_secret))
+                        AuthenticatorSensitiveField(draft.steamFingerprint, { draft = draft.copy(steamFingerprint = it) }, stringResource(Res.string.migration_content_block_fingerprint))
                         AuthenticatorSensitiveField(draft.steamTokenGid, { draft = draft.copy(steamTokenGid = it) }, "Token GID")
                         AuthenticatorSensitiveField(draft.steamId, { draft = draft.copy(steamId = it) }, "Steam ID")
                         AuthenticatorSensitiveField(draft.steamAccessToken, { draft = draft.copy(steamAccessToken = it) }, "Access Token")

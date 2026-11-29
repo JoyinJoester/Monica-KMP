@@ -1,5 +1,7 @@
 package com.monicapass.kmp.ui.secondary
 
+import org.jetbrains.compose.resources.stringResource
+import monica_kmp.composeapp.generated.resources.*
 import com.monicapass.kmp.ui.components.MonicaDropdownMenu
 import com.monicapass.kmp.ui.components.MonicaDropdownMenuItem
 import androidx.compose.foundation.clickable
@@ -50,8 +52,8 @@ import com.monicapass.kmp.presentation.VaultAppState
 import com.monicapass.kmp.presentation.VaultDestination
 import com.monicapass.kmp.ui.icons.MonicaIcons
 
-private enum class VaultV2Filter(val label: String) {
-    ALL("全部"), PASSWORD("密码"), AUTHENTICATOR("验证器"), NOTE("笔记"), WALLET("钱包"), PASSKEY("Passkey")
+private enum class VaultV2Filter(val label: org.jetbrains.compose.resources.StringResource) {
+    ALL(Res.string.migration_notes_filter_all), PASSWORD(Res.string.global_fill_password), AUTHENTICATOR(Res.string.nav_authenticator), NOTE(Res.string.note_detail_title), WALLET(Res.string.kmp_ui_wallet), PASSKEY(Res.string.nav_passkey)
 }
 
 private sealed interface VaultV2Item {
@@ -150,10 +152,10 @@ fun VaultV2Screen(state: VaultAppState, modifier: Modifier = Modifier) {
             .toSortedMap(compareBy<String> { if (it == "#") 1 else 0 }.thenBy { it })
     }
     val locationTitle = when {
-        favoritesOnly -> "收藏"
-        uncategorizedOnly -> "未分类"
-        selectedCategoryId != null -> state.categoryRecords.firstOrNull { it.id == selectedCategoryId }?.name ?: "全部"
-        else -> "全部"
+        favoritesOnly -> stringResource(Res.string.desktop_note_favorite)
+        uncategorizedOnly -> stringResource(Res.string.migration_notes_filter_uncategorized)
+        selectedCategoryId != null -> state.categoryRecords.firstOrNull { it.id == selectedCategoryId }?.name ?: stringResource(Res.string.migration_notes_filter_all)
+        else -> stringResource(Res.string.migration_notes_filter_all)
     }
 
     Scaffold(
@@ -162,7 +164,7 @@ fun VaultV2Screen(state: VaultAppState, modifier: Modifier = Modifier) {
             SecondaryExpressiveTopBar(
                 state,
                 locationTitle,
-                "搜索保险库",
+                stringResource(Res.string.kmp_ui_search_vault),
                 actions = {
                     SecondaryCategoryAction(
                         categories = state.categoryRecords,
@@ -180,13 +182,13 @@ fun VaultV2Screen(state: VaultAppState, modifier: Modifier = Modifier) {
                     )
                     Box {
                         IconButton(onClick = { moreMenuExpanded = true }) {
-                            Icon(MonicaIcons.Action.more, contentDescription = "更多选项")
+                            Icon(MonicaIcons.Action.more, contentDescription = stringResource(Res.string.kmp_ui_more_options))
                         }
                         MonicaDropdownMenu(
                             expanded = moreMenuExpanded,
                             onDismissRequest = { moreMenuExpanded = false }) {
                             MonicaDropdownMenuItem(
-                                text = { Text("设置") },
+                                text = { Text(stringResource(Res.string.migration_notes_nav_settings)) },
                                 leadingIcon = { Icon(MonicaIcons.Navigation.settings, contentDescription = null) },
                                 onClick = {
                                     moreMenuExpanded = false
@@ -268,7 +270,7 @@ fun VaultV2Screen(state: VaultAppState, modifier: Modifier = Modifier) {
             ) {
                 item("filters") { filtersContent() }
                 if (items.isEmpty()) {
-                    item("empty") { SecondaryEmptyState("没有匹配的保险库项目") }
+                    item("empty") { SecondaryEmptyState(stringResource(Res.string.kmp_ui_no_matching_vault_item)) }
                 }
                 sections.forEach { (section, sectionItems) ->
                     item("header:$section") {
@@ -308,7 +310,7 @@ private fun VaultV2FilterPanel(
                 FilterChip(
                     selected = filter == option,
                     onClick = { onFilterChange(option) },
-                    label = { Text(option.label) },
+                    label = { Text(stringResource(option.label)) },
                 )
             }
         }
@@ -321,7 +323,7 @@ private fun VaultV2FilterPanel(
                         onUncategorizedChange(false)
                         onCategoryChange(null)
                     },
-                    label = { Text("全部位置") },
+                    label = { Text(stringResource(Res.string.kmp_ui_all_locations)) },
                     leadingIcon = { Icon(MonicaIcons.Action.folder, contentDescription = null) },
                 )
             }
@@ -329,7 +331,7 @@ private fun VaultV2FilterPanel(
                 FilterChip(
                     selected = favoritesOnly,
                     onClick = { onFavoritesChange(!favoritesOnly) },
-                    label = { Text("收藏") },
+                    label = { Text(stringResource(Res.string.desktop_note_favorite)) },
                     leadingIcon = { Icon(MonicaIcons.Action.favorite, contentDescription = null) },
                 )
             }
@@ -337,7 +339,7 @@ private fun VaultV2FilterPanel(
                 FilterChip(
                     selected = uncategorizedOnly,
                     onClick = { onUncategorizedChange(!uncategorizedOnly) },
-                    label = { Text("未分类") },
+                    label = { Text(stringResource(Res.string.migration_notes_filter_uncategorized)) },
                 )
             }
             items(state.categoryRecords, key = { it.id }) { category ->
@@ -413,24 +415,24 @@ private fun VaultV2Card(item: VaultV2Item, onClick: () -> Unit) {
                     VaultV2Filter.PASSKEY -> MonicaIcons.Navigation.passkey
                     VaultV2Filter.ALL -> MonicaIcons.Navigation.dashboard
                 },
-                contentDescription = item.kind.label,
+                contentDescription = stringResource(item.kind.label),
                 tint = MaterialTheme.colorScheme.primary,
                 modifier = Modifier.padding(end = 10.dp).size(40.dp),
             )
             Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                 Text(item.title, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                Text(item.subtitle.ifBlank { item.kind.label }, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                Text(item.subtitle.ifBlank { stringResource(item.kind.label) }, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
             }
             if (item.isFavorite) {
                 Icon(
                     MonicaIcons.Action.favorite,
-                    contentDescription = "已收藏",
+                    contentDescription = stringResource(Res.string.kmp_ui_favorited),
                     tint = MaterialTheme.colorScheme.primary,
                     modifier = Modifier.size(16.dp),
                 )
                 Spacer(Modifier.width(2.dp))
             }
-            Icon(MonicaIcons.Navigation.forward, contentDescription = "查看详情", tint = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(start = 8.dp).size(18.dp))
+            Icon(MonicaIcons.Navigation.forward, contentDescription = stringResource(Res.string.passkey_view_details), tint = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(start = 8.dp).size(18.dp))
         }
     }
 }

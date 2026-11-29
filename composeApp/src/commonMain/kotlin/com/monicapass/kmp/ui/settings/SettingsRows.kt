@@ -156,7 +156,7 @@ internal fun TrashSettingsRow(
         ) {
             Icon(MonicaIcons.Action.delete, contentDescription = null, tint = MaterialTheme.colorScheme.onSurfaceVariant)
             Column(Modifier.weight(1f)) {
-                Text(title.ifBlank { "未命名" }, style = MaterialTheme.typography.bodyLarge)
+                Text(title.ifBlank { stringResource(Res.string.kmp_ui_unnamed) }, style = MaterialTheme.typography.bodyLarge)
                 Text(detail, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
             TextButton(onClick = onRestore) {

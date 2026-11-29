@@ -91,7 +91,7 @@ internal fun PasswordDetailPane(
     if (entry == null) {
         Box(modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
             Text(
-                text = "选择一个密码项目",
+                text = stringResource(Res.string.kmp_ui_select_a_password_item),
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
         }
@@ -127,7 +127,7 @@ internal fun PasswordDetailPane(
         }
         .map { field ->
             if (!separateUsernameAccountEnabled && field.title == VaultCustomField.USERNAME_ALIAS_FIELD_TITLE) {
-                field.copy(title = "用户名")
+                field.copy(title = stringResource(Res.string.migration_wallet_username))
             } else {
                 field
             }
@@ -185,7 +185,7 @@ internal fun PasswordDetailPane(
                         } else {
                             MonicaIcons.Action.archive
                         },
-                        contentDescription = if (entry.isArchived) "取消归档" else "归档",
+                        contentDescription = if (entry.isArchived) stringResource(Res.string.unarchive_action) else stringResource(Res.string.archive_page_title),
                         onClick = { if (entry.isArchived) onToggleArchive() else showArchiveConfirmation = true },
                     ),
                     ActionStripItem(
@@ -223,15 +223,15 @@ internal fun PasswordDetailPane(
                 item("security-analysis") {
                     DetailCard(
                         icon = MonicaIcons.Field.security,
-                        title = "安全分析",
-                        value = securityIssues.joinToString(" · ") { issue ->
+                        title = stringResource(Res.string.security_analysis),
+                        value = securityIssues.map { issue ->
                             when (issue) {
-                                PasswordSecurityIssue.WEAK -> "密码强度较弱"
-                                PasswordSecurityIssue.REUSED -> "密码被重复使用"
-                                PasswordSecurityIssue.STALE -> "长期未更新"
-                                PasswordSecurityIssue.INSECURE_WEBSITE -> "包含不安全网站"
+                                PasswordSecurityIssue.WEAK -> stringResource(Res.string.kmp_ui_password_is_weak)
+                                PasswordSecurityIssue.REUSED -> stringResource(Res.string.kmp_ui_password_reused)
+                                PasswordSecurityIssue.STALE -> stringResource(Res.string.kmp_security_stale)
+                                PasswordSecurityIssue.INSECURE_WEBSITE -> stringResource(Res.string.kmp_ui_contains_an_unsafe_website)
                             }
-                        },
+                        }.joinToString(" · "),
                     )
                 }
             }
@@ -311,7 +311,7 @@ internal fun PasswordDetailPane(
                 item("login-metadata") {
                     DetailCard(
                         icon = MonicaIcons.Field.security,
-                        title = "登录方式",
+                        title = stringResource(Res.string.login_type_label),
                         value = listOf(
                             contentOwner.loginType,
                             contentOwner.ssoProvider,
@@ -325,7 +325,7 @@ internal fun PasswordDetailPane(
                 item("personal") {
                     DetailCard(
                         icon = MonicaIcons.Field.account,
-                        title = "个人信息",
+                        title = stringResource(Res.string.personal_info),
                         value = listOf(contentOwner.email, contentOwner.phone)
                             .filter(String::isNotBlank)
                             .joinToString("\n"),
@@ -338,7 +338,7 @@ internal fun PasswordDetailPane(
                 item("address") {
                     DetailCard(
                         icon = MonicaIcons.Field.notes,
-                        title = "地址",
+                        title = stringResource(Res.string.field_address),
                         value = listOf(
                             contentOwner.addressLine,
                             contentOwner.city,
@@ -367,7 +367,7 @@ internal fun PasswordDetailPane(
             item("source") {
                 DetailCard(
                     icon = MonicaIcons.Field.source,
-                    title = "存储位置",
+                    title = stringResource(Res.string.migration_notes_storage_location),
                     value = "${ownershipLabel(contentOwner.resolveOwnership())} · ${contentOwner.category}" + "\n" +
                         stringResource(Res.string.migration_password_created, passwordTimestampLabel(contentOwner.createdAtEpochMillis)) + "\n" +
                         stringResource(Res.string.migration_password_modified, passwordTimestampLabel(contentOwner.updatedAtEpochMillis)),
@@ -391,8 +391,8 @@ internal fun PasswordDetailPane(
     if (showDeleteConfirmation) {
         AlertDialog(
             onDismissRequest = { showDeleteConfirmation = false },
-            title = { Text("移至回收站") },
-            text = { Text("将“${entry.title}”移至回收站。") },
+            title = { Text(stringResource(Res.string.kmp_move_to_trash)) },
+            text = { Text(stringResource(Res.string.kmp_ui_move_value_to_the_trash, entry.title)) },
             confirmButton = {
                 TextButton(
                     onClick = {
@@ -400,7 +400,7 @@ internal fun PasswordDetailPane(
                         onDelete()
                     },
                 ) {
-                    Text("移至回收站", color = MaterialTheme.colorScheme.error)
+                    Text(stringResource(Res.string.kmp_move_to_trash), color = MaterialTheme.colorScheme.error)
                 }
             },
             dismissButton = {
@@ -414,12 +414,13 @@ internal fun PasswordDetailPane(
     }
 }
 
+@Composable
 private fun ownershipLabel(ownership: VaultPasswordOwnership): String = when (ownership) {
     VaultPasswordOwnership.MonicaLocal -> "Monica"
     is VaultPasswordOwnership.KeePass -> "KeePass"
     is VaultPasswordOwnership.Mdbx -> "MDBX"
     is VaultPasswordOwnership.Bitwarden -> "Bitwarden"
-    is VaultPasswordOwnership.Conflict -> "所有权冲突"
+    is VaultPasswordOwnership.Conflict -> stringResource(Res.string.kmp_ui_ownership_conflict)
 }
 
 @Composable
@@ -437,7 +438,7 @@ private fun HeaderSection(entry: VaultEntry) {
             text = buildString {
                 append(entry.category)
                 if (entry.hasAuthenticator) append(" · 2FA")
-                if (entry.isArchived) append(" · 已归档")
+                if (entry.isArchived) append(stringResource(Res.string.kmp_ui_archived))
             },
             style = MaterialTheme.typography.bodyMedium,
             color = MaterialTheme.colorScheme.onSurfaceVariant,

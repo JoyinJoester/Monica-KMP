@@ -176,14 +176,14 @@ internal fun WalletListCard(
             WalletSourceStatus(item, contentColor)
             if (!selectionMode && item.isFavorite) {
                 Spacer(Modifier.width(8.dp))
-                Icon(MonicaIcons.Action.favorite, contentDescription = "已收藏", tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(20.dp))
+                Icon(MonicaIcons.Action.favorite, contentDescription = stringResource(Res.string.kmp_ui_favorited), tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(20.dp))
             }
             if (selectionMode) {
                 Checkbox(checked = selected, onCheckedChange = onSelectionChange)
             } else {
                 Box {
                     IconButton(onClick = { menuExpanded = true }) {
-                        Icon(MonicaIcons.Action.more, contentDescription = "更多操作", tint = contentColor)
+                        Icon(MonicaIcons.Action.more, contentDescription = stringResource(Res.string.kmp_ui_more_actions), tint = contentColor)
                     }
                     MonicaDropdownMenu(expanded = menuExpanded, onDismissRequest = { menuExpanded = false }) {
                         if (onMoveUp != null) MonicaDropdownMenuItem(text = { Text(stringResource(Res.string.migration_wallet_move_up)) }, onClick = { menuExpanded = false; onMoveUp() },
@@ -191,7 +191,7 @@ internal fun WalletListCard(
                         if (onMoveDown != null) MonicaDropdownMenuItem(text = { Text(stringResource(Res.string.migration_wallet_move_down)) }, onClick = { menuExpanded = false; onMoveDown() },
                             leadingIcon = { androidx.compose.material3.Icon(com.monicapass.kmp.ui.icons.MonicaIcons.Action.expandMore, null) })
                         MonicaDropdownMenuItem(
-                            text = { Text(if (item.isFavorite) "取消收藏" else "添加到收藏") },
+                            text = { Text(if (item.isFavorite) stringResource(Res.string.migration_notes_remove_from_favorites) else stringResource(Res.string.add_to_favorites)) },
                             leadingIcon = {
                                 Icon(
                                     if (item.isFavorite) MonicaIcons.Action.favoriteBorder else MonicaIcons.Action.favorite,
@@ -201,7 +201,7 @@ internal fun WalletListCard(
                             },
                             onClick = { menuExpanded = false; onFavorite() })
                         MonicaDropdownMenuItem(
-                            text = { Text("删除") },
+                            text = { Text(stringResource(Res.string.migration_notes_delete)) },
                             leadingIcon = { Icon(MonicaIcons.Action.delete, contentDescription = null, tint = MaterialTheme.colorScheme.error) },
                             onClick = { menuExpanded = false; onDelete() })
                     }
@@ -232,20 +232,20 @@ internal fun WalletListCard(
                         Checkbox(checked = selected, onCheckedChange = onSelectionChange)
                     } else {
                         WalletSourceStatus(item, contentColor)
-                        if (item.isFavorite) Icon(MonicaIcons.Action.favorite, contentDescription = "已收藏", tint = contentColor, modifier = Modifier.padding(end = 8.dp))
+                        if (item.isFavorite) Icon(MonicaIcons.Action.favorite, contentDescription = stringResource(Res.string.kmp_ui_favorited), tint = contentColor, modifier = Modifier.padding(end = 8.dp))
                         Box {
-                            IconButton(onClick = { menuExpanded = true }) { Icon(MonicaIcons.Action.more, contentDescription = "更多操作", tint = contentColor) }
+                            IconButton(onClick = { menuExpanded = true }) { Icon(MonicaIcons.Action.more, contentDescription = stringResource(Res.string.kmp_ui_more_actions), tint = contentColor) }
                             MonicaDropdownMenu(expanded = menuExpanded, onDismissRequest = { menuExpanded = false }) {
                         if (onMoveUp != null) MonicaDropdownMenuItem(text = { Text(stringResource(Res.string.migration_wallet_move_up)) }, onClick = { menuExpanded = false; onMoveUp() },
                             leadingIcon = { androidx.compose.material3.Icon(com.monicapass.kmp.ui.icons.MonicaIcons.Action.expandLess, null) })
                         if (onMoveDown != null) MonicaDropdownMenuItem(text = { Text(stringResource(Res.string.migration_wallet_move_down)) }, onClick = { menuExpanded = false; onMoveDown() },
                             leadingIcon = { androidx.compose.material3.Icon(com.monicapass.kmp.ui.icons.MonicaIcons.Action.expandMore, null) })
                                 MonicaDropdownMenuItem(
-                                    text = { Text(if (item.isFavorite) "取消收藏" else "收藏") },
+                                    text = { Text(if (item.isFavorite) stringResource(Res.string.migration_notes_remove_from_favorites) else stringResource(Res.string.desktop_note_favorite)) },
                                     leadingIcon = { Icon(if (item.isFavorite) MonicaIcons.Action.favorite else MonicaIcons.Action.favoriteBorder, contentDescription = null) },
                                     onClick = { menuExpanded = false; onFavorite() })
                                 MonicaDropdownMenuItem(
-                                    text = { Text("移至回收站") },
+                                    text = { Text(stringResource(Res.string.kmp_move_to_trash)) },
                                     leadingIcon = { Icon(MonicaIcons.Action.delete, contentDescription = null) },
                                     onClick = { menuExpanded = false; onDelete() })
                             }
@@ -274,7 +274,7 @@ internal fun WalletListCard(
                     }
                     if (bankCard.expiryMonth.isNotBlank() && bankCard.expiryYear.isNotBlank()) {
                         Column(horizontalAlignment = Alignment.End) {
-                        Text("有效期", style = MaterialTheme.typography.labelSmall, color = contentColor.copy(alpha = 0.72f))
+                        Text(stringResource(Res.string.gpg_expiry), style = MaterialTheme.typography.labelSmall, color = contentColor.copy(alpha = 0.72f))
                             Text(
                                 "${bankCard.expiryMonth}/${bankCard.expiryYear}",
                                 style = MaterialTheme.typography.bodyMedium,
@@ -287,7 +287,7 @@ internal fun WalletListCard(
                 if (bankCard.billingAddress.isNotBlank()) {
                     Spacer(Modifier.height(4.dp))
                     Column {
-                        Text("账单地址", style = MaterialTheme.typography.labelSmall, color = contentColor.copy(alpha = 0.72f))
+                        Text(stringResource(Res.string.migration_wallet_billing_address), style = MaterialTheme.typography.labelSmall, color = contentColor.copy(alpha = 0.72f))
                         Text(formatWalletBillingAddress(bankCard.billingAddress), style = MaterialTheme.typography.bodyMedium, color = contentColor)
                     }
                 }
@@ -310,19 +310,19 @@ internal fun WalletListCard(
                     WalletCardActions(documentTypeIcon(document.documentType))
                 }
                 Spacer(Modifier.height(12.dp))
-                Text("证件号码", style = MaterialTheme.typography.bodySmall, color = contentColor.copy(alpha = 0.7f), fontWeight = FontWeight.Medium)
+                Text(stringResource(Res.string.migration_wallet_document_number), style = MaterialTheme.typography.bodySmall, color = contentColor.copy(alpha = 0.7f), fontWeight = FontWeight.Medium)
                 Text(maskDocumentNumberForPreview(document.documentNumber, document.documentType), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold, color = contentColor)
                 Spacer(Modifier.height(8.dp))
                 Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
                     if (document.fullName.isNotBlank()) {
                         Column {
-                            Text("持有人", style = MaterialTheme.typography.bodySmall, color = contentColor.copy(alpha = 0.7f), fontWeight = FontWeight.Medium)
+                            Text(stringResource(Res.string.holder_label), style = MaterialTheme.typography.bodySmall, color = contentColor.copy(alpha = 0.7f), fontWeight = FontWeight.Medium)
                             Text(document.fullName, style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.Bold, color = contentColor)
                         }
                     }
                     if (document.expiryDate.isNotBlank()) {
                         Column(horizontalAlignment = Alignment.End) {
-                            Text("有效期至", style = MaterialTheme.typography.bodySmall, color = contentColor.copy(alpha = 0.7f), fontWeight = FontWeight.Medium)
+                            Text(stringResource(Res.string.migration_wallet_expiry_date_label), style = MaterialTheme.typography.bodySmall, color = contentColor.copy(alpha = 0.7f), fontWeight = FontWeight.Medium)
                             Text(document.expiryDate, style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.Bold, color = contentColor)
                         }
                     }
@@ -342,7 +342,7 @@ internal fun WalletListCard(
                     Column(Modifier.weight(1f)) {
                         Text(item.title, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold, color = contentColor, maxLines = 1, overflow = TextOverflow.Ellipsis)
                         Text(
-                            listOf(address.fullName, address.company).filter(String::isNotBlank).joinToString(" / ").ifBlank { "账单地址" },
+                            listOf(address.fullName, address.company).filter(String::isNotBlank).joinToString(" / ").ifBlank { stringResource(Res.string.migration_wallet_billing_address) },
                             style = MaterialTheme.typography.bodySmall,
                             color = contentColor.copy(alpha = 0.72f),
                             maxLines = 1,
@@ -412,7 +412,7 @@ private fun WalletDetailPage(
             TopAppBar(
                 title = { Text(item.title, maxLines = 1, overflow = TextOverflow.Ellipsis) },
                 navigationIcon = {
-                    IconButton(onClick = onBack) { Icon(MonicaIcons.Navigation.back, contentDescription = "返回") }
+                    IconButton(onClick = onBack) { Icon(MonicaIcons.Navigation.back, contentDescription = stringResource(Res.string.desktop_shortcut_back)) }
                 },
             )
         },
@@ -421,14 +421,14 @@ private fun WalletDetailPage(
                 actions = listOf(
                     ActionStripItem(
                         icon = if (item.isFavorite) MonicaIcons.Action.favorite else MonicaIcons.Action.favoriteBorder,
-                        contentDescription = if (item.isFavorite) "取消收藏" else "收藏",
+                        contentDescription = if (item.isFavorite) stringResource(Res.string.migration_notes_remove_from_favorites) else stringResource(Res.string.desktop_note_favorite),
                         onClick = { state.toggleSecureItemFavorite(item.id) },
                         tint = if (item.isFavorite) MaterialTheme.colorScheme.primary else null,
                     ),
-                    ActionStripItem(MonicaIcons.Action.edit, "编辑", onClick = onEdit),
+                    ActionStripItem(MonicaIcons.Action.edit, stringResource(Res.string.independent_choose), onClick = onEdit),
                     ActionStripItem(
                         icon = MonicaIcons.Action.delete,
-                        contentDescription = "删除",
+                        contentDescription = stringResource(Res.string.migration_notes_delete),
                         onClick = { showDeleteConfirm = true },
                         tint = MaterialTheme.colorScheme.error,
                     ),
@@ -452,14 +452,14 @@ private fun WalletDetailPage(
             }
             val imageAttachments = item.attachments.filter { it.mimeType.startsWith("image/") }
             if (imageAttachments.isNotEmpty()) {
-                WalletDetailSection("照片") {
+                WalletDetailSection(stringResource(Res.string.migration_notes_section_photos)) {
                     imageAttachments.forEach { attachment ->
                         WalletImageAttachmentCard(item.id, attachment, state)
                     }
                 }
             }
             if (item.notes.isNotBlank()) {
-                WalletDetailSection("备注") { Text(item.notes) }
+                WalletDetailSection(stringResource(Res.string.kmp_sync_field_notes)) { Text(item.notes) }
             }
             Spacer(Modifier.height(72.dp))
         }
@@ -468,16 +468,16 @@ private fun WalletDetailPage(
     if (showDeleteConfirm) {
         AlertDialog(
             onDismissRequest = { showDeleteConfirm = false },
-            title = { Text("删除${walletTypeLabel(item.itemType)}") },
-            text = { Text("确定要将“${item.title}”移至回收站吗？") },
+            title = { Text(stringResource(Res.string.delete_item_title, walletTypeLabel(item.itemType))) },
+            text = { Text(stringResource(Res.string.kmp_ui_are_you_sure_you_want_to_move_value_to_the_trash, item.title)) },
             confirmButton = {
                 TextButton(onClick = {
                     state.requestSecureItemsDeletion(setOf(item.id))
                     showDeleteConfirm = false
                     onBack()
-                }) { Text("删除", color = MaterialTheme.colorScheme.error) }
+                }) { Text(stringResource(Res.string.migration_notes_delete), color = MaterialTheme.colorScheme.error) }
             },
-            dismissButton = { TextButton(onClick = { showDeleteConfirm = false }) { Text("取消") } },
+            dismissButton = { TextButton(onClick = { showDeleteConfirm = false }) { Text(stringResource(Res.string.migration_notes_cancel)) } },
         )
     }
 }
@@ -514,29 +514,29 @@ private fun WalletBankCardDetail(item: VaultSecureItem, card: VaultBankCardData)
             }
         }
     }
-    WalletDetailSection("卡片详情") {
-        WalletCopyField("卡号", card.cardNumber.chunked(4).joinToString(" "), card.cardNumber)
+    WalletDetailSection(stringResource(Res.string.kmp_ui_card_details)) {
+        WalletCopyField(stringResource(Res.string.migration_wallet_card_number), card.cardNumber.chunked(4).joinToString(" "), card.cardNumber)
         Row(horizontalArrangement = Arrangement.spacedBy(16.dp)) {
-            Box(Modifier.weight(1f)) { WalletDetailRow("有效期", listOf(card.expiryMonth, card.expiryYear).filter(String::isNotBlank).joinToString("/")) }
+            Box(Modifier.weight(1f)) { WalletDetailRow(stringResource(Res.string.gpg_expiry), listOf(card.expiryMonth, card.expiryYear).filter(String::isNotBlank).joinToString("/")) }
             Box(Modifier.weight(1f)) { WalletSensitiveCopyField("CVV", card.cvv) }
         }
-        WalletCopyField("持卡人", card.cardholderName)
-        WalletCopyField("银行", card.bankName)
+        WalletCopyField(stringResource(Res.string.cardholder_label), card.cardholderName)
+        WalletCopyField(stringResource(Res.string.nav_bank_cards_short), card.bankName)
     }
-    if (card.billingAddress.isNotBlank()) WalletDetailSection("账单地址") { Text(formatWalletBillingAddress(card.billingAddress)) }
+    if (card.billingAddress.isNotBlank()) WalletDetailSection(stringResource(Res.string.migration_wallet_billing_address)) { Text(formatWalletBillingAddress(card.billingAddress)) }
     if (listOf(card.nickname, card.brand, card.validFromMonth, card.validFromYear, card.pin, card.iban, card.swiftBic, card.routingNumber, card.accountNumber, card.branchCode, card.currency, card.customerServicePhone).any(String::isNotBlank)) {
-        WalletDetailSection("扩展字段") {
-            WalletCopyField("昵称", card.nickname)
-            WalletCopyField("卡组织", card.brand)
-            WalletDetailRow("起始日期", listOf(card.validFromMonth, card.validFromYear).filter(String::isNotBlank).joinToString("/"))
+        WalletDetailSection(stringResource(Res.string.migration_wallet_extended_fields_title)) {
+            WalletCopyField(stringResource(Res.string.kmp_ui_nickname), card.nickname)
+            WalletCopyField(stringResource(Res.string.kmp_ui_card_network), card.brand)
+            WalletDetailRow(stringResource(Res.string.bank_card_valid_from_date), listOf(card.validFromMonth, card.validFromYear).filter(String::isNotBlank).joinToString("/"))
             WalletSensitiveCopyField("PIN", card.pin)
             WalletCopyField("IBAN", card.iban)
             WalletCopyField("SWIFT / BIC", card.swiftBic)
-            WalletCopyField("账户号码", card.accountNumber)
-            WalletCopyField("路由号码", card.routingNumber)
-            WalletCopyField("分行代码", card.branchCode)
-            WalletCopyField("币种", card.currency)
-            WalletCopyField("客服电话", card.customerServicePhone)
+            WalletCopyField(stringResource(Res.string.payment_account_numbers), card.accountNumber)
+            WalletCopyField(stringResource(Res.string.migration_wallet_bank_card_routing_number_label), card.routingNumber)
+            WalletCopyField(stringResource(Res.string.migration_wallet_bank_card_branch_code_label), card.branchCode)
+            WalletCopyField(stringResource(Res.string.migration_wallet_bank_card_currency_label), card.currency)
+            WalletCopyField(stringResource(Res.string.migration_wallet_bank_card_customer_service_phone_label), card.customerServicePhone)
         }
     }
     WalletCustomFields(card.customFields)
@@ -557,36 +557,36 @@ private fun WalletDocumentDetail(document: VaultDocumentData) {
                 Text(documentTypeLabel(document.documentType), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
             }
             HorizontalDivider(color = androidx.compose.material3.LocalContentColor.current.copy(alpha = 0.2f))
-            WalletCopyField("证件号码", document.documentNumber)
-            WalletCopyField("姓名", document.fullName)
+            WalletCopyField(stringResource(Res.string.migration_wallet_document_number), document.documentNumber)
+            WalletCopyField(stringResource(Res.string.gpg_name), document.fullName)
         }
     }
-    WalletDetailSection("详情") {
+    WalletDetailSection(stringResource(Res.string.migration_entry_content_details)) {
         Row(horizontalArrangement = Arrangement.spacedBy(16.dp)) {
-            Box(Modifier.weight(1f)) { WalletDetailRow("签发日期", document.issuedDate) }
-            Box(Modifier.weight(1f)) { WalletDetailRow("有效期", document.expiryDate) }
+            Box(Modifier.weight(1f)) { WalletDetailRow(stringResource(Res.string.migration_wallet_issued_date), document.issuedDate) }
+            Box(Modifier.weight(1f)) { WalletDetailRow(stringResource(Res.string.gpg_expiry), document.expiryDate) }
         }
-        WalletDetailRow("签发机关", document.issuedBy)
-        WalletDetailRow("国籍", document.nationality)
+        WalletDetailRow(stringResource(Res.string.migration_wallet_issued_by), document.issuedBy)
+        WalletDetailRow(stringResource(Res.string.migration_wallet_nationality), document.nationality)
     }
     if (listOf(document.title, document.company, document.email, document.phone, document.username, document.address1, document.address2, document.address3, document.city, document.stateProvince, document.postalCode, document.country, document.ssn, document.passportNumber, document.licenseNumber, document.additionalInfo).any(String::isNotBlank)) {
-        WalletDetailSection("扩展字段") {
-            WalletDetailRow("称谓", document.title)
-            WalletDetailRow("公司", document.company)
-            WalletCopyField("电子邮箱", document.email)
-            WalletCopyField("电话", document.phone)
-            WalletCopyField("用户名", document.username)
-            WalletDetailRow("地址 1", document.address1)
-            WalletDetailRow("地址 2", document.address2)
-            WalletDetailRow("地址 3", document.address3)
-            WalletDetailRow("城市", document.city)
-            WalletDetailRow("省或州", document.stateProvince)
-            WalletDetailRow("邮编", document.postalCode)
-            WalletDetailRow("国家", document.country)
-            WalletSensitiveCopyField("社会保障号", document.ssn)
-            WalletSensitiveCopyField("护照号码", document.passportNumber)
-            WalletSensitiveCopyField("驾照号码", document.licenseNumber)
-            WalletDetailRow("其他信息", document.additionalInfo)
+        WalletDetailSection(stringResource(Res.string.migration_wallet_extended_fields_title)) {
+            WalletDetailRow(stringResource(Res.string.migration_wallet_document_title_prefix_label), document.title)
+            WalletDetailRow(stringResource(Res.string.migration_settings_company), document.company)
+            WalletCopyField(stringResource(Res.string.migration_wallet_email), document.email)
+            WalletCopyField(stringResource(Res.string.document_phone_label), document.phone)
+            WalletCopyField(stringResource(Res.string.migration_wallet_username), document.username)
+            WalletDetailRow(stringResource(Res.string.migration_wallet_document_address_line_1), document.address1)
+            WalletDetailRow(stringResource(Res.string.migration_wallet_document_address_line_2), document.address2)
+            WalletDetailRow(stringResource(Res.string.migration_wallet_document_address_line_3), document.address3)
+            WalletDetailRow(stringResource(Res.string.migration_settings_city), document.city)
+            WalletDetailRow(stringResource(Res.string.kmp_ui_province_or_state), document.stateProvince)
+            WalletDetailRow(stringResource(Res.string.field_postal_code), document.postalCode)
+            WalletDetailRow(stringResource(Res.string.migration_settings_country), document.country)
+            WalletSensitiveCopyField(stringResource(Res.string.kmp_ui_social_security_number), document.ssn)
+            WalletSensitiveCopyField(stringResource(Res.string.migration_wallet_document_passport_number_label), document.passportNumber)
+            WalletSensitiveCopyField(stringResource(Res.string.migration_wallet_document_license_number_label), document.licenseNumber)
+            WalletDetailRow(stringResource(Res.string.kmp_ui_other_information), document.additionalInfo)
         }
     }
     WalletCustomFields(document.customFields)
@@ -605,20 +605,20 @@ private fun WalletAddressDetail(item: VaultSecureItem, address: VaultBillingAddr
             )
         }
     }
-    WalletDetailSection("账单地址") {
-        WalletCopyField("姓名", address.fullName)
-        WalletCopyField("公司", address.company)
-        WalletCopyField("街道地址", address.streetAddress)
-        WalletCopyField("公寓或单元", address.apartment)
-        WalletCopyField("城市", address.city)
-        WalletCopyField("省或州", address.stateProvince)
-        WalletCopyField("邮编", address.postalCode)
-        WalletCopyField("国家", address.country)
+    WalletDetailSection(stringResource(Res.string.migration_wallet_billing_address)) {
+        WalletCopyField(stringResource(Res.string.gpg_name), address.fullName)
+        WalletCopyField(stringResource(Res.string.migration_settings_company), address.company)
+        WalletCopyField(stringResource(Res.string.migration_settings_street), address.streetAddress)
+        WalletCopyField(stringResource(Res.string.kmp_ui_apartment_or_unit), address.apartment)
+        WalletCopyField(stringResource(Res.string.migration_settings_city), address.city)
+        WalletCopyField(stringResource(Res.string.kmp_ui_province_or_state), address.stateProvince)
+        WalletCopyField(stringResource(Res.string.field_postal_code), address.postalCode)
+        WalletCopyField(stringResource(Res.string.migration_settings_country), address.country)
     }
     if (address.email.isNotBlank() || address.phone.isNotBlank()) {
-        WalletDetailSection("联系方式") {
-            WalletCopyField("电子邮箱", address.email)
-            WalletCopyField("电话", address.phone)
+        WalletDetailSection(stringResource(Res.string.migration_wallet_billing_address_contact_title)) {
+            WalletCopyField(stringResource(Res.string.migration_wallet_email), address.email)
+            WalletCopyField(stringResource(Res.string.document_phone_label), address.phone)
         }
     }
     WalletCustomFields(address.customFields)
@@ -626,24 +626,24 @@ private fun WalletAddressDetail(item: VaultSecureItem, address: VaultBillingAddr
 
 @Composable
 private fun WalletPaymentDetail(account: VaultPaymentAccountData) {
-    WalletDetailSection("支付账户") {
-        WalletDetailRow("类型", paymentTypeLabel(account.paymentType))
-        WalletCopyField("服务商", account.provider)
-        WalletCopyField("账户名称", account.accountName)
-        WalletCopyField("账户持有人", account.accountHolderName)
-        WalletCopyField("用户名", account.username)
-        WalletSensitiveCopyField("账户 ID", account.accountId)
-        WalletCopyField("掩码账户号码", account.maskedAccountNumber)
-        WalletCopyField("关联卡后四位", account.linkedCardLast4)
-        WalletCopyField("电子邮箱", account.email)
-        WalletCopyField("电话", account.phone)
-        WalletSensitiveCopyField("路由号码", account.routingNumber)
+    WalletDetailSection(stringResource(Res.string.kmp_ui_payment_account)) {
+        WalletDetailRow(stringResource(Res.string.common_account_template_type), paymentTypeLabel(account.paymentType))
+        WalletCopyField(stringResource(Res.string.migration_content_block_provider), account.provider)
+        WalletCopyField(stringResource(Res.string.kmp_ui_account_name), account.accountName)
+        WalletCopyField(stringResource(Res.string.payment_account_holder), account.accountHolderName)
+        WalletCopyField(stringResource(Res.string.migration_wallet_username), account.username)
+        WalletSensitiveCopyField(stringResource(Res.string.payment_account_id), account.accountId)
+        WalletCopyField(stringResource(Res.string.payment_account_masked_number), account.maskedAccountNumber)
+        WalletCopyField(stringResource(Res.string.kmp_ui_linked_card_s_last_four_digits), account.linkedCardLast4)
+        WalletCopyField(stringResource(Res.string.migration_wallet_email), account.email)
+        WalletCopyField(stringResource(Res.string.document_phone_label), account.phone)
+        WalletSensitiveCopyField(stringResource(Res.string.migration_wallet_bank_card_routing_number_label), account.routingNumber)
         WalletCopyField("IBAN", account.iban)
         WalletCopyField("SWIFT / BIC", account.swiftBic)
-        WalletCopyField("账单地址", formatWalletBillingAddress(account.billingAddress), account.billingAddress)
-        WalletCopyField("网站", account.website)
-        WalletCopyField("币种", account.currency)
-        WalletCopyField("账户备注", account.notes)
+        WalletCopyField(stringResource(Res.string.migration_wallet_billing_address), formatWalletBillingAddress(account.billingAddress), account.billingAddress)
+        WalletCopyField(stringResource(Res.string.migration_wallet_wallet_pass_website), account.website)
+        WalletCopyField(stringResource(Res.string.migration_wallet_bank_card_currency_label), account.currency)
+        WalletCopyField(stringResource(Res.string.kmp_ui_account_notes), account.notes)
     }
     WalletCustomFields(account.customFields)
 }
@@ -669,7 +669,7 @@ private fun WalletCopyField(label: String, value: String, copyValue: String = va
             Text(value)
         }
         IconButton(onClick = { scope.launch { clipboard.copySensitive(copyValue) } }) {
-            Icon(MonicaIcons.Action.copy, contentDescription = "复制$label")
+            Icon(MonicaIcons.Action.copy, contentDescription = stringResource(Res.string.autofill_otp_copy_action, label))
         }
     }
 }
@@ -685,15 +685,15 @@ private fun WalletSensitiveCopyField(label: String, value: String) {
             Text(label, style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
             Text(if (visible) value else "•".repeat(value.length.coerceAtLeast(4)))
         }
-        IconButton(onClick = { visible = !visible }) { Icon(if (visible) MonicaIcons.Action.visibilityOff else MonicaIcons.Action.visibility, contentDescription = "显示$label") }
-        IconButton(onClick = { scope.launch { clipboard.copySensitive(value) } }) { Icon(MonicaIcons.Action.copy, contentDescription = "复制$label") }
+        IconButton(onClick = { visible = !visible }) { Icon(if (visible) MonicaIcons.Action.visibilityOff else MonicaIcons.Action.visibility, contentDescription = stringResource(Res.string.kmp_ui_show_value, label)) }
+        IconButton(onClick = { scope.launch { clipboard.copySensitive(value) } }) { Icon(MonicaIcons.Action.copy, contentDescription = stringResource(Res.string.autofill_otp_copy_action, label)) }
     }
 }
 
 @Composable
 private fun WalletCustomFields(fields: List<com.monicapass.kmp.domain.VaultSecureField>) {
     if (fields.isEmpty()) return
-    WalletDetailSection("自定义字段") {
+    WalletDetailSection(stringResource(Res.string.kmp_sync_field_fields)) {
         fields.forEach { field ->
             if (field.type == com.monicapass.kmp.domain.VaultSecureFieldType.HIDDEN) WalletSensitiveCopyField(field.label, field.value)
             else WalletCopyField(field.label, field.value)
@@ -757,7 +757,7 @@ internal fun WalletImageAttachmentCard(
                     Text(formatAttachmentSize(attachment.sizeBytes), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
                 IconButton(onClick = { state.exportSecureItemImage(itemId, attachment.id) }) {
-                    Icon(MonicaIcons.Action.exportFile, contentDescription = "导出图片")
+                    Icon(MonicaIcons.Action.exportFile, contentDescription = stringResource(Res.string.kmp_ui_export_image))
                 }
 
             }
@@ -806,30 +806,33 @@ private fun walletCardBrand(card: VaultBankCardData, itemTitle: String = ""): Ca
         storedBrand = listOf(card.brand, itemTitle, card.nickname, card.bankName).joinToString(" "),
     )
 
+@Composable
 private fun walletTypeLabel(type: VaultSecureItemType): String = when (type) {
-    VaultSecureItemType.BANK_CARD -> "银行卡"
-    VaultSecureItemType.DOCUMENT -> "证件"
-    VaultSecureItemType.BILLING_ADDRESS -> "账单地址"
-    VaultSecureItemType.PAYMENT_ACCOUNT -> "支付账户"
+    VaultSecureItemType.BANK_CARD -> stringResource(Res.string.migration_wallet_bank_card_default_title)
+    VaultSecureItemType.DOCUMENT -> stringResource(Res.string.migration_password_content_document)
+    VaultSecureItemType.BILLING_ADDRESS -> stringResource(Res.string.migration_wallet_billing_address)
+    VaultSecureItemType.PAYMENT_ACCOUNT -> stringResource(Res.string.kmp_ui_payment_account)
     else -> type.name
 }
 
+@Composable
 private fun walletSourceFilterLabel(filter: WalletSourceFilter): String = when (filter) {
-    WalletSourceFilter.ALL -> "全部来源"
+    WalletSourceFilter.ALL -> stringResource(Res.string.dedup_scope_all)
     WalletSourceFilter.MONICA -> "Monica"
-    WalletSourceFilter.FAVORITES -> "收藏"
-    WalletSourceFilter.UNCATEGORIZED -> "未分类"
+    WalletSourceFilter.FAVORITES -> stringResource(Res.string.desktop_note_favorite)
+    WalletSourceFilter.UNCATEGORIZED -> stringResource(Res.string.migration_notes_filter_uncategorized)
     WalletSourceFilter.KEEPASS -> "KeePass"
     WalletSourceFilter.MDBX -> "MDBX"
     WalletSourceFilter.BITWARDEN -> "Bitwarden"
 }
 
+@Composable
 private fun walletFilterTitle(categoryName: String?, sourceFilter: WalletSourceFilter): String {
     val source = when (sourceFilter) {
         WalletSourceFilter.ALL -> null
         else -> walletSourceFilterLabel(sourceFilter)
     }
-    return listOfNotNull(categoryName, source).joinToString(" · ").ifBlank { "钱包" }
+    return listOfNotNull(categoryName, source).joinToString(" · ").ifBlank { stringResource(Res.string.kmp_ui_wallet) }
 }
 
 @Composable
@@ -840,7 +843,7 @@ private fun WalletSourceAction(
     var expanded by remember { mutableStateOf(false) }
     Box {
         IconButton(onClick = { expanded = true }) {
-            Icon(MonicaIcons.Action.sync, contentDescription = "来源筛选")
+            Icon(MonicaIcons.Action.sync, contentDescription = stringResource(Res.string.kmp_ui_filter_by_source))
         }
         MonicaDropdownMenu(expanded = expanded, onDismissRequest = { expanded = false },
             style = MonicaMenuStyle.CHOICE) {
@@ -851,7 +854,7 @@ private fun WalletSourceAction(
                         { Icon(MonicaIcons.Action.favorite, contentDescription = null) }
                     } else null,
                     trailingIcon = if (selected == filter) {
-                        { Icon(MonicaIcons.Action.check, contentDescription = "已选择") }
+                        { Icon(MonicaIcons.Action.check, contentDescription = stringResource(Res.string.local_settings_selected)) }
                     } else null,
                     onClick = {
                         onSelect(filter)
@@ -903,20 +906,20 @@ private fun WalletCategoryPicker(
     onSelect: (String?) -> Unit,
 ) {
     var expanded by remember { mutableStateOf(false) }
-    val selectedName = categories.firstOrNull { it.id == selectedCategoryId }?.name ?: "未分类"
+    val selectedName = categories.firstOrNull { it.id == selectedCategoryId }?.name ?: stringResource(Res.string.migration_notes_filter_uncategorized)
     Box {
         OutlinedButton(onClick = { expanded = true }, modifier = Modifier.fillMaxWidth()) {
             Icon(MonicaIcons.Action.folder, contentDescription = null)
             Spacer(Modifier.width(8.dp))
-            Text("分类：$selectedName", modifier = Modifier.weight(1f), maxLines = 1, overflow = TextOverflow.Ellipsis)
-            Icon(MonicaIcons.Action.expandMore, contentDescription = "展开分类")
+            Text(stringResource(Res.string.kmp_ui_category_value, selectedName), modifier = Modifier.weight(1f), maxLines = 1, overflow = TextOverflow.Ellipsis)
+            Icon(MonicaIcons.Action.expandMore, contentDescription = stringResource(Res.string.kmp_ui_expand_category))
         }
         MonicaDropdownMenu(expanded = expanded, onDismissRequest = { expanded = false },
             style = MonicaMenuStyle.CHOICE) {
             MonicaDropdownMenuItem(
-                text = { Text("未分类") },
+                text = { Text(stringResource(Res.string.migration_notes_filter_uncategorized)) },
                 trailingIcon = if (selectedCategoryId == null) {
-                    { Icon(MonicaIcons.Action.check, contentDescription = "已选择") }
+                    { Icon(MonicaIcons.Action.check, contentDescription = stringResource(Res.string.local_settings_selected)) }
                 } else null,
                 onClick = {
                     onSelect(null)
@@ -927,7 +930,7 @@ private fun WalletCategoryPicker(
                 MonicaDropdownMenuItem(
                     text = { Text(category.name) },
                     trailingIcon = if (selectedCategoryId == category.id) {
-                        { Icon(MonicaIcons.Action.check, contentDescription = "已选择") }
+                        { Icon(MonicaIcons.Action.check, contentDescription = stringResource(Res.string.local_settings_selected)) }
                     } else null,
                     onClick = {
                         onSelect(category.id)
@@ -1006,10 +1009,10 @@ private fun WalletEditor(
         modifier = modifier,
         topBar = {
             TopAppBar(
-                title = { Text(if (item == null) "新增钱包项目" else "编辑钱包项目") },
+                title = { Text(if (item == null) stringResource(Res.string.kmp_ui_add_wallet_item) else stringResource(Res.string.kmp_ui_edit_wallet_item)) },
                 navigationIcon = {
                     IconButton(onClick = onBack) {
-                        Icon(MonicaIcons.Navigation.back, contentDescription = "返回")
+                        Icon(MonicaIcons.Navigation.back, contentDescription = stringResource(Res.string.desktop_shortcut_back))
                     }
                 },
                 actions = {
@@ -1019,11 +1022,11 @@ private fun WalletEditor(
                         }) {
                             Icon(
                                 if (isFavorite) MonicaIcons.Action.favorite else MonicaIcons.Action.favoriteBorder,
-                                contentDescription = if (isFavorite) "取消收藏" else "收藏",
+                                contentDescription = if (isFavorite) stringResource(Res.string.migration_notes_remove_from_favorites) else stringResource(Res.string.desktop_note_favorite),
                             )
                         }
                         IconButton(onClick = { showDeleteConfirm = true }) {
-                            Icon(MonicaIcons.Action.delete, contentDescription = "删除", tint = MaterialTheme.colorScheme.error)
+                            Icon(MonicaIcons.Action.delete, contentDescription = stringResource(Res.string.migration_notes_delete), tint = MaterialTheme.colorScheme.error)
                         }
                     }
                 },
@@ -1035,7 +1038,7 @@ private fun WalletEditor(
                 containerColor = if (validation.canSave) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surfaceVariant,
                 contentColor = if (validation.canSave) MaterialTheme.colorScheme.onPrimaryContainer else MaterialTheme.colorScheme.onSurfaceVariant,
             ) {
-                Icon(MonicaIcons.Action.check, contentDescription = "保存")
+                Icon(MonicaIcons.Action.check, contentDescription = stringResource(Res.string.migration_notes_save))
             }
         },
     ) { padding ->
@@ -1045,7 +1048,7 @@ private fun WalletEditor(
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
             item {
-                SecondaryEditorSection("项目类型", if (item == null) "选择要保存的钱包项目类型" else "编辑现有项目时不能更改类型") {
+                SecondaryEditorSection(stringResource(Res.string.kmp_ui_item_type), if (item == null) stringResource(Res.string.kmp_ui_select_the_type_of_wallet_item_to_save) else stringResource(Res.string.kmp_ui_the_type_cannot_be_changed_for_an_existing_item)) {
                     LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         items(walletTypes) { type ->
                             FilterChip(
@@ -1055,14 +1058,14 @@ private fun WalletEditor(
                             )
                         }
                     }
-                    SecondaryTextField(title, { title = it }, "名称（可选）")
+                    SecondaryTextField(title, { title = it }, stringResource(Res.string.kmp_ui_name_optional))
                     if (item != null) {
                         WalletSourceStatus(item, MaterialTheme.colorScheme.onSurfaceVariant)
                     }
                 }
             }
             item {
-                SecondaryEditorSection("存储与状态", "分类、来源和收藏状态会随项目加密保存") {
+                SecondaryEditorSection(stringResource(Res.string.kmp_ui_storage_and_status), stringResource(Res.string.kmp_ui_category_source_and_favorite_status_are_stored_encrypted_with_the_item)) {
                     WalletCategoryPicker(
                         categories = state.categoryRecords,
                         selectedCategoryId = selectedCategoryId,
@@ -1073,35 +1076,35 @@ private fun WalletEditor(
                             checked = isFavorite,
                             onCheckedChange = { isFavorite = it },
                         )
-                        Text("添加到收藏")
+                        Text(stringResource(Res.string.add_to_favorites))
                     }
                 }
             }
             when (selectedType) {
                 VaultSecureItemType.BANK_CARD -> item {
-                    SecondaryEditorSection("银行卡信息", "敏感字段会加密保存，复制后按设置自动清除") {
+                    SecondaryEditorSection(stringResource(Res.string.kmp_ui_bank_card_information), stringResource(Res.string.kmp_ui_sensitive_fields_will_be_encrypted_and_saved_and_will_be_automatically_clea)) {
                         BankCardFields(bankCard) { bankCard = it }
                     }
                 }
                 VaultSecureItemType.DOCUMENT -> item {
-                    SecondaryEditorSection("证件信息", "记录号码、签发机关和有效期") {
+                    SecondaryEditorSection(stringResource(Res.string.kmp_ui_id_information), stringResource(Res.string.kmp_ui_record_number_issuing_authority_and_validity_period)) {
                         DocumentFields(document) { document = it }
                     }
                 }
                 VaultSecureItemType.BILLING_ADDRESS -> item {
-                    SecondaryEditorSection("地址信息", "用于账单、配送或身份资料填写") {
+                    SecondaryEditorSection(stringResource(Res.string.address_info), stringResource(Res.string.kmp_ui_used_for_billing_delivery_or_identity_information_filling)) {
                         AddressFields(address) { address = it }
                     }
                 }
                 VaultSecureItemType.PAYMENT_ACCOUNT -> item {
-                    SecondaryEditorSection("支付账户", "保存服务商、账户标识和联系信息") {
+                    SecondaryEditorSection(stringResource(Res.string.kmp_ui_payment_account), stringResource(Res.string.kmp_ui_save_service_provider_account_identification_and_contact_information)) {
                         PaymentFields(payment) { payment = it }
                     }
                 }
                 else -> Unit
             }
             item {
-                SecondaryEditorSection("自定义字段", "字段名称和内容会随钱包项目加密保存") {
+                SecondaryEditorSection(stringResource(Res.string.kmp_sync_field_fields), stringResource(Res.string.kmp_ui_field_names_and_values_are_stored_encrypted_with_the_wallet_item)) {
                     val fields = when (selectedType) {
                         VaultSecureItemType.BANK_CARD -> bankCard.customFields
                         VaultSecureItemType.DOCUMENT -> document.customFields
@@ -1124,8 +1127,8 @@ private fun WalletEditor(
                 }
             }
             item {
-                SecondaryEditorSection("备注") {
-                    SecondaryTextField(notes, { notes = it }, "备注", 4)
+                SecondaryEditorSection(stringResource(Res.string.kmp_sync_field_notes)) {
+                    SecondaryTextField(notes, { notes = it }, stringResource(Res.string.kmp_sync_field_notes), 4)
                 }
             }
             validationMessage?.let { message ->
@@ -1134,7 +1137,7 @@ private fun WalletEditor(
                 }
             }
             if (item != null) {
-                item { Text("照片", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold) }
+                item { Text(stringResource(Res.string.migration_notes_section_photos), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold) }
                 items(item.attachments.filter { it.mimeType.startsWith("image/") }, key = { "wallet-edit-image:${it.id}" }) { attachment ->
                     WalletImageAttachmentCard(item.id, attachment, state)
                 }
@@ -1142,11 +1145,11 @@ private fun WalletEditor(
                     OutlinedButton(onClick = { state.addSecureItemImage(item.id) }, modifier = Modifier.fillMaxWidth()) {
                         Icon(MonicaIcons.Action.image, contentDescription = null)
                         Spacer(Modifier.width(8.dp))
-                        Text("添加图片")
+                        Text(stringResource(Res.string.migration_notes_note_add_image))
                     }
                 }
             } else {
-                item { Text("保存钱包项目后即可添加加密图片。", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant) }
+                item { Text(stringResource(Res.string.kmp_ui_you_can_add_encrypted_images_after_saving_the_wallet_item), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant) }
             }
         }
     }
@@ -1154,16 +1157,16 @@ private fun WalletEditor(
     if (showDeleteConfirm && item != null) {
         AlertDialog(
             onDismissRequest = { showDeleteConfirm = false },
-            title = { Text("删除${walletTypeLabel(item.itemType)}") },
-            text = { Text("确定要将“${item.title}”移至回收站吗？") },
+            title = { Text(stringResource(Res.string.delete_item_title, walletTypeLabel(item.itemType))) },
+            text = { Text(stringResource(Res.string.kmp_ui_are_you_sure_you_want_to_move_value_to_the_trash, item.title)) },
             confirmButton = {
                 TextButton(onClick = {
                     state.requestSecureItemsDeletion(setOf(item.id))
                     showDeleteConfirm = false
                     onBack()
-                }) { Text("删除", color = MaterialTheme.colorScheme.error) }
+                }) { Text(stringResource(Res.string.migration_notes_delete), color = MaterialTheme.colorScheme.error) }
             },
-            dismissButton = { TextButton(onClick = { showDeleteConfirm = false }) { Text("取消") } },
+            dismissButton = { TextButton(onClick = { showDeleteConfirm = false }) { Text(stringResource(Res.string.migration_notes_cancel)) } },
         )
     }
 }
@@ -1196,7 +1199,7 @@ private fun BankCardFields(value: VaultBankCardData, onChange: (VaultBankCardDat
                 FilterChip(
                     selected = value.cardType == type,
                     onClick = { onChange(value.copy(cardType = type)) },
-                    label = { Text(when (type) { VaultCardType.CREDIT -> "信用卡"; VaultCardType.DEBIT -> "借记卡"; VaultCardType.PREPAID -> "预付卡" }) },
+                    label = { Text(when (type) { VaultCardType.CREDIT -> stringResource(Res.string.migration_wallet_credit_card); VaultCardType.DEBIT -> stringResource(Res.string.migration_wallet_debit_card); VaultCardType.PREPAID -> stringResource(Res.string.migration_wallet_prepaid_card) }) },
                 )
             }
         }
@@ -1204,7 +1207,7 @@ private fun BankCardFields(value: VaultBankCardData, onChange: (VaultBankCardDat
             value = value.cardNumber,
             onValueChange = { onChange(value.copy(cardNumber = it)) },
             modifier = Modifier.fillMaxWidth(),
-            label = { Text("卡号") },
+            label = { Text(stringResource(Res.string.migration_wallet_card_number)) },
             leadingIcon = {
                 CardBrandIcon(
                     brand = detectedBrand,
@@ -1217,34 +1220,34 @@ private fun BankCardFields(value: VaultBankCardData, onChange: (VaultBankCardDat
                 IconButton(onClick = { numberVisible = !numberVisible }) {
                     Icon(
                         if (numberVisible) MonicaIcons.Action.visibilityOff else MonicaIcons.Action.visibility,
-                        contentDescription = if (numberVisible) "隐藏卡号" else "显示卡号",
+                        contentDescription = if (numberVisible) stringResource(Res.string.kmp_ui_hide_card_number) else stringResource(Res.string.kmp_ui_display_card_number),
                     )
                 }
             },
             singleLine = true,
         )
-        SecondaryTextField(value.cardholderName, { onChange(value.copy(cardholderName = it)) }, "持卡人")
+        SecondaryTextField(value.cardholderName, { onChange(value.copy(cardholderName = it)) }, stringResource(Res.string.cardholder_label))
         Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-            WalletInlineField(value.expiryMonth, { onChange(value.copy(expiryMonth = it)) }, "月份", Modifier.weight(1f))
-            WalletInlineField(value.expiryYear, { onChange(value.copy(expiryYear = it)) }, "年份", Modifier.weight(1f))
+            WalletInlineField(value.expiryMonth, { onChange(value.copy(expiryMonth = it)) }, stringResource(Res.string.migration_wallet_month), Modifier.weight(1f))
+            WalletInlineField(value.expiryYear, { onChange(value.copy(expiryYear = it)) }, stringResource(Res.string.migration_wallet_year), Modifier.weight(1f))
         }
-        SecondaryTextField(value.cvv, { onChange(value.copy(cvv = it)) }, "安全码")
-        SecondaryTextField(value.bankName, { onChange(value.copy(bankName = it)) }, "银行")
-        SecondaryTextField(value.brand, { onChange(value.copy(brand = it)) }, "卡组织")
-        SecondaryTextField(value.nickname, { onChange(value.copy(nickname = it)) }, "昵称")
+        SecondaryTextField(value.cvv, { onChange(value.copy(cvv = it)) }, stringResource(Res.string.kmp_ui_security_code))
+        SecondaryTextField(value.bankName, { onChange(value.copy(bankName = it)) }, stringResource(Res.string.nav_bank_cards_short))
+        SecondaryTextField(value.brand, { onChange(value.copy(brand = it)) }, stringResource(Res.string.kmp_ui_card_network))
+        SecondaryTextField(value.nickname, { onChange(value.copy(nickname = it)) }, stringResource(Res.string.kmp_ui_nickname))
         Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-            WalletInlineField(value.validFromMonth, { onChange(value.copy(validFromMonth = it)) }, "起始月份", Modifier.weight(1f))
-            WalletInlineField(value.validFromYear, { onChange(value.copy(validFromYear = it)) }, "起始年份", Modifier.weight(1f))
+            WalletInlineField(value.validFromMonth, { onChange(value.copy(validFromMonth = it)) }, stringResource(Res.string.kmp_ui_starting_month), Modifier.weight(1f))
+            WalletInlineField(value.validFromYear, { onChange(value.copy(validFromYear = it)) }, stringResource(Res.string.kmp_ui_starting_year), Modifier.weight(1f))
         }
         SecondaryTextField(value.pin, { onChange(value.copy(pin = it)) }, "PIN")
         SecondaryTextField(value.iban, { onChange(value.copy(iban = it)) }, "IBAN")
         SecondaryTextField(value.swiftBic, { onChange(value.copy(swiftBic = it)) }, "SWIFT / BIC")
-        SecondaryTextField(value.accountNumber, { onChange(value.copy(accountNumber = it)) }, "账户号码")
-        SecondaryTextField(value.routingNumber, { onChange(value.copy(routingNumber = it)) }, "路由号码")
-        SecondaryTextField(value.branchCode, { onChange(value.copy(branchCode = it)) }, "分行代码")
-        SecondaryTextField(value.currency, { onChange(value.copy(currency = it)) }, "币种")
-        SecondaryTextField(value.customerServicePhone, { onChange(value.copy(customerServicePhone = it)) }, "客服电话")
-        SecondaryTextField(value.billingAddress, { onChange(value.copy(billingAddress = it)) }, "账单地址", 3)
+        SecondaryTextField(value.accountNumber, { onChange(value.copy(accountNumber = it)) }, stringResource(Res.string.payment_account_numbers))
+        SecondaryTextField(value.routingNumber, { onChange(value.copy(routingNumber = it)) }, stringResource(Res.string.migration_wallet_bank_card_routing_number_label))
+        SecondaryTextField(value.branchCode, { onChange(value.copy(branchCode = it)) }, stringResource(Res.string.migration_wallet_bank_card_branch_code_label))
+        SecondaryTextField(value.currency, { onChange(value.copy(currency = it)) }, stringResource(Res.string.migration_wallet_bank_card_currency_label))
+        SecondaryTextField(value.customerServicePhone, { onChange(value.copy(customerServicePhone = it)) }, stringResource(Res.string.migration_wallet_bank_card_customer_service_phone_label))
+        SecondaryTextField(value.billingAddress, { onChange(value.copy(billingAddress = it)) }, stringResource(Res.string.migration_wallet_billing_address), 3)
     }
 }
 
@@ -1261,56 +1264,56 @@ private fun DocumentFields(value: VaultDocumentData, onChange: (VaultDocumentDat
                 )
             }
         }
-        SecondaryTextField(value.documentNumber, { onChange(value.copy(documentNumber = it)) }, "证件号码")
-        SecondaryTextField(value.fullName, { onChange(value.copy(fullName = it)) }, "姓名")
-        SecondaryTextField(value.issuedDate, { onChange(value.copy(issuedDate = it)) }, "签发日期")
-        SecondaryTextField(value.expiryDate, { onChange(value.copy(expiryDate = it)) }, "有效期")
-        SecondaryTextField(value.issuedBy, { onChange(value.copy(issuedBy = it)) }, "签发机关")
-        SecondaryTextField(value.nationality, { onChange(value.copy(nationality = it)) }, "国籍")
-        SecondaryTextField(value.title, { onChange(value.copy(title = it)) }, "称谓")
+        SecondaryTextField(value.documentNumber, { onChange(value.copy(documentNumber = it)) }, stringResource(Res.string.migration_wallet_document_number))
+        SecondaryTextField(value.fullName, { onChange(value.copy(fullName = it)) }, stringResource(Res.string.gpg_name))
+        SecondaryTextField(value.issuedDate, { onChange(value.copy(issuedDate = it)) }, stringResource(Res.string.migration_wallet_issued_date))
+        SecondaryTextField(value.expiryDate, { onChange(value.copy(expiryDate = it)) }, stringResource(Res.string.gpg_expiry))
+        SecondaryTextField(value.issuedBy, { onChange(value.copy(issuedBy = it)) }, stringResource(Res.string.migration_wallet_issued_by))
+        SecondaryTextField(value.nationality, { onChange(value.copy(nationality = it)) }, stringResource(Res.string.migration_wallet_nationality))
+        SecondaryTextField(value.title, { onChange(value.copy(title = it)) }, stringResource(Res.string.migration_wallet_document_title_prefix_label))
         Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-            WalletInlineField(value.firstName, { onChange(value.copy(firstName = it)) }, "名", Modifier.weight(1f))
-            WalletInlineField(value.middleName, { onChange(value.copy(middleName = it)) }, "中间名", Modifier.weight(1f))
-            WalletInlineField(value.lastName, { onChange(value.copy(lastName = it)) }, "姓", Modifier.weight(1f))
+            WalletInlineField(value.firstName, { onChange(value.copy(firstName = it)) }, stringResource(Res.string.migration_wallet_document_first_name_label), Modifier.weight(1f))
+            WalletInlineField(value.middleName, { onChange(value.copy(middleName = it)) }, stringResource(Res.string.migration_wallet_document_middle_name_label), Modifier.weight(1f))
+            WalletInlineField(value.lastName, { onChange(value.copy(lastName = it)) }, stringResource(Res.string.migration_wallet_document_last_name_label), Modifier.weight(1f))
         }
-        SecondaryTextField(value.company, { onChange(value.copy(company = it)) }, "公司")
-        SecondaryTextField(value.email, { onChange(value.copy(email = it)) }, "电子邮箱")
-        SecondaryTextField(value.phone, { onChange(value.copy(phone = it)) }, "电话")
-        SecondaryTextField(value.username, { onChange(value.copy(username = it)) }, "用户名")
-        SecondaryTextField(value.address1, { onChange(value.copy(address1 = it)) }, "地址 1")
-        SecondaryTextField(value.address2, { onChange(value.copy(address2 = it)) }, "地址 2")
-        SecondaryTextField(value.address3, { onChange(value.copy(address3 = it)) }, "地址 3")
+        SecondaryTextField(value.company, { onChange(value.copy(company = it)) }, stringResource(Res.string.migration_settings_company))
+        SecondaryTextField(value.email, { onChange(value.copy(email = it)) }, stringResource(Res.string.migration_wallet_email))
+        SecondaryTextField(value.phone, { onChange(value.copy(phone = it)) }, stringResource(Res.string.document_phone_label))
+        SecondaryTextField(value.username, { onChange(value.copy(username = it)) }, stringResource(Res.string.migration_wallet_username))
+        SecondaryTextField(value.address1, { onChange(value.copy(address1 = it)) }, stringResource(Res.string.migration_wallet_document_address_line_1))
+        SecondaryTextField(value.address2, { onChange(value.copy(address2 = it)) }, stringResource(Res.string.migration_wallet_document_address_line_2))
+        SecondaryTextField(value.address3, { onChange(value.copy(address3 = it)) }, stringResource(Res.string.migration_wallet_document_address_line_3))
         Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-            WalletInlineField(value.city, { onChange(value.copy(city = it)) }, "城市", Modifier.weight(1f))
-            WalletInlineField(value.stateProvince, { onChange(value.copy(stateProvince = it)) }, "省或州", Modifier.weight(1f))
+            WalletInlineField(value.city, { onChange(value.copy(city = it)) }, stringResource(Res.string.migration_settings_city), Modifier.weight(1f))
+            WalletInlineField(value.stateProvince, { onChange(value.copy(stateProvince = it)) }, stringResource(Res.string.kmp_ui_province_or_state), Modifier.weight(1f))
         }
         Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-            WalletInlineField(value.postalCode, { onChange(value.copy(postalCode = it)) }, "邮编", Modifier.weight(1f))
-            WalletInlineField(value.country, { onChange(value.copy(country = it)) }, "国家", Modifier.weight(1f))
+            WalletInlineField(value.postalCode, { onChange(value.copy(postalCode = it)) }, stringResource(Res.string.field_postal_code), Modifier.weight(1f))
+            WalletInlineField(value.country, { onChange(value.copy(country = it)) }, stringResource(Res.string.migration_settings_country), Modifier.weight(1f))
         }
-        SecondaryTextField(value.ssn, { onChange(value.copy(ssn = it)) }, "社会保障号")
-        SecondaryTextField(value.passportNumber, { onChange(value.copy(passportNumber = it)) }, "护照号码")
-        SecondaryTextField(value.licenseNumber, { onChange(value.copy(licenseNumber = it)) }, "驾照号码")
-        SecondaryTextField(value.additionalInfo, { onChange(value.copy(additionalInfo = it)) }, "其他信息", 3)
+        SecondaryTextField(value.ssn, { onChange(value.copy(ssn = it)) }, stringResource(Res.string.kmp_ui_social_security_number))
+        SecondaryTextField(value.passportNumber, { onChange(value.copy(passportNumber = it)) }, stringResource(Res.string.migration_wallet_document_passport_number_label))
+        SecondaryTextField(value.licenseNumber, { onChange(value.copy(licenseNumber = it)) }, stringResource(Res.string.migration_wallet_document_license_number_label))
+        SecondaryTextField(value.additionalInfo, { onChange(value.copy(additionalInfo = it)) }, stringResource(Res.string.kmp_ui_other_information), 3)
     }
 }
 
 @Composable
 private fun AddressFields(value: VaultBillingAddressData, onChange: (VaultBillingAddressData) -> Unit) {
     Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-        SecondaryTextField(value.fullName, { onChange(value.copy(fullName = it)) }, "姓名")
-        SecondaryTextField(value.company, { onChange(value.copy(company = it)) }, "公司")
-        SecondaryTextField(value.streetAddress, { onChange(value.copy(streetAddress = it)) }, "街道地址")
-        SecondaryTextField(value.apartment, { onChange(value.copy(apartment = it)) }, "公寓或单元")
-        SecondaryTextField(value.city, { onChange(value.copy(city = it)) }, "城市")
-        SecondaryTextField(value.stateProvince, { onChange(value.copy(stateProvince = it)) }, "省或州")
-        SecondaryTextField(value.postalCode, { onChange(value.copy(postalCode = it)) }, "邮编")
-        SecondaryTextField(value.country, { onChange(value.copy(country = it)) }, "国家")
-        SecondaryTextField(value.phone, { onChange(value.copy(phone = it)) }, "电话")
-        SecondaryTextField(value.email, { onChange(value.copy(email = it)) }, "电子邮箱")
+        SecondaryTextField(value.fullName, { onChange(value.copy(fullName = it)) }, stringResource(Res.string.gpg_name))
+        SecondaryTextField(value.company, { onChange(value.copy(company = it)) }, stringResource(Res.string.migration_settings_company))
+        SecondaryTextField(value.streetAddress, { onChange(value.copy(streetAddress = it)) }, stringResource(Res.string.migration_settings_street))
+        SecondaryTextField(value.apartment, { onChange(value.copy(apartment = it)) }, stringResource(Res.string.kmp_ui_apartment_or_unit))
+        SecondaryTextField(value.city, { onChange(value.copy(city = it)) }, stringResource(Res.string.migration_settings_city))
+        SecondaryTextField(value.stateProvince, { onChange(value.copy(stateProvince = it)) }, stringResource(Res.string.kmp_ui_province_or_state))
+        SecondaryTextField(value.postalCode, { onChange(value.copy(postalCode = it)) }, stringResource(Res.string.field_postal_code))
+        SecondaryTextField(value.country, { onChange(value.copy(country = it)) }, stringResource(Res.string.migration_settings_country))
+        SecondaryTextField(value.phone, { onChange(value.copy(phone = it)) }, stringResource(Res.string.document_phone_label))
+        SecondaryTextField(value.email, { onChange(value.copy(email = it)) }, stringResource(Res.string.migration_wallet_email))
         Row(verticalAlignment = Alignment.CenterVertically) {
             Checkbox(checked = value.isDefault, onCheckedChange = { onChange(value.copy(isDefault = it)) })
-            Text("设为默认地址")
+            Text(stringResource(Res.string.kmp_ui_set_as_default_address))
         }
     }
 }
@@ -1327,25 +1330,25 @@ private fun PaymentFields(value: VaultPaymentAccountData, onChange: (VaultPaymen
                 )
             }
         }
-        SecondaryTextField(value.provider, { onChange(value.copy(provider = it)) }, "服务商")
-        SecondaryTextField(value.accountName, { onChange(value.copy(accountName = it)) }, "账户名称")
-        SecondaryTextField(value.accountHolderName, { onChange(value.copy(accountHolderName = it)) }, "账户持有人")
-        SecondaryTextField(value.username, { onChange(value.copy(username = it)) }, "用户名")
-        SecondaryTextField(value.accountId, { onChange(value.copy(accountId = it)) }, "账户 ID")
-        SecondaryTextField(value.maskedAccountNumber, { onChange(value.copy(maskedAccountNumber = it)) }, "掩码账户号码")
-        SecondaryTextField(value.linkedCardLast4, { onChange(value.copy(linkedCardLast4 = it)) }, "关联卡后四位")
-        SecondaryTextField(value.email, { onChange(value.copy(email = it)) }, "电子邮箱")
-        SecondaryTextField(value.phone, { onChange(value.copy(phone = it)) }, "电话")
+        SecondaryTextField(value.provider, { onChange(value.copy(provider = it)) }, stringResource(Res.string.migration_content_block_provider))
+        SecondaryTextField(value.accountName, { onChange(value.copy(accountName = it)) }, stringResource(Res.string.kmp_ui_account_name))
+        SecondaryTextField(value.accountHolderName, { onChange(value.copy(accountHolderName = it)) }, stringResource(Res.string.payment_account_holder))
+        SecondaryTextField(value.username, { onChange(value.copy(username = it)) }, stringResource(Res.string.migration_wallet_username))
+        SecondaryTextField(value.accountId, { onChange(value.copy(accountId = it)) }, stringResource(Res.string.payment_account_id))
+        SecondaryTextField(value.maskedAccountNumber, { onChange(value.copy(maskedAccountNumber = it)) }, stringResource(Res.string.payment_account_masked_number))
+        SecondaryTextField(value.linkedCardLast4, { onChange(value.copy(linkedCardLast4 = it)) }, stringResource(Res.string.kmp_ui_linked_card_s_last_four_digits))
+        SecondaryTextField(value.email, { onChange(value.copy(email = it)) }, stringResource(Res.string.migration_wallet_email))
+        SecondaryTextField(value.phone, { onChange(value.copy(phone = it)) }, stringResource(Res.string.document_phone_label))
         SecondaryTextField(value.iban, { onChange(value.copy(iban = it)) }, "IBAN")
         SecondaryTextField(value.swiftBic, { onChange(value.copy(swiftBic = it)) }, "SWIFT / BIC")
-        SecondaryTextField(value.routingNumber, { onChange(value.copy(routingNumber = it)) }, "路由号码")
-        SecondaryTextField(value.billingAddress, { onChange(value.copy(billingAddress = it)) }, "账单地址", 3)
-        SecondaryTextField(value.website, { onChange(value.copy(website = it)) }, "网站")
-        SecondaryTextField(value.currency, { onChange(value.copy(currency = it)) }, "币种")
-        SecondaryTextField(value.notes, { onChange(value.copy(notes = it)) }, "备注", 3)
+        SecondaryTextField(value.routingNumber, { onChange(value.copy(routingNumber = it)) }, stringResource(Res.string.migration_wallet_bank_card_routing_number_label))
+        SecondaryTextField(value.billingAddress, { onChange(value.copy(billingAddress = it)) }, stringResource(Res.string.migration_wallet_billing_address), 3)
+        SecondaryTextField(value.website, { onChange(value.copy(website = it)) }, stringResource(Res.string.migration_wallet_wallet_pass_website))
+        SecondaryTextField(value.currency, { onChange(value.copy(currency = it)) }, stringResource(Res.string.migration_wallet_bank_card_currency_label))
+        SecondaryTextField(value.notes, { onChange(value.copy(notes = it)) }, stringResource(Res.string.kmp_sync_field_notes), 3)
         Row(verticalAlignment = Alignment.CenterVertically) {
             Checkbox(checked = value.isDefault, onCheckedChange = { onChange(value.copy(isDefault = it)) })
-            Text("设为默认支付账户")
+            Text(stringResource(Res.string.kmp_ui_set_as_default_payment_account))
         }
     }
 }
@@ -1363,11 +1366,11 @@ private fun WalletCustomFieldEditor(
             ) {
                 Column(Modifier.fillMaxWidth().padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
-                        Text("字段 ${index + 1}", style = MaterialTheme.typography.labelLarge, modifier = Modifier.weight(1f))
+                        Text(stringResource(Res.string.kmp_ui_field_value, index + 1), style = MaterialTheme.typography.labelLarge, modifier = Modifier.weight(1f))
                         IconButton(onClick = {
                             onChange(fields.filterIndexed { fieldIndex, _ -> fieldIndex != index })
                         }) {
-                            Icon(MonicaIcons.Action.delete, contentDescription = "删除字段", tint = MaterialTheme.colorScheme.error)
+                            Icon(MonicaIcons.Action.delete, contentDescription = stringResource(Res.string.kmp_ui_delete_field), tint = MaterialTheme.colorScheme.error)
                         }
                     }
                     SecondaryTextField(
@@ -1377,7 +1380,7 @@ private fun WalletCustomFieldEditor(
                                 if (fieldIndex == index) current.copy(label = value) else current
                             })
                         },
-                        label = "字段名称",
+                        label = stringResource(Res.string.migration_notes_custom_field_name),
                     )
                     SecondaryTextField(
                         value = field.value,
@@ -1386,7 +1389,7 @@ private fun WalletCustomFieldEditor(
                                 if (fieldIndex == index) current.copy(value = value) else current
                             })
                         },
-                        label = "字段内容",
+                        label = stringResource(Res.string.migration_notes_custom_field_value),
                     )
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Checkbox(
@@ -1399,7 +1402,7 @@ private fun WalletCustomFieldEditor(
                                 })
                             },
                         )
-                        Text("敏感字段")
+                        Text(stringResource(Res.string.kmp_ui_sensitive_fields))
                     }
                 }
             }
@@ -1410,7 +1413,7 @@ private fun WalletCustomFieldEditor(
         ) {
             Icon(MonicaIcons.Action.add, contentDescription = null)
             Spacer(Modifier.width(8.dp))
-            Text("添加自定义字段")
+            Text(stringResource(Res.string.migration_notes_custom_field_add))
         }
     }
 }

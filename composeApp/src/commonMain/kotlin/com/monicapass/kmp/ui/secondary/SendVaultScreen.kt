@@ -1261,7 +1261,7 @@ private fun SendItemCard(
                                 stringResource(Res.string.send_type_text)
                             } else {
                                 stringResource(Res.string.send_type_file)
-                            } + " 路 " + accountEmail,
+                            } + " · " + accountEmail,
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                             maxLines = 1,
