@@ -3849,15 +3849,20 @@ class VaultAppState(
         recordGeneratedValue(mode, value)
     }
 
+    fun recordDisplayedGeneratedValue(mode: String, value: String) {
+        if (mode !in setOf("PASSWORD", "WORD_PASSWORD", "PASSPHRASE", "PIN")) return
+        recordGeneratedValue(mode, value)
+    }
+
     private fun recordGeneratedValue(mode: String, value: String) {
-        if (!isUnlocked || value.isBlank()) return
+        if (!isUnlocked || value.isBlank() || generatorHistory.any { it.mode == mode && it.value == value }) return
         val record = GeneratedHistoryRecord(
-            id = "${nowEpochMillis()}-${value.hashCode()}",
+            id = vault.createEntryId(),
             mode = mode,
             value = value,
             createdAtEpochMillis = nowEpochMillis(),
         )
-        generatorHistory = (listOf(record) + generatorHistory.filterNot { it.value == value }).take(50)
+        generatorHistory = (listOf(record) + generatorHistory).take(50)
         persistUiPreferences()
     }
 

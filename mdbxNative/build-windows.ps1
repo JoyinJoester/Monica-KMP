@@ -32,8 +32,11 @@ Add-Content -LiteralPath (Join-Path $compiledRoot 'crates/mdbx-ffi/src/lib.rs') 
 & cargo build --manifest-path "$compiledRoot/Cargo.toml" --locked --release -p mdbx-ffi --jobs 1 --target-dir $TargetDir
 if ($LASTEXITCODE) { throw 'MDBX native build failed' }
 $library = Join-Path $TargetDir 'release/mdbx_ffi.dll'
-& uniffi-bindgen generate --library $library --language kotlin --config "$sourceRoot/bindings-windows.toml" --out-dir $Bindings
-if ($LASTEXITCODE) { throw 'MDBX bindings generation failed' }
+Push-Location -LiteralPath $compiledRoot
+try {
+    & uniffi-bindgen generate --library $library --language kotlin --config "$sourceRoot/bindings-windows.toml" --out-dir $Bindings
+    if ($LASTEXITCODE) { throw 'MDBX bindings generation failed' }
+} finally { Pop-Location }
 $resourceDir = Join-Path $Resources 'monica-native/windows-x86_64'
 New-Item -ItemType Directory -Path $resourceDir -Force | Out-Null
 Copy-Item -LiteralPath $library -Destination (Join-Path $resourceDir 'mdbx_ffi.dll')

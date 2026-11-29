@@ -111,7 +111,10 @@ fun GeneratorVaultScreen(state: VaultAppState, modifier: Modifier = Modifier) {
                             GeneratorMode.PIN -> state.generateToken(current.pinLength)
                             else -> kotlin.error("Unhandled key generator")
                         }
-                        if (version == generationVersion && state.isUnlocked) results[mode] = generated
+                        if (version == generationVersion && state.isUnlocked) {
+                            results[mode] = generated
+                            state.recordDisplayedGeneratedValue(mode.name, generated)
+                        }
                     }
                 }
             } catch (cancelled: CancellationException) { throw cancelled }

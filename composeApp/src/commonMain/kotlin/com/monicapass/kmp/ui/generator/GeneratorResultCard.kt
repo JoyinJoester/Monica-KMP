@@ -192,6 +192,7 @@ internal fun GeneratorMigratedResultCard(
                     Spacer(modifier = Modifier.width(8.dp))
 
                     FilledTonalButton(
+                        modifier = Modifier.testTag("generator_copy_result"),
                         onClick = {
                             onCopy(result)
                             showCopied = true

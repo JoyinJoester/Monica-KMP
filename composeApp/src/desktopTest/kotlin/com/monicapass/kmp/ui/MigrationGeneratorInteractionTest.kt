@@ -83,7 +83,7 @@ class MigrationGeneratorInteractionTest {
                     onNodeWithContentDescription("Regenerate").performClick()
                     await(hasText(NAME_ERROR))
                     onNodeWithText(EMAIL_ERROR).assertIsDisplayed()
-                    assertTrue(state.generatorHistory.isEmpty())
+                    assertTrue(state.generatorHistory.none { it.mode == "GPG_KEY" })
                     onNodeWithTag("gpg_name").performTextReplacement("  Synthetic Valid Name  ")
                     onNodeWithText(NAME_ERROR).assertDoesNotExist()
                     onNodeWithText(EMAIL_ERROR).assertIsDisplayed()
@@ -92,7 +92,7 @@ class MigrationGeneratorInteractionTest {
                     onNodeWithTag("gpg_name").performTextReplacement("")
                     onNodeWithContentDescription("Regenerate").performClick()
                     await(hasText(NAME_ERROR))
-                    assertTrue(state.generatorHistory.isEmpty())
+                    assertTrue(state.generatorHistory.none { it.mode == "GPG_KEY" })
                     onNodeWithText("Could not generate the key. Please retry.").assertDoesNotExist()
                 }
             } finally { clipboard.close() }
@@ -100,40 +100,43 @@ class MigrationGeneratorInteractionTest {
     }
 
     @Test
-    fun generatingAndRefreshingDoNotSaveHistoryButCopyPersistsExactDisplayedSecret() {
+    fun displayedPasswordsSurviveRegenerationAndColdOpenWithoutCopyDuplicates() {
         MigrationInteractionFixture().use { fixture ->
             val awtClipboard = Clipboard("monica-migration-generator-test")
             val clipboard = DesktopSensitiveClipboard(awtClipboard)
             try {
                 lateinit var state: VaultAppState
                 var copied = ""
+                var first = ""
                 runDesktopComposeUiTest(width = 620, height = 1000) {
                     generatorContent(fixture, clipboard) { state = it }
                     await(hasTestTag("generator_result"))
-                    val first = generatedText(12)
+                    first = generatedText(12)
                     assertEquals(12, first.length)
                     assertTrue(first.all { it.isLetterOrDigit() || it in "!@#\$%^&*()_+-=[]{}|;:,.<>?" })
-                    assertTrue(state.generatorHistory.isEmpty())
+                    waitUntil(timeoutMillis = 30_000) { state.generatorHistory.singleOrNull()?.value == first }
                     onNodeWithContentDescription("Regenerate").performClick()
-                    waitUntil(timeoutMillis = 30_000) { generatedText(12) != first }
-                    assertTrue(state.generatorHistory.isEmpty())
-                    assertTrue(runBlocking { fixture.service.getUiPreferences().generatorHistory.isEmpty() })
+                    waitUntil(timeoutMillis = 30_000) { generatedText(12) != first && state.generatorHistory.size == 2 }
+                    assertEquals(first, state.generatorHistory.last().value)
                     copied = generatedText(12)
-                    onNodeWithText("Copy").performClick()
-                    waitUntil(timeoutMillis = 30_000) { state.generatorHistory.size == 1 }
-                    assertEquals(copied, awtClipboard.getData(DataFlavor.stringFlavor))
-                    val record = state.generatorHistory.single()
+                    onNodeWithTag("generator_copy_result").performClick()
+                    waitUntil(timeoutMillis = 30_000) { awtClipboard.getData(DataFlavor.stringFlavor) == copied }
+                    assertEquals(2, state.generatorHistory.size)
+                    val record = state.generatorHistory.first()
+                    onNodeWithTag("generator_copy_result").performClick()
+                    waitForIdle()
+                    assertEquals(record, state.generatorHistory.first(), "Copy must not change history identity or time")
                     assertEquals("PASSWORD", record.mode)
                     assertEquals(copied, record.value)
-                    waitUntil(timeoutMillis = 30_000) { runBlocking { fixture.service.getUiPreferences().generatorHistory.singleOrNull()?.value == copied } }
+                    waitUntil(timeoutMillis = 30_000) { runBlocking { fixture.service.getUiPreferences().generatorHistory.map { it.value } == listOf(copied, first) } }
                 }
                 val cold = fixture.newService()
                 try {
                     runBlocking {
                         assertIs<VaultOpenResult.Success>(cold.unlock(MASTER_PASSWORD))
-                        val stored = cold.getUiPreferences().generatorHistory.single()
-                        assertEquals("PASSWORD", stored.mode)
-                        assertEquals(copied, stored.value)
+                        val stored = cold.getUiPreferences().generatorHistory
+                        assertEquals(listOf(copied, first), stored.map { it.value })
+                        assertTrue(stored.all { it.mode == "PASSWORD" })
                     }
                 } finally { cold.close() }
                 assertFalse(fixture.vaultFile.readText().contains(copied), "History must remain encrypted on disk")
@@ -156,33 +159,34 @@ class MigrationGeneratorInteractionTest {
                     await(hasTestTag("generator_result"))
                     waitUntil(timeoutMillis = 30_000) { displayedGeneratedValues(6, digitsOnly = true).size == 1 }
                     val pin = generatedText(6, digitsOnly = true)
-                    assertTrue(state.generatorHistory.isEmpty())
-                    onNodeWithText("Copy").performClick()
-                    waitUntil(timeoutMillis = 30_000) { state.generatorHistory.size == 1 }
+                    waitUntil(timeoutMillis = 30_000) { state.generatorHistory.firstOrNull()?.value == pin }
+                    onNodeWithTag("generator_copy_result").performClick()
+                    waitUntil(timeoutMillis = 30_000) { awtClipboard.getData(DataFlavor.stringFlavor) == pin }
+                    assertEquals(2, state.generatorHistory.size)
                     assertEquals(pin, awtClipboard.getData(DataFlavor.stringFlavor))
-                    assertEquals("PIN", state.generatorHistory.single().mode)
+                    assertEquals("PIN", state.generatorHistory.first().mode)
 
                     switchTo("Phrase")
                     waitUntil(timeoutMillis = 30_000) { state.generatorPreferences.mode == "PASSPHRASE" }
                     await(hasText("Copy"))
-                    assertEquals(1, state.generatorHistory.size, "Changing a mode must not create a history item")
-                    onNodeWithText("Copy").performClick()
-                    waitUntil(timeoutMillis = 30_000) { state.generatorHistory.size == 2 }
+                    waitUntil(timeoutMillis = 30_000) { state.generatorHistory.size == 3 && state.generatorHistory.first().mode == "PASSPHRASE" }
+                    onNodeWithTag("generator_copy_result").performClick()
+                    waitUntil(timeoutMillis = 30_000) { awtClipboard.getData(DataFlavor.stringFlavor) == state.generatorHistory.first().value }
                     val phrase = awtClipboard.getData(DataFlavor.stringFlavor) as String
                     onNodeWithText(phrase, useUnmergedTree = true).assertExists()
                     assertEquals(5, phrase.split('-').size)
-                    assertEquals(listOf("PASSPHRASE", "PIN"), state.generatorHistory.map { it.mode })
-                    assertEquals(listOf(phrase, pin), state.generatorHistory.map { it.value })
+                    assertEquals(listOf("PASSPHRASE", "PIN"), state.generatorHistory.take(2).map { it.mode })
+                    assertEquals(listOf(phrase, pin), state.generatorHistory.take(2).map { it.value })
 
                     // GPG is explicit generation: merely opening its form must not produce a key.
                     switchTo("GPG key")
                     waitUntil(timeoutMillis = 30_000) { state.generatorPreferences.mode == "GPG_KEY" }
                     onNodeWithTag("generator_result").assertDoesNotExist()
-                    assertEquals(2, state.generatorHistory.size)
+                    assertEquals(3, state.generatorHistory.size)
                     waitUntil(timeoutMillis = 30_000) {
                         runBlocking {
                             val preferences = fixture.service.getUiPreferences()
-                            preferences.generator.mode == "GPG_KEY" && preferences.generatorHistory.map { it.value } == listOf(phrase, pin)
+                            preferences.generator.mode == "GPG_KEY" && preferences.generatorHistory.take(2).map { it.value } == listOf(phrase, pin)
                         }
                     }
                 }
