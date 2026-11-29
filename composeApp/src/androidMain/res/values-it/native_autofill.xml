@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="native_autofill_choose">Scegli un accesso da un’altra cassaforte</string>
+    <string name="native_autofill_save_at_source">Modifica questo accesso nella cassaforte originale.</string>
+    <string name="native_autofill_unavailable">Sblocca di nuovo Monica e controlla la password della cassaforte.</string>
+    <string name="native_autofill_local_password">Password principale di Monica</string>
+    <string name="native_autofill_source_password">Password del database</string>
+    <string name="native_autofill_no_match">Nessun accesso corrisponde a questa destinazione.</string>
+    <string name="native_autofill_save_new">Salva un nuovo accesso</string>
+    <string name="native_autofill_save_explanation">Crea una nuova voce nella cassaforte scelta. Le voci esistenti rimangono invariate. Bitwarden la caricherà dopo l’autenticazione dell’account.</string>
+    <string name="native_autofill_folder">Scegli la cartella di destinazione</string>
+    <string name="native_autofill_saved">Accesso salvato localmente.</string>
+</resources>

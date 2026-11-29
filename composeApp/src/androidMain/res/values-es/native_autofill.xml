@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="native_autofill_choose">Elegir un acceso de otra bóveda</string>
+    <string name="native_autofill_save_at_source">Edita este acceso en la bóveda original.</string>
+    <string name="native_autofill_unavailable">Vuelve a desbloquear Monica y comprueba la contraseña de origen.</string>
+    <string name="native_autofill_local_password">Contraseña maestra de Monica</string>
+    <string name="native_autofill_source_password">Contraseña de la base de datos</string>
+    <string name="native_autofill_no_match">Ningún acceso coincide con este destino.</string>
+    <string name="native_autofill_save_new">Guardar un acceso nuevo</string>
+    <string name="native_autofill_save_explanation">Crea una entrada en la bóveda elegida. Las entradas existentes se conservan. Los cambios de Bitwarden se subirán tras autenticar la cuenta.</string>
+    <string name="native_autofill_folder">Elegir carpeta de destino</string>
+    <string name="native_autofill_saved">Acceso guardado localmente.</string>
+</resources>

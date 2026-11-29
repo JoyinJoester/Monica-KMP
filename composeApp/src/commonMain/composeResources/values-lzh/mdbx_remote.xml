@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="mdbx_remote_copy">下載副本</string>
+    <string name="mdbx_remote_publish_hint">以 WebDAV 同步今所啟之庫。新址存密本，舊本不覆。</string>
+    <string name="mdbx_remote_copy_hint">下載密本為新檔，解鎖乃受後改。原檔不易。</string>
+    <string name="mdbx_remote_auto">庫啟而解鎖時自動同步</string>
+    <string name="mdbx_remote_report">發 %1$d · 收 %2$d · 檔塊 %3$d · 歧異 %4$d · 受阻之流 %5$d</string>
+</resources>

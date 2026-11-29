@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="native_autofill_choose">Choisir un identifiant dans un autre coffre</string>
+    <string name="native_autofill_save_at_source">Modifiez cet identifiant dans son coffre d’origine.</string>
+    <string name="native_autofill_unavailable">Déverrouillez Monica et vérifiez le mot de passe du coffre.</string>
+    <string name="native_autofill_local_password">Mot de passe principal de Monica</string>
+    <string name="native_autofill_source_password">Mot de passe de la base</string>
+    <string name="native_autofill_no_match">Aucun identifiant ne correspond à cette cible.</string>
+    <string name="native_autofill_save_new">Enregistrer un nouvel identifiant</string>
+    <string name="native_autofill_save_explanation">Une nouvelle entrée sera créée dans le coffre choisi. Les entrées existantes sont conservées. Bitwarden l’enverra après authentification du compte.</string>
+    <string name="native_autofill_folder">Choisir le dossier de destination</string>
+    <string name="native_autofill_saved">Identifiant enregistré localement.</string>
+</resources>

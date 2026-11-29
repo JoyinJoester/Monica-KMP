@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="native_autofill_choose">اختيار بيانات دخول من خزنة أخرى</string>
+    <string name="native_autofill_save_at_source">عدّل بيانات الدخول هذه في خزنتها الأصلية.</string>
+    <string name="native_autofill_unavailable">افتح قفل Monica مجددًا وتحقق من كلمة مرور المصدر.</string>
+    <string name="native_autofill_local_password">كلمة مرور Monica الرئيسية</string>
+    <string name="native_autofill_source_password">كلمة مرور قاعدة البيانات</string>
+    <string name="native_autofill_no_match">لا توجد بيانات دخول تطابق هذه الوجهة.</string>
+    <string name="native_autofill_save_new">حفظ بيانات دخول جديدة</string>
+    <string name="native_autofill_save_explanation">يُنشئ سجلًا جديدًا في الخزنة المحددة ويحافظ على السجلات الحالية. سيرفع Bitwarden السجل بعد التحقق من الحساب.</string>
+    <string name="native_autofill_folder">اختر مجلد الوجهة</string>
+    <string name="native_autofill_saved">حُفظت بيانات الدخول على الجهاز.</string>
+</resources>

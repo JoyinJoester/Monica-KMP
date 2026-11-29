@@ -405,23 +405,31 @@ class JvmNativeKeePassSession(private val source: KeePassSource) : NativeKeePass
         val writable = current.reasons.isEmpty() && source.writable
         val groups = mutableListOf<NativeKeePassGroup>()
         val entries = mutableListOf<NativeKeePassEntry>()
-        fun walk(group: Group, parent: UUID?, deleted: Boolean, allowFill: Boolean) {
+        fun walk(group: Group, parent: UUID?, deleted: Boolean, allowFill: Boolean, allowCatalog: Boolean) {
             val recycled = deleted || group.uuid == db.content.meta.recycleBinUuid
             groups += NativeKeePassGroup(group.uuid.toString(), parent?.toString(), group.name, group.notes, recycled, writable, group.options())
             val groupFill = allowFill && !recycled && group.times?.expires != true && group.enableAutoType != app.keemobile.kotpass.constants.GroupOverride.Disabled &&
                 group.enableSearching != app.keemobile.kotpass.constants.GroupOverride.Disabled && group.defaultAutoTypeSequence.isNullOrBlank()
+            val catalog = allowCatalog && !recycled && group.uuid != db.content.meta.entryTemplatesGroup &&
+                group.enableSearching != app.keemobile.kotpass.constants.GroupOverride.Disabled
             entries += group.entries.map { entry ->
                 val policy = entry.autoType
                 val plain = listOf("Title","UserName","URL").none { field ->
                     KeePassFieldReferenceResolver.getRawFieldValue(entry,field).contains("{REF:", ignoreCase = true)
                 }
-                summary(entry, group, recycled, writable, projection).copy(fillEligible = groupFill && plain && entry.overrideUrl.isBlank() &&
+                val type = if (catalog && entry.times?.expires != true && entry.fields.keys.none { it.equals("_etm_template",true) } &&
+                    entry.fields["Title"] is EntryValue.Plain && !KeePassFieldReferenceResolver.getRawFieldValue(entry,"Title").contains("{REF:", true) &&
+                    entry.fields.keys.count { it.equals("MonicaItemType",true) } == 1)
+                    (entry.fields["MonicaItemType"] as? EntryValue.Plain)?.content?.trim()?.uppercase()?.takeIf {
+                        it in setOf("NOTE","TOTP","BANK_CARD","DOCUMENT","BILLING_ADDRESS","PAYMENT_ACCOUNT","PASSKEY","STEAM_MAFILE")
+                    } else null
+                summary(entry, group, recycled, writable, projection).copy(catalogType = type, fillEligible = groupFill && plain && entry.overrideUrl.isBlank() &&
                     entry.times?.expires != true && (policy == null || policy.enabled && policy.defaultSequence.isNullOrBlank() &&
                     policy.items.isEmpty() && policy.obfuscation == app.keemobile.kotpass.constants.AutoTypeObfuscation.None))
             }
-            group.groups.forEach { walk(it, group.uuid, recycled, groupFill) }
+            group.groups.forEach { walk(it, group.uuid, recycled, groupFill, catalog) }
         }
-        walk(db.content.group, null, false, current.reasons.all { it == KeePassReadOnlyReason.SOURCE_READ_ONLY })
+        walk(db.content.group, null, false, current.reasons.all { it == KeePassReadOnlyReason.SOURCE_READ_ONLY }, current.reasons.all { it == KeePassReadOnlyReason.SOURCE_READ_ONLY })
         return NativeKeePassWorkspace(db.content.meta.name, db.content.group.uuid.toString(), groups, entries, current.revision, writable, current.reasons,
             db.content.meta.options(), db.header.version.isAtLeast(4, 1),
             db.content.meta.customIcons.mapKeys { it.key.toString() }.mapValues { (id, icon) -> icon.name?.takeIf(String::isNotBlank) ?: id }, PredefinedIcon.entries.map { it.name })

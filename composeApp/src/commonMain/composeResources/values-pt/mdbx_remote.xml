@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="mdbx_remote_copy">Descarregar uma cópia</string>
+    <string name="mdbx_remote_publish_hint">Sincronize o cofre aberto com o WebDAV. Num destino novo é criada uma cópia base cifrada. Uma base existente nunca é substituída.</string>
+    <string name="mdbx_remote_copy_hint">Descarregue a base cifrada para um novo ficheiro local e desbloqueie-a para receber alterações. Os ficheiros existentes são preservados.</string>
+    <string name="mdbx_remote_auto">Sincronizar automaticamente enquanto o cofre estiver aberto e desbloqueado</string>
+    <string name="mdbx_remote_report">Enviados %1$d · Recebidos %2$d · Blocos %3$d · Conflitos %4$d · Fluxos bloqueados %5$d</string>
+</resources>

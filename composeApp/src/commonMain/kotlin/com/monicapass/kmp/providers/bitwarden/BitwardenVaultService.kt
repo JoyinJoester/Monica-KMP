@@ -71,6 +71,7 @@ data class BitwardenVaultCipher(
     val organizationId: String? = null,
     val readOnlyReason: BitwardenVaultReadOnlyReason? = null,
     val protectedEditable: Boolean = false,
+    val nativePasskeyCount: Int = 0,
 ) {
     val editable: Boolean get() = readOnlyReason == null
     fun draft(): BitwardenVaultCipherDraft = BitwardenVaultCipherDraft(id, type, name, notes, folderId, favorite, reprompt, values)

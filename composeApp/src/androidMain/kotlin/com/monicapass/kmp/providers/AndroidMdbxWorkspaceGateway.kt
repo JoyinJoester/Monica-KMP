@@ -30,6 +30,13 @@ class AndroidMdbxWorkspaceGateway(private val activity: ComponentActivity, priva
     val hasActiveSelection get() = selection?.isActive == true || export?.isActive == true
     init { MdbxNativeRuntime.initialize(context) }
     override val available get() = MdbxNativeRuntime.isAvailable
+    override val remoteSyncAvailable get() = available
+    override suspend fun saveDownloadedBootstrap(name: String, bytes: ByteArray): SavedMdbxConnection = withContext(Dispatchers.IO) {
+        val id = UUID.randomUUID().toString(); Files.createDirectories(root)
+        val directory = Files.createDirectory(root.resolve(id)); val output = directory.resolve("vault.mdbx")
+        Files.newOutputStream(output, StandardOpenOption.CREATE_NEW, StandardOpenOption.WRITE).use { it.write(bytes) }
+        SavedMdbxConnection("monica-mdbx:$id", name, privateWorkingCopy = true)
+    }
     private val picker = activity.registerForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
         val pending = selection; selection = null
         if (pending?.isActive == true) pending.resume(uri)
@@ -87,8 +94,7 @@ class AndroidMdbxWorkspaceGateway(private val activity: ComponentActivity, priva
         val id = location.removePrefix("monica-mdbx:")
         require(location.startsWith("monica-mdbx:") && UUID.fromString(id).toString() == id)
         val directory = root.resolve(id); val path = directory.resolve("vault.mdbx")
-        val base = NativeMdbxWorkspaceSession(path, access, ::exportPackage)
-        return object : MdbxWorkspaceSession by base {
+        return object : NativeMdbxWorkspaceSession(path, access, ::exportPackage) {
             override suspend fun open(password: String, key: ByteArray?, create: Boolean, glitter: Boolean): MdbxRevision {
                 if (!create && !Files.exists(path)) {
                     val incoming = directory.resolve("imported/vault.mdbx")
@@ -99,7 +105,7 @@ class AndroidMdbxWorkspaceGateway(private val activity: ComponentActivity, priva
                         staging.copyComplete(revision, path, Files.exists(incoming.resolveSibling("vault.mdbx.backup.json")))
                     } finally { staging.close() }
                 }
-                return base.open(password, key, create, glitter)
+                return super.open(password, key, create, glitter)
             }
         }
     }

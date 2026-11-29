@@ -6,10 +6,25 @@ import java.nio.file.Path
 import java.util.UUID
 import kotlinx.coroutines.*
 import uniffi.mdbx_ffi.MdbxWriteCommand
-private class Revision(val native: NativeMdbxRevision) : MdbxRevision
+private class Revision(val native: NativeMdbxRevision) : MdbxRevision { override val frontierProof get() = native.frontierProof; override val vaultIdentity get() = native.vaultId }
 private fun MdbxRevision.native() = (this as? Revision)?.native ?: throw MdbxWorkspaceException(MdbxProblem.CHANGED)
-class NativeMdbxWorkspaceSession(private val path: Path, private val access: NativeMdbxJournalAccess, private val exporter: (suspend (Path) -> String?)? = null) : MdbxWorkspaceSession {
+open class NativeMdbxWorkspaceSession(private val path: Path, private val access: NativeMdbxJournalAccess, private val exporter: (suspend (Path) -> String?)? = null) : MdbxWorkspaceSession {
     private lateinit var native: NativeMdbxSession
+    private var incomingBootstrap: String? = null
+    override val remoteSyncAvailable = true
+    override suspend fun checkDownloadedBootstrap(digest: String) = withContext(Dispatchers.IO) {
+        require(!::native.isInitialized && digest.matches(Regex("[0-9a-f]{64}")) &&
+            Files.isRegularFile(path, java.nio.file.LinkOption.NOFOLLOW_LINKS) && path.toRealPath() == path.toAbsolutePath().normalize())
+        incomingBootstrap = digest
+    }
+    override suspend fun registerDownloadedRemote(account: SavedWebDavConnection, path: String): Unit = call {
+        com.monicapass.kmp.providers.mdbx.sync.nativeRemoteSync(native, access, account, path, checkNotNull(incomingBootstrap), registrationOnly = true)
+        incomingBootstrap = null
+    }
+    override suspend fun synchronizeRemote(account: SavedWebDavConnection, path: String) = call {
+        com.monicapass.kmp.providers.mdbx.sync.nativeRemoteSync(native, access, account, path, incomingBootstrap)
+            .also { incomingBootstrap = null }
+    }
     override val completeBackupAvailable get() = exporter != null
     override suspend fun exportComplete(expected: MdbxRevision): String? = call {
         val transport = exporter ?: throw MdbxWorkspaceException(MdbxProblem.UNSUPPORTED)
@@ -27,12 +42,31 @@ class NativeMdbxWorkspaceSession(private val path: Path, private val access: Nat
         }
     }
     override val durableOperations = true
+    override suspend fun treeInfo(expected: MdbxRevision, root: String, moving: Boolean): MdbxTreeInfo = call {
+        native.treeInfo(expected.native(), root, moving).let { MdbxTreeInfo(it.digest, it.policy, it.folders, it.items, it.files, it.bytes) }
+    }
+    override suspend fun checkTreeDestination(expected: MdbxRevision, root: String, policy: String) = call {
+        native.checkTreeDestination(expected.native(), root, policy)
+    }
+    override suspend fun treeReceipt(expected: MdbxRevision, operation: String): Boolean = call {
+        native.treeReceipt(expected.native(), operation)
+    }
+    override suspend fun installTree(expected: MdbxRevision, source: MdbxWorkspaceSession, from: MdbxRevision, plan: MdbxTreeIntent) = call {
+        val donor = (source as? NativeMdbxWorkspaceSession)?.native ?: throw MdbxWorkspaceException(MdbxProblem.UNSUPPORTED)
+        saved(native.installTree(expected.native(), donor, from.native(), plan.root, plan.info.digest, plan.installId))
+    }
+    override suspend fun retireTree(expected: MdbxRevision, target: MdbxWorkspaceSession, to: MdbxRevision, plan: MdbxTreeIntent) = call {
+        val destination = (target as? NativeMdbxWorkspaceSession)?.native ?: throw MdbxWorkspaceException(MdbxProblem.UNSUPPORTED)
+        saved(native.retireTree(expected.native(), plan.root, plan.info.digest, plan.retireId, destination, to.native()))
+    }
     override suspend fun sourceIdentity() = call { native.currentSourceIdentity() }
     override suspend fun open(password: String, key: ByteArray?, create: Boolean, glitter: Boolean): MdbxRevision = call {
         if (::native.isInitialized) native.close()
         val journals = access.journalFactory()
-        native = NativeMdbxSession(path, access.deviceId(), journalFactory = journals)
-        Revision(if (create) native.create(password, key, glitter) else native.open(password, key))
+        native = NativeMdbxSession(path, access.deviceId(), journalFactory = journals, portableCredential = ::nativePortableCredential)
+        val bootstrap = incomingBootstrap
+        require(bootstrap == null || !create)
+        Revision(if (create) native.create(password, key, glitter) else native.open(password, key, bootstrap))
     }
     override suspend fun pendingOperations() = call { native.pendingOperations().map {
         MdbxPendingOperation(it.id, it.proof, it.commitId, it.status.name, it.recoveryPath, it.reviewed)
@@ -56,6 +90,19 @@ class NativeMdbxWorkspaceSession(private val path: Path, private val access: Nat
         val page = native.apiTokens(folder, expected.native(), cursor, deleted)
         MdbxPage(page.items.map { item(it.item).copy(favorite = it.favorite) }, page.cursor, Revision(page.revision))
     }
+    override suspend fun saveLoginProject(expected: MdbxRevision, group: String, original: List<MdbxDetail>,
+        edited: List<MdbxLoginDraft>): MdbxWriteResult = call {
+        val rows = readLoginProject(expected, group)
+        if (rows.size != original.size || rows.indices.any { rows[it].item != original[it].item || rows[it].payload != original[it].payload ||
+                rows[it].attachments != original[it].attachments }) throw MdbxWorkspaceException(MdbxProblem.CHANGED)
+        validateProjectRows(rows, edited)
+        val commands = rows.mapIndexedNotNull { index, row ->
+            val draft = edited[index]; val before = MdbxLoginPayload.decode(row)
+            if (before == draft) null else MdbxWriteCommand.UpdateEntry(row.item.id, row.item.folderId, row.item.type,
+                draft.title, MdbxLoginPayload.encode(row, draft))
+        }
+        if (commands.isEmpty()) MdbxWriteResult(expected, "", noOp = true) else saved(native.write(expected.native(), commands))
+    }
     override suspend fun changeApiTokens(expected: MdbxRevision, targets: List<MdbxItem>, favorite: Boolean?, restore: Boolean?) = call {
         val saved = targets.toList()
         val summaries = native.apiTokenSummaries(expected.native(), saved.map { it.id })
@@ -69,6 +116,9 @@ class NativeMdbxWorkspaceSession(private val path: Path, private val access: Nat
         if (summaries.map { item(it.item).copy(favorite = it.favorite) } != saved) throw MdbxWorkspaceException(MdbxProblem.CHANGED)
         val result = native.moveApiTokens(expected.native(), summaries.map { it.item }, destination)
         saved(result)
+    }
+    override suspend fun clipboardTtlMillis(id: String, expected: MdbxRevision): Long = call {
+        native.clipboardTtlMillis(id, expected.native())
     }
     override suspend fun reveal(id: String, expected: MdbxRevision) = call {
         val detail = native.reveal(id, expected.native())
@@ -86,7 +136,20 @@ class NativeMdbxWorkspaceSession(private val path: Path, private val access: Nat
         })
     }
     override suspend fun write(expected: MdbxRevision, change: MdbxChange) = call {
-        val entryId = (change as? MdbxChange.Entry)?.id ?: UUID.randomUUID().toString()
+        val reviewedItem = when (change) {
+            is MdbxChange.Trash -> change.item
+            is MdbxChange.Move -> change.item
+            else -> null
+        }
+        if (reviewedItem != null) {
+            val actual = item(native.objectSummary(reviewedItem.id, expected.native()))
+            if (actual != reviewedItem.copy(favorite = false) || actual.deleted != (change is MdbxChange.Trash && change.restore))
+                throw MdbxWorkspaceException(MdbxProblem.CHANGED)
+            if (!actual.knownSchema()) throw MdbxWorkspaceException(MdbxProblem.UNSUPPORTED)
+        }
+        val entryChange = change as? MdbxChange.Entry
+        entryChange?.createId?.let { require(entryChange.id == null && UUID.fromString(it).toString() == it) }
+        val entryId = entryChange?.id ?: entryChange?.createId ?: UUID.randomUUID().toString()
         val metadataCommands = if (change is MdbxChange.Entry && change.type == "api-token") {
             val metadata = change.tokenMetadata ?: throw MdbxWorkspaceException(MdbxProblem.UNSUPPORTED)
             require(MdbxApiTokenPayload.isValidStorageName(change.title) && MdbxApiTokenPayload.isValidForStorage(change.payload))
@@ -109,6 +172,9 @@ class NativeMdbxWorkspaceSession(private val path: Path, private val access: Nat
             require(kotlinx.serialization.json.Json.parseToJsonElement(change.payload) is kotlinx.serialization.json.JsonObject)
             val old = change.id?.let { native.reveal(it, expected.native()) }
             require(old == null || old.item.schemaVersion == 1u && old.item.collectionId == change.folder && old.item.type == change.type)
+            val candidate = MdbxDetail(MdbxItem(entryId, change.folder, change.type, change.title, 1u, false), change.payload)
+            if (!candidate.editablePayload() || old != null && !MdbxDetail(item(old.item), old.payload).editablePayload())
+                throw MdbxWorkspaceException(MdbxProblem.UNSUPPORTED)
             val existing = old?.attachments.orEmpty()
             require(change.removed.all { id -> existing.any { it.id == id } })
             if (change.type == "api-token" && change.removed.isNotEmpty()) {
@@ -127,8 +193,16 @@ class NativeMdbxWorkspaceSession(private val path: Path, private val access: Nat
             } + change.removed.map { uniffi.mdbx_ffi.MdbxAttachmentBatchCommand.Delete(it) }
         } else emptyList()
         val command = when (change) {
-            is MdbxChange.Folder -> if (change.id == null) MdbxWriteCommand.CreateProjectWithParent(UUID.randomUUID().toString(), change.title, change.parent)
-                else MdbxWriteCommand.RenameProject(change.id, change.title)
+            is MdbxChange.Folder -> when (change.action) {
+                MdbxFolderAction.SAVE -> {
+                    require(change.title.isNotBlank() && change.title.length <= 512)
+                    if (change.id == null) MdbxWriteCommand.CreateProjectWithParent(UUID.randomUUID().toString(), change.title, change.parent)
+                    else MdbxWriteCommand.RenameProject(change.id, change.title)
+                }
+                MdbxFolderAction.MOVE -> MdbxWriteCommand.MoveProject(requireNotNull(change.id), change.parent)
+                MdbxFolderAction.TRASH -> MdbxWriteCommand.DeleteProject(requireNotNull(change.id))
+                MdbxFolderAction.RESTORE -> MdbxWriteCommand.RestoreProject(requireNotNull(change.id), change.parent)
+            }
             is MdbxChange.Entry -> {
                 val payload = if (change.type == "api-token") MdbxApiTokenPayload.forStorage(change.payload, change.title) else change.payload
                 if (change.id == null) MdbxWriteCommand.CreateEntry(entryId, change.folder, change.type, change.title, payload)

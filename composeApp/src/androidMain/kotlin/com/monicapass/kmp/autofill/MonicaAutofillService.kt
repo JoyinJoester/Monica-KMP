@@ -52,11 +52,17 @@ class MonicaAutofillService : AutofillService() {
                     return@launch
                 }
                 val candidates = snapshot.entries.asSequence()
-                    .filter { !it.isDeleted && !it.isArchived }
+                    .filter { com.monicapass.kmp.providers.searchableLocalEntry(it) }
                     .filter { AutofillMatchPolicy.matches(it, packageName, fields.webDomain, fields.webScheme) }
                     .take(MAX_DATASETS)
                     .toList()
-                val response = buildResponse(candidates, fields)
+                val native = if (packageName != this@MonicaAutofillService.packageName &&
+                    NativeAutofillRequests.accepts(this@MonicaAutofillService, packageName, fields.webDomain, fields.webScheme) &&
+                    vault.getProviderConnections().hasNativeAutofillSources()) {
+                    NativeAutofillRequests.issue(this@MonicaAutofillService, snapshot.generation, packageName,
+                        fields.webDomain, fields.webScheme, fields.username, fields.password)
+                } else null
+                val response = buildResponse(candidates, fields, native)
                 // Publication and UI/lifecycle revocation run on the same main dispatcher.
                 // No worker result can fill after lock -> unlock changed the generation.
                 withContext(Dispatchers.Main.immediate) {
@@ -84,6 +90,7 @@ class MonicaAutofillService : AutofillService() {
         val context = request.fillContexts.lastOrNull()
             ?: return callback.onFailure("Monica could not read the login form")
         val fields = context.structure.findLoginFields()
+        val nativeSelected = Build.VERSION.SDK_INT >= 28 && request.datasetIds.orEmpty().any { it == NativeAutofillRequests.DATASET_ID }
         val password = fields.passwordValue?.takeIf(String::isNotBlank)
             ?: return callback.onFailure("Password is empty")
         val username = fields.usernameValue.orEmpty()
@@ -94,7 +101,24 @@ class MonicaAutofillService : AutofillService() {
                 val snapshot = vault.readAutofillSnapshot()
                     ?: error("Unlock Monica before saving this password")
                 val existing = snapshot.entries.firstOrNull { entry ->
-                    entry.username == username && AutofillMatchPolicy.matches(entry, packageName, fields.webDomain, fields.webScheme)
+                    com.monicapass.kmp.providers.searchableLocalEntry(entry) && entry.username == username && AutofillMatchPolicy.matches(entry, packageName, fields.webDomain, fields.webScheme)
+                }
+                if ((nativeSelected || existing == null) && Build.VERSION.SDK_INT >= 28 && username.length <= 4096 && password.length <= 4096 &&
+                    NativeAutofillRequests.accepts(this@MonicaAutofillService, packageName, fields.webDomain, fields.webScheme) &&
+                    vault.getProviderConnections().let { it.hasNativeAutofillSources() || it.bitwarden.any(it::canStageNativeLogin) }) {
+                    withContext(Dispatchers.Main.immediate) {
+                        if (!vault.publishIfSessionCurrent(snapshot.generation) {
+                            val approval = NativeAutofillRequests.issue(this@MonicaAutofillService, snapshot.generation,
+                                packageName, fields.webDomain, fields.webScheme, null, null,
+                                NativeAutofillRequests.SavePayload(username, password))
+                            callback.onSuccess(approval.intentSender)
+                        }) callback.onFailure(getString(com.monicapass.kmp.R.string.native_autofill_unavailable))
+                    }
+                    return@launch
+                }
+                if (nativeSelected) {
+                    withContext(Dispatchers.Main.immediate) { callback.onFailure(getString(com.monicapass.kmp.R.string.native_autofill_save_at_source)) }
+                    return@launch
                 }
                 val now = System.currentTimeMillis()
                 val entry = existing?.copy(
@@ -128,7 +152,7 @@ class MonicaAutofillService : AutofillService() {
         super.onDestroy()
     }
 
-    private fun buildResponse(entries: List<VaultEntry>, fields: LoginFields): FillResponse {
+    private fun buildResponse(entries: List<VaultEntry>, fields: LoginFields, native: android.app.PendingIntent?): FillResponse {
         val response = FillResponse.Builder()
         entries.forEach { entry ->
             val presentation = RemoteViews(packageName, android.R.layout.simple_list_item_1).apply {
@@ -139,8 +163,17 @@ class MonicaAutofillService : AutofillService() {
             fields.password?.let { dataset.setValue(it, AutofillValue.forText(entry.password), presentation) }
             response.addDataset(dataset.build())
         }
+        if (native != null) {
+            val presentation = RemoteViews(packageName, android.R.layout.simple_list_item_1).apply {
+                setTextViewText(android.R.id.text1, getString(com.monicapass.kmp.R.string.native_autofill_choose))
+            }
+            val locked = Dataset.Builder(presentation).setId(NativeAutofillRequests.DATASET_ID)
+            fields.username?.let { locked.setValue(it, null, presentation) }
+            fields.password?.let { locked.setValue(it, null, presentation) }
+            response.addDataset(locked.setAuthentication(native.intentSender).build())
+        }
         val requiredIds = listOfNotNull(fields.username, fields.password).toTypedArray()
-        if (fields.password != null && requiredIds.isNotEmpty()) {
+        if (fields.password != null && requiredIds.isNotEmpty() && (native == null || Build.VERSION.SDK_INT >= 28)) {
             response.setSaveInfo(
                 SaveInfo.Builder(SaveInfo.SAVE_DATA_TYPE_PASSWORD or SaveInfo.SAVE_DATA_TYPE_USERNAME, requiredIds)
                     .build(),

@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="native_autofill_choose">Choose a login from another vault</string>
+    <string name="native_autofill_save_at_source">To change this login, edit it in the original vault.</string>
+    <string name="native_autofill_unavailable">Unlock Monica again, check the source password and try again.</string>
+    <string name="native_autofill_local_password">Monica master password</string>
+    <string name="native_autofill_source_password">Database password</string>
+    <string name="native_autofill_no_match">No login matches this target.</string>
+    <string name="native_autofill_save_new">Save a new login</string>
+    <string name="native_autofill_save_explanation">Creates a new record in the destination you select. Existing records will not be changed. Bitwarden saves are queued until account authentication.</string>
+    <string name="native_autofill_folder">Choose the destination folder</string>
+    <string name="native_autofill_saved">Login saved locally.</string>
+</resources>

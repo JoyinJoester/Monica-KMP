@@ -184,7 +184,9 @@ android {
         ndk.abiFilters += listOf("arm64-v8a", "x86_64")
     }
     // Local device checks must not replace another user's installed KMP code across Android users.
-    if (providers.gradleProperty("monicaIsolatedDeviceTests").orNull == "true") {
+    if (providers.gradleProperty("monicaParityDeviceTests").orNull == "true") {
+        buildTypes.getByName("debug").applicationIdSuffix = ".parityux"
+    } else if (providers.gradleProperty("monicaIsolatedDeviceTests").orNull == "true") {
         buildTypes.getByName("debug").applicationIdSuffix = ".recoverytest"
     }
 

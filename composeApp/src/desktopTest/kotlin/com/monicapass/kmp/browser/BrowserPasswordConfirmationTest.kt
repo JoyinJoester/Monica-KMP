@@ -85,6 +85,30 @@ class BrowserPasswordConfirmationTest {
         }
     } }
 
+    @Test fun nativeSelectionRechecksSourceOriginAndAuthorizationAfterProof() = runBlocking { fixture { vault, scope ->
+        var url = document.origin; var valid = true; var reads = 0; var delivered: JsonObject? = null
+        val native = NativeLoginSource(ProviderSearchKind.KEEPASS, "synthetic-source", "Native", { valid }, {
+            listOf(LoginSummary("account", "Native login", "native", listOf(document.origin)),
+                LoginSummary("wrong", "Wrong port", "ignored", listOf(document.origin + ":8443")))
+        }, { id -> check(id == "account"); reads++; LoginValue("native", "native-secret", listOf(url)) })
+        suspend fun attempt(change: () -> Unit, phase: CredentialConfirmationPhase) {
+            BrowserPasswordConfirmation(vault, scope, document, { true }, { delivered = it }, {}, nativeSources = { listOf(native) }).use { c ->
+                c.start(); val found = await(c, CredentialConfirmationPhase.CHOOSE).candidates
+                assertEquals(2, found.size)
+                c.select(found.single { it.sourceName != null }.id)
+                val before = reads
+                c.verify("wrong"); withTimeout(10_000) { c.view.first { it.passwordRejected } }
+                assertEquals(before, reads)
+                change(); c.verify(password); await(c, phase)
+            }
+        }
+        attempt({ url = "https://other.invalid" }, CredentialConfirmationPhase.CANCELLED); assertNull(delivered)
+        url = document.origin
+        attempt({ valid = false }, CredentialConfirmationPhase.CANCELLED); assertNull(delivered)
+        valid = true; attempt({}, CredentialConfirmationPhase.SUCCESS)
+        assertEquals("native-secret", delivered?.get("password")?.jsonPrimitive?.content)
+    } }
+
     private class Storage : VaultStorage {
         var bytes: ByteArray? = null
         override suspend fun exists() = bytes != null

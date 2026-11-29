@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="native_autofill_choose">Chọn thông tin đăng nhập từ kho khác</string>
+    <string name="native_autofill_save_at_source">Hãy sửa thông tin đăng nhập này trong kho gốc.</string>
+    <string name="native_autofill_unavailable">Mở khóa Monica lại và kiểm tra mật khẩu của kho gốc.</string>
+    <string name="native_autofill_local_password">Mật khẩu chính của Monica</string>
+    <string name="native_autofill_source_password">Mật khẩu cơ sở dữ liệu</string>
+    <string name="native_autofill_no_match">Không có thông tin đăng nhập phù hợp với đích này.</string>
+    <string name="native_autofill_save_new">Lưu thông tin đăng nhập mới</string>
+    <string name="native_autofill_save_explanation">Tạo một mục mới trong kho đã chọn. Các mục hiện có được giữ nguyên. Bitwarden sẽ tải lên sau khi xác thực tài khoản.</string>
+    <string name="native_autofill_folder">Chọn thư mục đích</string>
+    <string name="native_autofill_saved">Đã lưu thông tin đăng nhập trên thiết bị.</string>
+</resources>

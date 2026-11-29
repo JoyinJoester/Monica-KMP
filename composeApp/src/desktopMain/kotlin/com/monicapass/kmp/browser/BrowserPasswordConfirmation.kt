@@ -21,13 +21,14 @@ internal class BrowserPasswordConfirmation(
     private val respond: (JsonObject) -> Unit, private val abort: () -> Unit,
     private val localDevelopment: Boolean = false,
     private val bitwarden: BitwardenVaultService = JvmBitwardenVaultService(),
+    private val nativeSources: () -> List<NativeLoginSource> = { emptyList() },
 ) : AutoCloseable {
     private val monitor = Any()
     private val active = AtomicBoolean(true)
     private val job = SupervisorJob(parentScope.coroutineContext[Job])
     private val scope = CoroutineScope(parentScope.coroutineContext + job)
     private val generation = vault.sessionGeneration
-    private class Choice(val entryId: String, val hash: String, val sourceId: String? = null)
+    private class Choice(val entryId: String, val hash: String, val sourceId: String? = null, val native: NativeLoginSource? = null)
     private class Credential(val username: String, val password: String)
     private val choices = linkedMapOf<String, Choice>()
     private val started = AtomicBoolean(false)
@@ -61,6 +62,20 @@ internal class BrowserPasswordConfirmation(
                         } catch (cancelled: CancellationException) { throw cancelled }
                         catch (_: BitwardenVaultException) { /* An unreadable source cannot supply a credential. */ }
                     }
+                    for (source in nativeSources().filter { it.kind != ProviderSearchKind.BITWARDEN }) {
+                        checkCurrent()
+                        try {
+                            for (summary in source.summaries()) {
+                                checkCurrent()
+                                val meta = try { source.siteFor(summary) }
+                                catch (e: CancellationException) { throw e } catch (_: Exception) { null }
+                                if (meta == null || !meta.second.any(::matchesNativeWebsite)) continue
+                                val id = java.util.UUID.randomUUID().toString()
+                                found += Choice(summary.id, "", native = source) to PasskeyCandidate(id, meta.first, summary.title, host,
+                                    "${source.kind.name} 路 ${source.name}")
+                            }
+                        } catch (e: CancellationException) { throw e } catch (_: Exception) { found.removeAll { it.first.native === source } }
+                    }
                     found
                 }
                 synchronized(monitor) {
@@ -88,7 +103,11 @@ internal class BrowserPasswordConfirmation(
             try {
                 val choice = synchronized(monitor) { checkNotNull(choices[account.id]) }
                 vault.executeCredentialSourceRead(generation, password, ::checkCurrent, read = { records, connections ->
-                    if (choice.sourceId == null) {
+                    if (choice.native != null) {
+                        val value = checkNotNull(choice.native.resolve(choice.entryId))
+                        check(value.urls.any(::matchesNativeWebsite) && value.username.isNotEmpty() && value.usable())
+                        Credential(value.username, value.password)
+                    } else if (choice.sourceId == null) {
                         val entry = records.singleOrNull { it.id == choice.entryId && matches(it) } ?: error("Account unavailable")
                         check(fingerprint(entry) == choice.hash) { "Account changed" }
                         Credential(entry.username, entry.password)
@@ -103,6 +122,7 @@ internal class BrowserPasswordConfirmation(
                 }, publish = { credential ->
                     synchronized(monitor) {
                         checkCurrent()
+                        check(choice.native?.current?.invoke() != false)
                         respond(buildJsonObject { put("username", credential.username); put("password", credential.password) })
                         active.set(false); choices.clear()
                         mutable.value = mutable.value.copy(phase = CredentialConfirmationPhase.SUCCESS, account = null)
@@ -123,6 +143,11 @@ internal class BrowserPasswordConfirmation(
             url != null && url.username.isEmpty() && url.password.isEmpty() &&
                 "${url.scheme}://${url.host}" + (if (url.port == (if (url.scheme == "https") 443 else 80)) "" else ":${url.port}") == document.origin
         }
+    private fun matchesNativeWebsite(website: String): Boolean {
+        val url = website.toHttpUrlOrNull() ?: return false
+        return url.scheme == "https" && url.username.isEmpty() && url.password.isEmpty() &&
+            "https://${url.host}" + (if (url.port == 443) "" else ":${url.port}") == document.origin
+    }
     private fun eligible(saved: SavedBitwardenConnection, connections: ProviderConnections) =
         searchableBitwardenAccount(saved) && "bitwarden:${saved.account.providerIdentity()}" !in connections.pendingWrites
     private fun matches(cipher: BitwardenVaultCipher): Boolean = searchableBitwardenCipher(cipher) && cipher.type == 1 &&

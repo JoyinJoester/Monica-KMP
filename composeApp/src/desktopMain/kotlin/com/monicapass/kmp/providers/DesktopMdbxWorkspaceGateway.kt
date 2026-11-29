@@ -13,6 +13,15 @@ import uniffi.mdbx_ffi.MdbxWriteCommand
 
 class DesktopMdbxWorkspaceGateway(private val files: DesktopExchangeFileGateway, private val access: DesktopMdbxJournalAccess) : MdbxWorkspaceGateway {
     override val available get() = com.monicapass.kmp.mdbx.MdbxNativeRuntime.isAvailable
+    override val remoteSyncAvailable get() = available
+    override suspend fun saveDownloadedBootstrap(name: String, bytes: ByteArray): SavedMdbxConnection? {
+        val selected = files.chooseFile(true, name, listOf(ExchangeFileType("MDBX", listOf("mdbx")))) ?: return null
+        return withContext(Dispatchers.IO) {
+            val path = selected.toPath().toAbsolutePath().normalize(); require(path.parent.toRealPath() == path.parent)
+            Files.newOutputStream(path, java.nio.file.StandardOpenOption.CREATE_NEW, java.nio.file.StandardOpenOption.WRITE).use { it.write(bytes) }
+            SavedMdbxConnection(path.toString(), path.fileName.toString())
+        }
+    }
     override suspend fun choose(create: Boolean): SavedMdbxConnection? {
         val selected = files.chooseFile(create, if (create) "vault.mdbx" else null,
             listOf(ExchangeFileType("MDBX", if (create) listOf("mdbx") else listOf("mdbx", "zip")))) ?: return null
@@ -52,8 +61,7 @@ class DesktopMdbxWorkspaceGateway(private val files: DesktopExchangeFileGateway,
 
     override fun session(location: String): MdbxWorkspaceSession {
         val path = Path.of(location).toAbsolutePath().normalize()
-        val base = NativeMdbxWorkspaceSession(path, access) { archive -> exportPackage(archive) }
-        return object : MdbxWorkspaceSession by base {
+        return object : NativeMdbxWorkspaceSession(path, access, ::exportPackage) {
             override suspend fun open(password: String, key: ByteArray?, create: Boolean, glitter: Boolean): MdbxRevision {
                 val staging = importDirectory(path)
                 if (create) check(!Files.exists(staging, NOFOLLOW_LINKS)) { "A complete import is pending for this destination" }
@@ -62,7 +70,7 @@ class DesktopMdbxWorkspaceGateway(private val files: DesktopExchangeFileGateway,
                     val source = NativeMdbxSession(incoming, access.deviceId(), journalFactory = access.journalFactory())
                     try { source.copyComplete(source.open(password, key), path, true) } finally { source.close() }
                 }
-                return base.open(password, key, create, glitter)
+                return super.open(password, key, create, glitter)
             }
         }
     }

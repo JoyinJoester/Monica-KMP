@@ -52,6 +52,14 @@ fun ProviderWorkspaceScreen(app: VaultAppState, modifier: Modifier = Modifier) {
     }
     val workspace = LocalDesktopWorkspace.current
     var connectionDialog by remember { mutableStateOf<ConnectionDialog?>(null) }
+    LaunchedEffect(state.passwordSourceRequest) {
+        state.passwordSourceRequest?.takeIf { it.kind == ProviderSearchKind.KEEPASS }?.let { tile ->
+            state.consumePasswordSource()
+            state.connections.localKeePass.singleOrNull { "keepass:${it.id}" == tile.key }?.let {
+                connectionDialog = ConnectionDialog("local-open", local = it)
+            }
+        }
+    }
     var editing by rememberDesktopEditorValue("provider.editor", workspace?.editorGeneration) { mutableStateOf(false) }
     var groupDialog by remember { mutableStateOf(false) }
     var moveDialog by remember { mutableStateOf(false) }
@@ -269,6 +277,7 @@ fun ProviderWorkspaceScreen(app: VaultAppState, modifier: Modifier = Modifier) {
                 ?.let { connectionDialog = ConnectionDialog("local-open", local = it) }
             ProviderSearchKind.BITWARDEN -> state.connections.bitwarden.firstOrNull { it.account.providerIdentity() == source.sourceId }
                 ?.let(state::openBitwarden)
+            ProviderSearchKind.MDBX -> state.mdbx.show()
             ProviderSearchKind.LOCAL -> Unit
         }
     })
@@ -352,7 +361,6 @@ private fun ConnectionsPane(state: ProviderWorkspaceState, open: (ConnectionDial
         item { ProviderRow("KeePass", stringResource(Res.string.providers_keepass_intro), MonicaIcons.Action.generate, onOpen = { open(ConnectionDialog("local-open")) }) }
         if (state.mdbx.available) item { ProviderRow("MDBX", stringResource(Res.string.mdbx_pc_intro), MonicaIcons.Action.folder, onOpen = state.mdbx::show) }
         if (state.cloud.available) item { ProviderRow(stringResource(Res.string.cloud_title), stringResource(Res.string.cloud_intro), MonicaIcons.Action.folder, onOpen = state.cloud::show) }
-        if (state.folderBackups.available) item { FolderBackupPanel(state.folderBackups) }
         item { ProviderRow("WebDAV", stringResource(Res.string.providers_webdav_intro), MonicaIcons.Action.folder, onOpen = { open(ConnectionDialog("webdav")) }) }
         item { ProviderRow("Bitwarden / Vaultwarden", stringResource(Res.string.providers_bitwarden_intro), MonicaIcons.Navigation.authenticator, onOpen = { open(ConnectionDialog("bitwarden")) }) }
         item { FilledTonalButton(onClick = { open(ConnectionDialog("local-create")) }, enabled = !state.busy) { Text(stringResource(Res.string.providers_create_keepass)) } }

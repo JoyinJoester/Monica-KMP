@@ -24,6 +24,28 @@ class MdbxCompletePackageTest {
         override suspend fun delete(alias: String) { entries.remove(alias)?.fill(0) }
     }
 
+    @Test fun nativeLoginListingIsSummaryOnlyAndDisclosureRejectsStaleRevisionAndLock() = runBlocking<Unit> {
+        val root = Files.createTempDirectory("mdbx-native-login-")
+        val local = SecureVaultService(MemoryVaultStorage(), JvmVaultCrypto(defaultKdfIterations = 10_000))
+        val path = root.resolve("login.mdbx")
+        val session = NativeMdbxWorkspaceSession(path, DesktopMdbxJournalAccess(local, root.resolve("install"), secrets()))
+        try {
+            local.create(password); var rev = session.open(password, null, true, false)
+            suspend fun accept(result: MdbxWriteResult) { rev = result.revision; result.operation?.let { session.acknowledgeOperation(it) } }
+            accept(session.write(rev, MdbxChange.Folder(title = "Folder")))
+            val folder = session.folders(expected = rev).items.single().id
+            val payload = MdbxLoginPayload.encode(null, MdbxLoginDraft("Login","user","native-secret","https://example.invalid"))
+            accept(session.write(rev, MdbxChange.Entry(folder = folder,type = "login",title = "Login",payload = payload)))
+            var live = true
+            val source = mdbxLoginSource(SavedMdbxConnection(path.toString(),"Synthetic"),session,rev) { live }
+            val summary = source.summaries().single(); assertTrue(summary.urls.isEmpty())
+            assertEquals("native-secret", source.resolve(summary.id)?.password)
+            accept(session.write(rev, MdbxChange.Entry(id = summary.id,folder = folder,type = "login",title = "Changed",payload = payload)))
+            assertFails { source.resolve(summary.id) }; live = false
+            assertFails { source.summaries() }; assertFails { source.resolve(summary.id) }
+        } finally { session.lock(); local.close(); root.toFile().deleteRecursively() }
+    }
+
     @Test fun exportedPackageRetainsCurrentAndHistoricalBlobsAndRejectsMissingCiphertext() = runBlocking<Unit> {
         val root = Files.createTempDirectory("mdbx-complete-package-")
         val local = SecureVaultService(MemoryVaultStorage(), JvmVaultCrypto(defaultKdfIterations = 10_000))

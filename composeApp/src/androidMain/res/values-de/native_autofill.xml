@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="native_autofill_choose">Anmeldung aus einem anderen Tresor wählen</string>
+    <string name="native_autofill_save_at_source">Ändere diese Anmeldung im ursprünglichen Tresor.</string>
+    <string name="native_autofill_unavailable">Entsperre Monica erneut und prüfe das Tresorkennwort.</string>
+    <string name="native_autofill_local_password">Monica-Hauptkennwort</string>
+    <string name="native_autofill_source_password">Datenbankkennwort</string>
+    <string name="native_autofill_no_match">Keine Anmeldung passt zu diesem Ziel.</string>
+    <string name="native_autofill_save_new">Neue Anmeldung speichern</string>
+    <string name="native_autofill_save_explanation">Erstellt einen neuen Eintrag im gewählten Tresor. Vorhandene Einträge bleiben unverändert. Bitwarden lädt den Eintrag nach der Kontoanmeldung hoch.</string>
+    <string name="native_autofill_folder">Zielordner wählen</string>
+    <string name="native_autofill_saved">Anmeldung lokal gespeichert.</string>
+</resources>

@@ -148,6 +148,16 @@ class SecureVaultService(
         true
     }
 
+    /** Final publication for an Android provider selection; a changed account, pending operation
+     * or forgotten connection revokes a result even when the local vault stayed unlocked. */
+    internal suspend fun publishProviderAutofillIfCurrent(generation: Long,
+        connections: com.monicapass.kmp.providers.ProviderConnections, action: () -> Unit): Boolean = mutex.withLock {
+        val access = sessionAccess.value
+        if (!access.unlocked || access.generation != generation || snapshot.providerConnections != connections) return@withLock false
+        action()
+        true
+    }
+
     suspend fun hasVault(): Boolean = withVaultLock { storage.exists() }
 
     private suspend fun <T> withVaultLock(block: suspend () -> T): T = withContext(workerContext) {
@@ -1566,6 +1576,45 @@ class SecureVaultService(
         persist(snapshot.copy(revision = snapshot.revision + 1, secureItems = snapshot.secureItems.map { if (it.id == id) updated else it }))
     }
 
+    internal suspend fun pendingMdbxTree() = withVaultLock { requireUnlocked(); snapshot.mdbxTreeIntent }
+    internal suspend fun updateMdbxTree(expected: com.monicapass.kmp.providers.mdbx.MdbxTreeIntent?,
+        next: com.monicapass.kmp.providers.mdbx.MdbxTreeIntent?, generation: Long) = withVaultLock {
+        requireUnlocked(); val access = sessionAccess.value
+        check(access.generation == generation && snapshot.mdbxTreeIntent == expected)
+        persist(snapshot.copy(revision = snapshot.revision + 1, mdbxTreeIntent = next)) { maintenanceGuard(access) }
+    }
+
+    internal suspend fun mdbxPasskeyTransfer() = withVaultLock {
+        requireUnlocked(); snapshot.mdbxPasskeyIntent
+    }
+    /** Commit the source change and completion receipt together, preserving the original for independent recovery. */
+    internal suspend fun advanceMdbxPasskeyTransfer(expected: com.monicapass.kmp.providers.mdbx.MdbxPasskeyIntent?,
+        next: com.monicapass.kmp.providers.mdbx.MdbxPasskeyIntent?, generation: Long, restore: Boolean = false) = withVaultLock {
+        requireUnlocked()
+        val access = sessionAccess.value
+        check(access.generation == generation && snapshot.mdbxPasskeyIntent == expected)
+        val source = requireNotNull(next ?: expected).original
+        val current = snapshot.passkeys.singleOrNull { it.id == source.id }
+        val keys = when {
+            expected == null -> {
+                check(next != null && !next.complete && current == source && snapshot.entries.all { com.monicapass.kmp.providers.mdbx.hasNoMdbxKeyBinding(it.passkeyBindings, source.credentialId) })
+                snapshot.passkeys
+            }
+            next?.complete == true -> {
+                check(!expected.complete && next == expected.copy(complete = true) && current == source &&
+                    snapshot.entries.all { com.monicapass.kmp.providers.mdbx.hasNoMdbxKeyBinding(it.passkeyBindings, source.credentialId) })
+                if (next.move) snapshot.passkeys.filterNot { it.id == source.id } else snapshot.passkeys
+            }
+            next == null && restore && expected.complete && expected.move -> {
+                check(current == null && snapshot.passkeys.none { it.credentialId == source.credentialId })
+                snapshot.passkeys + source
+            }
+            next == null -> { check(expected.complete || current != null); snapshot.passkeys }
+            else -> error("Invalid MDBX transfer transition")
+        }
+        persist(snapshot.copy(revision = snapshot.revision + 1, passkeys = keys, mdbxPasskeyIntent = next)) { maintenanceGuard(access) }
+    }
+
     suspend fun deletePasskeysVerified(ids: Set<String>, expectedGeneration: Long) = withVaultLock {
         requireUnlocked()
         if (sessionAccess.value.generation != expectedGeneration) throw VaultLockedException()
@@ -2777,6 +2826,8 @@ private data class VaultSnapshot(
     val commonAccountTemplates: List<com.monicapass.kmp.domain.VaultCommonAccountTemplate> = emptyList(),
     val commonBillingAddress: com.monicapass.kmp.domain.VaultBillingAddressData? = null,
     val androidBackupExtras: Map<String, String> = emptyMap(),
+    val mdbxPasskeyIntent: com.monicapass.kmp.providers.mdbx.MdbxPasskeyIntent? = null,
+    val mdbxTreeIntent: com.monicapass.kmp.providers.mdbx.MdbxTreeIntent? = null,
 )
 
 private fun <T> mergeById(existing: List<T>, incoming: List<T>, id: (T) -> String): List<T> {

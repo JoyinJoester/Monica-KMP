@@ -5,7 +5,7 @@ import com.monicapass.kmp.providers.bitwarden.*
 import kotlinx.serialization.encodeToString
 import kotlinx.serialization.json.Json
 
-enum class ProviderSearchKind { LOCAL, KEEPASS, BITWARDEN }
+enum class ProviderSearchKind { LOCAL, KEEPASS, BITWARDEN, MDBX }
 enum class ProviderSearchIssue { LOCKED, UNAVAILABLE, REAUTHENTICATE, PROTECTED }
 
 /** Only display summaries and opaque revision hashes survive a search. */

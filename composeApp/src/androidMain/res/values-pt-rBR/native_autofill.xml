@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="native_autofill_choose">Escolher um login de outro cofre</string>
+    <string name="native_autofill_save_at_source">Edite este login no cofre de origem.</string>
+    <string name="native_autofill_unavailable">Desbloqueie o Monica novamente e confira a senha de origem.</string>
+    <string name="native_autofill_local_password">Senha mestra do Monica</string>
+    <string name="native_autofill_source_password">Senha do banco de dados</string>
+    <string name="native_autofill_no_match">Nenhum login corresponde a este destino.</string>
+    <string name="native_autofill_save_new">Salvar um novo login</string>
+    <string name="native_autofill_save_explanation">Cria um novo item no cofre escolhido. Os itens existentes não são alterados. O Bitwarden envia o item após a autenticação da conta.</string>
+    <string name="native_autofill_folder">Escolher a pasta de destino</string>
+    <string name="native_autofill_saved">Login salvo localmente.</string>
+</resources>

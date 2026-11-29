@@ -23,6 +23,13 @@ class NativeMdbxRevision internal constructor(
     branches: List<MdbxBranchInfo>,
 ) {
     private val saved = branches.map { it.copy() }
+    /** Stable across reopening the same vault; names/titles and secrets are excluded. */
+    val frontierProof: String by lazy {
+        val vector = buildJsonArray {
+            add(vaultId); for (branch in saved.sortedBy { it.branchId }) add(buildJsonArray { add(branch.branchId); add(branch.headCommitId) })
+        }.toString()
+        java.security.MessageDigest.getInstance("SHA-256").digest(vector.toByteArray(Charsets.UTF_8)).joinToString("") { "%02x".format(it) }
+    }
     internal fun branches() = saved.map { it.copy() }
     internal fun matches(branches: List<MdbxBranchInfo>) =
         saved.map { it.branchId to it.headCommitId }.toMap() == branches.map { it.branchId to it.headCommitId }.toMap()
@@ -61,7 +68,7 @@ data class NativeMdbxWriteReceipt(val revision: NativeMdbxRevision, val recovery
  * A native transaction already entered before lock may finish; its result cannot be published.
  */
 class NativeMdbxSession(path: Path, private val deviceId: String, private val dispatcher: CoroutineDispatcher = Dispatchers.IO,
-    private val journalFactory: ((String) -> NativeMdbxJournal)? = null) {
+    private val portableCredential: ((String, Boolean) -> String)? = null, private val journalFactory: ((String) -> NativeMdbxJournal)? = null) {
     private class Opened(val vault: MdbxVault, val identity: Any, val vaultId: String)
     private val target = path.toAbsolutePath().normalize()
     private val mutex = Mutex()
@@ -96,11 +103,11 @@ class NativeMdbxSession(path: Path, private val deviceId: String, private val di
         withContext(NonCancellable + dispatcher) { drainRetired() }
     }
 
-    suspend fun open(password: String, key: ByteArray? = null): NativeMdbxRevision = initialize(password, key, false, false)
+    suspend fun open(password: String, key: ByteArray? = null, downloadedDigest: String? = null): NativeMdbxRevision = initialize(password, key, false, false, downloadedDigest)
     suspend fun create(password: String, key: ByteArray? = null, glitter: Boolean = false): NativeMdbxRevision =
         initialize(password, key, true, glitter)
 
-    private suspend fun initialize(password: String, key: ByteArray?, create: Boolean, glitter: Boolean): NativeMdbxRevision {
+    private suspend fun initialize(password: String, key: ByteArray?, create: Boolean, glitter: Boolean, downloadedDigest: String? = null): NativeMdbxRevision {
         val token = synchronized(publication) {
             opened?.let(retiredHandles::add); opened = null
             generation.incrementAndGet()
@@ -124,6 +131,16 @@ class NativeMdbxSession(path: Path, private val deviceId: String, private val di
                         if (migration.requiresUpgrade) fail(NativeMdbxFailure.MIGRATION_REQUIRED)
                     }
                     val before = if (create) null else identity()
+                    if (downloadedDigest != null) {
+                        require(!create && downloadedDigest.matches(Regex("[0-9a-f]{64}")) && Files.size(target) in 1..(128L*1024*1024))
+                        require(listOf("-wal", "-shm", "-journal").none { Files.exists(target.resolveSibling(target.fileName.toString() + it), NOFOLLOW_LINKS) })
+                        val digest = java.security.MessageDigest.getInstance("SHA-256")
+                        Files.newInputStream(target, NOFOLLOW_LINKS).use { input ->
+                            val buffer = ByteArray(64 * 1024)
+                            while (true) { val n = input.read(buffer); if (n == -1) break; guard(); digest.update(buffer, 0, n) }
+                        }
+                        require(digest.digest().joinToString("") { "%02x".format(it) } == downloadedDigest && identity() == before)
+                    }
                     guard()
                     val vault = when {
                         create && keyCopy != null -> createVaultWithPasswordSecurityKey(target.toString(), password, keyCopy, deviceId,
@@ -168,6 +185,22 @@ class NativeMdbxSession(path: Path, private val deviceId: String, private val di
                 else current.vault.listObjectSummaries(collectionId, null, 100u, cursor)
             NativeMdbxPage(page.items.map(::summary), page.nextCursor, revision)
         }
+
+    suspend fun objectSummary(id: String, expected: NativeMdbxRevision): NativeMdbxObject = read(expected) { current, _ ->
+        summary(current.vault.getObjectSummary(id) ?: fail(NativeMdbxFailure.CHANGED))
+    }
+
+    /** Copy is a separate native capability from displaying an already revealed value. */
+    suspend fun clipboardTtlMillis(id: String, expected: NativeMdbxRevision): Long = read(expected) { current, _ ->
+        val decision = current.vault.authorizeTigaOperation(MdbxTigaScope(MdbxTigaScopeType.ENTRY, id),
+            MdbxTigaOperation.COPY_SECRET, device)
+        if (decision.outcome !in setOf(MdbxAuthorizationOutcome.ALLOW, MdbxAuthorizationOutcome.ALLOW_WITH_CONSTRAINTS) ||
+            decision.constraints.any { it.kind != MdbxAuthorizationConstraintKind.CLEAR_CLIPBOARD_AFTER_SECONDS })
+            fail(NativeMdbxFailure.POLICY)
+        val ttl = decision.constraints.singleOrNull()?.seconds ?: fail(NativeMdbxFailure.POLICY)
+        if (ttl == 0u) fail(NativeMdbxFailure.POLICY)
+        ttl.toLong() * 1000
+    }
 
     suspend fun reveal(id: String, expected: NativeMdbxRevision, forExport: Boolean = false): NativeMdbxDisclosure = read(expected) { current, _ ->
         if (forExport) {
@@ -343,6 +376,62 @@ class NativeMdbxSession(path: Path, private val deviceId: String, private val di
         NativeMdbxTokenMetadataStore.read(current.vault, id, item.collectionId, device)
     }
 
+    suspend fun treeInfo(expected: NativeMdbxRevision, root: String, moving: Boolean): NativeTreeInfo =
+        read(expected) { current, _ ->
+            val image = NativeMdbxTree.capture(current.vault, device, root, false, moving, portableCredential)
+            image.info
+        }
+    suspend fun checkTreeDestination(expected: NativeMdbxRevision, root: String, policy: String) =
+        read(expected) { current, _ ->
+            if (current.vault.getCollectionSummary(root) != null) fail(NativeMdbxFailure.CHANGED)
+            if (NativeMdbxTree.policy(current.vault) != policy) fail(NativeMdbxFailure.POLICY)
+        }
+    suspend fun treeReceipt(expected: NativeMdbxRevision, operation: String): Boolean =
+        read(expected) { current, _ -> current.vault.getOperationReceipt(operation)?.item?.operationId == operation }
+    suspend fun installTree(expected: NativeMdbxRevision, source: NativeMdbxSession, from: NativeMdbxRevision,
+        root: String, digest: String, operation: String): NativeMdbxWriteReceipt {
+        if (expected.vaultId == from.vaultId) fail(NativeMdbxFailure.CHANGED)
+        val image = source.read(from, rejected = { it.clear() }) { current, _ ->
+            NativeMdbxTree.capture(current.vault, source.device, root, true, false, source.portableCredential)
+        }
+        try {
+            checkTreeDestination(expected, root, image.info.policy)
+            read(expected) { current, _ ->
+                NativeMdbxTree.noOtherCredentials(current.vault, device, image.credentials, portableCredential, ignoreOwn = false)
+                for (command in image.commands) {
+                    val present = when (command) {
+                        is MdbxWriteCommand.CreateProjectWithParent -> current.vault.getCollectionSummary(command.projectId) != null
+                        is MdbxWriteCommand.CreateEntry -> current.vault.getObjectSummary(command.entryId) != null
+                        is MdbxWriteCommand.CreateObjectLabel -> current.vault.getObjectLabelSummary(command.labelId) != null
+                        // This native create also checks assignment UUID uniqueness in the destination transaction.
+                        is MdbxWriteCommand.AssignObjectLabel -> false
+                        else -> fail(NativeMdbxFailure.UNSUPPORTED)
+                    }
+                    if (present) fail(NativeMdbxFailure.CHANGED)
+                }
+                if (image.uploads.any { current.vault.getAttachment(it.attachmentId) != null }) fail(NativeMdbxFailure.CHANGED)
+            }
+            if (image.info.digest != digest) fail(NativeMdbxFailure.CHANGED)
+            return write(expected, image.commands, image.uploads, operation)
+        } finally { image.clear() }
+    }
+    suspend fun retireTree(expected: NativeMdbxRevision, root: String, digest: String, operation: String,
+        target: NativeMdbxSession, to: NativeMdbxRevision): NativeMdbxWriteReceipt {
+        if (expected.vaultId == to.vaultId) fail(NativeMdbxFailure.CHANGED)
+        val source = read(expected) { current, _ -> NativeMdbxTree.capture(current.vault, device, root, false, true, portableCredential) }
+        if (source.info.digest != digest) fail(NativeMdbxFailure.CHANGED)
+        // One product transfer at a time; pin the destination handle throughout the reversible source transaction.
+        return withContext(target.dispatcher) { target.mutex.withLock {
+            val peer = target.opened ?: fail(NativeMdbxFailure.LOCKED)
+            target.validate(peer, to, to.generation)
+            if (NativeMdbxTree.capture(peer.vault, target.device, root, false, false, target.portableCredential).info != source.info) fail(NativeMdbxFailure.CHANGED)
+            currentCoroutineContext().ensureActive()
+            val result = write(expected, source.tombstones, source.attachmentTombstones, operationId = operation)
+            target.validate(peer, to, to.generation)
+            result
+        } }
+    }
+
     suspend fun attachment(expected: NativeMdbxRevision, attachment: NativeMdbxAttachment): ByteArray =
         read(expected, rejected = { it.fill(0) }) { current, _ ->
             require(attachment.size <= NativeMdbxAttachmentLimits.MAX_BYTES.toULong())
@@ -411,8 +500,9 @@ class NativeMdbxSession(path: Path, private val deviceId: String, private val di
     }
 
     /** Commands are copied before suspension, so changing an editor cannot change an accepted intent. */
-    suspend fun write(expected: NativeMdbxRevision, commands: List<MdbxWriteCommand>, attachments: List<MdbxAttachmentBatchCommand> = emptyList()): NativeMdbxWriteReceipt {
-        val operationId = UUID.randomUUID().toString()
+    suspend fun write(expected: NativeMdbxRevision, commands: List<MdbxWriteCommand>, attachments: List<MdbxAttachmentBatchCommand> = emptyList(),
+        operationId: String = UUID.randomUUID().toString()): NativeMdbxWriteReceipt {
+        require(UUID.fromString(operationId).toString() == operationId)
         val intent = commands.map(::copyCommand)
         require(intent.isNotEmpty() && intent.size <= 128)
         require(attachments.size <= NativeMdbxAttachmentLimits.MAX_COMMANDS)
@@ -468,6 +558,30 @@ class NativeMdbxSession(path: Path, private val deviceId: String, private val di
     private fun journal(current: Opened): NativeMdbxJournal = journalFactory?.invoke(sourceIdentity(current)) ?: fail(NativeMdbxFailure.RECOVERY)
 
     suspend fun currentSourceIdentity(): String = read(null) { current, _ -> sourceIdentity(current) }
+
+    suspend fun <T> withSyncCiphertext(expectedSource: String, action: suspend (NativeMdbxSyncScope) -> T): T {
+        val token = generation.get()
+        return withContext(dispatcher) { mutex.withLock {
+            checkGeneration(token); val current = opened ?: fail(NativeMdbxFailure.LOCKED)
+            checkIdentity(current)
+            if (expectedSource != sourceIdentity(current) || journalFailure) fail(NativeMdbxFailure.RECOVERY)
+            journal(current).exclusive {
+                recover(current); if (records().isNotEmpty()) fail(NativeMdbxFailure.RECOVERY)
+                val caller = currentCoroutineContext()
+                fun checkSync() {
+                    caller.ensureActive(); checkGeneration(token); checkIdentity(current)
+                    val scope = MdbxTigaScope(MdbxTigaScopeType.VAULT, null)
+                    val permission = current.vault.authorizeTigaOperation(scope, MdbxTigaOperation.SYNC_CIPHERTEXT, device)
+                    if (current.vault.resolveTigaPolicy(scope).profile == MdbxTigaMode.GLITTER ||
+                        permission.outcome !in setOf(MdbxAuthorizationOutcome.ALLOW, MdbxAuthorizationOutcome.ALLOW_WITH_CONSTRAINTS) ||
+                        permission.constraints.isNotEmpty()) fail(NativeMdbxFailure.POLICY)
+                }
+                checkSync()
+                val scope = NativeMdbxSyncScope(current.vault, ::checkSync)
+                try { action(scope).also { checkSync() } } finally { scope.expire() }
+            }
+        } }
+    }
 
     suspend fun pendingOperations(): List<NativeMdbxOperationRecord> {
         val token = generation.get()
@@ -679,6 +793,9 @@ class NativeMdbxSession(path: Path, private val deviceId: String, private val di
         is MdbxWriteCommand.CreateProject -> command.projectId
         is MdbxWriteCommand.CreateProjectWithParent -> command.projectId
         is MdbxWriteCommand.RenameProject -> command.projectId
+        is MdbxWriteCommand.MoveProject -> command.projectId
+        is MdbxWriteCommand.DeleteProject -> command.projectId
+        is MdbxWriteCommand.RestoreProject -> command.projectId
         else -> null
     } }.distinct()
 

@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="native_autofill_choose">別の保管庫からログインを選択</string>
+    <string name="native_autofill_save_at_source">変更するには元の保管庫で編集してください。</string>
+    <string name="native_autofill_unavailable">Monica のロックを解除し、元の保管庫のパスワードを確認してください。</string>
+    <string name="native_autofill_local_password">Monica のマスターパスワード</string>
+    <string name="native_autofill_source_password">データベースのパスワード</string>
+    <string name="native_autofill_no_match">この対象に一致するログインはありません。</string>
+    <string name="native_autofill_save_new">新しいログインを保存</string>
+    <string name="native_autofill_save_explanation">選択した保管庫に新規項目を作成します。既存の項目は変更しません。Bitwarden にはアカウント認証後にアップロードします。</string>
+    <string name="native_autofill_folder">保存先フォルダーを選択</string>
+    <string name="native_autofill_saved">ログインを端末に保存しました。</string>
+</resources>

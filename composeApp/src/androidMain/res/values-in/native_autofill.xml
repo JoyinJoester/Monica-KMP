@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="native_autofill_choose">Pilih login dari brankas lain</string>
+    <string name="native_autofill_save_at_source">Ubah login ini di brankas asalnya.</string>
+    <string name="native_autofill_unavailable">Buka kunci Monica lagi dan periksa kata sandi sumber.</string>
+    <string name="native_autofill_local_password">Kata sandi utama Monica</string>
+    <string name="native_autofill_source_password">Kata sandi basis data</string>
+    <string name="native_autofill_no_match">Tidak ada login yang cocok dengan tujuan ini.</string>
+    <string name="native_autofill_save_new">Simpan login baru</string>
+    <string name="native_autofill_save_explanation">Membuat entri baru di brankas pilihan. Entri yang ada tetap disimpan. Bitwarden akan mengunggahnya setelah autentikasi akun.</string>
+    <string name="native_autofill_folder">Pilih folder tujuan</string>
+    <string name="native_autofill_saved">Login disimpan secara lokal.</string>
+</resources>

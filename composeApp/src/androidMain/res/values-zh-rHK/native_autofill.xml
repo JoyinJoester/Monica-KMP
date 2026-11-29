@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="native_autofill_choose">從其他密碼庫選擇登入項目</string>
+    <string name="native_autofill_save_at_source">請到原密碼庫編輯此登入項目。</string>
+    <string name="native_autofill_unavailable">請重新解鎖 Monica 並檢查來源密碼後重試。</string>
+    <string name="native_autofill_local_password">Monica 主密碼</string>
+    <string name="native_autofill_source_password">資料庫密碼</string>
+    <string name="native_autofill_no_match">沒有與此目標相符的登入項目。</string>
+    <string name="native_autofill_save_new">儲存新登入項目</string>
+    <string name="native_autofill_save_explanation">會在所選密碼庫建立新項目，保留原有項目。Bitwarden 會在帳號驗證後上傳。</string>
+    <string name="native_autofill_folder">選擇目的資料夾</string>
+    <string name="native_autofill_saved">登入項目已儲存在本機。</string>
+</resources>

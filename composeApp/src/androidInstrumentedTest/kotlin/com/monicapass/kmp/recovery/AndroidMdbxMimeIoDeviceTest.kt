@@ -24,7 +24,7 @@ class AndroidMdbxMimeIoDeviceTest {
         val scenario=ActivityScenario.launch(MainActivity::class.java)
         lateinit var files:AndroidExchangeFileGateway
         scenario.onActivity { files=MainActivity::class.java.getDeclaredField("exchangeGateway").apply { isAccessible=true }.get(it) as AndroidExchangeFileGateway }
-        fun uri(mode:String)=Uri.parse("content://com.monicapass.kmp.recoverytest.mdbxfixture/$mode")
+        fun uri(mode:String)=Uri.parse("content://${instrumentation.context.packageName}.mdbxfixture/$mode")
         try {
             var ticks=0
             val heartbeat=launch(Dispatchers.Main.immediate) { while(isActive) { ticks++;delay(30) } }

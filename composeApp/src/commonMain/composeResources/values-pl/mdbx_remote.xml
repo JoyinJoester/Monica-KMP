@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="mdbx_remote_copy">Pobierz kopię</string>
+    <string name="mdbx_remote_publish_hint">Synchronizuj otwarty sejf z WebDAV. W nowej lokalizacji powstanie zaszyfrowana kopia bazowa. Istniejąca baza nie zostanie nadpisana.</string>
+    <string name="mdbx_remote_copy_hint">Pobierz zaszyfrowaną bazę do nowego pliku lokalnego i odblokuj ją, aby otrzymać zmiany. Istniejące pliki zostaną zachowane.</string>
+    <string name="mdbx_remote_auto">Synchronizuj automatycznie, gdy sejf jest otwarty i odblokowany</string>
+    <string name="mdbx_remote_report">Wysłane %1$d · Odebrane %2$d · Bloki %3$d · Konflikty %4$d · Zablokowane strumienie %5$d</string>
+</resources>

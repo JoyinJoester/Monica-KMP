@@ -1,7 +1,10 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
     <application>
+        <activity android:name="com.monicapass.kmp.autofill.SyntheticLoginFormActivity"
+            android:exported="true" android:permission="android.permission.DUMP"
+            android:theme="@android:style/Theme.Material.Light.NoActionBar" />
         <provider android:name="com.monicapass.kmp.mdbx.SyntheticMdbxImageProvider"
-            android:authorities="com.monicapass.kmp.recoverytest.mdbxfixture"
+            android:authorities="${applicationId}.mdbxfixture"
             android:exported="true" />
     </application>
 </manifest>

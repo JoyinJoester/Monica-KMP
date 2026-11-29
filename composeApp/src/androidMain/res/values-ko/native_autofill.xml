@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="native_autofill_choose">다른 보관함에서 로그인 선택</string>
+    <string name="native_autofill_save_at_source">원래 보관함에서 이 로그인을 수정하세요.</string>
+    <string name="native_autofill_unavailable">Monica의 잠금을 다시 해제하고 원본 보관함 암호를 확인하세요.</string>
+    <string name="native_autofill_local_password">Monica 마스터 암호</string>
+    <string name="native_autofill_source_password">데이터베이스 암호</string>
+    <string name="native_autofill_no_match">이 대상과 일치하는 로그인이 없습니다.</string>
+    <string name="native_autofill_save_new">새 로그인 저장</string>
+    <string name="native_autofill_save_explanation">선택한 보관함에 새 항목을 만듭니다. 기존 항목은 그대로 유지합니다. Bitwarden은 계정 인증 후 업로드합니다.</string>
+    <string name="native_autofill_folder">대상 폴더 선택</string>
+    <string name="native_autofill_saved">로그인을 기기에 저장했습니다.</string>
+</resources>

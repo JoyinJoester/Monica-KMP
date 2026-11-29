@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="native_autofill_choose">Başka bir kasadan oturum açma kaydı seç</string>
+    <string name="native_autofill_save_at_source">Bu kaydı asıl kasasında düzenleyin.</string>
+    <string name="native_autofill_unavailable">Monica kilidini yeniden açıp kaynak parolasını kontrol edin.</string>
+    <string name="native_autofill_local_password">Monica ana parolası</string>
+    <string name="native_autofill_source_password">Veritabanı parolası</string>
+    <string name="native_autofill_no_match">Bu hedefle eşleşen kayıt yok.</string>
+    <string name="native_autofill_save_new">Yeni oturum açma kaydı oluştur</string>
+    <string name="native_autofill_save_explanation">Seçtiğiniz kasada yeni bir kayıt oluşturur. Mevcut kayıtlar değişmez. Bitwarden kaydı hesap doğrulamasından sonra yükler.</string>
+    <string name="native_autofill_folder">Hedef klasörü seç</string>
+    <string name="native_autofill_saved">Kayıt cihaza kaydedildi.</string>
+</resources>

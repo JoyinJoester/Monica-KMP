@@ -1,5 +1,6 @@
 package com.monicapass.kmp.ui.navigation
 
+import androidx.compose.foundation.layout.*
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import com.monicapass.kmp.presentation.LocalNavigationPolicy
@@ -13,7 +14,19 @@ import com.monicapass.kmp.ui.settings.SettingsScreen
 
 @Composable
 internal fun LocalDestinationContent(state: VaultAppState, modifier: Modifier = Modifier) {
-    when (state.navigationPolicy.resolveRoute(state.currentDestination)) {
+    val page = state.navigationPolicy.resolveRoute(state.currentDestination)
+    val catalog = com.monicapass.kmp.providers.NativeItemPage.entries.firstOrNull { it.name == page.name }
+    if (catalog != null) Column(modifier.fillMaxSize()) {
+        // A provider switch unmounts the destination. Offer it only from the list, never over a local draft.
+        if (!state.isSecondaryEditorOpen && state.secondaryDetailItemId == null && state.passkeyDetailItemId == null &&
+            !state.desktopWorkspace.hasUnsavedChanges && state.providers.sourceTiles().isNotEmpty()) NativeCatalogPane(state.providers, catalog)
+        LocalPageBody(state, page, Modifier.fillMaxWidth().weight(1f))
+    } else LocalPageBody(state, page, modifier)
+}
+
+@Composable
+private fun LocalPageBody(state: VaultAppState, page: VaultDestination, modifier: Modifier) {
+    when (page) {
         VaultDestination.AUTHENTICATOR -> com.monicapass.kmp.ui.secondary.AuthenticatorVaultScreen(state, modifier)
         VaultDestination.PASSKEY -> com.monicapass.kmp.ui.secondary.PasskeyVaultScreen(state, modifier)
         VaultDestination.NOTES -> NoteVaultScreen(state, modifier)

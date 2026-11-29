@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="mdbx_remote_copy">Download a copy</string>
+    <string name="mdbx_remote_publish_hint">Sync this open vault with WebDAV. A new destination receives an encrypted base copy; an existing base is never overwritten.</string>
+    <string name="mdbx_remote_copy_hint">Download an encrypted base to a new local file, then unlock it to receive changes. Existing local files are preserved.</string>
+    <string name="mdbx_remote_auto">Sync automatically while open and unlocked</string>
+    <string name="mdbx_remote_report">Sent %1$d · Received %2$d · Blobs %3$d · Conflicts %4$d · Blocked streams %5$d</string>
+</resources>

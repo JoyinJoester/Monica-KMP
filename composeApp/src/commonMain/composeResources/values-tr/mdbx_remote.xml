@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="mdbx_remote_copy">Bir kopya indir</string>
+    <string name="mdbx_remote_publish_hint">Açık kasayı WebDAV ile eşitleyin. Yeni konumda şifreli bir temel kopya oluşturulur. Mevcut temel kopyanın üzerine yazılmaz.</string>
+    <string name="mdbx_remote_copy_hint">Şifreli temel kopyayı yeni bir yerel dosyaya indirin ve değişiklikleri almak için kilidini açın. Mevcut dosyalar korunur.</string>
+    <string name="mdbx_remote_auto">Kasa açık ve kilidi çözülmüşken otomatik eşitle</string>
+    <string name="mdbx_remote_report">Gönderilen %1$d · Alınan %2$d · Blok %3$d · Çakışma %4$d · Engellenen akış %5$d</string>
+</resources>

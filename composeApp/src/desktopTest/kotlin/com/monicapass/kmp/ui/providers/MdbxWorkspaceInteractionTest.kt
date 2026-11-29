@@ -39,6 +39,17 @@ class MdbxWorkspaceInteractionTest {
             override suspend fun choose(create: Boolean) = selection
             override suspend fun chooseAttachment() = MdbxUpload("说明.txt", "text/plain", "synthetic attachment text".encodeToByteArray())
         }
+        var copied = ""
+        var ttl = 0L
+        val clipboard = object : com.monicapass.kmp.platform.SensitiveClipboard {
+            override suspend fun copySensitive(text: String, expiresAfterMillis: Long) = error("Expected conditional copy")
+            override suspend fun copySensitiveIfCurrent(text: String, expiresAfterMillis: Long, current: () -> Boolean): Boolean {
+                if (!current()) return false
+                copied = text; ttl = expiresAfterMillis; return true
+            }
+            override fun clearOwned() { copied = "" }
+            override fun close() = clearOwned()
+        }
         var state: MdbxWorkspaceState? = null
         var focused by mutableStateOf(true)
         try { runDesktopComposeUiTest(width = 1100, height = 1000) {
@@ -48,7 +59,7 @@ class MdbxWorkspaceInteractionTest {
                 SideEffect { state = current }; LaunchedEffect(Unit) { current.show() }
                 val base = LocalWindowInfo.current
                 val focus = remember(base) { object : WindowInfo by base { override val isWindowFocused get() = focused } }
-                CompositionLocalProvider(LocalWindowInfo provides focus, com.monicapass.kmp.ui.platform.LocalAppResumed provides focused) {
+                CompositionLocalProvider(LocalWindowInfo provides focus, com.monicapass.kmp.ui.platform.LocalSensitiveClipboard provides clipboard, com.monicapass.kmp.ui.platform.LocalAppResumed provides focused) {
                     MonicaResourceProvider(VaultLanguage.CHINESE) { MonicaTheme(themeMode = VaultThemeMode.LIGHT) { MdbxWorkspaceScreen(current) } }
                 }
             }
@@ -63,7 +74,15 @@ class MdbxWorkspaceInteractionTest {
             onNodeWithTag("mdbx-folder-name").performTextInput("工作账号")
             onNodeWithTag("mdbx-folder-save").performClick()
             waitUntil(timeoutMillis = 20_000) { state!!.folders.size == 1 && !state!!.busy }
-            onNodeWithText("工作账号").performClick()
+            val boundSelection = runBlocking { service.getProviderConnections().localMdbx.single() }
+            assertNotNull(boundSelection.sourceIdentity); assertEquals(selection, boundSelection.copy(sourceIdentity = null))
+            val project = state!!.folders.single()
+            onNodeWithTag("mdbx-folder-menu-" + project.id).performClick()
+            onNodeWithTag("mdbx-folder-action-SAVE").performClick()
+            onNodeWithTag("mdbx-folder-edit-name").performTextReplacement("工作账号2")
+            onNodeWithTag("mdbx-folder-confirm-SAVE").performClick()
+            waitUntil(timeoutMillis = 10_000) { !state!!.busy && state!!.folders.singleOrNull()?.title == "工作账号2" }
+            onNodeWithText("工作账号2").performClick()
             waitUntil(timeoutMillis = 10_000) { state!!.folder != null && !state!!.busy }
             onNodeWithText("新建项目").performClick()
             onNodeWithTag("mdbx-entry-title").performTextInput("邮件账号")
@@ -72,15 +91,32 @@ class MdbxWorkspaceInteractionTest {
             onNodeWithTag("mdbx-add-attachment").performScrollTo().performClick()
             waitUntil(timeoutMillis = 10_000) { !state!!.busy }
             onNodeWithText("说明.txt").assertIsDisplayed()
+            onNodeWithTag("mdbx-entry-back").performClick()
+            onNodeWithTag("mdbx-entry-continue").performClick()
+            onNodeWithText("说明.txt").performScrollTo().assertIsDisplayed()
+            onNodeWithTag("mdbx-entry-title").performScrollTo().assertTextContains("邮件账号")
             capture("editor-chinese")
             onNodeWithTag("mdbx-entry-save").performClick()
             waitUntil(timeoutMillis = 20_000) { state!!.items.size == 1 && !state!!.busy }
             assertNull(state!!.problem)
             onNodeWithText("  preserved secret  ").assertDoesNotExist()
+            onNodeWithText("登录信息").assertIsDisplayed()
+            onNodeWithText("WebDAV · 同步").assertIsDisplayed()
             capture("list-chinese")
+            onNodeWithTag("mdbx-search").performTextInput("no match")
+            onNodeWithTag("mdbx-search-clear").performClick()
             onNodeWithText("邮件账号").performClick()
             waitUntil(timeoutMillis = 20_000) { state!!.detail != null && !state!!.busy }
+            onNodeWithText("  preserved secret  ").assertDoesNotExist()
+            onNodeWithTag("mdbx-detail-copy-account").performClick()
+            waitUntil(timeoutMillis = 10_000) { copied == "synthetic@example.test" && !state!!.busy }
+            onNodeWithTag("mdbx-detail-copy-password").performClick()
+            waitUntil(timeoutMillis = 10_000) { copied == "  preserved secret  " && !state!!.busy }
+            assertTrue(ttl in 1..30_000)
+            onNodeWithText("  preserved secret  ").assertDoesNotExist()
+            onNodeWithTag("mdbx-detail-reveal").performClick()
             onNodeWithText("  preserved secret  ").assertIsDisplayed()
+            onNodeWithTag("mdbx-detail-reveal").performClick()
             val attachment = state!!.detail!!.attachments.single()
             onNodeWithTag("mdbx-attachment-${attachment.id}").performScrollTo().performClick()
             waitUntil(timeoutMillis = 10_000) { onAllNodesWithTag("attachment_preview_text").fetchSemanticsNodes().isNotEmpty() }
@@ -109,7 +145,7 @@ class MdbxWorkspaceInteractionTest {
             onNodeWithTag("mdbx-unlock-password").performTextInput(password)
             onNodeWithTag("mdbx-connect-confirm").performClick()
             waitUntil(timeoutMillis = 20_000) { state!!.unlocked && !state!!.busy }
-            onNodeWithText("工作账号").performClick()
+            onNodeWithText("工作账号2").performClick()
             waitUntil(timeoutMillis = 10_000) { state!!.items.size == 1 && !state!!.busy }
             assertEquals("更新的邮件账号", state!!.items.single().title)
             onNodeWithText("更新的邮件账号").performClick()
@@ -121,11 +157,22 @@ class MdbxWorkspaceInteractionTest {
             assertTrue(state!!.history!!.any { commit -> commit.changes.any { it.id == attachment.id } })
             onNodeWithTag("mdbx-history").assertIsDisplayed()
             capture("history-chinese", dialog = true)
+            runOnIdle { state!!.closeHistory() }
+            onNodeWithText("新建项目").performClick()
+            onNodeWithTag("mdbx-new-type").performClick()
+            onNodeWithTag("mdbx-type-note").performClick()
+            onNodeWithTag("mdbx-entry-title").performTextInput("原生笔记")
+            onNodeWithTag("mdbx-secure-content").performScrollTo().performTextInput("Synthetic note body")
+            onNodeWithTag("mdbx-entry-save").performClick()
+            waitUntil(timeoutMillis = 20_000) { !state!!.busy && state!!.items.any { it.type == "note" } }
+            onNodeWithText("原生笔记").performClick()
+            waitUntil(timeoutMillis = 10_000) { state!!.detail?.item?.type == "note" && !state!!.busy }
+            onNodeWithText("Synthetic note body").assertIsDisplayed()
             runOnIdle { focused = false }
             waitUntil(timeoutMillis = 10_000) { !state!!.unlocked }
             assertNull(state!!.history)
             onNodeWithTag("mdbx-history").assertDoesNotExist()
-            assertEquals(selection, runBlocking { service.getProviderConnections().localMdbx.single() })
+            assertEquals(boundSelection, runBlocking { service.getProviderConnections().localMdbx.single() })
             runOnIdle { state!!.hide() }
         } } finally { state?.lock(true); service.close(); Locale.setDefault(locale) }
         // Native handle retirement is asynchronous; retain task fixture until later cleanup.

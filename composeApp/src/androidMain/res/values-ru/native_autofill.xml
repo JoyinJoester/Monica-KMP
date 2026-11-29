@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="native_autofill_choose">Выберите запись из другого хранилища</string>
+    <string name="native_autofill_save_at_source">Измените эту запись в исходном хранилище.</string>
+    <string name="native_autofill_unavailable">Снова разблокируйте Monica и проверьте пароль источника.</string>
+    <string name="native_autofill_local_password">Мастер-пароль Monica</string>
+    <string name="native_autofill_source_password">Пароль базы данных</string>
+    <string name="native_autofill_no_match">Для этой цели не найдено подходящих записей.</string>
+    <string name="native_autofill_save_new">Сохранить новую запись</string>
+    <string name="native_autofill_save_explanation">Создаёт новую запись в выбранном хранилище. Существующие записи останутся прежними. Bitwarden отправит запись после входа в аккаунт.</string>
+    <string name="native_autofill_folder">Выбрать папку назначения</string>
+    <string name="native_autofill_saved">Запись сохранена на устройстве.</string>
+</resources>

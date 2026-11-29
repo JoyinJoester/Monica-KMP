@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="native_autofill_choose">擇他藏之登入項</string>
+    <string name="native_autofill_save_at_source">欲易此項，請編其原藏。</string>
+    <string name="native_autofill_unavailable">請再啟 Monica，核其原藏密語。</string>
+    <string name="native_autofill_local_password">Monica 主密語</string>
+    <string name="native_autofill_source_password">庫之密語</string>
+    <string name="native_autofill_no_match">無合於此處之登入項。</string>
+    <string name="native_autofill_save_new">存新登入項</string>
+    <string name="native_autofill_save_explanation">將立新項於所擇之藏，舊項不易。Bitwarden 待驗戶後上傳。</string>
+    <string name="native_autofill_folder">擇所入之夾</string>
+    <string name="native_autofill_saved">登入項已存於本機。</string>
+</resources>

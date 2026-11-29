@@ -37,6 +37,20 @@ internal object AutofillMatchPolicy {
         }
     }
 
+    /** A native URL grants no identity to a WebView host app. Accept an exact Android package
+     * URI for native apps, or the exact HTTPS host and default port for a trusted browser. */
+    fun matchesNative(url: String, packageName: String, webDomain: String?, webScheme: String?): Boolean {
+        if (packageName.isBlank() || url.length > 8192) return false
+        if (!isBrowser(packageName)) return webDomain == null && url == "androidapp://$packageName"
+        if (!webScheme.equals("https", ignoreCase = true)) return false
+        val host = canonicalHost(webDomain) ?: return false
+        return runCatching {
+            val uri = URI(url)
+            uri.scheme.equals("https", true) && uri.userInfo == null && uri.port in setOf(-1, 443) &&
+                uri.host != null && canonicalHost(uri.host) == host
+        }.getOrDefault(false)
+    }
+
     private fun canonicalHost(value: String?): String? = runCatching {
         val host = value?.takeIf { it.isNotBlank() && it == it.trim() && !it.endsWith('.') } ?: return null
         require(host.none { it in "/:@?#\\" || it.isWhitespace() })

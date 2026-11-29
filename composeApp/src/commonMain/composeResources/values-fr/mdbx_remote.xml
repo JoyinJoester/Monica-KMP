@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="mdbx_remote_copy">Télécharger une copie</string>
+    <string name="mdbx_remote_publish_hint">Synchronisez le coffre ouvert avec WebDAV. Une nouvelle destination reçoit une copie de base chiffrée. Une base existante reste intacte.</string>
+    <string name="mdbx_remote_copy_hint">Téléchargez la base chiffrée dans un nouveau fichier local, puis déverrouillez-la pour recevoir les modifications. Les fichiers existants sont conservés.</string>
+    <string name="mdbx_remote_auto">Synchroniser automatiquement tant que le coffre est ouvert et déverrouillé</string>
+    <string name="mdbx_remote_report">Envoyés %1$d · Reçus %2$d · Blocs %3$d · Conflits %4$d · Flux bloqués %5$d</string>
+</resources>

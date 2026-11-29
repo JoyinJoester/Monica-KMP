@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="mdbx_remote_copy">تنزيل نسخة</string>
+    <string name="mdbx_remote_publish_hint">زامن الخزنة المفتوحة مع WebDAV. تُنشأ نسخة أساسية مشفّرة في الوجهة الجديدة ولا تُستبدل نسخة أساسية موجودة.</string>
+    <string name="mdbx_remote_copy_hint">نزّل النسخة الأساسية المشفّرة في ملف محلي جديد، ثم افتح قفلها لتلقّي التغييرات. تُحفظ الملفات الموجودة.</string>
+    <string name="mdbx_remote_auto">المزامنة تلقائيًا ما دامت الخزنة مفتوحة وغير مقفلة</string>
+    <string name="mdbx_remote_report">مُرسل %1$d · مُستلم %2$d · كتل %3$d · تعارضات %4$d · تدفقات محظورة %5$d</string>
+</resources>

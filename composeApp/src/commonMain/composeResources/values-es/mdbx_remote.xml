@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="mdbx_remote_copy">Descargar una copia</string>
+    <string name="mdbx_remote_publish_hint">Sincroniza la bóveda abierta con WebDAV. Se crea una base cifrada en un destino nuevo. Nunca se sobrescribe una base existente.</string>
+    <string name="mdbx_remote_copy_hint">Descarga la base cifrada en un nuevo archivo local y desbloquéala para recibir cambios. Se conservan los archivos existentes.</string>
+    <string name="mdbx_remote_auto">Sincronizar automáticamente mientras esté abierta y desbloqueada</string>
+    <string name="mdbx_remote_report">Enviados %1$d · Recibidos %2$d · Bloques %3$d · Conflictos %4$d · Flujos bloqueados %5$d</string>
+</resources>

@@ -4,11 +4,15 @@ import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.*
 
 @Serializable
-data class SavedMdbxConnection(val location: String, val name: String, val sourceIdentity: String? = null, val externalSource: String? = null, val privateWorkingCopy: Boolean = false) {
+data class SavedMdbxConnection(val location: String, val name: String, val sourceIdentity: String? = null, val externalSource: String? = null, val privateWorkingCopy: Boolean = false,
+    val remoteSync: MdbxSyncBinding? = null) {
     override fun toString() = "SavedMdbxConnection(<redacted>)"
 }
-interface MdbxRevision
+interface MdbxRevision { val frontierProof: String? get() = null; val vaultIdentity: String? get() = null }
 data class MdbxFolder(val id: String, val title: String, val parentId: String?, val deleted: Boolean)
+@Serializable
+data class MdbxSyncBinding(val webDavId: String, val path: String, val automatic: Boolean = true, val bootstrapDigest: String? = null)
+data class MdbxSyncSummary(val sent: Int, val received: Int, val blobs: Int, val conflicts: Int, val blocked: Int)
 data class MdbxItem(val id: String, val folderId: String, val type: String, val title: String, val schema: UInt, val deleted: Boolean, val favorite: Boolean = false)
 
 @Serializable
@@ -35,10 +39,11 @@ class MdbxDetail(val item: MdbxItem, val payload: String, val attachments: List<
 data class MdbxPendingOperation(val id: String, val proof: String, val commitId: String?, val status: String,
     val recoveryPath: String, val reviewed: Boolean = false) { override fun toString() = "MdbxPendingOperation(<redacted>)" }
 data class MdbxWriteResult(val revision: MdbxRevision, val recoveryPath: String, val operation: MdbxPendingOperation? = null, val noOp: Boolean = false)
+enum class MdbxFolderAction { SAVE, MOVE, TRASH, RESTORE }
 sealed interface MdbxChange {
-    data class Folder(val id: String? = null, val title: String, val parent: String? = null) : MdbxChange
+    data class Folder(val id: String? = null, val title: String, val parent: String? = null, val action: MdbxFolderAction = MdbxFolderAction.SAVE) : MdbxChange
     data class Entry(val id: String? = null, val folder: String, val type: String, val title: String, val payload: String, val uploads: List<MdbxUpload> = emptyList(), val removed: Set<String> = emptySet(),
-        val tokenMetadata: MdbxTokenMetadata? = null) : MdbxChange {
+        val tokenMetadata: MdbxTokenMetadata? = null, val createId: String? = null) : MdbxChange {
         override fun toString() = "Entry(<redacted>)"
     }
     data class Trash(val item: MdbxItem, val restore: Boolean) : MdbxChange
@@ -51,8 +56,21 @@ data class MdbxSnapshotNode(val id: String, val name: String, val path: String, 
 data class MdbxSnapshotPreview(val id: String, val current: List<MdbxSnapshotNode>, val saved: List<MdbxSnapshotNode>)
 enum class MdbxSnapshotAction { CREATE, RESTORE, DELETE }
 interface MdbxWorkspaceSession {
+    val remoteSyncAvailable: Boolean get() = false
+    suspend fun checkDownloadedBootstrap(digest: String) { throw MdbxWorkspaceException(MdbxProblem.UNSUPPORTED) }
+    suspend fun registerDownloadedRemote(account: com.monicapass.kmp.providers.SavedWebDavConnection, path: String): Unit =
+        throw MdbxWorkspaceException(MdbxProblem.UNSUPPORTED)
+    suspend fun synchronizeRemote(account: com.monicapass.kmp.providers.SavedWebDavConnection, path: String): MdbxSyncSummary =
+        throw MdbxWorkspaceException(MdbxProblem.UNSUPPORTED)
     val completeBackupAvailable: Boolean get() = false
     suspend fun exportComplete(expected: MdbxRevision): String? = throw MdbxWorkspaceException(MdbxProblem.UNSUPPORTED)
+    suspend fun treeInfo(expected: MdbxRevision, root: String, moving: Boolean): MdbxTreeInfo = throw MdbxWorkspaceException(MdbxProblem.UNSUPPORTED)
+    suspend fun checkTreeDestination(expected: MdbxRevision, root: String, policy: String): Unit = throw MdbxWorkspaceException(MdbxProblem.UNSUPPORTED)
+    suspend fun treeReceipt(expected: MdbxRevision, operation: String): Boolean = throw MdbxWorkspaceException(MdbxProblem.UNSUPPORTED)
+    suspend fun installTree(expected: MdbxRevision, source: MdbxWorkspaceSession, from: MdbxRevision, plan: MdbxTreeIntent): MdbxWriteResult =
+        throw MdbxWorkspaceException(MdbxProblem.UNSUPPORTED)
+    suspend fun retireTree(expected: MdbxRevision, target: MdbxWorkspaceSession, to: MdbxRevision, plan: MdbxTreeIntent): MdbxWriteResult =
+        throw MdbxWorkspaceException(MdbxProblem.UNSUPPORTED)
     suspend fun sourceIdentity(): String? = null
     val durableOperations: Boolean get() = false
     suspend fun pendingOperations(): List<MdbxPendingOperation> = emptyList()
@@ -63,8 +81,11 @@ interface MdbxWorkspaceSession {
     suspend fun folders(cursor: String? = null, expected: MdbxRevision? = null, deleted: Boolean = false): MdbxPage<MdbxFolder>
     suspend fun items(folder: String, expected: MdbxRevision, cursor: String? = null, deleted: Boolean = false): MdbxPage<MdbxItem>
     suspend fun apiTokens(folder: String, expected: MdbxRevision, cursor: String? = null, deleted: Boolean = false): MdbxPage<MdbxItem> = throw MdbxWorkspaceException(MdbxProblem.UNSUPPORTED)
+    suspend fun saveLoginProject(expected: MdbxRevision, group: String, original: List<MdbxDetail>, edited: List<MdbxLoginDraft>): MdbxWriteResult =
+        throw MdbxWorkspaceException(MdbxProblem.UNSUPPORTED)
     suspend fun changeApiTokens(expected: MdbxRevision, targets: List<MdbxItem>, favorite: Boolean? = null, restore: Boolean? = null): MdbxWriteResult = throw MdbxWorkspaceException(MdbxProblem.UNSUPPORTED)
     suspend fun moveApiTokens(expected: MdbxRevision, targets: List<MdbxItem>, destination: String): MdbxWriteResult = throw MdbxWorkspaceException(MdbxProblem.UNSUPPORTED)
+    suspend fun clipboardTtlMillis(id: String, expected: MdbxRevision): Long = throw MdbxWorkspaceException(MdbxProblem.POLICY)
     suspend fun reveal(id: String, expected: MdbxRevision): MdbxDetail
     suspend fun exportItem(id: String, expected: MdbxRevision): MdbxDetail = throw MdbxWorkspaceException(MdbxProblem.POLICY)
     suspend fun write(expected: MdbxRevision, change: MdbxChange): MdbxWriteResult
@@ -77,6 +98,8 @@ interface MdbxWorkspaceSession {
 }
 interface MdbxWorkspaceGateway {
     val available: Boolean
+    val remoteSyncAvailable: Boolean get() = false
+    suspend fun saveDownloadedBootstrap(name: String, bytes: ByteArray): SavedMdbxConnection? = null
     suspend fun choose(create: Boolean): SavedMdbxConnection?
     suspend fun chooseKey(): ByteArray?
     suspend fun chooseAttachment(): MdbxUpload? = null
@@ -89,45 +112,153 @@ object UnavailableMdbxWorkspaceGateway : MdbxWorkspaceGateway {
     override fun session(location: String): MdbxWorkspaceSession = error("MDBX unavailable")
 }
 
-data class MdbxLoginDraft(val title: String, val username: String = "", val password: String = "", val website: String = "", val notes: String = "") {
+data class MdbxLoginField(val index: Int, val title: String, val value: String, val protected: Boolean) {
+    override fun toString() = "MdbxLoginField(<redacted>)"
+}
+data class MdbxLoginDraft(val title: String, val username: String = "", val password: String = "", val website: String = "", val notes: String = "", val fields: List<MdbxLoginField> = emptyList()) {
     override fun toString() = "MdbxLoginDraft(<redacted>)"
 }
 
 /** Patch only supported fields; retain unknown JSON, native references, duplicate fields and number text. */
 object MdbxLoginPayload {
-    private fun source(detail: MdbxDetail): JsonObject {
-        require(detail.item.type == "login" && detail.item.schema == 1u)
-        val json = Json.parseToJsonElement(detail.payload).jsonObject
-        require(json["kind"] == null || json["kind"]?.jsonPrimitive?.content == "password")
-        require(listOf("bitwarden_mode", "keepass_mode").none { json[it]?.jsonPrimitive?.booleanOrNull == true })
-        require("password_plain" in json || "password" !in json ||
-            json["monica_password_encoding"]?.jsonPrimitive?.content == "plaintext-v1" || json["kind"] == null)
-        return json
+    private class Envelope(val root: JsonObject, val data: JsonObject?, val fields: JsonObject) {
+        fun patch(next: JsonObject): JsonObject = when {
+            data == null -> next
+            "entry" in data -> JsonObject(root + ("data" to JsonObject(data + ("entry" to next))))
+            else -> JsonObject(root + ("data" to next))
+        }
+    }
+    private fun source(detail: MdbxDetail): Envelope {
+        require(detail.item.type == "login" && detail.item.schema == 1u && !detail.item.deleted)
+        val root = com.monicapass.kmp.providers.StrictVaultJson.parseObject(detail.payload, 1024 * 1024)
+        val data = root["data"]?.jsonObject
+        val fields = when {
+            data == null -> root
+            "entry" in data -> data.getValue("entry").jsonObject
+            "id" in data -> data
+            else -> error("Unsupported login envelope")
+        }
+        val loginKeys = setOf("username", "password", "password_plain", "passwordPlain", "website")
+        require(loginKeys.any(fields::containsKey) && (fields === root || loginKeys.none(root::containsKey)))
+        for (part in listOfNotNull(root, data, fields)) {
+            require("schema" !in part && (part["kind"] == null || part["kind"] == JsonPrimitive("password")))
+            require(listOf("bitwarden_mode", "keepass_mode", "bitwardenMode", "keepassMode").all { k ->
+                part[k] == null || part[k] == JsonPrimitive(false)
+            })
+            require(part["monica_password_encoding"] in setOf(null, JsonNull, JsonPrimitive(""), JsonPrimitive("plaintext-v1")))
+        }
+        val explicit = fields["password_plain"] ?: fields["passwordPlain"]
+        require(fields["password_plain"] == null || fields["passwordPlain"] == null || fields["password_plain"] == fields["passwordPlain"])
+        if (explicit == null && "password" in fields) {
+            require(listOf(root, fields).any { it["monica_password_encoding"] == JsonPrimitive("plaintext-v1") } ||
+                (data == null && "kind" !in root))
+        }
+        return Envelope(root, data, fields)
     }
     private fun JsonObject.string(key: String): String = when (val item = this[key]) {
         null, JsonNull -> ""
         is JsonPrimitive -> { require(item.isString); item.content }
         else -> error("Unsupported field")
     }
+    private val aliases = listOf("custom_fields", "customFields")
+    private fun Envelope.custom(): JsonArray {
+        val arrays = (listOfNotNull(fields, data).distinct().flatMap { container -> aliases.mapNotNull(container::get) }).distinct()
+        require(arrays.size <= 1)
+        return when (val value = arrays.singleOrNull()) {
+            null, JsonNull -> JsonArray(emptyList())
+            is JsonArray -> value.also { require(it.size <= 512) }
+            else -> error("Unsupported MDBX custom fields")
+        }
+    }
+    private fun customView(array: JsonArray): List<MdbxLoginField> = array.mapIndexedNotNull { index, element ->
+        val field = element as? JsonObject ?: return@mapIndexedNotNull null
+        val titles = listOf("title", "label").mapNotNull(field::get).distinct()
+        val label = (titles.singleOrNull() as? JsonPrimitive)?.takeIf { it.isString }?.content ?: return@mapIndexedNotNull null
+        val value = (field["value"] as? JsonPrimitive)?.takeIf { it.isString }?.content ?: return@mapIndexedNotNull null
+        val enabled = listOf("is_protected", "isProtected", "protected").mapNotNull(field::get).distinct()
+        if (label.isBlank() || label.startsWith("monica.", true) || label.startsWith("kpxc:", true) ||
+            enabled.size > 1 || enabled.any { it != JsonPrimitive(true) && it != JsonPrimitive(false) }) return@mapIndexedNotNull null
+        MdbxLoginField(index, label, value, enabled.singleOrNull() == JsonPrimitive(true))
+    }
+    internal fun groupId(detail: MdbxDetail): String? {
+        return groupId(source(detail).fields)
+    }
+    internal fun boundNote(detail: MdbxDetail): String? {
+        val envelope = source(detail)
+        val keys = listOf("bound_note_entry_id", "boundNoteEntryId")
+        val ids = listOfNotNull(envelope.root, envelope.fields).distinct().flatMap { part -> keys.mapNotNull(part::get) }
+            .filterNot { it == JsonNull || it == JsonPrimitive("") }.distinct()
+        require(ids.size <= 1)
+        return ids.singleOrNull()?.let { (it as JsonPrimitive).also { v -> require(v.isString && v.content.isNotBlank()) }.content }
+    }
+    private fun groupId(fields: JsonObject): String? {
+        val ids = listOf("password_group_id", "passwordGroupId").mapNotNull(fields::get).distinct()
+        require(ids.size <= 1)
+        return when (val id = ids.singleOrNull()) {
+            null, JsonNull -> null
+            is JsonPrimitive -> { require(id.isString); id.content.takeIf(String::isNotBlank) }
+            else -> error("Unsupported project identity")
+        }
+    }
+    internal fun credentialMetadata(detail: MdbxDetail): JsonObject? {
+        val raw = source(detail).custom().mapNotNull { (it as? JsonObject)?.takeIf { f ->
+            listOf(f["title"], f["label"]).any { name -> name == JsonPrimitive("monica.content.credential") }
+        } }.map { com.monicapass.kmp.providers.StrictVaultJson.parseObject(it.getValue("value").jsonPrimitive.content, 64 * 1024) }.distinct()
+        require(raw.size <= 1)
+        return raw.singleOrNull()?.also { metadata ->
+            require(metadata["version"] == JsonPrimitive(1) &&
+                listOf("groupId", "passwordId").all { (metadata[it] as? JsonPrimitive)?.let { v -> v.isString && v.content.isNotBlank() } == true })
+        }
+    }
+    /** Browser candidate matching must not project a password before the user selects an account. */
+    internal fun site(detail: MdbxDetail): Pair<String,List<String>> {
+        val fields = source(detail).fields
+        return fields.string("username") to listOf(fields.string("website"))
+    }
     fun decode(detail: MdbxDetail): MdbxLoginDraft {
-        val json = source(detail)
+        val envelope = source(detail)
+        val json = envelope.fields
+        groupId(json) // conflicting aliases must be read-only, including when opening the detail editor
         return MdbxLoginDraft(detail.item.title, json.string("username"),
-            json.string(if ("password_plain" in json) "password_plain" else "password"), json.string("website"), json.string("notes"))
+            json.string(when { "password_plain" in json -> "password_plain"; "passwordPlain" in json -> "passwordPlain"; else -> "password" }),
+            json.string("website"), json.string("notes"), customView(envelope.custom()))
     }
     fun encode(original: MdbxDetail?, draft: MdbxLoginDraft): String {
         require(draft.title.isNotBlank())
         val old = original?.let(::decode)
-        val values: MutableMap<String, JsonElement> = original?.let(::source)?.toMutableMap() ?: mutableMapOf(
+        val envelope = original?.let(::source)
+        if (original != null && old != null && draft.copy(title = old.title) == old) return original.payload
+        val values = envelope?.fields?.toMutableMap() ?: mutableMapOf<String, JsonElement>(
             "kind" to JsonPrimitive("password"), "monica_password_encoding" to JsonPrimitive("plaintext-v1"))
         fun patch(key: String, next: String, previous: String?) { if (next != previous) values[key] = JsonPrimitive(next) }
         patch("username", draft.username, old?.username)
         patch("website", draft.website, old?.website)
         patch("notes", draft.notes, old?.notes)
         if (draft.password != old?.password) {
-            values["password_plain"] = JsonPrimitive(draft.password)
+            val keys = listOf("password_plain", "passwordPlain").filter { it in values }.ifEmpty { listOf("password_plain") }
+            keys.forEach { values[it] = JsonPrimitive(draft.password) }
             values["monica_password_encoding"] = JsonPrimitive("plaintext-v1")
-            if ("password" in values) values["password"] = JsonPrimitive(draft.password)
+            if ("password" in values && (envelope?.fields?.get("password") == JsonPrimitive(old?.password) ||
+                    envelope?.fields?.get("monica_password_encoding") == JsonPrimitive("plaintext-v1")))
+                values["password"] = JsonPrimitive(draft.password)
         }
-        return JsonObject(values).toString()
+        if (draft.fields != old?.fields.orEmpty()) {
+            require(envelope != null && old != null && draft.fields.size == old.fields.size)
+            val updated = envelope.custom().toMutableList()
+            for ((before, next) in old.fields.zip(draft.fields)) {
+                require(next.copy(value = before.value) == before)
+                if (before.value != next.value) updated[next.index] = JsonObject(updated[next.index].jsonObject + ("value" to JsonPrimitive(next.value)))
+            }
+            val patched = JsonArray(updated)
+            for (key in aliases.filter(envelope.fields::containsKey)) values[key] = patched
+            val result = envelope.patch(JsonObject(values))
+            val outer = result["data"] as? JsonObject
+            if (outer != null && "entry" in outer) {
+                val changed = aliases.filter(outer::containsKey).associateWith { patched }
+                if (changed.isNotEmpty()) return JsonObject(result + ("data" to JsonObject(outer + changed))).toString()
+            }
+            return result.toString()
+        }
+        return (envelope?.patch(JsonObject(values)) ?: JsonObject(values)).toString()
     }
 }

@@ -43,6 +43,17 @@ open class NativeMdbxJournalAccess(private val vault: SecureVaultService,
         return { source -> journal(source, generation) }
     }
 
+    internal fun remoteSyncFiles(scope: String): Pair<Path, NativeMdbxJournalCipher> {
+        require(scope.matches(Regex("[a-f0-9]{64}")))
+        val generation = vault.sessionGeneration
+        check(vault.isUnlocked)
+        val destination = installationRoot.resolve("remote-sync").resolve(scope)
+        return destination to object : NativeMdbxJournalCipher {
+            override suspend fun seal(scope: String, plaintext: ByteArray) = vault.sealNativeOperationIdentity(scope, plaintext, generation)
+            override suspend fun open(scope: String, ciphertext: ByteArray) = vault.openNativeOperationIdentity(scope, ciphertext, generation)
+        }
+    }
+
     private fun journal(source: String, generation: Long): NativeMdbxJournal {
         require(source.matches(Regex("[a-f0-9]{64}")))
         if (!vault.isUnlocked || vault.sessionGeneration != generation) throw VaultLockedException()

@@ -35,6 +35,14 @@ def verify_sources(source):
             raise ValueError('Pinned native source changed: ' + name)
 
 
+def apply_tree_overlay(root, compiled):
+    # Apply only to the verified generated copy; discovery must not reach the user's git index.
+    import os
+    subprocess.run(['git', 'apply', '--no-index', '--ignore-space-change',
+                    str(root / 'native-overlay/tree-retirement.patch')], cwd=compiled, check=True,
+                   env={**os.environ, 'GIT_CEILING_DIRECTORIES': str(compiled.parent)})
+
+
 def main():
     parser = argparse.ArgumentParser()
     parser.add_argument('--target-dir', required=True, type=Path)
@@ -61,6 +69,7 @@ def main():
         shutil.copy2(root / 'native-overlay' / name, destination / name)
         with (destination / 'lib.rs').open('a', encoding='utf-8') as output:
             output.write('\n' + visibility + ' ' + Path(name).stem + ';\n')
+    apply_tree_overlay(root, compiled)
     subprocess.run(['cargo', 'build', '--manifest-path', str(compiled / 'Cargo.toml'), '--locked', '--release',
                     '-p', 'mdbx-ffi', '--jobs', '1', '--target-dir', str(args.target_dir)], check=True)
     binary = args.target_dir / 'release' / library
@@ -75,4 +84,8 @@ def main():
 
 
 if __name__ == '__main__':
-    main()
+    import sys
+    if len(sys.argv) == 3 and sys.argv[1] == '--apply-tree-overlay':
+        apply_tree_overlay(Path(__file__).resolve().parent, Path(sys.argv[2]).resolve())
+    else:
+        main()

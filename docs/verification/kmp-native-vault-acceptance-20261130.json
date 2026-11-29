@@ -1,0 +1,109 @@
+{
+  "scope": "KMP native vault workflows from the 2026-11-29 six-point usability/parity audit.",
+  "desktopDistinctPassingMethods": 188,
+  "desktopRuns": {
+    "generator-frozen-02": {
+      "passed": 12,
+      "failed": 0,
+      "skipped": 0,
+      "exitCode": 0,
+      "seconds": 439.2
+    },
+    "keepass-frozen-01": {
+      "passed": 31,
+      "failed": 0,
+      "skipped": 0,
+      "exitCode": 0,
+      "seconds": 347.8
+    },
+    "backup-outbox-frozen-01": {
+      "passed": 48,
+      "failed": 0,
+      "skipped": 0,
+      "exitCode": 0,
+      "seconds": 338.1
+    },
+    "integrated-desktop-06": {
+      "passed": 74,
+      "failed": 3,
+      "skipped": 0,
+      "exitCode": 1,
+      "seconds": 123.1
+    },
+    "integrated-desktop-07": {
+      "passed": 18,
+      "failed": 1,
+      "skipped": 0,
+      "exitCode": 1,
+      "seconds": 336.3
+    },
+    "integrated-desktop-08": {
+      "passed": 79,
+      "failed": 0,
+      "skipped": 0,
+      "exitCode": 0,
+      "seconds": 1046.5
+    },
+    "integrated-final-09": {
+      "passed": 23,
+      "failed": 0,
+      "skipped": 0,
+      "exitCode": 0,
+      "seconds": 800.7
+    }
+  },
+  "sharedResourceGroups": {
+    "keepass_compare": {
+      "configurations": 20,
+      "keys": 55
+    },
+    "mdbx_remote": {
+      "configurations": 20,
+      "keys": 5
+    },
+    "folder_backup": {
+      "configurations": 20,
+      "keys": 4
+    },
+    "bitwarden_outbox": {
+      "configurations": 20,
+      "keys": 4
+    }
+  },
+  "windows": {
+    "appJarSha256": "e1855fc411fc223278668f0d1ec0d49682449c23b544a89fa674fb52793545e8",
+    "nativeJarSha256": "8b280506bff285b9d3c447297e65557bef8ffbcd2a3e677d578a41d62e05486d",
+    "mdbxDllSha256": "8ff2ddbdceec2d045f5bbf1737b8eed0fda298eb28c224750ab59addb8905e9b"
+  },
+  "androidDevice": {
+    "platform": "MuMu API 35, x86_64",
+    "methodsPassed": 2,
+    "build": "parity-device-apk-03",
+    "runnerSeconds": 110.703,
+    "coverage": "Isolated UID, Android Autofill framework, KDBX read/save and local non-duplication",
+    "apkSha256": {
+      "com.monicapass.kmp.parityux": "503cc72757fa3f29d095c9df84f2b3cfd7aad607e1e7fc485a9cbeee25e78591",
+      "com.monicapass.kmp.parityux.test": "bb488e604ad40fad3cb4e9cfa559bf96d0d8fb1f18337f43fe29fc50322e7e6f"
+    },
+    "originalUserRestored": true
+  },
+  "finalAndroidDevice": {
+    "classes": [
+      "NativeAutofillDeviceTest",
+      "NativeAutofillFrameworkDeviceTest",
+      "AndroidMdbxTreeTransferDeviceTest"
+    ],
+    "passed": 3,
+    "driverSeconds": 120.511,
+    "apkSha256": {
+      "com.monicapass.kmp.parityux": "e1326051ab0630410213a5aecb28a9f5b1abd5b7b0de9284f662da0fdb431222",
+      "com.monicapass.kmp.parityux.test": "6dfe0a2290aaca7a9ab4cf2558229db79c862ea4743bc7cf736c6bcfcf221b53"
+    },
+    "packagedNativeLibrariesSha256": {
+      "arm64-v8a": "fdf49bfbb7630ea60ced5c4c66f812df98c21bbffb6162a49c4703fd97f27599",
+      "x86_64": "62b580218667dc0f115bd60cd82b35d84f4878f95b7a19dead90ad368020749c"
+    },
+    "deviceAbi": "x86_64",
+    "originalUserRestored": true
+  }
+}

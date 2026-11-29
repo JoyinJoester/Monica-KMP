@@ -6,6 +6,23 @@ import kotlin.test.assertFalse
 import kotlin.test.assertTrue
 
 class AutofillMatchPolicyTest {
+    @Test fun nativeWebsiteGrantRequiresHttpsExactHostAndDefaultPort() {
+        val browser = "com.android.chrome"
+        assertTrue(AutofillMatchPolicy.matchesNative("https://Example.com/login", browser, "example.com", "https"))
+        for (url in listOf("https://example.com:8443", "https://a.example.com", "https://other@example.com",
+            "http://example.com", "androidapp://com.android.chrome", "example.com"))
+            assertFalse(AutofillMatchPolicy.matchesNative(url, browser, "example.com", "https"), url)
+        assertFalse(AutofillMatchPolicy.matchesNative("https://example.com", browser, null, "https"))
+    }
+
+    @Test fun nativeAppGrantRequiresExactPackageAndRejectsAnAppSuppliedWebDomain() {
+        val pkg = "example.synthetic"
+        assertTrue(AutofillMatchPolicy.matchesNative("androidapp://example.synthetic", pkg, null, null))
+        assertFalse(AutofillMatchPolicy.matchesNative("androidapp://example.synthetic.other", pkg, null, null))
+        assertFalse(AutofillMatchPolicy.matchesNative("https://example.com", pkg, "example.com", "https"))
+        assertFalse(AutofillMatchPolicy.matchesNative("androidapp://example.synthetic", pkg, "example.com", "https"))
+    }
+
     private val websiteEntry = VaultEntry("one", "Synthetic", "user", "secret", website = "https://example.com")
 
     @Test

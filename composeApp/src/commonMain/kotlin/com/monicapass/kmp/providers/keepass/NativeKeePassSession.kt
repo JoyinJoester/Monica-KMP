@@ -62,6 +62,7 @@ data class NativeKeePassEntry(
     val writable: Boolean,
     val rawTitle: String = title,
     val fillEligible: Boolean = false,
+    val catalogType: String? = null,
 )
 data class NativeKeePassEntryDetail(
     val entry: NativeKeePassEntry,

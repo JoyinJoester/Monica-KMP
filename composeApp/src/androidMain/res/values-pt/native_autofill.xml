@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="native_autofill_choose">Escolher um acesso de outro cofre</string>
+    <string name="native_autofill_save_at_source">Edite este acesso no cofre de origem.</string>
+    <string name="native_autofill_unavailable">Desbloqueie a Monica e verifique a palavra-passe de origem.</string>
+    <string name="native_autofill_local_password">Palavra-passe principal da Monica</string>
+    <string name="native_autofill_source_password">Palavra-passe da base de dados</string>
+    <string name="native_autofill_no_match">Nenhum acesso corresponde a este destino.</string>
+    <string name="native_autofill_save_new">Guardar um novo acesso</string>
+    <string name="native_autofill_save_explanation">Cria uma nova entrada no cofre escolhido. As entradas existentes são preservadas. O Bitwarden envia a entrada após autenticar a conta.</string>
+    <string name="native_autofill_folder">Escolher a pasta de destino</string>
+    <string name="native_autofill_saved">Acesso guardado localmente.</string>
+</resources>

@@ -81,6 +81,10 @@ class ProviderSearchStateTest {
             state.saveKeePass(null, state.keepassWorkspace!!.rootGroupId,
                 NativeKeePassEntryPatch(listOf(NativeKeePassField("Title", "Native result", false), NativeKeePassField("Password", "native-secret", true))))
             settle(state); state.searchConnectedVaults(); settle(state)
+            val source = state.loginSources().single()
+            val native = source.summaries().single()
+            assertEquals("Native result", native.title)
+            assertEquals("native-secret", source.resolve(native.id)?.password)
             val result = state.searchResults.single()
             assertEquals(ProviderSearchKind.KEEPASS, result.kind)
             state.openSearchResult(result, { fail("Not local") }, {}); settle(state)
@@ -89,6 +93,7 @@ class ProviderSearchStateTest {
             val stale = state.searchResults.single()
             val bytes = Files.readAllBytes(directory.resolve("synthetic.kdbx"))
             Files.write(directory.resolve("synthetic.kdbx"), bytes.copyOf().also { it[it.lastIndex] = (it.last().toInt() xor 1).toByte() })
+            assertFailsWith<KeePassProviderException> { source.resolve(native.id) }
             state.openSearchResult(stale, { fail("Not local") }, {}); settle(state)
             assertNull(state.keepassDetail); assertEquals(ProviderProblem.CONFLICT, state.problem)
             state.home(); state.searchConnectedVaults(); settle(state)

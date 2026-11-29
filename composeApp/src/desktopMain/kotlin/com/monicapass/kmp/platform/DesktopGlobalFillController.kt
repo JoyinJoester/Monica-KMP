@@ -115,6 +115,7 @@ class DesktopGlobalFillController(
     private val engine = WindowsAccessibilityFill()
     private val session = DesktopGlobalFillSessionGate()
     private val activation = AtomicLong()
+    private val nativeRead = AtomicLong()
     private val activity = DesktopGlobalFillActivityGate()
     private val outcomeReminder = DesktopGlobalFillOutcomeReminder()
     private val closed = AtomicBoolean(false)
@@ -338,8 +339,10 @@ class DesktopGlobalFillController(
                             applyDesktopWindowAppearance(dialog, popupColor.toArgb(), popupText.toArgb(), popupColor.luminance() < 0.5f)
                         }
                         val available = uiUnlocked && state?.isUnlocked == true
+                        val external = if (available && state != null) desktopNativeFillRows(state.providers) else emptyList()
                         GlobalFillPicker(unlocked = available,
-                            accounts = if (available && state != null) globalFillAccounts(state.entries, state.secureItems) else emptyList(),
+                            accounts = if (available && state != null) globalFillAccounts(state.entries, state.secureItems).map { it.copy(id = "local:" + it.id) } +
+                                external.map { it.account } else emptyList(),
                             targetName = target?.processName,
                             supportsFocusedValue = target?.supportsFocusedValueFill == true,
                             supportsKeyboard = target?.supportsKeyboardFill == true,
@@ -348,7 +351,10 @@ class DesktopGlobalFillController(
                             message = if (uncertaintyVisible && status !in setOf(GlobalFillMessage.PARTIAL,
                                 GlobalFillMessage.FAILED, GlobalFillMessage.TIMEOUT)) GlobalFillMessage.PARTIAL else status,
                             shortcutBusy = shortcutBusy,
-                            onFill = { id, field, allowKeyboard -> if (target != null && popupActivation == activation.get()) submit(target, id, field, allowKeyboard, popupAuthorization) },
+                            onFill = { id, field, allowKeyboard -> if (target != null && popupActivation == activation.get()) {
+                                if (id.startsWith("local:")) submit(target, id.removePrefix("local:"), field, allowKeyboard, popupAuthorization)
+                                else external.singleOrNull { it.account.id == id }?.let { submitNative(target, it, field, allowKeyboard, popupAuthorization) }
+                            } },
                             onUnlock = { dismiss(); onOpenMain() }, onShortcut = ::changeShortcut, onDismiss = ::dismiss,
                             modifier = Modifier.background(popupColor), placement = fillPlacement,
                             onPlacementChange = { value ->
@@ -406,6 +412,7 @@ class DesktopGlobalFillController(
         check(EventQueue.isDispatchThread())
         val state = stateProvider()
         if (closed.get() || !authorization() || state?.isUnlocked != true) { dismiss(); return }
+        nativeRead.incrementAndGet()
         val entry = state.entries.singleOrNull { it.id == accountId && !it.isDeleted && !it.isArchived && it.loginType == VaultEntry.LOGIN_TYPE_PASSWORD }
             ?: run { status = GlobalFillMessage.UNSUPPORTED; return }
         val value = when (field) {
@@ -419,8 +426,35 @@ class DesktopGlobalFillController(
             field == GlobalFillField.LOGIN && (entry.username.isEmpty() || entry.username.length > 4096 || '\u0000' in entry.username)) {
             status = GlobalFillMessage.UNSUPPORTED; return
         }
-        val text = value.toCharArray()
-        val username = if (field == GlobalFillField.LOGIN) entry.username.toCharArray() else null
+        sendResolved(target, field, allowKeyboard, authorization, value.toCharArray(),
+            if (field == GlobalFillField.LOGIN) entry.username.toCharArray() else null)
+    }
+
+    private fun submitNative(target: WindowsFillTarget, row: DesktopNativeFillRow, field: GlobalFillField,
+        keyboard: Boolean, authorization: () -> Boolean) {
+        if (field == GlobalFillField.OTP || !authorization() || !row.source.current()) { status = GlobalFillMessage.UNSUPPORTED; return }
+        val requested = activation.get(); val readId = nativeRead.incrementAndGet()
+        val current = { !closed.get() && activation.get() == requested && nativeRead.get() == readId && authorization() && row.source.current() }
+        scope.launch {
+            try {
+                if (!current()) return@launch
+                val login = row.source.resolve(row.entryId)
+                onEdt {
+                    if (!current()) return@onEdt
+                    if (login == null || !login.usable() || field != GlobalFillField.PASSWORD && login.username.isEmpty()) {
+                        status = GlobalFillMessage.UNSUPPORTED; return@onEdt
+                    }
+                    sendResolved(target, field, keyboard, current,
+                        (if (field == GlobalFillField.USERNAME) login.username else login.password).toCharArray(),
+                        if (field == GlobalFillField.LOGIN) login.username.toCharArray() else null)
+                }
+            } catch (e: CancellationException) { throw e }
+            catch (_: Exception) { onEdt { if (activation.get() == requested) status = GlobalFillMessage.UNSUPPORTED } }
+        }
+    }
+
+    private fun sendResolved(target: WindowsFillTarget, field: GlobalFillField, allowKeyboard: Boolean,
+        authorization: () -> Boolean, text: CharArray, username: CharArray?) {
         val expected = activation.get()
         activity.beginFill()
         // UNDISPATCHED installs finally before dispatch: a cancellation before the worker starts

@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="mdbx_remote_copy">Скачать копию</string>
+    <string name="mdbx_remote_publish_hint">Синхронизация открытого хранилища с WebDAV. В новом расположении будет создана зашифрованная базовая копия. Существующая база не перезаписывается.</string>
+    <string name="mdbx_remote_copy_hint">Скачайте зашифрованную базу в новый локальный файл и разблокируйте его для получения изменений. Существующие файлы сохраняются.</string>
+    <string name="mdbx_remote_auto">Синхронизировать автоматически, пока хранилище открыто и разблокировано</string>
+    <string name="mdbx_remote_report">Отправлено %1$d · Получено %2$d · Блоки %3$d · Конфликты %4$d · Заблокированные потоки %5$d</string>
+</resources>

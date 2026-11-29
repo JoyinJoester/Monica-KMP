@@ -1,0 +1,39 @@
+--- a/crates/mdbx-ffi/src/write_facade.rs
++++ b/crates/mdbx-ffi/src/write_facade.rs
+@@ -534,6 +534,13 @@
+     if commands.is_empty() && attachment_commands.is_empty() {
+         return Err(StorageError::Validation("native operation requires commands".into()).into());
+     }
++    // The folder empty check includes its live attachments. Retire those attachments
++    // first, within the same guarded transaction, only for a subtree deletion.
++    let retire_attachments_first = guard.is_some() && operation_kind.starts_with("pc-journal-v2:")
++        && commands.iter().any(|c| matches!(c, MdbxWriteCommand::DeleteProject { .. }))
++        && commands.iter().all(|c| matches!(c, MdbxWriteCommand::DeleteProject { .. } | MdbxWriteCommand::DeleteEntry { .. }))
++        && !attachment_commands.is_empty()
++        && attachment_commands.iter().all(|c| matches!(c, MdbxAttachmentBatchCommand::Delete { .. }));
+     let prepared = if commands.is_empty() {
+         None
+     } else {
+@@ -612,9 +619,11 @@
+         if let Some(guard) = &guard {
+             guard.check(&conn)?;
+         }
+-        if let Some(prepared) = &prepared {
+-            prepared.apply(&conn, scoped)?;
+-        }
++        let apply_objects = || -> mdbx_storage::error::StorageResult<()> {
++            if let Some(prepared) = &prepared { prepared.apply(&conn, scoped)?; }
++            Ok(())
++        };
++        if !retire_attachments_first { apply_objects()?; }
+         if !attachment_commands.is_empty() {
+             super::attachment_facade::execute_attachment_batch_commands_with_storage(
+                 &conn,
+@@ -625,6 +634,7 @@
+                 external_content,
+             )?;
+         }
++        if retire_attachments_first { apply_objects()?; }
+         Ok(())
+     }).map_err(|error| {
+         let mut failure = super::operation_outcome::NativeWriteFailure::from(error.error);

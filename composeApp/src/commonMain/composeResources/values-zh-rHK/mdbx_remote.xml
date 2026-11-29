@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="mdbx_remote_copy">下載副本</string>
+    <string name="mdbx_remote_publish_hint">將已開啟的資料庫與 WebDAV 同步。新位置會寫入加密基礎副本，現有副本不會被覆寫。</string>
+    <string name="mdbx_remote_copy_hint">將加密基礎副本下載為新檔案，解鎖後接收後續變更。保留現有本機檔案。</string>
+    <string name="mdbx_remote_auto">開啟並解鎖時自動同步</string>
+    <string name="mdbx_remote_report">傳送 %1$d · 接收 %2$d · 附件區塊 %3$d · 衝突 %4$d · 受阻資料流 %5$d</string>
+</resources>

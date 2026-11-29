@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="mdbx_remote_copy">Kopie herunterladen</string>
+    <string name="mdbx_remote_publish_hint">Diesen geöffneten Tresor mit WebDAV synchronisieren. An einem neuen Ziel wird eine verschlüsselte Basiskopie erstellt. Vorhandene Kopien werden nicht überschrieben.</string>
+    <string name="mdbx_remote_copy_hint">Die verschlüsselte Basis als neue lokale Datei speichern und entsperren, um Änderungen zu empfangen. Vorhandene Dateien bleiben erhalten.</string>
+    <string name="mdbx_remote_auto">Automatisch synchronisieren, solange der Tresor offen und entsperrt ist</string>
+    <string name="mdbx_remote_report">Gesendet %1$d · Empfangen %2$d · Datenblöcke %3$d · Konflikte %4$d · Blockierte Datenströme %5$d</string>
+</resources>

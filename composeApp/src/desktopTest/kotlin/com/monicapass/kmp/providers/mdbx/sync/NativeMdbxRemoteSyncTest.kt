@@ -1,0 +1,101 @@
+package com.monicapass.kmp.providers.mdbx.sync
+
+import com.monicapass.kmp.mdbx.*
+import com.monicapass.kmp.platform.SecureSecretStore
+import com.monicapass.kmp.providers.*
+import com.monicapass.kmp.providers.webdav.*
+import com.monicapass.kmp.vault.*
+import java.nio.file.Files
+import java.nio.file.StandardOpenOption
+import java.util.UUID
+import kotlinx.coroutines.runBlocking
+import kotlin.test.*
+import uniffi.mdbx_ffi.MdbxAttachmentBatchCommand
+import uniffi.mdbx_ffi.MdbxWriteCommand
+
+class NativeMdbxRemoteSyncTest {
+    private val password = "fixture-mdbx-synced"
+    private val account = SavedWebDavConnection("unit", "Unit", WebDavAccount("https://synthetic.invalid/dav", "test", "synthetic"))
+    private val route = "vaults/source.mdbx"
+    private fun id() = UUID.randomUUID().toString()
+    private fun store() = object : SecureSecretStore {
+        val data = mutableMapOf<String, ByteArray>()
+        override suspend fun get(alias: String) = data[alias]?.copyOf()
+        override suspend fun put(alias: String, secret: ByteArray) { data[alias] = secret.copyOf() }
+        override suspend fun contains(alias: String) = alias in data
+        override suspend fun delete(alias: String) { data.remove(alias)?.fill(0) }
+    }
+    private suspend fun NativeMdbxSession.accept(receipt: NativeMdbxWriteReceipt) {
+        acknowledgeOperation(checkNotNull(receipt.operationId), checkNotNull(receipt.proof), receipt.commitId)
+    }
+
+    @Test fun interruptedBaseResumesExactBytesThenSecondNativeDeviceReceivesSegmentAndExternalAttachment() = runBlocking<Unit> {
+        val root = Files.createTempDirectory("mdbx-real-sync")
+        val local = SecureVaultService(MemoryVaultStorage(), JvmVaultCrypto(defaultKdfIterations = 10_000))
+        assertIs<VaultCreateResult.Success>(local.create(password))
+        val a = NativeMdbxJournalAccess(local, root.resolve("install-a"), store())
+        val b = NativeMdbxJournalAccess(local, root.resolve("install-b"), store())
+        val src = root.resolve("a.mdbx"); val dst = root.resolve("b.mdbx")
+        val sender = NativeMdbxSession(src, a.deviceId(), journalFactory = a.journalFactory())
+        val receiver = NativeMdbxSession(dst, b.deviceId(), journalFactory = b.journalFactory())
+        val dav = object : DirectoryDav() {
+            var interrupt = true
+            override suspend fun create(file: WebDavPath, bytes: ByteArray): WebDavWriteResult {
+                val result = super.create(file, bytes)
+                if (file.value == route && interrupt) { interrupt = false; throw WebDavException(WebDavErrorKind.NETWORK, "Lost response") }
+                return result
+            }
+        }
+        val payload = """{"password_plain":"synthetic-only"}"""
+        val attachment = ByteArray(2 * 1024 * 1024) { ((it * 97) % 251).toByte() }
+        try {
+            val rev = sender.create(password)
+            assertFailsWith<WebDavException> { nativeRemoteSync(sender, a, account, route) { dav } }
+            val original = checkNotNull(dav.objects[WebDavPath(route)]).copyOf()
+            val folder = id(); val entry = id()
+            val receipt = sender.write(rev, listOf(MdbxWriteCommand.CreateProject(folder, "Sync folder"),
+                MdbxWriteCommand.CreateEntry(entry, folder, "login", "First", payload)),
+                listOf(MdbxAttachmentBatchCommand.Create(id(), folder, entry, "proof.bin", null, attachment)))
+            assertFails { nativeRemoteSync(sender, a, account, route) { dav } }
+            sender.accept(receipt)
+            val sent = nativeRemoteSync(sender, a, account, route) { dav }
+            assertTrue(sent.sent > 0 && sent.blobs > 0, sent.toString())
+            assertContentEquals(original, dav.objects[WebDavPath(route)])
+            Files.write(dst, original, StandardOpenOption.CREATE_NEW)
+            val digest = providerSha256(original)
+            assertFails { receiver.open(password, downloadedDigest = "0".repeat(64)) }
+            receiver.open(password, downloadedDigest = digest)
+            nativeRemoteSync(receiver, b, account, route, digest, registrationOnly = true) { dav }
+            val received = nativeRemoteSync(receiver, b, account, route) { dav }
+            assertTrue(received.received > 0 && received.blobs > 0, received.toString())
+            assertEquals(0, received.conflicts); assertEquals(0, received.blocked)
+            val revision = receiver.collections().revision; val data = receiver.reveal(entry, revision)
+            assertEquals("First", data.item.title); assertEquals(payload, data.payload)
+            assertContentEquals(attachment, receiver.attachment(revision, data.attachments.single()))
+            receiver.accept(receiver.write(revision, listOf(MdbxWriteCommand.CreateProject(id(), "Return trip"))))
+            assertTrue(nativeRemoteSync(receiver, b, account, route) { dav }.sent > 0)
+            assertTrue(nativeRemoteSync(sender, a, account, route) { dav }.received > 0)
+            assertTrue(sender.collections().items.any { it.title == "Return trip" })
+            assertContentEquals(original, dav.objects[WebDavPath(route)])
+            assertEquals(0, dav.replaces)
+        } finally { receiver.close(); sender.close(); local.close(); attachment.fill(0) }
+    }
+
+    @Test fun lockedSourceMismatchedPhysicalSourceAndGlitterDoNotExposeCiphertextScope() = runBlocking<Unit> {
+        val root = Files.createTempDirectory("mdbx-sync-gates")
+        val local = SecureVaultService(MemoryVaultStorage(), JvmVaultCrypto(defaultKdfIterations = 10_000))
+        local.create(password)
+        val install = NativeMdbxJournalAccess(local, root.resolve("install"), store())
+        val session = NativeMdbxSession(root.resolve("gated.mdbx"), install.deviceId(), journalFactory = install.journalFactory())
+        val other = NativeMdbxSession(root.resolve("glitter.mdbx"), install.deviceId(), journalFactory = install.journalFactory())
+        try {
+            session.create(password); val source = session.currentSourceIdentity()
+            assertFails { session.withSyncCiphertext("other") { it.identifiers() } }
+            val expired = session.withSyncCiphertext(source) { it }; assertFails { expired.identifiers() }
+            session.lock(); assertFails { session.withSyncCiphertext(source) { it.identifiers() } }
+            other.create(password, ByteArray(32) { 42 }, glitter = true)
+            val ex = assertFailsWith<NativeMdbxException> { other.withSyncCiphertext(other.currentSourceIdentity()) { it.identifiers() } }
+            assertEquals(NativeMdbxFailure.POLICY, ex.reason)
+        } finally { other.close(); session.close(); local.close() }
+    }
+}

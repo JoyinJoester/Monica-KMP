@@ -166,7 +166,11 @@ internal object BitwardenNativeDocument {
             val name = text(source, "name")?.takeIf(String::isNotBlank) ?: error("Missing encrypted name")
             return BitwardenVaultCipher(id, type, decrypt(name), decrypt(text(source, "notes")), text(source, "folderId"), bool(source, "favorite") ?: false, int(source, "reprompt") ?: 0, values, fields, uris, attachments, revision, deleted, org,
                 when { verifiedReprompt -> BitwardenVaultReadOnlyReason.VERIFIED_PROTECTED; deleted != null -> BitwardenVaultReadOnlyReason.TRASHED; bool(source, "edit") == false || bool(source, "viewPassword") == false -> BitwardenVaultReadOnlyReason.SERVER_READ_ONLY; else -> null },
-                protectedEditable = verifiedReprompt && deleted == null && bool(source, "edit") != false)
+                protectedEditable = verifiedReprompt && deleted == null && bool(source, "edit") != false,
+                nativePasskeyCount = if (type == 1) (body["fido2Credentials"] as? JsonArray)?.takeIf { keys -> keys.size <= 128 &&
+                    keys.all { value -> value is JsonObject && listOf("credentialId","keyValue","rpId").all { field ->
+                        (value[field] as? JsonPrimitive)?.let { it.isString && it.content.isNotBlank() } == true
+                    } } }?.size ?: 0 else 0)
         } catch (failure: Exception) { return unreadable(BitwardenVaultReadOnlyReason.UNREADABLE) }
         finally { key.clear() }
     }

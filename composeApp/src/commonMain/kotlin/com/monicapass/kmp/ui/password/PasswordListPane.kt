@@ -228,6 +228,7 @@ fun PasswordListPane(
             }
         }
 
+        if (activeSelectedIds.isEmpty()) NativeSourceTiles(state.providers)
         if (activeSelectedIds.isNotEmpty()) PasswordSelectionBar(state, activeSelectedIds, visibleProjectIds) { selectedIds = it.intersect(visibleProjectIds) }
         if (customization.passwordListQuickFiltersEnabled) {
             PasswordQuickFilters(
@@ -304,7 +305,9 @@ fun PasswordListPane(
                                 DesktopMenuAction(moveLabel, group = DesktopMenuGroup.ORGANIZE, icon = com.monicapass.kmp.ui.icons.MonicaIcons.Action.folder) { contextMoveIds = ids },
                                 DesktopMenuAction(deleteLabel, icon = com.monicapass.kmp.ui.icons.MonicaIcons.Action.delete, destructive = true) { contextDeleteIds = ids }).withDesktopSelectionScope(passwordProjectSelectionCount(ids, state.entries))
         }
-        val totalItemCount = (if (showPasswordEntries) state.visibleEntries.distinctBy { it.passwordProjectKey() }.size else 0) + supplementalItems.size
+        val nativeRows = nativePasswordRows(state).takeIf { showPasswordEntries && state.selectedCategory == null &&
+            !state.favoriteOnly && !state.notesOnly && !state.attachmentsOnly && !state.authenticatorOnly }.orEmpty()
+        val totalItemCount = nativeRows.size + (if (showPasswordEntries) state.visibleEntries.distinctBy { it.passwordProjectKey() }.size else 0) + supplementalItems.size
         if (totalItemCount == 0) {
             Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
                 Column(horizontalAlignment = Alignment.CenterHorizontally) {
@@ -328,7 +331,7 @@ fun PasswordListPane(
                 modifier = Modifier.fillMaxSize().testTag("password_list").focusRequester(listFocus)
                     .desktopListKeyboardNavigation(orderedRowIds, activeRow,
                         onActiveChange = { id -> activeRow = id
-                            listScope.launch { val index = entryGroups.indexOfFirst { it.entries.any { entry -> entry.id == id } }; if (index >= 0) listState.animateScrollToItem(index + 1) } },
+                            listScope.launch { val index = entryGroups.indexOfFirst { it.entries.any { entry -> entry.id == id } }; if (index >= 0) listState.animateScrollToItem(index + 1 + nativeRows.size) } },
                         onOpen = onEntrySelected, onEdit = { id ->
                             state.entries.firstOrNull { it.id == id }?.let { entry ->
                                 contextActions(entry).firstOrNull { it.shortcut == DesktopMenuShortcut.EDIT && it.available }?.action?.invoke()
@@ -341,6 +344,12 @@ fun PasswordListPane(
                 contentPadding = PaddingValues(start = 16.dp, end = if (isDesktopUi) 28.dp else 16.dp, top = 8.dp, bottom = 104.dp),
                 verticalArrangement = Arrangement.spacedBy(12.dp),
             ) {
+                items(nativeRows.size, key = { i -> val row = nativeRows[i]; listOf(row.source.kind.name,row.source.id,row.summary.id).joinToString(prefix = "native:", separator = "") { "${it.length}:$it" } }) { i ->
+                    val row = nativeRows[i]
+                    androidx.compose.material3.ListItem(headlineContent = { Text(row.summary.title) },
+                        supportingContent = { Text(listOf(row.source.name, row.summary.username).filter { it.isNotBlank() }.joinToString(" 路 ")) },
+                        modifier = Modifier.clickable { state.providers.openNativeLogin(row.source, row.summary.id) })
+                }
                 item("count") {
                     Text(
                         text = stringResource(Res.string.local_item_count, totalItemCount),

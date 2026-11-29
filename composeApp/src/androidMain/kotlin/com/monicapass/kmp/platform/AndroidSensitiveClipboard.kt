@@ -16,17 +16,28 @@ class AndroidSensitiveClipboard(
     private var ownedToken: String? = null
 
     override suspend fun copySensitive(text: String, expiresAfterMillis: Long) {
+        publish(text, expiresAfterMillis) { true }
+    }
+
+    override suspend fun copySensitiveIfCurrent(text: String, expiresAfterMillis: Long, current: () -> Boolean): Boolean =
+        publish(text, expiresAfterMillis, current)
+
+    private fun publish(text: String, expiresAfterMillis: Long, current: () -> Boolean): Boolean {
         val token = UUID.randomUUID().toString()
         val clip = ClipData.newPlainText("Monica Pass", text)
         clip.description.extras = PersistableBundle().apply {
             putBoolean("android.content.extra.IS_SENSITIVE", true)
             putString(TOKEN_EXTRA, token)
         }
-        synchronized(lock) { ownedToken = token }
-        clipboard.setPrimaryClip(clip)
+        synchronized(lock) {
+            if (!current()) return false
+            clipboard.setPrimaryClip(clip)
+            ownedToken = token
+        }
         if (expiresAfterMillis > 0L) {
             handler.postDelayed({ clearIfToken(token) }, expiresAfterMillis)
         }
+        return true
     }
 
     override fun clearOwned() {

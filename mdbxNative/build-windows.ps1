@@ -29,6 +29,8 @@ Copy-Item -LiteralPath (Join-Path $PSScriptRoot 'native-overlay/pc_revision.rs')
 Add-Content -LiteralPath (Join-Path $compiledRoot 'crates/mdbx-storage/src/lib.rs') -Value "`npub mod pc_revision;" -Encoding utf8NoBOM
 Copy-Item -LiteralPath (Join-Path $PSScriptRoot 'native-overlay/pc_snapshots.rs') -Destination (Join-Path $compiledRoot 'crates/mdbx-ffi/src/pc_snapshots.rs') -Force
 Add-Content -LiteralPath (Join-Path $compiledRoot 'crates/mdbx-ffi/src/lib.rs') -Value "`nmod pc_snapshots;" -Encoding utf8NoBOM
+& python (Join-Path $PSScriptRoot 'build-native.py') --apply-tree-overlay $compiledRoot
+if ($LASTEXITCODE) { throw 'MDBX tree retirement overlay failed' }
 & cargo build --manifest-path "$compiledRoot/Cargo.toml" --locked --release -p mdbx-ffi --jobs 1 --target-dir $TargetDir
 if ($LASTEXITCODE) { throw 'MDBX native build failed' }
 $library = Join-Path $TargetDir 'release/mdbx_ffi.dll'

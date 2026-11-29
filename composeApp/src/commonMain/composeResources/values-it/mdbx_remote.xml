@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="mdbx_remote_copy">Scarica una copia</string>
+    <string name="mdbx_remote_publish_hint">Sincronizza la cassaforte aperta con WebDAV. In una nuova destinazione viene creata una base cifrata. Le basi esistenti non vengono sovrascritte.</string>
+    <string name="mdbx_remote_copy_hint">Scarica la base cifrata in un nuovo file locale, poi sbloccala per ricevere le modifiche. I file esistenti vengono conservati.</string>
+    <string name="mdbx_remote_auto">Sincronizza automaticamente mentre la cassaforte è aperta e sbloccata</string>
+    <string name="mdbx_remote_report">Inviati %1$d · Ricevuti %2$d · Blocchi %3$d · Conflitti %4$d · Flussi bloccati %5$d</string>
+</resources>

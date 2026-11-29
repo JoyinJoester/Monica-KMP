@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="native_autofill_choose">Wybierz login z innego sejfu</string>
+    <string name="native_autofill_save_at_source">Aby zmienić login, otwórz go w oryginalnym sejfie.</string>
+    <string name="native_autofill_unavailable">Odblokuj ponownie Monica i sprawdź hasło źródłowe.</string>
+    <string name="native_autofill_local_password">Hasło główne Monica</string>
+    <string name="native_autofill_source_password">Hasło bazy danych</string>
+    <string name="native_autofill_no_match">Brak loginu pasującego do tego celu.</string>
+    <string name="native_autofill_save_new">Zapisz nowy login</string>
+    <string name="native_autofill_save_explanation">Tworzy nowy wpis w wybranym sejfie. Istniejące wpisy pozostają bez zmian. Bitwarden wyśle wpis po uwierzytelnieniu konta.</string>
+    <string name="native_autofill_folder">Wybierz folder docelowy</string>
+    <string name="native_autofill_saved">Zapisano login lokalnie.</string>
+</resources>

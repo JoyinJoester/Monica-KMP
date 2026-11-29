@@ -17,6 +17,9 @@ interface SensitiveClipboard {
     /** Implementations must check current immediately before publication, with no suspension between. */
     suspend fun copySensitiveIfCurrent(text: String, expiresAfterMillis: Long = DEFAULT_CLIPBOARD_EXPIRY_MILLIS,
         current: () -> Boolean): Boolean = false
+    /** A provider's mandatory expiry still applies when the user turns off automatic clearing. */
+    suspend fun copySensitiveUntil(text: String, maximumMillis: Long, current: () -> Boolean): Boolean =
+        maximumMillis > 0 && copySensitiveIfCurrent(text, minOf(DEFAULT_CLIPBOARD_EXPIRY_MILLIS, maximumMillis), current)
     fun clearOwned()
     fun close()
 }
@@ -44,6 +47,11 @@ class ConfiguredSensitiveClipboard(
         delegate.copySensitive(text, effectiveExpiry)
     }
 
+    override suspend fun copySensitiveUntil(text: String, maximumMillis: Long, current: () -> Boolean): Boolean {
+        if (maximumMillis <= 0) return false
+        val preferred = defaultExpiryMillis().takeIf { it > 0 } ?: maximumMillis
+        return delegate.copySensitiveIfCurrent(text, minOf(preferred, maximumMillis), current)
+    }
     override fun clearOwned() = delegate.clearOwned()
     override fun close() = delegate.close()
 }

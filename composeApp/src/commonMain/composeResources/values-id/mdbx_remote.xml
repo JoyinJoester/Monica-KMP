@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="mdbx_remote_copy">Unduh salinan</string>
+    <string name="mdbx_remote_publish_hint">Sinkronkan brankas yang terbuka dengan WebDAV. Tujuan baru menerima salinan dasar terenkripsi. Salinan yang sudah ada tidak ditimpa.</string>
+    <string name="mdbx_remote_copy_hint">Unduh salinan dasar terenkripsi ke berkas lokal baru, lalu buka kuncinya untuk menerima perubahan. Berkas yang sudah ada tetap tersimpan.</string>
+    <string name="mdbx_remote_auto">Sinkronkan otomatis saat brankas terbuka dan tidak terkunci</string>
+    <string name="mdbx_remote_report">Terkirim %1$d · Diterima %2$d · Blok %3$d · Konflik %4$d · Aliran terblokir %5$d</string>
+</resources>

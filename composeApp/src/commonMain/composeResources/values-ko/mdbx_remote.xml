@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="mdbx_remote_copy">복사본 다운로드</string>
+    <string name="mdbx_remote_publish_hint">열려 있는 금고를 WebDAV와 동기화합니다. 새 위치에 암호화된 기본 복사본을 만들며 기존 복사본은 덮어쓰지 않습니다.</string>
+    <string name="mdbx_remote_copy_hint">암호화된 기본 복사본을 새 로컬 파일로 다운로드합니다. 잠금을 해제하면 변경 사항을 받습니다. 기존 파일은 유지됩니다.</string>
+    <string name="mdbx_remote_auto">금고를 열고 잠금을 해제한 동안 자동 동기화</string>
+    <string name="mdbx_remote_report">보냄 %1$d · 받음 %2$d · 첨부 데이터 %3$d · 충돌 %4$d · 차단된 스트림 %5$d</string>
+</resources>

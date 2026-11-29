@@ -128,7 +128,8 @@ internal class DesktopBrowserCredentials(
                 { abort() }, allowLocalhostDevelopment = localDevelopment)
         }
         val fill = if (decoded == null) BrowserPasswordConfirmation(vault, scope, request.document,
-            { current(request) }, { publish(request, it) }, abort, localDevelopment) else null
+            { current(request) }, { publish(request, it) }, abort, localDevelopment,
+            nativeSources = { state()?.providers?.loginSources(includeBitwarden = false).orEmpty() }) else null
         request.controller = fill
         val panel = ComposePanel()
         panel.setContent {
