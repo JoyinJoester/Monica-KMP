@@ -1,0 +1,4 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="kmp_send_search_or_link_hint">Buscar envíos o pegar un enlace compartido</string>
+</resources>

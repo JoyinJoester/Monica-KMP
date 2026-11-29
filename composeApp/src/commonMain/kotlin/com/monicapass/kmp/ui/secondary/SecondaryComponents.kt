@@ -51,6 +51,9 @@ internal fun SecondaryExpressiveTopBar(
     state: VaultAppState,
     title: String,
     searchHint: String = stringResource(Res.string.search),
+    onSearchSubmit: (() -> Unit)? = null,
+    searchSubmitLabel: String? = null,
+    leadingActions: @Composable RowScope.() -> Unit = {},
     actions: @Composable RowScope.() -> Unit = {},
 ) {
     var searchExpanded by remember { mutableStateOf(state.searchQuery.isNotBlank()) }
@@ -61,14 +64,14 @@ internal fun SecondaryExpressiveTopBar(
         searchExpanded = searchExpanded,
         onSearchExpandedChange = { searchExpanded = it },
         searchHint = searchHint,
+        onSearchSubmit = onSearchSubmit,
+        searchSubmitLabel = searchSubmitLabel,
         actions = {
-            actions()
+            leadingActions()
             IconButton(onClick = { searchExpanded = true }, modifier = Modifier.testTag("secondary_search_action")) {
                 Icon(MonicaIcons.Action.search, contentDescription = stringResource(Res.string.search))
             }
-            if (state.currentDestination == com.monicapass.kmp.presentation.VaultDestination.STEAM) {
-                com.monicapass.kmp.ui.navigation.StandaloneSettingsMenu(state)
-            }
+            actions()
         },
     )
 }

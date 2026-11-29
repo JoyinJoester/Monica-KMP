@@ -38,6 +38,7 @@ import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.platform.LocalWindowInfo
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.TextRange
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.TextFieldValue
@@ -87,6 +88,8 @@ fun ExpressiveTopBar(
     onActionPillBoundsChanged: ((Rect) -> Unit)? = null,
     collapsedTitleEndPadding: Dp = 180.dp,
     searchBackEnabled: Boolean = true,
+    onSearchSubmit: (() -> Unit)? = null,
+    searchSubmitLabel: String? = null,
     actions: @Composable RowScope.() -> Unit = {}
 ) {
     val startupSearchRequest = LocalStartupSearchRequest.current
@@ -267,6 +270,8 @@ fun ExpressiveTopBar(
                                     Text(
                                         text = resolvedSearchHint,
                                         style = MaterialTheme.typography.bodyLarge,
+                                        maxLines = 1,
+                                        overflow = TextOverflow.Ellipsis,
                                         color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.7f)
                                     )
                                 }
@@ -286,19 +291,30 @@ fun ExpressiveTopBar(
                                     keyboardActions = KeyboardActions(
                                         onDone = {
                                             keyboardController?.hide()
+                                            onSearchSubmit?.invoke()
                                         },
                                         onSearch = {
                                             keyboardController?.hide()
+                                            onSearchSubmit?.invoke()
                                         },
                                     ),
                                     interactionSource = searchInteractionSource,
                                     cursorBrush = SolidColor(MaterialTheme.colorScheme.primary),
-                                    modifier = Modifier.focusRequester(focusRequester)
+                                    modifier = Modifier.fillMaxWidth().focusRequester(focusRequester)
+                                        .testTag("topbar-search-input")
                                 )
                             }
 
                             // 按钮区域 (现在在右侧)
                             Row(verticalAlignment = Alignment.CenterVertically) {
+                                if (onSearchSubmit != null) {
+                                    val submitLabel = searchSubmitLabel ?: stringResource(Res.string.search)
+                                    DesktopTooltip(submitLabel) {
+                                        IconButton(onClick = onSearchSubmit, modifier = Modifier.testTag("topbar-search-submit")) {
+                                            Icon(Icons.Default.Search, submitLabel)
+                                        }
+                                    }
+                                }
                                 if (searchQuery.isNotEmpty()) {
                                     DesktopTooltip(stringResource(Res.string.clear_search)) {
                                     IconButton(onClick = { onSearchQueryChange("") }) {

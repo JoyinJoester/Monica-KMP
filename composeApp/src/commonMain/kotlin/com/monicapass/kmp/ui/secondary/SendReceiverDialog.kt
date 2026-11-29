@@ -18,13 +18,15 @@ import monica_kmp.composeapp.generated.resources.*
 import org.jetbrains.compose.resources.stringResource
 
 @Composable
-internal fun SendReceiverDialog(state: VaultAppState, dismiss: () -> Unit) {
+internal fun SendReceiverDialog(state: VaultAppState, initialLink: String = "", dismiss: () -> Unit) {
     val scope = rememberCoroutineScope()
     val clipboard = LocalSensitiveClipboard.current
-    var link by remember { mutableStateOf("") }
-    var review by remember { mutableStateOf<SendReceiverReview?>(null) }
-    var api by remember { mutableStateOf("") }
-    var identity by remember { mutableStateOf("") }
+    var link by remember { mutableStateOf(initialLink) }
+    var review by remember { mutableStateOf(initialLink.takeIf { it.isNotBlank() }?.let {
+        runCatching { state.sendReceiverFactory.inspect(it) }.getOrNull()
+    }) }
+    var api by remember { mutableStateOf(review?.api.orEmpty()) }
+    var identity by remember { mutableStateOf(review?.identity.orEmpty()) }
     var reviewed by remember { mutableStateOf(false) }
     var handle by remember { mutableStateOf<SendReceiverHandle?>(null) }
     var failure by remember { mutableStateOf(false) }

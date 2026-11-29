@@ -37,6 +37,8 @@ import kotlin.test.*
 class DesktopDockInteractionTest {
     @Test fun physicalKeyPageOpensFromPasskeysAndReturnsWithoutLeavingItsDock() = withDock(fullScreen = true) { state, _, _ ->
         onNodeWithTag("dock_item_PASSKEY").performClick()
+        capture("passkey-capsule")
+        onNodeWithTag("passkey_more").performClick()
         onNodeWithTag("passkey_physical_key").performClick()
         onNodeWithTag("physical_key_page").assertIsDisplayed()
         onNodeWithText("Find USB key").assertIsDisplayed()

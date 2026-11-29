@@ -1,0 +1,68 @@
+{
+  "testMethods": 35,
+  "failures": 0,
+  "errors": 0,
+  "skipped": 0,
+  "finalTargetedMethods": 3,
+  "buildSeconds": 112.41341370000737,
+  "androidKotlinCompilation": true,
+  "windowsDistributable": true,
+  "packagedJarSha256": "79bf38951c8b251b1a4fa73ccf9743a6efee7e137f63f029e74b36eeec6b5068",
+  "sourceFilesVerified": 29,
+  "resourceConfigurations": 20,
+  "languageChoices": 19,
+  "scope": "KMP UI only; no Android main or user-data changes.",
+  "limitations": [
+    "Synthetic desktop Compose workflows; no real share server or Android device tested."
+  ],
+  "suites": [
+    {
+      "name": "com.monicapass.kmp.presentation.LocalPageSearchStateTest",
+      "tests": "1",
+      "failures": "0",
+      "errors": "0",
+      "skipped": "0",
+      "time": "0.566"
+    },
+    {
+      "name": "com.monicapass.kmp.ui.desktop.DesktopDockInteractionTest",
+      "tests": "12",
+      "failures": "0",
+      "errors": "0",
+      "skipped": "0",
+      "time": "9.311"
+    },
+    {
+      "name": "com.monicapass.kmp.ui.desktop.DesktopKeyboardInteractionTest",
+      "tests": "8",
+      "failures": "0",
+      "errors": "0",
+      "skipped": "0",
+      "time": "0.236"
+    },
+    {
+      "name": "com.monicapass.kmp.ui.MigrationAuthenticatorGestureInteractionTest",
+      "tests": "8",
+      "failures": "0",
+      "errors": "0",
+      "skipped": "0",
+      "time": "9.1"
+    },
+    {
+      "name": "com.monicapass.kmp.ui.SendDesktopInteractionTest",
+      "tests": "3",
+      "failures": "0",
+      "errors": "0",
+      "skipped": "0",
+      "time": "1.648"
+    },
+    {
+      "name": "com.monicapass.kmp.ui.SendSearchInteractionTest",
+      "tests": "3",
+      "failures": "0",
+      "errors": "0",
+      "skipped": "0",
+      "time": "3.03"
+    }
+  ]
+}

@@ -165,7 +165,7 @@ fun VaultV2Screen(state: VaultAppState, modifier: Modifier = Modifier) {
                 state,
                 locationTitle,
                 stringResource(Res.string.kmp_ui_search_vault),
-                actions = {
+                leadingActions = {
                     SecondaryCategoryAction(
                         categories = state.categoryRecords,
                         selectedCategoryId = selectedCategoryId,
@@ -180,6 +180,8 @@ fun VaultV2Screen(state: VaultAppState, modifier: Modifier = Modifier) {
                             )
                         },
                     )
+                },
+                actions = {
                     Box {
                         IconButton(onClick = { moreMenuExpanded = true }) {
                             Icon(MonicaIcons.Action.more, contentDescription = stringResource(Res.string.kmp_ui_more_options))

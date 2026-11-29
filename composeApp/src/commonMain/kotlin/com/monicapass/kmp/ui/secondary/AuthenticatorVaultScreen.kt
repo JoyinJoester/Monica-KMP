@@ -1015,8 +1015,8 @@ private fun AuthenticatorListScaffold(
                 SecondaryExpressiveTopBar(
                     state = state,
                     title = topBarTitle,
-        searchHint = stringResource(Res.string.search_authenticator),
-                    actions = {
+                    searchHint = stringResource(Res.string.search_authenticator),
+                    leadingActions = {
                         AuthenticatorListFilterAction(
                             items = state.secureItems.filter { it.itemType == VaultSecureItemType.AUTHENTICATOR && !it.isDeleted },
                             categories = state.categoryRecords,
@@ -1033,6 +1033,8 @@ private fun AuthenticatorListScaffold(
                                 exitSelection()
                             },
                         )
+                    },
+                    actions = {
                         Box {
                             IconButton(onClick = { showTopActionsMenu = true }, modifier = Modifier.testTag("authenticator_list_more")) {
                                 Icon(MonicaIcons.Action.more, contentDescription = stringResource(Res.string.kmp_ui_more_options))
@@ -1436,6 +1438,7 @@ fun PasskeyVaultScreen(
     sectionHeader: @Composable () -> Unit = {},
 ) {
     var showPhysicalKey by remember { mutableStateOf(false) }
+    var showPasskeyActionsMenu by remember { mutableStateOf(false) }
     val resumed = com.monicapass.kmp.ui.platform.LocalAppResumed.current
     val session = remember { state.desktopSessionVersion }
     if (showPhysicalKey) {
@@ -1462,16 +1465,27 @@ fun PasskeyVaultScreen(
             SecondaryExpressiveTopBar(
                 state = state,
                 title = topBarTitle,
-        searchHint = stringResource(Res.string.kmp_search_passkeys),
-                actions = {
-                    IconButton(onClick = { showPhysicalKey = true }, modifier = Modifier.testTag("passkey_physical_key")) {
-                        Icon(MonicaIcons.Navigation.passkey, stringResource(Res.string.hardware_key_title))
-                    }
+                searchHint = stringResource(Res.string.kmp_search_passkeys),
+                leadingActions = {
                     SecondaryCategoryAction(
                         categories = state.categoryRecords,
                         selectedCategoryId = selectedCategoryId,
                         onSelect = { selectedCategoryId = it },
                     )
+                },
+                actions = {
+                    Box {
+                        IconButton(onClick = { showPasskeyActionsMenu = true }, modifier = Modifier.testTag("passkey_more")) {
+                            Icon(MonicaIcons.Action.more, stringResource(Res.string.more_options))
+                        }
+                        MonicaDropdownMenu(showPasskeyActionsMenu, { showPasskeyActionsMenu = false }) {
+                            MonicaDropdownMenuItem(
+                                text = { Text(stringResource(Res.string.hardware_key_title)) },
+                                leadingIcon = { Icon(MonicaIcons.Navigation.passkey, null) },
+                                modifier = Modifier.testTag("passkey_physical_key"),
+                                onClick = { showPasskeyActionsMenu = false; showPhysicalKey = true })
+                        }
+                    }
                 },
             )
         },

@@ -242,7 +242,7 @@ private fun SteamVaultContent(state: VaultAppState, modifier: Modifier, onLocal:
                     SteamSection.MARKET -> stringResource(Res.string.steam_search_market_hint)
                     SteamSection.SECURITY -> stringResource(Res.string.pc_steam_security)
                 },
-                actions = {
+                leadingActions = {
                     if (!compactGuardToolbar) TextButton(onClick = onLocal, modifier = Modifier.testTag("steam_online_back")) { Text(stringResource(Res.string.pc_steam_local)) }
                     if (selectedSection != SteamSection.CODE) {
                         IconButton(
@@ -313,6 +313,8 @@ private fun SteamVaultContent(state: VaultAppState, modifier: Modifier, onLocal:
                             }
                         }
                     }
+                },
+                actions = {
                     Box {
                         IconButton(onClick = { showTopActionsMenu = true }, modifier = Modifier.testTag("steam_online_menu")) {
                             Icon(MonicaIcons.Action.more, contentDescription = stringResource(Res.string.field_action_more))
@@ -363,6 +365,13 @@ private fun SteamVaultContent(state: VaultAppState, modifier: Modifier, onLocal:
                                 onClick = {
                                     showTopActionsMenu = false
                                     showAddMethodDialog = true
+                                })
+                            MonicaDropdownMenuItem(
+                                text = { Text(stringResource(Res.string.nav_settings)) },
+                                leadingIcon = { Icon(MonicaIcons.Navigation.settings, null) },
+                                onClick = {
+                                    showTopActionsMenu = false
+                                    state.selectDestination(com.monicapass.kmp.presentation.VaultDestination.SETTINGS)
                                 })
                         }
                     }

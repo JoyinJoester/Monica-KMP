@@ -112,7 +112,7 @@ private enum class BitwardenSendCreateType {
 @Composable
 fun SendVaultScreen(state: VaultAppState, modifier: Modifier = Modifier) {
     var selectedSendId by remember { mutableStateOf<String?>(null) }
-    var receiving by remember { mutableStateOf(false) }
+    var receivingLink by remember { mutableStateOf<String?>(null) }
     androidx.compose.runtime.DisposableEffect(state) {
         onDispose { state.cancelBitwardenSendLogin() }
     }
@@ -135,6 +135,10 @@ fun SendVaultScreen(state: VaultAppState, modifier: Modifier = Modifier) {
     val connection = state.bitwardenSendConnection
     val sends = state.bitwardenSends
     val query = state.searchQuery.trim()
+    val receiverLink = remember(query, state.sendReceiverFactory) {
+        query.takeIf { state.sendReceiverFactory.available && it.isNotBlank() && it.length <= 8192 }
+            ?.takeIf { runCatching { state.sendReceiverFactory.inspect(it) }.isSuccess }
+    }
     val filteredSends = remember(sends, query, connection?.email) {
         if (query.isBlank()) {
             sends
@@ -204,10 +208,14 @@ fun SendVaultScreen(state: VaultAppState, modifier: Modifier = Modifier) {
                 SecondaryExpressiveTopBar(
                     state = state,
                     title = stringResource(Res.string.send_screen_title),
-                    searchHint = stringResource(Res.string.send_search_hint),
-                    actions = {
-                        if (state.sendReceiverFactory.available) TextButton(onClick = { receiving = true },
-                            modifier = Modifier.testTag("send-receive")) { Text(stringResource(Res.string.pc_send_receive)) }
+                    searchHint = stringResource(if (state.sendReceiverFactory.available)
+                        Res.string.kmp_send_search_or_link_hint else Res.string.send_search_hint),
+                    onSearchSubmit = receiverLink?.let { link -> {
+                        receivingLink = link
+                        state.searchQuery = ""
+                    } },
+                    searchSubmitLabel = stringResource(Res.string.pc_send_receive),
+                    leadingActions = {
                         IconButton(
                             onClick = { navigateSend { state.refreshBitwardenSends() } },
                             enabled = connection != null && !state.bitwardenSendBusy,
@@ -218,6 +226,8 @@ fun SendVaultScreen(state: VaultAppState, modifier: Modifier = Modifier) {
                                 Icon(MonicaIcons.Action.refresh, contentDescription = stringResource(Res.string.refresh))
                             }
                         }
+                    },
+                    actions = {
                         Box {
                             IconButton(onClick = { showTopActionsMenu = true }) {
                                 Icon(MonicaIcons.Action.more, contentDescription = stringResource(Res.string.more_options))
@@ -414,7 +424,9 @@ fun SendVaultScreen(state: VaultAppState, modifier: Modifier = Modifier) {
         }
     } else null)
 
-    if (receiving) SendReceiverDialog(state) { receiving = false }
+    receivingLink?.let { link ->
+        SendReceiverDialog(state, initialLink = link) { receivingLink = null }
+    }
     if (!isDesktopUi) editingSend?.let { SendEditDialog(state, it, onDismiss = { editingSend = null }) }
     if (reviewingSubmission) AlertDialog(onDismissRequest = { reviewingSubmission = false },
         title = { Text(stringResource(Res.string.pc_send_review_confirm)) },
