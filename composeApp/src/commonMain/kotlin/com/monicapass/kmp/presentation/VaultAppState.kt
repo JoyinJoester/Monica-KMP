@@ -158,10 +158,12 @@ class VaultAppState(
     val navigationPolicy: VaultNavigationPolicy = LocalNavigationPolicy,
     mdbxGateway: com.monicapass.kmp.providers.mdbx.MdbxWorkspaceGateway = com.monicapass.kmp.providers.mdbx.UnavailableMdbxWorkspaceGateway,
     cloudGateway: com.monicapass.kmp.providers.cloud.CloudGateway = com.monicapass.kmp.providers.cloud.UnavailableCloudGateway,
+    folderBackupGateway: com.monicapass.kmp.providers.backup.FolderBackupGateway = com.monicapass.kmp.providers.backup.NoFolderBackupGateway,
 ) {
     fun currentEpochMillis(): Long = nowEpochMillis()
     val providers = ProviderWorkspaceState(vault, scope, fileGateway, localKeePassGateway, bitwardenVaultService, onVaultRestored = ::lock,
-        backupPayloads = backupPayloadStore, backupClock = nowEpochMillis, onLocalChanged = ::refreshAll, mdbxGateway = mdbxGateway, cloudGateway = cloudGateway)
+        backupPayloads = backupPayloadStore, backupClock = nowEpochMillis, onLocalChanged = ::refreshAll, mdbxGateway = mdbxGateway,
+        cloudGateway = cloudGateway, folderBackupGateway = folderBackupGateway)
     var isInitialized by mutableStateOf(false)
         private set
     var initializationFailed by mutableStateOf(false)

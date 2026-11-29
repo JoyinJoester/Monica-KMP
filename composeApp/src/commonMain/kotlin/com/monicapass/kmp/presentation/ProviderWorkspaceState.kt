@@ -41,6 +41,7 @@ class ProviderWorkspaceState(
     private val onLocalChanged: suspend () -> Unit = {},
     mdbxGateway: com.monicapass.kmp.providers.mdbx.MdbxWorkspaceGateway = com.monicapass.kmp.providers.mdbx.UnavailableMdbxWorkspaceGateway,
     cloudGateway: com.monicapass.kmp.providers.cloud.CloudGateway = com.monicapass.kmp.providers.cloud.UnavailableCloudGateway,
+    folderBackupGateway: com.monicapass.kmp.providers.backup.FolderBackupGateway = com.monicapass.kmp.providers.backup.NoFolderBackupGateway,
 ) {
     val cloud = CloudWorkspaceState(vault, scope, cloudGateway, files, backupPayloads, backupClock, keepassFactory,
         onNativeOpened = { file, native, workspace ->
@@ -160,6 +161,7 @@ class ProviderWorkspaceState(
     }
     val automaticBackups = AutomaticBackupState(vault,
         com.monicapass.kmp.providers.backup.AutomaticBackupService(vault, backupPayloads, backupClock, webDavFactory), scope)
+    val folderBackups = FolderBackupState(vault, com.monicapass.kmp.providers.backup.FolderBackupService(vault, folderBackupGateway, backupClock), scope, onVaultRestored)
     val activeWebDavAccount get() = webDavConnection?.account
     val available get() = local.available || bitwarden.available || mdbx.available || cloud.available
     val sendAccounts get() = if (!bitwarden.sendsAvailable) emptyList() else connections.bitwarden.filter {
@@ -222,6 +224,58 @@ class ProviderWorkspaceState(
     private var steamRunningOwner: Long? = null
     var bitwardenView by mutableStateOf<BitwardenVaultView?>(null)
         private set
+    private val outbox = BitwardenOutbox(bitwarden, { connections }, ::persist, { bitwardenView }) {
+        clearProtectedDetail(); bitwardenView = it
+    }
+    val bitwardenQueueAvailable get() = bitwarden.queuedWritesAvailable
+    private var outboxRetry: Job? = null
+    private var outboxDelay = 15_000L
+    private fun stopOutboxRetry() { outboxRetry?.cancel(); outboxRetry = null; outboxDelay = 15_000L }
+
+    fun queueBitwardenCipher(identity: String, draft: BitwardenVaultCipherDraft, revision: String? = null,
+        closed: Boolean = false, onSaved: () -> Unit = {}) = run { token ->
+        outbox.stage(identity, draft, revision, closed, token)
+        message = true; onSaved()
+        if (!closed) drainOutbox(token)
+    }
+    fun flushBitwardenQueue() = run { token -> drainOutbox(token, manual = true) }
+    fun autoUploadBitwarden(enabled: Boolean) = run { token ->
+        val id = bitwardenView?.account?.providerIdentity() ?: return@run
+        stopOutboxRetry()
+        val manual = connections.bitwardenManualUpload
+        persist(connections.copy(bitwardenManualUpload = if (enabled) manual - id else manual + id), token)
+        if (enabled) drainOutbox(token)
+    }
+    fun discardUnsentBitwarden(operationId: String) = run { token ->
+        val id = bitwardenView?.account?.providerIdentity() ?: return@run
+        val record = connections.bitwardenOutbox.singleOrNull { it.operationId == operationId && it.accountIdentity == id && it.wirePatch == null }
+            ?: throw BitwardenVaultException(BitwardenVaultError.CONFLICT)
+        persist(connections.copy(bitwardenOutbox = connections.bitwardenOutbox - record), token)
+    }
+    private suspend fun drainOutbox(token: Long, manual: Boolean = false) {
+        val id = bitwardenView?.account?.providerIdentity() ?: return
+        try {
+            outbox.drain(token, manual)
+            stopOutboxRetry()
+        } catch (error: BitwardenVaultException) {
+            if (error.error == BitwardenVaultError.NETWORK && id !in connections.bitwardenManualUpload &&
+                connections.bitwardenOutbox.any { it.accountIdentity == id && it.wirePatch == null }) {
+                outboxRetry?.cancel()
+                val wait = outboxDelay
+                outboxDelay = (wait * 2).coerceAtMost(900_000L)
+                outboxRetry = scope.launch {
+                    delay(wait)
+                    while (busy && token == session && foreground && visible) delay(1_000)
+                    if (token == session && foreground && visible && page == ProviderPage.BITWARDEN &&
+                        bitwardenView?.account?.providerIdentity() == id && id !in connections.bitwardenManualUpload) {
+                        outboxRetry = null
+                        this@ProviderWorkspaceState.run { retryToken -> drainOutbox(retryToken) }
+                    }
+                }
+            }
+            throw error
+        }
+    }
     var bitwardenDetailId by mutableStateOf<String?>(null)
         private set
     var protectedDetail by mutableStateOf<BitwardenVaultCipher?>(null)
@@ -448,6 +502,7 @@ class ProviderWorkspaceState(
         val value = vault.getProviderConnections()
         if (token == session && vault.isUnlocked && generation == vault.sessionGeneration) { connections = value; vaultGeneration = generation; unlocked = true }
         if (token == session && vault.isUnlocked && automaticBackups.available) automaticBackups.hydrate()
+        if (token == session && vault.isUnlocked && folderBackups.available) folderBackups.hydrate()
     }
 
     fun show() { if (unlocked && available) visible = true }
@@ -493,6 +548,7 @@ class ProviderWorkspaceState(
         foreground = false
         cancelProtectedOperation()
         automaticBackups.lock()
+        folderBackups.lock()
         job?.cancel(); job = null; busy = false
         revokeWorkspace()
         page = ProviderPage.CONNECTIONS
@@ -506,6 +562,7 @@ class ProviderWorkspaceState(
         clearSearch()
         cancelProtectedOperation()
         automaticBackups.lock()
+        folderBackups.lock()
         webDav?.close()
         session++
         nativeSteamCachePublication = null
@@ -525,6 +582,7 @@ class ProviderWorkspaceState(
     }
 
     private fun resetViews() {
+        stopOutboxRetry(); outbox.lock()
         closeKeePassComparison()
         steamReplacementHistoryReview = null; steamReplacementHistoryVisible = false
         steamReplacementRecoveryReview = null
@@ -1340,6 +1398,8 @@ class ProviderWorkspaceState(
                 challenge = null; captchaSiteKey = null; reauthenticating = false; recoveringAccountSecurity = false
                 page = ProviderPage.BITWARDEN; query = ""; selectedGroup = null; trash = false
                 navigationRevision++
+                outbox.authenticate(result.view.account)
+                drainOutbox(token)
             }
             is BitwardenVaultLoginResult.ChallengeRequired -> challenge = result.challenge
             is BitwardenVaultLoginResult.CaptchaRequired -> { captchaSiteKey = result.siteKey ?: ""; problem = ProviderProblem.AUTHENTICATION }
@@ -1383,11 +1443,16 @@ class ProviderWorkspaceState(
         clearProtectedDetail()
         run { token ->
             reviewReady = false
-            val view = bitwarden.restoreCached(saved.account, saved.snapshot); check(token)
+            val current = connections.bitwarden.singleOrNull { it.account.providerIdentity() == saved.account.providerIdentity() }
+                ?: throw BitwardenVaultException(BitwardenVaultError.IDENTITY_MISMATCH)
+            if (saved.account.vaultKeyBase64 != current.account.vaultKeyBase64) throw BitwardenVaultException(BitwardenVaultError.IDENTITY_MISMATCH)
+            outbox.lock(); stopOutboxRetry()
+            val view = bitwarden.restoreCached(current.account, current.snapshot); check(token)
             bitwardenView = view; bitwardenDetailId = null; keepass?.lock(); keepass = null; keepassWorkspace = null
             activeKey = "bitwarden:${view.account.providerIdentity()}"; activeName = view.account.email
             navigationRevision++
             page = ProviderPage.BITWARDEN; query = ""; selectedGroup = null; trash = false
+            drainOutbox(token)
         }
     }
     fun syncBitwarden() {
@@ -1396,8 +1461,9 @@ class ProviderWorkspaceState(
         if (!busy) { cancelSteamReplacementRecovery(); cancelSteamReplacementHistory() }
         clearProtectedDetail()
         run { token ->
+            drainOutbox(token, manual = true)
             val frozen = writeFrozen
-            val view = bitwarden.sync(account); check(token)
+            val view = bitwarden.sync(bitwardenView?.account ?: account); check(token)
             publishBitwarden(view.copy(account = view.account.copy(requiresReconciliation = frozen || view.account.requiresReconciliation)), token)
             message = true
         }

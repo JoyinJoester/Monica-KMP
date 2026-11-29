@@ -1,0 +1,6 @@
+<resources>
+    <string name="kmp_folder_backups">Копии в папке</string>
+    <string name="kmp_folder_after_change">Сохранять после изменения</string>
+    <string name="kmp_folder_preview">Проверено записей: %1$d</string>
+    <string name="kmp_folder_leave">Перестать отслеживать незавершённую копию? Файлы будут сохранены, расписание остановлено.</string>
+</resources>

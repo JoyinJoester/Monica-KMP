@@ -11,6 +11,8 @@ internal fun ProviderConnections.applyUpdate(expected: ProviderConnections, valu
         localKeePass = patch(localKeePass, expected.localKeePass, value.localKeePass),
         webDav = patch(webDav, expected.webDav, value.webDav),
         bitwarden = patch(bitwarden, expected.bitwarden, value.bitwarden),
+        bitwardenOutbox = patch(bitwardenOutbox, expected.bitwardenOutbox, value.bitwardenOutbox),
+        bitwardenManualUpload = patch(bitwardenManualUpload, expected.bitwardenManualUpload, value.bitwardenManualUpload),
         pendingWrites = patch(pendingWrites, expected.pendingWrites, value.pendingWrites),
         pendingWebDavWrites = patch(pendingWebDavWrites, expected.pendingWebDavWrites, value.pendingWebDavWrites),
         pendingBitwardenAttachments = patch(pendingBitwardenAttachments, expected.pendingBitwardenAttachments, value.pendingBitwardenAttachments),
@@ -21,6 +23,9 @@ internal fun ProviderConnections.applyUpdate(expected: ProviderConnections, valu
         // Cloud fields have dedicated identity/revision-checked methods and cannot be patched here.
     )
     for (key in connectionKeys() - next.connectionKeys()) requireNoPendingWrite(key)
+    if (next.bitwardenOutbox.any { "bitwarden:${it.accountIdentity}" !in next.connectionKeys() } ||
+        next.bitwardenOutbox.map { it.operationId }.toSet().size != next.bitwardenOutbox.size)
+        throw ProviderConnectionConflictException()
     // A page may have read a connection before another owner forgot it. It cannot now stage a write.
     for (key in next.pendingWrites - pendingWrites) {
         if (isConnectionKey(key) && key !in next.connectionKeys()) throw ProviderConnectionConflictException()
@@ -44,6 +49,7 @@ internal fun ProviderConnections.withoutConnection(key: String, expected: Provid
         localKeePass = localKeePass.filterNot { "keepass:${it.id}" == key },
         webDav = webDav.filterNot { "webdav:${it.id}" == key },
         bitwarden = bitwarden.filterNot { "bitwarden:${it.account.providerIdentity()}" == key },
+        bitwardenManualUpload = bitwardenManualUpload.filterNot { "bitwarden:$it" == key }.toSet(),
     )
 }
 
@@ -63,7 +69,8 @@ private fun ProviderConnections.connectionKeys(): Set<String> = buildSet {
 private fun isConnectionKey(key: String) = key.startsWith("keepass:") || key.startsWith("webdav:") || key.startsWith("bitwarden:")
 
 private fun ProviderConnections.requireNoPendingWrite(key: String) {
-    if (key in pendingWrites || key in pendingWebDavWrites || key in pendingBitwardenAttachments ||
+    if (bitwardenOutbox.any { "bitwarden:${it.accountIdentity}" == key } ||
+        key in pendingWrites || key in pendingWebDavWrites || key in pendingBitwardenAttachments ||
         key in pendingBitwardenAccountSecurity || key in pendingBitwardenSteamReplacements ||
         bitwarden.any { "bitwarden:${it.account.providerIdentity()}" == key &&
             (it.account.requiresReconciliation || it.account.securityOperationId != null) }) {

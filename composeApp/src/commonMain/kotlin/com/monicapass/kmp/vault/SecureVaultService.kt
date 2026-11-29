@@ -282,16 +282,65 @@ class SecureVaultService(
         return withVaultLock { exportEncryptedBackupLocked(access, omitAutomaticBackupState) }
     }
 
-    private suspend fun exportEncryptedBackupLocked(access: VaultSessionAccess, omitAutomaticBackupState: Boolean = false, value: VaultSnapshot = snapshot): ByteArray {
+    suspend fun folderBackupInfo() = withVaultLock { requireUnlocked(); snapshot.folderBackup to snapshot.folderContentRevision }
+
+    suspend fun previewFolderBackup(bytes: ByteArray, password: String): Pair<Long, Int> = withVaultLock {
+        val access = sessionAccess.value; requireUnlocked()
+        val bundle = VaultBackupBundleCodec.decode(bytes) ?: throw VaultFormatException("Complete backup required")
+        try {
+            val file = VaultFileCodec.decode(bundle.vaultBytes)
+            val chars = password.toCharArray()
+            val derived = try { crypto.deriveKey(chars, file.salt, file.iterations) } finally { chars.fill('\u0000') }
+            val key = try { crypto.decrypt(derived, file.wrappedKey, keyAad(file.iterations)) } finally { crypto.clear(derived) }
+            try {
+                val contents = decryptSnapshot(key, file.encryptedSnapshot)
+                val needed = (contents.entries.flatMap { it.attachments } + contents.secureItems.flatMap { it.attachments } +
+                    contents.noteDrafts.flatMap { it.item.attachments }).filter { it.source == com.monicapass.kmp.domain.VaultAttachment.SOURCE_LOCAL }.map { it.id }.toSet()
+                require(needed == bundle.attachmentBlobs.keys)
+                for (id in needed) { maintenanceGuard(access); crypto.clear(decryptAttachmentContent(bundle.attachmentBlobs.getValue(id), id, key)) }
+                maintenanceGuard(access)
+                snapshot.folderContentRevision to (contents.entries.size + contents.secureItems.size + contents.passkeys.size)
+            } finally { crypto.clear(key) }
+        } finally { clearMaintenanceBundle(bundle) }
+    }
+
+    suspend fun createFolderBackupWrap(password: String, generation: Long) = withVaultLock {
+        require(password.length >= 8 && isValidMasterPassword(password))
+        require(sessionGeneration == generation)
+        val key = requireUnlocked()
+        val wrapped = rewrapPassword(checkNotNull(currentFile), key, password, force = true)
+        com.monicapass.kmp.providers.backup.FolderBackupWrap(wrapped.iterations, wrapped.salt.toHex(),
+            wrapped.wrappedKey.nonce.toHex(), wrapped.wrappedKey.ciphertext.toHex())
+    }
+
+    suspend fun saveFolderBackupConfig(expected: com.monicapass.kmp.providers.backup.FolderBackupConfig,
+        next: com.monicapass.kmp.providers.backup.FolderBackupConfig, generation: Long) = withVaultLock {
+        check(sessionGeneration == generation && snapshot.folderBackup == expected); requireUnlocked()
+        persist(snapshot.copy(revision = snapshot.revision + 1, folderBackup = next))
+    }
+
+    suspend fun exportFolderBackup(expected: com.monicapass.kmp.providers.backup.FolderBackupConfig, generation: Long): Pair<Long, ByteArray> = withVaultLock {
+        check(sessionGeneration == generation && snapshot.folderBackup == expected)
+        val wrap = checkNotNull(expected.wrapping)
+        fun bytes(hex: String) = hex.chunked(2).map { it.toInt(16).toByte() }.toByteArray()
+        val file = checkNotNull(currentFile).copy(iterations = wrap.iterations, salt = bytes(wrap.salt),
+            wrappedKey = EncryptedPayload(bytes(wrap.nonce), bytes(wrap.ciphertext)), questionRecovery = null)
+        snapshot.folderContentRevision to exportEncryptedBackupLocked(sessionAccess.value, true, wrapping = file)
+    }
+
+    private suspend fun exportEncryptedBackupLocked(access: VaultSessionAccess, omitAutomaticBackupState: Boolean = false, value: VaultSnapshot = snapshot,
+        wrapping: VaultFile? = null): ByteArray {
         val context = currentCoroutineContext()
         checkSessionUnchanged(access)
         val key = requireUnlocked()
         checkObservedPasskeyFile()
         context.ensureActive(); checkSessionUnchanged(access)
-        val file = checkNotNull(currentFile)
-        val encoded = if (value !== snapshot || omitAutomaticBackupState || value.automaticBackup != com.monicapass.kmp.providers.backup.AutomaticBackupConfig()) {
+        val file = wrapping ?: checkNotNull(currentFile)
+        val encoded = if (value !== snapshot || omitAutomaticBackupState || value.automaticBackup != com.monicapass.kmp.providers.backup.AutomaticBackupConfig() ||
+            value.folderBackup != com.monicapass.kmp.providers.backup.FolderBackupConfig()) {
             VaultFileCodec.encode(file.copy(encryptedSnapshot = encryptSnapshot(key,
-                value.copy(automaticBackup = com.monicapass.kmp.providers.backup.AutomaticBackupConfig()))))
+                value.copy(automaticBackup = com.monicapass.kmp.providers.backup.AutomaticBackupConfig(),
+                    folderBackup = com.monicapass.kmp.providers.backup.FolderBackupConfig()))))
         } else VaultFileCodec.encode(file)
         val localAttachments = linkedMapOf<String, ByteArray>()
         var result: ByteArray? = null
@@ -554,13 +603,17 @@ class SecureVaultService(
     suspend fun restoreEncryptedBackup(
         encodedBackup: ByteArray,
         masterPassword: String,
+        reviewedGeneration: Long? = null,
+        reviewedContentRevision: Long? = null,
     ): VaultRestoreResult {
         val expectedAccess = sessionAccess.value
         return withVaultLock withLock@{
-            if (sessionAccess.value != expectedAccess) {
+            if (sessionAccess.value != expectedAccess || reviewedGeneration?.let { it != sessionGeneration } == true ||
+                reviewedContentRevision?.let { it != snapshot.folderContentRevision } == true) {
                 return@withLock VaultRestoreResult.StorageFailure("Vault session changed before restore")
             }
-            if (snapshot.automaticBackup.pending != null) {
+            if (snapshot.automaticBackup.pending != null || snapshot.folderBackup.pending != null ||
+                reviewedGeneration != null && (snapshot.providerConnections.pendingWrites.isNotEmpty() || snapshot.providerConnections.bitwardenOutbox.isNotEmpty())) {
                 return@withLock VaultRestoreResult.StorageFailure("Verify the pending automatic backup before restoring this vault")
             }
             val bundle = try {
@@ -605,14 +658,25 @@ class SecureVaultService(
 
             var keyPublished = false
             try {
-                val candidateSnapshot = try {
+                val decodedSnapshot = try {
                     decryptSnapshot(candidateVaultKey, candidateFile.encryptedSnapshot)
                 } catch (_: VaultAuthenticationException) {
                     return@withLock VaultRestoreResult.Corrupted("Backup contents failed authentication")
                 } catch (failure: SerializationException) {
                     return@withLock VaultRestoreResult.Corrupted(failure.message ?: "Invalid backup contents")
                 }
-                val protectedCandidate = try { rewrapPassword(candidateFile, candidateVaultKey, masterPassword) }
+                if (reviewedGeneration != null && !candidateVaultKey.contentEquals(requireUnlocked()))
+                    return@withLock VaultRestoreResult.StorageFailure("Reviewed folder version belongs to a different vault")
+                val candidateSnapshot = if (reviewedGeneration == null) decodedSnapshot.copy(
+                    folderBackup = com.monicapass.kmp.providers.backup.FolderBackupConfig()) else decodedSnapshot.copy(
+                    folderBackup = snapshot.folderBackup, automaticBackup = snapshot.automaticBackup,
+                    revision = snapshot.revision + 1, folderContentRevision = snapshot.folderContentRevision + 1)
+                val protectedCandidate = try {
+                    if (reviewedGeneration == null) rewrapPassword(
+                        if (candidateSnapshot == decodedSnapshot) candidateFile else candidateFile.copy(encryptedSnapshot = encryptSnapshot(candidateVaultKey, candidateSnapshot)),
+                        candidateVaultKey, masterPassword)
+                    else checkNotNull(currentFile).copy(encryptedSnapshot = encryptSnapshot(candidateVaultKey, candidateSnapshot))
+                }
                 catch (failure: Throwable) {
                     if (failure is CancellationException) throw failure
                     return@withLock VaultRestoreResult.StorageFailure(failure.message ?: "Password protection upgrade failed")
@@ -2544,10 +2608,14 @@ class SecureVaultService(
         val expectedAccess = sessionAccess.value
         val key = requireUnlocked()
         val file = checkNotNull(currentFile)
-        val updatedFile = file.copy(encryptedSnapshot = encryptSnapshot(key, updated))
+        // Backup receipts and retry timestamps must never trigger a new change-driven backup.
+        val contentChanged = updated != snapshot.copy(revision = updated.revision, automaticBackup = updated.automaticBackup,
+            folderBackup = updated.folderBackup)
+        val next = if (contentChanged) updated.copy(folderContentRevision = snapshot.folderContentRevision + 1) else updated
+        val updatedFile = file.copy(encryptedSnapshot = encryptSnapshot(key, next))
         checkSessionUnchanged(expectedAccess)
         beforeWrite()
-        writeFilePreservingObservedCommit(updatedFile, updated, expectedAccess)
+        writeFilePreservingObservedCommit(updatedFile, next, expectedAccess)
     }
 
     /** An exception after atomic replacement must not let a later save overwrite that commit. */
@@ -2694,6 +2762,8 @@ private fun ByteArray.toHex(): String = joinToString("") { byte ->
 
 @Serializable
 private data class VaultSnapshot(
+    val folderBackup: com.monicapass.kmp.providers.backup.FolderBackupConfig = com.monicapass.kmp.providers.backup.FolderBackupConfig(),
+    val folderContentRevision: Long = 0,
     val automaticBackup: com.monicapass.kmp.providers.backup.AutomaticBackupConfig = com.monicapass.kmp.providers.backup.AutomaticBackupConfig(),
     val providerConnections: com.monicapass.kmp.providers.ProviderConnections = com.monicapass.kmp.providers.ProviderConnections(),
     val noteDrafts: List<com.monicapass.kmp.domain.VaultNoteDraft> = emptyList(),

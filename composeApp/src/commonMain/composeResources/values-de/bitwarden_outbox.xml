@@ -1,0 +1,6 @@
+<resources>
+    <string name="bw_outbox_login">Anmeldung für später speichern</string>
+    <string name="bw_outbox_count">Ausstehende Uploads: %1$d</string>
+    <string name="bw_outbox_auto">Automatisch hochladen</string>
+    <string name="bw_outbox_auth_note">Im verschlüsselten Monica-Tresor gespeichert. Melde dich vor dem Hochladen erneut bei diesem Konto an.</string>
+</resources>

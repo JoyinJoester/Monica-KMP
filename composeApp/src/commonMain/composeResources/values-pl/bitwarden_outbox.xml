@@ -1,0 +1,6 @@
+<resources>
+    <string name="bw_outbox_login">Zapisz login na później</string>
+    <string name="bw_outbox_count">Oczekujące wysyłki: %1$d</string>
+    <string name="bw_outbox_auto">Wysyłaj automatycznie</string>
+    <string name="bw_outbox_auth_note">Zapis w zaszyfrowanym sejfie Monica. Przed wysłaniem ponownie uwierzytelnij to konto.</string>
+</resources>

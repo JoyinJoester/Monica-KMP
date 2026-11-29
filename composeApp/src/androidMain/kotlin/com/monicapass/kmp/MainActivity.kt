@@ -45,9 +45,11 @@ class MainActivity : FragmentActivity() {
     private lateinit var exchangeGateway: AndroidExchangeFileGateway
     internal lateinit var mdbxGateway: com.monicapass.kmp.providers.AndroidMdbxWorkspaceGateway
     private lateinit var keepassGateway: com.monicapass.kmp.providers.AndroidLocalKeePassGateway
+    private lateinit var folderBackupGateway: com.monicapass.kmp.providers.backup.AndroidFolderBackupGateway
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        folderBackupGateway = com.monicapass.kmp.providers.backup.AndroidFolderBackupGateway(this)
         window.addFlags(WindowManager.LayoutParams.FLAG_SECURE)
         val fileGateway = AndroidExchangeFileGateway(this)
         exchangeGateway = fileGateway
@@ -86,6 +88,7 @@ class MainActivity : FragmentActivity() {
                 sshKeyGenerator = remember { JvmSshKeyGenerator() },
                 screenCaptureProtection = { enabled -> setPlatformScreenCaptureProtection(window, enabled) },
                 localKeePassGateway = keepassGateway,
+                folderBackupGateway = folderBackupGateway,
                 mdbxGateway = mdbxGateway,
                 backupPayloadStore = remember { com.monicapass.kmp.providers.JvmBackupPayloadStore(java.io.File(filesDir, "pending-providers")) },
                 bitwardenVaultService = remember { com.monicapass.kmp.providers.bitwarden.JvmBitwardenVaultService() },
@@ -126,7 +129,7 @@ class MainActivity : FragmentActivity() {
     override fun onStop() {
         // Preserve the owned SAF result lease; Home/other apps revoke provider plaintext and work.
         if (::exchangeGateway.isInitialized && ::keepassGateway.isInitialized &&
-            !exchangeGateway.hasActiveSelection && !keepassGateway.hasActiveSelection && !mdbxGateway.hasActiveSelection) {
+            !exchangeGateway.hasActiveSelection && !keepassGateway.hasActiveSelection && !mdbxGateway.hasActiveSelection && !folderBackupGateway.hasActiveSelection) {
             workspaceState?.providers?.suspendForBackground()
             workspaceSuspended = true
         }

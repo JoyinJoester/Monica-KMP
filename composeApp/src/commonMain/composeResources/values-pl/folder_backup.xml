@@ -1,0 +1,6 @@
+<resources>
+    <string name="kmp_folder_backups">Kopie w folderze</string>
+    <string name="kmp_folder_after_change">Utwórz kopię po zmianie</string>
+    <string name="kmp_folder_preview">Zweryfikowane wpisy: %1$d</string>
+    <string name="kmp_folder_leave">Przestać śledzić tę niedokończoną kopię? Pliki pozostaną w folderze, a harmonogram zostanie zatrzymany.</string>
+</resources>

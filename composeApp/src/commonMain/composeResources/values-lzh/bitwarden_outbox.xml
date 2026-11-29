@@ -1,0 +1,6 @@
+<resources>
+    <string name="bw_outbox_login">暫存新帳</string>
+    <string name="bw_outbox_count">待傳：%1$d</string>
+    <string name="bw_outbox_auto">自動上傳</string>
+    <string name="bw_outbox_auth_note">存於 Monica 密庫。欲上傳，須再驗其帳。</string>
+</resources>

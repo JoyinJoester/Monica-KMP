@@ -1,6 +1,7 @@
 package com.monicapass.kmp.providers.bitwarden
 
 import com.monicapass.kmp.send.*
+import com.monicapass.kmp.providers.providerIdentity
 import com.monicapass.kmp.send.JvmBitwardenCrypto.SymmetricKey
 import java.io.ByteArrayOutputStream
 import java.net.URI
@@ -33,6 +34,7 @@ class JvmBitwardenVaultService internal constructor(
     constructor() : this(JvmBitwardenHttpTransport())
     override val available: Boolean = true
     override val sendsAvailable: Boolean = true
+    override val queuedWritesAvailable: Boolean = true
     private val generation = AtomicLong()
     private val publicationLock = Any()
     private val mutex = Mutex()
@@ -490,11 +492,55 @@ class JvmBitwardenVaultService internal constructor(
     }
 
     override suspend fun saveCipher(account: BitwardenVaultAccount, draft: BitwardenVaultCipherDraft, expectedRevisionDate: String?): BitwardenVaultView = operation { saveCipherInternal(account, draft, expectedRevisionDate) }
-    private suspend fun saveCipherInternal(account: BitwardenVaultAccount, draft: BitwardenVaultCipherDraft, expectedRevisionDate: String?): BitwardenVaultView = run {
+    override suspend fun submitQueuedCipher(account: BitwardenVaultAccount, intent: BitwardenQueuedCipher,
+        beforeSend: suspend (String) -> Unit): BitwardenVaultView = operation {
+        val current = writableAccount(account)
+        checkOutboxOwner(current, intent)
+        if (intent.wirePatch != null) throw BitwardenVaultException(BitwardenVaultError.UNKNOWN_WRITE_RESULT)
+        // Offline/auth failures before the checkpoint are safe to retry. Never send to a stale folder.
+        val latest = syncInternal(current)
+        if (intent.draft.folderId?.let { id -> latest.folders.none { it.id == id } } == true) conflict()
+        intent.draft.id?.let { id ->
+            val source = latest.ciphers.singleOrNull { it.id == id } ?: conflict()
+            if (!source.editable || source.reprompt != 0 || source.deletedDate != null) readOnly()
+            if (source.revisionDate != intent.expectedRevision) conflict()
+        }
+        saveCipherInternal(latest.account, intent.draft, intent.expectedRevision, beforeSend)
+    }
+
+    private suspend fun checkOutboxOwner(account: BitwardenVaultAccount, intent: BitwardenQueuedCipher) {
+        if (account.providerIdentity() != intent.accountIdentity || account.outboxKeyFingerprint() != intent.keyFingerprint) mismatch()
+        if (intent.draft.reprompt != 0 || intent.draft.id == null && intent.expectedRevision != null ||
+            intent.draft.id != null && intent.expectedRevision.isNullOrBlank()) readOnly()
+    }
+
+    override suspend fun reconcileQueuedCipher(account: BitwardenVaultAccount, intent: BitwardenQueuedCipher): BitwardenVaultView = operation {
+        val current = currentAccount(account)
+        checkOutboxOwner(current, intent)
+        if (current.serverDeleted || current.securityOperationId != null || current.requiresReauthentication) readOnly()
+        val wire = intent.wirePatch ?: invalid()
+        val patch = BitwardenWireJson.parseObject(wire, DOCUMENT_LIMIT)
+        // Every patch has fresh randomized encrypted name bytes, even if the draft's values are identical.
+        if (BitwardenNativeDocument.text(patch, "name").isNullOrBlank()) invalid()
+        val latest = syncInternal(current)
+        val matches = (cachedRoot(latest.account)["ciphers"] as? JsonArray).orEmpty().filterIsInstance<JsonObject>().filter {
+            !BitwardenNativeDocument.present(it, "deletedDate") &&
+                (intent.draft.id == null || BitwardenNativeDocument.text(it, "id") == intent.draft.id) &&
+                BitwardenNativeDocument.confirms(patch, it)
+        }
+        if (matches.size != 1) throw BitwardenVaultException(BitwardenVaultError.UNKNOWN_WRITE_RESULT)
+        val resolved = latest.copy(account = latest.account.copy(requiresReconciliation = false))
+        synchronized(publicationLock) { checkCurrent(); frozen.remove(fingerprint(current)); sessions[fingerprint(current)] = resolved.account }
+        resolved
+    }
+
+    private suspend fun saveCipherInternal(account: BitwardenVaultAccount, draft: BitwardenVaultCipherDraft,
+        expectedRevisionDate: String?, beforeSend: suspend (String) -> Unit = {}): BitwardenVaultView = run {
         val current = writableAccount(account)
         val original = draft.id?.let { fetchEditable(current, it, expectedRevisionDate, restoring = false) }
         withCipherKey(current, original ?: JsonObject(emptyMap())) { key ->
             val patch = BitwardenNativeDocument.patch(original, draft, key, Instant.ofEpochMilli(nowEpochMillis()).toString())
+            beforeSend(patch.toString())
             mutation(current) {
                 val (authorized, response) = request(current, if (draft.id == null) "POST" else "PUT", draft.id?.let { "/ciphers/${safeId(it)}" } ?: "/ciphers", patch, write = true)
                 val returned = parseResponse(response, DOCUMENT_LIMIT, "cipher")

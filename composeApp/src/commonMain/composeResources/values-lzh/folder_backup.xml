@@ -1,0 +1,6 @@
+<resources>
+    <string name="kmp_folder_backups">目錄備份</string>
+    <string name="kmp_folder_after_change">有更則備</string>
+    <string name="kmp_folder_preview">已驗條數：%1$d</string>
+    <string name="kmp_folder_leave">止記此未竟之備乎？目錄諸檔仍存，自動備份將止。</string>
+</resources>

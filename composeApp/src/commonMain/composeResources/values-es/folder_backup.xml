@@ -1,0 +1,6 @@
+<resources>
+    <string name="kmp_folder_backups">Copias en carpeta</string>
+    <string name="kmp_folder_after_change">Guardar tras un cambio</string>
+    <string name="kmp_folder_preview">Registros verificados: %1$d</string>
+    <string name="kmp_folder_leave">¿Dejar de supervisar esta copia incompleta? Los archivos se conservarán y la programación se detendrá.</string>
+</resources>

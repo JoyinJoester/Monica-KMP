@@ -1,0 +1,6 @@
+<resources>
+    <string name="kmp_folder_backups">Cadangan folder</string>
+    <string name="kmp_folder_after_change">Cadangkan setelah perubahan</string>
+    <string name="kmp_folder_preview">Catatan terverifikasi: %1$d</string>
+    <string name="kmp_folder_leave">Berhenti melacak cadangan yang belum selesai ini? Berkas akan disimpan dan penjadwalan dihentikan.</string>
+</resources>

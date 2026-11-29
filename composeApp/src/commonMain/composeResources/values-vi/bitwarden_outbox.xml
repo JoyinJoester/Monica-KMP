@@ -1,0 +1,6 @@
+<resources>
+    <string name="bw_outbox_login">Lưu thông tin đăng nhập để tải lên sau</string>
+    <string name="bw_outbox_count">Đang chờ tải lên: %1$d</string>
+    <string name="bw_outbox_auto">Tự động tải lên</string>
+    <string name="bw_outbox_auth_note">Được lưu trong kho mã hóa của Monica. Hãy xác thực lại tài khoản này trước khi tải lên.</string>
+</resources>

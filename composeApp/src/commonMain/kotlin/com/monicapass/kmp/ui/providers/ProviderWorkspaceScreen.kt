@@ -134,6 +134,7 @@ fun ProviderWorkspaceScreen(app: VaultAppState, modifier: Modifier = Modifier) {
             if (state.busy || state.bitwardenRefreshing) LinearProgressIndicator(Modifier.fillMaxWidth().testTag("provider-progress"))
             if (state.bitwardenRefreshing) Text(stringResource(Res.string.providers_bitwarden_refreshing), Modifier.padding(horizontal = 16.dp).testTag("provider-sync-status"))
             if (state.page == ProviderPage.BITWARDEN && !editing) {
+                BitwardenOutboxPanel(state)
                 FlowRow(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
                     TextButton(onClick = { connectionDialog = ConnectionDialog(if (state.accountSecurityRecoveryAvailable) "bitwarden-security-reauth" else "bitwarden-reauth") },
                         enabled = !state.busy && state.bitwardenView?.account?.serverDeleted != true, modifier = Modifier.testTag("provider-reauthenticate")) {
@@ -339,12 +340,19 @@ private fun ConnectedVaultSearch(app: VaultAppState, onSource: (ProviderSearchSo
 
 @Composable
 private fun ConnectionsPane(state: ProviderWorkspaceState, open: (ConnectionDialog) -> Unit, modifier: Modifier) {
+    var draftAccount by remember { mutableStateOf<String?>(null) }
+    draftAccount?.let { id ->
+        state.connections.bitwarden.singleOrNull { it.account.providerIdentity() == id }?.let { saved ->
+            BitwardenClosedLoginDialog(state, saved) { draftAccount = null }
+        }
+    }
     LazyColumn(modifier.fillMaxWidth().padding(horizontal = 24.dp), verticalArrangement = Arrangement.spacedBy(12.dp), contentPadding = PaddingValues(vertical = 16.dp)) {
         item { Text(stringResource(Res.string.providers_intro), style = MaterialTheme.typography.headlineSmall) }
         item { Text(stringResource(Res.string.providers_cache_note), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant) }
         item { ProviderRow("KeePass", stringResource(Res.string.providers_keepass_intro), MonicaIcons.Action.generate, onOpen = { open(ConnectionDialog("local-open")) }) }
         if (state.mdbx.available) item { ProviderRow("MDBX", stringResource(Res.string.mdbx_pc_intro), MonicaIcons.Action.folder, onOpen = state.mdbx::show) }
         if (state.cloud.available) item { ProviderRow(stringResource(Res.string.cloud_title), stringResource(Res.string.cloud_intro), MonicaIcons.Action.folder, onOpen = state.cloud::show) }
+        if (state.folderBackups.available) item { FolderBackupPanel(state.folderBackups) }
         item { ProviderRow("WebDAV", stringResource(Res.string.providers_webdav_intro), MonicaIcons.Action.folder, onOpen = { open(ConnectionDialog("webdav")) }) }
         item { ProviderRow("Bitwarden / Vaultwarden", stringResource(Res.string.providers_bitwarden_intro), MonicaIcons.Navigation.authenticator, onOpen = { open(ConnectionDialog("bitwarden")) }) }
         item { FilledTonalButton(onClick = { open(ConnectionDialog("local-create")) }, enabled = !state.busy) { Text(stringResource(Res.string.providers_create_keepass)) } }
@@ -366,7 +374,12 @@ private fun ConnectionsPane(state: ProviderWorkspaceState, open: (ConnectionDial
         }
         items(state.connections.bitwarden, key = { "bw:${it.account.providerIdentity()}" }) { value ->
             ProviderRow(value.account.email, value.account.vaultUrl, MonicaIcons.Navigation.authenticator,
-                actions = connectionActions(state, "bitwarden:${value.account.providerIdentity()}"), onOpen = { state.openBitwarden(value) })
+                actions = connectionActions(state, "bitwarden:${value.account.providerIdentity()}") +
+                        if (state.bitwardenQueueAvailable) listOf(DesktopMenuAction(stringResource(Res.string.bw_outbox_login),
+                            enabled = !state.busy && !value.account.serverDeleted && !value.account.requiresReconciliation &&
+                                value.account.securityOperationId == null && "bitwarden:${value.account.providerIdentity()}" !in state.connections.pendingWrites) {
+                            draftAccount = value.account.providerIdentity()
+                        }) else emptyList(), onOpen = { state.openBitwarden(value) })
         }
     }
 }
@@ -491,6 +504,9 @@ private fun NativeEntryEditor(app: VaultAppState, onCancel: () -> Unit, onSaved:
             val draft = (bw?.draft() ?: BitwardenVaultCipherDraft(name = title, folderId = state.selectedGroup)).copy(name = title, notes = notes, values = fields, type = itemType, favorite = favorite,
                 customFields = customFields.takeIf { it != bw?.customFields.orEmpty() }, uris = uris.takeIf { it != bw?.uris.orEmpty() })
             if (bw?.reprompt == 1) pendingProtectedDraft = draft
+            else if (state.bitwardenQueueAvailable) state.bitwardenView?.account?.let {
+                state.queueBitwardenCipher(it.providerIdentity(), draft, bw?.revisionDate, onSaved = onSaved)
+            }
             else state.mutateBitwarden({ service, account -> service.saveCipher(account, draft, bw?.revisionDate) }, onSaved)
         }
     }

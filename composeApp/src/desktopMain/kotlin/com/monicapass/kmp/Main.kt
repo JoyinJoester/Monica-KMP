@@ -206,6 +206,7 @@ private fun runDesktopApplication(launchRequest: DesktopLaunchRequest, preferenc
                 com.monicapass.kmp.providers.DesktopMdbxJournalAccess(vaultService)) },
             cloudGateway = remember(vaultService) { com.monicapass.kmp.providers.cloud.DesktopCloudGateway.fromEnvironment(vaultService) },
             backupPayloadStore = remember { com.monicapass.kmp.providers.JvmBackupPayloadStore(File(defaultAppDirectory(), "pending-backups")) },
+            folderBackupGateway = remember { com.monicapass.kmp.providers.backup.DesktopFolderBackupGateway(defaultAppDirectory()) },
             bitwardenVaultService = remember { com.monicapass.kmp.providers.bitwarden.JvmBitwardenVaultService() },
             steamAccountSecurityService = remember { com.monicapass.kmp.steam.JvmSteamAccountSecurityService() },
             steamCommunityService = remember { com.monicapass.kmp.steam.JvmSteamCommunityService() },

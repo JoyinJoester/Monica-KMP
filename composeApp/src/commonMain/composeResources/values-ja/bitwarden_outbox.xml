@@ -1,0 +1,6 @@
+<resources>
+    <string name="bw_outbox_login">ログイン情報を一時保存</string>
+    <string name="bw_outbox_count">アップロード待ち：%1$d</string>
+    <string name="bw_outbox_auto">自動でアップロード</string>
+    <string name="bw_outbox_auth_note">Monica の暗号化された保管庫に保存します。アップロードする前に、このアカウントを再認証してください。</string>
+</resources>

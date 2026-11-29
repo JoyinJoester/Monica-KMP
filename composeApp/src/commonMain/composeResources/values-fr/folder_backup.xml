@@ -1,0 +1,6 @@
+<resources>
+    <string name="kmp_folder_backups">Sauvegardes dans un dossier</string>
+    <string name="kmp_folder_after_change">Sauvegarder après une modification</string>
+    <string name="kmp_folder_preview">Entrées vérifiées : %1$d</string>
+    <string name="kmp_folder_leave">Arrêter le suivi de cette sauvegarde inachevée ? Les fichiers seront conservés et la planification arrêtée.</string>
+</resources>

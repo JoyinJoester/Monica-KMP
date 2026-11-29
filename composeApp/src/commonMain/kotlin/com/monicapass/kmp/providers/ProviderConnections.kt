@@ -26,6 +26,8 @@ data class ProviderConnections(
     val pendingCloudWrites: Map<String, com.monicapass.kmp.providers.cloud.CloudWriteIntent> = emptyMap(),
     val cloudRecoveryHistory: List<com.monicapass.kmp.providers.cloud.CloudRecoveryPoint> = emptyList(),
     val pendingCloudFolders: Map<String, com.monicapass.kmp.providers.cloud.PendingCloudFolder> = emptyMap(),
+    val bitwardenOutbox: List<com.monicapass.kmp.providers.bitwarden.BitwardenQueuedCipher> = emptyList(),
+    val bitwardenManualUpload: Set<String> = emptySet(),
 ) {
     override fun toString() = "ProviderConnections(<redacted>)"
 }

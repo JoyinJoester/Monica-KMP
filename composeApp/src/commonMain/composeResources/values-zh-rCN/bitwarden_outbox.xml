@@ -1,0 +1,6 @@
+<resources>
+    <string name="bw_outbox_login">暂存新登录</string>
+    <string name="bw_outbox_count">待上传：%1$d</string>
+    <string name="bw_outbox_auto">自动上传</string>
+    <string name="bw_outbox_auth_note">保存到 Monica 的加密密码库。上传前需要重新验证此账号。</string>
+</resources>

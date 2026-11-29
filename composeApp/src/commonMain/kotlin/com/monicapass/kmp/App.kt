@@ -103,6 +103,7 @@ fun App(
     bitwardenVaultService: com.monicapass.kmp.providers.bitwarden.BitwardenVaultService = com.monicapass.kmp.providers.bitwarden.UnavailableBitwardenVaultService,
     mdbxGateway: com.monicapass.kmp.providers.mdbx.MdbxWorkspaceGateway = com.monicapass.kmp.providers.mdbx.UnavailableMdbxWorkspaceGateway,
     cloudGateway: com.monicapass.kmp.providers.cloud.CloudGateway = com.monicapass.kmp.providers.cloud.UnavailableCloudGateway,
+    folderBackupGateway: com.monicapass.kmp.providers.backup.FolderBackupGateway = com.monicapass.kmp.providers.backup.NoFolderBackupGateway,
 ) {
     val scope = rememberCoroutineScope()
     val state = remember(vaultService, scope) {
@@ -130,6 +131,7 @@ fun App(
             initialAppearance = initialAppearance,
             localKeePassGateway = localKeePassGateway,
             backupPayloadStore = backupPayloadStore,
+            folderBackupGateway = folderBackupGateway,
             bitwardenVaultService = bitwardenVaultService,
             mdbxGateway = mdbxGateway,
             cloudGateway = cloudGateway,
@@ -140,10 +142,12 @@ fun App(
     }
     state.desktopWorkspace.enabled = desktopWorkspaceEnabled
     state.desktopWorkspace.suspending = desktopWorkspaceEnabled && privacyShieldVisible && state.isUnlocked
-    LaunchedEffect(state.isUnlocked, state.desktopSessionVersion, appResumed) {
-        if (state.isUnlocked && (desktopWorkspaceEnabled || appResumed) && state.providers.automaticBackups.available) {
+    LaunchedEffect(state.isUnlocked, state.desktopSessionVersion, appResumed, privacyShieldVisible) {
+        if (state.isUnlocked && (desktopWorkspaceEnabled || appResumed) &&
+            (state.providers.automaticBackups.available || state.providers.folderBackups.available)) {
             while (true) {
                 state.providers.automaticBackups.tick()
+                if (!privacyShieldVisible && appResumed) state.providers.folderBackups.tick()
                 kotlinx.coroutines.delay(30_000)
             }
         }

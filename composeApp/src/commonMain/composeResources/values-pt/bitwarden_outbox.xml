@@ -1,0 +1,6 @@
+<resources>
+    <string name="bw_outbox_login">Guardar dados de acesso para mais tarde</string>
+    <string name="bw_outbox_count">Envios pendentes: %1$d</string>
+    <string name="bw_outbox_auto">Carregar automaticamente</string>
+    <string name="bw_outbox_auth_note">Guardado no cofre encriptado da Monica. Volte a autenticar esta conta antes de carregar.</string>
+</resources>

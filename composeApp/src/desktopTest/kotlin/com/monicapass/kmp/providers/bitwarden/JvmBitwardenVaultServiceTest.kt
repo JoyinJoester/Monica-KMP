@@ -1,6 +1,7 @@
 package com.monicapass.kmp.providers.bitwarden
 
 import com.monicapass.kmp.send.*
+import com.monicapass.kmp.providers.providerIdentity
 import java.io.IOException
 import java.security.KeyPairGenerator
 import java.security.spec.MGF1ParameterSpec
@@ -16,6 +17,65 @@ import kotlinx.serialization.json.*
 
 /** Synthetic keys and injected HTTP only; no real account, filesystem vault or foreground UI. */
 class JvmBitwardenVaultServiceTest {
+    @Test fun queuedCreateRecoversExactCiphertextAfterLostReplyWithoutASecondPost() = runTest {
+        val key = key(); val account = account(key)
+        var remote: JsonObject? = null
+        val transport = Transport { request ->
+            if (request.method == "POST") {
+                remote = JsonObject(Json.parseToJsonElement(request.body!!.decodeToString()).jsonObject +
+                    mapOf("id" to JsonPrimitive("delivered-once"), "revisionDate" to JsonPrimitive(nextRevision)))
+                throw IOException("synthetic lost response")
+            }
+            response(sync(remote))
+        }
+        val service = JvmBitwardenVaultService(transport)
+        val draft = BitwardenVaultCipherDraft(name = "Synthetic queued", values = mapOf("password" to "private synthetic value"))
+        val intent = BitwardenQueuedCipher("operation", account.providerIdentity(), account.outboxKeyFingerprint(), draft, null, true)
+        val cached = snapshot(account, sync())
+        service.restoreCached(account, cached)
+        var wire: String? = null
+        val fail = error(BitwardenVaultError.UNKNOWN_WRITE_RESULT) {
+            service.submitQueuedCipher(account, intent) { patch ->
+                assertFalse(patch.contains("private synthetic value"))
+                assertTrue(transport.requests.none { it.method == "POST" }); wire = patch
+            }
+        }
+        val receipt = intent.copy(wirePatch = assertNotNull(wire))
+        service.lock()
+        val restarted = JvmBitwardenVaultService(transport)
+        val frozen = assertNotNull(fail.account)
+        restarted.restoreCached(frozen, cached)
+        val real = assertNotNull(remote)
+        remote = JsonObject(real + ("name" to JsonPrimitive(JvmBitwardenCrypto.encryptString(draft.name, key))))
+        error(BitwardenVaultError.UNKNOWN_WRITE_RESULT) { restarted.reconcileQueuedCipher(frozen, receipt) }
+        error(BitwardenVaultError.IDENTITY_MISMATCH) { restarted.reconcileQueuedCipher(frozen, receipt.copy(accountIdentity = "other")) }
+        remote = real
+        val verified = restarted.reconcileQueuedCipher(frozen, receipt)
+        assertFalse(verified.account.requiresReconciliation)
+        assertEquals("private synthetic value", verified.ciphers.single().values["password"])
+        assertEquals(1, transport.requests.count { it.method == "POST" })
+        assertTrue(transport.requests.none { it.method == "PUT" || it.method == "DELETE" })
+        key.clear()
+    }
+
+    @Test fun queuedEditChecksFreshRevisionAndRejectsProtectedOrMissingTargetsBeforeCheckpoint() = runTest {
+        val key = key(); val account = account(key)
+        val baseline = cipher(key)
+        var remote = JsonObject(baseline + ("revisionDate" to JsonPrimitive(nextRevision)))
+        val transport = Transport { request -> assertEquals("GET", request.method); response(sync(remote)) }
+        val service = JvmBitwardenVaultService(transport)
+        val original = service.restoreCached(account, snapshot(account, sync(baseline))).ciphers.single()
+        val intent = BitwardenQueuedCipher("edit", account.providerIdentity(), account.outboxKeyFingerprint(),
+            original.draft().copy(notes = "offline change"), revision, false)
+        error(BitwardenVaultError.CONFLICT) { service.submitQueuedCipher(account, intent) { fail("Unexpected dispatch") } }
+        remote = JsonObject(baseline + ("reprompt" to JsonPrimitive(1)))
+        error(BitwardenVaultError.READ_ONLY) { service.submitQueuedCipher(account, intent) { fail("Unexpected dispatch") } }
+        remote = baseline
+        error(BitwardenVaultError.CONFLICT) { service.submitQueuedCipher(account,
+            intent.copy(draft = intent.draft.copy(folderId = "missing-folder"))) { fail("Unexpected dispatch") } }
+        key.clear()
+    }
+
     @Test fun searchInspectionDecodesRealCiphertextWithoutInstallingAnActiveSnapshot() = runTest {
         val key = key(); val account = account(key)
         val transport = Transport { error("Inspection must remain offline") }

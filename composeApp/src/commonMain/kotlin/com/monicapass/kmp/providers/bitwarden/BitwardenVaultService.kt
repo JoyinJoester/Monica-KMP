@@ -77,6 +77,7 @@ data class BitwardenVaultCipher(
     override fun toString(): String = "BitwardenVaultCipher(<redacted>)"
 }
 
+@Serializable
 data class BitwardenVaultCipherDraft(
     val id: String? = null,
     val type: Int = 1,
@@ -121,6 +122,14 @@ class BitwardenVaultException(val error: BitwardenVaultError, val account: Bitwa
 
 interface BitwardenVaultService {
     val available: Boolean
+    val queuedWritesAvailable: Boolean get() = false
+    /** The callback must durably record the exact encrypted request before any POST/PUT. */
+    suspend fun submitQueuedCipher(account: BitwardenVaultAccount, intent: BitwardenQueuedCipher,
+        beforeSend: suspend (String) -> Unit): BitwardenVaultView =
+        throw BitwardenVaultException(BitwardenVaultError.UNSUPPORTED)
+    /** Only reads the server; an ambiguous create must never be posted twice. */
+    suspend fun reconcileQueuedCipher(account: BitwardenVaultAccount, intent: BitwardenQueuedCipher): BitwardenVaultView =
+        throw BitwardenVaultException(BitwardenVaultError.UNSUPPORTED)
     val sendsAvailable: Boolean get() = false
     suspend fun send(account: BitwardenVaultAccount, snapshot: BitwardenVaultSnapshot,
         command: BitwardenAccountSendCommand): BitwardenAccountSendResult =

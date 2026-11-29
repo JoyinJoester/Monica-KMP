@@ -1,0 +1,6 @@
+<resources>
+    <string name="kmp_folder_backups">フォルダーへのバックアップ</string>
+    <string name="kmp_folder_after_change">変更後にバックアップ</string>
+    <string name="kmp_folder_preview">確認済みの項目：%1$d</string>
+    <string name="kmp_folder_leave">この未完了のバックアップの追跡を終了しますか？フォルダー内のファイルは保持され、スケジュールは停止します。</string>
+</resources>
