@@ -1,0 +1,8 @@
+<resources>
+    <string name="gateway_summary">先在终端为指定仓库创建具名授权，再为 AI 客户端预览配置。使用时需单独解锁代理，AI 无法读取库中保存的密码。</string>
+    <string name="gateway_unavailable">请使用打包的桌面版，以打开随附的命令行工具。</string>
+    <string name="gateway_terminal">打开终端</string>
+    <string name="gateway_grant">授权名称</string>
+    <string name="gateway_preview">预览 MCP 配置</string>
+    <string name="gateway_error">请检查终端和授权。仅支持指定仓库且未过期的 Issue 授权，写入需要人工确认。</string>
+</resources>

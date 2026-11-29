@@ -1,0 +1,8 @@
+<resources>
+    <string name="gateway_summary">W terminalu utwórz nazwane uprawnienie do wybranych repozytoriów, a następnie sprawdź konfigurację klienta AI. Osobno odblokuj pośrednika. AI nie może odczytywać zapisanych haseł.</string>
+    <string name="gateway_unavailable">Aby użyć dołączonej konsoli, zainstaluj pakiet wersji komputerowej.</string>
+    <string name="gateway_terminal">Otwórz terminal</string>
+    <string name="gateway_grant">Nazwa uprawnienia</string>
+    <string name="gateway_preview">Podgląd konfiguracji MCP</string>
+    <string name="gateway_error">Sprawdź terminal i uprawnienie. Wymagane jest ważne uprawnienie do zgłoszeń w wybranych repozytoriach; zapis wymaga zgody użytkownika.</string>
+</resources>

@@ -1,0 +1,8 @@
+<resources>
+    <string name="gateway_summary">أنشئ تفويضًا باسم لمستودعات محددة في الطرفية، ثم عاين إعدادات عميل الذكاء الاصطناعي. افتح الوسيط بشكل مستقل. لا يستطيع العميل قراءة كلمات المرور المحفوظة.</string>
+    <string name="gateway_unavailable">استخدم إصدار سطح المكتب المعبأ لتشغيل أداة سطر الأوامر المرفقة.</string>
+    <string name="gateway_terminal">فتح الطرفية</string>
+    <string name="gateway_grant">اسم التفويض</string>
+    <string name="gateway_preview">معاينة إعدادات MCP</string>
+    <string name="gateway_error">تحقق من الطرفية والتفويض. يلزم تفويض سارٍ للمشكلات في مستودعات محددة، وتتطلب الكتابة موافقة بشرية.</string>
+</resources>

@@ -1,0 +1,8 @@
+<resources>
+    <string name="gateway_summary">Buat izin bernama untuk repositori tertentu di terminal, lalu tinjau konfigurasi klien AI. Buka kunci perantara secara terpisah. AI tidak dapat membaca kata sandi yang disimpan.</string>
+    <string name="gateway_unavailable">Gunakan edisi desktop terpaket untuk membuka konsol bawaan.</string>
+    <string name="gateway_terminal">Buka terminal</string>
+    <string name="gateway_grant">Nama izin</string>
+    <string name="gateway_preview">Pratinjau konfigurasi MCP</string>
+    <string name="gateway_error">Periksa terminal dan izin. Gunakan izin isu yang masih berlaku untuk repositori tertentu; penulisan memerlukan persetujuan manusia.</string>
+</resources>

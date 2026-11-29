@@ -1,0 +1,25 @@
+{
+  "upstreamCliCommit": "e925d95a871a349e814fc02ec2d28914514b27f3",
+  "upstreamAllTargets": {
+    "passed": 375,
+    "failed": 0,
+    "ignored": 3
+  },
+  "embeddedLibraryAndCliUnitSuites": {
+    "passed": 334,
+    "failed": 0,
+    "ignored": 3
+  },
+  "kmpDesktopTests": {
+    "passed": 2,
+    "skipped": 0
+  },
+  "windowsPackage": {
+    "javaArchiveSha256": "fe35d08951e6807f1e714f5eb614ea2637863635521bdb40e171d8761e2c5173",
+    "cliSha256": "0c32b2735d0fd9518b240d05c779354e5025e75b55e36a40b7b829326ac7e9a4"
+  },
+  "commandDiscovery": 57,
+  "localizedResourceConfigurations": 20,
+  "androidKotlinCompiled": true,
+  "scope": "Windows x86_64; synthetic vault and authorization; no production GitHub/GitLab API, real user profile or other desktop OS runtime tested."
+}

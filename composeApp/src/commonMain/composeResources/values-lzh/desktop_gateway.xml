@@ -1,0 +1,8 @@
+<resources>
+    <string name="gateway_summary">先於終端授指定庫，名之，乃覽 AI 端之設定。代理須別解鎖，AI 不得讀庫中密碼。</string>
+    <string name="gateway_unavailable">請用桌面成包之版，乃可啟隨附命令列。</string>
+    <string name="gateway_terminal">啟終端</string>
+    <string name="gateway_grant">授權名</string>
+    <string name="gateway_preview">預覽 MCP 設定</string>
+    <string name="gateway_error">請驗終端與授權。唯指定庫之議題可用，須未逾期；寫入待人允。</string>
+</resources>

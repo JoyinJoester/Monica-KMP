@@ -240,6 +240,25 @@ val compileBrowserNativeLauncher by tasks.registering(Exec::class) {
         "/out:${output.get().asFile.absolutePath}", source.absolutePath)
 }
 val browserApplicationResources = layout.buildDirectory.dir("browser-application-resources")
+val gatewayResources = layout.buildDirectory.dir("credential-gateway")
+val buildDesktopGateway by tasks.registering(Exec::class) {
+    val script = rootProject.file("desktopGateway/build.py")
+    inputs.file(script)
+    inputs.dir(rootProject.file("mdbxNative/native/crates"))
+    inputs.file(rootProject.file("mdbxNative/native/Cargo.toml"))
+    inputs.property("host", System.getProperty("os.name") + "/" + System.getProperty("os.arch"))
+    val toolchain = providers.gradleProperty("monicaGatewayToolchain").orElse("1.97.0")
+    inputs.property("toolchain", toolchain)
+    val work = providers.gradleProperty("monicaGatewayWork").orElse(
+        layout.buildDirectory.dir("credential-gateway-source").get().asFile.absolutePath)
+    val target = providers.gradleProperty("monicaGatewayTarget").orElse(providers.environmentVariable("CARGO_TARGET_DIR")).orElse(
+        layout.buildDirectory.dir("credential-gateway-target").get().asFile.absolutePath)
+    outputs.dir(gatewayResources)
+    commandLine(if (windowsDesktopHost) "python" else "python3", script.absolutePath,
+        "--work", work.get(), "--target", target.get(), "--output", gatewayResources.get().asFile.absolutePath,
+        "--toolchain", toolchain.get())
+    providers.gradleProperty("monicaGatewaySource").orNull?.let { args("--source", it) }
+}
 // The browser stdio host needs java; Compose's default jlink image strips native commands.
 val browserRuntime = layout.buildDirectory.dir("browser-runtime-smartcardio")
 val packagingJdk = providers.environmentVariable("JAVA_HOME").orElse(System.getProperty("java.home"))
@@ -260,6 +279,11 @@ val createBrowserRuntime by tasks.registering(Exec::class) {
         "--output", browserRuntime.get().asFile.absolutePath)
 }
 val prepareBrowserApplicationResources by tasks.registering(Sync::class) {
+    dependsOn(buildDesktopGateway)
+    from(gatewayResources) {
+        into("common/credential-gateway")
+        filesMatching("monica-pass") { permissions { unix("rwxr-xr-x") } }
+    }
     dependsOn(compileBrowserNativeLauncher)
     val resourceOutput = browserApplicationResources.get().asFile
     val intendedBuild = layout.buildDirectory.get().asFile
@@ -279,7 +303,9 @@ val prepareBrowserApplicationResources by tasks.registering(Sync::class) {
     }
     into(browserApplicationResources)
 }
-tasks.matching { it.name == "createDistributable" || it.name == "prepareAppResources" || it.name.startsWith("package") }.configureEach {
+// Android's packageDebugResources must not compile or download a desktop console.
+// All native installer tasks are covered separately by AbstractJPackageTask below.
+tasks.matching { it.name == "createDistributable" || it.name == "prepareAppResources" }.configureEach {
     dependsOn(prepareBrowserApplicationResources)
 }
 

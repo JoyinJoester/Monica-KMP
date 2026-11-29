@@ -1,0 +1,8 @@
+<resources>
+    <string name="gateway_summary">先在終端機為指定儲存庫建立具名授權，再為 AI 用戶端預覽設定。使用時須另外解鎖代理程式，AI 無法讀取保險庫中的密碼。</string>
+    <string name="gateway_unavailable">請使用已封裝的桌面版，以開啟隨附的命令列工具。</string>
+    <string name="gateway_terminal">開啟終端機</string>
+    <string name="gateway_grant">授權名稱</string>
+    <string name="gateway_preview">預覽 MCP 設定</string>
+    <string name="gateway_error">請檢查終端機及授權。僅支援指定儲存庫且未過期的議題授權，寫入須由使用者確認。</string>
+</resources>

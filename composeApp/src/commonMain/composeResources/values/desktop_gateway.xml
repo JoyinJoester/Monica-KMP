@@ -1,0 +1,8 @@
+<resources>
+    <string name="gateway_summary">Create a named repository grant in the terminal, then preview its configuration for your AI client. Keep the broker unlocked separately. The AI cannot read your stored passwords.</string>
+    <string name="gateway_unavailable">Install the packaged desktop edition to use the bundled console.</string>
+    <string name="gateway_terminal">Open terminal</string>
+    <string name="gateway_grant">Grant name</string>
+    <string name="gateway_preview">Preview MCP configuration</string>
+    <string name="gateway_error">Check the terminal and grant. Use a current issue grant for named repositories; writing requires human approval.</string>
+</resources>

@@ -1,0 +1,8 @@
+<resources>
+    <string name="gateway_summary">Tạo quyền có tên cho các kho cụ thể trong cửa sổ dòng lệnh, rồi xem trước cấu hình cho ứng dụng AI. Mở khóa dịch vụ trung gian riêng. AI không thể đọc mật khẩu đã lưu.</string>
+    <string name="gateway_unavailable">Dùng bản máy tính đã đóng gói để mở công cụ dòng lệnh đi kèm.</string>
+    <string name="gateway_terminal">Mở cửa sổ dòng lệnh</string>
+    <string name="gateway_grant">Tên quyền</string>
+    <string name="gateway_preview">Xem trước cấu hình MCP</string>
+    <string name="gateway_error">Kiểm tra cửa sổ dòng lệnh và quyền. Cần quyền còn hạn cho các vấn đề của kho đã chỉ định; thao tác ghi phải có người xác nhận.</string>
+</resources>

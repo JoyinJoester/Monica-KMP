@@ -1,0 +1,8 @@
+<resources>
+    <string name="gateway_summary">Erstelle im Terminal eine benannte Freigabe für bestimmte Repositories und prüfe die Konfiguration für den KI-Client. Entsperre den Vermittler separat. Die KI kann gespeicherte Passwörter nicht lesen.</string>
+    <string name="gateway_unavailable">Die mitgelieferte Konsole ist in der gepackten Desktopversion verfügbar.</string>
+    <string name="gateway_terminal">Terminal öffnen</string>
+    <string name="gateway_grant">Name der Freigabe</string>
+    <string name="gateway_preview">MCP-Konfiguration anzeigen</string>
+    <string name="gateway_error">Prüfe Terminal und Freigabe. Für Issues ist eine gültige Freigabe für bestimmte Repositories nötig; Schreibzugriffe müssen bestätigt werden.</string>
+</resources>

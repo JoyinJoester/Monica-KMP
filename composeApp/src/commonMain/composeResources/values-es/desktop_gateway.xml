@@ -1,0 +1,8 @@
+<resources>
+    <string name="gateway_summary">Crea en la terminal una autorización con nombre para repositorios concretos y revisa la configuración para el cliente de IA. Desbloquea el intermediario por separado. La IA no puede leer las contraseñas guardadas.</string>
+    <string name="gateway_unavailable">Usa la edición de escritorio empaquetada para abrir la consola incluida.</string>
+    <string name="gateway_terminal">Abrir terminal</string>
+    <string name="gateway_grant">Nombre de la autorización</string>
+    <string name="gateway_preview">Ver configuración MCP</string>
+    <string name="gateway_error">Comprueba la terminal y la autorización. Se necesita una autorización vigente para incidencias de repositorios concretos; la escritura requiere confirmación humana.</string>
+</resources>

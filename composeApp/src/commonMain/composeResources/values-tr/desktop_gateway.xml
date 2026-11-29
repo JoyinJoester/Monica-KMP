@@ -1,0 +1,8 @@
+<resources>
+    <string name="gateway_summary">Terminalde belirli depolar için adlandırılmış bir izin oluşturun ve yapay zekâ istemcisinin ayarlarını önizleyin. Aracının kilidini ayrıca açın. Yapay zekâ kayıtlı parolaları okuyamaz.</string>
+    <string name="gateway_unavailable">Birlikte gelen konsolu kullanmak için paketlenmiş masaüstü sürümünü yükleyin.</string>
+    <string name="gateway_terminal">Terminali aç</string>
+    <string name="gateway_grant">İzin adı</string>
+    <string name="gateway_preview">MCP ayarlarını önizle</string>
+    <string name="gateway_error">Terminali ve izni denetleyin. Belirli depolardaki sorunlar için geçerli bir izin gerekir; yazma işlemlerini kullanıcı onaylar.</string>
+</resources>

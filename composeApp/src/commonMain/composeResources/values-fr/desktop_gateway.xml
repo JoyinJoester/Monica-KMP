@@ -1,0 +1,8 @@
+<resources>
+    <string name="gateway_summary">Créez dans le terminal une autorisation nommée pour des dépôts précis, puis vérifiez la configuration du client IA. Déverrouillez le relais séparément. L’IA ne peut pas lire les mots de passe enregistrés.</string>
+    <string name="gateway_unavailable">Utilisez la version de bureau distribuée pour accéder à la console fournie.</string>
+    <string name="gateway_terminal">Ouvrir le terminal</string>
+    <string name="gateway_grant">Nom de l’autorisation</string>
+    <string name="gateway_preview">Aperçu de la configuration MCP</string>
+    <string name="gateway_error">Vérifiez le terminal et l’autorisation. Il faut une autorisation valide pour les tickets de dépôts précis ; toute écriture nécessite une confirmation humaine.</string>
+</resources>

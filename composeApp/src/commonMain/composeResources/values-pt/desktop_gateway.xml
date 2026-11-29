@@ -1,0 +1,8 @@
+<resources>
+    <string name="gateway_summary">No terminal, crie uma autorização com nome para repositórios específicos e veja a configuração do cliente de IA. Desbloqueie o intermediário separadamente. A IA não pode ler as palavras-passe guardadas.</string>
+    <string name="gateway_unavailable">Use a edição de computador distribuída para abrir a consola incluída.</string>
+    <string name="gateway_terminal">Abrir terminal</string>
+    <string name="gateway_grant">Nome da autorização</string>
+    <string name="gateway_preview">Pré-visualizar configuração MCP</string>
+    <string name="gateway_error">Verifique o terminal e a autorização. É necessária uma autorização válida para ocorrências nos repositórios indicados; a escrita requer confirmação humana.</string>
+</resources>
