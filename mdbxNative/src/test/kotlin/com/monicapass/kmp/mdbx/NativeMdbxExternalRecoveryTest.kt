@@ -10,6 +10,31 @@ import uniffi.mdbx_ffi.*
 class NativeMdbxExternalRecoveryTest {
     private val password = "synthetic-external-recovery-master"
 
+    @Test fun exactAcknowledgmentBoundsCopiesAndRetainsUnacknowledgedRecovery() = fixture { path, project, entry, asset, bytes ->
+        val session = journaledSession(path, "retention")
+        val receipts = mutableListOf<NativeMdbxWriteReceipt>()
+        try {
+            var revision = session.open(password)
+            repeat(25) { i ->
+                val result = session.write(revision, listOf(MdbxWriteCommand.UpdateEntry(entry, project, "api-token", "Save-$i", "{}")))
+                receipts += result; revision = result.revision
+                if (i > 0) session.acknowledgeOperation(requireNotNull(result.operationId), requireNotNull(result.proof), result.commitId)
+            }
+            assertEquals(receipts.first().operationId, session.pendingOperations().single().id)
+        } finally { session.close() }
+        val family = Path.of(receipts.first().recoveryPath).parent
+        val points = Files.list(family).use { it.filter { p -> p.toString().endsWith(".recovery.json") }.count() }
+        assertTrue(points in 9L..17L, "confirmed retention exceeded its bound: $points")
+        Files.move(path, path.resolveSibling("source-hidden.mdbx"))
+        Files.move(Path.of("$path.blobs"), path.resolveSibling("source-hidden-blobs"))
+        listOf(receipts.first().recoveryPath to "Before", receipts.last().recoveryPath to "Save-23").forEach { (backup, title) ->
+            openVault(backup, password, "retained-recovery").use {
+                assertEquals(title, it.getObjectSummary(entry)?.title)
+                assertContentEquals(bytes, it.readAttachmentContent(asset, bytes.size.toULong()))
+            }
+        }
+    }
+
     @Test fun consecutiveRecoveriesReuseIndependentImmutableCiphertext() = fixture { path, project, entry, asset, bytes ->
         val session=journaledSession(path,"recovery-reuse")
         val first: NativeMdbxWriteReceipt
@@ -19,13 +44,18 @@ class NativeMdbxExternalRecoveryTest {
             second=session.write(first.revision,listOf(MdbxWriteCommand.UpdateEntry(entry,project,"api-token","Second","{}")))
         } finally { session.close() }
         val one=Path.of(first.recoveryPath+".blobs");val two=Path.of(second.recoveryPath+".blobs")
-        val files=Files.walk(one).use { it.filter(Files::isRegularFile).toList() }
+        assertFalse(Files.exists(one)); assertFalse(Files.exists(two))
+        val pool=Path.of(first.recoveryPath).parent.resolve(".pool/ciphertext")
+        assertEquals(pool,Path.of(second.recoveryPath).parent.resolve(".pool/ciphertext"))
+        val files=Files.walk(pool).use { it.filter(Files::isRegularFile).toList() }
+        val source=Path.of("$path.blobs")
         assertTrue(files.isNotEmpty())
+        assertEquals(Files.walk(source).use { it.filter(Files::isRegularFile).count() },files.size.toLong())
         files.forEach { file ->
-            assertTrue(Files.isSameFile(file,two.resolve(one.relativize(file))))
-            assertFalse(Files.isSameFile(file,Path.of("$path.blobs").resolve(one.relativize(file))))
+            assertFalse(Files.isSameFile(file,source.resolve(pool.relativize(file))))
         }
         Files.move(Path.of("$path.blobs"),path.resolveSibling("source-hidden"))
+        Files.move(path,path.resolveSibling("source-database-hidden"))
         listOf(first.recoveryPath to "Before",second.recoveryPath to "First").forEach { (backup,title) ->
             openVault(backup,password,"independent").use {
                 assertEquals(title,it.getObjectSummary(entry)?.title)
@@ -85,10 +115,10 @@ class NativeMdbxExternalRecoveryTest {
                 assertEquals("Before", it.getObjectSummary(entry)?.title)
             }
             val recoveryDir = path.parent.resolve(".monica-mdbx-recovery")
-            if (Files.exists(recoveryDir)) Files.list(recoveryDir).use { paths ->
-                // The verified immutable ciphertext cache may remain after refusal;
-                // no published DB/manifest backup or changed source head may remain.
-                assertTrue(paths.allMatch { it.fileName.toString() == ".mdbx-recovery-ciphertext" && Files.isDirectory(it) })
+            if (Files.exists(recoveryDir)) Files.walk(recoveryDir).use { paths ->
+                // A partial verified ciphertext pool may remain, but refusal must
+                // publish neither a database nor an authenticated checkpoint.
+                assertFalse(paths.anyMatch { it.toString().endsWith(".mdbx") || it.toString().endsWith(".recovery.json") || it.toString().endsWith(".backup.json") })
             }
         }
     }

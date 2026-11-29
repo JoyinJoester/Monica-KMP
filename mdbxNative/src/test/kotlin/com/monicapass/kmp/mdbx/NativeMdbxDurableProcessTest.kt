@@ -105,7 +105,7 @@ object DurableProcessProbe {
                 session.pendingOperations()
                 check(session.history(revision).items.map { it.id } == before)
                 pending.filter { it.status == NativeMdbxOperationStatus.COMMITTED }.forEach { session.acknowledgeOperation(it.id, it.proof, it.commitId) }
-                check(Files.list(root.resolve(".monica-mdbx-recovery")).use { paths -> paths.filter { it.toString().endsWith(".mdbx") }.count() } >= 2)
+                check(Files.walk(root.resolve(".monica-mdbx-recovery")).use { paths -> paths.filter { it.toString().endsWith(".mdbx") }.count() } >= 2)
                 println("RECOVERED $action $phase")
             }
         } finally { session.close() }

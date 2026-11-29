@@ -1,3 +1,9 @@
+# Current recovery-family retest
+
+The new automatic recovery implementation has been rebuilt and retested: 49 native calls (34 normal results plus 15 expected process deaths), seven real provider/UI/lifecycle methods and two performance/retention methods have passing results on API32 x86_64, Owner, SELinux Enforcing. Before the ACK optimization, UI01 timed out in the canceled-picker/Home method; UI02 passed that method with unchanged binary/assertions/timeouts and completed the remaining methods. Final UI03 repeats all seven methods on the rebuilt native binary. The failure and lifecycle diagnostic are retained; this is not one initially green batch. The public AVD is reused because MuMu foreground user23 belongs to other work; no user switch was made. arm64-v8a is packaged/hash-verified only. Both 64 MiB and retention fixtures restore two independent pre-write points after source removal. Test-provider declarations remain isolated from the main manifest. PERF01 initially stopped in a retention-test `Path.of` assertion unavailable on API32; only that expression changed to `Paths.get`, followed by a test-only rebuild and PERF02 rerun of both methods on an unchanged main APK. PERF03 repeats both on the final ACK-optimized native binary; each stage retains its actual package hash.
+
+Current package/source hashes and outcomes are in `recoveryFamilyRetest` in the results JSON and [recovery-family results](kmp-mdbx-recovery-family-20261129-results.json). The earlier report below remains historical evidence and must not be applied to the new binary hashes.
+
 # KMP Android native MDBX acceptance
 
 Monica-KMP 1.0.0/code1 now uses its native MDBX workspace on Android. MDBX-2/schema17, encryption and KDF remain unchanged. This report concerns the KMP application only.

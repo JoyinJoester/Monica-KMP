@@ -50,6 +50,44 @@ fn publish_staged_file(source: &Path, destination: &Path) -> StorageResult<()> {
     { fs::hard_link(source, destination)?; Ok(()) }
 }
 
+/// Seal an already authenticated and independently hydrated automatic recovery
+/// copy in the existing complete-backup format. Never replaces foreign metadata.
+pub(crate) fn seal_materialized_copy(conn: &VaultConnection, source: &Path) -> StorageResult<()> {
+    let inventory = collect_backup_blob_references(conn, BlobLifecycleLimits::default())?;
+    let store = conn.external_blob_store()?;
+    let mut blobs = Vec::new();
+    for (id, maximum) in inventory.blobs {
+        let bytes = store.get(&id, maximum)?;
+        blobs.push(Blob { id, bytes: bytes.len() as u64 });
+    }
+    let document = Manifest { format: "mdbx-complete-backup-v1".into(), vault_id: conn.vault_id()?,
+        database_sha256: digest_file(source)?, database_bytes: fs::metadata(source)?.len(),
+        content_checkpoint: crate::vault_content_manifest::VaultContentManifestService::issue(conn)?, blobs };
+    let target = suffix(source, ".backup.json");
+    let metadata = match fs::symlink_metadata(&target) {
+        Ok(metadata) => Some(metadata),
+        Err(error) if error.kind() == io::ErrorKind::NotFound => None,
+        Err(error) => return Err(error.into()),
+    };
+    if let Some(metadata) = metadata {
+        if !metadata.is_file() || metadata.file_type().is_symlink() || metadata.len() > 64 * 1024 * 1024 {
+            return Err(StorageError::Validation("invalid existing complete manifest".into()));
+        }
+        let existing: Manifest = serde_json::from_reader(fs::File::open(&target)?.take(64 * 1024 * 1024 + 1))
+            .map_err(|_| StorageError::Validation("invalid existing complete manifest".into()))?;
+        if existing.format != document.format || existing.vault_id != document.vault_id ||
+            existing.content_checkpoint != document.content_checkpoint ||
+            existing.blobs.iter().map(|b| (&b.id, b.bytes)).collect::<Vec<_>>() != document.blobs.iter().map(|b| (&b.id, b.bytes)).collect::<Vec<_>>() {
+            return Err(StorageError::Validation("existing complete manifest differs".into()));
+        }
+        return Ok(());
+    }
+    let mut temporary = tempfile::NamedTempFile::new_in(source.parent().ok_or_else(|| StorageError::Validation("missing backup parent".into()))?)?;
+    serde_json::to_writer(&mut temporary, &document).map_err(|_| StorageError::Validation("cannot encode complete manifest".into()))?;
+    temporary.flush()?; temporary.as_file().sync_all()?;
+    publish_staged_file(temporary.path(), &target)
+}
+
 /// Verify the sealed backup before restoring. The unlocked database is authoritative
 /// for required references; editing the JSON manifest cannot hide a missing blob.
 pub fn restore_complete_copy(conn: &VaultConnection, destination: &Path) -> StorageResult<VaultBackupInfo> {

@@ -160,9 +160,11 @@ pub fn open_vault(
     password: String,
     device_id: String,
 ) -> Result<Arc<MdbxVault>, MdbxFfiError> {
-    let mut conn = VaultConnection::open(Path::new(&path))?;
     let password = Zeroizing::new(password);
-    UnlockService::unlock_with_password(&mut conn, password.as_str())?;
+    let conn = mdbx_storage::recovery_checkpoint::open_with(Path::new(&path), |conn| {
+        UnlockService::unlock_with_password(conn, password.as_str())?;
+        Ok(())
+    })?;
     let vault_id = read_vault_id(&conn)?;
     Ok(Arc::new(MdbxVault {
         conn: VaultRuntime::from_connection(conn),
@@ -177,9 +179,11 @@ pub fn open_vault_with_security_key(
     key_material: Vec<u8>,
     device_id: String,
 ) -> Result<Arc<MdbxVault>, MdbxFfiError> {
-    let mut conn = VaultConnection::open(Path::new(&path))?;
     let key_material = Zeroizing::new(key_material);
-    UnlockService::unlock_with_security_key(&mut conn, key_material.as_slice())?;
+    let conn = mdbx_storage::recovery_checkpoint::open_with(Path::new(&path), |conn| {
+        UnlockService::unlock_with_security_key(conn, key_material.as_slice())?;
+        Ok(())
+    })?;
     let vault_id = read_vault_id(&conn)?;
     Ok(Arc::new(MdbxVault {
         conn: VaultRuntime::from_connection(conn),
@@ -195,14 +199,12 @@ pub fn open_vault_with_password_security_key(
     key_material: Vec<u8>,
     device_id: String,
 ) -> Result<Arc<MdbxVault>, MdbxFfiError> {
-    let mut conn = VaultConnection::open(Path::new(&path))?;
     let password = Zeroizing::new(password);
     let key_material = Zeroizing::new(key_material);
-    UnlockService::unlock_with_password_security_key(
-        &mut conn,
-        password.as_str(),
-        key_material.as_slice(),
-    )?;
+    let conn = mdbx_storage::recovery_checkpoint::open_with(Path::new(&path), |conn| {
+        UnlockService::unlock_with_password_security_key(conn, password.as_str(), key_material.as_slice())?;
+        Ok(())
+    })?;
     let vault_id = read_vault_id(&conn)?;
     Ok(Arc::new(MdbxVault {
         conn: VaultRuntime::from_connection(conn),
@@ -222,13 +224,11 @@ pub fn open_vault_with_password_security_key_and_device_context(
     let password = Zeroizing::new(password);
     let key_material = Zeroizing::new(key_material);
     let device = device_context.into_core(&device_id);
-    let mut conn = VaultConnection::open(Path::new(&path))?;
-    UnlockService::unlock_with_password_security_key_and_device_context(
-        &mut conn,
-        password.as_str(),
-        key_material.as_slice(),
-        &device,
-    )?;
+    let conn = mdbx_storage::recovery_checkpoint::open_with(Path::new(&path), |conn| {
+        UnlockService::unlock_with_password_security_key_and_device_context(
+            conn, password.as_str(), key_material.as_slice(), &device)?;
+        Ok(())
+    })?;
     let vault_id = read_vault_id(&conn)?;
     Ok(Arc::new(MdbxVault {
         conn: VaultRuntime::from_connection(conn),

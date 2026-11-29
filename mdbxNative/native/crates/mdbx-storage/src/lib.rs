@@ -1,5 +1,6 @@
 pub mod backup;
 pub mod complete_backup;
+pub mod recovery_checkpoint;
 #[cfg(feature = "benchmarks")]
 pub mod benchmark;
 pub mod blob_lifecycle;

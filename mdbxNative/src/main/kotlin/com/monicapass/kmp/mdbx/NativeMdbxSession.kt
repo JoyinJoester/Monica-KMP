@@ -512,6 +512,10 @@ class NativeMdbxSession(path: Path, private val deviceId: String, private val di
                 recover(current); checkGeneration(token)
                 if (records().any { it.id == id }) acknowledge(id, proof, commit)
                 checkGeneration(token)
+                current.vault.acknowledgePcRecoveryCheckpoint(
+                    target.parent.resolve(".monica-mdbx-recovery").resolve(sourceIdentity(current)).resolve("$id.mdbx").toString(),
+                    sourceIdentity(current), records().map { it.id })
+                checkGeneration(token)
             }
         } }
     }
@@ -602,11 +606,11 @@ class NativeMdbxSession(path: Path, private val deviceId: String, private val di
                 validate(current, permit.revision, token)
             }
             currentCoroutineContext().ensureActive(); validate(current, expected, token)
-            val recoveryDir = target.parent.resolve(".monica-mdbx-recovery")
-            if (!Files.exists(recoveryDir, NOFOLLOW_LINKS)) Files.createDirectory(recoveryDir)
+            val recoveryDir = target.parent.resolve(".monica-mdbx-recovery").resolve(sourceIdentity(current))
+            NativeJournalDurability.ensureDirectories(recoveryDir)
             checkPath(recoveryDir)
             val backup = recoveryDir.resolve("$operationId.mdbx")
-            val saved = current.vault.createPcRecoveryBackup(backup.toString())
+            val saved = current.vault.createPcRecoveryCheckpoint(backup.toString(), sourceIdentity(current))
             if (saved.vaultId != current.vaultId || Files.size(backup).toULong() != saved.fileSizeBytes) fail(NativeMdbxFailure.RECOVERY)
             currentCoroutineContext().ensureActive(); validate(current, expected, token)
             val branches = expected.branches()

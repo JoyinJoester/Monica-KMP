@@ -36,7 +36,7 @@ class NativeMdbxRecoveryBoundaryTest {
             s.acknowledgeOperation(edited.operationId!!, edited.proof!!, edited.commitId)
             fun upload() = listOf(MdbxAttachmentBatchCommand.Create(id(), project, entry, "synthetic.txt", "text/plain", byteArrayOf(4,5,6)))
             fun update() = listOf(MdbxWriteCommand.UpdateEntry(entry, project, "login", "reviewed edit", "{}"))
-            fun backups() = Files.list(root.resolve(".monica-mdbx-recovery")).use { it.filter { p -> p.toString().endsWith(".mdbx") }.count() }
+            fun backups() = Files.walk(root.resolve(".monica-mdbx-recovery")).use { it.filter { p -> p.toString().endsWith(".mdbx") }.count() }
             val backupCount = backups(); val history = s.history(edited.revision).items.map { it.id }
             assertFails { s.write(edited.revision, update(), upload()) }
             assertEquals(backupCount, backups()); assertEquals(history, s.history(edited.revision).items.map { it.id })

@@ -14,6 +14,16 @@ use super::attachment_facade::{attachment_batch_changes, attachment_batch_ids,
 
 #[uniffi::export]
 impl MdbxVault {
+    pub fn create_pc_recovery_checkpoint(&self, destination: String, family: String) -> Result<MdbxBackupInfo, MdbxFfiError> {
+        let conn = self.conn.lock().map_err(MdbxFfiError::from)?;
+        Ok(mdbx_storage::recovery_checkpoint::create(&conn, std::path::Path::new(&destination), &family)?.into())
+    }
+
+    pub fn acknowledge_pc_recovery_checkpoint(&self, destination: String, family: String, pending: Vec<String>) -> Result<(), MdbxFfiError> {
+        let conn = self.conn.lock().map_err(MdbxFfiError::from)?;
+        Ok(mdbx_storage::recovery_checkpoint::acknowledge(&conn, std::path::Path::new(&destination), &family, &pending)?)
+    }
+
     /// Database and verified encrypted companion blobs from the same read view.
     pub fn create_pc_recovery_backup(&self, destination: String) -> Result<MdbxBackupInfo, MdbxFfiError> {
         let conn = self.conn.lock().map_err(MdbxFfiError::from)?;

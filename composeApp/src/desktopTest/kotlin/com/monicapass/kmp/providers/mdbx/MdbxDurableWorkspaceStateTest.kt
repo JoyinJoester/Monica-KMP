@@ -163,7 +163,7 @@ class MdbxDurableWorkspaceStateTest {
             assertTrue(real.pendingOperations().isEmpty())
             val revision = real.folders().revision
             val commits = real.history(revision).items.map { it.id }
-            fun backups() = Files.list(root.resolve(".monica-mdbx-recovery")).use { stream ->
+            fun backups() = Files.walk(root.resolve(".monica-mdbx-recovery")).use { stream ->
                 stream.map { it.fileName.toString() }.sorted().toList()
             }
             val before = backups()
