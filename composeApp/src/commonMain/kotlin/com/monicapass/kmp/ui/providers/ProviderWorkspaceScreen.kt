@@ -67,7 +67,7 @@ fun ProviderWorkspaceScreen(app: VaultAppState, modifier: Modifier = Modifier) {
     var searchRequest by remember { mutableIntStateOf(0) }
     val entryPage = state.page in setOf(ProviderPage.KEEPASS, ProviderPage.BITWARDEN)
     com.monicapass.kmp.ui.secondary.ProtectedSteamOnlineDialogs(app)
-    val noDialog = !historyReviewOpen && app.protectedSteamOnlineReview == null && !state.steamReplacementHistoryVisible && state.steamReplacementRecoveryReview == null && state.localSteamSources == null && state.nativeSteamCopy == null && !state.maintenanceVisible && state.syncReview == null && !state.searchVisible && connectionDialog == null && !groupDialog && !moveDialog && !attachmentRecoveryDialog && accountSecurityKind == null && !accountSecurityMenu
+    val noDialog = state.comparisonTarget == null && !historyReviewOpen && app.protectedSteamOnlineReview == null && !state.steamReplacementHistoryVisible && state.steamReplacementRecoveryReview == null && state.localSteamSources == null && state.nativeSteamCopy == null && !state.maintenanceVisible && state.syncReview == null && !state.searchVisible && connectionDialog == null && !groupDialog && !moveDialog && !attachmentRecoveryDialog && accountSecurityKind == null && !accountSecurityMenu
     val focused = LocalWindowInfo.current.isWindowFocused
     val resumed = LocalAppResumed.current
     DisposableEffect(state, state.page, state.activeKey, state.visible, editing, noDialog, state.bitwardenDetailId, focused, resumed) {
@@ -188,6 +188,9 @@ fun ProviderWorkspaceScreen(app: VaultAppState, modifier: Modifier = Modifier) {
                 enabled = !state.busy && !state.writeFrozen && !state.trash && state.keepassWorkspace?.writable == true,
                 modifier = Modifier.padding(horizontal = 12.dp).testTag("keepass-copy-steam-in")) {
                 Text(stringResource(Res.string.keepass_pc_copy_steam_in))
+            }
+            if (state.page == ProviderPage.KEEPASS && !editing) FlowRow {
+                KeePassComparisonAction(state); KeePassWorkspaceProperties(state)
             }
             if (state.page == ProviderPage.KEEPASS && !state.busy && !editing && state.localConnection != null) {
                 Row(Modifier.padding(horizontal = 12.dp)) {
@@ -465,9 +468,13 @@ private fun NativeEntryEditor(app: VaultAppState, onCancel: () -> Unit, onSaved:
     var favorite by rememberDesktopEditorValue("provider.favorite", baseline, app.desktopWorkspace.editorGeneration) { mutableStateOf(bw?.favorite ?: false) }
     var customFields by rememberDesktopEditorValue("provider.custom", baseline, app.desktopWorkspace.editorGeneration) { mutableStateOf(bw?.customFields.orEmpty()) }
     var uris by rememberDesktopEditorValue("provider.uris", baseline, app.desktopWorkspace.editorGeneration) { mutableStateOf(bw?.uris.orEmpty()) }
+    val originalOptions = kp?.options ?: NativeKeePassEntryOptions()
+    var options by rememberDesktopEditorValue("provider.keepass-options", baseline, app.desktopWorkspace.editorGeneration) { mutableStateOf(originalOptions) }
+    var tags by rememberDesktopEditorValue("provider.keepass-tags", baseline, app.desktopWorkspace.editorGeneration) { mutableStateOf(kp?.tags.orEmpty().joinToString("; ")) }
+    val tagValues = tags.split(';', ',').map { it.trim() }.filter(String::isNotEmpty).distinct()
     var newField by remember { mutableStateOf(false) }
     var pendingProtectedDraft by remember { mutableStateOf<BitwardenVaultCipherDraft?>(null) }
-    val dirty = title != (kp?.entry?.rawTitle ?: bw?.name.orEmpty()) || fields != initial || notes != bw?.notes.orEmpty() || itemType != (bw?.type ?: 1) || favorite != (bw?.favorite ?: false) || customFields != bw?.customFields.orEmpty() || uris != bw?.uris.orEmpty()
+    val dirty = options != originalOptions || tags != kp?.tags.orEmpty().joinToString("; ") || title != (kp?.entry?.rawTitle ?: bw?.name.orEmpty()) || fields != initial || notes != bw?.notes.orEmpty() || itemType != (bw?.type ?: 1) || favorite != (bw?.favorite ?: false) || customFields != bw?.customFields.orEmpty() || uris != bw?.uris.orEmpty()
     TrackDesktopEditorChanges("provider-native", dirty)
     val saveAllowed = !state.busy && !state.writeFrozen && title.isNotBlank() && (kp?.entry?.writable != false) && (bw == null || bw.editable || bw.protectedEditable)
     val save: () -> Unit = save@{
@@ -477,7 +484,9 @@ private fun NativeEntryEditor(app: VaultAppState, onCancel: () -> Unit, onSaved:
                 kp?.fields?.firstOrNull { it.name == name }?.protected ?: (name == "Password")) }.let {
                 if (it.any { field -> field.name == "Title" }) it else it + NativeKeePassField("Title", title, false)
             }
-            state.saveKeePass(identity, kp?.entry?.groupId ?: state.selectedGroup ?: state.keepassWorkspace!!.rootGroupId, NativeKeePassEntryPatch(patch, removedFieldNames = kp?.fields?.map { it.name }?.toSet().orEmpty() - fields.keys - "Title"), onSaved)
+            state.saveKeePass(identity, kp?.entry?.groupId ?: state.selectedGroup ?: state.keepassWorkspace!!.rootGroupId, NativeKeePassEntryPatch(patch, removedFieldNames = kp?.fields?.map { it.name }?.toSet().orEmpty() - fields.keys - "Title",
+                tags = tagValues.takeIf { tags != kp?.tags.orEmpty().joinToString("; ") }, options = options.takeIf { it != originalOptions },
+                expectedRevision = kp?.sourceRevision?.takeIf(String::isNotEmpty)), onSaved)
         } else {
             val draft = (bw?.draft() ?: BitwardenVaultCipherDraft(name = title, folderId = state.selectedGroup)).copy(name = title, notes = notes, values = fields, type = itemType, favorite = favorite,
                 customFields = customFields.takeIf { it != bw?.customFields.orEmpty() }, uris = uris.takeIf { it != bw?.uris.orEmpty() })
@@ -528,6 +537,7 @@ private fun NativeEntryEditor(app: VaultAppState, onCancel: () -> Unit, onSaved:
                     else ProviderInput(field.value, { value -> customFields = customFields.mapIndexed { i, old -> if (i == index) old.copy(value = value) else old } }, field.name, field.type == 1)
                 }
             }
+            if (state.page == ProviderPage.KEEPASS) KeePassEntryOptionsEditor(options, { options = it }, tags, { tags = it }, state.keepassWorkspace)
             TextButton(onClick = { newField = true }) { Text(stringResource(Res.string.providers_add_field)) }
             Text(stringResource(Res.string.providers_preserve_note), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
         }

@@ -36,6 +36,12 @@ data class NativeKeePassField(val name: String, val value: String, val protected
 data class NativeKeePassAttachment(val name: String, val hash: String)
 
 data class NativeKeePassAttachmentRead(val detail: NativeKeePassEntryDetail, val bytes: ByteArray)
+enum class NativeKeePassPolicy { INHERIT, ENABLED, DISABLED }
+data class NativeKeePassGroupOptions(val defaultSequence: String? = null,
+    val autoType: NativeKeePassPolicy = NativeKeePassPolicy.INHERIT, val searching: NativeKeePassPolicy = NativeKeePassPolicy.INHERIT,
+    val expires: Boolean = false, val expiryUtc: String? = null, val tags: List<String> = emptyList())
+data class NativeKeePassDatabaseOptions(val name: String = "", val description: String = "", val defaultUser: String = "",
+    val historyMaxItems: Int = -1, val historyMaxBytes: Int = -1, val recycleBinEnabled: Boolean = true)
 data class NativeKeePassGroup(
     val id: String,
     val parentId: String?,
@@ -43,6 +49,7 @@ data class NativeKeePassGroup(
     val notes: String,
     val recycled: Boolean,
     val writable: Boolean,
+    val options: NativeKeePassGroupOptions = NativeKeePassGroupOptions(),
 )
 data class NativeKeePassEntry(
     val id: String,
@@ -54,6 +61,7 @@ data class NativeKeePassEntry(
     val historyCount: Int,
     val writable: Boolean,
     val rawTitle: String = title,
+    val fillEligible: Boolean = false,
 )
 data class NativeKeePassEntryDetail(
     val entry: NativeKeePassEntry,
@@ -63,6 +71,7 @@ data class NativeKeePassEntryDetail(
     val expiresAtEpochMillis: Long?,
     val sourceRevision: String = "",
     val historyVersions: List<NativeKeePassHistoryVersion> = emptyList(),
+    val options: NativeKeePassEntryOptions = NativeKeePassEntryOptions(),
 )
 
 /** Original native indices are retained even when display order differs. */
@@ -79,6 +88,20 @@ data class NativeKeePassWorkspace(
     val revision: String,
     val writable: Boolean,
     val readOnlyReasons: Set<KeePassReadOnlyReason>,
+    val databaseOptions: NativeKeePassDatabaseOptions = NativeKeePassDatabaseOptions(),
+    val supportsGroupTags: Boolean = false,
+    val customIcons: Map<String, String> = emptyMap(),
+    val builtInIcons: List<String> = emptyList(),
+)
+
+data class NativeKeePassWindowRule(val window: String, val sequence: String)
+data class NativeKeePassAutoType(val enabled: Boolean = true, val useClipboard: Boolean = false,
+    val defaultSequence: String? = null, val rules: List<NativeKeePassWindowRule> = emptyList())
+data class NativeKeePassEntryOptions(
+    val overrideUrl: String = "", val foregroundColor: String? = null, val backgroundColor: String? = null,
+    val qualityCheck: Boolean = true, val expires: Boolean = false, val expiryUtc: String? = null,
+    val autoType: NativeKeePassAutoType? = null,
+    val iconName: String = "Key", val customIconId: String? = null,
 )
 
 /** Field updates are patches: unmentioned fields, protection and native metadata are retained. */
@@ -86,6 +109,8 @@ data class NativeKeePassEntryPatch(
     val fields: List<NativeKeePassField>,
     val removedFieldNames: Set<String> = emptySet(),
     val tags: List<String>? = null,
+    val options: NativeKeePassEntryOptions? = null,
+    val expectedRevision: String? = null,
 )
 
 interface NativeKeePassSession {
@@ -101,6 +126,10 @@ interface NativeKeePassSession {
         throw KeePassProviderException(KeePassFailureCode.INVALID_OPERATION)
     suspend fun createGroup(parentId: String, name: String, notes: String = ""): NativeKeePassWorkspace
     suspend fun updateGroup(id: String, name: String, notes: String): NativeKeePassWorkspace
+    suspend fun updateGroupOptions(id: String, name: String, notes: String, options: NativeKeePassGroupOptions,
+        revision: String): NativeKeePassWorkspace = throw KeePassProviderException(KeePassFailureCode.INVALID_OPERATION)
+    suspend fun updateDatabaseOptions(options: NativeKeePassDatabaseOptions, revision: String): NativeKeePassWorkspace =
+        throw KeePassProviderException(KeePassFailureCode.INVALID_OPERATION)
     suspend fun moveGroup(id: String, parentId: String): NativeKeePassWorkspace
     suspend fun createEntry(groupId: String, patch: NativeKeePassEntryPatch): NativeKeePassWorkspace
     /** One conditional save, with the attachment present from the first persisted version. */

@@ -1,5 +1,7 @@
 package com.monicapass.kmp.providers.keepass
 
+import app.keemobile.kotpass.constants.GroupOverride
+import app.keemobile.kotpass.constants.PredefinedIcon
 import app.keemobile.kotpass.cryptography.EncryptedValue
 import app.keemobile.kotpass.database.*
 import app.keemobile.kotpass.database.modifiers.binaries
@@ -36,6 +38,39 @@ class JvmNativeKeePassSession(private val source: KeePassSource) : NativeKeePass
         val db = decode(snapshot.bytes, translate { credentials.toNative() }, compatibility)
         if (!source.writable) compatibility.reasons += KeePassReadOnlyReason.SOURCE_READ_ONLY
         State(db, snapshot.bytes.copyOf(), snapshot.revision, compatibility.reasons.toSet())
+    }
+    internal suspend fun compare(revision: String, name: String, other: KeePassSource,
+        otherName: String, credentials: KdbxCredentials): NativeKeePassComparison = withContext(Dispatchers.IO) {
+        val token = generation.get()
+        val call = currentCoroutineContext()
+        val guard = { checkGeneration(token) }
+        val active = { call.ensureActive(); guard() }
+        val left = mutex.withLock {
+            val opened = state ?: failure(KeePassFailureCode.LOCKED)
+            validateSource(opened, revision, active)
+            if (opened.reasons.any { it != KeePassReadOnlyReason.SOURCE_READ_ONLY }) failure(KeePassFailureCode.READ_ONLY)
+            opened
+        }
+        val snapshot = other.read()
+        try {
+            val rightRevision = snapshot.revision
+            val rightHash = MessageDigest.getInstance("SHA-256").digest(snapshot.bytes)
+            val leftDb = translate { KdbxDatabaseCompare.decode(left.bytes, left.db.credentials, active) }
+            active()
+            val rightDb = translate { KdbxDatabaseCompare.decode(snapshot.bytes, credentials.toNative(), active) }
+            val validate: suspend () -> Unit = {
+                guard()
+                validateRevision(revision)
+                val latest = other.read()
+                try {
+                    if (latest.revision != rightRevision || !rightHash.contentEquals(MessageDigest.getInstance("SHA-256").digest(latest.bytes)))
+                        failure(KeePassFailureCode.CONFLICT)
+                } finally { latest.bytes.fill(0) }
+                guard()
+            }
+            validate()
+            KdbxDatabaseCompare.open(name, otherName, leftDb, rightDb, validate, guard).also { active() }
+        } finally { snapshot.bytes.fill(0) }
     }
     override suspend fun create(name: String, credentials: KdbxCredentials): NativeKeePassWorkspace = initialize { guard ->
         if (!source.writable) failure(KeePassFailureCode.READ_ONLY)
@@ -170,8 +205,54 @@ class JvmNativeKeePassSession(private val source: KeePassSource) : NativeKeePass
         findGroup(db.content.group, uuid(id))
         db.withRoot(changeGroup(db.content.group, uuid(id)) { it.copy(name = name, notes = notes, times = touch(it.times)) })
     }
+    override suspend fun updateGroupOptions(id: String, name: String, notes: String, options: NativeKeePassGroupOptions,
+        revision: String) = mutate(revision) { db ->
+        validateName(name); require(notes.length <= 1_000_000 && options.defaultSequence.orEmpty().length <= 65536)
+        require(options.tags.none { it.isBlank() || it.length > 4096 || ',' in it || ';' in it })
+        requireActiveGroup(db, uuid(id))
+        val original = findGroup(db.content.group, uuid(id))
+        require(db.header.version.isAtLeast(4, 1) || options.tags == original.tags)
+        if (name == original.name && notes == original.notes && options == original.options()) return@mutate db
+        val fresh = touch(original.times)
+        val time = if (options.expires == (original.times?.expires ?: false) && options.expiryUtc == original.times?.expiryTime?.toString()) fresh else {
+            val expiry = options.expiryUtc?.takeIf { it.isNotBlank() }?.let(Instant::parse)
+            require(!options.expires || expiry != null)
+            fresh.copy(expires = options.expires, expiryTime = expiry)
+        }
+        db.withRoot(changeGroup(db.content.group, uuid(id)) { it.copy(name = name, notes = notes, times = time,
+            defaultAutoTypeSequence = options.defaultSequence, enableAutoType = options.autoType.native(),
+            enableSearching = options.searching.native(), tags = options.tags) })
+    }
+    override suspend fun updateDatabaseOptions(options: NativeKeePassDatabaseOptions, revision: String) = mutate(revision) { db ->
+        val old = db.content.meta
+        require(options.name.length <= 4096 && options.defaultUser.length <= 65536 && options.description.length <= 1_000_000)
+        require(options.historyMaxItems >= -1 && options.historyMaxBytes >= -1)
+        if (old.options() == options) return@mutate db
+        val changed = now()
+        val meta = old.copy(name = options.name, description = options.description, defaultUser = options.defaultUser,
+            nameChanged = if (old.name != options.name) changed else old.nameChanged,
+            descriptionChanged = if (old.description != options.description) changed else old.descriptionChanged,
+            defaultUserChanged = if (old.defaultUser != options.defaultUser) changed else old.defaultUserChanged,
+            recycleBinEnabled = options.recycleBinEnabled,
+            recycleBinChanged = if (old.recycleBinEnabled != options.recycleBinEnabled) changed else old.recycleBinChanged,
+            historyMaxItems = options.historyMaxItems, historyMaxSize = options.historyMaxBytes,
+            settingsChanged = if (db.header.version.isAtLeast(4, 0)) changed else old.settingsChanged)
+        db.withContent(db.content.copy(meta = meta))
+    }
+    private fun GroupOverride.presentation() = when (this) {
+        GroupOverride.Inherit -> NativeKeePassPolicy.INHERIT; GroupOverride.Enabled -> NativeKeePassPolicy.ENABLED
+        GroupOverride.Disabled -> NativeKeePassPolicy.DISABLED
+    }
+    private fun NativeKeePassPolicy.native() = when (this) {
+        NativeKeePassPolicy.INHERIT -> GroupOverride.Inherit; NativeKeePassPolicy.ENABLED -> GroupOverride.Enabled
+        NativeKeePassPolicy.DISABLED -> GroupOverride.Disabled
+    }
+    private fun Group.options() = NativeKeePassGroupOptions(defaultAutoTypeSequence,
+        enableAutoType.presentation(), enableSearching.presentation(), times?.expires ?: false, times?.expiryTime?.toString(), tags)
+    private fun Meta.options() = NativeKeePassDatabaseOptions(name, description, defaultUser, historyMaxItems, historyMaxSize, recycleBinEnabled)
+
     override suspend fun moveGroup(id: String, parentId: String) = mutate { db -> moveGroup(db, uuid(id), uuid(parentId), false) }
-    override suspend fun createEntry(groupId: String, patch: NativeKeePassEntryPatch) = mutate { db ->
+    override suspend fun createEntry(groupId: String, patch: NativeKeePassEntryPatch) = mutate(patch.expectedRevision) { db ->
         val target = uuid(groupId)
         findGroup(db.content.group, target)
         requireActiveGroup(db, target)
@@ -239,7 +320,7 @@ class JvmNativeKeePassSession(private val source: KeePassSource) : NativeKeePass
             }
         } } finally { copy.fill(0) }
     }
-    override suspend fun updateEntry(id: String, patch: NativeKeePassEntryPatch) = mutate { db ->
+    override suspend fun updateEntry(id: String, patch: NativeKeePassEntryPatch) = mutate(patch.expectedRevision) { db ->
         changeEntry(db, uuid(id)) { entry -> editHistory(db, entry, applyPatch(entry, patch, db.content.meta)) }
     }
     override suspend fun moveEntry(id: String, groupId: String) = mutate { db -> moveEntry(db, uuid(id), uuid(groupId), false) }
@@ -324,14 +405,26 @@ class JvmNativeKeePassSession(private val source: KeePassSource) : NativeKeePass
         val writable = current.reasons.isEmpty() && source.writable
         val groups = mutableListOf<NativeKeePassGroup>()
         val entries = mutableListOf<NativeKeePassEntry>()
-        fun walk(group: Group, parent: UUID?, deleted: Boolean) {
+        fun walk(group: Group, parent: UUID?, deleted: Boolean, allowFill: Boolean) {
             val recycled = deleted || group.uuid == db.content.meta.recycleBinUuid
-            groups += NativeKeePassGroup(group.uuid.toString(), parent?.toString(), group.name, group.notes, recycled, writable)
-            entries += group.entries.map { summary(it, group, recycled, writable, projection) }
-            group.groups.forEach { walk(it, group.uuid, recycled) }
+            groups += NativeKeePassGroup(group.uuid.toString(), parent?.toString(), group.name, group.notes, recycled, writable, group.options())
+            val groupFill = allowFill && !recycled && group.times?.expires != true && group.enableAutoType != app.keemobile.kotpass.constants.GroupOverride.Disabled &&
+                group.enableSearching != app.keemobile.kotpass.constants.GroupOverride.Disabled && group.defaultAutoTypeSequence.isNullOrBlank()
+            entries += group.entries.map { entry ->
+                val policy = entry.autoType
+                val plain = listOf("Title","UserName","URL").none { field ->
+                    KeePassFieldReferenceResolver.getRawFieldValue(entry,field).contains("{REF:", ignoreCase = true)
+                }
+                summary(entry, group, recycled, writable, projection).copy(fillEligible = groupFill && plain && entry.overrideUrl.isBlank() &&
+                    entry.times?.expires != true && (policy == null || policy.enabled && policy.defaultSequence.isNullOrBlank() &&
+                    policy.items.isEmpty() && policy.obfuscation == app.keemobile.kotpass.constants.AutoTypeObfuscation.None))
+            }
+            group.groups.forEach { walk(it, group.uuid, recycled, groupFill) }
         }
-        walk(db.content.group, null, false)
-        return NativeKeePassWorkspace(db.content.meta.name, db.content.group.uuid.toString(), groups, entries, current.revision, writable, current.reasons)
+        walk(db.content.group, null, false, current.reasons.all { it == KeePassReadOnlyReason.SOURCE_READ_ONLY })
+        return NativeKeePassWorkspace(db.content.meta.name, db.content.group.uuid.toString(), groups, entries, current.revision, writable, current.reasons,
+            db.content.meta.options(), db.header.version.isAtLeast(4, 1),
+            db.content.meta.customIcons.mapKeys { it.key.toString() }.mapValues { (id, icon) -> icon.name?.takeIf(String::isNotBlank) ?: id }, PredefinedIcon.entries.map { it.name })
     }
     private fun summary(entry: Entry, group: Group, recycled: Boolean, writable: Boolean,
         projection: NativeKeePassFieldProjection) = NativeKeePassEntry(
@@ -351,6 +444,7 @@ class JvmNativeKeePassSession(private val source: KeePassSource) : NativeKeePass
                 NativeKeePassHistoryVersion(index, projection.value(version, "Title"),
                     version.times?.lastModificationTime?.toEpochMilli(), version.fields.size)
             },
+            selected.options(),
         )
     }
     private fun uuid(value: String) = try { UUID.fromString(value) } catch (_: Exception) { failure(KeePassFailureCode.INVALID_OPERATION) }
@@ -358,6 +452,11 @@ class JvmNativeKeePassSession(private val source: KeePassSource) : NativeKeePass
     private fun now() = Instant.now().truncatedTo(ChronoUnit.SECONDS)
     private fun times() = TimeData.create().let { it.copy(creationTime = now(), lastAccessTime = now(), lastModificationTime = now(), locationChanged = now()) }
     private fun touch(times: TimeData?) = times?.copy(lastModificationTime = now()) ?: times()
+    private fun Entry.options() = NativeKeePassEntryOptions(overrideUrl, foregroundColor, backgroundColor,
+        qualityCheck, times?.expires ?: false, times?.expiryTime?.toString(), autoType?.let { a ->
+            NativeKeePassAutoType(a.enabled, a.obfuscation == app.keemobile.kotpass.constants.AutoTypeObfuscation.UseClipboard,
+                a.defaultSequence, a.items.map { NativeKeePassWindowRule(it.window, it.keystrokeSequence) })
+        }, icon.name, customIconUuid?.toString())
     private fun applyPatch(entry: Entry, patch: NativeKeePassEntryPatch, meta: Meta): Entry {
         if (patch.fields.map { it.name }.distinct().size != patch.fields.size || patch.fields.any { it.name in patch.removedFieldNames }) failure(KeePassFailureCode.INVALID_OPERATION)
         var fields = entry.fields.toMap() - patch.removedFieldNames
@@ -368,7 +467,30 @@ class JvmNativeKeePassSession(private val source: KeePassSource) : NativeKeePass
             fields = fields + (field.name to if (protected) EntryValue.Encrypted(EncryptedValue.fromString(field.value)) else EntryValue.Plain(field.value))
         }
         if (patch.tags?.any { it.length > 4096 || ',' in it || ';' in it } == true) failure(KeePassFailureCode.INVALID_OPERATION)
-        return entry.copy(fields = EntryFields(fields), tags = patch.tags ?: entry.tags)
+        val changed = entry.copy(fields = EntryFields(fields), tags = patch.tags ?: entry.tags)
+        val options = patch.options ?: return changed
+        val oldOptions = entry.options()
+        if (options == oldOptions) return changed
+        require(options.overrideUrl.length <= 65536)
+        for ((color, old) in listOf(options.foregroundColor to oldOptions.foregroundColor, options.backgroundColor to oldOptions.backgroundColor))
+            require(color == old || color.isNullOrEmpty() || Regex("#[0-9a-fA-F]{6}").matches(color))
+        val time = if (options.expires == oldOptions.expires && options.expiryUtc == oldOptions.expiryUtc) entry.times else {
+            val expiry = options.expiryUtc?.takeIf { it.isNotBlank() }?.let(Instant::parse)
+            require(!options.expires || expiry != null)
+            (entry.times ?: times()).copy(expires = options.expires, expiryTime = expiry)
+        }
+        val autoType = if (options.autoType == oldOptions.autoType) entry.autoType else options.autoType?.let { a ->
+            require(a.rules.size <= 512 && a.defaultSequence.orEmpty().length <= 65536)
+            require(a.rules.all { it.window.length <= 8192 && it.sequence.length <= 65536 })
+            AutoTypeData(a.enabled, if (a.useClipboard) app.keemobile.kotpass.constants.AutoTypeObfuscation.UseClipboard
+                else app.keemobile.kotpass.constants.AutoTypeObfuscation.None,
+                a.defaultSequence, a.rules.map { AutoTypeItem(it.window, it.sequence) })
+        }
+        val icon = PredefinedIcon.entries.singleOrNull { it.name == options.iconName } ?: failure(KeePassFailureCode.INVALID_OPERATION)
+        val customIcon = options.customIconId?.let { uuid(it) }
+        require(customIcon == null || customIcon in meta.customIcons)
+        return changed.copy(icon = icon, customIconUuid = customIcon, overrideUrl = options.overrideUrl, foregroundColor = options.foregroundColor,
+            backgroundColor = options.backgroundColor, qualityCheck = options.qualityCheck, times = time, autoType = autoType)
     }
     private fun editHistory(db: KeePassDatabase, old: Entry, updated: Entry) = historyPolicy.edit(old, db.content.meta, db.binaries) { updated }
     private fun historical(entry: Entry, index: Int?) = if (index == null) entry else entry.history.getOrNull(index) ?: failure(KeePassFailureCode.NOT_FOUND)

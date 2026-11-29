@@ -454,7 +454,7 @@ class ProviderWorkspaceState(
     fun hide() {
         cloud.hide()
         if (protectedSteamReadPending) cancelProtectedOperation()
-        if (!busy || job?.isActive != true && nativeSteamWriteOwner?.job?.isActive != true) { closeSteamCopy(); clearMaintenance(); clearSearch(); stopBitwardenPageRefresh(); cancelProtectedOperation(); visible = false }
+        if (!busy || job?.isActive != true && nativeSteamWriteOwner?.job?.isActive != true) { closeKeePassComparison(); closeSteamCopy(); clearMaintenance(); clearSearch(); stopBitwardenPageRefresh(); cancelProtectedOperation(); visible = false }
     }
     fun home() {
         if (busy) return
@@ -525,6 +525,7 @@ class ProviderWorkspaceState(
     }
 
     private fun resetViews() {
+        closeKeePassComparison()
         steamReplacementHistoryReview = null; steamReplacementHistoryVisible = false
         steamReplacementRecoveryReview = null
         closeSteamCopy()
@@ -741,6 +742,73 @@ class ProviderWorkspaceState(
     private suspend fun pendingDav(value: PendingWebDavWrite, token: Long) {
         check(token)
         persist(connections.copy(pendingWrites = connections.pendingWrites + activeKey, pendingWebDavWrites = connections.pendingWebDavWrites + (activeKey to value)), token)
+    }
+
+    private var comparison: NativeKeePassComparison? = null
+    private var comparisonSource: LocalKeePassSelection? = null
+    private var comparisonOwner = 0L
+    internal var comparisonTarget by mutableStateOf<String?>(null)
+        private set
+    internal var comparisonPlan by mutableStateOf<ComparePlan?>(null)
+        private set
+
+    internal fun closeKeePassComparison() {
+        comparisonOwner++
+        comparison?.close(); comparison = null
+        comparisonSource = null; comparisonTarget = null; comparisonPlan = null
+    }
+
+    internal fun chooseKeePassComparison() {
+        val current = keepass ?: return
+        if (busy || writeFrozen || !local.available) return
+        closeKeePassComparison()
+        val owner = comparisonOwner
+        run { token ->
+            val other = local.choose(false) ?: return@run
+            check(token)
+            if (owner != comparisonOwner || keepass !== current) return@run
+            require(other.location != localSelection?.location)
+            comparisonSource = other
+            comparisonTarget = other.name
+        }
+    }
+
+    internal fun reviewKeePassComparison(password: String, keyFile: ByteArray?) {
+        val current = keepass ?: return
+        val revision = keepassWorkspace?.revision ?: return
+        val other = comparisonSource ?: return
+        val owner = comparisonOwner
+        run { token ->
+            try {
+                val result = compareNativeKeePass(current, revision, activeName, other.source, other.name,
+                    KdbxCredentials(password.takeUnless { it.isEmpty() && keyFile != null }, keyFile))
+                try {
+                    check(token)
+                    if (owner != comparisonOwner || current !== keepass) throw CancellationException("Comparison closed")
+                    comparison = result; comparisonPlan = result.plan
+                } catch (failure: Throwable) { result.close(); throw failure }
+            } finally { keyFile?.fill(0) }
+        }
+    }
+
+    internal fun writeKeePassComparison(choices: Map<String, CompareChoice>, password: String) {
+        val reviewed = comparison ?: return
+        val other = comparisonSource ?: return
+        val owner = comparisonOwner
+        if (busy || writeFrozen) return
+        run { token ->
+            val target = local.choose(true) ?: return@run
+            check(token)
+            if (owner != comparisonOwner || reviewed !== comparison) return@run
+            require(target.location != other.location && target.location != localSelection?.location)
+            reviewed.writeResult(target.source, choices, password)
+            check(token)
+            if (owner != comparisonOwner) return@run
+            closeKeePassComparison()
+            val name = if (target.location.startsWith("monica-kdbx:")) "merged.kdbx" else target.name
+            openLocal(target.copy(name = name), false, name, KdbxCredentials(password), token)
+            message = true
+        }
     }
 
     fun chooseKeePass(create: Boolean, name: String, password: String, keyFile: ByteArray? = null) {

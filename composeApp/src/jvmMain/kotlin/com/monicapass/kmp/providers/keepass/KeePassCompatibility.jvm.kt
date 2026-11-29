@@ -223,6 +223,20 @@ internal class NativeKeePassXmlParser(val reasons: MutableSet<KeePassReadOnlyRea
         entries = group.entries.zip(node.nodes().filter { it.nodeName == "Entry" }) { e, n -> restoreTags(e, n) },
     )
     private fun restoreTags(entry: Entry, node: Node): Entry = entry.copy(
+        autoType = entry.autoType?.let { data ->
+            val raw = node.firstOrNull("AutoType") ?: return@let data
+            val associations = raw.nodes().filter { it.nodeName == "Association" }.mapNotNull { association ->
+                val window = association.firstOrNull("Window")
+                val sequence = association.firstOrNull("KeystrokeSequence")
+                if (window == null || sequence == null) {
+                    reasons += KeePassReadOnlyReason.UNSUPPORTED_XML
+                    null
+                } else AutoTypeItem(window.textValue(), sequence.textValue())
+            }
+            if (raw.firstOrNull("DataTransferObfuscation")?.textValue()?.let { it !in setOf("0", "1") } == true)
+                reasons += KeePassReadOnlyReason.UNSUPPORTED_XML
+            data.copy(items = associations)
+        },
         tags = node.tags(), history = entry.history.zip(node.firstOrNull("History")?.nodes().orEmpty()) { e, n -> restoreTags(e, n) },
     )
     private fun auditOldVersion(node: Node) {
