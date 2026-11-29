@@ -79,6 +79,14 @@ class LocalNavigationPolicyTest {
             LocalNavigationPolicy.restoreDestinations(listOf(VaultDestination.PASSKEY), 2))
     }
 
+    @Test fun upgradeKeepsDockEditingOrderAlignedWithTheVisibleDock() {
+        val old = listOf(VaultDestination.NOTES, VaultDestination.AUTHENTICATOR, VaultDestination.WALLET)
+        val visible = LocalNavigationPolicy.restoreDestinations(old, 2).filterNot { it == VaultDestination.SETTINGS }
+        val editable = LocalNavigationPolicy.restoreDestinationOrder(old, 2)
+        assertEquals(visible, editable.filter { it in visible })
+        assertEquals(editable.reversed(), LocalNavigationPolicy.restoreDestinationOrder(editable.reversed(), 3))
+    }
+
     @Test
     fun oldDeepLinksFallBackToTheLocalPasswordList() {
         assertFalse(ProductCapabilities.LocalOnly.supports(ProductFeature.BITWARDEN_SEND))

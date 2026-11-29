@@ -1435,6 +1435,15 @@ fun PasskeyVaultScreen(
     modifier: Modifier = Modifier,
     sectionHeader: @Composable () -> Unit = {},
 ) {
+    var showPhysicalKey by remember { mutableStateOf(false) }
+    val resumed = com.monicapass.kmp.ui.platform.LocalAppResumed.current
+    val session = remember { state.desktopSessionVersion }
+    if (showPhysicalKey) {
+        com.monicapass.kmp.passkey.PhysicalKeyPage(
+            isCurrent = { resumed && state.isUnlocked && state.desktopSessionVersion == session && state.currentDestination == VaultDestination.PASSKEY },
+            onBack = { showPhysicalKey = false })
+        return
+    }
     var selectedCategoryId by remember { mutableStateOf<String?>(null) }
     val topBarTitle = state.categoryRecords.firstOrNull { it.id == selectedCategoryId }?.name ?: stringResource(Res.string.nav_passkey)
     val detailItem = state.passkeyDetailItemId?.let { id -> state.passkeys.firstOrNull { it.id == id } }
@@ -1455,6 +1464,9 @@ fun PasskeyVaultScreen(
                 title = topBarTitle,
         searchHint = stringResource(Res.string.kmp_search_passkeys),
                 actions = {
+                    IconButton(onClick = { showPhysicalKey = true }, modifier = Modifier.testTag("passkey_physical_key")) {
+                        Icon(MonicaIcons.Navigation.passkey, stringResource(Res.string.hardware_key_title))
+                    }
                     SecondaryCategoryAction(
                         categories = state.categoryRecords,
                         selectedCategoryId = selectedCategoryId,

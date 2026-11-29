@@ -4056,7 +4056,7 @@ class VaultAppState(
         }.filterNot { it == VaultDestination.SETTINGS }.distinct()
         visibleDestinations = navigationPolicy.restoreDestinations(restored, preferences.defaultsVersion)
         val fullOrder = preferences.navigationDestinationOrder.mapNotNull { name -> runCatching { VaultDestination.valueOf(name) }.getOrNull() }
-        navigationDestinationOrder = navigationPolicy.normalizeDestinationOrder(fullOrder.ifEmpty { restored })
+        navigationDestinationOrder = navigationPolicy.restoreDestinationOrder(fullOrder.ifEmpty { restored }, preferences.defaultsVersion)
         autoHideBottomNavWhenSingleTab = preferences.autoHideBottomNavWhenSingleTab
         walletStacks = preferences.walletStacks
         noteTileOrder = preferences.noteTileOrder

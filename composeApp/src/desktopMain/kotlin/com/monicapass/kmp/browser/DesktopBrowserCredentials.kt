@@ -1,6 +1,14 @@
 package com.monicapass.kmp.browser
 
-import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.*
+import androidx.compose.foundation.layout.*
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.unit.dp
+import com.monicapass.kmp.passkey.hardware.WindowsPhysicalPasskey
+import com.sun.jna.Native
+import com.sun.jna.platform.win32.WinDef.HWND
+import monica_kmp.composeapp.generated.resources.*
+import org.jetbrains.compose.resources.stringResource
 import androidx.compose.runtime.*
 import androidx.compose.ui.awt.ComposePanel
 import androidx.compose.ui.graphics.toArgb
@@ -34,6 +42,7 @@ internal class DesktopBrowserCredentials(
         val live = AtomicBoolean(true)
         var controller: AutoCloseable? = null
         var dialog: JDialog? = null
+        @Volatile var nativeCeremony = false
     }
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
     private val engine = PortablePasskeyEngine(vault)
@@ -112,7 +121,7 @@ internal class DesktopBrowserCredentials(
         }
         request.dialog = dialog
         val abort = { cancel(request) }
-        val passkey = decoded?.let {
+        fun softwareController() = decoded?.let {
             CredentialConfirmationController(engine, vault, scope, it.requestJson, it.kind,
                 VerifiedPasskeyCaller("${request.peer.id}:${request.document.documentId}", request.document.origin) { current(request) },
                 { response -> publish(request, BrowserNativeProtocol.json.parseToJsonElement(response.json).jsonObject) },
@@ -120,7 +129,7 @@ internal class DesktopBrowserCredentials(
         }
         val fill = if (decoded == null) BrowserPasswordConfirmation(vault, scope, request.document,
             { current(request) }, { publish(request, it) }, abort, localDevelopment) else null
-        request.controller = passkey ?: fill
+        request.controller = fill
         val panel = ComposePanel()
         panel.setContent {
             val app = state()
@@ -136,7 +145,54 @@ internal class DesktopBrowserCredentials(
                             applyDesktopWindowAppearance(dialog, color.toArgb(), textColor.toArgb(), color.luminance() < 0.5f)
                             setPlatformScreenCaptureProtection(dialog, !vault.isUnlocked || (app?.screenshotProtectionEnabled ?: true))
                         }
-                        if (passkey != null) CredentialConfirmation(passkey, abort) { cancel(request); openMain() }
+                        if (decoded != null) {
+                            var choice by remember { mutableStateOf(0) }
+                            var passkey by remember { mutableStateOf<CredentialConfirmationController?>(null) }
+                            var failed by remember { mutableStateOf(false) }
+                            val uiScope = rememberCoroutineScope()
+                            val registration = remember(decoded) { if (decoded.kind == PasskeyOperationKind.CREATE)
+                                PasskeyWebAuthn.parseRegistration(decoded.requestJson) else null }
+                            when (choice) {
+                                0 -> PasskeyTargetPicker(decoded.site, registration?.userName.orEmpty(), registration != null,
+                                    softwareAllowed = registration?.authenticatorAttachment != "cross-platform",
+                                    hardwareAllowed = WindowsPhysicalPasskey.available && registration?.authenticatorAttachment != "platform",
+                                    onSoftware = {
+                                        if (current(request) && vault.isUnlocked) {
+                                            passkey = softwareController(); request.controller = passkey; choice = 1
+                                        } else abort()
+                                    }, onHardware = {
+                                        if (!current(request) || !vault.isUnlocked) abort()
+                                        else {
+                                            choice = 2
+                                            uiScope.launch {
+                                                var ceremony: WindowsPhysicalPasskey? = null
+                                                try {
+                                                    val caller = VerifiedPasskeyCaller("${request.peer.id}:${request.document.documentId}",
+                                                        request.document.origin) { current(request) && vault.isUnlocked }
+                                                    ceremony = WindowsPhysicalPasskey(decoded.requestJson, decoded.kind, caller,
+                                                        HWND(Native.getComponentPointer(dialog)), localDevelopment)
+                                                    request.controller = ceremony
+                                                    request.nativeCeremony = true
+                                                    val response = withContext(Dispatchers.IO) { ceremony.execute() }
+                                                    publish(request, BrowserNativeProtocol.json.parseToJsonElement(response).jsonObject)
+                                                } catch (cancelled: CancellationException) { throw cancelled }
+                                                catch (_: Exception) { failed = true }
+                                                finally {
+                                                    request.nativeCeremony = false
+                                                    ceremony?.close()
+                                                }
+                                            }
+                                        }
+                                    }, onCancel = abort)
+                                1 -> passkey?.let { CredentialConfirmation(it, abort) { cancel(request); openMain() } }
+                                else -> Column(Modifier.fillMaxSize().padding(24.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
+                                    Text(decoded.site.rpId, style = MaterialTheme.typography.headlineSmall)
+                                    if (!failed) LinearProgressIndicator(Modifier.fillMaxWidth())
+                                    Text(stringResource(if (failed) Res.string.hardware_key_failed else Res.string.hardware_key_wait))
+                                    TextButton(onClick = abort) { Text(stringResource(Res.string.cancel)) }
+                                }
+                            }
+                        }
                         else if (fill != null) {
                             val view by fill.view.collectAsState()
                             LaunchedEffect(fill) { fill.start(); while (isActive) { fill.refresh(); delay(250) } }
@@ -155,7 +211,7 @@ internal class DesktopBrowserCredentials(
         dialog.setLocationRelativeTo(owner)
         dialog.addWindowListener(object : WindowAdapter() { override fun windowClosing(event: WindowEvent) { cancel(request) } })
         dialog.addWindowFocusListener(object : WindowAdapter() { override fun windowLostFocus(event: WindowEvent) {
-            if (event.oppositeWindow != owner && event.oppositeWindow?.owner != dialog) cancel(request)
+            if (!request.nativeCeremony && event.oppositeWindow != owner && event.oppositeWindow?.owner != dialog) cancel(request)
         } })
         if (current(request)) { dialog.isVisible = true; dialog.requestFocus() } else complete(request)
         scope.launch { delay(decoded?.timeoutMillis ?: 120_000); cancel(request) }

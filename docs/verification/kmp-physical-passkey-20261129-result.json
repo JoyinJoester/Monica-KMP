@@ -1,0 +1,148 @@
+{
+  "stageOneCommit": "381d7ae7b731a280bfc0907696387644e8103e0e",
+  "uniqueTestMethods": 85,
+  "finalHardwareMethods": 76,
+  "finalNavigationMethods": 21,
+  "failures": 0,
+  "errors": 0,
+  "skipped": 0,
+  "hardwareBuildSeconds": 360.96489669999573,
+  "navigationBuildSeconds": 675.455965799978,
+  "androidKotlinCompilation": true,
+  "windowsDistributable": true,
+  "packagedJarSha256": "be11158eee8b9ceb66dff4b4e5c0b57fbad481db95341cc651138634596dd650",
+  "executableSha256": "d5fa1043b7a0f9477801b19e3306690bb3cf3beefc755dcb7dd736b2032c105f",
+  "runtimeModules": [
+    "java.base@17.0.1",
+    "java.datatransfer@17.0.1",
+    "java.desktop@17.0.1",
+    "java.logging@17.0.1",
+    "java.prefs@17.0.1",
+    "java.smartcardio@17.0.1",
+    "java.xml@17.0.1",
+    "jdk.crypto.ec@17.0.1",
+    "jdk.httpserver@17.0.1"
+  ],
+  "sourceFileCount": 62,
+  "sourceHashesUnchanged": false,
+  "referenceAndroidFilesUnchanged": 21,
+  "localizationBaseKeys": 5657,
+  "nativeProbe": {
+    "windowsWebAuthnAvailable": true,
+    "fidoHidDevices": 0,
+    "ceremonyStarted": false
+  },
+  "scope": "Windows physical-key website ceremonies, shared USB/NFC manager, KMP Android compile. Existing disabled Android provider unchanged.",
+  "limitations": [
+    "No physical security key or NFC reader tested",
+    "No real website registration or Windows native security ceremony tested",
+    "No Android device test",
+    "No user vault changed"
+  ],
+  "suites": [
+    {
+      "name": "com.monicapass.kmp.browser.BrowserNativeTransportTest",
+      "tests": "4",
+      "failures": "0",
+      "errors": "0",
+      "skipped": "0",
+      "time": "0.372"
+    },
+    {
+      "name": "com.monicapass.kmp.passkey.BrowserCredentialRequestTest",
+      "tests": "8",
+      "failures": "0",
+      "errors": "0",
+      "skipped": "0",
+      "time": "0.052"
+    },
+    {
+      "name": "com.monicapass.kmp.passkey.CredentialConfirmationControllerTest",
+      "tests": "11",
+      "failures": "0",
+      "errors": "0",
+      "skipped": "0",
+      "time": "0.725"
+    },
+    {
+      "name": "com.monicapass.kmp.passkey.hardware.HardwareKeyControllerTest",
+      "tests": "2",
+      "failures": "0",
+      "errors": "0",
+      "skipped": "0",
+      "time": "0.125"
+    },
+    {
+      "name": "com.monicapass.kmp.passkey.hardware.HardwareProtocolTest",
+      "tests": "12",
+      "failures": "0",
+      "errors": "0",
+      "skipped": "0",
+      "time": "0.309"
+    },
+    {
+      "name": "com.monicapass.kmp.passkey.hardware.HardwareTransportTest",
+      "tests": "7",
+      "failures": "0",
+      "errors": "0",
+      "skipped": "0",
+      "time": "0.164"
+    },
+    {
+      "name": "com.monicapass.kmp.passkey.hardware.PasskeyTargetPickerTest",
+      "tests": "2",
+      "failures": "0",
+      "errors": "0",
+      "skipped": "0",
+      "time": "1.308"
+    },
+    {
+      "name": "com.monicapass.kmp.passkey.hardware.WindowsPhysicalCeremonyTest",
+      "tests": "4",
+      "failures": "0",
+      "errors": "0",
+      "skipped": "0",
+      "time": "0.249"
+    },
+    {
+      "name": "com.monicapass.kmp.passkey.hardware.WindowsPhysicalPasskeyTest",
+      "tests": "3",
+      "failures": "0",
+      "errors": "0",
+      "skipped": "0",
+      "time": "0.12"
+    },
+    {
+      "name": "com.monicapass.kmp.passkey.PasskeyRequestContractTest",
+      "tests": "11",
+      "failures": "0",
+      "errors": "0",
+      "skipped": "0",
+      "time": "0.039"
+    },
+    {
+      "name": "com.monicapass.kmp.ui.desktop.DesktopDockInteractionTest",
+      "tests": "12",
+      "failures": "0",
+      "errors": "0",
+      "skipped": "0",
+      "time": "15.61"
+    },
+    {
+      "name": "com.monicapass.kmp.presentation.LocalNavigationPolicyTest",
+      "tests": "9",
+      "failures": "0",
+      "errors": "0",
+      "skipped": "0",
+      "time": "0.046"
+    }
+  ],
+  "postValidationWhitespaceOnly": [
+    {
+      "file": "composeApp/src/jvmMain/kotlin/com/monicapass/kmp/passkey/hardware/NfcApdu.kt",
+      "beforeSha256": "2ad1b49ec87edbc56c9ee94499accdbf9e43683b81bbd3ce7fe4440954feec62",
+      "afterSha256": "1c64b29e95d3c01b185dc964c591fe622c77bdfdb113849e13aa147e9f3595d1",
+      "change": "Removed one trailing blank line; no Kotlin tokens changed."
+    }
+  ]
+}

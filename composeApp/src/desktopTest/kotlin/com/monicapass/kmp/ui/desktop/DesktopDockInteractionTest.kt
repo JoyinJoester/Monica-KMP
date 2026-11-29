@@ -35,6 +35,19 @@ import kotlin.test.*
 
 @OptIn(ExperimentalTestApi::class)
 class DesktopDockInteractionTest {
+    @Test fun physicalKeyPageOpensFromPasskeysAndReturnsWithoutLeavingItsDock() = withDock(fullScreen = true) { state, _, _ ->
+        onNodeWithTag("dock_item_PASSKEY").performClick()
+        onNodeWithTag("passkey_physical_key").performClick()
+        onNodeWithTag("physical_key_page").assertIsDisplayed()
+        onNodeWithText("Find USB key").assertIsDisplayed()
+        onNodeWithText("NFC").assertIsDisplayed()
+        capture("physical-key-manager")
+        onNodeWithContentDescription("Back").performClick()
+        onNodeWithTag("passkey_page").assertIsDisplayed()
+        assertEquals(VaultDestination.PASSKEY, state.currentDestination)
+        onNodeWithTag("dock_icon_PASSKEY").assertIsSelected()
+    }
+
     @Test fun passkeyIsAnIndependentPageAndCanBeHiddenAcrossReopen() = withDock(fullScreen = true) { state, fixture, _ ->
         onNodeWithTag("dock_item_PASSKEY").performClick()
         waitUntil { state.currentDestination == VaultDestination.PASSKEY }
@@ -278,8 +291,8 @@ class DesktopDockInteractionTest {
             val prefs = reader.getUiPreferences()
             assertEquals(state.visibleDestinations, state.navigationPolicy.restoreDestinations(
                 prefs.destinationOrder.map(VaultDestination::valueOf), prefs.defaultsVersion))
-            assertEquals(state.navigationDestinationOrder, state.navigationPolicy.normalizeDestinationOrder(
-                prefs.navigationDestinationOrder.map(VaultDestination::valueOf)))
+            assertEquals(state.navigationDestinationOrder, state.navigationPolicy.restoreDestinationOrder(
+                prefs.navigationDestinationOrder.map(VaultDestination::valueOf), prefs.defaultsVersion))
         } } finally { reader.close() }
     }
 

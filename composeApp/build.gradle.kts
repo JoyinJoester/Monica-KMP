@@ -72,6 +72,7 @@ kotlin {
     jvm("desktop") {
         compilerOptions {
             jvmTarget.set(JvmTarget.JVM_17)
+            freeCompilerArgs.add("-Xadd-modules=java.smartcardio")
         }
     }
 
@@ -142,6 +143,7 @@ kotlin {
                 implementation(compose.desktop.currentOs)
                 implementation(libs.pdfbox)
                 implementation(libs.jna.platform)
+                implementation("org.json:json:20240303")
                 implementation(libs.zxing.core)
             }
         }
@@ -237,21 +239,22 @@ val compileBrowserNativeLauncher by tasks.registering(Exec::class) {
 }
 val browserApplicationResources = layout.buildDirectory.dir("browser-application-resources")
 // The browser stdio host needs java; Compose's default jlink image strips native commands.
-val browserRuntime = layout.buildDirectory.dir("browser-runtime")
+val browserRuntime = layout.buildDirectory.dir("browser-runtime-smartcardio")
 val packagingJdk = providers.environmentVariable("JAVA_HOME").orElse(System.getProperty("java.home"))
 val createBrowserRuntime by tasks.registering(Exec::class) {
     inputs.file(packagingJdk.map { "$it/release" })
+    inputs.property("runtimeModules", "java.base,java.desktop,java.logging,jdk.crypto.ec,jdk.httpserver,java.smartcardio")
     outputs.dir(browserRuntime)
     val runtimeOutput = browserRuntime.get().asFile
     val intendedBuild = layout.buildDirectory.get().asFile
     doFirst {
         val output = runtimeOutput.canonicalFile
         check(!Files.isSymbolicLink(runtimeOutput.toPath()))
-        check(output.name == "browser-runtime" && output.parentFile == intendedBuild.canonicalFile)
+        check(output.name == "browser-runtime-smartcardio" && output.parentFile == intendedBuild.canonicalFile)
         if (output.exists()) check(output.deleteRecursively())
     }
     commandLine(packagingJdk.map { "$it/bin/jlink${if (windowsDesktopHost) ".exe" else ""}" }.get(), "--module-path", packagingJdk.map { "$it/jmods" }.get(),
-        "--add-modules", "java.base,java.desktop,java.logging,jdk.crypto.ec,jdk.httpserver", "--strip-debug", "--no-header-files", "--no-man-pages",
+        "--add-modules", "java.base,java.desktop,java.logging,jdk.crypto.ec,jdk.httpserver,java.smartcardio", "--strip-debug", "--no-header-files", "--no-man-pages",
         "--output", browserRuntime.get().asFile.absolutePath)
 }
 val prepareBrowserApplicationResources by tasks.registering(Sync::class) {
@@ -292,7 +295,7 @@ compose.desktop {
             packageVersion = kmpVersionName
             description = "Monica Password Manager"
             vendor = "Monica Pass"
-            modules("jdk.httpserver")
+            modules("jdk.httpserver", "java.smartcardio")
             appResourcesRootDir.set(browserApplicationResources)
             windows { iconFile.set(project.file("src/desktopMain/resources/icons/monica.ico")) }
             linux { iconFile.set(project.file("src/desktopMain/resources/icons/monica.png")) }

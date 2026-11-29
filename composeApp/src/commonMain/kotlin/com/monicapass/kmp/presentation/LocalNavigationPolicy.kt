@@ -53,6 +53,15 @@ open class VaultNavigationPolicy(private val capabilities: ProductCapabilities) 
 
     fun dockDestination(destination: VaultDestination): VaultDestination = destination
 
+    fun restoreDestinationOrder(destinations: List<VaultDestination>, defaultsVersion: Int): List<VaultDestination> {
+        val normalized = normalizeDestinationOrder(destinations)
+        if (defaultsVersion >= 3 || VaultDestination.PASSKEY in destinations || VaultDestination.PASSKEY !in normalized) return normalized
+        return normalized.filterNot { it == VaultDestination.PASSKEY }.toMutableList().apply {
+            val anchor = indexOf(VaultDestination.AUTHENTICATOR)
+            add(if (anchor >= 0) anchor + 1 else size, VaultDestination.PASSKEY)
+        }
+    }
+
     /** Introduce the new page once; subsequent explicit hiding remains respected. */
     fun restoreDestinations(destinations: List<VaultDestination>, defaultsVersion: Int): List<VaultDestination> {
         val normalized = normalizeDestinations(destinations)
