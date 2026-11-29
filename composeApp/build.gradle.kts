@@ -1,5 +1,6 @@
 import org.jetbrains.compose.desktop.application.dsl.TargetFormat
 import org.jetbrains.kotlin.gradle.dsl.JvmTarget
+import java.nio.file.Files
 import java.util.Properties
 
 plugins {
@@ -242,10 +243,11 @@ val createBrowserRuntime by tasks.registering(Exec::class) {
     inputs.file(packagingJdk.map { "$it/release" })
     outputs.dir(browserRuntime)
     val runtimeOutput = browserRuntime.get().asFile
+    val intendedBuild = layout.buildDirectory.get().asFile
     doFirst {
         val output = runtimeOutput.canonicalFile
-        val intendedBuild = output.parentFile.canonicalFile
-        check(output.name == "browser-runtime" && intendedBuild.name == "build" && intendedBuild.parentFile.name == "composeApp")
+        check(!Files.isSymbolicLink(runtimeOutput.toPath()))
+        check(output.name == "browser-runtime" && output.parentFile == intendedBuild.canonicalFile)
         if (output.exists()) check(output.deleteRecursively())
     }
     commandLine(packagingJdk.map { "$it/bin/jlink${if (windowsDesktopHost) ".exe" else ""}" }.get(), "--module-path", packagingJdk.map { "$it/jmods" }.get(),
@@ -256,12 +258,11 @@ val prepareBrowserApplicationResources by tasks.registering(Sync::class) {
     dependsOn(compileBrowserNativeLauncher)
     val resourceOutput = browserApplicationResources.get().asFile
     val intendedBuild = layout.buildDirectory.get().asFile
-    val intendedProject = projectDir
     doFirst {
         val output = resourceOutput.canonicalFile
         val build = intendedBuild.canonicalFile
-        check(output.name == "browser-application-resources" && output.parentFile == build &&
-            build.name == "build" && build.parentFile == intendedProject.canonicalFile)
+        check(!Files.isSymbolicLink(resourceOutput.toPath()))
+        check(output.name == "browser-application-resources" && output.parentFile == build)
     }
     from("src/desktopMain/appResources") {
         exclude("common/native-messaging/*.json.template")

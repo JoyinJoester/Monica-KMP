@@ -1,0 +1,258 @@
+{
+  "status": "Complete-backup/platform checkpoint verified; ordinary-save performance stage B remains open",
+  "scope": "Monica-KMP only",
+  "head": "cbb6c8fe66e44cad9779e5d15556907354b25804",
+  "windows": {
+    "exitCode": 0,
+    "seconds": 11.817733699979726,
+    "nativeSha256": "17aaa5c085448e1c51136c709dd73fa1da7723ba844c8bf4fab4cf5130e94e3e",
+    "runtimeSha256": "ad619d7c0c99cc23623a0532f9782c416ac187418e512c9ed8eb7f873d247ec2",
+    "jars": {
+      "composeApp": {
+        "path": "D:\\MonicaEvidence\\20261129-kmp-mdbx-integration\\distribution\\main\\app\\Monica KMP\\app\\composeApp-desktop-1d57e24d67cf335f02a2b5283b35a.jar",
+        "sha256": "887e6aa3b33ca141e400ce32f9559a2092a0731135b53a2d5aee9b42233e3772",
+        "bytes": 28423311
+      },
+      "mdbxNative": {
+        "path": "D:\\MonicaEvidence\\20261129-kmp-mdbx-integration\\distribution\\main\\app\\Monica KMP\\app\\mdbxNative-b54896149d568767f6abb07147626a4a.jar",
+        "sha256": "e38411558340cb3f1348044f8128d857794f0569733898076b6b5a0b4fd8f109",
+        "bytes": 5626937
+      }
+    },
+    "matchedClasses": {
+      "composeApp": 7731,
+      "mdbxNative": 812
+    },
+    "pinnedSourcesVerified": 210,
+    "totalBytes": 206329939,
+    "largestFiles": [
+      {
+        "path": "runtime\\lib\\modules",
+        "bytes": 42340292
+      },
+      {
+        "path": "app\\material-icons-extended-desktop-1.7.3-848bc0f13628d5b3accc94dd3afdfa27.jar",
+        "bytes": 37768805
+      },
+      {
+        "path": "app\\composeApp-desktop-1d57e24d67cf335f02a2b5283b35a.jar",
+        "bytes": 28423311
+      },
+      {
+        "path": "app\\skiko-windows-x64.dll",
+        "bytes": 12657152
+      },
+      {
+        "path": "runtime\\bin\\server\\jvm.dll",
+        "bytes": 11976000
+      },
+      {
+        "path": "app\\icudtl.dat",
+        "bytes": 10468208
+      },
+      {
+        "path": "app\\bcprov-jdk18on-1.78.1-9646d6d9c087fd408fafe0e3cfe56c25.jar",
+        "bytes": 8324412
+      },
+      {
+        "path": "app\\mdbxNative-b54896149d568767f6abb07147626a4a.jar",
+        "bytes": 5626937
+      },
+      {
+        "path": "app\\material3-desktop-1.9.0-e8b6edb91fefebc65537db222e7bd1.jar",
+        "bytes": 4436970
+      },
+      {
+        "path": "app\\foundation-desktop-1.9.1-b9dca8cf9c212f6bb4a0aeeafacd5053.jar",
+        "bytes": 4337862
+      },
+      {
+        "path": "app\\ui-desktop-1.9.1-45ddd271e577039e77c1717e8671.jar",
+        "bytes": 3310765
+      },
+      {
+        "path": "app\\pdfbox-3.0.8-92ed441337f2ed1f43eeaa91bd7814.jar",
+        "bytes": 2070583
+      }
+    ],
+    "logSha256": "5d16f067b3701291e77c31d04ee8ee92397881fa9b59f5e5c0d549f790b61c69"
+  },
+  "linuxNative": {
+    "platform": "WSL archlinux Linux x86_64",
+    "nativeSha256": "299e3d517241bc2f8f0af171dc3ac638899d6979801d97c37d3bc52042bc24cc",
+    "exitCode": 0,
+    "seconds": 578.2679270459921,
+    "inputsChanged": []
+  },
+  "androidMainSha256": "150e7653c3c916122a86492b78d817e1fa008a5eff697b06a632d3ae435c90b1",
+  "androidStageCTestSha256": "be9b14f1ed13e3eaf97bf63e549a92488cab8217bfe8d9c885b4e2117e551214",
+  "androidCurrentPerf22TestSha256": "78a87f9d44b4eabf04ad88764562e3000b9c08fcd1ac9439761c05baac3f945f",
+  "unrelatedBaselinePathsPreserved": 44,
+  "evidence": {
+    "windows-package23-result.json": "0627766908d43b82adf3be1313080e2499142036b8f1d14a84109e81e7bbcc59",
+    "windows-package02-result.json": "9076b0a42b6d09ab09108759b6d07ae02e3d7998663663a9e89b369f1f2acd46",
+    "windows-package02.txt": "2df5809ee40d8506ecc98de0e027441c3b884337a7e6e72feffad2374ea49fd1",
+    "linux-native02-result.json": "34720c71e95926d756ba358035e1890104718afdeb824e9a6ce715f0d70314fa",
+    "linux-native02.txt": "74b26e64b7603d893250c7a6813a5fd9a8cc4b4874bc7b02c55a14104c4c04c5",
+    "android-selinux15-result.json": "d8343159f5ecc3372d424e0cdba85a6353ba8b8f6f1c9198e1e772d833be874d",
+    "android-perf22-result.json": "56f1aa15554760a6464c75f493cb923e20ab6ca8a185f4bb6be303d3f06e727d",
+    "stage-a-core-push.json": "901d95cea8aec8a0c5d4aaf785683bcdc501de261068dc621f23d762565f62aa",
+    "stage-a-workspace-push.json": "e2b3012b718b9b897f03a052c67c87fa5538c171f6f64a1b29b46286df710ff5",
+    "stage-c-push.json": "3b4683e8482203103ddc82e4663ec9f015624c62f0b95addc8b36f2ac2e8523f",
+    "stage-b-push.json": "5da204eecea7a3704d8585cb2879ae5f83e13ab99039ca515bdf3c3656251299",
+    "windows-package24-result.json": "0f592dcf62d81f1a67adfa5fcf6f2f178109e0d7d4d352c055f832ef6d47c2f1",
+    "windows-package25-result.json": "8bc4a8937290d6bbb57648af6426ae4e3cd3f324face3b19d5cc6eb6815fe0da",
+    "windows-package03-result.json": "09100b5152a52fbd61ea10b3f9dddc75e6abc1d6ea82e36e39bb4d44511e1ac7",
+    "windows-package03.txt": "5d16f067b3701291e77c31d04ee8ee92397881fa9b59f5e5c0d549f790b61c69",
+    "linux-package01-result.json": "147c3dd6e4ad6750a857d9317f7f3cc788cb8bd29714b5126e4808eb638636c7",
+    "linux-package02-result.json": "e95f7f907474fdda08854458b127abcf8c43b4e432dd4e1147da5c0f1684360c",
+    "package24-unresolved-import.gradle.kts": "adca6954beb6154ed1cf1f8ee457f91a3634e68444e4438026bde69fd9f73d4b",
+    "linux-package03-result.json": "f8e4d9f3a753524e2e3adfd2f0091b9eefa532453b190a7ace7b5aeeb5543123",
+    "linux-package03.txt": "64e2d3cec9cc8ee995a4bb6902aea1f1930a8b843afa88781e80eafa03fe5d0e",
+    "linux-package-probe01-result.json": "9c13df5e13a219863e4023fc37353db29800a17b3af56aed950652c3f3a26177",
+    "linux-package-probe01.txt": "0b86aa6bb52267871105b51825df7a51b9e2b0dd8c4d3c20ff4a46863a8ca11b",
+    "d-stage-device-retention.json": "47d6a4e8bc08e04dbaf592c2c1c3ddb11691bb56bc173783f2f86af6e50c5b69"
+  },
+  "limits": [
+    "No ARM64 runtime/R8/OEM/physical-power-loss acceptance",
+    "No macOS/iOS acceptance",
+    "No real user vaults or cloud accounts",
+    "No general ordinary-save speedup; B is unfinished",
+    "Distributions include explicitly preserved unrelated dirty baseline; not clean HEAD",
+    "Historical C test APK replaced in place by perf22; old APK not duplicated"
+  ],
+  "sourceHashes": {
+    "composeApp/build.gradle.kts": "974aa8e30f5c5629a184c0105f2dfca560e996b62f817dc13e7edf607b0ca67e"
+  },
+  "recordedAt": "2026-11-29T14:48:45.081512+08:00",
+  "linuxPackage": {
+    "label": "linux-package03",
+    "exitCode": 0,
+    "seconds": 306.8834007210098,
+    "nativeSha256": "299e3d517241bc2f8f0af171dc3ac638899d6979801d97c37d3bc52042bc24cc",
+    "inputsChanged": [],
+    "nativeCheckpoint": "linux-native02",
+    "testResults": [
+      {
+        "name": "com.monicapass.kmp.providers.mdbx.MdbxCompletePackageTest",
+        "tests": "2",
+        "skipped": "0",
+        "failures": "0",
+        "errors": "0",
+        "timestamp": "2026-11-29T06:42:38",
+        "hostname": "JOYIN",
+        "time": "18.138",
+        "sha256": "aa68f45ebffcda7b0500a5d072fd70c4c778eae7731f912f33ee162a505474a0"
+      },
+      {
+        "name": "com.monicapass.kmp.providers.mdbx.MdbxDurableWorkspaceStateTest",
+        "tests": "7",
+        "skipped": "0",
+        "failures": "0",
+        "errors": "0",
+        "timestamp": "2026-11-29T06:42:57",
+        "hostname": "JOYIN",
+        "time": "24.624",
+        "sha256": "dfcd29b464f6ddb129dcd70d999eb71851edad60667ff703e81a5c69e3745850"
+      },
+      {
+        "name": "com.monicapass.kmp.ui.providers.MdbxPickerInteractionTest",
+        "tests": "1",
+        "skipped": "0",
+        "failures": "0",
+        "errors": "0",
+        "timestamp": "2026-11-29T06:43:25",
+        "hostname": "JOYIN",
+        "time": "26.089",
+        "sha256": "38385446181d5dc0572636f386f1e173b248756cca28b550e8b6add068875df8"
+      }
+    ]
+  },
+  "linuxPackagedProbe": {
+    "exitCode": 0,
+    "seconds": 15.402181519020814,
+    "nativeSha256": "299e3d517241bc2f8f0af171dc3ac638899d6979801d97c37d3bc52042bc24cc",
+    "runtimeSha256": "54b4ccbf39d980a969452ea3507e823d76e96a17e18c3920f793ecdf19255a47",
+    "jars": {
+      "composeApp": {
+        "path": "/mnt/d/MonicaEvidence/20261129-kmp-mdbx-integration/linux-app/distribution/main/app/Monica KMP/lib/app/composeApp-desktop-93db29815f8a0ad2b9ceb7f88ce630.jar",
+        "sha256": "e2367a7a0ba3c67a4566ad91260be4f4073089e53621afafabf7bb532e5bebdf",
+        "bytes": 28423311
+      },
+      "mdbxNative": {
+        "path": "/mnt/d/MonicaEvidence/20261129-kmp-mdbx-integration/linux-app/distribution/main/app/Monica KMP/lib/app/mdbxNative-c5b7f77c37a9a70e78a5e71f69782.jar",
+        "sha256": "99513882665a9bd30a9372d2f29c790171cf8f877331d02e74dc9ae556916e55",
+        "bytes": 5934936
+      }
+    },
+    "matchedClasses": {
+      "composeApp": 7731,
+      "mdbxNative": 812
+    },
+    "pinnedSourcesVerified": 210,
+    "totalBytes": 229138766,
+    "largestFiles": [
+      {
+        "path": "lib/runtime/lib/modules",
+        "bytes": 47393280
+      },
+      {
+        "path": "lib/app/material-icons-extended-desktop-1.7.3-848bc0f13628d5b3accc94dd3afdfa27.jar",
+        "bytes": 37768805
+      },
+      {
+        "path": "lib/app/libskiko-linux-x64.so",
+        "bytes": 31017384
+      },
+      {
+        "path": "lib/app/composeApp-desktop-93db29815f8a0ad2b9ceb7f88ce630.jar",
+        "bytes": 28423311
+      },
+      {
+        "path": "lib/runtime/lib/server/libjvm.so",
+        "bytes": 22849992
+      },
+      {
+        "path": "lib/app/bcprov-jdk18on-1.78.1-9646d6d9c087fd408fafe0e3cfe56c25.jar",
+        "bytes": 8324412
+      },
+      {
+        "path": "lib/app/mdbxNative-c5b7f77c37a9a70e78a5e71f69782.jar",
+        "bytes": 5934936
+      },
+      {
+        "path": "lib/app/material3-desktop-1.9.0-e8b6edb91fefebc65537db222e7bd1.jar",
+        "bytes": 4436970
+      },
+      {
+        "path": "lib/app/foundation-desktop-1.9.1-b9dca8cf9c212f6bb4a0aeeafacd5053.jar",
+        "bytes": 4337862
+      },
+      {
+        "path": "lib/libapplauncher.so",
+        "bytes": 3421784
+      },
+      {
+        "path": "lib/app/ui-desktop-1.9.1-45ddd271e577039e77c1717e8671.jar",
+        "bytes": 3310765
+      },
+      {
+        "path": "lib/app/pdfbox-3.0.8-92ed441337f2ed1f43eeaa91bd7814.jar",
+        "bytes": 2070583
+      }
+    ],
+    "logSha256": "0b86aa6bb52267871105b51825df7a51b9e2b0dd8c4d3c20ff4a46863a8ca11b"
+  },
+  "androidCurrentPackages": {
+    "main": {
+      "path": "C:\\Users\\joyins\\Desktop\\Monica-all\\Monica-KMP\\composeApp\\build\\outputs\\apk\\debug\\composeApp-debug.apk",
+      "sha256": "150e7653c3c916122a86492b78d817e1fa008a5eff697b06a632d3ae435c90b1",
+      "bytes": 56840511
+    },
+    "test": {
+      "path": "C:\\Users\\joyins\\Desktop\\Monica-all\\Monica-KMP\\composeApp\\build\\outputs\\apk\\androidTest\\debug\\composeApp-debug-androidTest.apk",
+      "sha256": "78a87f9d44b4eabf04ad88764562e3000b9c08fcd1ac9439761c05baac3f945f",
+      "bytes": 624221
+    }
+  }
+}
