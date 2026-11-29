@@ -33,7 +33,63 @@ class MdbxWorkspaceState(private val vault: SecureVaultService, private val scop
     private var historyCursor: String? = null
     val hasMoreHistory get() = historyCursor != null
     var problem by mutableStateOf<MdbxProblem?>(null); private set
+    var exportedBackup by mutableStateOf<String?>(null); private set
+    val canExportBackup get() = unlocked && native?.completeBackupAvailable == true
+    fun exportBackup() = run { token ->
+        selectionPending = true
+        try { val result = native!!.exportComplete(revision!!); awaitSelectionForeground(token); exportedBackup = result }
+        finally { if (token == generation) selectionPending = false }
+    }
     var recoveryPath by mutableStateOf<String?>(null); private set
+    var pendingOperations by mutableStateOf<List<MdbxPendingOperation>>(emptyList()); private set
+    var lastCommittedOperation by mutableStateOf<MdbxPendingOperation?>(null); private set
+    private var committedInAction = false
+    private var committedRefreshPending: MdbxPendingOperation? = null
+    var recoveryBlocked by mutableStateOf(false); private set
+    var newActionAllowed by mutableStateOf(false); private set
+    val canWrite get() = unlocked && !recoveryBlocked && pendingOperations.none { !it.reviewed && it.status == "UNKNOWN" }
+    val canCreate get() = canWrite && (newActionAllowed || pendingOperations.none { it.status == "UNKNOWN" })
+
+    fun authorizeNewAction(operations: List<MdbxPendingOperation>) {
+        if (operations.isEmpty() || operations != pendingOperations.filter { it.status == "UNKNOWN" } || operations.any { !it.reviewed }) return
+        run { token ->
+            native!!.authorizeNewAction(revision!!, operations); check(token)
+            newActionAllowed = true
+        }
+    }
+
+    fun reviewOperation(operation: MdbxPendingOperation) {
+        if (operation !in pendingOperations) return
+        run { token ->
+            if (operation.status == "COMMITTED") {
+                committedInAction = true
+                lastCommittedOperation = operation
+                committedRefreshPending = operation
+            }
+            if (operation.status == "UNKNOWN") revision = native!!.reviewUnknownOperation(operation)
+            else native!!.acknowledgeOperation(operation)
+            check(token)
+            pendingOperations = native!!.pendingOperations(); check(token)
+            reload(token)
+        }
+    }
+
+    private fun recordSaved(result: MdbxWriteResult, token: Long) {
+        check(token)
+        committedInAction = true
+        result.operation?.let { operation ->
+            lastCommittedOperation = operation
+            committedRefreshPending = operation
+            pendingOperations = pendingOperations.filterNot { it.id == operation.id } + operation
+        }
+    }
+    private suspend fun acknowledgeSaved(result: MdbxWriteResult, token: Long) {
+        newActionAllowed = false
+        result.operation?.let { operation ->
+            native!!.acknowledgeOperation(operation); check(token)
+            pendingOperations = pendingOperations.filterNot { it == operation }
+        }
+    }
     var trash by mutableStateOf(false); private set
     var selectionPending by mutableStateOf(false); private set
     private var searchQuery by mutableStateOf("")
@@ -78,8 +134,9 @@ class MdbxWorkspaceState(private val vault: SecureVaultService, private val scop
         run { token ->
             check(tokenReviewCurrent(value))
             val result = native!!.moveApiTokens(value.revision, value.targets, destination.id); check(token)
+            recordSaved(result, token)
             history = null; historyCursor = null; revision = result.revision; recoveryPath = result.recoveryPath
-            clearTokenSelection(); reload(token)
+            clearTokenSelection(); acknowledgeSaved(result, token); reload(token)
         }
     }
     fun tokenReviewCurrent(value: MdbxTokenReview) = tokenReview === value && value.revision === revision &&
@@ -90,8 +147,9 @@ class MdbxWorkspaceState(private val vault: SecureVaultService, private val scop
         run { token ->
             check(tokenReviewCurrent(value))
             val result = native!!.changeApiTokens(value.revision, value.targets, restore = value.restore); check(token)
+            recordSaved(result, token)
             history = null; historyCursor = null; revision = result.revision; recoveryPath = result.recoveryPath
-            clearTokenSelection(); reload(token)
+            clearTokenSelection(); acknowledgeSaved(result, token); reload(token)
         }
     }
     fun favoriteTokens() {
@@ -101,8 +159,9 @@ class MdbxWorkspaceState(private val vault: SecureVaultService, private val scop
         run { token ->
             check(observation == tokenObservation && targets == selectedTokens)
             val result = native!!.changeApiTokens(expected, targets, favorite = !targets.all { it.favorite }); check(token)
+            recordSaved(result, token)
             history = null; historyCursor = null; revision = result.revision; recoveryPath = result.recoveryPath
-            clearTokenSelection(); reload(token)
+            clearTokenSelection(); acknowledgeSaved(result, token); reload(token)
         }
     }
     fun stackTokens(ungroup: Boolean = false) {
@@ -145,15 +204,32 @@ class MdbxWorkspaceState(private val vault: SecureVaultService, private val scop
     val hasMore get() = if (tokenCollection) tokenFolderIndex < tokenFolders.size else if (folder == null) folderCursor != null else cursor != null
     private var generation = 0L
     private var foreground = true
+    private var retainedSelectionGeneration: Long? = null
     private var retainedForSteam = false
     fun retainForSteam() { if (unlocked && !busy) { retainedForSteam = true; visible = false } }
     fun releaseView() { if (!retainedForSteam) lock() }
     fun finishSteam() { if (retainedForSteam) lock() }
-    fun updateForeground(value: Boolean) {
-        if (foreground == value) return
+    fun updateForeground(value: Boolean, retainOwnedSelection: Boolean = false) {
+        val wasForeground = foreground
         foreground = value
-        if (!value) lock()
+        if (value) { retainedSelectionGeneration = null; return }
+        // A retained lease lasts through result arrival until safe foreground
+        // delivery. Repeated pause notifications cannot mint or extend a lease.
+        if (wasForeground && retainOwnedSelection && selectionPending) {
+            retainedSelectionGeneration = generation
+        } else if (wasForeground || (retainedSelectionGeneration != null && !retainOwnedSelection)) {
+            lock()
+        }
     }
+    private suspend fun awaitSelectionForeground(token: Long) {
+        while (!foreground) {
+            check(token == generation && vault.isUnlocked)
+            currentCoroutineContext().ensureActive()
+            delay(10)
+        }
+        check(token)
+    }
+    private var contentSelectionJob: Job? = null
     private var job: Job? = null
     val unlocked get() = revision != null
 
@@ -164,10 +240,12 @@ class MdbxWorkspaceState(private val vault: SecureVaultService, private val scop
     }
     fun lock(clearSaved: Boolean = false) {
         retainedForSteam = false
-        generation++; job?.cancel(); job = null; native?.lock(); native = null
+        retainedSelectionGeneration = null
+        generation++; contentSelectionJob?.cancel(); contentSelectionJob = null; job?.cancel(); job = null; native?.lock(); native = null
         clearTokenSelection(); tokenCollection = false; tokenFolder = null; tokenStacks = emptyList(); tokenFolders = emptyList(); tokenFolderIndex = 0
         snapshots = null; snapshotPreview = null; snapshotReviewRevision = null; snapshotCursor = null
         revision = null; folders = emptyList(); items = emptyList(); folder = null; detail = null
+        exportedBackup = null; lastCommittedOperation = null; committedRefreshPending = null; pendingOperations = emptyList(); recoveryBlocked = false; newActionAllowed = false
         connection = null; localSteamSources = null; copiedSteam = false; history = null; historyCursor = null; cursor = null; folderCursor = null; query = ""; busy = false; selectionPending = false; recoveryPath = null; trash = false
         if (clearSaved) { saved = emptyList(); visible = false }
     }
@@ -182,8 +260,14 @@ class MdbxWorkspaceState(private val vault: SecureVaultService, private val scop
         return com.monicapass.kmp.steam.MdbxNativeSteamSource("mdbx:${selected.location}", selected.name, candidate, expected,
             eligible = { token == generation && connection == selected && native === candidate && revision === expected &&
                 foreground && vault.isUnlocked && !busy },
-            onWritten = { result -> revision = result.revision; recoveryPath = result.recoveryPath; detail = null;
-                history = null; historyCursor = null; localSteamSources = null })
+            onWritten = { result -> recordSaved(result, token); revision = result.revision; recoveryPath = result.recoveryPath; detail = null;
+                history = null; historyCursor = null; localSteamSources = null },
+            onAcknowledged = { result ->
+                if (token == generation && vault.isUnlocked && foreground) pendingOperations = pendingOperations.filterNot { it == result.operation }
+            },
+            onMaintenanceFailure = {
+                if (token == generation && vault.isUnlocked && foreground) problem = MdbxProblem.SAVED_REFRESH
+            })
     }
     fun chooseLocalSteam() = run { token ->
         val values = vault.getSecureItems(); check(token)
@@ -199,8 +283,10 @@ class MdbxWorkspaceState(private val vault: SecureVaultService, private val scop
             val payload = try { com.monicapass.kmp.exchange.SteamMaFileParser.parse(bytes, "local.maFile") } finally { bytes.fill(0) }
             val result = native!!.write(revision!!, MdbxChange.Entry(folder = target.id, type = "steam-mafile", title = source.title,
                 payload = MdbxSteamPayload.encode(payload, target.id))); check(token)
+            recordSaved(result, token)
             revision = result.revision; recoveryPath = result.recoveryPath; localSteamSources = null
-            reload(token); check(token); copiedSteam = true
+            copiedSteam = true; acknowledgeSaved(result, token)
+            reload(token); check(token)
         }
     }
     fun copyNativeSteam(original: MdbxDetail) {
@@ -239,12 +325,14 @@ class MdbxWorkspaceState(private val vault: SecureVaultService, private val scop
         val expected = if (action == MdbxSnapshotAction.RESTORE) snapshotReviewRevision else revision
         run { token ->
             val result = native!!.changeSnapshot(expected ?: return@run, action, value); check(token)
+            recordSaved(result, token)
             revision = result.revision; recoveryPath = result.recoveryPath; snapshotPreview = null; snapshotReviewRevision = null
             history = null; historyCursor = null; detail = null
             if (action == MdbxSnapshotAction.RESTORE) { folder = null; items = emptyList(); cursor = null; trash = false }
+            onSaved(); acknowledgeSaved(result, token)
             reload(token); check(token)
             val page = native!!.snapshots(revision!!); check(token)
-            snapshots = page.items; snapshotCursor = page.cursor; onSaved()
+            snapshots = page.items; snapshotCursor = page.cursor
         }
     }
     fun closeHistory() { history = null; historyCursor = null }
@@ -257,17 +345,30 @@ class MdbxWorkspaceState(private val vault: SecureVaultService, private val scop
     }
     fun chooseAttachment(onSelected: (MdbxUpload) -> Unit) = run { token ->
         selectionPending = true
-        val selected = try { gateway.chooseAttachment() } finally { if (token == generation) selectionPending = false }
-        try { currentCoroutineContext().ensureActive(); check(token); selected?.let(onSelected) } catch (error: Throwable) { selected?.clear(); throw error }
+        var selected: MdbxUpload? = null
+        try { selected = gateway.chooseAttachment(); currentCoroutineContext().ensureActive(); awaitSelectionForeground(token); selected?.let(onSelected) }
+        catch (error: Throwable) { selected?.clear(); throw error }
+        finally { if (token == generation) selectionPending = false }
     }
-    internal suspend fun chooseContentAttachment(): MdbxUpload? {
+    internal suspend fun chooseContentAttachment(imageOnly: Boolean = false): MdbxUpload? {
         val token = generation; check(token)
         val expected = revision ?: return null
         if (busy || selectionPending) return null
         selectionPending = true
-        val selected = try { gateway.chooseAttachment() } finally { if (token == generation) selectionPending = false }
-        try { currentCoroutineContext().ensureActive(); check(token); check(expected === revision); return selected }
-        catch (failure: Throwable) { selected?.clear(); throw failure }
+        val owner = currentCoroutineContext()[Job]
+        contentSelectionJob = owner
+        var selected: MdbxUpload? = null
+        try {
+            selected = gateway.chooseAttachment()
+            currentCoroutineContext().ensureActive(); awaitSelectionForeground(token)
+            if (imageOnly && selected != null) selected = selected.validatedMdbxImage()
+            currentCoroutineContext().ensureActive(); check(token); check(expected === revision)
+            return selected
+        } catch (failure: Throwable) { selected?.clear(); throw failure }
+        finally {
+            if (contentSelectionJob === owner) contentSelectionJob = null
+            if (token == generation) selectionPending = false
+        }
     }
     internal suspend fun contentWalletSources(): List<com.monicapass.kmp.domain.VaultSecureItem> {
         val token = generation; check(token)
@@ -305,13 +406,15 @@ class MdbxWorkspaceState(private val vault: SecureVaultService, private val scop
     }
     fun choose(create: Boolean, onSelected: (SavedMdbxConnection) -> Unit) = run { token ->
         selectionPending = true
-        val selected = try { gateway.choose(create) } finally { if (token == generation) selectionPending = false }
-        check(token); selected?.let(onSelected)
+        try { val selected = gateway.choose(create); awaitSelectionForeground(token); selected?.let(onSelected) }
+        finally { if (token == generation) selectionPending = false }
     }
     fun chooseKey(onSelected: (ByteArray) -> Unit) = run { token ->
         selectionPending = true
-        val bytes = try { gateway.chooseKey() } finally { if (token == generation) selectionPending = false }
-        try { check(token); bytes?.let(onSelected) } catch (error: Throwable) { bytes?.fill(0); throw error }
+        var bytes: ByteArray? = null
+        try { bytes = gateway.chooseKey(); awaitSelectionForeground(token); bytes?.let(onSelected) }
+        catch (error: Throwable) { bytes?.fill(0); throw error }
+        finally { if (token == generation) selectionPending = false }
     }
     fun connect(value: SavedMdbxConnection, password: String, key: ByteArray?, create: Boolean, glitter: Boolean, onOpened: () -> Unit) {
         if (busy) return
@@ -323,12 +426,22 @@ class MdbxWorkspaceState(private val vault: SecureVaultService, private val scop
             native = session
             try {
                 val opened = session.open(password, keyCopy, create, glitter); check(token)
+                val actualIdentity = session.sourceIdentity(); check(token)
+                val expectedIdentity = value.sourceIdentity ?: saved.firstOrNull { it.location == value.location }?.sourceIdentity
+                if (expectedIdentity != null && expectedIdentity != actualIdentity) throw MdbxWorkspaceException(MdbxProblem.CHANGED)
+                val boundConnection = value.copy(sourceIdentity = actualIdentity)
+                val pending = try { session.pendingOperations() } catch (failure: MdbxWorkspaceException) {
+                    if (failure.problem != MdbxProblem.RECOVERY) throw failure
+                    recoveryBlocked = true; problem = MdbxProblem.RECOVERY; emptyList()
+                }
+                check(token)
                 val page = session.folders(expected = opened); check(token)
                 val current = vault.getProviderConnections()
-                val list = current.localMdbx.filterNot { it.location == value.location } + value
+                val list = current.localMdbx.filterNot { it.location == value.location } + boundConnection
                 val next = current.copy(localMdbx = list)
                 val committed = vault.saveProviderConnections(next, vaultGeneration, expected = current); check(token); onConnections(committed)
-                saved = list; connection = value; revision = page.revision; folders = page.items; folderCursor = page.cursor
+                saved = list; connection = boundConnection; revision = page.revision; folders = page.items; folderCursor = page.cursor
+                pendingOperations = pending
                 tokenStacks = committed.mdbxTokenStacks.filter { it.source == value.location }
                 onOpened()
             } catch (error: Throwable) { session.lock(); throw error }
@@ -350,7 +463,13 @@ class MdbxWorkspaceState(private val vault: SecureVaultService, private val scop
         if (parent == null) root() else select(parent)
     }
     fun root() { if (!busy) { folder = null; detail = null; items = emptyList(); cursor = null; query = ""; trash = false } }
-    fun refresh() = run { token -> reload(token) }
+    fun refresh() = run { token ->
+        // Refresh only reconciles already-known results; it never retries a save.
+        val committed = pendingOperations.firstOrNull { it.status == "COMMITTED" } ?: committedRefreshPending
+        if (committed != null) { committedInAction = true; lastCommittedOperation = committed }
+        pendingOperations = native!!.pendingOperations(); check(token)
+        reload(token)
+    }
     fun toggleTrash() { if (!busy && unlocked) { trash = !trash; detail = null; refresh() } }
     fun more() = run { token ->
         val session = native ?: return@run
@@ -397,10 +516,13 @@ class MdbxWorkspaceState(private val vault: SecureVaultService, private val scop
     }
     private fun change(value: MdbxChange, onSaved: () -> Unit) = run { token ->
         val result = native!!.write(revision!!, value); check(token)
+        recordSaved(result, token)
         history = null; historyCursor = null; revision = result.revision; recoveryPath = result.recoveryPath; detail = null
-        reload(token); check(token); onSaved()
+        onSaved(); acknowledgeSaved(result, token)
+        reload(token); check(token)
     }
     private suspend fun reload(token: Long) {
+        newActionAllowed = false
         clearTokenSelection()
         // A refresh establishes a new observation. A restore must be reviewed against it again.
         snapshotPreview = null; snapshotReviewRevision = null
@@ -420,6 +542,7 @@ class MdbxWorkspaceState(private val vault: SecureVaultService, private val scop
             tokenFolders = tokenFolder?.let { target -> folders.filter { it.id == target.id } } ?: folders
             tokenFolderIndex = 0; cursor = null; items = emptyList(); detail = null; tokenPageCursors.clear()
             loadTokenPage(token, append = false)
+            committedRefreshPending = null
             return
         }
         val currentFolder = folder
@@ -428,6 +551,7 @@ class MdbxWorkspaceState(private val vault: SecureVaultService, private val scop
             items = entries.items; cursor = entries.cursor
         }
         detail = null
+        committedRefreshPending = null
     }
     private suspend fun loadTokenPage(token: Long, append: Boolean) {
         val seen = mutableSetOf<String>()
@@ -450,15 +574,17 @@ class MdbxWorkspaceState(private val vault: SecureVaultService, private val scop
     private fun check(token: Long) { check(token == generation && vault.isUnlocked && foreground) }
     private fun run(action: suspend (Long) -> Unit) {
         if (busy || !vault.isUnlocked || !foreground) return
-        val token = generation; busy = true; problem = null
+        val token = generation; busy = true; problem = null; committedInAction = false
         job = scope.launch {
             try { check(token); action(token) }
             catch (cancelled: CancellationException) { throw cancelled }
             catch (error: Exception) { if (token == generation) {
+                newActionAllowed = false
                 val reason = (error as? MdbxWorkspaceException)?.problem ?: MdbxProblem.FAILED
                 if (reason == MdbxProblem.UNCERTAIN || reason == MdbxProblem.LOCKED) lock()
                 if (reason == MdbxProblem.CHANGED) { snapshotPreview = null; snapshotReviewRevision = null; clearTokenSelection() }
-                problem = reason
+                if (reason == MdbxProblem.RECOVERY) recoveryBlocked = true
+                problem = if (committedInAction && reason != MdbxProblem.LOCKED) MdbxProblem.SAVED_REFRESH else reason
             } }
             finally { if (token == generation) { busy = false; job = null } }
         }

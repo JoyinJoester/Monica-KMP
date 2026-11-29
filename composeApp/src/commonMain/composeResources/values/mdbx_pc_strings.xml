@@ -15,7 +15,7 @@
     <string name="mdbx_pc_uncertain">The save result is unknown. Reopen and review the database before making further changes.</string>
     <string name="mdbx_pc_recovery_failed">The encrypted recovery copy could not be verified. No edit was submitted.</string>
     <string name="mdbx_pc_json_help">Edit the native JSON fields. Keep fields you do not intend to change.</string>
-    <string name="mdbx_pc_attachment_limits">Up to 128 attachments; new uploads total at most 64 MiB per save. Larger uploads may be rejected below this limit. Keep the original files.</string>
+    <string name="mdbx_pc_attachment_limits">Up to 128 attachments; new uploads total at most 64 MiB per save. Large attachments use an encrypted companion folder, such as vault.mdbx.blobs. Keep it together with the database when moving or backing up files.</string>
     <string name="mdbx_pc_preview_truncated">This preview is truncated. The complete original content is retained.</string>
     <string name="mdbx_pc_change_count">%1$d changes</string>
     <string name="mdbx_pc_copy_steam_in">Copy local Steam account here</string>
@@ -37,4 +37,17 @@
     <string name="mdbx_pc_snapshot_modified">Modified</string>
     <string name="mdbx_pc_snapshot_restore_review">Restore the contents captured in this snapshot. Later additions will be marked deleted. An encrypted recovery copy will be saved first.</string>
     <string name="mdbx_pc_snapshot_delete_review">Delete this snapshot? Current database contents will be retained. An encrypted recovery copy will be saved first.</string>
+    <string name="mdbx_operation_review">Review previous save</string>
+    <string name="mdbx_operation_unknown">The result of this save is unknown. Check the current contents before editing. It will not be retried automatically. Creating or copying items and restoring snapshots require a separate confirmation.</string>
+    <string name="mdbx_operation_committed">This save was committed. You can check the current contents without repeating it.</string>
+    <string name="mdbx_operation_not_applied">This attempt did not change the vault. You can correct the input and save again.</string>
+    <string name="mdbx_operation_keep_unknown">Keep the record and review current contents</string>
+    <string name="mdbx_operation_acknowledge">Acknowledge result</string>
+    <string name="mdbx_operation_new_action">Start a new operation</string>
+    <string name="mdbx_operation_duplicate_warning">Check that the intended result is not already present. A new create or copy can produce duplicates; restoring a snapshot can replace newer changes. The previous result remains unknown and its recovery record will be kept. Allow one new operation against the current contents?</string>
+    <string name="mdbx_operation_allow_once">Allow once</string>
+    <string name="mdbx_operation_saved_refresh">Saved to the vault. The display or confirmation could not finish. Refresh or reopen to check the result; do not repeat this save.</string>
+    <string name="mdbx_private_working_copy">Saved in the private working vault. The selected external source is read-only; export a complete new version to publish your changes.</string>
+    <string name="mdbx_complete_backup">Export complete MDBX backup</string>
+    <string name="mdbx_complete_backup_saved">A complete database and attachment backup was exported.</string>
 </resources>

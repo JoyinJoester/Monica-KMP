@@ -24,7 +24,7 @@ class MdbxSteamTransferTest {
         local.create("local-master"); receiver.create("receiver-master")
         val source = local.upsertLocalSteamImport(SteamMaFileParser.parse(raw.encodeToByteArray(), "fixture.maFile"),
             emptyList(), local.sessionGeneration, 1)
-        val gateway = DesktopMdbxWorkspaceGateway(DesktopExchangeFileGateway(JPanel()))
+        val gateway = com.monicapass.kmp.providers.mdbx.testMdbxGateway(DesktopExchangeFileGateway(JPanel()))
         val connection = SavedMdbxConnection(root.resolve("steam.mdbx").toString(), "Steam")
         val state = MdbxWorkspaceState(local, this, gateway)
         val incoming = MdbxWorkspaceState(receiver, this, gateway)

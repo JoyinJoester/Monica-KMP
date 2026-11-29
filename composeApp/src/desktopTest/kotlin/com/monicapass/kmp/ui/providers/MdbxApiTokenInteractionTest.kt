@@ -27,7 +27,7 @@ class MdbxApiTokenInteractionTest {
         val root = Files.createTempDirectory("mdbx-token-ui-")
         val vault = SecureVaultService(MemoryVaultStorage(), JvmVaultCrypto(defaultKdfIterations = 10_000))
         runBlocking { vault.create("local-master") }
-        val native = DesktopMdbxWorkspaceGateway(DesktopExchangeFileGateway(JPanel()))
+        val native = com.monicapass.kmp.providers.mdbx.testMdbxGateway(DesktopExchangeFileGateway(JPanel()))
         val gateway = object : MdbxWorkspaceGateway by native {
             override suspend fun chooseAttachment() = MdbxUpload("scope.txt", "text/plain", "synthetic token scope".encodeToByteArray())
         }

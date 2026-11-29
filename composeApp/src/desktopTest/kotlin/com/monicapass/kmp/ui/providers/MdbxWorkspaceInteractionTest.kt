@@ -34,7 +34,7 @@ class MdbxWorkspaceInteractionTest {
         val selection = SavedMdbxConnection(directory.resolve("Synthetic.mdbx").toString(), "Synthetic.mdbx")
         val service = SecureVaultService(MemoryVaultStorage(), JvmVaultCrypto(defaultKdfIterations = 10_000))
         runBlocking { service.create("local-master") }
-        val native = DesktopMdbxWorkspaceGateway(DesktopExchangeFileGateway(JPanel()))
+        val native = com.monicapass.kmp.providers.mdbx.testMdbxGateway(DesktopExchangeFileGateway(JPanel()))
         val gateway = object : MdbxWorkspaceGateway by native {
             override suspend fun choose(create: Boolean) = selection
             override suspend fun chooseAttachment() = MdbxUpload("说明.txt", "text/plain", "synthetic attachment text".encodeToByteArray())

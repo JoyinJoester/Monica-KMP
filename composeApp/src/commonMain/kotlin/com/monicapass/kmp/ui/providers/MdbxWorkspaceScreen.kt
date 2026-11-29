@@ -36,15 +36,17 @@ fun MdbxWorkspaceScreen(state: MdbxWorkspaceState, modifier: Modifier = Modifier
     var copyNative by remember { mutableStateOf<MdbxDetail?>(null) }
     var deletion by remember { mutableStateOf<MdbxItem?>(null) }
     val focused = LocalAppResumed.current
+    val retainSelection = com.monicapass.kmp.ui.platform.LocalRetainMdbxSelection.current
+    val keepSelection = retainSelection && state.selectionPending
     val folderIndex = remember(state.folders) { MdbxFolderIndex(state.folders) }
-    SideEffect { state.updateForeground(focused) }
-    LaunchedEffect(focused) {
-        if (!focused) {
+    SideEffect { state.updateForeground(focused, retainOwnedSelection = retainSelection) }
+    LaunchedEffect(focused, keepSelection) {
+        if (!focused && !keepSelection) {
             state.lock(); connect = null; createFolder = false; editor = false; tokenEditor = false; deletion = null; previewAttachment = null; copyNative = null
         }
     }
     DisposableEffect(state) { onDispose { state.releaseView() } }
-    if (!focused) return
+    if (!focused && !keepSelection) return
     if (state.snapshots != null && state.unlocked) {
         MdbxSnapshotsScreen(state, reduceAnimations)
         return
@@ -79,6 +81,7 @@ fun MdbxWorkspaceScreen(state: MdbxWorkspaceState, modifier: Modifier = Modifier
         Column(Modifier.fillMaxSize().padding(padding).padding(horizontal = 12.dp)) {
             if (state.busy) LinearProgressIndicator(Modifier.fillMaxWidth().testTag("mdbx-busy"))
             state.problem?.let { MdbxError(it) }
+            if (state.unlocked && state.pendingOperations.isNotEmpty()) MdbxRecoveryOperations(state)
             if (state.copiedSteam) Text(stringResource(Res.string.mdbx_pc_copy_done), color = MaterialTheme.colorScheme.primary,
                 modifier = Modifier.padding(vertical = 8.dp))
             if (state.recoveryPath != null) Text(stringResource(Res.string.mdbx_pc_recovery_saved),
@@ -106,6 +109,10 @@ fun MdbxWorkspaceScreen(state: MdbxWorkspaceState, modifier: Modifier = Modifier
                     }
                 }
             } else {
+                if (state.connection?.privateWorkingCopy == true) Text(stringResource(Res.string.mdbx_private_working_copy), style = MaterialTheme.typography.bodySmall)
+                if (state.canExportBackup) TextButton(onClick = state::exportBackup, enabled = !state.busy,
+                    modifier = Modifier.testTag("mdbx-complete-backup")) { Text(stringResource(Res.string.mdbx_complete_backup)) }
+                if (state.exportedBackup != null) Text(stringResource(Res.string.mdbx_complete_backup_saved), modifier = Modifier.testTag("mdbx-complete-backup-saved"))
                 if (state.tokenCollection) {
                     FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         FilterChip(state.trash, onClick = state::toggleTrash, enabled = !state.busy,
@@ -121,12 +128,12 @@ fun MdbxWorkspaceScreen(state: MdbxWorkspaceState, modifier: Modifier = Modifier
                     TextButton(onClick = { state.showTokenCollection() }, enabled = !state.busy, modifier = Modifier.testTag("mdbx-token-collection")) {
                         Text(stringResource(Res.string.mdbx_token_collection))
                     }
-                    TextButton(onClick = { createFolder = true }, enabled = !state.busy && !state.trash) { Text(stringResource(Res.string.providers_new_folder)) }
+                    TextButton(onClick = { createFolder = true }, enabled = !state.busy && !state.trash && state.canCreate) { Text(stringResource(Res.string.providers_new_folder)) }
                     if (state.folder != null) {
-                        TextButton(onClick = { state.closeDetail(); editor = true }, enabled = !state.busy && !state.trash) { Text(stringResource(Res.string.providers_new_entry)) }
-                        TextButton(onClick = { state.closeDetail(); tokenEditor = true }, enabled = !state.busy && !state.trash,
+                        TextButton(onClick = { state.closeDetail(); editor = true }, enabled = !state.busy && !state.trash && state.canCreate) { Text(stringResource(Res.string.providers_new_entry)) }
+                        TextButton(onClick = { state.closeDetail(); tokenEditor = true }, enabled = !state.busy && !state.trash && state.canCreate,
                             modifier = Modifier.testTag("mdbx-new-token")) { Text(stringResource(Res.string.mdbx_pc_token_add)) }
-                        TextButton(onClick = state::chooseLocalSteam, enabled = !state.busy && !state.trash, modifier = Modifier.testTag("mdbx-copy-steam-in")) {
+                        TextButton(onClick = state::chooseLocalSteam, enabled = !state.busy && !state.trash && state.canCreate, modifier = Modifier.testTag("mdbx-copy-steam-in")) {
                             Text(stringResource(Res.string.mdbx_pc_copy_steam_in))
                         }
                         FilterChip(state.trash, onClick = state::toggleTrash, enabled = !state.busy, label = { Text(stringResource(Res.string.providers_trash)) })
@@ -319,7 +326,7 @@ private fun MdbxConnectDialog(state: MdbxWorkspaceState, value: SavedMdbxConnect
             state.problem?.let { MdbxError(it) }
             OutlinedTextField(password, { password = it }, label = { Text(stringResource(Res.string.providers_password)) }, singleLine = true,
                 visualTransformation = PasswordVisualTransformation(), enabled = !state.busy, modifier = Modifier.fillMaxWidth().testTag("mdbx-unlock-password"), shape = RoundedCornerShape(16.dp))
-            TextButton(onClick = { state.chooseKey { key?.fill(0); key = it } }, enabled = !state.busy) { Text(stringResource(if (key == null) Res.string.providers_key_file else Res.string.mdbx_pc_key_selected)) }
+            TextButton(onClick = { state.chooseKey { key?.fill(0); key = it } }, enabled = !state.busy, modifier = Modifier.testTag("mdbx-key-select")) { Text(stringResource(if (key == null) Res.string.providers_key_file else Res.string.mdbx_pc_key_selected)) }
             if (key != null) TextButton(onClick = { key?.fill(0); key = null }, enabled = !state.busy) { Text(stringResource(Res.string.mdbx_pc_remove_key)) }
             if (create) Row(verticalAlignment = Alignment.CenterVertically) {
                 Checkbox(glitter, { glitter = it }, enabled = !state.busy)
@@ -342,5 +349,6 @@ internal fun MdbxError(problem: MdbxProblem) = Text(stringResource(when (problem
     MdbxProblem.UNSUPPORTED -> Res.string.providers_error_unsupported
     MdbxProblem.UNCERTAIN -> Res.string.mdbx_pc_uncertain
     MdbxProblem.RECOVERY -> Res.string.mdbx_pc_recovery_failed
+    MdbxProblem.SAVED_REFRESH -> Res.string.mdbx_operation_saved_refresh
     MdbxProblem.FAILED -> Res.string.providers_error_failed
 }), color = MaterialTheme.colorScheme.error, modifier = Modifier.padding(vertical = 8.dp))

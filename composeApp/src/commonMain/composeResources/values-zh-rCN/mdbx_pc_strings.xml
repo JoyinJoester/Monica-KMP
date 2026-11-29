@@ -15,7 +15,7 @@
     <string name="mdbx_pc_uncertain">保存结果尚未确认。请重新打开并核对数据库，再进行修改。</string>
     <string name="mdbx_pc_recovery_failed">无法验证加密恢复副本，尚未提交修改。</string>
     <string name="mdbx_pc_json_help">编辑原生 JSON 字段。请保留不需要修改的字段。</string>
-    <string name="mdbx_pc_attachment_limits">最多 128 份附件，每次保存新增附件合计不超过 64 MiB。部分较大附件仍可能无法保存，请保留原文件。</string>
+    <string name="mdbx_pc_attachment_limits">最多 128 份附件，每次保存新增附件合计不超过 64 MiB。大附件保存在加密的配套目录中，例如 vault.mdbx.blobs。移动或备份时，请同时保留数据库和该目录。</string>
     <string name="mdbx_pc_preview_truncated">预览内容已截断，完整原始内容仍保留。</string>
     <string name="mdbx_pc_change_count">%1$d 项更改</string>
     <string name="mdbx_pc_copy_steam_in">复制本地 Steam 账号到此处</string>
@@ -37,4 +37,17 @@
     <string name="mdbx_pc_snapshot_modified">已修改</string>
     <string name="mdbx_pc_snapshot_restore_review">恢复此快照中保存的内容。之后新增的内容将标记为已删除。操作前会先保存加密恢复副本。</string>
     <string name="mdbx_pc_snapshot_delete_review">删除此快照？当前数据库内容将保留。操作前会先保存加密恢复副本。</string>
+    <string name="mdbx_operation_review">核对上次保存</string>
+    <string name="mdbx_operation_unknown">尚不能确认这次保存的结果。编辑前请先检查当前内容，应用不会自动重试。新建、复制项目或恢复快照需要另外确认。</string>
+    <string name="mdbx_operation_committed">这次保存已提交，可以查看当前内容，无需再次保存。</string>
+    <string name="mdbx_operation_not_applied">这次操作未修改数据库，可以更正输入后重新保存。</string>
+    <string name="mdbx_operation_keep_unknown">保留记录并查看当前内容</string>
+    <string name="mdbx_operation_acknowledge">确认结果</string>
+    <string name="mdbx_operation_new_action">发起新的操作</string>
+    <string name="mdbx_operation_duplicate_warning">请先检查预期结果是否已经存在。新建或复制可能产生重复，恢复快照可能覆盖后续修改。上次结果仍为未知，恢复记录会保留。是否允许基于当前内容进行一次新操作？</string>
+    <string name="mdbx_operation_allow_once">仅允许一次</string>
+    <string name="mdbx_operation_saved_refresh">已保存到数据库，但后续显示或确认未完成。请刷新或重新打开核对结果，无需重复保存。</string>
+    <string name="mdbx_private_working_copy">已保存在应用私有工作库。所选外部来源为只读；请导出新的完整版本以发布修改。</string>
+    <string name="mdbx_complete_backup">导出完整 MDBX 备份</string>
+    <string name="mdbx_complete_backup_saved">已导出包含数据库和附件的完整备份。</string>
 </resources>

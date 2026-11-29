@@ -153,10 +153,11 @@ internal fun MdbxApiTokenEditor(state: MdbxWorkspaceState, original: MdbxDetail?
                             Icon(MonicaIcons.Action.clear, stringResource(Res.string.providers_remove_attachment))
                         }
                     }) }
+                    if (!state.canCreate && state.pendingOperations.isNotEmpty()) MdbxRecoveryOperations(state)
                     OutlinedButton(onClick = { state.chooseAttachment { upload ->
                         if (count >= MdbxAttachmentLimits.MAX_COUNT || uploads.sumOf { it.bytes.size.toLong() } + upload.bytes.size > MdbxAttachmentLimits.MAX_BYTES) { upload.clear(); exceeded = true }
                         else { uploads = uploads + upload; exceeded = false }
-                    } }, enabled = !state.busy && count < MdbxAttachmentLimits.MAX_COUNT, modifier = Modifier.testTag("mdbx-token-add-attachment")) {
+                    } }, enabled = !state.busy && state.canCreate && count < MdbxAttachmentLimits.MAX_COUNT, modifier = Modifier.testTag("mdbx-token-add-attachment")) {
                         Text(stringResource(Res.string.providers_add_attachment))
                     }
                     Text(stringResource(Res.string.mdbx_pc_attachment_limits), style = MaterialTheme.typography.bodySmall,

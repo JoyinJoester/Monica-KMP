@@ -15,7 +15,7 @@ internal val identityAuthentication = object : SteamAuthenticationService by Una
 
 class NativeSteamIdentityStateTest {
     @Test fun mdbxCompletionPersistsOnlyTheReviewedOriginalAndSurvivesColdOpen() = runBlocking {
-        val gateway=com.monicapass.kmp.providers.DesktopMdbxWorkspaceGateway(com.monicapass.kmp.exchange.DesktopExchangeFileGateway(javax.swing.JPanel()))
+        val gateway=com.monicapass.kmp.providers.mdbx.testMdbxGateway(com.monicapass.kmp.exchange.DesktopExchangeFileGateway(javax.swing.JPanel()))
         KeePassSteamFixture(identityAuthentication,rawData=missingNativeSteamRaw,mdbxGateway=gateway).use { f ->
             prepareNativeSteam(f); f.app.clearSteamNativeSource()
             val state=f.state.mdbx; val path=f.root.resolve("identity.mdbx").toString()

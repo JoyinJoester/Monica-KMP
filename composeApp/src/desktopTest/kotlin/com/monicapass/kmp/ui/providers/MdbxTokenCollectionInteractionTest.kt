@@ -48,7 +48,7 @@ class MdbxTokenCollectionInteractionTest {
         val path = root.resolve("tokens.mdbx"); val second = root.resolve("second.mdbx"); seed(path); seed(second)
         val vault = SecureVaultService(MemoryVaultStorage(), JvmVaultCrypto(defaultKdfIterations = 10_000))
         runBlocking { vault.create("local-master") }
-        val desktop = DesktopMdbxWorkspaceGateway(DesktopExchangeFileGateway(JPanel()))
+        val desktop = com.monicapass.kmp.providers.mdbx.testMdbxGateway(DesktopExchangeFileGateway(JPanel()))
         var reveals = 0
         val gateway = object : MdbxWorkspaceGateway by desktop {
             override fun session(location: String): MdbxWorkspaceSession {
@@ -163,7 +163,7 @@ class MdbxTokenCollectionInteractionTest {
             vault.create("local-master")
             vault.saveMdbxTokenStacks(path.toString(), emptyList(), listOf(MdbxTokenStack(path.toString(), ids)), vault.sessionGeneration)
         }
-        val gateway = DesktopMdbxWorkspaceGateway(DesktopExchangeFileGateway(JPanel()))
+        val gateway = com.monicapass.kmp.providers.mdbx.testMdbxGateway(DesktopExchangeFileGateway(JPanel()))
         var state: MdbxWorkspaceState? = null
         try { runDesktopComposeUiTest(width = 1040, height = 1000) {
             setContent {
@@ -200,7 +200,7 @@ class MdbxTokenCollectionInteractionTest {
             val path = Files.createTempDirectory("mdbx-collection-locale-").resolve("tokens.mdbx"); seed(path)
             val vault = SecureVaultService(MemoryVaultStorage(), JvmVaultCrypto(defaultKdfIterations = 10_000))
             runBlocking { vault.create("local-master") }
-            val gateway = DesktopMdbxWorkspaceGateway(DesktopExchangeFileGateway(JPanel()))
+            val gateway = com.monicapass.kmp.providers.mdbx.testMdbxGateway(DesktopExchangeFileGateway(JPanel()))
             var state: MdbxWorkspaceState? = null
             try { runDesktopComposeUiTest(width = 590, height = 960) {
                 setContent {

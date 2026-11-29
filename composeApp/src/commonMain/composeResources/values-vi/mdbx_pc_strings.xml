@@ -15,7 +15,7 @@
     <string name="mdbx_pc_uncertain">Chưa xác định kết quả lưu. Hãy mở lại và kiểm tra cơ sở dữ liệu trước khi thay đổi tiếp.</string>
     <string name="mdbx_pc_recovery_failed">Không thể xác minh bản sao khôi phục được mã hóa. Chưa gửi thay đổi.</string>
     <string name="mdbx_pc_json_help">Chỉnh sửa các trường JSON gốc. Giữ nguyên các trường không cần thay đổi.</string>
-    <string name="mdbx_pc_attachment_limits">Tối đa 128 tệp đính kèm; tổng tệp tải lên mới không quá 64 MiB mỗi lần lưu. Tệp lớn vẫn có thể bị từ chối dù dưới giới hạn này. Hãy giữ các tệp gốc.</string>
+    <string name="mdbx_pc_attachment_limits">Tối đa 128 tệp đính kèm; tổng tệp tải lên mới không quá 64 MiB mỗi lần lưu. Tệp lớn được lưu trong thư mục đi kèm đã mã hóa, ví dụ vault.mdbx.blobs. Khi di chuyển hoặc sao lưu, hãy giữ cả cơ sở dữ liệu và thư mục này.</string>
     <string name="mdbx_pc_preview_truncated">Bản xem trước đã được rút gọn. Toàn bộ nội dung gốc vẫn được giữ lại.</string>
     <string name="mdbx_pc_change_count">%1$d thay đổi</string>
     <string name="mdbx_pc_copy_steam_in">Sao chép tài khoản Steam cục bộ vào đây</string>
@@ -37,4 +37,17 @@
     <string name="mdbx_pc_snapshot_modified">Đã sửa</string>
     <string name="mdbx_pc_snapshot_restore_review">Khôi phục nội dung được lưu trong ảnh chụp này. Nội dung thêm sau đó sẽ được đánh dấu đã xóa. Một bản sao khôi phục được mã hóa sẽ được lưu trước.</string>
     <string name="mdbx_pc_snapshot_delete_review">Xóa ảnh chụp này? Nội dung hiện tại của cơ sở dữ liệu sẽ được giữ lại. Một bản sao khôi phục được mã hóa sẽ được lưu trước.</string>
+    <string name="mdbx_operation_review">Kiểm tra lần lưu trước</string>
+    <string name="mdbx_operation_unknown">Chưa xác định được kết quả lần lưu này. Hãy kiểm tra nội dung hiện tại trước khi sửa. Ứng dụng sẽ không tự thử lại. Việc tạo mới, sao chép hoặc khôi phục ảnh chụp cần xác nhận riêng.</string>
+    <string name="mdbx_operation_committed">Lần lưu này đã được ghi nhận. Bạn có thể kiểm tra nội dung mà không cần lưu lại.</string>
+    <string name="mdbx_operation_not_applied">Lần thử này không thay đổi kho. Bạn có thể sửa dữ liệu rồi lưu lại.</string>
+    <string name="mdbx_operation_keep_unknown">Giữ bản ghi và kiểm tra nội dung hiện tại</string>
+    <string name="mdbx_operation_acknowledge">Xác nhận kết quả</string>
+    <string name="mdbx_operation_new_action">Bắt đầu thao tác mới</string>
+    <string name="mdbx_operation_duplicate_warning">Hãy kiểm tra xem kết quả mong muốn đã tồn tại chưa. Tạo mới hoặc sao chép có thể gây trùng lặp; khôi phục ảnh chụp có thể thay thế các thay đổi mới hơn. Kết quả trước vẫn chưa xác định và bản ghi khôi phục sẽ được giữ lại. Cho phép một thao tác mới dựa trên nội dung hiện tại?</string>
+    <string name="mdbx_operation_allow_once">Cho phép một lần</string>
+    <string name="mdbx_operation_saved_refresh">Đã lưu vào kho, nhưng chưa hoàn tất hiển thị hoặc xác nhận. Hãy làm mới hoặc mở lại để kiểm tra; không cần lưu lại lần nữa.</string>
+    <string name="mdbx_private_working_copy">Đã lưu vào kho làm việc riêng của ứng dụng. Nguồn bên ngoài đã chọn chỉ có thể đọc; hãy xuất phiên bản đầy đủ mới để công bố thay đổi.</string>
+    <string name="mdbx_complete_backup">Xuất bản sao lưu MDBX đầy đủ</string>
+    <string name="mdbx_complete_backup_saved">Đã xuất bản sao lưu đầy đủ gồm cơ sở dữ liệu và tệp đính kèm.</string>
 </resources>

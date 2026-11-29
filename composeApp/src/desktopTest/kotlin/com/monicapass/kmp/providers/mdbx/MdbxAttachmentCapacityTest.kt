@@ -13,7 +13,7 @@ class MdbxAttachmentCapacityTest {
         assertEquals(NativeMdbxAttachmentLimits.MAX_COUNT, MdbxAttachmentLimits.MAX_COUNT)
         assertEquals(NativeMdbxAttachmentLimits.MAX_BYTES, MdbxAttachmentLimits.MAX_BYTES)
         val path=Files.createTempDirectory("mdbx-capacity-").resolve("vault.mdbx").toString()
-        val gateway=DesktopMdbxWorkspaceGateway(DesktopExchangeFileGateway(JPanel()))
+        val gateway=com.monicapass.kmp.providers.mdbx.testMdbxGateway(DesktopExchangeFileGateway(JPanel()))
         val session=gateway.session(path)
         val uploads=List(128) { MdbxUpload("file-$it.bin", "application/octet-stream", byteArrayOf(it.toByte())) }
         val payload=MdbxApiTokenPayload.update(MdbxApiTokenPayload.empty().toString(),"token","synthetic-capacity-token-123456")

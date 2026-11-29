@@ -111,7 +111,7 @@ internal fun MdbxTokenContentEditor(state: MdbxWorkspaceState, original: MdbxDet
 
 @OptIn(kotlin.uuid.ExperimentalUuidApi::class)
 @Composable
-private fun MdbxTokenWalletEditor(state: MdbxWorkspaceState, original: MdbxDetail?, app: VaultAppState,
+internal fun MdbxTokenWalletEditor(state: MdbxWorkspaceState, original: MdbxDetail?, app: VaultAppState,
     snapshot: EmbeddedWalletContent.Snapshot, uploads: List<MdbxUpload>, onDismiss: () -> Unit,
     onConfirm: (EmbeddedWalletContent.Snapshot, List<MdbxUpload>) -> Unit) {
     val child = remember(snapshot) { mutableMapOf<String, MdbxUpload>() }
@@ -125,17 +125,26 @@ private fun MdbxTokenWalletEditor(state: MdbxWorkspaceState, original: MdbxDetai
         read = { id ->
             child[id]?.bytes?.copyOf() ?: uploads.singleOrNull { it.name == id }?.bytes?.copyOf() ?: original?.attachments?.singleOrNull { it.id == id }?.let { state.readAttachment(original, it) }
         }, pick = { imageOnly ->
-            val chosen = state.chooseContentAttachment()
-            if (chosen == null) null else try {
-                require(!imageOnly || chosen.mimeType in setOf("image/png", "image/jpeg", "image/webp"))
-                require(existing.size + child.size < MdbxAttachmentLimits.MAX_COUNT &&
-                    chosen.bytes.size.toLong() + child.values.sumOf { it.bytes.size.toLong() } + uploads.sumOf { it.bytes.size.toLong() } <= MdbxAttachmentLimits.MAX_BYTES)
-                val id = "wallet-${kotlin.uuid.Uuid.random()}"
-                val upload = MdbxUpload(id, chosen.mimeType, chosen.bytes)
-                val descriptor = MdbxTokenContent.attachment(upload, id).copy(fileName = chosen.name)
-                child[id] = upload; descriptor
-            } catch (failure: Throwable) { chosen.clear(); throw failure }
+            var chosen: MdbxUpload? = null
+            try {
+                chosen = state.chooseContentAttachment(imageOnly)
+                if (chosen == null) null else {
+                    val selection = chosen
+
+                    require(existing.size + child.size < MdbxAttachmentLimits.MAX_COUNT &&
+                        selection.bytes.size.toLong() + child.values.sumOf { it.bytes.size.toLong() } + uploads.sumOf { it.bytes.size.toLong() } <= MdbxAttachmentLimits.MAX_BYTES)
+                    val id = "wallet-${kotlin.uuid.Uuid.random()}"
+                    val upload = MdbxUpload(id, selection.mimeType, selection.bytes)
+                    val descriptor = MdbxTokenContent.attachment(upload, id).copy(fileName = selection.name)
+                    child[id] = upload; descriptor
+                }
+            } catch (cancelled: CancellationException) { chosen?.clear(); throw cancelled }
+            catch (_: Exception) { chosen?.clear(); failed = true; null }
         }, preparePhoto = { null }, confirmPhoto = { _, _, _, _ -> null }) }
+    if (failed) AlertDialog(onDismissRequest = { failed = false },
+        modifier = Modifier.testTag("mdbx-content-image-error"),
+        title = { Text(stringResource(Res.string.migration_content_block_save_error)) },
+        confirmButton = { TextButton(onClick = { failed = false }) { Text(stringResource(Res.string.back)) } })
     FullScreenDialog(onDismissRequest = onDismiss) {
         val projection = adapter.getOrNull()
         if (projection == null) AlertDialog(onDismissRequest = onDismiss,

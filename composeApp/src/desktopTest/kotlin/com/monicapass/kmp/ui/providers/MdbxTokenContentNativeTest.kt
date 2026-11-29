@@ -13,7 +13,7 @@ import javax.swing.JPanel
 import kotlin.test.*
 
 class MdbxTokenContentNativeTest {
-    private val gateway = DesktopMdbxWorkspaceGateway(DesktopExchangeFileGateway(JPanel()))
+    private val gateway = com.monicapass.kmp.providers.mdbx.testMdbxGateway(DesktopExchangeFileGateway(JPanel()))
     private val payload = """{"schema":"monica.gateway.credential.v1","provider":"gitlab","api_base":"https://gitlab.com/api/v4/","token":"synthetic-content-token-123456","vendor":{"integer":9007199254740993}}"""
     private fun metadata(bytes: ByteArray): String {
         val snapshot = EmbeddedWalletContent.create(EmbeddedWalletContent.Kind.NOTE, "Independent note", buildJsonObject {

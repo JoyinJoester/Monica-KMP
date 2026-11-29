@@ -110,6 +110,7 @@ kotlin {
         }
         val desktopMain by getting {
             dependsOn(jvmMain)
+            kotlin.srcDir("src/nativeJvmMain/kotlin")
             dependencies {
                 implementation(project(":mdbxNative"))
                 implementation(compose.desktop.currentOs)

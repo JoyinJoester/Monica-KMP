@@ -124,7 +124,10 @@ class KeePassNativeSteamSource(override val key: String, override val name: Stri
 
 class MdbxNativeSteamSource(override val key: String, override val name: String,
     private val native: MdbxWorkspaceSession, private val revision: MdbxRevision,
-    private val eligible: () -> Boolean, private val onWritten: (MdbxWriteResult) -> Unit) : NativeSteamSource {
+    private val eligible: () -> Boolean,
+    private val onAcknowledged: (MdbxWriteResult) -> Unit = {},
+    private val onMaintenanceFailure: (MdbxWriteResult) -> Unit = {},
+    private val onWritten: (MdbxWriteResult) -> Unit) : NativeSteamSource {
     override val current get() = eligible()
     private fun guard() { if (!current) throw MdbxWorkspaceException(MdbxProblem.LOCKED) }
     override suspend fun validateCurrent() {
@@ -180,5 +183,10 @@ class MdbxNativeSteamSource(override val key: String, override val name: String,
             else MdbxSteamPayload.sessionChange(account.original as MdbxDetail, authenticated)
         guard(); currentCoroutineContext().ensureActive()
         val result = native.write(revision, change); guard(); onWritten(result)
+        try {
+            result.operation?.let { native.acknowledgeOperation(it) }
+            onAcknowledged(result)
+        } catch (cancelled: kotlinx.coroutines.CancellationException) { throw cancelled }
+        catch (_: Exception) { onMaintenanceFailure(result) }
     }
 }

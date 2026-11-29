@@ -31,13 +31,13 @@ internal fun MdbxSnapshotsScreen(state: MdbxWorkspaceState, reduceAnimations: Bo
             Icon(MonicaIcons.Navigation.back, stringResource(Res.string.back))
         }
     }, actions = {
-        if (preview == null) TextButton(onClick = { create = true }, enabled = !state.busy,
+        if (preview == null) TextButton(onClick = { create = true }, enabled = !state.busy && state.canCreate,
             modifier = Modifier.testTag("mdbx-snapshot-new")) { Text(stringResource(Res.string.mdbx_pc_snapshot_new)) }
     }) }, bottomBar = {
         if (preview != null) Box(Modifier.fillMaxWidth().padding(12.dp)) {
             val snapshot = state.snapshots.orEmpty().singleOrNull { it.id == preview.id }
             Button(onClick = { snapshot?.let { confirm = it to MdbxSnapshotAction.RESTORE } },
-                enabled = !state.busy && snapshot?.intact == true,
+                enabled = !state.busy && state.canCreate && snapshot?.intact == true,
                 modifier = Modifier.fillMaxWidth().heightIn(min = 56.dp).testTag("mdbx-snapshot-restore")) {
                 Text(stringResource(Res.string.mdbx_pc_snapshot_restore))
             }
@@ -60,7 +60,7 @@ internal fun MdbxSnapshotsScreen(state: MdbxWorkspaceState, reduceAnimations: Bo
                                     Text(stringResource(if (snapshot.intact) Res.string.mdbx_pc_snapshot_intact else Res.string.mdbx_pc_snapshot_corrupt))
                                 }
                             }, trailingContent = {
-                                IconButton(onClick = { confirm = snapshot to MdbxSnapshotAction.DELETE }, enabled = !state.busy,
+                                IconButton(onClick = { confirm = snapshot to MdbxSnapshotAction.DELETE }, enabled = !state.busy && state.canWrite,
                                     modifier = Modifier.testTag("mdbx-snapshot-delete-${snapshot.id}")) {
                                     Icon(MonicaIcons.Action.delete, stringResource(Res.string.delete))
                                 }

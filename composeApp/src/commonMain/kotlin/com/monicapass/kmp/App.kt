@@ -76,6 +76,7 @@ fun App(
     shareInbox: ShareInbox? = null,
     sensitiveClipboard: SensitiveClipboard = NoOpSensitiveClipboard,
     privacyShieldVisible: Boolean = false,
+    retainMdbxSelectionOnPause: Boolean = false,
     appResumed: Boolean = true,
     qrScanner: QrScanner = UnavailableQrScanner,
     photoCaptureGateway: PhotoCaptureGateway = UnavailablePhotoCaptureGateway,
@@ -153,7 +154,8 @@ fun App(
     }
     SideEffect { externalAttachmentGateway.updateSession(state.isUnlocked, appResumed) }
     SideEffect { state.updateSendForeground(appResumed && !privacyShieldVisible); state.updateSteamForeground(appResumed && !privacyShieldVisible) }
-    SideEffect { state.providers.mdbx.updateForeground(appResumed && !privacyShieldVisible) }
+    SideEffect { state.providers.mdbx.updateForeground(appResumed && !privacyShieldVisible,
+        retainOwnedSelection = retainMdbxSelectionOnPause && !privacyShieldVisible) }
     SideEffect { state.providers.cloud.updateFocused(appResumed && !privacyShieldVisible) }
     SideEffect { onAppearanceChanged(state.appearance) }
     DisposableEffect(externalAttachmentGateway) {
@@ -190,7 +192,8 @@ fun App(
     CompositionLocalProvider(
         LocalSensitiveClipboard provides configuredClipboard,
         LocalExternalAttachmentGateway provides externalAttachmentGateway,
-        com.monicapass.kmp.ui.platform.LocalAppResumed provides appResumed,
+        com.monicapass.kmp.ui.platform.LocalAppResumed provides (appResumed && !privacyShieldVisible),
+        com.monicapass.kmp.ui.platform.LocalRetainMdbxSelection provides (retainMdbxSelectionOnPause && !privacyShieldVisible),
         androidx.compose.ui.platform.LocalDensity provides appDensity,
         com.monicapass.kmp.ui.platform.LocalDesktopWorkspace provides
             state.desktopWorkspace.takeIf { desktopWorkspaceEnabled },

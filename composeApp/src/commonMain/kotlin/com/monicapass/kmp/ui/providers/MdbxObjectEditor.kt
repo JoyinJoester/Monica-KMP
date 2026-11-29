@@ -87,11 +87,12 @@ internal fun MdbxObjectEditor(state: MdbxWorkspaceState, original: MdbxDetail?, 
                         }
                     })
                 }
+                if (!state.canCreate && state.pendingOperations.isNotEmpty()) MdbxRecoveryOperations(state)
                 OutlinedButton(onClick = { state.chooseAttachment { selected ->
                     if (count >= MdbxAttachmentLimits.MAX_COUNT || uploads.sumOf { it.bytes.size.toLong() } + selected.bytes.size > MdbxAttachmentLimits.MAX_BYTES) {
                         selected.clear(); exceeded = true
                     } else { uploads = uploads + selected; exceeded = false }
-                } }, enabled = !state.busy && count < MdbxAttachmentLimits.MAX_COUNT, modifier = Modifier.fillMaxWidth().testTag("mdbx-add-attachment")) {
+                } }, enabled = !state.busy && state.canCreate && count < MdbxAttachmentLimits.MAX_COUNT, modifier = Modifier.fillMaxWidth().testTag("mdbx-add-attachment")) {
                     Text(stringResource(Res.string.providers_add_attachment))
                 }
                 Text(stringResource(Res.string.mdbx_pc_attachment_limits), style = MaterialTheme.typography.bodySmall,

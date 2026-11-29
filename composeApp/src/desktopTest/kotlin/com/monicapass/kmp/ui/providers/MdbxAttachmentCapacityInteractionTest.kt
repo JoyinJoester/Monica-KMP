@@ -24,7 +24,7 @@ import kotlin.test.*
 class MdbxAttachmentCapacityInteractionTest {
     @Test fun actual128AttachmentEditorKeepsSaveAvailableRefusesMoreAndRenamesWithoutAssetLoss() {
         val path=Files.createTempDirectory("mdbx-128-ui-").resolve("vault.mdbx").toString()
-        val gateway=DesktopMdbxWorkspaceGateway(DesktopExchangeFileGateway(JPanel()))
+        val gateway=com.monicapass.kmp.providers.mdbx.testMdbxGateway(DesktopExchangeFileGateway(JPanel()))
         val connection=SavedMdbxConnection(path,"Capacity")
         val uploads=List(128) { MdbxUpload("file-$it.bin",null,byteArrayOf(it.toByte())) }
         val before=runBlocking {
@@ -57,7 +57,7 @@ class MdbxAttachmentCapacityInteractionTest {
             onNodeWithTag("mdbx-detail-edit").performClick()
             onNodeWithTag("mdbx-token-save").assertIsDisplayed().assertIsEnabled()
             onNodeWithTag("mdbx-token-add-attachment").performScrollTo().assertIsNotEnabled()
-            onNodeWithText("最多 128 份附件，每次保存新增附件合计不超过 64 MiB。部分较大附件仍可能无法保存，请保留原文件。").performScrollTo().assertIsDisplayed()
+            onNodeWithText("最多 128 份附件，每次保存新增附件合计不超过 64 MiB。大附件保存在加密的配套目录中，例如 vault.mdbx.blobs。移动或备份时，请同时保留数据库和该目录。").performScrollTo().assertIsDisplayed()
             onNodeWithTag("mdbx-token-save").assertIsDisplayed().assertIsEnabled()
             capture("mdbx-128-attachment-editor")
             onNodeWithTag("mdbx-token-title").performScrollTo().performTextReplacement("capacity-renamed")

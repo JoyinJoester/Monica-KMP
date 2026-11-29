@@ -101,6 +101,35 @@ class SecureVaultService(
     val isUnlocked: Boolean
         get() = sessionAccess.value.unlocked
 
+    /** Seals only bounded native-operation identity metadata. Native credentials,
+     * drafts and attachment bytes must never be passed to this service. No native
+     * call is made while the local vault mutex is held. */
+    suspend fun sealNativeOperationIdentity(scope: String, plaintext: ByteArray, expectedGeneration: Long): ByteArray = withVaultLock {
+        require(scope.length in 1..8192 && plaintext.size in 1..64 * 1024)
+        val access = sessionAccess.value
+        if (!access.unlocked || access.generation != expectedGeneration) throw VaultLockedException()
+        val key = sessionKey ?: throw VaultLockedException()
+        val encrypted = crypto.encrypt(key, plaintext, ("monica-native-operation-identity-v1:" + scope).encodeToByteArray())
+        try {
+            require(encrypted.nonce.size == 12)
+            if (sessionAccess.value != access) throw VaultLockedException()
+            byteArrayOf(1) + encrypted.nonce + encrypted.ciphertext
+        } finally { crypto.clear(encrypted.nonce); crypto.clear(encrypted.ciphertext) }
+    }
+
+    suspend fun openNativeOperationIdentity(scope: String, encoded: ByteArray, expectedGeneration: Long): ByteArray = withVaultLock {
+        require(scope.length in 1..8192 && encoded.size in 30..64 * 1024 && encoded[0] == 1.toByte())
+        val access = sessionAccess.value
+        if (!access.unlocked || access.generation != expectedGeneration) throw VaultLockedException()
+        val key = sessionKey ?: throw VaultLockedException()
+        val encrypted = EncryptedPayload(encoded.copyOfRange(1, 13), encoded.copyOfRange(13, encoded.size))
+        try {
+            val plaintext = crypto.decrypt(key, encrypted, ("monica-native-operation-identity-v1:" + scope).encodeToByteArray())
+            if (sessionAccess.value != access) { crypto.clear(plaintext); throw VaultLockedException() }
+            plaintext
+        } finally { crypto.clear(encrypted.nonce); crypto.clear(encrypted.ciphertext) }
+    }
+
     /** Revokes UI and platform access immediately, even while storage or KDF work is running. */
     fun invalidateSessionAccess() {
         sessionAccess.update { VaultSessionAccess(generation = it.generation + 1L) }

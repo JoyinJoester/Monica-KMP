@@ -87,7 +87,7 @@ class NativeSteamGuardInteractionTest {
     }
     @Test fun normalKeePassAndMdbxKeepListBesideDetailAndBackDoesNotLoseSource() {
         for (mdbx in listOf(false,true)) {
-            val gateway=DesktopMdbxWorkspaceGateway(DesktopExchangeFileGateway(JPanel()))
+            val gateway=com.monicapass.kmp.providers.mdbx.testMdbxGateway(DesktopExchangeFileGateway(JPanel()))
             KeePassSteamFixture(rawData=nativeSteamRaw,mdbxGateway=gateway).use { f ->
                 prepareNativeSteam(f)
                 var nativePath=f.path

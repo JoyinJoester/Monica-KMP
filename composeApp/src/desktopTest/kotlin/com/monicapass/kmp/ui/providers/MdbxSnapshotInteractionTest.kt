@@ -30,7 +30,7 @@ class MdbxSnapshotInteractionTest {
         val root = Files.createTempDirectory("mdbx-snapshot-ui-")
         val local = SecureVaultService(MemoryVaultStorage(), JvmVaultCrypto(defaultKdfIterations = 10_000))
         runBlocking { local.create("local-master") }
-        val gateway = DesktopMdbxWorkspaceGateway(DesktopExchangeFileGateway(JPanel()))
+        val gateway = com.monicapass.kmp.providers.mdbx.testMdbxGateway(DesktopExchangeFileGateway(JPanel()))
         val connection = SavedMdbxConnection(root.resolve("fixture.mdbx").toString(), "Synthetic")
         var state: MdbxWorkspaceState? = null
         var focused by mutableStateOf(true)

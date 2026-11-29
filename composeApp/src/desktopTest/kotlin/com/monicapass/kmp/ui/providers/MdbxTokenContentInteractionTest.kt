@@ -40,7 +40,7 @@ class MdbxTokenContentInteractionTest {
         val vaultFile=File(root,"local.mkv");val assets=File(root,"assets")
         fun service()=SecureVaultService(JvmFileVaultStorage(vaultFile),JvmVaultCrypto(defaultKdfIterations=10_000),JvmFileAttachmentBlobStorage(assets))
         val vault=service();val source=seed(vault)
-        val gateway=DesktopMdbxWorkspaceGateway(DesktopExchangeFileGateway(JPanel()))
+        val gateway=com.monicapass.kmp.providers.mdbx.testMdbxGateway(DesktopExchangeFileGateway(JPanel()))
         val connection=SavedMdbxConnection(File(root,"native.mdbx").absolutePath,"Development")
         var state:MdbxWorkspaceState?=null;var app:VaultAppState?=null
         try { runDesktopComposeUiTest(width=1040,height=1000) {
@@ -120,7 +120,7 @@ class MdbxTokenContentInteractionTest {
                 bankCard=VaultBankCardData("4111111111111111","Synthetic holder","12","2030")),3)
             vault.getSecureItems().single { it.id=="source-card" }.also { vault.lock() }
         }
-        val gateway=DesktopMdbxWorkspaceGateway(DesktopExchangeFileGateway(JPanel()))
+        val gateway=com.monicapass.kmp.providers.mdbx.testMdbxGateway(DesktopExchangeFileGateway(JPanel()))
         val connection=SavedMdbxConnection(File(root,"native.mdbx").absolutePath,"Development")
         var state:MdbxWorkspaceState?=null;var app:VaultAppState?=null
         try { runDesktopComposeUiTest(width=1040,height=1000) {

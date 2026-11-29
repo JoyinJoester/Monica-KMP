@@ -13,7 +13,7 @@ class MdbxSteamSessionWriteTest {
     private val raw = """{"steamid":"76561198000000001","account_name":"synthetic","shared_secret":"AQIDBAUGBwgJCgsMDQ4PEBESExQ=","access_token":"old","refresh_token":"old-refresh","vendor":{"large":9007199254740993}}"""
     @Test fun realNativeSourceEnumeratesMultipleFoldersAndSavesSessionWithRecoveryAndAttachmentsIntact() = runBlocking {
         val root = Files.createTempDirectory("mdbx-steam-session-"); val path = root.resolve("synthetic.mdbx").toString()
-        val gateway = DesktopMdbxWorkspaceGateway(DesktopExchangeFileGateway(JPanel())); val native = gateway.session(path)
+        val gateway = com.monicapass.kmp.providers.mdbx.testMdbxGateway(DesktopExchangeFileGateway(JPanel())); val native = gateway.session(path)
         var revision = native.open("native-master", null, true, false); var recovery: String? = null
         try {
             for (name in listOf("First", "Second")) revision = native.write(revision, MdbxChange.Folder(title = name)).revision
@@ -25,9 +25,9 @@ class MdbxSteamSessionWriteTest {
                 upload.clear()
             }
             val captured = revision
-            val source = MdbxNativeSteamSource("mdbx:$path", "Synthetic", native, captured, { revision === captured }) {
+            val source = MdbxNativeSteamSource("mdbx:$path", "Synthetic", native, captured, { revision === captured }, onWritten = {
                 revision = it.revision; recovery = it.recoveryPath
-            }
+            })
             val accounts = source.accounts(); assertEquals(2, accounts.size)
             val original = accounts.first(); val before = native.exportItem(original.entryId, revision)
             source.saveSession(original, SteamAuthenticatedSession(original.payload.steamId, "synthetic", "new-token"))
@@ -49,14 +49,14 @@ class MdbxSteamSessionWriteTest {
     }
     @Test fun secondSessionChangingRealNativeFileRevokesOldSourceBeforeWrite() = runBlocking {
         val root = Files.createTempDirectory("mdbx-steam-conflict-"); val path = root.resolve("synthetic.mdbx").toString()
-        val gateway = DesktopMdbxWorkspaceGateway(DesktopExchangeFileGateway(JPanel())); val native = gateway.session(path)
+        val gateway = com.monicapass.kmp.providers.mdbx.testMdbxGateway(DesktopExchangeFileGateway(JPanel())); val native = gateway.session(path)
         val other = gateway.session(path)
         try {
             var revision = native.open("native-master", null, true, false)
             revision = native.write(revision, MdbxChange.Folder(title = "Accounts")).revision
             val folder = native.folders(expected = revision).items.single()
             revision = native.write(revision, MdbxChange.Entry(folder = folder.id, type = "steam-mafile", title = "Native", payload = raw)).revision
-            val source = MdbxNativeSteamSource("mdbx:$path", "Native", native, revision, { true }) { error("Must not publish") }
+            val source = MdbxNativeSteamSource("mdbx:$path", "Native", native, revision, { true }, onWritten = { error("Must not publish") })
             val account = source.accounts().single()
             val fresh = other.open("native-master", null, false, false)
             other.write(fresh, MdbxChange.Entry(id = account.entryId, folder = folder.id, type = "steam-mafile", title = "Externally changed", payload = raw))

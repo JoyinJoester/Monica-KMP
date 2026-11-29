@@ -15,7 +15,7 @@
     <string name="mdbx_pc_uncertain">保存結果を確認できません。再度開いて内容を確認してから変更してください。</string>
     <string name="mdbx_pc_recovery_failed">暗号化された復元用コピーを検証できません。変更は送信されていません。</string>
     <string name="mdbx_pc_json_help">ネイティブ JSON フィールドを編集します。変更しないフィールドはそのまま残してください。</string>
-    <string name="mdbx_pc_attachment_limits">添付ファイルは最大 128 件。保存ごとの新規アップロードは合計 64 MiB 以下です。この上限以下でも大きなファイルを保存できない場合があります。元のファイルを保管してください。</string>
+    <string name="mdbx_pc_attachment_limits">添付ファイルは最大 128 件、保存ごとの新規アップロードは合計 64 MiB 以下です。大きな添付ファイルは vault.mdbx.blobs などの暗号化された付属フォルダーに保存されます。移動やバックアップの際は、データベースとこのフォルダーを一緒に保管してください。</string>
     <string name="mdbx_pc_preview_truncated">プレビューを省略しています。元の内容は完全に保持されています。</string>
     <string name="mdbx_pc_change_count">%1$d 件の変更</string>
     <string name="mdbx_pc_copy_steam_in">ローカルの Steam アカウントをここにコピー</string>
@@ -37,4 +37,17 @@
     <string name="mdbx_pc_snapshot_modified">変更</string>
     <string name="mdbx_pc_snapshot_restore_review">このスナップショットに保存された内容を復元します。その後に追加された内容は削除済みになります。操作前に暗号化された復旧用コピーを保存します。</string>
     <string name="mdbx_pc_snapshot_delete_review">このスナップショットを削除しますか？現在のデータベースの内容は保持されます。操作前に暗号化された復旧用コピーを保存します。</string>
+    <string name="mdbx_operation_review">前回の保存を確認</string>
+    <string name="mdbx_operation_unknown">この保存の結果は不明です。編集前に現在の内容を確認してください。自動で再実行されることはありません。新規作成、コピー、スナップショットの復元には別途確認が必要です。</string>
+    <string name="mdbx_operation_committed">この保存は確定しました。再度保存せずに現在の内容を確認できます。</string>
+    <string name="mdbx_operation_not_applied">この操作では保管庫は変更されませんでした。入力を修正して再度保存できます。</string>
+    <string name="mdbx_operation_keep_unknown">記録を保持して現在の内容を確認</string>
+    <string name="mdbx_operation_acknowledge">結果を確認</string>
+    <string name="mdbx_operation_new_action">新しい操作を開始</string>
+    <string name="mdbx_operation_duplicate_warning">目的の結果がすでに存在しないか確認してください。新規作成やコピーは重複を作成し、スナップショットの復元は後の変更を上書きする可能性があります。前回の結果は不明のままで、復元記録は保持されます。現在の内容に対して新しい操作を一度だけ許可しますか？</string>
+    <string name="mdbx_operation_allow_once">一度だけ許可</string>
+    <string name="mdbx_operation_saved_refresh">保管庫への保存は完了しましたが、表示または確認処理が完了しませんでした。更新または開き直して結果を確認してください。同じ保存を繰り返す必要はありません。</string>
+    <string name="mdbx_private_working_copy">アプリ内の作業用保管庫に保存しました。選択した外部ファイルは読み取り専用です。変更を公開するには、新しい完全版をエクスポートしてください。</string>
+    <string name="mdbx_complete_backup">MDBX の完全バックアップをエクスポート</string>
+    <string name="mdbx_complete_backup_saved">データベースと添付ファイルの完全バックアップをエクスポートしました。</string>
 </resources>

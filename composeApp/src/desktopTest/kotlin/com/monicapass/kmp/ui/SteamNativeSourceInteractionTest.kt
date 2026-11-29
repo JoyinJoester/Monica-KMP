@@ -75,7 +75,7 @@ class SteamNativeSourceInteractionTest {
     }
     @Test fun actualMdbxDetailRetainsNativeSessionForSteamAndReleasesOnLeaveOrBackground() {
         for (background in List(16) { it % 2 == 1 }) {
-            val gateway = DesktopMdbxWorkspaceGateway(DesktopExchangeFileGateway(JPanel()))
+            val gateway = com.monicapass.kmp.providers.mdbx.testMdbxGateway(DesktopExchangeFileGateway(JPanel()))
             KeePassSteamFixture(auth, community, nativeSteamRaw, mdbxGateway = gateway).use { f ->
                 f.app.unlock("local-master")
                 runBlocking { withTimeout(20_000) { while (!f.app.isUnlocked) delay(5) } }

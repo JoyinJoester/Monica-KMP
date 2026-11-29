@@ -28,7 +28,7 @@ class MdbxSteamCopyInteractionTest {
         }
         val root = Files.createTempDirectory("mdbx-steam-ui-")
         val connection = SavedMdbxConnection(root.resolve("source.mdbx").toString(), "Synthetic")
-        val gateway = DesktopMdbxWorkspaceGateway(DesktopExchangeFileGateway(JPanel()))
+        val gateway = com.monicapass.kmp.providers.mdbx.testMdbxGateway(DesktopExchangeFileGateway(JPanel()))
         var state: MdbxWorkspaceState? = null
         var localChanged = 0
         try { runDesktopComposeUiTest(width = 1100, height = 900) {

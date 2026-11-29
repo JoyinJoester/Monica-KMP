@@ -3,6 +3,7 @@ package com.monicapass.kmp.exchange
 data class ExchangeFile(
     val displayName: String,
     val bytes: ByteArray,
+    val mimeType: String? = null,
 )
 
 data class ExchangeFileType(

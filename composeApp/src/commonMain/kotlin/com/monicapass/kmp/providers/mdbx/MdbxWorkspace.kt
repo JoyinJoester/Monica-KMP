@@ -4,7 +4,7 @@ import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.*
 
 @Serializable
-data class SavedMdbxConnection(val location: String, val name: String) {
+data class SavedMdbxConnection(val location: String, val name: String, val sourceIdentity: String? = null, val externalSource: String? = null, val privateWorkingCopy: Boolean = false) {
     override fun toString() = "SavedMdbxConnection(<redacted>)"
 }
 interface MdbxRevision
@@ -32,7 +32,9 @@ data class MdbxCommitChange(val type: String, val id: String, val action: String
 class MdbxTokenMetadata(val payload: String, val favorite: Boolean) { override fun toString() = "MdbxTokenMetadata(<redacted>)" }
 class MdbxDetail(val item: MdbxItem, val payload: String, val attachments: List<MdbxAttachment> = emptyList(),
     val tokenMetadata: MdbxTokenMetadata? = null) { override fun toString() = "MdbxDetail(<redacted>)" }
-data class MdbxWriteResult(val revision: MdbxRevision, val recoveryPath: String)
+data class MdbxPendingOperation(val id: String, val proof: String, val commitId: String?, val status: String,
+    val recoveryPath: String, val reviewed: Boolean = false) { override fun toString() = "MdbxPendingOperation(<redacted>)" }
+data class MdbxWriteResult(val revision: MdbxRevision, val recoveryPath: String, val operation: MdbxPendingOperation? = null, val noOp: Boolean = false)
 sealed interface MdbxChange {
     data class Folder(val id: String? = null, val title: String, val parent: String? = null) : MdbxChange
     data class Entry(val id: String? = null, val folder: String, val type: String, val title: String, val payload: String, val uploads: List<MdbxUpload> = emptyList(), val removed: Set<String> = emptySet(),
@@ -42,13 +44,21 @@ sealed interface MdbxChange {
     data class Trash(val item: MdbxItem, val restore: Boolean) : MdbxChange
     data class Move(val item: MdbxItem, val folder: String) : MdbxChange
 }
-enum class MdbxProblem { FAILED, LOCKED, CHANGED, MIGRATION_REQUIRED, UNSUPPORTED, POLICY, UNCERTAIN, RECOVERY }
+enum class MdbxProblem { SAVED_REFRESH, FAILED, LOCKED, CHANGED, MIGRATION_REQUIRED, UNSUPPORTED, POLICY, UNCERTAIN, RECOVERY }
 class MdbxWorkspaceException(val problem: MdbxProblem) : Exception(problem.name)
 data class MdbxSnapshot(val id: String, val name: String, val time: String, val automatic: Boolean, val intact: Boolean)
 data class MdbxSnapshotNode(val id: String, val name: String, val path: String, val type: String, val status: String, val parentId: String? = null)
 data class MdbxSnapshotPreview(val id: String, val current: List<MdbxSnapshotNode>, val saved: List<MdbxSnapshotNode>)
 enum class MdbxSnapshotAction { CREATE, RESTORE, DELETE }
 interface MdbxWorkspaceSession {
+    val completeBackupAvailable: Boolean get() = false
+    suspend fun exportComplete(expected: MdbxRevision): String? = throw MdbxWorkspaceException(MdbxProblem.UNSUPPORTED)
+    suspend fun sourceIdentity(): String? = null
+    val durableOperations: Boolean get() = false
+    suspend fun pendingOperations(): List<MdbxPendingOperation> = emptyList()
+    suspend fun acknowledgeOperation(operation: MdbxPendingOperation) { throw MdbxWorkspaceException(MdbxProblem.UNSUPPORTED) }
+    suspend fun reviewUnknownOperation(operation: MdbxPendingOperation): MdbxRevision = throw MdbxWorkspaceException(MdbxProblem.UNSUPPORTED)
+    suspend fun authorizeNewAction(expected: MdbxRevision, operations: List<MdbxPendingOperation>): Unit = throw MdbxWorkspaceException(MdbxProblem.UNSUPPORTED)
     suspend fun open(password: String, key: ByteArray?, create: Boolean, glitter: Boolean): MdbxRevision
     suspend fun folders(cursor: String? = null, expected: MdbxRevision? = null, deleted: Boolean = false): MdbxPage<MdbxFolder>
     suspend fun items(folder: String, expected: MdbxRevision, cursor: String? = null, deleted: Boolean = false): MdbxPage<MdbxItem>
