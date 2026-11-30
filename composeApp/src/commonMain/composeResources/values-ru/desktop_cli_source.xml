@@ -1,0 +1,6 @@
+<resources>
+    <string name="desktop_source_help">Выберите открытое хранилище. Доступ на чтение позволяет 10 минут искать записи по заголовкам. Доступ на управление также позволяет открывать и переименовывать записи. После смены источника требуется новое разрешение. Для KeePass или Bitwarden сначала откройте хранилище и сразу перейдите в настройки.</string>
+    <string name="desktop_source_read">Разрешить ИИ поиск по заголовкам</string>
+    <string name="desktop_source_manage">Разрешить управление из CLI</string>
+    <string name="desktop_source_revoke">Отозвать доступ</string>
+</resources>

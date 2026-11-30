@@ -1,0 +1,6 @@
+<resources>
+    <string name="desktop_source_help">Seleziona una cassaforte aperta. Per 10 minuti, l’accesso in lettura consente di cercare i titoli degli accessi; la gestione consente anche di aprirli e rinominarli. Per cambiare origine serve una nuova autorizzazione. Per KeePass o Bitwarden, apri la cassaforte e vai direttamente alle impostazioni.</string>
+    <string name="desktop_source_read">Consenti all’IA di cercare i titoli</string>
+    <string name="desktop_source_manage">Consenti la gestione da CLI</string>
+    <string name="desktop_source_revoke">Revoca accesso</string>
+</resources>

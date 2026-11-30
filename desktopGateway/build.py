@@ -6,7 +6,7 @@ import shutil
 import subprocess
 import tempfile
 
-PIN = "e925d95a871a349e814fc02ec2d28914514b27f3"
+PIN = "b2f4a61c0778a6417a59e44bb5343e61fbb7aad8"
 ORIGIN = "https://github.com/Monica-Pass/Monica-cli.git"
 HERE = Path(__file__).resolve().parent
 ROOT = HERE.parent

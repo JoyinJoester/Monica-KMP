@@ -22,11 +22,15 @@ internal actual fun DesktopGatewaySettings() {
     var result by remember { mutableStateOf("") }
     var error by remember { mutableStateOf(false) }
     var busy by remember { mutableStateOf(false) }
-    SettingsSectionCard("Monica CLI / MCP", stringResource(Res.string.gateway_summary)) {
+    SettingsSectionCard("Monica CLI / MCP", stringResource(Res.string.desktop_source_help)) {
         if (binary == null) {
             Text(stringResource(Res.string.gateway_unavailable))
             return@SettingsSectionCard
         }
+        DesktopSourceSettings(binary)
+        HorizontalDivider()
+        Text("MDBX · Issue MCP", style = MaterialTheme.typography.titleSmall)
+        Text(stringResource(Res.string.gateway_summary))
         SelectionContainer { Text(binary.absolutePath, style = MaterialTheme.typography.bodySmall) }
         OutlinedButton(onClick = {
             error = runCatching { DesktopCredentialGateway.launchTerminal(binary) }.isFailure

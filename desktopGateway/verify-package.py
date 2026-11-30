@@ -41,6 +41,9 @@ def verify(resources, work, probe, java, binary=None):
     args = entry["args"]
     assert args[:2] == ["mcp", "--client"] and args[3:] == ["--repository-only"]
     if probe:
+        subprocess.run([java, "-Djava.awt.headless=true", "-cp", probe,
+                        "com.monicapass.kmp.platform.DesktopProviderCliProbeKt", str(binary), str(work / "provider-fixture")],
+                       env=env, check=True, timeout=140)
         subprocess.run([java, "-Dcompose.application.resources.dir=" + str(resources), "-cp", probe,
                         "com.monicapass.kmp.platform.DesktopGatewayVaultProbeKt", str(vault)],
                        env=env, check=True, timeout=60)

@@ -419,7 +419,7 @@ class ProviderWorkspaceState(
     }
     internal fun loginObservation(): List<Any?> = listOf(vault.sessionGeneration, navigationRevision, activeKey, busy, writeFrozen,
         keepassWorkspace?.revision, bitwardenLoginEpoch, mdbx.loginObservation(), connections.pendingWrites)
-    internal fun openNativeLogin(source: NativeLoginSource, entryId: String) {
+    internal fun openNativeLogin(source: NativeLoginSource, entryId: String, onOpened: () -> Unit = {}) {
         if (!source.current()) return
         run { token ->
             when (source.kind) {
@@ -437,8 +437,68 @@ class ProviderWorkspaceState(
                 }
                 else -> error("Unexpected native source")
             }
-            check(token); visible = true
+            check(token); visible = true; onOpened()
         }
+    }
+
+    internal suspend fun desktopLoginTitles(source: NativeLoginSource): List<Pair<String,String>> {
+        check(source.current())
+        val rows = when (source.kind) {
+            ProviderSearchKind.KEEPASS -> {
+                val ws = checkNotNull(keepassWorkspace)
+                checkNotNull(keepass).validateRevision(ws.revision)
+                ws.entries.filter { it.plainLoginTitle && it.fillEligible && !it.recycled }.map { it.id to it.rawTitle }
+            }
+            ProviderSearchKind.BITWARDEN -> checkNotNull(bitwardenView).ciphers
+                .filter { it.type == 1 && searchableBitwardenCipher(it) }.map { it.id to it.name }
+            else -> error("Unsupported source")
+        }
+        check(source.current())
+        return rows
+    }
+
+    internal fun desktopLoginVersion(source: NativeLoginSource, id: String, title: String): String {
+        check(source.current())
+        return when (source.kind) {
+            ProviderSearchKind.KEEPASS -> checkNotNull(keepassWorkspace).let { ws ->
+                check(ws.entries.any { it.id == id && it.rawTitle == title && it.plainLoginTitle && it.fillEligible && !it.recycled })
+                ws.revision
+            }
+            ProviderSearchKind.BITWARDEN -> checkNotNull(bitwardenView).ciphers.single {
+                it.id == id && it.name == title && it.type == 1 && searchableBitwardenCipher(it)
+            }.let { "$bitwardenLoginEpoch:${it.revisionDate}" }
+            else -> error("Unsupported source")
+        }
+    }
+
+    internal val desktopLibraryEpoch get() = session
+
+    /** All calls originate on the UI dispatcher. Join the provider's existing guarded operation
+     * so the command cannot report success merely because a write was scheduled. */
+    internal suspend fun actOnDesktopLogin(source: NativeLoginSource, id: String, title: String?, allowed: () -> Boolean) {
+        check(source.current() && allowed())
+        var done = false
+        when {
+            title == null -> openNativeLogin(source, id) { done = true }
+            source.kind == ProviderSearchKind.KEEPASS -> {
+                val ws = checkNotNull(keepassWorkspace)
+                check(ws.writable && ws.entries.single { it.id == id }.let { it.writable && it.fillEligible && it.plainLoginTitle && !it.recycled })
+                val patch = NativeKeePassEntryPatch(listOf(NativeKeePassField("Title", title, false)), expectedRevision = ws.revision)
+                mutateKeePass({ check(allowed()); it.updateEntry(id, patch) }) { done = true }
+            }
+            source.kind == ProviderSearchKind.BITWARDEN -> {
+                val cipher = checkNotNull(bitwardenView).ciphers.single { it.id == id }
+                check(cipher.editable && cipher.type == 1 && searchableBitwardenCipher(cipher) && cipher.revisionDate.isNotBlank())
+                val draft = cipher.draft().copy(name = title)
+                mutateBitwarden({ service, account ->
+                    if (!allowed()) throw BitwardenVaultException(BitwardenVaultError.CONFLICT)
+                    service.saveCipher(account, draft, cipher.revisionDate)
+                }) { done = true }
+            }
+            else -> error("Unsupported source")
+        }
+        job?.join()
+        check(done)
     }
     /** Native leases carry their own identity and are revoked on background, re-open or a new revision. */
     internal fun loginSources(includeBitwarden: Boolean = true): List<NativeLoginSource> {

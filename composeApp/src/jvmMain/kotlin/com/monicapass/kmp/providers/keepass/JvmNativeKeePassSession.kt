@@ -423,7 +423,9 @@ class JvmNativeKeePassSession(private val source: KeePassSource) : NativeKeePass
                     (entry.fields["MonicaItemType"] as? EntryValue.Plain)?.content?.trim()?.uppercase()?.takeIf {
                         it in setOf("NOTE","TOTP","BANK_CARD","DOCUMENT","BILLING_ADDRESS","PAYMENT_ACCOUNT","PASSKEY","STEAM_MAFILE")
                     } else null
-                summary(entry, group, recycled, writable, projection).copy(catalogType = type, fillEligible = groupFill && plain && entry.overrideUrl.isBlank() &&
+                summary(entry, group, recycled, writable, projection).copy(catalogType = type,
+                    plainLoginTitle = catalog && entry.fields.keys.none { it.equals("_etm_template", true) } && type == null && entry.fields["Title"] is EntryValue.Plain && !KeePassFieldReferenceResolver.getRawFieldValue(entry,"Title").contains('{'),
+                    fillEligible = groupFill && plain && entry.overrideUrl.isBlank() &&
                     entry.times?.expires != true && (policy == null || policy.enabled && policy.defaultSequence.isNullOrBlank() &&
                     policy.items.isEmpty() && policy.obfuscation == app.keemobile.kotpass.constants.AutoTypeObfuscation.None))
             }

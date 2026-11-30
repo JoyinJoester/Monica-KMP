@@ -2863,6 +2863,15 @@ class VaultAppState(
         select(entryId)
         requestedPasswordDetailId = entryId
     }
+    internal suspend fun renameDesktopLogin(id: String, stamp: String, title: String, current: () -> Boolean) {
+        val entry = entries.single { it.id == id && com.monicapass.kmp.providers.searchableLocalEntry(it) }
+        check(com.monicapass.kmp.providers.localSearchRevision(entry) == stamp && current())
+        vault.savePasswordProject(listOf(entry.copy(title = title)), setOf(id), nowEpochMillis(),
+            expectedEntries = listOf(entry), accessIsCurrent = current)
+        val latest = vault.getAll()
+        if (current()) entries = latest
+    }
+
     fun consumePasswordDetailRequest() { requestedPasswordDetailId = null }
 
     fun addEntry(title: String, username: String, password: String, website: String) {

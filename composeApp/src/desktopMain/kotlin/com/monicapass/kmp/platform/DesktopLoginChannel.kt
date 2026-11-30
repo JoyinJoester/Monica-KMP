@@ -1,0 +1,115 @@
+package com.monicapass.kmp.platform
+
+import androidx.compose.runtime.*
+import com.monicapass.kmp.presentation.VaultAppState
+import com.sun.jna.Platform
+import com.sun.jna.platform.win32.Crypt32Util
+import kotlinx.coroutines.*
+import kotlinx.serialization.json.*
+import java.io.*
+import java.net.*
+import java.nio.file.*
+import java.nio.file.attribute.PosixFilePermissions
+import java.security.MessageDigest
+import java.security.SecureRandom
+import java.util.UUID
+import java.util.concurrent.atomic.AtomicBoolean
+import javax.crypto.Mac
+import javax.crypto.spec.SecretKeySpec
+import kotlin.concurrent.thread
+
+/** The packaged Compose runtime does not install kotlinx-coroutines-swing's Main dispatcher. */
+internal object DesktopCliUiDispatcher : CoroutineDispatcher() {
+    override fun isDispatchNeeded(context: kotlin.coroutines.CoroutineContext) = !java.awt.EventQueue.isDispatchThread()
+    override fun dispatch(context: kotlin.coroutines.CoroutineContext, block: Runnable) = java.awt.EventQueue.invokeLater(block)
+}
+
+internal val LocalLoginBridge = staticCompositionLocalOf<DesktopLoginBridge?> { null }
+internal class DesktopLoginBridge(val directory: File, val state: () -> VaultAppState?, val raise: () -> Unit) : AutoCloseable {
+    var grant by mutableStateOf<DesktopLoginGrant?>(null)
+        private set
+    fun choices() = state()?.let { DesktopLoginLibrary.available(it,raise) }.orEmpty()
+    fun enable(source: DesktopLoginLibrary, manage: Boolean) {
+        close(); check(source.current())
+        grant = DesktopLoginGrant(directory,source,manage).also { it.start() }
+    }
+    override fun close() { grant?.close(); grant = null }
+}
+
+/** Binary frames on IPv4 loopback. Each direction authenticates both fresh nonces and its payload.
+ * The client authenticates the server before sending even a search term. No listener until granted. */
+internal class DesktopLoginGrant(private val directory: File, val source: DesktopLoginLibrary, val manage: Boolean,
+    private val nanoTime: () -> Long = System::nanoTime) : AutoCloseable {
+    private val deadline = nanoTime() + 600_000_000_000L
+    private val closed = AtomicBoolean(false)
+    private val random = SecureRandom()
+    private val key = ByteArray(32).also(random::nextBytes)
+    private val server = ServerSocket(0,4,InetAddress.getByName("127.0.0.1"))
+    @Volatile private var peer: Socket? = null
+    private var remaining = 128
+    val file = File(directory, "desktop-session-" + UUID.randomUUID() + ".json")
+    fun live() = !closed.get() && nanoTime() - deadline < 0
+    fun start() {
+        try {
+            Files.createDirectories(directory.toPath())
+            val wire = buildJsonObject {
+                put("version",1); put("port",server.localPort); put("key",key.joinToString("") { "%02x".format(it) })
+            }.toString().encodeToByteArray()
+            try {
+                if (Platform.isWindows()) {
+                    val sealed = Crypt32Util.cryptProtectData(wire)
+                    try { Files.write(file.toPath(),sealed,StandardOpenOption.CREATE_NEW) } finally { sealed.fill(0) }
+                } else {
+                    Files.createFile(file.toPath(),PosixFilePermissions.asFileAttribute(PosixFilePermissions.fromString("rw-------")))
+                    Files.write(file.toPath(),wire,StandardOpenOption.WRITE,LinkOption.NOFOLLOW_LINKS)
+                }
+            } finally { wire.fill(0) }
+            server.soTimeout = 1000
+            thread(isDaemon = true, name = "monica-desktop-cli") {
+                try {
+                    while (live() && remaining > 0) {
+                        val s = try { server.accept() } catch (_: SocketTimeoutException) { continue }
+                        s.use {
+                            peer = s
+                            try { if (live()) handle(s) } catch (_: Exception) { /* No payload or exception logging. */ }
+                            finally { peer = null }
+                        }
+                    }
+                } catch (_: IOException) { /* revoked */ } finally { close() }
+            }
+        } catch (failure: Exception) { close(); throw failure }
+    }
+    private fun sign(label: String, nonces: ByteArray, bytes: ByteArray = byteArrayOf()) =
+        Mac.getInstance("HmacSHA256").run {
+            init(SecretKeySpec(key,"HmacSHA256")); update(label.encodeToByteArray()); update(nonces); doFinal(bytes)
+        }
+    private fun handle(socket: Socket) {
+        socket.soTimeout = 3000
+        val input = DataInputStream(socket.getInputStream()); val output = DataOutputStream(socket.getOutputStream())
+        val n = ByteArray(64); input.readFully(n,0,32)
+        ByteArray(32).also { random.nextBytes(it); it.copyInto(n,32) }
+        output.write(n,32,32); output.write(sign("server",n)); output.flush()
+        val bytes = ByteArray(input.readInt().also { require(it in 1..4096) }); input.readFully(bytes)
+        val proof = ByteArray(32); input.readFully(proof)
+        require(MessageDigest.isEqual(proof,sign("request",n,bytes)) && live())
+        remaining--
+        val response = try {
+            val req = Json.parseToJsonElement(bytes.decodeToString(throwOnInvalidSequence = true)).jsonObject
+            val value = runBlocking(DesktopCliUiDispatcher) {
+                withTimeout(30_000) { source.request(req,manage,::live) }
+            }
+            buildJsonObject { put("ok",true); put("data",value) }
+        } catch (e: Exception) {
+            buildJsonObject { put("ok",false); put("error",when (e) { is DesktopWriteUnconfirmed -> "unconfirmed"; is SecurityException -> "denied"; is IllegalArgumentException -> "invalid"; else -> "stale" }) }
+        }
+        val payload = response.toString().encodeToByteArray()
+        check(live() && payload.size <= 65536)
+        output.writeInt(payload.size); output.write(payload); output.write(sign("reply",n,payload)); output.flush()
+    }
+    override fun close() {
+        if (closed.compareAndSet(false,true)) {
+            runCatching { server.close() }; runCatching { peer?.close() }; key.fill(0)
+            runCatching { Files.deleteIfExists(file.toPath()) }
+        }
+    }
+}

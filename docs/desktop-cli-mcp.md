@@ -2,6 +2,21 @@
 
 打开 **设置 → 安全 → Monica CLI / MCP**。这里显示随桌面版安装的命令行程序路径。「打开终端」进入完整 CLI 的终端界面；也可以在自己的终端中直接运行该路径。在 PowerShell 中，使用 `& "完整路径\monica-pass.exe" --help`。这些操作不要求另装独立 CLI，也不会把桌面主密码交给 AI。
 
+## 管理桌面端本地、KeePass 和 Bitwarden 登录项
+
+本地库解锁后即可授权。使用 KeePass 或 Bitwarden 时，先在 Monica 打开目标库或账号，再从该工作区按 `Ctrl+,` 进入设置，选择「安全」。在对应来源下点「允许 CLI 管理」，复制界面给出的命令。保留前面的 `desktop --client <会话文件>`，替换最后的子命令：
+
+| 子命令 | 用途 |
+| --- | --- |
+| `sources` | 查看当前授权的来源和权限。 |
+| `search [关键词] [--offset N]` | 按登录项标题搜索，每页 25 项；有下一页时返回 `nextOffset`。 |
+| `open <handle>` | 在 Monica 打开该记录，可继续用桌面编辑器修改其他字段。 |
+| `rename <handle> "新标题"` | 通过原库修改标题，核对记录版本，沿用该库的写入保护。 |
+
+管理模式搜索返回临时的一次性 `handle`。使用后或记录发生变化时需要重新搜索。若写入超时，先在原库核对结果。KeePass 受保护标题和引用标题、回收站项目、Bitwarden 要求再次输入密码的记录不在查询范围内。目前只支持登录项，不提供批量导出、删除或终端密码显示。
+
+要让 AI 搜索，单独点「允许 AI 搜索标题」，将生成的 MCP 配置复制到客户端。唯一工具是 `monica_search_login_titles`，只返回授权来源和匹配标题；标题本身对客户端可见。AI 不能打开或修改记录。每份授权上限 10 分钟、128 次认证请求；可在同处撤销。锁定桌面、切换来源或重新授权后，旧连接失效。参数使用会话文件的**路径**，不要复制文件内容。新授权需更新客户端的路径。
+
 ## 让 AI 处理指定仓库的 Issue
 
 1. 在终端创建或打开网关的 MDBX。如果以前使用标准安装的 Monica CLI，原来的默认配置仍然适用。便携模式或自定义配置使用原 CLI 的 `--config`。不要把网关指向本地 MKV、KDBX 或 Bitwarden 缓存。
@@ -21,4 +36,4 @@ AI 会看到已授权连接的公开说明，以及对应 GitHub/GitLab Issue �
 
 桌面打包任务会从固定 Git 提交读取 CLI 源码，用 Cargo 的锁文件和项目内的 MDBX crate 构建当前主机的命令行程序。可用 `-PmonicaGatewaySource=<已有的 CLI Git 仓库>` 离线复用该提交；否则首次构建从官方仓库获取。安装 Rust 1.97.0（可通过 `-PmonicaGatewayToolchain` 指定同版本的具体工具链）。`-PmonicaGatewayTarget` 或 `CARGO_TARGET_DIR` 可指定 Cargo 缓存目录，`-PmonicaGatewayWork` 可指定解出的固定源码目录。直接运行开发用 JVM 时没有打包资源，设置会说明需要使用桌面发行包。
 
-[Windows 安装镜像、命令行和 MCP 的验收记录](verification/kmp-desktop-cli-mcp-20261130.md)
+[桌面三种密码库与只读 MCP 的验收记录](verification/kmp-desktop-provider-cli-20261130.md) · [独立 MDBX 与仓库 Issue MCP 的验收记录](verification/kmp-desktop-cli-mcp-20261130.md)

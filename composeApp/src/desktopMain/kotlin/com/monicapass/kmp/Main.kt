@@ -142,6 +142,15 @@ private fun runDesktopApplication(launchRequest: DesktopLaunchRequest, preferenc
                 onOpenMain = ::openMain,
                 onExit = { openMain(); appState?.requestDesktopClose(::exitApplication) ?: exitApplication() })
         }
+        val loginBridge = remember(window) {
+            com.monicapass.kmp.platform.DesktopLoginBridge(File(defaultAppDirectory(),"cli-sessions"), { appState }, ::openMain)
+        }
+        DisposableEffect(loginBridge) { onDispose { loginBridge.close() } }
+        androidx.compose.runtime.LaunchedEffect(loginBridge.grant) {
+            val grant = loginBridge.grant ?: return@LaunchedEffect
+            while (grant.live() && grant.source.sameSession()) kotlinx.coroutines.delay(1_000)
+            if (loginBridge.grant === grant) loginBridge.close()
+        }
         val browserController = remember(window) {
             com.monicapass.kmp.browser.DesktopBrowserCredentials(window, vaultService, { appState }, ::openMain)
         }
@@ -190,7 +199,8 @@ private fun runDesktopApplication(launchRequest: DesktopLaunchRequest, preferenc
             }) else com.monicapass.kmp.platform.UnavailableBiometricAuthenticator
         }
         DisposableEffect(helloAuthenticator) { onDispose { (helloAuthenticator as? AutoCloseable)?.close() } }
-        androidx.compose.runtime.CompositionLocalProvider(com.monicapass.kmp.ui.desktop.LocalDesktopToolOwner provides window) {
+        androidx.compose.runtime.CompositionLocalProvider(com.monicapass.kmp.ui.desktop.LocalDesktopToolOwner provides window,
+            com.monicapass.kmp.platform.LocalLoginBridge provides loginBridge) {
         App(
             vaultService,
             fileGateway,
@@ -230,7 +240,7 @@ private fun runDesktopApplication(launchRequest: DesktopLaunchRequest, preferenc
             onStateReady = {
                 appState?.desktopSessionInvalidation = null
                 appState = it
-                it?.desktopSessionInvalidation = { fillController.updateSession(false, Long.MIN_VALUE); browserController?.revokeSession() }
+                it?.desktopSessionInvalidation = { fillController.updateSession(false, Long.MIN_VALUE); browserController?.revokeSession(); loginBridge.close() }
             },
         )
         }
