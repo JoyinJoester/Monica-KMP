@@ -97,6 +97,43 @@ class DesktopDockInteractionTest {
         assertContentEquals(before, fixture.vaultFile.readBytes())
     }
 
+    @Test fun settingsToolbarStaysInTheListPaneOnWideDesktop() = checkSettingsToolbar(1180, 1f)
+
+    @Test fun compactSettingsToolbarWorksAtLargeText() = checkSettingsToolbar(780, 1.5f)
+
+    private fun checkSettingsToolbar(width: Int, fontScale: Float) = withDock(
+        fullScreen = true, workspaceEnabled = true, width = width, height = 760, fontScale = fontScale,
+    ) { _, _, _ ->
+        onNodeWithContentDescription("Settings", useUnmergedTree = true).performMouseInput { click() }
+        val inList = hasAnyAncestor(hasTestTag("desktop_master_list"))
+        val search = onNode(hasSetTextAction() and inList)
+        val shield = onNode(hasContentDescription("Security Analysis") and inList)
+        val first = onNode(hasText("Master Password & Locking") and hasClickAction() and inList)
+        val last = onNode(hasText("Developer Settings") and hasClickAction() and inList)
+        onNode(hasText("Settings") and inList).assertDoesNotExist()
+        onNode(hasText("Security Analysis") and inList).assertDoesNotExist()
+        val searchBounds = search.assertIsDisplayed().fetchSemanticsNode().boundsInRoot
+        val shieldBounds = shield.assertIsDisplayed().fetchSemanticsNode().boundsInRoot
+        assertTrue(searchBounds.right <= shieldBounds.left && shieldBounds.center.y in searchBounds.top..searchBounds.bottom)
+        capture("settings-toolbar-$width")
+        last.performScrollTo().assertIsDisplayed()
+        first.assertIsNotDisplayed()
+        assertEquals(searchBounds, search.fetchSemanticsNode().boundsInRoot)
+        assertEquals(shieldBounds, shield.fetchSemanticsNode().boundsInRoot)
+
+        search.performMouseInput { click() }
+        search.performTextInput("screenshot")
+        onNode(hasText("Screenshot Protection") and hasClickAction() and inList).assertIsDisplayed()
+        last.assertDoesNotExist()
+        shield.performMouseInput { click() }
+        onNodeWithTag("security_analysis_back").assertIsDisplayed().performMouseInput { click() }
+        search.assertIsDisplayed().assertTextContains("screenshot")
+        onNodeWithContentDescription("Clear settings search").performMouseInput { click() }
+        search.assertIsFocused()
+        first.assertIsDisplayed()
+        last.assertExists()
+    }
+
     @Test fun compactSettingsMouseNavigationAndBackKeepTheActualShellUsableAtLargeText() = withDock(
         fullScreen = true, workspaceEnabled = true, width = 780, height = 760, fontScale = 1.5f,
     ) { state, fixture, _ ->

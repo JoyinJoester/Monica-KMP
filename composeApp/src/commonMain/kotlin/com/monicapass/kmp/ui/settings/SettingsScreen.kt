@@ -67,7 +67,6 @@ fun SettingsScreen(
     val settingsScrollStates = remember { mutableMapOf<SettingsPage?, ScrollState>() }
     var settingsQuery by remember { mutableStateOf("") }
     val settingsSearchFocus = remember { androidx.compose.ui.focus.FocusRequester() }
-    var searchRequest by remember { androidx.compose.runtime.mutableIntStateOf(0) }
     var showCategoryDialog by remember { mutableStateOf(false) }
     var showSecurityDetails by remember { mutableStateOf(false) }
     var showLanguageDialog by remember { mutableStateOf(false) }
@@ -82,8 +81,10 @@ fun SettingsScreen(
     var passwordAction by remember { mutableStateOf<PasswordAction?>(null) }
     val uriHandler = LocalUriHandler.current
     val canSearchSettings = (selectedPage == null || wideLayout) && !showSecurityDetails && !showChangePassword && !showRecoveryQuestions
-    com.monicapass.kmp.ui.desktop.RegisterDesktopCommand(com.monicapass.kmp.ui.desktop.DesktopCommand.SEARCH, canSearchSettings) { searchRequest++ }
-    LaunchedEffect(searchRequest, canSearchSettings) { if (searchRequest > 0 && canSearchSettings) settingsSearchFocus.requestFocus() }
+    com.monicapass.kmp.ui.desktop.RegisterDesktopCommand(com.monicapass.kmp.ui.desktop.DesktopCommand.SEARCH, canSearchSettings) { settingsSearchFocus.requestFocus() }
+    LaunchedEffect(settingsQuery) {
+        if (isDesktopUi) settingsScrollStates[null]?.scrollTo(0)
+    }
     fun navigateToSettingsPage(page: SettingsPage) {
         // The password/recovery forms own their busy state and explicit back action.
         if (showChangePassword || showRecoveryQuestions) return
@@ -129,14 +130,22 @@ fun SettingsScreen(
             modifier = paneModifier.fillMaxSize().then(if (page == null) Modifier else pageMotion),
             contentWindowInsets = androidx.compose.foundation.layout.WindowInsets(0),
             topBar = {
-                if (page != null || state.shouldAutoHideBottomNavigation || wideLayout) {
-                SettingsTopBar(
-                    title = page?.let { stringResource(it.label) } ?: stringResource(Res.string.settings),
-                    isOverview = page == null && (!state.shouldAutoHideBottomNavigation || wideLayout),
-                    busy = state.exchangeBusy,
-                    onBack = ::navigateBackInSettings,
-                    onSecurityAnalysis = { if (overviewEnabled) showSecurityDetails = true },
-                )
+                if (isDesktopUi && page == null) {
+                    DesktopSettingsOverviewBar(
+                        query = settingsQuery,
+                        onQueryChange = { settingsQuery = it },
+                        searchFocus = settingsSearchFocus,
+                        enabled = overviewEnabled,
+                        busy = state.exchangeBusy,
+                        onBack = if (state.shouldAutoHideBottomNavigation && !wideLayout) ::navigateBackInSettings else null,
+                        onSecurityAnalysis = { showSecurityDetails = true },
+                    )
+                } else if (page != null || state.shouldAutoHideBottomNavigation) {
+                    SettingsTopBar(
+                        title = page?.let { stringResource(it.label) } ?: stringResource(Res.string.settings),
+                        busy = state.exchangeBusy,
+                        onBack = ::navigateBackInSettings,
+                    )
                 }
             },
         ) { paddingValues ->
@@ -148,7 +157,7 @@ fun SettingsScreen(
                 modifier = Modifier.fillMaxWidth().padding(horizontal = if (page == null) 0.dp else 12.dp, vertical = if (page == null) 0.dp else 16.dp),
                 verticalArrangement = Arrangement.spacedBy(if (page == null) 0.dp else 8.dp),
             ) {
-                if (page == null) {
+                if (page == null && !isDesktopUi) {
                     SettingsSecuritySummary(onOpen = { if (overviewEnabled) showSecurityDetails = true }, enabled = overviewEnabled)
                     OutlinedTextField(
                         value = settingsQuery,
@@ -168,7 +177,8 @@ fun SettingsScreen(
                             focusedBorderColor = MaterialTheme.colorScheme.primary.copy(alpha = 0.7f),
                         ),
                     )
-
+                }
+                if (page == null) {
                     com.monicapass.kmp.ui.desktop.LocalDesktopShortcutHelp.current?.let { openHelp ->
                         androidx.compose.material3.FilledTonalButton(onClick = openHelp, modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp)) {
                             Icon(MonicaIcons.Action.list, null)
