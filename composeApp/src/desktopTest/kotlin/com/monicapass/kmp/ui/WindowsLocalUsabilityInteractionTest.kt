@@ -98,8 +98,8 @@ class WindowsLocalUsabilityInteractionTest {
         onNode(hasText("#travel") and hasAnyAncestor(isPopup())).performClick()
         await(hasText("Travel note") and hasClickAction())
         onNode(hasText("Travel note") and hasClickAction()).performClick()
-        await(hasContentDescription("Back"))
-        onNodeWithContentDescription("Back").performClick()
+        await(hasContentDescription("Back to notes"))
+        onNodeWithContentDescription("Back to notes").performClick()
         await(hasText("Travel note"))
         onNodeWithText("Unrelated note").assertDoesNotExist()
         onNodeWithContentDescription("Category").performClick()
@@ -154,8 +154,8 @@ class WindowsLocalUsabilityInteractionTest {
                 test.onNode(hasScrollToIndexAction()).performScrollToNode(hasText("Synthetic note 28"))
                 val before = test.onNodeWithText("Synthetic note 28").fetchSemanticsNode().boundsInRoot.top
                 onNode(hasText("Synthetic note 28") and hasClickAction()).performClick()
-                await(hasContentDescription("Back"))
-                onNodeWithContentDescription("Back").performClick()
+                await(hasContentDescription("Back to notes"))
+                onNodeWithContentDescription("Back to notes").performClick()
                 await(hasScrollToIndexAction())
                 test.onNodeWithText("Synthetic note 28").assertIsDisplayed()
                 val after = test.onNodeWithText("Synthetic note 28").fetchSemanticsNode().boundsInRoot.top

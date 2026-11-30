@@ -7,12 +7,7 @@ import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.interaction.DragInteraction
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
-import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.*
-import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.foundation.lazy.grid.*
 import androidx.compose.foundation.shape.CircleShape
@@ -22,6 +17,8 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.semantics.onLongClick
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
@@ -35,11 +32,11 @@ import com.monicapass.kmp.ui.icons.MonicaIcons
 import monica_kmp.composeapp.generated.resources.*
 import org.jetbrains.compose.resources.stringResource
 import sh.calvin.reorderable.ReorderableItem
+import sh.calvin.reorderable.DragGestureDetector
 import sh.calvin.reorderable.rememberReorderableLazyGridState
 import com.monicapass.kmp.ui.desktop.*
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
-import kotlinx.coroutines.launch
 import kotlinx.coroutines.flow.collect
 import com.monicapass.kmp.ui.platform.LocalAppResumed
 
@@ -51,13 +48,11 @@ internal fun MigratedNoteList(state: VaultAppState, modifier: Modifier = Modifie
     var filter by rememberSaveable { mutableStateOf(LocalNoteFilter.ALL) }
     var categoryId by rememberSaveable { mutableStateOf<String?>(null) }
     var tag by rememberSaveable { mutableStateOf<String?>(null) }
-    val listState = rememberLazyListState()
     var selected by remember { mutableStateOf<Set<String>>(emptySet()) }
     var selectionAnchor by remember { mutableStateOf<String?>(null) }
     var activeRow by rememberSaveable { mutableStateOf<String?>(null) }
     var keyboardScrollRequest by remember { mutableIntStateOf(0) }
     val listFocus = remember { FocusRequester() }
-    val listScope = rememberCoroutineScope()
     var filterOpen by remember { mutableStateOf(false) }
     var menuOpen by remember { mutableStateOf(false) }
     var searchOpen by rememberSaveable { mutableStateOf(state.searchQuery.isNotBlank()) }
@@ -190,7 +185,7 @@ internal fun MigratedNoteList(state: VaultAppState, modifier: Modifier = Modifie
     ) { padding ->
         Box(Modifier.fillMaxSize().padding(padding).testTag("note-list-keyboard").focusRequester(listFocus)
             .desktopListKeyboardNavigation(visibleIds, activeRow,
-                onActiveChange = { id -> activeRow = id; keyboardScrollRequest++; if (!state.noteGridMode) listScope.launch { val index = visibleIds.indexOf(id); if (index >= 0) listState.animateScrollToItem(index) } },
+                onActiveChange = { id -> activeRow = id; keyboardScrollRequest++ },
                 onOpen = state::openSecondaryDetail, onEdit = { id ->
                     val allowed = visible.firstOrNull { it.id == id }?.let { item -> contextActions(item).any { it.shortcut == DesktopMenuShortcut.EDIT && it.available } } == true
                     if (allowed && !state.editorSaveBusy) state.desktopWorkspace.requestLeave {
@@ -200,22 +195,11 @@ internal fun MigratedNoteList(state: VaultAppState, modifier: Modifier = Modifie
                 onRangeSelection = { anchor, id -> if (selectionAnchor == null) selectionAnchor = anchor; modifySelection(id, false, true) })) {
             if (visible.isEmpty()) {
                 SecondaryEmptyState(stringResource(Res.string.migration_notes_no_notes_title))
-            } else if (state.noteGridMode) {
-                MigratedNoteGrid(state, visible, allNotes, selected,
-                    onClick = ::openItem, onLongClick = { selected = selected + it }, onOrder = state::reorderNotes,
+            } else {
+                ReorderableNoteCards(state, visible, allNotes, selected, tile = state.noteGridMode,
+                    onClick = ::openItem, onSelect = { selected = selected.toggleNote(it) }, onOrder = state::reorderNotes,
                     onEdit = state::openSecondaryEditor, onModifiedClick = ::modifySelection,
                     contextActions = ::contextActions, activeId = activeRow, keyboardScrollRequest = keyboardScrollRequest)
-            } else {
-                LazyColumn(state = listState, modifier = Modifier.fillMaxSize(), contentPadding = PaddingValues(12.dp, 12.dp, if (isDesktopUi) 28.dp else 12.dp, 96.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    items(visible, key = { it.id }) { item ->
-                        MigratedNoteCard(item, item.id in selected, tile = false,
-                            onClick = { openItem(item.id) }, onLongClick = { selected = selected + item.id },
-                            onDoubleClick = if (selected.isEmpty()) ({ state.openSecondaryEditor(item.id) }) else null,
-                            onModifiedClick = { control, shift -> modifySelection(item.id, control, shift) },
-                            contextActions = contextActions(item), focused = activeRow == item.id)
-                    }
-                }
-                DesktopListScrollbar(listState, Modifier.align(Alignment.CenterEnd).fillMaxHeight())
             }
             if (selected.isNotEmpty()) NoteSelectionBar(
                 selected.size,
@@ -241,13 +225,15 @@ internal fun MigratedNoteList(state: VaultAppState, modifier: Modifier = Modifie
 private fun Set<String>.toggleNote(id: String) = if (id in this) this - id else this + id
 
 @Composable
-private fun MigratedNoteGrid(
-    state: VaultAppState, items: List<VaultSecureItem>, allItems: List<VaultSecureItem>, selected: Set<String>,
-    onClick: (String) -> Unit, onLongClick: (String) -> Unit, onOrder: (List<String>) -> Unit,
+private fun ReorderableNoteCards(
+    state: VaultAppState, items: List<VaultSecureItem>, allItems: List<VaultSecureItem>, selected: Set<String>, tile: Boolean,
+    onClick: (String) -> Unit, onSelect: (String) -> Unit, onOrder: (List<String>) -> Unit,
     onEdit: (String) -> Unit, onModifiedClick: (String, Boolean, Boolean) -> Unit,
     contextActions: (VaultSecureItem) -> List<DesktopMenuAction>, activeId: String?, keyboardScrollRequest: Int,
 ) {
-    val grid = rememberLazyGridState()
+    val tileState = rememberLazyGridState()
+    val rowState = rememberLazyGridState()
+    val grid = if (tile) tileState else rowState
     var localItems by remember { mutableStateOf(items) }
     var dragBase by remember { mutableStateOf<List<VaultSecureItem>?>(null) }
     var visibleBase by remember { mutableStateOf<List<VaultSecureItem>>(emptyList()) }
@@ -260,16 +246,17 @@ private fun MigratedNoteGrid(
     val resumed = LocalAppResumed.current
     val latestItems by rememberUpdatedState(items)
     val latestAllItems by rememberUpdatedState(allItems)
-    val latestSelection by rememberUpdatedState(selected.isNotEmpty() || isDesktopUi)
     val latestResumed by rememberUpdatedState(resumed)
     val latestOnOrder by rememberUpdatedState(onOrder)
-    val reorderEnabled = (selected.isNotEmpty() || isDesktopUi) && resumed && state.isUnlocked && !state.editorSaveBusy
-    fun sourceUnchanged() = state.isUnlocked && latestResumed && latestSelection && !state.editorSaveBusy &&
+    val reorderEnabled = resumed && state.isUnlocked && !state.editorSaveBusy
+    var tileBase by remember { mutableStateOf(tile) }
+    fun sourceUnchanged() = state.isUnlocked && latestResumed && !state.editorSaveBusy && state.noteGridMode == tileBase &&
         state.searchQuery == searchBase &&
         state.desktopSessionVersion == sessionVersion && state.noteTileOrder == orderBase &&
         latestAllItems == dragBase && latestItems == visibleBase
     fun startDrag() {
-        if (!state.isUnlocked || !latestResumed || !latestSelection || dragBase != null) return
+        if (!state.isUnlocked || !latestResumed || state.editorSaveBusy || dragBase != null) return
+        tileBase = state.noteGridMode
         dragBase = latestAllItems.toList()
         visibleBase = latestItems.toList()
         orderBase = state.noteTileOrder.toList()
@@ -286,9 +273,10 @@ private fun MigratedNoteGrid(
         }
     }
     LaunchedEffect(keyboardScrollRequest) { if (isDesktopUi && keyboardScrollRequest > 0) { val index = localItems.indexOfFirst { it.id == activeId }; if (index >= 0) grid.animateScrollToItem(index) } }
-    LaunchedEffect(items, allItems, selected, resumed, state.isUnlocked, state.desktopSessionVersion, state.noteTileOrder, dragBase, pendingOrder) {
+    LaunchedEffect(items, allItems, tile, resumed, state.isUnlocked, state.editorSaveBusy, state.searchQuery,
+        state.desktopSessionVersion, state.noteTileOrder, dragBase, pendingOrder) {
         if (dragBase != null) {
-            if (!sourceUnchanged()) { invalidated = true; localItems = latestItems }
+            if (!sourceUnchanged()) { invalidated = true; dragBase = null; pendingOrder = null; localItems = latestItems }
         } else {
             localItems = orderNoteItems(items, pendingOrder ?: items.map { it.id }, VaultSecureItem::id)
             if (pendingOrder == allItems.map { it.id }) pendingOrder = null
@@ -313,18 +301,20 @@ private fun MigratedNoteGrid(
         }
     }
     Box(Modifier.fillMaxSize().testTag(if (dragBase != null) "note_drag_session_active" else "note_drag_session_idle")) {
-    LazyVerticalGrid(columns = if (isDesktopUi) GridCells.Adaptive(260.dp) else GridCells.Fixed(2),
+    LazyVerticalGrid(columns = when { !tile -> GridCells.Fixed(1); isDesktopUi -> GridCells.Adaptive(260.dp); else -> GridCells.Fixed(2) },
         modifier = Modifier.fillMaxSize().testTag(if (reorder.isAnyItemDragging) "note_grid_drag_active" else "note_grid_drag_idle"),
         state = grid, contentPadding = PaddingValues(12.dp, 12.dp, if (isDesktopUi) 28.dp else 12.dp, 96.dp),
         horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
         items(localItems, key = { it.id }) { item ->
             ReorderableItem(reorder, key = item.id, enabled = reorderEnabled) {
-                MigratedNoteCard(item, item.id in selected, tile = true,
-                    onClick = { onClick(item.id) }, onLongClick = if (selected.isEmpty() && !isDesktopUi) ({ onLongClick(item.id) }) else null,
-                    modifier = (if (isDesktopUi) Modifier.draggableHandle(enabled = reorderEnabled,
-                        interactionSource = interactions, onDragStarted = { startDrag() })
-                    else if (selected.isNotEmpty()) Modifier.longPressDraggableHandle(enabled = reorderEnabled,
-                        interactionSource = interactions, onDragStarted = { startDrag() }) else Modifier).testTag("note_card_${item.id}"),
+                val select by rememberUpdatedState({ if (state.isUnlocked && latestResumed && !state.editorSaveBusy) onSelect(item.id) })
+                val detector = if (isDesktopUi) DragGestureDetector.Press else remember(item.id) { noteTouchDragDetector { select() } }
+                MigratedNoteCard(item, item.id in selected, tile = tile,
+                    onClick = { onClick(item.id) },
+                    dragModifier = Modifier.draggableHandle(enabled = reorderEnabled, interactionSource = interactions,
+                        onDragStarted = { startDrag() }, dragGestureDetector = detector)
+                        .then(if (isDesktopUi) Modifier else Modifier.semantics { onLongClick { select(); true } })
+                        .testTag("note_card_${item.id}"),
                     onDoubleClick = if (selected.isEmpty()) ({ onEdit(item.id) }) else null,
                     onModifiedClick = { control, shift -> onModifiedClick(item.id, control, shift) },
                     contextActions = contextActions(item), focused = activeId == item.id)
@@ -337,7 +327,7 @@ private fun MigratedNoteGrid(
 
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
-private fun MigratedNoteCard(item: VaultSecureItem, selected: Boolean, tile: Boolean, onClick: () -> Unit, onLongClick: (() -> Unit)?, modifier: Modifier = Modifier,
+private fun MigratedNoteCard(item: VaultSecureItem, selected: Boolean, tile: Boolean, onClick: () -> Unit, dragModifier: Modifier,
     onDoubleClick: (() -> Unit)? = null, onModifiedClick: ((Boolean, Boolean) -> Unit)? = null,
     contextActions: List<DesktopMenuAction> = emptyList(), focused: Boolean = false) {
     val note = item.note ?: return
@@ -345,9 +335,11 @@ private fun MigratedNoteCard(item: VaultSecureItem, selected: Boolean, tile: Boo
     val secondary = if (selected) MaterialTheme.colorScheme.onPrimaryContainer.copy(alpha = .72f) else MaterialTheme.colorScheme.onSurfaceVariant
     val activation = LocalDesktopNoteActivation.current
     DesktopItemContextMenu(contextActions) {
-    Card(modifier.fillMaxWidth().then(if (tile) Modifier.height(220.dp) else Modifier)
-        .desktopItemClickable(onClick = { if (onDoubleClick != null) activation?.arm(item.id); onClick() }, onLongClick = onLongClick,
-        onDoubleClick = if (activation == null) onDoubleClick else null, onModifiedClick = onModifiedClick),
+    val click = Modifier.desktopItemClickable(onClick = { if (onDoubleClick != null) activation?.arm(item.id); onClick() },
+        onDoubleClick = if (activation == null) onDoubleClick else null, onModifiedClick = onModifiedClick)
+    // Touch must consume the release after a stationary hold before the tap handler sees it.
+    val gestures = if (isDesktopUi) dragModifier.then(click) else click.then(dragModifier)
+    Card(Modifier.fillMaxWidth().then(if (tile) Modifier.height(220.dp) else Modifier).then(gestures),
         shape = RoundedCornerShape(8.dp), colors = CardDefaults.cardColors(containerColor = if (selected || (isDesktopUi && focused)) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surfaceContainer),
         elevation = CardDefaults.cardElevation(defaultElevation = 1.dp)) {
         Column(Modifier.then(if (tile) Modifier.fillMaxSize() else Modifier.fillMaxWidth()).padding(if (tile) 12.dp else 16.dp)) {

@@ -44,8 +44,14 @@ class DesktopTileInteractionTest {
         onNodeWithTag("desktop_master_detail").assertIsDisplayed()
         assertEquals("a", f.state.secondaryEditorItemId)
         capture("authenticator-edit-split")
-        runOnIdle { f.state.closeSecondaryEditor() }
+        onNodeWithContentDescription("Back").performClick()
         onNodeWithTag("desktop_master_detail").assertDoesNotExist()
+        card(false, "a").performMouseInput { click(button = MouseButton.Secondary) }
+        onNodeWithText("Edit", useUnmergedTree = true).performClick()
+        onNodeWithContentDescription("Save").performClick()
+        waitUntil(timeoutMillis = 15_000) { !f.state.isSecondaryEditorOpen && !f.state.editorSaveBusy }
+        onNodeWithTag("desktop_master_detail").assertDoesNotExist()
+        assertEquals(grid.width, onNodeWithTag("authenticator_grid").fetchSemanticsNode().boundsInRoot.width)
     }
 
     @Test fun bothPagesDragImmediatelyWithoutSelectionAndPersistAfterRelease() {
@@ -110,6 +116,39 @@ class DesktopTileInteractionTest {
         }
     }
 
+    @Test fun noteTileReordersFromTitleBodyAndBottomEdgeWithoutParkingOnTarget() =
+        verifyWholeNoteDrag(tiles = true)
+
+    @Test fun noteRowReordersFromTitleBodyAndBottomEdgeWithoutParkingOnTarget() =
+        verifyWholeNoteDrag(tiles = false)
+
+    private fun verifyWholeNoteDrag(tiles: Boolean) = fixture(true, count = 2) { f ->
+        runOnIdle { f.state.updateNoteGridMode(tiles) }
+        waitForIdle()
+        for ((index, fraction) in listOf(Offset(.22f, .15f), Offset(.26f, .44f), Offset(.96f, .93f)).withIndex()) {
+            val firstId = if (index % 2 == 0) "a" else "b"
+            val secondId = if (firstId == "a") "b" else "a"
+            fun bounds(id: String) = onNode(hasText(if (id == "a") "Alpha" else "Beta") and hasClickAction())
+                .fetchSemanticsNode().boundsInRoot
+            val a = bounds(firstId)
+            val b = bounds(secondId)
+            val from = a.topLeft + Offset(a.width * fraction.x, a.height * fraction.y)
+            // One continuous ordinary gesture; no pause or extra moves while hovering over the second note.
+            onRoot().performMouseInput {
+                moveTo(from); press()
+                moveTo(from + (b.center - from) * .18f, delayMillis = 12)
+                moveTo(b.center, delayMillis = 20)
+                release()
+            }
+            waitForIdle()
+            assertEquals(listOf(secondId, firstId), f.order(), "layout tiles=$tiles, start fraction=$fraction")
+            waitUntil(timeoutMillis = 15_000) { f.persistedOrder() == f.order() }
+            assertNull(f.state.secondaryDetailItemId)
+            assertFalse(f.state.isSecondaryEditorOpen)
+        }
+        assertEquals(listOf("b", "a"), f.coldOrder())
+    }
+
     private fun ComposeUiTest.card(notes: Boolean, id: String) =
         onNodeWithTag(if (notes) "note_card_$id" else "authenticator_card_$id", useUnmergedTree = true)
 
@@ -157,10 +196,10 @@ class DesktopTileInteractionTest {
         }
     }
 
-    private fun fixture(notes: Boolean, body: ComposeUiTest.(Fixture) -> Unit) = MigrationInteractionFixture().use { storage ->
+    private fun fixture(notes: Boolean, count: Int = 3, body: ComposeUiTest.(Fixture) -> Unit) = MigrationInteractionFixture().use { storage ->
         runBlocking {
             assertIs<VaultCreateResult.Success>(storage.service.create(MASTER))
-            listOf("a" to "Alpha", "b" to "Beta", "c" to "Gamma").forEachIndexed { index, (id, title) ->
+            listOf("a" to "Alpha", "b" to "Beta", "c" to "Gamma").take(count).forEachIndexed { index, (id, title) ->
                 val item = if (notes) VaultSecureItem(id, VaultSecureItemType.NOTE, title,
                     note = VaultNoteData("Synthetic note body"), sortOrder = index)
                 else VaultSecureItem(id, VaultSecureItemType.AUTHENTICATOR, title,
@@ -168,7 +207,7 @@ class DesktopTileInteractionTest {
                 storage.service.saveSecureItem(item, 1)
             }
             storage.service.saveUiPreferences(VaultUiPreferences(defaultsVersion = 2, language = "en", quickSetupCompleted = true,
-                reduceAnimations = true, noteGridMode = true, noteTileOrder = listOf("a", "b", "c"), authenticatorLayoutMode = "LIST"))
+                reduceAnimations = true, noteGridMode = true, noteTileOrder = listOf("a", "b", "c").take(count), authenticatorLayoutMode = "LIST"))
             storage.service.lock()
         }
         val f = Fixture(storage, notes)
@@ -197,7 +236,7 @@ class DesktopTileInteractionTest {
         val pixels = IntArray(bitmap.width * bitmap.height); bitmap.readPixels(pixels)
         val image = BufferedImage(bitmap.width, bitmap.height, BufferedImage.TYPE_INT_ARGB)
         image.setRGB(0, 0, bitmap.width, bitmap.height, pixels, 0, bitmap.width)
-        val dir = File("docs/design/20261129-grid-drag/compose").apply { mkdirs() }
+        val dir = File(System.getProperty("monica.kmp.uiEvidenceDir") ?: "docs/design/20261129-grid-drag/compose").apply { mkdirs() }
         ImageIO.write(image, "png", File(dir, "$name.png"))
     }
 

@@ -182,32 +182,14 @@ fun AuthenticatorVaultScreen(
             if (com.monicapass.kmp.ui.desktop.isDesktopUi) {
                 com.monicapass.kmp.ui.desktop.DesktopSplitHandle(splitWidth, availableWidth, { desktopListWidth = it.value })
             } else VerticalDivider()
-            when {
-                state.isSecondaryEditorOpen -> AuthenticatorEditor(
-                    state = state,
-                    item = editorItem,
-                    onBack = state::closeSecondaryEditor,
-                    onSave = { state.saveSecureItem(it, closeEditorAfterSave = false) },
-                    createId = state::createItemId,
-                    modifier = Modifier.weight(1f).fillMaxHeight().testTag("desktop_master_detail"),
-                )
-                detailItem != null -> AuthenticatorDetailPage(
-                    item = detailItem,
-                    state = state,
-                    onBack = state::closeSecondaryDetail,
-                    modifier = Modifier.weight(1f).fillMaxHeight().testTag("desktop_master_detail"),
-                )
-                else -> Box(
-                    modifier = Modifier.weight(1f).fillMaxHeight().testTag("desktop_master_detail"),
-                    contentAlignment = Alignment.Center,
-                ) {
-                    Text(
-                        stringResource(Res.string.kmp_ui_select_an_authenticator_to_edit),
-                        style = MaterialTheme.typography.bodyLarge,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
-                }
-            }
+            AuthenticatorEditor(
+                state = state,
+                item = editorItem,
+                onBack = state::closeSecondaryEditor,
+                onSave = { state.saveSecureItem(it) },
+                createId = state::createItemId,
+                modifier = Modifier.weight(1f).fillMaxHeight().testTag("desktop_master_detail"),
+            )
         }
     }
 }
