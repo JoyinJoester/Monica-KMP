@@ -2,11 +2,17 @@ package com.monicapass.kmp.ui
 
 import androidx.compose.foundation.layout.*
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.darkColorScheme
 import androidx.compose.runtime.*
 import androidx.compose.ui.InternalComposeUiApi
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.semantics.SemanticsActions
+import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.text.TextLayoutResult
+import androidx.compose.ui.unit.Density
 import androidx.compose.ui.test.*
 import com.monicapass.kmp.domain.*
 import com.monicapass.kmp.platform.SensitiveClipboard
@@ -22,6 +28,38 @@ import kotlin.test.*
 
 @OptIn(ExperimentalTestApi::class)
 class DesktopTileInteractionTest {
+    @Test fun compactAuthenticatorGridKeepsLongCodesReadableAtBothFontScales() {
+        for (scale in listOf(1f, 1.5f)) fixture(false, count = 8, width = 1060, fontScale = scale, dark = true, longCode = true) { _ ->
+            val cards = ('a'..'h').map { card(false, it.toString()).fetchSemanticsNode().boundsInRoot }
+            val first = cards.first()
+            val columns = cards.takeWhile { it.top == first.top }.size
+            assertEquals(if (scale == 1f) 5 else 3, columns)
+            if (scale == 1f) assertEquals(142f, first.height, 1f)
+            assertTrue(cards[columns].top > first.bottom)
+            val code = SemanticsMatcher("ten-digit code") { node ->
+                node.config.getOrElse(SemanticsProperties.Text) { emptyList() }.any { it.text.matches(Regex("[0-9]{10}")) }
+            }
+            val lines = onAllNodes(code and hasAnyAncestor(hasTestTag("authenticator_card_h")), useUnmergedTree = true)
+            lines.assertCountEquals(2)
+            for (i in 0..1) lines[i].performSemanticsAction(SemanticsActions.GetTextLayoutResult) { get ->
+                val layouts = mutableListOf<TextLayoutResult>()
+                assertTrue(get(layouts))
+                val layout = layouts.single()
+                assertEquals(1, layout.lineCount)
+                assertEquals(10, layout.getLineEnd(0, visibleEnd = true))
+                assertTrue(layout.getBoundingBox(9).right <= layout.size.width + 1f, "Last digit clipped at scale=$scale")
+            }
+        }
+    }
+
+    @Test fun ordinaryAuthenticatorTilesUseSixDigits() = fixture(false, count = 8, width = 1060, dark = true) { _ ->
+        val code = SemanticsMatcher("grouped six-digit code") { node ->
+            node.config.getOrElse(SemanticsProperties.Text) { emptyList() }.any { it.text.matches(Regex("[0-9]{3} [0-9]{3}")) }
+        }
+        onAllNodes(code, useUnmergedTree = true).assertCountEquals(16)
+        capture("authenticator-six-digit-grid")
+    }
+
     @Test fun authenticatorSearchUsesHalfTheWideBarAndAllOfTheNarrowEditorPane() = fixture(false) { _ ->
         fun openSearch() {
             onNodeWithTag("secondary_search_action").performClick()
@@ -224,14 +262,18 @@ class DesktopTileInteractionTest {
         }
     }
 
-    private fun fixture(notes: Boolean, count: Int = 3, body: ComposeUiTest.(Fixture) -> Unit) = MigrationInteractionFixture().use { storage ->
+    private fun fixture(notes: Boolean, count: Int = 3, width: Int = 1180, fontScale: Float = 1f, dark: Boolean = false, longCode: Boolean = false,
+        body: ComposeUiTest.(Fixture) -> Unit) = MigrationInteractionFixture().use { storage ->
         runBlocking {
             assertIs<VaultCreateResult.Success>(storage.service.create(MASTER))
-            listOf("a" to "Alpha", "b" to "Beta", "c" to "Gamma").take(count).forEachIndexed { index, (id, title) ->
+            val titles = listOf("Alpha", "Beta", "Gamma", "Studio", "Calendar", "Workbench", "Notebook", "Mail")
+            titles.take(count).forEachIndexed { index, title ->
+                val id = ('a' + index).toString()
                 val item = if (notes) VaultSecureItem(id, VaultSecureItemType.NOTE, title,
                     note = VaultNoteData("Synthetic note body"), sortOrder = index)
                 else VaultSecureItem(id, VaultSecureItemType.AUTHENTICATOR, title,
-                    authenticator = VaultAuthenticatorData("JBSWY3DPEHPK3PXP", issuer = "Synthetic", accountName = "example"), sortOrder = index)
+                    authenticator = VaultAuthenticatorData("JBSWY3DPEHPK3PX" + ('A' + index), issuer = "Synthetic", accountName = "example",
+                        digits = if (longCode && id == "h") 10 else 6), sortOrder = index)
                 storage.service.saveSecureItem(item, 1)
             }
             storage.service.saveUiPreferences(VaultUiPreferences(defaultsVersion = 2, language = "en", quickSetupCompleted = true,
@@ -239,12 +281,13 @@ class DesktopTileInteractionTest {
             storage.service.lock()
         }
         val f = Fixture(storage, notes)
-        runDesktopComposeUiTest(width = 1180, height = 850) {
+        runDesktopComposeUiTest(width = width, height = 850) {
             setContent {
                 f.state = storage.rememberState()
                 LaunchedEffect(f.state.isInitialized) { if (f.state.isInitialized) f.state.unlock(MASTER) }
-                MonicaResourceProvider(VaultLanguage.ENGLISH) { MaterialTheme {
-                    CompositionLocalProvider(LocalAppResumed provides f.resumed.value, LocalSensitiveClipboard provides f.clipboard) {
+                MonicaResourceProvider(VaultLanguage.ENGLISH) { MaterialTheme(colorScheme = if (dark) darkColorScheme() else MaterialTheme.colorScheme) {
+                    CompositionLocalProvider(LocalAppResumed provides f.resumed.value, LocalSensitiveClipboard provides f.clipboard,
+                        LocalDensity provides Density(LocalDensity.current.density, fontScale)) {
                         if (f.state.isUnlocked) {
                             if (notes) NoteVaultScreen(f.state, Modifier.fillMaxSize())
                             else AuthenticatorVaultScreen(f.state, Modifier.fillMaxSize())

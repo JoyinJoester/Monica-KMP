@@ -137,7 +137,7 @@ internal fun AuthenticatorAdvancedFields(draft: AuthenticatorEditorDraft, onChan
                 trailingIcon = { ExposedDropdownMenuDefaults.TrailingIcon(typesOpen) },
                 modifier = Modifier.menuAnchor().fillMaxWidth().testTag("otp_type_selector"))
             MonicaExposedDropdownMenu(typesOpen, { typesOpen = false }) {
-                VaultOtpType.entries.filter { it != VaultOtpType.YANDEX }.forEach { type ->
+                VaultOtpType.entries.forEach { type ->
                     MonicaDropdownMenuItem(text = { Column {
                         Text(otpTypeLabel(type))
                         Text(stringResource(when (type) {
@@ -146,13 +146,17 @@ internal fun AuthenticatorAdvancedFields(draft: AuthenticatorEditorDraft, onChan
                             VaultOtpType.STEAM -> Res.string.otp_type_description_steam
                             VaultOtpType.YANDEX -> Res.string.otp_type_description_yandex
                             VaultOtpType.MOTP -> Res.string.otp_type_description_motp
-                        }), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        }) + (if (type == VaultOtpType.YANDEX) " (Monica Android · TOTP)" else ""), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                     } }, modifier = Modifier.testTag("otp_type_${type.name}"), onClick = {
                         // Match OtpParametersDraft.selectType only after an explicit user selection.
                         // Opening an existing or imported five-digit OTP must not change its parameters.
                         onChange(when (type) {
                             VaultOtpType.STEAM -> draft.copy(otpType = type, period = "30", digits = "5", algorithm = "SHA1")
-                            VaultOtpType.MOTP -> draft.copy(otpType = type, period = "10", digits = "6", algorithm = "SHA1")
+                            VaultOtpType.MOTP -> draft.copy(otpType = type, period = "10", digits = "6", algorithm = "SHA1",
+                                mobileOtpAndroidDigits = draft.mobileOtpAndroidDigits || draft.otpType != type)
+                            VaultOtpType.YANDEX -> draft.copy(otpType = type, yandexAndroidTotp = true,
+                                pin = if (draft.otpType == type) draft.pin else "",
+                                digits = if (draft.digits == "5") "6" else draft.digits)
                             else -> draft.copy(otpType = type, digits = if (draft.digits == "5") "6" else draft.digits)
                         })
                         typesOpen = false
@@ -181,6 +185,9 @@ internal fun AuthenticatorAdvancedFields(draft: AuthenticatorEditorDraft, onChan
                         stringResource(if (visible) Res.string.hide_password else Res.string.show_password))
                 } }, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.NumberPassword), singleLine = true,
                 modifier = Modifier.fillMaxWidth().testTag("otp_pin"))
+            ListItem(headlineContent = { Text(stringResource(Res.string.otp_android_numeric_mode)) },
+                trailingContent = { Switch(draft.mobileOtpAndroidDigits, { onChange(draft.copy(mobileOtpAndroidDigits = it)) },
+                    modifier = Modifier.testTag("otp_android_numeric")) })
         }
         val fixed = draft.otpType in setOf(VaultOtpType.STEAM, VaultOtpType.MOTP)
         if (draft.otpType != VaultOtpType.HOTP) AuthenticatorEditorTextField(draft.period,
@@ -188,7 +195,7 @@ internal fun AuthenticatorAdvancedFields(draft: AuthenticatorEditorDraft, onChan
             label = { Text(stringResource(Res.string.time_period_seconds)) }, isError = !fixed && draft.period.toIntOrNull()?.let { it > 0 } != true,
             keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number), singleLine = true,
             modifier = Modifier.fillMaxWidth().testTag("otp_period"))
-        val invalidDigits = !fixed && draft.digits.toIntOrNull() !in 5..8
+        val invalidDigits = !fixed && draft.digits.toIntOrNull() !in com.monicapass.kmp.domain.numericOtpDigits
         AuthenticatorEditorTextField(draft.digits, { onChange(draft.copy(digits = it.filter { char -> char in '0'..'9' })) },
             label = { Text(stringResource(Res.string.code_digits)) }, enabled = !fixed, isError = invalidDigits,
             supportingText = if (invalidDigits) {{ Text(stringResource(Res.string.usually_6_digits)) }} else null,

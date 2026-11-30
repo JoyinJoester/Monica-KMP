@@ -15,6 +15,8 @@ enum class VaultSecureItemType {
 @Serializable
 enum class VaultOtpType { TOTP, HOTP, STEAM, YANDEX, MOTP }
 
+internal val numericOtpDigits = 4..10
+
 @Serializable
 data class VaultAuthenticatorData(
     val secret: String,
@@ -49,6 +51,9 @@ data class VaultAuthenticatorData(
     val steamRawJson: String = "",
     /** Last accepted canonical maFile, encrypted with the item; used only for safe reimport. */
     val steamImportSourceJson: String = "",
+    /** Explicit Monica Android TOTP compatibility; never infer a proprietary Yandex credential's algorithm. */
+    val yandexAndroidTotp: Boolean = false,
+    val mobileOtpAndroidDigits: Boolean = false,
 ) {
     fun normalized(): VaultAuthenticatorData = copy(
         secret = when (otpType) {
@@ -59,8 +64,8 @@ data class VaultAuthenticatorData(
         },
         issuer = issuer.trim(),
         accountName = accountName.trim(),
-        period = period.coerceIn(5, 300),
-        digits = digits.coerceIn(5, 10),
+        period = period.coerceAtLeast(1),
+        digits = digits.coerceIn(numericOtpDigits),
         algorithm = algorithm.trim().uppercase().let { if (it in SUPPORTED_ALGORITHMS) it else "SHA1" },
         counter = counter.coerceAtLeast(0),
         steamSharedSecretBase64 = steamSharedSecretBase64.trim(),

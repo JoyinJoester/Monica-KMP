@@ -28,6 +28,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalHapticFeedback
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
@@ -226,10 +227,12 @@ internal fun AuthenticatorItemsPane(
     if (saving) LinearProgressIndicator(Modifier.fillMaxWidth().testTag("authenticator_reorder_saving"))
     if (tile) {
         Box(Modifier.weight(1f).fillMaxWidth().then(keyboardModifier)) {
-        LazyVerticalGrid(columns = if (isDesktopUi) GridCells.Adaptive(260.dp) else GridCells.Fixed(2), state = gridState, modifier = Modifier.fillMaxSize().testTag("authenticator_grid"),
+        val gap = 8.dp
+        val columns = if (isDesktopUi) GridCells.Adaptive(184.dp * LocalDensity.current.fontScale.coerceAtLeast(1f)) else GridCells.Fixed(2)
+        LazyVerticalGrid(columns = columns, state = gridState, modifier = Modifier.fillMaxSize().testTag("authenticator_grid"),
             userScrollEnabled = !isDragging,
-            contentPadding = PaddingValues(12.dp, 12.dp, if (isDesktopUi) 28.dp else 12.dp, 104.dp),
-            verticalArrangement = Arrangement.spacedBy(8.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            contentPadding = PaddingValues(12.dp, if (isDesktopUi) 8.dp else 12.dp, if (isDesktopUi) 28.dp else 12.dp, 104.dp),
+            verticalArrangement = Arrangement.spacedBy(gap), horizontalArrangement = Arrangement.spacedBy(gap)) {
             items(localItems, key = { it.id }) { item ->
                 ReorderableItem(gridReorder, key = item.id, enabled = reorderEnabled) { dragging ->
                     val elevation by animateDpAsState(if (dragging) 8.dp else 0.dp,
@@ -294,6 +297,7 @@ internal fun AuthenticatorMigratedCodeCard(
     focused: Boolean = false,
 ) {
     val data = item.authenticator ?: return
+    val desktopTile = compact && isDesktopUi
     val seconds = nowMillis / 1_000L
     val window = if (data.otpType == VaultOtpType.HOTP) data.counter else seconds / vaultOtpPeriodSeconds(data)
     val code = remember(data, window) { generateVaultOtp(data, seconds) }
@@ -326,8 +330,13 @@ internal fun AuthenticatorMigratedCodeCard(
         onLongClick = if (selectionMode || (isDesktopUi && onOpen == null)) null else ({
             if (onOpen != null || preferences.authenticatorCardHideCodeByDefault) copy() else onSelect()
         }),
-    ), shape = RoundedCornerShape(16.dp), color = if (selected || (isDesktopUi && focused)) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surfaceContainerLow) {
-        Column(Modifier.padding(if (compact) 12.dp else 16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+    ), shape = RoundedCornerShape(if (desktopTile) 8.dp else 16.dp), color = when {
+        selected || (isDesktopUi && focused) -> MaterialTheme.colorScheme.primaryContainer
+        desktopTile -> MaterialTheme.colorScheme.surfaceContainer
+        else -> MaterialTheme.colorScheme.surfaceContainerLow
+    }) {
+        Column(Modifier.then(if (desktopTile) Modifier.heightIn(min = 142.dp) else Modifier)
+            .padding(if (compact) 12.dp else 16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 AuthenticatorLeadingIcon(item, data, preferences, compact)
                 Column(Modifier.weight(1f).heightIn(min = if (compact) 32.dp else 48.dp)) {
@@ -335,7 +344,7 @@ internal fun AuthenticatorMigratedCodeCard(
                         fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis)
                     preferences.authenticatorCardDisplayFields.distinct().take(if (compact) 1 else 2).forEach { field ->
                         val text = when (field) { UiCustomizationPreferences.AUTHENTICATOR_FIELD_ISSUER -> data.issuer; else -> data.accountName }
-                        Text(text.ifBlank { " " }, style = if (compact) MaterialTheme.typography.labelSmall else MaterialTheme.typography.bodySmall,
+                        if (!desktopTile || text.isNotBlank()) Text(text.ifBlank { " " }, style = if (compact) MaterialTheme.typography.labelSmall else MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
                     }
                 }
@@ -363,7 +372,11 @@ internal fun AuthenticatorMigratedCodeCard(
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Text(if (code.isEmpty()) otpUnavailableText(data) else if (revealed) formatAuthenticatorCode(code) else maskAuthenticatorCode(code),
                     modifier = Modifier.weight(1f), maxLines = 1, softWrap = false,
-                    style = if (compact) MaterialTheme.typography.headlineSmall else MaterialTheme.typography.headlineLarge,
+                    style = when {
+                        desktopTile && code.length <= 8 -> MaterialTheme.typography.headlineMedium
+                        compact -> MaterialTheme.typography.headlineSmall
+                        else -> MaterialTheme.typography.headlineLarge
+                    },
                     fontFamily = FontFamily.Monospace, fontWeight = FontWeight.ExtraBold,
                     color = when { data.otpType == VaultOtpType.STEAM -> MaterialTheme.colorScheme.tertiary; data.otpType != VaultOtpType.HOTP && remaining <= 5 -> MaterialTheme.colorScheme.error; else -> MaterialTheme.colorScheme.primary })
                 if (!compact && next.isNotEmpty()) Column(Modifier.width(88.dp), horizontalAlignment = Alignment.End) {
@@ -377,7 +390,10 @@ internal fun AuthenticatorMigratedCodeCard(
             } else if (code.isNotEmpty() && !(preferences.validatorUnifiedProgressBar == UiCustomizationPreferences.UNIFIED_PROGRESS_ENABLED && vaultOtpPeriodSeconds(data) in setOf(30, 60))) {
                 AuthenticatorProgressRow(data, progressMillis, preferences, timeOffsetSeconds)
             }
-            if (compact && next.isNotEmpty()) Text(if (revealed) formatAuthenticatorCode(next) else maskAuthenticatorCode(next), style = MaterialTheme.typography.titleMedium, fontFamily = FontFamily.Monospace, maxLines = 1)
+            if (compact && next.isNotEmpty()) Text(if (revealed) formatAuthenticatorCode(next) else maskAuthenticatorCode(next),
+                style = if (desktopTile) MaterialTheme.typography.titleSmall else MaterialTheme.typography.titleMedium,
+                color = if (desktopTile) MaterialTheme.colorScheme.onSurfaceVariant else LocalContentColor.current,
+                fontFamily = FontFamily.Monospace, maxLines = 1)
         }
     }
     }

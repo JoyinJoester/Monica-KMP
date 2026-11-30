@@ -722,6 +722,8 @@ internal data class AuthenticatorEditorDraft(
     val steamRefreshToken: String,
     val steamLoginSecure: String,
     val steamSessionId: String,
+    val yandexAndroidTotp: Boolean = false,
+    val mobileOtpAndroidDigits: Boolean = false,
 ) {
     val resolvedSecret: String
         get() = if (otpType == VaultOtpType.STEAM && steamSharedSecretBase64.isNotBlank()) {
@@ -731,7 +733,7 @@ internal data class AuthenticatorEditorDraft(
         }
 
     fun credentialValidationMessage(): String? {
-        if (otpType == VaultOtpType.YANDEX) return OTP_UNSUPPORTED_ERROR
+        if (otpType == VaultOtpType.YANDEX && (!yandexAndroidTotp || pin.isNotBlank())) return OTP_UNSUPPORTED_ERROR
         if (resolvedSecret.isBlank()) return "请输入验证器密钥"
         val normalizedBase32 = resolvedSecret
             .removePrefix("steam://")
@@ -748,11 +750,11 @@ internal data class AuthenticatorEditorDraft(
         }
         if (otpType == VaultOtpType.TOTP || otpType == VaultOtpType.YANDEX) {
             val parsedPeriod = period.toIntOrNull()
-            if (parsedPeriod == null || parsedPeriod !in 5..300) return "周期必须在 5 到 300 秒之间"
+            if (parsedPeriod == null || parsedPeriod <= 0) return "otp:period"
         }
         if (otpType != VaultOtpType.STEAM && otpType != VaultOtpType.MOTP) {
             val parsedDigits = digits.toIntOrNull()
-            if (parsedDigits == null || parsedDigits !in 5..8) return "验证码位数必须在 5 到 8 位之间"
+            if (parsedDigits == null || parsedDigits !in com.monicapass.kmp.domain.numericOtpDigits) return "otp:digits"
         }
         if (algorithm.uppercase() !in SUPPORTED_ALGORITHMS) return "请选择受支持的算法"
         if (evaluateVaultOtp(buildAuthenticatorData(VaultAuthenticatorData("")), 0).code == null) return OTP_INVALID_ERROR
@@ -775,6 +777,8 @@ internal data class AuthenticatorEditorDraft(
         issuer = issuer,
         accountName = accountName,
         otpType = otpType,
+        yandexAndroidTotp = otpType == VaultOtpType.YANDEX && yandexAndroidTotp,
+        mobileOtpAndroidDigits = otpType == VaultOtpType.MOTP && mobileOtpAndroidDigits,
         period = when (otpType) { VaultOtpType.STEAM -> 30; VaultOtpType.MOTP -> 10; else -> period.toIntOrNull() ?: 30 },
         digits = when (otpType) { VaultOtpType.STEAM -> 5; VaultOtpType.MOTP -> 6; else -> digits.toIntOrNull() ?: 6 },
         algorithm = algorithm,
@@ -829,6 +833,8 @@ internal data class AuthenticatorEditorDraft(
             issuer = data.issuer,
             accountName = data.accountName,
             otpType = data.otpType,
+            yandexAndroidTotp = data.yandexAndroidTotp,
+            mobileOtpAndroidDigits = data.mobileOtpAndroidDigits,
             period = data.period.toString(),
             digits = data.digits.toString(),
             algorithm = data.algorithm,
@@ -865,8 +871,10 @@ internal data class AuthenticatorEditorDraft(
                 issuer = initial.issuer,
                 accountName = initial.accountName,
                 otpType = resolvedType,
-                period = if (resolvedType == VaultOtpType.STEAM) "30" else initial.period.toString(),
-                digits = if (resolvedType == VaultOtpType.STEAM) "5" else initial.digits.toString(),
+                yandexAndroidTotp = initial.yandexAndroidTotp || (item == null && initialOtpType == VaultOtpType.YANDEX),
+                mobileOtpAndroidDigits = initial.mobileOtpAndroidDigits || (item == null && initialOtpType == VaultOtpType.MOTP),
+                period = when (resolvedType) { VaultOtpType.STEAM -> "30"; VaultOtpType.MOTP -> "10"; else -> initial.period.toString() },
+                digits = when (resolvedType) { VaultOtpType.STEAM -> "5"; VaultOtpType.MOTP -> "6"; else -> initial.digits.toString() },
                 algorithm = initial.algorithm,
                 counter = initial.counter.toString(),
                 pin = initial.pin,

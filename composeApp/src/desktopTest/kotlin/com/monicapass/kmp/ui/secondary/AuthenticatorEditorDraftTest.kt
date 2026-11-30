@@ -101,8 +101,14 @@ class AuthenticatorEditorDraftTest {
 
         assertFalse(valid.copy(title = "").canSave)
         assertEquals("密钥不是有效的 Base32 内容", valid.copy(secret = "INVALID-0189").credentialValidationMessage())
-        assertEquals("周期必须在 5 到 300 秒之间", valid.copy(period = "0").credentialValidationMessage())
-        assertEquals("验证码位数必须在 5 到 8 位之间", valid.copy(digits = "9").credentialValidationMessage())
+        assertEquals("otp:period", valid.copy(period = "0").credentialValidationMessage())
+        for (digits in listOf(4, 6, 9, 10)) {
+            val draft = valid.copy(digits = digits.toString(), period = "301")
+            val stored = draft.toItem(null, { "synthetic" }).authenticator!!
+            assertEquals(digits, stored.digits)
+            assertEquals(301, stored.period)
+        }
+        assertEquals("otp:digits", valid.copy(digits = "11").credentialValidationMessage())
         assertEquals(
             "mOTP PIN 必须是 4 位数字",
             valid.copy(otpType = VaultOtpType.MOTP, secret = "mobile-secret", pin = "12").credentialValidationMessage(),

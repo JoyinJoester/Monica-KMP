@@ -159,12 +159,12 @@ class MigrationAuthenticatorGestureInteractionTest {
             onNodeWithTag("authenticator_selection_count").assertDoesNotExist()
             assertContentEquals(bytes, fixture.file.readBytes())
             cancelMouseGesture()
-            assertVisualOrder(listOf("a", "b", "c"), grid = true)
+            assertVisualOrder(listOf("a", "b", "c"))
             assertContentEquals(bytes, fixture.file.readBytes())
             dragFirstOntoSecond()
             onRoot().performMouseInput { release() }
             waitUntil(timeoutMillis = 30_000) { stateOrder(state) == listOf("b", "a", "c") }
-            assertVisualOrder(listOf("b", "a", "c"), grid = true)
+            assertVisualOrder(listOf("b", "a", "c"))
         }
         assertEquals(listOf("b", "a", "c"), fixture.coldOrder())
     }
@@ -247,7 +247,7 @@ class MigrationAuthenticatorGestureInteractionTest {
                 mainClock.advanceTimeByFrame(); waitForIdle()
                 onRoot().performMouseInput { moveTo(target + Offset(0f, if (it % 2 == 0) 2f else -2f), delayMillis = 8) }
             }
-            assertVisualOrder(listOf("b", "a", "c"), grid = true)
+            assertVisualOrder(listOf("b", "a", "c"))
         } finally { mainClock.autoAdvance = auto }
     }
     @OptIn(InternalComposeUiApi::class)
@@ -264,10 +264,19 @@ class MigrationAuthenticatorGestureInteractionTest {
         onRoot().performTouchInput { cancel() }
         mainClock.advanceTimeBy(2_000); waitForIdle()
     }
-    private fun ComposeUiTest.assertVisualOrder(expected: List<String>, grid: Boolean = false) {
-        val actual = expected.sortedBy { id ->
-            val center = onNodeWithTag("authenticator_row_$id", useUnmergedTree = true).fetchSemanticsNode().boundsInRoot.center
-            if (grid) center.y * 10_000f + center.x else center.y
+    private fun ComposeUiTest.assertVisualOrder(expected: List<String>) {
+        val positions = expected.associateWith { id ->
+            onNodeWithTag("authenticator_row_$id", useUnmergedTree = true).fetchSemanticsNode().boundsInRoot
+        }
+        // While held, a tile follows the pointer a few pixels above or below the row.
+        val remaining = expected.sortedBy { positions.getValue(it).top }.toMutableList()
+        val actual = buildList {
+            while (remaining.isNotEmpty()) {
+                val rowCenter = positions.getValue(remaining.first()).center.y
+                val row = remaining.takeWhile { positions.getValue(it).top < rowCenter }
+                addAll(row.sortedBy { positions.getValue(it).left })
+                remaining.removeAll(row)
+            }
         }
         assertEquals(expected, actual)
     }

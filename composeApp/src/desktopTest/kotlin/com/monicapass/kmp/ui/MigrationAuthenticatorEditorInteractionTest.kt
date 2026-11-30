@@ -23,6 +23,44 @@ import kotlin.test.*
 @OptIn(ExperimentalTestApi::class)
 class MigrationAuthenticatorEditorInteractionTest {
     @Test
+    fun androidTypeMenuAndTenDigitCompatibilitySurviveColdReopen() = MigrationInteractionFixture().use { fixture ->
+        seed(fixture)
+        lateinit var state: VaultAppState
+        runDesktopComposeUiTest(width = 860, height = 900) {
+            content(fixture) { state = it }
+            await(hasContentDescription("Add Authenticator"))
+            onNodeWithContentDescription("Add Authenticator").performClick()
+            await(hasTestTag("item_editor_title"))
+            onNodeWithTag("item_editor_title").performTextInput("Compatibility fixture")
+            onNodeWithTag("item_editor_secret").performTextInput(RFC_SECRET)
+            onNodeWithTag("item_editor_otp_settings").performClick()
+            onNodeWithTag("editor_advanced_open").performClick()
+            val editor = onNodeWithTag("authenticator_editor_list")
+            for ((tag, value) in listOf("otp_period" to "30", "otp_digits" to "6", "otp_algorithm" to "SHA1")) {
+                editor.performScrollToNode(hasTestTag(tag))
+                onNodeWithTag(tag).assertTextContains(value)
+            }
+            editor.performScrollToNode(hasTestTag("otp_type_selector"))
+            onNodeWithTag("otp_type_selector").performClick()
+            VaultOtpType.entries.forEach { onNodeWithTag("otp_type_${it.name}").assertExists() }
+            onNodeWithTag("otp_type_YANDEX").performClick()
+            editor.performScrollToNode(hasTestTag("otp_digits"))
+            onNodeWithTag("otp_digits").performTextReplacement("10")
+            onNodeWithContentDescription("Save").performClick()
+            waitUntil(timeoutMillis = 30_000) { state.secureItems.size == 1 && !state.isSecondaryEditorOpen }
+        }
+        val cold = fixture.newService()
+        try { runBlocking {
+            assertIs<VaultOpenResult.Success>(cold.unlock(PASSWORD))
+            val data = requireNotNull(cold.getSecureItems().single().authenticator)
+            assertEquals(VaultOtpType.YANDEX, data.otpType)
+            assertTrue(data.yandexAndroidTotp)
+            assertEquals(10, data.digits)
+            assertEquals("1094287082", generateVaultOtp(data, 59))
+        } } finally { cold.close() }
+    }
+
+    @Test
     fun titleOnlyEditPreservesExistingFiveDigitTotpParametersAndCode() =
         checkFiveDigitTitleEdit(VaultOtpType.TOTP, expectedCode = "87082")
 

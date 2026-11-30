@@ -13,23 +13,22 @@ actual fun vaultOtpRemainingSeconds(data: VaultAuthenticatorData, currentSeconds
 
 private object JvmVaultOtpGenerator {
     fun generate(data: VaultAuthenticatorData, currentSeconds: Long): VaultOtpResult {
-        if (data.otpType == VaultOtpType.YANDEX) {
+        if (data.otpType == VaultOtpType.YANDEX && (!data.yandexAndroidTotp || data.pin.isNotBlank())) {
             return VaultOtpResult(failure = VaultOtpFailure.UNSUPPORTED_TYPE)
         }
         val normalized = data.normalized()
         return runCatching {
             require(currentSeconds >= 0)
-            if (data.otpType in setOf(VaultOtpType.TOTP, VaultOtpType.HOTP)) {
+            if (data.otpType in setOf(VaultOtpType.TOTP, VaultOtpType.HOTP, VaultOtpType.YANDEX)) {
                 require(data.algorithm.trim().uppercase() in setOf("SHA1", "SHA256", "SHA512"))
-                require(data.digits in 5..10 && data.counter >= 0)
-                if (data.otpType == VaultOtpType.TOTP) require(data.period in 5..300)
+                require(data.digits in numericOtpDigits && data.counter >= 0)
+                if (data.otpType != VaultOtpType.HOTP) require(data.period > 0)
             }
             when (normalized.otpType) {
-                VaultOtpType.TOTP -> numericCode(normalized, currentSeconds / normalized.period)
+                VaultOtpType.TOTP, VaultOtpType.YANDEX -> numericCode(normalized, currentSeconds / normalized.period)
                 VaultOtpType.HOTP -> numericCode(normalized, normalized.counter)
                 VaultOtpType.STEAM -> steamCode(normalized, currentSeconds / 30)
-                VaultOtpType.MOTP -> mobileOtp(normalized.secret, normalized.pin, currentSeconds)
-                VaultOtpType.YANDEX -> error("Unsupported OTP type")
+                VaultOtpType.MOTP -> mobileOtp(normalized.secret, normalized.pin, currentSeconds, normalized.mobileOtpAndroidDigits)
             }
         }.fold(
             onSuccess = { VaultOtpResult(code = it) },
@@ -40,7 +39,7 @@ private object JvmVaultOtpGenerator {
     fun remainingSeconds(data: VaultAuthenticatorData, currentSeconds: Long): Int {
         val normalized = data.normalized()
         if (normalized.otpType == VaultOtpType.HOTP) return 0
-        if (normalized.otpType == VaultOtpType.YANDEX || currentSeconds < 0) return 0
+        if ((normalized.otpType == VaultOtpType.YANDEX && (!data.yandexAndroidTotp || data.pin.isNotBlank())) || currentSeconds < 0) return 0
         val period = vaultOtpPeriodSeconds(normalized)
         val remainder = (currentSeconds % period).toInt()
         return if (remainder == 0) period else period - remainder
@@ -80,15 +79,16 @@ private object JvmVaultOtpGenerator {
         }
     }
 
-    private fun mobileOtp(secret: String, pin: String, currentSeconds: Long): String {
+    private fun mobileOtp(secret: String, pin: String, currentSeconds: Long, androidDigits: Boolean): String {
         require(secret.isNotBlank() && pin.length == 4 && pin.all { it in '0'..'9' })
         val input = "${currentSeconds / 10}$secret$pin".encodeToByteArray()
         val digest = MessageDigest.getInstance("MD5").digest(input)
         // Mobile-OTP's reference MIDlet takes the first six hexadecimal characters.
         // https://motp.sourceforge.net/MobileOTP.java
-        return digest.joinToString("") { byte ->
+        val hex = digest.joinToString("") { byte ->
             (byte.toInt() and 0xff).toString(16).padStart(2, '0')
-        }.take(6)
+        }
+        return if (androidDigits) hex.filter { it in '0'..'9' }.take(6).padEnd(6, '0') else hex.take(6)
     }
 
     private fun hmac(key: ByteArray, counter: Long, algorithm: String): ByteArray {

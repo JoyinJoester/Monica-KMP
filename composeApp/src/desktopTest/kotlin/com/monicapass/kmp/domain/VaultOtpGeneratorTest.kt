@@ -178,6 +178,18 @@ class VaultOtpGeneratorTest {
     }
 
     @Test
+    fun androidCompatibilityModesMatchIndependentVectors() {
+        val yandex = VaultAuthenticatorData(rfcSecret, otpType = VaultOtpType.YANDEX, yandexAndroidTotp = true, digits = 10)
+        assertEquals("1094287082", generateVaultOtp(yandex, 59))
+        assertEquals("7082", generateVaultOtp(yandex.copy(digits = 4, period = 301), 301))
+        assertEquals(1, vaultOtpRemainingSeconds(yandex, 59))
+        assertEquals("", generateVaultOtp(yandex.copy(pin = "1234"), 59))
+        val mobile = VaultAuthenticatorData("0123456789abcdef", otpType = VaultOtpType.MOTP, pin = "1234")
+        assertEquals("398209", generateVaultOtp(mobile.copy(mobileOtpAndroidDigits = true), 59))
+        assertEquals("3982c0", generateVaultOtp(mobile, 59))
+    }
+
+    @Test
     fun exportOnlyOffersTypesRepresentableByStandardOtpAuth() {
         assertTrue(supportsOtpAuthExport(VaultAuthenticatorData(rfcSecret)))
         assertTrue(supportsOtpAuthExport(VaultAuthenticatorData(rfcSecret, otpType = VaultOtpType.HOTP)))
