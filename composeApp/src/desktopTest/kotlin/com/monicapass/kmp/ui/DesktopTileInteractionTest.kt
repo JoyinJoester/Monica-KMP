@@ -22,6 +22,34 @@ import kotlin.test.*
 
 @OptIn(ExperimentalTestApi::class)
 class DesktopTileInteractionTest {
+    @Test fun authenticatorSearchUsesHalfTheWideBarAndAllOfTheNarrowEditorPane() = fixture(false) { _ ->
+        fun openSearch() {
+            onNodeWithTag("secondary_search_action").performClick()
+            waitForIdle()
+            onNodeWithTag("topbar-search-input").assertIsFocused()
+        }
+        fun pill() = onNodeWithTag("topbar-action-pill", useUnmergedTree = true).fetchSemanticsNode().boundsInRoot
+        fun grid() = onNodeWithTag("authenticator_grid").fetchSemanticsNode().boundsInRoot
+
+        openSearch()
+        val wide = grid()
+        assertEquals(wide.center.x, pill().left, 1f)
+        assertTrue(onNodeWithText("Authenticator").fetchSemanticsNode().boundsInRoot.right < pill().left)
+        onNodeWithTag("topbar-search-input").performTextInput("Beta")
+        card(false, "b").assertIsDisplayed()
+        card(false, "a").assertDoesNotExist()
+        capture("authenticator-wide-search", onNode(isRoot() and hasAnyDescendant(hasTestTag("authenticator_grid"))))
+        onNodeWithContentDescription("Close search").performClick()
+        card(false, "a").assertIsDisplayed().performMouseInput { click(button = MouseButton.Secondary) }
+        onNodeWithText("Edit", useUnmergedTree = true).performClick()
+        onNodeWithTag("desktop_master_detail").assertIsDisplayed()
+        openSearch()
+        val narrow = grid()
+        assertTrue(narrow.width < wide.width / 2)
+        assertTrue(pill().width > narrow.width * .85f)
+        assertTrue(pill().right <= narrow.right)
+    }
+
     @Test fun authenticatorUsesWholeWidthCopiesOnClickAndSplitsOnlyWhenEditing() = fixture(false) { f ->
         onNodeWithTag("desktop_master_detail").assertDoesNotExist()
         val grid = onNodeWithTag("authenticator_grid").fetchSemanticsNode().boundsInRoot
@@ -231,8 +259,8 @@ class DesktopTileInteractionTest {
         }
     }
 
-    private fun ComposeUiTest.capture(name: String) {
-        val bitmap = onRoot().captureToImage()
+    private fun ComposeUiTest.capture(name: String, content: SemanticsNodeInteraction = onRoot()) {
+        val bitmap = content.captureToImage()
         val pixels = IntArray(bitmap.width * bitmap.height); bitmap.readPixels(pixels)
         val image = BufferedImage(bitmap.width, bitmap.height, BufferedImage.TYPE_INT_ARGB)
         image.setRGB(0, 0, bitmap.width, bitmap.height, pixels, 0, bitmap.width)

@@ -4,6 +4,7 @@ import com.monicapass.kmp.ui.platform.PlatformBackHandler
 import com.monicapass.kmp.ui.desktop.DesktopCommand
 import com.monicapass.kmp.ui.desktop.DesktopTooltip
 import com.monicapass.kmp.ui.desktop.RegisterDesktopCommand
+import com.monicapass.kmp.ui.desktop.isDesktopUi
 import androidx.compose.animation.*
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
@@ -150,28 +151,32 @@ fun ExpressiveTopBar(
         }
     }
 
-    // 动画状态：使用 Alpha 而不是 Visibility，避免布局重排导致挤压搜索框
-    val titleAlpha by animateFloatAsState(
-        targetValue = if (searchExpanded) 0f else 1f,
-        animationSpec = tween(200),
-        label = "TitleAlpha"
-    )
-
     val isLongTitle = title.length > 10
     val titleStyle = when {
         title.length > 18 -> MaterialTheme.typography.bodyLarge
         isLongTitle -> MaterialTheme.typography.titleMedium
         else -> MaterialTheme.typography.headlineLarge
     }
-    val pillReserve = if (searchExpanded) 0.dp else collapsedTitleEndPadding
-
-    Box(
+    val horizontalInset = 24.dp
+    BoxWithConstraints(
         modifier = modifier
             .fillMaxWidth()
             .heightIn(min = 88.dp)
-            .padding(horizontal = 24.dp, vertical = 16.dp),
+            .padding(horizontal = horizontalInset, vertical = 16.dp),
         contentAlignment = Alignment.Center
     ) {
+        val wideSearch = isDesktopUi && maxWidth + horizontalInset * 2 >= 840.dp
+        val searchWidth = if (wideSearch) maxWidth / 2 else maxWidth
+        val pillReserve = when {
+            !searchExpanded -> collapsedTitleEndPadding
+            wideSearch -> searchWidth + 16.dp
+            else -> 0.dp
+        }
+        val titleAlpha by animateFloatAsState(
+            targetValue = if (searchExpanded && !wideSearch) 0f else 1f,
+            animationSpec = tween(200),
+            label = "TitleAlpha"
+        )
         // 1. 标题区 (在左侧，始终占位，只改变透明度)
         Row(
             modifier = Modifier
@@ -204,6 +209,7 @@ fun ExpressiveTopBar(
                 modifier = Modifier
 
                     .height(56.dp)
+                    .testTag("topbar-action-pill")
                     .onGloballyPositioned { coordinates ->
                         onActionPillBoundsChanged?.invoke(coordinates.boundsInWindow())
                     }
@@ -255,7 +261,7 @@ fun ExpressiveTopBar(
                         // 展开状态：搜索框
                         Row(
                             modifier = Modifier
-                                .fillMaxWidth()
+                                .width(searchWidth)
                                 .padding(horizontal = 8.dp),
                             verticalAlignment = Alignment.CenterVertically
                         ) {
