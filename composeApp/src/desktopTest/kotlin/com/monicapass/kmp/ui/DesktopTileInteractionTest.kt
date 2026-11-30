@@ -7,6 +7,7 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.InternalComposeUiApi
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.toPixelMap
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.SemanticsActions
@@ -28,6 +29,37 @@ import kotlin.test.*
 
 @OptIn(ExperimentalTestApi::class)
 class DesktopTileInteractionTest {
+    @Test fun copyShowsFeedbackAndOnlyMultiselectChangesTheTileFill() = fixture(false) { f ->
+        val a = card(false, "a")
+        val b = card(false, "b")
+        fun fill(node: SemanticsNodeInteraction) = node.captureToImage().toPixelMap().let { it[it.width - 12, it.height - 12] }
+        val original = fill(a)
+        a.performMouseInput { click() }
+        onNodeWithText("Verification code copied").assertIsDisplayed()
+        assertEquals(1, f.copies.size)
+        assertEquals(original, fill(a))
+        onNodeWithTag("authenticator_selection_count").assertDoesNotExist()
+        capture("authenticator-copy-feedback")
+        onNodeWithTag("authenticator_item_actions_a").performClick()
+        onNodeWithText("Select").performClick()
+        onNodeWithTag("authenticator_select_a").assertIsOn()
+        assertNotEquals(original, fill(a))
+        assertEquals(original, fill(b))
+        b.performMouseInput { click() }
+        onNodeWithTag("authenticator_select_b").assertIsOn()
+        assertEquals(1, f.copies.size)
+        onNodeWithTag("authenticator_selection_exit").performClick()
+        assertEquals(original, fill(a))
+        assertEquals(original, fill(b))
+    }
+
+    @Test fun failedClipboardWriteDoesNotShowSuccess() = fixture(false) { f ->
+        f.rejectCopy = true
+        card(false, "a").performMouseInput { click() }
+        onNodeWithText("Couldn’t copy the verification code").assertIsDisplayed()
+        onNodeWithText("Verification code copied").assertDoesNotExist()
+        assertTrue(f.copies.isEmpty())
+    }
     @Test fun compactAuthenticatorGridKeepsLongCodesReadableAtBothFontScales() {
         for (scale in listOf(1f, 1.5f)) fixture(false, count = 8, width = 1060, fontScale = scale, dark = true, longCode = true) { _ ->
             val cards = ('a'..'h').map { card(false, it.toString()).fetchSemanticsNode().boundsInRoot }
@@ -244,8 +276,14 @@ class DesktopTileInteractionTest {
         lateinit var state: VaultAppState
         val resumed = mutableStateOf(true)
         val copies = mutableListOf<String>()
+        var rejectCopy = false
         val clipboard = object : SensitiveClipboard {
             override suspend fun copySensitive(text: String, expiresAfterMillis: Long) { copies += text }
+            override suspend fun copySensitiveIfCurrent(text: String, expiresAfterMillis: Long, current: () -> Boolean): Boolean {
+                if (!current() || rejectCopy) return false
+                copies += text
+                return true
+            }
             override fun clearOwned() = Unit
             override fun close() = Unit
         }

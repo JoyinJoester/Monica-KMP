@@ -68,6 +68,8 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.SnackbarHost
+import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Tab
 import androidx.compose.material3.TabRow
@@ -924,8 +926,6 @@ private fun AuthenticatorListScaffold(
     var showTopActionsMenu by remember { mutableStateOf(false) }
     val customization = state.uiCustomizationPreferences
     val progressMillisState = rememberAuthenticatorClock(customization.validatorSmoothProgress)
-    val clipboard = LocalSensitiveClipboard.current
-    val clipboardScope = rememberCoroutineScope()
     val editorItem = state.secondaryEditorItemId?.let { id ->
         state.secureItems.firstOrNull { it.id == id }
     }
@@ -973,8 +973,29 @@ private fun AuthenticatorListScaffold(
         selectedIds = selectedIds.intersect(filteredItems.mapTo(mutableSetOf()) { it.id })
     }
     val topBarTitle = authenticatorFilterTitle(selectedFilter, selectedCategoryId, state.categoryRecords)
+    val clipboard = LocalSensitiveClipboard.current
+    val clipboardScope = rememberCoroutineScope()
+    val session = state.desktopSessionVersion
+    val resumed by androidx.compose.runtime.rememberUpdatedState(com.monicapass.kmp.ui.platform.LocalAppResumed.current)
+    val snackbar = remember(session, resumed) { SnackbarHostState() }
+    var noticeJob by remember { mutableStateOf<kotlinx.coroutines.Job?>(null) }
+    val copiedMessage = stringResource(Res.string.verification_code_copied)
+    val failedMessage = stringResource(Res.string.authenticator_clipboard_failed)
+    fun copyCode(code: String) {
+        clipboardScope.launch {
+            fun current() = state.isUnlocked && resumed && state.desktopSessionVersion == session
+            val copied = try { clipboard.copySensitiveIfCurrent(code, current = ::current) }
+                catch (cancel: kotlinx.coroutines.CancellationException) { throw cancel }
+                catch (_: Exception) { false }
+            if (current()) {
+                noticeJob?.cancel()
+                noticeJob = clipboardScope.launch { snackbar.showSnackbar(if (copied) copiedMessage else failedMessage) }
+            }
+        }
+    }
     Scaffold(
         modifier = modifier,
+        snackbarHost = { SnackbarHost(snackbar) },
         topBar = {
             if (selectionMode) {
                 TopAppBar(
@@ -1089,6 +1110,7 @@ private fun AuthenticatorListScaffold(
                     onSelect = { id -> selectionMode = true; selectedIds = if (id in selectedIds) selectedIds - id else selectedIds + id },
                     onSetSelection = { ids -> selectedIds = ids; selectionMode = ids.isNotEmpty() },
                     onDelete = { itemToDelete = it },
+                    onCopyCode = if (com.monicapass.kmp.ui.desktop.isDesktopUi) ::copyCode else null,
                     selectionMode = selectionMode,
                     pendingDeleteId = itemToDelete?.id,
                     interactionKey = selectedFilter to selectedCategoryId,

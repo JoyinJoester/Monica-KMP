@@ -84,6 +84,7 @@ internal fun AuthenticatorItemsPane(
     steamListState: LazyListState? = null,
     onOpenSteam: ((VaultSecureItem) -> Unit)? = null,
     onSetSelection: ((Set<String>) -> Unit)? = null,
+    onCopyCode: ((String) -> Unit)? = null,
 ) {
     val prefs = state.uiCustomizationPreferences
     val tile = !steam && (isDesktopUi || state.authenticatorLayoutMode == "TILE")
@@ -92,6 +93,7 @@ internal fun AuthenticatorItemsPane(
     val clipboard = LocalSensitiveClipboard.current
     val scope = rememberCoroutineScope()
     var activeRow by rememberSaveable { mutableStateOf<String?>(null) }
+    var keyboardCursor by remember { mutableStateOf(false) }
     var selectionAnchor by remember { mutableStateOf<String?>(null) }
     val listFocus = remember { FocusRequester() }
     var localItems by remember { mutableStateOf(items) }
@@ -186,7 +188,7 @@ internal fun AuthenticatorItemsPane(
         runCatching { listFocus.requestFocus() }
     }
     val keyboardModifier = Modifier.focusRequester(listFocus).desktopListKeyboardNavigation(orderedIds, activeRow,
-        onActiveChange = { id -> activeRow = id; scope.launch {
+        onActiveChange = { id -> activeRow = id; keyboardCursor = true; scope.launch {
             val index = orderedIds.indexOf(id)
             if (index >= 0) { if (tile) gridState.animateScrollToItem(index) else listState.animateScrollToItem(index) }
         } },
@@ -206,7 +208,7 @@ internal fun AuthenticatorItemsPane(
             selectionMode = selectionMode, selected = item.id in selectedIds,
             onSelect = { if (interactive && !isDragging) onSelect(item.id) },
             onOpen = if (steam) ({ onOpenSteam?.invoke(item) ?: state.openSecondaryDetail(item.id) }) else null,
-            onCopy = { code -> if (code.isNotEmpty()) scope.launch { clipboard.copySensitive(code) } },
+            onCopy = onCopyCode ?: { code -> if (code.isNotEmpty()) scope.launch { clipboard.copySensitive(code) }; Unit },
             onEdit = if (steam) null else ({ state.openSecondaryEditor(item.id) }),
             onDetail = { if (steam) onOpenSteam?.invoke(item) ?: state.openSecondaryDetail(item.id) else state.openSecondaryDetail(item.id) },
             onFavorite = if (steam) null else ({ state.toggleSecureItemFavorite(item.id) }),
@@ -216,8 +218,8 @@ internal fun AuthenticatorItemsPane(
             modifier = itemModifier.testTag("authenticator_card_${item.id}"),
             enabled = interactive,
             onModifiedClick = if (onSetSelection != null) ({ control, shift -> if (interactive) modifySelection(item.id, control, shift) }) else null,
-            onActivated = { activeRow = item.id; selectionAnchor = item.id; runCatching { listFocus.requestFocus() } },
-            focused = activeRow == item.id,
+            onActivated = { activeRow = item.id; keyboardCursor = false; selectionAnchor = item.id; runCatching { listFocus.requestFocus() } },
+            focused = activeRow == item.id && (!directDesktopDrag || keyboardCursor),
         )
     }
     items.firstOrNull { it.id == qrItemId }?.let { qrItem ->
@@ -330,8 +332,10 @@ internal fun AuthenticatorMigratedCodeCard(
         onLongClick = if (selectionMode || (isDesktopUi && onOpen == null)) null else ({
             if (onOpen != null || preferences.authenticatorCardHideCodeByDefault) copy() else onSelect()
         }),
-    ), shape = RoundedCornerShape(if (desktopTile) 8.dp else 16.dp), color = when {
-        selected || (isDesktopUi && focused) -> MaterialTheme.colorScheme.primaryContainer
+    ), shape = RoundedCornerShape(if (desktopTile) 8.dp else 16.dp),
+        border = if (desktopTile && focused && !selected) androidx.compose.foundation.BorderStroke(1.dp, MaterialTheme.colorScheme.outline) else null,
+        color = when {
+        selected || (!desktopTile && isDesktopUi && focused) -> MaterialTheme.colorScheme.primaryContainer
         desktopTile -> MaterialTheme.colorScheme.surfaceContainer
         else -> MaterialTheme.colorScheme.surfaceContainerLow
     }) {

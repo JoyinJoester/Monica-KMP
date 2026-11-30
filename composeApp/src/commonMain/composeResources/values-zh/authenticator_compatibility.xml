@@ -1,3 +1,4 @@
 <resources>
+    <string name="authenticator_clipboard_failed">未能复制验证码</string>
     <string name="otp_android_numeric_mode">六位纯数字（Monica 安卓版）</string>
 </resources>
