@@ -68,7 +68,7 @@ data class NativeMdbxWriteReceipt(val revision: NativeMdbxRevision, val recovery
  * A native transaction already entered before lock may finish; its result cannot be published.
  */
 class NativeMdbxSession(path: Path, private val deviceId: String, private val dispatcher: CoroutineDispatcher = Dispatchers.IO,
-    private val portableCredential: ((String, Boolean) -> String)? = null, private val journalFactory: ((String) -> NativeMdbxJournal)? = null) {
+    private val portableCredential: ((String, Boolean) -> String)? = null, private val journalFactory: ((String) -> NativeMdbxJournal)? = null, private val recoveryReader: Boolean = false) {
     private class Opened(val vault: MdbxVault, val identity: Any, val vaultId: String)
     private val target = path.toAbsolutePath().normalize()
     private val mutex = Mutex()
@@ -143,6 +143,10 @@ class NativeMdbxSession(path: Path, private val deviceId: String, private val di
                     }
                     guard()
                     val vault = when {
+                        recoveryReader -> {
+                            require(!create && journalFactory == null && downloadedDigest == null)
+                            openVaultRecoveryReader(target.toString(), password, keyCopy, device)
+                        }
                         create && keyCopy != null -> createVaultWithPasswordSecurityKey(target.toString(), password, keyCopy, deviceId,
                             if (glitter) MdbxTigaMode.GLITTER else MdbxTigaMode.MULTI, device)
                         create -> createVault(target.toString(), password, deviceId)

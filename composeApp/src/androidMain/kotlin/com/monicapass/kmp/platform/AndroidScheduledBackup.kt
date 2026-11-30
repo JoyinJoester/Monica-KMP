@@ -7,6 +7,19 @@ import android.app.NotificationManager
 import android.app.Activity
 import android.content.Context
 import android.content.pm.PackageManager
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.async
+import kotlinx.coroutines.withTimeoutOrNull
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
+import android.security.keystore.KeyPermanentlyInvalidatedException
+import java.security.UnrecoverableKeyException
+import javax.crypto.BadPaddingException
+import com.monicapass.kmp.R
 import android.os.Build
 import android.security.keystore.KeyGenParameterSpec
 import android.security.keystore.KeyProperties
@@ -53,8 +66,13 @@ class AndroidScheduledBackupController(context: Context) : ScheduledBackupContro
 
     override val isAvailable: Boolean = true
 
-    override suspend fun load(): ScheduledBackupSettings = store.load()?.toSettings()
-        ?: ScheduledBackupSettings()
+    override suspend fun load(): ScheduledBackupSettings = withContext(Dispatchers.IO) {
+        when (val result = store.readBounded()) {
+            is BackupConfigRead.Ready -> result.config.toSettings()
+            BackupConfigRead.Missing -> ScheduledBackupSettings()
+            else -> throw IllegalStateException(appContext.getString(result.errorText()))
+        }
+    }
 
     override suspend fun configureWebDav(
         connection: WebDavConnection,
@@ -63,17 +81,19 @@ class AndroidScheduledBackupController(context: Context) : ScheduledBackupContro
     ) {
         requireHttps(connection.endpoint)
         require(connection.username.isNotBlank()) { "WebDAV username is required" }
-        store.save(
-            StoredScheduledBackup(
-                enabled = true,
-                provider = ScheduledBackupProvider.WEBDAV.name,
-                endpoint = connection.endpoint.trim(),
-                username = connection.username,
-                password = connection.password,
-                intervalHours = intervalHours.coerceIn(1, 168),
-                wifiOnly = wifiOnly,
-            ),
-        )
+        withContext(Dispatchers.IO) {
+            store.save(
+                StoredScheduledBackup(
+                    enabled = true,
+                    provider = ScheduledBackupProvider.WEBDAV.name,
+                    endpoint = connection.endpoint.trim(),
+                    username = connection.username,
+                    password = connection.password,
+                    intervalHours = intervalHours.coerceIn(1, 168),
+                    wifiOnly = wifiOnly,
+                ),
+            )
+        }
         schedule(intervalHours, wifiOnly)
         requestNotificationPermission()
     }
@@ -84,23 +104,26 @@ class AndroidScheduledBackupController(context: Context) : ScheduledBackupContro
         wifiOnly: Boolean,
     ) {
         require(connection.accessToken.isNotBlank()) { "OneDrive access token is required" }
-        store.save(
-            StoredScheduledBackup(
-                enabled = true,
-                provider = ScheduledBackupProvider.ONEDRIVE.name,
-                accessToken = connection.accessToken,
-                intervalHours = intervalHours.coerceIn(1, 168),
-                wifiOnly = wifiOnly,
-            ),
-        )
+        withContext(Dispatchers.IO) {
+            store.save(
+                StoredScheduledBackup(
+                    enabled = true,
+                    provider = ScheduledBackupProvider.ONEDRIVE.name,
+                    accessToken = connection.accessToken,
+                    intervalHours = intervalHours.coerceIn(1, 168),
+                    wifiOnly = wifiOnly,
+                ),
+            )
+        }
         schedule(intervalHours, wifiOnly)
         requestNotificationPermission()
     }
 
     override suspend fun runNow() {
-        check(store.load()?.enabled == true) { "Scheduled backup is not configured" }
+        val settings = load()
+        check(settings.enabled) { "Scheduled backup is not configured" }
         val request = OneTimeWorkRequestBuilder<EncryptedBackupWorker>()
-            .setConstraints(networkConstraints(store.load()?.wifiOnly == true))
+            .setConstraints(networkConstraints(settings.wifiOnly))
             .setInputData(workDataOf(EncryptedBackupWorker.KEY_PERIODIC to false))
             .setBackoffCriteria(BackoffPolicy.EXPONENTIAL, 15, TimeUnit.MINUTES)
             .build()
@@ -110,7 +133,7 @@ class AndroidScheduledBackupController(context: Context) : ScheduledBackupContro
     override suspend fun disable() {
         workManager.cancelUniqueWork(PERIODIC_WORK)
         workManager.cancelUniqueWork(IMMEDIATE_WORK)
-        store.clear()
+        withContext(Dispatchers.IO) { store.clear() }
     }
 
     private fun schedule(intervalHours: Long, wifiOnly: Boolean) {
@@ -165,8 +188,16 @@ class EncryptedBackupWorker(
     params: WorkerParameters,
 ) : CoroutineWorker(context, params) {
     override suspend fun doWork(): Result {
-        val config = AndroidScheduledBackupConfigStore(applicationContext).load()
-            ?.takeIf { it.enabled } ?: return Result.success()
+        val config = when (val result = AndroidScheduledBackupConfigStore(applicationContext).readBounded()) {
+            BackupConfigRead.Missing -> return Result.success()
+            is BackupConfigRead.Ready -> result.config.takeIf { it.enabled } ?: return Result.success()
+            else -> {
+                val message = applicationContext.getString(result.errorText())
+                BackupNotifications.show(applicationContext, false, message)
+                return if (result == BackupConfigRead.Unavailable && runAttemptCount < MAX_RETRIES) Result.retry()
+                    else Result.failure(workDataOf("config_error" to if (result == BackupConfigRead.Unavailable) "unavailable" else "unreadable"))
+            }
+        }
         val periodic = inputData.getBoolean(KEY_PERIODIC, true)
         val vault = AndroidVaultRuntime.get(applicationContext)
         if (!vault.isUnlocked) {
@@ -204,6 +235,8 @@ class EncryptedBackupWorker(
                     if (runAttemptCount < MAX_RETRIES) Result.retry() else Result.failure()
                 }
             }
+        } catch (cancelled: CancellationException) {
+            throw cancelled
         } catch (failure: RemoteTransportException) {
             BackupNotifications.show(applicationContext, false, "加密备份暂时失败")
             if (failure.retryable && runAttemptCount < MAX_RETRIES) Result.retry() else Result.failure()
@@ -241,62 +274,102 @@ internal data class StoredScheduledBackup(
     )
 }
 
-internal class AndroidScheduledBackupConfigStore(context: Context) {
-    private val preferences = context.getSharedPreferences(PREFERENCES, Context.MODE_PRIVATE)
+internal sealed interface BackupConfigRead {
+    data object Missing : BackupConfigRead
+    class Ready(val config: StoredScheduledBackup) : BackupConfigRead
+    data object Unreadable : BackupConfigRead
+    data object Unavailable : BackupConfigRead
+}
+
+private fun BackupConfigRead.errorText(): Int = if (this == BackupConfigRead.Unavailable)
+    R.string.backup_config_unavailable else R.string.backup_config_unreadable
+
+internal class AndroidScheduledBackupConfigStore(
+    private val preferences: android.content.SharedPreferences,
+    private val findKey: () -> SecretKey?,
+    private val createKey: () -> SecretKey,
+) {
+    constructor(context: Context) : this(context.getSharedPreferences(PREFERENCES, Context.MODE_PRIVATE), ::existingKey, ::generateKey)
     private val json = Json { encodeDefaults = true; ignoreUnknownKeys = true }
 
-    fun load(): StoredScheduledBackup? {
-        val encoded = preferences.getString(CONFIG, null) ?: return null
-        return runCatching {
+    suspend fun readBounded(): BackupConfigRead {
+        // Timeout the caller independently: AndroidKeyStore can ignore cancellation while in Binder.
+        val lookup = readerScope.async { readerSlot.withLock { read() } }
+        return try { withTimeoutOrNull(3_000) { lookup.await() } ?: BackupConfigRead.Unavailable }
+        finally { lookup.cancel() }
+    }
+
+    fun read(): BackupConfigRead = synchronized(guard) {
+        try {
+            val encoded = preferences.getString(CONFIG, null) ?: return@synchronized BackupConfigRead.Missing
+            require(encoded.length in 1..1_400_000)
             val payload = Base64.decode(encoded, Base64.NO_WRAP)
+            require(payload.size >= 4)
             val buffer = ByteBuffer.wrap(payload)
             val ivSize = buffer.int
             require(ivSize in 12..32 && buffer.remaining() > ivSize)
             val iv = ByteArray(ivSize).also(buffer::get)
             val ciphertext = ByteArray(buffer.remaining()).also(buffer::get)
             val cipher = Cipher.getInstance(TRANSFORMATION)
-            cipher.init(Cipher.DECRYPT_MODE, key(), GCMParameterSpec(128, iv))
-            json.decodeFromString<StoredScheduledBackup>(cipher.doFinal(ciphertext).decodeToString())
-        }.getOrNull()
+            val key = findKey() ?: return@synchronized BackupConfigRead.Unreadable
+            cipher.init(Cipher.DECRYPT_MODE, key, GCMParameterSpec(128, iv))
+            val plain = cipher.doFinal(ciphertext)
+            try {
+                val config = json.decodeFromString<StoredScheduledBackup>(plain.decodeToString(throwOnInvalidSequence = true))
+                require(config.provider in ScheduledBackupProvider.entries.map { it.name })
+                BackupConfigRead.Ready(config)
+            } finally { plain.fill(0) }
+        } catch (e: CancellationException) { throw e }
+        catch (_: KeyPermanentlyInvalidatedException) { BackupConfigRead.Unreadable }
+        catch (_: UnrecoverableKeyException) { BackupConfigRead.Unreadable }
+        catch (_: BadPaddingException) { BackupConfigRead.Unreadable }
+        catch (_: IllegalArgumentException) { BackupConfigRead.Unreadable }
+        catch (_: ClassCastException) { BackupConfigRead.Unreadable }
+        catch (_: java.nio.charset.CharacterCodingException) { BackupConfigRead.Unreadable }
+        catch (_: Exception) { BackupConfigRead.Unavailable }
     }
 
-    fun save(config: StoredScheduledBackup) {
+    fun save(config: StoredScheduledBackup) = synchronized(guard) {
+        val previous = read()
+        check(previous is BackupConfigRead.Ready || previous == BackupConfigRead.Missing) { "Existing backup configuration is unavailable" }
+        val key = findKey() ?: if (previous == BackupConfigRead.Missing) createKey() else error("Existing key is unavailable")
         val plaintext = json.encodeToString(config).encodeToByteArray()
         try {
             val cipher = Cipher.getInstance(TRANSFORMATION)
-            cipher.init(Cipher.ENCRYPT_MODE, key())
+            cipher.init(Cipher.ENCRYPT_MODE, key)
             val ciphertext = cipher.doFinal(plaintext)
             val payload = ByteBuffer.allocate(4 + cipher.iv.size + ciphertext.size)
                 .putInt(cipher.iv.size).put(cipher.iv).put(ciphertext).array()
-            preferences.edit().putString(CONFIG, Base64.encodeToString(payload, Base64.NO_WRAP)).apply()
+            check(preferences.edit().putString(CONFIG, Base64.encodeToString(payload, Base64.NO_WRAP)).commit())
         } finally {
             plaintext.fill(0)
         }
     }
 
-    fun clear() {
-        preferences.edit().remove(CONFIG).apply()
-    }
-
-    private fun key(): SecretKey {
-        val keyStore = KeyStore.getInstance(ANDROID_KEYSTORE).apply { load(null) }
-        (keyStore.getKey(KEY_ALIAS, null) as? SecretKey)?.let { return it }
-        val generator = KeyGenerator.getInstance(KeyProperties.KEY_ALGORITHM_AES, ANDROID_KEYSTORE)
-        generator.init(
-            KeyGenParameterSpec.Builder(
-                KEY_ALIAS,
-                KeyProperties.PURPOSE_ENCRYPT or KeyProperties.PURPOSE_DECRYPT,
-            )
-                .setBlockModes(KeyProperties.BLOCK_MODE_GCM)
-                .setEncryptionPaddings(KeyProperties.ENCRYPTION_PADDING_NONE)
-                .setRandomizedEncryptionRequired(true)
-                .setUserAuthenticationRequired(false)
-                .build(),
-        )
-        return generator.generateKey()
-    }
+    fun clear() = synchronized(guard) { check(preferences.edit().remove(CONFIG).commit()) }
 
     private companion object {
+        val guard = Any()
+        val readerScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
+        val readerSlot = Mutex()
+        fun existingKey(): SecretKey? = KeyStore.getInstance(ANDROID_KEYSTORE).apply { load(null) }.getKey(KEY_ALIAS, null) as? SecretKey
+
+        fun generateKey(): SecretKey {
+            val generator = KeyGenerator.getInstance(KeyProperties.KEY_ALGORITHM_AES, ANDROID_KEYSTORE)
+            generator.init(
+                KeyGenParameterSpec.Builder(
+                    KEY_ALIAS,
+                    KeyProperties.PURPOSE_ENCRYPT or KeyProperties.PURPOSE_DECRYPT,
+                )
+                    .setBlockModes(KeyProperties.BLOCK_MODE_GCM)
+                    .setEncryptionPaddings(KeyProperties.ENCRYPTION_PADDING_NONE)
+                    .setRandomizedEncryptionRequired(true)
+                    .setUserAuthenticationRequired(false)
+                    .build(),
+            )
+            return generator.generateKey()
+        }
+
         const val PREFERENCES = "monica_scheduled_backup_v1"
         const val CONFIG = "encrypted_config"
         const val ANDROID_KEYSTORE = "AndroidKeyStore"

@@ -1,0 +1,3 @@
+<resources>
+    <string name="mdbx_identity_read_only">Identyfikator instalacji jest niedostępny. Odzyskiwanie tylko do odczytu: edycja i synchronizacja są wstrzymane.</string>
+</resources>

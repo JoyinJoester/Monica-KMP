@@ -1,0 +1,4 @@
+<resources>
+    <string name="backup_config_unreadable">無法解密備份設定，已保留原設定。</string>
+    <string name="backup_config_unavailable">系統金鑰服務暫時無法使用，未執行備份。</string>
+</resources>

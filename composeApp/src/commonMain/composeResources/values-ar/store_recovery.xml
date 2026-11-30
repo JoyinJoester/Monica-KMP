@@ -1,0 +1,3 @@
+<resources>
+    <string name="mdbx_identity_read_only">معرّف التثبيت غير متاح. الاسترداد للقراءة فقط؛ التعديل والمزامنة متوقفان.</string>
+</resources>

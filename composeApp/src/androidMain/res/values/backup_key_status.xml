@@ -1,0 +1,4 @@
+<resources>
+    <string name="backup_config_unreadable">Backup settings cannot be decrypted. The original settings have been kept.</string>
+    <string name="backup_config_unavailable">System key storage is temporarily unavailable. Backup has not run.</string>
+</resources>

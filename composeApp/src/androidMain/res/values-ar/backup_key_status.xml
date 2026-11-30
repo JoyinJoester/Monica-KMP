@@ -1,0 +1,4 @@
+<resources>
+    <string name="backup_config_unreadable">تعذر فك تشفير إعدادات النسخ الاحتياطي. تم الاحتفاظ بالإعدادات الأصلية.</string>
+    <string name="backup_config_unavailable">مخزن مفاتيح النظام غير متاح مؤقتًا. لم يُنفّذ النسخ الاحتياطي.</string>
+</resources>

@@ -1,0 +1,4 @@
+<resources>
+    <string name="backup_config_unreadable">Nie można odszyfrować ustawień kopii zapasowej. Oryginalne ustawienia zachowano.</string>
+    <string name="backup_config_unavailable">Systemowy magazyn kluczy jest chwilowo niedostępny. Nie wykonano kopii zapasowej.</string>
+</resources>

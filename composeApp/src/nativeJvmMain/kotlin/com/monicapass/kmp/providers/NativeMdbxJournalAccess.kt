@@ -7,6 +7,12 @@ import com.monicapass.kmp.vault.VaultLockedException
 import java.nio.file.Files
 import java.nio.file.Path
 import java.util.UUID
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.async
+import kotlinx.coroutines.withContext
+import kotlinx.coroutines.withTimeoutOrNull
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 
@@ -16,14 +22,27 @@ open class NativeMdbxJournalAccess(private val vault: SecureVaultService,
     private val installationRoot: Path,
     private val secrets: SecureSecretStore) {
     private val mutex get() = installationMutex
+    private val marker get() = installationRoot.resolve("native-installation.initialized")
+    private val alias = "mdbx-native-installation-v1"
+
+    private suspend fun storedId(): String? = secrets.get(alias)?.let { bytes ->
+        try { "monica-kmp-" + UUID.fromString(bytes.toString(Charsets.UTF_8)).toString() }
+        finally { bytes.fill(0) }
+    }
+
+    internal suspend fun identityForOpening(): String? = try {
+        // A known installation only needs a lookup. A stalled OS provider must not hold the
+        // password route; abandoning this read cannot mint an identity or touch the journal.
+        if (withContext(Dispatchers.IO) { Files.notExists(marker, java.nio.file.LinkOption.NOFOLLOW_LINKS) }) deviceId()
+        else {
+            val lookup = identityReads.async { mutex.withLock { storedId() } }
+            try { withTimeoutOrNull(3_000) { lookup.await() } } finally { lookup.cancel() }
+        }
+    } catch (cancelled: kotlinx.coroutines.CancellationException) { throw cancelled }
+      catch (_: Exception) { null }
+
     suspend fun deviceId(): String = mutex.withLock {
-        val marker = installationRoot.resolve("native-installation.initialized")
-        val alias = "mdbx-native-installation-v1"
-        val old = secrets.get(alias)
-        if (old != null) {
-            try { "monica-kmp-" + UUID.fromString(old.toString(Charsets.UTF_8)).toString() }
-            finally { old.fill(0) }
-        } else {
+        storedId() ?: run {
             check(!Files.exists(marker)) { "Native installation identity is unavailable" }
             val id = UUID.randomUUID().toString()
             val bytes = id.toByteArray(Charsets.UTF_8)
@@ -62,5 +81,8 @@ open class NativeMdbxJournalAccess(private val vault: SecureVaultService,
             override suspend fun open(scope: String, ciphertext: ByteArray): ByteArray = vault.openNativeOperationIdentity(scope, ciphertext, generation)
         })
     }
-    companion object { private val installationMutex = Mutex() }
+    companion object {
+        private val installationMutex = Mutex()
+        private val identityReads = CoroutineScope(SupervisorJob() + Dispatchers.IO)
+    }
 }

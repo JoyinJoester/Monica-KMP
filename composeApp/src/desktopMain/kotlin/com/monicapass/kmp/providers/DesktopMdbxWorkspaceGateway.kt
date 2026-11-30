@@ -62,12 +62,18 @@ class DesktopMdbxWorkspaceGateway(private val files: DesktopExchangeFileGateway,
     override fun session(location: String): MdbxWorkspaceSession {
         val path = Path.of(location).toAbsolutePath().normalize()
         return object : NativeMdbxWorkspaceSession(path, access, ::exportPackage) {
+            override fun recoverySource(): Path {
+                if (Files.notExists(path, NOFOLLOW_LINKS) && Files.exists(importDirectory(path), NOFOLLOW_LINKS))
+                    throw MdbxWorkspaceException(MdbxProblem.UNSUPPORTED)
+                return path
+            }
             override suspend fun open(password: String, key: ByteArray?, create: Boolean, glitter: Boolean): MdbxRevision {
                 val staging = importDirectory(path)
                 if (create) check(!Files.exists(staging, NOFOLLOW_LINKS)) { "A complete import is pending for this destination" }
                 else if (!Files.exists(path, NOFOLLOW_LINKS) && Files.exists(staging, NOFOLLOW_LINKS)) {
                     val incoming = staging.resolve("package/vault.mdbx")
-                    val source = NativeMdbxSession(incoming, access.deviceId(), journalFactory = access.journalFactory())
+                    val identity = access.identityForOpening() ?: throw MdbxWorkspaceException(MdbxProblem.RECOVERY)
+                    val source = NativeMdbxSession(incoming, identity, journalFactory = access.journalFactory())
                     try { source.copyComplete(source.open(password, key), path, true) } finally { source.close() }
                 }
                 return super.open(password, key, create, glitter)

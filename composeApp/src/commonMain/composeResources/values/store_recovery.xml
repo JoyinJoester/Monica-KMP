@@ -1,0 +1,3 @@
+<resources>
+    <string name="mdbx_identity_read_only">Installation identity unavailable. Read-only recovery: editing and sync are paused.</string>
+</resources>

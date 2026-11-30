@@ -1,0 +1,4 @@
+<resources>
+    <string name="backup_config_unreadable">Não foi possível descriptografar as configurações de backup. As configurações originais foram mantidas.</string>
+    <string name="backup_config_unavailable">O armazenamento de chaves está temporariamente indisponível. O backup não foi realizado.</string>
+</resources>

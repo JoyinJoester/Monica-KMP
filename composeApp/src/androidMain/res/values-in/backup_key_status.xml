@@ -1,0 +1,4 @@
+<resources>
+    <string name="backup_config_unreadable">Pengaturan cadangan tidak dapat didekripsi. Pengaturan asli tetap disimpan.</string>
+    <string name="backup_config_unavailable">Penyimpanan kunci sistem sementara tidak tersedia. Pencadangan tidak dijalankan.</string>
+</resources>

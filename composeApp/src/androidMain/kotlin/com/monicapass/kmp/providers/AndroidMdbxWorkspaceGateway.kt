@@ -95,11 +95,20 @@ class AndroidMdbxWorkspaceGateway(private val activity: ComponentActivity, priva
         require(location.startsWith("monica-mdbx:") && UUID.fromString(id).toString() == id)
         val directory = root.resolve(id); val path = directory.resolve("vault.mdbx")
         return object : NativeMdbxWorkspaceSession(path, access, ::exportPackage) {
+            override fun recoverySource(): Path {
+                if (!Files.notExists(path, LinkOption.NOFOLLOW_LINKS)) return path
+                val incoming = directory.resolve("imported/vault.mdbx")
+                // A ZIP requires a verified restore of its manifest and blobs; never treat it as a raw file.
+                if (!Files.notExists(incoming.resolveSibling("vault.mdbx.backup.json"), LinkOption.NOFOLLOW_LINKS))
+                    throw MdbxWorkspaceException(MdbxProblem.UNSUPPORTED)
+                return incoming
+            }
             override suspend fun open(password: String, key: ByteArray?, create: Boolean, glitter: Boolean): MdbxRevision {
                 if (!create && !Files.exists(path)) {
                     val incoming = directory.resolve("imported/vault.mdbx")
                     check(Files.isRegularFile(incoming, LinkOption.NOFOLLOW_LINKS))
-                    val staging = NativeMdbxSession(incoming, access.deviceId(), journalFactory = access.journalFactory())
+                    val identity = access.identityForOpening() ?: return openRecoveryReader(password,key)
+                    val staging = NativeMdbxSession(incoming, identity, journalFactory = access.journalFactory())
                     try {
                         val revision = staging.open(password, key)
                         staging.copyComplete(revision, path, Files.exists(incoming.resolveSibling("vault.mdbx.backup.json")))

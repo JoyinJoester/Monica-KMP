@@ -1,0 +1,4 @@
+<resources>
+    <string name="backup_config_unreadable">Не удалось расшифровать настройки резервного копирования. Исходные настройки сохранены.</string>
+    <string name="backup_config_unavailable">Системное хранилище ключей временно недоступно. Резервное копирование не выполнено.</string>
+</resources>

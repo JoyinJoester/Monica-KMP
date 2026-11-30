@@ -1,0 +1,3 @@
+<resources>
+    <string name="mdbx_identity_read_only">安裝識別碼無法使用。目前為唯讀復原，編輯和同步已暫停。</string>
+</resources>

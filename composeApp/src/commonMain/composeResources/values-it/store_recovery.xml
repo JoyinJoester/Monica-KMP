@@ -1,0 +1,3 @@
+<resources>
+    <string name="mdbx_identity_read_only">Identità di installazione non disponibile. Recupero in sola lettura: modifica e sincronizzazione sospese.</string>
+</resources>

@@ -38,6 +38,15 @@ def verify_sources(source):
 def apply_tree_overlay(root, compiled):
     # Apply only to the verified generated copy; discovery must not reach the user's git index.
     import os
+    for crate, parent, source in [
+        ('mdbx-storage', 'connection/mod.rs', 'recovery_connection'),
+        ('mdbx-ffi', 'vault_facade.rs', 'recovery_reader'),
+    ]:
+        entry = compiled / 'crates' / crate / 'src' / parent
+        target = entry.parent / (source + '.rs')
+        shutil.copyfile(root / 'native-overlay' / target.name, target)
+        with entry.open('a', encoding='utf-8') as stream:
+            stream.write('\n#[path = "' + target.name + '"] mod ' + source + ';\n')
     subprocess.run(['git', 'apply', '--no-index', '--ignore-space-change',
                     str(root / 'native-overlay/tree-retirement.patch')], cwd=compiled, check=True,
                    env={**os.environ, 'GIT_CEILING_DIRECTORIES': str(compiled.parent)})

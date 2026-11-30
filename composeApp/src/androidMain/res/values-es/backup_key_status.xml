@@ -1,0 +1,4 @@
+<resources>
+    <string name="backup_config_unreadable">No se pueden descifrar los ajustes de la copia de seguridad. Se conservan los originales.</string>
+    <string name="backup_config_unavailable">El almacén de claves no está disponible temporalmente. No se realizó la copia.</string>
+</resources>

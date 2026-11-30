@@ -11,7 +11,9 @@ private fun MdbxRevision.native() = (this as? Revision)?.native ?: throw MdbxWor
 open class NativeMdbxWorkspaceSession(private val path: Path, private val access: NativeMdbxJournalAccess, private val exporter: (suspend (Path) -> String?)? = null) : MdbxWorkspaceSession {
     private lateinit var native: NativeMdbxSession
     private var incomingBootstrap: String? = null
-    override val remoteSyncAvailable = true
+    final override var readOnlyRecovery = false
+        private set
+    override val remoteSyncAvailable get() = !readOnlyRecovery
     override suspend fun checkDownloadedBootstrap(digest: String) = withContext(Dispatchers.IO) {
         require(!::native.isInitialized && digest.matches(Regex("[0-9a-f]{64}")) &&
             Files.isRegularFile(path, java.nio.file.LinkOption.NOFOLLOW_LINKS) && path.toRealPath() == path.toAbsolutePath().normalize())
@@ -25,7 +27,7 @@ open class NativeMdbxWorkspaceSession(private val path: Path, private val access
         com.monicapass.kmp.providers.mdbx.sync.nativeRemoteSync(native, access, account, path, incomingBootstrap)
             .also { incomingBootstrap = null }
     }
-    override val completeBackupAvailable get() = exporter != null
+    override val completeBackupAvailable get() = !readOnlyRecovery && exporter != null
     override suspend fun exportComplete(expected: MdbxRevision): String? = call {
         val transport = exporter ?: throw MdbxWorkspaceException(MdbxProblem.UNSUPPORTED)
         val directory = withContext(Dispatchers.IO) { Files.createTempDirectory(path.parent, ".mdbx-export-") }
@@ -52,18 +54,30 @@ open class NativeMdbxWorkspaceSession(private val path: Path, private val access
         native.treeReceipt(expected.native(), operation)
     }
     override suspend fun installTree(expected: MdbxRevision, source: MdbxWorkspaceSession, from: MdbxRevision, plan: MdbxTreeIntent) = call {
-        val donor = (source as? NativeMdbxWorkspaceSession)?.native ?: throw MdbxWorkspaceException(MdbxProblem.UNSUPPORTED)
+        val donor = (source as? NativeMdbxWorkspaceSession)?.takeUnless { it.readOnlyRecovery }?.native ?: throw MdbxWorkspaceException(MdbxProblem.UNSUPPORTED)
         saved(native.installTree(expected.native(), donor, from.native(), plan.root, plan.info.digest, plan.installId))
     }
     override suspend fun retireTree(expected: MdbxRevision, target: MdbxWorkspaceSession, to: MdbxRevision, plan: MdbxTreeIntent) = call {
-        val destination = (target as? NativeMdbxWorkspaceSession)?.native ?: throw MdbxWorkspaceException(MdbxProblem.UNSUPPORTED)
+        val destination = (target as? NativeMdbxWorkspaceSession)?.takeUnless { it.readOnlyRecovery }?.native ?: throw MdbxWorkspaceException(MdbxProblem.UNSUPPORTED)
         saved(native.retireTree(expected.native(), plan.root, plan.info.digest, plan.retireId, destination, to.native()))
     }
-    override suspend fun sourceIdentity() = call { native.currentSourceIdentity() }
-    override suspend fun open(password: String, key: ByteArray?, create: Boolean, glitter: Boolean): MdbxRevision = call {
+    protected open fun recoverySource(): Path = path
+
+    final override suspend fun openRecoveryReader(password: String, key: ByteArray?): MdbxRevision = call(read = true) {
+        if (::native.isInitialized) native.close()
+        check(incomingBootstrap == null)
+        readOnlyRecovery = true
+        native = NativeMdbxSession(recoverySource(), "read-only-recovery", recoveryReader = true)
+        Revision(native.open(password,key))
+    }
+    override suspend fun sourceIdentity() = call(read = true) { native.currentSourceIdentity() }
+    override suspend fun open(password: String, key: ByteArray?, create: Boolean, glitter: Boolean): MdbxRevision = call(read = true) {
         if (::native.isInitialized) native.close()
         val journals = access.journalFactory()
-        native = NativeMdbxSession(path, access.deviceId(), journalFactory = journals, portableCredential = ::nativePortableCredential)
+        val id = if (create || incomingBootstrap != null) access.deviceId() else access.identityForOpening()
+        readOnlyRecovery = id == null
+        native = if (id != null) NativeMdbxSession(path, id, journalFactory = journals, portableCredential = ::nativePortableCredential)
+            else NativeMdbxSession(path, "read-only-recovery", recoveryReader = true)
         val bootstrap = incomingBootstrap
         require(bootstrap == null || !create)
         Revision(if (create) native.create(password, key, glitter) else native.open(password, key, bootstrap))
@@ -78,15 +92,15 @@ open class NativeMdbxWorkspaceSession(private val path: Path, private val access
     }
     private fun saved(result: NativeMdbxWriteReceipt) = MdbxWriteResult(Revision(result.revision), result.recoveryPath,
         result.operationId?.let { MdbxPendingOperation(it, requireNotNull(result.proof), result.commitId, "COMMITTED", result.recoveryPath) }, result.noOp)
-    override suspend fun folders(cursor: String?, expected: MdbxRevision?, deleted: Boolean) = call {
+    override suspend fun folders(cursor: String?, expected: MdbxRevision?, deleted: Boolean) = call(read = true) {
         val page = native.collections(cursor, expected?.native(), deleted)
         MdbxPage(page.items.map { MdbxFolder(it.id, it.title, it.parentId, it.deleted) }, page.cursor, Revision(page.revision))
     }
-    override suspend fun items(folder: String, expected: MdbxRevision, cursor: String?, deleted: Boolean) = call {
+    override suspend fun items(folder: String, expected: MdbxRevision, cursor: String?, deleted: Boolean) = call(read = true) {
         val page = native.objects(folder, expected.native(), cursor, deleted)
         MdbxPage(page.items.map(::item), page.cursor, Revision(page.revision))
     }
-    override suspend fun apiTokens(folder: String, expected: MdbxRevision, cursor: String?, deleted: Boolean) = call {
+    override suspend fun apiTokens(folder: String, expected: MdbxRevision, cursor: String?, deleted: Boolean) = call(read = true) {
         val page = native.apiTokens(folder, expected.native(), cursor, deleted)
         MdbxPage(page.items.map { item(it.item).copy(favorite = it.favorite) }, page.cursor, Revision(page.revision))
     }
@@ -117,10 +131,10 @@ open class NativeMdbxWorkspaceSession(private val path: Path, private val access
         val result = native.moveApiTokens(expected.native(), summaries.map { it.item }, destination)
         saved(result)
     }
-    override suspend fun clipboardTtlMillis(id: String, expected: MdbxRevision): Long = call {
+    override suspend fun clipboardTtlMillis(id: String, expected: MdbxRevision): Long = call(read = true) {
         native.clipboardTtlMillis(id, expected.native())
     }
-    override suspend fun reveal(id: String, expected: MdbxRevision) = call {
+    override suspend fun reveal(id: String, expected: MdbxRevision) = call(read = true) {
         val detail = native.reveal(id, expected.native())
         val metadata = if (detail.item.type == "api-token" && detail.item.schemaVersion == 1u) native.apiTokenMetadata(id, expected.native()) else null
         MdbxDetail(item(detail.item), detail.payload, detail.attachments.map {
@@ -232,7 +246,7 @@ open class NativeMdbxWorkspaceSession(private val path: Path, private val access
         val result = native.write(expected.native(), listOf(command) + metadataCommands, attachments)
         saved(result)
     }
-    override suspend fun history(expected: MdbxRevision, cursor: String?) = call {
+    override suspend fun history(expected: MdbxRevision, cursor: String?) = call(read = true) {
         val page = native.history(expected.native(), cursor)
         MdbxPage(page.items.map { MdbxCommit(it.id, it.createdAt, it.deviceId, it.kind,
             it.changes.map { change -> MdbxCommitChange(change.objectType, change.objectId, change.action, change.fields) }) }, page.cursor, Revision(page.revision))
@@ -255,8 +269,13 @@ open class NativeMdbxWorkspaceSession(private val path: Path, private val access
         saved(result)
     }
     override fun lock() { if (::native.isInitialized) native.lock() }
+    internal suspend fun closeAndWait() { if (::native.isInitialized) native.close() }
     private fun item(item: NativeMdbxObject) = MdbxItem(item.id, item.collectionId, item.type, item.title, item.schemaVersion, item.deleted)
-    private suspend fun <T> call(block: suspend () -> T): T = try { block() }
+    // New operations are denied in recovery unless explicitly reviewed as read-only.
+    private suspend fun <T> call(read: Boolean = false, block: suspend () -> T): T = try {
+        if (readOnlyRecovery && !read) throw MdbxWorkspaceException(MdbxProblem.RECOVERY)
+        block()
+    }
     catch (error: NativeMdbxException) { throw MdbxWorkspaceException(when (error.reason) {
         NativeMdbxFailure.LOCKED -> MdbxProblem.LOCKED
         NativeMdbxFailure.CHANGED -> MdbxProblem.CHANGED

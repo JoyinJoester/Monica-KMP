@@ -56,6 +56,8 @@ data class MdbxSnapshotNode(val id: String, val name: String, val path: String, 
 data class MdbxSnapshotPreview(val id: String, val current: List<MdbxSnapshotNode>, val saved: List<MdbxSnapshotNode>)
 enum class MdbxSnapshotAction { CREATE, RESTORE, DELETE }
 interface MdbxWorkspaceSession {
+    val readOnlyRecovery: Boolean get() = false
+    suspend fun openRecoveryReader(password: String, key: ByteArray?): MdbxRevision = throw MdbxWorkspaceException(MdbxProblem.UNSUPPORTED)
     val remoteSyncAvailable: Boolean get() = false
     suspend fun checkDownloadedBootstrap(digest: String) { throw MdbxWorkspaceException(MdbxProblem.UNSUPPORTED) }
     suspend fun registerDownloadedRemote(account: com.monicapass.kmp.providers.SavedWebDavConnection, path: String): Unit =

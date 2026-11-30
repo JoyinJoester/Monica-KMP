@@ -82,7 +82,7 @@ fun MdbxWorkspaceScreen(state: MdbxWorkspaceState, modifier: Modifier = Modifier
                     if (app != null) IconButton(onClick = { state.returnToPasswords(); app.providers.hide() }, enabled = !state.busy) {
                         Icon(MonicaIcons.Navigation.back, stringResource(Res.string.providers_back_local))
                     }
-                    TextButton(onClick = { state.showSnapshots() }, enabled = !state.busy, modifier = Modifier.testTag("mdbx-snapshots-open")) {
+                    if (!state.identityRecovery) TextButton(onClick = { state.showSnapshots() }, enabled = !state.busy, modifier = Modifier.testTag("mdbx-snapshots-open")) {
                         Text(stringResource(Res.string.mdbx_pc_snapshots))
                     }
                     IconButton(onClick = { state.showHistory() }, enabled = !state.busy, modifier = Modifier.testTag("mdbx-history-open")) { Icon(MonicaIcons.Action.history, stringResource(Res.string.providers_history)) }
@@ -96,7 +96,8 @@ fun MdbxWorkspaceScreen(state: MdbxWorkspaceState, modifier: Modifier = Modifier
         Column(Modifier.fillMaxSize().padding(padding).padding(horizontal = 12.dp)) {
             if (state.busy) LinearProgressIndicator(Modifier.fillMaxWidth().testTag("mdbx-busy"))
             state.problem?.let { MdbxError(it) }
-            MdbxRemoteSyncPanel(state) { connect = it to false }
+            if (state.identityRecovery) Text(stringResource(if (state.explicitlyReadOnly) Res.string.providers_read_only else Res.string.mdbx_identity_read_only), modifier = Modifier.padding(vertical = 8.dp).testTag("mdbx-identity-read-only"))
+            else MdbxRemoteSyncPanel(state) { connect = it to false }
             if (state.unlocked && state.pendingOperations.isNotEmpty()) MdbxRecoveryOperations(state)
             if (state.copiedSteam) Text(stringResource(Res.string.mdbx_pc_copy_done), color = MaterialTheme.colorScheme.primary,
                 modifier = Modifier.padding(vertical = 8.dp))
@@ -129,7 +130,7 @@ fun MdbxWorkspaceScreen(state: MdbxWorkspaceState, modifier: Modifier = Modifier
                 if (state.canExportBackup) TextButton(onClick = state::exportBackup, enabled = !state.busy,
                     modifier = Modifier.testTag("mdbx-complete-backup")) { Text(stringResource(Res.string.mdbx_complete_backup)) }
                 if (state.exportedBackup != null) Text(stringResource(Res.string.mdbx_complete_backup_saved), modifier = Modifier.testTag("mdbx-complete-backup-saved"))
-                if (state.treeIntent != null || !state.trash && state.folder != null && state.saved.any { it.location != state.connection?.location })
+                if (!state.identityRecovery && (state.treeIntent != null || !state.trash && state.folder != null && state.saved.any { it.location != state.connection?.location }))
                     MdbxTreeTransferActions(state)
                 if (state.passkeyIntent != null) MdbxPasskeyRecovery(state)
                 if (state.tokenCollection) {
@@ -144,7 +145,7 @@ fun MdbxWorkspaceScreen(state: MdbxWorkspaceState, modifier: Modifier = Modifier
                     placeholder = { Text(stringResource(Res.string.providers_search)) }, shape = RoundedCornerShape(28.dp),
                     modifier = Modifier.fillMaxWidth().padding(vertical = 8.dp).testTag("mdbx-search"))
                 FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    TextButton(onClick = { state.showTokenCollection() }, enabled = !state.busy, modifier = Modifier.testTag("mdbx-token-collection")) {
+                    if (!state.identityRecovery) TextButton(onClick = { state.showTokenCollection() }, enabled = !state.busy, modifier = Modifier.testTag("mdbx-token-collection")) {
                         Text(stringResource(Res.string.mdbx_token_collection))
                     }
                     TextButton(onClick = { createFolder = true }, enabled = !state.busy && !state.trash && state.canCreate) { Text(stringResource(Res.string.providers_new_folder)) }
@@ -179,14 +180,14 @@ fun MdbxWorkspaceScreen(state: MdbxWorkspaceState, modifier: Modifier = Modifier
                         items(folders, key = { "folder:${it.id}" }) { folder ->
                             MdbxNativeRow(folder.title, stringResource(Res.string.providers_folder), !state.busy,
                                 { if (folder.deleted) state.reviewFolder(folder, MdbxFolderAction.RESTORE) else state.select(folder) }) {
-                                MdbxFolderActions(state, folder)
+                                if (!state.identityRecovery) MdbxFolderActions(state, folder)
                             }
                         }
                     }
                     if (state.folder != null) {
                         items(entries, key = { it.id }) { item ->
                             MdbxNativeRow(item.title, mdbxTypeLabel(item.type), !state.busy, { state.reveal(item) }, {
-                                IconButton(onClick = { deletion = item }, enabled = !state.busy && item.knownSchema(), modifier = Modifier.testTag("mdbx-trash-${item.id}")) {
+                                if (!state.identityRecovery) IconButton(onClick = { deletion = item }, enabled = !state.busy && item.knownSchema(), modifier = Modifier.testTag("mdbx-trash-${item.id}")) {
                                     Icon(if (state.trash) MonicaIcons.Action.refresh else MonicaIcons.Action.delete,
                                         stringResource(if (state.trash) Res.string.providers_restore else Res.string.delete))
                                 }
@@ -217,7 +218,7 @@ fun MdbxWorkspaceScreen(state: MdbxWorkspaceState, modifier: Modifier = Modifier
         val tokenEditable = token != null && detail.tokenMetadata?.let { MdbxApiTokenMetadata.valid(it.payload) } == true
         AlertDialog(onDismissRequest = state::closeDetail, title = { Text(detail.item.title) },
             confirmButton = { TextButton(onClick = state::closeDetail) { Text(stringResource(Res.string.providers_close)) } },
-            dismissButton = { if (!detail.item.deleted && !state.trash && (decoded != null || tokenEditable || structured != null))
+            dismissButton = { if (!state.identityRecovery && !detail.item.deleted && !state.trash && (decoded != null || tokenEditable || structured != null))
                 TextButton(onClick = { if (detail.item.type == "api-token") tokenEditor = true
                     else if (decoded != null && MdbxLoginPayload.groupId(detail) != null) state.editProject(detail)
                     else editor = true }, enabled = !state.busy,
@@ -240,7 +241,7 @@ fun MdbxWorkspaceScreen(state: MdbxWorkspaceState, modifier: Modifier = Modifier
                         Text(stringResource(Res.string.providers_read_only))
                         Text(stringResource(Res.string.migration_content_block_preserved))
                     }
-                    if (detail.item.type == "steam-mafile" && detail.item.schema == 1u && !detail.item.deleted) {
+                    if (!state.identityRecovery && detail.item.type == "steam-mafile" && detail.item.schema == 1u && !detail.item.deleted) {
                         if (app?.steamOnlineAvailable == true) OutlinedButton(
                             onClick = { app.openNativeSteamSource(state.nativeSteamSource()) }, enabled = !state.busy,
                             modifier = Modifier.testTag("mdbx-steam-online-source")) { Text(stringResource(Res.string.pc_steam_native_open)) }
@@ -250,7 +251,7 @@ fun MdbxWorkspaceScreen(state: MdbxWorkspaceState, modifier: Modifier = Modifier
                     }
                     if (detail.attachments.isNotEmpty()) Text(stringResource(Res.string.providers_attachments), style = MaterialTheme.typography.titleMedium)
                     detail.attachments.forEach { attachment ->
-                        OutlinedButton(onClick = { previewAttachment = attachment }, enabled = !state.busy,
+                        OutlinedButton(onClick = { previewAttachment = attachment }, enabled = !state.busy && !state.identityRecovery,
                             modifier = Modifier.fillMaxWidth().testTag("mdbx-attachment-${attachment.id}")) { Text(attachment.name) }
                     }
                 }
@@ -370,10 +371,13 @@ private fun MdbxConnectDialog(state: MdbxWorkspaceState, value: SavedMdbxConnect
     var password by remember { mutableStateOf("") }
     var key by remember { mutableStateOf<ByteArray?>(null) }
     var glitter by remember { mutableStateOf(false) }
+    var reader by remember { mutableStateOf(false) }
     DisposableEffect(Unit) { onDispose { key?.fill(0); key = null; password = "" } }
     AlertDialog(onDismissRequest = { if (!state.busy) onDismiss() }, title = { Text(value.name) },
         text = { Column(Modifier.widthIn(max = 560.dp).heightIn(max = 520.dp).verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(12.dp)) {
             state.problem?.let { MdbxError(it) }
+            if (!create && value.remoteSync?.bootstrapDigest == null) FilterChip(reader, onClick = { reader = !reader }, enabled = !state.busy,
+                label = { Text(stringResource(Res.string.providers_read_only)) }, modifier = Modifier.testTag("mdbx-open-read-only"))
             OutlinedTextField(password, { password = it }, label = { Text(stringResource(Res.string.providers_password)) }, singleLine = true,
                 visualTransformation = PasswordVisualTransformation(), enabled = !state.busy, modifier = Modifier.fillMaxWidth().testTag("mdbx-unlock-password"), shape = RoundedCornerShape(16.dp))
             TextButton(onClick = { state.chooseKey { key?.fill(0); key = it } }, enabled = !state.busy, modifier = Modifier.testTag("mdbx-key-select")) { Text(stringResource(if (key == null) Res.string.providers_key_file else Res.string.mdbx_pc_key_selected)) }
@@ -384,7 +388,7 @@ private fun MdbxConnectDialog(state: MdbxWorkspaceState, value: SavedMdbxConnect
             }
         } },
         dismissButton = { TextButton(onClick = onDismiss, enabled = !state.busy) { Text(stringResource(Res.string.providers_cancel)) } },
-        confirmButton = { TextButton(onClick = { state.connect(value, password, key, create, glitter, onDismiss) },
+        confirmButton = { TextButton(onClick = { if (reader) state.connectReadOnly(value,password,key,onDismiss) else state.connect(value, password, key, create, glitter, onDismiss) },
             enabled = !state.busy && (password.isNotEmpty() || !create && key != null) && (!glitter || key != null), modifier = Modifier.testTag("mdbx-connect-confirm")) {
             Text(stringResource(if (create) Res.string.providers_create else Res.string.providers_open))
         } })

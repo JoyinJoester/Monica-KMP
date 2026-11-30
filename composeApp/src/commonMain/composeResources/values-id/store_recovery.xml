@@ -1,0 +1,3 @@
+<resources>
+    <string name="mdbx_identity_read_only">Identitas instalasi tidak tersedia. Pemulihan hanya baca: pengeditan dan sinkronisasi dijeda.</string>
+</resources>

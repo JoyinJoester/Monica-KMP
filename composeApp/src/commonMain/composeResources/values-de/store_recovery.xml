@@ -1,0 +1,3 @@
+<resources>
+    <string name="mdbx_identity_read_only">Installationskennung nicht verfügbar. Wiederherstellung im Lesemodus: Bearbeitung und Synchronisierung pausieren.</string>
+</resources>

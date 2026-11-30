@@ -1,0 +1,4 @@
+<resources>
+    <string name="backup_config_unreadable">Impossible de déchiffrer les paramètres de sauvegarde. Les paramètres d’origine sont conservés.</string>
+    <string name="backup_config_unavailable">Le magasin de clés est temporairement indisponible. La sauvegarde n’a pas été effectuée.</string>
+</resources>

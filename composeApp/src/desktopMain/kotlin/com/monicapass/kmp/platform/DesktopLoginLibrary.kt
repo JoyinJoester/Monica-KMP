@@ -1,7 +1,5 @@
 package com.monicapass.kmp.platform
 
-import com.monicapass.kmp.presentation.VaultAppState
-import com.monicapass.kmp.providers.*
 import java.util.UUID
 import kotlinx.serialization.json.*
 
@@ -26,7 +24,13 @@ internal class DesktopLoginLibrary(
         return when (op) {
             "sources", "catalog" -> {
                 keys(); if (op == "catalog" && manage) throw SecurityException()
-                buildJsonObject { put("source",source); put("access",if (manage) "manage" else "read") }
+                buildJsonObject {
+                    put("source",source); put("access",if (manage) "manage" else "read")
+                    putJsonObject("protocol") {
+                        put("version",1); put("capabilitiesAdvertised",true)
+                        putJsonArray("operations") { (if (manage) listOf("sources","search","open","rename") else listOf("sources","search","catalog","catalogSearch")).forEach { add(it) } }
+                    }
+                }
             }
             "search", "catalogSearch" -> {
                 keys("query","offset"); if (op == "catalogSearch" && manage) throw SecurityException()
@@ -66,36 +70,4 @@ internal class DesktopLoginLibrary(
         }
     }
     private fun JsonObject.string(key: String) = getValue(key).jsonPrimitive.let { require(it.isString); it.content }
-
-    companion object {
-        fun available(app: VaultAppState, bringToFront: () -> Unit): List<DesktopLoginLibrary> {
-            if (!app.isUnlocked) return emptyList()
-            val generation = app.desktopSessionVersion
-            val epoch = app.providers.desktopLibraryEpoch
-            val nav = app.providers.navigationRevision
-            fun active() = app.isUnlocked && app.desktopSessionVersion == generation && app.providers.desktopLibraryEpoch == epoch && app.providers.navigationRevision == nav
-            fun local(id: String) = app.entries.single { it.id == id && searchableLocalEntry(it) }
-            return buildList {
-                add(DesktopLoginLibrary("local","Monica",::active,::active,
-                    { app.entries.filter(::searchableLocalEntry).map { it.id to it.title } },
-                    { id,title -> localSearchRevision(local(id).also { check(it.title == title) }) }, { id,stamp,title,allowed ->
-                        check(active() && !app.desktopWorkspace.hasUnsavedChanges)
-                        if (title == null) { app.providers.hide(); app.openLocalSearchResult(id); check(app.requestedPasswordDetailId == id); bringToFront() }
-                        else app.renameDesktopLogin(id, stamp, title) { active() && allowed() }
-                    }))
-                app.providers.loginSources().filter { it.kind == ProviderSearchKind.KEEPASS || it.kind == ProviderSearchKind.BITWARDEN }.forEach { src ->
-                    val type = src.kind; val identity = src.id
-                    // Renew the view of this exact source after writes, never rebind to another open/session.
-                    fun native() = if (active()) app.providers.loginSources().singleOrNull { it.kind == type && it.id == identity } else null
-                    add(DesktopLoginLibrary(if (type == ProviderSearchKind.KEEPASS) "kdbx" else "bitwarden",src.name,::active,
-                        { native() != null }, { app.providers.desktopLoginTitles(checkNotNull(native())) },
-                        { id,title -> app.providers.desktopLoginVersion(checkNotNull(native()),id,title) }, { id,_,title,allowed ->
-                            check(active() && !app.desktopWorkspace.hasUnsavedChanges)
-                            app.providers.actOnDesktopLogin(checkNotNull(native()),id,title,allowed)
-                            if (title == null) bringToFront()
-                        }))
-                }
-            }
-        }
-    }
 }

@@ -1,0 +1,4 @@
+<resources>
+    <string name="backup_config_unreadable">Não foi possível desencriptar as definições da cópia de segurança. As definições originais foram mantidas.</string>
+    <string name="backup_config_unavailable">O armazenamento de chaves está temporariamente indisponível. A cópia de segurança não foi efetuada.</string>
+</resources>

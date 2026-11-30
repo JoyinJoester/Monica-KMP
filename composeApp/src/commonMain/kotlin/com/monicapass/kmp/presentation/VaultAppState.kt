@@ -159,6 +159,7 @@ class VaultAppState(
     mdbxGateway: com.monicapass.kmp.providers.mdbx.MdbxWorkspaceGateway = com.monicapass.kmp.providers.mdbx.UnavailableMdbxWorkspaceGateway,
     cloudGateway: com.monicapass.kmp.providers.cloud.CloudGateway = com.monicapass.kmp.providers.cloud.UnavailableCloudGateway,
     folderBackupGateway: com.monicapass.kmp.providers.backup.FolderBackupGateway = com.monicapass.kmp.providers.backup.NoFolderBackupGateway,
+    private val startupProbeContext: kotlin.coroutines.CoroutineContext = kotlin.coroutines.EmptyCoroutineContext,
 ) {
     fun currentEpochMillis(): Long = nowEpochMillis()
     val providers = ProviderWorkspaceState(vault, scope, fileGateway, localKeePassGateway, bitwardenVaultService, onVaultRestored = ::lock,
@@ -484,36 +485,56 @@ class VaultAppState(
     val passwordSecurityReport: PasswordSecurityReport
         get() = analyzePasswordSecurity(entries, nowEpochMillis())
 
+    private var startupVersion = 0L
+    private var backupSettingsVersion = 0L
+    private enum class StartupProbe {
+        AUTHENTICATOR, ENROLLMENT, SCANNER, BACKUP;
+        val slot = Mutex()
+    }
+
+    /** One worker per optional service, even if a native provider ignores cancellation. */
+    private fun <T : Any> probe(service: StartupProbe, current: () -> Boolean, read: suspend () -> T, publish: (T) -> Unit) {
+        scope.launch {
+            // Keep the slot across Activity/window recreation until the underlying call actually returns.
+            if (!service.slot.tryLock()) return@launch
+            val result = try {
+                kotlinx.coroutines.withTimeoutOrNull(3_000) { withContext(startupProbeContext) { read() } }
+            } catch (cancelled: CancellationException) { throw cancelled } catch (_: Exception) { null }
+            finally { service.slot.unlock() }
+            if (result != null && current()) publish(result)
+        }
+    }
+
     fun initialize() {
+        val request = ++startupVersion
         isInitialized = false
         initializationFailed = false
         scope.launch {
             try {
-                vaultExists = vault.hasVault()
-                recoveryQuestions = vault.getRecoveryQuestions()
-                // Optional platform capabilities cannot block the master-password route.
-                // Hello's optional native probe must not hold the initial password page.
-                scope.launch { biometricAvailable = optionalCapability(false) { biometricAuthenticator.checkAvailability() } }
-                biometricEnabled = optionalCapability(false) { biometricSecretMutex.withLock { secureSecretStore.contains(BIOMETRIC_MASTER_ALIAS) } }
-                qrScanAvailable = optionalCapability(false) { qrScanner.isAvailable }
-                scheduledBackupSettings = optionalCapability(ScheduledBackupSettings()) { scheduledBackupController.load() }
+                val exists = vault.hasVault()
+                val questions = vault.getRecoveryQuestions()
+                if (request != startupVersion) return@launch
+                vaultExists = exists
+                recoveryQuestions = questions
+                isInitialized = true
+                val generation = uiGeneration
+                val biometric = biometricRequestVersion
+                val backup = backupSettingsVersion
+                fun current() = request == startupVersion && generation == uiGeneration
+                probe(StartupProbe.AUTHENTICATOR, ::current, { biometricAuthenticator.checkAvailability() }) { biometricAvailable = it }
+                probe(StartupProbe.ENROLLMENT, { current() && biometric == biometricRequestVersion }, { secureSecretStore.contains(BIOMETRIC_MASTER_ALIAS) }) { biometricEnabled = it }
+                probe(StartupProbe.SCANNER, ::current, { qrScanner.isAvailable }) { qrScanAvailable = it }
+                probe(StartupProbe.BACKUP, { current() && backup == backupSettingsVersion }, { scheduledBackupController.load() }) { scheduledBackupSettings = it }
             } catch (failure: CancellationException) {
                 throw failure
             } catch (failure: Throwable) {
+                if (request != startupVersion) return@launch
                 accessError = failure.message ?: "无法读取保险库"
                 initializationFailed = true
             } finally {
-                isInitialized = true
+                if (request == startupVersion) isInitialized = true
             }
         }
-    }
-
-    private suspend fun <T> optionalCapability(fallback: T, block: suspend () -> T): T = try {
-        block()
-    } catch (cancelled: CancellationException) {
-        throw cancelled
-    } catch (_: Exception) {
-        fallback
     }
 
     var recoveryQuestions by mutableStateOf<com.monicapass.kmp.domain.VaultRecoveryQuestions?>(null)
@@ -3566,6 +3587,7 @@ class VaultAppState(
 
     fun enableScheduledWebDav(connection: WebDavConnection, intervalHours: Long, wifiOnly: Boolean) =
         launchExchange {
+            backupSettingsVersion++
             scheduledBackupController.configureWebDav(connection, intervalHours, wifiOnly)
             scheduledBackupSettings = scheduledBackupController.load()
             "WebDAV 自动加密备份已启用"
@@ -3573,6 +3595,7 @@ class VaultAppState(
 
     fun enableScheduledOneDrive(connection: OneDriveConnection, intervalHours: Long, wifiOnly: Boolean) =
         launchExchange {
+            backupSettingsVersion++
             scheduledBackupController.configureOneDrive(connection, intervalHours, wifiOnly)
             scheduledBackupSettings = scheduledBackupController.load()
             "OneDrive 自动加密备份已启用"
@@ -3584,6 +3607,7 @@ class VaultAppState(
     }
 
     fun disableScheduledBackup() = launchExchange {
+        backupSettingsVersion++
         scheduledBackupController.disable()
         scheduledBackupSettings = scheduledBackupController.load()
         "自动加密备份已停用"

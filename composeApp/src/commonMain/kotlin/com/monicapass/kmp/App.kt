@@ -110,6 +110,7 @@ fun App(
         VaultAppState(
             vault = vaultService,
             scope = scope,
+            startupProbeContext = kotlinx.coroutines.Dispatchers.Default,
             nowEpochMillis = nowEpochMillis,
             fileGateway = fileGateway,
             remoteTransportFactory = remoteTransportFactory,

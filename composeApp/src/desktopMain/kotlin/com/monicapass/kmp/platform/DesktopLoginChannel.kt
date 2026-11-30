@@ -28,7 +28,7 @@ internal val LocalLoginBridge = staticCompositionLocalOf<DesktopLoginBridge?> { 
 internal class DesktopLoginBridge(val directory: File, val state: () -> VaultAppState?, val raise: () -> Unit) : AutoCloseable {
     var grant by mutableStateOf<DesktopLoginGrant?>(null)
         private set
-    fun choices() = state()?.let { DesktopLoginLibrary.available(it,raise) }.orEmpty()
+    fun choices() = state()?.let { DesktopLoginSources.available(it,raise) }.orEmpty()
     fun enable(source: DesktopLoginLibrary, manage: Boolean) {
         close(); check(source.current())
         grant = DesktopLoginGrant(directory,source,manage).also { it.start() }

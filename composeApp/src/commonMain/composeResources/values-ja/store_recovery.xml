@@ -1,0 +1,3 @@
+<resources>
+    <string name="mdbx_identity_read_only">インストール識別子を利用できません。読み取り専用の復旧モードのため、編集と同期を停止しています。</string>
+</resources>

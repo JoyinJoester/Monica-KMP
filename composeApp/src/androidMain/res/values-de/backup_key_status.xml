@@ -1,0 +1,4 @@
+<resources>
+    <string name="backup_config_unreadable">Die Sicherungseinstellungen lassen sich nicht entschlüsseln. Die ursprünglichen Einstellungen bleiben erhalten.</string>
+    <string name="backup_config_unavailable">Der Schlüsselspeicher ist vorübergehend nicht verfügbar. Die Sicherung wurde nicht ausgeführt.</string>
+</resources>

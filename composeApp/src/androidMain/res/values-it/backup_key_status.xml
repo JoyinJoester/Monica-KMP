@@ -1,0 +1,4 @@
+<resources>
+    <string name="backup_config_unreadable">Impossibile decifrare le impostazioni di backup. Le impostazioni originali sono state conservate.</string>
+    <string name="backup_config_unavailable">Il portachiavi di sistema non è al momento disponibile. Backup non eseguito.</string>
+</resources>

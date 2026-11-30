@@ -1,0 +1,4 @@
+<resources>
+    <string name="backup_config_unreadable">バックアップ設定を復号できません。元の設定は保持されています。</string>
+    <string name="backup_config_unavailable">システムの鍵ストアを一時的に利用できないため、バックアップは実行されていません。</string>
+</resources>

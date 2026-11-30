@@ -1,0 +1,4 @@
+<resources>
+    <string name="backup_config_unreadable">备份配置无法解密，已保留原配置。</string>
+    <string name="backup_config_unavailable">系统密钥服务暂不可用，未执行备份。</string>
+</resources>

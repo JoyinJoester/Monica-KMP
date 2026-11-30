@@ -1,0 +1,3 @@
+<resources>
+    <string name="mdbx_identity_read_only">Không thể truy cập mã định danh bản cài đặt. Chế độ khôi phục chỉ đọc: đã tạm dừng chỉnh sửa và đồng bộ.</string>
+</resources>

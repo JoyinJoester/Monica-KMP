@@ -57,6 +57,7 @@ class MdbxWorkspaceState(private val vault: SecureVaultService, private val scop
     fun flushRemote() { scheduleRemote(0, force = true) }
     private fun scheduleRemote(wait: Long, force: Boolean = false) {
         val active = connection ?: return
+        if (native?.readOnlyRecovery == true) return
         val config = active.remoteSync ?: return
         if (!force && !config.automatic) return
         val token = generation
@@ -121,7 +122,9 @@ class MdbxWorkspaceState(private val vault: SecureVaultService, private val scop
     private var committedRefreshPending: MdbxPendingOperation? = null
     var recoveryBlocked by mutableStateOf(false); private set
     var newActionAllowed by mutableStateOf(false); private set
-    val canWrite get() = unlocked && !recoveryBlocked && pendingOperations.none { !it.reviewed && it.status == "UNKNOWN" }
+    var explicitlyReadOnly by mutableStateOf(false); private set
+    val identityRecovery get() = unlocked && native?.readOnlyRecovery == true
+    val canWrite get() = !identityRecovery && unlocked && !recoveryBlocked && pendingOperations.none { !it.reviewed && it.status == "UNKNOWN" }
     val canCreate get() = canWrite && (newActionAllowed || pendingOperations.none { it.status == "UNKNOWN" })
 
     fun authorizeNewAction(operations: List<MdbxPendingOperation>) {
@@ -351,7 +354,7 @@ class MdbxWorkspaceState(private val vault: SecureVaultService, private val scop
         clearTokenSelection(); tokenCollection = false; tokenFolder = null; tokenStacks = emptyList(); tokenFolders = emptyList(); tokenFolderIndex = 0
         snapshots = null; snapshotPreview = null; snapshotReviewRevision = null; snapshotCursor = null
         revision = null; folders = emptyList(); items = emptyList(); folder = null; detail = null
-        exportedBackup = null; lastCommittedOperation = null; committedRefreshPending = null; pendingOperations = emptyList(); recoveryBlocked = false; newActionAllowed = false
+        explicitlyReadOnly = false; exportedBackup = null; lastCommittedOperation = null; committedRefreshPending = null; pendingOperations = emptyList(); recoveryBlocked = false; newActionAllowed = false
         connection = null; localSteamSources = null; copiedSteam = false; history = null; historyCursor = null; cursor = null; folderCursor = null; query = ""; busy = false; selectionPending = false; recoveryPath = null; trash = false
         if (clearSaved) { saved = emptyList(); visible = false }
     }
@@ -651,7 +654,11 @@ class MdbxWorkspaceState(private val vault: SecureVaultService, private val scop
         catch (error: Throwable) { bytes?.fill(0); throw error }
         finally { if (token == generation) selectionPending = false }
     }
-    fun connect(value: SavedMdbxConnection, password: String, key: ByteArray?, create: Boolean, glitter: Boolean, onOpened: () -> Unit) {
+    fun connect(value: SavedMdbxConnection, password: String, key: ByteArray?, create: Boolean, glitter: Boolean, onOpened: () -> Unit) =
+        connectInternal(value,password,key,create,glitter,false,onOpened)
+    fun connectReadOnly(value: SavedMdbxConnection, password: String, key: ByteArray?, onOpened: () -> Unit) =
+        connectInternal(value,password,key,false,false,true,onOpened)
+    private fun connectInternal(value: SavedMdbxConnection, password: String, key: ByteArray?, create: Boolean, glitter: Boolean, reader: Boolean, onOpened: () -> Unit) {
         if (busy) return
         lock()
         val keyCopy = key?.copyOf()
@@ -663,12 +670,21 @@ class MdbxWorkspaceState(private val vault: SecureVaultService, private val scop
                 value.remoteSync?.bootstrapDigest?.let { session.checkDownloadedBootstrap(it); check(token) }
                 val known = vault.getProviderConnections().localMdbx.singleOrNull { it.location == value.location }; check(token)
                 if (known != null && value.remoteSync?.bootstrapDigest != null) throw MdbxWorkspaceException(MdbxProblem.CHANGED)
-                val opened = session.open(password, keyCopy, create, glitter); check(token)
+                val opened = if (reader) session.openRecoveryReader(password,keyCopy) else session.open(password, keyCopy, create, glitter); check(token)
                 val actualIdentity = session.sourceIdentity(); check(token)
                 val expectedIdentity = known?.sourceIdentity ?: value.sourceIdentity
                 if (expectedIdentity != null && expectedIdentity != actualIdentity) throw MdbxWorkspaceException(MdbxProblem.CHANGED)
                 val initialBinding = if (known != null) known.remoteSync else value.remoteSync
                 val boundConnection = value.copy(sourceIdentity = actualIdentity, remoteSync = initialBinding?.copy(bootstrapDigest = null))
+                if (session.readOnlyRecovery) {
+                    check(!create && initialBinding?.bootstrapDigest == null)
+                    val page = session.folders(expected = opened); check(token)
+                    // Do not register connections, acknowledge journals, start sync or transfer anything.
+                    explicitlyReadOnly = reader; recoveryBlocked = true; connection = known ?: boundConnection
+                    revision = page.revision; folders = page.items; folderCursor = page.cursor
+                    onOpened()
+                    return@run
+                }
                 val pending = try { session.pendingOperations() } catch (failure: MdbxWorkspaceException) {
                     if (failure.problem != MdbxProblem.RECOVERY) throw failure
                     recoveryBlocked = true; problem = MdbxProblem.RECOVERY; emptyList()
@@ -712,6 +728,7 @@ class MdbxWorkspaceState(private val vault: SecureVaultService, private val scop
     }
     fun root() { if (!busy) { folder = null; detail = null; items = emptyList(); cursor = null; query = ""; trash = false } }
     fun refresh() = run { token ->
+        if (identityRecovery) { reload(token); return@run }
         // Refresh only reconciles already-known results; it never retries a save.
         val committed = pendingOperations.firstOrNull { it.status == "COMMITTED" } ?: committedRefreshPending
         if (committed != null) { committedInAction = true; lastCommittedOperation = committed }

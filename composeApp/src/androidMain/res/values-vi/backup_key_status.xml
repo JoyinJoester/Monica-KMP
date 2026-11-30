@@ -1,0 +1,4 @@
+<resources>
+    <string name="backup_config_unreadable">Không thể giải mã cài đặt sao lưu. Cài đặt gốc vẫn được giữ lại.</string>
+    <string name="backup_config_unavailable">Kho khóa hệ thống tạm thời không khả dụng. Chưa thực hiện sao lưu.</string>
+</resources>

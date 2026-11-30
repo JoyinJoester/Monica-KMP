@@ -31,6 +31,85 @@ class MdbxDurableWorkspaceStateTest {
             }
         }
     }
+
+    @Test fun installationIdentityLossCanBrowseWithoutChangingTheVaultOrItsJournal() = runBlocking<Unit> {
+        val root = Files.createTempDirectory("mdbx-recovery-reader")
+        val vault = SecureVaultService(MemoryVaultStorage(), JvmVaultCrypto(10_000))
+        assertEquals(VaultCreateResult.Success, vault.create("fixture-local-master"))
+        val secrets = secrets()
+        val access = DesktopMdbxJournalAccess(vault, root.resolve("installation"), secrets)
+        val path = root.resolve("read.mdbx")
+        val create = NativeMdbxWorkspaceSession(path, access)
+        val opened = create.open("fixture-native-master", null, true, false)
+        val saved = create.write(opened, MdbxChange.Folder(title="keep-me"))
+        assertNotNull(saved.operation) // Leave its receipt outstanding.
+        create.closeAndWait() // The previous writer must finish its SQLite WAL checkpoint before taking the baseline.
+        val original = Files.readAllBytes(path)
+        fun journal() = Files.walk(root.resolve("installation/native-operations")).use { entries ->
+            entries.filter { Files.isRegularFile(it) }.toList().associate { it.toString() to Files.readAllBytes(it).toList() }
+        }
+        val receipts = journal()
+        val alias = "mdbx-native-installation-v1"
+        val originalIdentity = requireNotNull(secrets.get(alias))
+        secrets.delete(alias)
+        val reader = NativeMdbxWorkspaceSession(path, access)
+        assertFails { reader.open("incorrect",null,false,false) }
+        val rev = reader.open("fixture-native-master",null,false,false)
+        assertTrue(reader.readOnlyRecovery)
+        assertTrue(reader.folders(expected=rev).items.any { it.title=="keep-me" })
+        assertFalse(reader.remoteSyncAvailable); assertFalse(reader.completeBackupAvailable)
+        assertFails { reader.write(rev,MdbxChange.Folder(title="refused")) }
+        assertFails { reader.acknowledgeOperation(saved.operation!!) }
+        reader.closeAndWait()
+        assertEquals(receipts,journal())
+        assertContentEquals(original, Files.readAllBytes(path))
+        assertNull(secrets.get(alias))
+        var reads = 0
+        val release = CompletableDeferred<Unit>()
+        val stalled = object : SecureSecretStore by secrets {
+            override suspend fun get(alias: String): ByteArray? {
+                reads++
+                withContext(NonCancellable) { release.await() }
+                return originalIdentity.copyOf()
+            }
+        }
+        val delayed = NativeMdbxWorkspaceSession(path, DesktopMdbxJournalAccess(vault,root.resolve("installation"),stalled))
+        try {
+            val revision = withTimeout(15_000) { delayed.open("fixture-native-master",null,false,false) }
+            assertTrue(delayed.readOnlyRecovery)
+            assertTrue(delayed.folders(expected=revision).items.any { it.title=="keep-me" })
+            delayed.closeAndWait()
+            delayed.openRecoveryReader("fixture-native-master",null)
+            assertEquals(1,reads) // Explicit reader never contacts the stalled provider.
+        } finally { release.complete(Unit); delayed.closeAndWait() }
+        // A recovered provider must expose the same outstanding receipt before normal edits resume.
+        secrets.put(alias,originalIdentity); originalIdentity.fill(0)
+        val resumed = NativeMdbxWorkspaceSession(path,access)
+        resumed.open("fixture-native-master",null,false,false)
+        assertFalse(resumed.readOnlyRecovery)
+        assertEquals(saved.operation!!.id, resumed.pendingOperations().single().id)
+        resumed.closeAndWait()
+        vault.lock()
+    }
+
+    @Test fun explicitReaderPreservesCombinedPasswordAndKeyFileRequirements() = runBlocking<Unit> {
+        val root = Files.createTempDirectory("mdbx-reader-combined")
+        val vault = SecureVaultService(MemoryVaultStorage(), JvmVaultCrypto(10_000))
+        assertEquals(VaultCreateResult.Success, vault.create("local-fixture"))
+        val session = NativeMdbxWorkspaceSession(root.resolve("combined.mdbx"), DesktopMdbxJournalAccess(vault, root, secrets()))
+        val key = ByteArray(32) { it.toByte() }
+        val password = "combined-fixture-password"
+        try {
+            val revision = session.open(password,key,true,false)
+            session.write(revision,MdbxChange.Folder(title="combined"))
+            session.closeAndWait()
+            assertFails { session.openRecoveryReader(password,null) }
+            assertFails { session.openRecoveryReader(password,ByteArray(32) { 99 }) }
+            val verified = session.openRecoveryReader(password,key)
+            assertTrue(session.folders(expected=verified).items.any { it.title=="combined" })
+        } finally { key.fill(0); session.closeAndWait(); vault.lock() }
+    }
+
     private fun secrets() = object : SecureSecretStore {
         val values = mutableMapOf<String, ByteArray>()
         override suspend fun put(alias: String, secret: ByteArray) { values[alias] = secret.copyOf() }

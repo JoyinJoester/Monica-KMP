@@ -1,0 +1,4 @@
+<resources>
+    <string name="backup_config_unreadable">備份之設定不可解，舊設定仍存。</string>
+    <string name="backup_config_unavailable">系統密鑰暫不可取，備份未行。</string>
+</resources>

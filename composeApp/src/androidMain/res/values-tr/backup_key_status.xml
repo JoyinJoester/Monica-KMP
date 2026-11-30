@@ -1,0 +1,4 @@
+<resources>
+    <string name="backup_config_unreadable">Yedekleme ayarlarının şifresi çözülemedi. Eski ayarlar korundu.</string>
+    <string name="backup_config_unavailable">Sistem anahtar deposu geçici olarak kullanılamıyor. Yedekleme yapılmadı.</string>
+</resources>

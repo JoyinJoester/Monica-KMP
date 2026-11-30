@@ -98,6 +98,38 @@ class LocalVaultLifecycleTest {
         assertFalse(state.isUnlocked)
     }
 
+
+    @Test fun slowEnrollmentDoesNotDelayPasswordOrPublishAfterLock() = runTest {
+        val gate = CompletableDeferred<Unit>()
+        var calls = 0
+        val store = object : SecureSecretStore {
+            override suspend fun contains(alias: String): Boolean {
+                calls++
+                return kotlinx.coroutines.withContext(kotlinx.coroutines.NonCancellable) { gate.await(); true }
+            }
+            override suspend fun get(alias: String): ByteArray? = null
+            override suspend fun put(alias: String, secret: ByteArray) = error("unexpected")
+            override suspend fun delete(alias: String) = error("unexpected")
+        }
+        val service = SecureVaultService(MemoryVaultStorage(), JvmVaultCrypto(10_000))
+        service.create("synthetic-master"); service.lock()
+        val state = VaultAppState(service, this, { 1L }, secureSecretStore=store)
+        state.initialize(); testScheduler.runCurrent()
+        assertTrue(state.isInitialized); assertEquals(1,calls)
+        val recreated = VaultAppState(service, this, { 2L }, secureSecretStore=store)
+        recreated.initialize(); state.initialize(); testScheduler.runCurrent()
+        assertTrue(recreated.isInitialized)
+        state.unlock("synthetic-master"); testScheduler.runCurrent()
+        assertTrue(state.isUnlocked); state.lock()
+        testScheduler.advanceTimeBy(60_000); testScheduler.runCurrent()
+        assertEquals(1,calls)
+        gate.complete(Unit); advanceUntilIdle()
+        assertFalse(state.biometricEnabled); assertFalse(state.isUnlocked)
+        assertFalse(recreated.biometricEnabled)
+        recreated.initialize(); advanceUntilIdle()
+        assertTrue(recreated.biometricEnabled); assertEquals(2,calls)
+    }
+
     @Test fun unavailableBiometricStorageDoesNotBlockMasterPasswordUnlock() = runTest {
         val storage = MemoryVaultStorage()
         val service = SecureVaultService(storage, JvmVaultCrypto(10_000))
