@@ -27,7 +27,6 @@ import com.monicapass.kmp.presentation.VaultAppState
 import com.monicapass.kmp.presentation.VaultDestination
 import com.monicapass.kmp.ui.desktop.DesktopItemContextMenu
 import com.monicapass.kmp.ui.desktop.DesktopMenuAction
-import com.monicapass.kmp.ui.desktop.DesktopTooltip
 import com.monicapass.kmp.ui.icons.MonicaIcons
 import com.monicapass.kmp.ui.platform.LocalAppResumed
 import kotlinx.coroutines.launch
@@ -176,7 +175,7 @@ internal fun DesktopDock(state: VaultAppState, onSelect: (VaultDestination) -> U
                                         } }) {
                                         DockDestination(item, state.currentDestination, shown,
                                             Modifier.testTag(if (isDragging) "dock_drag_active" else "dock_icon_$token"), enabled = !saving,
-                                            onClick = { if (!editing) onSelect(destination) }, shortcutIndex = if (editing) null else state.visibleDestinations.indexOf(destination))
+                                            onClick = { if (!editing) onSelect(destination) })
                                         if (editing && shown) CompositionLocalProvider(LocalMinimumInteractiveComponentSize provides 24.dp) {
                                             IconButton(onClick = { setVisible(destination, false) }, enabled = !saving && !dragging && canHide,
                                                 modifier = Modifier.align(Alignment.TopEnd).size(24.dp).testTag("dock_hide_$token")) {
@@ -193,7 +192,7 @@ internal fun DesktopDock(state: VaultAppState, onSelect: (VaultDestination) -> U
                 HorizontalDivider(Modifier.padding(horizontal = 12.dp))
                 DockDestination(localDestinationItems(listOf(VaultDestination.SETTINGS)).single(), state.currentDestination, true,
                     Modifier.padding(vertical = 8.dp).testTag("dock_settings"), enabled = !saving,
-                    onClick = { finish(); onSelect(VaultDestination.SETTINGS) }, shortcutIndex = state.visibleDestinations.lastIndex)
+                    onClick = { finish(); onSelect(VaultDestination.SETTINGS) })
             }
         }
     }
@@ -201,18 +200,15 @@ internal fun DesktopDock(state: VaultAppState, onSelect: (VaultDestination) -> U
 
 @Composable
 private fun DockDestination(item: DestinationItem, current: VaultDestination, shown: Boolean, modifier: Modifier,
-    enabled: Boolean, onClick: () -> Unit, shortcutIndex: Int?) {
+    enabled: Boolean, onClick: () -> Unit) {
     val label = stringResource(item.fullLabel)
-    val hint = if (shortcutIndex != null) "$label · Ctrl+${shortcutIndex + 1}" else label
     val fontScale = androidx.compose.ui.platform.LocalDensity.current.fontScale.coerceAtLeast(1f)
-    DesktopTooltip(hint) {
-        NavigationRailItem(modifier = modifier.width(76.dp).heightIn(min = 64.dp * fontScale)
-            .alpha(if (shown) 1f else .55f),
-            selected = shown && LocalNavigationPolicy.dockDestination(current) == item.destination,
-            enabled = enabled, onClick = onClick, icon = { Icon(item.icon, label) },
-            label = { Text(stringResource(item.shortLabel), modifier = Modifier.requiredWidth(76.dp).wrapContentHeight(unbounded = true),
-                textAlign = TextAlign.Center, style = MaterialTheme.typography.labelMedium,
-                maxLines = 1, softWrap = false, overflow = TextOverflow.Ellipsis) },
-            alwaysShowLabel = true)
-    }
+    NavigationRailItem(modifier = modifier.width(76.dp).heightIn(min = 64.dp * fontScale)
+        .alpha(if (shown) 1f else .55f),
+        selected = shown && LocalNavigationPolicy.dockDestination(current) == item.destination,
+        enabled = enabled, onClick = onClick, icon = { Icon(item.icon, label) },
+        label = { Text(stringResource(item.shortLabel), modifier = Modifier.requiredWidth(76.dp).wrapContentHeight(unbounded = true),
+            textAlign = TextAlign.Center, style = MaterialTheme.typography.labelMedium,
+            maxLines = 1, softWrap = false, overflow = TextOverflow.Ellipsis) },
+        alwaysShowLabel = true)
 }

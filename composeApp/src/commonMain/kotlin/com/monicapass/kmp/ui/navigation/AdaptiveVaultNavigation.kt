@@ -30,14 +30,12 @@ fun CompactVaultNavigation(
         containerColor = MaterialTheme.colorScheme.surface,
         tonalElevation = 0.dp,
     ) {
-        localDestinationItems(destinations).forEachIndexed { index, item ->
+        localDestinationItems(destinations).forEach { item ->
             val fullLabel = stringResource(item.fullLabel)
             NavigationBarItem(
                 selected = LocalNavigationPolicy.dockDestination(current) == item.destination,
                 onClick = { onSelect(item.destination) },
-                icon = { com.monicapass.kmp.ui.desktop.DesktopTooltip(if (com.monicapass.kmp.ui.desktop.isDesktopUi) "$fullLabel · Ctrl+${index + 1}" else fullLabel) {
-                    Icon(item.icon, contentDescription = fullLabel)
-                } },
+                icon = { Icon(item.icon, contentDescription = fullLabel) },
                 label = { Text(stringResource(item.shortLabel), maxLines = 2, overflow = TextOverflow.Clip) },
             )
         }
@@ -58,14 +56,12 @@ fun ExpandedVaultNavigation(
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(4.dp),
         ) {
-            localDestinationItems(destinations).forEachIndexed { index, item ->
+            localDestinationItems(destinations).forEach { item ->
                 val fullLabel = stringResource(item.fullLabel)
                 NavigationRailItem(
                     selected = LocalNavigationPolicy.dockDestination(current) == item.destination,
                     onClick = { onSelect(item.destination) },
-                    icon = { com.monicapass.kmp.ui.desktop.DesktopTooltip(if (com.monicapass.kmp.ui.desktop.isDesktopUi) "$fullLabel · Ctrl+${index + 1}" else fullLabel) {
-                        Icon(item.icon, contentDescription = fullLabel)
-                    } },
+                    icon = { Icon(item.icon, contentDescription = fullLabel) },
                     label = { Text(fullLabel, maxLines = 2, overflow = TextOverflow.Ellipsis) },
                     alwaysShowLabel = true,
                 )
