@@ -212,11 +212,9 @@ data class UiCustomizationPreferences(
             passwordListQuickFilterItems = normalizedQuickFilters,
             passwordListQuickFolderStyle = passwordListQuickFolderStyle.takeIf { it in QUICK_FOLDER_STYLES }
                 ?: QUICK_FOLDER_CLASSIC,
-            addButtonBehaviorMode = if (passwordPageAggregateEnabled) {
-                ADD_BUTTON_EXPANDABLE_MENU
-            } else {
-                ADD_BUTTON_DIRECT_PASSWORD
-            },
+            // Older vaults may still carry the retired combined password view.
+            passwordPageAggregateEnabled = false,
+            addButtonBehaviorMode = ADD_BUTTON_DIRECT_PASSWORD,
             addButtonMenuOrder = normalizedAddOrder,
             addButtonMenuEnabledActions = normalizedEnabledActions,
             passwordCardDisplayMode = normalizedPasswordMode,

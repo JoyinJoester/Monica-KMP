@@ -159,7 +159,7 @@ internal fun settingsPageDescription(page: SettingsPage, state: VaultAppState): 
     SettingsPage.LANGUAGE -> state.language.preferenceValue
     SettingsPage.NAVIGATION -> stringResource(Res.string.local_settings_navigation_summary)
     SettingsPage.PAGE_CUSTOMIZATION -> stringResource(Res.string.local_settings_customization_summary)
-    SettingsPage.PASSWORD_LIST_CUSTOMIZATION -> stringResource(Res.string.local_settings_password_list_summary)
+    SettingsPage.PASSWORD_LIST_CUSTOMIZATION -> stringResource(Res.string.kmp_ui_choose_the_filters_and_category_shortcuts_above_the_password_list)
     SettingsPage.PASSWORD_CARD_CUSTOMIZATION -> stringResource(Res.string.local_settings_password_card_summary)
     SettingsPage.AUTHENTICATOR_CARD_CUSTOMIZATION -> stringResource(Res.string.local_settings_authenticator_card_summary)
     SettingsPage.PASSWORD_FIELD_CUSTOMIZATION -> stringResource(Res.string.local_settings_password_field_summary)
@@ -179,7 +179,7 @@ internal fun settingsPageDescription(page: SettingsPage, state: VaultAppState): 
     SettingsPage.TRASH -> stringResource(Res.string.local_settings_trash_count, state.entries.count { it.isDeleted } + state.secureItems.count { it.isDeleted })
 }
 internal fun settingsPageSearchKeywords(page: SettingsPage): String = when (page) {
-    SettingsPage.PAGE_CUSTOMIZATION -> "密码列表 快捷筛选 聚合 添加菜单 密码卡片 堆叠 分组 网站匹配 验证器卡片 进度条 预设字段 自定义字段 图标"
+    SettingsPage.PAGE_CUSTOMIZATION -> "密码列表 快捷筛选 分类入口 密码卡片 堆叠 分组 网站匹配 验证器卡片 进度条 预设字段 自定义字段 图标"
     SettingsPage.SECURITY -> "auto lock clipboard biometric screenshot 自动锁定 剪贴板 生物识别 截图保护"
     SettingsPage.DATA -> "database connections sync import export backup restore KeePass KDBX MDBX Bitwarden Vaultwarden WebDAV Monica Android JSON CSV 数据库 连接 同步 文件夹 导入 导出 备份 恢复"
     SettingsPage.NAVIGATION -> "底部导航 排序 显示页面"

@@ -51,6 +51,10 @@ class CustomizationLocalizationInteractionTest {
                         val copy = onAllNodes(SemanticsMatcher.keyIsDefined(SemanticsProperties.Text), useUnmergedTree = true)
                             .fetchSemanticsNodes().flatMap { it.config[SemanticsProperties.Text] }.map { it.text }
                         assertTrue(copy.size > 3, "$locale/$section did not render")
+                        if (section == 0 && locale == VaultLanguage.CHINESE) {
+                            assertTrue(copy.any { "快捷筛选" in it })
+                            assertFalse(copy.any { "聚合" in it || "添加菜单顺序" in it })
+                        }
                         if (locale.languageCode !in setOf("zh", "lzh", "ja"))
                             assertTrue(copy.none(han::containsMatchIn), "$locale/$section contains untranslated Chinese: ${copy.filter(han::containsMatchIn)}")
                     }

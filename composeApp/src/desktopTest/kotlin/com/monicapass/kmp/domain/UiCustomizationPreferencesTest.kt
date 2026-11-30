@@ -112,7 +112,7 @@ class UiCustomizationPreferencesTest {
     }
 
     @Test
-    fun normalizationRepairsAggregateAndAddButtonRelationships() {
+    fun legacyCombinedViewOpensAsPasswordsOnlyWithoutDiscardingTheOtherPreferences() {
         val normalized = UiCustomizationPreferences(
             passwordPageAggregateEnabled = true,
             passwordPageVisibleContentTypes = listOf(
@@ -125,7 +125,8 @@ class UiCustomizationPreferencesTest {
             addButtonMenuEnabledActions = listOf(UiCustomizationPreferences.ADD_ACTION_NOTE),
         ).normalized()
 
-        assertEquals(UiCustomizationPreferences.ADD_BUTTON_EXPANDABLE_MENU, normalized.addButtonBehaviorMode)
+        assertEquals(false, normalized.passwordPageAggregateEnabled)
+        assertEquals(UiCustomizationPreferences.ADD_BUTTON_DIRECT_PASSWORD, normalized.addButtonBehaviorMode)
         assertEquals(
             listOf(
                 UiCustomizationPreferences.ADD_ACTION_PASSWORD,

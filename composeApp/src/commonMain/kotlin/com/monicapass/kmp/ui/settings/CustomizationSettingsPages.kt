@@ -57,13 +57,6 @@ import com.monicapass.kmp.ui.password.PasswordEntryCard
 import monica_kmp.composeapp.generated.resources.*
 import org.jetbrains.compose.resources.stringResource
 
-private val passwordContentTypes = listOf(
-    UiCustomizationPreferences.PASSWORD_CONTENT_PASSWORD,
-    UiCustomizationPreferences.PASSWORD_CONTENT_CARD_WALLET,
-    UiCustomizationPreferences.PASSWORD_CONTENT_NOTE,
-    UiCustomizationPreferences.PASSWORD_CONTENT_AUTHENTICATOR,
-    UiCustomizationPreferences.PASSWORD_CONTENT_PASSKEY,
-)
 
 private val passwordCardFields = listOf(
     UiCustomizationPreferences.PASSWORD_FIELD_USERNAME,
@@ -90,7 +83,7 @@ internal fun PageCustomizationOverviewContent(
     )
     CustomizationNavigationCard(
         title = stringResource(Res.string.settings_page_password_list_customization),
-        subtitle = stringResource(Res.string.kmp_ui_choose_content_types_add_menu_order_and_quick_filters),
+        subtitle = stringResource(Res.string.kmp_ui_choose_the_filters_and_category_shortcuts_above_the_password_list),
         icon = MonicaIcons.Action.list,
         onClick = onOpenPasswordList,
     )
@@ -123,103 +116,6 @@ internal fun PageCustomizationOverviewContent(
 @Composable
 internal fun PasswordListCustomizationContent(state: VaultAppState) {
     val preferences = state.uiCustomizationPreferences
-    var contentOrder by remember(preferences.passwordPageVisibleContentTypes) {
-        mutableStateOf(orderedWithMissing(preferences.passwordPageVisibleContentTypes, passwordContentTypes))
-    }
-
-    Text(
-        text = stringResource(Res.string.kmp_ui_customize_password_list_top_entries_and_aggregate_content_password_items_al),
-        style = MaterialTheme.typography.bodyMedium,
-        color = MaterialTheme.colorScheme.onSurfaceVariant,
-    )
-
-    CustomizationSectionCard(
-        title = stringResource(Res.string.kmp_ui_combined_password_view),
-        subtitle = stringResource(Res.string.kmp_ui_show_wallet_items_notes_authenticators_and_passkeys_on_the_password_page_th),
-    ) {
-        PreferenceSwitchRow(
-            title = stringResource(Res.string.kmp_ui_include_other_item_types),
-            subtitle = if (preferences.passwordPageAggregateEnabled) {
-                stringResource(Res.string.kmp_ui_enabled_the_add_button_opens_a_menu)
-            } else {
-                stringResource(Res.string.kmp_ui_disabled_the_add_button_creates_a_password)
-            },
-            icon = MonicaIcons.Navigation.dashboard,
-            checked = preferences.passwordPageAggregateEnabled,
-            onCheckedChange = { enabled ->
-                state.updateUiCustomizationPreferences(
-                    derivePasswordPagePreferences(
-                        base = preferences,
-                        order = contentOrder,
-                        enabledTypes = preferences.passwordPageVisibleContentTypes.toSet(),
-                        aggregateEnabled = enabled,
-                    ),
-                )
-            },
-        )
-    }
-
-    CustomizationSectionCard(
-        title = stringResource(Res.string.kmp_ui_included_content_and_add_menu_order),
-        subtitle = stringResource(Res.string.kmp_ui_hidden_types_are_excluded_from_the_password_page_and_add_menu_reordering_al),
-    ) {
-        val enabledTypes = preferences.passwordPageVisibleContentTypes.toSet()
-        contentOrder.forEachIndexed { index, type ->
-            val locked = type == UiCustomizationPreferences.PASSWORD_CONTENT_PASSWORD
-            OrderedVisibilityRow(
-                title = passwordContentTypeLabel(type),
-                subtitle = if (locked) stringResource(Res.string.kmp_ui_always_enabled_and_listed_first) else passwordContentTypeDescription(type),
-                icon = passwordContentTypeIcon(type),
-                visible = locked || type in enabledTypes,
-                orderLabel = if (locked || type in enabledTypes) {
-                    stringResource(Res.string.kmp_ui_menu_position_value, enabledFieldsInOrder(contentOrder, enabledTypes).indexOf(type) + 1)
-                } else {
-                    stringResource(Res.string.migration_wallet_hide)
-                },
-                locked = locked,
-                canMoveUp = !locked && index > 1,
-                canMoveDown = !locked && index < contentOrder.lastIndex,
-                onVisibleChange = { visible ->
-                    val updatedEnabled = enabledTypes.toMutableSet().apply {
-                        if (visible) add(type) else remove(type)
-                        add(UiCustomizationPreferences.PASSWORD_CONTENT_PASSWORD)
-                    }
-                    state.updateUiCustomizationPreferences(
-                        derivePasswordPagePreferences(
-                            base = preferences,
-                            order = contentOrder,
-                            enabledTypes = updatedEnabled,
-                            aggregateEnabled = preferences.passwordPageAggregateEnabled,
-                        ),
-                    )
-                },
-                onMoveUp = {
-                    val updatedOrder = contentOrder.moved(index, -1, firstMovableIndex = 1)
-                    contentOrder = updatedOrder
-                    state.updateUiCustomizationPreferences(
-                        derivePasswordPagePreferences(
-                            base = preferences,
-                            order = updatedOrder,
-                            enabledTypes = enabledTypes,
-                            aggregateEnabled = preferences.passwordPageAggregateEnabled,
-                        ),
-                    )
-                },
-                onMoveDown = {
-                    val updatedOrder = contentOrder.moved(index, 1, firstMovableIndex = 1)
-                    contentOrder = updatedOrder
-                    state.updateUiCustomizationPreferences(
-                        derivePasswordPagePreferences(
-                            base = preferences,
-                            order = updatedOrder,
-                            enabledTypes = enabledTypes,
-                            aggregateEnabled = preferences.passwordPageAggregateEnabled,
-                        ),
-                    )
-                },
-            )
-        }
-    }
 
     CustomizationSectionCard(
         title = stringResource(Res.string.category_selection_menu_quick_filters),
@@ -1628,66 +1524,6 @@ private fun ConfirmationDialog(
     )
 }
 
-private fun derivePasswordPagePreferences(
-    base: UiCustomizationPreferences,
-    order: List<String>,
-    enabledTypes: Set<String>,
-    aggregateEnabled: Boolean,
-): UiCustomizationPreferences {
-    val normalizedOrder = orderedWithMissing(order, passwordContentTypes)
-    val normalizedEnabled = normalizedOrder.filter { type ->
-        type == UiCustomizationPreferences.PASSWORD_CONTENT_PASSWORD || type in enabledTypes
-    }
-    val addOrder = normalizedOrder.mapNotNull(::contentTypeToAddAction).distinct()
-    val enabledActions = normalizedEnabled.mapNotNull(::contentTypeToAddAction).distinct()
-    return base.copy(
-        passwordPageAggregateEnabled = aggregateEnabled,
-        passwordPageVisibleContentTypes = normalizedEnabled,
-        addButtonBehaviorMode = if (aggregateEnabled) {
-            UiCustomizationPreferences.ADD_BUTTON_EXPANDABLE_MENU
-        } else {
-            UiCustomizationPreferences.ADD_BUTTON_DIRECT_PASSWORD
-        },
-        addButtonMenuOrder = addOrder,
-        addButtonMenuEnabledActions = enabledActions,
-    )
-}
-
-private fun contentTypeToAddAction(type: String): String? = when (type) {
-    UiCustomizationPreferences.PASSWORD_CONTENT_PASSWORD -> UiCustomizationPreferences.ADD_ACTION_PASSWORD
-    UiCustomizationPreferences.PASSWORD_CONTENT_CARD_WALLET -> UiCustomizationPreferences.ADD_ACTION_BANK_CARD
-    UiCustomizationPreferences.PASSWORD_CONTENT_NOTE -> UiCustomizationPreferences.ADD_ACTION_NOTE
-    UiCustomizationPreferences.PASSWORD_CONTENT_AUTHENTICATOR -> UiCustomizationPreferences.ADD_ACTION_AUTHENTICATOR
-    else -> null
-}
-
-@Composable
-private fun passwordContentTypeLabel(type: String): String = when (type) {
-    UiCustomizationPreferences.PASSWORD_CONTENT_PASSWORD -> stringResource(Res.string.global_fill_password)
-    UiCustomizationPreferences.PASSWORD_CONTENT_CARD_WALLET -> stringResource(Res.string.migration_wallet_nav_card_wallet)
-    UiCustomizationPreferences.PASSWORD_CONTENT_NOTE -> stringResource(Res.string.note_detail_title)
-    UiCustomizationPreferences.PASSWORD_CONTENT_AUTHENTICATOR -> stringResource(Res.string.nav_authenticator)
-    UiCustomizationPreferences.PASSWORD_CONTENT_PASSKEY -> "Passkey"
-    else -> type
-}
-
-@Composable
-private fun passwordContentTypeDescription(type: String): String = when (type) {
-    UiCustomizationPreferences.PASSWORD_CONTENT_CARD_WALLET -> stringResource(Res.string.kmp_ui_wallet_items_such_as_bank_cards_and_identity_documents)
-    UiCustomizationPreferences.PASSWORD_CONTENT_NOTE -> stringResource(Res.string.kmp_ui_secure_notes)
-    UiCustomizationPreferences.PASSWORD_CONTENT_AUTHENTICATOR -> stringResource(Res.string.kmp_ui_totp_hotp_and_steam_guard)
-    UiCustomizationPreferences.PASSWORD_CONTENT_PASSKEY -> stringResource(Res.string.kmp_ui_saved_passkey_metadata)
-    else -> stringResource(Res.string.kmp_ui_password_item)
-}
-
-private fun passwordContentTypeIcon(type: String): ImageVector = when (type) {
-    UiCustomizationPreferences.PASSWORD_CONTENT_PASSWORD -> MonicaIcons.Navigation.passwords
-    UiCustomizationPreferences.PASSWORD_CONTENT_CARD_WALLET -> MonicaIcons.Navigation.wallet
-    UiCustomizationPreferences.PASSWORD_CONTENT_NOTE -> MonicaIcons.Navigation.notes
-    UiCustomizationPreferences.PASSWORD_CONTENT_AUTHENTICATOR -> MonicaIcons.Navigation.authenticator
-    UiCustomizationPreferences.PASSWORD_CONTENT_PASSKEY -> MonicaIcons.Navigation.passkey
-    else -> MonicaIcons.Navigation.settings
-}
 
 @Composable
 private fun passwordCardFieldLabel(field: String): String = when (field) {
