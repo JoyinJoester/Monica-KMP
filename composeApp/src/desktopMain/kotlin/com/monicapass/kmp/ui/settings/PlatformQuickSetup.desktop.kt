@@ -104,7 +104,7 @@ internal actual fun PlatformQuickSetup(state: VaultAppState) {
             val tools: @Composable () -> Unit = {
                 SetupSection(stringResource(Res.string.desktop_setup_tools), "tools") {
                     SetupItem(stringResource(Res.string.desktop_setup_import), MonicaIcons.Action.importFile, "import", ready) {
-                        leave { state.openSettingsPage(SettingsPage.DATA.name) }
+                        leave { state.openSettingsPage(SettingsPage.IMPORT.name) }
                     }
                     SetupItem(stringResource(Res.string.qs_open_autofill_settings), MonicaIcons.Navigation.settings, "autofill", ready) {
                         leave { state.openSettingsPage(SettingsPage.AUTOFILL.name) }

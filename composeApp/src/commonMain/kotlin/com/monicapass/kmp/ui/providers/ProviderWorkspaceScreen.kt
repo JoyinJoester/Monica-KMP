@@ -42,12 +42,18 @@ private data class ConnectionDialog(val mode: String, val local: SavedKeePassCon
 @Composable
 fun ProviderWorkspaceScreen(app: VaultAppState, modifier: Modifier = Modifier) {
     val state = app.providers
+    fun closeWorkspace() {
+        val fromSettings = state.settingsConnections != null
+        state.hide()
+        if (fromSettings && !state.visible) app.openSettingsPage(com.monicapass.kmp.ui.settings.SettingsPage.DATA.name)
+    }
     if (state.cloud.visible) {
         CloudWorkspaceScreen(state.cloud, modifier, reduceAnimations = app.reduceAnimations, onLock = app::lock)
         return
     }
     if (state.mdbx.visible) {
-        MdbxWorkspaceScreen(state.mdbx, modifier, reduceAnimations = app.reduceAnimations, app = app)
+        MdbxWorkspaceScreen(state.mdbx, modifier, reduceAnimations = app.reduceAnimations, app = app,
+            onClose = { state.mdbx.hide(); if (state.settingsConnections == SettingsConnections.MDBX) closeWorkspace() })
         return
     }
     val workspace = LocalDesktopWorkspace.current
@@ -77,7 +83,12 @@ fun ProviderWorkspaceScreen(app: VaultAppState, modifier: Modifier = Modifier) {
     var historyReviewOpen by remember(state.activeKey) { mutableStateOf(false) }
     var historyIndex by remember(state.activeKey, state.keepassDetail?.entry?.id) { mutableStateOf<Int?>(null) }
     fun leave(action: () -> Unit) { workspace?.requestLeave { editing = false; action() } ?: run { editing = false; action() } }
-    val title = stringResource(Res.string.providers_title)
+    val title = stringResource(when (state.settingsConnections) {
+        SettingsConnections.KEEPASS -> Res.string.local_keepass_database
+        SettingsConnections.BITWARDEN -> Res.string.sync_backup_bitwarden_sync_title
+        SettingsConnections.WEBDAV -> Res.string.webdav_backup
+        else -> Res.string.providers_title
+    })
     val newLabel = stringResource(Res.string.providers_new_entry)
     val searchFocus = remember { FocusRequester() }
     var searchRequest by remember { mutableIntStateOf(0) }
@@ -114,7 +125,9 @@ fun ProviderWorkspaceScreen(app: VaultAppState, modifier: Modifier = Modifier) {
     LaunchedEffect(searchRequest) { if (searchRequest > 0 && entryPage && !editing) searchFocus.requestFocus() }
     RegisterDesktopCommand(DesktopCommand.REFRESH, state.page != ProviderPage.CONNECTIONS && !state.busy && !editing && noDialog) { reload() }
     RegisterDesktopCommand(DesktopCommand.SETTINGS, !state.busy && noDialog) { leave { state.hide(); app.selectDestination(VaultDestination.SETTINGS) } }
-    RegisterDesktopCommand(DesktopCommand.CONNECTIONS, !state.busy && noDialog) { leave { state.home() } }
+    RegisterDesktopCommand(DesktopCommand.CONNECTIONS, !state.busy && noDialog) { leave {
+        if (state.settingsConnections != null) state.showSettingsConnections(SettingsConnections.ALL) else state.home()
+    } }
     RegisterDesktopCommand(DesktopCommand.EDIT, entryPage && !editing && !state.busy && !state.writeFrozen && noDialog &&
         (state.keepassDetail?.entry?.let { it.writable && !it.recycled } == true || state.bitwardenDetail?.let { it.editable || it.protectedEditable } == true)) { editing = true }
     RegisterDesktopCommand(DesktopCommand.HISTORY, !editing && noDialog && !state.busy && state.keepassDetail?.entry?.historyCount?.let { it > 0 } == true) {
@@ -129,14 +142,16 @@ fun ProviderWorkspaceScreen(app: VaultAppState, modifier: Modifier = Modifier) {
     PlatformBackHandler(true) { if (!state.busy && noDialog) {
         if (editing) leave { state.clearDetail() }
         else if (state.keepassDetail != null || state.bitwardenDetail != null) state.clearDetail()
-        else leave { if (state.page == ProviderPage.CONNECTIONS) state.hide() else state.home() }
+        else leave { if (state.page == ProviderPage.CONNECTIONS) closeWorkspace() else state.home() }
     } }
     Scaffold(modifier.testTag("provider-workspace"), topBar = {
         TopAppBar(title = { Column {
             Text(title, style = MaterialTheme.typography.titleLarge)
             if (state.activeName.isNotEmpty()) Text(state.activeName, style = MaterialTheme.typography.labelMedium, maxLines = 1, overflow = TextOverflow.Ellipsis)
         } }, navigationIcon = {
-            IconButton(onClick = { leave { state.hide() } }, enabled = !state.busy) { Icon(MonicaIcons.Navigation.back, stringResource(Res.string.providers_back_local)) }
+            IconButton(onClick = { leave { closeWorkspace() } }, enabled = !state.busy) {
+                Icon(MonicaIcons.Navigation.back, stringResource(if (state.settingsConnections == null) Res.string.providers_back_local else Res.string.back))
+            }
         }, actions = {
             if (state.maintenanceAvailable) IconButton(onClick = { leave { state.openMaintenance() } }, enabled = !state.busy && noDialog,
                 modifier = Modifier.testTag("maintenance-open")) { Icon(MonicaIcons.Action.history, stringResource(Res.string.kmp_maintenance_title)) }
@@ -357,6 +372,11 @@ private fun ConnectedVaultSearch(app: VaultAppState, onSource: (ProviderSearchSo
 
 @Composable
 private fun ConnectionsPane(state: ProviderWorkspaceState, open: (ConnectionDialog) -> Unit, modifier: Modifier) {
+    val section = state.settingsConnections
+    val all = section == null || section == SettingsConnections.ALL
+    val keepass = all || section == SettingsConnections.KEEPASS
+    val bitwarden = all || section == SettingsConnections.BITWARDEN
+    val webDav = all || section == SettingsConnections.WEBDAV
     var draftAccount by remember { mutableStateOf<String?>(null) }
     draftAccount?.let { id ->
         state.connections.bitwarden.singleOrNull { it.account.providerIdentity() == id }?.let { saved ->
@@ -364,16 +384,16 @@ private fun ConnectionsPane(state: ProviderWorkspaceState, open: (ConnectionDial
         }
     }
     LazyColumn(modifier.fillMaxWidth().padding(horizontal = 24.dp), verticalArrangement = Arrangement.spacedBy(12.dp), contentPadding = PaddingValues(vertical = 16.dp)) {
-        item { Text(stringResource(Res.string.providers_intro), style = MaterialTheme.typography.headlineSmall) }
-        item { Text(stringResource(Res.string.providers_cache_note), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant) }
-        item { ProviderRow("KeePass", stringResource(Res.string.providers_keepass_intro), MonicaIcons.Action.generate, onOpen = { open(ConnectionDialog("local-open")) }) }
-        if (state.mdbx.available) item { ProviderRow("MDBX", stringResource(Res.string.mdbx_pc_intro), MonicaIcons.Action.folder, onOpen = state.mdbx::show) }
-        if (state.cloud.available) item { ProviderRow(stringResource(Res.string.cloud_title), stringResource(Res.string.cloud_intro), MonicaIcons.Action.folder, onOpen = state.cloud::show) }
-        item { ProviderRow("WebDAV", stringResource(Res.string.providers_webdav_intro), MonicaIcons.Action.folder, onOpen = { open(ConnectionDialog("webdav")) }) }
-        item { ProviderRow("Bitwarden / Vaultwarden", stringResource(Res.string.providers_bitwarden_intro), MonicaIcons.Navigation.authenticator, onOpen = { open(ConnectionDialog("bitwarden")) }) }
-        item { FilledTonalButton(onClick = { open(ConnectionDialog("local-create")) }, enabled = !state.busy) { Text(stringResource(Res.string.providers_create_keepass)) } }
+        if (all) item { Text(stringResource(Res.string.providers_intro), style = MaterialTheme.typography.headlineSmall) }
+        if (all) item { Text(stringResource(Res.string.providers_cache_note), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant) }
+        if (keepass) item { ProviderRow("KeePass", stringResource(Res.string.providers_keepass_intro), MonicaIcons.Action.generate, onOpen = { open(ConnectionDialog("local-open")) }) }
+        if (all && state.mdbx.available) item { ProviderRow("MDBX", stringResource(Res.string.mdbx_pc_intro), MonicaIcons.Action.folder, onOpen = state.mdbx::show) }
+        if (all && state.cloud.available) item { ProviderRow(stringResource(Res.string.cloud_title), stringResource(Res.string.cloud_intro), MonicaIcons.Action.folder, onOpen = state.cloud::show) }
+        if (webDav) item { ProviderRow("WebDAV", stringResource(Res.string.providers_webdav_intro), MonicaIcons.Action.folder, onOpen = { open(ConnectionDialog("webdav")) }) }
+        if (bitwarden) item { ProviderRow("Bitwarden / Vaultwarden", stringResource(Res.string.providers_bitwarden_intro), MonicaIcons.Navigation.authenticator, onOpen = { open(ConnectionDialog("bitwarden")) }) }
+        if (keepass) item { FilledTonalButton(onClick = { open(ConnectionDialog("local-create")) }, enabled = !state.busy) { Text(stringResource(Res.string.providers_create_keepass)) } }
         item { Text(stringResource(Res.string.providers_saved), style = MaterialTheme.typography.titleLarge, modifier = Modifier.padding(top = 16.dp)) }
-        items(state.connections.cloudLibraries, key = { "cloud:${it.key.identity}" }) { value ->
+        if (all) items(state.connections.cloudLibraries, key = { "cloud:${it.key.identity}" }) { value ->
             ProviderRow(value.name, value.description.ifBlank { stringResource(Res.string.cloud_title) }, MonicaIcons.Action.generate,
                 actions = listOf(
                     DesktopMenuAction(stringResource(Res.string.providers_open), shortcut = DesktopMenuShortcut.OPEN, enabled = !state.busy) { state.cloud.showLibrary(value.key) },
@@ -381,14 +401,14 @@ private fun ConnectionsPane(state: ProviderWorkspaceState, open: (ConnectionDial
                     DesktopMenuAction(stringResource(Res.string.providers_forget), MonicaIcons.Action.linkOff, enabled = !state.busy) { state.cloud.showForgetLibrary(value.key) }),
                 onOpen = { state.cloud.showLibrary(value.key) })
         }
-        items(state.connections.localKeePass, key = { "kp:${it.id}" }) { value ->
+        if (keepass) items(state.connections.localKeePass, key = { "kp:${it.id}" }) { value ->
             ProviderRow(value.name, "KeePass", MonicaIcons.Action.generate, actions = connectionActions(state, "keepass:${value.id}"), onOpen = { open(ConnectionDialog("local-open", local = value)) })
         }
-        items(state.connections.webDav, key = { "dav:${it.id}" }) { value ->
+        if (webDav) items(state.connections.webDav, key = { "dav:${it.id}" }) { value ->
             ProviderRow(value.name, "WebDAV", MonicaIcons.Action.folder, actions = connectionActions(state, "webdav:${value.id}") +
                 DesktopMenuAction(stringResource(Res.string.providers_edit_connection), MonicaIcons.Action.edit, enabled = !state.busy) { open(ConnectionDialog("webdav", webDav = value)) }, onOpen = { state.openWebDav(value) })
         }
-        items(state.connections.bitwarden, key = { "bw:${it.account.providerIdentity()}" }) { value ->
+        if (bitwarden) items(state.connections.bitwarden, key = { "bw:${it.account.providerIdentity()}" }) { value ->
             ProviderRow(value.account.email, value.account.vaultUrl, MonicaIcons.Navigation.authenticator,
                 actions = connectionActions(state, "bitwarden:${value.account.providerIdentity()}") +
                         if (state.bitwardenQueueAvailable) listOf(DesktopMenuAction(stringResource(Res.string.bw_outbox_login),

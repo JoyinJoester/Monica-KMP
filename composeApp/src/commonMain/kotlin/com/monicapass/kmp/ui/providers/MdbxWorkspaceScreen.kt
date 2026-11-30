@@ -27,7 +27,7 @@ import org.jetbrains.compose.resources.stringResource
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
 @Composable
 fun MdbxWorkspaceScreen(state: MdbxWorkspaceState, modifier: Modifier = Modifier, reduceAnimations: Boolean = false,
-    app: com.monicapass.kmp.presentation.VaultAppState? = null) {
+    app: com.monicapass.kmp.presentation.VaultAppState? = null, onClose: () -> Unit = state::hide) {
     var connect by remember { mutableStateOf<Pair<SavedMdbxConnection, Boolean>?>(null) }
     LaunchedEffect(app?.providers?.passwordSourceRequest) {
         val providers = app?.providers ?: return@LaunchedEffect
@@ -74,7 +74,7 @@ fun MdbxWorkspaceScreen(state: MdbxWorkspaceState, modifier: Modifier = Modifier
     fun select(create: Boolean) { state.choose(create) { connect = it to create } }
     Scaffold(modifier, topBar = {
         TopAppBar(title = { Text(state.connection?.name ?: stringResource(Res.string.mdbx_pc_title)) },
-            navigationIcon = { IconButton(onClick = { if (state.folder != null || state.tokenCollection) state.back() else state.hide() }, enabled = !state.busy,
+            navigationIcon = { IconButton(onClick = { if (state.folder != null || state.tokenCollection) state.back() else onClose() }, enabled = !state.busy,
                 modifier = Modifier.testTag("mdbx-back")) {
                 Icon(MonicaIcons.Navigation.back, stringResource(Res.string.back))
             } }, actions = {

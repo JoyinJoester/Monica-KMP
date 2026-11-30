@@ -17,6 +17,7 @@ import com.monicapass.kmp.vault.VaultRecoveryReview
 import kotlinx.coroutines.*
 
 enum class ProviderPage { CONNECTIONS, KEEPASS, WEBDAV, BITWARDEN }
+internal enum class SettingsConnections { ALL, MDBX, KEEPASS, BITWARDEN, WEBDAV }
 enum class NewConnection { KEEPASS, BITWARDEN }
 enum class ProviderProblem { FAILED, AUTHENTICATION, CONFLICT, UNCERTAIN, READ_ONLY, CERTIFICATE, UNSUPPORTED, LOCAL_SAVE }
 
@@ -669,7 +670,7 @@ class ProviderWorkspaceState(
                         ?: throw KeePassProviderException(KeePassFailureCode.CONFLICT)
                     if (localSearchRevision(entry) != result.revision) throw KeePassProviderException(KeePassFailureCode.CONFLICT)
                     check(token)
-                    clearSearch(); visible = false; onLocal(entry.id); onOpened()
+                    clearSearch(); settingsConnections = null; visible = false; onLocal(entry.id); onOpened()
                 }
                 ProviderSearchKind.BITWARDEN -> {
                     val current = vault.getProviderConnections()
@@ -715,6 +716,16 @@ class ProviderWorkspaceState(
         if (token == session && vault.isUnlocked && folderBackups.available) folderBackups.hydrate()
     }
 
+    internal var settingsConnections by mutableStateOf<SettingsConnections?>(null)
+        private set
+    internal fun showSettingsConnections(section: SettingsConnections) {
+        if (!canStartConnection || !available) return
+        home()
+        settingsConnections = section
+        show()
+        if (section == SettingsConnections.MDBX) mdbx.show()
+    }
+
     fun show() { if (unlocked && available) visible = true }
     val canStartConnection get() = unlocked && foreground && vault.isUnlocked && !busy
     fun supports(connection: NewConnection) = when (connection) {
@@ -734,7 +745,7 @@ class ProviderWorkspaceState(
         consumeNewConnection()
         cloud.hide()
         if (protectedSteamReadPending) cancelProtectedOperation()
-        if (!busy || job?.isActive != true && nativeSteamWriteOwner?.job?.isActive != true) { closeKeePassComparison(); closeSteamCopy(); clearMaintenance(); clearSearch(); stopBitwardenPageRefresh(); cancelProtectedOperation(); visible = false }
+        if (!busy || job?.isActive != true && nativeSteamWriteOwner?.job?.isActive != true) { closeKeePassComparison(); closeSteamCopy(); clearMaintenance(); clearSearch(); stopBitwardenPageRefresh(); cancelProtectedOperation(); settingsConnections = null; visible = false }
     }
     fun home() {
         if (busy) return
@@ -797,6 +808,7 @@ class ProviderWorkspaceState(
         job?.cancel(); job = null
         keepass?.lock(); keepass = null
         bitwarden.lock()
+        settingsConnections = null
         visible = false; busy = false
         connections = ProviderConnections()
         resetViews()

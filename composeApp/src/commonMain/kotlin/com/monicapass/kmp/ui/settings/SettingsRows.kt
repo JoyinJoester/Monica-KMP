@@ -179,13 +179,14 @@ internal fun SecondarySettingsEmpty(text: String) {
 
 @Composable
 internal fun ExchangeSection(
+    importing: Boolean,
     title: String,
     detail: String,
     busy: Boolean,
     onImport: () -> Unit,
     onExport: () -> Unit,
     importLabel: String = stringResource(Res.string.import_data_btn),
-    exportLabel: String? = stringResource(Res.string.export_data_button),
+    exportLabel: String = stringResource(Res.string.export_data_button),
 ) {
     Card(
         modifier = Modifier.fillMaxWidth().padding(vertical = 4.dp),
@@ -196,19 +197,10 @@ internal fun ExchangeSection(
                 Text(title, style = MaterialTheme.typography.bodyLarge)
                 Text(detail, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
-            Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                OutlinedButton(onClick = onImport, enabled = !busy) {
-                    Icon(MonicaIcons.Action.importFile, contentDescription = null)
-                    Spacer(Modifier.padding(3.dp))
-                    Text(importLabel)
-                }
-                if (exportLabel != null) {
-                    Button(onClick = onExport, enabled = !busy) {
-                        Icon(MonicaIcons.Action.exportFile, contentDescription = null)
-                        Spacer(Modifier.padding(3.dp))
-                        Text(exportLabel)
-                    }
-                }
+            Button(onClick = if (importing) onImport else onExport, enabled = !busy) {
+                Icon(if (importing) MonicaIcons.Action.importFile else MonicaIcons.Action.exportFile, contentDescription = null)
+                Spacer(Modifier.width(6.dp))
+                Text(if (importing) importLabel else exportLabel)
             }
         }
     }

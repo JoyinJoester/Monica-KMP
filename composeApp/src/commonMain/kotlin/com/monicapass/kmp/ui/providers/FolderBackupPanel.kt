@@ -18,7 +18,11 @@ import org.jetbrains.compose.resources.stringResource
 internal fun FolderBackupPanel(state: FolderBackupState) {
     var open by remember { mutableStateOf(false) }
     OutlinedButton(onClick = { open = true }, modifier = Modifier.testTag("folder-backup-open")) { Text(stringResource(Res.string.kmp_folder_backups)) }
-    if (!open) return
+    if (open) FolderBackupDialog(state) { open = false }
+}
+
+@Composable
+internal fun FolderBackupDialog(state: FolderBackupState, onDismiss: () -> Unit) {
     val cfg = state.config
     var editing by remember { mutableStateOf(false) }
     var abandon by remember { mutableStateOf(false) }
@@ -28,7 +32,7 @@ internal fun FolderBackupPanel(state: FolderBackupState) {
     var hours by remember(editing) { mutableStateOf(cfg.hours.toString()) }
     var keep by remember(editing) { mutableStateOf(cfg.keep.toString()) }
     var onChange by remember(editing) { mutableStateOf(cfg.onChange) }
-    fun close() { if (!state.busy) { state.clearSelection(); open = false } }
+    fun close() { if (!state.busy) { state.clearSelection(); onDismiss() } }
     AlertDialog(onDismissRequest = ::close, title = { Text(stringResource(Res.string.kmp_folder_backups)) },
         text = { Column(Modifier.fillMaxWidth().heightIn(max = 480.dp).verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(6.dp)) {
             val status = when {

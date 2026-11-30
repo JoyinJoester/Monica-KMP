@@ -158,7 +158,11 @@ fun QuickSetupMigrationScreen(state:VaultAppState,onFinish:()->Unit={}) {
                             onClick={if(state.biometricEnabled)state.disableBiometric()else passwordAction=PasswordAction.ENABLE_BIOMETRIC},trailing={Switch(state.biometricEnabled,{if(it)passwordAction=PasswordAction.ENABLE_BIOMETRIC else state.disableBiometric()},enabled=state.biometricAvailable || state.biometricEnabled)})
                         SettingsCapabilitiesContent(state,onSecurity={showMasterPassword=true})
                     }
-                    SetupStep.DATA_IMPORT->{Text(stringResource(Res.string.qs_data_optional));SettingsDataContent(state,importMode,{importMode=it},{passwordAction=it})}
+                    SetupStep.DATA_IMPORT -> {
+                        Text(stringResource(Res.string.qs_data_optional))
+                        SettingsDataContent(importing = true, state = state, importMode = importMode,
+                            onImportModeChange = { importMode = it }, onPasswordAction = { passwordAction = it })
+                    }
                     SetupStep.READY->{
                         SettingsSectionCard(stringResource(Res.string.qs_bottom_preview)){SetupDockPreview(state.visibleDestinations)}
                         SetupAction(stringResource(Res.string.qs_step_customize_title),stringResource(Res.string.qs_step_customize_subtitle),stringResource(Res.string.qs_change)){stepIndex=SetupStep.CUSTOMIZE.ordinal}

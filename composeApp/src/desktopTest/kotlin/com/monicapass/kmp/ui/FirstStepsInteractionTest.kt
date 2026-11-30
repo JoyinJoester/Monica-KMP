@@ -13,6 +13,8 @@ import com.monicapass.kmp.presentation.VaultAppState
 import com.monicapass.kmp.presentation.VaultDestination
 import com.monicapass.kmp.presentation.VaultLanguage
 import com.monicapass.kmp.providers.*
+import com.monicapass.kmp.providers.backup.FolderBackupGateway
+import com.monicapass.kmp.providers.backup.NoFolderBackupGateway
 import com.monicapass.kmp.providers.keepass.*
 import com.monicapass.kmp.providers.bitwarden.*
 import com.monicapass.kmp.providers.mdbx.*
@@ -155,6 +157,70 @@ class FirstStepsInteractionTest {
             runOnIdle { assertTrue(app.entries.isEmpty()); assertFalse(app.exchangeBusy) }
         }
 
+    @Test fun databaseSettingsOpenTheSelectedManagerAndReturnToTheHub() = firstRun(true, width = 1240, height = 800) { app ->
+        onNodeWithTag("setup-workspace").performClick()
+        runOnIdle { app.selectDestination(VaultDestination.SETTINGS) }
+        val overview = hasAnyAncestor(hasTestTag("desktop_master_list"))
+        val detail = hasAnyAncestor(hasTestTag("desktop_master_detail"))
+        onNode(hasText("Databases and connections") and overview).assertDoesNotExist()
+        onNode(hasText("Ctrl+K / F1", substring = true) and overview).assertDoesNotExist()
+        onNode(hasSetTextAction() and overview).performTextInput("KeePass")
+        onNode(hasText("Database & Backup") and overview).performScrollTo().performClick()
+        fun row(name: String) = onNode(hasText(name) and hasClickAction() and detail)
+        row("MDBX databases").performScrollTo().performClick()
+        await(hasTestTag("mdbx-back"))
+        waitUntil(timeoutMillis = 15_000) { !app.providers.mdbx.busy }
+        onNodeWithTag("mdbx-back").performClick()
+        for ((label, action, excluded) in listOf(
+            Triple("Local KeePass Database", "KeePass", "Bitwarden / Vaultwarden"),
+            Triple("Bitwarden sync", "Bitwarden / Vaultwarden", "KeePass"),
+            Triple("WebDAV Backup", "WebDAV", "KeePass"),
+        )) {
+            row(label).performScrollTo().performClick()
+            await(hasTestTag("provider-workspace"))
+            onNodeWithText(excluded).assertDoesNotExist()
+            onNode(hasText(action) and hasClickAction()).assertIsDisplayed().performMouseInput { click() }
+            val field = if (action == "KeePass") "Choose a key file (optional)" else "Server URL"
+            await(hasText(field))
+            onNodeWithText(field).assertIsDisplayed()
+            onNodeWithText("Cancel").assertIsDisplayed().performClick()
+            onNodeWithContentDescription("Back").performClick()
+            await(hasText("Database tools"))
+        }
+        row("Databases and connections").performScrollTo().performClick()
+        onNodeWithText("Manage databases and cloud vaults").assertIsDisplayed()
+        onNodeWithContentDescription("Back").performClick()
+        row("Folder backups").performScrollTo().performClick()
+        onNodeWithText("Close").performClick()
+        row("Folder backups").assertIsDisplayed()
+        runOnIdle { app.updateLanguage(VaultLanguage.CHINESE) }
+        await(hasText("数据库工具"))
+        row("MDBX 数据库").performScrollTo()
+        capture("database-settings-wide")
+        row("导入数据").performScrollTo()
+        capture("database-settings-exchange")
+        runOnIdle { assertTrue(app.providers.connections.localKeePass.isEmpty() && app.providers.connections.bitwarden.isEmpty()) }
+    }
+
+    @Test fun compactDatabaseSettingsSeparateImportAndExportWithoutChangingTheVault() =
+        firstRun(false, width = 520, height = 600, fontScale = 1.5f) { app ->
+            onNodeWithTag("setup-import").performScrollTo().performClick()
+            await(hasText("Import mode"))
+            onNodeWithText("Merge").assertIsSelected()
+            onNodeWithText("Back up").assertDoesNotExist()
+            onNodeWithContentDescription("Back").performClick()
+            onNodeWithText("Databases and connections").assertDoesNotExist()
+            onNodeWithText("Folder backups").assertDoesNotExist()
+            onNodeWithText("Export Data").performScrollTo().performClick()
+            onNodeWithText("Import mode").assertDoesNotExist()
+            onNodeWithText("Restore").assertDoesNotExist()
+            onNodeWithText("Back up").performScrollTo().assertIsDisplayed()
+            onNodeWithContentDescription("Back").performClick()
+            onNodeWithText("Import Data").performScrollTo().performClick()
+            onNodeWithText("Merge").assertIsSelected()
+            runOnIdle { assertTrue(app.entries.isEmpty()); assertFalse(app.exchangeBusy) }
+        }
+
     @Test fun helpAndLanguageStayOnStartPageAndKeysOpenTheNamedDestination() = firstRun(true) { app ->
         onNodeWithTag("setup-language").performClick()
         onNodeWithTag("language_options").performKeyInput { withKeyDown(Key.CtrlLeft) { pressKey(Key.N) } }
@@ -248,6 +314,7 @@ class FirstStepsInteractionTest {
             runDesktopComposeUiTest(width = width, height = height) {
                 var app: VaultAppState? = null
                 val kp = object : LocalKeePassGateway by UnavailableLocalKeePassGateway { override val available = connectedPlatforms }
+                val folders = object : FolderBackupGateway by NoFolderBackupGateway { override val available = connectedPlatforms }
                 val bw = object : BitwardenVaultService by UnavailableBitwardenVaultService { override val available = connectedPlatforms }
                 val mdbx = object : MdbxWorkspaceGateway by UnavailableMdbxWorkspaceGateway { override val available = connectedPlatforms }
                 setContent {
@@ -255,7 +322,7 @@ class FirstStepsInteractionTest {
                         LocalDensity provides Density(LocalDensity.current.density, fontScale)) {
                         App(service, UnavailableExchangeFileGateway, UnavailableRemoteTransportFactory, { 1_000L },
                             desktopWorkspaceEnabled = true, localKeePassGateway = picker ?: kp, bitwardenVaultService = bw,
-                            mdbxGateway = mdbx, onStateReady = { app = it })
+                            mdbxGateway = mdbx, folderBackupGateway = folders, onStateReady = { app = it })
                     }
                 }
                 waitUntil(timeoutMillis = 15_000) { app?.isInitialized == true }

@@ -93,7 +93,8 @@ fun SettingsScreen(
         state.desktopWorkspace.requestLeave {
             state.desktopWorkspace.resetEditors()
             showSecurityDetails = false
-            selectedPage?.let { current -> if (current != page) settingsPageHistory = settingsPageHistory + current }
+            val parent = selectedPage ?: SettingsPage.DATA.takeIf { page == SettingsPage.IMPORT || page == SettingsPage.EXPORT }
+            if (parent != null && parent != page) settingsPageHistory = settingsPageHistory + parent
             selectedPage = page
         }
     }
@@ -179,23 +180,12 @@ fun SettingsScreen(
                     )
                 }
                 if (page == null) {
-                    com.monicapass.kmp.ui.desktop.LocalDesktopShortcutHelp.current?.let { openHelp ->
-                        androidx.compose.material3.FilledTonalButton(onClick = openHelp, modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp)) {
-                            Icon(MonicaIcons.Action.list, null)
-                            Text(stringResource(Res.string.desktop_shortcuts_title) + " · Ctrl+K / F1", Modifier.padding(start = 12.dp))
-                        }
-                    }
-                    if (state.providers.available) {
-                        androidx.compose.material3.FilledTonalButton(onClick = { state.desktopWorkspace.requestLeave { state.providers.show() } }, modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp)) {
-                            Icon(MonicaIcons.Action.folder, null)
-                            Text(stringResource(Res.string.providers_title), Modifier.padding(start = 12.dp))
-                        }
-                    }
                     SettingsOverview(
                         state = state,
                         query = settingsQuery,
                         enabled = overviewEnabled,
                         selected = when (selectedPage) {
+                            SettingsPage.IMPORT, SettingsPage.EXPORT -> SettingsPage.DATA
                             SettingsPage.CUSTOM_COLOR -> SettingsPage.COLOR_SCHEME
                             SettingsPage.PASSWORD_LIST_CUSTOMIZATION, SettingsPage.PASSWORD_CARD_CUSTOMIZATION,
                             SettingsPage.AUTHENTICATOR_CARD_CUSTOMIZATION, SettingsPage.PASSWORD_FIELD_CUSTOMIZATION,
@@ -266,7 +256,11 @@ fun SettingsScreen(
                 }
 
                 if (page == SettingsPage.DATA) {
+                    DatabaseBackupSettings(state, ::navigateToSettingsPage)
+                }
+                if (page == SettingsPage.IMPORT || page == SettingsPage.EXPORT) {
                     SettingsDataContent(
+                        importing = page == SettingsPage.IMPORT,
                         state = state,
                         importMode = importMode,
                         onImportModeChange = { importMode = it },

@@ -10,16 +10,17 @@ import com.monicapass.kmp.presentation.VaultAppState
 import monica_kmp.composeapp.generated.resources.*
 import org.jetbrains.compose.resources.stringResource
 
-/** Local data exchange; native providers have a dedicated workspace. */
+/** File operations on the import and export pages. */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 internal fun SettingsDataContent(
+    importing: Boolean,
     state: VaultAppState,
     importMode: PortableImportMode,
     onImportModeChange: (PortableImportMode) -> Unit,
     onPasswordAction: (PasswordAction) -> Unit,
 ) {
-    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+    if (importing) Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
         Text(stringResource(Res.string.local_settings_import_mode), style = MaterialTheme.typography.titleMedium)
         SingleChoiceSegmentedButtonRow(Modifier.fillMaxWidth()) {
             listOf(PortableImportMode.MERGE, PortableImportMode.REPLACE).forEachIndexed { index, mode ->
@@ -38,6 +39,7 @@ internal fun SettingsDataContent(
         }
     }
     ExchangeSection(
+        importing = importing,
         title = stringResource(Res.string.local_settings_encrypted_backup),
         detail = stringResource(Res.string.local_settings_encrypted_backup_detail),
         importLabel = stringResource(Res.string.local_settings_restore),
@@ -47,6 +49,7 @@ internal fun SettingsDataContent(
         onExport = state::exportEncryptedBackup,
     )
     ExchangeSection(
+        importing = importing,
         title = stringResource(Res.string.android_backup_title),
         detail = stringResource(Res.string.android_backup_detail),
         importLabel = stringResource(Res.string.import_data_select_file),
@@ -55,10 +58,11 @@ internal fun SettingsDataContent(
         onImport = { onPasswordAction(PasswordAction.IMPORT_MONICA_MIGRATION) },
         onExport = { onPasswordAction(PasswordAction.EXPORT_ANDROID_V2) },
     )
-    TextButton(onClick = { onPasswordAction(PasswordAction.EXPORT_ANDROID_V1) }, enabled = !state.exchangeBusy) {
+    if (!importing) TextButton(onClick = { onPasswordAction(PasswordAction.EXPORT_ANDROID_V1) }, enabled = !state.exchangeBusy) {
         Text(stringResource(Res.string.android_backup_legacy_export))
     }
     ExchangeSection(
+        importing = importing,
         title = "Portable JSON",
         detail = stringResource(Res.string.local_settings_json_detail),
         busy = state.exchangeBusy,
@@ -66,6 +70,7 @@ internal fun SettingsDataContent(
         onExport = state::exportPortableJson,
     )
     ExchangeSection(
+        importing = importing,
         title = stringResource(Res.string.local_settings_password_csv),
         detail = stringResource(Res.string.local_settings_csv_detail),
         busy = state.exchangeBusy,

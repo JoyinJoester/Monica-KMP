@@ -145,7 +145,9 @@ internal fun settingsPageIcon(page: SettingsPage): ImageVector = when (page) {
     SettingsPage.PASSKEY -> MonicaIcons.Navigation.passkey
     SettingsPage.SECURITY -> MonicaIcons.Navigation.passwords
     SettingsPage.AUTOFILL -> MonicaIcons.Field.key
-    SettingsPage.DATA -> MonicaIcons.Action.importFile
+    SettingsPage.DATA -> MonicaIcons.Action.folder
+    SettingsPage.IMPORT -> MonicaIcons.Action.importFile
+    SettingsPage.EXPORT -> MonicaIcons.Action.exportFile
     SettingsPage.TRASH -> MonicaIcons.Action.delete
 }
 @Composable
@@ -172,13 +174,14 @@ internal fun settingsPageDescription(page: SettingsPage, state: VaultAppState): 
     SettingsPage.PASSKEY -> stringResource(Res.string.local_settings_passkey_metadata_count, state.passkeys.size)
     SettingsPage.SECURITY -> stringResource(Res.string.local_settings_security_summary)
     SettingsPage.AUTOFILL -> if (state.browserBridgeCapability.available) stringResource(Res.string.local_settings_bridge_available) else stringResource(Res.string.local_settings_autofill_summary)
-    SettingsPage.DATA -> stringResource(Res.string.local_settings_data_summary)
+    SettingsPage.DATA -> stringResource(Res.string.sync_backup_description)
+    SettingsPage.IMPORT, SettingsPage.EXPORT -> stringResource(Res.string.local_settings_data_summary)
     SettingsPage.TRASH -> stringResource(Res.string.local_settings_trash_count, state.entries.count { it.isDeleted } + state.secureItems.count { it.isDeleted })
 }
 internal fun settingsPageSearchKeywords(page: SettingsPage): String = when (page) {
     SettingsPage.PAGE_CUSTOMIZATION -> "密码列表 快捷筛选 聚合 添加菜单 密码卡片 堆叠 分组 网站匹配 验证器卡片 进度条 预设字段 自定义字段 图标"
     SettingsPage.SECURITY -> "auto lock clipboard biometric screenshot 自动锁定 剪贴板 生物识别 截图保护"
-    SettingsPage.DATA -> "import export backup restore Monica Android JSON CSV 导入 导出 备份 恢复"
+    SettingsPage.DATA -> "database connections sync import export backup restore KeePass KDBX MDBX Bitwarden Vaultwarden WebDAV Monica Android JSON CSV 数据库 连接 同步 文件夹 导入 导出 备份 恢复"
     SettingsPage.NAVIGATION -> "底部导航 排序 显示页面"
     SettingsPage.COLOR_SCHEME -> "配色 种子色 自定义颜色"
     SettingsPage.CUSTOM_COLOR -> "主色 次色 第三色 中性色 HCT HSV 十六进制"
