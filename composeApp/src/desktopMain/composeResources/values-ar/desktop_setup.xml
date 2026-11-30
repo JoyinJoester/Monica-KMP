@@ -1,0 +1,8 @@
+<resources>
+    <string name="desktop_setup_title">مرحبًا بك في مونيكا لسطح المكتب</string>
+    <string name="desktop_setup_intro">افتح خزنتك المحلية أو اتصل بخزنة تستخدمها بالفعل.</string>
+    <string name="desktop_setup_open">فتح الخزنة المحلية</string>
+    <string name="desktop_setup_vaults">الخزائن</string>
+    <string name="desktop_setup_tools">أدوات سطح المكتب</string>
+    <string name="desktop_setup_import">استيراد أو استعادة</string>
+</resources>

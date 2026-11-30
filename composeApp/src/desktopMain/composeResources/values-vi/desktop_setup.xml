@@ -1,0 +1,8 @@
+<resources>
+    <string name="desktop_setup_title">Chào mừng đến với Monica trên máy tính</string>
+    <string name="desktop_setup_intro">Mở kho cục bộ hoặc kết nối với kho bạn đang dùng.</string>
+    <string name="desktop_setup_open">Mở kho cục bộ</string>
+    <string name="desktop_setup_vaults">Kho mật khẩu</string>
+    <string name="desktop_setup_tools">Công cụ máy tính</string>
+    <string name="desktop_setup_import">Nhập hoặc khôi phục</string>
+</resources>

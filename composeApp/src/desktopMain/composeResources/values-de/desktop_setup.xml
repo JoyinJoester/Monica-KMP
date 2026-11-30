@@ -1,0 +1,8 @@
+<resources>
+    <string name="desktop_setup_title">Willkommen bei Monica Desktop</string>
+    <string name="desktop_setup_intro">Öffne deinen lokalen Tresor oder verbinde einen vorhandenen.</string>
+    <string name="desktop_setup_open">Lokalen Tresor öffnen</string>
+    <string name="desktop_setup_vaults">Tresore</string>
+    <string name="desktop_setup_tools">Desktop-Werkzeuge</string>
+    <string name="desktop_setup_import">Importieren oder wiederherstellen</string>
+</resources>

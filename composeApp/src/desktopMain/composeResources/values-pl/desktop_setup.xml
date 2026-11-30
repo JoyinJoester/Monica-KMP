@@ -1,0 +1,8 @@
+<resources>
+    <string name="desktop_setup_title">Witamy w Monica na komputer</string>
+    <string name="desktop_setup_intro">Otwórz lokalny sejf lub połącz się z sejfem, którego już używasz.</string>
+    <string name="desktop_setup_open">Otwórz lokalny sejf</string>
+    <string name="desktop_setup_vaults">Sejfy</string>
+    <string name="desktop_setup_tools">Narzędzia komputerowe</string>
+    <string name="desktop_setup_import">Import lub przywracanie</string>
+</resources>

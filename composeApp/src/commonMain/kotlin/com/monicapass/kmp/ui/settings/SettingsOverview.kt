@@ -22,6 +22,7 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.unit.dp
 import com.monicapass.kmp.presentation.VaultAppState
 import com.monicapass.kmp.presentation.VaultThemeMode
+import com.monicapass.kmp.ui.desktop.isDesktopUi
 import com.monicapass.kmp.ui.icons.MonicaIcons
 import monica_kmp.composeapp.generated.resources.Res
 import monica_kmp.composeapp.generated.resources.*
@@ -39,10 +40,11 @@ internal fun SettingsOverview(
     Column {
     val groups = listOf(
         Res.string.settings_group_security to listOf(SettingsPage.SECURITY, SettingsPage.SCREENSHOT_PROTECTION, SettingsPage.PERMISSIONS, SettingsPage.PASSKEY),
-        Res.string.settings_group_data to listOf(SettingsPage.DATA, SettingsPage.AUTOFILL, SettingsPage.CATEGORIES, SettingsPage.COMMON_ACCOUNTS, SettingsPage.TRASH),
+        Res.string.settings_group_data to listOfNotNull(SettingsPage.QUICK_SETUP.takeIf { isDesktopUi }, SettingsPage.DATA,
+            SettingsPage.AUTOFILL, SettingsPage.CATEGORIES, SettingsPage.COMMON_ACCOUNTS, SettingsPage.TRASH),
         Res.string.settings_group_appearance to listOf(SettingsPage.THEME, SettingsPage.COLOR_SCHEME, SettingsPage.INTERFACE_SCALE, SettingsPage.LANGUAGE, SettingsPage.NAVIGATION, SettingsPage.PAGE_CUSTOMIZATION),
         Res.string.settings_group_about to listOf(SettingsPage.ABOUT),
-        Res.string.settings_group_developer to listOf(SettingsPage.QUICK_SETUP, SettingsPage.DEVELOPER),
+        Res.string.settings_group_developer to listOfNotNull(SettingsPage.QUICK_SETUP.takeUnless { isDesktopUi }, SettingsPage.DEVELOPER),
     )
     val normalized = query.trim()
     var visibleCount = 0
@@ -164,7 +166,7 @@ internal fun settingsPageDescription(page: SettingsPage, state: VaultAppState): 
     SettingsPage.DEVELOPER -> stringResource(Res.string.local_settings_diagnostics_summary)
     SettingsPage.COMMON_ACCOUNTS -> stringResource(Res.string.common_account_templates_description)
     SettingsPage.INTERFACE_SCALE -> "${state.interfaceScalePercent}%"
-    SettingsPage.QUICK_SETUP -> stringResource(Res.string.qs_welcome_description)
+    SettingsPage.QUICK_SETUP -> stringResource(quickSetupDescription)
     SettingsPage.CATEGORIES -> stringResource(Res.string.local_settings_categories_count, state.categoryRecords.size)
     SettingsPage.PERMISSIONS -> stringResource(Res.string.local_settings_capabilities_summary)
     SettingsPage.PASSKEY -> stringResource(Res.string.local_settings_passkey_metadata_count, state.passkeys.size)

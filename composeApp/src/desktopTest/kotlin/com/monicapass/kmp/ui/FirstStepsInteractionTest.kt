@@ -1,12 +1,17 @@
 package com.monicapass.kmp.ui
 
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.ui.input.key.Key
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.test.*
+import androidx.compose.ui.unit.Density
 import com.monicapass.kmp.App
 import com.monicapass.kmp.domain.VaultUiPreferences
 import com.monicapass.kmp.exchange.UnavailableExchangeFileGateway
 import com.monicapass.kmp.exchange.KdbxCredentials
 import com.monicapass.kmp.presentation.VaultAppState
+import com.monicapass.kmp.presentation.VaultDestination
+import com.monicapass.kmp.presentation.VaultLanguage
 import com.monicapass.kmp.providers.*
 import com.monicapass.kmp.providers.keepass.*
 import com.monicapass.kmp.providers.bitwarden.*
@@ -15,6 +20,9 @@ import com.monicapass.kmp.sync.UnavailableRemoteTransportFactory
 import com.monicapass.kmp.ui.settings.LocalRegisteredFillShortcut
 import com.monicapass.kmp.vault.*
 import kotlinx.coroutines.runBlocking
+import monica_kmp.composeapp.generated.resources.Res
+import monica_kmp.composeapp.generated.resources.desktop_setup_open
+import org.jetbrains.compose.resources.getString
 import java.nio.file.Files
 import java.util.concurrent.atomic.AtomicInteger
 import kotlin.test.*
@@ -67,14 +75,10 @@ class FirstStepsInteractionTest {
     }
 
     @Test fun providerShortcutsOpenTheCorrectFormsAndCancelWithoutConnecting() = firstRun(true) { app ->
-        System.getProperty("monica.kmp.firstStepsCapture")?.let { path ->
-            val bitmap = onRoot().captureToImage()
-            val pixels = IntArray(bitmap.width * bitmap.height)
-            bitmap.readPixels(pixels)
-            val image = java.awt.image.BufferedImage(bitmap.width, bitmap.height, java.awt.image.BufferedImage.TYPE_INT_ARGB)
-            image.setRGB(0, 0, bitmap.width, bitmap.height, pixels, 0, bitmap.width)
-            check(javax.imageio.ImageIO.write(image, "png", java.io.File(path)))
-        }
+        val vaults = onNodeWithTag("setup-section-vaults").getUnclippedBoundsInRoot()
+        val tools = onNodeWithTag("setup-section-tools").getUnclippedBoundsInRoot()
+        assertTrue(vaults.right <= tools.left && vaults.top == tools.top)
+        capture("wide")
         for ((route, field) in listOf("KEEPASS" to "Choose a key file (optional)", "BITWARDEN" to "Server URL")) {
             runOnIdle { app.openQuickSetup() }
             onNodeWithTag("setup-$route").performScrollTo().performClick()
@@ -121,15 +125,109 @@ class FirstStepsInteractionTest {
         onNodeWithText("Ctrl+Alt+F8", substring = true).assertIsDisplayed()
     }
 
-    @Test fun skipPersistsAndSettingsCanReopenTheGuide() = firstRun(false) { app ->
-        onNodeWithText("Skip").performClick()
+    @Test fun enteringTheLocalVaultPersistsAndTheStartPageCanBeReopened() = firstRun(false) { app ->
+        onNodeWithTag("setup-workspace").assertIsFocused().performKeyInput { pressKey(Key.Enter) }
         waitUntil { !app.isQuickSetupVisible && app.quickSetupCompleted }
-        runOnIdle { app.openQuickSetup() }
-        onNodeWithTag("setup-local").assertIsDisplayed()
-        onNodeWithText("Customize").performClick()
-        onNodeWithText("Step 2 of 7").assertIsDisplayed()
-        onNodeWithText("Back").performClick()
-        onNodeWithTag("setup-local").assertIsDisplayed()
+        assertEquals(VaultDestination.PASSWORDS, app.currentDestination)
+        runOnIdle { app.lock() }
+        waitUntil { !app.isUnlocked }
+        runOnIdle { app.unlock(passphrase) }
+        waitUntil(timeoutMillis = 15_000) { app.isUnlocked && !app.isBusy }
+        onNodeWithTag("desktop-setup").assertDoesNotExist()
+        runOnIdle { app.selectDestination(VaultDestination.SETTINGS) }
+        onNodeWithText("Quick initialization").performScrollTo().performClick()
+        onNodeWithTag("setup-workspace").assertIsDisplayed().performClick()
+        waitUntil { !app.isQuickSetupVisible && app.currentDestination == VaultDestination.PASSWORDS }
+    }
+
+    @Test fun compactWindowAndLargeTextKeepDesktopActionsAndOpenImportWithoutChangingData() =
+        firstRun(true, width = 520, height = 470, fontScale = 1.5f) { app ->
+            val vaults = onNodeWithTag("setup-section-vaults").getUnclippedBoundsInRoot()
+            val tools = onNodeWithTag("setup-section-tools").getUnclippedBoundsInRoot()
+            assertTrue(tools.top >= vaults.bottom && tools.left == vaults.left)
+            onNodeWithTag("desktop_content_scrollbar").assertIsDisplayed()
+            capture("compact")
+            onNodeWithTag("setup-language").performScrollTo().assertIsDisplayed()
+            capture("compact-tools")
+            onNodeWithTag("setup-import").performScrollTo().performClick()
+            await(hasText("Import mode"))
+            onNodeWithText("Merge").assertIsSelected()
+            runOnIdle { assertTrue(app.entries.isEmpty()); assertFalse(app.exchangeBusy) }
+        }
+
+    @Test fun helpAndLanguageStayOnStartPageAndKeysOpenTheNamedDestination() = firstRun(true) { app ->
+        onNodeWithTag("setup-language").performClick()
+        onNodeWithTag("language_options").performKeyInput { withKeyDown(Key.CtrlLeft) { pressKey(Key.N) } }
+        onNodeWithTag("language_options").performScrollToNode(hasTestTag("language_option_CHINESE"))
+        onNode(hasAnyAncestor(hasTestTag("language_option_CHINESE")) and isSelectable()).performClick()
+        await(hasText("打开本地密码库"))
+        assertFalse(app.quickSetupCompleted)
+        runOnIdle { app.updateLanguage(VaultLanguage.ENGLISH) }
+        onNodeWithTag("setup-shortcuts").performClick()
+        onNodeWithTag("desktop-shortcuts-dialog").assertIsDisplayed()
+        onNodeWithText("Close").performClick()
+        assertFalse(app.quickSetupCompleted)
+        onNodeWithTag("desktop-setup").performKeyInput { pressKey(Key.F1) }
+        onNodeWithTag("desktop-shortcuts-dialog").assertIsDisplayed()
+        onNodeWithText("Close").performClick()
+        onNodeWithTag("desktop-setup").performKeyInput { withKeyDown(Key.CtrlLeft) { withKeyDown(Key.ShiftLeft) { pressKey(Key.D) } } }
+        await(hasTestTag("provider-workspace"))
+        runOnIdle { assertNull(app.providers.newConnection); app.providers.hide(); app.openQuickSetup() }
+        onNodeWithTag("desktop-setup").performKeyInput { withKeyDown(Key.CtrlLeft) { pressKey(Key.N) } }
+        await(hasText("Title *") and hasSetTextAction())
+    }
+
+    @Test fun tabMovesFromOpenVaultToNewLoginAndEnterOpensEditor() = firstRun(false) {
+        onNodeWithTag("setup-workspace").assertIsFocused().performKeyInput { pressKey(Key.Tab) }
+        onNodeWithTag("setup-local").assertIsFocused().performKeyInput { pressKey(Key.Enter) }
+        await(hasText("Title *") and hasSetTextAction())
+    }
+
+    @Test fun eachLanguageKeepsTheDesktopStartPageAndArabicMirrorsTheColumns() = firstRun(true) { app ->
+        for (language in VaultLanguage.entries.filter { it != VaultLanguage.SYSTEM }) {
+            runOnIdle { app.updateLanguage(language) }
+            waitForIdle()
+            val label = runBlocking { getString(Res.string.desktop_setup_open) }
+            onNodeWithTag("setup-workspace").assertTextEquals(label).assertIsDisplayed()
+            if (language == VaultLanguage.ARABIC) {
+                val vaults = onNodeWithTag("setup-section-vaults").getUnclippedBoundsInRoot()
+                val tools = onNodeWithTag("setup-section-tools").getUnclippedBoundsInRoot()
+                assertTrue(tools.right <= vaults.left)
+            }
+            if (language == VaultLanguage.CHINESE) capture("zh")
+        }
+        assertFalse(app.quickSetupCompleted)
+    }
+
+    @Test fun failedPreferenceWriteKeepsTheStartPageAndRetryRunsTheChosenAction() {
+        val memory = MemoryVaultStorage()
+        val rejectWrites = java.util.concurrent.atomic.AtomicBoolean(false)
+        val storage = object : VaultStorage by memory {
+            override suspend fun write(data: ByteArray) {
+                if (rejectWrites.get()) throw java.io.IOException("Synthetic write failure")
+                memory.write(data)
+            }
+        }
+        firstRun(false, storage = storage) { app ->
+            rejectWrites.set(true)
+            onNodeWithTag("setup-local").performClick()
+            await(hasText("Could not save your settings. Please try again."))
+            assertFalse(app.quickSetupCompleted)
+            onNode(hasText("Title *") and hasSetTextAction()).assertDoesNotExist()
+            rejectWrites.set(false)
+            onNodeWithTag("setup-local").performClick()
+            await(hasText("Title *") and hasSetTextAction())
+        }
+    }
+
+    private fun ComposeUiTest.capture(name: String) {
+        val directory = System.getProperty("monica.kmp.uiEvidenceDir")?.let { java.io.File(it).apply { mkdirs() } } ?: return
+        val bitmap = onRoot().captureToImage()
+        val pixels = IntArray(bitmap.width * bitmap.height)
+        bitmap.readPixels(pixels)
+        val image = java.awt.image.BufferedImage(bitmap.width, bitmap.height, java.awt.image.BufferedImage.TYPE_INT_ARGB)
+        image.setRGB(0, 0, bitmap.width, bitmap.height, pixels, 0, bitmap.width)
+        check(javax.imageio.ImageIO.write(image, "png", java.io.File(directory, "desktop-setup-$name.png")))
     }
 
     private fun ComposeUiTest.await(matcher: SemanticsMatcher) = waitUntil(timeoutMillis = 15_000) {
@@ -137,21 +235,24 @@ class FirstStepsInteractionTest {
     }
 
     private fun firstRun(connectedPlatforms: Boolean, picker: LocalKeePassGateway? = null,
+        width: Int = 1000, height: Int = 720, fontScale: Float = 1f, storage: VaultStorage = MemoryVaultStorage(),
         block: ComposeUiTest.(VaultAppState) -> Unit) {
-        val service = SecureVaultService(MemoryVaultStorage(), JvmVaultCrypto(defaultKdfIterations = 10_000))
+        val previousLocale = java.util.Locale.getDefault()
+        val service = SecureVaultService(storage, JvmVaultCrypto(defaultKdfIterations = 10_000))
         runBlocking {
             assertEquals(VaultCreateResult.Success, service.create(passphrase))
             service.saveUiPreferences(VaultUiPreferences(language = "en", reduceAnimations = true))
             service.lock()
         }
         try {
-            runDesktopComposeUiTest(width = 1000, height = 720) {
+            runDesktopComposeUiTest(width = width, height = height) {
                 var app: VaultAppState? = null
                 val kp = object : LocalKeePassGateway by UnavailableLocalKeePassGateway { override val available = connectedPlatforms }
                 val bw = object : BitwardenVaultService by UnavailableBitwardenVaultService { override val available = connectedPlatforms }
                 val mdbx = object : MdbxWorkspaceGateway by UnavailableMdbxWorkspaceGateway { override val available = connectedPlatforms }
                 setContent {
-                    CompositionLocalProvider(LocalRegisteredFillShortcut provides "Ctrl+Alt+F8") {
+                    CompositionLocalProvider(LocalRegisteredFillShortcut provides "Ctrl+Alt+F8",
+                        LocalDensity provides Density(LocalDensity.current.density, fontScale)) {
                         App(service, UnavailableExchangeFileGateway, UnavailableRemoteTransportFactory, { 1_000L },
                             desktopWorkspaceEnabled = true, localKeePassGateway = picker ?: kp, bitwardenVaultService = bw,
                             mdbxGateway = mdbx, onStateReady = { app = it })
@@ -162,7 +263,7 @@ class FirstStepsInteractionTest {
                 waitUntil(timeoutMillis = 15_000) { app?.isQuickSetupVisible == true && app?.isBusy == false }
                 block(app!!)
             }
-        } finally { service.close() }
+        } finally { service.close(); java.util.Locale.setDefault(previousLocale) }
     }
     private val passphrase = "Synthetic-First-Steps!"
 }

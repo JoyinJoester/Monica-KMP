@@ -1,0 +1,8 @@
+<resources>
+    <string name="desktop_setup_title">Boas-vindas à Monica para computador</string>
+    <string name="desktop_setup_intro">Abra o cofre local ou ligue um cofre que já utiliza.</string>
+    <string name="desktop_setup_open">Abrir cofre local</string>
+    <string name="desktop_setup_vaults">Cofres</string>
+    <string name="desktop_setup_tools">Ferramentas de ambiente de trabalho</string>
+    <string name="desktop_setup_import">Importar ou restaurar</string>
+</resources>

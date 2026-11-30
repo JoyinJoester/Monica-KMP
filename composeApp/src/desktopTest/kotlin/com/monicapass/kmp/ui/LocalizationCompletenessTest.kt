@@ -63,7 +63,8 @@ class LocalizationCompletenessTest {
         val previous = Locale.getDefault()
         val resources = listOf(Res.string.qs_step_presets_title, Res.string.qs_step_customize_title,
             Res.string.qs_step_protect_title, Res.string.qs_ready_title, Res.string.qs_data_optional,
-            Res.string.qs_use_preset, Res.string.qs_step_counter)
+            Res.string.qs_use_preset, Res.string.qs_step_counter, Res.string.desktop_setup_title,
+            Res.string.desktop_setup_open, Res.string.desktop_setup_intro, Res.string.desktop_setup_import)
         try {
             applyPlatformLanguage(VaultLanguage.ENGLISH)
             val english = resources.map { getString(it) }

@@ -91,7 +91,7 @@ class LocalDesktopComposeAcceptanceTest {
                     capture(evidence, "01b-confirm-password", completed)
                     field("Confirm Master Password").performTextInput(MASTER_PASSWORD)
                     onNodeWithText("Confirm").performClick()
-                    awaitNode(hasText("How would you like to start?"))
+                    awaitNode(hasTestTag("desktop-setup"))
                     capture(evidence, "01c-quick-setup", completed)
                     onNodeWithTag("setup-local").performClick()
                     awaitNode(hasText("Title *") and hasSetTextAction())

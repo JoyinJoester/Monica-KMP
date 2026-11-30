@@ -1,0 +1,8 @@
+<resources>
+    <string name="desktop_setup_title">欢迎使用 Monica 桌面版</string>
+    <string name="desktop_setup_intro">打开本地密码库，或连接已有的库。</string>
+    <string name="desktop_setup_open">打开本地密码库</string>
+    <string name="desktop_setup_vaults">密码库</string>
+    <string name="desktop_setup_tools">桌面工具</string>
+    <string name="desktop_setup_import">导入或恢复</string>
+</resources>

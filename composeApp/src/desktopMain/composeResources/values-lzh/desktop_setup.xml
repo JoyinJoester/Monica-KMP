@@ -1,0 +1,8 @@
+<resources>
+    <string name="desktop_setup_title">歡迎用 Monica 案頭版</string>
+    <string name="desktop_setup_intro">可啟本機密庫，亦可連既有之庫。</string>
+    <string name="desktop_setup_open">啟本機密庫</string>
+    <string name="desktop_setup_vaults">密庫</string>
+    <string name="desktop_setup_tools">案頭工具</string>
+    <string name="desktop_setup_import">匯入或還原</string>
+</resources>

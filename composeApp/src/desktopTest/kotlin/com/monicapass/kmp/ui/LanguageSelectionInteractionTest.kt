@@ -9,12 +9,10 @@ import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.test.*
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.LayoutDirection
-import com.monicapass.kmp.App
 import com.monicapass.kmp.domain.VaultUiPreferences
-import com.monicapass.kmp.exchange.UnavailableExchangeFileGateway
 import com.monicapass.kmp.presentation.*
-import com.monicapass.kmp.sync.UnavailableRemoteTransportFactory
 import com.monicapass.kmp.ui.settings.LanguageSelectionDialog
+import com.monicapass.kmp.ui.settings.QuickSetupMigrationScreen
 import com.monicapass.kmp.vault.*
 import kotlinx.coroutines.runBlocking
 import monica_kmp.composeapp.generated.resources.*
@@ -69,7 +67,7 @@ class LanguageSelectionInteractionTest {
         }
     }
 
-    @Test fun actualQuickSetupChangesLanguageAndRendersPresetStepForEveryLocale() {
+    @Test fun mobileQuickSetupChangesLanguageAndRendersPresetStepForEveryLocale() {
         for (language in VaultLanguage.entries.filter { it != VaultLanguage.SYSTEM }) {
             val service=SecureVaultService(MemoryVaultStorage(),JvmVaultCrypto(defaultKdfIterations=10_000))
             runBlocking {
@@ -80,8 +78,15 @@ class LanguageSelectionInteractionTest {
             try {
                 runDesktopComposeUiTest(width=1180,height=800) {
                     var state:VaultAppState?=null
-                    setContent { App(service,UnavailableExchangeFileGateway,UnavailableRemoteTransportFactory,{1_000L},
-                        desktopWorkspaceEnabled=true,screenCaptureProtection={},onStateReady={state=it}) }
+                    setContent {
+                        val scope = rememberCoroutineScope()
+                        val app = remember { VaultAppState(service, scope, { 1_000L }) }
+                        SideEffect { state = app }
+                        LaunchedEffect(app) { app.initialize() }
+                        MonicaResourceProvider(app.language) { MaterialTheme {
+                            if (app.isUnlocked && app.isQuickSetupVisible) QuickSetupMigrationScreen(app)
+                        } }
+                    }
                     waitUntil(timeoutMillis=15_000){state?.isInitialized==true}
                     runOnIdle { state!!.unlock("Synthetic-Language-Only!") }
                     waitUntil(timeoutMillis=15_000){state?.isUnlocked==true && state?.isQuickSetupVisible==true && state?.isBusy==false}
