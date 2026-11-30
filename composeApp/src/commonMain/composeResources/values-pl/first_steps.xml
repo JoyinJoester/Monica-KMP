@@ -1,0 +1,8 @@
+<resources>
+    <string name="qs_choose_task">Od czego chcesz zacząć?</string>
+    <string name="qs_local_login">Zapisz dane logowania w lokalnym sejfie</string>
+    <string name="qs_open_kdbx">Otwórz plik KeePass</string>
+    <string name="qs_connect_bw">Połącz z Bitwarden lub Vaultwarden</string>
+    <string name="qs_open_mdbx">Otwórz sejf MDBX</string>
+    <string name="qs_fill_shortcut">Wybierz pole logowania w innej aplikacji i naciśnij %1$s, aby wybrać dane logowania.</string>
+</resources>

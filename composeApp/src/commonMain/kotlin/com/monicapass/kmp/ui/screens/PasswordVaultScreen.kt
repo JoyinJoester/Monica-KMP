@@ -82,6 +82,13 @@ fun PasswordVaultScreen(state: VaultAppState) {
         workspace?.requestLeave { startEditor(entryId) } ?: startEditor(entryId)
     }
 
+    androidx.compose.runtime.LaunchedEffect(state.newLocalLoginRequested, currentDestination) {
+        if (state.newLocalLoginRequested && state.isUnlocked && currentDestination == VaultDestination.PASSWORDS) {
+            state.consumeNewLocalLogin()
+            startEditor(null)
+        }
+    }
+
     fun closeEditor() {
         state.cancelPasswordAuthenticatorScan()
         editingEntryId = null

@@ -1,0 +1,8 @@
+<resources>
+    <string name="qs_choose_task">Par où commencer ?</string>
+    <string name="qs_local_login">Enregistrer un identifiant dans le coffre local</string>
+    <string name="qs_open_kdbx">Ouvrir un fichier KeePass</string>
+    <string name="qs_connect_bw">Connecter Bitwarden ou Vaultwarden</string>
+    <string name="qs_open_mdbx">Ouvrir un coffre MDBX</string>
+    <string name="qs_fill_shortcut">Dans une autre application, sélectionnez un champ de connexion, puis appuyez sur %1$s pour choisir un identifiant.</string>
+</resources>

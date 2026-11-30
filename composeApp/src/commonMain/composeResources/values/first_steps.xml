@@ -1,0 +1,8 @@
+<resources>
+    <string name="qs_choose_task">How would you like to start?</string>
+    <string name="qs_local_login">Save a login in the local vault</string>
+    <string name="qs_open_kdbx">Open a KeePass file</string>
+    <string name="qs_connect_bw">Connect Bitwarden or Vaultwarden</string>
+    <string name="qs_open_mdbx">Open an MDBX vault</string>
+    <string name="qs_fill_shortcut">Focus a login field in another app, then press %1$s to choose a login.</string>
+</resources>

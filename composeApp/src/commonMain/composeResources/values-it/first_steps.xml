@@ -1,0 +1,8 @@
+<resources>
+    <string name="qs_choose_task">Da dove vuoi iniziare?</string>
+    <string name="qs_local_login">Salva un accesso nella cassaforte locale</string>
+    <string name="qs_open_kdbx">Apri un file KeePass</string>
+    <string name="qs_connect_bw">Collega Bitwarden o Vaultwarden</string>
+    <string name="qs_open_mdbx">Apri una cassaforte MDBX</string>
+    <string name="qs_fill_shortcut">Seleziona un campo di accesso in un’altra app, poi premi %1$s per scegliere le credenziali.</string>
+</resources>

@@ -87,7 +87,7 @@ class LanguageSelectionInteractionTest {
                     waitUntil(timeoutMillis=15_000){state?.isUnlocked==true && state?.isQuickSetupVisible==true && state?.isBusy==false}
                     runOnIdle { state!!.updateLanguage(language) }
                     waitForIdle()
-                    val start=runBlocking { getString(Res.string.qs_start) }
+                    val start=runBlocking { getString(Res.string.kmp_ui_customize) }
                     onNodeWithText(start).assertIsDisplayed().performClick()
                     val title=runBlocking { getString(Res.string.qs_step_presets_title) }
                     onNodeWithText(title).assertIsDisplayed()

@@ -131,6 +131,8 @@ class DesktopGlobalFillController(
     private var popupFocus: WindowAdapter? = null
     private var uiUnlocked by mutableStateOf(false)
     private var shortcutLabel by mutableStateOf(GlobalFillShortcut.DEFAULT.canonicalLabel)
+    var registeredShortcut by mutableStateOf<String?>(null)
+        private set
     private var shortcutBusy by mutableStateOf(false)
     private var status by mutableStateOf(GlobalFillMessage.NONE)
     private var uncertaintyVisible by mutableStateOf(false)
@@ -152,7 +154,8 @@ class DesktopGlobalFillController(
                 }
                 onEdt {
                     if (!closed.get()) {
-                        shortcutLabel = result.shortcut?.canonicalLabel ?: GlobalFillShortcut.DEFAULT.canonicalLabel
+                        registeredShortcut = result.shortcut?.canonicalLabel
+                        shortcutLabel = registeredShortcut ?: GlobalFillShortcut.DEFAULT.canonicalLabel
                         status = shortcutStatus(result.status)
                         refreshTrayLabels()
                     }
@@ -493,7 +496,8 @@ class DesktopGlobalFillController(
                     val saved = if (result.status == GlobalHotkeyUpdateStatus.SUCCESS) withContext(Dispatchers.IO) { shortcutStore.write(shortcut) } else false
                     onEdt {
                         if (!closed.get()) {
-                            result.shortcut?.let { shortcutLabel = it.canonicalLabel }
+                            registeredShortcut = result.shortcut?.canonicalLabel
+                            registeredShortcut?.let { shortcutLabel = it }
                             status = if (result.status == GlobalHotkeyUpdateStatus.SUCCESS && !saved) GlobalFillMessage.SHORTCUT_SAVE_FAILED else shortcutStatus(result.status)
                             refreshTrayLabels()
                         }

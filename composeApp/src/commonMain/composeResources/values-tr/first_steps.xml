@@ -1,0 +1,8 @@
+<resources>
+    <string name="qs_choose_task">Nereden başlamak istersiniz?</string>
+    <string name="qs_local_login">Oturum açma bilgilerini yerel kasaya kaydet</string>
+    <string name="qs_open_kdbx">KeePass dosyası aç</string>
+    <string name="qs_connect_bw">Bitwarden veya Vaultwarden bağlantısı kur</string>
+    <string name="qs_open_mdbx">MDBX kasası aç</string>
+    <string name="qs_fill_shortcut">Başka bir uygulamada oturum açma alanını seçin, ardından bir kayıt seçmek için %1$s tuşlarına basın.</string>
+</resources>

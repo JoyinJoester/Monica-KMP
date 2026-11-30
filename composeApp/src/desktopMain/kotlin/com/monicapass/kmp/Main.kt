@@ -200,7 +200,8 @@ private fun runDesktopApplication(launchRequest: DesktopLaunchRequest, preferenc
         }
         DisposableEffect(helloAuthenticator) { onDispose { (helloAuthenticator as? AutoCloseable)?.close() } }
         androidx.compose.runtime.CompositionLocalProvider(com.monicapass.kmp.ui.desktop.LocalDesktopToolOwner provides window,
-            com.monicapass.kmp.platform.LocalLoginBridge provides loginBridge) {
+            com.monicapass.kmp.platform.LocalLoginBridge provides loginBridge,
+            com.monicapass.kmp.ui.settings.LocalRegisteredFillShortcut provides fillController.registeredShortcut) {
         App(
             vaultService,
             fileGateway,

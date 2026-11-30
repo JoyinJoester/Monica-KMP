@@ -17,6 +17,7 @@ import com.monicapass.kmp.vault.VaultRecoveryReview
 import kotlinx.coroutines.*
 
 enum class ProviderPage { CONNECTIONS, KEEPASS, WEBDAV, BITWARDEN }
+enum class NewConnection { KEEPASS, BITWARDEN }
 enum class ProviderProblem { FAILED, AUTHENTICATION, CONFLICT, UNCERTAIN, READ_ONLY, CERTIFICATE, UNSUPPORTED, LOCAL_SAVE }
 
 private data class KeePassSteamReview(val detail: NativeKeePassEntryDetail, val revision: String,
@@ -715,7 +716,22 @@ class ProviderWorkspaceState(
     }
 
     fun show() { if (unlocked && available) visible = true }
+    val canStartConnection get() = unlocked && foreground && vault.isUnlocked && !busy
+    fun supports(connection: NewConnection) = when (connection) {
+        NewConnection.KEEPASS -> local.available
+        NewConnection.BITWARDEN -> bitwarden.available
+    }
+    var newConnection by mutableStateOf<NewConnection?>(null)
+        private set
+    fun consumeNewConnection() { newConnection = null }
+    fun startConnection(connection: NewConnection) {
+        if (!canStartConnection || !supports(connection)) return
+        home()
+        newConnection = connection
+        show()
+    }
     fun hide() {
+        consumeNewConnection()
         cloud.hide()
         if (protectedSteamReadPending) cancelProtectedOperation()
         if (!busy || job?.isActive != true && nativeSteamWriteOwner?.job?.isActive != true) { closeKeePassComparison(); closeSteamCopy(); clearMaintenance(); clearSearch(); stopBitwardenPageRefresh(); cancelProtectedOperation(); visible = false }
@@ -791,6 +807,7 @@ class ProviderWorkspaceState(
     }
 
     private fun resetViews() {
+        consumeNewConnection()
         passwordSourceRequest = null;
         stopOutboxRetry(); outbox.lock()
         closeKeePassComparison()

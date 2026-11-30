@@ -52,6 +52,14 @@ fun ProviderWorkspaceScreen(app: VaultAppState, modifier: Modifier = Modifier) {
     }
     val workspace = LocalDesktopWorkspace.current
     var connectionDialog by remember { mutableStateOf<ConnectionDialog?>(null) }
+    LaunchedEffect(state.newConnection) {
+        val requested = state.newConnection ?: return@LaunchedEffect
+        state.consumeNewConnection()
+        if (state.canStartConnection) connectionDialog = ConnectionDialog(when (requested) {
+            com.monicapass.kmp.presentation.NewConnection.KEEPASS -> "local-open"
+            com.monicapass.kmp.presentation.NewConnection.BITWARDEN -> "bitwarden"
+        })
+    }
     LaunchedEffect(state.passwordSourceRequest) {
         state.passwordSourceRequest?.takeIf { it.kind == ProviderSearchKind.KEEPASS }?.let { tile ->
             state.consumePasswordSource()

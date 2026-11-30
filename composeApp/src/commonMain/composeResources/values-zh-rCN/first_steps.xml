@@ -1,0 +1,8 @@
+<resources>
+    <string name="qs_choose_task">你想从哪里开始？</string>
+    <string name="qs_local_login">在本地库保存登录信息</string>
+    <string name="qs_open_kdbx">打开 KeePass 文件</string>
+    <string name="qs_connect_bw">连接 Bitwarden 或 Vaultwarden</string>
+    <string name="qs_open_mdbx">打开 MDBX 密码库</string>
+    <string name="qs_fill_shortcut">在其他应用中选中登录输入框，然后按 %1$s 选择要填充的登录信息。</string>
+</resources>

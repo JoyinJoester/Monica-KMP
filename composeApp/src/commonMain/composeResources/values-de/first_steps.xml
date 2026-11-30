@@ -1,0 +1,8 @@
+<resources>
+    <string name="qs_choose_task">Womit möchtest du beginnen?</string>
+    <string name="qs_local_login">Einen Login im lokalen Tresor speichern</string>
+    <string name="qs_open_kdbx">Eine KeePass-Datei öffnen</string>
+    <string name="qs_connect_bw">Bitwarden oder Vaultwarden verbinden</string>
+    <string name="qs_open_mdbx">Einen MDBX-Tresor öffnen</string>
+    <string name="qs_fill_shortcut">Wähle in einer anderen App ein Anmeldefeld aus und drücke dann %1$s, um einen Login auszuwählen.</string>
+</resources>

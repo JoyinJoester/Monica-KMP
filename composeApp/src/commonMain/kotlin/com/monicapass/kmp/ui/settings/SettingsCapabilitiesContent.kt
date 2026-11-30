@@ -50,11 +50,7 @@ internal fun SettingsCapabilitiesContent(state: VaultAppState, onSecurity: () ->
         detail = stringResource(if (state.appDiscoveryAvailable) Res.string.local_settings_app_discovery_available else Res.string.local_settings_capability_unavailable),
         available = state.appDiscoveryAvailable,
     )
-    CapabilitySettingsRow(
-        title = stringResource(Res.string.autofill),
-        detail = stringResource(if (state.browserBridgeCapability.available) Res.string.local_settings_bridge_available else Res.string.local_settings_autofill_summary),
-        available = state.browserBridgeCapability.available,
-    )
+    PlatformAutofillSettings(state.browserBridgeCapability.available)
 }
 
 @Composable

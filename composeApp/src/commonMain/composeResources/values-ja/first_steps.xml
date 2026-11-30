@@ -1,0 +1,8 @@
+<resources>
+    <string name="qs_choose_task">何から始めますか？</string>
+    <string name="qs_local_login">ローカル保管庫にログイン情報を保存</string>
+    <string name="qs_open_kdbx">KeePass ファイルを開く</string>
+    <string name="qs_connect_bw">Bitwarden または Vaultwarden に接続</string>
+    <string name="qs_open_mdbx">MDBX 保管庫を開く</string>
+    <string name="qs_fill_shortcut">別のアプリでログイン欄を選び、%1$s を押して入力するログイン情報を選択します。</string>
+</resources>

@@ -1,0 +1,8 @@
+<resources>
+    <string name="qs_choose_task">欲從何始？</string>
+    <string name="qs_local_login">存登入資料於本機庫</string>
+    <string name="qs_open_kdbx">開 KeePass 檔</string>
+    <string name="qs_connect_bw">連 Bitwarden 或 Vaultwarden</string>
+    <string name="qs_open_mdbx">開 MDBX 密碼庫</string>
+    <string name="qs_fill_shortcut">先選他程式之登入欄，再按 %1$s 擇所填資料。</string>
+</resources>

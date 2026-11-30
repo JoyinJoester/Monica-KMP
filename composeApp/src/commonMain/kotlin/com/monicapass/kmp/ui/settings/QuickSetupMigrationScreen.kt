@@ -23,6 +23,9 @@ import com.monicapass.kmp.domain.UiCustomizationPreferences
 import com.monicapass.kmp.exchange.PortableImportMode
 import com.monicapass.kmp.presentation.VaultAppState
 import com.monicapass.kmp.presentation.VaultDestination
+import com.monicapass.kmp.presentation.NewConnection
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.platform.testTag
 import com.monicapass.kmp.ui.icons.MonicaIcons
 import com.monicapass.kmp.ui.platform.PlatformBackHandler
 import com.monicapass.kmp.ui.secondary.AuthenticatorExpandableContent
@@ -48,7 +51,7 @@ private enum class LocalSetupPreset(val label:StringResource,val description:Str
     MINIMAL(Res.string.qs_preset_minimal,Res.string.qs_preset_minimal_desc,listOf(VaultDestination.PASSWORDS,VaultDestination.GENERATOR)),
 }
 
-/** Seven original steps and transition timings; remote-provider choices are outside local scope. */
+/** First-run actions share the same editor, connections and preferences as the main application. */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun QuickSetupMigrationScreen(state:VaultAppState,onFinish:()->Unit={}) {
@@ -65,7 +68,15 @@ fun QuickSetupMigrationScreen(state:VaultAppState,onFinish:()->Unit={}) {
     val pending=LocalSetupPreset.entries.firstOrNull{it.name==pendingName}
     val scope=rememberCoroutineScope()
     val holder=rememberSaveableStateHolder()
-    fun finish(){if(saving)return;saving=true;scope.launch{try{if(state.finishQuickSetup())onFinish()}finally{saving=false}}}
+    fun finishWith(action: () -> Unit) {
+        if (saving || !state.isUnlocked || !state.isQuickSetupVisible) return
+        saving = true
+        scope.launch {
+            try { if (state.finishQuickSetup()) { action(); onFinish() } }
+            finally { saving = false }
+        }
+    }
+    fun finish() = finishWith {}
     fun next(){if(saving||dragging)return
         if(step==SetupStep.READY)finish()
         else if(step==SetupStep.PRESET&&pending!=null){saving=true;scope.launch{try{
@@ -87,7 +98,7 @@ fun QuickSetupMigrationScreen(state:VaultAppState,onFinish:()->Unit={}) {
         LinearProgressIndicator(progress={(stepIndex+1f)/7},modifier=Modifier.fillMaxWidth().height(4.dp))
     }},bottomBar={Surface(tonalElevation=3.dp){Row(Modifier.fillMaxWidth().navigationBarsPadding().padding(12.dp),horizontalArrangement=Arrangement.spacedBy(12.dp),verticalAlignment=Alignment.CenterVertically){
         if(stepIndex>0)OutlinedButton(onClick={stepIndex--},enabled=!saving&&!dragging){Text(stringResource(Res.string.back))}
-        Button(onClick=::next,enabled=!saving&&!dragging,modifier=Modifier.weight(1f)){if(saving)CircularProgressIndicator(Modifier.size(20.dp),strokeWidth=2.dp)else Text(stringResource(when{step==SetupStep.WELCOME->Res.string.qs_start;step==SetupStep.PRESET&&pending!=null->Res.string.qs_use_preset;step==SetupStep.READY->Res.string.qs_enter_monica;else->Res.string.qs_next}))}
+        Button(onClick=::next,enabled=!saving&&!dragging,modifier=Modifier.weight(1f)){if(saving)CircularProgressIndicator(Modifier.size(20.dp),strokeWidth=2.dp)else Text(stringResource(when{step==SetupStep.WELCOME->Res.string.kmp_ui_customize;step==SetupStep.PRESET&&pending!=null->Res.string.qs_use_preset;step==SetupStep.READY->Res.string.qs_enter_monica;else->Res.string.qs_next}))}
     }}}){padding->
         AnimatedContent(targetState=step,label="quick_setup_step",modifier=Modifier.fillMaxSize().padding(padding),transitionSpec={
             if(state.reduceAnimations)EnterTransition.None togetherWith ExitTransition.None else {
@@ -101,11 +112,30 @@ fun QuickSetupMigrationScreen(state:VaultAppState,onFinish:()->Unit={}) {
                 if(target!=SetupStep.WELCOME){Text(stringResource(target.title),style=MaterialTheme.typography.headlineLarge,fontWeight=FontWeight.Bold);Text(stringResource(target.subtitle),style=MaterialTheme.typography.bodyLarge,color=MaterialTheme.colorScheme.onSurfaceVariant)}
                 when(target){
                     SetupStep.WELCOME->{
-                        Surface(shape=RoundedCornerShape(32.dp),color=MaterialTheme.colorScheme.primaryContainer){Column(Modifier.fillMaxWidth().padding(24.dp),verticalArrangement=Arrangement.spacedBy(12.dp)){
-                            Icon(MonicaIcons.Field.security,null,Modifier.size(40.dp));Text(stringResource(Res.string.app_label),style=MaterialTheme.typography.displayMedium,fontWeight=FontWeight.Bold);Text(stringResource(Res.string.qs_welcome_heading),style=MaterialTheme.typography.headlineSmall)}}
-                        Text(stringResource(Res.string.qs_welcome_description),style=MaterialTheme.typography.bodyLarge)
+                        Text(stringResource(Res.string.qs_choose_task), style = MaterialTheme.typography.headlineLarge, fontWeight = FontWeight.Bold)
+                        Text(stringResource(Res.string.providers_cache_note), style = MaterialTheme.typography.bodyMedium)
+                        Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                            SetupRoute(Res.string.qs_local_login, MonicaIcons.Field.key, "local", !saving) {
+                                finishWith(state::requestNewLocalLogin)
+                            }
+                            for (connection in NewConnection.entries) if (state.providers.supports(connection)) {
+                                val keepass = connection == NewConnection.KEEPASS
+                                SetupRoute(if (keepass) Res.string.qs_open_kdbx else Res.string.qs_connect_bw,
+                                    if (keepass) MonicaIcons.Action.folder else MonicaIcons.Action.login,
+                                    connection.name, !saving && state.providers.canStartConnection) {
+                                    finishWith { state.providers.startConnection(connection) }
+                                }
+                            }
+                            if (state.providers.mdbx.available) SetupRoute(Res.string.qs_open_mdbx, MonicaIcons.Action.folder,
+                                "mdbx", !saving && state.providers.canStartConnection) {
+                                finishWith { state.providers.show(); state.providers.mdbx.show() }
+                            }
+                            SetupRoute(Res.string.qs_open_autofill_settings, MonicaIcons.Navigation.settings, "autofill", !saving) {
+                                finishWith { state.openSettingsPage(SettingsPage.AUTOFILL.name) }
+                            }
+                        }
+                        if (state.operationError != null) Text(stringResource(Res.string.qs_save_failed), color = MaterialTheme.colorScheme.error)
                         SetupAction(stringResource(Res.string.qs_language_selection),languageDisplayName(state.language),stringResource(Res.string.qs_change)){showLanguage=true}
-                        listOf(Res.string.qs_step_presets_title,Res.string.qs_step_protect_title,Res.string.qs_step_data_import_title).forEach{label->Row(Modifier.padding(12.dp),horizontalArrangement=Arrangement.spacedBy(16.dp)){Icon(MonicaIcons.Action.check,null);Text(stringResource(label),style=MaterialTheme.typography.titleMedium)}}
                     }
                     SetupStep.PRESET->{
                         SettingsSectionCard(stringResource(Res.string.qs_bottom_preview)){SetupDockPreview(pending?.pages?:state.visibleDestinations)}
@@ -154,6 +184,19 @@ fun QuickSetupMigrationScreen(state:VaultAppState,onFinish:()->Unit={}) {
                     PasswordAction.EXPORT_ANDROID_V1 -> state.exportAndroidBackup(password, enhanced = false)
                 }
             })
+    }
+}
+
+@Composable
+private fun SetupRoute(label: StringResource, icon: ImageVector, tag: String, enabled: Boolean, onClick: () -> Unit) {
+    Surface(onClick = onClick, enabled = enabled, modifier = Modifier.fillMaxWidth().testTag("setup-$tag"),
+        shape = RoundedCornerShape(16.dp), color = MaterialTheme.colorScheme.surfaceContainer) {
+        Row(Modifier.heightIn(min = 56.dp).padding(horizontal = 16.dp, vertical = 12.dp),
+            verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+            Icon(icon, null)
+            Text(stringResource(label), Modifier.weight(1f), style = MaterialTheme.typography.titleMedium)
+            Icon(MonicaIcons.Navigation.forward, null)
+        }
     }
 }
 

@@ -1,0 +1,8 @@
+<resources>
+    <string name="qs_choose_task">كيف تريد أن تبدأ؟</string>
+    <string name="qs_local_login">حفظ بيانات دخول في الخزنة المحلية</string>
+    <string name="qs_open_kdbx">فتح ملف KeePass</string>
+    <string name="qs_connect_bw">الاتصال بخدمة Bitwarden أو Vaultwarden</string>
+    <string name="qs_open_mdbx">فتح خزنة MDBX</string>
+    <string name="qs_fill_shortcut">حدّد حقل تسجيل الدخول في تطبيق آخر، ثم اضغط على %1$s لاختيار بيانات الدخول.</string>
+</resources>

@@ -1,0 +1,8 @@
+<resources>
+    <string name="qs_choose_task">Ingin mulai dari mana?</string>
+    <string name="qs_local_login">Simpan login di brankas lokal</string>
+    <string name="qs_open_kdbx">Buka berkas KeePass</string>
+    <string name="qs_connect_bw">Hubungkan Bitwarden atau Vaultwarden</string>
+    <string name="qs_open_mdbx">Buka brankas MDBX</string>
+    <string name="qs_fill_shortcut">Pilih kolom login di aplikasi lain, lalu tekan %1$s untuk memilih login.</string>
+</resources>

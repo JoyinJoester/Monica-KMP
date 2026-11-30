@@ -2683,6 +2683,7 @@ class VaultAppState(
     var desktopSessionInvalidation: (() -> Unit)? = null
 
     fun lock() {
+        newLocalLoginRequested = false
         requestedPasswordDetailId = null
         providers.lock()
         biometricRequestVersion++
@@ -2878,6 +2879,14 @@ class VaultAppState(
 
     var requestedPasswordDetailId by mutableStateOf<String?>(null)
         private set
+    var newLocalLoginRequested by mutableStateOf(false)
+        private set
+    fun requestNewLocalLogin() {
+        if (!isUnlocked) return
+        selectDestination(VaultDestination.PASSWORDS)
+        newLocalLoginRequested = true
+    }
+    fun consumeNewLocalLogin() { newLocalLoginRequested = false }
     fun openLocalSearchResult(entryId: String) {
         if (!isUnlocked || entries.none { it.id == entryId && com.monicapass.kmp.providers.searchableLocalEntry(it) }) return
         selectDestination(VaultDestination.PASSWORDS)

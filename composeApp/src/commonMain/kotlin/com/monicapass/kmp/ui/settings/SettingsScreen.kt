@@ -247,7 +247,8 @@ fun SettingsScreen(
                     }
                 }
 
-                if (page in setOf(SettingsPage.PERMISSIONS, SettingsPage.AUTOFILL)) {
+                if (page == SettingsPage.AUTOFILL) PlatformAutofillSettings(state.browserBridgeCapability.available)
+                if (page == SettingsPage.PERMISSIONS) {
                     SettingsCapabilitiesContent(state, onSecurity = { navigateToSettingsPage(SettingsPage.SECURITY) })
                 }
                 if (page == SettingsPage.PASSKEY) {

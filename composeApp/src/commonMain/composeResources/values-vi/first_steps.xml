@@ -1,0 +1,8 @@
+<resources>
+    <string name="qs_choose_task">Bạn muốn bắt đầu từ đâu?</string>
+    <string name="qs_local_login">Lưu thông tin đăng nhập vào kho cục bộ</string>
+    <string name="qs_open_kdbx">Mở tệp KeePass</string>
+    <string name="qs_connect_bw">Kết nối Bitwarden hoặc Vaultwarden</string>
+    <string name="qs_open_mdbx">Mở kho MDBX</string>
+    <string name="qs_fill_shortcut">Chọn một ô đăng nhập trong ứng dụng khác, rồi nhấn %1$s để chọn thông tin đăng nhập.</string>
+</resources>

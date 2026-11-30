@@ -1,0 +1,8 @@
+<resources>
+    <string name="qs_choose_task">С чего начать?</string>
+    <string name="qs_local_login">Сохранить данные для входа в локальном хранилище</string>
+    <string name="qs_open_kdbx">Открыть файл KeePass</string>
+    <string name="qs_connect_bw">Подключить Bitwarden или Vaultwarden</string>
+    <string name="qs_open_mdbx">Открыть хранилище MDBX</string>
+    <string name="qs_fill_shortcut">Выберите поле входа в другом приложении и нажмите %1$s, чтобы выбрать данные для входа.</string>
+</resources>

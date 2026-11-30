@@ -1,0 +1,8 @@
+<resources>
+    <string name="qs_choose_task">Por onde você quer começar?</string>
+    <string name="qs_local_login">Salvar um login no cofre local</string>
+    <string name="qs_open_kdbx">Abrir um arquivo KeePass</string>
+    <string name="qs_connect_bw">Conectar ao Bitwarden ou Vaultwarden</string>
+    <string name="qs_open_mdbx">Abrir um cofre MDBX</string>
+    <string name="qs_fill_shortcut">Selecione um campo de login em outro aplicativo e pressione %1$s para escolher um login.</string>
+</resources>

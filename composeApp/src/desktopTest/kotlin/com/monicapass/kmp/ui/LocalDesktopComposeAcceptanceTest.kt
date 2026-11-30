@@ -19,6 +19,7 @@ import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onNodeWithTag
+import androidx.compose.ui.test.isRoot
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
@@ -90,16 +91,12 @@ class LocalDesktopComposeAcceptanceTest {
                     capture(evidence, "01b-confirm-password", completed)
                     field("Confirm Master Password").performTextInput(MASTER_PASSWORD)
                     onNodeWithText("Confirm").performClick()
-                    awaitNode(hasText("Monica has a lot of settings. Want a quick setup walkthrough?"))
+                    awaitNode(hasText("How would you like to start?"))
                     capture(evidence, "01c-quick-setup", completed)
-                    onNodeWithText("Skip").performClick()
-                    awaitNode(hasContentDescription("Add Password"))
+                    onNodeWithTag("setup-local").performClick()
+                    awaitNode(hasText("Title *") and hasSetTextAction())
                     assertTrue(runBlocking { service.getUiPreferences().quickSetupCompleted })
                     assertTrue(vaultFile.isFile)
-                    capture(evidence, "02-empty-vault", completed)
-
-                    onNodeWithContentDescription("Add Password").performClick()
-                    awaitNode(hasText("Title *") and hasSetTextAction())
                     field("Title *").performTextInput(TITLE)
                     field("Username").performScrollTo().performTextInput(USERNAME)
                     field("Password").performScrollTo().performTextInput(ENTRY_PASSWORD)
@@ -154,10 +151,10 @@ class LocalDesktopComposeAcceptanceTest {
                     onNodeWithContentDescription("Add Note").assertIsDisplayed()
                     capture(evidence, "08-notes", completed)
                     onNodeWithContentDescription("Add Note").performClick()
-                    awaitNode(hasText("New Note"))
-                    onNodeWithContentDescription("Back").assertIsDisplayed()
+                    awaitNode(hasTestTag("note_editor_source"))
+                    onNodeWithContentDescription("Back to notes").assertIsDisplayed()
                     capture(evidence, "09-note-editor", completed)
-                    onNodeWithContentDescription("Back").performClick()
+                    onNodeWithContentDescription("Back to notes").performClick()
                     awaitNode(hasText("No notes yet"))
 
                     navigationTab("Passwords").performClick()
@@ -195,7 +192,7 @@ class LocalDesktopComposeAcceptanceTest {
                 """
                 Result: $outcome
                 Host: official Compose Desktop UI test, 1180 x 800 pixels
-                Input: Compose semantic actions; two-step master setup, explicit Quick Setup Skip, Back buttons, no OS Escape assertion
+                Input: Compose semantic actions; two-step master setup, direct local-login shortcut, Back buttons, no OS Escape assertion
                 Checks: create/read/update, cancelled edit preserves saved title, cold encrypted storage, Quick Setup completion persists, lock/wrong-password/ciphertext preservation/reopen
                 Images: captureToImage raster output, NOT native Windows or CUA screenshots
                 Storage: independent temporary JvmFileVaultStorage; synthetic credentials only
@@ -219,13 +216,17 @@ class LocalDesktopComposeAcceptanceTest {
 
     private fun ComposeUiTest.field(label: String) = onNode(hasSetTextAction() and hasText(label))
 
-    private fun ComposeUiTest.navigationTab(label: String) = onNode(
-        hasText(label) and SemanticsMatcher.expectValue(SemanticsProperties.Role, Role.Tab),
-    )
+    private fun ComposeUiTest.navigationTab(label: String) = onNodeWithTag(when (label) {
+        "Settings" -> "dock_settings"
+        "Notes" -> "dock_icon_NOTES"
+        "Passwords" -> "dock_icon_PASSWORDS"
+        else -> error("Unsupported test destination: $label")
+    }, useUnmergedTree = true)
 
     private fun ComposeUiTest.capture(directory: File, name: String, completed: MutableList<String>) {
         waitForIdle()
-        val root = onRoot()
+        val roots = onAllNodes(isRoot())
+        val root = roots[0]
         val bitmap = root.captureToImage()
         assertEquals(1180, bitmap.width)
         assertEquals(800, bitmap.height)
@@ -236,7 +237,7 @@ class LocalDesktopComposeAcceptanceTest {
         raster.setRGB(0, 0, bitmap.width, bitmap.height, pixels, 0, bitmap.width)
         check(ImageIO.write(raster, "png", File(directory, "windows-compose-$name.png")))
         File(directory, "windows-compose-$name-semantics.txt").writeText(root.printToString())
-        File(directory, "windows-compose-$name-unmerged-semantics.txt").writeText(onRoot(useUnmergedTree = true).printToString())
+        File(directory, "windows-compose-$name-unmerged-semantics.txt").writeText(onAllNodes(isRoot(), useUnmergedTree = true)[0].printToString())
         completed += name
     }
 

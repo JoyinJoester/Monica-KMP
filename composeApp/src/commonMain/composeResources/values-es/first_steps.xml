@@ -1,0 +1,8 @@
+<resources>
+    <string name="qs_choose_task">¿Cómo quieres empezar?</string>
+    <string name="qs_local_login">Guardar un inicio de sesión en la bóveda local</string>
+    <string name="qs_open_kdbx">Abrir un archivo KeePass</string>
+    <string name="qs_connect_bw">Conectar Bitwarden o Vaultwarden</string>
+    <string name="qs_open_mdbx">Abrir una bóveda MDBX</string>
+    <string name="qs_fill_shortcut">Selecciona un campo de acceso en otra aplicación y pulsa %1$s para elegir un inicio de sesión.</string>
+</resources>
