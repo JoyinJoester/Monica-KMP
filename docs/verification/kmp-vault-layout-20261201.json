@@ -1,0 +1,235 @@
+{
+  "baseCommit": "6f107bc02e1d0ec0d016d1c65a8df72b3809a4ac",
+  "sourceSha256": {
+    "composeApp/src/commonMain/kotlin/com/monicapass/kmp/ui/desktop/WorkspaceStatusBar.kt": "53a364430f24c23b198d08a52368a8ed554ca988d3afd6bc8bc2f427c483f6e5",
+    "composeApp/src/commonMain/kotlin/com/monicapass/kmp/ui/password/PasswordFilterMenu.kt": "c38430bbcf4ccab65c3bead0cf69ecc2a563bbd5ffa9affbc40a91bf8b8dc9c8",
+    "composeApp/src/commonMain/kotlin/com/monicapass/kmp/ui/password/PasswordListPane.kt": "6dc8047337cc42eda9027ce3fc3af07a5a13e3491294006a4dcb29c4a244abf4",
+    "composeApp/src/commonMain/kotlin/com/monicapass/kmp/ui/secondary/VaultV2Screen.kt": "8e6ab2547c3894e9718b1bb41064b9166e4b2fb07c7ccf034ed58d0e0d0153bb",
+    "composeApp/src/desktopTest/kotlin/com/monicapass/kmp/ui/desktop/UnifiedVaultInteractionTest.kt": "a58ab6c68a74c4befbb541878d5d15b2dfa8f9973656fb01d58d7ccda72fbc41",
+    "composeApp/src/desktopTest/kotlin/com/monicapass/kmp/ui/desktop/WorkspaceStatusInteractionTest.kt": "5f9f2b3a2cc7b0b6e6caa1b2b876c0d28cbc5f9f7c6353b17f0e4c71a2956930",
+    "composeApp/src/commonMain/kotlin/com/monicapass/kmp/ui/components/ExpressiveFilterChip.kt": "c7b9efe499404ccc83d344a422bcfef073f187f38181568b8e1f77eaa79caf6a",
+    "composeApp/src/commonMain/kotlin/com/monicapass/kmp/ui/secondary/VaultFilterMenu.kt": "985b78311555760b002d0e02e35c3b001a579c7f200cc4f2a7466b0057b1efab"
+  },
+  "validation": {
+    "exitCode": 0,
+    "seconds": 1178.54
+  },
+  "suites": [
+    {
+      "name": "com.monicapass.kmp.presentation.PasswordFilterOptionsTest",
+      "tests": "3",
+      "failures": "0",
+      "errors": "0",
+      "skipped": "0",
+      "time": "0.333"
+    },
+    {
+      "name": "com.monicapass.kmp.providers.PasswordFilterProviderTest",
+      "tests": "5",
+      "failures": "0",
+      "errors": "0",
+      "skipped": "0",
+      "time": "10.954"
+    },
+    {
+      "name": "com.monicapass.kmp.ui.desktop.PasswordFilterMenuInteractionTest",
+      "tests": "6",
+      "failures": "0",
+      "errors": "0",
+      "skipped": "0",
+      "time": "9.599"
+    },
+    {
+      "name": "com.monicapass.kmp.ui.desktop.PasswordFilterNativeInteractionTest",
+      "tests": "1",
+      "failures": "0",
+      "errors": "0",
+      "skipped": "0",
+      "time": "14.546"
+    },
+    {
+      "name": "com.monicapass.kmp.ui.desktop.UnifiedVaultInteractionTest",
+      "tests": "8",
+      "failures": "0",
+      "errors": "0",
+      "skipped": "0",
+      "time": "8.908"
+    },
+    {
+      "name": "com.monicapass.kmp.ui.desktop.WorkspaceStatusInteractionTest",
+      "tests": "13",
+      "failures": "0",
+      "errors": "0",
+      "skipped": "0",
+      "time": "13.926"
+    }
+  ],
+  "jarParity": {
+    "sourceFiles": 8,
+    "unchanged": true,
+    "testedJar": "D:\\MonicaEvidence\\20261129-kmp-user-experience\\review\\composeApp\\build\\libs\\composeApp-desktop.jar",
+    "packagedJar": "D:\\MonicaEvidence\\20261201-kmp-vault-layout\\distribution\\main\\app\\Monica KMP\\app\\composeApp-desktop-3037a9e4d83a6689c6b9d06b915b64f2.jar",
+    "sha256": "10dc057a7e85ce6742b12715f3f2045cd1141697cfbb2be7ae4cbc17b28e31de",
+    "parity": true
+  },
+  "resources": {
+    "keys": [
+      "autofill_blacklist_dialog_done",
+      "category_selection_menu_databases",
+      "category_selection_menu_folders",
+      "category_selection_menu_local_database",
+      "category_selection_menu_quick_filters",
+      "collapse",
+      "common_account_template_type",
+      "edit",
+      "expand",
+      "filter_all",
+      "kmp_ui_all_categories",
+      "local_clear_filters",
+      "new_category",
+      "password_list_quick_filter_favorite",
+      "password_list_quick_filter_uncategorized"
+    ],
+    "locales": [
+      {
+        "locale": "values",
+        "missing": [],
+        "missingAfterLanguageInheritance": []
+      },
+      {
+        "locale": "values-ar",
+        "missing": [],
+        "missingAfterLanguageInheritance": []
+      },
+      {
+        "locale": "values-de",
+        "missing": [],
+        "missingAfterLanguageInheritance": []
+      },
+      {
+        "locale": "values-es",
+        "missing": [],
+        "missingAfterLanguageInheritance": []
+      },
+      {
+        "locale": "values-fr",
+        "missing": [],
+        "missingAfterLanguageInheritance": []
+      },
+      {
+        "locale": "values-id",
+        "missing": [],
+        "missingAfterLanguageInheritance": []
+      },
+      {
+        "locale": "values-it",
+        "missing": [],
+        "missingAfterLanguageInheritance": []
+      },
+      {
+        "locale": "values-ja",
+        "missing": [],
+        "missingAfterLanguageInheritance": []
+      },
+      {
+        "locale": "values-ko",
+        "missing": [],
+        "missingAfterLanguageInheritance": []
+      },
+      {
+        "locale": "values-lzh",
+        "missing": [],
+        "missingAfterLanguageInheritance": []
+      },
+      {
+        "locale": "values-pl",
+        "missing": [],
+        "missingAfterLanguageInheritance": []
+      },
+      {
+        "locale": "values-pt",
+        "missing": [],
+        "missingAfterLanguageInheritance": []
+      },
+      {
+        "locale": "values-pt-rBR",
+        "missing": [],
+        "missingAfterLanguageInheritance": []
+      },
+      {
+        "locale": "values-ru",
+        "missing": [],
+        "missingAfterLanguageInheritance": []
+      },
+      {
+        "locale": "values-tr",
+        "missing": [],
+        "missingAfterLanguageInheritance": []
+      },
+      {
+        "locale": "values-vi",
+        "missing": [],
+        "missingAfterLanguageInheritance": []
+      },
+      {
+        "locale": "values-zh",
+        "missing": [],
+        "missingAfterLanguageInheritance": []
+      },
+      {
+        "locale": "values-zh-rCN",
+        "missing": [
+          "autofill_blacklist_dialog_done",
+          "category_selection_menu_databases",
+          "category_selection_menu_folders",
+          "category_selection_menu_local_database",
+          "category_selection_menu_quick_filters",
+          "collapse",
+          "common_account_template_type",
+          "edit",
+          "expand",
+          "filter_all",
+          "kmp_ui_all_categories",
+          "local_clear_filters",
+          "new_category",
+          "password_list_quick_filter_favorite",
+          "password_list_quick_filter_uncategorized"
+        ],
+        "missingAfterLanguageInheritance": [],
+        "inheritedFrom": "values-zh"
+      },
+      {
+        "locale": "values-zh-rHK",
+        "missing": [],
+        "missingAfterLanguageInheritance": []
+      },
+      {
+        "locale": "values-zh-rTW",
+        "missing": [],
+        "missingAfterLanguageInheritance": []
+      }
+    ],
+    "passed": true
+  },
+  "firstAttempt": {
+    "result": {
+      "exitCode": 1,
+      "seconds": 578.434
+    },
+    "reason": "Test waitUntil positional timeout argument; desktop production compiled successfully. Only two test call sites corrected."
+  },
+  "visualChecks": [
+    "compact Chinese 390dp",
+    "compact English 390dp fontScale 1.5",
+    "wide Chinese 1180dp",
+    "aggregate filter normal English and large Chinese",
+    "password filter and shortcuts light theme",
+    "long-path compact status fontScale 1.5"
+  ],
+  "limitations": [
+    "Synthetic local data only",
+    "Android compile only, no device UI validation",
+    "No user database or real cloud operation",
+    "No APK delivery, tag or release"
+  ]
+}

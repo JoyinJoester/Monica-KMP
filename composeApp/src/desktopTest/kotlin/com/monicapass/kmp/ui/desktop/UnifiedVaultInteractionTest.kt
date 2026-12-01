@@ -88,6 +88,85 @@ class UnifiedVaultInteractionTest {
         assertFalse(app.returnToUnifiedVault)
     }
 
+    @Test fun compactHierarchyMatchesAndroidAndKeepsThreeCapsuleActions() = withUi(width = 390) { app, size ->
+        runOnIdle { app.selectDestination(VaultDestination.VAULT_V2); app.updateLanguage(VaultLanguage.CHINESE) }
+        waitForIdle()
+        val toolbar = onNodeWithTag("vault-toolbar").getUnclippedBoundsInRoot()
+        val path = onNodeWithTag("workspace-status-compact").getUnclippedBoundsInRoot()
+        val quick = onNodeWithTag("vault-quick-shortcuts").getUnclippedBoundsInRoot()
+        val folders = onNodeWithTag("vault-folder-shortcuts").getUnclippedBoundsInRoot()
+        val list = onNodeWithTag("unified-vault-list").getUnclippedBoundsInRoot()
+        assertTrue(toolbar.bottom <= path.top && path.bottom <= quick.top && quick.bottom <= folders.top && folders.bottom <= list.top)
+        listOf("vault-filter-open", "vault-search-open", "vault-more-open").forEach { onNodeWithTag(it).assertIsDisplayed() }
+        onAllNodesWithTag("workspace-status-compact").assertCountEquals(1)
+        onNodeWithTag("workspace-crumb-page").assertDoesNotExist()
+        capture("compact-zh")
+        onNodeWithTag("vault-folder-work").performClick().assertIsSelected()
+        onNodeWithTag("workspace-crumb-source").performClick()
+        assertEquals(VaultDestination.VAULT_V2, app.currentDestination)
+        assertNull(app.vaultV2Preferences.categoryId)
+        runOnIdle { size.value = 1180 }
+        onNodeWithTag("workspace-status-wide").assertIsDisplayed()
+        onNodeWithTag("workspace-status-compact").assertDoesNotExist()
+    }
+
+    @Test fun filterCapsuleAndShortcutsShareOnlyAggregateState() = withUi(width = 390) { app, _ ->
+        runOnIdle { app.selectDestination(VaultDestination.VAULT_V2); app.favoriteOnly = true; app.searchQuery = "untouched" }
+        onNodeWithTag("vault-filter-open").performClick()
+        listOf("databases", "folders", "quick").forEach { onNodeWithTag("vault-filter-section-$it").assertExists() }
+        capture("menu-compact", "vault-filter-menu")
+        onNodeWithTag("vault-menu-quick-FAVORITE").performScrollTo().performClick().assertIsSelected()
+        onNodeWithTag("vault-source-local").performScrollTo().performClick()
+        onNodeWithTag("vault-category-work").performScrollTo().performClick()
+        onNodeWithTag("vault-filter-done").performClick()
+        onNodeWithTag("vault-quick-FAVORITE").assertIsSelected()
+        onNodeWithText("Alpha login").assertIsDisplayed()
+        onNodeWithText("Alpha backup").assertDoesNotExist()
+        onNodeWithTag("vault-filter-open").performClick()
+        onNodeWithTag("vault-clear-filters").performClick()
+        onNodeWithTag("vault-kind-NOTE").performScrollTo().performClick()
+        onNodeWithTag("vault-filter-done").performClick()
+        onNodeWithTag("vault-quick-NOTE").assertIsSelected()
+        onNodeWithText("Bravo note").assertIsDisplayed()
+        onNodeWithText("Alpha login").assertDoesNotExist()
+        onNodeWithTag("vault-quick-NOTE").performClick().assertIsNotSelected()
+        assertEquals("ALL", app.vaultV2Preferences.filter)
+        assertTrue(app.favoriteOnly)
+        assertEquals("untouched", app.searchQuery)
+        onNodeWithTag("vault-more-open").performClick()
+        onNodeWithText("Lock vault").assertIsDisplayed()
+    }
+
+    @Test fun largeFontMenuKeepsFooterReachableAndLockDisposesIt() = withUi(width = 390, fontScale = 1.5f) { app, _ ->
+        runOnIdle { app.selectDestination(VaultDestination.VAULT_V2); app.updateLanguage(VaultLanguage.CHINESE) }
+        onNodeWithTag("vault-filter-open").performClick()
+        onNodeWithTag("vault-new-category").assertIsDisplayed()
+        onNodeWithTag("vault-filter-done").assertIsDisplayed()
+        onNodeWithTag("vault-kind-PASSKEY").performScrollTo().performClick()
+        assertEquals("PASSKEY", app.vaultV2Preferences.filter)
+        capture("menu-large-zh", "vault-filter-menu")
+        runOnIdle { app.lock() }
+        onNodeWithTag("vault-filter-menu").assertDoesNotExist()
+        onNodeWithTag("workspace-status-compact").assertDoesNotExist()
+    }
+
+    @Test fun categoryEditorInVaultMenuUsesActualCategoryMutation() = withUi(width = 390) { app, _ ->
+        runOnIdle { app.selectDestination(VaultDestination.VAULT_V2) }
+        onNodeWithTag("vault-filter-open").performClick()
+        onNodeWithTag("vault-new-category").performClick()
+        onNodeWithTag("filter_category_name").performTextInput("Personal")
+        onNodeWithTag("filter_category_save").performClick()
+        waitUntil(timeoutMillis = 10_000) { app.categoryRecords.any { it.name == "Personal" } }
+        onNodeWithTag("vault-edit-categories").performClick()
+        onNodeWithTag("vault-category-work").performScrollTo().performClick()
+        onNodeWithTag("filter_category_name").performTextReplacement("Office")
+        onNodeWithTag("filter_category_save").performClick()
+        waitUntil(timeoutMillis = 10_000) { app.categoryRecords.any { it.id == "work" && it.name == "Office" } }
+        onNodeWithTag("vault-filter-done").performClick()
+        onNodeWithTag("vault-folder-work").assertTextEquals("Office")
+        assertEquals(4, app.entries.size)
+    }
+
     private fun withUi(width: Int = 1180, fontScale: Float = 1f, block: ComposeUiTest.(VaultAppState, MutableState<Int>) -> Unit) {
         val locale = java.util.Locale.getDefault()
         val service = SecureVaultService(MemoryVaultStorage(), JvmVaultCrypto(10_000))
@@ -125,9 +204,9 @@ class UnifiedVaultInteractionTest {
         } finally { service.close(); java.util.Locale.setDefault(locale) }
     }
 
-    private fun ComposeUiTest.capture(name: String) {
+    private fun ComposeUiTest.capture(name: String, tag: String = "workspace-status-host") {
         val directory = System.getProperty("monica.kmp.uiEvidenceDir")?.let { File(it).apply { mkdirs() } } ?: return
-        val bitmap = onNodeWithTag("workspace-status-host").captureToImage()
+        val bitmap = onNodeWithTag(tag).captureToImage()
         val pixels = IntArray(bitmap.width * bitmap.height); bitmap.readPixels(pixels)
         val image = java.awt.image.BufferedImage(bitmap.width, bitmap.height, java.awt.image.BufferedImage.TYPE_INT_ARGB)
         image.setRGB(0, 0, bitmap.width, bitmap.height, pixels, 0, bitmap.width)

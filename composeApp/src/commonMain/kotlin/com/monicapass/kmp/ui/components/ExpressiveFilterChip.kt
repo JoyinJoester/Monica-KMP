@@ -1,0 +1,40 @@
+package com.monicapass.kmp.ui.components
+
+import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.*
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.interaction.collectIsPressedAsState
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.*
+import androidx.compose.runtime.*
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.unit.dp
+
+/** Shared with the Android filter design: relaxed outline at rest, tighter tonal selection. */
+@Composable
+internal fun ExpressiveFilterChip(
+    selected: Boolean,
+    onClick: () -> Unit,
+    label: @Composable () -> Unit,
+    modifier: Modifier = Modifier,
+    enabled: Boolean = true,
+    animated: Boolean = true,
+    leadingIcon: (@Composable () -> Unit)? = null,
+) {
+    val interaction = remember { MutableInteractionSource() }
+    val pressed by interaction.collectIsPressedAsState()
+    val radius by animateDpAsState(if (selected || pressed) 12.dp else 20.dp,
+        if (animated) spring(dampingRatio = Spring.DampingRatioNoBouncy, stiffness = Spring.StiffnessMediumLow) else snap())
+    val colors = MaterialTheme.colorScheme
+    val background by animateColorAsState(if (selected) colors.secondaryContainer else colors.surfaceContainerLow,
+        if (animated) tween(160) else snap())
+    FilterChip(selected = selected, onClick = onClick, label = label, modifier = modifier,
+        enabled = enabled, interactionSource = interaction, shape = RoundedCornerShape(radius), leadingIcon = leadingIcon,
+        border = FilterChipDefaults.filterChipBorder(enabled, selected,
+            borderColor = colors.outlineVariant.copy(alpha = .88f), selectedBorderColor = Color.Transparent,
+            borderWidth = 1.dp, selectedBorderWidth = 0.dp),
+        colors = FilterChipDefaults.filterChipColors(containerColor = background, selectedContainerColor = background,
+            labelColor = colors.onSurfaceVariant, iconColor = colors.onSurfaceVariant,
+            selectedLabelColor = colors.onSecondaryContainer, selectedLeadingIconColor = colors.onSecondaryContainer))
+}

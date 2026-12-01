@@ -1,6 +1,12 @@
 package com.monicapass.kmp.ui.secondary
 
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.ui.platform.LocalDensity
+import com.monicapass.kmp.ui.desktop.InlineWorkspaceStatus
+import com.monicapass.kmp.ui.components.MonicaDropdownMenu
+import com.monicapass.kmp.ui.components.MonicaDropdownMenuItem
 import androidx.compose.foundation.lazy.*
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.*
@@ -33,7 +39,7 @@ internal fun UnifiedVaultKind.label(): StringResource = when (this) {
     UnifiedVaultKind.OTHER -> Res.string.payment_account_type_other
 }
 
-private fun UnifiedVaultKind.icon() = when (this) {
+internal fun UnifiedVaultKind.icon() = when (this) {
     UnifiedVaultKind.PASSWORD -> MonicaIcons.Navigation.passwords
     UnifiedVaultKind.AUTHENTICATOR -> MonicaIcons.Navigation.authenticator
     UnifiedVaultKind.NOTE -> MonicaIcons.Navigation.notes
@@ -52,6 +58,10 @@ fun VaultV2Screen(state: VaultAppState, modifier: Modifier = Modifier) {
     var refresh by remember { mutableIntStateOf(0) }
     var searchExpanded by remember { mutableStateOf(state.unifiedVaultQuery.isNotBlank()) }
     val scope = rememberCoroutineScope()
+    var filterExpanded by remember { mutableStateOf(false) }
+    var moreExpanded by remember { mutableStateOf(false) }
+    var menuWidth by remember { mutableStateOf(366.dp) }
+    val density = LocalDensity.current
     LaunchedEffect(observation, refresh) {
         loading = true; failed = false; native = emptyList()
         val next = mutableListOf<Pair<NativeItemCatalog, NativeItemSummary>>()
@@ -71,71 +81,61 @@ fun VaultV2Screen(state: VaultAppState, modifier: Modifier = Modifier) {
     val filtered = filterUnifiedVaultItems(all, preferences, state.unifiedVaultQuery, state.unifiedVaultSource)
     val sections = filtered.groupBy { unifiedVaultSection(it.title) }
     val folders = state.categoryRecords.filter { category -> local.any { category.id in it.categoryIds } }.sortedBy { it.sortOrder }
-    val folderMode = state.unifiedVaultQuery.isBlank() && preferences.categoryId == null && !preferences.uncategorizedOnly &&
-        !preferences.favoritesOnly && state.unifiedVaultSource in listOf(null, "local")
     val title = state.categoryRecords.firstOrNull { it.id == preferences.categoryId }?.name ?: stringResource(Res.string.nav_v2_vault_short)
 
-    Column(modifier.fillMaxSize().testTag("unified-vault")) {
-        ExpressiveTopBar(title = title, searchQuery = state.unifiedVaultQuery,
+    Column(modifier.fillMaxSize().testTag("unified-vault").onSizeChanged {
+        menuWidth = with(density) { (it.width.toDp() - 24.dp).coerceIn(200.dp, 420.dp) }
+    }) {
+        ExpressiveTopBar(title = title, modifier = Modifier.testTag("vault-toolbar"), searchQuery = state.unifiedVaultQuery,
             onSearchQueryChange = { state.unifiedVaultQuery = it.take(256) }, searchExpanded = searchExpanded,
             onSearchExpandedChange = { searchExpanded = it }, searchHint = stringResource(Res.string.kmp_ui_search_vault),
             actions = {
-                SecondaryCategoryAction(state.categoryRecords, preferences.categoryId) {
-                    state.updateVaultV2Preferences(preferences.copy(categoryId = it, uncategorizedOnly = false))
+                Box {
+                    IconButton({ filterExpanded = true }, Modifier.testTag("vault-filter-open")) {
+                        BadgedBox(badge = {
+                            val count = listOf(preferences.favoritesOnly, preferences.uncategorizedOnly,
+                                preferences.categoryId != null, preferences.filter != "ALL", state.unifiedVaultSource != null).count { it }
+                            if (count > 0) Badge { Text(count.toString()) }
+                        }) { Icon(MonicaIcons.Action.folder, stringResource(Res.string.category)) }
+                    }
+                    VaultFilterMenu(state, filterExpanded, menuWidth) { filterExpanded = false }
                 }
-                IconButton({ searchExpanded = true }) { Icon(MonicaIcons.Action.search, stringResource(Res.string.search)) }
+                IconButton({ searchExpanded = true }, Modifier.testTag("vault-search-open")) { Icon(MonicaIcons.Action.search, stringResource(Res.string.search)) }
+                Box {
+                    IconButton({ moreExpanded = true }, Modifier.testTag("vault-more-open")) { Icon(MonicaIcons.Action.more, stringResource(Res.string.more_options)) }
+                    MonicaDropdownMenu(moreExpanded, { moreExpanded = false }) {
+                        MonicaDropdownMenuItem(text = { Text(stringResource(Res.string.workspace_open_data)) },
+                            onClick = { moreExpanded = false; state.openSettingsPage("DATA") }, leadingIcon = { Icon(MonicaIcons.Action.folder, null) })
+                        MonicaDropdownMenuItem(text = { Text(stringResource(Res.string.local_clear_filters)) },
+                            onClick = { clearVaultFilters(state); moreExpanded = false }, leadingIcon = { Icon(MonicaIcons.Action.clear, null) })
+                        MonicaDropdownMenuItem(text = { Text(stringResource(Res.string.local_lock_vault)) },
+                            onClick = { moreExpanded = false; state.lock() }, leadingIcon = { Icon(MonicaIcons.Navigation.passwords, null) })
+                    }
+                }
             })
-        LazyColumn(Modifier.fillMaxSize().testTag("unified-vault-list"), contentPadding = PaddingValues(12.dp, 8.dp, 12.dp, 24.dp),
+        InlineWorkspaceStatus()
+        LazyRow(Modifier.fillMaxWidth().testTag("vault-quick-shortcuts"), contentPadding = PaddingValues(horizontal = 12.dp),
+            horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            items(listOf("FAVORITE", "AUTHENTICATOR", "NOTE", "UNCATEGORIZED")) { VaultQuickFilter(state, it) }
+            if (preferences.filter !in listOf("ALL", "AUTHENTICATOR", "NOTE")) item {
+                UnifiedVaultKind.entries.firstOrNull { it.name == preferences.filter }?.let { VaultQuickFilter(state, it.name) }
+            }
+        }
+        if (folders.isNotEmpty() && state.unifiedVaultSource in listOf(null, "local")) {
+            LazyRow(Modifier.fillMaxWidth().testTag("vault-folder-shortcuts"), contentPadding = PaddingValues(horizontal = 12.dp),
+                horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                items(folders, key = { it.id }) { folder ->
+                    VaultFilterChip(state, preferences.categoryId == folder.id, folder.name, MonicaIcons.Action.folder, "vault-folder-${folder.id}") {
+                        state.updateVaultV2Preferences(preferences.copy(categoryId = if (preferences.categoryId == folder.id) null else folder.id, uncategorizedOnly = false))
+                    }
+                }
+            }
+        }
+        LazyColumn(Modifier.weight(1f).fillMaxWidth().testTag("unified-vault-list"), contentPadding = PaddingValues(12.dp, 8.dp, 12.dp, 24.dp),
             verticalArrangement = Arrangement.spacedBy(2.dp)) {
-            item("filters") {
-                LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    items(UnifiedVaultKind.entries) { kind ->
-                        FilterChip(preferences.filter == kind.name, {
-                            state.updateVaultV2Preferences(preferences.copy(filter = kind.name))
-                        }, label = { Text(stringResource(kind.label())) }, modifier = Modifier.testTag("vault-kind-" + kind.name))
-                    }
-                }
-                LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    item { FilterChip(!preferences.favoritesOnly && !preferences.uncategorizedOnly && preferences.categoryId == null, {
-                        state.updateVaultV2Preferences(preferences.copy(favoritesOnly = false, uncategorizedOnly = false, categoryId = null))
-                    }, label = { Text(stringResource(Res.string.kmp_ui_all_locations)) }) }
-                    item { FilterChip(preferences.favoritesOnly, {
-                        state.updateVaultV2Preferences(preferences.copy(favoritesOnly = !preferences.favoritesOnly))
-                    }, label = { Text(stringResource(Res.string.desktop_note_favorite)) },
-                        leadingIcon = { Icon(MonicaIcons.Action.favorite, null, Modifier.size(16.dp)) }) }
-                    item { FilterChip(preferences.uncategorizedOnly, {
-                        state.updateVaultV2Preferences(preferences.copy(uncategorizedOnly = !preferences.uncategorizedOnly, categoryId = null))
-                    }, label = { Text(stringResource(Res.string.migration_notes_filter_uncategorized)) }) }
-                }
-            }
-            if (state.providers.sourceTiles().isNotEmpty()) item("sources") {
-                Text(stringResource(Res.string.unified_vault_scope), style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant)
-                NativeSourceTiles(state.providers)
-                LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    item { FilterChip(state.unifiedVaultSource == null, { state.unifiedVaultSource = null },
-                        label = { Text(stringResource(Res.string.workspace_all_sources)) }) }
-                    items((listOf("local" to "Monica") + nativeRows.values.map { it.first.key to it.first.name }).distinctBy { it.first }) { (key, name) ->
-                        FilterChip(state.unifiedVaultSource == key, { state.unifiedVaultSource = key },
-                            label = { Text(name, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.widthIn(max = 160.dp)) })
-                    }
-                }
-            }
+            if (state.providers.sourceTiles().isNotEmpty()) item("sources") { NativeSourceTiles(state.providers) }
             if (loading) item("loading") { LinearProgressIndicator(Modifier.fillMaxWidth()) }
             if (failed) item("retry") { TextButton({ refresh++ }) { Text(stringResource(Res.string.local_retry)) } }
-            if (folderMode) itemsIndexed(folders, key = { _, folder -> "folder:" + folder.id }) { index, folder ->
-                Surface(onClick = { state.updateVaultV2Preferences(preferences.copy(categoryId = folder.id)) },
-                    shape = unifiedRowShape(index, folders.size), color = MaterialTheme.colorScheme.surfaceContainerLow,
-                    modifier = Modifier.fillMaxWidth().testTag("vault-folder-" + folder.id)) {
-                    Row(Modifier.padding(horizontal = 12.dp, vertical = 12.dp), verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                        Icon(MonicaIcons.Action.folder, null, tint = MaterialTheme.colorScheme.primary)
-                        Text(folder.name, Modifier.weight(1f), maxLines = 1, overflow = TextOverflow.Ellipsis)
-                        Text(local.count { folder.id in it.categoryIds }.toString(), style = MaterialTheme.typography.labelMedium)
-                        Icon(MonicaIcons.Navigation.forward, null, Modifier.size(16.dp))
-                    }
-                }
-            }
             if (filtered.isEmpty() && !loading) item("empty") { SecondaryEmptyState(stringResource(Res.string.kmp_ui_no_matching_vault_item)) }
             sections.forEach { (section, rows) ->
                 item("header:$section") { Text(section, Modifier.padding(horizontal = 12.dp, vertical = 8.dp),
@@ -156,17 +156,17 @@ fun VaultV2Screen(state: VaultAppState, modifier: Modifier = Modifier) {
 }
 
 private fun unifiedRowShape(index: Int, count: Int) = RoundedCornerShape(
-    topStart = if (index == 0) 16.dp else 4.dp, topEnd = if (index == 0) 16.dp else 4.dp,
-    bottomStart = if (index == count - 1) 16.dp else 4.dp, bottomEnd = if (index == count - 1) 16.dp else 4.dp)
+    topStart = if (index == 0) 24.dp else 4.dp, topEnd = if (index == 0) 24.dp else 4.dp,
+    bottomStart = if (index == count - 1) 24.dp else 4.dp, bottomEnd = if (index == count - 1) 24.dp else 4.dp)
 
 @Composable
 private fun UnifiedVaultRow(row: UnifiedVaultItem, index: Int, count: Int, state: VaultAppState, open: () -> Unit) {
     Surface(onClick = open, shape = unifiedRowShape(index, count), color = MaterialTheme.colorScheme.surfaceContainerLow,
         modifier = Modifier.fillMaxWidth().testTag("vault-item-" + row.key)) {
-        Row(Modifier.padding(horizontal = 10.dp, vertical = 8.dp).heightIn(min = 48.dp),
+        Row(Modifier.padding(horizontal = 12.dp, vertical = 10.dp).heightIn(min = 48.dp),
             verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-            Surface(shape = RoundedCornerShape(12.dp), color = MaterialTheme.colorScheme.secondaryContainer) {
-                Icon(row.kind.icon(), stringResource(row.kind.label()), Modifier.padding(10.dp).size(22.dp),
+            Surface(shape = CircleShape, color = MaterialTheme.colorScheme.secondaryContainer) {
+                Icon(row.kind.icon(), stringResource(row.kind.label()), Modifier.padding(10.dp).size(24.dp),
                     tint = MaterialTheme.colorScheme.onSecondaryContainer)
             }
             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {

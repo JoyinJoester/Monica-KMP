@@ -61,6 +61,8 @@ import com.monicapass.kmp.presentation.PasswordSourceFilter
 import com.monicapass.kmp.presentation.VaultAppState
 import com.monicapass.kmp.presentation.VaultDestination
 import com.monicapass.kmp.ui.components.ExpressiveTopBar
+import com.monicapass.kmp.ui.components.ExpressiveFilterChip
+import com.monicapass.kmp.ui.desktop.InlineWorkspaceStatus
 import com.monicapass.kmp.ui.icons.MonicaIcons
 import monica_kmp.composeapp.generated.resources.*
 import org.jetbrains.compose.resources.stringResource
@@ -132,6 +134,7 @@ fun PasswordListPane(
     }) {
         ExpressiveTopBar(
             title = passwordListTitle(state),
+            modifier = Modifier.testTag("password-toolbar"),
             searchQuery = state.searchQuery,
             onSearchQueryChange = { state.searchQuery = it },
             searchExpanded = searchExpanded,
@@ -197,6 +200,7 @@ fun PasswordListPane(
             }
         }
 
+        InlineWorkspaceStatus()
         if (activeSelectedIds.isEmpty()) NativeSourceTiles(state.providers)
         if (activeSelectedIds.isNotEmpty()) PasswordSelectionBar(state, activeSelectedIds, visibleProjectIds) { selectedIds = it.intersect(visibleProjectIds) }
         if (customization.passwordListQuickFiltersEnabled) {
@@ -427,26 +431,26 @@ internal fun PasswordCategoryQuickFilters(state: VaultAppState, index: NativePas
     if ((!localVisible || local.isEmpty()) && native.isEmpty()) return
     Row(Modifier.fillMaxWidth().testTag("password_category_shortcuts").horizontalScroll(rememberScrollState()).padding(horizontal = 16.dp),
         horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-        FilterChip(shape = androidx.compose.foundation.shape.RoundedCornerShape(50),
+        ExpressiveFilterChip(animated = !state.reduceAnimations,
             selected = state.passwordFolderFilter == null && state.selectedCategory == null,
             onClick = { state.selectPasswordFolder(null) }, label = { Text(stringResource(Res.string.kmp_ui_all_categories)) },
-            leadingIcon = { Icon(MonicaIcons.Action.folder, null, Modifier.size(18.dp)) }, modifier = Modifier.testTag("shortcut_category_all"))
+            leadingIcon = { Icon(MonicaIcons.Action.folder, null, Modifier.size(24.dp)) }, modifier = Modifier.testTag("shortcut_category_all"))
         if (localVisible) local.sortedWith(compareBy<VaultCategory> { it.sortOrder }.thenBy { it.name }).forEach { category ->
             val selected = state.passwordFolderFilter?.let { it.sourceKey == "local" && it.id == category.id } == true
-            FilterChip(shape = androidx.compose.foundation.shape.RoundedCornerShape(50), selected = selected,
+            ExpressiveFilterChip(animated = !state.reduceAnimations, selected = selected,
                 onClick = { state.selectPasswordFolder(if (selected) null else com.monicapass.kmp.presentation.PasswordFolderFilter(
                     "local", category.id, category.name, local.filter { it.id == category.id || it.name.startsWith(category.name + "/") }.mapTo(hashSetOf()) { it.id })) },
                 label = { Text(category.name, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.widthIn(max = 240.dp)) },
-                leadingIcon = { Icon(MonicaIcons.Action.folder, null, Modifier.size(18.dp)) }, modifier = Modifier.testTag("shortcut_category_${category.id}"))
+                leadingIcon = { Icon(MonicaIcons.Action.folder, null, Modifier.size(24.dp)) }, modifier = Modifier.testTag("shortcut_category_${category.id}"))
         }
         native.forEach { folder ->
             val selected = state.passwordFolderFilter?.let { it.sourceKey == folder.source.sourceKey && it.id == folder.folder.id } == true
-            FilterChip(shape = androidx.compose.foundation.shape.RoundedCornerShape(50), selected = selected, onClick = {
+            ExpressiveFilterChip(animated = !state.reduceAnimations, selected = selected, onClick = {
                 if (folder.source.current()) state.selectPasswordFolder(if (selected) null else com.monicapass.kmp.presentation.PasswordFolderFilter(
                     folder.source.sourceKey, folder.folder.id, folder.path, folder.descendants))
             }, label = { Text(if (state.selectedPasswordSourceKey == null) "${folder.source.name} · ${folder.path}" else folder.path,
                 maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.widthIn(max = 240.dp)) },
-                leadingIcon = { Icon(MonicaIcons.Action.folder, null, Modifier.size(18.dp)) }, modifier = Modifier.testTag("shortcut_native_folder_${folder.folder.id}"))
+                leadingIcon = { Icon(MonicaIcons.Action.folder, null, Modifier.size(24.dp)) }, modifier = Modifier.testTag("shortcut_native_folder_${folder.folder.id}"))
         }
     }
 }

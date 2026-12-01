@@ -18,6 +18,8 @@ import androidx.compose.ui.window.PopupPositionProvider
 import androidx.compose.foundation.shape.RoundedCornerShape
 import com.monicapass.kmp.domain.*
 import com.monicapass.kmp.presentation.*
+import com.monicapass.kmp.ui.components.ExpressiveFilterChip
+import com.monicapass.kmp.ui.desktop.InlineWorkspaceStatus
 import com.monicapass.kmp.ui.icons.MonicaIcons
 import monica_kmp.composeapp.generated.resources.*
 import org.jetbrains.compose.resources.stringResource
@@ -85,18 +87,18 @@ internal fun PasswordFilterMenu(state: VaultAppState, index: NativePasswordIndex
                 if (!collapsed || edit) when (module) {
                     "databases" -> {
                         FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                            FilterChip(shape = RoundedCornerShape(50), selected = state.selectedPasswordSourceKey == null && state.selectedPasswordSource == PasswordSourceFilter.ALL,
+                            ExpressiveFilterChip(animated = !state.reduceAnimations, selected = state.selectedPasswordSourceKey == null && state.selectedPasswordSource == PasswordSourceFilter.ALL,
                                 onClick = { state.selectPasswordDatabase(null) }, label = { Text(stringResource(Res.string.filter_all)) },
                                 modifier = Modifier.testTag("filter_source_all"))
-                            FilterChip(shape = RoundedCornerShape(50), selected = state.selectedPasswordSourceKey == "local", onClick = { state.selectPasswordDatabase("local", PasswordSourceFilter.LOCAL) },
+                            ExpressiveFilterChip(animated = !state.reduceAnimations, selected = state.selectedPasswordSourceKey == "local", onClick = { state.selectPasswordDatabase("local", PasswordSourceFilter.LOCAL) },
                                 label = { Text(stringResource(Res.string.category_selection_menu_local_database)) }, modifier = Modifier.testTag("filter_source_local"))
                             state.providers.sourceTiles().forEach { tile ->
-                                FilterChip(shape = RoundedCornerShape(50), selected = state.selectedPasswordSourceKey == tile.key, enabled = !state.providers.busy,
+                                ExpressiveFilterChip(animated = !state.reduceAnimations, selected = state.selectedPasswordSourceKey == tile.key, enabled = !state.providers.busy,
                                     onClick = {
                                         state.selectPasswordDatabase(tile.key, PasswordSourceFilter.valueOf(tile.kind.name))
                                         if (!tile.open) { onDismiss(); state.providers.openSourceTile(tile) }
                                     }, label = { Text(tile.name, maxLines = 2, overflow = TextOverflow.Ellipsis, modifier = Modifier.widthIn(max = 220.dp)) },
-                                    leadingIcon = { Icon(if (tile.open) MonicaIcons.Action.folder else MonicaIcons.Navigation.passwords, null, Modifier.size(18.dp)) })
+                                    leadingIcon = { Icon(if (tile.open) MonicaIcons.Action.folder else MonicaIcons.Navigation.passwords, null, Modifier.size(24.dp)) })
                             }
                         }
                         if (edit) state.providers.sourceTiles().let { tiles -> tiles.forEachIndexed { i, tile ->
@@ -110,26 +112,26 @@ internal fun PasswordFilterMenu(state: VaultAppState, index: NativePasswordIndex
                     }
                     "folders" -> {
                         FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                            FilterChip(shape = RoundedCornerShape(50), selected = state.passwordFolderFilter == null && state.selectedCategory == null,
+                            ExpressiveFilterChip(animated = !state.reduceAnimations, selected = state.passwordFolderFilter == null && state.selectedCategory == null,
                                 onClick = { state.selectPasswordFolder(null) }, label = { Text(stringResource(Res.string.kmp_ui_all_categories)) })
                             if (state.selectedPasswordSourceKey in setOf(null, "local") && state.selectedPasswordSource in setOf(PasswordSourceFilter.ALL, PasswordSourceFilter.LOCAL)) {
                                 local.forEach { category ->
-                                    FilterChip(shape = RoundedCornerShape(50), selected = state.passwordFolderFilter?.let { it.sourceKey == "local" && it.id == category.id } == true,
+                                    ExpressiveFilterChip(animated = !state.reduceAnimations, selected = state.passwordFolderFilter?.let { it.sourceKey == "local" && it.id == category.id } == true,
                                         onClick = { if (edit) categoryDialog = CategoryEdit(category, state.categoryRecords) else state.selectPasswordFolder(
                                             PasswordFolderFilter("local", category.id, category.name, local.filter { it.id == category.id || it.name.startsWith(category.name + "/") }.mapTo(hashSetOf()) { it.id })) },
                                         label = { Text(category.name, maxLines = 3, overflow = TextOverflow.Ellipsis) },
-                                        leadingIcon = { Icon(if (edit) MonicaIcons.Action.edit else MonicaIcons.Action.folder, null, Modifier.size(18.dp)) },
+                                        leadingIcon = { Icon(if (edit) MonicaIcons.Action.edit else MonicaIcons.Action.folder, null, Modifier.size(24.dp)) },
                                         modifier = Modifier.testTag("filter_category_${category.id}"))
                                 }
                             }
                             index.folders.filter { state.selectedPasswordSourceKey == null || it.source.sourceKey == state.selectedPasswordSourceKey }.forEach { item ->
-                                FilterChip(shape = RoundedCornerShape(50), selected = state.passwordFolderFilter?.let { it.sourceKey == item.source.sourceKey && it.id == item.folder.id } == true,
+                                ExpressiveFilterChip(animated = !state.reduceAnimations, selected = state.passwordFolderFilter?.let { it.sourceKey == item.source.sourceKey && it.id == item.folder.id } == true,
                                     onClick = { if (item.source.current()) {
                                         if (edit) nativeDialog = NativeFolderEdit(item.source, item, index.folders, null)
                                         else state.selectPasswordFolder(PasswordFolderFilter(item.source.sourceKey, item.folder.id, item.path, item.descendants))
                                     } },
                                     label = { Text(if (state.selectedPasswordSourceKey == null) "${item.source.name} · ${item.path}" else item.path, maxLines = 3) },
-                                    leadingIcon = { Icon(if (edit) MonicaIcons.Action.edit else MonicaIcons.Action.folder, null, Modifier.size(18.dp)) },
+                                    leadingIcon = { Icon(if (edit) MonicaIcons.Action.edit else MonicaIcons.Action.folder, null, Modifier.size(24.dp)) },
                                     modifier = Modifier.testTag("filter_native_folder_${item.folder.id}"))
                             }
                         }
@@ -151,7 +153,7 @@ internal fun PasswordFilterMenu(state: VaultAppState, index: NativePasswordIndex
                         }
                         Text(stringResource(Res.string.login_type_label), style = MaterialTheme.typography.labelLarge, modifier = Modifier.padding(top = 8.dp))
                         FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                            PasswordFilterOptions.TYPES.forEach { type -> FilterChip(shape = RoundedCornerShape(50), selected = type in state.passwordCredentialTypes,
+                            PasswordFilterOptions.TYPES.forEach { type -> ExpressiveFilterChip(animated = !state.reduceAnimations, selected = type in state.passwordCredentialTypes,
                                 onClick = { state.passwordCredentialTypes = if (type in state.passwordCredentialTypes) state.passwordCredentialTypes - type else state.passwordCredentialTypes + type },
                                 label = { Text(stringResource(passwordTypeLabel(type))) }, modifier = Modifier.testTag("filter_type_$type")) }
                         }
@@ -171,7 +173,7 @@ internal fun PasswordFilterMenu(state: VaultAppState, index: NativePasswordIndex
                     else if (source != null) { onDismiss(); state.providers.openSourceTile(source) }
                     else categoryDialog = CategoryEdit(null, state.categoryRecords)
                 }, modifier = Modifier.weight(1f).testTag("filter_new_category")) {
-                    Icon(MonicaIcons.Action.add, null, Modifier.size(18.dp)); Spacer(Modifier.width(6.dp)); Text(stringResource(Res.string.new_category))
+                    Icon(MonicaIcons.Action.add, null, Modifier.size(24.dp)); Spacer(Modifier.width(6.dp)); Text(stringResource(Res.string.new_category))
                 }
                 FilledTonalButton(onClick = { edit = !edit }, modifier = Modifier.weight(1f).testTag("filter_edit")) {
                     Text(stringResource(if (edit) Res.string.autofill_blacklist_dialog_done else Res.string.edit))
@@ -192,10 +194,10 @@ internal fun PasswordFilterMenu(state: VaultAppState, index: NativePasswordIndex
 
 @Composable
 internal fun PasswordQuickFilterChip(state: VaultAppState, id: String, tagPrefix: String = "filter_quick_") {
-    FilterChip(shape = RoundedCornerShape(50), selected = id in state.passwordFilterOptions.quick, onClick = { state.togglePasswordFilter(id) },
-        label = { Text(stringResource(passwordFilterLabel(id))) },
+    ExpressiveFilterChip(animated = !state.reduceAnimations, selected = id in state.passwordFilterOptions.quick, onClick = { state.togglePasswordFilter(id) },
+        label = { Text(stringResource(passwordFilterLabel(id)), maxLines = 1, overflow = TextOverflow.Ellipsis) },
         leadingIcon = { Icon(when (id) {
-            UiCustomizationPreferences.QUICK_FILTER_FAVORITE -> MonicaIcons.Action.favoriteBorder
+            UiCustomizationPreferences.QUICK_FILTER_FAVORITE -> if (state.favoriteOnly) MonicaIcons.Action.favorite else MonicaIcons.Action.favoriteBorder
             UiCustomizationPreferences.QUICK_FILTER_TWO_FA -> MonicaIcons.Field.security
             UiCustomizationPreferences.QUICK_FILTER_NOTES, UiCustomizationPreferences.QUICK_FILTER_NOTE -> MonicaIcons.Field.notes
             UiCustomizationPreferences.QUICK_FILTER_PASSKEY, UiCustomizationPreferences.QUICK_FILTER_LOCAL_ONLY -> MonicaIcons.Field.key
@@ -203,11 +205,11 @@ internal fun PasswordQuickFilterChip(state: VaultAppState, id: String, tagPrefix
             UiCustomizationPreferences.QUICK_FILTER_NEVER_STACK -> MonicaIcons.Action.linkOff
             UiCustomizationPreferences.QUICK_FILTER_MANUAL_STACK_ONLY -> MonicaIcons.Action.link
             else -> MonicaIcons.Action.folder
-        }, null, Modifier.size(18.dp)) }, modifier = Modifier.testTag("$tagPrefix$id"))
+        }, null, Modifier.size(24.dp)) }, modifier = Modifier.testTag("$tagPrefix$id"))
 }
 
-private fun <T> List<T>.moved(index: Int, delta: Int): List<T> = toMutableList().also { it.add(index + delta, it.removeAt(index)) }
-@Composable private fun OrderActions(index: Int, count: Int, tag: String, onMove: (Int) -> Unit) {
+internal fun <T> List<T>.moved(index: Int, delta: Int): List<T> = toMutableList().also { it.add(index + delta, it.removeAt(index)) }
+@Composable internal fun OrderActions(index: Int, count: Int, tag: String, onMove: (Int) -> Unit) {
     IconButton(onClick = { onMove(-1) }, enabled = index > 0, modifier = Modifier.testTag("${tag}_up")) {
         Icon(MonicaIcons.Action.expandLess, stringResource(Res.string.move_up))
     }
@@ -216,8 +218,8 @@ private fun <T> List<T>.moved(index: Int, delta: Int): List<T> = toMutableList()
     }
 }
 
-private class CategoryEdit(val category: VaultCategory?, val expected: List<VaultCategory>)
-@Composable private fun CategoryEditDialog(state: VaultAppState, request: CategoryEdit, onDismiss: () -> Unit) {
+internal class CategoryEdit(val category: VaultCategory?, val expected: List<VaultCategory>)
+@Composable internal fun CategoryEditDialog(state: VaultAppState, request: CategoryEdit, onDismiss: () -> Unit) {
     var name by remember(request) { mutableStateOf(request.category?.name.orEmpty()) }
     var delete by remember(request) { mutableStateOf(false) }
     val path = name.trim().trim('/')
@@ -241,7 +243,7 @@ private class CategoryEdit(val category: VaultCategory?, val expected: List<Vaul
 }
 
 /** Anchor to the toolbar, keeping the complete panel within a small window. */
-private object FilterMenuPosition : PopupPositionProvider {
+internal object FilterMenuPosition : PopupPositionProvider {
     override fun calculatePosition(anchorBounds: IntRect, windowSize: IntSize, layoutDirection: LayoutDirection,
         popupContentSize: IntSize): IntOffset {
         val x = if (layoutDirection == LayoutDirection.Ltr) anchorBounds.right - popupContentSize.width else anchorBounds.left

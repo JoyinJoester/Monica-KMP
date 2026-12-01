@@ -44,8 +44,9 @@ class WorkspaceStatusInteractionTest {
     @Test fun narrowAndLargeFontKeepPathAndEveryActionReachable() = withUi(width = 390, fontScale = 1.5f) { app, _ ->
         runOnIdle { app.selectedCategory = "Long synthetic category with a descriptive folder name" }
         val bar = onNodeWithTag("workspace-status-compact").getUnclippedBoundsInRoot()
-        val content = onNodeWithTag("workspace-status-content").getUnclippedBoundsInRoot()
-        assertTrue(bar.bottom <= content.top)
+        val title = onNodeWithTag("password-toolbar").getUnclippedBoundsInRoot()
+        val shortcuts = onNodeWithTag("password_quick_shortcuts").getUnclippedBoundsInRoot()
+        assertTrue(title.bottom <= bar.top && bar.bottom <= shortcuts.top)
         onNodeWithTag("workspace-status-wide").assertDoesNotExist()
         listOf("activity", "security", "lock").forEach { onNodeWithTag("workspace-$it").assertIsDisplayed() }
         val path = onNodeWithTag("workspace-path").getUnclippedBoundsInRoot()
@@ -175,7 +176,10 @@ class WorkspaceStatusInteractionTest {
                 assertNull(app.providers.selectedGroup)
                 assertContentEquals(original, file.readBytes())
             }
-        } finally { session.lock(); directory.deleteRecursively() }
+        } finally {
+            // Retain the synthetic encrypted fixture with this run's recovery evidence.
+            session.lock()
+        }
     }
 
     @Test fun largeFontUsesCompactLayoutEvenOnAWideWindow() = withUi(fontScale = 1.6f) { _, _ ->

@@ -1,0 +1,8 @@
+36 tests; failures=0; errors=0; skipped=0
+
+com.monicapass.kmp.presentation.PasswordFilterOptionsTest: tests=3, failures=0, skipped=0, seconds=0.333
+com.monicapass.kmp.providers.PasswordFilterProviderTest: tests=5, failures=0, skipped=0, seconds=10.954
+com.monicapass.kmp.ui.desktop.PasswordFilterMenuInteractionTest: tests=6, failures=0, skipped=0, seconds=9.599
+com.monicapass.kmp.ui.desktop.PasswordFilterNativeInteractionTest: tests=1, failures=0, skipped=0, seconds=14.546
+com.monicapass.kmp.ui.desktop.UnifiedVaultInteractionTest: tests=8, failures=0, skipped=0, seconds=8.908
+com.monicapass.kmp.ui.desktop.WorkspaceStatusInteractionTest: tests=13, failures=0, skipped=0, seconds=13.926

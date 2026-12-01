@@ -1,6 +1,9 @@
 package com.monicapass.kmp.ui.desktop
 
+import androidx.compose.animation.animateContentSize
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.*
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.*
@@ -52,6 +55,21 @@ private fun rememberWorkspaceSecurity(app: VaultAppState): WorkspaceSecuritySumm
     }
 }
 
+private class WorkspaceStatusPlacement { var inlineCount by mutableIntStateOf(0) }
+private class WorkspaceStatusSlot(val compact: Boolean, val placement: WorkspaceStatusPlacement, val content: @Composable () -> Unit)
+private val LocalWorkspaceStatus = compositionLocalOf<WorkspaceStatusSlot?> { null }
+
+/** Lists own the compact strip immediately after their toolbar; other pages retain a footer. */
+@Composable
+internal fun InlineWorkspaceStatus() {
+    val slot = LocalWorkspaceStatus.current ?: return
+    DisposableEffect(slot.placement) {
+        slot.placement.inlineCount++
+        onDispose { slot.placement.inlineCount-- }
+    }
+    if (slot.compact) slot.content()
+}
+
 /** Owned by the unlocked app shell; a lock or privacy shield disposes paths, results and actions. */
 @Composable
 internal fun DesktopWorkspaceStatusHost(app: VaultAppState, content: @Composable () -> Unit) {
@@ -63,19 +81,28 @@ internal fun DesktopWorkspaceStatusHost(app: VaultAppState, content: @Composable
     val density = LocalDensity.current
     var width by remember { mutableIntStateOf(0) }
     val compact = with(density) { width.toDp() < 900.dp || width.toDp() / fontScale < 800.dp }
-    // Keep both child compositions stable. An outer subcomposition can interfere with
-    // the editor's movable content when its own responsive layout switches in the same frame.
-    Layout(modifier = Modifier.fillMaxSize().onSizeChanged { width = it.width }.testTag("workspace-status-host"), content = {
+    val placement = remember { WorkspaceStatusPlacement() }
+    val inlineStrip: @Composable () -> Unit = {
+        WorkspaceStatusStrip(path.filter { it.id != "page" }, activities, security, true, { activityOpen = true },
+            { app.desktopSecurityTool.open(app.desktopSessionVersion) }, app::lock, app.reduceAnimations)
+    }
+    // The body stays at one composition location through resizing and editor transitions.
+    // Registration is tied to the actual list composition, including compact detail navigation.
+    CompositionLocalProvider(LocalWorkspaceStatus provides WorkspaceStatusSlot(compact, placement, inlineStrip)) {
+        Layout(modifier = Modifier.fillMaxSize().onSizeChanged { width = it.width }.testTag("workspace-status-host"), content = {
             Box(Modifier.fillMaxSize().testTag("workspace-status-content")) { content() }
-            WorkspaceStatusStrip(path, activities, security, compact, { activityOpen = true },
-                { app.desktopSecurityTool.open(app.desktopSessionVersion) }, app::lock)
-    }) { children, constraints ->
-        val bar = children[1].measure(constraints.copy(minHeight = 0))
-        val height = (constraints.maxHeight - bar.height).coerceAtLeast(0)
-        val body = children[0].measure(constraints.copy(minHeight = height, maxHeight = height))
-        layout(constraints.maxWidth, constraints.maxHeight) {
-            body.placeRelative(0, if (compact) bar.height else 0)
-            bar.placeRelative(0, if (compact) 0 else height)
+            Box {
+                if (!compact || placement.inlineCount == 0) WorkspaceStatusStrip(path, activities, security, compact,
+                    { activityOpen = true }, { app.desktopSecurityTool.open(app.desktopSessionVersion) }, app::lock, app.reduceAnimations)
+            }
+        }) { children, constraints ->
+            val bar = children[1].measure(constraints.copy(minHeight = 0))
+            val height = (constraints.maxHeight - bar.height).coerceAtLeast(0)
+            val body = children[0].measure(constraints.copy(minHeight = height, maxHeight = height))
+            layout(constraints.maxWidth, constraints.maxHeight) {
+                body.placeRelative(0, 0)
+                bar.placeRelative(0, height)
+            }
         }
     }
     if (activityOpen) AlertDialog(onDismissRequest = { activityOpen = false },
@@ -156,10 +183,18 @@ private fun workspacePath(app: VaultAppState): List<WorkspaceCrumb> {
             }
             if (p.trash) add(WorkspaceCrumb("trash", stringResource(Res.string.workspace_trash)))
         } else {
-            add(WorkspaceCrumb("source", "Monica", action {
+            val aggregate = app.currentDestination == VaultDestination.VAULT_V2
+            val sourceName = if (aggregate) p.sourceTiles().firstOrNull { it.key == app.unifiedVaultSource }?.name ?: "Monica" else "Monica"
+            add(WorkspaceCrumb("source", sourceName, action {
                 closeLocalWorkspaceDetail(app)
-                p.hide(); app.selectPasswordDatabase(null)
-                app.selectDestination(VaultDestination.PASSWORDS)
+                p.hide()
+                if (aggregate) {
+                    app.unifiedVaultSource = null
+                    app.updateVaultV2Preferences(app.vaultV2Preferences.copy(categoryId = null, favoritesOnly = false, uncategorizedOnly = false))
+                } else {
+                    app.selectPasswordDatabase(null)
+                    app.selectDestination(VaultDestination.PASSWORDS)
+                }
             }))
             if (p.visible) add(WorkspaceCrumb("connections", stringResource(Res.string.workspace_vaults)))
             else {
@@ -224,7 +259,7 @@ private fun closeLocalWorkspaceDetail(app: VaultAppState) {
 
 @Composable
 internal fun WorkspaceStatusStrip(path: List<WorkspaceCrumb>, activities: List<WorkspaceActivity>, security: WorkspaceSecuritySummary?,
-    compact: Boolean, onActivity: () -> Unit, onSecurity: () -> Unit, onLock: () -> Unit) {
+    compact: Boolean, onActivity: () -> Unit, onSecurity: () -> Unit, onLock: () -> Unit, reduceAnimations: Boolean = false) {
     val primary = activities.primaryActivity()
     val securityLabel = stringResource(when {
         security == null -> Res.string.workspace_audit_checking
@@ -235,33 +270,58 @@ internal fun WorkspaceStatusStrip(path: List<WorkspaceCrumb>, activities: List<W
     val activityLabel = if (primary.id == "local" && primary.phase == WorkspacePhase.IDLE) stringResource(Res.string.workspace_ready)
         else activityTitle(primary) + " · " + activityText(primary)
     val statusDescription = stringResource(Res.string.workspace_status)
-    Column(Modifier.fillMaxWidth().then(if (compact) Modifier.padding(horizontal = 16.dp, vertical = 4.dp) else Modifier)
+    val motion = if (reduceAnimations) Modifier else Modifier.animateContentSize(tween(180))
+    Column(Modifier.fillMaxWidth().then(motion)
+        .then(if (compact) Modifier.padding(horizontal = 12.dp, vertical = 8.dp) else Modifier)
         .testTag(if (compact) "workspace-status-compact" else "workspace-status-wide")) {
-        if (!compact) HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = .5f))
-        Surface(color = if (compact) MaterialTheme.colorScheme.surfaceContainerHigh else MaterialTheme.colorScheme.surfaceContainer,
-            shape = if (compact) RoundedCornerShape(14.dp) else RoundedCornerShape(0.dp)) {
-            Row(Modifier.fillMaxWidth().heightIn(min = if (compact) 40.dp else 36.dp)
-                .padding(horizontal = if (compact) 6.dp else 10.dp).semantics { contentDescription = statusDescription },
-                verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-                val scroll = rememberScrollState()
-                LaunchedEffect(path.map { it.id }, scroll.maxValue) { scroll.scrollTo(scroll.maxValue) }
-                Row(Modifier.weight(1f).testTag("workspace-path"), verticalAlignment = Alignment.CenterVertically) {
-                    path.firstOrNull()?.let { WorkspacePathItem(it, true, compact) }
-                    Row(Modifier.weight(1f).horizontalScroll(scroll), verticalAlignment = Alignment.CenterVertically) {
-                        path.drop(1).forEach { crumb ->
-                            Icon(MonicaIcons.Navigation.forward, null, Modifier.size(12.dp).padding(horizontal = 1.dp), tint = MaterialTheme.colorScheme.onSurfaceVariant)
-                            WorkspacePathItem(crumb, false, compact)
-                        }
+        if (compact) {
+            Row(Modifier.fillMaxWidth().semantics { contentDescription = statusDescription },
+                verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                Surface(shape = CircleShape, color = MaterialTheme.colorScheme.secondaryContainer) {
+                    StatusAction("workspace-activity", activityLabel, MonicaIcons.Action.sync, true, phaseColor(primary.phase), onActivity,
+                        running = activities.any { it.phase == WorkspacePhase.RUNNING })
+                }
+                Surface(Modifier.weight(1f), color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = .35f), shape = RoundedCornerShape(14.dp)) {
+                    Row(Modifier.heightIn(min = 36.dp).padding(horizontal = 8.dp, vertical = 6.dp), verticalAlignment = Alignment.CenterVertically) {
+                        WorkspacePath(path, true, Modifier.weight(1f))
+                        StatusAction("workspace-security", securityLabel, MonicaIcons.Field.security, true,
+                            if ((security?.atRisk ?: 0) > 0) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurfaceVariant, onSecurity)
+                        StatusAction("workspace-lock", stringResource(Res.string.providers_lock), MonicaIcons.Navigation.passwords, true,
+                            MaterialTheme.colorScheme.onSurfaceVariant, onLock)
                     }
                 }
-                if (!compact) VerticalDivider(Modifier.height(18.dp).padding(horizontal = 5.dp))
-                StatusAction("workspace-activity", activityLabel, MonicaIcons.Action.sync, compact, phaseColor(primary.phase), onActivity,
-                    running = activities.any { it.phase == WorkspacePhase.RUNNING })
-                if (!compact) VerticalDivider(Modifier.height(18.dp).padding(horizontal = 5.dp))
-                StatusAction("workspace-security", securityLabel, MonicaIcons.Field.security, compact,
-                    if ((security?.atRisk ?: 0) > 0) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurfaceVariant, onSecurity)
-                StatusAction("workspace-lock", stringResource(Res.string.providers_lock), MonicaIcons.Navigation.passwords, true,
-                    MaterialTheme.colorScheme.onSurfaceVariant, onLock)
+            }
+        } else {
+            HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = .5f))
+            Surface(color = MaterialTheme.colorScheme.surfaceContainer) {
+                Row(Modifier.fillMaxWidth().heightIn(min = 36.dp).padding(horizontal = 10.dp)
+                    .semantics { contentDescription = statusDescription }, verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                    WorkspacePath(path, false, Modifier.weight(1f))
+                    VerticalDivider(Modifier.height(18.dp).padding(horizontal = 5.dp))
+                    StatusAction("workspace-activity", activityLabel, MonicaIcons.Action.sync, false, phaseColor(primary.phase), onActivity,
+                        running = activities.any { it.phase == WorkspacePhase.RUNNING })
+                    VerticalDivider(Modifier.height(18.dp).padding(horizontal = 5.dp))
+                    StatusAction("workspace-security", securityLabel, MonicaIcons.Field.security, false,
+                        if ((security?.atRisk ?: 0) > 0) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurfaceVariant, onSecurity)
+                    StatusAction("workspace-lock", stringResource(Res.string.providers_lock), MonicaIcons.Navigation.passwords, true,
+                        MaterialTheme.colorScheme.onSurfaceVariant, onLock)
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun WorkspacePath(path: List<WorkspaceCrumb>, compact: Boolean, modifier: Modifier) {
+    val scroll = rememberScrollState()
+    LaunchedEffect(path.map { it.id }, scroll.maxValue) { scroll.scrollTo(scroll.maxValue) }
+    Row(modifier.testTag("workspace-path"), verticalAlignment = Alignment.CenterVertically) {
+        path.firstOrNull()?.let { WorkspacePathItem(it, true, compact) }
+        Row(Modifier.weight(1f).horizontalScroll(scroll), verticalAlignment = Alignment.CenterVertically) {
+            path.drop(1).forEach { crumb ->
+                Icon(MonicaIcons.Navigation.forward, null, Modifier.padding(horizontal = 4.dp).size(12.dp), tint = MaterialTheme.colorScheme.onSurfaceVariant)
+                WorkspacePathItem(crumb, false, compact)
             }
         }
     }
@@ -273,11 +333,11 @@ private fun WorkspacePathItem(crumb: WorkspaceCrumb, source: Boolean, compact: B
     DesktopTooltip(label) {
         Surface(color = if (source) MaterialTheme.colorScheme.primaryContainer else Color.Transparent,
             contentColor = if (source) MaterialTheme.colorScheme.onPrimaryContainer else MaterialTheme.colorScheme.onSurfaceVariant,
-            shape = RoundedCornerShape(8.dp)) {
+            shape = RoundedCornerShape(if (compact) 10.dp else 8.dp)) {
             Text(label, Modifier.testTag("workspace-crumb-${crumb.id}")
                 .widthIn(max = if (compact && source) 100.dp else if (compact) 150.dp else 240.dp)
                 .then(if (crumb.navigate != null) Modifier.clickable(role = Role.Button, onClick = crumb.navigate) else Modifier)
-                .padding(horizontal = 8.dp, vertical = 7.dp),
+                .padding(horizontal = if (compact) 10.dp else 8.dp, vertical = if (compact) 4.dp else 7.dp),
                 style = MaterialTheme.typography.labelMedium, fontWeight = if (source) FontWeight.SemiBold else FontWeight.Normal,
                 maxLines = 1, overflow = TextOverflow.Ellipsis)
         }
