@@ -55,21 +55,6 @@ private fun rememberWorkspaceSecurity(app: VaultAppState): WorkspaceSecuritySumm
     }
 }
 
-private class WorkspaceStatusPlacement { var inlineCount by mutableIntStateOf(0) }
-private class WorkspaceStatusSlot(val compact: Boolean, val placement: WorkspaceStatusPlacement, val content: @Composable () -> Unit)
-private val LocalWorkspaceStatus = compositionLocalOf<WorkspaceStatusSlot?> { null }
-
-/** Lists own the compact strip immediately after their toolbar; other pages retain a footer. */
-@Composable
-internal fun InlineWorkspaceStatus() {
-    val slot = LocalWorkspaceStatus.current ?: return
-    DisposableEffect(slot.placement) {
-        slot.placement.inlineCount++
-        onDispose { slot.placement.inlineCount-- }
-    }
-    if (slot.compact) slot.content()
-}
-
 /** Owned by the unlocked app shell; a lock or privacy shield disposes paths, results and actions. */
 @Composable
 internal fun DesktopWorkspaceStatusHost(app: VaultAppState, content: @Composable () -> Unit) {
@@ -81,31 +66,25 @@ internal fun DesktopWorkspaceStatusHost(app: VaultAppState, content: @Composable
     val density = LocalDensity.current
     var width by remember { mutableIntStateOf(0) }
     val compact = with(density) { width.toDp() < 900.dp || width.toDp() / fontScale < 800.dp }
-    val placement = remember { WorkspaceStatusPlacement() }
-    val inlineStrip: @Composable () -> Unit = {
-        WorkspaceStatusStrip(path.filter { it.id != "page" }, activities, security, true, { activityOpen = true },
-            { app.desktopSecurityTool.open(app.desktopSessionVersion) }, app::lock, app.reduceAnimations)
-    }
-    // The body stays at one composition location through resizing and editor transitions.
-    // Registration is tied to the actual list composition, including compact detail navigation.
-    CompositionLocalProvider(LocalWorkspaceStatus provides WorkspaceStatusSlot(compact, placement, inlineStrip)) {
-        Layout(modifier = Modifier.fillMaxSize().onSizeChanged { width = it.width }.testTag("workspace-status-host"), content = {
-            Box(Modifier.fillMaxSize().testTag("workspace-status-content")) { content() }
-            Box {
-                if (!compact || placement.inlineCount == 0) WorkspaceStatusStrip(path, activities, security, compact,
-                    { activityOpen = true }, { app.desktopSecurityTool.open(app.desktopSessionVersion) }, app::lock, app.reduceAnimations)
-            }
-        }) { children, constraints ->
-            val bar = children[1].measure(constraints.copy(minHeight = 0))
-            val height = (constraints.maxHeight - bar.height).coerceAtLeast(0)
-            val body = children[0].measure(constraints.copy(minHeight = height, maxHeight = height))
-            layout(constraints.maxWidth, constraints.maxHeight) {
-                body.placeRelative(0, 0)
-                bar.placeRelative(0, height)
-            }
+    val visible = !compact && (app.currentDestination != VaultDestination.SETTINGS || app.providers.visible)
+    LaunchedEffect(visible) { if (!visible) activityOpen = false }
+    // Keep the body at the same composition location so hiding the bar cannot reset editors.
+    Layout(modifier = Modifier.fillMaxSize().onSizeChanged { width = it.width }.testTag("workspace-status-host"), content = {
+        Box(Modifier.fillMaxSize().testTag("workspace-status-content")) { content() }
+        Box {
+            if (visible) WorkspaceStatusStrip(path, activities, security, false,
+                { activityOpen = true }, { app.desktopSecurityTool.open(app.desktopSessionVersion) }, app::lock, app.reduceAnimations)
+        }
+    }) { children, constraints ->
+        val bar = children[1].measure(constraints.copy(minHeight = 0))
+        val height = (constraints.maxHeight - bar.height).coerceAtLeast(0)
+        val body = children[0].measure(constraints.copy(minHeight = height, maxHeight = height))
+        layout(constraints.maxWidth, constraints.maxHeight) {
+            body.placeRelative(0, 0)
+            bar.placeRelative(0, height)
         }
     }
-    if (activityOpen) AlertDialog(onDismissRequest = { activityOpen = false },
+    if (visible && activityOpen) AlertDialog(onDismissRequest = { activityOpen = false },
         title = { Text(stringResource(Res.string.workspace_activity)) },
         text = { Column(Modifier.heightIn(max = 420.dp).verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(16.dp)) {
             activities.sortedByDescending { it.phase.priority }.forEach { activity ->

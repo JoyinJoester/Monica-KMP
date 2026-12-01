@@ -1,0 +1,39 @@
+{
+  "baseCommit": "84c6b1843fd396a1ed5d89833b974b305a91758c",
+  "validation": {
+    "exitCode": 0,
+    "seconds": 1472.759
+  },
+  "tests": 29,
+  "suites": [
+    {
+      "name": "com.monicapass.kmp.ui.desktop.UnifiedVaultInteractionTest",
+      "tests": "14",
+      "failures": "0",
+      "errors": "0",
+      "skipped": "0",
+      "time": "22.015"
+    },
+    {
+      "name": "com.monicapass.kmp.ui.desktop.WorkspaceStatusInteractionTest",
+      "tests": "15",
+      "failures": "0",
+      "errors": "0",
+      "skipped": "0",
+      "time": "20.279"
+    }
+  ],
+  "sourceSha256": {
+    "composeApp/src/commonMain/kotlin/com/monicapass/kmp/ui/desktop/WorkspaceStatusBar.kt": "07b9c6bd06153cfd28eaa14b1773198c169166839269c7288e821f00a2d18358",
+    "composeApp/src/commonMain/kotlin/com/monicapass/kmp/ui/password/PasswordFilterMenu.kt": "ee2edb3cf37bd9d18d0bf6a3703392ad01af972fad3d6303fd983dc2fdce0dfc",
+    "composeApp/src/commonMain/kotlin/com/monicapass/kmp/ui/password/PasswordListPane.kt": "4bb8e2ab9a5e03001d856c522c87e6ada8560ba7212fd06583a037db352e7750",
+    "composeApp/src/commonMain/kotlin/com/monicapass/kmp/ui/secondary/VaultV2Screen.kt": "4b327c72da3d661ad0af8463fc35242a456fa181b568484bd573f3beec7b65f7",
+    "composeApp/src/desktopTest/kotlin/com/monicapass/kmp/ui/desktop/UnifiedVaultInteractionTest.kt": "c80ee42970e102bf23855a6e1e882e15bc4500d949b75315d890c6e7f6aaf3a2",
+    "composeApp/src/desktopTest/kotlin/com/monicapass/kmp/ui/desktop/WorkspaceStatusInteractionTest.kt": "be2588829d3bcf57791e3716af64c0df0420a5102a6c1a45568495fa5f175d94"
+  },
+  "desktopJarSha256": "7e96a85adca3e71925eabdf3a15166366b7a63a2b08949774422d454f52e4b8a",
+  "packagedJarMatches": true,
+  "desktopPackaging": "passed",
+  "androidCompilation": "passed",
+  "scope": "Synthetic desktop fixtures, Android compilation only, no user data or real cloud accounts."
+}

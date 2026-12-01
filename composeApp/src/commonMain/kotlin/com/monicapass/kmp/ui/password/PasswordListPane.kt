@@ -62,7 +62,6 @@ import com.monicapass.kmp.presentation.VaultAppState
 import com.monicapass.kmp.presentation.VaultDestination
 import com.monicapass.kmp.ui.components.ExpressiveTopBar
 import com.monicapass.kmp.ui.components.ExpressiveFilterChip
-import com.monicapass.kmp.ui.desktop.InlineWorkspaceStatus
 import com.monicapass.kmp.ui.icons.MonicaIcons
 import monica_kmp.composeapp.generated.resources.*
 import org.jetbrains.compose.resources.stringResource
@@ -200,7 +199,6 @@ fun PasswordListPane(
             }
         }
 
-        InlineWorkspaceStatus()
         if (activeSelectedIds.isEmpty()) NativeSourceTiles(state.providers)
         if (activeSelectedIds.isNotEmpty()) PasswordSelectionBar(state, activeSelectedIds, visibleProjectIds) { selectedIds = it.intersect(visibleProjectIds) }
         if (customization.passwordListQuickFiltersEnabled) {

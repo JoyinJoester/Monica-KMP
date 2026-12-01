@@ -4,7 +4,6 @@ import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalDensity
-import com.monicapass.kmp.ui.desktop.InlineWorkspaceStatus
 import com.monicapass.kmp.ui.components.MonicaDropdownMenu
 import com.monicapass.kmp.ui.components.MonicaDropdownMenuItem
 import androidx.compose.foundation.lazy.*
@@ -117,7 +116,6 @@ internal fun VaultV2Screen(state: VaultAppState, modifier: Modifier = Modifier,
                     }
                 }
             })
-        InlineWorkspaceStatus()
         LazyRow(Modifier.fillMaxWidth().testTag("vault-quick-shortcuts"), contentPadding = PaddingValues(horizontal = 12.dp),
             horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             items(listOf("FAVORITE", "AUTHENTICATOR", "NOTE", "UNCATEGORIZED")) { VaultQuickFilter(state, it) }

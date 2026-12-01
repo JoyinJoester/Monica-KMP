@@ -41,21 +41,43 @@ class WorkspaceStatusInteractionTest {
         capture("wide-zh")
     }
 
-    @Test fun narrowAndLargeFontKeepPathAndEveryActionReachable() = withUi(width = 390, fontScale = 1.5f) { app, _ ->
-        runOnIdle { app.selectedCategory = "Long synthetic category with a descriptive folder name" }
-        val bar = onNodeWithTag("workspace-status-compact").getUnclippedBoundsInRoot()
-        val title = onNodeWithTag("password-toolbar").getUnclippedBoundsInRoot()
-        val shortcuts = onNodeWithTag("password_quick_shortcuts").getUnclippedBoundsInRoot()
-        assertTrue(title.bottom <= bar.top && bar.bottom <= shortcuts.top)
-        onNodeWithTag("workspace-status-wide").assertDoesNotExist()
-        listOf("activity", "security", "lock").forEach { onNodeWithTag("workspace-$it").assertIsDisplayed() }
-        val path = onNodeWithTag("workspace-path").getUnclippedBoundsInRoot()
-        assertTrue(path.right - path.left >= 180.dp)
-        onNodeWithTag("workspace-crumb-source").assertIsDisplayed().assertTextEquals("Monica")
-        capture("compact-large-font")
+    @Test fun compactWindowsHideStatusOnEveryPageWithoutReservingSpace() = withUi(width = 390, fontScale = 1.5f) { app, _ ->
+        for (destination in VaultDestination.entries) {
+            runOnIdle { app.selectDestination(destination) }
+            assertNoStatusOrReservedSpace()
+            if (destination in listOf(VaultDestination.AUTHENTICATOR, VaultDestination.SETTINGS, VaultDestination.PASSWORDS)) {
+                capture("compact-large-${destination.name.lowercase()}")
+            }
+        }
+    }
+
+    @Test fun settingsRootAndDetailsHideStatusAtEveryWindowSize() = withUi { app, controls ->
+        for (width in listOf(1180, 620, 390)) {
+            runOnIdle { controls.width.value = width; app.selectDestination(VaultDestination.SETTINGS) }
+            assertNoStatusOrReservedSpace()
+            capture("settings-$width")
+            runOnIdle { app.openSettingsPage("DATA") }
+            await(hasText("Database & Backup"))
+            assertNoStatusOrReservedSpace()
+            runOnIdle { app.selectDestination(VaultDestination.AUTHENTICATOR) }
+            if (width == 1180) onNodeWithTag("workspace-status-wide").assertIsDisplayed()
+            else assertNoStatusOrReservedSpace()
+        }
+    }
+
+    @Test fun hidingStatusDismissesActivityDialogAndWideningRestoresOnlyTheBar() = withUi { app, controls ->
         onNodeWithTag("workspace-activity").performClick()
         await(hasText("Activity & sync"))
-        onNodeWithText("Local save").assertIsDisplayed()
+        runOnIdle { controls.width.value = 620 }
+        assertNoStatusOrReservedSpace()
+        onNodeWithText("Activity & sync").assertDoesNotExist()
+        runOnIdle { controls.width.value = 1180 }
+        onNodeWithTag("workspace-status-wide").assertIsDisplayed()
+        onNodeWithText("Activity & sync").assertDoesNotExist()
+        onNodeWithTag("workspace-activity").performClick()
+        runOnIdle { app.selectDestination(VaultDestination.SETTINGS) }
+        assertNoStatusOrReservedSpace()
+        onNodeWithText("Activity & sync").assertDoesNotExist()
     }
 
     @Test fun resizingAcrossBreakpointPreservesAnActualUnsavedEditor() = withUi { app, controls ->
@@ -64,7 +86,7 @@ class WorkspaceStatusInteractionTest {
         onNode(hasText("Title *") and hasSetTextAction()).performTextInput("Retain while resizing")
         waitUntil { app.desktopWorkspace.hasUnsavedChanges }
         runOnIdle { controls.width.value = 620 }
-        onNodeWithTag("workspace-status-compact").assertIsDisplayed()
+        assertNoStatusOrReservedSpace()
         onNode(hasText("Title *") and hasSetTextAction()).assertTextContains("Retain while resizing")
         runOnIdle { controls.width.value = 1180 }
         onNodeWithTag("workspace-status-wide").assertIsDisplayed()
@@ -98,12 +120,13 @@ class WorkspaceStatusInteractionTest {
         await(hasContentDescription("Local check · 1 at risk"))
     }
 
-    @Test fun compactBreadcrumbClosesDetailAndReturnsToTheList() = withUi(width = 620) { app, _ ->
+    @Test fun compactDetailKeepsItsOwnBackActionWithoutAStatusBar() = withUi(width = 620) { app, _ ->
         runOnIdle { app.openLocalSearchResult("one") }
         await(hasContentDescription("Edit"))
-        onNodeWithTag("workspace-crumb-page").performClick()
+        assertNoStatusOrReservedSpace()
+        onNodeWithContentDescription("Back").performClick()
         await(hasContentDescription("Add Password"))
-        assertNull(app.selectedEntryId)
+        assertNoStatusOrReservedSpace()
     }
 
     @Test fun privacyShieldDisposesPathAndActivityDialogAndLockClearsActions() = withUi { app, controls ->
@@ -139,7 +162,7 @@ class WorkspaceStatusInteractionTest {
         onNodeWithText("Open databases & backup").performClick()
         waitUntil { app.currentDestination == VaultDestination.SETTINGS }
         await(hasText("Database & Backup"))
-        onNodeWithTag("workspace-crumb-page").assertTextEquals("Settings")
+        assertNoStatusOrReservedSpace()
     }
 
     @Test fun nativeKeePassAncestorsNavigateWithoutRewritingTheEncryptedFile() {
@@ -182,9 +205,8 @@ class WorkspaceStatusInteractionTest {
         }
     }
 
-    @Test fun largeFontUsesCompactLayoutEvenOnAWideWindow() = withUi(fontScale = 1.6f) { _, _ ->
-        onNodeWithTag("workspace-status-compact").assertIsDisplayed()
-        onNodeWithTag("workspace-status-wide").assertDoesNotExist()
+    @Test fun largeFontCompactLayoutAlsoHidesTheStatusBar() = withUi(fontScale = 1.6f) { _, _ ->
+        assertNoStatusOrReservedSpace()
     }
 
     @Test fun backupRetryConflictAndRetentionNeverLookSuccessfullySynced() {
@@ -239,7 +261,8 @@ class WorkspaceStatusInteractionTest {
                 }
                 waitUntil(timeoutMillis = 15_000) { app?.isInitialized == true }
                 runOnIdle { app!!.unlock(MASTER) }
-                await(hasContentDescription("Local check · 1 at risk"))
+                waitUntil(timeoutMillis = 20_000) { app?.isUnlocked == true }
+                if (width >= 900 && width / fontScale >= 800) await(hasContentDescription("Local check · 1 at risk"))
                 block(app!!, controls)
             }
         } finally { service.close(); java.util.Locale.setDefault(locale) }
@@ -247,6 +270,14 @@ class WorkspaceStatusInteractionTest {
 
     private fun ComposeUiTest.await(matcher: SemanticsMatcher) = waitUntil(timeoutMillis = 20_000) {
         onAllNodes(matcher).fetchSemanticsNodes().isNotEmpty()
+    }
+    private fun ComposeUiTest.assertNoStatusOrReservedSpace() {
+        onNodeWithTag("workspace-status-wide").assertDoesNotExist()
+        onNodeWithTag("workspace-status-compact").assertDoesNotExist()
+        onNodeWithTag("workspace-path").assertDoesNotExist()
+        val host = onNodeWithTag("workspace-status-host").getUnclippedBoundsInRoot()
+        val content = onNodeWithTag("workspace-status-content").getUnclippedBoundsInRoot()
+        assertEquals(host.bottom, content.bottom)
     }
     private fun ComposeUiTest.capture(name: String) {
         val dir = System.getProperty("monica.kmp.uiEvidenceDir")?.let { File(it).apply { mkdirs() } } ?: return

@@ -92,21 +92,21 @@ class UnifiedVaultInteractionTest {
         assertFalse(app.returnToUnifiedVault)
     }
 
-    @Test fun compactHierarchyMatchesAndroidAndKeepsThreeCapsuleActions() = withUi(width = 390) { app, size ->
+    @Test fun compactHierarchyHidesStatusAndKeepsThreeCapsuleActions() = withUi(width = 390) { app, size ->
         runOnIdle { app.selectDestination(VaultDestination.VAULT_V2); app.updateLanguage(VaultLanguage.CHINESE) }
         waitForIdle()
         val toolbar = onNodeWithTag("vault-toolbar").getUnclippedBoundsInRoot()
-        val path = onNodeWithTag("workspace-status-compact").getUnclippedBoundsInRoot()
         val quick = onNodeWithTag("vault-quick-shortcuts").getUnclippedBoundsInRoot()
         val folders = onNodeWithTag("vault-folder-shortcuts").getUnclippedBoundsInRoot()
         val list = onNodeWithTag("unified-vault-list").getUnclippedBoundsInRoot()
-        assertTrue(toolbar.bottom <= path.top && path.bottom <= quick.top && quick.bottom <= folders.top && folders.bottom <= list.top)
+        assertTrue(toolbar.bottom <= quick.top && quick.bottom <= folders.top && folders.bottom <= list.top)
         listOf("vault-filter-open", "vault-search-open", "vault-more-open").forEach { onNodeWithTag(it).assertIsDisplayed() }
-        onAllNodesWithTag("workspace-status-compact").assertCountEquals(1)
+        onNodeWithTag("workspace-status-compact").assertDoesNotExist()
+        onNodeWithTag("workspace-status-wide").assertDoesNotExist()
         onNodeWithTag("workspace-crumb-page").assertDoesNotExist()
         capture("compact-zh")
         onNodeWithTag("vault-folder-work").performClick().assertIsSelected()
-        onNodeWithTag("workspace-crumb-source").performClick()
+        onNodeWithTag("vault-folder-work").performClick().assertIsNotSelected()
         assertEquals(VaultDestination.VAULT_V2, app.currentDestination)
         assertNull(app.vaultV2Preferences.categoryId)
         runOnIdle { size.value = 1180 }
