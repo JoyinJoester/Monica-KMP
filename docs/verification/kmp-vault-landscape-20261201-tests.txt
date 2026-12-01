@@ -1,0 +1,10 @@
+Final validation: 66 distinct test methods passed across the final relevant runs.
+Round 04: 64/64. Round 05 after source-tile guard: 15/15.
+Windows distribution and Android compilation passed.
+
+com.monicapass.kmp.ui.desktop.DesktopMouseAndLayoutInteractionTest: 15 tests, 0 failures, 0 errors, 0 skipped
+com.monicapass.kmp.ui.desktop.PasswordFilterMenuInteractionTest: 6 tests, 0 failures, 0 errors, 0 skipped
+com.monicapass.kmp.ui.desktop.UnifiedVaultInteractionTest: 14 tests, 0 failures, 0 errors, 0 skipped
+com.monicapass.kmp.ui.desktop.WorkspaceStatusInteractionTest: 13 tests, 0 failures, 0 errors, 0 skipped
+com.monicapass.kmp.ui.secondary.DesktopNoteWorkspaceInteractionTest: 17 tests, 0 failures, 0 errors, 0 skipped
+com.monicapass.kmp.ui.desktop.PasswordFilterNativeInteractionTest: 1 tests, 0 failures, 0 errors, 0 skipped

@@ -38,7 +38,7 @@ private const val HiddenDivider = "dock-hidden-divider"
 
 /** The divider is a reorder target, never a drag source. Settings stays outside the list. */
 @Composable
-internal fun DesktopDock(state: VaultAppState, onSelect: (VaultDestination) -> Unit) {
+internal fun DesktopDock(state: VaultAppState, onSelect: (VaultDestination) -> Unit, current: VaultDestination = state.currentDestination) {
     val scope = rememberCoroutineScope()
     val list = rememberLazyListState()
     val interactions = remember { MutableInteractionSource() }
@@ -173,7 +173,7 @@ internal fun DesktopDock(state: VaultAppState, onSelect: (VaultDestination) -> U
                                         .semantics { if (editing) customActions = (listOf(visibilityAction) + moveActions).filter { it.available }.map {
                                             CustomAccessibilityAction(it.label) { it.action(); true }
                                         } }) {
-                                        DockDestination(item, state.currentDestination, shown,
+                                        DockDestination(item, current, shown,
                                             Modifier.testTag(if (isDragging) "dock_drag_active" else "dock_icon_$token"), enabled = !saving,
                                             onClick = { if (!editing) onSelect(destination) })
                                         if (editing && shown) CompositionLocalProvider(LocalMinimumInteractiveComponentSize provides 24.dp) {
@@ -190,7 +190,7 @@ internal fun DesktopDock(state: VaultAppState, onSelect: (VaultDestination) -> U
                     }
                 }
                 HorizontalDivider(Modifier.padding(horizontal = 12.dp))
-                DockDestination(localDestinationItems(listOf(VaultDestination.SETTINGS)).single(), state.currentDestination, true,
+                DockDestination(localDestinationItems(listOf(VaultDestination.SETTINGS)).single(), current, true,
                     Modifier.padding(vertical = 8.dp).testTag("dock_settings"), enabled = !saving,
                     onClick = { finish(); onSelect(VaultDestination.SETTINGS) })
             }

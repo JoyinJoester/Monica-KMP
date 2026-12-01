@@ -65,7 +65,8 @@ internal fun RegisterDesktopNoteTools(content: @Composable (DesktopNoteTool) -> 
 @OptIn(ExperimentalMaterial3Api::class)
 internal fun DesktopNoteWorkspace(state: VaultAppState, modifier: Modifier = Modifier) {
     val document = remember { DesktopNoteDocument("primary", state.secondaryEditorItemId ?: state.secondaryDetailItemId, state.isSecondaryEditorOpen) }
-    val tools = remember { DesktopNoteToolHost() }
+    val embedded = LocalDesktopDetailOnly.current
+    val tools = remember { DesktopNoteToolHost().apply { if (embedded) selected = null } }
     val routeId = state.secondaryEditorItemId ?: state.secondaryDetailItemId
     val routeEditing = state.isSecondaryEditorOpen
     LaunchedEffect(routeId, routeEditing) {

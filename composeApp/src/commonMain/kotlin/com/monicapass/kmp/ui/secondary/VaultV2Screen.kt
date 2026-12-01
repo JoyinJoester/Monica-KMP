@@ -14,6 +14,9 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.selected
+import com.monicapass.kmp.ui.desktop.DesktopListScrollbar
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.monicapass.kmp.presentation.*
@@ -50,13 +53,14 @@ internal fun UnifiedVaultKind.icon() = when (this) {
 }
 
 @Composable
-fun VaultV2Screen(state: VaultAppState, modifier: Modifier = Modifier) {
+internal fun VaultV2Screen(state: VaultAppState, modifier: Modifier = Modifier,
+    listState: LazyListState = rememberLazyListState(), onOpen: ((UnifiedVaultItem) -> Unit)? = null) {
     val observation = state.providers.loginObservation()
     var native by remember(observation) { mutableStateOf(emptyList<Pair<NativeItemCatalog, NativeItemSummary>>()) }
     var failed by remember(observation) { mutableStateOf(false) }
     var loading by remember(observation) { mutableStateOf(true) }
     var refresh by remember { mutableIntStateOf(0) }
-    var searchExpanded by remember { mutableStateOf(state.unifiedVaultQuery.isNotBlank()) }
+    var searchExpanded by androidx.compose.runtime.saveable.rememberSaveable { mutableStateOf(state.unifiedVaultQuery.isNotBlank()) }
     val scope = rememberCoroutineScope()
     var filterExpanded by remember { mutableStateOf(false) }
     var moreExpanded by remember { mutableStateOf(false) }
@@ -105,7 +109,7 @@ fun VaultV2Screen(state: VaultAppState, modifier: Modifier = Modifier) {
                     IconButton({ moreExpanded = true }, Modifier.testTag("vault-more-open")) { Icon(MonicaIcons.Action.more, stringResource(Res.string.more_options)) }
                     MonicaDropdownMenu(moreExpanded, { moreExpanded = false }) {
                         MonicaDropdownMenuItem(text = { Text(stringResource(Res.string.workspace_open_data)) },
-                            onClick = { moreExpanded = false; state.openSettingsPage("DATA") }, leadingIcon = { Icon(MonicaIcons.Action.folder, null) })
+                            onClick = { moreExpanded = false; state.desktopWorkspace.requestLeave { state.openSettingsPage("DATA") } }, leadingIcon = { Icon(MonicaIcons.Action.folder, null) })
                         MonicaDropdownMenuItem(text = { Text(stringResource(Res.string.local_clear_filters)) },
                             onClick = { clearVaultFilters(state); moreExpanded = false }, leadingIcon = { Icon(MonicaIcons.Action.clear, null) })
                         MonicaDropdownMenuItem(text = { Text(stringResource(Res.string.local_lock_vault)) },
@@ -131,9 +135,22 @@ fun VaultV2Screen(state: VaultAppState, modifier: Modifier = Modifier) {
                 }
             }
         }
-        LazyColumn(Modifier.weight(1f).fillMaxWidth().testTag("unified-vault-list"), contentPadding = PaddingValues(12.dp, 8.dp, 12.dp, 24.dp),
+        Box(Modifier.weight(1f).fillMaxWidth()) {
+        LazyColumn(Modifier.fillMaxSize().testTag("unified-vault-list"), state = listState, contentPadding = PaddingValues(12.dp, 8.dp, 12.dp, 24.dp),
             verticalArrangement = Arrangement.spacedBy(2.dp)) {
-            if (state.providers.sourceTiles().isNotEmpty()) item("sources") { NativeSourceTiles(state.providers) }
+            if (state.providers.sourceTiles().isNotEmpty()) item("sources") {
+                NativeSourceTiles(state.providers) { tile ->
+                    val session = state.desktopSessionVersion
+                    if (!state.editorSaveBusy) state.desktopWorkspace.requestLeave {
+                        if (state.isUnlocked && state.desktopSessionVersion == session && !state.editorSaveBusy) {
+                            state.isAddDialogOpen = false
+                            state.closeSecondaryEditor()
+                            state.desktopWorkspace.resetEditors()
+                            state.providers.openSourceTile(tile)
+                        }
+                    }
+                }
+            }
             if (loading) item("loading") { LinearProgressIndicator(Modifier.fillMaxWidth()) }
             if (failed) item("retry") { TextButton({ refresh++ }) { Text(stringResource(Res.string.local_retry)) } }
             if (filtered.isEmpty() && !loading) item("empty") { SecondaryEmptyState(stringResource(Res.string.kmp_ui_no_matching_vault_item)) }
@@ -142,15 +159,20 @@ fun VaultV2Screen(state: VaultAppState, modifier: Modifier = Modifier) {
                     style = MaterialTheme.typography.titleSmall, color = MaterialTheme.colorScheme.onSurfaceVariant) }
                 itemsIndexed(rows, key = { _, row -> row.key }) { index, row ->
                     UnifiedVaultRow(row, index, rows.size, state) {
-                        if (row.target != UnifiedVaultTarget.NATIVE) state.openUnifiedVaultItem(row)
-                        else nativeRows[row.key]?.let { (source, value) -> scope.launch {
-                            try { source.open(value) }
-                            catch (cancel: CancellationException) { throw cancel }
-                            catch (_: Exception) { native = emptyList(); failed = true; refresh++ }
-                        } }
+                        if (onOpen != null && row.target != UnifiedVaultTarget.NATIVE) onOpen(row)
+                        else state.desktopWorkspace.requestLeave {
+                            if (row.target != UnifiedVaultTarget.NATIVE) state.openUnifiedVaultItem(row)
+                            else nativeRows[row.key]?.let { (source, value) -> scope.launch {
+                                try { source.open(value) }
+                                catch (cancel: CancellationException) { throw cancel }
+                                catch (_: Exception) { native = emptyList(); failed = true; refresh++ }
+                            } }
+                        }
                     }
                 }
             }
+        }
+        DesktopListScrollbar(listState, Modifier.align(Alignment.CenterEnd).fillMaxHeight())
         }
     }
 }
@@ -161,8 +183,15 @@ private fun unifiedRowShape(index: Int, count: Int) = RoundedCornerShape(
 
 @Composable
 private fun UnifiedVaultRow(row: UnifiedVaultItem, index: Int, count: Int, state: VaultAppState, open: () -> Unit) {
-    Surface(onClick = open, shape = unifiedRowShape(index, count), color = MaterialTheme.colorScheme.surfaceContainerLow,
-        modifier = Modifier.fillMaxWidth().testTag("vault-item-" + row.key)) {
+    val selected = state.returnToUnifiedVault && when (row.target) {
+        UnifiedVaultTarget.PASSWORD -> state.currentDestination == VaultDestination.PASSWORDS && state.selectedEntryId == row.id
+        UnifiedVaultTarget.SECURE -> (state.secondaryEditorItemId ?: state.secondaryDetailItemId) == row.id
+        UnifiedVaultTarget.PASSKEY -> state.passkeyDetailItemId == row.id
+        UnifiedVaultTarget.NATIVE -> false
+    }
+    Surface(onClick = open, shape = unifiedRowShape(index, count),
+        color = if (selected) MaterialTheme.colorScheme.secondaryContainer else MaterialTheme.colorScheme.surfaceContainerLow,
+        modifier = Modifier.fillMaxWidth().testTag("vault-item-" + row.key).semantics { this.selected = selected }) {
         Row(Modifier.padding(horizontal = 12.dp, vertical = 10.dp).heightIn(min = 48.dp),
             verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
             Surface(shape = CircleShape, color = MaterialTheme.colorScheme.secondaryContainer) {
@@ -197,4 +226,14 @@ private fun UnifiedVaultOtp(data: VaultAuthenticatorData, hidden: Boolean, offse
     Text(label, style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.primary,
         fontFamily = androidx.compose.ui.text.font.FontFamily.Monospace, maxLines = 1,
         overflow = TextOverflow.Ellipsis, modifier = Modifier.testTag("vault-inline-otp"))
+}
+
+@Composable
+internal fun UnifiedVaultEmptyDetail(modifier: Modifier = Modifier) {
+    Column(modifier.testTag("vault-empty-detail"), horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.spacedBy(16.dp, Alignment.CenterVertically)) {
+        Icon(MonicaIcons.Action.folder, null, Modifier.size(48.dp), tint = MaterialTheme.colorScheme.outline)
+        Text(stringResource(Res.string.desktop_select_item), style = MaterialTheme.typography.titleMedium,
+            color = MaterialTheme.colorScheme.onSurfaceVariant)
+    }
 }

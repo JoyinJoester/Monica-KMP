@@ -36,6 +36,8 @@ fun desktopSplitWidth(requested: Dp, available: Dp): Dp = requested.coerceIn(280
 @Composable
 expect fun DesktopSplitHandle(width: Dp, availableWidth: Dp, onWidthChange: (Dp) -> Unit, modifier: Modifier = Modifier)
 
+internal val LocalDesktopDetailOnly = androidx.compose.runtime.staticCompositionLocalOf { false }
+
 /** Keep the desktop list usable while a detail is open; compact/mobile navigation stays sequential. */
 @Composable
 fun DesktopMasterDetail(modifier: Modifier = Modifier, list: @Composable (Modifier) -> Unit,
@@ -47,7 +49,7 @@ fun DesktopMasterDetail(modifier: Modifier = Modifier, list: @Composable (Modifi
         val viewportWidth = maxWidth
         // Each caller owns its saveable width; a note resize does not change a wallet pane.
         var requestedWidth by rememberSaveable { mutableStateOf<Float?>(null) }
-        if (isDesktopUi && maxWidth >= 900.dp && (detail != null || emptyDetail != null)) {
+        if (!LocalDesktopDetailOnly.current && isDesktopUi && maxWidth >= 900.dp && (detail != null || emptyDetail != null)) {
             val initialWidth = (viewportWidth * .40f).coerceIn(340.dp, 520.dp)
             val splitWidth = desktopSplitWidth(requestedWidth?.dp ?: initialWidth, viewportWidth)
             Row(Modifier.fillMaxSize()) {

@@ -1,0 +1,107 @@
+{
+  "baseCommit": "35cfed1601721bbb1fd599d91279248a7c4eee8e",
+  "rounds": [
+    {
+      "round": "round-01",
+      "exitCode": 1,
+      "seconds": 853.311,
+      "tests": 0,
+      "failures": 0
+    },
+    {
+      "round": "round-02",
+      "exitCode": 1,
+      "seconds": 442.069,
+      "tests": 63,
+      "failures": 3
+    },
+    {
+      "round": "round-03",
+      "exitCode": 1,
+      "seconds": 965.02,
+      "tests": 64,
+      "failures": 1
+    },
+    {
+      "round": "round-04",
+      "exitCode": 0,
+      "seconds": 1644.175,
+      "tests": 64,
+      "failures": 0
+    },
+    {
+      "round": "round-05",
+      "exitCode": 0,
+      "seconds": 1460.051,
+      "tests": 15,
+      "failures": 0
+    }
+  ],
+  "finalSuites": [
+    {
+      "name": "com.monicapass.kmp.ui.desktop.DesktopMouseAndLayoutInteractionTest",
+      "tests": "15",
+      "failures": "0",
+      "errors": "0",
+      "skipped": "0",
+      "time": "41.435"
+    },
+    {
+      "name": "com.monicapass.kmp.ui.desktop.PasswordFilterMenuInteractionTest",
+      "tests": "6",
+      "failures": "0",
+      "errors": "0",
+      "skipped": "0",
+      "time": "13.184"
+    },
+    {
+      "name": "com.monicapass.kmp.ui.desktop.UnifiedVaultInteractionTest",
+      "tests": "14",
+      "failures": "0",
+      "errors": "0",
+      "skipped": "0",
+      "time": "18.593"
+    },
+    {
+      "name": "com.monicapass.kmp.ui.desktop.WorkspaceStatusInteractionTest",
+      "tests": "13",
+      "failures": "0",
+      "errors": "0",
+      "skipped": "0",
+      "time": "16.676"
+    },
+    {
+      "name": "com.monicapass.kmp.ui.secondary.DesktopNoteWorkspaceInteractionTest",
+      "tests": "17",
+      "failures": "0",
+      "errors": "0",
+      "skipped": "0",
+      "time": "150.746"
+    },
+    {
+      "name": "com.monicapass.kmp.ui.desktop.PasswordFilterNativeInteractionTest",
+      "tests": "1",
+      "failures": "0",
+      "errors": "0",
+      "skipped": "0",
+      "time": "15.084"
+    }
+  ],
+  "distinctTestsPassed": 66,
+  "sourceSha256": {
+    "composeApp/src/commonMain/kotlin/com/monicapass/kmp/ui/desktop/DesktopLayout.kt": "b8d179190537f2fd4cfdcbce7ed2012fa12808171341d3928b5b05987a167fad",
+    "composeApp/src/commonMain/kotlin/com/monicapass/kmp/ui/desktop/WorkspaceStatusBar.kt": "74ba784d0a3fa8f9ba9dd63652cd5133875c4e909710f50b160cd4726cc78a15",
+    "composeApp/src/commonMain/kotlin/com/monicapass/kmp/ui/navigation/DesktopDock.kt": "14b4be1a93019662691c4171e1713c3b71a65c6dedf82b29ccc4e7f48dc1d513",
+    "composeApp/src/commonMain/kotlin/com/monicapass/kmp/ui/password/NativeSourceTiles.kt": "4e5cb55cd45250439f9c595ed2efe7d2d0cf244df2cd2f762da9b6ff4b18165f",
+    "composeApp/src/commonMain/kotlin/com/monicapass/kmp/ui/screens/PasswordVaultScreen.kt": "0f57993976053d75abe916e80f967691766c99fee74b727631acb5e8c449ff05",
+    "composeApp/src/commonMain/kotlin/com/monicapass/kmp/ui/secondary/AuthenticatorVaultScreen.kt": "3fa180979cd5e67adc23f38a0184916db8eb728fd2e5b62faba7add90beb0c28",
+    "composeApp/src/commonMain/kotlin/com/monicapass/kmp/ui/secondary/DesktopNoteWorkspace.kt": "fbaa651f4ee8b938381688ed20d5f2adc18e423da1cd0e0bfdb616b17d6dbcb6",
+    "composeApp/src/commonMain/kotlin/com/monicapass/kmp/ui/secondary/VaultV2Screen.kt": "18501552069a85420d414f16d95e415d28dea182319a256f0a695abb271d6da6",
+    "composeApp/src/desktopTest/kotlin/com/monicapass/kmp/ui/desktop/UnifiedVaultInteractionTest.kt": "133b859c79c21ee794eadb710ba262d85cf62f4e54408777a8d8c2d0e80802aa"
+  },
+  "desktopJarSha256": "b572b945690c31b450bf6b4984260196f0a88208079c0aa02d99694a1eedfa42",
+  "packagedJarMatches": true,
+  "desktopPackaging": "passed",
+  "androidCompilation": "passed",
+  "scope": "Synthetic local desktop UI; Android compilation only; native provider detail routes remain separate."
+}

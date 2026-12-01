@@ -16,14 +16,15 @@ import org.jetbrains.compose.resources.stringResource
 
 /** Identity, never row index, determines which vault unlocks or moves. */
 @Composable
-internal fun NativeSourceTiles(state: ProviderWorkspaceState) {
+internal fun NativeSourceTiles(state: ProviderWorkspaceState,
+    onOpen: (ProviderWorkspaceState.SourceTile) -> Unit = state::openSourceTile) {
     val tiles = state.sourceTiles()
     if (tiles.isEmpty()) return
     val keys = tiles.map { it.key }; val list = rememberLazyListState()
     LazyRow(state = list, contentPadding = PaddingValues(horizontal = 12.dp), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
         items(tiles, key = { it.key }) { tile ->
             var target by remember { mutableStateOf<String?>(null) }
-            InputChip(selected = tile.open || target != null, onClick = { state.openSourceTile(tile) }, enabled = !state.busy,
+            InputChip(selected = tile.open || target != null, onClick = { onOpen(tile) }, enabled = !state.busy,
                 leadingIcon = { Icon(if (tile.open) MonicaIcons.Action.folder else MonicaIcons.Navigation.passwords,
                     stringResource(if (tile.open) Res.string.providers_open else Res.string.unlock), Modifier.size(16.dp)) },
                 label = { Text(tile.name, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.widthIn(max = 180.dp)) },

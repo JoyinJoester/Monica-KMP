@@ -136,6 +136,7 @@ internal fun DesktopWorkspaceStatusHost(app: VaultAppState, content: @Composable
 
 @Composable
 private fun workspacePath(app: VaultAppState): List<WorkspaceCrumb> {
+    val destination = if (app.returnToUnifiedVault) VaultDestination.VAULT_V2 else app.currentDestination
     val p = app.providers
     val m = p.mdbx
     val c = p.cloud
@@ -183,12 +184,13 @@ private fun workspacePath(app: VaultAppState): List<WorkspaceCrumb> {
             }
             if (p.trash) add(WorkspaceCrumb("trash", stringResource(Res.string.workspace_trash)))
         } else {
-            val aggregate = app.currentDestination == VaultDestination.VAULT_V2
+            val aggregate = destination == VaultDestination.VAULT_V2
             val sourceName = if (aggregate) p.sourceTiles().firstOrNull { it.key == app.unifiedVaultSource }?.name ?: "Monica" else "Monica"
             add(WorkspaceCrumb("source", sourceName, action {
                 closeLocalWorkspaceDetail(app)
                 p.hide()
                 if (aggregate) {
+                    app.selectDestination(VaultDestination.VAULT_V2)
                     app.unifiedVaultSource = null
                     app.updateVaultV2Preferences(app.vaultV2Preferences.copy(categoryId = null, favoritesOnly = false, uncategorizedOnly = false))
                 } else {
@@ -198,17 +200,18 @@ private fun workspacePath(app: VaultAppState): List<WorkspaceCrumb> {
             }))
             if (p.visible) add(WorkspaceCrumb("connections", stringResource(Res.string.workspace_vaults)))
             else {
-                localDestinationItems(listOf(app.currentDestination)).singleOrNull()?.let {
+                localDestinationItems(listOf(destination)).singleOrNull()?.let {
                     add(WorkspaceCrumb("page", stringResource(it.fullLabel), action {
                         closeLocalWorkspaceDetail(app)
                         app.selectPasswordFolder(null)
-                        if (app.currentDestination == VaultDestination.VAULT_V2) {
+                        if (destination == VaultDestination.VAULT_V2) {
+                            app.selectDestination(VaultDestination.VAULT_V2)
                             app.unifiedVaultSource = null
                             app.updateVaultV2Preferences(app.vaultV2Preferences.copy(categoryId = null, favoritesOnly = false, uncategorizedOnly = false))
                         }
                     }))
                 }
-                if (app.currentDestination == VaultDestination.PASSWORDS) {
+                if (destination == VaultDestination.PASSWORDS) {
                     if (app.selectedPasswordSource != PasswordSourceFilter.ALL) add(WorkspaceCrumb("filter", when (app.selectedPasswordSource) {
                         PasswordSourceFilter.LOCAL -> stringResource(Res.string.workspace_local)
                         PasswordSourceFilter.KEEPASS -> "KeePass"
@@ -236,7 +239,7 @@ private fun workspacePath(app: VaultAppState): List<WorkspaceCrumb> {
                         } else add(WorkspaceCrumb("folder", folder.name))
                     }
                 }
-                if (app.currentDestination == VaultDestination.VAULT_V2) {
+                if (destination == VaultDestination.VAULT_V2) {
                     app.categoryRecords.firstOrNull { it.id == app.vaultV2Preferences.categoryId }?.let {
                         add(WorkspaceCrumb("category", it.name))
                     }

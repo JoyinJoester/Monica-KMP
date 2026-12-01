@@ -3,7 +3,10 @@ package com.monicapass.kmp.ui.desktop
 import androidx.compose.foundation.layout.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.*
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.dp
@@ -11,6 +14,7 @@ import com.monicapass.kmp.App
 import com.monicapass.kmp.domain.*
 import com.monicapass.kmp.exchange.UnavailableExchangeFileGateway
 import com.monicapass.kmp.presentation.*
+import com.monicapass.kmp.providers.*
 import com.monicapass.kmp.sync.UnavailableRemoteTransportFactory
 import com.monicapass.kmp.vault.*
 import java.io.File
@@ -167,11 +171,163 @@ class UnifiedVaultInteractionTest {
         assertEquals(4, app.entries.size)
     }
 
-    private fun withUi(width: Int = 1180, fontScale: Float = 1f, block: ComposeUiTest.(VaultAppState, MutableState<Int>) -> Unit) {
+    @Test fun landscapeKeepsAggregateListBesideEveryLocalDetailKind() = withUi { app, _ ->
+        runOnIdle { app.selectDestination(VaultDestination.VAULT_V2) }
+        onNodeWithTag("vault-empty-detail").assertIsDisplayed()
+        val master = onNodeWithTag("vault-master-pane").getUnclippedBoundsInRoot()
+        val detail = onNodeWithTag("vault-detail-pane").getUnclippedBoundsInRoot()
+        assertTrue((master.right - master.left) in 280.dp..620.dp && detail.right - detail.left >= 370.dp && master.right <= detail.left)
+        capture("landscape-empty")
+        for ((title, destination) in listOf("Alpha login" to VaultDestination.PASSWORDS, "Bravo note" to VaultDestination.NOTES,
+            "Charlie code" to VaultDestination.AUTHENTICATOR, "Delta card" to VaultDestination.WALLET, "Echo passkey" to VaultDestination.PASSKEY)) {
+            openAggregateRow(title)
+            waitUntil(timeoutMillis = 10_000) { app.currentDestination == destination }
+            onNodeWithTag("vault-master-pane").assertIsDisplayed()
+            onNodeWithTag("vault-detail-pane").assertIsDisplayed()
+            onNodeWithTag("dock_icon_VAULT_V2").assertIsSelected()
+            onNodeWithTag("workspace-crumb-page").assertTextEquals("Vault")
+            onNodeWithTag("vault-empty-detail").assertDoesNotExist()
+            onNode(hasText(title) and hasAnyAncestor(hasTestTag("unified-vault-list"))).assertIsSelected()
+            onAllNodesWithTag("desktop_split_handle").assertCountEquals(1)
+            capture("landscape-" + destination.name.lowercase())
+        }
+        onNodeWithTag("workspace-lock").performClick()
+        waitUntil { !app.isUnlocked }
+        onNodeWithTag("vault-master-pane").assertDoesNotExist()
+        onNodeWithTag("vault-detail-pane").assertDoesNotExist()
+    }
+
+    @Test fun aggregateSplitResizesAndNeverAddsNestedListsOnUltrawideWindows() = withUi(width = 1660) { app, size ->
+        runOnIdle { app.selectDestination(VaultDestination.VAULT_V2) }
+        val before = onNodeWithTag("vault-master-pane").getUnclippedBoundsInRoot().let { it.right - it.left }
+        onNodeWithTag("desktop_split_handle").performMouseInput {
+            moveTo(center); press(); moveBy(Offset(140f, 0f), delayMillis = 200); release()
+        }
+        val after = onNodeWithTag("vault-master-pane").getUnclippedBoundsInRoot().let { it.right - it.left }
+        assertTrue(after > before && after <= 620.dp)
+        openAggregateRow("Delta card")
+        onAllNodesWithTag("desktop_split_handle").assertCountEquals(1)
+        capture("ultrawide-wallet")
+        runOnIdle { size.value = 620 }
+        onNodeWithTag("vault-master-pane").assertDoesNotExist()
+        onNodeWithTag("return-to-unified-vault").performClick()
+        onNodeWithTag("unified-vault").assertIsDisplayed()
+        runOnIdle { size.value = 1660 }
+        assertEquals(after, onNodeWithTag("vault-master-pane").getUnclippedBoundsInRoot().let { it.right - it.left })
+        onNodeWithTag("vault-empty-detail").assertIsDisplayed()
+        runOnIdle { size.value = 900 }
+        onNodeWithTag("desktop_split_handle").performMouseInput {
+            moveTo(center); press(); moveBy(Offset(400f, 0f), delayMillis = 200); release()
+        }
+        val detail = onNodeWithTag("vault-detail-pane").getUnclippedBoundsInRoot()
+        assertTrue(detail.right - detail.left >= 370.dp)
+    }
+
+    @Test fun aggregatePasswordDraftSurvivesResizeAndCancelledItemSwitch() = withUi { app, size ->
+        runOnIdle { app.selectDestination(VaultDestination.VAULT_V2) }
+        openAggregateRow("Alpha login")
+        onNodeWithContentDescription("Edit").performClick()
+        onNode(hasText("Title *") and hasSetTextAction()).performTextReplacement("Unsaved aggregate draft")
+        waitUntil { app.desktopWorkspace.hasUnsavedChanges }
+        runOnIdle { size.value = 620 }
+        onNode(hasText("Title *") and hasSetTextAction()).assertTextContains("Unsaved aggregate draft")
+        runOnIdle { size.value = 1180 }
+        onNode(hasText("Title *") and hasSetTextAction()).assertTextContains("Unsaved aggregate draft")
+        openAggregateRow("Bravo note")
+        onNodeWithText("Discard unsaved changes?").assertIsDisplayed()
+        onNode(hasText("Cancel") and hasAnyAncestor(isDialog())).performClick()
+        onNode(hasText("Title *") and hasSetTextAction()).assertTextContains("Unsaved aggregate draft")
+        assertEquals(VaultDestination.PASSWORDS, app.currentDestination)
+        openAggregateRow("Bravo note")
+        onNodeWithText("Discard and continue").performClick()
+        waitUntil { app.secondaryDetailItemId == "note" }
+        assertEquals("Alpha login", app.entries.single { it.id == "login" }.title)
+        assertFalse(app.isAddDialogOpen)
+        onNodeWithTag("vault-master-pane").assertIsDisplayed()
+    }
+
+    @Test fun aggregateSelectionPreservesSearchFolderAndScrollAcrossDetailNavigation() = withUi { app, size ->
+        runOnIdle { app.selectDestination(VaultDestination.VAULT_V2) }
+        onNodeWithTag("unified-vault-list").performScrollToNode(hasText("Foxtrot WiFi"))
+        val row = hasText("Foxtrot WiFi") and hasAnyAncestor(hasTestTag("unified-vault-list"))
+        val top = onNode(row).getUnclippedBoundsInRoot().top
+        val scroll = onNodeWithTag("unified-vault-list").fetchSemanticsNode().config[SemanticsProperties.VerticalScrollAxisRange].value()
+        onNode(row).performClick()
+        assertEquals(top, onNode(row).getUnclippedBoundsInRoot().top)
+        runOnIdle { size.value = 620 }
+        onNodeWithTag("return-to-unified-vault").performClick()
+        capture("scroll-return-compact")
+        assertEquals(scroll, onNodeWithTag("unified-vault-list").fetchSemanticsNode().config[SemanticsProperties.VerticalScrollAxisRange].value())
+        runOnIdle { size.value = 1180 }
+        onNode(row).assertIsDisplayed()
+        assertEquals(top, onNode(row).getUnclippedBoundsInRoot().top)
+        runOnIdle { app.unifiedVaultQuery = "Bravo" }
+        onNodeWithTag("vault-folder-work").performClick()
+        openAggregateRow("Bravo note")
+        assertEquals("Bravo", app.unifiedVaultQuery)
+        assertEquals("work", app.vaultV2Preferences.categoryId)
+        onNodeWithTag("return-to-unified-vault").performClick()
+        assertEquals("Bravo", app.unifiedVaultQuery)
+        assertEquals("work", app.vaultV2Preferences.categoryId)
+        onNodeWithTag("vault-empty-detail").assertIsDisplayed()
+    }
+
+    @Test fun keyboardPageNavigationUsesAggregateDockPositionWhileDetailIsOpen() = withUi { app, _ ->
+        runOnIdle { app.selectDestination(VaultDestination.VAULT_V2) }
+        openAggregateRow("Bravo note")
+        val destinations = com.monicapass.kmp.ui.navigation.localDestinationItems(app.visibleDestinations)
+        val index = destinations.indexOfFirst { it.destination == VaultDestination.VAULT_V2 }
+        onNodeWithTag("workspace-status-host").performKeyInput { withKeyDown(Key.CtrlLeft) { pressKey(Key.Tab) } }
+        assertEquals(destinations[(index + 1).mod(destinations.size)].destination, app.currentDestination)
+        runOnIdle { app.selectDestination(VaultDestination.VAULT_V2) }
+        openAggregateRow("Charlie code")
+        onNodeWithTag("workspace-status-host").performKeyInput {
+            withKeyDown(Key.CtrlLeft) { withKeyDown(Key.ShiftLeft) { pressKey(Key.Tab) } }
+        }
+        assertEquals(destinations[(index - 1).mod(destinations.size)].destination, app.currentDestination)
+        assertFalse(app.returnToUnifiedVault)
+    }
+
+    private fun ComposeUiTest.openAggregateRow(title: String) {
+        onNodeWithTag("unified-vault-list").performScrollToNode(hasText(title))
+        onNode(hasText(title) and hasAnyAncestor(hasTestTag("unified-vault-list"))).performClick()
+    }
+
+    @Test fun aggregateSourceTileAndSettingsKeepDirtyEditorUntilConfirmed() = withUi(withSourceTile = true) { app, _ ->
+        runOnIdle { app.selectDestination(VaultDestination.VAULT_V2) }
+        openAggregateRow("Alpha login")
+        onNodeWithContentDescription("Edit").performClick()
+        onNode(hasText("Title *") and hasSetTextAction()).performTextReplacement("Draft before source change")
+        waitUntil { app.desktopWorkspace.hasUnsavedChanges }
+        onNodeWithTag("vault-more-open").performClick()
+        onNodeWithText("Open databases & backup").performClick()
+        onNodeWithText("Discard unsaved changes?").assertIsDisplayed()
+        onNode(hasText("Cancel") and hasAnyAncestor(isDialog())).performClick()
+        assertEquals(VaultDestination.PASSWORDS, app.currentDestination)
+        onNode(hasText("Title *") and hasSetTextAction()).assertTextContains("Draft before source change")
+        onNodeWithTag("unified-vault-list").performScrollToIndex(0)
+        onNodeWithText("Synthetic external vault").performClick()
+        onNodeWithText("Discard unsaved changes?").assertIsDisplayed()
+        assertFalse(app.providers.visible)
+        onNode(hasText("Cancel") and hasAnyAncestor(isDialog())).performClick()
+        onNode(hasText("Title *") and hasSetTextAction()).assertTextContains("Draft before source change")
+        onNodeWithText("Synthetic external vault").performClick()
+        onNodeWithText("Discard and continue").performClick()
+        waitUntil { app.providers.visible }
+        assertFalse(app.isAddDialogOpen)
+        assertFalse(app.desktopWorkspace.hasUnsavedChanges)
+        assertEquals("Alpha login", app.entries.single { it.id == "login" }.title)
+    }
+
+    private fun withUi(width: Int = 1180, fontScale: Float = 1f, withSourceTile: Boolean = false,
+        block: ComposeUiTest.(VaultAppState, MutableState<Int>) -> Unit) {
         val locale = java.util.Locale.getDefault()
         val service = SecureVaultService(MemoryVaultStorage(), JvmVaultCrypto(10_000))
         runBlocking {
             service.create(MASTER)
+            if (withSourceTile) service.saveProviderConnections(ProviderConnections(localKeePass = listOf(
+                SavedKeePassConnection("synthetic", "Synthetic external vault", "synthetic-unused.kdbx"))),
+                service.sessionGeneration, ProviderConnections())
             service.saveUiPreferences(VaultUiPreferences(defaultsVersion = 4, language = "en", quickSetupCompleted = true, reduceAnimations = true))
             service.upsertCategory(VaultCategory("work", "Work"))
             service.upsert(VaultEntry("login", "Alpha login", "alice", "synthetic-secret", categoryId = "work", isFavorite = true))
@@ -185,13 +341,18 @@ class UnifiedVaultInteractionTest {
             service.lock()
         }
         try {
-            runDesktopComposeUiTest(width = 1180, height = 820) {
+            runDesktopComposeUiTest(width = maxOf(1180, width), height = 820) {
                 var app: VaultAppState? = null
                 val size = mutableStateOf(width)
                 setContent {
                     CompositionLocalProvider(LocalDensity provides Density(LocalDensity.current.density, fontScale)) {
                         Box(Modifier.width(size.value.dp).fillMaxHeight()) {
                             App(service, UnavailableExchangeFileGateway, UnavailableRemoteTransportFactory, System::currentTimeMillis,
+                                localKeePassGateway = if (!withSourceTile) UnavailableLocalKeePassGateway else object : LocalKeePassGateway {
+                                    override val available = true
+                                    override suspend fun choose(create: Boolean): LocalKeePassSelection? = null
+                                    override fun source(location: String): com.monicapass.kmp.providers.keepass.KeePassSource = error("Fixture must not open a file")
+                                },
                                 desktopWorkspaceEnabled = true, onStateReady = { app = it })
                         }
                     }
