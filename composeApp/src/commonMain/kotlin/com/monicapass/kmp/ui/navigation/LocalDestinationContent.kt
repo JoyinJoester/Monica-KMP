@@ -15,7 +15,7 @@ import com.monicapass.kmp.ui.settings.SettingsScreen
 @Composable
 internal fun LocalDestinationContent(state: VaultAppState, modifier: Modifier = Modifier) {
     val page = state.navigationPolicy.resolveRoute(state.currentDestination)
-    val catalog = com.monicapass.kmp.providers.NativeItemPage.entries.firstOrNull { it.name == page.name }
+    val catalog = com.monicapass.kmp.providers.NativeItemPage.entries.firstOrNull { it.name == page.name && page != VaultDestination.VAULT_V2 }
     if (catalog != null) Column(modifier.fillMaxSize()) {
         // A provider switch unmounts the destination. Offer it only from the list, never over a local draft.
         if (!state.isSecondaryEditorOpen && state.secondaryDetailItemId == null && state.passkeyDetailItemId == null &&
@@ -35,6 +35,7 @@ private fun LocalPageBody(state: VaultAppState, page: VaultDestination, modifier
         VaultDestination.STEAM -> com.monicapass.kmp.ui.secondary.SteamDesktopDestination(state, modifier)
         VaultDestination.SETTINGS -> SettingsScreen(state, modifier)
         VaultDestination.SEND -> com.monicapass.kmp.ui.secondary.SendVaultScreen(state, modifier)
-        VaultDestination.PASSWORDS, VaultDestination.VAULT_V2 -> Unit
+        VaultDestination.VAULT_V2 -> com.monicapass.kmp.ui.secondary.VaultV2Screen(state, modifier)
+        VaultDestination.PASSWORDS -> Unit
     }
 }

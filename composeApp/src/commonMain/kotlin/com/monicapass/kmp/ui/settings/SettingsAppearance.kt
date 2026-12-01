@@ -212,7 +212,7 @@ internal fun settingsDestinationIcon(destination: VaultDestination): ImageVector
 
 @Composable
 internal fun destinationLabel(destination: VaultDestination): String = when (destination) {
-    VaultDestination.VAULT_V2 -> stringResource(Res.string.nav_v2_vault)
+    VaultDestination.VAULT_V2 -> stringResource(Res.string.nav_v2_vault_short)
     VaultDestination.PASSWORDS -> stringResource(Res.string.nav_passwords)
     VaultDestination.AUTHENTICATOR -> stringResource(Res.string.nav_authenticator)
     VaultDestination.PASSKEY -> stringResource(Res.string.nav_passkey)

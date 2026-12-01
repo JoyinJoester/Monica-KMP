@@ -1,0 +1,4 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="unified_vault_scope">彙總目前已解鎖工作階段中可讀取的項目。點擊鎖定來源進行解鎖；受保護項目仍由原密碼庫管理。</string>
+</resources>

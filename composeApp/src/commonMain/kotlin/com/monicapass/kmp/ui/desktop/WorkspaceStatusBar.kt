@@ -167,6 +167,10 @@ private fun workspacePath(app: VaultAppState): List<WorkspaceCrumb> {
                     add(WorkspaceCrumb("page", stringResource(it.fullLabel), action {
                         closeLocalWorkspaceDetail(app)
                         app.selectedCategory = null
+                        if (app.currentDestination == VaultDestination.VAULT_V2) {
+                            app.unifiedVaultSource = null
+                            app.updateVaultV2Preferences(app.vaultV2Preferences.copy(categoryId = null, favoritesOnly = false, uncategorizedOnly = false))
+                        }
                     }))
                 }
                 if (app.currentDestination == VaultDestination.PASSWORDS) {
@@ -178,6 +182,13 @@ private fun workspacePath(app: VaultAppState): List<WorkspaceCrumb> {
                         else -> stringResource(Res.string.workspace_all_sources)
                     }))
                     app.selectedCategory?.let { add(WorkspaceCrumb("category", it, action { closeLocalWorkspaceDetail(app) })) }
+                }
+                if (app.currentDestination == VaultDestination.VAULT_V2) {
+                    app.categoryRecords.firstOrNull { it.id == app.vaultV2Preferences.categoryId }?.let {
+                        add(WorkspaceCrumb("category", it.name))
+                    }
+                    if (app.vaultV2Preferences.favoritesOnly) add(WorkspaceCrumb("favorite", stringResource(Res.string.desktop_note_favorite)))
+                    if (app.vaultV2Preferences.uncategorizedOnly) add(WorkspaceCrumb("uncategorized", stringResource(Res.string.migration_notes_filter_uncategorized)))
                 }
             }
         }

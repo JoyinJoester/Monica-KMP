@@ -1,0 +1,4 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="unified_vault_scope">Shows items available in the current unlocked sessions. Open a locked source to unlock it; protected items remain in their source vault.</string>
+</resources>

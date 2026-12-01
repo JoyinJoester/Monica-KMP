@@ -22,6 +22,7 @@ internal data class DestinationItem(
 )
 
 private val destinationItems = listOf(
+    DestinationItem(VaultDestination.VAULT_V2, Res.string.nav_v2_vault_short, Res.string.nav_v2_vault_short, MonicaIcons.Navigation.home),
     DestinationItem(VaultDestination.PASSWORDS, Res.string.nav_passwords, Res.string.nav_passwords_short, Icons.Default.Lock),
     DestinationItem(VaultDestination.AUTHENTICATOR, Res.string.nav_authenticator, Res.string.nav_authenticator_short, Icons.Default.Security),
     DestinationItem(VaultDestination.PASSKEY, Res.string.nav_passkey, Res.string.nav_passkey_short, MonicaIcons.Navigation.passkey),

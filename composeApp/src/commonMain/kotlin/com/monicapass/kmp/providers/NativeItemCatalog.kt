@@ -6,10 +6,16 @@ import com.monicapass.kmp.steam.BitwardenSteamPayload
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.ensureActive
 
-internal enum class NativeItemPage { NOTES, WALLET, AUTHENTICATOR, PASSKEY, STEAM }
-internal data class NativeItemSummary(val id: String, val title: String, val page: NativeItemPage) {
+internal enum class NativeItemPage { NOTES, WALLET, AUTHENTICATOR, PASSKEY, STEAM, VAULT_V2 }
+internal data class NativeItemSummary(val id: String, val title: String, val page: NativeItemPage,
+    val type: String? = null, val favorite: Boolean = false) {
     override fun toString() = "NativeItemSummary(<redacted>)"
 }
+/** The overview has one row per native object, including unknown types; child capabilities never duplicate it. */
+internal fun BitwardenVaultCipher.overviewSummary() = NativeItemSummary(id, name, NativeItemPage.VAULT_V2,
+    if (BitwardenSteamPayload.readable(this)) "steam-mafile" else when (type) {
+        1 -> "login"; 2 -> "note"; 3 -> "card"; 4 -> "document-ref"; else -> "other"
+    }, favorite)
 /** A session-bound source; opening a row never materializes a local replica or routes by title. */
 internal class NativeItemCatalog(val key: String, val name: String, val current: () -> Boolean,
     private val load: suspend (NativeItemPage) -> List<NativeItemSummary>, private val select: suspend (NativeItemSummary) -> Unit) {
@@ -61,8 +67,9 @@ internal suspend fun mdbxCatalogRows(engine: MdbxWorkspaceSession, revision: Mdb
         }
         if (!live) continue
         val entries = pages { engine.items(folder.id,revision,it) }; scanned += entries.size; check(scanned <= 100_000)
-        for (item in entries) if (item.folderId == folder.id && item.schema == 1u && !item.deleted && typedPage(item.type) == page)
-            result += NativeItemSummary(item.id,item.title,page)
+        for (item in entries) if (item.folderId == folder.id && item.schema == 1u && !item.deleted &&
+            (page == NativeItemPage.VAULT_V2 || typedPage(item.type) == page))
+            result += NativeItemSummary(item.id,item.title,page,item.type,item.favorite)
     }
     return result
 }

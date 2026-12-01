@@ -298,7 +298,8 @@ class MdbxWorkspaceState(private val vault: SecureVaultService, private val scop
             check(row in valid && current())
             val value = engine.reveal(row.id,rev)
             currentCoroutineContext().ensureActive(); check(current() && value.item.id == row.id && value.item.title == row.title &&
-                value.item.schema == 1u && !value.item.deleted && com.monicapass.kmp.providers.typedPage(value.item.type) == row.page)
+                value.item.schema == 1u && !value.item.deleted && (row.page == com.monicapass.kmp.providers.NativeItemPage.VAULT_V2 ||
+                    com.monicapass.kmp.providers.typedPage(value.item.type) == row.page))
             retainedForPasswords = false; visible = true; detail = value; opened()
         })
     }

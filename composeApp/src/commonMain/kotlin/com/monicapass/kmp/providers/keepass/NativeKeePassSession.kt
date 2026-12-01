@@ -64,6 +64,7 @@ data class NativeKeePassEntry(
     val fillEligible: Boolean = false,
     val plainLoginTitle: Boolean = false,
     val catalogType: String? = null,
+    val overviewEligible: Boolean = false,
 )
 data class NativeKeePassEntryDetail(
     val entry: NativeKeePassEntry,

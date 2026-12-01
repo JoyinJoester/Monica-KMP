@@ -1,0 +1,4 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="unified_vault_scope">汇总当前已解锁会话中可读取的项目。点击锁定来源进行解锁；受保护项目仍由原密码库管理。</string>
+</resources>

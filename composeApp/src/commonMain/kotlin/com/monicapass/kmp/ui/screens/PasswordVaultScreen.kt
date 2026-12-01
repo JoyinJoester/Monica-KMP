@@ -1,5 +1,8 @@
 package com.monicapass.kmp.ui.screens
 
+import monica_kmp.composeapp.generated.resources.*
+import androidx.compose.ui.platform.testTag
+
 import com.monicapass.kmp.ui.platform.rememberDesktopEditorValue
 import com.monicapass.kmp.ui.platform.LocalDesktopWorkspace
 import com.monicapass.kmp.ui.platform.TrackDesktopEditorChanges
@@ -214,7 +217,16 @@ fun PasswordVaultScreen(state: VaultAppState) {
     val viewportWidth = with(LocalDensity.current) { viewportPixels.toDp() }
     // Move the retained editor during ordinary recomposition, not while subcomposing
     // a measured layout: the latter can attach its LayoutNode before the old parent releases it.
-    Box(Modifier.fillMaxSize().onSizeChanged { viewportPixels = it.width }) {
+    androidx.compose.foundation.layout.Column(Modifier.fillMaxSize()) {
+    if (state.returnToUnifiedVault) androidx.compose.material3.TextButton(onClick = {
+        workspace?.requestLeave {
+            closeEditor(); state.select(null); state.selectDestination(VaultDestination.VAULT_V2)
+        } ?: run { closeEditor(); state.select(null); state.selectDestination(VaultDestination.VAULT_V2) }
+    }, enabled = !state.editorSaveBusy, modifier = Modifier.padding(horizontal = 12.dp).testTag("return-to-unified-vault")) {
+        androidx.compose.material3.Icon(com.monicapass.kmp.ui.icons.MonicaIcons.Navigation.back, null)
+        androidx.compose.material3.Text(org.jetbrains.compose.resources.stringResource(monica_kmp.composeapp.generated.resources.Res.string.nav_v2_vault_short))
+    }
+    Box(Modifier.weight(1f).onSizeChanged { viewportPixels = it.width }) {
         var listWidth by androidx.compose.runtime.saveable.rememberSaveable { androidx.compose.runtime.mutableFloatStateOf(420f) }
         val expanded = viewportWidth >= 900.dp
         val passwordEditorOpen = currentDestination == VaultDestination.PASSWORDS && state.isAddDialogOpen
@@ -379,5 +391,6 @@ fun PasswordVaultScreen(state: VaultAppState) {
         }
     }
 
+    }
     VaultShellDialogs(state)
 }

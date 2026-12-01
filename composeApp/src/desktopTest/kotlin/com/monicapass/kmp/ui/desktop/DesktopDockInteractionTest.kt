@@ -66,7 +66,7 @@ class DesktopDockInteractionTest {
         try { runBlocking {
             assertIs<VaultOpenResult.Success>(reader.unlock(MASTER))
             val prefs = reader.getUiPreferences()
-            assertEquals(3, prefs.defaultsVersion)
+            assertEquals(4, prefs.defaultsVersion)
             assertFalse(VaultDestination.PASSKEY in state.navigationPolicy.restoreDestinations(
                 prefs.destinationOrder.map(VaultDestination::valueOf), prefs.defaultsVersion))
         } } finally { reader.close() }
@@ -205,8 +205,9 @@ class DesktopDockInteractionTest {
             assertContentEquals(before, fixture.vaultFile.readBytes())
             root().performMouseInput { release() }
         }
-        waitUntil(timeoutMillis = 15_000) { state.visibleDestinations.first() == VaultDestination.AUTHENTICATOR }
-        assertEquals(VaultDestination.PASSWORDS, state.visibleDestinations[1])
+        waitUntil(timeoutMillis = 15_000) { state.visibleDestinations.getOrNull(1) == VaultDestination.AUTHENTICATOR }
+        assertEquals(VaultDestination.VAULT_V2, state.visibleDestinations.first())
+        assertEquals(VaultDestination.PASSWORDS, state.visibleDestinations[2])
         cold(fixture, state)
     }
 
@@ -276,6 +277,7 @@ class DesktopDockInteractionTest {
         onNodeWithTag("dock_hide_AUTHENTICATOR").performClick()
         waitUntil(timeoutMillis = 15_000) { VaultDestination.AUTHENTICATOR !in state.visibleDestinations }
         onNodeWithTag("dock_hide_PASSKEY").performClick()
+        onNodeWithTag("dock_hide_VAULT_V2").performClick()
         waitUntil(timeoutMillis = 15_000) { state.visibleDestinations.size == 2 }
         onNodeWithTag("dock_hide_PASSWORDS").assertIsNotEnabled()
         onNodeWithTag("desktop_dock").performKeyInput { pressKey(Key.Escape) }

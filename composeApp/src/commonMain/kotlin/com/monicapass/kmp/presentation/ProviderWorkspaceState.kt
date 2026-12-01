@@ -549,9 +549,11 @@ class ProviderWorkspaceState(
                 fun live() = current() && keepass === engine && keepassWorkspace === ws
                 add(NativeItemCatalog(key, activeName, ::live, { page ->
                     engine.validateRevision(ws.revision)
-                    ws.entries.filter { !it.recycled && typedPage(it.catalogType) == page }.map { NativeItemSummary(it.id,it.title,page) }
+                    ws.entries.filter { !it.recycled && (if (page == NativeItemPage.VAULT_V2) it.overviewEligible else typedPage(it.catalogType) == page) }
+                        .map { NativeItemSummary(it.id,it.title,page,it.catalogType ?: if (it.fillEligible) "login" else "other") }
                 }, { row ->
-                    check(live() && ws.entries.singleOrNull { it.id == row.id && !it.recycled && it.title == row.title }?.let { typedPage(it.catalogType) } == row.page)
+                    check(live() && ws.entries.singleOrNull { it.id == row.id && !it.recycled && it.title == row.title }?.let {
+                        if (row.page == NativeItemPage.VAULT_V2) it.overviewEligible else typedPage(it.catalogType) == row.page } == true)
                     val value = engine.checkedEntry(row.id,ws.revision)
                     currentCoroutineContext().ensureActive(); check(live() && value.sourceRevision == ws.revision && !value.entry.recycled &&
                         value.entry.id == row.id && value.entry.title == row.title)
@@ -565,9 +567,12 @@ class ProviderWorkspaceState(
                         it.snapshot == view.snapshot && searchableBitwardenAccount(it) && searchableBitwardenAccount(it.copy(account = view.account))
                     } == true
                 if (live()) add(NativeItemCatalog(key,activeName,::live,{ target ->
-                    view.ciphers.filter { target in it.catalogPages() }.map { NativeItemSummary(it.id,it.name,target) }
+                    if (target == NativeItemPage.VAULT_V2) view.ciphers.filter(::searchableBitwardenCipher).map { it.overviewSummary() }
+                    else view.ciphers.filter { target in it.catalogPages() }.map { NativeItemSummary(it.id,it.name,target) }
                 },{ row ->
-                    check(live() && view.ciphers.singleOrNull { it.id == row.id && it.name == row.title }?.catalogPages()?.contains(row.page) == true)
+                    check(live() && view.ciphers.singleOrNull { it.id == row.id && it.name == row.title }?.let {
+                        if (row.page == NativeItemPage.VAULT_V2) searchableBitwardenCipher(it) && it.overviewSummary() == row
+                        else row.page in it.catalogPages() } == true)
                     clearProtectedDetail(); bitwardenDetailId = row.id; page = ProviderPage.BITWARDEN; visible = true
                 }))
             }

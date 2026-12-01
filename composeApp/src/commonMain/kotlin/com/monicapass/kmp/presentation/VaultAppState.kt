@@ -2683,6 +2683,9 @@ class VaultAppState(
     var desktopSessionInvalidation: (() -> Unit)? = null
 
     fun lock() {
+        unifiedVaultQuery = ""
+        unifiedVaultSource = null
+        returnToUnifiedVault = false
         newLocalLoginRequested = false
         requestedPasswordDetailId = null
         providers.lock()
@@ -2838,10 +2841,44 @@ class VaultAppState(
     }
 
     fun selectDestination(destination: VaultDestination) {
+        returnToUnifiedVault = false
         if (currentDestination != destination) passwordViewGeneration += 1
         closeSecondaryEditor()
         closeSecondaryDetail()
         currentDestination = navigationPolicy.resolveRoute(destination)
+    }
+
+    var unifiedVaultQuery by mutableStateOf("")
+    var unifiedVaultSource by mutableStateOf<String?>(null)
+    var returnToUnifiedVault by mutableStateOf(false)
+        private set
+
+    internal fun openUnifiedVaultItem(row: UnifiedVaultItem) {
+        if (!isUnlocked || editorSaveBusy) return
+        when (row.target) {
+            UnifiedVaultTarget.PASSWORD -> {
+                if (entries.none { it.id == row.id && !it.isDeleted && !it.isArchived }) return
+                selectDestination(VaultDestination.PASSWORDS)
+                select(row.id)
+                requestedPasswordDetailId = row.id
+            }
+            UnifiedVaultTarget.SECURE -> {
+                val item = secureItems.singleOrNull { it.id == row.id && !it.isDeleted && !it.isArchived } ?: return
+                selectDestination(when (item.itemType) {
+                    VaultSecureItemType.AUTHENTICATOR -> VaultDestination.AUTHENTICATOR
+                    VaultSecureItemType.NOTE -> VaultDestination.NOTES
+                    else -> VaultDestination.WALLET
+                })
+                openSecondaryDetail(row.id)
+            }
+            UnifiedVaultTarget.PASSKEY -> {
+                if (passkeys.none { it.id == row.id }) return
+                selectDestination(VaultDestination.PASSKEY)
+                openPasskeyDetail(row.id)
+            }
+            UnifiedVaultTarget.NATIVE -> return
+        }
+        returnToUnifiedVault = true
     }
 
     fun openSecondaryEditor(itemId: String?) {
@@ -4123,7 +4160,7 @@ class VaultAppState(
     }
 
     private fun buildUiPreferences(): VaultUiPreferences = VaultUiPreferences(
-        defaultsVersion = 3,
+        defaultsVersion = 4,
         quickSetupCompleted = quickSetupCompleted,
         themeMode = themeMode.name,
         language = language.preferenceValue,

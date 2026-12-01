@@ -1,0 +1,139 @@
+{
+  "date": "2026-12-01",
+  "baseCommit": "f3b766c0239f085d43b56813bc4286d54cb8a977",
+  "tests": 49,
+  "failures": 0,
+  "errors": 0,
+  "skipped": 0,
+  "suites": [
+    {
+      "suite": "com.monicapass.kmp.presentation.LocalNavigationPolicyTest",
+      "tests": 9,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "seconds": "0.001",
+      "failed": []
+    },
+    {
+      "suite": "com.monicapass.kmp.presentation.NavigationSettingsMigrationTest",
+      "tests": 2,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "seconds": "0.04",
+      "failed": []
+    },
+    {
+      "suite": "com.monicapass.kmp.presentation.UnifiedVaultItemsTest",
+      "tests": 4,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "seconds": "0.006",
+      "failed": []
+    },
+    {
+      "suite": "com.monicapass.kmp.ui.desktop.DesktopDockInteractionTest",
+      "tests": 14,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "seconds": "15.111",
+      "failed": []
+    },
+    {
+      "suite": "com.monicapass.kmp.ui.desktop.UnifiedVaultInteractionTest",
+      "tests": 4,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "seconds": "7.395",
+      "failed": []
+    },
+    {
+      "suite": "com.monicapass.kmp.ui.desktop.WorkspaceStatusInteractionTest",
+      "tests": 13,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "seconds": "5.689",
+      "failed": []
+    },
+    {
+      "suite": "com.monicapass.kmp.ui.providers.NativeItemCatalogTest",
+      "tests": 3,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "seconds": "4.626",
+      "failed": []
+    }
+  ],
+  "build": {
+    "desktopTest": "passed",
+    "createDistributable": "passed",
+    "compileDebugKotlinAndroid": "passed",
+    "seconds": 537,
+    "tasksExecuted": 5,
+    "tasksUpToDate": 45
+  },
+  "desktopJarSha256": "c70b6199407d59e9b54136d31526febeae10a24123f6abfab544bc52b0ca2ed9",
+  "desktopJarBytes": 35155123,
+  "sourceSha256": {
+    "composeApp/src/commonMain/composeResources/values-zh-rCN/unified_vault.xml": "fb8eb913716e5ee55fb4ee45bbd260f14b347a80862e32de1c2becbc8a3ab154",
+    "composeApp/src/commonMain/composeResources/values-zh-rHK/unified_vault.xml": "cbaecf002a16ff77d3e47794d873aa12cbc2d77770782a0c111290e91fe0814d",
+    "composeApp/src/commonMain/composeResources/values-zh-rTW/unified_vault.xml": "cbaecf002a16ff77d3e47794d873aa12cbc2d77770782a0c111290e91fe0814d",
+    "composeApp/src/commonMain/composeResources/values-zh/unified_vault.xml": "fb8eb913716e5ee55fb4ee45bbd260f14b347a80862e32de1c2becbc8a3ab154",
+    "composeApp/src/commonMain/composeResources/values/unified_vault.xml": "28751764b7b86bf767bd342ef85bf3a57350ff937a2b856c44001560fc0a9ee1",
+    "composeApp/src/commonMain/kotlin/com/monicapass/kmp/presentation/UnifiedVaultItems.kt": "03c201220a2d130980a6c0352448dcb63d7b4b9a14e4081dcb31d204ca15fd29",
+    "composeApp/src/commonTest/kotlin/com/monicapass/kmp/presentation/UnifiedVaultItemsTest.kt": "36f9f46ec3fb801520355dfeea4359cc8e93a6b79454d990cc3c72e3768c896b",
+    "composeApp/src/desktopTest/kotlin/com/monicapass/kmp/ui/desktop/UnifiedVaultInteractionTest.kt": "a8cd4a4e4d674171bec546ff01b05790d37dcaa4816666bb48afa44d2a4ca1e0",
+    "composeApp/src/commonMain/kotlin/com/monicapass/kmp/presentation/LocalNavigationPolicy.kt": "bbe5bc03a50d1fe15634d74ec6a5f35029925fe14a5fd62e5bbb0afcd7b4ae47",
+    "composeApp/src/commonMain/kotlin/com/monicapass/kmp/presentation/MdbxWorkspaceState.kt": "69267971e88fc5169ae6055d115803b6e22a1a94e7ed4a77a16eaa1ccf87e9a1",
+    "composeApp/src/commonMain/kotlin/com/monicapass/kmp/presentation/ProviderWorkspaceState.kt": "6c1bdafc80a544d79ce0f2ff56b938d057b41d7b20d15c78defb59ef4c7dc3d7",
+    "composeApp/src/commonMain/kotlin/com/monicapass/kmp/presentation/VaultAppState.kt": "e7afae651ed89b934352542da9470be0670a1596a6bf2d19a5272688d4e40b60",
+    "composeApp/src/commonMain/kotlin/com/monicapass/kmp/providers/NativeItemCatalog.kt": "4196ade0ce655d5bae1552623aa1d5482222773ef27cb04c335eb249ae153cfe",
+    "composeApp/src/commonMain/kotlin/com/monicapass/kmp/providers/keepass/NativeKeePassSession.kt": "aa3cd39c692d9e113786046620e2adcd8b64a2139fb4e92805da23dc4e85313f",
+    "composeApp/src/commonMain/kotlin/com/monicapass/kmp/ui/desktop/WorkspaceStatusBar.kt": "2b8622383730470cff5fb005a162e2fe536d1043f47e8a7277aa2b1bc3c87885",
+    "composeApp/src/commonMain/kotlin/com/monicapass/kmp/ui/navigation/DestinationItems.kt": "8de3dc20b95dddb49ba1fc1cf9a46be647ecef1aacb1c99b65575ca9b8aa98e2",
+    "composeApp/src/commonMain/kotlin/com/monicapass/kmp/ui/navigation/LocalDestinationContent.kt": "955124bcb30a730a831c6d0cc25acd45f6b423b7f0fe161f0ddb3d72351ff4c0",
+    "composeApp/src/commonMain/kotlin/com/monicapass/kmp/ui/screens/PasswordVaultScreen.kt": "cd3de2f8b06ec23cb5967bc3272816d31ecb987cee00847a6fa191be3fcefe7d",
+    "composeApp/src/commonMain/kotlin/com/monicapass/kmp/ui/secondary/VaultV2Screen.kt": "596927f673647de519245367efadece33f0b7ec15e4699756b0492b3df2b2742",
+    "composeApp/src/commonMain/kotlin/com/monicapass/kmp/ui/settings/SettingsAppearance.kt": "5129da3400a309ff61e69a84a18aae0f14f8b174651dbe2394ddbeebe78927b7",
+    "composeApp/src/commonTest/kotlin/com/monicapass/kmp/presentation/LocalNavigationPolicyTest.kt": "e46d387f33f8504edfadda535cf9eb12f48af4aa27aeb89e850eaa9031e122cb",
+    "composeApp/src/desktopTest/kotlin/com/monicapass/kmp/presentation/NavigationSettingsMigrationTest.kt": "2d6896d299e2f1b3a364122a10680392ebeca5a78206b433bda3b8f689488568",
+    "composeApp/src/desktopTest/kotlin/com/monicapass/kmp/ui/desktop/DesktopDockInteractionTest.kt": "d3aa4fc8a41ac63b7afd8845de8e7e56f12a3d0a5e2dd274107998eaa561122e",
+    "composeApp/src/desktopTest/kotlin/com/monicapass/kmp/ui/providers/NativeItemCatalogTest.kt": "cc815b5aa820f164b51dea206516d667d9f742ec255bec2eeb874834c5e90593",
+    "composeApp/src/jvmMain/kotlin/com/monicapass/kmp/providers/keepass/JvmNativeKeePassSession.kt": "338af347ec9f5e634576f022d1b48fc11a7ba47841a1bb343a01e689fd4eb5a2"
+  },
+  "attempts": [
+    {
+      "round": 1,
+      "result": "Desktop production compiled; test compilation failed: two positional waitUntil timeout arguments",
+      "seconds": 479
+    },
+    {
+      "round": 2,
+      "result": "45/49 passed; two old Dock position/count assumptions and two merged-semantics test queries failed",
+      "seconds": 473
+    },
+    {
+      "round": 3,
+      "result": "48/49 passed; remaining click locator matched search input and row",
+      "seconds": 174
+    },
+    {
+      "round": 4,
+      "result": "49/49 passed plus desktop image and Android compilation",
+      "seconds": 537
+    }
+  ],
+  "screenshots": "Local ignored docs/design/20261201-vault-dock only; English/Chinese desktop and 390px at 1.5 font scale inspected",
+  "limits": [
+    "Synthetic Compose desktop tests; Android compilation only, no Android device instrumentation in this task",
+    "Native integration uses synthetic KeePass and MDBX; Bitwarden summary classification is tested without a live server",
+    "Only currently eligible unlocked sessions contribute external rows; no new multi-session manager",
+    "No release, installer distribution, APK delivery, or user vault operations"
+  ]
+}

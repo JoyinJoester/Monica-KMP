@@ -15,7 +15,7 @@ class NavigationSettingsMigrationTest {
         val state = VaultAppState(fresh, this, { 1L })
         state.createVault("new", "new")
         advanceUntilIdle()
-        assertEquals(listOf(VaultDestination.PASSWORDS, VaultDestination.AUTHENTICATOR, VaultDestination.WALLET, VaultDestination.SETTINGS), state.visibleDestinations)
+        assertEquals(LocalNavigationPolicy.originalDefaultDestinations, state.visibleDestinations)
         assertEquals(LocalNavigationPolicy.originalDestinationOrder, state.navigationDestinationOrder)
         val oldStorage = MemoryVaultStorage()
         val legacy = SecureVaultService(oldStorage, JvmVaultCrypto(10_000))

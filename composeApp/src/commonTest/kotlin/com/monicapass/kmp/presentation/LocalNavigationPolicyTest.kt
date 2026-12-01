@@ -20,7 +20,7 @@ class LocalNavigationPolicyTest {
     fun initialNavigationMatchesAndroidLocalDefaults() {
         assertEquals(
             listOf(
-                VaultDestination.PASSWORDS, VaultDestination.AUTHENTICATOR, VaultDestination.PASSKEY,
+                VaultDestination.VAULT_V2, VaultDestination.PASSWORDS, VaultDestination.AUTHENTICATOR, VaultDestination.PASSKEY,
                 VaultDestination.WALLET, VaultDestination.NOTES, VaultDestination.SETTINGS,
             ),
             LocalNavigationPolicy.defaultDestinations,
@@ -40,7 +40,7 @@ class LocalNavigationPolicyTest {
             ),
         )
         assertEquals(
-            listOf(VaultDestination.PASSKEY, VaultDestination.AUTHENTICATOR, VaultDestination.NOTES, VaultDestination.SETTINGS),
+            listOf(VaultDestination.PASSKEY, VaultDestination.AUTHENTICATOR, VaultDestination.VAULT_V2, VaultDestination.NOTES, VaultDestination.SETTINGS),
             restored,
         )
     }
@@ -50,7 +50,7 @@ class LocalNavigationPolicyTest {
         listOf(
             emptyList(),
             listOf(VaultDestination.SETTINGS),
-            listOf(VaultDestination.VAULT_V2, VaultDestination.SEND),
+            listOf(VaultDestination.SEND),
         ).forEach {
             assertEquals(LocalNavigationPolicy.defaultDestinations, LocalNavigationPolicy.normalizeDestinations(it))
         }
@@ -72,10 +72,11 @@ class LocalNavigationPolicyTest {
 
     @Test fun upgradeAddsPasskeyOnceAndHonorsLaterHiding() {
         val old = listOf(VaultDestination.NOTES, VaultDestination.AUTHENTICATOR, VaultDestination.SETTINGS)
-        assertEquals(listOf(VaultDestination.NOTES, VaultDestination.AUTHENTICATOR, VaultDestination.PASSKEY, VaultDestination.SETTINGS),
+        assertEquals(listOf(VaultDestination.VAULT_V2, VaultDestination.NOTES, VaultDestination.AUTHENTICATOR, VaultDestination.PASSKEY, VaultDestination.SETTINGS),
             LocalNavigationPolicy.restoreDestinations(old, 2))
-        assertEquals(old, LocalNavigationPolicy.restoreDestinations(old, 3))
-        assertEquals(listOf(VaultDestination.PASSKEY, VaultDestination.SETTINGS),
+        assertEquals(old, LocalNavigationPolicy.restoreDestinations(old, 4))
+        assertEquals(listOf(VaultDestination.VAULT_V2) + old, LocalNavigationPolicy.restoreDestinations(old, 3))
+        assertEquals(listOf(VaultDestination.VAULT_V2, VaultDestination.PASSKEY, VaultDestination.SETTINGS),
             LocalNavigationPolicy.restoreDestinations(listOf(VaultDestination.PASSKEY), 2))
     }
 
@@ -91,6 +92,6 @@ class LocalNavigationPolicyTest {
     fun oldDeepLinksFallBackToTheLocalPasswordList() {
         assertFalse(ProductCapabilities.LocalOnly.supports(ProductFeature.BITWARDEN_SEND))
         assertEquals(VaultDestination.PASSWORDS, LocalNavigationPolicy.resolveRoute(VaultDestination.SEND))
-        assertEquals(VaultDestination.PASSWORDS, LocalNavigationPolicy.resolveRoute(VaultDestination.VAULT_V2))
+        assertEquals(VaultDestination.VAULT_V2, LocalNavigationPolicy.resolveRoute(VaultDestination.VAULT_V2))
     }
 }
