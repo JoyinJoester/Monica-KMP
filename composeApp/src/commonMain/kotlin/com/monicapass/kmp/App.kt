@@ -223,8 +223,10 @@ fun App(
                         }
                         state.initializationFailed -> VaultStartupErrorScreen(state::initialize)
                         state.isUnlocked && state.isQuickSetupVisible -> com.monicapass.kmp.ui.settings.PlatformQuickSetup(state)
-                        state.isUnlocked && state.providers.visible -> com.monicapass.kmp.ui.providers.ProviderWorkspaceScreen(state)
-                        state.isUnlocked -> PasswordVaultScreen(state)
+                        state.isUnlocked -> com.monicapass.kmp.ui.desktop.DesktopWorkspaceStatusHost(state) {
+                            if (state.providers.visible) com.monicapass.kmp.ui.providers.ProviderWorkspaceScreen(state)
+                            else PasswordVaultScreen(state)
+                        }
                         else -> com.monicapass.kmp.ui.screens.VaultAuthenticationFlow(state)
                     }
                 }

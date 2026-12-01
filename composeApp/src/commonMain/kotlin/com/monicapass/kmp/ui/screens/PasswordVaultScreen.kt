@@ -7,7 +7,6 @@ import com.monicapass.kmp.ui.platform.rememberDesktopLeave
 import com.monicapass.kmp.ui.desktop.DesktopCommand
 import com.monicapass.kmp.ui.desktop.RegisterDesktopCommand
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
@@ -25,6 +24,8 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.dp
 import com.monicapass.kmp.presentation.LocalNavigationPolicy
 import com.monicapass.kmp.presentation.VaultAppState
@@ -63,7 +64,7 @@ fun PasswordVaultScreen(state: VaultAppState) {
         state.selectedEntry?.let { resolvePasswordDetailScope(it, state.entries) }
     }
     androidx.compose.runtime.LaunchedEffect(state.selectedEntryId, state.entries) {
-        if (state.entries.any { it.id == state.selectedEntryId && it.isDeleted }) compactDetailVisible = false
+        if (state.selectedEntryId == null || state.entries.any { it.id == state.selectedEntryId && it.isDeleted }) compactDetailVisible = false
     }
 
     fun startEditor(entryId: String?) {
@@ -209,10 +210,13 @@ fun PasswordVaultScreen(state: VaultAppState) {
         else -> "list"
     }
     val passwordMotion = rememberCurrentPageMotion(passwordRouteKey, enabled = !state.reduceAnimations)
-    BoxWithConstraints(Modifier.fillMaxSize()) {
-        val viewportWidth = maxWidth
+    var viewportPixels by remember { androidx.compose.runtime.mutableIntStateOf(0) }
+    val viewportWidth = with(LocalDensity.current) { viewportPixels.toDp() }
+    // Move the retained editor during ordinary recomposition, not while subcomposing
+    // a measured layout: the latter can attach its LayoutNode before the old parent releases it.
+    Box(Modifier.fillMaxSize().onSizeChanged { viewportPixels = it.width }) {
         var listWidth by androidx.compose.runtime.saveable.rememberSaveable { androidx.compose.runtime.mutableFloatStateOf(420f) }
-        val expanded = maxWidth >= 900.dp
+        val expanded = viewportWidth >= 900.dp
         val passwordEditorOpen = currentDestination == VaultDestination.PASSWORDS && state.isAddDialogOpen
         val passwordDetailOpen = currentDestination == VaultDestination.PASSWORDS && !expanded && compactDetailVisible
         val secondaryDetailOpen = state.secondaryDetailItemId != null || state.passkeyDetailItemId != null

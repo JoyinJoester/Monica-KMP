@@ -1,0 +1,37 @@
+<resources>
+    <string name="workspace_status">Workspace status</string>
+    <string name="workspace_activity">Activity &amp; sync</string>
+    <string name="workspace_local">Monica local</string>
+    <string name="workspace_ready">Local ready</string>
+    <string name="workspace_idle">Idle</string>
+    <string name="workspace_active">Working…</string>
+    <string name="workspace_queued">Waiting to sync</string>
+    <string name="workspace_saved">Completed</string>
+    <string name="workspace_pending">Review needed</string>
+    <string name="workspace_error">Action failed</string>
+    <string name="workspace_unsaved">Unsaved changes</string>
+    <string name="workspace_local_save">Local save</string>
+    <string name="workspace_exchange">Import / export</string>
+    <string name="workspace_sources">Connected vaults</string>
+    <string name="workspace_cloud">Cloud files</string>
+    <string name="workspace_backup">WebDAV backup</string>
+    <string name="workspace_folder_backup">Folder backup</string>
+    <string name="workspace_review_count">%1$d pending items</string>
+    <string name="workspace_open_data">Open databases &amp; backup</string>
+    <string name="workspace_audit_checking">Local check…</string>
+    <string name="workspace_audit_empty">No local passwords</string>
+    <string name="workspace_audit_clear">Local check · no findings</string>
+    <string name="workspace_audit_count">Local check · %1$d at risk</string>
+    <string name="workspace_audit_scope">Checks Monica local passwords for weak or reused passwords, age, and HTTP websites. External vaults are not included. Updates when local records change.</string>
+    <string name="workspace_path">Current location</string>
+    <string name="workspace_locked">Vault locked</string>
+    <string name="workspace_vaults">Vaults</string>
+    <string name="workspace_connection_idle">No operation running</string>
+    <string name="workspace_activity_help">Shows current operations and the last reported result. Idle does not confirm that remote copies are up to date.</string>
+    <string name="workspace_read_only">Read only</string>
+    <string name="workspace_trash">Trash</string>
+    <string name="workspace_all_sources">All sources</string>
+    <string name="workspace_unverified">Not checked</string>
+    <string name="workspace_connections_pending">Connection recovery</string>
+    <string name="workspace_refresh_error">Saved · refresh needed</string>
+</resources>

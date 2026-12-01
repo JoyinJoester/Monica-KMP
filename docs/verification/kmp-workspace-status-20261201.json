@@ -1,0 +1,86 @@
+{
+  "date": "2026-12-01",
+  "baseCommit": "a42e09e6aee4f35dc53313767a7a915de9466206",
+  "gradleDuration": "16m 43s",
+  "tests": [
+    {
+      "name": "com.monicapass.kmp.domain.PasswordSecurityAnalyzerTest",
+      "tests": 1,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "seconds": 0.001
+    },
+    {
+      "name": "com.monicapass.kmp.presentation.DesktopToolStateTest",
+      "tests": 2,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "seconds": 0.002
+    },
+    {
+      "name": "com.monicapass.kmp.ui.desktop.DesktopMouseAndLayoutInteractionTest",
+      "tests": 15,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "seconds": 11.337
+    },
+    {
+      "name": "com.monicapass.kmp.ui.desktop.DesktopWorkflowInteractionTest",
+      "tests": 8,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "seconds": 2.973
+    },
+    {
+      "name": "com.monicapass.kmp.ui.desktop.WorkspaceStatusInteractionTest",
+      "tests": 13,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "seconds": 11.513
+    },
+    {
+      "name": "com.monicapass.kmp.ui.DesktopWorkspaceSafetyInteractionTest",
+      "tests": 5,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "seconds": 6.716
+    }
+  ],
+  "totalTests": 44,
+  "testSeconds": 32.542,
+  "desktopDistributable": true,
+  "androidSharedCompile": true,
+  "resources": {
+    "keysPerLocale": 35,
+    "configurations": [
+      "values",
+      "values-zh",
+      "values-zh-rCN"
+    ]
+  },
+  "sha256": {
+    "source": {
+      "composeApp/src/commonMain/kotlin/com/monicapass/kmp/App.kt": "a16e5133d25ab91cc94243bcd7cec325800ec22ce763d5fe03d5ace27de3325f",
+      "composeApp/src/commonMain/kotlin/com/monicapass/kmp/ui/screens/PasswordVaultScreen.kt": "a966105282d376c64de420cab9d4ed1124c1813e6f09ca07137e2330f54bfe66",
+      "composeApp/src/commonMain/kotlin/com/monicapass/kmp/ui/desktop/WorkspaceStatusBar.kt": "3ef57305d0728a67783a8b3f171db312d26d7d4724e978ff4b4b5aee7695b486",
+      "composeApp/src/commonMain/kotlin/com/monicapass/kmp/ui/desktop/WorkspaceStatusModel.kt": "325c0a92d158b02d0e0a848af39657e23494ef21fbef7952ae4a0b99456c3a7b",
+      "composeApp/src/desktopTest/kotlin/com/monicapass/kmp/ui/desktop/WorkspaceStatusInteractionTest.kt": "921494dce679a7b5c90a4b28c57dc9ac3396ef3462a3e003e61b50d0a84d8ef1",
+      "composeApp/src/commonMain/composeResources/values/workspace_status.xml": "6cb399bce7f3488c5388b0bec4b69cb9ba8d5e6dc884ce21bf7dec14400e613a",
+      "composeApp/src/commonMain/composeResources/values-zh/workspace_status.xml": "4e299b06ba56dab1fcbd534dd38133394073b16ac24b433c01889f2765d2bf90",
+      "composeApp/src/commonMain/composeResources/values-zh-rCN/workspace_status.xml": "4e299b06ba56dab1fcbd534dd38133394073b16ac24b433c01889f2765d2bf90"
+    },
+    "applicationJar": "09bd72fd4127f9f4328e07bc97812963d6b8e1c466a8956771429913f51a1f4e",
+    "packagedApplicationJar": "09bd72fd4127f9f4328e07bc97812963d6b8e1c466a8956771429913f51a1f4e"
+  },
+  "limitations": [
+    "Synthetic Windows x86_64 Compose tests and local encrypted KDBX only",
+    "No live cloud synchronization, user vaults, Linux/macOS run, Android device, or signed release validation",
+    "Security counts cover Monica local passwords only"
+  ]
+}

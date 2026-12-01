@@ -1,0 +1,37 @@
+<resources>
+    <string name="workspace_status">工作区状态</string>
+    <string name="workspace_activity">活动与同步</string>
+    <string name="workspace_local">Monica 本地</string>
+    <string name="workspace_ready">本地就绪</string>
+    <string name="workspace_idle">空闲</string>
+    <string name="workspace_active">正在处理…</string>
+    <string name="workspace_queued">等待同步</string>
+    <string name="workspace_saved">已完成</string>
+    <string name="workspace_pending">需要确认</string>
+    <string name="workspace_error">操作失败</string>
+    <string name="workspace_unsaved">有未保存修改</string>
+    <string name="workspace_local_save">本地保存</string>
+    <string name="workspace_exchange">导入／导出</string>
+    <string name="workspace_sources">已连接密码库</string>
+    <string name="workspace_cloud">云端文件</string>
+    <string name="workspace_backup">WebDAV 备份</string>
+    <string name="workspace_folder_backup">文件夹备份</string>
+    <string name="workspace_review_count">%1$d 项待处理</string>
+    <string name="workspace_open_data">打开数据库与备份</string>
+    <string name="workspace_audit_checking">本地检查中…</string>
+    <string name="workspace_audit_empty">暂无本地密码</string>
+    <string name="workspace_audit_clear">本地检查 · 未发现问题</string>
+    <string name="workspace_audit_count">本地检查 · %1$d 项风险</string>
+    <string name="workspace_audit_scope">检查 Monica 本地密码的弱密码、重复、使用时间和 HTTP 网站。外部密码库不在检查范围内，本地记录变化后自动更新。</string>
+    <string name="workspace_path">当前位置</string>
+    <string name="workspace_locked">密码库已锁定</string>
+    <string name="workspace_vaults">密码库</string>
+    <string name="workspace_connection_idle">当前没有正在执行的操作</string>
+    <string name="workspace_activity_help">显示当前操作及最近报告的结果。空闲不代表远端副本已是最新版本。</string>
+    <string name="workspace_read_only">只读</string>
+    <string name="workspace_trash">回收站</string>
+    <string name="workspace_all_sources">全部来源</string>
+    <string name="workspace_unverified">尚未检查</string>
+    <string name="workspace_connections_pending">连接恢复</string>
+    <string name="workspace_refresh_error">已保存 · 需重新加载</string>
+</resources>
