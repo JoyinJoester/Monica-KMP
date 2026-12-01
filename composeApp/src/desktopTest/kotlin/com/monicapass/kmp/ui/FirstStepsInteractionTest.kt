@@ -286,6 +286,47 @@ class FirstStepsInteractionTest {
         }
     }
 
+    @Test fun cliCenterIsSearchableOutsideMasterPasswordAndIssuesARevocableGrantWithoutATerminal() {
+        val binary = com.monicapass.kmp.platform.packagedProxyForTest()
+        val dir = Files.createTempDirectory("proxy-center-ui-").toFile()
+        val manager = com.monicapass.kmp.platform.DesktopProxyManager(binary,dir) { true }
+        try {
+            firstRun(false, width = 1200, height = 860, proxy = manager) { app ->
+                onNodeWithTag("setup-workspace").performClick()
+                runOnIdle { app.selectDestination(VaultDestination.SETTINGS); app.updateLanguage(VaultLanguage.CHINESE) }
+                val overview = hasAnyAncestor(hasTestTag("desktop_master_list"))
+                val detail = hasAnyAncestor(hasTestTag("desktop_master_detail"))
+                onNode(hasText("主密码与锁定") and overview).performScrollTo().performClick()
+                onNode(hasText("仓库工具") and detail).assertDoesNotExist()
+                onNode(hasSetTextAction() and overview).performTextInput("MCP")
+                onNode(hasText("CLI 与令牌代理") and overview).performScrollTo().performClick()
+                await(hasText("尚未授权任何客户端。"))
+                onNodeWithText("模型代理").performClick()
+                onNodeWithText("选择 MDBX 文件").assertExists()
+                onNodeWithText("密码库访问").performClick()
+                onNodeWithText("CLI 和 MCP 的密码库访问").assertExists()
+                onNodeWithText("仓库工具").performClick()
+                await(hasText("尚未授权任何客户端。"))
+                onNodeWithText("连接仓库").performScrollTo().performClick()
+                onNodeWithTag("proxy-submit").assertIsNotEnabled()
+                onNodeWithText("取消").performClick()
+                onNodeWithText("连接仓库").performClick()
+                fun fill(tag: String, value: String) = onNodeWithTag("proxy-"+tag).performScrollTo().performTextReplacement(value)
+                fill("name","desk-reader"); fill("repo","*"); fill("token","synthetic-repository-only-328571")
+                fill("pwd","Synthetic-Gui-Proxy!"); fill("confirm","Synthetic-Gui-Proxy!")
+                onNodeWithTag("proxy-submit").assertIsNotEnabled()
+                fill("repo","demo/project")
+                onNodeWithTag("proxy-submit").assertIsEnabled().performClick()
+                waitUntil(timeoutMillis = 55_000) { onAllNodesWithText("desk-reader").fetchSemanticsNodes().isNotEmpty() }
+                onNodeWithText("复制 MCP 配置").assertExists()
+                capture("proxy-center")
+                onNodeWithText("撤销授权").performScrollTo().performClick()
+                onNodeWithTag("proxy-submit").performClick()
+                await(hasText("尚未授权任何客户端。"))
+            }
+        } finally { manager.invalidate(); dir.deleteRecursively() }
+    }
+
     private fun ComposeUiTest.capture(name: String) {
         val directory = System.getProperty("monica.kmp.uiEvidenceDir")?.let { java.io.File(it).apply { mkdirs() } } ?: return
         val bitmap = onRoot().captureToImage()
@@ -302,6 +343,7 @@ class FirstStepsInteractionTest {
 
     private fun firstRun(connectedPlatforms: Boolean, picker: LocalKeePassGateway? = null,
         width: Int = 1000, height: Int = 720, fontScale: Float = 1f, storage: VaultStorage = MemoryVaultStorage(),
+        proxy: com.monicapass.kmp.platform.DesktopProxyManager? = null,
         block: ComposeUiTest.(VaultAppState) -> Unit) {
         val previousLocale = java.util.Locale.getDefault()
         val service = SecureVaultService(storage, JvmVaultCrypto(defaultKdfIterations = 10_000))
@@ -318,7 +360,8 @@ class FirstStepsInteractionTest {
                 val bw = object : BitwardenVaultService by UnavailableBitwardenVaultService { override val available = connectedPlatforms }
                 val mdbx = object : MdbxWorkspaceGateway by UnavailableMdbxWorkspaceGateway { override val available = connectedPlatforms }
                 setContent {
-                    CompositionLocalProvider(LocalRegisteredFillShortcut provides "Ctrl+Alt+F8",
+                    CompositionLocalProvider(com.monicapass.kmp.platform.LocalProxyManager provides proxy,
+                        LocalRegisteredFillShortcut provides "Ctrl+Alt+F8",
                         LocalDensity provides Density(LocalDensity.current.density, fontScale)) {
                         App(service, UnavailableExchangeFileGateway, UnavailableRemoteTransportFactory, { 1_000L },
                             desktopWorkspaceEnabled = true, localKeePassGateway = picker ?: kp, bitwardenVaultService = bw,

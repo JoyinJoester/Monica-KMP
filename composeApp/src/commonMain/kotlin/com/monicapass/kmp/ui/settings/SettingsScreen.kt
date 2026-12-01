@@ -313,8 +313,8 @@ fun SettingsScreen(
                     }
                 }
 
+                if (page == SettingsPage.CLI_CENTER && isDesktopUi) DesktopGatewaySettings()
                 if (page == SettingsPage.SECURITY) {
-                  DesktopGatewaySettings()
                   SettingsControlGroup({
                       SettingsDetailItem(icon = MonicaIcons.Field.security, title = stringResource(Res.string.security_analysis),
                       subtitle = stringResource(Res.string.kmp_security_summary_description), onClick = { showSecurityDetails = true })}, {

@@ -14,22 +14,14 @@ import monica_kmp.composeapp.generated.resources.*
 import org.jetbrains.compose.resources.stringResource
 
 @Composable
-internal actual fun DesktopGatewaySettings() {
-    val binary = remember { DesktopCredentialGateway.executable() }
+internal fun LegacyTerminalSettings(binary: java.io.File) {
     val scope = rememberCoroutineScope()
     val clipboard = LocalClipboardManager.current
     var name by remember { mutableStateOf("") }
     var result by remember { mutableStateOf("") }
     var error by remember { mutableStateOf(false) }
     var busy by remember { mutableStateOf(false) }
-    SettingsSectionCard("Monica CLI / MCP", stringResource(Res.string.desktop_source_help)) {
-        if (binary == null) {
-            Text(stringResource(Res.string.gateway_unavailable))
-            return@SettingsSectionCard
-        }
-        DesktopSourceSettings(binary)
-        HorizontalDivider()
-        Text("MDBX · Issue MCP", style = MaterialTheme.typography.titleSmall)
+    SettingsSectionCard(stringResource(Res.string.px_legacy)) {
         Text(stringResource(Res.string.gateway_summary))
         SelectionContainer { Text(binary.absolutePath, style = MaterialTheme.typography.bodySmall) }
         OutlinedButton(onClick = {

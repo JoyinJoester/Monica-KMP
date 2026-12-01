@@ -1,0 +1,203 @@
+{
+  "date": "2026-12-01",
+  "baseCommit": "ea97712d014805ad2e30c83d9961216b843f16f5",
+  "desktopVerification": {
+    "round": "round-05",
+    "tests": 22,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0,
+    "gradleDuration": "3m42s",
+    "suites": [
+      {
+        "name": "com.monicapass.kmp.domain.UiCustomizationPreferencesTest",
+        "tests": "4",
+        "failures": "0",
+        "errors": "0",
+        "skipped": "0",
+        "time": "0.004",
+        "cases": [
+          "passwordCardModesAndFieldsStayCanonical[desktop]",
+          "normalizationRejectsUnknownValuesAndPreservesRequiredItems[desktop]",
+          "defaultsMatchAndroidSettingsManagerRuntimeDefaults[desktop]",
+          "legacyCombinedViewOpensAsPasswordsOnlyWithoutDiscardingTheOtherPreferences[desktop]"
+        ],
+        "xmlSha256": "f4247354161e752d033eab3d4c282fdc5c286c2973a3a436c45be3c1fdcabc71"
+      },
+      {
+        "name": "com.monicapass.kmp.platform.DesktopCredentialGatewayTest",
+        "tests": "2",
+        "failures": "0",
+        "errors": "0",
+        "skipped": "0",
+        "time": "0.007",
+        "cases": [
+          "missingPackageNeverResolvesAConsoleFromPathOrTheWorkingDirectory[desktop]",
+          "previewCopiesOnlyTheBoundPublicEntry[desktop]"
+        ],
+        "xmlSha256": "587c3a3e5ff0ed6376cf2bf2adabf6bbe1da0a4119bf49ee0fa115e4695bb147"
+      },
+      {
+        "name": "com.monicapass.kmp.platform.DesktopProxyManagerTest",
+        "tests": "2",
+        "failures": "0",
+        "errors": "0",
+        "skipped": "0",
+        "time": "7.618",
+        "cases": [
+          "repositoryScopePortCollisionAndLockAreEnforced[desktop]",
+          "nativeModelCopyScopesTheDistributedKeyAndRefusesOverwritesAndRevocation[desktop]"
+        ],
+        "xmlSha256": "0ed28a4b4b43c8b2b955822a620dd71a5cd0cabe3b1be0e94ccb4a0a667307d1"
+      },
+      {
+        "name": "com.monicapass.kmp.ui.CustomizationLocalizationInteractionTest",
+        "tests": "1",
+        "failures": "0",
+        "errors": "0",
+        "skipped": "0",
+        "time": "7.166",
+        "cases": [
+          "setupCustomizationSectionsRenderInEveryLanguageWithoutChineseFallback[desktop]"
+        ],
+        "xmlSha256": "f630febbb86a233ae2438c71a11e642f7645aca23348b7bcdf05eef156d3b2e7"
+      },
+      {
+        "name": "com.monicapass.kmp.ui.DesktopLoginGrantInteractionTest",
+        "tests": "1",
+        "failures": "0",
+        "errors": "0",
+        "skipped": "0",
+        "time": "0.662",
+        "cases": [
+          "selectingReadManagementAndRevokeProducesSeparateScopedSessions[desktop]"
+        ],
+        "xmlSha256": "eee49a0bd7d08fb538beb4df6ecbc721c709628faba22934a28efb5c8df6314e"
+      },
+      {
+        "name": "com.monicapass.kmp.ui.FirstStepsInteractionTest",
+        "tests": "1",
+        "failures": "0",
+        "errors": "0",
+        "skipped": "0",
+        "time": "5.459",
+        "cases": [
+          "cliCenterIsSearchableOutsideMasterPasswordAndIssuesARevocableGrantWithoutATerminal[desktop]"
+        ],
+        "xmlSha256": "821b57a47ea1fd36644af76daaae53115217dd6e2202e6f7532f27de804d17ea"
+      },
+      {
+        "name": "com.monicapass.kmp.ui.ModelProxyInteractionTest",
+        "tests": "1",
+        "failures": "0",
+        "errors": "0",
+        "skipped": "0",
+        "time": "3.424",
+        "cases": [
+          "selectSavedKeyOnceAndDistributeOnlyALocalCapability[desktop]"
+        ],
+        "xmlSha256": "9270877fc414af508550d2ee1783cf4a71447d72d817cd9eab4f83aa5f78097f"
+      },
+      {
+        "name": "com.monicapass.kmp.ui.password.PasswordListPolicyTest",
+        "tests": "10",
+        "failures": "0",
+        "errors": "0",
+        "skipped": "0",
+        "time": "0.026",
+        "cases": [
+          "boundAuthenticatorAndPasskeyDoNotDuplicateTheirPasswordCard[desktop]",
+          "groupCoverIsTheCollapsedLeadEntry[desktop]",
+          "relaxedWebsiteGroupingKeepsRegistrableDomainForCountryCodeTlds[desktop]",
+          "passwordCardPoliciesAreSharedByPasswordAndAggregateCards[desktop]",
+          "titleGroupingPreservesCaseLikeAndroid[desktop]",
+          "aggregateTypeFilterClearsWhenItsControlOrSourceIsHidden[desktop]",
+          "passwordCardGeneratesCodesFromOtpAuthUris[desktop]",
+          "manualStackGroupIdsPreserveTheirStoredCase[desktop]",
+          "addButtonUsesConfiguredBehaviorOrderAndEnabledActions[desktop]",
+          "zeroNoStackMarkerKeepsAutomaticGroupingEnabled[desktop]"
+        ],
+        "xmlSha256": "e13b55ea8329c1f03c8a08253ba670f7f60afe2b405a90e3a3b468a027e4ec09"
+      }
+    ]
+  },
+  "packageHashMatchesBuild": true,
+  "artifacts": [
+    {
+      "name": "composeApp-desktop-6b1cc65251428ed65b421d133269.jar",
+      "bytes": 35028221,
+      "sha256": "557eae7f92b796cb5dd8cc92ad65eacf9f1ea2b5106534bc603734f35e96d914"
+    },
+    {
+      "name": "monica-pass.exe",
+      "bytes": 15866368,
+      "sha256": "280228c2d274afd40faf5efd517d532f9b956df4e6b6ba8e22b670d2239844e9"
+    }
+  ],
+  "resources": {
+    "stringsPerConfiguration": 58,
+    "configurations": [
+      "values",
+      "values-zh",
+      "values-zh-rCN"
+    ],
+    "matchingKeysAndFormatArguments": true,
+    "otherLocales": "English fallback"
+  },
+  "androidCompile": {
+    "passed": true,
+    "log": "resume-android-03.log"
+  },
+  "sourceSha256": {
+    "README.md": "56af49dd494778137f98434ccaf0b20e32ae78c04deb62a53a4c538fc72f41df",
+    "composeApp/src/commonMain/kotlin/com/monicapass/kmp/ui/settings/SettingsOverview.kt": "ddef804601b9f73ff98d0a8e6927442e6e151e25fc0fd55ef8662bb216d80e30",
+    "composeApp/src/commonMain/kotlin/com/monicapass/kmp/ui/settings/SettingsPage.kt": "4630911af782f0373df6506cdabd3ea87438b53b7476d1c352bcfc17681613c4",
+    "composeApp/src/commonMain/kotlin/com/monicapass/kmp/ui/settings/SettingsScreen.kt": "fda2b52aaf87443c96f1a34a3485e6dfd463d7cae566c73248107cf279d2f5ff",
+    "composeApp/src/desktopMain/kotlin/com/monicapass/kmp/Main.kt": "80794ba87937b1877f5f58fc8d1f68a21ad3f145fd2aa30d5852d49a5f3c6e3a",
+    "composeApp/src/desktopMain/kotlin/com/monicapass/kmp/ui/settings/DesktopGatewaySettings.desktop.kt": "3d5b51881edc070835cdad3f7229ca581eaf0ccf0165eb7d25c77c2fca95a5ac",
+    "composeApp/src/desktopTest/kotlin/com/monicapass/kmp/ui/FirstStepsInteractionTest.kt": "b53ad5b6dbe56a0d174292d6ded651383567e655ea32f964ab8add89e72711a4",
+    "docs/desktop-cli-mcp.md": "6730531badc12684fa79a4094fe4baf4aee0afe92c08b620314051b986ecd0b6",
+    "composeApp/src/commonMain/composeResources/values-zh-rCN/cli_center.xml": "923ab248cc7f7a6ffb8d4f1db5301de4061f15b0ad1ac9a2abf8e2abed6acad2",
+    "composeApp/src/commonMain/composeResources/values-zh/cli_center.xml": "923ab248cc7f7a6ffb8d4f1db5301de4061f15b0ad1ac9a2abf8e2abed6acad2",
+    "composeApp/src/commonMain/composeResources/values/cli_center.xml": "63ec67c3947ef6ee7b549c35fdd2359fc3158c5a511886c3154596409d2a9e44",
+    "composeApp/src/desktopMain/kotlin/com/monicapass/kmp/platform/DesktopProxyManager.kt": "0adfad48c8137e70454c3bbe22720dbd35665107cca4f06edfa46daf92284731",
+    "composeApp/src/desktopMain/kotlin/com/monicapass/kmp/ui/settings/ProxyCenter.desktop.kt": "be2593d6adfc3061e3f82ce9c4d177fe7a57989fae75e02fdec47e8d23b0a85c",
+    "composeApp/src/desktopTest/kotlin/com/monicapass/kmp/platform/DesktopProxyManagerTest.kt": "0da155cb58c24eabb9f32c31a78dc1e514788a00fdb0804f3b8dac40645f1d38",
+    "composeApp/src/desktopTest/kotlin/com/monicapass/kmp/ui/ModelProxyInteractionTest.kt": "014ce00460705904528559d3d778cb79c886bb9ab321463104b0db0de87fc62b"
+  },
+  "inheritedMcpProtocolCheck": {
+    "command": "desktopGateway/verify-package.py --resources <packaged resources> --work <isolated synthetic profile>",
+    "thread": "01a22c47-7391-7a13-80c0-179e2c32d58d",
+    "commandId": "exec-a86d54be-0bb5-436b-82a8-a77d1ce7c1d7",
+    "status": "completed",
+    "newRunDuringTakeover": false
+  },
+  "priorFailures": [
+    {
+      "round": "round-03",
+      "tests": 21,
+      "failures": 2,
+      "cause": "Native MDBX fixture lacked required tokenMetadata."
+    },
+    {
+      "round": "round-04",
+      "tests": 4,
+      "failures": 1,
+      "cause": "Fixture captured source bytes before asynchronous close/checkpoint; closeAndWait now precedes the unchanged-byte assertion."
+    },
+    {
+      "round": "resume-android-01",
+      "cause": "JVM native allocation failed before compilation; hs_err_pid74880.log retained."
+    },
+    {
+      "round": "resume-android-02",
+      "cause": "2GiB heap exhausted; jstat showed old generation 100% and 148 full GCs / 400.369s. Stopped only verified owned daemon PID32712; retry uses 4GiB and HeapBaseMinAddress=32g."
+    }
+  ],
+  "limits": [
+    "Synthetic Windows x86_64 tests only.",
+    "No production API token, model inference billing, or third-party client UI used.",
+    "No Linux/macOS runtime or Android device test in this task.",
+    "Other locales use English fallback for the new page."
+  ]
+}

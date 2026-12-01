@@ -1,6 +1,6 @@
 # Monica KMP
 
-[桌面命令行与 AI 客户端接入（MCP）](docs/desktop-cli-mcp.md)：在「设置 → 安全 → Monica CLI / MCP」打开终端，或为已有的仓库授权预览配置。
+[桌面 CLI 与令牌代理](docs/desktop-cli-mcp.md)：在「设置 → CLI 与令牌代理」连接仓库、分发模型代理配置或授权密码库访问。
 
 Monica KMP 是独立的 Kotlin Multiplatform 客户端，以 Monica Android 的功能和界面为对照。当前面向 **Android、Windows 与 Linux Desktop JVM**，另有尚未测试的 macOS 桌面适配，包含 Monica 本地功能；Android 与 Windows 均已组装 KeePass、WebDAV 与 Bitwarden 连接工作区；平台文件访问能力不同。原版 Android 工程不作为本项目的构建依赖，也不会被本项目修改。
 

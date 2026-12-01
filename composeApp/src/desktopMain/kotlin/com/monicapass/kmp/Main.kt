@@ -145,6 +145,10 @@ private fun runDesktopApplication(launchRequest: DesktopLaunchRequest, preferenc
         val loginBridge = remember(window) {
             com.monicapass.kmp.platform.DesktopLoginBridge(File(defaultAppDirectory(),"cli-sessions"), { appState }, ::openMain)
         }
+        val proxy = remember(window) { com.monicapass.kmp.platform.DesktopCredentialGateway.executable()?.let {
+            com.monicapass.kmp.platform.DesktopProxyManager(it, File(defaultAppDirectory(), "cli-proxy")) { appState?.isUnlocked == true }
+        } }
+        DisposableEffect(proxy) { onDispose { proxy?.invalidate() } }
         DisposableEffect(loginBridge) { onDispose { loginBridge.close() } }
         androidx.compose.runtime.LaunchedEffect(loginBridge.grant) {
             val grant = loginBridge.grant ?: return@LaunchedEffect
@@ -200,6 +204,7 @@ private fun runDesktopApplication(launchRequest: DesktopLaunchRequest, preferenc
         }
         DisposableEffect(helloAuthenticator) { onDispose { (helloAuthenticator as? AutoCloseable)?.close() } }
         androidx.compose.runtime.CompositionLocalProvider(com.monicapass.kmp.ui.desktop.LocalDesktopToolOwner provides window,
+            com.monicapass.kmp.platform.LocalProxyManager provides proxy,
             com.monicapass.kmp.platform.LocalLoginBridge provides loginBridge,
             com.monicapass.kmp.ui.settings.LocalRegisteredFillShortcut provides fillController.registeredShortcut) {
         App(
@@ -241,7 +246,7 @@ private fun runDesktopApplication(launchRequest: DesktopLaunchRequest, preferenc
             onStateReady = {
                 appState?.desktopSessionInvalidation = null
                 appState = it
-                it?.desktopSessionInvalidation = { fillController.updateSession(false, Long.MIN_VALUE); browserController?.revokeSession(); loginBridge.close() }
+                it?.desktopSessionInvalidation = { fillController.updateSession(false, Long.MIN_VALUE); browserController?.revokeSession(); loginBridge.close(); proxy?.invalidate() }
             },
         )
         }
