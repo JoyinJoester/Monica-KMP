@@ -1,6 +1,7 @@
 package com.monicapass.kmp.ui.settings
 
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -16,6 +17,7 @@ import androidx.compose.material3.Text
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.ChevronRight
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
@@ -23,6 +25,8 @@ import androidx.compose.ui.unit.dp
 import com.monicapass.kmp.presentation.VaultAppState
 import com.monicapass.kmp.presentation.VaultThemeMode
 import com.monicapass.kmp.ui.desktop.isDesktopUi
+import com.monicapass.kmp.ui.components.ConnectedFieldEdges
+import com.monicapass.kmp.ui.components.LocalConnectedFieldEdges
 import com.monicapass.kmp.ui.icons.MonicaIcons
 import monica_kmp.composeapp.generated.resources.Res
 import monica_kmp.composeapp.generated.resources.*
@@ -76,6 +80,8 @@ internal fun SettingsOverview(
                     onClick = { onSelect(page) },
                     enabled = enabled,
                     selected = page == selected,
+                    checked = state.screenshotProtectionEnabled.takeIf { page == SettingsPage.SCREENSHOT_PROTECTION },
+                    onCheckedChange = state::updateScreenshotProtectionEnabled,
                 )
             }
         }
@@ -95,7 +101,17 @@ internal fun SettingsOverviewItem(
     onClick: () -> Unit,
     enabled: Boolean = true,
     selected: Boolean = false,
+    checked: Boolean? = null,
+    onCheckedChange: (Boolean) -> Unit = {},
 ) {
+    if (checked != null) {
+        Box(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 1.dp)) {
+            CompositionLocalProvider(LocalConnectedFieldEdges provides ConnectedFieldEdges(index == 0, index == count - 1)) {
+                SettingsControlRow(icon, title, subtitle, enabled = enabled, checked = checked, onCheckedChange = onCheckedChange)
+            }
+        }
+        return
+    }
     Card(
         onClick = onClick,
         enabled = enabled,

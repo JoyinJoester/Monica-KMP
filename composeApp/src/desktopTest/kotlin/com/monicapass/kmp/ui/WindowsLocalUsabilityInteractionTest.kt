@@ -19,12 +19,12 @@ class WindowsLocalUsabilityInteractionTest {
         await(hasText("Search settings…") and hasSetTextAction())
         val original = fixture.vaultFile.readBytes()
         onNode(hasText("Search settings…") and hasSetTextAction()).performTextInput("screenshot")
-        onNode(hasText("Screenshot Protection") and hasClickAction()).performClick()
+        onNode(hasText("Screenshot Protection") and isToggleable()).assertIsDisplayed().assertIsOn()
         await(hasText("Enabled - Protecting sensitive information"))
         assertTrue(state.screenshotProtectionEnabled)
         assertContentEquals(original, fixture.vaultFile.readBytes())
-        onNodeWithContentDescription("Back").performClick()
-        await(hasText("screenshot") and hasSetTextAction())
+        onNode(hasText("screenshot") and hasSetTextAction()).assertIsDisplayed()
+        assertFalse(state.settingsDetailVisible)
         assertTrue(state.screenshotProtectionEnabled)
     }
 

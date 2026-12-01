@@ -66,6 +66,7 @@ fun SettingsScreen(
     var settingsPageHistory by remember { mutableStateOf<List<SettingsPage>>(emptyList()) }
     val settingsScrollStates = remember { mutableMapOf<SettingsPage?, ScrollState>() }
     var settingsQuery by remember { mutableStateOf("") }
+    val screenshotProtectionLabel = stringResource(Res.string.screenshot_protection)
     val settingsSearchFocus = remember { androidx.compose.ui.focus.FocusRequester() }
     var showCategoryDialog by remember { mutableStateOf(false) }
     var showSecurityDetails by remember { mutableStateOf(false) }
@@ -93,9 +94,16 @@ fun SettingsScreen(
         state.desktopWorkspace.requestLeave {
             state.desktopWorkspace.resetEditors()
             showSecurityDetails = false
-            val parent = selectedPage ?: SettingsPage.DATA.takeIf { page == SettingsPage.IMPORT || page == SettingsPage.EXPORT }
-            if (parent != null && parent != page) settingsPageHistory = settingsPageHistory + parent
-            selectedPage = page
+            if (page == SettingsPage.SCREENSHOT_PROTECTION) {
+                // Legacy page requests locate the overview control without changing its value.
+                selectedPage = null
+                settingsPageHistory = emptyList()
+                settingsQuery = screenshotProtectionLabel
+            } else {
+                val parent = selectedPage ?: SettingsPage.DATA.takeIf { page == SettingsPage.IMPORT || page == SettingsPage.EXPORT }
+                if (parent != null && parent != page) settingsPageHistory = settingsPageHistory + parent
+                selectedPage = page
+            }
         }
     }
 
@@ -312,9 +320,6 @@ fun SettingsScreen(
                 }
 
                 if (page == SettingsPage.CLI_CENTER && isDesktopUi) DesktopGatewaySettings()
-                if (page == SettingsPage.SCREENSHOT_PROTECTION) {
-                    SettingsScreenshotProtectionContent(state)
-                }
                 if (page == SettingsPage.SECURITY) {
                   SettingsControlGroup({
                       SettingsDetailItem(icon = MonicaIcons.Field.key, title = stringResource(Res.string.reset_master_password),

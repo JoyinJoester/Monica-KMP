@@ -19,7 +19,7 @@ import com.monicapass.kmp.domain.PasswordSecurityReport
 import com.monicapass.kmp.presentation.VaultAppState
 import com.monicapass.kmp.ui.icons.MonicaIcons
 
-/** The overview and deep links share this single owner of the capture-protection preference. */
+/** The setup wizard uses the same capture-protection preference as the overview switch. */
 @Composable
 internal fun SettingsScreenshotProtectionContent(state: VaultAppState) {
     SettingsControlGroup({

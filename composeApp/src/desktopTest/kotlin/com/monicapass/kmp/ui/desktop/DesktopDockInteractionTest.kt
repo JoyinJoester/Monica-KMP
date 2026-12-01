@@ -75,7 +75,7 @@ class DesktopDockInteractionTest {
     @Test fun settingsMouseNavigationSurvivesEditorResetInTheActualDesktopShell() = withDock(fullScreen = true, workspaceEnabled = true) { state, fixture, _ ->
         onNodeWithTag("dock_settings").performMouseInput { click() }
         val before = fixture.vaultFile.readBytes()
-        for (page in listOf(SettingsPage.SECURITY, SettingsPage.SCREENSHOT_PROTECTION, SettingsPage.PERMISSIONS,
+        for (page in listOf(SettingsPage.SECURITY, SettingsPage.PERMISSIONS,
             SettingsPage.PASSKEY, SettingsPage.DATA, SettingsPage.AUTOFILL, SettingsPage.CATEGORIES,
             SettingsPage.COMMON_ACCOUNTS, SettingsPage.TRASH, SettingsPage.THEME, SettingsPage.COLOR_SCHEME,
             SettingsPage.LANGUAGE, SettingsPage.NAVIGATION, SettingsPage.PAGE_CUSTOMIZATION, SettingsPage.ABOUT,
@@ -122,7 +122,7 @@ class DesktopDockInteractionTest {
 
         search.performMouseInput { click() }
         search.performTextInput("screenshot")
-        onNode(hasText("Screenshot Protection") and hasClickAction() and inList).assertIsDisplayed()
+        onNode(hasText("Screenshot Protection") and isToggleable() and inList).assertIsDisplayed().assertIsOn()
         last.assertDoesNotExist()
         shield.performMouseInput { click() }
         onNodeWithTag("security_analysis_back").assertIsDisplayed().performMouseInput { click() }

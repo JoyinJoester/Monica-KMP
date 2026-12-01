@@ -1,0 +1,47 @@
+{
+  "baseCommit": "243a6caa7c74752d75b56abbd2cb9db2ee8a1ca4",
+  "validation": {
+    "exitCode": 0,
+    "seconds": 1153.664
+  },
+  "tests": 11,
+  "suites": [
+    {
+      "name": "com.monicapass.kmp.ui.desktop.DesktopDockInteractionTest",
+      "tests": "4",
+      "failures": "0",
+      "errors": "0",
+      "skipped": "0",
+      "time": "16.04"
+    },
+    {
+      "name": "com.monicapass.kmp.ui.desktop.SettingsOwnershipInteractionTest",
+      "tests": "6",
+      "failures": "0",
+      "errors": "0",
+      "skipped": "0",
+      "time": "4.932"
+    },
+    {
+      "name": "com.monicapass.kmp.ui.WindowsLocalUsabilityInteractionTest",
+      "tests": "1",
+      "failures": "0",
+      "errors": "0",
+      "skipped": "0",
+      "time": "6.858"
+    }
+  ],
+  "sourceSha256": {
+    "composeApp/src/commonMain/kotlin/com/monicapass/kmp/ui/settings/SettingsOverview.kt": "5605641f9b90945f9fefbd51bf3313850bc18297ea4c48588ef1b778490b5fa1",
+    "composeApp/src/commonMain/kotlin/com/monicapass/kmp/ui/settings/SettingsScreen.kt": "10403b41d19ffee5dfbe145c2ca83c19def6b963dc08efe99ea0d0de09e987fd",
+    "composeApp/src/commonMain/kotlin/com/monicapass/kmp/ui/settings/SettingsSecurity.kt": "e579b8dda0ce4e67a5fb25a2f688e16e871f4c42aa86833ad9324cc8cc10bef4",
+    "composeApp/src/desktopTest/kotlin/com/monicapass/kmp/ui/WindowsLocalUsabilityInteractionTest.kt": "0ef24f7080cd10a3cb6b2a58c1cab5de66f8a9f845aaf21a32948b0bb588cd08",
+    "composeApp/src/desktopTest/kotlin/com/monicapass/kmp/ui/desktop/DesktopDockInteractionTest.kt": "0215076a912f5a1c3f8594123a6239ea994a1207e3e5914be4417099cf4b76c7",
+    "composeApp/src/desktopTest/kotlin/com/monicapass/kmp/ui/desktop/SettingsOwnershipInteractionTest.kt": "27f3c842db3d12231342e740f630b9fc9e97ccd2a93f065f8989ec409d8d46a8"
+  },
+  "desktopJarSha256": "5070155cd9c492d6ee4abab174335d508829c74c1a3be32fe0eabc871e93ee1a",
+  "packagedJarMatches": true,
+  "desktopPackaging": "passed",
+  "androidCompilation": "passed",
+  "scope": "Synthetic desktop fixtures, Android compilation only, no user data or real cloud accounts."
+}

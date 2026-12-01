@@ -4,6 +4,7 @@ import androidx.compose.foundation.layout.*
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.test.*
 import androidx.compose.ui.unit.Density
@@ -42,19 +43,19 @@ class SettingsOwnershipInteractionTest {
         capture("security-zh")
     }
 
-    @Test fun screenshotSearchOpensItsOwnPageWithoutWritingAndItsSingleTogglePersists() = withUi { app, storage, _ ->
+    @Test fun screenshotSearchShowsOneDirectToggleAndOnlyExplicitChangesPersist() = withUi { app, storage, _ ->
         val original = runBlocking { storage.read()!!.copyOf() }
         onNode(hasSetTextAction() and inList).performTextInput("screenshot")
         onAllNodes(hasText("Screenshot Protection") and hasClickAction() and inList).assertCountEquals(1)
         onNode(hasText("Master Password & Locking") and inList).assertDoesNotExist()
-        openOverview("Screenshot Protection")
-        onNode(hasText("Screenshot Protection") and inDetail and !hasAnyAncestor(hasScrollAction())).assertIsDisplayed()
-        onNode(hasText("Reset Master Password") and inDetail).assertDoesNotExist()
-        onAllNodes(isToggleable() and inDetail).assertCountEquals(1)
-        onNode(isToggleable() and inDetail).assertIsOn()
+        onNode(hasText("Screenshot Protection") and inDetail).assertDoesNotExist()
+        onAllNodes(isToggleable() and inList).assertCountEquals(1)
+        val toggle = onNode(hasText("Screenshot Protection") and isToggleable() and inList)
+        toggle.assertIsOn()
+        assertFalse(app.settingsDetailVisible)
         assertContentEquals(original, runBlocking { storage.read() })
         capture("capture-en")
-        onNode(isToggleable() and inDetail).performClick().assertIsOff()
+        toggle.performClick().assertIsOff()
         waitUntil(timeoutMillis = 10_000) { !original.contentEquals(runBlocking { storage.read() }) }
         val cold = SecureVaultService(storage, JvmVaultCrypto(10_000))
         try {
@@ -64,10 +65,13 @@ class SettingsOwnershipInteractionTest {
             }
         } finally { cold.close() }
         assertFalse(app.screenshotProtectionEnabled)
-        onNode(hasContentDescription("Back") and inDetail).performClick()
+        assertFalse(app.settingsDetailVisible)
         onNode(hasSetTextAction() and inList).assertTextContains("screenshot")
-        openOverview("Screenshot Protection")
-        onNode(isToggleable() and inDetail).assertIsOff()
+        // Clicking the visible switch area must use the same single row action.
+        toggle.performTouchInput { click(Offset(width - 42f, height / 2f)) }.assertIsOn()
+        assertTrue(app.screenshotProtectionEnabled)
+        assertFalse(app.settingsDetailVisible)
+        onNode(hasText("Enabled - Protecting sensitive information") and inList).assertIsDisplayed()
     }
 
     @Test fun capabilityPageAndAutofillHaveSeparateContentsAndRetainEveryUniqueCapability() = withUi { _, _, _ ->
@@ -86,18 +90,24 @@ class SettingsOwnershipInteractionTest {
         onNode(hasText("QR scanner") and inDetail).assertDoesNotExist()
     }
 
-    @Test fun compactLargeTextDeepLinkOpensCapturePageAndReturnsToSearchableOverview() = withUi(width = 390, fontScale = 1.5f) { app, _, width ->
+    @Test fun compactLargeTextLegacyRequestLocatesTheOverviewToggleWithoutChangingIt() = withUi(width = 390, fontScale = 1.5f) { app, storage, width ->
+        val original = runBlocking { storage.read()!!.copyOf() }
         runOnIdle { app.openSettingsPage("SCREENSHOT_PROTECTION") }
-        await(isToggleable() and inDetail)
-        onNodeWithTag("desktop_master_list").assertDoesNotExist()
-        onNode(isToggleable() and inDetail).assertIsDisplayed().assertIsOn()
+        await(isToggleable() and inList)
+        onNodeWithTag("desktop_master_list").assertIsDisplayed()
+        onNode(isToggleable() and inList).assertIsDisplayed().assertIsOn()
+        assertContentEquals(original, runBlocking { storage.read() })
+        assertFalse(app.settingsDetailVisible)
         capture("capture-compact-large")
-        onNode(hasContentDescription("Back") and inDetail).performClick()
-        onNode(hasSetTextAction() and inList).performTextInput("screenshot")
-        openOverview("Screenshot Protection")
+        onNode(isToggleable() and inList).performClick().assertIsOff()
         runOnIdle { width.value = 1180 }
-        onNode(isToggleable() and inDetail).assertIsOn()
-        onNode(hasSetTextAction() and inList).assertTextContains("screenshot")
+        onNode(isToggleable() and inList).assertIsOff()
+        onNode(hasSetTextAction() and inList).assertTextContains("Screenshot Protection")
+        assertFalse(app.settingsDetailVisible)
+        onNode(hasSetTextAction() and inList).performTextClearance()
+        runOnIdle { width.value = 390; app.updateLanguage(VaultLanguage.CHINESE) }
+        onNode(hasText("防截屏保护") and isToggleable() and inList).performScrollTo().assertIsDisplayed().assertIsOff()
+        capture("capture-compact-large-zh")
     }
 
     @Test fun overviewAnalysisActionStillOpensAndReturnsToTheSelectedSecurityPage() = withUi { _, _, _ ->
