@@ -113,6 +113,7 @@ internal fun PageCustomizationOverviewContent(
     )
 }
 
+@OptIn(androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
 @Composable
 internal fun PasswordListCustomizationContent(state: VaultAppState) {
     val preferences = state.uiCustomizationPreferences
@@ -145,13 +146,16 @@ internal fun PasswordListCustomizationContent(state: VaultAppState) {
             },
         )
         })
+        if (preferences.passwordListQuickFiltersEnabled) androidx.compose.foundation.layout.FlowRow(
+            horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            com.monicapass.kmp.presentation.PasswordFilterOptions.QUICK_FILTERS.forEach { id ->
+                androidx.compose.material3.FilterChip(shape = RoundedCornerShape(50), selected = id in preferences.passwordListQuickFilterItems,
+                    onClick = { state.updateUiCustomizationPreferences(preferences.copy(passwordListQuickFilterItems =
+                        if (id in preferences.passwordListQuickFilterItems) preferences.passwordListQuickFilterItems - id else preferences.passwordListQuickFilterItems + id)) },
+                    label = { Text(stringResource(com.monicapass.kmp.ui.password.passwordFilterLabel(id))) })
+            }
+        }
     }
-
-    UnavailableInfoCard(
-        title = stringResource(Res.string.kmp_ui_shortcut_folder_and_path_bar),
-        detail = stringResource(Res.string.kmp_ui_folder_and_path_navigation_is_currently_available_only_in_the_android_app),
-        icon = MonicaIcons.Action.folder,
-    )
     UnavailableInfoCard(
         title = stringResource(Res.string.password_list_quick_folder_back),
         detail = stringResource(Res.string.kmp_ui_windows_desktop_navigation_does_not_use_the_android_system_return_gesture_t),

@@ -2,13 +2,24 @@ package com.monicapass.kmp.providers
 
 import com.monicapass.kmp.providers.keepass.*
 import com.monicapass.kmp.providers.mdbx.*
+import com.monicapass.kmp.presentation.PasswordFilterFacts
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.ensureActive
 
 /** An in-process, revocable source. Never serialize its choices or put passwords in picker state. */
 internal class NativeLoginSource(val kind: ProviderSearchKind, val id: String, val name: String,
     val current: () -> Boolean, private val list: suspend () -> List<LoginSummary>,
-    private val read: suspend (String) -> LoginValue?, private val target: (suspend (String) -> Pair<String,List<String>>?)? = null) {
+    private val read: suspend (String) -> LoginValue?, private val target: (suspend (String) -> Pair<String,List<String>>?)? = null,
+    private val filterList: (suspend () -> List<LoginSummary>)? = null,
+    private val folderList: suspend () -> List<LoginFolder> = { emptyList() },
+    private val filterBaseList: (suspend () -> List<LoginSummary>)? = null) {
+    val sourceKey: String get() = if (kind == ProviderSearchKind.KEEPASS) id else kind.name.lowercase() + ":" + id
+    suspend fun passwordSummaries(withFacts: Boolean = true): List<LoginSummary> {
+        check(current()); return (if (withFacts) filterList?.invoke() ?: filterBaseList?.invoke() ?: list() else filterBaseList?.invoke() ?: list()).also { currentCoroutineContext().ensureActive(); check(current()) }
+    }
+    suspend fun folders(): List<LoginFolder> {
+        check(current()); return folderList().also { currentCoroutineContext().ensureActive(); check(current()) }
+    }
     suspend fun siteFor(summary: LoginSummary): Pair<String,List<String>>? {
         check(current())
         val metadata = if (target == null) summary.username to summary.urls else target.invoke(summary.id)
@@ -22,7 +33,9 @@ internal class NativeLoginSource(val kind: ProviderSearchKind, val id: String, v
     }
     override fun toString() = "NativeLoginSource(<redacted>)"
 }
-internal class LoginSummary(val id: String, val title: String, val username: String, val urls: List<String>)
+internal class LoginFolder(val id: String, val name: String, val parentId: String? = null)
+internal class LoginSummary(val id: String, val title: String, val username: String, val urls: List<String>,
+    val folderId: String? = null, val facts: PasswordFilterFacts = PasswordFilterFacts())
 internal class LoginValue(val username: String, val password: String, val urls: List<String>) {
     fun usable() = listOf(username,password).all { it.length <= 4096 && '\u0000' !in it } && password.isNotEmpty()
     override fun toString() = "LoginValue(<redacted>)"
@@ -31,9 +44,10 @@ internal class LoginValue(val username: String, val password: String, val urls: 
 internal fun keepassLoginSource(id: String, name: String, native: NativeKeePassSession, view: NativeKeePassWorkspace,
     current: () -> Boolean): NativeLoginSource {
     val eligible = view.entries.filter { !it.recycled && it.fillEligible }
+    val passwords = view.entries.filter { !it.recycled && it.passwordListEligible }
     return NativeLoginSource(ProviderSearchKind.KEEPASS, id, name, current, {
         native.validateRevision(view.revision)
-        eligible.map { LoginSummary(it.id, it.title, it.userName, listOf(it.url)) }
+        eligible.map { LoginSummary(it.id, it.title, it.userName, listOf(it.url), it.groupId) }
     }, read@{ key ->
         if (eligible.none { it.id == key }) return@read null
         val detail = native.checkedEntry(key, view.revision)
@@ -42,6 +56,23 @@ internal fun keepassLoginSource(id: String, name: String, native: NativeKeePassS
         val password = field("Password") ?: return@read null
         if (listOf("UserName","URL").any { name -> detail.fields.any { it.name == name } && field(name) == null }) return@read null
         LoginValue(field("UserName").orEmpty(), password, listOf(field("URL").orEmpty())).takeIf { it.usable() }
+    }, filterList = {
+        native.validateRevision(view.revision)
+        passwords.map { row ->
+            currentCoroutineContext().ensureActive(); check(current())
+            val detail = native.checkedEntry(row.id, view.revision)
+            check(detail.sourceRevision == view.revision && !detail.entry.recycled)
+            val fields = detail.fields.associate { it.name to it.displayValue }
+            LoginSummary(row.id, row.title, row.userName, listOf(row.url), row.groupId,
+                passwordFilterFacts(fields, detail.attachments.isNotEmpty(), row.groupId == view.rootGroupId,
+                    detail.tags.any { it.equals("favorite", true) }))
+        }
+    }, filterBaseList = {
+        native.validateRevision(view.revision)
+        passwords.map { LoginSummary(it.id, it.title, it.userName, listOf(it.url), it.groupId) }
+    }, folderList = {
+        native.validateRevision(view.revision)
+        view.groups.filterNot { it.recycled }.map { LoginFolder(it.id, it.name, it.parentId) }
     })
 }
 
@@ -70,7 +101,7 @@ internal fun mdbxLoginSource(connection: SavedMdbxConnection, native: MdbxWorksp
             if (!live(folder.id)) continue
             for (item in pages { native.items(folder.id, rev, it) }) {
                 if (item.folderId == folder.id && item.type == "login" && item.schema == 1u && !item.deleted)
-                    found += LoginSummary(item.id,item.title,"",emptyList())
+                    found += LoginSummary(item.id,item.title,"",emptyList(),folder.id)
             }
         }
         found
@@ -79,6 +110,33 @@ internal fun mdbxLoginSource(connection: SavedMdbxConnection, native: MdbxWorksp
         if (value.item.id != key || value.item.deleted || value.item.type != "login" || value.item.schema != 1u) return@read null
         val login = runCatching { MdbxLoginPayload.decode(value) }.getOrNull() ?: return@read null
         LoginValue(login.username,login.password,listOf(login.website)).takeIf { it.usable() }
+    }, filterList = {
+        val folders = pages { native.folders(it, rev) }
+        val byId = folders.associateBy { it.id }
+        fun live(folder: MdbxFolder): Boolean {
+            val seen = hashSetOf<String>(); var at: MdbxFolder? = folder
+            while (at != null) { if (at.deleted || !seen.add(at.id)) return false
+                val parent = at.parentId ?: return true; at = byId[parent] ?: return false }
+            return true
+        }
+        buildList {
+            for (folder in folders.filter(::live)) for (row in pages { native.items(folder.id, rev, it) }) {
+                if (row.folderId != folder.id || row.type != "login" || row.schema != 1u || row.deleted) continue
+                val detail = native.exportItem(row.id, rev)
+                check(current()); currentCoroutineContext().ensureActive()
+                val metadata = runCatching { MdbxLoginPayload.filterSummary(detail) }.getOrNull() ?: continue
+                add(LoginSummary(row.id, row.title, metadata.first.first, metadata.first.second, folder.id, metadata.second.copy(favorite = row.favorite || metadata.second.favorite)))
+            }
+        }
+    }, folderList = {
+        val folders = pages { native.folders(it, rev) }
+        val byId = folders.associateBy { it.id }
+        folders.filter { folder ->
+            val seen = hashSetOf<String>(); var at: MdbxFolder? = folder; var live = true
+            while (at != null) { if (at.deleted || !seen.add(at.id)) { live = false; break }
+                val parent = at.parentId ?: break; at = byId[parent]; if (at == null) live = false }
+            live
+        }.map { LoginFolder(it.id, it.title, it.parentId) }
     }, target = { key ->
         val detail = native.exportItem(key, rev)
         if (detail.item.id != key || detail.item.deleted) null else runCatching { MdbxLoginPayload.site(detail) }.getOrNull()

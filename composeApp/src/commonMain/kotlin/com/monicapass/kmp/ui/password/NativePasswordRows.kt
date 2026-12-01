@@ -6,23 +6,56 @@ import com.monicapass.kmp.providers.*
 import kotlinx.coroutines.CancellationException
 
 internal class NativePasswordRow(val source: NativeLoginSource, val summary: LoginSummary)
+internal class NativePasswordFolder(val source: NativeLoginSource, val folder: LoginFolder, val descendants: Set<String>, val path: String = folder.name)
+internal class NativePasswordIndex(val rows: List<NativePasswordRow> = emptyList(),
+    val folders: List<NativePasswordFolder> = emptyList(), val loading: Boolean = false, val failed: Boolean = false, val sources: List<NativeLoginSource> = emptyList())
 
 @Composable
-internal fun nativePasswordRows(state: VaultAppState): List<NativePasswordRow> {
+internal fun rememberNativePasswordIndex(state: VaultAppState): NativePasswordIndex {
     val providers = state.providers
     val observation = providers.loginObservation()
-    var loaded by remember(observation) { mutableStateOf(emptyList<NativePasswordRow>()) }
-    LaunchedEffect(providers, observation) {
+    val withFacts = state.passwordFilterOptions.quick.isNotEmpty() || state.passwordCredentialTypes.isNotEmpty() || state.searchQuery.isNotBlank()
+    var loaded by remember(observation, withFacts) { mutableStateOf(NativePasswordIndex(loading = true)) }
+    LaunchedEffect(providers, observation, withFacts) {
         val rows = mutableListOf<NativePasswordRow>()
-        for (source in providers.loginSources()) {
-            try { rows += source.summaries().map { NativePasswordRow(source, it) } }
-            catch (cancelled: CancellationException) { throw cancelled }
-            catch (_: Exception) { /* A changed, locked or unreadable source contributes no stale rows. */ }
+        val folders = mutableListOf<NativePasswordFolder>()
+        var failed = false
+        val sources = providers.loginSources()
+        for (source in sources) {
+            try {
+                val tree = source.folders()
+                val summaries = source.passwordSummaries(withFacts)
+                check(source.current())
+                folders += tree.map { parent ->
+                    val ids = hashSetOf(parent.id)
+                    var changed: Boolean
+                    do { changed = ids.addAll(tree.filter { it.parentId in ids }.map { it.id }) } while (changed)
+                    val names = mutableListOf(parent.name); val seen = hashSetOf(parent.id)
+                    var next = parent.parentId
+                    while (next != null && seen.add(next)) {
+                        val ancestor = tree.singleOrNull { it.id == next } ?: break
+                        names.add(0, ancestor.name); next = ancestor.parentId
+                    }
+                    NativePasswordFolder(source, parent, ids, names.joinToString(" / "))
+                }
+                rows += summaries.map { NativePasswordRow(source, it) }
+            } catch (cancelled: CancellationException) { throw cancelled }
+            catch (_: Exception) { failed = true }
         }
-        loaded = rows
+        loaded = NativePasswordIndex(rows, folders, failed = failed, sources = sources)
     }
-    return loaded.filter { row -> row.source.current() &&
-        (state.selectedPasswordSource == PasswordSourceFilter.ALL || state.selectedPasswordSource.name == row.source.kind.name) &&
-        (state.searchQuery.isBlank() || (listOf(row.source.name, row.summary.title, row.summary.username) + row.summary.urls)
-            .any { it.contains(state.searchQuery.trim(), true) }) }
+    return NativePasswordIndex(loaded.rows.filter { it.source.current() }, loaded.folders.filter { it.source.current() },
+        loaded.loading, loaded.failed, loaded.sources.filter { it.current() })
 }
+
+internal fun nativePasswordRows(state: VaultAppState, index: NativePasswordIndex): List<NativePasswordRow> =
+    index.rows.filter { row ->
+        val folder = state.passwordFolderFilter
+        row.source.current() && state.selectedCategory == null &&
+            (state.selectedPasswordSourceKey == null || state.selectedPasswordSourceKey == row.source.sourceKey) &&
+            (state.selectedPasswordSource == PasswordSourceFilter.ALL || state.selectedPasswordSource.name == row.source.kind.name) &&
+            (folder == null || folder.sourceKey == row.source.sourceKey && row.summary.folderId in index.folders.firstOrNull { it.source.sourceKey == folder.sourceKey && it.folder.id == folder.id }?.descendants.orEmpty()) &&
+            state.passwordFilterOptions.matches(row.summary.facts) &&
+            (state.searchQuery.isBlank() || (listOf(row.source.name, row.summary.title, row.summary.username) + row.summary.urls)
+                .any { it.contains(state.searchQuery.trim(), true) })
+    }

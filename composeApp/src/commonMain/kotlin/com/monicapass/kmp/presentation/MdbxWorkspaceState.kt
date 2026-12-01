@@ -875,6 +875,13 @@ class MdbxWorkspaceState(private val vault: SecureVaultService, private val scop
             } finally { closeTreePeer() }
         }
     }
+    internal fun changeFilterFolder(source: com.monicapass.kmp.providers.NativeLoginSource, id: String?, name: String,
+        parent: String?, action: MdbxFolderAction, onSaved: () -> Unit) {
+        if (busy || !source.current() || source.id != connection?.location || !canWrite ||
+            id == null && !canCreate || action == MdbxFolderAction.SAVE && (name.isBlank() || name.length > 512)) return
+        change(MdbxChange.Folder(id, name, parent, action), onSaved)
+    }
+
     fun saveFolder(name: String, onSaved: () -> Unit) {
         if (trash || !canCreate || name.isBlank() || name.length > 512) return
         change(MdbxChange.Folder(title = name, parent = folder?.id), onSaved)

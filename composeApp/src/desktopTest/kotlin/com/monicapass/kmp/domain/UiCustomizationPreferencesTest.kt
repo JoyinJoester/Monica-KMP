@@ -7,11 +7,11 @@ import kotlin.test.assertTrue
 
 class UiCustomizationPreferencesTest {
     @Test
-    fun defaultsMatchAndroidSettingsManagerRuntimeDefaults() {
+    fun defaultsExposeDesktopQuickFiltersAndKeepOtherAndroidDefaults() {
         val preferences = UiCustomizationPreferences()
 
-        assertFalse(preferences.passwordListQuickFiltersEnabled)
-        assertFalse(preferences.passwordListCategoryQuickFiltersEnabled)
+        assertTrue(preferences.passwordListQuickFiltersEnabled)
+        assertTrue(preferences.passwordListCategoryQuickFiltersEnabled)
         assertTrue(preferences.smartDeduplicationEnabled)
         assertEquals(
             listOf(

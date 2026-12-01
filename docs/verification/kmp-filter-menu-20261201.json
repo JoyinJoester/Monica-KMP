@@ -1,0 +1,240 @@
+{
+  "status": "validated",
+  "sourceBase": "b83aca164f62f10160b7e522c4c5cd009c6bdce6",
+  "tests": {
+    "counts": {
+      "tests": 110,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    },
+    "suites": [
+      {
+        "name": "com.monicapass.kmp.domain.UiCustomizationPreferencesTest",
+        "tests": "4",
+        "failures": "0",
+        "errors": "0",
+        "skipped": "0",
+        "time": "0.053"
+      },
+      {
+        "name": "com.monicapass.kmp.presentation.BitwardenSendVaultAppStateTest",
+        "tests": "8",
+        "failures": "0",
+        "errors": "0",
+        "skipped": "0",
+        "time": "0.745"
+      },
+      {
+        "name": "com.monicapass.kmp.presentation.LocalVaultLifecycleTest",
+        "tests": "9",
+        "failures": "0",
+        "errors": "0",
+        "skipped": "0",
+        "time": "0.801"
+      },
+      {
+        "name": "com.monicapass.kmp.presentation.PasswordFilterOptionsTest",
+        "tests": "3",
+        "failures": "0",
+        "errors": "0",
+        "skipped": "0",
+        "time": "0.57"
+      },
+      {
+        "name": "com.monicapass.kmp.presentation.SteamVaultAppStateTest",
+        "tests": "17",
+        "failures": "0",
+        "errors": "0",
+        "skipped": "0",
+        "time": "1.271"
+      },
+      {
+        "name": "com.monicapass.kmp.presentation.VaultAppStateTest",
+        "tests": "13",
+        "failures": "0",
+        "errors": "0",
+        "skipped": "0",
+        "time": "1.226"
+      },
+      {
+        "name": "com.monicapass.kmp.providers.keepass.NativeKeePassComparisonTest",
+        "tests": "4",
+        "failures": "0",
+        "errors": "0",
+        "skipped": "0",
+        "time": "0.569"
+      },
+      {
+        "name": "com.monicapass.kmp.providers.PasswordFilterProviderTest",
+        "tests": "5",
+        "failures": "0",
+        "errors": "0",
+        "skipped": "0",
+        "time": "17.336"
+      },
+      {
+        "name": "com.monicapass.kmp.ui.desktop.PasswordFilterMenuInteractionTest",
+        "tests": "6",
+        "failures": "0",
+        "errors": "0",
+        "skipped": "0",
+        "time": "13.114"
+      },
+      {
+        "name": "com.monicapass.kmp.ui.desktop.PasswordFilterNativeInteractionTest",
+        "tests": "1",
+        "failures": "0",
+        "errors": "0",
+        "skipped": "0",
+        "time": "15.767"
+      },
+      {
+        "name": "com.monicapass.kmp.ui.desktop.SettingsOwnershipInteractionTest",
+        "tests": "6",
+        "failures": "0",
+        "errors": "0",
+        "skipped": "0",
+        "time": "5.265"
+      },
+      {
+        "name": "com.monicapass.kmp.ui.desktop.UnifiedVaultInteractionTest",
+        "tests": "4",
+        "failures": "0",
+        "errors": "0",
+        "skipped": "0",
+        "time": "5.976"
+      },
+      {
+        "name": "com.monicapass.kmp.ui.desktop.WorkspaceStatusInteractionTest",
+        "tests": "13",
+        "failures": "0",
+        "errors": "0",
+        "skipped": "0",
+        "time": "12.712"
+      },
+      {
+        "name": "com.monicapass.kmp.ui.password.PasswordListPolicyTest",
+        "tests": "10",
+        "failures": "0",
+        "errors": "0",
+        "skipped": "0",
+        "time": "0.112"
+      },
+      {
+        "name": "com.monicapass.kmp.ui.providers.NativeItemCatalogTest",
+        "tests": "3",
+        "failures": "0",
+        "errors": "0",
+        "skipped": "0",
+        "time": "11.345"
+      },
+      {
+        "name": "com.monicapass.kmp.vault.CategoryTreeMutationTest",
+        "tests": "4",
+        "failures": "0",
+        "errors": "0",
+        "skipped": "0",
+        "time": "0.441"
+      }
+    ]
+  },
+  "desktopTestsBuild": {
+    "exitCode": 0,
+    "seconds": 992.82
+  },
+  "resources": {
+    "localeCount": 20,
+    "keys": [
+      "kmp_filter_bound_note",
+      "kmp_filter_category_path",
+      "kmp_filter_delete_category",
+      "kmp_filter_native_delete",
+      "kmp_filter_source_changed",
+      "kmp_filter_wifi"
+    ],
+    "totalValues": 120,
+    "passed": true
+  },
+  "package": {
+    "compiledJar": "D:\\MonicaEvidence\\20261129-kmp-user-experience\\review\\composeApp\\build\\libs\\composeApp-desktop.jar",
+    "packagedJar": "D:\\MonicaEvidence\\20261201-kmp-filter-menu\\distribution\\main\\app\\Monica KMP\\app\\composeApp-desktop-f144c6c86cb7e4b4af6287f29bf679.jar",
+    "sha256": "d1b94851b4c0c95df7b7e6204f195215b0607c26422b51f9d9137b7a716f11fb",
+    "equal": true,
+    "filterClassesPresent": true
+  },
+  "sourceSha256": {
+    "composeApp/src/commonMain/composeResources/values-ar/password_filter.xml": "2b4d22e038059e4bcaa2871264afc9d73018f97d6f4da60584292ae7a71cbae9",
+    "composeApp/src/commonMain/composeResources/values-de/password_filter.xml": "7e4ff3f073497d062a3e6130f2338023b825f962b10f516769b3a0712a2e6c78",
+    "composeApp/src/commonMain/composeResources/values-es/password_filter.xml": "12f9109f2bd7130dfbdd45c93c6fdf22b074c73d54af7895db202f0a84a53db9",
+    "composeApp/src/commonMain/composeResources/values-fr/password_filter.xml": "40039d3dfada0b183cf4b06be6482ec45fb1e55ec70e36b5a715ecc15c28b517",
+    "composeApp/src/commonMain/composeResources/values-id/password_filter.xml": "25c0d01ee5211cb123c84530aa1b7e0bfbf7fddca245e9a79b45e9e54f2b87e0",
+    "composeApp/src/commonMain/composeResources/values-it/password_filter.xml": "ee18d89cc31ae1b578f0230ec7291a469a6d0a830067f4a886d1c4c155d6d0c0",
+    "composeApp/src/commonMain/composeResources/values-ja/password_filter.xml": "fa22254110856b054a74d115a0b0cd16fdca88caaf432363fe7f3e77cb1f480c",
+    "composeApp/src/commonMain/composeResources/values-ko/password_filter.xml": "f582747805db78138163e539b11ae0c61ab4125c3cc734b5b4cb1bb87df6060b",
+    "composeApp/src/commonMain/composeResources/values-lzh/password_filter.xml": "3a664085e33d3d682dea860aaddcd28ea81eb483c456dcdf455ddad63f168dfc",
+    "composeApp/src/commonMain/composeResources/values-pl/password_filter.xml": "9c6ff5e47a593059212e95d9ecc3649f371b24b4ced1664f37f38396632ae939",
+    "composeApp/src/commonMain/composeResources/values-pt-rBR/password_filter.xml": "0fd625695754459683c87f5f807dc2b777e3dea376205785341db65fbb3cea6b",
+    "composeApp/src/commonMain/composeResources/values-pt/password_filter.xml": "f971e0965e27d67b86aa7595eaa997dbf2a8f0bb7e94e278aebb8920b78e7b04",
+    "composeApp/src/commonMain/composeResources/values-ru/password_filter.xml": "a2d5f414c0e9adc42764d1bf93bcf432ef1b5246c63675461639bea08ec27630",
+    "composeApp/src/commonMain/composeResources/values-tr/password_filter.xml": "4f0a805f206f947a8b9becb52424fb29afbdfd732b530b9bbb00125de51d7a0a",
+    "composeApp/src/commonMain/composeResources/values-vi/password_filter.xml": "21c4a3752dbc6304246aeeb6b5524c90d56cdd0b31b1c0a04c423d7f6eceb8b8",
+    "composeApp/src/commonMain/composeResources/values-zh-rCN/password_filter.xml": "b459916f354cfbdea595b3f2da01b8e080553f49b50f590304f7fbccafc14cc4",
+    "composeApp/src/commonMain/composeResources/values-zh-rHK/password_filter.xml": "a52ae658ef963e0fd621a714ec723f6992f0d762950963fa246e3003c67d7f97",
+    "composeApp/src/commonMain/composeResources/values-zh-rTW/password_filter.xml": "33c61b15b0cab61424261a7955fa35b818458a2bf613ee94b760fa8329bd5f73",
+    "composeApp/src/commonMain/composeResources/values-zh/password_filter.xml": "b459916f354cfbdea595b3f2da01b8e080553f49b50f590304f7fbccafc14cc4",
+    "composeApp/src/commonMain/composeResources/values/password_filter.xml": "fab5c5329c18afadd03a036a39ce74df5ecba50f0ede3df0aa4df583aaf555e8",
+    "composeApp/src/commonMain/kotlin/com/monicapass/kmp/domain/VaultUiPreferences.kt": "e34224c00a38d057ea6b3202f4c87873e6020cee4f4b7b198ca3fae5d8a56616",
+    "composeApp/src/commonMain/kotlin/com/monicapass/kmp/presentation/MdbxWorkspaceState.kt": "a0b72e47a1d01aaaffc6396efd38ff405dbcb7b2563dcadbb47164bc8df76ee2",
+    "composeApp/src/commonMain/kotlin/com/monicapass/kmp/presentation/PasswordFilterOptions.kt": "dbb5939bced00e4cfe3e9ce462b07ab99a25e8ca80c2afe2c7e449af80046a1c",
+    "composeApp/src/commonMain/kotlin/com/monicapass/kmp/presentation/PasswordGrouping.kt": "19e3af810969f11ad8d088d03b18839c0d36fe00aee7ef790145a23beb9c9188",
+    "composeApp/src/commonMain/kotlin/com/monicapass/kmp/presentation/ProviderWorkspaceState.kt": "63646739d7935bd004518f35372c4d90ad148e9fd6340bccc6f703f80147f897",
+    "composeApp/src/commonMain/kotlin/com/monicapass/kmp/presentation/VaultAppState.kt": "3e949049d5a4d99c6cfb17bcf5aba679617d73c8030dc1ecab05942f65465ded",
+    "composeApp/src/commonMain/kotlin/com/monicapass/kmp/presentation/VaultFilters.kt": "1d54cc8f27eebd560f76b3b034490dbca3438b247def91cfe814f3ef9d7f15fc",
+    "composeApp/src/commonMain/kotlin/com/monicapass/kmp/providers/NativeLoginSource.kt": "a9e04e8b5de805e05205fa4bbb5b2b25ac898daa48508c93616a4a5594a9cc78",
+    "composeApp/src/commonMain/kotlin/com/monicapass/kmp/providers/PasswordFilterMetadata.kt": "7f6b87101caed662efd33d0071ec34bf07cd10d57ddad1a9a82f6895238fb3de",
+    "composeApp/src/commonMain/kotlin/com/monicapass/kmp/providers/keepass/NativeKeePassSession.kt": "1fecc80cf32928078137e7a0183e90ea72da1175deeb5ac5a45c773d9ed0c555",
+    "composeApp/src/commonMain/kotlin/com/monicapass/kmp/providers/mdbx/MdbxWorkspace.kt": "09a30242d8e4b05387135f06057f26f12d474dd5443e36acda82dd020009e9e1",
+    "composeApp/src/commonMain/kotlin/com/monicapass/kmp/ui/desktop/WorkspaceStatusBar.kt": "003e8a950007d3187daafcce4b78fbb70e3508ca9632ea9a2296bba3b7968f52",
+    "composeApp/src/commonMain/kotlin/com/monicapass/kmp/ui/password/NativeFilterFolderEditor.kt": "6c09779c5bfefd7ec9e630476fa96682bf7e8cd93e8844be73bd1075d2f8ec8d",
+    "composeApp/src/commonMain/kotlin/com/monicapass/kmp/ui/password/NativePasswordRows.kt": "28d31489c11ae774a15cbd61ee02a0ce12f33f3626d26ba07756076a1a3f3294",
+    "composeApp/src/commonMain/kotlin/com/monicapass/kmp/ui/password/PasswordFilterMenu.kt": "36cf844aa93a1473e40d677ccb8e00ad5c4ec7e3b3070aa8de0fadb01cd0bc1d",
+    "composeApp/src/commonMain/kotlin/com/monicapass/kmp/ui/password/PasswordListPane.kt": "46fd241203bb3f29c4b97b1bbe719b0c2587958daa055a48a0402e9fd40f49ef",
+    "composeApp/src/commonMain/kotlin/com/monicapass/kmp/ui/settings/CustomizationSettingsPages.kt": "7efdb6cbe3d4829a0a97b20236827be93df4e059e19abd6bf1312e81361d62f7",
+    "composeApp/src/commonMain/kotlin/com/monicapass/kmp/vault/SecureVaultService.kt": "48d290be80bcce87c2fabaac765a8ef36bb93c606b04cd5729abfcd887dcb784",
+    "composeApp/src/desktopTest/kotlin/com/monicapass/kmp/domain/UiCustomizationPreferencesTest.kt": "de0618022a018f5d6f0d8feb705553632963b5f2a364b3e1239204ca1f2e94f4",
+    "composeApp/src/desktopTest/kotlin/com/monicapass/kmp/presentation/PasswordFilterOptionsTest.kt": "64c3b1d52e13e2702fb1f1521093680d448a7bc80ee2c7bc8fe58dab46f9f862",
+    "composeApp/src/desktopTest/kotlin/com/monicapass/kmp/providers/PasswordFilterProviderTest.kt": "c9f53d7314849a41164e138cd5577960fac151a263ce2ffa94a583a68211b695",
+    "composeApp/src/desktopTest/kotlin/com/monicapass/kmp/ui/desktop/PasswordFilterMenuInteractionTest.kt": "ffa799d8316c871cc0116407a4060c0f7bc23067004e6f3688e60e7c4def8d3b",
+    "composeApp/src/desktopTest/kotlin/com/monicapass/kmp/ui/desktop/PasswordFilterNativeInteractionTest.kt": "6081f12daff2d44c39044e26694af48ebde96a0afce0976835b495d57f82749e",
+    "composeApp/src/desktopTest/kotlin/com/monicapass/kmp/vault/CategoryTreeMutationTest.kt": "956f6edf7ed98280bae2b39f1be6ee3ababb91b2312748a07ee049c588108b72",
+    "composeApp/src/jvmMain/kotlin/com/monicapass/kmp/providers/keepass/JvmNativeKeePassSession.kt": "a337d96d9749ffd9add7885b53480a791458890709537b5c7d0f6f5f0464b4e0"
+  },
+  "previousFailedRounds": [
+    "compile-01",
+    "test-02",
+    "test-03"
+  ],
+  "priorSuccessfulRound": "test-04",
+  "limitations": [
+    "Synthetic desktop Compose rendering; no physical Android device test this round.",
+    "Currently open native sessions only; no real cloud-account mutation.",
+    "No new general cross-provider folder-copy/migration engine.",
+    "No release, installer upload or APK delivery."
+  ],
+  "cleanup": {
+    "reclaimedBytes": 0,
+    "reason": "No confirmed unused task APK/mapping; protected evidence and reused build directories retained."
+  },
+  "desktopImageAndAndroidCompilation": {
+    "exitCode": 0,
+    "seconds": 748.191
+  },
+  "sourceFreezeVerifiedAfterPackaging": true,
+  "postValidationFormatting": {
+    "path": "composeApp/src/commonMain/kotlin/com/monicapass/kmp/presentation/PasswordGrouping.kt",
+    "testedSha256": "19e3af810969f11ad8d088d03b18839c0d36fe00aee7ef790145a23beb9c9188",
+    "committedSha256": "797943c6ba3547739ce4cfe14d54dab25ec65d136936cfda7ab46398b6a3d922",
+    "change": "Removed one final empty line after validation; non-whitespace source is identical."
+  }
+}

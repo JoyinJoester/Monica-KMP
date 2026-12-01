@@ -2164,6 +2164,48 @@ class SecureVaultService(
         persist(snapshot.copy(revision = snapshot.revision + 1, categories = categories.values.toList()))
     }
 
+    suspend fun createCategoryFromMenu(expected: List<VaultCategory>, path: String, generation: Long) = withVaultLock {
+        requireUnlocked()
+        require(generation == sessionGeneration && snapshot.categories.sortedBy(VaultCategory::sortOrder) == expected)
+        val name = path.trim().trim('/')
+        require(name.isNotBlank() && name.length <= 512 && name.split('/').all { it.isNotBlank() && it !in setOf(".", "..") })
+        require(expected.none { it.name.equals(name, true) })
+        persist(snapshot.copy(revision = snapshot.revision + 1,
+            categories = expected + VaultCategory(createEntryId(), name, expected.size)))
+    }
+
+    /** One encrypted commit; stale menus and foreign categories cannot redirect a folder operation. */
+    suspend fun changeCategoryTree(expected: List<VaultCategory>, id: String, path: String?, generation: Long) = withVaultLock {
+        requireUnlocked()
+        require(generation == sessionGeneration && snapshot.categories.sortedBy(VaultCategory::sortOrder) == expected)
+        val root = expected.single { it.id == id }
+        fun local(c: VaultCategory) = c.bitwardenVaultId == null && c.bitwardenFolderId == null && c.mdbxDatabaseId == null
+        val affected = expected.filter { it.id == id || it.name.startsWith(root.name + "/") }
+        require(affected.all(::local))
+        val ids = affected.mapTo(hashSetOf()) { it.id }
+        val nextPath = path?.trim()?.trim('/')
+        if (nextPath != null) {
+            require(nextPath.isNotBlank() && nextPath.length <= 512 && nextPath.split('/').all { it.isNotBlank() && it !in setOf(".", "..") })
+            require(nextPath != root.name && !nextPath.startsWith(root.name + "/"))
+        }
+        val renamed = affected.associate { c -> c.id to nextPath?.let { it + c.name.removePrefix(root.name) } }
+        require(expected.filter { it.id !in ids }.none { c -> renamed.values.any { it.equals(c.name, true) } })
+        require(snapshot.entries.none { it.categoryId in ids && it.resolveOwnership() !is com.monicapass.kmp.domain.VaultPasswordOwnership.MonicaLocal })
+        require(snapshot.secureItems.none { it.categoryId in ids && (it.keepassDatabaseId != null || it.bitwardenVaultId != null || it.mdbxDatabaseId != null) })
+        require(snapshot.passkeys.none { it.categoryId in ids && (it.keepassDatabaseId != null || it.bitwardenVaultId != null || it.mdbxDatabaseId != null) })
+        val entries = snapshot.entries.map { entry ->
+            val category = affected.singleOrNull { it.id == entry.categoryId } ?: affected.singleOrNull {
+                entry.categoryId == null && entry.resolveOwnership() is com.monicapass.kmp.domain.VaultPasswordOwnership.MonicaLocal && entry.category == it.name
+            }
+            if (category == null) entry else entry.copy(categoryId = if (nextPath == null) null else category.id,
+                category = renamed[category.id] ?: "未分类")
+        }
+        val categories = expected.mapNotNull { c -> if (c.id !in ids) c else renamed[c.id]?.let { c.copy(name = it) } }
+        persist(snapshot.copy(revision = snapshot.revision + 1, categories = categories, entries = entries,
+            secureItems = snapshot.secureItems.map { if (nextPath == null && it.categoryId in ids) it.copy(categoryId = null) else it },
+            passkeys = snapshot.passkeys.map { if (nextPath == null && it.categoryId in ids) it.copy(categoryId = null) else it }))
+    }
+
     suspend fun deleteCategory(categoryId: String) = withVaultLock withLock@{
         requireUnlocked()
         val categories = snapshot.categories.filterNot { it.id == categoryId }

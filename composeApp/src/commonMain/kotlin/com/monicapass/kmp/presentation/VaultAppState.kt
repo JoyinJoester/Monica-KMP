@@ -287,6 +287,37 @@ class VaultAppState(
     var attachmentsOnly by mutableStateOf(false)
     var selectedPasswordSource by mutableStateOf(PasswordSourceFilter.ALL)
     var selectedCategory by mutableStateOf<String?>(null)
+    var selectedPasswordSourceKey by mutableStateOf<String?>(null)
+    var passwordFolderFilter by mutableStateOf<PasswordFolderFilter?>(null)
+    var passwordExtraFilters by mutableStateOf<Set<String>>(emptySet())
+    var passwordCredentialTypes by mutableStateOf<Set<String>>(emptySet())
+    val passwordFilterOptions: PasswordFilterOptions get() = PasswordFilterOptions(
+        passwordExtraFilters + buildSet {
+            if (favoriteOnly) add(UiCustomizationPreferences.QUICK_FILTER_FAVORITE)
+            if (authenticatorOnly) add(UiCustomizationPreferences.QUICK_FILTER_TWO_FA)
+            if (notesOnly) add(UiCustomizationPreferences.QUICK_FILTER_NOTES)
+            if (attachmentsOnly) add(UiCustomizationPreferences.QUICK_FILTER_ATTACHMENTS)
+        }, passwordCredentialTypes)
+    fun togglePasswordFilter(id: String) {
+        when (id) {
+            UiCustomizationPreferences.QUICK_FILTER_FAVORITE -> favoriteOnly = !favoriteOnly
+            UiCustomizationPreferences.QUICK_FILTER_TWO_FA -> authenticatorOnly = !authenticatorOnly
+            UiCustomizationPreferences.QUICK_FILTER_NOTES -> notesOnly = !notesOnly
+            UiCustomizationPreferences.QUICK_FILTER_ATTACHMENTS -> attachmentsOnly = !attachmentsOnly
+            else -> if (id in PasswordFilterOptions.QUICK_FILTERS)
+                passwordExtraFilters = if (id in passwordExtraFilters) passwordExtraFilters - id else passwordExtraFilters + id
+        }
+    }
+    fun selectPasswordDatabase(key: String?, kind: PasswordSourceFilter = PasswordSourceFilter.ALL) {
+        selectedPasswordSourceKey = key
+        selectedPasswordSource = kind
+        selectedCategory = null
+        passwordFolderFilter = null
+    }
+    fun selectPasswordFolder(folder: PasswordFolderFilter?) {
+        passwordFolderFilter = folder
+        selectedCategory = null
+    }
     var themeMode by mutableStateOf(initialAppearance.themeMode)
         private set
     var language by mutableStateOf(VaultLanguage.SYSTEM)
@@ -455,17 +486,29 @@ class VaultAppState(
         get() = entries.firstOrNull { it.id == selectedEntryId }
 
     val visibleEntries: List<VaultEntry>
-        get() = filterVaultEntries(
-            entries = entries,
-            query = searchQuery,
-            favoriteOnly = favoriteOnly,
-            notesOnly = notesOnly,
-            authenticatorOnly = authenticatorOnly,
-            attachmentsOnly = attachmentsOnly,
-            category = selectedCategory,
-            sourceFilter = selectedPasswordSource,
-            smartDeduplicationEnabled = uiCustomizationPreferences.smartDeduplicationEnabled,
-        )
+        get() {
+            if (selectedPasswordSourceKey != null && selectedPasswordSourceKey != "local") return emptyList()
+            val folder = passwordFolderFilter
+            if (folder != null && folder.sourceKey != "local") return emptyList()
+            val live = entries.filter { !it.isDeleted && !it.isArchived }
+            val unstackedProjects = if (UiCustomizationPreferences.QUICK_FILTER_UNSTACKED !in passwordExtraFilters) emptySet() else live.distinctBy { it.localPasswordProjectIdentity() }.groupBy {
+                passwordGroupKey(it, uiCustomizationPreferences.passwordGroupMode, uiCustomizationPreferences.passwordWebsiteStackMatchMode)
+            }.values.filter { it.size == 1 }.flatten().mapTo(hashSetOf()) { it.localPasswordProjectIdentity() }
+            val unstacked = live.filter { it.localPasswordProjectIdentity() in unstackedProjects }.mapTo(hashSetOf()) { it.id }
+            val boundPasskeys = passkeys.mapNotNullTo(hashSetOf()) { it.boundPasswordId }
+            val matching = live.filter { entry ->
+                (folder == null || entry.resolveOwnership() is VaultPasswordOwnership.MonicaLocal &&
+                    (categoryRecords.any { it.id == entry.categoryId && (it.id == folder.id || it.name.startsWith(folder.name + "/")) } || entry.categoryId == null &&
+                        (entry.category == folder.name || entry.category.startsWith(folder.name + "/")))) &&
+                    passwordFilterOptions.matches(entry.filterFacts(boundPasskeys, unstacked))
+            }
+            return filterVaultEntries(
+                entries = matching, query = searchQuery, category = selectedCategory,
+                sourceFilter = selectedPasswordSource,
+                smartDeduplicationEnabled = uiCustomizationPreferences.smartDeduplicationEnabled,
+                applyAllViewDeduplication = passwordFilterOptions.quick.isEmpty() && passwordCredentialTypes.isEmpty() && folder == null,
+            )
+        }
 
     val categories: List<String>
         get() = (categoryRecords.map(VaultCategory::name) + entries.map(VaultEntry::category))
@@ -3804,6 +3847,32 @@ class VaultAppState(
         }
     }
 
+    fun createPasswordCategory(expected: List<VaultCategory>, name: String, onSaved: () -> Unit) {
+        val generation = vault.sessionGeneration
+        launchInSession { persistOperation {
+            vault.createCategoryFromMenu(expected, name, generation)
+            refreshAll()
+            onSaved()
+        } }
+    }
+
+    fun changePasswordCategory(expected: List<VaultCategory>, id: String, path: String?, onSaved: () -> Unit) {
+        val generation = vault.sessionGeneration
+        launchInSession {
+            persistOperation {
+                vault.changeCategoryTree(expected, id, path, generation)
+                refreshAll()
+                if (passwordFolderFilter?.sourceKey == "local") {
+                    val selectedId = passwordFolderFilter?.id
+                    val category = categoryRecords.singleOrNull { it.id == selectedId }
+                    passwordFolderFilter = category?.let { PasswordFolderFilter("local", it.id, it.name,
+                        categoryRecords.filter { c -> c.id == it.id || c.name.startsWith(it.name + "/") }.mapTo(hashSetOf()) { c -> c.id }) }
+                }
+                onSaved()
+            }
+        }
+    }
+
     fun deleteCategory(id: String) {
         launchInSession {
             persistOperation {
@@ -4005,6 +4074,10 @@ class VaultAppState(
     }
 
     fun clearFilters() {
+        selectedPasswordSourceKey = null
+        passwordFolderFilter = null
+        passwordExtraFilters = emptySet()
+        passwordCredentialTypes = emptySet()
         favoriteOnly = false
         notesOnly = false
         authenticatorOnly = false
@@ -4153,14 +4226,18 @@ class VaultAppState(
         generatorHistory = preferences.generatorHistory.take(50)
         generatorPreferences = preferences.generator
         vaultV2Preferences = preferences.vaultV2
-        uiCustomizationPreferences = preferences.customization.normalized()
+        // Enable the newly completed shortcut rows once for existing installations.
+        // Version 5 keeps subsequent explicit hide choices across restarts.
+        uiCustomizationPreferences = (if (preferences.defaultsVersion < 5) preferences.customization.copy(
+            passwordListQuickFiltersEnabled = true, passwordListCategoryQuickFiltersEnabled = true,
+        ) else preferences.customization).normalized()
         bitwardenSendPreferences = preferences.bitwardenSend
         steamOperations = preferences.steamOperations
         steamEnrollments = preferences.steamEnrollments
     }
 
     private fun buildUiPreferences(): VaultUiPreferences = VaultUiPreferences(
-        defaultsVersion = 4,
+        defaultsVersion = 5,
         quickSetupCompleted = quickSetupCompleted,
         themeMode = themeMode.name,
         language = language.preferenceValue,

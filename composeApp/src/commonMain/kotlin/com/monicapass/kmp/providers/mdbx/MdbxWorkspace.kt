@@ -217,6 +217,16 @@ object MdbxLoginPayload {
         val fields = source(detail).fields
         return fields.string("username") to listOf(fields.string("website"))
     }
+    internal fun filterSummary(detail: MdbxDetail): Pair<Pair<String, List<String>>, com.monicapass.kmp.presentation.PasswordFilterFacts> {
+        val envelope = source(detail)
+        val fields = envelope.fields
+        val metadata = fields.mapNotNull { (k, v) -> (v as? JsonPrimitive)?.let { k to it.content } }.toMap() +
+            customView(envelope.custom()).associate { it.title to it.value }
+        val facts = com.monicapass.kmp.providers.passwordFilterFacts(metadata,
+            detail.attachments.isNotEmpty() || listOf("attachments").any { (fields[it] as? JsonArray)?.isNotEmpty() == true }, false,
+            listOf("isFavorite", "is_favorite", "favorite").any { fields[it] == JsonPrimitive(true) })
+        return (fields.string("username") to listOf(fields.string("website"))) to facts
+    }
     fun decode(detail: MdbxDetail): MdbxLoginDraft {
         val envelope = source(detail)
         val json = envelope.fields

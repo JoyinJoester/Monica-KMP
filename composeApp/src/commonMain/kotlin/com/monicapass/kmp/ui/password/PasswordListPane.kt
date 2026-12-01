@@ -16,6 +16,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.lazy.LazyColumn
@@ -37,6 +38,7 @@ import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
@@ -47,6 +49,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import com.monicapass.kmp.domain.UiCustomizationPreferences
 import com.monicapass.kmp.domain.QrImportPreview
 import com.monicapass.kmp.domain.VaultAuthenticatorData
+import com.monicapass.kmp.domain.VaultCategory
 import com.monicapass.kmp.domain.VaultEntry
 import com.monicapass.kmp.domain.VaultCustomField
 import com.monicapass.kmp.domain.VaultPasskey
@@ -76,6 +79,8 @@ fun PasswordListPane(
     onOpenCommonAccounts: () -> Unit = { state.selectDestination(VaultDestination.SETTINGS) },
     onEditEntry: (String) -> Unit = onEntrySelected,
 ) {
+    val density = androidx.compose.ui.platform.LocalDensity.current
+    var menuWidth by remember { mutableStateOf(320.dp) }
     var searchExpanded by rememberSaveable { mutableStateOf(state.searchQuery.isNotBlank()) }
     var selectedIds by remember { mutableStateOf<Set<String>>(emptySet()) }
     var selectionAnchor by remember { mutableStateOf<String?>(null) }
@@ -120,21 +125,11 @@ fun PasswordListPane(
             sourceFilter = state.selectedPasswordSource,
         )
     }
-    LaunchedEffect(
-        customization.passwordListQuickFiltersEnabled,
-        customization.passwordListQuickFilterItems,
-    ) {
-        val visibleQuickFilters = customization.passwordListQuickFilterItems
-            .takeIf { customization.passwordListQuickFiltersEnabled }
-            .orEmpty()
-            .toSet()
-        if (UiCustomizationPreferences.QUICK_FILTER_FAVORITE !in visibleQuickFilters) state.favoriteOnly = false
-        if (UiCustomizationPreferences.QUICK_FILTER_TWO_FA !in visibleQuickFilters) state.authenticatorOnly = false
-        if (UiCustomizationPreferences.QUICK_FILTER_NOTES !in visibleQuickFilters) state.notesOnly = false
-        if (UiCustomizationPreferences.QUICK_FILTER_ATTACHMENTS !in visibleQuickFilters) state.attachmentsOnly = false
-    }
+    val nativeIndex = rememberNativePasswordIndex(state)
 
-    Column(modifier.fillMaxSize()) {
+    Column(modifier.fillMaxSize().testTag("password_list_pane").onSizeChanged { size ->
+        menuWidth = with(density) { (size.width.toDp() - 24.dp).coerceIn(200.dp, 420.dp) }
+    }) {
         ExpressiveTopBar(
             title = passwordListTitle(state),
             searchQuery = state.searchQuery,
@@ -143,39 +138,13 @@ fun PasswordListPane(
             onSearchExpandedChange = { searchExpanded = it },
         ) {
             Box {
-                IconButton(onClick = { categoryMenuExpanded = true }) {
-                    Icon(MonicaIcons.Action.folder, contentDescription = stringResource(Res.string.category))
+                IconButton(onClick = { categoryMenuExpanded = true }, modifier = Modifier.testTag("password_filter_open")) {
+                    androidx.compose.material3.BadgedBox(badge = {
+                        val count = state.passwordFilterOptions.quick.size + state.passwordCredentialTypes.size
+                        if (count > 0) androidx.compose.material3.Badge { Text(count.toString()) }
+                    }) { Icon(MonicaIcons.Action.folder, contentDescription = stringResource(Res.string.category)) }
                 }
-                MonicaDropdownMenu(
-                    expanded = categoryMenuExpanded,
-                    onDismissRequest = { categoryMenuExpanded = false }, style = com.monicapass.kmp.ui.components.MonicaMenuStyle.CHOICE) {
-                    MonicaDropdownMenuItem(
-                        text = { Text(stringResource(Res.string.filter_all)) },
-                        onClick = {
-                            state.selectedCategory = null
-                            state.selectedPasswordSource = PasswordSourceFilter.ALL
-                            categoryMenuExpanded = false
-                        },
-                        leadingIcon = { androidx.compose.material3.Icon(com.monicapass.kmp.ui.icons.MonicaIcons.Action.folder, null) }, selected = state.selectedCategory == null && state.selectedPasswordSource == PasswordSourceFilter.ALL)
-                    MonicaDropdownMenuItem(
-                        text = { Text("Monica") },
-                        onClick = {
-                            state.selectedCategory = null
-                            state.selectedPasswordSource = PasswordSourceFilter.LOCAL
-                            categoryMenuExpanded = false
-                        },
-                        leadingIcon = { androidx.compose.material3.Icon(com.monicapass.kmp.ui.icons.MonicaIcons.Action.folder, null) }, selected = state.selectedCategory == null && state.selectedPasswordSource == PasswordSourceFilter.LOCAL)
-                    state.categories.forEach { category ->
-                        MonicaDropdownMenuItem(
-                            text = { Text(category) },
-                            onClick = {
-                                state.selectedCategory = category
-                                state.selectedPasswordSource = PasswordSourceFilter.ALL
-                                categoryMenuExpanded = false
-                            },
-                            leadingIcon = { androidx.compose.material3.Icon(com.monicapass.kmp.ui.icons.MonicaIcons.Action.folder, null) }, selected = state.selectedCategory == category)
-                    }
-                }
+                PasswordFilterMenu(state, nativeIndex, categoryMenuExpanded, menuWidth) { categoryMenuExpanded = false }
             }
             IconButton(onClick = { searchExpanded = true }) {
                 Icon(MonicaIcons.Action.search, contentDescription = stringResource(Res.string.search))
@@ -234,12 +203,10 @@ fun PasswordListPane(
             PasswordQuickFilters(
                 state = state,
                 customization = customization,
-                aggregateTypeFilter = aggregateTypeFilter,
-                onAggregateTypeFilterChange = { aggregateTypeFilter = it },
             )
         }
         if (customization.passwordListCategoryQuickFiltersEnabled) {
-            PasswordCategoryQuickFilters(state)
+            PasswordCategoryQuickFilters(state, nativeIndex)
         }
         Spacer(Modifier.height(8.dp))
 
@@ -305,8 +272,7 @@ fun PasswordListPane(
                                 DesktopMenuAction(moveLabel, group = DesktopMenuGroup.ORGANIZE, icon = com.monicapass.kmp.ui.icons.MonicaIcons.Action.folder) { contextMoveIds = ids },
                                 DesktopMenuAction(deleteLabel, icon = com.monicapass.kmp.ui.icons.MonicaIcons.Action.delete, destructive = true) { contextDeleteIds = ids }).withDesktopSelectionScope(passwordProjectSelectionCount(ids, state.entries))
         }
-        val nativeRows = nativePasswordRows(state).takeIf { showPasswordEntries && state.selectedCategory == null &&
-            !state.favoriteOnly && !state.notesOnly && !state.attachmentsOnly && !state.authenticatorOnly }.orEmpty()
+        val nativeRows = nativePasswordRows(state, nativeIndex).takeIf { showPasswordEntries }.orEmpty()
         val totalItemCount = nativeRows.size + (if (showPasswordEntries) state.visibleEntries.distinctBy { it.passwordProjectKey() }.size else 0) + supplementalItems.size
         if (totalItemCount == 0) {
             Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
@@ -347,8 +313,8 @@ fun PasswordListPane(
                 items(nativeRows.size, key = { i -> val row = nativeRows[i]; listOf(row.source.kind.name,row.source.id,row.summary.id).joinToString(prefix = "native:", separator = "") { "${it.length}:$it" } }) { i ->
                     val row = nativeRows[i]
                     androidx.compose.material3.ListItem(headlineContent = { Text(row.summary.title) },
-                        supportingContent = { Text(listOf(row.source.name, row.summary.username).filter { it.isNotBlank() }.joinToString(" 路 ")) },
-                        modifier = Modifier.clickable { state.providers.openNativeLogin(row.source, row.summary.id) })
+                        supportingContent = { Text(listOf(row.source.name, row.summary.username).filter { it.isNotBlank() }.joinToString(" · ")) },
+                        modifier = Modifier.clickable { state.providers.openNativeLogin(row.source, row.summary.id, fromPasswordList = true) })
                 }
                 item("count") {
                     Text(
@@ -425,114 +391,14 @@ fun PasswordListPane(
 private fun PasswordQuickFilters(
     state: VaultAppState,
     customization: UiCustomizationPreferences,
-    aggregateTypeFilter: String?,
-    onAggregateTypeFilterChange: (String?) -> Unit,
 ) {
     Row(
-        modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(horizontal = 16.dp),
+        modifier = Modifier.fillMaxWidth().testTag("password_quick_shortcuts").horizontalScroll(rememberScrollState()).padding(horizontal = 16.dp),
         horizontalArrangement = Arrangement.spacedBy(8.dp),
     ) {
-        customization.passwordListQuickFilterItems.forEach { item ->
-            when (item) {
-                UiCustomizationPreferences.QUICK_FILTER_FAVORITE -> FilterChip(
-                    selected = state.favoriteOnly,
-                    onClick = { state.favoriteOnly = !state.favoriteOnly },
-                    label = { Text(stringResource(Res.string.favorite)) },
-                    leadingIcon = { Icon(MonicaIcons.Action.favorite, contentDescription = null) },
-                )
-                UiCustomizationPreferences.QUICK_FILTER_TWO_FA -> FilterChip(
-                    selected = state.authenticatorOnly,
-                    onClick = {
-                        state.authenticatorOnly = !state.authenticatorOnly
-                        onAggregateTypeFilterChange(null)
-                    },
-                    label = { Text("2FA") },
-                    leadingIcon = { Icon(MonicaIcons.Field.security, contentDescription = null) },
-                )
-                UiCustomizationPreferences.QUICK_FILTER_NOTES -> FilterChip(
-                    selected = state.notesOnly,
-                    onClick = {
-                        state.notesOnly = !state.notesOnly
-                        onAggregateTypeFilterChange(null)
-                    },
-                    label = { Text(stringResource(Res.string.notes)) },
-                    leadingIcon = { Icon(MonicaIcons.Field.notes, contentDescription = null) },
-                )
-                UiCustomizationPreferences.QUICK_FILTER_UNCATEGORIZED -> FilterChip(
-                    selected = state.selectedCategory == "未分类",
-                    onClick = {
-                        state.selectedCategory = if (state.selectedCategory == "未分类") null else "未分类"
-                        state.selectedPasswordSource = PasswordSourceFilter.ALL
-                    },
-                    label = { Text(stringResource(Res.string.filter_uncategorized)) },
-                )
-                UiCustomizationPreferences.QUICK_FILTER_LOCAL_ONLY -> FilterChip(
-                    selected = state.selectedPasswordSource == PasswordSourceFilter.LOCAL,
-                    onClick = {
-                        state.selectedPasswordSource = if (state.selectedPasswordSource == PasswordSourceFilter.LOCAL) {
-                            PasswordSourceFilter.ALL
-                        } else {
-                            PasswordSourceFilter.LOCAL
-                        }
-                        state.selectedCategory = null
-                    },
-                    label = { Text(stringResource(Res.string.v2_source_local)) },
-                )
-                UiCustomizationPreferences.QUICK_FILTER_ATTACHMENTS -> FilterChip(
-                    selected = state.attachmentsOnly,
-                    onClick = { state.attachmentsOnly = !state.attachmentsOnly },
-                    label = { Text(stringResource(Res.string.attachment_section_title)) },
-                    leadingIcon = { Icon(MonicaIcons.Action.image, contentDescription = null) },
-                )
-                UiCustomizationPreferences.QUICK_FILTER_CARD_WALLET -> if (
-                    customization.passwordPageAggregateEnabled &&
-                    UiCustomizationPreferences.PASSWORD_CONTENT_CARD_WALLET in customization.passwordPageVisibleContentTypes
-                ) {
-                    AggregateFilterChip(
-                        selected = aggregateTypeFilter == UiCustomizationPreferences.PASSWORD_CONTENT_CARD_WALLET,
-                        label = stringResource(Res.string.migration_wallet_nav_card_wallet),
-                        icon = MonicaIcons.Navigation.wallet,
-                        onClick = {
-                            onAggregateTypeFilterChange(
-                                UiCustomizationPreferences.PASSWORD_CONTENT_CARD_WALLET
-                                    .takeUnless { it == aggregateTypeFilter },
-                            )
-                        },
-                    )
-                }
-                UiCustomizationPreferences.QUICK_FILTER_PASSKEY -> if (
-                    customization.passwordPageAggregateEnabled &&
-                    UiCustomizationPreferences.PASSWORD_CONTENT_PASSKEY in customization.passwordPageVisibleContentTypes
-                ) {
-                    AggregateFilterChip(
-                        selected = aggregateTypeFilter == UiCustomizationPreferences.PASSWORD_CONTENT_PASSKEY,
-                        label = "Passkey",
-                        icon = MonicaIcons.Navigation.passkey,
-                        onClick = {
-                            onAggregateTypeFilterChange(
-                                UiCustomizationPreferences.PASSWORD_CONTENT_PASSKEY
-                                    .takeUnless { it == aggregateTypeFilter },
-                            )
-                        },
-                    )
-                }
-                UiCustomizationPreferences.QUICK_FILTER_NOTE -> if (
-                    customization.passwordPageAggregateEnabled &&
-                    UiCustomizationPreferences.PASSWORD_CONTENT_NOTE in customization.passwordPageVisibleContentTypes
-                ) {
-                    AggregateFilterChip(
-                        selected = aggregateTypeFilter == UiCustomizationPreferences.PASSWORD_CONTENT_NOTE,
-                        label = stringResource(Res.string.note_detail_title),
-                        icon = MonicaIcons.Navigation.notes,
-                        onClick = {
-                            onAggregateTypeFilterChange(
-                                UiCustomizationPreferences.PASSWORD_CONTENT_NOTE
-                                    .takeUnless { it == aggregateTypeFilter },
-                            )
-                        },
-                    )
-                }
-            }
+        (customization.passwordFilterQuickOrder + customization.passwordListQuickFilterItems).distinct()
+            .filter { it in customization.passwordListQuickFilterItems && it in com.monicapass.kmp.presentation.PasswordFilterOptions.QUICK_FILTERS }.forEach { item ->
+            PasswordQuickFilterChip(state, item, "shortcut_quick_")
         }
     }
 }
@@ -553,29 +419,34 @@ private fun AggregateFilterChip(
 }
 
 @Composable
-private fun PasswordCategoryQuickFilters(state: VaultAppState) {
-    Row(
-        modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(horizontal = 16.dp),
-        horizontalArrangement = Arrangement.spacedBy(8.dp),
-    ) {
-        FilterChip(
-            selected = state.selectedCategory == null && state.selectedPasswordSource == PasswordSourceFilter.ALL,
-            onClick = {
-                state.selectedCategory = null
-                state.selectedPasswordSource = PasswordSourceFilter.ALL
-            },
-            label = { Text(stringResource(Res.string.kmp_ui_all_categories)) },
-            leadingIcon = { Icon(MonicaIcons.Action.folder, contentDescription = null) },
-        )
-        state.categories.forEach { category ->
-            FilterChip(
-                selected = state.selectedCategory == category,
-                onClick = {
-                    state.selectedCategory = if (state.selectedCategory == category) null else category
-                    state.selectedPasswordSource = PasswordSourceFilter.ALL
-                },
-                label = { Text(category) },
-            )
+internal fun PasswordCategoryQuickFilters(state: VaultAppState, index: NativePasswordIndex) {
+    val local = state.categoryRecords.filter { it.bitwardenVaultId == null && it.bitwardenFolderId == null && it.mdbxDatabaseId == null }
+    val localVisible = state.selectedPasswordSourceKey in setOf(null, "local") &&
+        state.selectedPasswordSource in setOf(PasswordSourceFilter.ALL, PasswordSourceFilter.LOCAL)
+    val native = index.folders.filter { state.selectedPasswordSourceKey == null || it.source.sourceKey == state.selectedPasswordSourceKey }
+    if ((!localVisible || local.isEmpty()) && native.isEmpty()) return
+    Row(Modifier.fillMaxWidth().testTag("password_category_shortcuts").horizontalScroll(rememberScrollState()).padding(horizontal = 16.dp),
+        horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        FilterChip(shape = androidx.compose.foundation.shape.RoundedCornerShape(50),
+            selected = state.passwordFolderFilter == null && state.selectedCategory == null,
+            onClick = { state.selectPasswordFolder(null) }, label = { Text(stringResource(Res.string.kmp_ui_all_categories)) },
+            leadingIcon = { Icon(MonicaIcons.Action.folder, null, Modifier.size(18.dp)) }, modifier = Modifier.testTag("shortcut_category_all"))
+        if (localVisible) local.sortedWith(compareBy<VaultCategory> { it.sortOrder }.thenBy { it.name }).forEach { category ->
+            val selected = state.passwordFolderFilter?.let { it.sourceKey == "local" && it.id == category.id } == true
+            FilterChip(shape = androidx.compose.foundation.shape.RoundedCornerShape(50), selected = selected,
+                onClick = { state.selectPasswordFolder(if (selected) null else com.monicapass.kmp.presentation.PasswordFolderFilter(
+                    "local", category.id, category.name, local.filter { it.id == category.id || it.name.startsWith(category.name + "/") }.mapTo(hashSetOf()) { it.id })) },
+                label = { Text(category.name, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.widthIn(max = 240.dp)) },
+                leadingIcon = { Icon(MonicaIcons.Action.folder, null, Modifier.size(18.dp)) }, modifier = Modifier.testTag("shortcut_category_${category.id}"))
+        }
+        native.forEach { folder ->
+            val selected = state.passwordFolderFilter?.let { it.sourceKey == folder.source.sourceKey && it.id == folder.folder.id } == true
+            FilterChip(shape = androidx.compose.foundation.shape.RoundedCornerShape(50), selected = selected, onClick = {
+                if (folder.source.current()) state.selectPasswordFolder(if (selected) null else com.monicapass.kmp.presentation.PasswordFolderFilter(
+                    folder.source.sourceKey, folder.folder.id, folder.path, folder.descendants))
+            }, label = { Text(if (state.selectedPasswordSourceKey == null) "${folder.source.name} · ${folder.path}" else folder.path,
+                maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.widthIn(max = 240.dp)) },
+                leadingIcon = { Icon(MonicaIcons.Action.folder, null, Modifier.size(18.dp)) }, modifier = Modifier.testTag("shortcut_native_folder_${folder.folder.id}"))
         }
     }
 }
@@ -892,55 +763,10 @@ internal fun groupPasswordEntries(
             .thenBy { group -> group.entries.minOfOrNull { order[it.id] ?: Int.MAX_VALUE } ?: Int.MAX_VALUE })
 }
 
-internal fun passwordGroupKey(entry: VaultEntry, groupMode: String, websiteMatchMode: String): String {
-    if (entry.customFields.any {
-            it.title == VaultCustomField.NO_STACK_FIELD_TITLE && it.value != "0"
-        }
-    ) {
-        return "entry:${entry.id}"
-    }
-    entry.customFields.firstOrNull { it.title == VaultCustomField.MANUAL_STACK_GROUP_FIELD_TITLE }
-        ?.value
-        ?.trim()
-        ?.takeIf(String::isNotBlank)
-        ?.let { return "manual:$it" }
-    val note = entry.notes.lineSequence().firstOrNull { it.isNotBlank() }?.trim().orEmpty()
-    val website = passwordGroupWebsite(entry.website, websiteMatchMode)
-    val app = entry.appName.ifBlank { entry.appPackageName }.trim()
-    val title = entry.title.trim()
-    val value = when (groupMode) {
-        UiCustomizationPreferences.PASSWORD_GROUP_NOTE -> note
-        UiCustomizationPreferences.PASSWORD_GROUP_WEBSITE -> website
-        UiCustomizationPreferences.PASSWORD_GROUP_APP -> app
-        UiCustomizationPreferences.PASSWORD_GROUP_TITLE -> title
-        else -> note.ifBlank { website }.ifBlank { app }.ifBlank { title }
-    }
-    return if (value.isBlank()) "entry:${entry.id}" else "$groupMode:$value"
-}
-
-internal fun passwordGroupWebsite(value: String, matchMode: String): String {
-    val host = value.trim().lowercase()
-        .substringAfter("://")
-        .substringBefore('/')
-        .substringBefore('?')
-        .substringBefore('#')
-        .removePrefix("www.")
-        .substringBefore(':')
-    if (matchMode != UiCustomizationPreferences.WEBSITE_MATCH_RELAXED) return host
-    val labels = host.split('.').filter(String::isNotBlank)
-    if (labels.size <= 2) return host
-    val commonSecondLevelDomains = setOf("ac", "co", "com", "edu", "gov", "mil", "net", "nom", "org")
-    val tld = labels.last()
-    val secondLevel = labels[labels.lastIndex - 1]
-    return if (
-        tld.length == 2 && tld.all { it in 'a'..'z' } &&
-        secondLevel in commonSecondLevelDomains && labels.size >= 3
-    ) {
-        labels.takeLast(3).joinToString(".")
-    } else {
-        labels.takeLast(2).joinToString(".")
-    }
-}
+internal fun passwordGroupKey(entry: VaultEntry, groupMode: String, websiteMatchMode: String) =
+    com.monicapass.kmp.presentation.passwordGroupKey(entry, groupMode, websiteMatchMode)
+internal fun passwordGroupWebsite(value: String, matchMode: String) =
+    com.monicapass.kmp.presentation.passwordGroupWebsite(value, matchMode)
 
 internal fun VaultEntry.authenticatorCardCode(nowSeconds: Long): String? {
     val secret = authenticatorKey.trim()
@@ -984,8 +810,9 @@ internal fun VaultSecureItem.isStandalonePasswordSupplemental(): Boolean =
 internal fun VaultPasskey.isStandalonePasswordSupplemental(): Boolean = boundPasswordId.isNullOrBlank()
 
 @Composable
-private fun passwordListTitle(state: VaultAppState): String = state.selectedCategory ?: when (state.selectedPasswordSource) {
-    PasswordSourceFilter.ALL -> "ALL"
+private fun passwordListTitle(state: VaultAppState): String = state.passwordFolderFilter?.name ?: state.selectedCategory
+    ?: state.providers.sourceTiles().firstOrNull { it.key == state.selectedPasswordSourceKey }?.name ?: when (state.selectedPasswordSource) {
+    PasswordSourceFilter.ALL -> stringResource(Res.string.filter_all)
     PasswordSourceFilter.LOCAL -> "Monica"
     PasswordSourceFilter.KEEPASS -> "KeePass"
     PasswordSourceFilter.BITWARDEN -> "Bitwarden"

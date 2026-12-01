@@ -131,9 +131,12 @@ data class UiCustomizationPreferences(
     val passwordContentEditorEnabled: Boolean = false,
     val passwordPageAggregateEnabled: Boolean = false,
     val passwordPageVisibleContentTypes: List<String> = DEFAULT_PASSWORD_CONTENT_TYPES,
-    val passwordListQuickFiltersEnabled: Boolean = false,
+    val passwordFilterModuleOrder: List<String> = listOf("databases", "folders", "quick"),
+    val passwordFilterCollapsedModules: Set<String> = emptySet(),
+    val passwordFilterQuickOrder: List<String> = emptyList(),
+    val passwordListQuickFiltersEnabled: Boolean = true,
     val passwordListQuickFilterItems: List<String> = DEFAULT_PASSWORD_QUICK_FILTERS,
-    val passwordListCategoryQuickFiltersEnabled: Boolean = false,
+    val passwordListCategoryQuickFiltersEnabled: Boolean = true,
     val passwordListQuickFoldersEnabled: Boolean = false,
     val passwordListQuickFolderStyle: String = QUICK_FOLDER_CLASSIC,
     val passwordListQuickFolderPathBannerEnabled: Boolean = false,
@@ -208,6 +211,10 @@ data class UiCustomizationPreferences(
             .distinctBy(PresetCustomFieldPreference::id)
 
         return copy(
+            passwordFilterModuleOrder = (passwordFilterModuleOrder + listOf("databases", "folders", "quick"))
+                .filter { it in setOf("databases", "folders", "quick") }.distinct(),
+            passwordFilterCollapsedModules = passwordFilterCollapsedModules.intersect(setOf("databases", "folders", "quick")),
+            passwordFilterQuickOrder = passwordFilterQuickOrder.filter { it in PASSWORD_QUICK_FILTERS }.distinct(),
             passwordPageVisibleContentTypes = normalizedContentTypes,
             passwordListQuickFilterItems = normalizedQuickFilters,
             passwordListQuickFolderStyle = passwordListQuickFolderStyle.takeIf { it in QUICK_FOLDER_STYLES }

@@ -12,6 +12,7 @@ fun filterVaultEntries(
     category: String? = null,
     sourceFilter: PasswordSourceFilter = PasswordSourceFilter.ALL,
     smartDeduplicationEnabled: Boolean = false,
+    applyAllViewDeduplication: Boolean = true,
 ): List<VaultEntry> {
     val normalized = query.trim().lowercase()
     val filtered = entries
@@ -44,7 +45,7 @@ fun filterVaultEntries(
         .filter { !it.isDeleted && !it.isArchived }
         .toList()
 
-    val isUnfilteredAllView = normalized.isEmpty() &&
+    val isUnfilteredAllView = applyAllViewDeduplication && normalized.isEmpty() &&
         !favoriteOnly && !notesOnly && !authenticatorOnly && !attachmentsOnly &&
         category == null && sourceFilter == PasswordSourceFilter.ALL
     val displayEntries = when {

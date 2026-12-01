@@ -1,0 +1,23 @@
+# KMP password filter menu — 2026-12-01
+
+Status: final round05 passed 110 desktop tests with zero failures/errors/skips. Windows application image and Android compilation passed.
+
+The password toolbar previously offered only All / Monica and local category names. It now exposes the Android-style database, category-folder and quick-filter sections, with section collapse and ordering, selectable credential kinds, and persistent quick-option ordering. Footer actions stay reachable while the option area scrolls. Hiding toolbar shortcuts no longer resets active menu conditions. Persistent quick-filter and category-folder rows are now enabled by default and once for preferences older than version 5; subsequent hide choices remain stored. The password-list settings page controls each quick item. Menu order and visible shortcut items are stored separately. Both rows share the same filter state with the menu, including native folder IDs and descendant selection.
+
+Database identity and native folder IDs are retained; parent filters include descendants and empty native folders remain selectable. Closed providers use their existing unlock flow. Local category creation, subtree rename/move and deletion are one guarded encrypted commit; removing a local category retains items and clears their category assignment. Native folder operations reuse existing KeePass / Bitwarden / MDBX mutation and recovery paths. The delete confirmation explains provider-specific semantics.
+
+KeePass password-list eligibility is independent of autofill eligibility. Disabling auto-type does not hide a login; typed non-login items, archived records, recycle bins and templates are excluded. Existing browser-fill authorization stays separate. Native summaries retain filter flags and credential kind rather than adding password values to picker state; revision/session changes revoke old results.
+
+Validation:
+- Round05: 110 desktop JUnit tests, zero failures/errors/skips (992.820 seconds including compilation). This includes real Compose interactions, KDBX/MDBX files, category write failure rollback, cold encrypted settings, default upgrade, source-revision revocation, password-list policy, settings ownership, workspace status and unified-vault regression.
+- Round04 before the persistent-row request: 61/61 passed (12m56s). Round03: 57 results / 3 failures, including a JUnit class-initialization error for two non-void test methods, a resize test expecting the disposed popup, and an ambiguous native-folder selector. These harness defects were corrected and original XML/logs retained. Earlier rounds failed compilation on missing resource names and unnamed Compose waitUntil timeout parameters; they were not test passes.
+- Inspected actual English/light shortcut row and menu images plus Chinese/1.5 font-scale compact menu. Earlier dark menu images were also inspected. Menu footer remains visible while options scroll. After responsive layout replacement the menu is reopened; filter selection persists. This is synthetic desktop Compose rendering, not physical-device or OEM verification.
+- All 20 resource configurations contain the 6 new keys (120 nonempty XML values).
+- 45 modified/new source files frozen before round05 and verified unchanged after tests. Windows compiled JAR and packaged JAR SHA256 match: d1b94851b4c0c95df7b7e6204f195215b0607c26422b51f9d9137b7a716f11fb. Packaged JAR contains the menu, native-folder editor and filter model classes.
+- Windows createDistributable and Android compileDebugKotlinAndroid passed together in 748.191 seconds. Source hashes stayed unchanged. Git whitespace checks passed. Screenshots and design Canvas remain local; this report includes no image assets.
+
+Scope: native filters include currently open authorized provider sessions. Closed databases are not silently decrypted. Synthetic KDBX/MDBX only; no user vault or real remote account mutation. Folder copy/cross-provider migration is not newly implemented by this menu; existing MDBX tree copy/move stays in the provider manager. No release, installer upload or APK delivery.
+
+Storage: task records remain below 100 MiB; generated Windows image and evidence are kept on D. No confirmed unused task APK or duplicate mapping exists. Earlier failure diagnostics, synthetic native test files and the reused checkout remain available for recovery. No shared cache or unrelated data was removed.
+
+Final staged whitespace check found one extra empty line at the end of PasswordGrouping.kt; it was removed after validation. Its tested source is retained locally and the JSON records both hashes; all non-whitespace content is identical. No behavior changed and no extra build was run for this formatting-only correction.

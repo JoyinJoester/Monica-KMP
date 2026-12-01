@@ -158,7 +158,7 @@ private fun workspacePath(app: VaultAppState): List<WorkspaceCrumb> {
         } else {
             add(WorkspaceCrumb("source", "Monica", action {
                 closeLocalWorkspaceDetail(app)
-                p.hide(); app.selectedCategory = null; app.selectedPasswordSource = PasswordSourceFilter.ALL
+                p.hide(); app.selectPasswordDatabase(null)
                 app.selectDestination(VaultDestination.PASSWORDS)
             }))
             if (p.visible) add(WorkspaceCrumb("connections", stringResource(Res.string.workspace_vaults)))
@@ -166,7 +166,7 @@ private fun workspacePath(app: VaultAppState): List<WorkspaceCrumb> {
                 localDestinationItems(listOf(app.currentDestination)).singleOrNull()?.let {
                     add(WorkspaceCrumb("page", stringResource(it.fullLabel), action {
                         closeLocalWorkspaceDetail(app)
-                        app.selectedCategory = null
+                        app.selectPasswordFolder(null)
                         if (app.currentDestination == VaultDestination.VAULT_V2) {
                             app.unifiedVaultSource = null
                             app.updateVaultV2Preferences(app.vaultV2Preferences.copy(categoryId = null, favoritesOnly = false, uncategorizedOnly = false))
@@ -182,6 +182,24 @@ private fun workspacePath(app: VaultAppState): List<WorkspaceCrumb> {
                         else -> stringResource(Res.string.workspace_all_sources)
                     }))
                     app.selectedCategory?.let { add(WorkspaceCrumb("category", it, action { closeLocalWorkspaceDetail(app) })) }
+                    app.providers.sourceTiles().firstOrNull { it.key == app.selectedPasswordSourceKey }?.let {
+                        add(WorkspaceCrumb("database", it.name))
+                    }
+                    app.passwordFolderFilter?.let { folder ->
+                        if (folder.sourceKey == "local") {
+                            val segments = folder.name.split('/')
+                            segments.indices.forEach { i ->
+                                val path = segments.take(i + 1).joinToString("/")
+                                add(WorkspaceCrumb("folder-$i", segments[i], action {
+                                    closeLocalWorkspaceDetail(app)
+                                    app.categoryRecords.firstOrNull { it.name == path && it.bitwardenVaultId == null && it.mdbxDatabaseId == null }?.let { category ->
+                                        app.selectPasswordFolder(PasswordFolderFilter("local", category.id, category.name,
+                                            app.categoryRecords.filter { it.id == category.id || it.name.startsWith(path + "/") }.mapTo(hashSetOf()) { it.id }))
+                                    }
+                                }))
+                            }
+                        } else add(WorkspaceCrumb("folder", folder.name))
+                    }
                 }
                 if (app.currentDestination == VaultDestination.VAULT_V2) {
                     app.categoryRecords.firstOrNull { it.id == app.vaultV2Preferences.categoryId }?.let {

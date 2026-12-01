@@ -424,6 +424,10 @@ class JvmNativeKeePassSession(private val source: KeePassSource) : NativeKeePass
                         it in setOf("NOTE","TOTP","BANK_CARD","DOCUMENT","BILLING_ADDRESS","PAYMENT_ACCOUNT","PASSKEY","STEAM_MAFILE")
                     } else null
                 summary(entry, group, recycled, writable, projection).copy(catalogType = type,
+                    passwordListEligible = catalog && entry.fields["MonicaItemType"]?.content?.uppercase() !in
+                        setOf("NOTE", "TOTP", "BANK_CARD", "DOCUMENT", "BILLING_ADDRESS", "PAYMENT_ACCOUNT", "PASSKEY", "STEAM_MAFILE") &&
+                        entry.fields.keys.none { it.equals("_etm_template", true) } &&
+                        entry.fields["MonicaIsArchived"]?.content?.lowercase() !in setOf("true", "1"),
                     overviewEligible = catalog && entry.times?.expires != true && entry.fields.keys.none { it.equals("_etm_template", true) } &&
                         entry.fields["Title"] is EntryValue.Plain && !KeePassFieldReferenceResolver.getRawFieldValue(entry,"Title").contains("{REF:", true),
                     plainLoginTitle = catalog && entry.fields.keys.none { it.equals("_etm_template", true) } && type == null && entry.fields["Title"] is EntryValue.Plain && !KeePassFieldReferenceResolver.getRawFieldValue(entry,"Title").contains('{'),

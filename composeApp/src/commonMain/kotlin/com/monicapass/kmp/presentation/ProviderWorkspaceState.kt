@@ -421,14 +421,14 @@ class ProviderWorkspaceState(
     }
     internal fun loginObservation(): List<Any?> = listOf(vault.sessionGeneration, navigationRevision, activeKey, busy, writeFrozen,
         keepassWorkspace?.revision, bitwardenLoginEpoch, mdbx.loginObservation(), connections.pendingWrites)
-    internal fun openNativeLogin(source: NativeLoginSource, entryId: String, onOpened: () -> Unit = {}) {
+    internal fun openNativeLogin(source: NativeLoginSource, entryId: String, fromPasswordList: Boolean = false, onOpened: () -> Unit = {}) {
         if (!source.current()) return
         run { token ->
             when (source.kind) {
                 ProviderSearchKind.MDBX -> mdbx.openLoginDetail(entryId) { mdbx.nativeLoginSource()?.id == source.id && source.current() }
                 ProviderSearchKind.KEEPASS -> {
                     val engine = checkNotNull(keepass); val ws = checkNotNull(keepassWorkspace)
-                    check(activeKey == source.id && ws.entries.any { it.id == entryId && it.fillEligible })
+                    check(activeKey == source.id && ws.entries.any { it.id == entryId && !it.recycled && (if (fromPasswordList) it.passwordListEligible else it.fillEligible) })
                     val detail = engine.checkedEntry(entryId, ws.revision); check(token)
                     check(keepass === engine && keepassWorkspace === ws); keepassDetail = detail; page = ProviderPage.KEEPASS
                 }
@@ -526,12 +526,14 @@ class ProviderWorkspaceState(
                     } == true
                     fun ciphers() = if (eligible()) bitwardenView?.ciphers.orEmpty().filter { it.type == 1 && searchableBitwardenCipher(it) } else emptyList()
                     add(NativeLoginSource(ProviderSearchKind.BITWARDEN, identity, activeName, ::eligible, {
-                        ciphers().map { LoginSummary(it.id, it.name, it.values["username"].orEmpty(), it.uris.map { uri -> uri.uri }) }
+                        ciphers().map { cipher -> LoginSummary(cipher.id, cipher.name, cipher.values["username"].orEmpty(), cipher.uris.map { it.uri }, cipher.folderId,
+                            passwordFilterFacts(cipher.values + cipher.customFields.associate { it.name to it.value } + ("notes" to cipher.notes),
+                                cipher.attachments.isNotEmpty(), cipher.folderId == null, cipher.favorite).let { it.copy(passkey = it.passkey || cipher.nativePasskeyCount > 0) }) }
                     }, { id ->
                         ciphers().singleOrNull { it.id == id }?.let { cipher ->
                             LoginValue(cipher.values["username"].orEmpty(), cipher.values["password"].orEmpty(), cipher.uris.map { it.uri }).takeIf { it.usable() }
                         }
-                    }))
+                    }, folderList = { view.folders.map { LoginFolder(it.id, it.name) } }))
                 }
             }
         }
