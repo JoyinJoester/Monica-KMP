@@ -16,6 +16,23 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import com.monicapass.kmp.domain.PasswordSecurityIssue
 import com.monicapass.kmp.domain.PasswordSecurityReport
+import com.monicapass.kmp.presentation.VaultAppState
+import com.monicapass.kmp.ui.icons.MonicaIcons
+
+/** The overview and deep links share this single owner of the capture-protection preference. */
+@Composable
+internal fun SettingsScreenshotProtectionContent(state: VaultAppState) {
+    SettingsControlGroup({
+        SettingsDetailItem(
+            icon = MonicaIcons.Field.security,
+            title = stringResource(Res.string.screenshot_protection),
+            subtitle = stringResource(if (state.screenshotProtectionEnabled) Res.string.screenshot_protection_enabled else Res.string.screenshot_protection_disabled),
+            onClick = { state.updateScreenshotProtectionEnabled(!state.screenshotProtectionEnabled) },
+            checked = state.screenshotProtectionEnabled,
+            onCheckedChange = state::updateScreenshotProtectionEnabled,
+        )
+    })
+}
 
 @Composable
 internal fun PasswordSecuritySection(report: PasswordSecurityReport, onOpenDetails: () -> Unit) {

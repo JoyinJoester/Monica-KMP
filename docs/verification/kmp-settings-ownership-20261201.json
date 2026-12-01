@@ -1,0 +1,72 @@
+{
+  "base": "8c3b89eee6ee73c1174ae8d1fe13d42cefbc25fd",
+  "sourceSha256": {
+    "composeApp/src/commonMain/kotlin/com/monicapass/kmp/ui/settings/QuickSetupMigrationScreen.kt": "1a50c0a1e106375515c2fc3c81a754cc7a474ba6f4b5fc1a2af6f8a2c4e63b2f",
+    "composeApp/src/commonMain/kotlin/com/monicapass/kmp/ui/settings/SettingsCapabilitiesContent.kt": "3d8429243f9f48372a6537dbb2444b01ca6aa89a4c66ae6b62d5acdf13038412",
+    "composeApp/src/commonMain/kotlin/com/monicapass/kmp/ui/settings/SettingsOverview.kt": "d1305af386499119b84f7b6aa293a13cd386f68d95405a1adcce3ffd2e0e7515",
+    "composeApp/src/commonMain/kotlin/com/monicapass/kmp/ui/settings/SettingsScreen.kt": "c39fbb02c159466020e38cec312498f6ac6d2c88795db070128c18dd25cc86bf",
+    "composeApp/src/commonMain/kotlin/com/monicapass/kmp/ui/settings/SettingsSecurity.kt": "f6cf02d8e1ce6c51f3841a2e11bdb1a3c5aef0b8230c3faa99d6093de3fee448",
+    "composeApp/src/desktopTest/kotlin/com/monicapass/kmp/ui/desktop/DesktopDockInteractionTest.kt": "e1556ba64e2156531c3d930faea418734cdfb51535f41ae0d55babf675c2d308",
+    "composeApp/src/desktopTest/kotlin/com/monicapass/kmp/ui/desktop/SettingsOwnershipInteractionTest.kt": "fa38f949accfcfa4e68279eea15af4241df84788355691478c74c92bfdc34384"
+  },
+  "testSuites": [
+    {
+      "suite": "com.monicapass.kmp.ui.desktop.DesktopDockInteractionTest",
+      "tests": 14,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "seconds": "43.692",
+      "failed": []
+    },
+    {
+      "suite": "com.monicapass.kmp.ui.desktop.SettingsOwnershipInteractionTest",
+      "tests": 6,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "seconds": "3.82",
+      "failed": []
+    },
+    {
+      "suite": "com.monicapass.kmp.ui.desktop.WorkspaceStatusInteractionTest",
+      "tests": 13,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "seconds": "8.52",
+      "failed": []
+    },
+    {
+      "suite": "com.monicapass.kmp.ui.LanguageSelectionInteractionTest",
+      "tests": 3,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "seconds": "5.898",
+      "failed": []
+    },
+    {
+      "suite": "com.monicapass.kmp.ui.WindowsLocalUsabilityInteractionTest",
+      "tests": 1,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "seconds": "3.798",
+      "failed": []
+    }
+  ],
+  "desktopJar": {
+    "sha256": "8c7e3fabc2dd5b5b97454b65f46953698e30df85cf164e14651c64f93a935e6b",
+    "bytes": 35152249,
+    "packageMatches": true
+  },
+  "validationStatus": "passed",
+  "androidSharedCompilation": true,
+  "gradleDuration": "17m 17s",
+  "totalTests": 37,
+  "limitations": [
+    "Synthetic Windows Compose tests; Android shared compilation only",
+    "No live account, hardware biometric or Windows capture-blocking verification"
+  ]
+}

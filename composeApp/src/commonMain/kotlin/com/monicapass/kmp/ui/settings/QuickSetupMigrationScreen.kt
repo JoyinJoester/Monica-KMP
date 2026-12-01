@@ -156,7 +156,9 @@ fun QuickSetupMigrationScreen(state:VaultAppState,onFinish:()->Unit={}) {
                         SetupAction(stringResource(Res.string.qs_security_questions), stringResource(if (state.recoveryQuestions != null) Res.string.qs_security_questions_set else Res.string.qs_security_questions_unset), stringResource(Res.string.qs_change)) { showRecoveryQuestions = true }
                         SettingsDetailItem(MonicaIcons.Field.biometric,stringResource(if(state.usesWindowsHello)Res.string.windows_hello_title else Res.string.biometric_unlock),stringResource(if(state.biometricAvailable){if(state.usesWindowsHello)Res.string.use_windows_hello else Res.string.use_biometric}else Res.string.biometric_not_available),enabled=state.biometricAvailable || state.biometricEnabled,
                             onClick={if(state.biometricEnabled)state.disableBiometric()else passwordAction=PasswordAction.ENABLE_BIOMETRIC},trailing={Switch(state.biometricEnabled,{if(it)passwordAction=PasswordAction.ENABLE_BIOMETRIC else state.disableBiometric()},enabled=state.biometricAvailable || state.biometricEnabled)})
-                        SettingsCapabilitiesContent(state,onSecurity={showMasterPassword=true})
+                        SettingsScreenshotProtectionContent(state)
+                        SettingsCapabilitiesContent(state)
+                        PlatformAutofillSettings(state.browserBridgeCapability.available)
                     }
                     SetupStep.DATA_IMPORT -> {
                         Text(stringResource(Res.string.qs_data_optional))

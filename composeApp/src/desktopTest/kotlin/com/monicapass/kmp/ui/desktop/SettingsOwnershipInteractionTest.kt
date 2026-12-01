@@ -1,0 +1,189 @@
+package com.monicapass.kmp.ui.desktop
+
+import androidx.compose.foundation.layout.*
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.runtime.*
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.test.*
+import androidx.compose.ui.unit.Density
+import androidx.compose.ui.unit.dp
+import com.monicapass.kmp.App
+import com.monicapass.kmp.domain.VaultUiPreferences
+import com.monicapass.kmp.exchange.UnavailableExchangeFileGateway
+import com.monicapass.kmp.presentation.*
+import com.monicapass.kmp.ui.MonicaResourceProvider
+import com.monicapass.kmp.ui.settings.QuickSetupMigrationScreen
+import com.monicapass.kmp.sync.UnavailableRemoteTransportFactory
+import com.monicapass.kmp.vault.*
+import java.io.File
+import kotlinx.coroutines.runBlocking
+import kotlin.test.*
+import monica_kmp.composeapp.generated.resources.*
+import org.jetbrains.compose.resources.getString
+
+@OptIn(ExperimentalTestApi::class)
+class SettingsOwnershipInteractionTest {
+    private val inList = hasAnyAncestor(hasTestTag("desktop_master_list"))
+    private val inDetail = hasAnyAncestor(hasTestTag("desktop_master_detail"))
+
+    @Test fun masterPasswordPageOwnsLockControlsWithoutAnalysisOrCaptureDuplicates() = withUi { app, _, _ ->
+        openOverview("Master Password & Locking")
+        listOf("Reset Master Password", "Security Questions", "Auto Lock", "Clear clipboard").forEach {
+            onNode(hasText(it) and hasClickAction() and inDetail).performScrollTo().assertIsDisplayed()
+        }
+        onNode(hasText("Screenshot Protection") and inDetail).assertDoesNotExist()
+        onNode(hasText("Security Analysis") and inDetail).assertDoesNotExist()
+        onAllNodes(hasContentDescription("Security Analysis") and inList).assertCountEquals(1)
+        onNode(hasText("Reset Master Password") and inDetail).performScrollTo()
+        capture("security-en")
+        runOnIdle { app.updateLanguage(VaultLanguage.CHINESE) }
+        await(hasText("重设主密码") and inDetail)
+        capture("security-zh")
+    }
+
+    @Test fun screenshotSearchOpensItsOwnPageWithoutWritingAndItsSingleTogglePersists() = withUi { app, storage, _ ->
+        val original = runBlocking { storage.read()!!.copyOf() }
+        onNode(hasSetTextAction() and inList).performTextInput("screenshot")
+        onAllNodes(hasText("Screenshot Protection") and hasClickAction() and inList).assertCountEquals(1)
+        onNode(hasText("Master Password & Locking") and inList).assertDoesNotExist()
+        openOverview("Screenshot Protection")
+        onNode(hasText("Screenshot Protection") and inDetail and !hasAnyAncestor(hasScrollAction())).assertIsDisplayed()
+        onNode(hasText("Reset Master Password") and inDetail).assertDoesNotExist()
+        onAllNodes(isToggleable() and inDetail).assertCountEquals(1)
+        onNode(isToggleable() and inDetail).assertIsOn()
+        assertContentEquals(original, runBlocking { storage.read() })
+        capture("capture-en")
+        onNode(isToggleable() and inDetail).performClick().assertIsOff()
+        waitUntil(timeoutMillis = 10_000) { !original.contentEquals(runBlocking { storage.read() }) }
+        val cold = SecureVaultService(storage, JvmVaultCrypto(10_000))
+        try {
+            runBlocking {
+                assertIs<VaultOpenResult.Success>(cold.unlock(MASTER))
+                assertFalse(cold.getUiPreferences().screenshotProtectionEnabled)
+            }
+        } finally { cold.close() }
+        assertFalse(app.screenshotProtectionEnabled)
+        onNode(hasContentDescription("Back") and inDetail).performClick()
+        onNode(hasSetTextAction() and inList).assertTextContains("screenshot")
+        openOverview("Screenshot Protection")
+        onNode(isToggleable() and inDetail).assertIsOff()
+    }
+
+    @Test fun capabilityPageAndAutofillHaveSeparateContentsAndRetainEveryUniqueCapability() = withUi { _, _, _ ->
+        openOverview("Permissions")
+        listOf("QR scanner", "SSH key generation", "Installed apps").forEach {
+            onNode(hasText(it) and inDetail).performScrollTo().assertIsDisplayed()
+        }
+        listOf("Screenshot Protection", "Windows Hello", "Biometric Authentication", "Global fill", "Browser bridge").forEach {
+            onNode(hasText(it) and inDetail).assertDoesNotExist()
+        }
+        onAllNodes(isToggleable() and inDetail).assertCountEquals(0)
+        capture("capabilities-en")
+        openOverview("Autofill")
+        onNode(hasText("Global fill") and inDetail).assertIsDisplayed()
+        onNode(hasText("Browser bridge") and inDetail).assertIsDisplayed()
+        onNode(hasText("QR scanner") and inDetail).assertDoesNotExist()
+    }
+
+    @Test fun compactLargeTextDeepLinkOpensCapturePageAndReturnsToSearchableOverview() = withUi(width = 390, fontScale = 1.5f) { app, _, width ->
+        runOnIdle { app.openSettingsPage("SCREENSHOT_PROTECTION") }
+        await(isToggleable() and inDetail)
+        onNodeWithTag("desktop_master_list").assertDoesNotExist()
+        onNode(isToggleable() and inDetail).assertIsDisplayed().assertIsOn()
+        capture("capture-compact-large")
+        onNode(hasContentDescription("Back") and inDetail).performClick()
+        onNode(hasSetTextAction() and inList).performTextInput("screenshot")
+        openOverview("Screenshot Protection")
+        runOnIdle { width.value = 1180 }
+        onNode(isToggleable() and inDetail).assertIsOn()
+        onNode(hasSetTextAction() and inList).assertTextContains("screenshot")
+    }
+
+    @Test fun overviewAnalysisActionStillOpensAndReturnsToTheSelectedSecurityPage() = withUi { _, _, _ ->
+        openOverview("Master Password & Locking")
+        onNode(hasContentDescription("Security Analysis") and inList).performClick()
+        onNodeWithTag("security_analysis_back").assertIsDisplayed().performClick()
+        onNode(hasText("Reset Master Password") and hasClickAction() and inDetail).assertIsDisplayed()
+        onNode(hasText("Screenshot Protection") and inDetail).assertDoesNotExist()
+    }
+
+    @Test fun quickSetupRetainsCaptureProtectionAndAnAutofillRoute() = withUi(mobileWizard = true) { app, _, _ ->
+        runOnIdle { app.openQuickSetup() }
+        onNodeWithTag("setup-autofill").performScrollTo().assertIsDisplayed()
+        val customize = runBlocking { getString(Res.string.kmp_ui_customize) }
+        onNodeWithText(customize).performClick()
+        repeat(3) { onNodeWithText("Next").performClick() }
+        onNodeWithText("Step 5 of 7").assertIsDisplayed()
+        val capture = onNode(hasText("Screenshot Protection") and isToggleable())
+        capture.performScrollTo().assertIsDisplayed().assertIsOn()
+        capture.performClick().assertIsOff()
+        assertFalse(app.screenshotProtectionEnabled)
+        onNodeWithText("Security questions").assertExists()
+        onNodeWithText("QR scanner").assertExists()
+        onNodeWithText("SSH key generation").assertExists()
+        onNodeWithText("Installed apps").assertExists()
+        onNodeWithText("Global fill").performScrollTo().assertIsDisplayed()
+        onNodeWithText("Browser bridge").performScrollTo().assertIsDisplayed()
+    }
+
+    private fun ComposeUiTest.openOverview(title: String) {
+        onNode(hasText(title) and hasClickAction() and inList).performScrollTo().performClick()
+    }
+
+    private fun withUi(width: Int = 1180, fontScale: Float = 1f, mobileWizard: Boolean = false,
+        block: ComposeUiTest.(VaultAppState, MemoryVaultStorage, MutableState<Int>) -> Unit) {
+        val locale = java.util.Locale.getDefault()
+        val storage = MemoryVaultStorage()
+        val service = SecureVaultService(storage, JvmVaultCrypto(10_000))
+        runBlocking {
+            service.create(MASTER)
+            service.saveUiPreferences(VaultUiPreferences(defaultsVersion = 4, language = "en", quickSetupCompleted = true,
+                reduceAnimations = true, screenshotProtectionEnabled = true))
+            service.lock()
+        }
+        try {
+            runDesktopComposeUiTest(width = 1180, height = 820) {
+                var app: VaultAppState? = null
+                val size = mutableStateOf(width)
+                setContent {
+                    CompositionLocalProvider(LocalDensity provides Density(LocalDensity.current.density, fontScale)) {
+                        Box(Modifier.width(size.value.dp).fillMaxHeight()) {
+                            if (mobileWizard) {
+                                val scope = rememberCoroutineScope()
+                                val state = remember { VaultAppState(service, scope, System::currentTimeMillis) }
+                                SideEffect { app = state }
+                                LaunchedEffect(state) { state.initialize() }
+                                MonicaResourceProvider(state.language) { MaterialTheme {
+                                    if (state.isUnlocked) QuickSetupMigrationScreen(state)
+                                } }
+                            } else App(service, UnavailableExchangeFileGateway, UnavailableRemoteTransportFactory, System::currentTimeMillis,
+                                desktopWorkspaceEnabled = true, onStateReady = { app = it })
+                        }
+                    }
+                }
+                waitUntil(timeoutMillis = 20_000) { app?.isInitialized == true }
+                runOnIdle { app!!.unlock(MASTER) }
+                waitUntil(timeoutMillis = 20_000) { app?.isUnlocked == true }
+                if (!mobileWizard) {
+                    runOnIdle { app!!.selectDestination(VaultDestination.SETTINGS) }
+                    await(hasSetTextAction() and inList)
+                }
+                block(app!!, storage, size)
+            }
+        } finally { service.close(); java.util.Locale.setDefault(locale) }
+    }
+
+    private fun ComposeUiTest.await(matcher: SemanticsMatcher) = waitUntil(timeoutMillis = 15_000) {
+        onAllNodes(matcher).fetchSemanticsNodes().isNotEmpty()
+    }
+    private fun ComposeUiTest.capture(name: String) {
+        val directory = System.getProperty("monica.kmp.uiEvidenceDir")?.let { File(it).apply { mkdirs() } } ?: return
+        val bitmap = onNodeWithTag("workspace-status-host").captureToImage()
+        val pixels = IntArray(bitmap.width * bitmap.height); bitmap.readPixels(pixels)
+        val image = java.awt.image.BufferedImage(bitmap.width, bitmap.height, java.awt.image.BufferedImage.TYPE_INT_ARGB)
+        image.setRGB(0, 0, bitmap.width, bitmap.height, pixels, 0, bitmap.width)
+        check(javax.imageio.ImageIO.write(image, "png", File(directory, "settings-$name.png")))
+    }
+    companion object { const val MASTER = "Synthetic-Settings-Ownership!" }
+}

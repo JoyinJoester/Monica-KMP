@@ -193,9 +193,7 @@ fun SettingsScreen(
                             else -> selectedPage
                         },
                         onSelect = { page ->
-                            if (page == SettingsPage.SCREENSHOT_PROTECTION) {
-                                navigateToSettingsPage(SettingsPage.SECURITY)
-                            } else if (page == SettingsPage.QUICK_SETUP) {
+                            if (page == SettingsPage.QUICK_SETUP) {
                                 state.openQuickSetup()
                             } else if (page == SettingsPage.LANGUAGE && !wideLayout) {
                                 showLanguageDialog = true
@@ -249,7 +247,7 @@ fun SettingsScreen(
 
                 if (page == SettingsPage.AUTOFILL) PlatformAutofillSettings(state.browserBridgeCapability.available)
                 if (page == SettingsPage.PERMISSIONS) {
-                    SettingsCapabilitiesContent(state, onSecurity = { navigateToSettingsPage(SettingsPage.SECURITY) })
+                    SettingsCapabilitiesContent(state)
                 }
                 if (page == SettingsPage.PASSKEY) {
                     SettingsPasskeyContent(state)
@@ -314,22 +312,15 @@ fun SettingsScreen(
                 }
 
                 if (page == SettingsPage.CLI_CENTER && isDesktopUi) DesktopGatewaySettings()
+                if (page == SettingsPage.SCREENSHOT_PROTECTION) {
+                    SettingsScreenshotProtectionContent(state)
+                }
                 if (page == SettingsPage.SECURITY) {
                   SettingsControlGroup({
-                      SettingsDetailItem(icon = MonicaIcons.Field.security, title = stringResource(Res.string.security_analysis),
-                      subtitle = stringResource(Res.string.kmp_security_summary_description), onClick = { showSecurityDetails = true })}, {
                       SettingsDetailItem(icon = MonicaIcons.Field.key, title = stringResource(Res.string.reset_master_password),
                       subtitle = stringResource(Res.string.reset_password_description), onClick = { showChangePassword = true })}, {
                       SettingsDetailItem(icon = MonicaIcons.Field.security, title = stringResource(Res.string.security_questions),
                       subtitle = stringResource(if (state.recoveryQuestions != null) Res.string.qs_security_questions_set else Res.string.security_questions_description), onClick = { showRecoveryQuestions = true })}, {
-                      SettingsDetailItem(
-                      icon = MonicaIcons.Field.security,
-                      title = stringResource(Res.string.screenshot_protection),
-                      subtitle = stringResource(if (state.screenshotProtectionEnabled) Res.string.screenshot_protection_enabled else Res.string.screenshot_protection_disabled),
-                      onClick = { state.updateScreenshotProtectionEnabled(!state.screenshotProtectionEnabled) },
-                      checked = state.screenshotProtectionEnabled,
-                      onCheckedChange = state::updateScreenshotProtectionEnabled,
-                  )}, {
                       SettingsDetailItem(
                       icon = MonicaIcons.Field.biometric,
                       title = stringResource(if (state.usesWindowsHello) Res.string.windows_hello_title else Res.string.settings_biometric_title),

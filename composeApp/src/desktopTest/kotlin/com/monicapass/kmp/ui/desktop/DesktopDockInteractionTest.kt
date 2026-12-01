@@ -86,7 +86,6 @@ class DesktopDockInteractionTest {
             waitForIdle()
             assertTrue(state.settingsDetailVisible, "The actual shell must keep the selected settings page: $page")
             val detailLabel = runBlocking { getString(when (page) {
-                SettingsPage.SCREENSHOT_PROTECTION -> SettingsPage.SECURITY.label
                 SettingsPage.NAVIGATION -> Res.string.bottom_nav_settings
                 else -> page.label
             }) }

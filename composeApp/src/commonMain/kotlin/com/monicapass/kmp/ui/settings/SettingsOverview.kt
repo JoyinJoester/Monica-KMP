@@ -171,9 +171,10 @@ internal fun settingsPageDescription(page: SettingsPage, state: VaultAppState): 
     SettingsPage.INTERFACE_SCALE -> "${state.interfaceScalePercent}%"
     SettingsPage.QUICK_SETUP -> stringResource(quickSetupDescription)
     SettingsPage.CATEGORIES -> stringResource(Res.string.local_settings_categories_count, state.categoryRecords.size)
-    SettingsPage.PERMISSIONS -> stringResource(Res.string.local_settings_capabilities_summary)
+    SettingsPage.PERMISSIONS -> listOf(stringResource(Res.string.local_settings_qr_scanner), stringResource(Res.string.local_settings_ssh_generation),
+        stringResource(Res.string.local_settings_app_discovery)).joinToString(" · ")
     SettingsPage.PASSKEY -> stringResource(Res.string.local_settings_passkey_metadata_count, state.passkeys.size)
-    SettingsPage.SECURITY -> stringResource(Res.string.local_settings_security_summary)
+    SettingsPage.SECURITY -> stringResource(Res.string.master_password_and_locking_description)
     SettingsPage.AUTOFILL -> if (state.browserBridgeCapability.available) stringResource(Res.string.local_settings_bridge_available) else stringResource(Res.string.local_settings_autofill_summary)
     SettingsPage.CLI_CENTER -> stringResource(Res.string.cli_center_desc)
     SettingsPage.DATA -> stringResource(Res.string.sync_backup_description)
@@ -182,7 +183,9 @@ internal fun settingsPageDescription(page: SettingsPage, state: VaultAppState): 
 }
 internal fun settingsPageSearchKeywords(page: SettingsPage): String = when (page) {
     SettingsPage.PAGE_CUSTOMIZATION -> "密码列表 快捷筛选 分类入口 密码卡片 堆叠 分组 网站匹配 验证器卡片 进度条 预设字段 自定义字段 图标"
-    SettingsPage.SECURITY -> "auto lock clipboard biometric screenshot 自动锁定 剪贴板 生物识别 截图保护"
+    SettingsPage.SECURITY -> "auto lock clipboard biometric Windows Hello recovery master password 自动锁定 剪贴板 生物识别 指纹 密保 主密码"
+    SettingsPage.SCREENSHOT_PROTECTION -> "screenshot screen capture 截图 截屏 录屏 屏幕保护"
+    SettingsPage.PERMISSIONS -> "QR scanner SSH app discovery 二维码 扫描 SSH 应用发现 设备能力"
     SettingsPage.CLI_CENTER -> "CLI MCP proxy token model API GitHub GitLab OpenAI Anthropic 令牌 代理 客户端 授权 模型"
     SettingsPage.DATA -> "database connections sync import export backup restore KeePass KDBX MDBX Bitwarden Vaultwarden WebDAV Monica Android JSON CSV 数据库 连接 同步 文件夹 导入 导出 备份 恢复"
     SettingsPage.NAVIGATION -> "底部导航 排序 显示页面"

@@ -11,26 +11,7 @@ import monica_kmp.composeapp.generated.resources.*
 import org.jetbrains.compose.resources.stringResource
 
 @Composable
-internal fun SettingsCapabilitiesContent(state: VaultAppState, onSecurity: () -> Unit) {
-    Text(stringResource(Res.string.local_settings_capabilities_summary), style = MaterialTheme.typography.bodyMedium)
-    CapabilitySettingsRow(
-        title = stringResource(if (state.usesWindowsHello) Res.string.windows_hello_title else Res.string.biometric_title),
-        detail = stringResource(when {
-            !state.biometricAvailable -> Res.string.biometric_not_available
-            state.biometricEnabled -> Res.string.local_settings_biometric_enabled
-            else -> Res.string.local_settings_biometric_available
-        }),
-        available = state.biometricAvailable,
-        actionLabel = stringResource(Res.string.security),
-        onAction = onSecurity,
-    )
-    CapabilitySettingsRow(
-        title = stringResource(Res.string.screenshot_protection),
-        detail = stringResource(if (state.screenshotProtectionEnabled) Res.string.local_settings_capture_protected else Res.string.local_settings_capture_allowed),
-        available = state.screenshotProtectionEnabled,
-        actionLabel = stringResource(Res.string.security),
-        onAction = onSecurity,
-    )
+internal fun SettingsCapabilitiesContent(state: VaultAppState) {
     CapabilitySettingsRow(
         title = stringResource(Res.string.local_settings_qr_scanner),
         detail = stringResource(if (state.qrScanAvailable) Res.string.local_settings_qr_available else Res.string.local_settings_capability_unavailable),
@@ -50,7 +31,6 @@ internal fun SettingsCapabilitiesContent(state: VaultAppState, onSecurity: () ->
         detail = stringResource(if (state.appDiscoveryAvailable) Res.string.local_settings_app_discovery_available else Res.string.local_settings_capability_unavailable),
         available = state.appDiscoveryAvailable,
     )
-    PlatformAutofillSettings(state.browserBridgeCapability.available)
 }
 
 @Composable
