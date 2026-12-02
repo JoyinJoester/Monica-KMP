@@ -1,8 +1,8 @@
 <resources>
-    <string name="gateway_summary">Crea en la terminal una autorización con nombre para repositorios concretos y revisa la configuración para el cliente de IA. Desbloquea el intermediario por separado. La IA no puede leer las contraseñas guardadas.</string>
-    <string name="gateway_unavailable">Usa la edición de escritorio empaquetada para abrir la consola incluida.</string>
-    <string name="gateway_terminal">Abrir terminal</string>
-    <string name="gateway_grant">Nombre de la autorización</string>
-    <string name="gateway_preview">Ver configuración MCP</string>
-    <string name="gateway_error">Comprueba la terminal y la autorización. Se necesita una autorización vigente para incidencias de repositorios concretos; la escritura requiere confirmación humana.</string>
+    <string name="gateway_unavailable">El acceso de clientes requiere la edición de escritorio.</string>
+    <string name="access_session_help">El acceso termina al bloquear o cerrar Monica.</string>
+    <string name="cli_center_title">Acceso de clientes</string>
+    <string name="px_read_title">Permisos de acceso a las cuentas</string>
+    <string name="px_start_issue">Inicia una sesión de diez minutos para este permiso del repositorio.</string>
+    <string name="desktop_access_retry">Vuelve a abrir la bóveda e intenta autorizar de nuevo.</string>
 </resources>

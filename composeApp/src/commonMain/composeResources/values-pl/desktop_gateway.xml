@@ -1,8 +1,8 @@
 <resources>
-    <string name="gateway_summary">W terminalu utwórz nazwane uprawnienie do wybranych repozytoriów, a następnie sprawdź konfigurację klienta AI. Osobno odblokuj pośrednika. AI nie może odczytywać zapisanych haseł.</string>
-    <string name="gateway_unavailable">Aby użyć dołączonej konsoli, zainstaluj pakiet wersji komputerowej.</string>
-    <string name="gateway_terminal">Otwórz terminal</string>
-    <string name="gateway_grant">Nazwa uprawnienia</string>
-    <string name="gateway_preview">Podgląd konfiguracji MCP</string>
-    <string name="gateway_error">Sprawdź terminal i uprawnienie. Wymagane jest ważne uprawnienie do zgłoszeń w wybranych repozytoriach; zapis wymaga zgody użytkownika.</string>
+    <string name="gateway_unavailable">Dostęp klientów wymaga wydania na komputer.</string>
+    <string name="access_session_help">Zablokowanie lub zamknięcie aplikacji Monica kończy dostęp klientów.</string>
+    <string name="cli_center_title">Dostęp klientów</string>
+    <string name="px_read_title">Dostęp do danych logowania</string>
+    <string name="px_start_issue">Uruchom dziesięciominutową sesję dla tego uprawnienia do repozytorium.</string>
+    <string name="desktop_access_retry">Otwórz sejf ponownie i spróbuj jeszcze raz udzielić dostępu.</string>
 </resources>

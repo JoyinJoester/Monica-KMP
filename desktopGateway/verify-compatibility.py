@@ -1,4 +1,4 @@
-"""Run the same v1 grant fixture with old CLI/new desktop and new CLI/old desktop."""
+"""Run the same v1 grant fixture across two packaged desktop versions."""
 import argparse
 import os
 from pathlib import Path
@@ -7,7 +7,8 @@ import subprocess
 def verify(tests, previous, current, work, java):
     work.mkdir()
     def binary(app):
-        return str(app/'resources/credential-gateway'/('monica-pass.exe' if os.name=='nt' else 'monica-pass'))
+        directory, name = ("client-access", "monica-desktop-access") if (app / "resources/client-access").is_dir() else ("credential-gateway", "monica-pass")
+        return str(app / "resources" / directory / (name + (".exe" if os.name == "nt" else "")))
     for name, cli, server in [('new-server', previous, current), ('previous-server', current, previous)]:
         profile=work/(name+'-profile')
         profile.mkdir()

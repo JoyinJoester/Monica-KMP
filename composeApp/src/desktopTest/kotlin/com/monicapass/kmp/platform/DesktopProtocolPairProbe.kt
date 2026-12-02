@@ -45,7 +45,7 @@ fun main(args: Array<String>) {
             Files.createFile(descriptor.toPath(),PosixFilePermissions.asFileAttribute(PosixFilePermissions.fromString("rw-------")))
             descriptor.writeBytes(future)
         }
-        expectFailure("desktop_protocol_mismatch","use_bundled_cli")
+        expectFailure("desktop_protocol_mismatch","use_desktop_client")
     }
     println("Real v1 pair verified: "+version+"; grant discovery and read-only search")
 }

@@ -14,8 +14,7 @@ import javax.swing.JPanel
 import kotlin.test.*
 
 internal fun packagedProxyForTest(): File {
-    val path = System.getenv("MONICA_DESKTOP_TEST_CLI")
-    org.junit.Assume.assumeTrue("Set MONICA_DESKTOP_TEST_CLI to the bundled CLI", path != null)
+    val path = System.getenv("MONICA_DESKTOP_TEST_ACCESS")
     return File(requireNotNull(path)).also { check(it.isAbsolute && it.canExecute()) }
 }
 
@@ -112,7 +111,9 @@ class DesktopProxyManagerTest {
             assertTrue(text == dest.readText())
             center.start(t,ProxyStore.MODELS,"assistant",password)
             assertTrue(center.status(t,ProxyStore.MODELS).running)
+            assertEquals("assistant",center.servingGrant(ProxyStore.MODELS))
             center.revoke(t,ProxyStore.MODELS,"assistant")
+            withTimeout(8000) { while (center.anyRunning()) delay(50) }
             assertFails { center.export(t,"assistant",dir.resolve("revoked.json")) }
             assertFalse(dir.resolve("revoked.json").exists())
             center.stop(t,ProxyStore.MODELS)

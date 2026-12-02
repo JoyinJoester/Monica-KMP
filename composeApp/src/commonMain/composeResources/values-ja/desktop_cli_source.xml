@@ -1,6 +1,6 @@
 <resources>
     <string name="desktop_source_help">開いている保管庫を選びます。読み取り権限では 10 分間ログイン項目のタイトルを検索でき、管理権限では項目を開いたり名前を変更したりすることもできます。保管庫を切り替えたら再度許可してください。KeePass や Bitwarden を使うには、先に開いてから直接設定に移動してください。</string>
     <string name="desktop_source_read">AI にタイトル検索を許可</string>
-    <string name="desktop_source_manage">CLI に管理を許可</string>
+    <string name="desktop_source_manage">開く操作と名前の変更を許可</string>
     <string name="desktop_source_revoke">アクセスを取り消す</string>
 </resources>

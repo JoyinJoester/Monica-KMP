@@ -1,8 +1,8 @@
 <resources>
-    <string name="gateway_summary">Buat izin bernama untuk repositori tertentu di terminal, lalu tinjau konfigurasi klien AI. Buka kunci perantara secara terpisah. AI tidak dapat membaca kata sandi yang disimpan.</string>
-    <string name="gateway_unavailable">Gunakan edisi desktop terpaket untuk membuka konsol bawaan.</string>
-    <string name="gateway_terminal">Buka terminal</string>
-    <string name="gateway_grant">Nama izin</string>
-    <string name="gateway_preview">Pratinjau konfigurasi MCP</string>
-    <string name="gateway_error">Periksa terminal dan izin. Gunakan izin isu yang masih berlaku untuk repositori tertentu; penulisan memerlukan persetujuan manusia.</string>
+    <string name="gateway_unavailable">Akses klien memerlukan edisi desktop.</string>
+    <string name="access_session_help">Mengunci atau menutup Monica menghentikan akses klien.</string>
+    <string name="cli_center_title">Akses klien</string>
+    <string name="px_read_title">Izin entri login</string>
+    <string name="px_start_issue">Mulai sesi sepuluh menit untuk izin repositori ini.</string>
+    <string name="desktop_access_retry">Buka kembali brankas dan coba izinkan akses lagi.</string>
 </resources>

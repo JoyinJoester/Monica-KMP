@@ -1,8 +1,8 @@
 <resources>
-    <string name="gateway_summary">No terminal, crie uma autorização com nome para repositórios específicos e confira a configuração do cliente de IA. Desbloqueie o intermediário separadamente. A IA não pode ler as senhas salvas.</string>
-    <string name="gateway_unavailable">Use a edição para computador distribuída para abrir o console incluído.</string>
-    <string name="gateway_terminal">Abrir terminal</string>
-    <string name="gateway_grant">Nome da autorização</string>
-    <string name="gateway_preview">Visualizar configuração MCP</string>
-    <string name="gateway_error">Confira o terminal e a autorização. É necessária uma autorização válida para issues nos repositórios indicados; a gravação exige confirmação humana.</string>
+    <string name="gateway_unavailable">O acesso de clientes requer a versão para computador.</string>
+    <string name="access_session_help">Bloquear ou fechar o Monica encerra o acesso dos clientes.</string>
+    <string name="cli_center_title">Acesso de clientes</string>
+    <string name="px_read_title">Permissões de acesso às credenciais</string>
+    <string name="px_start_issue">Inicie uma sessão de dez minutos para esta autorização do repositório.</string>
+    <string name="desktop_access_retry">Abra o cofre de novo e tente autorizar novamente.</string>
 </resources>

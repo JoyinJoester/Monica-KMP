@@ -1,5 +1,4 @@
 <resources>
-    <string name="cli_center_title">CLI 与令牌代理</string>
     <string name="cli_center_desc">管理客户端访问，在这里签发和撤销限时授权。</string>
     <string name="px_vault">密码库访问</string>
     <string name="px_issues">仓库工具</string>
@@ -34,12 +33,10 @@
     <string name="px_bound">已绑定的连接</string>
     <string name="px_model_limits">允许列出模型和调用该连接：60 分钟，最多 100 次。</string>
     <string name="px_issue_limits">仅允许列出和读取此仓库的 Issue，有效期 60 分钟。</string>
-    <string name="px_start_issue">启动 10 分钟会话，供此代理库中有效的仓库授权使用。锁定 Monica 即停止。</string>
     <string name="px_start_model">为当前模型授权启动 10 分钟会话。调用可能消耗上游额度，锁定 Monica 即停止。</string>
     <string name="px_until">到期：%1$s</string>
     <string name="px_inactive">已到期或次数已用完</string>
     <string name="px_source_title">授权来源</string>
-    <string name="px_legacy">已有终端授权</string>
     <string name="px_done">操作完成</string>
     <string name="px_copied">MCP 配置已复制</string>
     <string name="px_failed">操作未完成。请核对代理库密码、授权名称和运行状态；刷新后再重试。</string>
@@ -47,10 +44,8 @@
     <string name="px_file_note">请选择私有目录。新文件包含可撤销的本地 Key，不会覆盖现有文件。</string>
     <string name="px_new_pwd_info">首次连接：为此代理库设置至少 8 位的独立密码，之后启动代理时使用。</string>
     <string name="px_no_entries">没有找到可选条目，请确认该 MDBX 包含 API Token 或 API Key 登录项。</string>
-    <string name="px_advanced">高级：终端与已有授权</string>
     <string name="px_saved">配置已保存</string>
     <string name="px_calls">已使用 %1$d / %2$d 次</string>
-    <string name="px_read_title">CLI 和 MCP 的密码库访问</string>
     <string name="px_access_title">访问类型</string>
     <string name="px_unknown">暂时无法读取代理状态</string>
     <string name="px_checking">正在读取代理状态…</string>

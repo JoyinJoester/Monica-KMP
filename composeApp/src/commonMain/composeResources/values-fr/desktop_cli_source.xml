@@ -1,6 +1,6 @@
 <resources>
     <string name="desktop_source_help">Choisissez un coffre ouvert. Pendant 10 minutes, un accès en lecture permet de rechercher les titres des identifiants. Un accès en gestion permet aussi de les ouvrir et de les renommer. Changer de source nécessite une nouvelle autorisation. Pour KeePass ou Bitwarden, ouvrez le coffre puis accédez directement aux paramètres.</string>
     <string name="desktop_source_read">Autoriser la recherche de titres par IA</string>
-    <string name="desktop_source_manage">Autoriser la gestion par CLI</string>
+    <string name="desktop_source_manage">Autoriser l’ouverture et le renommage</string>
     <string name="desktop_source_revoke">Révoquer l’accès</string>
 </resources>

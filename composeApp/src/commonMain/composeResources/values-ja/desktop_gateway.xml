@@ -1,8 +1,8 @@
 <resources>
-    <string name="gateway_summary">端末で対象リポジトリを指定して名前付きの許可を作成し、AI クライアント用の設定を確認します。仲介サービスのロックは別途解除してください。AI が保存済みパスワードを読むことはできません。</string>
-    <string name="gateway_unavailable">同梱のコマンドラインツールは配布用デスクトップ版から利用できます。</string>
-    <string name="gateway_terminal">端末を開く</string>
-    <string name="gateway_grant">許可名</string>
-    <string name="gateway_preview">MCP 設定を確認</string>
-    <string name="gateway_error">端末と許可を確認してください。指定リポジトリの Issue に対する有効な許可が必要で、書き込みには利用者の承認が必要です。</string>
+    <string name="gateway_unavailable">クライアントアクセスにはデスクトップ配布版が必要です。</string>
+    <string name="access_session_help">Monica をロックまたは終了するとアクセスが停止します。</string>
+    <string name="cli_center_title">クライアントアクセス</string>
+    <string name="px_read_title">ログイン項目の権限</string>
+    <string name="px_start_issue">このリポジトリの許可で 10 分間のセッションを開始します。</string>
+    <string name="desktop_access_retry">保管庫を開き直して、もう一度許可してください。</string>
 </resources>

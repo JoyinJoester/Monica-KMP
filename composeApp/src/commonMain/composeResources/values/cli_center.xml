@@ -1,5 +1,4 @@
 <resources>
-    <string name="cli_center_title">CLI &amp; token proxy</string>
     <string name="cli_center_desc">Manage client access, issue scoped grants, and revoke them here.</string>
     <string name="px_vault">Vault access</string>
     <string name="px_issues">Repository tools</string>
@@ -34,12 +33,10 @@
     <string name="px_bound">Bound connections</string>
     <string name="px_model_limits">Allow model listing and inference for this connection: 60 minutes, up to 100 calls.</string>
     <string name="px_issue_limits">Allow issue listing and reading for this repository for 60 minutes.</string>
-    <string name="px_start_issue">Start a ten-minute session for all valid grants in this repository proxy vault. Locking Monica stops it.</string>
     <string name="px_start_model">Start a ten-minute session for this model grant. Requests may consume your upstream quota. Locking Monica stops it.</string>
     <string name="px_until">Expires %1$s</string>
     <string name="px_inactive">Expired or exhausted</string>
     <string name="px_source_title">Source vault</string>
-    <string name="px_legacy">Existing terminal grants</string>
     <string name="px_done">Done</string>
     <string name="px_copied">MCP configuration copied</string>
     <string name="px_failed">Could not complete this action. Check the vault password, grant name, and local proxy state; refresh before retrying.</string>
@@ -47,10 +44,8 @@
     <string name="px_file_note">Save in a private location. This new file contains the revocable local key. An existing file will not be replaced.</string>
     <string name="px_new_pwd_info">First connection: choose a new password for this proxy vault. Use at least 8 characters; you will need it to start the proxy.</string>
     <string name="px_no_entries">No eligible entry found. Check that this MDBX contains an API token or API Key login.</string>
-    <string name="px_advanced">Advanced: terminal and existing grants</string>
     <string name="px_saved">Configuration saved</string>
     <string name="px_calls">%1$d of %2$d calls used</string>
-    <string name="px_read_title">Vault access for CLI and MCP</string>
     <string name="px_access_title">Access type</string>
     <string name="px_unknown">Proxy state unavailable</string>
     <string name="px_checking">Checking proxy status…</string>

@@ -1,8 +1,8 @@
 <resources>
-    <string name="gateway_summary">Создайте в терминале именованное разрешение для конкретных репозиториев и просмотрите настройки клиента ИИ. Разблокируйте посредник отдельно. ИИ не может читать сохранённые пароли.</string>
-    <string name="gateway_unavailable">Для доступа к консоли установите готовую настольную версию.</string>
-    <string name="gateway_terminal">Открыть терминал</string>
-    <string name="gateway_grant">Имя разрешения</string>
-    <string name="gateway_preview">Просмотр настроек MCP</string>
-    <string name="gateway_error">Проверьте терминал и разрешение. Требуется действующее разрешение на задачи в указанных репозиториях; запись подтверждает пользователь.</string>
+    <string name="gateway_unavailable">Для доступа клиентов нужна настольная версия.</string>
+    <string name="access_session_help">При блокировке или закрытии Monica доступ клиентов прекращается.</string>
+    <string name="cli_center_title">Доступ клиентов</string>
+    <string name="px_read_title">Доступ к записям входа</string>
+    <string name="px_start_issue">Запустить сеанс на десять минут для этого разрешения репозитория.</string>
+    <string name="desktop_access_retry">Откройте хранилище заново и повторите авторизацию.</string>
 </resources>

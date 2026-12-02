@@ -41,10 +41,10 @@ internal actual fun DesktopGatewaySettings() {
     val binary = remember(manager) { manager?.binary ?: DesktopCredentialGateway.executable() }
     if (binary == null) { SettingsStatusCard(stringResource(Res.string.cli_center_title),stringResource(Res.string.gateway_unavailable),false); return }
     var tab by remember { mutableStateOf(CenterTab.ISSUES) }
-    var advanced by remember { mutableStateOf(false) }
     FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
         CenterTab.entries.forEach { t -> FilterChip(tab == t,{ tab = t },{ Text(stringResource(t.label)) }) }
     }
+    Text(stringResource(Res.string.access_session_help), style = MaterialTheme.typography.bodySmall)
     when (tab) {
         CenterTab.VAULT -> SettingsSectionCard(stringResource(Res.string.px_read_title),stringResource(Res.string.desktop_source_help)) {
             DesktopSourceSettings(binary)
@@ -53,9 +53,7 @@ internal actual fun DesktopGatewaySettings() {
             ProxyDashboard(manager,if (tab == CenterTab.MODELS) ProxyStore.MODELS else ProxyStore.ISSUES)
         } else Text(stringResource(Res.string.gateway_unavailable))
     }
-    HorizontalDivider()
-    TextButton(onClick = { advanced = !advanced }) { Text(stringResource(Res.string.px_advanced)) }
-    if (advanced) LegacyTerminalSettings(binary)
+
 }
 
 @OptIn(ExperimentalLayoutApi::class)
@@ -118,7 +116,13 @@ internal fun ProxyDashboard(manager: DesktopProxyManager, store: ProxyStore, cho
         Column(Modifier.fillMaxWidth().padding(18.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 Icon(MonicaIcons.Field.security, null)
-                Text(stringResource(when { status == null && error -> Res.string.px_unknown; status == null -> Res.string.px_checking; running -> Res.string.px_on; else -> Res.string.px_off }),style=MaterialTheme.typography.titleLarge)
+                val label = stringResource(when {
+                    status == null && error -> Res.string.px_unknown
+                    status == null -> Res.string.px_checking
+                    running -> Res.string.px_on
+                    else -> Res.string.px_off
+                })
+                Text(listOfNotNull(label, manager.servingGrant(store)).joinToString(" · "), style = MaterialTheme.typography.titleLarge)
             }
             Text(stringResource(if (model) Res.string.px_scope_model else Res.string.px_scope_issue))
             FlowRow(horizontalArrangement=Arrangement.spacedBy(8.dp)) {
@@ -138,7 +142,7 @@ internal fun ProxyDashboard(manager: DesktopProxyManager, store: ProxyStore, cho
                         Text(stringResource(Res.string.px_change_file))
                     }
                 }
-                TextButton({ runAction(null) {} },enabled=!busy) { Text(stringResource(Res.string.providers_reload)) }
+                TextButton({ runAction(null) {} },enabled=!busy) { Text(stringResource(Res.string.refresh)) }
             }
         }
     }

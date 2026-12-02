@@ -25,6 +25,8 @@ internal class DesktopProxyManager(val binary: File, private val directory: File
     private var epoch = 0L
     private var broker: Process? = null
     private var brokerStore: ProxyStore? = null
+    private var brokerGrant: String? = null
+    @Synchronized fun servingGrant(store: ProxyStore) = brokerGrant.takeIf { running(store) }
     @Synchronized fun ticket() = epoch
     @Synchronized fun running(store: ProxyStore) = brokerStore == store && broker?.isAlive == true
     @Synchronized fun anyRunning() = broker?.isAlive == true
@@ -33,6 +35,7 @@ internal class DesktopProxyManager(val binary: File, private val directory: File
         broker?.destroyForcibly()
         broker = null
         brokerStore = null
+        brokerGrant = null
     }
     @Synchronized private fun checkSession(ticket: Long) = check(epoch == ticket && unlocked())
     private fun config(store: ProxyStore) = File(File(directory, store.name.lowercase()), "config.json")
@@ -72,7 +75,10 @@ internal class DesktopProxyManager(val binary: File, private val directory: File
                 }
             }
             thread(isDaemon = true, name = "monica-proxy-response") { reader.run() }
-            p.outputStream.use { it.write(input) }
+            p.outputStream.apply {
+                if (password != null) { write(input); write(10); flush() }
+                if (!serving) close()
+            }
             val result = reader.get(45, TimeUnit.SECONDS)
             check(result["ok"] == JsonPrimitive(true))
             if (!serving) check(p.waitFor(5, TimeUnit.SECONDS) && p.exitValue() == 0)
@@ -118,15 +124,13 @@ internal class DesktopProxyManager(val binary: File, private val directory: File
     suspend fun addIssues(ticket: Long, client: String, provider: String, repo: String, password: String, token: String) = operation(ticket) {
         require(provider in setOf("github","gitlab") && validRepo(repo, provider) && token.isNotBlank() && password.isNotBlank())
         check(!running(ProxyStore.ISSUES))
-        execute(ticket, ProxyStore.ISSUES, listOf("add",name(client),"--provider",provider,"--repo",repo,"--ttl-minutes","60"),password,token); Unit
+        execute(ticket, ProxyStore.ISSUES, listOf("add",name(client),"--provider",provider,"--repo",repo),password,token); Unit
     }
     suspend fun issue(ticket: Long, store: ProxyStore, client: String, connection: String, repo: String, password: String) = operation(ticket) {
         check(!running(store))
         val model = store == ProxyStore.MODELS
         if (!model) require(validRepo(repo,"gitlab"))
-        execute(ticket, store, listOf("grant",name(client),"--connection",name(connection),"--repo",if (model) "*" else repo,
-            "--operation",if (model) "model-list" else "list-issues","--operation",if (model) "model-invoke" else "get-issue",
-            "--ttl-minutes","60","--max-calls","100"),password); Unit
+        execute(ticket, store, listOf("grant",name(client),"--connection",name(connection),"--repo",if (model) "*" else repo),password); Unit
     }
     suspend fun modelEntries(ticket: Long, file: File?, password: String) = operation(ticket) {
         check(!running(ProxyStore.MODELS))
@@ -152,15 +156,19 @@ internal class DesktopProxyManager(val binary: File, private val directory: File
         name(grant)
         // Both stores use the default loopback port. Never silently evict the other KMP proxy.
         check(!anyRunning() && !activeGrant(ticket, store, grant).running)
-        val args = listOf("serve","--session-minutes","10") + if (store == ProxyStore.MODELS) listOf("--proxy-grant",grant) else emptyList()
-        execute(ticket, store, args, password, serving = true); Unit
+        val args = listOf("serve","--grant",grant)
+        execute(ticket, store, args, password, serving = true)
+        synchronized(this) { checkSession(ticket); brokerGrant = grant }
+        Unit
     }
     suspend fun stop(ticket: Long, store: ProxyStore) = operation(ticket) {
         if (running(store)) execute(ticket,store,listOf("lock"))
         Unit
     }
     suspend fun revoke(ticket: Long, store: ProxyStore, grant: String) = operation(ticket) {
-        execute(ticket,store,listOf("revoke",name(grant))); Unit
+        execute(ticket,store,listOf("revoke",name(grant)))
+        if (servingGrant(store) == grant) execute(ticket,store,listOf("lock"))
+        Unit
     }
     suspend fun preview(ticket: Long, grant: String) = operation(ticket) {
         val result = execute(ticket,ProxyStore.ISSUES,listOf("mcp-config",name(grant),"--preview-repository"))

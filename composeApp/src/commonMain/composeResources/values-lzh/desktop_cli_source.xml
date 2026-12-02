@@ -1,6 +1,6 @@
 <resources>
     <string name="desktop_source_help">擇已啟之庫。唯讀之權，十分鐘內可索登入項之題；授管理之權，亦可啟項、更名。易庫須更授權。用 KeePass 或 Bitwarden，先啟其庫，徑入設定。</string>
     <string name="desktop_source_read">許 AI 索題</string>
-    <string name="desktop_source_manage">許 CLI 管理</string>
+    <string name="desktop_source_manage">許開啟易名</string>
     <string name="desktop_source_revoke">撤其權</string>
 </resources>

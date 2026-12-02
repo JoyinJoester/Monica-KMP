@@ -1,6 +1,6 @@
 <resources>
     <string name="desktop_source_help">اختر خزنة مفتوحة. لمدة 10 دقائق يمكن للعميل المخصص للقراءة البحث في عناوين تسجيل الدخول، ويمكن لعميل الإدارة أيضًا فتح السجلات وإعادة تسميتها. يتطلب تغيير المصدر إذنًا جديدًا. لاستخدام KeePass أو Bitwarden، افتحه أولًا ثم انتقل مباشرة إلى الإعدادات.</string>
     <string name="desktop_source_read">السماح للذكاء الاصطناعي بالبحث في العناوين</string>
-    <string name="desktop_source_manage">السماح بالإدارة عبر CLI</string>
+    <string name="desktop_source_manage">السماح بالفتح وإعادة التسمية</string>
     <string name="desktop_source_revoke">إلغاء الوصول</string>
 </resources>

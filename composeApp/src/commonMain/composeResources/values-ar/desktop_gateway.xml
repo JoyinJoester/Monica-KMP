@@ -1,8 +1,8 @@
 <resources>
-    <string name="gateway_summary">أنشئ تفويضًا باسم لمستودعات محددة في الطرفية، ثم عاين إعدادات عميل الذكاء الاصطناعي. افتح الوسيط بشكل مستقل. لا يستطيع العميل قراءة كلمات المرور المحفوظة.</string>
-    <string name="gateway_unavailable">استخدم إصدار سطح المكتب المعبأ لتشغيل أداة سطر الأوامر المرفقة.</string>
-    <string name="gateway_terminal">فتح الطرفية</string>
-    <string name="gateway_grant">اسم التفويض</string>
-    <string name="gateway_preview">معاينة إعدادات MCP</string>
-    <string name="gateway_error">تحقق من الطرفية والتفويض. يلزم تفويض سارٍ للمشكلات في مستودعات محددة، وتتطلب الكتابة موافقة بشرية.</string>
+    <string name="gateway_unavailable">يتطلب وصول التطبيقات إصدار سطح المكتب.</string>
+    <string name="access_session_help">يتوقف وصول التطبيقات عند قفل Monica أو إغلاقه.</string>
+    <string name="cli_center_title">وصول التطبيقات العميلة</string>
+    <string name="px_read_title">أذونات سجلات الدخول</string>
+    <string name="px_start_issue">ابدأ جلسة مدتها عشر دقائق لهذا الإذن الخاص بالمستودع.</string>
+    <string name="desktop_access_retry">أعد فتح الخزنة ثم أعد محاولة التفويض.</string>
 </resources>

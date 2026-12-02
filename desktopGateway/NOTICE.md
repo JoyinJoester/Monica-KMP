@@ -1,0 +1,3 @@
+Monica Desktop Access is distributed under GPL-3.0-only. Its credential handling, MDBX policy checks, client protocol and model proxy are adapted from [Monica CLI revision 341c4c0](https://github.com/Monica-Pass/Monica-cli/tree/341c4c008807885a86e0a1b7bcce232b9c439026). The source and dependency lock for this component are maintained here.
+
+The desktop application owns the control protocol, selected client session and process lifetime. Only repository issue reads, the scoped model proxy and desktop vault transports are exposed. The local MDBX crates are shared with the desktop vault provider. Build this program with Cargo from this directory. See LICENSE and THIRD_PARTY_NOTICES.md for the accompanying license texts.

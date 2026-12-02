@@ -1,6 +1,6 @@
 <resources>
-    <string name="desktop_source_help">選擇已開啟的資料庫。授權有效期為 10 分鐘：AI 唯讀授權可搜尋登入項目標題，CLI 管理授權亦可開啟及重新命名項目。切換來源後須重新授權。使用 KeePass 或 Bitwarden 前，請先在 Monica 開啟它，再直接前往設定。</string>
+    <string name="desktop_source_help">選擇已開啟的資料庫。授權有效期為 10 分鐘：AI 唯讀授權可搜尋登入項目標題，管理授權亦可開啟及重新命名項目。切換來源後須重新授權。使用 KeePass 或 Bitwarden 前，請先在 Monica 開啟它，再直接前往設定。</string>
     <string name="desktop_source_read">允許 AI 搜尋標題</string>
-    <string name="desktop_source_manage">允許 CLI 管理</string>
+    <string name="desktop_source_manage">允許開啟及重新命名</string>
     <string name="desktop_source_revoke">撤銷授權</string>
 </resources>

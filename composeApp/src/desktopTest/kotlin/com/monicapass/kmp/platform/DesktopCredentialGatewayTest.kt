@@ -8,7 +8,7 @@ import kotlin.test.*
 class DesktopCredentialGatewayTest {
     @Test fun previewCopiesOnlyTheBoundPublicEntry() {
         val dir = Files.createTempDirectory("gateway configuration ").toFile()
-        val binary = File(dir, "Monica CLI.exe")
+        val binary = File(dir, "monica-desktop-access.exe")
         val client = File(dir, "reader.client.json")
         val server = buildJsonObject {
             put("command", binary.absolutePath)

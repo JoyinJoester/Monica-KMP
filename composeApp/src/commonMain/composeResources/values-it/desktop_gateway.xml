@@ -1,8 +1,8 @@
 <resources>
-    <string name="gateway_summary">Crea nel terminale un’autorizzazione con nome per repository specifici e visualizza la configurazione del client IA. Sblocca il broker separatamente. L’IA non può leggere le password salvate.</string>
-    <string name="gateway_unavailable">Usa la versione desktop distribuita per aprire la console inclusa.</string>
-    <string name="gateway_terminal">Apri terminale</string>
-    <string name="gateway_grant">Nome autorizzazione</string>
-    <string name="gateway_preview">Anteprima configurazione MCP</string>
-    <string name="gateway_error">Controlla terminale e autorizzazione. Serve un’autorizzazione valida per le segnalazioni dei repository indicati; la scrittura richiede conferma umana.</string>
+    <string name="gateway_unavailable">Per accedere dai client serve la versione desktop.</string>
+    <string name="access_session_help">Bloccare o chiudere Monica interrompe l’accesso dei client.</string>
+    <string name="cli_center_title">Accesso dei client</string>
+    <string name="px_read_title">Permessi per le credenziali</string>
+    <string name="px_start_issue">Avvia una sessione di dieci minuti per questa autorizzazione al repository.</string>
+    <string name="desktop_access_retry">Riapri la cassaforte e riprova ad autorizzare.</string>
 </resources>

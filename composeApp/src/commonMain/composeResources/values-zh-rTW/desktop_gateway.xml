@@ -1,8 +1,8 @@
 <resources>
-    <string name="gateway_summary">先在終端機為指定儲存庫建立具名授權，再為 AI 用戶端預覽設定。使用時須另外解鎖代理程式，AI 無法讀取保險庫中的密碼。</string>
-    <string name="gateway_unavailable">請使用已封裝的桌面版，以開啟隨附的命令列工具。</string>
-    <string name="gateway_terminal">開啟終端機</string>
-    <string name="gateway_grant">授權名稱</string>
-    <string name="gateway_preview">預覽 MCP 設定</string>
-    <string name="gateway_error">請檢查終端機及授權。僅支援指定儲存庫且未過期的議題授權，寫入須由使用者確認。</string>
+    <string name="gateway_unavailable">請使用桌面發行版以啟用用戶端存取。</string>
+    <string name="access_session_help">鎖定或結束 Monica 後，用戶端存取即停止。</string>
+    <string name="cli_center_title">用戶端存取</string>
+    <string name="px_read_title">登入項目授權</string>
+    <string name="px_start_issue">為此儲存庫授權啟動 10 分鐘的工作階段。</string>
+    <string name="desktop_access_retry">請重新開啟保險庫後再授權。</string>
 </resources>

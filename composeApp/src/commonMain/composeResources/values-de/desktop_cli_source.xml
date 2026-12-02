@@ -1,6 +1,6 @@
 <resources>
     <string name="desktop_source_help">Wählen Sie einen geöffneten Tresor. Der Lesezugriff erlaubt zehn Minuten lang die Suche nach Anmeldetiteln. Mit Verwaltungszugriff lassen sich Einträge auch öffnen und umbenennen. Ein Quellenwechsel erfordert eine neue Freigabe. Öffnen Sie KeePass oder Bitwarden zuerst und wechseln Sie direkt zu den Einstellungen.</string>
     <string name="desktop_source_read">Titelsuche für KI erlauben</string>
-    <string name="desktop_source_manage">CLI-Verwaltung erlauben</string>
+    <string name="desktop_source_manage">Öffnen und Umbenennen erlauben</string>
     <string name="desktop_source_revoke">Zugriff widerrufen</string>
 </resources>

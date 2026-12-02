@@ -44,5 +44,5 @@ internal fun DesktopSourceSettings(binary: File) {
             TextButton(onClick = bridge::close) { Text(stringResource(Res.string.desktop_source_revoke)) }
         }
     }
-    if (error) Text(stringResource(Res.string.gateway_error),color=MaterialTheme.colorScheme.error)
+    if (error) Text(stringResource(Res.string.desktop_access_retry),color=MaterialTheme.colorScheme.error)
 }

@@ -1,6 +1,6 @@
 <resources>
     <string name="desktop_source_help">Chọn một kho đang mở. Trong 10 phút, quyền đọc cho phép tìm tiêu đề mục đăng nhập; quyền quản lý còn cho phép mở và đổi tên mục. Khi đổi nguồn cần cấp quyền lại. Để dùng KeePass hoặc Bitwarden, hãy mở kho rồi vào thẳng phần cài đặt.</string>
     <string name="desktop_source_read">Cho phép AI tìm tiêu đề</string>
-    <string name="desktop_source_manage">Cho phép quản lý qua CLI</string>
+    <string name="desktop_source_manage">Cho phép mở và đổi tên</string>
     <string name="desktop_source_revoke">Thu hồi quyền</string>
 </resources>
