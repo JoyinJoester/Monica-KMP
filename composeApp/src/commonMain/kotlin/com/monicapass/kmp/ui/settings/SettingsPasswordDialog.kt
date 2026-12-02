@@ -24,7 +24,6 @@ internal fun PasswordActionDialog(
 ) {
     var password by remember(action) { mutableStateOf("") }
     val title = when (action) {
-        PasswordAction.RESTORE_BACKUP -> stringResource(Res.string.local_settings_restore_title)
         PasswordAction.IMPORT_MONICA_MIGRATION -> stringResource(Res.string.local_settings_monica_import)
         PasswordAction.ENABLE_BIOMETRIC -> biometricTitle ?: stringResource(Res.string.local_settings_biometric_enable_title)
         PasswordAction.EXPORT_ANDROID_V2, PasswordAction.EXPORT_ANDROID_V1 -> stringResource(Res.string.android_backup_export)
@@ -38,14 +37,8 @@ internal fun PasswordActionDialog(
                 onValueChange = { password = it },
                 label = {
                     Text(
-                        if (action in setOf(
-                                PasswordAction.RESTORE_BACKUP,
-
-                                PasswordAction.ENABLE_BIOMETRIC,
-                            )
-                        ) stringResource(Res.string.master_password)
-                        else if (action == PasswordAction.IMPORT_MONICA_MIGRATION || action == PasswordAction.EXPORT_ANDROID_V2 || action == PasswordAction.EXPORT_ANDROID_V1) stringResource(Res.string.local_settings_migration_password)
-                        else stringResource(Res.string.master_password),
+                        stringResource(if (action == PasswordAction.ENABLE_BIOMETRIC) Res.string.master_password
+                            else Res.string.local_settings_migration_password),
                     )
                 },
                 singleLine = true,

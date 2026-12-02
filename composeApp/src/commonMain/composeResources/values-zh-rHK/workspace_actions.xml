@@ -1,0 +1,12 @@
+<resources>
+    <string name="ux_restore_title">還原整個保險庫</string>
+    <string name="ux_restore_warning">備份內容將取代目前的 Monica 本機保險庫。備份後所作的更改會從此保險庫移除。</string>
+    <string name="ux_modified">檔案修改時間：%1$s</string>
+    <string name="ux_replace_vault">取代本機保險庫</string>
+    <string name="ux_csv_counts">將新增 %1$d 筆密碼記錄至 Monica，並將 %2$d 筆現有本機密碼移至回收筒。</string>
+    <string name="ux_edit_layout">編輯版面配置</string>
+    <string name="ux_restore_project">還原整個項目（%1$d 個帳戶）</string>
+    <string name="ux_new_location">要將新的登入資料儲存在哪個保險庫？</string>
+    <string name="ux_local_vault">Monica（本機保險庫）</string>
+    <string name="ux_open_for_create">開啟 %1$s</string>
+</resources>

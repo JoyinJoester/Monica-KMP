@@ -1,0 +1,12 @@
+<resources>
+    <string name="ux_restore_title">Restaurer tout le coffre</string>
+    <string name="ux_restore_warning">La sauvegarde remplacera le coffre local Monica. Les modifications apportées depuis la sauvegarde seront perdues dans ce coffre.</string>
+    <string name="ux_modified">Fichier modifié le %1$s</string>
+    <string name="ux_replace_vault">Remplacer le coffre local</string>
+    <string name="ux_csv_counts">Ajouter %1$d fiches de mot de passe à Monica et déplacer %2$d fiches locales existantes vers la corbeille.</string>
+    <string name="ux_edit_layout">Modifier la disposition</string>
+    <string name="ux_restore_project">Restaurer le projet (%1$d comptes)</string>
+    <string name="ux_new_location">Où enregistrer cet identifiant ?</string>
+    <string name="ux_local_vault">Monica (coffre local)</string>
+    <string name="ux_open_for_create">Ouvrir %1$s</string>
+</resources>

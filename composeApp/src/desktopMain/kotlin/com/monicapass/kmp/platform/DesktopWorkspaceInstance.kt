@@ -25,6 +25,43 @@ class DesktopWorkspaceInstance private constructor(
         }
     }
     companion object {
+        private const val SHOW_REQUEST = ".show-main-window"
+
+        /** The only message is a request to show the existing window. No launch arguments are forwarded. */
+        internal fun requestShow(directory: File, timeoutMillis: Long = 2500): Boolean = runCatching {
+            val signal = directory.canonicalFile.toPath().resolve(SHOW_REQUEST)
+            try { Files.createFile(signal) } catch (_: FileAlreadyExistsException) {
+                if (!Files.isRegularFile(signal, NOFOLLOW_LINKS)) return false
+            }
+            val deadline = System.nanoTime() + java.util.concurrent.TimeUnit.MILLISECONDS.toNanos(timeoutMillis)
+            while (Files.exists(signal, NOFOLLOW_LINKS) && System.nanoTime() < deadline) Thread.sleep(40)
+            !Files.exists(signal, NOFOLLOW_LINKS)
+        }.getOrDefault(false)
+
+        internal fun listenForShow(directory: File, show: () -> Unit): AutoCloseable {
+            val path = directory.canonicalFile.toPath()
+            val signal = path.resolve(SHOW_REQUEST)
+            val watch = path.fileSystem.newWatchService()
+            try {
+                path.register(watch, java.nio.file.StandardWatchEventKinds.ENTRY_CREATE)
+            } catch (failure: Exception) { watch.close(); throw failure }
+            fun consume() {
+                if (Files.isRegularFile(signal, NOFOLLOW_LINKS) && Files.deleteIfExists(signal)) show()
+            }
+            kotlin.concurrent.thread(isDaemon = true, name = "Monica window activation") {
+                try {
+                    consume() // A second launch may have arrived while Compose was starting.
+                    while (true) {
+                        val key = watch.take()
+                        key.pollEvents()
+                        consume()
+                        if (!key.reset()) break
+                    }
+                } catch (_: java.nio.file.ClosedWatchServiceException) { }
+            }
+            return AutoCloseable { watch.close() }
+        }
+
         private val heldIdentities = mutableSetOf<Any>()
 
         @Synchronized

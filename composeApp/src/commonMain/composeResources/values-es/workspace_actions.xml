@@ -1,0 +1,12 @@
+<resources>
+    <string name="ux_restore_title">Restaurar toda la bóveda</string>
+    <string name="ux_restore_warning">La copia de seguridad reemplazará la bóveda local de Monica. Se perderán en esta bóveda los cambios posteriores a la copia.</string>
+    <string name="ux_modified">Archivo modificado el %1$s</string>
+    <string name="ux_replace_vault">Reemplazar la bóveda local</string>
+    <string name="ux_csv_counts">Se añadirán %1$d registros de contraseña a Monica y se moverán %2$d registros locales existentes a la papelera.</string>
+    <string name="ux_edit_layout">Editar diseño</string>
+    <string name="ux_restore_project">Restaurar proyecto (%1$d cuentas)</string>
+    <string name="ux_new_location">¿Dónde quieres guardar este inicio de sesión?</string>
+    <string name="ux_local_vault">Monica (bóveda local)</string>
+    <string name="ux_open_for_create">Abrir %1$s</string>
+</resources>

@@ -4,6 +4,7 @@ data class ExchangeFile(
     val displayName: String,
     val bytes: ByteArray,
     val mimeType: String? = null,
+    val modifiedMillis: Long? = null,
 )
 
 data class ExchangeFileType(

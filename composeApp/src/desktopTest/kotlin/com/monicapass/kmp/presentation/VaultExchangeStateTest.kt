@@ -40,7 +40,10 @@ class VaultExchangeStateTest {
         state.saveEntry(state.entries.single().id, "Changed", "alice", "new-secret", "", "", "Work")
         runCurrent()
         gateway.nextOpen = ExchangeFile(backup.suggestedName, backup.bytes)
-        state.restoreEncryptedBackup("master-password")
+        state.chooseRestoreBackup()
+        runCurrent()
+        assertEquals("Changed", state.entries.single().title)
+        state.confirmFileReview(checkNotNull(state.fileReview), "master-password")
         runCurrent()
 
         assertEquals("Original", state.entries.single().title)
@@ -72,10 +75,77 @@ class VaultExchangeStateTest {
         )
         state.importPasswordCsv(PortableImportMode.MERGE)
         runCurrent()
+        assertEquals(listOf("Local"), state.entries.map { it.title })
+        state.confirmFileReview(checkNotNull(state.fileReview))
+        runCurrent()
 
         assertEquals(setOf("Local", "Imported"), state.entries.map { it.title }.toSet())
         assertFalse(state.exchangeBusy)
         assertNull(state.exchangeError)
+    }
+
+    @Test fun cancelledAndStaleBackupReviewsNeverReplaceTheCurrentVault() = runTest {
+        val gateway = MemoryExchangeFileGateway()
+        val state = unlockedState(gateway)
+        state.exportEncryptedBackup()
+        runCurrent()
+        val backup = gateway.saved.single()
+        fun review(): FileImportReview.Backup {
+            gateway.nextOpen = ExchangeFile("fixture.mkv", backup.bytes.copyOf())
+            state.chooseRestoreBackup()
+            runCurrent()
+            return state.fileReview as FileImportReview.Backup
+        }
+        val cancelled = review()
+        state.cancelFileReview()
+        assertTrue(cancelled.bytes.all { it == 0.toByte() })
+        val stale = review()
+        state.saveEntry(null, "After review", "user", "fixture", "", "", "")
+        runCurrent()
+        state.confirmFileReview(stale, "master-password")
+        runCurrent()
+        assertTrue(state.exchangeError != null)
+        assertTrue(stale.bytes.all { it == 0.toByte() })
+        assertEquals("After review", state.entries.single().title)
+        val locked = review()
+        state.lock()
+        runCurrent()
+        assertNull(state.fileReview)
+        assertTrue(locked.bytes.all { it == 0.toByte() })
+    }
+
+    @Test fun csvReplacementRejectsEmptyAndStaleReviewsAndPreservesNotes() = runTest {
+        val gateway = MemoryExchangeFileGateway()
+        val state = unlockedState(gateway)
+        state.saveEntry(null, "Existing", "alice", "secret", "", "", "Local")
+        runCurrent()
+        fun choose(csv: String) {
+            gateway.nextOpen = ExchangeFile("test.csv", csv.encodeToByteArray())
+            state.importPasswordCsv(PortableImportMode.REPLACE)
+            runCurrent()
+        }
+        choose("title,username,password")
+        assertNull(state.fileReview)
+        assertEquals("Existing", state.entries.single().title)
+        val input = "title,username,password\nNew,example,fixture"
+        choose(input)
+        val stale = checkNotNull(state.fileReview)
+        state.saveSecureItem(VaultSecureItem("note", VaultSecureItemType.NOTE, "Keep",
+            note = com.monicapass.kmp.domain.VaultNoteData("text")))
+        runCurrent()
+        state.confirmFileReview(stale)
+        runCurrent()
+        assertTrue(state.exchangeError != null)
+        assertEquals("Existing", state.entries.single().title)
+        choose(input)
+        state.cancelFileReview()
+        assertNull(state.fileReview)
+        choose(input)
+        state.confirmFileReview(checkNotNull(state.fileReview))
+        runCurrent()
+        assertEquals("Keep", state.secureItems.single().title)
+        assertEquals("Existing", state.entries.single { it.isDeleted }.title)
+        assertEquals("New", state.entries.single { !it.isDeleted }.title)
     }
 
     @Test

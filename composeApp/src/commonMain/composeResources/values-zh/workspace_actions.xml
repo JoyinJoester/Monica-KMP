@@ -1,0 +1,12 @@
+<resources>
+    <string name="ux_restore_title">恢复整个保险库</string>
+    <string name="ux_restore_warning">备份将替换当前 Monica 本地库。备份之后的更改将从当前库中移除。</string>
+    <string name="ux_modified">文件修改时间 %1$s</string>
+    <string name="ux_replace_vault">替换本地库</string>
+    <string name="ux_csv_counts">将向 Monica 新增 %1$d 条密码记录，并将 %2$d 条现有本地密码移入回收站。</string>
+    <string name="ux_edit_layout">编辑布局</string>
+    <string name="ux_restore_project">恢复整个项目（%1$d 个账号）</string>
+    <string name="ux_new_location">把新登录保存到哪个库？</string>
+    <string name="ux_local_vault">Monica（本地库）</string>
+    <string name="ux_open_for_create">打开 %1$s</string>
+</resources>

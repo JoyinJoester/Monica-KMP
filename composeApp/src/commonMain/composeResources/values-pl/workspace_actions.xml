@@ -1,0 +1,12 @@
+<resources>
+    <string name="ux_restore_title">Przywróć cały sejf</string>
+    <string name="ux_restore_warning">Kopia zapasowa zastąpi bieżący lokalny sejf Monica. Zmiany wprowadzone w tym sejfie od czasu wykonania kopii zostaną utracone.</string>
+    <string name="ux_modified">Data modyfikacji pliku: %1$s</string>
+    <string name="ux_replace_vault">Zastąp lokalny sejf</string>
+    <string name="ux_csv_counts">Liczba wpisów haseł dodawanych do Monica: %1$d. Liczba istniejących lokalnych wpisów przenoszonych do kosza: %2$d.</string>
+    <string name="ux_edit_layout">Edytuj układ</string>
+    <string name="ux_restore_project">Przywróć projekt (liczba kont: %1$d)</string>
+    <string name="ux_new_location">Gdzie zapisać te dane logowania?</string>
+    <string name="ux_local_vault">Monica (lokalny sejf)</string>
+    <string name="ux_open_for_create">Otwórz %1$s</string>
+</resources>

@@ -1,0 +1,12 @@
+<resources>
+    <string name="ux_restore_title">استعادة الخزنة بالكامل</string>
+    <string name="ux_restore_warning">سيستبدل محتوى النسخة الاحتياطية خزنة Monica المحلية الحالية. ستفقد هذه الخزنة التغييرات التي أجريت بعد النسخ الاحتياطي.</string>
+    <string name="ux_modified">تاريخ تعديل الملف %1$s</string>
+    <string name="ux_replace_vault">استبدال الخزنة المحلية</string>
+    <string name="ux_csv_counts">ستضاف %1$d من سجلات كلمات المرور إلى Monica وسينقل %2$d من السجلات المحلية الحالية إلى سلة المحذوفات.</string>
+    <string name="ux_edit_layout">تعديل التخطيط</string>
+    <string name="ux_restore_project">استعادة المشروع (%1$d حسابات)</string>
+    <string name="ux_new_location">أين تريد حفظ بيانات تسجيل الدخول هذه؟</string>
+    <string name="ux_local_vault">Monica (الخزنة المحلية)</string>
+    <string name="ux_open_for_create">فتح %1$s</string>
+</resources>

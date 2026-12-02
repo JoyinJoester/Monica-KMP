@@ -1,5 +1,6 @@
 package com.monicapass.kmp.ui.settings
 
+import com.monicapass.kmp.domain.localPasswordProjectIdentity
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Box
@@ -301,13 +302,12 @@ fun SettingsScreen(
                     if (deletedEntries.isEmpty() && deletedSecureItems.isEmpty()) {
                         SecondarySettingsEmpty(stringResource(Res.string.timeline_trash_empty_title))
                     }
-                    deletedEntries.forEach { entry ->
-                        TrashSettingsRow(
-                            title = entry.title,
-                            detail = stringResource(Res.string.kmp_ui_password_value, entry.username.ifBlank { entry.website.ifBlank { stringResource(Res.string.kmp_ui_no_account_provided) } }),
-                            onRestore = { state.restoreDeletedEntry(entry.id) },
-                            onDelete = { trashTarget = TrashTarget(entry.id, entry.title, false) },
-                        )
+                    deletedEntries.groupBy { it.localPasswordProjectIdentity() }.forEach { (identity, members) ->
+                        androidx.compose.runtime.key(identity) {
+                            com.monicapass.kmp.ui.password.DeletedPasswordProject(state, members) { entry ->
+                                trashTarget = TrashTarget(entry.id, entry.title, false)
+                            }
+                        }
                     }
                     deletedSecureItems.forEach { item ->
                         TrashSettingsRow(
@@ -642,7 +642,6 @@ fun SettingsScreen(
             onConfirm = { password ->
                 passwordAction = null
                 when (action) {
-                    PasswordAction.RESTORE_BACKUP -> state.restoreEncryptedBackup(password)
                     PasswordAction.IMPORT_MONICA_MIGRATION -> state.previewMonicaAndroidMigration(password, importMode)
                     PasswordAction.ENABLE_BIOMETRIC -> state.enableBiometric(password)
                     PasswordAction.EXPORT_ANDROID_V2 -> state.exportAndroidBackup(password)

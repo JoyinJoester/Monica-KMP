@@ -610,20 +610,56 @@ class SecureVaultService(
         } finally { crypto.clear(bundle.vaultBytes); bundle.attachmentBlobs.values.forEach(crypto::clear) }
     }
 
+    internal suspend fun importTarget() = withVaultLock {
+        requireUnlocked()
+        ImportTarget(sessionGeneration, snapshot.revision, csvReplacementIds().size)
+    }
+
+    private fun VaultEntry.csvReplaceable() = !isDeleted && !isArchived && loginType == VaultEntry.LOGIN_TYPE_PASSWORD &&
+        resolveOwnership() == com.monicapass.kmp.domain.VaultPasswordOwnership.MonicaLocal && passkeyBindings.isBlank()
+
+    private fun csvReplacementIds(): Set<String> {
+        val bound = buildSet {
+            snapshot.passkeys.mapNotNullTo(this) { it.boundPasswordId }
+            snapshot.secureItems.mapNotNullTo(this) { it.authenticator?.boundPasswordId }
+            snapshot.entries.mapNotNullTo(this) { it.ssoRefEntryId }
+        }
+        val active = snapshot.entries.filterNot { it.isDeleted }
+        val protectedProjects = active.filter { !it.csvReplaceable() || it.id in bound || it.ssoRefEntryId != null }
+            .mapTo(hashSetOf()) { it.localPasswordProjectIdentity() }
+        return active.filterNot { it.localPasswordProjectIdentity() in protectedProjects }.mapTo(hashSetOf()) { it.id }
+    }
+
+    internal suspend fun importPasswordRows(rows: List<VaultEntry>, replace: Boolean, target: ImportTarget, now: Long) = withVaultLock {
+        requireUnlocked()
+        check(sessionGeneration == target.generation && snapshot.revision == target.revision) { "Vault changed. Review the import again." }
+        require(rows.isNotEmpty() && rows.all { it.csvReplaceable() && it.title.isNotBlank() })
+        val ids = snapshot.entries.mapTo(hashSetOf()) { it.id }
+        require(rows.all { ids.add(it.id) })
+        val replacementIds = if (replace) csvReplacementIds() else emptySet()
+        val kept = if (replacementIds.isEmpty()) snapshot.entries else snapshot.entries.map {
+            if (it.id in replacementIds) it.copy(isDeleted = true, deletedAtEpochMillis = now, updatedAtEpochMillis = now) else it
+        }
+        persist(snapshot.copy(revision = snapshot.revision + 1, entries = kept + rows))
+    }
+
     suspend fun restoreEncryptedBackup(
         encodedBackup: ByteArray,
         masterPassword: String,
         reviewedGeneration: Long? = null,
         reviewedContentRevision: Long? = null,
+        target: ImportTarget? = null,
     ): VaultRestoreResult {
         val expectedAccess = sessionAccess.value
         return withVaultLock withLock@{
+            if (target != null && (!isUnlocked || target.generation != sessionGeneration || target.revision != snapshot.revision))
+                return@withLock VaultRestoreResult.StorageFailure("Vault changed. Review the restore again.")
             if (sessionAccess.value != expectedAccess || reviewedGeneration?.let { it != sessionGeneration } == true ||
                 reviewedContentRevision?.let { it != snapshot.folderContentRevision } == true) {
                 return@withLock VaultRestoreResult.StorageFailure("Vault session changed before restore")
             }
             if (snapshot.automaticBackup.pending != null || snapshot.folderBackup.pending != null ||
-                reviewedGeneration != null && (snapshot.providerConnections.pendingWrites.isNotEmpty() || snapshot.providerConnections.bitwardenOutbox.isNotEmpty())) {
+                (reviewedGeneration != null || target != null) && (snapshot.providerConnections.pendingWrites.isNotEmpty() || snapshot.providerConnections.bitwardenOutbox.isNotEmpty())) {
                 return@withLock VaultRestoreResult.StorageFailure("Verify the pending automatic backup before restoring this vault")
             }
             val bundle = try {
@@ -2057,6 +2093,18 @@ class SecureVaultService(
             deletedAtEpochMillis = changedAtEpochMillis,
             updatedAtEpochMillis = changedAtEpochMillis,
         )
+    }
+
+    internal suspend fun restorePasswordGroup(expectedIds: Set<String>, generation: Long, now: Long) = withVaultLock {
+        requireUnlocked()
+        check(generation == sessionGeneration)
+        val selected = snapshot.entries.filter { it.id in expectedIds }
+        require(selected.isNotEmpty() && selected.size == expectedIds.size && selected.all { it.isDeleted })
+        val identity = selected.first().localPasswordProjectIdentity()
+        require(snapshot.entries.filter { it.isDeleted && it.localPasswordProjectIdentity() == identity }.map { it.id }.toSet() == expectedIds)
+        persist(snapshot.copy(revision = snapshot.revision + 1, entries = snapshot.entries.map {
+            if (it.id in expectedIds) it.copy(isDeleted = false, deletedAtEpochMillis = null, updatedAtEpochMillis = now) else it
+        }))
     }
 
     suspend fun restore(id: String, changedAtEpochMillis: Long) = updateEntry(id) { entry ->

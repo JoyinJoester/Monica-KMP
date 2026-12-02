@@ -142,17 +142,17 @@ internal fun VaultFilterMenu(state: VaultAppState, expanded: Boolean, width: Dp,
                 }
                 Column(Modifier.padding(horizontal = 16.dp)) {
                     HorizontalDivider(Modifier.padding(vertical = 8.dp))
-                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        FilledTonalButton({ categoryEdit = CategoryEdit(null, state.categoryRecords) }, Modifier.weight(1f).testTag("vault-new-category")) {
-                            Text(stringResource(Res.string.new_category))
+                    Row(Modifier.height(IntrinsicSize.Min), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        FilledTonalButton({ categoryEdit = CategoryEdit(null, state.categoryRecords) }, Modifier.weight(1f).fillMaxHeight().testTag("vault-new-category"), contentPadding = PaddingValues(horizontal = 10.dp, vertical = 8.dp)) {
+                            Text(stringResource(Res.string.providers_new_folder))
                         }
-                        FilledTonalButton({ edit = !edit }, Modifier.weight(1f).testTag("vault-edit-categories")) {
-                            Text(stringResource(if (edit) Res.string.autofill_blacklist_dialog_done else Res.string.edit))
+                        FilledTonalButton({ edit = !edit }, Modifier.weight(1f).fillMaxHeight().testTag("vault-edit-categories"), contentPadding = PaddingValues(horizontal = 10.dp, vertical = 8.dp)) {
+                            Text(stringResource(if (edit) Res.string.autofill_blacklist_dialog_done else Res.string.ux_edit_layout))
                         }
                     }
                     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
                         TextButton({ clearVaultFilters(state) }, Modifier.testTag("vault-clear-filters")) { Text(stringResource(Res.string.local_clear_filters)) }
-                        TextButton(onDismiss, Modifier.testTag("vault-filter-done")) { Text(stringResource(Res.string.autofill_blacklist_dialog_done)) }
+                        TextButton(onDismiss, Modifier.testTag("vault-filter-done")) { Text(stringResource(Res.string.close)) }
                     }
                 }
             }

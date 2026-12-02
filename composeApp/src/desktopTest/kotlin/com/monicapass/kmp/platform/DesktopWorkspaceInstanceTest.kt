@@ -14,6 +14,11 @@ class DesktopWorkspaceInstanceTest {
             val owner = assertNotNull(DesktopWorkspaceInstance.acquire(directory.toFile()))
             try {
                 assertNull(DesktopWorkspaceInstance.acquire(directory.toFile()))
+                val restored = java.util.concurrent.CountDownLatch(1)
+                DesktopWorkspaceInstance.listenForShow(directory.toFile(), restored::countDown).use {
+                    assertTrue(DesktopWorkspaceInstance.requestShow(directory.toFile()))
+                    assertTrue(restored.await(2, java.util.concurrent.TimeUnit.SECONDS))
+                }
                 assertContentEquals(originalBytes, Files.readAllBytes(original))
             } finally { owner.close() }
             assertNotNull(DesktopWorkspaceInstance.acquire(directory.toFile())).close()

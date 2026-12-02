@@ -36,7 +36,7 @@ class DesktopExchangeFileGateway(
         return withContext(Dispatchers.IO) {
             try {
                 val limit = ExchangeReadLimits.forSelection(types, file.name, maxBytes)
-                ExchangeFile(file.name, file.readExchangeBytes(limit))
+                ExchangeFile(file.name, file.readExchangeBytes(limit), modifiedMillis = file.lastModified().takeIf { it > 0 })
             } catch (cancelled: CancellationException) {
                 throw cancelled
             } catch (failure: Exception) {

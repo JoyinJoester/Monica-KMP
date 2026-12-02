@@ -1,0 +1,12 @@
+<resources>
+    <string name="ux_restore_title">Restaurar o cofre inteiro</string>
+    <string name="ux_restore_warning">O backup substituirá o cofre local da Monica. As alterações feitas neste cofre desde o backup serão perdidas.</string>
+    <string name="ux_modified">Arquivo modificado em %1$s</string>
+    <string name="ux_replace_vault">Substituir o cofre local</string>
+    <string name="ux_csv_counts">Adicionar %1$d registros de senha à Monica e mover %2$d registros locais existentes para a lixeira.</string>
+    <string name="ux_edit_layout">Editar layout</string>
+    <string name="ux_restore_project">Restaurar projeto (%1$d contas)</string>
+    <string name="ux_new_location">Onde você quer salvar este login?</string>
+    <string name="ux_local_vault">Monica (cofre local)</string>
+    <string name="ux_open_for_create">Abrir %1$s</string>
+</resources>

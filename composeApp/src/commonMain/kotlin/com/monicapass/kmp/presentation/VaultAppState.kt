@@ -208,6 +208,16 @@ class VaultAppState(
         private set
     var migrationPreview by mutableStateOf<MonicaMigrationPreview?>(null)
         private set
+    internal var fileReview by mutableStateOf<FileImportReview?>(null)
+        private set
+    private var fileReviewRequest = 0L
+
+    internal fun cancelFileReview() {
+        fileReviewRequest++
+        fileReview?.clear()
+        fileReview = null
+    }
+
     private var pendingMigration: Pair<MonicaAndroidMigrationResult, PortableImportMode>? = null
     var biometricAvailable by mutableStateOf(false)
         private set
@@ -853,7 +863,7 @@ class VaultAppState(
     private var ownedDesktopDrop: ShareInput? = null
     private fun releaseDesktopDrop() { ownedDesktopDrop?.bytes?.fill(0); ownedDesktopDrop = null }
     val canReceiveDesktopDrop: Boolean get() = isUnlocked && !isBusy && !exchangeBusy && !editorSaveBusy &&
-        !isAddDialogOpen && !isSecondaryEditorOpen && pendingShareInput == null && pendingMigration == null
+        !isAddDialogOpen && !isSecondaryEditorOpen && pendingShareInput == null && pendingMigration == null && fileReview == null
     fun receiveDesktopDrop(fileName: String, read: suspend () -> ByteArray): Boolean {
         if (!canReceiveDesktopDrop || !fileName.endsWith(".csv", true) && !fileName.endsWith(".json", true)) return false
         val generation = uiGeneration
@@ -2539,17 +2549,37 @@ class VaultAppState(
         )?.let { "加密备份已保存\n$it" }
     }
 
-    fun restoreEncryptedBackup(masterPassword: String) = launchExchange {
-        require(masterPassword.isNotBlank()) { "请输入备份主密码" }
-        val selected = fileGateway.open(listOf(BACKUP_FILE_TYPE)) ?: return@launchExchange null
-        when (val result = vault.restoreEncryptedBackup(selected.bytes, masterPassword)) {
-            VaultRestoreResult.Success -> {
-                loadUnlockedEntries()
-                "备份已恢复"
+    internal fun chooseRestoreBackup() = launchExchange {
+        cancelFileReview()
+        val request = fileReviewRequest
+        val target = vault.importTarget()
+        val file = fileGateway.openBounded(listOf(BACKUP_FILE_TYPE), com.monicapass.kmp.exchange.ExchangeReadLimits.BACKUP) ?: return@launchExchange null
+        if (request == fileReviewRequest && target.generation == vault.sessionGeneration && isUnlocked)
+            fileReview = FileImportReview.Backup(file.displayName, file.modifiedMillis, target, file.bytes)
+        else file.bytes.fill(0)
+        null
+    }
+
+    internal fun confirmFileReview(review: FileImportReview, password: String = "") {
+        if (fileReview !== review || exchangeBusy) return
+        fileReview = null
+        launchExchange(onCompletion = review::clear) {
+            when (review) {
+                is FileImportReview.Backup -> {
+                    require(password.isNotBlank())
+                    when (val result = vault.restoreEncryptedBackup(review.bytes, password, target = review.target)) {
+                        VaultRestoreResult.Success -> { loadUnlockedEntries(); "备份已恢复" }
+                        VaultRestoreResult.InvalidCredentials -> error("备份主密码错误")
+                        is VaultRestoreResult.Corrupted -> error("备份文件损坏：${result.message}")
+                        is VaultRestoreResult.StorageFailure -> error(result.message)
+                    }
+                }
+                is FileImportReview.Csv -> {
+                    vault.importPasswordRows(review.rows, review.replace, review.target, nowEpochMillis())
+                    refreshAll()
+                    "已导入 ${review.rows.size} 个密码"
+                }
             }
-            VaultRestoreResult.InvalidCredentials -> error("备份主密码错误")
-            is VaultRestoreResult.Corrupted -> error("备份文件损坏：${result.message}")
-            is VaultRestoreResult.StorageFailure -> error(result.message)
         }
     }
 
@@ -2600,15 +2630,16 @@ class VaultAppState(
     }
 
     fun importPasswordCsv(mode: PortableImportMode) = launchExchange {
-        val selected = fileGateway.open(listOf(CSV_FILE_TYPE)) ?: return@launchExchange null
-        val records = PasswordCsvCodec.decode(selected.bytes)
-        val data = PortableVaultData(
-            exportedAtEpochMillis = nowEpochMillis(),
-            entries = records.map { it.toVaultEntry(vault.createEntryId()) },
-        )
-        vault.importPortableData(data, mode, nowEpochMillis())
-        refreshAll()
-        "已导入 ${records.size} 个密码"
+        cancelFileReview()
+        val request = fileReviewRequest
+        val target = vault.importTarget()
+        val file = fileGateway.openBounded(listOf(CSV_FILE_TYPE), com.monicapass.kmp.exchange.ExchangeReadLimits.CSV) ?: return@launchExchange null
+        val rows = try { PasswordCsvCodec.decode(file.bytes).map { it.toVaultEntry(vault.createEntryId()) } }
+            finally { file.bytes.fill(0) }
+        require(rows.isNotEmpty()) { "CSV 中没有密码记录，未导入任何数据。" }
+        if (request == fileReviewRequest && target.generation == vault.sessionGeneration && isUnlocked)
+            fileReview = FileImportReview.Csv(file.displayName, target, rows, mode == PortableImportMode.REPLACE)
+        null
     }
 
     fun exportKeePass(password: String) = launchExchange {
@@ -2803,6 +2834,7 @@ class VaultAppState(
         operationError = null
         exchangeMessage = null
         exchangeError = null
+        cancelFileReview()
         pendingMigration = null
         migrationPreview = null
         currentDestination = VaultDestination.PASSWORDS
@@ -3742,6 +3774,11 @@ class VaultAppState(
                 refreshAll()
             }
         }
+    }
+
+    internal fun restoreDeletedProject(ids: Set<String>) {
+        val generation = vault.sessionGeneration
+        launchInSession { persistOperation { vault.restorePasswordGroup(ids, generation, nowEpochMillis()); refreshAll() } }
     }
 
     fun restoreDeletedEntry(id: String) {

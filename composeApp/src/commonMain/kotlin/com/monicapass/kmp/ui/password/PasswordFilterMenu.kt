@@ -131,7 +131,7 @@ internal fun PasswordFilterMenu(state: VaultAppState, index: NativePasswordIndex
                             }
                         }
                         if (index.loading) Text(stringResource(Res.string.loading), style = MaterialTheme.typography.bodySmall)
-                        if (index.failed) Text(stringResource(Res.string.kmp_filter_source_changed), style = MaterialTheme.typography.bodySmall)
+                        if (index.hasFailureFor(state)) Text(stringResource(Res.string.kmp_filter_source_changed), style = MaterialTheme.typography.bodySmall)
                         state.providers.sourceTiles().firstOrNull { it.key == state.selectedPasswordSourceKey }?.let { tile ->
                             TextButton(onClick = { onDismiss(); state.providers.openSourceTile(tile) }) { Text(stringResource(Res.string.folder_management_title)) }
                         }
@@ -158,7 +158,7 @@ internal fun PasswordFilterMenu(state: VaultAppState, index: NativePasswordIndex
         }
         Column(Modifier.padding(horizontal = 16.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
             HorizontalDivider(Modifier.padding(vertical = 8.dp))
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            Row(Modifier.height(IntrinsicSize.Min), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 FilledTonalButton(onClick = {
                     val target = state.passwordFolderFilter?.sourceKey ?: state.selectedPasswordSourceKey
                     val source = state.providers.sourceTiles().firstOrNull { it.key == target }
@@ -167,16 +167,16 @@ internal fun PasswordFilterMenu(state: VaultAppState, index: NativePasswordIndex
                         state.passwordFolderFilter?.takeIf { it.sourceKey == native.sourceKey }?.id)
                     else if (source != null) { onDismiss(); state.providers.openSourceTile(source) }
                     else categoryDialog = CategoryEdit(null, state.categoryRecords)
-                }, modifier = Modifier.weight(1f).testTag("filter_new_category")) {
-                    Icon(MonicaIcons.Action.add, null, Modifier.size(24.dp)); Spacer(Modifier.width(6.dp)); Text(stringResource(Res.string.new_category))
+                }, modifier = Modifier.weight(1f).fillMaxHeight().testTag("filter_new_category"), contentPadding = PaddingValues(horizontal = 10.dp, vertical = 8.dp)) {
+                    Text(stringResource(Res.string.providers_new_folder))
                 }
-                FilledTonalButton(onClick = { edit = !edit }, modifier = Modifier.weight(1f).testTag("filter_edit")) {
-                    Text(stringResource(if (edit) Res.string.autofill_blacklist_dialog_done else Res.string.edit))
+                FilledTonalButton(onClick = { edit = !edit }, modifier = Modifier.weight(1f).fillMaxHeight().testTag("filter_edit"), contentPadding = PaddingValues(horizontal = 10.dp, vertical = 8.dp)) {
+                    Text(stringResource(if (edit) Res.string.autofill_blacklist_dialog_done else Res.string.ux_edit_layout))
                 }
             }
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
                 TextButton(onClick = state::clearFilters, modifier = Modifier.testTag("filter_clear")) { Text(stringResource(Res.string.local_clear_filters)) }
-                TextButton(onClick = onDismiss) { Text(stringResource(Res.string.autofill_blacklist_dialog_done)) }
+                TextButton(onClick = onDismiss) { Text(stringResource(Res.string.close)) }
             }
         }
     }

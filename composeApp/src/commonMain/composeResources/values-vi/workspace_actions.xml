@@ -1,0 +1,12 @@
+<resources>
+    <string name="ux_restore_title">Khôi phục toàn bộ kho</string>
+    <string name="ux_restore_warning">Bản sao lưu sẽ thay thế kho Monica cục bộ hiện tại. Các thay đổi trong kho này kể từ khi sao lưu sẽ bị mất.</string>
+    <string name="ux_modified">Lần sửa tệp: %1$s</string>
+    <string name="ux_replace_vault">Thay thế kho cục bộ</string>
+    <string name="ux_csv_counts">Thêm %1$d mục mật khẩu vào Monica và chuyển %2$d mục mật khẩu cục bộ hiện có vào thùng rác.</string>
+    <string name="ux_edit_layout">Sửa bố cục</string>
+    <string name="ux_restore_project">Khôi phục dự án (%1$d tài khoản)</string>
+    <string name="ux_new_location">Bạn muốn lưu thông tin đăng nhập này ở đâu?</string>
+    <string name="ux_local_vault">Monica (kho cục bộ)</string>
+    <string name="ux_open_for_create">Mở %1$s</string>
+</resources>

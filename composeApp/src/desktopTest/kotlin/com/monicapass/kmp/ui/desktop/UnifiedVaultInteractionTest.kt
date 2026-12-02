@@ -339,6 +339,21 @@ class UnifiedVaultInteractionTest {
         assertEquals("Alpha login", app.entries.single { it.id == "login" }.title)
     }
 
+    @Test fun filteredNewLoginNamesTheTargetAndCancelPreservesTheFilter() = withUi(withSourceTile = true) { app, _ ->
+        val tile = app.providers.sourceTiles().single()
+        runOnIdle { app.selectPasswordDatabase(tile.key, PasswordSourceFilter.KEEPASS) }
+        onNodeWithContentDescription("Add Password").performClick()
+        onNodeWithText("Open Synthetic external vault").assertIsDisplayed()
+        onNode(hasText("Cancel") and hasAnyAncestor(isDialog())).performClick()
+        assertEquals(tile.key, app.selectedPasswordSourceKey)
+        assertFalse(app.isAddDialogOpen)
+        onNodeWithContentDescription("Add Password").performClick()
+        onNodeWithText("Monica (local vault)").performClick()
+        waitUntil { app.isAddDialogOpen }
+        assertNull(app.selectedPasswordSourceKey)
+        onNode(hasText("Title *") and hasSetTextAction()).assertExists()
+    }
+
     private fun withUi(width: Int = 1180, fontScale: Float = 1f, withSourceTile: Boolean = false, wheelFolders: Boolean = false,
         block: ComposeUiTest.(VaultAppState, MutableState<Int>) -> Unit) {
         val locale = java.util.Locale.getDefault()

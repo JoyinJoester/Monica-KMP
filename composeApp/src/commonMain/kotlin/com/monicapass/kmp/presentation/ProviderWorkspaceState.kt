@@ -409,6 +409,36 @@ class ProviderWorkspaceState(
             persist(connections.copy(sourceTileOrder = next), token)
         }
     }
+    internal var createLoginTarget by mutableStateOf<String?>(null)
+        private set
+    internal var createLoginFolder: String? = null
+        private set
+    internal fun consumeCreateLogin() { createLoginTarget = null; createLoginFolder = null }
+    internal fun canCreateLoginIn(tile: SourceTile) = tile.open && when (tile.kind) {
+        ProviderSearchKind.MDBX -> mdbx.canCreate
+        ProviderSearchKind.KEEPASS -> !writeFrozen && keepassWorkspace?.writable == true
+        ProviderSearchKind.BITWARDEN -> !writeFrozen
+        ProviderSearchKind.LOCAL -> false
+    }
+    internal fun startLoginIn(tile: SourceTile, folder: String?) {
+        if (tile !in sourceTiles() || !unlocked || busy) return
+        consumeCreateLogin()
+        if (!canCreateLoginIn(tile)) { openSourceTile(tile); return }
+        show()
+        if (tile.kind == ProviderSearchKind.MDBX) {
+            mdbx.root()
+            mdbx.show()
+            createLoginFolder = folder
+            createLoginTarget = tile.key
+            return
+        }
+        clearDetail()
+        trash = false
+        selectedGroup = folder
+        page = if (tile.kind == ProviderSearchKind.KEEPASS) ProviderPage.KEEPASS else ProviderPage.BITWARDEN
+        createLoginTarget = tile.key
+    }
+
     internal fun openSourceTile(tile: SourceTile) {
         if (busy || tile !in sourceTiles() || !vault.isUnlocked) return
         show()
@@ -749,6 +779,7 @@ class ProviderWorkspaceState(
         show()
     }
     fun hide() {
+        consumeCreateLogin()
         consumeNewConnection()
         cloud.hide()
         if (protectedSteamReadPending) cancelProtectedOperation()
@@ -798,6 +829,7 @@ class ProviderWorkspaceState(
     }
 
     fun lock() {
+        consumeCreateLogin()
         cloud.lock()
         cancelNativeSteamWrite()
         mdbx.lock(clearSaved = true)
@@ -839,6 +871,7 @@ class ProviderWorkspaceState(
     }
 
     private fun revokeWorkspace() {
+        consumeCreateLogin()
         cancelNativeSteamWrite()
         clearSearch()
         cancelProtectedOperation()

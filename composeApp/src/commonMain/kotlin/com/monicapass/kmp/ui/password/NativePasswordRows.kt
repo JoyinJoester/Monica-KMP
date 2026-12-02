@@ -8,18 +8,26 @@ import kotlinx.coroutines.CancellationException
 internal class NativePasswordRow(val source: NativeLoginSource, val summary: LoginSummary)
 internal class NativePasswordFolder(val source: NativeLoginSource, val folder: LoginFolder, val descendants: Set<String>, val path: String = folder.name)
 internal class NativePasswordIndex(val rows: List<NativePasswordRow> = emptyList(),
-    val folders: List<NativePasswordFolder> = emptyList(), val loading: Boolean = false, val failed: Boolean = false, val sources: List<NativeLoginSource> = emptyList())
+    val folders: List<NativePasswordFolder> = emptyList(), val loading: Boolean = false, val failures: Set<Pair<ProviderSearchKind, String>> = emptySet(), val sources: List<NativeLoginSource> = emptyList()) {
+    fun hasFailureFor(state: VaultAppState): Boolean {
+        val selected = state.passwordFolderFilter?.sourceKey ?: state.selectedPasswordSourceKey
+        return failures.any { (kind, key) ->
+            (selected == null || selected == key) &&
+                (state.selectedPasswordSource == PasswordSourceFilter.ALL || state.selectedPasswordSource.name == kind.name)
+        }
+    }
+}
 
 @Composable
-internal fun rememberNativePasswordIndex(state: VaultAppState): NativePasswordIndex {
+internal fun rememberNativePasswordIndex(state: VaultAppState, retry: Int = 0): NativePasswordIndex {
     val providers = state.providers
     val observation = providers.loginObservation()
     val withFacts = state.passwordFilterOptions.quick.isNotEmpty() || state.passwordCredentialTypes.isNotEmpty() || state.searchQuery.isNotBlank()
-    var loaded by remember(observation, withFacts) { mutableStateOf(NativePasswordIndex(loading = true)) }
-    LaunchedEffect(providers, observation, withFacts) {
+    var loaded by remember(observation, withFacts, retry) { mutableStateOf(NativePasswordIndex(loading = true)) }
+    LaunchedEffect(providers, observation, withFacts, retry) {
         val rows = mutableListOf<NativePasswordRow>()
         val folders = mutableListOf<NativePasswordFolder>()
-        var failed = false
+        val failures = mutableSetOf<Pair<ProviderSearchKind, String>>()
         val sources = providers.loginSources()
         for (source in sources) {
             try {
@@ -40,12 +48,12 @@ internal fun rememberNativePasswordIndex(state: VaultAppState): NativePasswordIn
                 }
                 rows += summaries.map { NativePasswordRow(source, it) }
             } catch (cancelled: CancellationException) { throw cancelled }
-            catch (_: Exception) { failed = true }
+            catch (_: Exception) { failures += source.kind to source.sourceKey }
         }
-        loaded = NativePasswordIndex(rows, folders, failed = failed, sources = sources)
+        loaded = NativePasswordIndex(rows, folders, failures = failures, sources = sources)
     }
     return NativePasswordIndex(loaded.rows.filter { it.source.current() }, loaded.folders.filter { it.source.current() },
-        loaded.loading, loaded.failed, loaded.sources.filter { it.current() })
+        loaded.loading, loaded.failures, loaded.sources.filter { it.current() })
 }
 
 internal fun nativePasswordRows(state: VaultAppState, index: NativePasswordIndex): List<NativePasswordRow> =

@@ -5,7 +5,7 @@ import monica_kmp.composeapp.generated.resources.*
 import org.jetbrains.compose.resources.StringResource
 
 internal enum class PasswordAction {
-    RESTORE_BACKUP, IMPORT_MONICA_MIGRATION, ENABLE_BIOMETRIC, EXPORT_ANDROID_V2, EXPORT_ANDROID_V1,
+    IMPORT_MONICA_MIGRATION, ENABLE_BIOMETRIC, EXPORT_ANDROID_V2, EXPORT_ANDROID_V1,
 }
 
 internal enum class SettingsPage(val label: StringResource) {

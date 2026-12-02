@@ -1,0 +1,12 @@
+<resources>
+    <string name="ux_restore_title">Pulihkan seluruh brankas</string>
+    <string name="ux_restore_warning">Cadangan akan menggantikan brankas lokal Monica saat ini. Perubahan sejak pencadangan akan hilang dari brankas ini.</string>
+    <string name="ux_modified">Berkas diubah pada %1$s</string>
+    <string name="ux_replace_vault">Ganti brankas lokal</string>
+    <string name="ux_csv_counts">Tambahkan %1$d entri kata sandi ke Monica dan pindahkan %2$d entri lokal yang ada ke tempat sampah.</string>
+    <string name="ux_edit_layout">Edit tata letak</string>
+    <string name="ux_restore_project">Pulihkan proyek (%1$d akun)</string>
+    <string name="ux_new_location">Di mana Anda ingin menyimpan login ini?</string>
+    <string name="ux_local_vault">Monica (brankas lokal)</string>
+    <string name="ux_open_for_create">Buka %1$s</string>
+</resources>

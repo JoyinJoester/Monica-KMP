@@ -69,7 +69,10 @@ fun main(args: Array<String>) {
         JOptionPane.showMessageDialog(null, "Monica could not open its application directory.", "Monica KMP", JOptionPane.ERROR_MESSAGE)
         return
     }
+    val launchRequest = DesktopLaunchRequest.parse(args)
     if (instance == null) {
+        if (launchRequest == DesktopLaunchRequest.Startup) return
+        if (DesktopWorkspaceInstance.requestShow(directory)) return
         JOptionPane.showMessageDialog(null,
             if (java.util.Locale.getDefault().language == "zh") "此保险库已有 Monica 窗口在使用。请返回已有窗口。" else "This vault is already open in another Monica window. Return to that window.",
             "Monica KMP", JOptionPane.INFORMATION_MESSAGE)
@@ -77,7 +80,7 @@ fun main(args: Array<String>) {
     }
     instance.use {
         DesktopWorkspacePreferences(File(directory, "desktop-ui.properties")).use { preferences ->
-            runDesktopApplication(DesktopLaunchRequest.parse(args), preferences)
+            runDesktopApplication(launchRequest, preferences)
         }
     }
 }
@@ -129,7 +132,10 @@ private fun runDesktopApplication(launchRequest: DesktopLaunchRequest, preferenc
                 },
                 onShowRequested = { mainVisible = true; windowState.isMinimized = false })
         }
-        DisposableEffect(mainRestorer) { onDispose { mainRestorer.close() } }
+        DisposableEffect(mainRestorer) {
+            val listener = runCatching { DesktopWorkspaceInstance.listenForShow(defaultAppDirectory(), mainRestorer::restore) }.getOrNull()
+            onDispose { listener?.close(); mainRestorer.close() }
+        }
         DisposableEffect(window) {
             window.iconImages = DesktopMonicaIcon.sizes
             onDispose { }

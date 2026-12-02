@@ -126,7 +126,8 @@ fun PasswordListPane(
             sourceFilter = state.selectedPasswordSource,
         )
     }
-    val nativeIndex = rememberNativePasswordIndex(state)
+    var indexRetry by remember { mutableStateOf(0) }
+    val nativeIndex = rememberNativePasswordIndex(state, indexRetry)
 
     Column(modifier.fillMaxSize().testTag("password_list_pane").onSizeChanged { size ->
         menuWidth = with(density) { (size.width.toDp() - 24.dp).coerceIn(200.dp, 420.dp) }
@@ -285,11 +286,21 @@ fun PasswordListPane(
                         tint = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
                     Spacer(Modifier.height(12.dp))
+                    val includeNative = showPasswordEntries && state.selectedPasswordSourceKey != "local" &&
+                        state.selectedPasswordSource != com.monicapass.kmp.presentation.PasswordSourceFilter.LOCAL
+                    val failed = includeNative && nativeIndex.hasFailureFor(state)
                     Text(
-                        text = stringResource(Res.string.no_results),
+                        text = stringResource(when {
+                            includeNative && nativeIndex.loading -> Res.string.loading
+                            failed -> Res.string.kmp_filter_source_changed
+                            else -> Res.string.no_results
+                        }),
                         style = MaterialTheme.typography.bodyLarge,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
+                    if (failed) TextButton(onClick = { indexRetry++ }) {
+                        Text(stringResource(Res.string.local_retry))
+                    }
                 }
             }
         } else {
@@ -329,28 +340,31 @@ fun PasswordListPane(
                 if (showPasswordEntries) items(entryGroups, key = PasswordEntryGroup::key) { group ->
                     val expanded = customization.stackCardMode ==
                         UiCustomizationPreferences.STACK_CARD_ALWAYS_EXPANDED || group.key in expandedStackKeys
-                    PasswordStackCard(
-                        entries = group.entries, expanded = expanded,
-                        alwaysExpanded = customization.stackCardMode == UiCustomizationPreferences.STACK_CARD_ALWAYS_EXPANDED,
-                        onToggleExpand = { expandedStackKeys = if (expanded) expandedStackKeys - group.key else expandedStackKeys + group.key },
-                        selectedIds = activeSelectedIds, detailId = activeRow ?: state.selectedEntryId,
-                        onSelectGroup = if (group.key.startsWith("manual:")) ({
-                            selectedIds = togglePasswordGroupSelection(activeSelectedIds, group.entries, state.entries)
-                        }) else null,
-                        onSelect = { id ->
-                            selectionAnchor = id; activeRow = id; runCatching { listFocus.requestFocus() }
-                            if (activeSelectedIds.isNotEmpty()) selectedIds = togglePasswordProjectSelection(activeSelectedIds, id, state.entries)
-                            else onEntrySelected(id)
-                        },
-                        onLongClick = { id -> selectedIds = togglePasswordProjectSelection(activeSelectedIds, id, state.entries) },
-                        onFavorite = { id -> state.toggleEntriesFavorite(expandPasswordProjectSelection(setOf(id), state.entries)) },
-                        onCover = state::setEntryGroupCover, customization = customization,
-                        nowSeconds = nowSeconds, reduceAnimations = state.reduceAnimations,
-                        modifier = if (state.reduceAnimations) Modifier else Modifier.animateItem(),
-                        onEdit = onEditEntry,
-                        onModifiedSelect = modifySelection,
-                        contextActions = contextActions,
-                    )
+                    // End any tap waiting for a double-click when the user opens or leaves the editor.
+                    androidx.compose.runtime.key(state.isAddDialogOpen) {
+                        PasswordStackCard(
+                            entries = group.entries, expanded = expanded,
+                            alwaysExpanded = customization.stackCardMode == UiCustomizationPreferences.STACK_CARD_ALWAYS_EXPANDED,
+                            onToggleExpand = { expandedStackKeys = if (expanded) expandedStackKeys - group.key else expandedStackKeys + group.key },
+                            selectedIds = activeSelectedIds, detailId = activeRow ?: state.selectedEntryId,
+                            onSelectGroup = if (group.key.startsWith("manual:")) ({
+                                selectedIds = togglePasswordGroupSelection(activeSelectedIds, group.entries, state.entries)
+                            }) else null,
+                            onSelect = { id ->
+                                selectionAnchor = id; activeRow = id; runCatching { listFocus.requestFocus() }
+                                if (activeSelectedIds.isNotEmpty()) selectedIds = togglePasswordProjectSelection(activeSelectedIds, id, state.entries)
+                                else onEntrySelected(id)
+                            },
+                            onLongClick = { id -> selectedIds = togglePasswordProjectSelection(activeSelectedIds, id, state.entries) },
+                            onFavorite = { id -> state.toggleEntriesFavorite(expandPasswordProjectSelection(setOf(id), state.entries)) },
+                            onCover = state::setEntryGroupCover, customization = customization,
+                            nowSeconds = nowSeconds, reduceAnimations = state.reduceAnimations,
+                            modifier = if (state.reduceAnimations) Modifier else Modifier.animateItem(),
+                            onEdit = onEditEntry,
+                            onModifiedSelect = modifySelection,
+                            contextActions = contextActions,
+                        )
+                    }
                 }
 
                 items(supplementalItems, key = PasswordSupplementalItem::stableId) { item ->

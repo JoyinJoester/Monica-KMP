@@ -188,7 +188,6 @@ fun QuickSetupMigrationScreen(state:VaultAppState,onFinish:()->Unit={}) {
                 passwordAction = null
                 when (action) {
                     PasswordAction.ENABLE_BIOMETRIC -> state.enableBiometric(password)
-                    PasswordAction.RESTORE_BACKUP -> state.restoreEncryptedBackup(password)
                     PasswordAction.IMPORT_MONICA_MIGRATION -> state.previewMonicaAndroidMigration(password, importMode)
                     PasswordAction.EXPORT_ANDROID_V2 -> state.exportAndroidBackup(password)
                     PasswordAction.EXPORT_ANDROID_V1 -> state.exportAndroidBackup(password, enhanced = false)

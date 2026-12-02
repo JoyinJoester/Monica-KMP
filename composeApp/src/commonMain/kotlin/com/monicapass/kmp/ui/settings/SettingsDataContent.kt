@@ -34,24 +34,13 @@ internal fun SettingsDataContent(
                 }
             }
         }
-        if (importMode == PortableImportMode.REPLACE) {
-            Text(stringResource(Res.string.local_settings_replace_warning), color = MaterialTheme.colorScheme.error)
-        }
     }
-    ExchangeSection(
-        importing = importing,
-        title = stringResource(Res.string.local_settings_encrypted_backup),
-        detail = stringResource(Res.string.local_settings_encrypted_backup_detail),
-        importLabel = stringResource(Res.string.local_settings_restore),
-        exportLabel = stringResource(Res.string.local_settings_backup),
-        busy = state.exchangeBusy,
-        onImport = { onPasswordAction(PasswordAction.RESTORE_BACKUP) },
-        onExport = state::exportEncryptedBackup,
-    )
+    val replaceWarning = if (importing && importMode == PortableImportMode.REPLACE)
+        "\n" + stringResource(Res.string.local_settings_replace_warning) else ""
     ExchangeSection(
         importing = importing,
         title = stringResource(Res.string.android_backup_title),
-        detail = stringResource(Res.string.android_backup_detail),
+        detail = stringResource(Res.string.android_backup_detail) + replaceWarning,
         importLabel = stringResource(Res.string.import_data_select_file),
         exportLabel = stringResource(Res.string.android_backup_export),
         busy = state.exchangeBusy,
@@ -64,7 +53,7 @@ internal fun SettingsDataContent(
     ExchangeSection(
         importing = importing,
         title = "Portable JSON",
-        detail = stringResource(Res.string.local_settings_json_detail),
+        detail = stringResource(Res.string.local_settings_json_detail) + replaceWarning,
         busy = state.exchangeBusy,
         onImport = { state.importPortableJson(importMode) },
         onExport = state::exportPortableJson,
@@ -77,4 +66,19 @@ internal fun SettingsDataContent(
         onImport = { state.importPasswordCsv(importMode) },
         onExport = state::exportPasswordCsv,
     )
+    HorizontalDivider()
+    ExchangeSection(
+        importing = importing,
+        title = stringResource(if (importing) Res.string.ux_restore_title else Res.string.local_settings_encrypted_backup),
+        detail = stringResource(if (importing) Res.string.ux_restore_warning else Res.string.local_settings_encrypted_backup_detail),
+        importLabel = stringResource(Res.string.local_settings_restore),
+        exportLabel = stringResource(Res.string.local_settings_backup),
+        busy = state.exchangeBusy,
+        onImport = { state.chooseRestoreBackup() },
+        onExport = state::exportEncryptedBackup,
+    )
+    if (importing) {
+        androidx.compose.runtime.DisposableEffect(state) { onDispose { state.cancelFileReview() } }
+        state.fileReview?.let { FileReviewDialog(state, it) }
+    }
 }

@@ -26,6 +26,28 @@ import kotlin.test.assertIs
 import kotlin.test.assertTrue
 
 class SecureVaultServiceTest {
+    @Test fun projectRestoreChecksMembershipAndCsvKeepsReferencedProjects() = runTest {
+        val service = SecureVaultService(MemoryVaultStorage(), JvmVaultCrypto(10_000))
+        service.create("test-vault")
+        val row = VaultEntry("a", "Project", "one", "fixture", passwordGroupId = "project")
+        service.upsert(row)
+        service.upsert(row.copy(id = "b", username = "two"))
+        service.upsert(row.copy(id = "ref", passwordGroupId = null, ssoRefEntryId = "a"))
+        service.upsert(row.copy(id = "replace", passwordGroupId = null))
+        val target = service.importTarget()
+        assertEquals(1, target.activePasswords)
+        service.importPasswordRows(listOf(row.copy(id = "imported", passwordGroupId = null)), true, target, 10L)
+        assertEquals(setOf("replace"), service.getAll().filter { it.isDeleted }.map { it.id }.toSet())
+        service.softDelete("a", 11L)
+        service.softDelete("b", 11L)
+        assertTrue(runCatching { service.restorePasswordGroup(setOf("a"), service.sessionGeneration, 12L) }.isFailure)
+        assertEquals(3, service.getAll().count { it.isDeleted })
+        service.restorePasswordGroup(setOf("a", "b"), service.sessionGeneration, 12L)
+        service.lock()
+        assertIs<VaultOpenResult.Success>(service.unlock("test-vault"))
+        assertEquals(setOf("replace"), service.getAll().filter { it.isDeleted }.map { it.id }.toSet())
+    }
+
     @Test
     fun createEncryptPersistLockAndUnlockAcrossServiceInstances() = runTest {
         val storage = MemoryVaultStorage()

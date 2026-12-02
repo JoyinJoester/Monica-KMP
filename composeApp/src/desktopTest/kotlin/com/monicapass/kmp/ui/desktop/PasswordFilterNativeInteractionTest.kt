@@ -15,6 +15,58 @@ import kotlin.test.*
 
 @OptIn(ExperimentalTestApi::class)
 class PasswordFilterNativeInteractionTest {
+    @Test fun nativeLoginIsSearchableByIdentityAndNewEntrySavesToTheChosenFile() {
+        val path = Files.createTempDirectory("search-create-kdbx-").resolve("synthetic.kdbx")
+        val source = JvmLocalKeePassSource(path.toString())
+        val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
+        val vault = SecureVaultService(MemoryVaultStorage(), JvmVaultCrypto(10_000))
+        val app = VaultAppState(vault, scope, System::currentTimeMillis, localKeePassGateway = object : LocalKeePassGateway {
+            override val available = true
+            override fun source(location: String) = source
+            override suspend fun choose(create: Boolean) = LocalKeePassSelection("External", path.toString(), source)
+        })
+        val providers = app.providers
+        try {
+            runBlocking {
+                val native = JvmNativeKeePassSession(source)
+                try {
+                    val root = native.create("External", KdbxCredentials("test-native")).rootGroupId
+                    native.createEntry(root, NativeKeePassEntryPatch(listOf(NativeKeePassField("Title", "Outside login", false),
+                        NativeKeePassField("UserName", "hidden@example.invalid", false), NativeKeePassField("URL", "https://external.invalid", false),
+                        NativeKeePassField("Password", "secret-not-searchable", true))))
+                } finally { native.lock() }
+                vault.create("test-local"); providers.hydrate()
+                providers.chooseKeePass(false, "External", "test-native")
+                withTimeout(30_000) { while (providers.busy) delay(5) }
+                assertNull(providers.problem)
+            }
+            runDesktopComposeUiTest(width = 1100, height = 850) {
+                val workspace = androidx.compose.runtime.mutableStateOf(false)
+                setContent { MonicaResourceProvider(VaultLanguage.ENGLISH) { MonicaTheme(VaultThemeMode.LIGHT) {
+                    if (workspace.value) com.monicapass.kmp.ui.providers.ProviderWorkspaceScreen(app)
+                    else com.monicapass.kmp.ui.secondary.VaultV2Screen(app)
+                } } }
+                for (query in listOf("hidden@example.invalid", "external.invalid")) {
+                    runOnIdle { app.unifiedVaultQuery = query }
+                    waitUntil(timeoutMillis = 20_000) { onAllNodesWithText("Outside login").fetchSemanticsNodes().isNotEmpty() }
+                }
+                runOnIdle { app.unifiedVaultQuery = "secret-not-searchable" }
+                waitUntil(timeoutMillis = 20_000) { onAllNodesWithText("Outside login").fetchSemanticsNodes().isEmpty() }
+                runOnIdle { providers.startLoginIn(providers.sourceTiles().single(), providers.keepassWorkspace!!.rootGroupId); workspace.value = true }
+                waitUntil(timeoutMillis = 20_000) { onAllNodesWithTag("provider-entry-title").fetchSemanticsNodes().isNotEmpty() }
+                onNodeWithTag("provider-entry-title").performTextInput("Created externally")
+                onNodeWithTag("provider-save").performClick()
+                waitUntil(timeoutMillis = 30_000) { !providers.busy && providers.keepassWorkspace!!.entries.any { it.title == "Created externally" } }
+            }
+            runBlocking {
+                assertTrue(vault.getAll().isEmpty())
+                val cold = JvmNativeKeePassSession(source)
+                try { assertTrue(cold.open(KdbxCredentials("test-native")).entries.any { it.title == "Created externally" }) }
+                finally { cold.lock() }
+            }
+        } finally { providers.lock(); scope.cancel(); vault.close() }
+    }
+
     @Test fun nativeMenuCreatesRenamesMovesAndTrashesRealKeePassFolder() {
         val path = Files.createTempDirectory("filter-menu-kdbx-").resolve("synthetic.kdbx")
         val source = JvmLocalKeePassSource(path.toString())

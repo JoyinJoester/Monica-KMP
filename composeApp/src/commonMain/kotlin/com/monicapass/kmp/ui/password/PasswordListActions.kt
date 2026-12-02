@@ -19,6 +19,7 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
+import com.monicapass.kmp.domain.localPasswordProjectIdentity
 import com.monicapass.kmp.domain.UiCustomizationPreferences
 import com.monicapass.kmp.domain.VaultEntry
 import com.monicapass.kmp.presentation.VaultAppState
@@ -169,14 +170,16 @@ internal fun PasswordCollectionSheet(
         LazyColumn(Modifier.fillMaxWidth().heightIn(max = 600.dp), contentPadding = PaddingValues(start = 16.dp, end = 16.dp, bottom = 32.dp),
             verticalArrangement = Arrangement.spacedBy(8.dp)) {
             if (entries.isEmpty()) item { Text(stringResource(Res.string.no_results), Modifier.padding(16.dp)) }
-            items(entries, key = VaultEntry::id) { entry ->
+            if (collection == PasswordListCollection.TRASH) {
+                val groups = entries.groupBy { it.localPasswordProjectIdentity() }
+                items(groups.keys.toList(), key = { it }) { key ->
+                    DeletedPasswordProject(state, groups.getValue(key)) { permanentDelete = it }
+                }
+            } else items(entries, key = VaultEntry::id) { entry ->
                 PasswordDetailSurface(entry.title) {
                     Text(entry.username, style = MaterialTheme.typography.bodyMedium)
                     when (collection) {
-                        PasswordListCollection.TRASH -> Row {
-                            TextButton(onClick = { state.restoreDeletedEntry(entry.id) }) { Text(stringResource(Res.string.migration_password_restore)) }
-                            TextButton(onClick = { permanentDelete = entry }) { Text(stringResource(Res.string.delete), color = MaterialTheme.colorScheme.error) }
-                        }
+                        PasswordListCollection.TRASH -> Unit
                         PasswordListCollection.ARCHIVE -> Row {
                             TextButton(onClick = { state.setEntriesArchived(setOf(entry.id), false) }) { Text(stringResource(Res.string.migration_password_restore)) }
                             TextButton(onClick = { onDismiss(); onEntrySelected(entry.id) }) { Text(stringResource(Res.string.open_link)) }
@@ -195,4 +198,25 @@ internal fun PasswordCollectionSheet(
         stringResource(Res.string.migration_password_permanent_delete), stringResource(Res.string.migration_password_permanent_warning), stringResource(Res.string.delete),
         { permanentDelete = null }, { state.permanentlyDeleteEntry(entry.id); permanentDelete = null },
     ) }
+}
+
+@Composable
+internal fun DeletedPasswordProject(state: VaultAppState, members: List<VaultEntry>, delete: (VaultEntry) -> Unit) {
+    val first = members.first()
+    var expanded by remember(first.localPasswordProjectIdentity()) { mutableStateOf(false) }
+    PasswordDetailSurface(first.title) {
+        if (members.size > 1) {
+            TextButton({ state.restoreDeletedProject(members.mapTo(mutableSetOf()) { it.id }) }) {
+                Text(stringResource(Res.string.ux_restore_project, members.size))
+            }
+            TextButton({ expanded = !expanded }) { Text(stringResource(if (expanded) Res.string.collapse else Res.string.expand)) }
+        }
+        if (members.size == 1 || expanded) for (entry in members) {
+            Text(entry.username.ifBlank { entry.website.ifBlank { entry.title } })
+            Row {
+                TextButton({ state.restoreDeletedEntry(entry.id) }) { Text(stringResource(Res.string.migration_password_restore)) }
+                TextButton({ delete(entry) }) { Text(stringResource(Res.string.delete), color = MaterialTheme.colorScheme.error) }
+            }
+        }
+    }
 }

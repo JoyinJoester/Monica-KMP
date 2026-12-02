@@ -1,0 +1,12 @@
+<resources>
+    <string name="ux_restore_title">Restore entire vault</string>
+    <string name="ux_restore_warning">This replaces the current local Monica vault with the contents of the backup. Changes made since the backup will be lost from this vault.</string>
+    <string name="ux_modified">File modified %1$s</string>
+    <string name="ux_replace_vault">Replace local vault</string>
+    <string name="ux_csv_counts">Add %1$d password records to Monica. Move %2$d existing local password records to the trash.</string>
+    <string name="ux_edit_layout">Edit layout</string>
+    <string name="ux_restore_project">Restore project (%1$d accounts)</string>
+    <string name="ux_new_location">Where do you want to save this login?</string>
+    <string name="ux_local_vault">Monica (local vault)</string>
+    <string name="ux_open_for_create">Open %1$s</string>
+</resources>

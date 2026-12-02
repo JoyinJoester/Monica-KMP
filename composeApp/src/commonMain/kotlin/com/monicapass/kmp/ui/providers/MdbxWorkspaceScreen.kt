@@ -38,6 +38,31 @@ fun MdbxWorkspaceScreen(state: MdbxWorkspaceState, modifier: Modifier = Modifier
     }
     var createFolder by remember { mutableStateOf(false) }
     var editor by remember { mutableStateOf(false) }
+    val folderTree = remember(state.folders) { MdbxFolderIndex(state.folders) }
+    val providers = app?.providers
+    val target = providers?.createLoginTarget
+    var selectedForCreate by remember(target) { mutableStateOf(providers?.createLoginFolder) }
+    if (providers != null && target != null && !state.busy) {
+        val matches = state.unlocked && target == "mdbx:" + state.connection?.location && state.canCreate && !state.trash
+        val folder = state.folders.firstOrNull { !it.deleted && it.id == selectedForCreate }
+        when {
+            !matches -> LaunchedEffect(target) { providers.consumeCreateLogin() }
+            folder == null -> AlertDialog(onDismissRequest = providers::consumeCreateLogin,
+                title = { Text(stringResource(Res.string.v2_select_folder)) },
+                text = { LazyColumn {
+                    items(state.folders.filterNot { it.deleted }, key = { it.id }) { choice ->
+                        TextButton({ selectedForCreate = choice.id }) { Text(folderTree.ancestors(choice.id).joinToString(" / ") { it.title }) }
+                    }
+                } }, confirmButton = { TextButton(providers::consumeCreateLogin) { Text(stringResource(Res.string.cancel)) } })
+            else -> LaunchedEffect(target, folder.id, state.folder, state.problem) {
+                if (state.folder == folder) {
+                    providers.consumeCreateLogin()
+                    state.closeDetail()
+                    editor = true
+                } else if (state.problem == null) state.select(folder) else providers.consumeCreateLogin()
+            }
+        }
+    }
     var tokenEditor by remember { mutableStateOf(false) }
     var previewAttachment by remember { mutableStateOf<MdbxAttachment?>(null) }
     var copyNative by remember { mutableStateOf<MdbxDetail?>(null) }
@@ -45,7 +70,7 @@ fun MdbxWorkspaceScreen(state: MdbxWorkspaceState, modifier: Modifier = Modifier
     val focused = LocalAppResumed.current
     val retainSelection = com.monicapass.kmp.ui.platform.LocalRetainMdbxSelection.current
     val keepSelection = retainSelection && state.selectionPending
-    val folderIndex = remember(state.folders) { MdbxFolderIndex(state.folders) }
+    val folderIndex = folderTree
     SideEffect { state.updateForeground(focused, retainOwnedSelection = retainSelection) }
     LaunchedEffect(focused, keepSelection) {
         if (!focused && !keepSelection) {
@@ -56,7 +81,7 @@ fun MdbxWorkspaceScreen(state: MdbxWorkspaceState, modifier: Modifier = Modifier
         copyNative != null || state.detail != null || state.loginProject != null || state.folderReview != null ||
         state.passkeySources != null || state.snapshots != null || state.history != null
     DisposableEffect(state, editing) { state.remoteEditorActive = editing; onDispose { state.remoteEditorActive = false } }
-    DisposableEffect(state) { onDispose { state.releaseView() } }
+    DisposableEffect(state) { onDispose { providers?.consumeCreateLogin(); state.releaseView() } }
     if (!focused && !keepSelection) return
     if (state.snapshots != null && state.unlocked) {
         MdbxSnapshotsScreen(state, reduceAnimations)

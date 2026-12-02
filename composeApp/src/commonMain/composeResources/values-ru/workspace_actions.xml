@@ -1,0 +1,12 @@
+<resources>
+    <string name="ux_restore_title">Восстановить всё хранилище</string>
+    <string name="ux_restore_warning">Резервная копия заменит текущее локальное хранилище Monica. Изменения в этом хранилище после создания копии будут потеряны.</string>
+    <string name="ux_modified">Дата изменения файла: %1$s</string>
+    <string name="ux_replace_vault">Заменить локальное хранилище</string>
+    <string name="ux_csv_counts">В Monica будет добавлено записей паролей: %1$d. Существующих локальных записей будет перемещено в корзину: %2$d.</string>
+    <string name="ux_edit_layout">Изменить расположение</string>
+    <string name="ux_restore_project">Восстановить проект (учётных записей: %1$d)</string>
+    <string name="ux_new_location">Куда сохранить эти данные для входа?</string>
+    <string name="ux_local_vault">Monica (локальное хранилище)</string>
+    <string name="ux_open_for_create">Открыть %1$s</string>
+</resources>

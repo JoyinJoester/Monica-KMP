@@ -28,6 +28,21 @@ import kotlin.test.*
 /** Synthetic vaults and actual Compose actions. Raster checkpoints are not native OS captures. */
 @OptIn(ExperimentalTestApi::class)
 class MigrationPasswordInteractionTest {
+    @Test fun blankTitleSaveRefocusesTheFieldAndKeepsTheDraft() = withPasswordUi("required-title") { fixture ->
+        onNodeWithContentDescription("Add Password").performClick()
+        await(hasText("Title *") and hasSetTextAction())
+        editorList().performScrollToNode(hasTestTag("password_content_add"))
+        onNodeWithTag("password_editor_save").performClick()
+        await(hasText("Title is required"))
+        field("Title *").assertIsFocused()
+        assertTrue(fixture.coldEntries().isEmpty())
+        field("Title *").performTextInput("Corrected title")
+        onNodeWithText("Title is required").assertDoesNotExist()
+        onNodeWithTag("password_editor_save").performClick()
+        await(hasContentDescription("Add Password"))
+        assertEquals("Corrected title", fixture.coldEntries().single().title)
+    }
+
     @Test
     fun supportedSshEditingPreservesUnknownStructuredMetadataAndColdReopens() {
         val generated = runBlocking { com.monicapass.kmp.platform.keys.generatePasswordSshKey("ED25519", 256, "before") }

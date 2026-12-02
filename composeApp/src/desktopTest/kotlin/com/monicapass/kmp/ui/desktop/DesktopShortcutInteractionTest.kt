@@ -241,7 +241,10 @@ class DesktopShortcutInteractionTest {
                 waitUntil(timeoutMillis = 10_000) { state.settingsDetailVisible }
                 runOnIdle { assertFalse(router.isAvailable(DesktopCommand.SEARCH)) }
                 key(Key.F)
-                key(Key.One); key(Key.N)
+                val slots = listOf(Key.One, Key.Two, Key.Three, Key.Four, Key.Five, Key.Six, Key.Seven, Key.Eight, Key.Nine)
+                key(slots[state.visibleDestinations.indexOf(VaultDestination.PASSWORDS)])
+                assertEquals(VaultDestination.PASSWORDS, state.currentDestination)
+                key(Key.N)
                 val title = onNode(hasText("Title *") and hasSetTextAction())
                 title.performTextInput("Synthetic keyboard draft")
                 waitUntil(timeoutMillis = 10_000) { state.desktopWorkspace.hasUnsavedChanges }

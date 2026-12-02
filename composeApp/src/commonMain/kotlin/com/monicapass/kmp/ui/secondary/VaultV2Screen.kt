@@ -68,13 +68,26 @@ internal fun VaultV2Screen(state: VaultAppState, modifier: Modifier = Modifier,
     val density = LocalDensity.current
     val quickScroll = rememberLazyListState()
     val folderScroll = rememberLazyListState()
-    LaunchedEffect(observation, refresh) {
-        loading = true; failed = false; native = emptyList()
+    val searching = state.unifiedVaultQuery.isNotBlank()
+    var loginFields by remember(observation, searching) { mutableStateOf(emptyMap<Pair<String, String>, List<String>>()) }
+    LaunchedEffect(observation, refresh, searching) {
+        loading = true; failed = false; native = emptyList(); loginFields = emptyMap()
         val next = mutableListOf<Pair<NativeItemCatalog, NativeItemSummary>>()
         for (source in state.providers.itemCatalogs()) {
             try { next += source.rows(NativeItemPage.VAULT_V2).map { source to it } }
             catch (cancel: CancellationException) { throw cancel }
             catch (_: Exception) { failed = true }
+        }
+        if (searching) {
+            val fields = mutableMapOf<Pair<String, String>, List<String>>()
+            for (source in state.providers.loginSources()) {
+                try {
+                    val summaries = source.passwordSummaries(withFacts = source.kind == com.monicapass.kmp.providers.ProviderSearchKind.MDBX)
+                    if (source.current()) for (row in summaries) fields[source.sourceKey to row.id] = listOf(row.username) + row.urls
+                } catch (cancel: CancellationException) { throw cancel }
+                catch (_: Exception) { failed = true }
+            }
+            loginFields = fields
         }
         native = next.filter { it.first.current() }; loading = false
     }
@@ -82,7 +95,9 @@ internal fun VaultV2Screen(state: VaultAppState, modifier: Modifier = Modifier,
         localUnifiedVaultItems(state.entries, state.secureItems, state.passkeys)
     }
     val nativeRows = native.filter { it.first.current() }.associateBy { (source, row) -> nativeUnifiedVaultItem(source.key, source.name, row).key }
-    val all = local + nativeRows.values.map { (source, row) -> nativeUnifiedVaultItem(source.key, source.name, row) }
+    val all = local + nativeRows.values.map { (source, row) ->
+        nativeUnifiedVaultItem(source.key, source.name, row).copy(searchValues = loginFields[source.key to row.id].orEmpty())
+    }
     val preferences = state.vaultV2Preferences
     val filtered = filterUnifiedVaultItems(all, preferences, state.unifiedVaultQuery, state.unifiedVaultSource)
     val sections = filtered.groupBy { unifiedVaultSection(it.title) }
@@ -153,8 +168,13 @@ internal fun VaultV2Screen(state: VaultAppState, modifier: Modifier = Modifier,
                 }
             }
             if (loading) item("loading") { LinearProgressIndicator(Modifier.fillMaxWidth()) }
-            if (failed) item("retry") { TextButton({ refresh++ }) { Text(stringResource(Res.string.local_retry)) } }
-            if (filtered.isEmpty() && !loading) item("empty") { SecondaryEmptyState(stringResource(Res.string.kmp_ui_no_matching_vault_item)) }
+            if (failed) item("retry") {
+                Column {
+                    Text(stringResource(Res.string.kmp_filter_source_changed))
+                    TextButton({ refresh++ }) { Text(stringResource(Res.string.local_retry)) }
+                }
+            }
+            if (filtered.isEmpty() && !loading && !failed) item("empty") { SecondaryEmptyState(stringResource(Res.string.kmp_ui_no_matching_vault_item)) }
             sections.forEach { (section, rows) ->
                 item("header:$section") { Text(section, Modifier.padding(horizontal = 12.dp, vertical = 8.dp),
                     style = MaterialTheme.typography.titleSmall, color = MaterialTheme.colorScheme.onSurfaceVariant) }

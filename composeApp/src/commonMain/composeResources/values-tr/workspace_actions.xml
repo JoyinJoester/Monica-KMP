@@ -1,0 +1,12 @@
+<resources>
+    <string name="ux_restore_title">Kasanın tamamını geri yükle</string>
+    <string name="ux_restore_warning">Yedek, mevcut yerel Monica kasasının yerini alacak. Bu kasada yedeklemeden sonra yapılan değişiklikler kaybolacak.</string>
+    <string name="ux_modified">Dosyanın değiştirilme tarihi: %1$s</string>
+    <string name="ux_replace_vault">Yerel kasayı değiştir</string>
+    <string name="ux_csv_counts">Monica kasasına %1$d parola kaydı eklenecek ve mevcut %2$d yerel parola kaydı çöp kutusuna taşınacak.</string>
+    <string name="ux_edit_layout">Düzeni değiştir</string>
+    <string name="ux_restore_project">Projeyi geri yükle (%1$d hesap)</string>
+    <string name="ux_new_location">Bu oturum açma bilgileri nereye kaydedilsin?</string>
+    <string name="ux_local_vault">Monica (yerel kasa)</string>
+    <string name="ux_open_for_create">%1$s kasasını aç</string>
+</resources>

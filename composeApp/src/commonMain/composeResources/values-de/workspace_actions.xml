@@ -1,0 +1,12 @@
+<resources>
+    <string name="ux_restore_title">Gesamten Tresor wiederherstellen</string>
+    <string name="ux_restore_warning">Die Sicherung ersetzt den aktuellen lokalen Monica-Tresor. Änderungen seit der Sicherung gehen in diesem Tresor verloren.</string>
+    <string name="ux_modified">Datei geändert am %1$s</string>
+    <string name="ux_replace_vault">Lokalen Tresor ersetzen</string>
+    <string name="ux_csv_counts">%1$d Passworteinträge zu Monica hinzufügen und %2$d vorhandene lokale Einträge in den Papierkorb verschieben.</string>
+    <string name="ux_edit_layout">Layout bearbeiten</string>
+    <string name="ux_restore_project">Projekt wiederherstellen (%1$d Konten)</string>
+    <string name="ux_new_location">Wo sollen diese Zugangsdaten gespeichert werden?</string>
+    <string name="ux_local_vault">Monica (lokaler Tresor)</string>
+    <string name="ux_open_for_create">%1$s öffnen</string>
+</resources>

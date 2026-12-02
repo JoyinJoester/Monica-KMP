@@ -1,0 +1,12 @@
+<resources>
+    <string name="ux_restore_title">Restaurar todo o cofre</string>
+    <string name="ux_restore_warning">A cópia de segurança substituirá o cofre local da Monica. As alterações feitas neste cofre desde a cópia serão perdidas.</string>
+    <string name="ux_modified">Ficheiro modificado em %1$s</string>
+    <string name="ux_replace_vault">Substituir o cofre local</string>
+    <string name="ux_csv_counts">Adicionar %1$d registos de palavras-passe à Monica e mover %2$d registos locais existentes para o lixo.</string>
+    <string name="ux_edit_layout">Editar disposição</string>
+    <string name="ux_restore_project">Restaurar projeto (%1$d contas)</string>
+    <string name="ux_new_location">Onde pretende guardar estes dados de acesso?</string>
+    <string name="ux_local_vault">Monica (cofre local)</string>
+    <string name="ux_open_for_create">Abrir %1$s</string>
+</resources>

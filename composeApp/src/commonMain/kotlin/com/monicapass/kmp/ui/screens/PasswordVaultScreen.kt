@@ -1,6 +1,8 @@
 package com.monicapass.kmp.ui.screens
 
 import monica_kmp.composeapp.generated.resources.*
+import org.jetbrains.compose.resources.stringResource
+import androidx.compose.material3.*
 import androidx.compose.ui.platform.testTag
 
 import com.monicapass.kmp.ui.platform.rememberDesktopEditorValue
@@ -84,8 +86,37 @@ fun PasswordVaultScreen(state: VaultAppState) {
         state.isAddDialogOpen = true
     }
 
+    var choosingTarget by remember { mutableStateOf(false) }
     fun openEditor(entryId: String?) {
-        workspace?.requestLeave { startEditor(entryId) } ?: startEditor(entryId)
+        fun open() {
+            if (entryId == null && (state.selectedPasswordSourceKey?.let { it != "local" } == true ||
+                    state.passwordFolderFilter?.sourceKey?.let { it != "local" } == true ||
+                    state.selectedPasswordSource !in setOf(com.monicapass.kmp.presentation.PasswordSourceFilter.ALL,
+                        com.monicapass.kmp.presentation.PasswordSourceFilter.LOCAL))) choosingTarget = true
+            else startEditor(entryId)
+        }
+        workspace?.requestLeave { open() } ?: open()
+    }
+    if (choosingTarget) {
+        val sourceKey = state.passwordFolderFilter?.sourceKey ?: state.selectedPasswordSourceKey
+        val targets = state.providers.sourceTiles().filter { tile ->
+            if (sourceKey != null) tile.key == sourceKey else tile.kind.name == state.selectedPasswordSource.name
+        }
+        AlertDialog(onDismissRequest = { choosingTarget = false }, title = { Text(stringResource(Res.string.ux_new_location)) },
+            text = { androidx.compose.foundation.layout.Column {
+                for (tile in targets) TextButton(onClick = {
+                    choosingTarget = false
+                    state.providers.startLoginIn(tile, state.passwordFolderFilter?.id)
+                }, enabled = !state.providers.busy) {
+                    Text(if (state.providers.canCreateLoginIn(tile)) tile.name else stringResource(Res.string.ux_open_for_create, tile.name))
+                }
+                TextButton(onClick = {
+                    choosingTarget = false
+                    state.clearFilters()
+                    state.searchQuery = ""
+                    startEditor(null)
+                }) { Text(stringResource(Res.string.ux_local_vault)) }
+            } }, confirmButton = { TextButton({ choosingTarget = false }) { Text(stringResource(Res.string.cancel)) } })
     }
 
     androidx.compose.runtime.LaunchedEffect(state.newLocalLoginRequested, currentDestination) {

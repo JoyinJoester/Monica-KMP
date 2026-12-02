@@ -1,0 +1,12 @@
+<resources>
+    <string name="ux_restore_title">Ripristina tutta la cassaforte</string>
+    <string name="ux_restore_warning">Il backup sostituirà la cassaforte locale di Monica. Le modifiche successive al backup andranno perse in questa cassaforte.</string>
+    <string name="ux_modified">File modificato il %1$s</string>
+    <string name="ux_replace_vault">Sostituisci la cassaforte locale</string>
+    <string name="ux_csv_counts">Aggiungi %1$d voci password a Monica e sposta nel cestino %2$d voci locali esistenti.</string>
+    <string name="ux_edit_layout">Modifica disposizione</string>
+    <string name="ux_restore_project">Ripristina progetto (%1$d account)</string>
+    <string name="ux_new_location">Dove vuoi salvare queste credenziali?</string>
+    <string name="ux_local_vault">Monica (cassaforte locale)</string>
+    <string name="ux_open_for_create">Apri %1$s</string>
+</resources>

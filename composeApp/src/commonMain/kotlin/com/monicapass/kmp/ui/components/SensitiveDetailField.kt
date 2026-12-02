@@ -152,14 +152,17 @@ internal fun SensitiveBarcodePreview(value: String, label: String, modifier: Mod
         Surface(Modifier.fillMaxWidth(), shape = RoundedCornerShape(24.dp), color = Color.White) {
             Box(Modifier.padding(20.dp).fillMaxWidth().onSizeChanged { availableWidth = it.width }, contentAlignment = Alignment.Center) {
                 val bitmap = rendered.bitmap
+                val qrSize = Modifier.widthIn(max = 280.dp).fillMaxWidth().aspectRatio(1f)
                 when {
                     bitmap != null -> Image(bitmap, label,
-                        (if (format == "QR_CODE") Modifier.widthIn(max = 280.dp).fillMaxWidth().aspectRatio(1f)
+                        (if (format == "QR_CODE") qrSize
                         else Modifier.fillMaxWidth().height(with(LocalDensity.current) { bitmap.height.toDp() }))
                             .testTag("${tagPrefix}_preview_$format"),
                         contentScale = if (format == "CODE_128") ContentScale.Inside else ContentScale.Fit,
                         filterQuality = FilterQuality.None)
-                    rendered.loading -> CircularProgressIndicator(Modifier.padding(24.dp))
+                    rendered.loading -> Box(if (format == "QR_CODE") qrSize else Modifier, contentAlignment = Alignment.Center) {
+                        CircularProgressIndicator(Modifier.padding(24.dp))
+                    }
                     else -> Text(stringResource(when {
                         rendered.tooWide -> Res.string.field_barcode_linear_too_wide
                         format == "CODE_128" -> Res.string.migration_wallet_field_barcode_linear_failed

@@ -8,6 +8,7 @@ import com.monicapass.kmp.ui.desktop.DesktopCommand
 import com.monicapass.kmp.ui.desktop.RegisterDesktopCommand
 import com.monicapass.kmp.ui.desktop.DesktopEditorReorderableContent
 import com.monicapass.kmp.ui.desktop.isDesktopUi
+import kotlinx.coroutines.flow.first
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.size
@@ -280,7 +281,18 @@ fun PasswordEditorPane(
     CompositionLocalProvider(LocalPasswordEmbeddedEditorContext provides walletEditorContext,
         LocalPasswordWalletCopyActions provides walletActions, LocalPasswordReduceAnimations provides reduceAnimations,
         LocalPasswordContentFiles provides PasswordContentFiles(onImportContentText, onExportContentText)) {
-    val submitPassword = {
+    val titleFocus = remember { androidx.compose.ui.focus.FocusRequester() }
+    var titleError by remember { mutableStateOf(false) }
+    var titleFocusRequest by remember { mutableIntStateOf(0) }
+    androidx.compose.runtime.LaunchedEffect(titleFocusRequest) {
+        if (titleFocusRequest > 0 && draft.title.isBlank()) {
+            listState.scrollToItem(1) // Credentials follow the storage selector.
+            androidx.compose.runtime.snapshotFlow { listState.layoutInfo.visibleItemsInfo.any { it.key == "credentials" } }
+                .first { it }
+            titleFocus.requestFocus()
+        }
+    }
+    val submitPassword: () -> Unit = {
                     if (canSave) {
                         val updated = draft.withSeparatedUsername(separatedUsername, preservedInternalFields)
                         if (saveAsProject) {
@@ -301,9 +313,12 @@ fun PasswordEditorPane(
                             catch (_: Exception) { saveError = true }
                             finally { validatingTemplate = false }
                         } else onSave(updated)
+                    } else if (draft.title.isBlank() && !saveBusy) {
+                        titleError = true
+                        titleFocusRequest++
                     }
     }
-    RegisterDesktopCommand(DesktopCommand.SAVE, canSave) { submitPassword() }
+    RegisterDesktopCommand(DesktopCommand.SAVE, canSave || (draft.title.isBlank() && !saveBusy)) { submitPassword() }
     TrackDesktopEditorChanges("password", draft != originalDraft || groups != loadedGroups.getOrDefault(emptyList()) || projectMode != initiallyProject || independentSession != null || separatedUsername != extractSeparatedUsername(entry))
     Scaffold(
         modifier = modifier.imePadding(),
@@ -351,7 +366,8 @@ fun PasswordEditorPane(
             item("credentials") {
                 PasswordCredentialsSection(
                     draft = draft,
-                    onChange = { draft = it },
+                    titleFocus = titleFocus, titleError = titleError && draft.title.isBlank(),
+                    onChange = { draft = it; if (it.title.isNotBlank()) titleError = false },
                     onGeneratePassword = onGeneratePassword,
                     appDiscoveryAvailable = appDiscoveryAvailable,
                     faviconDiscoveryAvailable = faviconDiscoveryAvailable,

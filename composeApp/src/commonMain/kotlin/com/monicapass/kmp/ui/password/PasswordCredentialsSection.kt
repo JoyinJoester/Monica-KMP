@@ -6,6 +6,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Notes
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
+import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
@@ -50,6 +51,8 @@ internal fun PasswordCredentialsSection(
     commonAccountTemplates: List<VaultCommonAccountTemplate> = emptyList(),
     onScanOtp: (((String) -> Unit) -> Unit)? = null,
     showCommonFields: Boolean = true,
+    titleFocus: androidx.compose.ui.focus.FocusRequester? = null,
+    titleError: Boolean = false,
     usernameModifier: Modifier = Modifier.fillMaxWidth(),
 ) {
     var passwordVisible by remember { mutableStateOf(false) }
@@ -98,8 +101,9 @@ internal fun PasswordCredentialsSection(
                 EntryIconContent(draft.customIconType, draft.customIconValue, draft.website, draft.title, draft.appPackageName,
                     defaultIcon = MonicaIcons.Action.image, contentDescription = stringResource(Res.string.custom_icon_button))
             }
-            PasswordCredentialField(draft.title, { onChange(draft.copy(title = it)) }, stringResource(Res.string.title_required), Modifier.weight(1f), shape = RoundedCornerShape(if (contentMode) 24.dp else 12.dp))
+            PasswordCredentialField(draft.title, { onChange(draft.copy(title = it)) }, stringResource(Res.string.title_required), Modifier.weight(1f).then(titleFocus?.let { Modifier.focusRequester(it) } ?: Modifier), shape = RoundedCornerShape(if (contentMode) 24.dp else 12.dp))
         }
+        if (titleError) Text(stringResource(Res.string.error_title_required), color = MaterialTheme.colorScheme.error)
         PasswordUrlRows(draft, onChange, contentMode, onBindApp = {
             appFieldsVisible = true
             if (appDiscoveryAvailable) appPickerOpen = true

@@ -1,0 +1,12 @@
+<resources>
+    <string name="ux_restore_title">復全庫</string>
+    <string name="ux_restore_warning">將以備份易今 Monica 本機之庫。自備份以來所更者皆失。</string>
+    <string name="ux_modified">檔案末改於 %1$s</string>
+    <string name="ux_replace_vault">替本機庫</string>
+    <string name="ux_csv_counts">將增密碼 %1$d 筆於 Monica，移本機舊密碼 %2$d 筆入回收處。</string>
+    <string name="ux_edit_layout">編布局</string>
+    <string name="ux_restore_project">復全項（帳戶 %1$d）</string>
+    <string name="ux_new_location">新登入欲存何庫？</string>
+    <string name="ux_local_vault">Monica（本機庫）</string>
+    <string name="ux_open_for_create">啟 %1$s</string>
+</resources>

@@ -136,6 +136,13 @@ fun ProviderWorkspaceScreen(app: VaultAppState, modifier: Modifier = Modifier) {
             state.selectKeePassEntry(detail.entry.id, version.index) { historyIndex = version.index }
         } }
     }
+    LaunchedEffect(state.createLoginTarget) {
+        val target = state.createLoginTarget ?: return@LaunchedEffect
+        state.consumeCreateLogin()
+        if (target == state.activeKey && entryPage && noDialog && !state.busy && !state.writeFrozen) {
+            leave { state.clearDetail(); editing = true }
+        }
+    }
     RegisterDesktopCommand(DesktopCommand.NEW_FOLDER, entryPage && !editing && !state.busy && !state.writeFrozen && noDialog) { groupDialog = true }
     RegisterDesktopCommand(DesktopCommand.NEW, !state.busy && !state.writeFrozen && entryPage && noDialog) {
         leave { state.clearDetail(); editing = true }
