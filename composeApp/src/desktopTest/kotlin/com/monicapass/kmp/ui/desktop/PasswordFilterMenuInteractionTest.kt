@@ -3,7 +3,9 @@ package com.monicapass.kmp.ui.desktop
 import androidx.compose.foundation.layout.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.*
 import androidx.compose.ui.unit.Density
@@ -20,6 +22,45 @@ import java.io.File
 
 @OptIn(ExperimentalTestApi::class)
 class PasswordFilterMenuInteractionTest {
+    @Test fun folderHeaderKeepsHoverAndKeyboardFeedbackOnTheChevron() = withUi(width = 390) { app, _, _ ->
+        runOnIdle {
+            app.updateLanguage(VaultLanguage.CHINESE)
+            app.updateThemeMode(VaultThemeMode.DARK)
+        }
+        openMenu()
+        val header = onNodeWithTag("filter_section_folders")
+        val source = onNodeWithTag("filter_source_local")
+        source.performSemanticsAction(SemanticsActions.RequestFocus)
+        source.performMouseInput { moveTo(center) }
+        fun headerPixels(): IntArray {
+            val image = header.captureToImage()
+            return IntArray(image.width * image.height).also { image.readPixels(it) }
+        }
+        val idle = headerPixels()
+        val width = header.captureToImage().width
+        fun assertLocalFeedback(pixels: IntArray) {
+            val changed = pixels.indices.filter { pixels[it] != idle[it] }
+            assertTrue(changed.isNotEmpty(), "Expected visible feedback")
+            assertTrue(changed.all { it % width > width * 3 / 4 }, "Section highlight spread across the row")
+        }
+        header.performMouseInput { moveTo(center) }
+        waitForIdle()
+        val hovered = headerPixels()
+        assertLocalFeedback(hovered)
+        capture("folder-hover", "password_filter_menu")
+        source.performMouseInput { moveTo(center) }
+        source.performKeyInput { pressKey(Key.Tab) }
+        header.assertIsFocused()
+        val focused = headerPixels()
+        assertLocalFeedback(focused)
+        assertFalse(hovered.contentEquals(focused))
+        capture("folder-focus", "password_filter_menu")
+        header.performKeyInput { pressKey(Key.Enter) }
+        onNodeWithTag("filter_category_work").assertDoesNotExist()
+        header.performMouseInput { click(centerLeft + androidx.compose.ui.geometry.Offset(5f, 0f)) }
+        onNodeWithTag("filter_category_work").assertIsDisplayed()
+    }
+
     @Test fun ordinaryWheelScrollsQuickAndCategoryStripsWithoutChangingFilters() = withUi(width = 390, extraCategories = 12) { app, _, _ ->
         val list = onNodeWithTag("password_list")
         val listBefore = list.fetchSemanticsNode().config[SemanticsProperties.VerticalScrollAxisRange].value()

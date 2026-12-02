@@ -1,6 +1,5 @@
 package com.monicapass.kmp.ui.password
 
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
@@ -19,6 +18,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import com.monicapass.kmp.domain.*
 import com.monicapass.kmp.presentation.*
 import com.monicapass.kmp.ui.components.ExpressiveFilterChip
+import com.monicapass.kmp.ui.components.FilterSectionHeader
 import com.monicapass.kmp.ui.icons.MonicaIcons
 import monica_kmp.composeapp.generated.resources.*
 import org.jetbrains.compose.resources.stringResource
@@ -71,13 +71,9 @@ internal fun PasswordFilterMenu(state: VaultAppState, index: NativePasswordIndex
                 })
                 val collapsed = module in preferences.passwordFilterCollapsedModules
                 Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                    Row(Modifier.weight(1f).clickable {
+                    FilterSectionHeader(title, collapsed, Modifier.weight(1f).testTag("filter_section_$module")) {
                         state.updateUiCustomizationPreferences(preferences.copy(passwordFilterCollapsedModules =
                             if (collapsed) preferences.passwordFilterCollapsedModules - module else preferences.passwordFilterCollapsedModules + module))
-                    }.padding(vertical = 12.dp).testTag("filter_section_$module"), verticalAlignment = Alignment.CenterVertically) {
-                        Text(title, Modifier.weight(1f), style = MaterialTheme.typography.titleSmall)
-                        Icon(if (collapsed) MonicaIcons.Action.expandMore else MonicaIcons.Action.expandLess,
-                            stringResource(if (collapsed) Res.string.expand else Res.string.collapse), Modifier.size(20.dp))
                     }
                     if (edit) OrderActions(moduleIndex, order.size, "module_$module") { delta ->
                         state.updateUiCustomizationPreferences(preferences.copy(passwordFilterModuleOrder = order.moved(moduleIndex, delta)))

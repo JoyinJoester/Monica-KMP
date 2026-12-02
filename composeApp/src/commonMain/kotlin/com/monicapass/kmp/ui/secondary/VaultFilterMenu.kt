@@ -1,13 +1,11 @@
 package com.monicapass.kmp.ui.secondary
 
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.testTag
@@ -18,6 +16,7 @@ import androidx.compose.ui.window.Popup
 import androidx.compose.ui.window.PopupProperties
 import com.monicapass.kmp.presentation.*
 import com.monicapass.kmp.ui.components.ExpressiveFilterChip
+import com.monicapass.kmp.ui.components.FilterSectionHeader
 import com.monicapass.kmp.ui.icons.MonicaIcons
 import com.monicapass.kmp.ui.password.CategoryEdit
 import com.monicapass.kmp.ui.password.CategoryEditDialog
@@ -81,16 +80,16 @@ internal fun VaultFilterMenu(state: VaultAppState, expanded: Boolean, width: Dp,
             Column(Modifier.width(width).heightIn(max = 660.dp).testTag("vault-filter-menu")) {
                 Column(Modifier.weight(1f, fill = false).verticalScroll(rememberScrollState()).padding(horizontal = 16.dp)) {
                     listOf("databases", "folders", "quick").forEach { section ->
-                        Row(Modifier.fillMaxWidth().clickable {
-                            collapsed = if (section in collapsed) collapsed - section else collapsed + section
-                        }.padding(vertical = 12.dp).testTag("vault-filter-section-$section"), verticalAlignment = Alignment.CenterVertically) {
-                            Text(stringResource(when (section) {
+                        FilterSectionHeader(
+                            title = stringResource(when (section) {
                                 "databases" -> Res.string.category_selection_menu_databases
                                 "folders" -> Res.string.category_selection_menu_folders
                                 else -> Res.string.category_selection_menu_quick_filters
-                            }), Modifier.weight(1f), style = MaterialTheme.typography.titleSmall)
-                            Icon(if (section in collapsed) MonicaIcons.Action.expandMore else MonicaIcons.Action.expandLess,
-                                stringResource(if (section in collapsed) Res.string.expand else Res.string.collapse), Modifier.size(20.dp))
+                            }),
+                            collapsed = section in collapsed,
+                            modifier = Modifier.fillMaxWidth().testTag("vault-filter-section-$section"),
+                        ) {
+                            collapsed = if (section in collapsed) collapsed - section else collapsed + section
                         }
                         if (section !in collapsed || edit) when (section) {
                             "databases" -> FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
