@@ -1,0 +1,194 @@
+{
+  "date": "2026-12-03",
+  "platform": "Windows x64 / Compose Desktop 1.9.1 / JDK 17",
+  "tests": {
+    "tests": 55,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0
+  },
+  "finalTestRun": "test-03",
+  "runs": {
+    "delivery-01": {
+      "exitCode": 0,
+      "seconds": 267.549
+    },
+    "diagnose-01": {
+      "exitCode": 1,
+      "seconds": 90.868
+    },
+    "test-01": {
+      "exitCode": 1,
+      "seconds": 409.339
+    },
+    "test-02": {
+      "exitCode": 1,
+      "seconds": 364.372
+    },
+    "test-03": {
+      "exitCode": 0,
+      "seconds": 156.574
+    }
+  },
+  "sourceHashes": {
+    "composeApp/src/androidMain/kotlin/com/monicapass/kmp/ui/AdaptiveModalPanel.android.kt": "0e37ae1e1a9c0623ac473b5a67df6f61de82c19311944d0c50d17652327805ae",
+    "composeApp/src/commonMain/kotlin/com/monicapass/kmp/ui/AdaptiveModalPanel.kt": "8e6453667ae004e9cb587e9e0250d9633da00595a658d06e8bd8daf98b91b604",
+    "composeApp/src/commonMain/kotlin/com/monicapass/kmp/ui/navigation/LocalDestinationContent.kt": "ff3a7a49add48bd2f73c32fc3f743e3e83d37647b3ed6565be07ef7d4bcb0953",
+    "composeApp/src/commonMain/kotlin/com/monicapass/kmp/ui/password/PasswordEditorRowActions.kt": "ce56455c1cc87183ef22bb14683c485027f56cf6508d09272f527b04910e8493",
+    "composeApp/src/commonMain/kotlin/com/monicapass/kmp/ui/screens/PasswordVaultScreen.kt": "89bf4a04b5112ece14984a742ed48f0f37043f85ba1df16b22a8da00da580e15",
+    "composeApp/src/commonMain/kotlin/com/monicapass/kmp/ui/settings/MigrationSettingsControls.kt": "0f07fd84877661b969c54a3cc9b9a2abda0c2aa3aa5a37e2c8c0da4ae9b15c3f",
+    "composeApp/src/commonMain/kotlin/com/monicapass/kmp/ui/settings/SettingsNavigationState.kt": "fdb048521561786751fd86fe06221986c0739fc9638ad08e83788437fb1d063d",
+    "composeApp/src/commonMain/kotlin/com/monicapass/kmp/ui/settings/SettingsScreen.kt": "0869ff2490cf43a7428598168adaa4dea4433af285f7759cf5816a73f856d81f",
+    "composeApp/src/desktopMain/kotlin/com/monicapass/kmp/ui/AdaptiveModalPanel.desktop.kt": "7a5b122246612b74d67eacdddf159fd4159f33e4092a7e7989d0a2e2b062f6c6",
+    "composeApp/src/desktopTest/kotlin/com/monicapass/kmp/ui/DesktopOverlayInteractionTest.kt": "9a03cc1440af2c7148ff3aeade9bbda265ed3f63debb7e6dca3ff58e9c1f28a5",
+    "composeApp/src/desktopTest/kotlin/com/monicapass/kmp/ui/desktop/SettingsOwnershipInteractionTest.kt": "cbae0502a680b9cd83ee8de4fc27d883c21f8466626edf2063d1c2fd476e8052",
+    "composeApp/src/desktopTest/kotlin/com/monicapass/kmp/ui/providers/NativeItemCatalogTest.kt": "5580c8193266f83b135b7771cc23fb7f98e15dd2d274ba3d6714d01d0cfe264e",
+    "scripts/check-desktop-modal-boundary.py": "35915503b0f33c4cd6f0f33ab113c54339a6faaf4e2a62ec1e942c60d2b9814d"
+  },
+  "sourceHashesMatch": true,
+  "desktopPackage": "D:\\MonicaEvidence\\20261203-kmp-desktop-no-sheets\\distribution\\main\\app\\Monica KMP\\Monica KMP.exe",
+  "packagedJarSha256": "366c289ee3aab1e91e18fc14e24da22e9987ddf7d433b4f4306fe5d51d7ae1b3",
+  "packagedJarMatchesCompiledJar": true,
+  "desktopActualPackagedAndroidActualAbsent": true,
+  "androidSharedCompilation": true,
+  "modalBoundaryScriptPassed": true,
+  "entrypointAudit": [
+    {
+      "file": "composeApp/src/commonMain/kotlin/com/monicapass/kmp/ui/generator/GeneratorHistory.kt",
+      "line": 36,
+      "owner": "GeneratorHistorySheet",
+      "desktop": "bounded centered dialog via desktop actual"
+    },
+    {
+      "file": "composeApp/src/commonMain/kotlin/com/monicapass/kmp/ui/generator/GeneratorHistory.kt",
+      "line": 88,
+      "owner": "GeneratorHistoryFilter",
+      "desktop": "bounded centered dialog via desktop actual"
+    },
+    {
+      "file": "composeApp/src/commonMain/kotlin/com/monicapass/kmp/ui/icons/EntryIconPicker.kt",
+      "line": 44,
+      "owner": "EntryIconPicker",
+      "desktop": "bounded centered dialog via desktop actual"
+    },
+    {
+      "file": "composeApp/src/commonMain/kotlin/com/monicapass/kmp/ui/icons/EntryIconPicker.kt",
+      "line": 66,
+      "owner": "BrandIconPicker",
+      "desktop": "bounded centered dialog via desktop actual"
+    },
+    {
+      "file": "composeApp/src/commonMain/kotlin/com/monicapass/kmp/ui/password/IndependentCredentialPicker.kt",
+      "line": 94,
+      "owner": "IndependentCredentialPicker",
+      "desktop": "bounded centered dialog via desktop actual"
+    },
+    {
+      "file": "composeApp/src/commonMain/kotlin/com/monicapass/kmp/ui/password/PasswordContentEditor.kt",
+      "line": 53,
+      "owner": "PasswordContentMenu",
+      "desktop": "bounded centered dialog via desktop actual"
+    },
+    {
+      "file": "composeApp/src/commonMain/kotlin/com/monicapass/kmp/ui/password/PasswordEditorPickers.kt",
+      "line": 40,
+      "owner": "PasswordCommonAccountPicker",
+      "desktop": "bounded centered dialog via desktop actual"
+    },
+    {
+      "file": "composeApp/src/commonMain/kotlin/com/monicapass/kmp/ui/password/PasswordEditorPickers.kt",
+      "line": 71,
+      "owner": "PasswordSsoReferencePicker",
+      "desktop": "bounded centered dialog via desktop actual"
+    },
+    {
+      "file": "composeApp/src/commonMain/kotlin/com/monicapass/kmp/ui/password/PasswordEditorRowActions.kt",
+      "line": 108,
+      "owner": "PasswordUsernameActions",
+      "desktop": "anchored username popup; this wrapper is mobile-only"
+    },
+    {
+      "file": "composeApp/src/commonMain/kotlin/com/monicapass/kmp/ui/password/PasswordEmbeddedCopy.kt",
+      "line": 75,
+      "owner": "PasswordEmbeddedSourcePicker",
+      "desktop": "bounded centered dialog via desktop actual"
+    },
+    {
+      "file": "composeApp/src/commonMain/kotlin/com/monicapass/kmp/ui/password/PasswordListActions.kt",
+      "line": 114,
+      "owner": "PasswordDisplayOptionsSheet",
+      "desktop": "bounded centered dialog via desktop actual"
+    },
+    {
+      "file": "composeApp/src/commonMain/kotlin/com/monicapass/kmp/ui/password/PasswordListActions.kt",
+      "line": 166,
+      "owner": "PasswordCollectionSheet",
+      "desktop": "bounded centered dialog via desktop actual"
+    },
+    {
+      "file": "composeApp/src/commonMain/kotlin/com/monicapass/kmp/ui/password/PasswordProjectDetail.kt",
+      "line": 152,
+      "owner": "PasswordBoundNoteSection",
+      "desktop": "bounded centered dialog via desktop actual"
+    },
+    {
+      "file": "composeApp/src/commonMain/kotlin/com/monicapass/kmp/ui/password/PasswordProjectDetail.kt",
+      "line": 220,
+      "owner": "PasswordContentBlockDetail",
+      "desktop": "bounded centered dialog via desktop actual"
+    },
+    {
+      "file": "composeApp/src/commonMain/kotlin/com/monicapass/kmp/ui/secondary/AuthenticatorEditorComponents.kt",
+      "line": 110,
+      "owner": "AuthenticatorAddContentSheet",
+      "desktop": "bounded centered dialog via desktop actual"
+    },
+    {
+      "file": "composeApp/src/commonMain/kotlin/com/monicapass/kmp/ui/secondary/LocalSteamBindingDialog.kt",
+      "line": 36,
+      "owner": "LocalSteamBindingDialog",
+      "desktop": "bounded centered dialog via desktop actual"
+    },
+    {
+      "file": "composeApp/src/commonMain/kotlin/com/monicapass/kmp/ui/secondary/LocalSteamListControls.kt",
+      "line": 101,
+      "owner": "LocalSteamMoveSheet",
+      "desktop": "bounded centered dialog via desktop actual"
+    },
+    {
+      "file": "composeApp/src/commonMain/kotlin/com/monicapass/kmp/ui/secondary/WalletCommonNameSheet.kt",
+      "line": 37,
+      "owner": "WalletCommonNameSheet",
+      "desktop": "bounded centered dialog via desktop actual"
+    },
+    {
+      "file": "composeApp/src/commonMain/kotlin/com/monicapass/kmp/ui/secondary/WalletMigrationEditor.kt",
+      "line": 259,
+      "owner": "MigratedWalletDraftEditor",
+      "desktop": "bounded centered dialog via desktop actual"
+    },
+    {
+      "file": "composeApp/src/commonMain/kotlin/com/monicapass/kmp/ui/settings/CommonAccountTemplatesScreen.kt",
+      "line": 98,
+      "owner": "CommonAccountTemplatesScreen",
+      "desktop": "bounded centered dialog via desktop actual"
+    },
+    {
+      "file": "composeApp/src/commonMain/kotlin/com/monicapass/kmp/ui/settings/MigrationSettingsControls.kt",
+      "line": 48,
+      "owner": "SettingsInterfaceScaleSheet",
+      "desktop": "inline settings page; this wrapper is mobile-only"
+    }
+  ],
+  "limits": [
+    "Synthetic Windows Compose fixtures only; no user vault writes.",
+    "Android compilation only, no device test or APK produced.",
+    "No macOS/Linux native-window or physical GPU validation.",
+    "Existing December 2 app process was preserved; open the new package for the updated UI."
+  ],
+  "reclaimedBytes": 0,
+  "freeBytes": {
+    "C": 49349885952,
+    "D": 61324292096
+  }
+}

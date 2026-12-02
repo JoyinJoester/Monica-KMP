@@ -57,16 +57,17 @@ import org.jetbrains.compose.resources.stringResource
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun SettingsScreen(
+internal fun SettingsScreen(
     state: VaultAppState,
     modifier: Modifier = Modifier,
+    navigation: SettingsNavigationState = remember { SettingsNavigationState() },
 ) = BoxWithConstraints(modifier.fillMaxSize()) {
     val wideLayout = isDesktopUi && maxWidth >= 900.dp
     var importMode by remember { mutableStateOf(PortableImportMode.MERGE) }
-    var selectedPage by remember { mutableStateOf<SettingsPage?>(null) }
-    var settingsPageHistory by remember { mutableStateOf<List<SettingsPage>>(emptyList()) }
-    val settingsScrollStates = remember { mutableMapOf<SettingsPage?, ScrollState>() }
-    var settingsQuery by remember { mutableStateOf("") }
+    var selectedPage by navigation.page
+    var settingsPageHistory by navigation.history
+    val settingsScrollStates = navigation.scrollStates
+    var settingsQuery by navigation.query
     val screenshotProtectionLabel = stringResource(Res.string.screenshot_protection)
     val settingsSearchFocus = remember { androidx.compose.ui.focus.FocusRequester() }
     var showCategoryDialog by remember { mutableStateOf(false) }
@@ -90,7 +91,7 @@ fun SettingsScreen(
     fun navigateToSettingsPage(page: SettingsPage) {
         // The password/recovery forms own their busy state and explicit back action.
         if (showChangePassword || showRecoveryQuestions) return
-        if (page == SettingsPage.INTERFACE_SCALE) { showInterfaceScale = true; return }
+        if (page == SettingsPage.INTERFACE_SCALE && !isDesktopUi) { showInterfaceScale = true; return }
         if (page == selectedPage && !showSecurityDetails) return
         state.desktopWorkspace.requestLeave {
             state.desktopWorkspace.resetEditors()
@@ -213,6 +214,7 @@ fun SettingsScreen(
                     )
                 }
 
+                if (page == SettingsPage.INTERFACE_SCALE && isDesktopUi) SettingsInterfaceScalePage(state)
                 if (page == SettingsPage.THEME) SettingsThemeContent(state)
 
                 if (page == SettingsPage.CATEGORIES) {

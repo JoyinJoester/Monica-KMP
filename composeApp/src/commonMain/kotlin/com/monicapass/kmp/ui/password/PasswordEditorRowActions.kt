@@ -1,5 +1,6 @@
 package com.monicapass.kmp.ui.password
 
+import com.monicapass.kmp.ui.AdaptiveModalPanel
 import com.monicapass.kmp.ui.components.rowAction
 import com.monicapass.kmp.ui.components.MonicaDropdownMenu
 import com.monicapass.kmp.ui.components.MonicaDropdownMenuItem
@@ -104,7 +105,7 @@ internal fun PasswordUsernameActions(value: String, templates: List<VaultCommonA
             Icon(MonicaIcons.Action.copy, stringResource(Res.string.copy), Modifier.size(20.dp))
         }
     }
-    if (open && !isDesktopUi) ModalBottomSheet(onDismissRequest = { open = false },
+    if (open && !isDesktopUi) AdaptiveModalPanel(onDismissRequest = { open = false },
         sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)) { picker() }
 
 }

@@ -35,6 +35,27 @@ import kotlin.test.*
 
 @OptIn(ExperimentalTestApi::class, ExperimentalMaterial3Api::class)
 class DesktopOverlayInteractionTest {
+    @Test fun narrowDesktopNeverUsesMobileDragHandleOrSheetPresentation() = runDesktopComposeUiTest(width = 420, height = 360) {
+        val open = mutableStateOf(true)
+        setContent { theme {
+            if (open.value) AdaptiveModalPanel({ open.value = false },
+                sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
+                dragHandle = { Text("Mobile handle", Modifier.testTag("mobile-sheet-handle")) }) {
+                Column(Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(16.dp)) {
+                    repeat(20) { Text("Choice $it", Modifier.padding(8.dp)) }
+                    Text("Last choice", Modifier.testTag("last-choice"))
+                }
+            }
+        } }
+        onNodeWithTag("mobile-sheet-handle").assertDoesNotExist()
+        onNode(isDialog()).assertExists()
+        onNodeWithTag("desktop-modal-close").assertIsDisplayed()
+        onNodeWithTag("last-choice").performScrollTo().assertIsDisplayed()
+        save(onNodeWithTag("desktop-modal-panel").captureToImage(), "narrow-desktop-dialog")
+        onNodeWithTag("desktop-modal-close").performKeyInput { pressKey(Key.Escape) }
+        onNodeWithTag("desktop-modal-panel").assertDoesNotExist()
+    }
+
     @Test fun modalBlursWorkspaceAndRestoresPixelsAfterNestedPanelsOrOwnerDisposal() = runDesktopComposeUiTest(width = 1000, height = 800) {
         val open = mutableStateOf(false)
         val nested = mutableStateOf(false)

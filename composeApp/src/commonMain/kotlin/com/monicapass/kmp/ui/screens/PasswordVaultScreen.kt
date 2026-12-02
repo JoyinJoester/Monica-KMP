@@ -56,6 +56,10 @@ fun PasswordVaultScreen(state: VaultAppState) {
     val passwordListStates = androidx.compose.runtime.saveable.rememberSaveableStateHolder()
     val workspace = LocalDesktopWorkspace.current
     val currentDestination = state.navigationPolicy.resolveRoute(state.currentDestination)
+    val settingsNavigation = remember(state) { com.monicapass.kmp.ui.settings.SettingsNavigationState() }
+    androidx.compose.runtime.LaunchedEffect(currentDestination) {
+        if (currentDestination != VaultDestination.SETTINGS) settingsNavigation.clear()
+    }
     val aggregate = currentDestination == VaultDestination.VAULT_V2 || state.returnToUnifiedVault
     val navigationDestination = if (aggregate) VaultDestination.VAULT_V2 else currentDestination
     var compactDetailVisible by remember(currentDestination) { mutableStateOf(false) }
@@ -235,7 +239,7 @@ fun PasswordVaultScreen(state: VaultAppState) {
             val contentKey = if (state.currentDestination == VaultDestination.SETTINGS) VaultDestination.SETTINGS
                 else workspace?.editorGeneration
             androidx.compose.runtime.key(contentKey) {
-            LocalDestinationContent(state, contentModifier)
+            LocalDestinationContent(state, contentModifier, settingsNavigation)
             }
         }
     }

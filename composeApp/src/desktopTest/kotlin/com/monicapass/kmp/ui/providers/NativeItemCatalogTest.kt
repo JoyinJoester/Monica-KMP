@@ -62,12 +62,13 @@ class NativeItemCatalogTest {
             provider.clearDetail(); provider.hide()
             runDesktopComposeUiTest(width=1100,height=840) {
                 setContent {
+                    val settingsNavigation = remember { com.monicapass.kmp.ui.settings.SettingsNavigationState() }
                     val base = LocalWindowInfo.current
                     val window = remember(base) { object : WindowInfo by base { override val isWindowFocused get() = true } }
                     CompositionLocalProvider(LocalWindowInfo provides window,LocalDesktopWorkspace provides app.desktopWorkspace) {
                         MonicaResourceProvider(VaultLanguage.ENGLISH) { MonicaTheme {
                             DesktopCommandHost(true,Modifier.fillMaxSize()) {
-                                if (provider.visible) ProviderWorkspaceScreen(app) else LocalDestinationContent(app)
+                                if (provider.visible) ProviderWorkspaceScreen(app) else LocalDestinationContent(app, settingsNavigation = settingsNavigation)
                             }
                         } }
                     }

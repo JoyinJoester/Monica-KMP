@@ -5,6 +5,8 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.input.key.Key
+import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.test.*
 import androidx.compose.ui.unit.Density
@@ -27,6 +29,60 @@ import org.jetbrains.compose.resources.getString
 class SettingsOwnershipInteractionTest {
     private val inList = hasAnyAncestor(hasTestTag("desktop_master_list"))
     private val inDetail = hasAnyAncestor(hasTestTag("desktop_master_detail"))
+
+    @Test fun interfaceScaleUsesSettingsDetailAndKeyboardChangesPersistWithoutAModal() = withUi { app, storage, _ ->
+        runOnIdle { app.updateThemeMode(VaultThemeMode.LIGHT) }
+        openOverview("Language")
+        openOverview("Interface scale")
+        onNode(hasTestTag("interface-scale-controls") and inDetail).assertIsDisplayed()
+        onNodeWithTag("desktop-modal-panel").assertDoesNotExist()
+        onAllNodes(isDialog()).assertCountEquals(0)
+        val slider = onNodeWithTag("interface-scale-slider")
+        slider.performSemanticsAction(SemanticsActions.RequestFocus)
+        slider.performKeyInput { pressKey(Key.DirectionRight) }
+        waitUntil { app.interfaceScalePercent == 101 }
+        onNodeWithTag("interface-scale-value").assertTextEquals("101%")
+        slider.performSemanticsAction(SemanticsActions.SetProgress) { it(110f) }
+        waitUntil { app.interfaceScalePercent == 110 }
+        waitUntil(timeoutMillis = 10_000) { runBlocking {
+            val cold = SecureVaultService(storage, JvmVaultCrypto(10_000))
+            try { cold.unlock(MASTER); cold.getUiPreferences().interfaceScalePercent == 110 }
+            finally { cold.close() }
+        } }
+        assertTrue(app.settingsDetailVisible)
+        capture("scale-inline-light")
+        onNodeWithTag("interface-scale-reset").performClick().assertIsNotEnabled()
+        assertEquals(100, app.interfaceScalePercent)
+        onNode(hasContentDescription("Back") and inDetail).performClick()
+        onNode(hasText("English") and inDetail).assertIsDisplayed()
+        onNodeWithTag("interface-scale-controls").assertDoesNotExist()
+    }
+
+    @Test fun scaleSearchRouteRemainsInlineAcrossNarrowLayoutLargeTextAndLock() = withUi(fontScale = 1.5f) { app, _, width ->
+        onNode(hasSetTextAction() and inList).performTextInput("scale")
+        openOverview("Interface scale")
+        onNodeWithTag("interface-scale-slider").performSemanticsAction(SemanticsActions.SetProgress) { it(80f) }
+        waitUntil { app.interfaceScalePercent == 80 }
+        runOnIdle { width.value = 390 }
+        capture("scale-after-narrow")
+        onNodeWithTag("interface-scale-controls").assertExists()
+        runOnIdle { app.updateLanguage(VaultLanguage.CHINESE) }
+        onNodeWithTag("interface-scale-controls").assertExists()
+        runOnIdle { app.updateThemeMode(VaultThemeMode.DARK) }
+        onNodeWithTag("interface-scale-value").performScrollTo().assertTextEquals("80%")
+        onNodeWithTag("interface-scale-reset").performScrollTo().assertIsDisplayed()
+        onAllNodes(isDialog()).assertCountEquals(0)
+        onNodeWithTag("desktop-modal-panel").assertDoesNotExist()
+        capture("scale-inline-compact-dark-zh")
+        onNodeWithTag("interface-scale-reset").performClick()
+        waitUntil { app.interfaceScalePercent == 100 }
+        runOnIdle { width.value = 1180 }
+        onNode(hasTestTag("interface-scale-controls") and inDetail).assertIsDisplayed()
+        onNode(hasSetTextAction() and inList).assertTextContains("scale")
+        runOnIdle { app.lock() }
+        onNodeWithTag("interface-scale-controls").assertDoesNotExist()
+        assertFalse(app.settingsDetailVisible)
+    }
 
     @Test fun masterPasswordPageOwnsLockControlsWithoutAnalysisOrCaptureDuplicates() = withUi { app, _, _ ->
         openOverview("Master Password & Locking")
