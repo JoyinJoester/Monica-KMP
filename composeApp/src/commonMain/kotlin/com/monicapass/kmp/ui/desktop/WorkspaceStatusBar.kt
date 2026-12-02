@@ -18,6 +18,7 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.Dp
 import com.monicapass.kmp.domain.analyzePasswordSecurity
 import com.monicapass.kmp.presentation.*
 import com.monicapass.kmp.ui.icons.MonicaIcons
@@ -55,6 +56,11 @@ internal fun DesktopWorkspaceStatusHost(app: VaultAppState, content: @Composable
     var width by remember { mutableIntStateOf(0) }
     val compact = with(density) { width.toDp() < 900.dp || width.toDp() / fontScale < 800.dp }
     val visible = !compact && (app.currentDestination != VaultDestination.SETTINGS || app.providers.visible)
+    // Settings hides status contents, not the shell's bottom inset. Size both states from
+    // the current typography so navigation and font changes cannot move the dock button.
+    val statusRowHeight = with(density) {
+        maxOf(36.dp, MaterialTheme.typography.bodySmall.lineHeight.toDp(), MaterialTheme.typography.labelMedium.lineHeight.toDp())
+    }
     LaunchedEffect(visible) { if (!visible) activityOpen = false }
     val editorLocation = remember { mutableStateOf<EditorLocation?>(null) }
     // Keep the body at the same composition location so hiding the bar cannot reset editors.
@@ -64,6 +70,7 @@ internal fun DesktopWorkspaceStatusHost(app: VaultAppState, content: @Composable
         }
         Box {
             if (visible) WorkspaceStatusStrip(
+                rowHeight = statusRowHeight,
                 location = editorLocation.value?.location ?: workspaceLocation(app, workspaceVaultName(app)),
                 activity = activities.primaryActivity(),
                 suggestionCount = rememberSuggestionCount(app),
@@ -71,6 +78,11 @@ internal fun DesktopWorkspaceStatusHost(app: VaultAppState, content: @Composable
                 onSecurity = { app.desktopSecurityTool.open(app.desktopSessionVersion) },
                 onLock = app::lock,
             )
+            else if (!compact) Column(Modifier.fillMaxWidth().testTag("workspace-status-inset")) {
+                // Match the divider and row rounding separately at fractional display scales.
+                Spacer(Modifier.height(1.dp))
+                Spacer(Modifier.height(statusRowHeight))
+            }
         }
     }) { children, constraints ->
         val bar = children[1].measure(constraints.copy(minHeight = 0))
@@ -155,6 +167,7 @@ private fun closeLocalWorkspaceDetail(app: VaultAppState) {
 
 @Composable
 private fun WorkspaceStatusStrip(
+    rowHeight: Dp,
     location: WorkspaceLocation,
     activity: WorkspaceActivity?,
     suggestionCount: Int,
@@ -164,9 +177,9 @@ private fun WorkspaceStatusStrip(
 ) {
     val colors = MaterialTheme.colorScheme
     Column(Modifier.fillMaxWidth().background(colors.surface).testTag("workspace-status-wide")) {
-        HorizontalDivider(color = colors.outlineVariant.copy(alpha = .35f))
+        HorizontalDivider(thickness = 1.dp, color = colors.outlineVariant.copy(alpha = .35f))
         Row(
-            Modifier.fillMaxWidth().heightIn(min = 36.dp).padding(start = 16.dp, end = 8.dp),
+            Modifier.fillMaxWidth().height(rowHeight).padding(start = 16.dp, end = 8.dp),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(8.dp),
         ) {

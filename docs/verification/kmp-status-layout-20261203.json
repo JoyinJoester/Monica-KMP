@@ -1,0 +1,73 @@
+{
+  "result": "passed",
+  "validatedRun": "final-04",
+  "totals": {
+    "tests": 47,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0
+  },
+  "suites": [
+    {
+      "suite": "com.monicapass.kmp.ui.desktop.DesktopDockInteractionTest",
+      "tests": 14,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "seconds": 44.896
+    },
+    {
+      "suite": "com.monicapass.kmp.ui.desktop.SettingsOwnershipInteractionTest",
+      "tests": 8,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "seconds": 5.012
+    },
+    {
+      "suite": "com.monicapass.kmp.ui.desktop.WorkspaceStatusInteractionTest",
+      "tests": 25,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "seconds": 16.735
+    }
+  ],
+  "desktopPackaging": "passed",
+  "androidCompilation": "passed",
+  "packagedJarSha256": "85a6d2af3c64a31e33df6450df92fa1bb606462f49e06b486d073566a8f14db7",
+  "sourceSha256": {
+    "composeApp/src/commonMain/kotlin/com/monicapass/kmp/ui/desktop/WorkspaceLocation.kt": "3944d5117035d07d2ba758a90b21142b7e58833477d5bb355ddac758d9ccd044",
+    "composeApp/src/commonMain/kotlin/com/monicapass/kmp/ui/desktop/WorkspaceStatusBar.kt": "289e7e19d5a3f1e226b3d1b9a9d3b50d17668c48116e3b6547cc92e04aa8be09",
+    "composeApp/src/desktopTest/kotlin/com/monicapass/kmp/ui/desktop/DesktopDockInteractionTest.kt": "d84bfc130d128eaf7e70783378f32421fe1c3ce89242e586d9f15519585013c8",
+    "composeApp/src/desktopTest/kotlin/com/monicapass/kmp/ui/desktop/WorkspaceStatusInteractionTest.kt": "bd375dcd88f773d0cf3f2719aa0f57f6cfe275ef440a2321835b8b3ad6686896"
+  },
+  "visualReview": [
+    "status-before-settings-1.0-100.png",
+    "status-settings-stable-1.0-100.png",
+    "status-settings-stable-1.4-100.png",
+    "status-settings-stable-1.0-115.png",
+    "status-native-mdbx-path.png",
+    "status-bitwarden-folder-path.png",
+    "status-cloud-folder-path.png"
+  ],
+  "priorRuns": [
+    {
+      "run": "final-03",
+      "tests": 47,
+      "failures": 1,
+      "result": "46 passed; corrected a test minimum-height assumption after fractional pixel rounding; exact before/after rectangle assertions retained"
+    },
+    {
+      "run": "test-01",
+      "result": "test compilation failed: DpRect width/height accessors; corrected to edge differences"
+    },
+    {
+      "run": "test-02",
+      "tests": 47,
+      "failures": 5,
+      "result": "42 passed; two production path/rounding regressions, two test idle waits and one stale defaultsVersion expectation corrected"
+    }
+  ],
+  "scope": "Windows Compose UI; synthetic local vault, real KDBX/MDBX files; synthetic Bitwarden/cloud adapters. No real remote account, user vault or macOS/Linux runtime validation."
+}

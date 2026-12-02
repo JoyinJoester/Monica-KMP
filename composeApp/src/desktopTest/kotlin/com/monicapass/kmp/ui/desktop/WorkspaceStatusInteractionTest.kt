@@ -15,6 +15,9 @@ import com.monicapass.kmp.presentation.*
 import com.monicapass.kmp.providers.*
 import com.monicapass.kmp.providers.backup.BackupStatus
 import com.monicapass.kmp.providers.keepass.*
+import com.monicapass.kmp.providers.mdbx.*
+import com.monicapass.kmp.providers.bitwarden.*
+import com.monicapass.kmp.providers.cloud.*
 import com.monicapass.kmp.sync.UnavailableRemoteTransportFactory
 import com.monicapass.kmp.vault.*
 import kotlinx.coroutines.runBlocking
@@ -30,6 +33,9 @@ class WorkspaceStatusInteractionTest {
         val content = onNodeWithTag("workspace-status-content").getUnclippedBoundsInRoot()
         assertTrue(bar.top >= content.bottom && bar.bottom <= 820.dp)
         val name = onNodeWithTag("workspace-vault-name", useUnmergedTree = true).assertTextEquals("Monica").assertHasNoClickAction().getUnclippedBoundsInRoot()
+        val path = onNodeWithTag("workspace-location", useUnmergedTree = true).assertIsDisplayed()
+            .assertTextContains("Passwords", substring = true).getUnclippedBoundsInRoot()
+        assertTrue(path.right > path.left && path.left >= name.right)
         onNodeWithTag("workspace-activity").assertDoesNotExist()
         val security = onNodeWithTag("workspace-security").getUnclippedBoundsInRoot()
         val lock = onNodeWithTag("workspace-lock").getUnclippedBoundsInRoot()
@@ -52,17 +58,48 @@ class WorkspaceStatusInteractionTest {
         }
     }
 
-    @Test fun settingsRootAndDetailsHideStatusAtEveryWindowSize() = withUi { app, controls ->
+    @Test fun settingsRootAndDetailsHideStatusAndOnlyWideWindowsKeepTheInset() = withUi { app, controls ->
         for (width in listOf(1180, 620, 390)) {
             runOnIdle { controls.width.value = width; app.selectDestination(VaultDestination.SETTINGS) }
-            assertNoStatusOrReservedSpace()
+            if (width == 1180) assertHiddenStatusWithInset() else assertNoStatusOrReservedSpace()
             capture("settings-$width")
             runOnIdle { app.openSettingsPage("DATA") }
             await(hasText("Database & Backup"))
-            assertNoStatusOrReservedSpace()
+            if (width == 1180) assertHiddenStatusWithInset() else assertNoStatusOrReservedSpace()
             runOnIdle { app.selectDestination(VaultDestination.AUTHENTICATOR) }
             if (width == 1180) onNodeWithTag("workspace-status-wide").assertIsDisplayed()
             else assertNoStatusOrReservedSpace()
+        }
+    }
+
+    @Test fun settingsButtonNeverMovesOnMouseNavigation() = checkSettingsGeometry(1f)
+
+    @Test fun settingsButtonNeverMovesWithLargeText() = checkSettingsGeometry(1.4f)
+
+    @Test fun settingsButtonNeverMovesAtFractionalInterfaceScale() = checkSettingsGeometry(1f, 115)
+
+    private fun checkSettingsGeometry(fontScale: Float, scalePercent: Int = 100) = withUi(fontScale = fontScale) { app, _ ->
+        runOnIdle { app.updateInterfaceScalePercent(scalePercent) }
+        val button = onNodeWithTag("dock_settings").getUnclippedBoundsInRoot()
+        val content = onNodeWithTag("workspace-status-content").getUnclippedBoundsInRoot()
+        capture("before-settings-$fontScale-$scalePercent")
+        repeat(2) {
+            onNodeWithTag("dock_settings").performMouseInput { click() }
+            waitForIdle()
+            assertEquals(VaultDestination.SETTINGS, app.currentDestination)
+            assertHiddenStatusWithInset()
+            assertEquals(button, onNodeWithTag("dock_settings").getUnclippedBoundsInRoot())
+            assertEquals(content, onNodeWithTag("workspace-status-content").getUnclippedBoundsInRoot())
+            onNode(hasText("Database & Backup") and hasClickAction() and hasAnyAncestor(hasTestTag("desktop_master_list")))
+                .performScrollTo().performMouseInput { click() }
+            waitForIdle()
+            assertTrue(app.settingsDetailVisible)
+            assertEquals(button, onNodeWithTag("dock_settings").getUnclippedBoundsInRoot())
+            capture("settings-stable-$fontScale-$scalePercent")
+            onNodeWithTag("dock_item_PASSWORDS").performMouseInput { click() }
+            onNodeWithTag("workspace-location", useUnmergedTree = true).assertIsDisplayed()
+            assertEquals(button, onNodeWithTag("dock_settings").getUnclippedBoundsInRoot())
+            assertEquals(content, onNodeWithTag("workspace-status-content").getUnclippedBoundsInRoot())
         }
     }
 
@@ -77,7 +114,7 @@ class WorkspaceStatusInteractionTest {
         onNodeWithText("Activity & sync").assertDoesNotExist()
         onNodeWithTag("workspace-activity").performClick()
         runOnIdle { app.selectDestination(VaultDestination.SETTINGS) }
-        assertNoStatusOrReservedSpace()
+        assertHiddenStatusWithInset()
         onNodeWithText("Activity & sync").assertDoesNotExist()
     }
 
@@ -167,7 +204,7 @@ class WorkspaceStatusInteractionTest {
         onNodeWithText("Open databases & backup").performClick()
         waitUntil { app.currentDestination == VaultDestination.SETTINGS }
         await(hasText("Database & Backup"))
-        assertNoStatusOrReservedSpace()
+        assertHiddenStatusWithInset()
     }
 
     @Test fun keePassNameStaysInBarWhileFolderPickerNavigatesWithoutRewritingFile() {
@@ -205,6 +242,9 @@ class WorkspaceStatusInteractionTest {
                 onNode(hasText("Projects") and hasClickAction()).performClick()
                 onNodeWithText("All items").performClick()
                 assertNull(app.providers.selectedGroup)
+                onNodeWithTag("workspace-location", useUnmergedTree = true).assertIsDisplayed().assertTextEquals(" › All items")
+                runOnIdle { app.providers.trash = true }
+                onNodeWithTag("workspace-location", useUnmergedTree = true).assertTextEquals(" › Recycle bin")
                 assertContentEquals(original, file.readBytes())
             }
         } finally {
@@ -215,6 +255,79 @@ class WorkspaceStatusInteractionTest {
 
     @Test fun largeFontCompactLayoutAlsoHidesTheStatusBar() = withUi(fontScale = 1.6f) { _, _ ->
         assertNoStatusOrReservedSpace()
+    }
+
+    @Test fun nativeMdbxBreadcrumbIncludesEveryAncestorAndReturnsToRoot() {
+        val directory = Files.createTempDirectory("monica-status-mdbx-")
+        val selection = SavedMdbxConnection(directory.resolve("Synthetic.mdbx").toString(), "Synthetic MDBX")
+        val gateway = testMdbxGateway(DesktopExchangeFileGateway(javax.swing.JPanel()))
+        withUi(mdbxGateway = gateway) { app, _ ->
+            val state = app.providers.mdbx
+            runOnIdle { app.providers.show(); state.show() }
+            waitUntil { !state.busy }
+            runOnIdle { state.connect(selection, "Synthetic-Mdbx!", null, true, false) {} }
+            waitUntil(timeoutMillis = 30_000) { state.unlocked && !state.busy }
+            val path = mutableListOf<String>()
+            for (name in listOf("Projects", "Work", "Accounts")) {
+                runOnIdle { state.saveFolder(name) {} }
+                waitUntil(timeoutMillis = 20_000) { !state.busy && state.folders.any { it.title == name } }
+                runOnIdle { state.select(state.folders.single { it.title == name }) }
+                waitUntil { !state.busy }
+                path += name
+                onNodeWithTag("workspace-location", useUnmergedTree = true).assertIsDisplayed()
+                    .assertTextEquals(" › " + path.joinToString(" › "))
+            }
+            capture("native-mdbx-path")
+            runOnIdle { state.root() }
+            onNodeWithTag("workspace-location", useUnmergedTree = true).assertTextEquals(" › All items")
+            runOnIdle { app.lock() }
+            onNodeWithTag("workspace-location", useUnmergedTree = true).assertDoesNotExist()
+        }
+    }
+
+    @Test fun bitwardenFolderFilterIsPartOfTheVisiblePath() {
+        val account = BitwardenVaultAccount("fixture", "https://vault.example.invalid", "https://vault.example.invalid/identity",
+            "https://vault.example.invalid/api", "fixture@example.invalid", "device", "synthetic", vaultKeyBase64 = "synthetic")
+        val view = BitwardenVaultView(account, BitwardenVaultSnapshot(account.accountId, account.vaultUrl, account.email, "{}", 0),
+            emptyList(), listOf(BitwardenVaultFolder("work", "Work accounts")))
+        val service = object : BitwardenVaultService by UnavailableBitwardenVaultService {
+            override val available = true
+            override suspend fun beginLogin(vaultUrl: String, email: String, password: String, captchaResponse: String?) = BitwardenVaultLoginResult.Ready(view)
+            override suspend fun sync(account: BitwardenVaultAccount) = view
+            override suspend fun restoreCached(account: BitwardenVaultAccount, snapshot: BitwardenVaultSnapshot) = view
+        }
+        withUi(bitwardenService = service) { app, _ ->
+            runOnIdle { app.providers.show(); app.providers.loginBitwarden(account.vaultUrl, account.email, "synthetic") }
+            waitUntil { app.providers.bitwardenView != null && !app.providers.busy }
+            onNodeWithTag("workspace-location", useUnmergedTree = true).assertTextEquals(" › All items")
+            onNode(hasText("All items") and hasClickAction()).performClick()
+            onNodeWithText("Work accounts").performClick()
+            onNodeWithTag("workspace-location", useUnmergedTree = true).assertIsDisplayed().assertTextEquals(" › Work accounts")
+            capture("bitwarden-folder-path")
+        }
+    }
+
+    @Test fun cloudBreadcrumbTracksDirectoryNavigationAndBack() {
+        val fixture = CloudWorkspaceFixture()
+        try {
+            withUi(cloudGateway = fixture.gateway) { app, _ ->
+                val state = app.providers.cloud
+                runOnIdle { app.providers.show(); state.show() }
+                waitUntil { !state.busy }
+                runOnIdle { state.signIn(CloudProvider.ONEDRIVE) }
+                waitUntil { state.accounts.isNotEmpty() && !state.busy }
+                runOnIdle { state.browse(state.accounts.single()) }
+                waitUntil { state.path.size == 1 && !state.busy }
+                onNodeWithTag("workspace-location", useUnmergedTree = true).assertTextEquals(" › Root")
+                onNodeWithTag("cloud-file-folder").performMouseInput { doubleClick() }
+                waitUntil { state.path.size == 2 && !state.busy }
+                onNodeWithTag("workspace-location", useUnmergedTree = true).assertIsDisplayed().assertTextEquals(" › Root › Folder")
+                capture("cloud-folder-path")
+                onNodeWithTag("cloud-back").performClick()
+                waitUntil { state.path.size == 1 && !state.busy }
+                onNodeWithTag("workspace-location", useUnmergedTree = true).assertTextEquals(" › Root")
+            }
+        } finally { fixture.vault.close() } // Keep this run's synthetic fixture directory with the evidence.
     }
 
     @Test fun backupRetryConflictAndRetentionNeverLookSuccessfullySynced() {
@@ -312,7 +425,11 @@ class WorkspaceStatusInteractionTest {
     }
 
     private fun withUi(width: Int = 1180, fontScale: Float = 1f, connections: ProviderConnections = ProviderConnections(),
-        picker: LocalKeePassGateway = UnavailableLocalKeePassGateway, block: ComposeUiTest.(VaultAppState, Controls) -> Unit) {
+        picker: LocalKeePassGateway = UnavailableLocalKeePassGateway,
+        mdbxGateway: MdbxWorkspaceGateway = UnavailableMdbxWorkspaceGateway,
+        bitwardenService: BitwardenVaultService = UnavailableBitwardenVaultService,
+        cloudGateway: CloudGateway = UnavailableCloudGateway,
+        block: ComposeUiTest.(VaultAppState, Controls) -> Unit) {
         val locale = java.util.Locale.getDefault()
         val service = SecureVaultService(MemoryVaultStorage(), JvmVaultCrypto(defaultKdfIterations = 10_000))
         runBlocking {
@@ -331,7 +448,8 @@ class WorkspaceStatusInteractionTest {
                         Box(Modifier.width(controls.width.value.dp).fillMaxHeight()) {
                             App(service, UnavailableExchangeFileGateway, UnavailableRemoteTransportFactory, System::currentTimeMillis,
                                 desktopWorkspaceEnabled = true, privacyShieldVisible = controls.shield.value,
-                                localKeePassGateway = picker, onStateReady = { app = it })
+                                localKeePassGateway = picker, mdbxGateway = mdbxGateway,
+                                bitwardenVaultService = bitwardenService, cloudGateway = cloudGateway, onStateReady = { app = it })
                         }
                     }
                 }
@@ -354,6 +472,20 @@ class WorkspaceStatusInteractionTest {
         val host = onNodeWithTag("workspace-status-host").getUnclippedBoundsInRoot()
         val content = onNodeWithTag("workspace-status-content").getUnclippedBoundsInRoot()
         assertEquals(host.bottom, content.bottom)
+    }
+    private fun ComposeUiTest.assertHiddenStatusWithInset() {
+        onNodeWithTag("workspace-status-wide").assertDoesNotExist()
+        for (tag in listOf("workspace-vault-name", "workspace-location", "workspace-lock", "workspace-security", "workspace-activity")) {
+            onNodeWithTag(tag, useUnmergedTree = true).assertDoesNotExist()
+        }
+        val inset = onNodeWithTag("workspace-status-inset").getUnclippedBoundsInRoot()
+        val host = onNodeWithTag("workspace-status-host").getUnclippedBoundsInRoot()
+        val content = onNodeWithTag("workspace-status-content").getUnclippedBoundsInRoot()
+        // Rounded physical pixels need not convert back to exactly 37dp at e.g. 115%.
+        // Navigation tests above compare the entire button and body rectangles exactly.
+        assertTrue(inset.bottom - inset.top >= 36.dp)
+        assertEquals(content.bottom, inset.top)
+        assertEquals(host.bottom, inset.bottom)
     }
     private fun ComposeUiTest.capture(name: String) {
         val dir = System.getProperty("monica.kmp.uiEvidenceDir")?.let { File(it).apply { mkdirs() } } ?: return

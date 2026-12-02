@@ -2,6 +2,7 @@ package com.monicapass.kmp.ui.desktop
 
 import androidx.compose.runtime.*
 import com.monicapass.kmp.presentation.*
+import com.monicapass.kmp.providers.mdbx.MdbxFolderIndex
 import com.monicapass.kmp.ui.settings.destinationLabel
 import monica_kmp.composeapp.generated.resources.*
 import org.jetbrains.compose.resources.stringResource
@@ -34,8 +35,16 @@ internal fun workspaceLocation(app: VaultAppState, vault: String): WorkspaceLoca
     val providers = app.providers
     if (providers.visible) {
         val segments = when {
-            providers.cloud.visible -> emptyList()
-            providers.mdbx.visible -> listOfNotNull(providers.mdbx.folder?.title, providers.mdbx.detail?.item?.title)
+            providers.cloud.visible -> providers.cloud.path.map { it.name }
+            providers.mdbx.visible -> {
+                val mdbx = providers.mdbx
+                val folderId = mdbx.detail?.item?.folderId ?: mdbx.folder?.id
+                val folders = if (mdbx.trash) listOf(stringResource(Res.string.providers_trash))
+                    else MdbxFolderIndex(mdbx.folders).ancestors(folderId).map { it.title }
+                folders + listOfNotNull(mdbx.detail?.item?.title)
+            }
+            providers.trash && providers.page in listOf(ProviderPage.KEEPASS, ProviderPage.BITWARDEN) ->
+                listOfNotNull(stringResource(Res.string.providers_trash), providers.keepassDetail?.entry?.title ?: providers.bitwardenDetail?.name)
             providers.page == ProviderPage.KEEPASS -> {
                 val groups = providers.keepassWorkspace?.groups.orEmpty().associateBy { it.id }
                 val visited = mutableSetOf<String>()
@@ -48,10 +57,18 @@ internal fun workspaceLocation(app: VaultAppState, vault: String): WorkspaceLoca
                 }
                 path + listOfNotNull(providers.keepassDetail?.entry?.title)
             }
-            providers.page == ProviderPage.BITWARDEN -> listOfNotNull(providers.bitwardenDetail?.name)
+            providers.page == ProviderPage.BITWARDEN -> {
+                val detail = providers.bitwardenDetail
+                val folderId = if (detail != null) detail.folderId else providers.selectedGroup
+                listOfNotNull(providers.bitwardenView?.folders?.firstOrNull { it.id == folderId }?.name, detail?.name)
+            }
+            providers.page == ProviderPage.WEBDAV -> providers.directory.value.split('/').filter { it.isNotEmpty() }.ifEmpty { listOf("/") }
+            providers.page == ProviderPage.CONNECTIONS -> listOf(stringResource(Res.string.providers_saved))
             else -> emptyList()
         }
-        return WorkspaceLocation(vault, segments)
+        return WorkspaceLocation(vault, segments.ifEmpty {
+            listOf(stringResource(if (providers.cloud.visible) Res.string.cloud_choose_account else Res.string.providers_all))
+        })
     }
     val selected = app.selectedEntry.takeIf { app.currentDestination == VaultDestination.PASSWORDS }
     val secondary = app.secureItems.firstOrNull {

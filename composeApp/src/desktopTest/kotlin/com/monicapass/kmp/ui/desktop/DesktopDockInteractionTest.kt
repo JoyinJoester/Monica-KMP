@@ -66,7 +66,7 @@ class DesktopDockInteractionTest {
         try { runBlocking {
             assertIs<VaultOpenResult.Success>(reader.unlock(MASTER))
             val prefs = reader.getUiPreferences()
-            assertEquals(4, prefs.defaultsVersion)
+            assertEquals(5, prefs.defaultsVersion)
             assertFalse(VaultDestination.PASSKEY in state.navigationPolicy.restoreDestinations(
                 prefs.destinationOrder.map(VaultDestination::valueOf), prefs.defaultsVersion))
         } } finally { reader.close() }
