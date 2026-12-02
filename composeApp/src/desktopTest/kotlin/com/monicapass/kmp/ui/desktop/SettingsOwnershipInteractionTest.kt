@@ -30,6 +30,21 @@ class SettingsOwnershipInteractionTest {
     private val inList = hasAnyAncestor(hasTestTag("desktop_master_list"))
     private val inDetail = hasAnyAncestor(hasTestTag("desktop_master_detail"))
 
+    @Test fun scaleWheelDragKeepsDraftUntilMouseRelease() = withUi { app, _, _ ->
+        openOverview("Interface scale")
+        val slider = onNodeWithTag("interface-scale-slider")
+        slider.performMouseInput { moveTo(center); press(); moveTo(Offset(width * .75f, center.y), delayMillis = 160) }
+        runOnIdle { assertEquals(100, app.interfaceScalePercent) }
+        val draft = slider.fetchSemanticsNode().config[androidx.compose.ui.semantics.SemanticsProperties.ProgressBarRangeInfo].current.toInt()
+        assertTrue(draft > 100)
+        onNodeWithTag("interface-scale-value").assertTextEquals("$draft%")
+        slider.performMouseInput { release() }
+        waitUntil { app.interfaceScalePercent == draft }
+        capture("scale-wheel-after-drag")
+        onNodeWithTag("interface-scale-reset").performClick()
+        waitUntil { app.interfaceScalePercent == 100 }
+    }
+
     @Test fun interfaceScaleUsesSettingsDetailAndKeyboardChangesPersistWithoutAModal() = withUi { app, storage, _ ->
         runOnIdle { app.updateThemeMode(VaultThemeMode.LIGHT) }
         openOverview("Language")

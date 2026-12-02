@@ -20,6 +20,30 @@ import kotlin.test.*
 /** The real Desktop clipboard adapter uses an isolated AWT clipboard, never the user's clipboard. */
 @OptIn(ExperimentalTestApi::class)
 class MigrationGeneratorInteractionTest {
+    @Test fun newSliderAdjustsActualGeneratedLengthInTheDesktopPage() = MigrationInteractionFixture().use { fixture ->
+        val clipboard = DesktopSensitiveClipboard(Clipboard("monica-generator-slider-style"))
+        try {
+            runDesktopComposeUiTest(width = 1180, height = 850) {
+                generatorContent(fixture, clipboard) {}
+                await(hasTestTag("generator_result"))
+                val slider = onAllNodes(SemanticsMatcher.keyIsDefined(SemanticsProperties.ProgressBarRangeInfo))[0]
+                slider.performSemanticsAction(androidx.compose.ui.semantics.SemanticsActions.SetProgress) { it(48f) }
+                onNodeWithContentDescription("Regenerate").performClick()
+                waitUntil(timeoutMillis = 20_000) { displayedGeneratedValues(48).size == 1 }
+                assertEquals(48, generatedText(48).length)
+                val dir = System.getProperty("monica.kmp.uiEvidenceDir")?.let { java.io.File(it).apply { mkdirs() } }
+                if (dir != null) {
+                    val bitmap = onRoot().captureToImage()
+                    val pixels = IntArray(bitmap.width * bitmap.height)
+                    bitmap.readPixels(pixels)
+                    val image = java.awt.image.BufferedImage(bitmap.width, bitmap.height, java.awt.image.BufferedImage.TYPE_INT_ARGB)
+                    image.setRGB(0, 0, bitmap.width, bitmap.height, pixels, 0, bitmap.width)
+                    check(javax.imageio.ImageIO.write(image, "png", java.io.File(dir, "generator-slider-page.png")))
+                }
+            }
+        } finally { clipboard.close() }
+    }
+
     @Test
     fun wordOptionsAreIndependentFromSymbolOptionsAndSurviveColdReopening() {
         MigrationInteractionFixture().use { fixture ->

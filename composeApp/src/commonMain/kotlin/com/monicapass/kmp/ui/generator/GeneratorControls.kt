@@ -1,5 +1,7 @@
 package com.monicapass.kmp.ui.generator
 
+import com.monicapass.kmp.ui.components.MonicaSlider as Slider
+
 import com.monicapass.kmp.ui.components.MonicaMenuStyle
 import com.monicapass.kmp.ui.components.MonicaDropdownMenu
 import androidx.compose.material.icons.filled.TextFields

@@ -1,0 +1,80 @@
+{
+  "result": "passed",
+  "tests": {
+    "tests": 31,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0
+  },
+  "suites": [
+    {
+      "suite": "com.monicapass.kmp.ui.desktop.MonicaSliderInteractionTest",
+      "tests": 7,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "seconds": 1.197
+    },
+    {
+      "suite": "com.monicapass.kmp.ui.desktop.SettingsOwnershipInteractionTest",
+      "tests": 9,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "seconds": 5.326
+    },
+    {
+      "suite": "com.monicapass.kmp.ui.MigrationGeneratorInteractionTest",
+      "tests": 6,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "seconds": 12.519
+    },
+    {
+      "suite": "com.monicapass.kmp.ui.PhotoImportInteractionTest",
+      "tests": 9,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "seconds": 5.209
+    }
+  ],
+  "desktopPackaging": "passed",
+  "androidCompilation": "passed",
+  "packagedJarSha256": "1fdee717864426718aaf7628204aa3560aea6f219f532291d7c982f665ece57e",
+  "bundledLicenseVerified": true,
+  "sourceSha256": {
+    "composeApp/src/commonMain/composeResources/files/licenses/ImageToolbox-Apache-2.0.txt": "1eb85fc97224598dad1852b5d6483bbcf0aa8608790dcc657a5a2a761ae9c8c6",
+    "composeApp/src/commonMain/composeResources/files/licenses/ImageToolbox-NOTICE.txt": "08433e567a6cb893d1e0ce320c7175d0ee5f49eaec5ad1c4d3e869b5a62c8140",
+    "composeApp/src/commonMain/kotlin/com/monicapass/kmp/App.kt": "9a40a2bcade242a72bd8a73e33ab4b9354061391fe31827b7885bc30fc1069c2",
+    "composeApp/src/commonMain/kotlin/com/monicapass/kmp/ui/components/MonicaSlider.kt": "4eaa41409e8396333b7d8277074acd9ac14392417a1ffda2c71d737689e6cfe6",
+    "composeApp/src/commonMain/kotlin/com/monicapass/kmp/ui/components/SliderWheelShape.kt": "4b53c8b65103bb414e31d1267a0e616e48ddda1283ece449859ddd50a4b5ab90",
+    "composeApp/src/commonMain/kotlin/com/monicapass/kmp/ui/generator/GeneratorControls.kt": "885b6696f49b4ff34b0fbea01661a27cc0f032c86bf111e5f1e3bc35594b67e9",
+    "composeApp/src/commonMain/kotlin/com/monicapass/kmp/ui/password/PasswordEditorGeneratorDialog.kt": "22c660a6733983b69d168cbc2dc2cd0c11b2b9bfb69409c9a2720bfe6a3a08fc",
+    "composeApp/src/commonMain/kotlin/com/monicapass/kmp/ui/secondary/PhotoImportDialog.kt": "33a3669b16e7312a7b975b96e91c5a5cd6af3f1a34032d6b427a1e6fa207e2eb",
+    "composeApp/src/commonMain/kotlin/com/monicapass/kmp/ui/settings/CustomColorSettingsScreen.kt": "f470a3ea97223a34932415ce446963e26ef9b5049c8e8f8b280379dfd28885d6",
+    "composeApp/src/commonMain/kotlin/com/monicapass/kmp/ui/settings/MigrationSettingsControls.kt": "97b9774c32c8f434bee3ee230abb00693a27d4fdac245a60e289296d37c001d9",
+    "composeApp/src/desktopTest/kotlin/com/monicapass/kmp/ui/MigrationGeneratorInteractionTest.kt": "c3cbdc86f3d1cc08ddb07911bec91e8ab21e5039a4d82752f3f3f19fd2b17830",
+    "composeApp/src/desktopTest/kotlin/com/monicapass/kmp/ui/desktop/MonicaSliderInteractionTest.kt": "7e3956567813d506e541151e4c0fcba519351a0897aa800a672fc3d8c1c28c4b",
+    "composeApp/src/desktopTest/kotlin/com/monicapass/kmp/ui/desktop/SettingsOwnershipInteractionTest.kt": "b307d9600806909740b87851f119a9d3069af2bd153bbc14750d3eb10c825591",
+    "docs/licenses/imagetoolbox-slider.md": "5beeb79559d6ad26df171a2b82adbc48e1de72fb26fc2d9c274af5a68e171b5f"
+  },
+  "sliderCallSites": [
+    "composeApp\\src\\commonMain\\kotlin\\com\\monicapass\\kmp\\ui\\generator\\GeneratorControls.kt",
+    "composeApp\\src\\commonMain\\kotlin\\com\\monicapass\\kmp\\ui\\password\\PasswordEditorGeneratorDialog.kt",
+    "composeApp\\src\\commonMain\\kotlin\\com\\monicapass\\kmp\\ui\\secondary\\PhotoImportDialog.kt",
+    "composeApp\\src\\commonMain\\kotlin\\com\\monicapass\\kmp\\ui\\settings\\CustomColorSettingsScreen.kt",
+    "composeApp\\src\\commonMain\\kotlin\\com\\monicapass\\kmp\\ui\\settings\\MigrationSettingsControls.kt"
+  ],
+  "reference": {
+    "sourceRoot": "C:\\Users\\joyins\\Desktop\\Monica-all\\Monica-main\\Monica for Android\\app\\src\\main",
+    "sourceSha256": {
+      "java/takagi/ru/monica/ui/components/MonicaSlider.kt": "7b949101cdfc1416d05840f88f66d96afa71e812073286685161a57519581a0b",
+      "java/takagi/ru/monica/ui/components/SliderWheelShape.kt": "fc01883c89d6527b18b8a28901ed5dc10688ee060a04ada03ff60101b3a8cb10",
+      "assets/licenses/ImageToolbox.txt": "9a048a0f580acdf6e4f8d310c0f2637082b0df257b07d67168a2669dc95d6e88",
+      "assets/licenses/ImageToolbox-Apache-2.0.txt": "1eb85fc97224598dad1852b5d6483bbcf0aa8608790dcc657a5a2a761ae9c8c6"
+    }
+  },
+  "scope": "Windows Compose mouse/keyboard/accessibility and pixel-frame tests with synthetic data. Android compilation only; no new physical-device, macOS or Linux runtime claim."
+}

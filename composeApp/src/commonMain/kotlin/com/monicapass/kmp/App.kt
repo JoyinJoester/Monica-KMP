@@ -195,6 +195,7 @@ fun App(
         androidx.compose.ui.unit.Density(baseDensity.density * state.interfaceScalePercent / 100f, baseDensity.fontScale)
     }
     CompositionLocalProvider(
+        com.monicapass.kmp.ui.components.LocalSliderAnimationsEnabled provides !state.reduceAnimations,
         LocalSensitiveClipboard provides configuredClipboard,
         LocalExternalAttachmentGateway provides externalAttachmentGateway,
         com.monicapass.kmp.ui.platform.LocalAppResumed provides (appResumed && !privacyShieldVisible),

@@ -1,5 +1,7 @@
 package com.monicapass.kmp.ui.settings
 
+import com.monicapass.kmp.ui.components.MonicaSlider as Slider
+
 import com.monicapass.kmp.ui.AdaptiveModalPanel
 
 import androidx.compose.foundation.layout.*
