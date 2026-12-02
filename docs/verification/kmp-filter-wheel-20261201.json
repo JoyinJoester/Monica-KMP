@@ -1,0 +1,47 @@
+{
+  "baseCommit": "22b0c9b66fda9929257ef28972c0c7654d05be63",
+  "validation": {
+    "exitCode": 0,
+    "seconds": 734.405
+  },
+  "tests": 25,
+  "suites": [
+    {
+      "name": "com.monicapass.kmp.ui.desktop.DesktopHorizontalWheelTest",
+      "tests": "3",
+      "failures": "0",
+      "errors": "0",
+      "skipped": "0",
+      "time": "1.361"
+    },
+    {
+      "name": "com.monicapass.kmp.ui.desktop.PasswordFilterMenuInteractionTest",
+      "tests": "7",
+      "failures": "0",
+      "errors": "0",
+      "skipped": "0",
+      "time": "7.953"
+    },
+    {
+      "name": "com.monicapass.kmp.ui.desktop.UnifiedVaultInteractionTest",
+      "tests": "15",
+      "failures": "0",
+      "errors": "0",
+      "skipped": "0",
+      "time": "11.149"
+    }
+  ],
+  "sourceSha256": {
+    "composeApp/src/commonMain/kotlin/com/monicapass/kmp/ui/password/PasswordListPane.kt": "62e6c2482458b82bbab6d01fe7e470a8838114185e26a6353b7927b1db93f80c",
+    "composeApp/src/commonMain/kotlin/com/monicapass/kmp/ui/secondary/VaultV2Screen.kt": "166d1652000f824e58bb580b4ca42475bcecb31c1c2cf2decd57888f58d75971",
+    "composeApp/src/desktopTest/kotlin/com/monicapass/kmp/ui/desktop/PasswordFilterMenuInteractionTest.kt": "1672dc422b0ce03c7adaceb8e8cef5e0ae5545cababf669cf7f0f8b27438c7dd",
+    "composeApp/src/desktopTest/kotlin/com/monicapass/kmp/ui/desktop/UnifiedVaultInteractionTest.kt": "12d9e7636ebc8408fe1b3ed7c5746591fd09853c7eaa7a1f3670d7d33e23ed01",
+    "composeApp/src/commonMain/kotlin/com/monicapass/kmp/ui/desktop/DesktopHorizontalWheel.kt": "6f44b090dcb0f2825a5f79b17f63e0b88c0dcbb575b3f8d12d011c0dae4a8df5",
+    "composeApp/src/desktopTest/kotlin/com/monicapass/kmp/ui/desktop/DesktopHorizontalWheelTest.kt": "7a5ce06105081b6608adb65293c48920788acbdf6a86fdb1427f023116623083"
+  },
+  "desktopJarSha256": "0e7cf1942d72342463cb963a79324d05548f5e447cc170ea503f9747e2867510",
+  "packagedJarMatches": true,
+  "desktopPackaging": "passed",
+  "androidCompilation": "passed",
+  "scope": "Synthetic desktop fixtures, Android compilation only, no user data or real cloud accounts."
+}

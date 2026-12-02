@@ -23,6 +23,26 @@ import kotlin.test.*
 
 @OptIn(ExperimentalTestApi::class)
 class UnifiedVaultInteractionTest {
+    @Test fun ordinaryWheelScrollsAggregateQuickAndFolderStripsWithoutMovingTheList() = withUi(width = 390, wheelFolders = true) { app, _ ->
+        runOnIdle { app.selectDestination(VaultDestination.VAULT_V2) }
+        val list = onNodeWithTag("unified-vault-list")
+        val listBefore = list.fetchSemanticsNode().config[SemanticsProperties.VerticalScrollAxisRange].value()
+        val filtersBefore = app.vaultV2Preferences
+        for (tag in listOf("vault-quick-shortcuts", "vault-folder-shortcuts")) {
+            val row = onNodeWithTag(tag)
+            fun position() = row.fetchSemanticsNode().config[SemanticsProperties.HorizontalScrollAxisRange].value()
+            val before = position()
+            row.performMouseInput { moveTo(center); scroll(4f) }
+            waitUntil { position() > before }
+            assertEquals(listBefore, list.fetchSemanticsNode().config[SemanticsProperties.VerticalScrollAxisRange].value())
+            capture("wheel-$tag")
+            row.performMouseInput { scroll(-100f) }
+            waitUntil { position() == 0f }
+        }
+        assertEquals(filtersBefore, app.vaultV2Preferences)
+        onNodeWithTag("vault-quick-FAVORITE").assertIsDisplayed().performClick().assertIsSelected()
+    }
+
     @Test fun dockOpensAggregateIndependentOfOtherPageFiltersAndShowsAllKinds() = withUi { app, _ ->
         runOnIdle { app.searchQuery = "no other page matches"; app.favoriteOnly = true; app.selectedCategory = "elsewhere" }
         onNodeWithTag("dock_item_VAULT_V2").performClick()
@@ -319,7 +339,7 @@ class UnifiedVaultInteractionTest {
         assertEquals("Alpha login", app.entries.single { it.id == "login" }.title)
     }
 
-    private fun withUi(width: Int = 1180, fontScale: Float = 1f, withSourceTile: Boolean = false,
+    private fun withUi(width: Int = 1180, fontScale: Float = 1f, withSourceTile: Boolean = false, wheelFolders: Boolean = false,
         block: ComposeUiTest.(VaultAppState, MutableState<Int>) -> Unit) {
         val locale = java.util.Locale.getDefault()
         val service = SecureVaultService(MemoryVaultStorage(), JvmVaultCrypto(10_000))
@@ -330,6 +350,10 @@ class UnifiedVaultInteractionTest {
                 service.sessionGeneration, ProviderConnections())
             service.saveUiPreferences(VaultUiPreferences(defaultsVersion = 4, language = "en", quickSetupCompleted = true, reduceAnimations = true))
             service.upsertCategory(VaultCategory("work", "Work"))
+            if (wheelFolders) repeat(12) {
+                service.upsertCategory(VaultCategory("wheel-$it", "Wheel folder $it"))
+                service.upsert(VaultEntry("wheel-$it", "Wheel entry $it", "synthetic", "secret", categoryId = "wheel-$it"))
+            }
             service.upsert(VaultEntry("login", "Alpha login", "alice", "synthetic-secret", categoryId = "work", isFavorite = true))
             service.upsert(VaultEntry("backup", "Alpha backup", "alice", "synthetic-backup"))
             service.upsert(VaultEntry("wifi", "Foxtrot WiFi", "network", "synthetic-wifi", loginType = VaultEntry.LOGIN_TYPE_WIFI))

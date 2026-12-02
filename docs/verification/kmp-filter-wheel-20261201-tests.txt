@@ -1,0 +1,3 @@
+com.monicapass.kmp.ui.desktop.DesktopHorizontalWheelTest: 3 tests, 0 failures, 0 errors, 0 skipped
+com.monicapass.kmp.ui.desktop.PasswordFilterMenuInteractionTest: 7 tests, 0 failures, 0 errors, 0 skipped
+com.monicapass.kmp.ui.desktop.UnifiedVaultInteractionTest: 15 tests, 0 failures, 0 errors, 0 skipped

@@ -16,6 +16,7 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.selected
 import com.monicapass.kmp.ui.desktop.DesktopListScrollbar
+import com.monicapass.kmp.ui.desktop.desktopHorizontalWheel
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.monicapass.kmp.presentation.*
@@ -65,6 +66,8 @@ internal fun VaultV2Screen(state: VaultAppState, modifier: Modifier = Modifier,
     var moreExpanded by remember { mutableStateOf(false) }
     var menuWidth by remember { mutableStateOf(366.dp) }
     val density = LocalDensity.current
+    val quickScroll = rememberLazyListState()
+    val folderScroll = rememberLazyListState()
     LaunchedEffect(observation, refresh) {
         loading = true; failed = false; native = emptyList()
         val next = mutableListOf<Pair<NativeItemCatalog, NativeItemSummary>>()
@@ -116,7 +119,7 @@ internal fun VaultV2Screen(state: VaultAppState, modifier: Modifier = Modifier,
                     }
                 }
             })
-        LazyRow(Modifier.fillMaxWidth().testTag("vault-quick-shortcuts"), contentPadding = PaddingValues(horizontal = 12.dp),
+        LazyRow(Modifier.fillMaxWidth().testTag("vault-quick-shortcuts").desktopHorizontalWheel(quickScroll), state = quickScroll, contentPadding = PaddingValues(horizontal = 12.dp),
             horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             items(listOf("FAVORITE", "AUTHENTICATOR", "NOTE", "UNCATEGORIZED")) { VaultQuickFilter(state, it) }
             if (preferences.filter !in listOf("ALL", "AUTHENTICATOR", "NOTE")) item {
@@ -124,7 +127,7 @@ internal fun VaultV2Screen(state: VaultAppState, modifier: Modifier = Modifier,
             }
         }
         if (folders.isNotEmpty() && state.unifiedVaultSource in listOf(null, "local")) {
-            LazyRow(Modifier.fillMaxWidth().testTag("vault-folder-shortcuts"), contentPadding = PaddingValues(horizontal = 12.dp),
+            LazyRow(Modifier.fillMaxWidth().testTag("vault-folder-shortcuts").desktopHorizontalWheel(folderScroll), state = folderScroll, contentPadding = PaddingValues(horizontal = 12.dp),
                 horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 items(folders, key = { it.id }) { folder ->
                     VaultFilterChip(state, preferences.categoryId == folder.id, folder.name, MonicaIcons.Action.folder, "vault-folder-${folder.id}") {

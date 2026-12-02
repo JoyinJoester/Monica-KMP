@@ -394,8 +394,9 @@ private fun PasswordQuickFilters(
     state: VaultAppState,
     customization: UiCustomizationPreferences,
 ) {
+    val scroll = rememberScrollState()
     Row(
-        modifier = Modifier.fillMaxWidth().testTag("password_quick_shortcuts").horizontalScroll(rememberScrollState()).padding(horizontal = 16.dp),
+        modifier = Modifier.fillMaxWidth().testTag("password_quick_shortcuts").desktopHorizontalWheel(scroll).horizontalScroll(scroll).padding(horizontal = 16.dp),
         horizontalArrangement = Arrangement.spacedBy(8.dp),
     ) {
         (customization.passwordFilterQuickOrder + customization.passwordListQuickFilterItems).distinct()
@@ -427,7 +428,8 @@ internal fun PasswordCategoryQuickFilters(state: VaultAppState, index: NativePas
         state.selectedPasswordSource in setOf(PasswordSourceFilter.ALL, PasswordSourceFilter.LOCAL)
     val native = index.folders.filter { state.selectedPasswordSourceKey == null || it.source.sourceKey == state.selectedPasswordSourceKey }
     if ((!localVisible || local.isEmpty()) && native.isEmpty()) return
-    Row(Modifier.fillMaxWidth().testTag("password_category_shortcuts").horizontalScroll(rememberScrollState()).padding(horizontal = 16.dp),
+    val scroll = rememberScrollState()
+    Row(Modifier.fillMaxWidth().testTag("password_category_shortcuts").desktopHorizontalWheel(scroll).horizontalScroll(scroll).padding(horizontal = 16.dp),
         horizontalArrangement = Arrangement.spacedBy(8.dp)) {
         ExpressiveFilterChip(animated = !state.reduceAnimations,
             selected = state.passwordFolderFilter == null && state.selectedCategory == null,

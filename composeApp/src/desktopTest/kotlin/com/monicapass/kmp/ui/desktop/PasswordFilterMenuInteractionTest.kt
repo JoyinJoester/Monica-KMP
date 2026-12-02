@@ -4,6 +4,7 @@ import androidx.compose.foundation.layout.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.*
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.dp
@@ -19,6 +20,25 @@ import java.io.File
 
 @OptIn(ExperimentalTestApi::class)
 class PasswordFilterMenuInteractionTest {
+    @Test fun ordinaryWheelScrollsQuickAndCategoryStripsWithoutChangingFilters() = withUi(width = 390, extraCategories = 12) { app, _, _ ->
+        val list = onNodeWithTag("password_list")
+        val listBefore = list.fetchSemanticsNode().config[SemanticsProperties.VerticalScrollAxisRange].value()
+        for (tag in listOf("password_quick_shortcuts", "password_category_shortcuts")) {
+            val row = onNodeWithTag(tag)
+            fun position() = row.fetchSemanticsNode().config[SemanticsProperties.HorizontalScrollAxisRange].value()
+            val before = position()
+            row.performMouseInput { moveTo(center); scroll(4f) }
+            waitUntil { position() > before }
+            assertEquals(listBefore, list.fetchSemanticsNode().config[SemanticsProperties.VerticalScrollAxisRange].value())
+            capture("wheel-$tag", "password_list_pane")
+            row.performMouseInput { scroll(-100f) }
+            waitUntil { position() == 0f }
+        }
+        assertTrue(app.passwordFilterOptions.quick.isEmpty())
+        assertNull(app.passwordFolderFilter)
+        onNodeWithTag("shortcut_quick_FAVORITE").assertIsDisplayed().performClick().assertIsSelected()
+    }
+
     @Test fun menuWorksWithToolbarShortcutsDisabledAndCombinesIndependentConditions() = withUi { app, _, _ ->
         runOnIdle { app.updateUiCustomizationPreferences(app.uiCustomizationPreferences.copy(passwordListQuickFiltersEnabled = false)) }
         onNodeWithTag("password_quick_shortcuts").assertDoesNotExist()
@@ -146,11 +166,11 @@ class PasswordFilterMenuInteractionTest {
         onNodeWithTag("password_filter_menu").assertExists()
     }
 
-    private fun withUi(width: Int = 1180, fontScale: Float = 1f,
+    private fun withUi(width: Int = 1180, fontScale: Float = 1f, extraCategories: Int = 0,
         block: ComposeUiTest.(VaultAppState, MemoryVaultStorage, SecureVaultService) -> Unit) {
-        withUiSized(width, fontScale) { app, _, storage, service -> block(app, storage, service) }
+        withUiSized(width, fontScale, extraCategories) { app, _, storage, service -> block(app, storage, service) }
     }
-    private fun withUiSized(width: Int, fontScale: Float,
+    private fun withUiSized(width: Int, fontScale: Float, extraCategories: Int = 0,
         block: ComposeUiTest.(VaultAppState, MutableState<Int>, MemoryVaultStorage, SecureVaultService) -> Unit) {
         val locale = java.util.Locale.getDefault(); val storage = MemoryVaultStorage()
         val service = SecureVaultService(storage, JvmVaultCrypto(10_000))
@@ -158,6 +178,7 @@ class PasswordFilterMenuInteractionTest {
             service.create(MASTER)
             service.saveUiPreferences(VaultUiPreferences(defaultsVersion = 5, themeMode = "LIGHT", language = "en", quickSetupCompleted = true, reduceAnimations = true))
             service.upsertCategory(VaultCategory("work", "Work")); service.upsertCategory(VaultCategory("sites", "Work/Sites"))
+            repeat(extraCategories) { service.upsertCategory(VaultCategory("wheel-$it", "Wheel folder $it")) }
             service.upsert(VaultEntry("alpha", "Alpha", "alice", "synthetic-secret", notes = "A note", categoryId = "sites", category = "Work/Sites", isFavorite = true))
             service.upsert(VaultEntry("beta", "Beta", "bob", "secret", isFavorite = true, loginType = VaultEntry.LOGIN_TYPE_WIFI))
             service.upsert(VaultEntry("gamma", "Gamma", "charlie", "secret", hasAuthenticator = true))
