@@ -3,6 +3,12 @@ package com.monicapass.kmp.ui.password
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.size
+import androidx.compose.material3.FilledTonalButton
+import androidx.compose.material3.HorizontalDivider
+import com.monicapass.kmp.ui.desktop.isDesktopUi
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
@@ -99,6 +105,9 @@ internal fun PasswordDetailPane(
     }
     val contentScope = detailScope ?: resolvePasswordDetailScope(entry, projectEntries.ifEmpty { listOf(entry) })
     val contentOwner = contentScope.contentOwner
+    val categoryLabel = embeddedWalletState?.categoryRecords?.firstOrNull { it.id == contentOwner.categoryId }?.name
+        ?: contentOwner.category.takeUnless { it.isBlank() || it == "未分类" && contentOwner.categoryId == null }
+        ?: stringResource(Res.string.password_list_quick_filter_uncategorized)
     val detailGeneration = embeddedWalletState?.passwordDetailGeneration
     val attachmentAccess = remember(contentScope, embeddedWalletState, detailGeneration) { embeddedWalletState?.createPasswordAttachmentDetailAccess(contentOwner, contentScope) }
     DisposableEffect(attachmentAccess) { onDispose { attachmentAccess?.close() } }
@@ -141,11 +150,44 @@ internal fun PasswordDetailPane(
 
     androidx.compose.runtime.key(contentScope, detailGeneration) {
     CompositionLocalProvider(LocalPasswordContentFiles provides PasswordContentFiles(exportText = onExportContentText)) {
+    val editAction = if (contentScope.ownerResolved) ActionStripItem(
+        icon = MonicaIcons.Action.edit,
+        contentDescription = stringResource(Res.string.edit),
+        onClick = onEdit,
+    ) else null
+    val detailActions = listOfNotNull(
+        ActionStripItem(
+            icon = if (entry.isFavorite) {
+                MonicaIcons.Action.favorite
+            } else {
+                MonicaIcons.Action.favoriteBorder
+            },
+            contentDescription = stringResource(if (entry.isFavorite) Res.string.remove_from_favorites else Res.string.add_to_favorites),
+            onClick = onToggleFavorite,
+            tint = if (entry.isFavorite) MaterialTheme.colorScheme.primary else null,
+        ),
+        editAction,
+        ActionStripItem(
+            icon = if (entry.isArchived) {
+                MonicaIcons.Action.unarchive
+            } else {
+                MonicaIcons.Action.archive
+            },
+            contentDescription = if (entry.isArchived) stringResource(Res.string.unarchive_action) else stringResource(Res.string.archive_page_title),
+            onClick = { if (entry.isArchived) onToggleArchive() else showArchiveConfirmation = true },
+        ),
+        ActionStripItem(
+            icon = MonicaIcons.Action.delete,
+            contentDescription = stringResource(Res.string.delete),
+            onClick = { showDeleteConfirmation = true },
+            tint = MaterialTheme.colorScheme.error,
+        ),
+    )
     Scaffold(
         modifier = modifier,
         containerColor = MaterialTheme.colorScheme.surface,
         topBar = {
-            TopAppBar(
+            if (!isDesktopUi || onBack != null) TopAppBar(
                 title = {
                     Text(entry.title, maxLines = 1, overflow = TextOverflow.Ellipsis)
                 },
@@ -161,40 +203,10 @@ internal fun PasswordDetailPane(
                 ),
             )
         },
+        bottomBar = { if (isDesktopUi) PasswordDetailToolbar(detailActions, editAction) },
         floatingActionButton = {
-            ActionStrip(
-                actions = listOfNotNull(
-                    ActionStripItem(
-                        icon = if (entry.isFavorite) {
-                            MonicaIcons.Action.favorite
-                        } else {
-                            MonicaIcons.Action.favoriteBorder
-                        },
-                        contentDescription = stringResource(if (entry.isFavorite) Res.string.remove_from_favorites else Res.string.add_to_favorites),
-                        onClick = onToggleFavorite,
-                        tint = if (entry.isFavorite) MaterialTheme.colorScheme.primary else null,
-                    ),
-                    if (contentScope.ownerResolved) ActionStripItem(
-                        icon = MonicaIcons.Action.edit,
-                        contentDescription = stringResource(Res.string.edit),
-                        onClick = onEdit,
-                    ) else null,
-                    ActionStripItem(
-                        icon = if (entry.isArchived) {
-                            MonicaIcons.Action.unarchive
-                        } else {
-                            MonicaIcons.Action.archive
-                        },
-                        contentDescription = if (entry.isArchived) stringResource(Res.string.unarchive_action) else stringResource(Res.string.archive_page_title),
-                        onClick = { if (entry.isArchived) onToggleArchive() else showArchiveConfirmation = true },
-                    ),
-                    ActionStripItem(
-                        icon = MonicaIcons.Action.delete,
-                        contentDescription = stringResource(Res.string.delete),
-                        onClick = { showDeleteConfirmation = true },
-                        tint = MaterialTheme.colorScheme.error,
-                    ),
-                ),
+            if (!isDesktopUi) ActionStrip(
+                actions = detailActions,
                 containerColor = MaterialTheme.colorScheme.primaryContainer,
                 contentColor = MaterialTheme.colorScheme.onPrimaryContainer,
             )
@@ -202,11 +214,11 @@ internal fun PasswordDetailPane(
     ) { padding ->
         LazyColumn(
             modifier = Modifier.fillMaxSize().padding(padding).testTag("password_detail_list"),
-            contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 104.dp),
+            contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 8.dp, bottom = if (isDesktopUi) 16.dp else 104.dp),
             verticalArrangement = Arrangement.spacedBy(16.dp),
         ) {
             item("header") {
-                HeaderSection(contentOwner)
+                HeaderSection(contentOwner, categoryLabel, showTitle = !isDesktopUi || onBack == null)
             }
             item("credentials") {
                 Box(Modifier.fillMaxWidth().testTag("password_detail_primary_credential")) {
@@ -368,7 +380,7 @@ internal fun PasswordDetailPane(
                 DetailCard(
                     icon = MonicaIcons.Field.source,
                     title = stringResource(Res.string.migration_notes_storage_location),
-                    value = "${ownershipLabel(contentOwner.resolveOwnership())} · ${contentOwner.category}" + "\n" +
+                    value = "${ownershipLabel(contentOwner.resolveOwnership())} · $categoryLabel" + "\n" +
                         stringResource(Res.string.migration_password_created, passwordTimestampLabel(contentOwner.createdAtEpochMillis)) + "\n" +
                         stringResource(Res.string.migration_password_modified, passwordTimestampLabel(contentOwner.updatedAtEpochMillis)),
                 )
@@ -424,19 +436,46 @@ private fun ownershipLabel(ownership: VaultPasswordOwnership): String = when (ow
 }
 
 @Composable
-private fun HeaderSection(entry: VaultEntry) {
+private fun PasswordDetailToolbar(actions: List<ActionStripItem>, edit: ActionStripItem?) {
+    Column(Modifier.fillMaxWidth().testTag("password-detail-toolbar")) {
+        HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = .6f))
+        BoxWithConstraints(Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 4.dp)) {
+            val labeledEdit = edit != null && maxWidth >= 320.dp &&
+                androidx.compose.ui.platform.LocalDensity.current.fontScale <= 1.3f
+            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                actions.forEach { action ->
+                    if (action != edit || !labeledEdit) IconButton(onClick = action.onClick) {
+                        Icon(action.icon, action.contentDescription, Modifier.size(20.dp),
+                            tint = action.tint ?: MaterialTheme.colorScheme.onSurfaceVariant)
+                    }
+                }
+                if (labeledEdit && edit != null) {
+                    Spacer(Modifier.weight(1f))
+                    FilledTonalButton(onClick = edit.onClick) {
+                        Icon(edit.icon, edit.contentDescription, Modifier.size(18.dp))
+                        Spacer(Modifier.width(8.dp))
+                        Text(edit.contentDescription)
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun HeaderSection(entry: VaultEntry, categoryLabel: String, showTitle: Boolean) {
     Column(
         modifier = Modifier.fillMaxWidth().padding(vertical = 8.dp),
         verticalArrangement = Arrangement.spacedBy(4.dp),
     ) {
-        Text(
+        if (showTitle) Text(
             text = entry.title,
             style = MaterialTheme.typography.headlineSmall,
             fontWeight = FontWeight.Bold,
         )
         Text(
             text = buildString {
-                append(entry.category)
+                append(categoryLabel)
                 if (entry.hasAuthenticator) append(" · 2FA")
                 if (entry.isArchived) append(stringResource(Res.string.kmp_ui_archived))
             },

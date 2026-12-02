@@ -3,6 +3,8 @@ package com.monicapass.kmp.ui.components
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.*
 import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.interaction.collectIsFocusedAsState
+import androidx.compose.foundation.interaction.collectIsHoveredAsState
 import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.*
@@ -27,13 +29,20 @@ internal fun ExpressiveFilterChip(
     val radius by animateDpAsState(if (selected || pressed) 12.dp else 20.dp,
         if (animated) spring(dampingRatio = Spring.DampingRatioNoBouncy, stiffness = Spring.StiffnessMediumLow) else snap())
     val colors = MaterialTheme.colorScheme
-    val background by animateColorAsState(if (selected) colors.secondaryContainer else colors.surfaceContainerLow,
+    val focused by interaction.collectIsFocusedAsState()
+    val hovered by interaction.collectIsHoveredAsState()
+    val background by animateColorAsState(when {
+        selected -> colors.secondaryContainer
+        hovered || pressed -> colors.surfaceContainerHighest
+        else -> colors.surfaceContainer
+    },
         if (animated) tween(160) else snap())
     FilterChip(selected = selected, onClick = onClick, label = label, modifier = modifier,
         enabled = enabled, interactionSource = interaction, shape = RoundedCornerShape(radius), leadingIcon = leadingIcon,
         border = FilterChipDefaults.filterChipBorder(enabled, selected,
-            borderColor = colors.outlineVariant.copy(alpha = .88f), selectedBorderColor = Color.Transparent,
-            borderWidth = 1.dp, selectedBorderWidth = 0.dp),
+            borderColor = if (focused) colors.primary else Color.Transparent,
+            selectedBorderColor = if (focused) colors.primary else Color.Transparent,
+            borderWidth = 1.dp, selectedBorderWidth = 1.dp),
         colors = FilterChipDefaults.filterChipColors(containerColor = background, selectedContainerColor = background,
             labelColor = colors.onSurfaceVariant, iconColor = colors.onSurfaceVariant,
             selectedLabelColor = colors.onSecondaryContainer, selectedLeadingIconColor = colors.onSecondaryContainer))

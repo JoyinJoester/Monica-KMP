@@ -1,7 +1,8 @@
 package com.monicapass.kmp.ui.secondary
 
 import androidx.compose.foundation.layout.*
-import androidx.compose.foundation.shape.CircleShape
+import com.monicapass.kmp.ui.components.vaultRowColor
+import com.monicapass.kmp.ui.components.vaultSelectionMark
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalDensity
 import com.monicapass.kmp.ui.components.MonicaDropdownMenu
@@ -176,8 +177,13 @@ internal fun VaultV2Screen(state: VaultAppState, modifier: Modifier = Modifier,
             }
             if (filtered.isEmpty() && !loading && !failed) item("empty") { SecondaryEmptyState(stringResource(Res.string.kmp_ui_no_matching_vault_item)) }
             sections.forEach { (section, rows) ->
-                item("header:$section") { Text(section, Modifier.padding(horizontal = 12.dp, vertical = 8.dp),
-                    style = MaterialTheme.typography.titleSmall, color = MaterialTheme.colorScheme.onSurfaceVariant) }
+                item("header:$section") {
+                    Row(Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 5.dp),
+                        verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                        Text(section, style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        HorizontalDivider(Modifier.weight(1f), color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = .5f))
+                    }
+                }
                 itemsIndexed(rows, key = { _, row -> row.key }) { index, row ->
                     UnifiedVaultRow(row, index, rows.size, state) {
                         if (onOpen != null && row.target != UnifiedVaultTarget.NATIVE) onOpen(row)
@@ -199,8 +205,8 @@ internal fun VaultV2Screen(state: VaultAppState, modifier: Modifier = Modifier,
 }
 
 private fun unifiedRowShape(index: Int, count: Int) = RoundedCornerShape(
-    topStart = if (index == 0) 24.dp else 4.dp, topEnd = if (index == 0) 24.dp else 4.dp,
-    bottomStart = if (index == count - 1) 24.dp else 4.dp, bottomEnd = if (index == count - 1) 24.dp else 4.dp)
+    topStart = if (index == 0) 14.dp else 4.dp, topEnd = if (index == 0) 14.dp else 4.dp,
+    bottomStart = if (index == count - 1) 14.dp else 4.dp, bottomEnd = if (index == count - 1) 14.dp else 4.dp)
 
 @Composable
 private fun UnifiedVaultRow(row: UnifiedVaultItem, index: Int, count: Int, state: VaultAppState, open: () -> Unit) {
@@ -211,14 +217,12 @@ private fun UnifiedVaultRow(row: UnifiedVaultItem, index: Int, count: Int, state
         UnifiedVaultTarget.NATIVE -> false
     }
     Surface(onClick = open, shape = unifiedRowShape(index, count),
-        color = if (selected) MaterialTheme.colorScheme.secondaryContainer else MaterialTheme.colorScheme.surfaceContainerLow,
+        color = vaultRowColor(selected),
         modifier = Modifier.fillMaxWidth().testTag("vault-item-" + row.key).semantics { this.selected = selected }) {
-        Row(Modifier.padding(horizontal = 12.dp, vertical = 10.dp).heightIn(min = 48.dp),
+        Row(Modifier.vaultSelectionMark(selected).padding(horizontal = 14.dp, vertical = 6.dp).heightIn(min = 48.dp),
             verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-            Surface(shape = CircleShape, color = MaterialTheme.colorScheme.secondaryContainer) {
-                Icon(row.kind.icon(), stringResource(row.kind.label()), Modifier.padding(10.dp).size(24.dp),
-                    tint = MaterialTheme.colorScheme.onSecondaryContainer)
-            }
+            Icon(row.kind.icon(), stringResource(row.kind.label()), Modifier.size(22.dp),
+                tint = if (selected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant)
             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
                 Text(row.title, style = MaterialTheme.typography.titleSmall, maxLines = 1, overflow = TextOverflow.Ellipsis)
                 Text(listOf(row.subtitle.ifBlank { stringResource(row.kind.label()) }, row.sourceName).joinToString(" · "),

@@ -67,7 +67,7 @@ internal fun SensitiveDetailField(label: String, value: String, hidden: Boolean 
                         Icon(MonicaIcons.Action.more, stringResource(Res.string.field_action_more), Modifier.size(20.dp), tint = MaterialTheme.colorScheme.onSurfaceVariant)
                     }
                     MonicaDropdownMenu(menu, { menu = false }) {
-                        if (copyable) MonicaDropdownMenuItem(text = { Column { Text(stringResource(Res.string.migration_wallet_copy)); Text(displayed, style = MaterialTheme.typography.bodySmall) } }, onClick = { copy(); menu = false },
+                        if (copyable) MonicaDropdownMenuItem(text = { Column { Text(stringResource(Res.string.migration_wallet_copy)); Text(displayed, style = MaterialTheme.typography.bodySmall, maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis) } }, onClick = { copy(); menu = false },
                             leadingIcon = { androidx.compose.material3.Icon(com.monicapass.kmp.ui.icons.MonicaIcons.Action.copy, null) })
                         if (hidden) MonicaDropdownMenuItem(text = { Text(stringResource(if (reveal) Res.string.migration_wallet_hide else Res.string.migration_wallet_show)) }, onClick = { reveal = !reveal; menu = false },
                             leadingIcon = { androidx.compose.material3.Icon(com.monicapass.kmp.ui.icons.MonicaIcons.Action.visibility, null) })
@@ -79,16 +79,33 @@ internal fun SensitiveDetailField(label: String, value: String, hidden: Boolean 
                 }
             }
         }
-        Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                Text(label, Modifier.weight(1f), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                if (!separate) actions()
-            }
-            Text(displayed, Modifier.fillMaxWidth().clip(RoundedCornerShape(4.dp)).testTag("sensitive_field_value").rowAction { menu = true }.padding(start = 8.dp, top = 6.dp, bottom = 6.dp),
+        val fieldValue: @Composable () -> Unit = {
+            Text(displayed, Modifier.fillMaxWidth().clip(RoundedCornerShape(4.dp)).testTag("sensitive_field_value")
+                .rowAction { menu = true }.padding(start = 6.dp, top = 6.dp, bottom = 6.dp),
                 style = MaterialTheme.typography.bodyLarge, fontWeight = FontWeight.Medium,
                 fontFamily = if (hidden && !reveal) FontFamily.Monospace else null,
-                maxLines = if (hidden && !reveal) 1 else Int.MAX_VALUE)
-            if (separate) Box(Modifier.align(Alignment.End)) { actions() }
+                maxLines = when { hidden && !reveal -> 1; com.monicapass.kmp.ui.desktop.isDesktopUi -> 4; else -> Int.MAX_VALUE },
+                overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
+        }
+        if (!separate && com.monicapass.kmp.ui.desktop.isDesktopUi && maxWidth >= 320.dp) {
+            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                Column(Modifier.weight(1f)) {
+                    Text(label, Modifier.padding(start = 6.dp), style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    fieldValue()
+                }
+                actions()
+            }
+        } else {
+            Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                    Text(label, Modifier.weight(1f), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    if (!separate) actions()
+                }
+                fieldValue()
+                if (separate) Box(Modifier.align(Alignment.End)) { actions() }
+            }
         }
     }
     if (large) AlertDialog(modifier = Modifier.testTag("sensitive_field_large"), onDismissRequest = { large = false }, title = { Text(label) },

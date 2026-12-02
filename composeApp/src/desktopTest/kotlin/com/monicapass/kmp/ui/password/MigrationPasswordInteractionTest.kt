@@ -536,6 +536,7 @@ class MigrationPasswordInteractionTest {
         await(row)
         onAllNodes(row).assertCountEquals(1)
         onNode(row).performScrollTo().performClick()
+        await(hasText(title) and hasAnyAncestor(hasTestTag("password-detail-pane")))
     }
 
     @Test

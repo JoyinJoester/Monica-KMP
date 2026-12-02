@@ -41,6 +41,9 @@ import com.monicapass.kmp.ui.icons.MonicaIcons
 import com.monicapass.kmp.ui.icons.EntryIconContent
 import com.monicapass.kmp.ui.icons.resolveEntryIcon
 import com.monicapass.kmp.ui.desktop.desktopItemClickable
+import com.monicapass.kmp.ui.desktop.isDesktopUi
+import com.monicapass.kmp.ui.components.vaultRowColor
+import com.monicapass.kmp.ui.components.vaultSelectionMark
 
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
@@ -71,16 +74,18 @@ fun PasswordEntryCard(
             onDoubleClick = onDoubleClick, onModifiedClick = onModifiedClick),
         shape = shape,
         colors = CardDefaults.cardColors(
-            containerColor = if (selected) {
+            containerColor = if (isDesktopUi) vaultRowColor(selected) else if (selected) {
                 MaterialTheme.colorScheme.primaryContainer
             } else {
                 MaterialTheme.colorScheme.surfaceContainer
             },
         ),
-        elevation = CardDefaults.cardElevation(defaultElevation = 3.dp, pressedElevation = 6.dp),
+        elevation = if (isDesktopUi) CardDefaults.cardElevation(0.dp) else CardDefaults.cardElevation(defaultElevation = 3.dp, pressedElevation = 6.dp),
     ) {
         Row(
-            modifier = Modifier.fillMaxWidth().padding(if (expandedGroup) 10.dp else 20.dp),
+            modifier = Modifier.fillMaxWidth().then(if (isDesktopUi)
+                Modifier.vaultSelectionMark(selected).padding(horizontal = 14.dp, vertical = 8.dp)
+                else Modifier.padding(if (expandedGroup) 10.dp else 20.dp)),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             if (showIcon) {
@@ -89,13 +94,13 @@ fun PasswordEntryCard(
             }
             Column(
                 modifier = Modifier.weight(1f),
-                verticalArrangement = Arrangement.spacedBy(8.dp),
+                verticalArrangement = Arrangement.spacedBy(if (isDesktopUi) 3.dp else 8.dp),
             ) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Text(
                         text = entry.title.ifBlank { stringResource(Res.string.kmp_ui_unnamed) },
                         modifier = Modifier.weight(1f),
-                        style = MaterialTheme.typography.titleLarge,
+                        style = if (isDesktopUi) MaterialTheme.typography.titleMedium else MaterialTheme.typography.titleLarge,
                         fontWeight = FontWeight.Bold,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
@@ -204,7 +209,7 @@ private fun PasswordCardField(icon: androidx.compose.ui.graphics.vector.ImageVec
         )
         Text(
             text = value,
-            style = MaterialTheme.typography.bodyLarge,
+            style = if (isDesktopUi) MaterialTheme.typography.bodySmall else MaterialTheme.typography.bodyLarge,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,

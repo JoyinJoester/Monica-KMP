@@ -26,7 +26,7 @@ internal fun PasswordDetailSurface(
     content: @Composable ColumnScope.() -> Unit,
 ) {
     Card(
-        modifier = modifier.fillMaxWidth(), shape = RoundedCornerShape(24.dp),
+        modifier = modifier.fillMaxWidth(), shape = RoundedCornerShape(if (com.monicapass.kmp.ui.desktop.isDesktopUi) 16.dp else 24.dp),
         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow),
         elevation = CardDefaults.cardElevation(defaultElevation = 0.dp),
     ) {

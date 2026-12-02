@@ -191,6 +191,25 @@ class UnifiedVaultInteractionTest {
         assertEquals(4, app.entries.size)
     }
 
+    @Test fun detailToolbarStaysClearOfScrolledFieldsAndTheTitleAppearsOnce() = withUi { app, _ ->
+        runOnIdle { app.selectDestination(VaultDestination.VAULT_V2) }
+        openAggregateRow("Alpha login")
+        val pane = hasTestTag("vault-detail-pane")
+        onAllNodes(hasText("Alpha login") and hasAnyAncestor(pane)).assertCountEquals(1)
+        onNode(hasText("Work") and hasAnyAncestor(pane)).assertIsDisplayed()
+        val list = onNodeWithTag("password_detail_list")
+        val toolbar = onNodeWithTag("password-detail-toolbar")
+        // Both the first and last visible records must sit above the fixed controls.
+        list.performScrollToIndex(0)
+        assertTrue(list.getUnclippedBoundsInRoot().bottom <= toolbar.getUnclippedBoundsInRoot().top)
+        onNode(hasContentDescription("Edit") and hasAnyAncestor(hasTestTag("password-detail-toolbar"))).assertIsDisplayed()
+        runOnIdle { app.updateThemeMode(VaultThemeMode.LIGHT); app.updateLanguage(VaultLanguage.CHINESE) }
+        waitUntil { onAllNodesWithText("编辑").fetchSemanticsNodes().isNotEmpty() }
+        capture("detail-light-zh")
+        list.performTouchInput { swipeUp() }
+        assertTrue(list.getUnclippedBoundsInRoot().bottom <= toolbar.getUnclippedBoundsInRoot().top)
+    }
+
     @Test fun landscapeKeepsAggregateListBesideEveryLocalDetailKind() = withUi { app, _ ->
         runOnIdle { app.selectDestination(VaultDestination.VAULT_V2) }
         onNodeWithTag("vault-empty-detail").assertIsDisplayed()
