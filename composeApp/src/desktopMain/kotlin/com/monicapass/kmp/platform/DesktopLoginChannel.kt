@@ -39,15 +39,17 @@ internal class DesktopLoginBridge(val directory: File, val state: () -> VaultApp
 /** Binary frames on IPv4 loopback. Each direction authenticates both fresh nonces and its payload.
  * The client authenticates the server before sending even a search term. No listener until granted. */
 internal class DesktopLoginGrant(private val directory: File, val source: DesktopLoginLibrary, val manage: Boolean,
-    private val nanoTime: () -> Long = System::nanoTime) : AutoCloseable {
-    private val deadline = nanoTime() + 600_000_000_000L
+    private val nanoTime: () -> Long = System::nanoTime,
+    private val lifetimeNanos: Long = 600_000_000_000L,
+    maxRequests: Int = 128, fileName: String? = null) : AutoCloseable {
+    private val deadline = nanoTime() + lifetimeNanos
     private val closed = AtomicBoolean(false)
     private val random = SecureRandom()
     private val key = ByteArray(32).also(random::nextBytes)
     private val server = ServerSocket(0,4,InetAddress.getByName("127.0.0.1"))
     @Volatile private var peer: Socket? = null
-    private var remaining = 128
-    val file = File(directory, "desktop-session-" + UUID.randomUUID() + ".json")
+    private var remaining = maxRequests
+    val file = File(directory, fileName ?: ("desktop-session-" + UUID.randomUUID() + ".json"))
     fun live() = !closed.get() && nanoTime() - deadline < 0
     fun start() {
         try {
@@ -104,7 +106,7 @@ internal class DesktopLoginGrant(private val directory: File, val source: Deskto
         }
         val payload = response.toString().encodeToByteArray()
         check(live() && payload.size <= 65536)
-        output.writeInt(payload.size); output.write(payload); output.write(sign("reply",n,payload)); output.flush()
+        try { output.writeInt(payload.size); output.write(payload); output.write(sign("reply",n,payload)); output.flush() } finally { payload.fill(0) }
     }
     override fun close() {
         if (closed.compareAndSet(false,true)) {

@@ -1,0 +1,27 @@
+<resources>
+    <string name="cs_title">Command line</string>
+    <string name="cs_description">Install the command line included with Monica KMP. The monica, monicapass and monica-pass commands keep their existing syntax. Client services stop when the desktop locks or exits.</string>
+    <string name="cs_installed">KMP command line installed</string>
+    <string name="cs_terminal">Open a new terminal to use the updated PATH. On Linux or macOS, ~/.local/bin must be on PATH.</string>
+    <string name="cs_completed">Installation verified. Imported grants require renewed authorization. Existing direct configurations contain real keys and cannot be revoked by this migration.</string>
+    <string name="cs_failed">Operation failed. Original data is retained. Close the old CLI, check the selected paths and all database passwords, then retry. No incomplete migration becomes the active profile.</string>
+    <string name="cs_none">No legacy CLI found in standard locations or PATH.</string>
+    <string name="cs_found">Legacy CLI data found · migration is optional</string>
+    <string name="cs_no_data">No portable database configuration found. Select a custom configuration if you used -C.</string>
+    <string name="cs_install">Install KMP command line</string>
+    <string name="cs_update">Update KMP command line</string>
+    <string name="cs_choose">Choose old CLI or configuration</string>
+    <string name="cs_skip">Skip migration for now</string>
+    <string name="cs_show">Show migration options</string>
+    <string name="cs_review">Review migration</string>
+    <string name="cs_migration_help">Every registered database is verified with its own password and optional key file. Databases, attachments, history and synchronization state move into a separate KMP profile. The originals remain in place.</string>
+    <string name="cs_renew">%1$d saved grants will require renewed authorization. Client configuration files are not silently overwritten.</string>
+    <string name="cs_running">The old service is running. Close it and review the migration again.</string>
+    <string name="cs_password">Original database password</string>
+    <string name="cs_keyfile">Choose key file (optional)</string>
+    <string name="cs_clear_key">Remove key file selection</string>
+    <string name="cs_remove">After verification, remove the old commands from PATH and retire their executables. Keep databases and program recovery files.</string>
+    <string name="cs_migrate">Migrate and install</string>
+    <string name="cs_register">Add migrated vaults to the desktop list</string>
+    <string name="cs_register_failed">The CLI is installed. Adding the vaults to the desktop list failed; retry here.</string>
+</resources>

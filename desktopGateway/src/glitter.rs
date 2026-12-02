@@ -10,7 +10,6 @@ use crate::error::{GatewayError, Result};
 
 #[derive(Default)]
 pub(crate) struct HeaderHint {
-    #[cfg(test)]
     pub declared_profile: Option<String>,
     pub is_glitter: bool,
 }
@@ -25,6 +24,18 @@ pub(crate) fn require_terminal_mode(mode: TigaMode) -> Result<()> {
 
 pub(crate) fn require_terminal_file(path: &Path) -> Result<()> {
     if inspect_header(path)?.is_glitter {
+        Err(GatewayError::GlitterUnavailable)
+    } else {
+        Ok(())
+    }
+}
+
+pub(crate) fn require_remote_file(path: &Path) -> Result<()> {
+    // Preserve the transport's existing error for malformed downloaded database bytes.
+    if inspect_header(path)
+        .map_err(|_| GatewayError::InvalidVault)?
+        .is_glitter
+    {
         Err(GatewayError::GlitterUnavailable)
     } else {
         Ok(())
@@ -103,7 +114,6 @@ pub(crate) fn inspect_header(path: &Path) -> Result<HeaderHint> {
         return Err(GatewayError::VaultFileUnreadable);
     }
     Ok(HeaderHint {
-        #[cfg(test)]
         declared_profile,
         is_glitter: declared_glitter
             || extensions

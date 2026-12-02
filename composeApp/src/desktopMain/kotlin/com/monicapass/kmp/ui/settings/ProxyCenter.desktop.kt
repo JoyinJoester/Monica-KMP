@@ -40,6 +40,11 @@ internal actual fun DesktopGatewaySettings() {
     val manager = LocalProxyManager.current
     val binary = remember(manager) { manager?.binary ?: DesktopCredentialGateway.executable() }
     if (binary == null) { SettingsStatusCard(stringResource(Res.string.cli_center_title),stringResource(Res.string.gateway_unavailable),false); return }
+    ClientAccessDashboard()
+    DesktopCliSetup(binary)
+    var legacy by remember { mutableStateOf(false) }
+    TextButton({ legacy=!legacy }) { Text(stringResource(Res.string.ca_legacy)) }
+    if(!legacy) return
     var tab by remember { mutableStateOf(CenterTab.ISSUES) }
     FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
         CenterTab.entries.forEach { t -> FilterChip(tab == t,{ tab = t },{ Text(stringResource(t.label)) }) }

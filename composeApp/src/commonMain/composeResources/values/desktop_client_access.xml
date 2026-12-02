@@ -1,0 +1,29 @@
+<resources>
+    <string name="ca_title">Connected clients</string>
+    <string name="ca_help">Choose an existing record and the exact credential field. Access ends on desktop lock, source change, expiry or revocation.</string>
+    <string name="ca_add">Connect a client</string>
+    <string name="ca_empty">No active clients. Connect a model or repository tool using an open vault.</string>
+    <string name="ca_failed">Could not authorize. Check the selected source, field, HTTPS endpoint and scope. No permission is broadened automatically.</string>
+    <string name="ca_stopped">Stopped · authorize again to resume</string>
+    <string name="ca_active">Active for this desktop session</string>
+    <string name="ca_approval">Request approval</string>
+    <string name="ca_allow_once">Allow once</string>
+    <string name="ca_deny">Deny</string>
+    <string name="ca_selection_help">Unlock the desired vault in the main application first. Select the exact field; the secret value is not shown here.</string>
+    <string name="ca_source">Vault</string>
+    <string name="ca_entry">Record</string>
+    <string name="ca_field">Credential field</string>
+    <string name="ca_name">Client name</string>
+    <string name="ca_service">Service</string>
+    <string name="ca_endpoint">HTTPS API address</string>
+    <string name="ca_service_api">Advanced: service-wide REST / GraphQL access</string>
+    <string name="ca_repository">Exact repository (owner/repository)</string>
+    <string name="ca_write">Allow writing to the selected scope</string>
+    <string name="ca_minutes">Duration in minutes (1–1440)</string>
+    <string name="ca_calls">Call limit (0 = unlimited)</string>
+    <string name="ca_no_approval">No per-call approval</string>
+    <string name="ca_write_approval">Approve writes</string>
+    <string name="ca_all_approval">Approve every call</string>
+    <string name="ca_authorize">Authorize and start</string>
+    <string name="ca_legacy">Existing standalone proxy configurations and vault access</string>
+</resources>

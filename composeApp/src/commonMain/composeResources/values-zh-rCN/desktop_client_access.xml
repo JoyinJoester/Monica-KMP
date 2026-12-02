@@ -1,0 +1,29 @@
+<resources>
+    <string name="ca_title">已连接客户端</string>
+    <string name="ca_help">选择已有记录及具体凭据字段。桌面锁定、来源变化、到期或撤销后停止访问。</string>
+    <string name="ca_add">连接客户端</string>
+    <string name="ca_empty">暂无使用中的客户端。可使用已打开的密码库连接模型或仓库工具。</string>
+    <string name="ca_failed">授权未完成。请检查来源、字段、HTTPS 地址与权限范围，不会自动扩大权限。</string>
+    <string name="ca_stopped">已停止 · 重新授权后恢复</string>
+    <string name="ca_active">本次桌面会话内可用</string>
+    <string name="ca_approval">请求审批</string>
+    <string name="ca_allow_once">允许这一次</string>
+    <string name="ca_deny">拒绝</string>
+    <string name="ca_selection_help">请先在主应用中解锁需要的密码库，再选择具体字段；此处不显示秘密值。</string>
+    <string name="ca_source">密码库</string>
+    <string name="ca_entry">记录</string>
+    <string name="ca_field">凭据字段</string>
+    <string name="ca_name">客户端名称</string>
+    <string name="ca_service">服务</string>
+    <string name="ca_endpoint">HTTPS API 地址</string>
+    <string name="ca_service_api">高级：整个服务的 REST / GraphQL 访问</string>
+    <string name="ca_repository">指定仓库（所有者/仓库）</string>
+    <string name="ca_write">允许向所选范围写入</string>
+    <string name="ca_minutes">有效分钟数（1–1440）</string>
+    <string name="ca_calls">调用上限（0 为不限）</string>
+    <string name="ca_no_approval">不逐次审批</string>
+    <string name="ca_write_approval">写入时审批</string>
+    <string name="ca_all_approval">每次调用都审批</string>
+    <string name="ca_authorize">授权并启动</string>
+    <string name="ca_legacy">已有独立代理配置与密码库访问</string>
+</resources>

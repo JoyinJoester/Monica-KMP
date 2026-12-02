@@ -41,10 +41,58 @@ pub(crate) async fn execute(
     arguments: &Arguments,
     timeout: Duration,
 ) -> Result<Value> {
-    let url = request_url(binding, arguments)?;
+    let url = match arguments {
+        Arguments::Api(args) => args.url(&binding.api_base)?,
+        _ => request_url(binding, arguments)?,
+    };
     let headers = authentication_headers(binding, credential)?;
-    let request = client.get(url).headers(headers).timeout(timeout);
-    read_response(request, binding, credential, arguments).await
+    if let Arguments::Api(args) = arguments {
+        let mut request = client
+            .request(
+                reqwest::Method::from_bytes(args.method.as_bytes())
+                    .map_err(|_| GatewayError::InvalidRequest)?,
+                url,
+            )
+            .headers(headers)
+            .headers(args.extra_headers()?)
+            .timeout(timeout);
+        if let Some(body) = &args.body {
+            request = request.json(body);
+        }
+        if let Some(body) = &args.body_base64 {
+            request = request.body(
+                base64::engine::general_purpose::STANDARD
+                    .decode(body)
+                    .map_err(|_| GatewayError::InvalidRequest)?,
+            );
+        }
+        let result = crate::service_api::response(request, &credential.token).await;
+        return if args.request_id.is_some() {
+            result.map_err(|_| GatewayError::WriteOutcomeUnknown)
+        } else {
+            result
+        };
+    }
+    let request = match arguments {
+        Arguments::Create(args) => {
+            let body = match binding.provider {
+                Provider::Github => json!({"title": args.title, "body": args.body}),
+                Provider::Gitlab => json!({"title": args.title, "description": args.body}),
+                Provider::ApiKey => return Err(GatewayError::PermissionDenied),
+            };
+            client.post(url).headers(headers).json(&body)
+        }
+        _ => client.get(url).headers(headers),
+    }
+    .timeout(timeout);
+    let result = read_response(request, binding, credential, arguments).await;
+    // Once a write has been dispatched, a malformed/blocked response cannot prove
+    // that the issue was not created. Every such outcome must remain non-replayable.
+    if matches!(arguments, Arguments::Create(_)) {
+        result.map_err(|_| GatewayError::WriteOutcomeUnknown)
+    } else {
+        result
+    }
 }
 
 pub(crate) fn authentication_headers(
@@ -110,10 +158,13 @@ async fn read_response(
     arguments: &Arguments,
 ) -> Result<Value> {
     // There is deliberately no retry layer, including for POST.
-    let mut response = request
-        .send()
-        .await
-        .map_err(|_| GatewayError::UpstreamUnavailable)?;
+    let mut response = request.send().await.map_err(|_| {
+        if matches!(arguments, Arguments::Create(_)) {
+            GatewayError::WriteOutcomeUnknown
+        } else {
+            GatewayError::UpstreamUnavailable
+        }
+    })?;
     if response.status().is_redirection() {
         return Err(GatewayError::RedirectBlocked);
     }
@@ -127,11 +178,13 @@ async fn read_response(
         return Err(GatewayError::ResponseTooLarge);
     }
     let mut bytes = Zeroizing::new(Vec::new());
-    while let Some(chunk) = response
-        .chunk()
-        .await
-        .map_err(|_| GatewayError::UpstreamUnavailable)?
-    {
+    while let Some(chunk) = response.chunk().await.map_err(|_| {
+        if matches!(arguments, Arguments::Create(_)) {
+            GatewayError::WriteOutcomeUnknown
+        } else {
+            GatewayError::UpstreamUnavailable
+        }
+    })? {
         if bytes.len().saturating_add(chunk.len()) > MAX_RESPONSE_BYTES {
             return Err(GatewayError::ResponseTooLarge);
         }
@@ -216,6 +269,7 @@ pub(crate) fn reject_secret_value(value: &Value, token: &str) -> Result<()> {
 fn project_response(raw: Value, binding: &Connection, arguments: &Arguments) -> Result<Value> {
     let provider = binding.provider;
     match arguments {
+        Arguments::Api(_) => Err(GatewayError::InvalidRequest),
         Arguments::List(args) => {
             let rows = raw.as_array().ok_or(GatewayError::ResponseBlocked)?;
             if rows.len() > args.per_page as usize {
@@ -234,6 +288,11 @@ fn project_response(raw: Value, binding: &Connection, arguments: &Arguments) -> 
                 return Err(GatewayError::ResponseBlocked);
             }
             Ok(json!({"issue": issue}))
+        }
+        Arguments::Create(_) => {
+            // Journal only the created resource identity, not its potentially private body.
+            let issue = project_issue(&raw, binding, arguments.repository(), false)?;
+            Ok(json!({"issue": {"number": issue["number"], "url": issue["url"]}}))
         }
     }
 }

@@ -1,9 +1,12 @@
 //! Scoped desktop client. The app owns all provider sessions; no provider secret crosses this boundary.
+#[cfg(test)]
+#[path = "desktop_tests.rs"]
+mod tests;
 
-use crate::DesktopCommand;
-use crate::error::{GatewayError as E, Result};
+use crate::{cli::DesktopCommand, cli_output::Output};
 use futures_util::StreamExt;
 use hmac::{Hmac, Mac};
+use monica_pass_cli::error::{GatewayError as E, Result};
 use rand::RngCore;
 use rmcp::{
     ErrorData, RoleServer, ServerHandler, ServiceExt, model::*, service::RequestContext,
@@ -248,7 +251,7 @@ impl ServerHandler for Catalog {
         .into())
     }
 }
-pub async fn run(path: &Path, command: &DesktopCommand) -> Result<()> {
+pub async fn run(path: &Path, command: &DesktopCommand, output: Output) -> Result<()> {
     let catalog = Catalog(std::sync::Arc::new(descriptor(path)?));
     let (name, request) = match command {
         DesktopCommand::Sources => ("desktop sources", json!({"op":"sources"})),
@@ -293,5 +296,5 @@ pub async fn run(path: &Path, command: &DesktopCommand) -> Result<()> {
             );
         }
     }
-    crate::reply(name, result)
+    output.result(name, result.clone(), Some(&result))
 }

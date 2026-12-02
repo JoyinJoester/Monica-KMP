@@ -285,6 +285,26 @@ class MdbxWorkspaceState(private val vault: SecureVaultService, private val scop
         if (!current()) return null
         return com.monicapass.kmp.providers.mdbxLoginSource(selected, engine, rev, ::current)
     }
+    internal fun clientCredentialSource(): com.monicapass.kmp.providers.ClientCredentialSource? {
+        val selected=connection ?: return null; val engine=native ?: return null; val rev=revision ?: return null
+        val token=generation; val gen=vault.sessionGeneration
+        fun current()=foreground && !busy && !recoveryBlocked && pendingOperations.isEmpty() && vault.isUnlocked && vault.sessionGeneration==gen && generation==token && connection==selected && native===engine && revision===rev
+        if(!current()) return null
+        suspend fun values(id:String): List<Pair<String,String>> {
+            check(current()); val d=engine.exportItem(id,rev); check(current() && !d.item.deleted && d.item.schema==1u)
+            return when(d.item.type) {
+                "api-token" -> listOf("Token" to MdbxApiTokenPayload.text(checkNotNull(MdbxApiTokenPayload.decode(d.payload)),"token"))
+                "login" -> MdbxLoginPayload.decode(d).let { login -> listOf("Password" to login.password)+login.fields.map { it.title to it.value } }
+                else -> error("Unsupported credential")
+            }
+        }
+        return com.monicapass.kmp.providers.ClientCredentialSource("mdbx:"+selected.location,selected.name,::current,{
+            com.monicapass.kmp.providers.mdbxCatalogRows(engine,rev,com.monicapass.kmp.providers.NativeItemPage.VAULT_V2,::current)
+                .filter { it.type in setOf("login","api-token") }.map { com.monicapass.kmp.providers.ClientCredentialEntry(it.id,it.title) }
+        },{ id -> values(id).mapIndexed { index,pair -> com.monicapass.kmp.providers.ClientCredentialField(index.toString(),pair.first) } },
+            { id,field -> values(id)[field.toInt()].second })
+    }
+
     internal fun nativeItemCatalog(opened: () -> Unit): com.monicapass.kmp.providers.NativeItemCatalog? {
         val selected = connection ?: return null; val engine = native ?: return null; val rev = revision ?: return null
         val token = generation; val gen = vault.sessionGeneration

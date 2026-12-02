@@ -569,6 +569,43 @@ class ProviderWorkspaceState(
         }
     }
 
+    internal fun clientCredentialSources(): List<ClientCredentialSource> {
+        val token=session; val gen=vault.sessionGeneration; val key=activeKey
+        fun current()=foreground && unlocked && vault.isUnlocked && vault.sessionGeneration==gen && session==token && activeKey==key && !busy && !writeFrozen && key !in connections.pendingWrites
+        if(!current()) return emptyList()
+        return buildList {
+            mdbx.clientCredentialSource()?.let(::add)
+            val engine=keepass; val ws=keepassWorkspace
+            if(engine!=null && ws!=null) {
+                fun live()=current() && keepass===engine && keepassWorkspace===ws
+                suspend fun detail(id:String): NativeKeePassEntryDetail {
+                    check(live() && ws.entries.any { it.id==id && !it.recycled && it.fillEligible })
+                    return engine.checkedEntry(id,ws.revision).also { check(live() && it.sourceRevision==ws.revision && !it.entry.recycled) }
+                }
+                add(ClientCredentialSource(key,activeName,::live,{
+                    engine.validateRevision(ws.revision); ws.entries.filter { !it.recycled && it.fillEligible }.map { ClientCredentialEntry(it.id,it.title) }
+                },{ id -> detail(id).fields.mapIndexedNotNull { index,f ->
+                    if(f.name in setOf("Title","UserName","URL","Notes") || f.displayValue.isEmpty()) null else ClientCredentialField(index.toString(),f.name)
+                } },{ id,field -> detail(id).fields[field.toInt()].also { check(it.name !in setOf("Title","UserName","URL","Notes")) }.displayValue }))
+            }
+            val view=bitwardenView; val epoch=bitwardenLoginEpoch
+            if(view!=null && key=="bitwarden:"+view.account.providerIdentity()) {
+                fun live()=current() && bitwardenView===view && bitwardenLoginEpoch==epoch && connections.bitwarden.singleOrNull {
+                    it.account.providerIdentity()==view.account.providerIdentity()
+                }?.let { it.snapshot==view.snapshot && searchableBitwardenAccount(it) && searchableBitwardenAccount(it.copy(account=view.account)) }==true
+                fun cipher(id:String)=view.ciphers.single { it.id==id && searchableBitwardenCipher(it) && it.type in setOf(1,2) }
+                add(ClientCredentialSource(key,activeName,::live,{
+                    view.ciphers.filter { searchableBitwardenCipher(it) && it.type in setOf(1,2) }.map { ClientCredentialEntry(it.id,it.name) }
+                },{ id -> val c=cipher(id); buildList {
+                    if(!c.values["password"].isNullOrEmpty()) add(ClientCredentialField("password","Password"))
+                    c.customFields.forEachIndexed { index,f -> if(f.value.isNotEmpty()) add(ClientCredentialField("field:$index",f.name)) }
+                } },{ id,field -> val c=cipher(id)
+                    if(field=="password") c.values.getValue("password") else c.customFields[field.removePrefix("field:").toInt()].value
+                }))
+            }
+        }
+    }
+
     internal fun itemCatalogs(): List<NativeItemCatalog> {
         val token = session; val gen = vault.sessionGeneration; val key = activeKey
         fun current() = foreground && unlocked && vault.isUnlocked && vault.sessionGeneration == gen && session == token &&
@@ -1044,6 +1081,15 @@ class ProviderWorkspaceState(
                 }
             } finally { if (token == session) { busy = false; job = null } }
         }
+    }
+
+    internal suspend fun registerImportedCommandVaults(items: List<com.monicapass.kmp.providers.mdbx.SavedMdbxConnection>) {
+        check(vault.isUnlocked && foreground && !busy)
+        val token=session
+        val current=vault.getProviderConnections(); check(token)
+        val additions=items.filter { item -> current.localMdbx.none { it.location==item.location } }.distinctBy { it.location }
+        if(additions.isEmpty()) return
+        persist(current.copy(localMdbx=current.localMdbx+additions),token)
     }
 
     private suspend fun persist(value: ProviderConnections, token: Long) {

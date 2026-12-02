@@ -154,6 +154,19 @@ private fun runDesktopApplication(launchRequest: DesktopLaunchRequest, preferenc
         val proxy = remember(window) { com.monicapass.kmp.platform.DesktopCredentialGateway.executable()?.let {
             com.monicapass.kmp.platform.DesktopProxyManager(it, File(defaultAppDirectory(), "cli-proxy")) { appState?.isUnlocked == true }
         } }
+        val commandOwner = remember(window) {
+            com.monicapass.kmp.platform.DesktopCommandOwner(File(defaultAppDirectory(),"cli-runtime")) { appState }
+        }
+        val clientAccess = remember(window) { com.monicapass.kmp.platform.DesktopCredentialGateway.executable()?.let {
+            com.monicapass.kmp.platform.DesktopClientAccess(it,File(defaultAppDirectory(),"client-access"),{appState},commandOwner)
+        } }
+        DisposableEffect(clientAccess) { onDispose { clientAccess?.close() } }
+        DisposableEffect(commandOwner) { onDispose { commandOwner.close(); clientAccess?.close() } }
+        androidx.compose.runtime.LaunchedEffect(appState?.isUnlocked, appState?.desktopSessionVersion) {
+            clientAccess?.close()
+            commandOwner.close()
+            if (appState?.isUnlocked == true) runCatching { commandOwner.start() }
+        }
         DisposableEffect(proxy) { onDispose { proxy?.invalidate() } }
         DisposableEffect(loginBridge) { onDispose { loginBridge.close() } }
         androidx.compose.runtime.LaunchedEffect(loginBridge.grant) {
@@ -211,6 +224,8 @@ private fun runDesktopApplication(launchRequest: DesktopLaunchRequest, preferenc
         DisposableEffect(helloAuthenticator) { onDispose { (helloAuthenticator as? AutoCloseable)?.close() } }
         androidx.compose.runtime.CompositionLocalProvider(com.monicapass.kmp.ui.desktop.LocalDesktopToolOwner provides window,
             com.monicapass.kmp.platform.LocalProxyManager provides proxy,
+            com.monicapass.kmp.platform.LocalCommandOwner provides commandOwner,
+            com.monicapass.kmp.platform.LocalClientAccess provides clientAccess,
             com.monicapass.kmp.platform.LocalLoginBridge provides loginBridge,
             com.monicapass.kmp.ui.settings.LocalRegisteredFillShortcut provides fillController.registeredShortcut) {
         App(
@@ -252,7 +267,7 @@ private fun runDesktopApplication(launchRequest: DesktopLaunchRequest, preferenc
             onStateReady = {
                 appState?.desktopSessionInvalidation = null
                 appState = it
-                it?.desktopSessionInvalidation = { fillController.updateSession(false, Long.MIN_VALUE); browserController?.revokeSession(); loginBridge.close(); proxy?.invalidate() }
+                it?.desktopSessionInvalidation = { fillController.updateSession(false, Long.MIN_VALUE); browserController?.revokeSession(); loginBridge.close(); proxy?.invalidate(); commandOwner.close(); clientAccess?.close() }
             },
         )
         }

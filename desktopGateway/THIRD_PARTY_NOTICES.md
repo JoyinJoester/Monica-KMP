@@ -4,7 +4,7 @@ This crate is licensed under **GPL-3.0-only**; see [LICENSE](LICENSE). The compo
 
 ## Yazi
 
-The upstream CLI credits Yazi for its terminal layout. The desktop access service excludes that UI. Upstream notice for commit `b8973fb4c2b9b184aad03cfc717c1fefe4140c40`.
+The terminal UI adapted from the upstream CLI credits Yazi for its layout. Upstream notice for commit `b8973fb4c2b9b184aad03cfc717c1fefe4140c40`.
 
 https://github.com/sxyazi/yazi
 

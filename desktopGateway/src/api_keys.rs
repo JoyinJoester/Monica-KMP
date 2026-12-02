@@ -107,20 +107,28 @@ impl ApiKeyBinding {
     }
 }
 
+#[derive(clap::Args)]
 pub struct BindOptions {
     /// Local connection name used by the AI; does not rename the Android entry.
+    #[arg(value_name = "CONNECTION")]
     pub name: String,
     /// Existing native entry UUID from monica library.
+    #[arg(long, value_name = "ENTRY_ID")]
     pub entry: String,
     /// How Monica injects the stored key. The AI cannot override authentication.
+    #[arg(long, value_enum)]
     pub auth: Option<Authentication>,
     /// Native wire protocol used by the client and upstream; no protocol conversion.
+    #[arg(long, value_enum, default_value = "openai")]
     pub protocol: ApiProtocol,
     /// HTTPS API root, required only when the stored API endpoint is empty.
+    #[arg(long)]
     pub api_base: Option<String>,
     /// Explicit public purpose visible to the AI; Android notes stay private.
+    #[arg(long, default_value = "")]
     pub note: String,
     /// Rebind an existing API-key connection and revoke all its previous grants.
+    #[arg(long)]
     pub replace: bool,
 }
 
@@ -260,6 +268,7 @@ impl Vault {
         expected: Option<&ApiKeyBinding>,
         now: i64,
         lease: Option<(&mdbx_storage::tiga_policy::CredentialUseLease, &str)>,
+        export: bool,
     ) -> Result<Source> {
         let mut conn = self
             .runtime
@@ -292,6 +301,31 @@ impl Vault {
         };
         let limits = ObjectDisclosureLimits::new(MAX_PAYLOAD_BYTES)
             .map_err(|_| GatewayError::StateUnavailable)?;
+        if export {
+            use mdbx_core::tiga::{
+                AuthorizationConstraint, AuthorizationOutcome, TigaOperation, TigaScope,
+            };
+            let decision =
+                mdbx_storage::tiga::TigaService::authorize_operation_with_active_session(
+                    &mut conn,
+                    &TigaScope::Entry {
+                        entry_id: id.to_owned(),
+                    },
+                    TigaOperation::ExportData,
+                    &broker_device(),
+                    now,
+                )
+                .map_err(|_| GatewayError::PermissionDenied)?;
+            if !matches!(
+                decision.outcome,
+                AuthorizationOutcome::Allow | AuthorizationOutcome::AllowWithConstraints
+            ) || decision
+                .constraints
+                .contains(&AuthorizationConstraint::NoPlaintextPersistence)
+            {
+                return Err(GatewayError::PermissionDenied);
+            }
+        }
         let disclosed = if let Some((lease, audience)) = lease {
             if lease.object_id() != id {
                 return Err(GatewayError::PermissionDenied);
@@ -346,7 +380,15 @@ impl Vault {
         now: i64,
         lease: Option<(&mdbx_storage::tiga_policy::CredentialUseLease, &str)>,
     ) -> Result<Credential> {
-        self.bound_api_key_for_use(binding, now, lease)
+        self.bound_api_key_for_use(binding, now, lease, false)
+    }
+
+    pub(crate) fn export_bound_api_key(
+        &self,
+        binding: &Connection,
+        now: i64,
+    ) -> Result<Credential> {
+        self.bound_api_key_for_use(binding, now, None, true)
     }
 
     fn bound_api_key_for_use(
@@ -354,12 +396,14 @@ impl Vault {
         binding: &Connection,
         now: i64,
         lease: Option<(&mdbx_storage::tiga_policy::CredentialUseLease, &str)>,
+        export: bool,
     ) -> Result<Credential> {
         let expected = binding
             .api_key
             .as_ref()
             .ok_or(GatewayError::InvalidConfig)?;
-        let source = self.api_key_source(&binding.credential_id, Some(expected), now, lease)?;
+        let source =
+            self.api_key_source(&binding.credential_id, Some(expected), now, lease, export)?;
         if !source.endpoint.is_empty() && normalized_base(&source.endpoint)? != binding.api_base {
             return Err(GatewayError::ObjectChanged);
         }
@@ -392,8 +436,13 @@ pub fn bind(
             return Err(GatewayError::NotFound);
         }
         let vault = Vault::open(&config.vault, password)?;
-        let source =
-            vault.api_key_source(&options.entry, None, chrono::Utc::now().timestamp(), None);
+        let source = vault.api_key_source(
+            &options.entry,
+            None,
+            chrono::Utc::now().timestamp(),
+            None,
+            false,
+        );
         vault.lock()?;
         let source = source?;
         let stored_base = (!source.endpoint.is_empty())
@@ -451,6 +500,29 @@ pub fn bind(
 }
 
 /// Remove only the local binding and its grants, including a stale/deleted source.
+pub fn unbind(
+    store: &ConfigStore,
+    name: &str,
+    password: &(impl crate::credentials::VaultPassword + ?Sized),
+) -> Result<usize> {
+    validate_name(name)?;
+    let _guard = store.acquire_broker_lock()?;
+    store.update(|previous| {
+        let mut config = previous.ok_or(GatewayError::NotFound)?;
+        let binding = config.connections.get(name).ok_or(GatewayError::NotFound)?;
+        if binding.api_key.is_none() {
+            return Err(GatewayError::InvalidRequest);
+        }
+        let vault = Vault::open(&config.vault, password)?;
+        vault.lock()?;
+        config.connections.remove(name);
+        let before = config.grants.len();
+        config.grants.retain(|grant| grant.connection != name);
+        let revoked = before - config.grants.len();
+        Ok((config, revoked))
+    })
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;

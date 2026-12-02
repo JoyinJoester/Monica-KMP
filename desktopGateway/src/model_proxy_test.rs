@@ -61,6 +61,7 @@ async fn model_client_streams_with_a_scoped_key_and_loses_access_after_revocatio
     admin::quick_add(
         &store,
         &admin::AddOptions {
+            allow_write: false,
             name: "fixture".into(),
             title: String::new(),
             provider: model::Provider::Github,

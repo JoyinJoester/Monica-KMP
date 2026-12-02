@@ -71,17 +71,22 @@ pub(crate) fn require_repository_grant(grant: &Grant, binding: &Connection) -> R
             .iter()
             .any(|r| validate_repository(r, binding.provider).is_err())
         || grant.operations.is_empty()
-        || !grant
-            .operations
-            .iter()
-            .all(|op| matches!(op, Operation::ListIssues | Operation::GetIssue))
-        || grant.approval != ApprovalPolicy::Off
+        || !grant.operations.iter().all(|op| {
+            matches!(
+                op,
+                Operation::ListIssues | Operation::GetIssue | Operation::CreateIssue
+            )
+        })
+        || (grant.operations.contains(&Operation::CreateIssue)
+            && grant.approval == ApprovalPolicy::Off)
     {
         return Err(GatewayError::PermissionDenied);
     }
     Ok(())
 }
 
+/// When a grant stops serving the AI. Expiry alone is not enough: an exhausted
+/// call budget blocks the grant just as hard, and a frontend that ignores it
 /// When a grant stops serving the AI. Expiry alone is not enough: an exhausted
 /// call budget blocks the grant just as hard, and a frontend that ignores it
 /// would advertise a refused authorization as usable.
@@ -121,7 +126,7 @@ pub struct Config {
     pub connections: BTreeMap<String, Connection>,
     pub grants: Vec<Grant>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub webdav: Option<serde_json::Value>,
+    pub webdav: Option<crate::sync::RemoteBinding>,
     /// Identity this device appends its segment stream under. Generated once and
     /// never reused, because peers locate this device's history by that name.
     #[serde(default, skip_serializing_if = "Option::is_none")]
@@ -147,8 +152,8 @@ impl Config {
         if let Some(name) = &self.database_name {
             validate_database_name(name)?;
         }
-        if self.webdav.is_some() {
-            return Err(GatewayError::InvalidConfig);
+        if let Some(remote) = &self.webdav {
+            remote.validate()?;
         }
         // The value names a remote directory, so it has to survive path
         // normalisation, and the engine rejects device IDs outside this shape.
@@ -393,6 +398,11 @@ impl ConfigStore {
         self.path.with_extension("audit.jsonl")
     }
 
+    pub fn journal_path(&self) -> PathBuf {
+        self.path.with_extension("operations.json")
+    }
+
+    /// Spent-call counters that must survive the broker locking and restarting.
     pub fn usage_path(&self) -> PathBuf {
         self.path.with_extension("usage.json")
     }

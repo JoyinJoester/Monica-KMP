@@ -60,6 +60,14 @@ impl ApprovalPolicy {
             Self::All => "all",
         }
     }
+
+    pub fn requires(self, is_write: bool) -> bool {
+        match self {
+            Self::Off => false,
+            Self::Write => is_write,
+            Self::All => true,
+        }
+    }
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Serialize, Deserialize, ValueEnum)]
@@ -159,15 +167,44 @@ pub struct GetIssueArgs {
     pub number: u64,
 }
 
+#[derive(Clone, Serialize, Deserialize, JsonSchema)]
+#[serde(deny_unknown_fields)]
+pub struct CreateIssueArgs {
+    #[schemars(length(min = 3, max = 512))]
+    pub repository: String,
+    #[schemars(length(min = 1, max = 256))]
+    pub title: String,
+    #[serde(default)]
+    #[schemars(length(max = 32768))]
+    pub body: String,
+    /// A new UUID for this intended write. Reuse it when checking a previous attempt.
+    pub request_id: String,
+}
+
 #[derive(Serialize)]
 #[serde(tag = "operation", content = "arguments", rename_all = "snake_case")]
 pub enum Arguments {
     List(ListIssuesArgs),
     Get(GetIssueArgs),
+    Create(CreateIssueArgs),
+    Api(crate::service_api::ApiArgs),
 }
 
 impl Arguments {
     pub fn parse(operation: Operation, value: Value, provider: Provider) -> Result<Self> {
+        if operation.is_proxy() {
+            return Err(GatewayError::PermissionDenied);
+        }
+        if provider == Provider::ApiKey && !operation.is_api() {
+            return Err(GatewayError::PermissionDenied);
+        }
+        if operation.is_api() {
+            let args = crate::service_api::ApiArgs::parse(operation, value)?;
+            if provider == Provider::ApiKey && args.api != crate::service_api::ApiSurface::Rest {
+                return Err(GatewayError::InvalidRequest);
+            }
+            return Ok(Self::Api(args));
+        }
         let parsed = match operation {
             Operation::ListIssues => {
                 let args: ListIssuesArgs =
@@ -185,7 +222,26 @@ impl Arguments {
                 }
                 Self::Get(args)
             }
-            _ => return Err(GatewayError::PermissionDenied),
+            Operation::CreateIssue => {
+                let mut args: CreateIssueArgs =
+                    serde_json::from_value(value).map_err(|_| GatewayError::InvalidRequest)?;
+                if args.title.trim().is_empty()
+                    || args.title.len() > 256
+                    || args.body.len() > 32 * 1024
+                    || args.title.chars().any(char::is_control)
+                    || uuid::Uuid::parse_str(&args.request_id).is_err()
+                {
+                    return Err(GatewayError::InvalidRequest);
+                }
+                args.request_id = uuid::Uuid::parse_str(&args.request_id)
+                    .map_err(|_| GatewayError::InvalidRequest)?
+                    .to_string();
+                Self::Create(args)
+            }
+            Operation::ApiRead
+            | Operation::ApiWrite
+            | Operation::ModelList
+            | Operation::ModelInvoke => unreachable!(),
         };
         validate_repository(parsed.repository(), provider)?;
         Ok(parsed)
@@ -195,6 +251,16 @@ impl Arguments {
         match self {
             Self::List(args) => &args.repository,
             Self::Get(args) => &args.repository,
+            Self::Create(args) => &args.repository,
+            Self::Api(args) => &args.repository,
+        }
+    }
+
+    pub fn request_id(&self) -> Option<&str> {
+        match self {
+            Self::Create(args) => Some(&args.request_id),
+            Self::Api(args) => args.request_id.as_deref(),
+            _ => None,
         }
     }
 }

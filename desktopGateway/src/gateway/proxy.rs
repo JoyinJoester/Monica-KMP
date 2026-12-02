@@ -22,7 +22,7 @@ impl Gateway {
         let config = self.store.load()?;
         let usage = load_call_usage(&self.store)?;
         let conn = self
-            .vault
+            .vault.as_ref().ok_or(GatewayError::UnlockRequired)?
             .runtime
             .read()
             .map_err(|_| GatewayError::StateUnavailable)?;
@@ -93,15 +93,26 @@ impl Gateway {
         Ok(())
     }
 
-    fn proxy_lease(&self, grant: &Grant) -> Result<&CredentialUseLease> {
+    pub(crate) fn proxy_session_info(&self) -> Value {
+        json!(
+            self.proxy_leases
+                .values()
+                .map(|a| json!({
+                    "grant": a.grant.name, "expires_at_unix": a.lease.expires_at_unix_secs(),
+                }))
+                .collect::<Vec<_>>()
+        )
+    }
+
+    fn proxy_lease(&self, grant: &Grant) -> Result<Option<&CredentialUseLease>> {
         let Some(auth) = self.proxy_leases.get(&grant.capability_hash) else {
-            return Err(GatewayError::PermissionDenied);
+            return Ok(None);
         };
         if &auth.grant != grant {
             auth.lease.revoke();
             return Err(GatewayError::PermissionDenied);
         }
-        Ok(&auth.lease)
+        Ok(Some(&auth.lease))
     }
 
     pub(crate) fn proxy_slot(&self) -> Result<tokio::sync::OwnedSemaphorePermit> {
@@ -121,13 +132,14 @@ impl Gateway {
         }
         self.recheck_access(capability, binding, operation, "*", false)?;
         let (grant, _) = self.access(capability)?;
+        if let Some(source) = &self.desktop_source { return source.check(binding); }
         let lease = self.proxy_lease(&grant)?;
         let source = binding
             .api_key
             .as_ref()
             .ok_or(GatewayError::PermissionDenied)?;
         let conn = self
-            .vault
+            .vault.as_ref().ok_or(GatewayError::UnlockRequired)?
             .runtime
             .read()
             .map_err(|_| GatewayError::StateUnavailable)?;
@@ -138,14 +150,34 @@ impl Gateway {
         }
         // Re-evaluate policy while streaming without revealing the payload again
         // or extending the engine session's idle/authentication timestamps.
-        use mdbx_core::tiga::AuthorizationOutcome;
-        let decision = TigaService::evaluate_credential_use(
-            &conn,
-            lease,
-            &grant.capability_hash,
-            &crate::api_keys::broker_device(),
-            chrono::Utc::now().timestamp(),
-        )
+        use mdbx_core::tiga::{
+            AuthorizationOutcome, DeviceAssurance, DeviceContext, TigaOperation, TigaScope,
+        };
+        let decision = if let Some(lease) = lease {
+            TigaService::evaluate_credential_use(
+                &conn,
+                lease,
+                &grant.capability_hash,
+                &crate::api_keys::broker_device(),
+                chrono::Utc::now().timestamp(),
+            )
+        } else {
+            mdbx_storage::tiga::TigaService::evaluate_operation(
+                &conn,
+                &TigaScope::Entry {
+                    entry_id: binding.credential_id.clone(),
+                },
+                TigaOperation::RevealSecret,
+                mdbx_storage::tiga_policy::TigaAuthorizationContext {
+                    session: conn.active_session(),
+                    device: &DeviceContext {
+                        assurance: DeviceAssurance::Standard,
+                        ..Default::default()
+                    },
+                    now_unix_secs: chrono::Utc::now().timestamp(),
+                },
+            )
+        }
         .map_err(|_| GatewayError::UnlockRequired)?;
         if conn.keyring().is_none()
             || !matches!(
@@ -182,13 +214,30 @@ impl Gateway {
             Self::charge_rate(&mut state, &grant)?;
         }
         let request_id = uuid::Uuid::new_v4().to_string();
+        if grant.approval.requires(operation.is_write()) {
+            self.await_approval(
+                format!("proxy:{request_id}"),
+                Request {
+                    id: 0,
+                    grant: grant.name.clone(),
+                    tool: format!("{}_proxy", call.protocol.name()),
+                    repository: "*".to_owned(),
+                    is_write: operation.is_write(),
+                    preview: format!("{} /v1/{}", call.method, call.path),
+                    asked_at: Instant::now(),
+                },
+                Instant::now() + crate::approval::WAIT,
+            )
+            .await?;
+        }
         let mut state = self.turn(QUEUE_WAIT).await?;
         self.proxy_recheck(&capability, &binding, operation)?;
-        let credential = self.vault.bound_api_key_with_lease(
+        let credential = if let Some(source) = &self.desktop_source { source.credential(&binding)? } else { self.vault.as_ref().ok_or(GatewayError::UnlockRequired)?.bound_api_key_with_lease(
             &binding,
             chrono::Utc::now().timestamp(),
-            Some((self.proxy_lease(&grant)?, grant.capability_hash.as_str())),
-        )?;
+            self.proxy_lease(&grant)?
+                .map(|lease| (lease, grant.capability_hash.as_str())),
+        )? };
         let local_key = zeroize::Zeroizing::new(format!("monica-{}", capability.as_str()));
         if let Some(body) = &call.parsed {
             upstream::reject_secret_value(body, &credential.token)?;

@@ -11,6 +11,8 @@ internal class DesktopLoginLibrary(
     private val list: suspend () -> List<Pair<String,String>>,
     private val revision: suspend (String,String) -> String,
     private val act: suspend (String,String,String?,() -> Boolean) -> Unit,
+    private val desktopOwner: (() -> Boolean)? = null,
+    private val credential: (suspend (Boolean) -> String?)? = null,
 ) {
     private data class Selection(val id: String, val title: String, val stamp: String)
     private val handles = linkedMapOf<String,Selection>()
@@ -22,6 +24,16 @@ internal class DesktopLoginLibrary(
         fun keys(vararg keys: String) = require(req.keys == setOf("op", *keys))
         val source = buildJsonObject { put("kind",kind); put("name",name) }
         return when (op) {
+            "credential-check", "credential" -> {
+                keys(); val read=checkNotNull(credential)
+                val value=read(op=="credential"); check(live())
+                buildJsonObject { if(op=="credential") put("token",checkNotNull(value)) else put("current",true) }
+            }
+            "owner" -> {
+                keys(); checkNotNull(desktopOwner)
+                check(desktopOwner() && live())
+                buildJsonObject { put("unlocked",true) }
+            }
             "sources", "catalog" -> {
                 keys(); if (op == "catalog" && manage) throw SecurityException()
                 buildJsonObject {

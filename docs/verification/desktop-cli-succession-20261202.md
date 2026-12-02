@@ -1,0 +1,10 @@
+# Desktop command compatibility and migration
+
+Baseline: Monica CLI `341c4c008807885a86e0a1b7bcce232b9c439026` (grammar version 1.0.102). The Windows distribution was exercised with synthetic databases, isolated client sessions and test registry keys. The build uses the sources and native dependencies in the KMP checkout.
+
+- Ran the original checkout's reference checker against the packaged executable: all 63 commands matched. Checked `monica`, `monicapass` and `monica-pass` for version output and JSON discovery. The migration preserves command syntax; locking or exiting the desktop now ends sensitive command processes.
+- The Rust library run passed 298 tests with three ignored, and the browser binary passed two. Two CLI documentation checks initially failed because the reference data was missing. After including the reference, all 41 CLI binary tests and 41 integration tests passed across management, clipboard, desktop lifecycle, language, portable data and Glitter suites. Migration tests also checked multiple databases, pending/unknown receipts, wrong credentials, source changes, a running broker and expiry of old capabilities.
+- The desktop run passed all 13 selected tests. It covered real child processes, migration and install, source/payload changes, rollback, registry activation, a native settings dialog and cancellation. An earlier run failed two installs and timed out in the UI because it expected the wrong version prefix. The fix keeps the legacy output `monica 1.0.102`.
+- Windows application packaging and Android shared-code compilation passed. The isolated browser installer test covered registration, diagnostics, extension ID rejection and scoped removal for Edge, Chrome and Firefox.
+
+The evidence does not establish real-world compatibility with every vault, every version of a third-party client or a particular user's shell configuration. No production vault, actual legacy installation, live cloud API or real browser registration was modified. macOS and Linux installation were not exercised here.

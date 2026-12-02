@@ -245,7 +245,7 @@ val browserApplicationResources = layout.buildDirectory.dir("browser-application
 val gatewayResources = layout.buildDirectory.dir("client-access")
 val buildDesktopGateway by tasks.registering(Exec::class) {
     val script = rootProject.file("desktopGateway/build.py")
-    inputs.files(script, rootProject.fileTree("desktopGateway") { include("src/**/*.rs", "Cargo.*", "LICENSE", "*.md") })
+    inputs.files(script, rootProject.fileTree("desktopGateway") { include("src/**/*.rs", "Cargo.*", "LICENSE", "*.md", "scripts/install-browser.ps1") })
     inputs.dir(rootProject.file("mdbxNative/native/crates"))
     inputs.file(rootProject.file("mdbxNative/native/Cargo.toml"))
     inputs.property("host", System.getProperty("os.name") + "/" + System.getProperty("os.arch"))
@@ -281,7 +281,7 @@ val prepareBrowserApplicationResources by tasks.registering(Sync::class) {
     dependsOn(buildDesktopGateway)
     from(gatewayResources) {
         into("common/client-access")
-        filesMatching("monica-desktop-access") { permissions { unix("rwxr-xr-x") } }
+        filesMatching(listOf("monica-desktop-access", "monica-pass", "monica", "monicapass", "monica-browser-host")) { permissions { unix("rwxr-xr-x") } }
     }
     dependsOn(compileBrowserNativeLauncher)
     val resourceOutput = browserApplicationResources.get().asFile
