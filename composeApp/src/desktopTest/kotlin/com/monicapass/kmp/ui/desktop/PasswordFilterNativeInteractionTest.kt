@@ -98,6 +98,15 @@ class PasswordFilterNativeInteractionTest {
                 } } }
                 onNodeWithTag("filter_section_folders").performClick()
                 waitUntil(timeoutMillis = 20_000) { onAllNodesWithTag("filter_native_folder_${p.keepassWorkspace!!.rootGroupId}").fetchSemanticsNodes().isNotEmpty() }
+                val destinationId = p.keepassWorkspace!!.groups.single { it.name == "Destination" }.id
+                val search = onNodeWithTag("password_filter_menu-search")
+                search.performTextInput("dEsTiNaTiOn")
+                onNodeWithTag("filter_native_folder_$destinationId").assertIsDisplayed()
+                onNodeWithTag("filter_native_folder_${p.keepassWorkspace!!.rootGroupId}").assertDoesNotExist()
+                search.performTextReplacement("sYnThEtIc")
+                onNodeWithTag("filter_native_folder_$destinationId").assertIsDisplayed()
+                onNodeWithTag("filter_native_folder_${p.keepassWorkspace!!.rootGroupId}").assertIsDisplayed()
+                onNodeWithTag("password_filter_menu-search-clear").performClick()
                 onNodeWithTag("filter_new_category").assertIsDisplayed().performClick()
                 onNodeWithTag("filter_native_name").performTextInput("Created")
                 onNodeWithTag("filter_native_save").performClick()

@@ -1,0 +1,60 @@
+{
+  "date": "2026-12-03",
+  "platform": "Windows x64 / Compose Desktop 1.9.1 / JDK 17",
+  "tests": {
+    "tests": 31,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0
+  },
+  "runs": {
+    "test-01": {
+      "exitCode": 1,
+      "seconds": 276.33
+    },
+    "test-02": {
+      "exitCode": 1,
+      "seconds": 109.019
+    },
+    "test-03": {
+      "exitCode": 0,
+      "seconds": 393.152
+    },
+    "delivery-01": {
+      "exitCode": 0,
+      "seconds": 251.693
+    }
+  },
+  "sourceHashes": {
+    "composeApp/src/commonMain/kotlin/com/monicapass/kmp/ui/components/ExpressiveFilterChip.kt": "bb0254a847555fedeb4f55b09779b4e2c56372458419e75cc80649310d95a865",
+    "composeApp/src/commonMain/kotlin/com/monicapass/kmp/ui/components/FilterMenuPanel.kt": "17fa41cd3fd7c7d32056d6594364492350adbdf40f7c5d8bcbeddab319d076b1",
+    "composeApp/src/commonMain/kotlin/com/monicapass/kmp/ui/password/PasswordFilterMenu.kt": "9c505b6f3371339da28723d8aa78f55f2231ad6b219a4c7e8469b81114154470",
+    "composeApp/src/commonMain/kotlin/com/monicapass/kmp/ui/secondary/VaultFilterMenu.kt": "8b8a80422cff58cdd554bdf396c424126c99582f9665fc282796efbd0f0f6a48",
+    "composeApp/src/desktopTest/kotlin/com/monicapass/kmp/ui/desktop/PasswordFilterMenuInteractionTest.kt": "a024d402b47c6a508765858acbbc39f61e885163c6f62eb5c8fb7cac954851ad",
+    "composeApp/src/desktopTest/kotlin/com/monicapass/kmp/ui/desktop/PasswordFilterNativeInteractionTest.kt": "5a28d643636a3229b3c43526e795ce9b3268246ef0462a330d802bc25a1882f9",
+    "composeApp/src/desktopTest/kotlin/com/monicapass/kmp/ui/desktop/UnifiedVaultInteractionTest.kt": "7bc09ee668330bec6eb23798b4072279d5b9c1401c41713c185343b7d7ce972a"
+  },
+  "sourceHashesMatch": true,
+  "desktopPackage": "D:\\MonicaEvidence\\20261203-kmp-desktop-filter-workflow\\distribution\\main\\app\\Monica KMP\\Monica KMP.exe",
+  "packagedJarSha256": "a45ff20ac2ee24da285c84b9a42fd0cd4aa2bb4ca2c6815c1485679277e11fb5",
+  "packagedJarMatchesCompiledJar": true,
+  "androidSharedCompilation": true,
+  "priorFailures": [
+    "test-01: new test used unavailable DpRect width/height accessors; corrected to right-left and bottom-top.",
+    "test-02: 29/31 passed. Two new empty-search assertions incorrectly included the placeholder text; corrected to assert EditableText. Screenshot review also found excessive empty height; removed the rail fill constraint and added a compact-height regression."
+  ],
+  "limits": [
+    "Synthetic Windows Compose fixtures only; no user vault writes.",
+    "Android compilation only, no device test or APK produced.",
+    "No macOS/Linux native popup validation or physical GPU benchmark.",
+    "Existing running December 2 application was preserved; its window does not contain this update."
+  ],
+  "cleanup": {
+    "reclaimedBytes": 0,
+    "eligibleCandidates": []
+  },
+  "freeBytes": {
+    "C": 49371500544,
+    "D": 61972660224
+  }
+}

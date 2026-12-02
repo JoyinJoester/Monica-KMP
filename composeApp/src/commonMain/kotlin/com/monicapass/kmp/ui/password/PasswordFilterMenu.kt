@@ -13,8 +13,11 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.*
 import androidx.compose.ui.window.PopupPositionProvider
 import com.monicapass.kmp.ui.components.FilterMenuPanel
+import com.monicapass.kmp.ui.components.FilterMenuList
 import com.monicapass.kmp.ui.components.DesktopFilterTools
 import com.monicapass.kmp.ui.components.filterSectionLabel
+import com.monicapass.kmp.ui.components.filterTextMatches
+import androidx.compose.ui.semantics.Role
 import com.monicapass.kmp.ui.desktop.isDesktopUi
 import com.monicapass.kmp.domain.*
 import com.monicapass.kmp.presentation.*
@@ -58,8 +61,8 @@ internal fun PasswordFilterMenu(state: VaultAppState, index: NativePasswordIndex
         .filter { it in PasswordFilterOptions.QUICK_FILTERS }.distinct()
     val local = state.categoryRecords.filter { it.bitwardenVaultId == null && it.mdbxDatabaseId == null && it.bitwardenFolderId == null }
         .sortedWith(compareBy<VaultCategory> { it.sortOrder }.thenBy { it.name })
-    if (expanded) FilterMenuPanel(width, "password_filter_menu", order, edit, "filter_section_", "filter_close", onDismiss) { tab ->
-        Column(Modifier.weight(1f, fill = false).verticalScroll(rememberScrollState()).padding(horizontal = 16.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+    if (expanded) FilterMenuPanel(width, "password_filter_menu", order, edit, "filter_section_", "filter_close", onDismiss) { tab, query ->
+        FilterMenuList(spacing = 4.dp) {
             order.forEachIndexed { moduleIndex, module ->
                 if (tab != null && tab != module) return@forEachIndexed
                 val title = stringResource(filterSectionLabel(module))
@@ -75,14 +78,17 @@ internal fun PasswordFilterMenu(state: VaultAppState, index: NativePasswordIndex
                 }
                 if (tab != null || !collapsed || edit) when (module) {
                     "databases" -> {
+                        val allLabel = stringResource(Res.string.filter_all)
+                        val localLabel = stringResource(Res.string.category_selection_menu_local_database)
+                        val sources = state.providers.sourceTiles().filter { filterTextMatches(it.name, query) }
                         FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                            ExpressiveFilterChip(animated = !state.reduceAnimations, selected = state.selectedPasswordSourceKey == null && state.selectedPasswordSource == PasswordSourceFilter.ALL,
+                            if (filterTextMatches(allLabel, query)) ExpressiveFilterChip(selectionRole = Role.RadioButton, animated = !state.reduceAnimations, selected = state.selectedPasswordSourceKey == null && state.selectedPasswordSource == PasswordSourceFilter.ALL,
                                 onClick = { state.selectPasswordDatabase(null) }, label = { Text(stringResource(Res.string.filter_all)) },
                                 modifier = Modifier.testTag("filter_source_all"))
-                            ExpressiveFilterChip(animated = !state.reduceAnimations, selected = state.selectedPasswordSourceKey == "local", onClick = { state.selectPasswordDatabase("local", PasswordSourceFilter.LOCAL) },
+                            if (filterTextMatches(localLabel, query)) ExpressiveFilterChip(selectionRole = Role.RadioButton, animated = !state.reduceAnimations, selected = state.selectedPasswordSourceKey == "local", onClick = { state.selectPasswordDatabase("local", PasswordSourceFilter.LOCAL) },
                                 label = { Text(stringResource(Res.string.category_selection_menu_local_database)) }, modifier = Modifier.testTag("filter_source_local"))
-                            state.providers.sourceTiles().forEach { tile ->
-                                ExpressiveFilterChip(animated = !state.reduceAnimations, selected = state.selectedPasswordSourceKey == tile.key, enabled = !state.providers.busy,
+                            sources.forEach { tile ->
+                                ExpressiveFilterChip(selectionRole = Role.RadioButton, animated = !state.reduceAnimations, selected = state.selectedPasswordSourceKey == tile.key, enabled = !state.providers.busy,
                                     onClick = {
                                         state.selectPasswordDatabase(tile.key, PasswordSourceFilter.valueOf(tile.kind.name))
                                         if (!tile.open) { onDismiss(); state.providers.openSourceTile(tile) }
@@ -90,6 +96,8 @@ internal fun PasswordFilterMenu(state: VaultAppState, index: NativePasswordIndex
                                     leadingIcon = { Icon(if (tile.open) MonicaIcons.Action.folder else MonicaIcons.Navigation.passwords, null, Modifier.size(24.dp)) })
                             }
                         }
+                        if (sources.isEmpty() && !filterTextMatches(allLabel, query) && !filterTextMatches(localLabel, query))
+                            Text(stringResource(Res.string.no_results), Modifier.padding(vertical = 16.dp), style = MaterialTheme.typography.bodySmall)
                         if (edit) state.providers.sourceTiles().let { tiles -> tiles.forEachIndexed { i, tile ->
                             Row(verticalAlignment = Alignment.CenterVertically) {
                                 Text(tile.name, Modifier.weight(1f), maxLines = 2)
@@ -100,12 +108,20 @@ internal fun PasswordFilterMenu(state: VaultAppState, index: NativePasswordIndex
                         } }
                     }
                     "folders" -> {
+                        val allLabel = stringResource(Res.string.kmp_ui_all_categories)
+                        val visibleLocal = local.filter { filterTextMatches(it.name, query) }.takeIf {
+                            state.selectedPasswordSourceKey in setOf(null, "local") && state.selectedPasswordSource in setOf(PasswordSourceFilter.ALL, PasswordSourceFilter.LOCAL)
+                        }.orEmpty()
+                        val visibleNative = index.folders.filter {
+                            (state.selectedPasswordSourceKey == null || it.source.sourceKey == state.selectedPasswordSourceKey) &&
+                                filterTextMatches("${it.source.name} ${it.path}", query)
+                        }
                         FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                            ExpressiveFilterChip(animated = !state.reduceAnimations, selected = state.passwordFolderFilter == null && state.selectedCategory == null,
+                            if (filterTextMatches(allLabel, query)) ExpressiveFilterChip(selectionRole = Role.RadioButton, animated = !state.reduceAnimations, selected = state.passwordFolderFilter == null && state.selectedCategory == null,
                                 onClick = { state.selectPasswordFolder(null) }, label = { Text(stringResource(Res.string.kmp_ui_all_categories)) })
                             if (state.selectedPasswordSourceKey in setOf(null, "local") && state.selectedPasswordSource in setOf(PasswordSourceFilter.ALL, PasswordSourceFilter.LOCAL)) {
-                                local.forEach { category ->
-                                    ExpressiveFilterChip(animated = !state.reduceAnimations, selected = state.passwordFolderFilter?.let { it.sourceKey == "local" && it.id == category.id } == true,
+                                visibleLocal.forEach { category ->
+                                    ExpressiveFilterChip(selectionRole = Role.RadioButton, animated = !state.reduceAnimations, selected = state.passwordFolderFilter?.let { it.sourceKey == "local" && it.id == category.id } == true,
                                         onClick = { if (edit) categoryDialog = CategoryEdit(category, state.categoryRecords) else state.selectPasswordFolder(
                                             PasswordFolderFilter("local", category.id, category.name, local.filter { it.id == category.id || it.name.startsWith(category.name + "/") }.mapTo(hashSetOf()) { it.id })) },
                                         label = { Text(category.name, maxLines = 3, overflow = TextOverflow.Ellipsis) },
@@ -113,8 +129,8 @@ internal fun PasswordFilterMenu(state: VaultAppState, index: NativePasswordIndex
                                         modifier = Modifier.testTag("filter_category_${category.id}"))
                                 }
                             }
-                            index.folders.filter { state.selectedPasswordSourceKey == null || it.source.sourceKey == state.selectedPasswordSourceKey }.forEach { item ->
-                                ExpressiveFilterChip(animated = !state.reduceAnimations, selected = state.passwordFolderFilter?.let { it.sourceKey == item.source.sourceKey && it.id == item.folder.id } == true,
+                            visibleNative.forEach { item ->
+                                ExpressiveFilterChip(selectionRole = Role.RadioButton, animated = !state.reduceAnimations, selected = state.passwordFolderFilter?.let { it.sourceKey == item.source.sourceKey && it.id == item.folder.id } == true,
                                     onClick = { if (item.source.current()) {
                                         if (edit) nativeDialog = NativeFolderEdit(item.source, item, index.folders, null)
                                         else state.selectPasswordFolder(PasswordFolderFilter(item.source.sourceKey, item.folder.id, item.path, item.descendants))
@@ -124,6 +140,8 @@ internal fun PasswordFilterMenu(state: VaultAppState, index: NativePasswordIndex
                                     modifier = Modifier.testTag("filter_native_folder_${item.folder.id}"))
                             }
                         }
+                        if (visibleLocal.isEmpty() && visibleNative.isEmpty() && !filterTextMatches(allLabel, query))
+                            Text(stringResource(Res.string.no_results), Modifier.padding(vertical = 16.dp), style = MaterialTheme.typography.bodySmall)
                         if (index.loading) Text(stringResource(Res.string.loading), style = MaterialTheme.typography.bodySmall)
                         if (index.hasFailureFor(state)) Text(stringResource(Res.string.kmp_filter_source_changed), style = MaterialTheme.typography.bodySmall)
                         state.providers.sourceTiles().firstOrNull { it.key == state.selectedPasswordSourceKey }?.let { tile ->

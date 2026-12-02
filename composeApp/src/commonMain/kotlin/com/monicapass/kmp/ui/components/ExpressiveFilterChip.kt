@@ -23,10 +23,11 @@ internal fun ExpressiveFilterChip(
     enabled: Boolean = true,
     animated: Boolean = true,
     leadingIcon: (@Composable () -> Unit)? = null,
+    selectionRole: androidx.compose.ui.semantics.Role = androidx.compose.ui.semantics.Role.Checkbox,
 ) {
     val desktopCell = LocalFilterCellWidth.current
     if (desktopCell != androidx.compose.ui.unit.Dp.Unspecified) {
-        DesktopFilterOption(desktopCell, selected, enabled, modifier, onClick, label)
+        DesktopFilterOption(desktopCell, selected, enabled, modifier, onClick, label, selectionRole)
         return
     }
     val interaction = remember { MutableInteractionSource() }

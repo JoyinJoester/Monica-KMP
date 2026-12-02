@@ -7,6 +7,7 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.test.*
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.dp
@@ -23,6 +24,41 @@ import kotlin.test.*
 
 @OptIn(ExperimentalTestApi::class)
 class UnifiedVaultInteractionTest {
+    @Test fun desktopFilterSearchAndSelectionRolesKeepAggregateConditionsIndependent() = withUi { app, _ ->
+        runOnIdle { app.selectDestination(VaultDestination.VAULT_V2); app.favoriteOnly = true }
+        onNodeWithTag("vault-filter-open").performClick()
+        onNodeWithTag("vault-filter-menu-columns").assertIsDisplayed()
+        onNodeWithTag("vault-menu-quick-FAVORITE")
+            .assert(SemanticsMatcher.expectValue(SemanticsProperties.Role, Role.Checkbox)).performClick().assertIsOn()
+        onNodeWithTag("vault-kind-PASSWORD")
+            .assert(SemanticsMatcher.expectValue(SemanticsProperties.Role, Role.RadioButton)).performClick()
+        onNodeWithTag("vault-filter-section-folders").performClick()
+        val search = onNodeWithTag("vault-filter-menu-search")
+        search.performTextInput("wOrK")
+        onNodeWithTag("vault-category-all").assertDoesNotExist()
+        onNodeWithTag("vault-category-work").assertIsDisplayed().performClick().assertIsSelected()
+        onNodeWithTag("vault-category-work").performClick().assertIsSelected()
+        search.performTextReplacement("missing folder")
+        onNodeWithText("No results found").assertIsDisplayed()
+        assertEquals("work", app.vaultV2Preferences.categoryId)
+        onNodeWithTag("vault-filter-menu-search-clear").performClick()
+        onNodeWithTag("vault-category-work").assertIsSelected()
+        onNodeWithTag("vault-filter-section-databases").performClick()
+        search.performTextInput("monica")
+        onNodeWithTag("vault-source-all").assertDoesNotExist()
+        onNodeWithTag("vault-source-local").assertIsSelected()
+        runOnIdle { app.updateLanguage(VaultLanguage.CHINESE); app.updateThemeMode(VaultThemeMode.DARK) }
+        capture("desktop-search-dark-zh", "vault-filter-menu")
+        onNodeWithTag("vault-filter-section-quick").performClick()
+        onNodeWithTag("vault-menu-quick-FAVORITE").assertIsOn()
+        onNodeWithTag("vault-kind-PASSWORD").assertIsSelected()
+        capture("desktop-quick-dark-zh", "vault-filter-menu")
+        onNodeWithTag("vault-clear-filters").performClick()
+        assertNull(app.unifiedVaultSource)
+        assertNull(app.vaultV2Preferences.categoryId)
+        assertTrue(app.favoriteOnly)
+    }
+
     @Test fun ordinaryWheelScrollsAggregateQuickAndFolderStripsWithoutMovingTheList() = withUi(width = 390, wheelFolders = true) { app, _ ->
         runOnIdle { app.selectDestination(VaultDestination.VAULT_V2) }
         val list = onNodeWithTag("unified-vault-list")

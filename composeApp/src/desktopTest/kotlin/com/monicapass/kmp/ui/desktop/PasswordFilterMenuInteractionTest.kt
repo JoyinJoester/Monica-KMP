@@ -7,7 +7,9 @@ import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.test.*
+import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.dp
 import com.monicapass.kmp.App
@@ -22,6 +24,83 @@ import java.io.File
 
 @OptIn(ExperimentalTestApi::class)
 class PasswordFilterMenuInteractionTest {
+    @Test fun searchableDesktopFoldersPreserveSelectionAndKeyboardNavigation() = withUi { app, _, _ ->
+        openMenu()
+        onNodeWithTag("password_filter_menu-columns").assertIsDisplayed()
+        onNodeWithTag("filter_quick_FAVORITE").assert(SemanticsMatcher.expectValue(SemanticsProperties.Role, Role.Checkbox))
+            .performClick().assertIsOn()
+        val folders = onNodeWithTag("filter_section_folders")
+        folders.performClick().performSemanticsAction(SemanticsActions.RequestFocus)
+        folders.performKeyInput { keyDown(Key.CtrlLeft); pressKey(Key.F); keyUp(Key.CtrlLeft) }
+        val search = onNodeWithTag("password_filter_menu-search")
+        search.assertIsFocused().performTextInput("  wOrK  ")
+        val work = onNodeWithTag("filter_category_work")
+        work.assert(SemanticsMatcher.expectValue(SemanticsProperties.Role, Role.RadioButton))
+        work.performSemanticsAction(SemanticsActions.RequestFocus)
+        work.performKeyInput { pressKey(Key.DirectionDown) }
+        val sites = onNodeWithTag("filter_category_sites")
+        sites.assertIsFocused().performKeyInput { pressKey(Key.DirectionUp) }
+        work.assertIsFocused().performKeyInput { pressKey(Key.Enter) }
+        work.assertIsSelected()
+        assertEquals(setOf("work", "sites"), app.passwordFolderFilter!!.ids)
+        assertEquals(listOf("alpha"), app.visibleEntries.map { it.id })
+        capture("search-folders-light", "password_filter_menu")
+        search.performTextReplacement("work/sites")
+        work.assertDoesNotExist()
+        sites.assertIsDisplayed()
+        search.performTextReplacement("No such folder")
+        sites.assertDoesNotExist()
+        onNodeWithText("No results found").assertIsDisplayed()
+        assertEquals("work", app.passwordFolderFilter!!.id)
+        capture("search-empty-light", "password_filter_menu")
+        onNodeWithTag("password_filter_menu-search-clear").performClick()
+        search.assertIsFocused().assert(SemanticsMatcher.expectValue(SemanticsProperties.EditableText, AnnotatedString("")))
+        work.assertIsSelected()
+        assertEquals(setOf("FAVORITE"), app.passwordFilterOptions.quick)
+        search.performKeyInput { pressKey(Key.Escape) }
+        onNodeWithTag("password_filter_menu").assertDoesNotExist()
+    }
+
+    @Test fun databaseSearchIsTemporaryAndDoesNotChangeTheActiveSource() = withUi { app, _, _ ->
+        openMenu()
+        onNodeWithTag("filter_section_databases").performClick()
+        val search = onNodeWithTag("password_filter_menu-search")
+        search.performTextInput("monica")
+        onNodeWithTag("filter_source_all").assertDoesNotExist()
+        onNodeWithTag("filter_source_local").assertIsDisplayed().performClick().assertIsSelected()
+        search.performTextReplacement("no such source")
+        assertEquals("local", app.selectedPasswordSourceKey)
+        onNodeWithTag("filter_source_local").assertDoesNotExist()
+        onNodeWithTag("filter_section_folders").performClick()
+        search.assert(SemanticsMatcher.expectValue(SemanticsProperties.EditableText, AnnotatedString("")))
+        onNodeWithTag("filter_category_work").assertIsDisplayed()
+        onNodeWithTag("filter_section_databases").performClick()
+        onNodeWithTag("filter_source_local").assertIsSelected()
+        onNodeWithTag("filter_clear").performClick()
+        onNodeWithTag("filter_source_all").assertIsSelected()
+        val panel = onNodeWithTag("password_filter_menu").getUnclippedBoundsInRoot()
+        assertTrue(panel.bottom - panel.top < 300.dp, "Short source lists should not leave a tall empty panel")
+    }
+
+    @Test fun actualSmallDesktopWindowContainsPopupAndKeepsFooterOutsideScrolling() =
+        withUiSized(width = 390, fontScale = 1.5f, extraCategories = 25, windowWidth = 390, windowHeight = 520) { app, _, _, _ ->
+            runOnIdle { app.updateLanguage(VaultLanguage.CHINESE) }
+            openMenu()
+            onNodeWithTag("password_filter_menu-columns").assertDoesNotExist()
+            onNodeWithTag("filter_section_folders").performClick()
+            onNodeWithTag("filter_category_wheel-24").performScrollTo().assertIsDisplayed()
+            onNode(hasTestTag("desktop_content_scrollbar") and hasAnyAncestor(hasTestTag("password_filter_menu"))).assertIsDisplayed()
+            onNodeWithTag("filter_new_category").assertIsDisplayed()
+            onNodeWithTag("filter_clear").assertIsDisplayed()
+            onNodeWithTag("filter_close").assertIsDisplayed()
+            val panel = onNodeWithTag("password_filter_menu").getUnclippedBoundsInRoot()
+            assertTrue(panel.right - panel.left <= 390.dp && panel.bottom - panel.top <= 520.dp)
+            capture("real-small-window-zh", "password_filter_menu")
+            onNodeWithTag("password_filter_menu-search").performTextInput("Wheel folder 24")
+            onNodeWithTag("filter_category_wheel-24").assertIsDisplayed().performClick()
+            assertEquals("wheel-24", app.passwordFolderFilter!!.id)
+        }
+
     @Test fun keyboardSwitchesSectionsWithoutChangingFiltersAndEscapeClosesPanel() = withUi(width = 390) { app, _, _ ->
         runOnIdle { app.updateLanguage(VaultLanguage.CHINESE); app.updateThemeMode(VaultThemeMode.DARK) }
         openMenu()
@@ -197,7 +276,7 @@ class PasswordFilterMenuInteractionTest {
         block: ComposeUiTest.(VaultAppState, MemoryVaultStorage, SecureVaultService) -> Unit) {
         withUiSized(width, fontScale, extraCategories) { app, _, storage, service -> block(app, storage, service) }
     }
-    private fun withUiSized(width: Int, fontScale: Float, extraCategories: Int = 0,
+    private fun withUiSized(width: Int, fontScale: Float, extraCategories: Int = 0, windowWidth: Int = 1180, windowHeight: Int = 820,
         block: ComposeUiTest.(VaultAppState, MutableState<Int>, MemoryVaultStorage, SecureVaultService) -> Unit) {
         val locale = java.util.Locale.getDefault(); val storage = MemoryVaultStorage()
         val service = SecureVaultService(storage, JvmVaultCrypto(10_000))
@@ -213,7 +292,7 @@ class PasswordFilterMenuInteractionTest {
             service.upsert(VaultEntry("deleted", "Deleted", "u", "secret", isDeleted = true))
             service.lock()
         }
-        try { runDesktopComposeUiTest(width = 1180, height = 820) {
+        try { runDesktopComposeUiTest(width = windowWidth, height = windowHeight) {
             var app: VaultAppState? = null; val size = mutableStateOf(width)
             setContent { CompositionLocalProvider(LocalDensity provides Density(LocalDensity.current.density, fontScale)) {
                 Box(Modifier.width(size.value.dp).fillMaxHeight()) {
