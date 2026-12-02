@@ -1,5 +1,10 @@
 package com.monicapass.kmp.ui.secondary
 
+import com.monicapass.kmp.ui.components.rowMarker
+import com.monicapass.kmp.ui.components.DisclosureIcon
+import androidx.compose.ui.semantics.Role
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import com.monicapass.kmp.ui.components.rowAction
 import com.monicapass.kmp.ui.components.MonicaMenuStyle
 import com.monicapass.kmp.ui.components.MonicaDropdownMenu
 import com.monicapass.kmp.ui.components.MonicaDropdownMenuItem
@@ -404,6 +409,7 @@ private fun AuthenticatorCollapsibleSection(
     reduceAnimations: Boolean = false,
     content: @Composable () -> Unit,
 ) {
+    val interactions = remember { MutableInteractionSource() }
     val rotation by animateFloatAsState(if (expanded) 180f else 0f,
         animationSpec = if (reduceAnimations) snap() else spring(dampingRatio = Spring.DampingRatioNoBouncy, stiffness = Spring.StiffnessMediumLow))
     Card(
@@ -414,17 +420,15 @@ private fun AuthenticatorCollapsibleSection(
     ) {
         Column(Modifier.fillMaxWidth()) {
             Row(
-                modifier = Modifier.fillMaxWidth().clickable { onExpandedChange(!expanded) }.padding(16.dp),
+                modifier = Modifier.fillMaxWidth().clickable(interactionSource = interactions, indication = null, role = Role.Button) { onExpandedChange(!expanded) }.padding(16.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 Icon(icon, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
                 Spacer(Modifier.width(12.dp))
                 Text(title, modifier = Modifier.weight(1f), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
-                Icon(
-                    MonicaIcons.Action.expandMore,
-                    contentDescription = stringResource(if (expanded) Res.string.collapse else Res.string.expand),
-                    modifier = Modifier.graphicsLayer { rotationZ = rotation },
-                )
+                DisclosureIcon(interactions, MonicaIcons.Action.expandMore,
+                    Modifier.size(24.dp).graphicsLayer { rotationZ = rotation },
+                    stringResource(if (expanded) Res.string.collapse else Res.string.expand))
             }
             AuthenticatorExpandableContent(expanded, reduceAnimations) {
                 Column(
@@ -549,7 +553,7 @@ internal fun AuthenticatorPasswordPickerDialog(
                 ) {
                     items(entries, key = VaultEntry::id) { entry ->
                         Surface(
-                            modifier = Modifier.fillMaxWidth().clickable { onSelect(entry) },
+                            modifier = Modifier.fillMaxWidth().rowAction { onSelect(entry) },
                             shape = RoundedCornerShape(12.dp),
                             color = if (entry.id == selectedId) {
                                 MaterialTheme.colorScheme.primaryContainer
@@ -1545,6 +1549,7 @@ private fun PasskeyListContent(
                     )
                 }
                 items(groupItems, key = { it.id }) { passkey ->
+                val interactions = remember { MutableInteractionSource() }
                 val selected = passkey.id in selectedIds
                 Surface(
                     modifier = Modifier.fillMaxWidth(),
@@ -1552,7 +1557,7 @@ private fun PasskeyListContent(
                     color = if (selected) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surfaceContainerLow,
                 ) {
                     Row(
-                        modifier = Modifier.fillMaxWidth().combinedClickable(
+                        modifier = Modifier.fillMaxWidth().rowMarker(interactions).combinedClickable(interactionSource = interactions, indication = null,
                             onClick = {
                                 if (selectedIds.isNotEmpty()) {
                                     selectedIds = if (selected) selectedIds - passkey.id else selectedIds + passkey.id
@@ -1855,7 +1860,7 @@ private fun PasskeyDetailPage(
                 ) {
                     item("unbind") {
                         Card(
-                            modifier = Modifier.fillMaxWidth().clickable {
+                            modifier = Modifier.fillMaxWidth().rowAction {
                                 state.savePasskey(passkey.copy(boundPasswordId = null))
                                 showPasswordPicker = false
                             },
@@ -1867,7 +1872,7 @@ private fun PasskeyDetailPage(
                     }
                     items(state.entries.filter { !it.isDeleted && !it.isArchived }, key = { "binding:${it.id}" }) { entry ->
                         Card(
-                            modifier = Modifier.fillMaxWidth().clickable {
+                            modifier = Modifier.fillMaxWidth().rowAction {
                                 state.savePasskey(passkey.copy(boundPasswordId = entry.id))
                                 showPasswordPicker = false
                             },

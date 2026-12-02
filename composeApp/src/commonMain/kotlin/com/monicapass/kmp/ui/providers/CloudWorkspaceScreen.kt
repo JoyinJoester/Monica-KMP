@@ -1,5 +1,8 @@
 package com.monicapass.kmp.ui.providers
 
+import com.monicapass.kmp.ui.components.rowMarker
+import androidx.compose.runtime.remember
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.animation.animateContentSize
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
@@ -286,7 +289,8 @@ private fun CloudOpenDialog(state: CloudWorkspaceState, file: CloudFileMetadata,
 
 @Composable
 private fun CloudLibraryOption(label: String, checked: Boolean, enabled: Boolean, tag: String, change: (Boolean) -> Unit) {
-    Row(Modifier.fillMaxWidth().testTag(tag).toggleable(value = checked, enabled = enabled, role = Role.Checkbox, onValueChange = change), verticalAlignment = Alignment.CenterVertically) {
+    val source = remember { MutableInteractionSource() }
+    Row(Modifier.fillMaxWidth().testTag(tag).rowMarker(source, enabled).toggleable(interactionSource = source, indication = null, value = checked, enabled = enabled, role = Role.Checkbox, onValueChange = change).padding(start = 10.dp), verticalAlignment = Alignment.CenterVertically) {
         Checkbox(checked, onCheckedChange = null, enabled = enabled); Text(label, Modifier.weight(1f), style = MaterialTheme.typography.bodyMedium)
     }
 }

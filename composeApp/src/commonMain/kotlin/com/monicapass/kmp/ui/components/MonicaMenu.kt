@@ -1,5 +1,7 @@
 package com.monicapass.kmp.ui.components
 
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.ScrollState
 import androidx.compose.foundation.interaction.MutableInteractionSource
@@ -65,6 +67,7 @@ fun ExposedDropdownMenuBoxScope.MonicaExposedDropdownMenu(
     )
 }
 
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun MonicaDropdownMenuItem(
     text: @Composable () -> Unit,
@@ -79,6 +82,7 @@ fun MonicaDropdownMenuItem(
     destructive: Boolean = false,
     selected: Boolean? = null,
 ) {
+    val source = interactionSource ?: remember { MutableInteractionSource() }
     val foreground = if (destructive) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurface
     val itemColors = colors ?: MenuDefaults.itemColors(textColor = foreground, leadingIconColor = foreground)
     Surface(
@@ -86,19 +90,21 @@ fun MonicaDropdownMenuItem(
         shape = RoundedCornerShape(if (selected == true) 18.dp else 4.dp),
         modifier = if (selected != null) Modifier.padding(horizontal = 8.dp) else Modifier,
     ) {
-        DropdownMenuItem(
-            text = { ProvideTextStyle(MaterialTheme.typography.bodyLarge, text) },
-            onClick = onClick,
-            modifier = modifier.then(if (selected == null) Modifier else Modifier.semantics {
-                this.selected = selected; role = Role.RadioButton
-            }),
-            leadingIcon = leadingIcon?.let { icon -> { MenuIcon(icon) } },
-            trailingIcon = if (trailingIcon != null) {{ MenuIcon(trailingIcon) }} else if (selected == true) {
-                { Icon(MonicaIcons.Action.check, null, Modifier.size(22.dp)) }
-            } else null,
-            enabled = enabled, colors = itemColors, contentPadding = contentPadding,
-            interactionSource = interactionSource,
-        )
+        CompositionLocalProvider(LocalRippleConfiguration provides null) {
+            DropdownMenuItem(
+                text = { ProvideTextStyle(MaterialTheme.typography.bodyLarge, text) },
+                onClick = onClick,
+                modifier = modifier.rowMarker(source, enabled).then(if (selected == null) Modifier else Modifier.semantics {
+                    this.selected = selected; role = Role.RadioButton
+                }),
+                leadingIcon = leadingIcon?.let { icon -> { MenuIcon(icon) } },
+                trailingIcon = if (trailingIcon != null) {{ MenuIcon(trailingIcon) }} else if (selected == true) {
+                    { Icon(MonicaIcons.Action.check, null, Modifier.size(22.dp)) }
+                } else null,
+                enabled = enabled, colors = itemColors, contentPadding = contentPadding,
+                interactionSource = source,
+            )
+        }
     }
 }
 

@@ -16,6 +16,10 @@ import com.monicapass.kmp.presentation.*
 import com.monicapass.kmp.steam.*
 import com.monicapass.kmp.ui.secondary.SteamVaultScreen
 import com.monicapass.kmp.vault.*
+import monica_kmp.composeapp.generated.resources.Res
+import monica_kmp.composeapp.generated.resources.select
+import monica_kmp.composeapp.generated.resources.topbar_close_search
+import org.jetbrains.compose.resources.stringResource
 import kotlinx.coroutines.runBlocking
 import java.awt.image.BufferedImage
 import java.io.File
@@ -25,7 +29,8 @@ import kotlin.test.*
 /** Real Compose Desktop pointer events on production pages; isolated synthetic Steam responses. */
 @OptIn(ExperimentalTestApi::class)
 class SteamOnlineDesktopMouseInteractionTest {
-    private var pageLanguage = VaultLanguage.ENGLISH
+    private lateinit var closeSearchLabel: String
+    private lateinit var selectLabel: String
     @Test fun confirmationContextAndModifiedClicksKeepExactReviewAndPasswordGate() = withPage { app, service, vault ->
         confirmations(app)
         val original = runBlocking { vault.getSecureItems() }
@@ -92,7 +97,7 @@ class SteamOnlineDesktopMouseInteractionTest {
         assertEquals(original, runBlocking { vault.getSecureItems() })
     }
 
-    @Test fun changedConfirmationSnapshotAndBackgroundDiscardSelectionsAcrossFiveLargeLocales() {
+    @Test fun changedConfirmationSnapshotAndBackgroundDiscardSelectionsAcrossSupportedLocales() {
         for (language in VaultLanguage.entries.filter { it != VaultLanguage.SYSTEM }) withPage(language, 1.5f, twoAccounts = true) { app, service, vault ->
             confirmations(app)
             val original = runBlocking { vault.getSecureItems() }
@@ -128,15 +133,10 @@ class SteamOnlineDesktopMouseInteractionTest {
             asset(1).assertIsDisplayed(); asset(3).assertIsDisplayed()
             val first = asset(1).fetchSemanticsNode().boundsInRoot
             val third = asset(3).fetchSemanticsNode().boundsInRoot
-            assertTrue(first.width > 200f && third.left > first.right, "Inventory grid must retain Row weights")
+            val sideBySide = if (platformLanguageIsRtl(language)) third.right < first.left else third.left > first.right
+            assertTrue(first.width > 200f && sideBySide, "Inventory grid must retain Row weights for $language")
             asset(3).performMouseInput { click(button = MouseButton.Secondary) }
-            popup(when (language) {
-                VaultLanguage.CHINESE -> "选择"
-                VaultLanguage.JAPANESE -> "選択"
-                VaultLanguage.RUSSIAN -> "Выбрать"
-                VaultLanguage.VIETNAMESE -> "Chon"
-                else -> "Select"
-            }).assertIsNotEnabled()
+            popup(selectLabel).assertIsNotEnabled()
             capturePage("${language.name.lowercase()}-inventory")
             capture(onNodeWithTag("desktop_item_context_menu").captureToImage(), "${language.name.lowercase()}-inventory-context")
             onNodeWithTag("desktop_item_context_menu").performKeyInput { pressKey(Key.Escape) }
@@ -184,13 +184,7 @@ class SteamOnlineDesktopMouseInteractionTest {
     }
     private fun ComposeUiTest.closeSearch() {
         if (onAllNodes(hasSetTextAction()).fetchSemanticsNodes().isNotEmpty()) {
-            onNodeWithContentDescription(when (pageLanguage) {
-                VaultLanguage.CHINESE -> "关闭搜索"
-                VaultLanguage.JAPANESE -> "検索を閉じる"
-                VaultLanguage.RUSSIAN -> "Закрыть поиск"
-                VaultLanguage.VIETNAMESE -> "Đóng tìm kiếm"
-                else -> "Close search"
-            }).performMouseInput { click() }
+            onNodeWithContentDescription(closeSearchLabel).performMouseInput { click() }
         }
         waitUntil(timeoutMillis = 15_000) { onAllNodesWithTag("steam_online_menu").fetchSemanticsNodes().size == 1 }
     }
@@ -216,7 +210,6 @@ class SteamOnlineDesktopMouseInteractionTest {
     }
     private fun withPage(language: VaultLanguage = VaultLanguage.ENGLISH, scale: Float = 1f, count: Int = 4, twoAccounts: Boolean = false,
         body: ComposeUiTest.(VaultAppState, Community, SecureVaultService) -> Unit) {
-        pageLanguage = language
         val service = Community(count)
         val vault = SecureVaultService(MemoryVaultStorage(), JvmVaultCrypto(defaultKdfIterations = 10_000))
         runBlocking {
@@ -240,6 +233,9 @@ class SteamOnlineDesktopMouseInteractionTest {
                 LaunchedEffect(Unit) { app.unlock(PASSWORD); app.selectDestination(VaultDestination.STEAM) }
                 CompositionLocalProvider(LocalDensity provides Density(1f, scale)) {
                     MonicaResourceProvider(language) { MonicaTheme(themeMode = VaultThemeMode.DARK) {
+                        val closeSearch = stringResource(Res.string.topbar_close_search)
+                        val select = stringResource(Res.string.select)
+                        SideEffect { closeSearchLabel = closeSearch; selectLabel = select }
                         if (app.isUnlocked) Box(Modifier.testTag("steam_online_mouse_host")) { SteamVaultScreen(app) }
                     } }
                 }

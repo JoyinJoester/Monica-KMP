@@ -5,7 +5,6 @@ import com.monicapass.kmp.ui.components.MonicaDropdownMenuItem
 import androidx.compose.material.icons.filled.TextFields
 import androidx.compose.animation.animateContentSize
 import androidx.compose.foundation.Image
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -85,7 +84,7 @@ internal fun SensitiveDetailField(label: String, value: String, hidden: Boolean 
                 Text(label, Modifier.weight(1f), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 if (!separate) actions()
             }
-            Text(displayed, Modifier.fillMaxWidth().clip(RoundedCornerShape(4.dp)).testTag("sensitive_field_value").clickable { menu = true }.padding(vertical = 6.dp),
+            Text(displayed, Modifier.fillMaxWidth().clip(RoundedCornerShape(4.dp)).testTag("sensitive_field_value").rowAction { menu = true }.padding(start = 8.dp, top = 6.dp, bottom = 6.dp),
                 style = MaterialTheme.typography.bodyLarge, fontWeight = FontWeight.Medium,
                 fontFamily = if (hidden && !reveal) FontFamily.Monospace else null,
                 maxLines = if (hidden && !reveal) 1 else Int.MAX_VALUE)

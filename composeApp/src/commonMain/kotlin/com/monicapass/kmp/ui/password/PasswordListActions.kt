@@ -1,8 +1,12 @@
 package com.monicapass.kmp.ui.password
 
+import com.monicapass.kmp.ui.components.rowMarker
+import androidx.compose.ui.semantics.Role
+import androidx.compose.runtime.remember
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import com.monicapass.kmp.ui.components.MonicaDropdownMenu
 import com.monicapass.kmp.ui.components.MonicaDropdownMenuItem
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
@@ -137,7 +141,9 @@ internal fun PasswordDisplayOptionsSheet(preferences: UiCustomizationPreferences
 
 @Composable
 private fun PasswordOptionRow(label: String, selected: Boolean, onClick: () -> Unit) {
-    Row(Modifier.fillMaxWidth().clickable(onClick = onClick).padding(vertical = 10.dp), verticalAlignment = Alignment.CenterVertically) {
+    val source = remember { MutableInteractionSource() }
+    Row(Modifier.fillMaxWidth().rowMarker(source).selectable(selected, role = Role.RadioButton,
+        interactionSource = source, indication = null, onClick = onClick).heightIn(min = 48.dp).padding(start = 10.dp), verticalAlignment = Alignment.CenterVertically) {
         RadioButton(selected, onClick = null)
         Text(label, Modifier.padding(start = 12.dp), style = MaterialTheme.typography.bodyLarge)
     }

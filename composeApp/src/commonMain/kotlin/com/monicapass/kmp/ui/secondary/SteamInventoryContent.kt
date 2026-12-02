@@ -1,9 +1,8 @@
 @file:OptIn(androidx.compose.foundation.layout.ExperimentalLayoutApi::class, androidx.compose.foundation.ExperimentalFoundationApi::class)
 package com.monicapass.kmp.ui.secondary
 
-import androidx.compose.foundation.hoverable
+import com.monicapass.kmp.ui.components.rowMarker
 import androidx.compose.foundation.interaction.MutableInteractionSource
-import androidx.compose.foundation.interaction.collectIsHoveredAsState
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
@@ -85,7 +84,6 @@ internal fun SteamInventoryContent(state: VaultAppState, selectedItemId: String?
                         anchor = item.assetId
                     }
                     val interactions = remember(item.assetId) { MutableInteractionSource() }
-                    val hovered by interactions.collectIsHoveredAsState()
                     Box(Modifier.weight(1f)) {
                     DesktopItemContextMenu(listOf(
                         DesktopMenuAction(stringResource(Res.string.details), MonicaIcons.Action.folder,
@@ -96,9 +94,9 @@ internal fun SteamInventoryContent(state: VaultAppState, selectedItemId: String?
                     )) {
                     Card(Modifier.fillMaxWidth().testTag("steam_inventory_asset_${item.assetId}").semantics { this.selected = selectedItem }, shape = RoundedCornerShape(20.dp),
                         colors = CardDefaults.cardColors(containerColor = if (selectedItem) MaterialTheme.colorScheme.primaryContainer
-                            else if (isDesktopUi && hovered) MaterialTheme.colorScheme.surfaceContainerHigh else MaterialTheme.colorScheme.surfaceContainerLow)) {
-                        Column(Modifier.fillMaxWidth().then(if (isDesktopUi) Modifier.hoverable(interactions) else Modifier)
-                            .desktopItemClickable(enabled = enabled, onClick = {
+                            else MaterialTheme.colorScheme.surfaceContainerLow)) {
+                        Column(Modifier.fillMaxWidth().then(if (isDesktopUi) Modifier.rowMarker(interactions, enabled) else Modifier)
+                            .desktopItemClickable(desktopInteractionSource = interactions, enabled = enabled, onClick = {
                             if (current(item)) { if (selectionMode) toggle() else details = item }
                         }, onLongClick = { if (current(item, selecting = true)) { selectionMode = true; toggle() } },
                             onModifiedClick = { control, shift -> modify(item, control, shift) }).padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {

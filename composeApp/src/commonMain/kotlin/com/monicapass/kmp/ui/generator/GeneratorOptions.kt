@@ -1,8 +1,12 @@
 package com.monicapass.kmp.ui.generator
 
+import com.monicapass.kmp.ui.components.rowMarker
+import androidx.compose.ui.semantics.Role
+import androidx.compose.runtime.remember
+import androidx.compose.foundation.selection.toggleable
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import com.monicapass.kmp.ui.components.MonicaExposedDropdownMenu
 import com.monicapass.kmp.ui.components.MonicaDropdownMenuItem
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
@@ -136,8 +140,10 @@ internal fun GeneratorOptions(form: GeneratorForm, busy: Boolean, reduceAnimatio
 
 @Composable
 private fun GeneratorCheckbox(label: String, checked: Boolean, onChecked: (Boolean) -> Unit) {
-    Row(Modifier.fillMaxWidth().clickable { onChecked(!checked) }.padding(vertical = 4.dp), verticalAlignment = Alignment.CenterVertically) {
-        Checkbox(checked, onChecked); Spacer(Modifier.width(8.dp)); Text(label, Modifier.weight(1f))
+    val source = remember { MutableInteractionSource() }
+    Row(Modifier.fillMaxWidth().rowMarker(source).toggleable(value = checked, role = Role.Checkbox,
+        interactionSource = source, indication = null, onValueChange = onChecked).heightIn(min = 48.dp).padding(start = 10.dp), verticalAlignment = Alignment.CenterVertically) {
+        Checkbox(checked, onCheckedChange = null); Spacer(Modifier.width(8.dp)); Text(label, Modifier.weight(1f))
     }
 }
 

@@ -1,5 +1,7 @@
 package com.monicapass.kmp.ui.settings
 
+import com.monicapass.kmp.ui.components.rowMarker
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.selection.toggleable
@@ -26,14 +28,15 @@ internal fun SettingsControlRow(icon: ImageVector, title: String, subtitle: Stri
     onClick: () -> Unit = {}, enabled: Boolean = true, checked: Boolean? = null,
     onCheckedChange: (Boolean) -> Unit = {}, selected: Boolean? = null, modifier: Modifier = Modifier,
     trailing: (@Composable () -> Unit)? = null) {
+    val source = remember { MutableInteractionSource() }
     val action = when {
-        checked != null -> Modifier.toggleable(value = checked, enabled = enabled, role = Role.Switch, onValueChange = onCheckedChange)
-        selected != null -> Modifier.selectable(selected = selected, enabled = enabled, role = Role.RadioButton, onClick = onClick)
-        else -> Modifier.clickable(enabled = enabled, role = Role.Button, onClick = onClick)
+        checked != null -> Modifier.toggleable(interactionSource = source, indication = null, value = checked, enabled = enabled, role = Role.Switch, onValueChange = onCheckedChange)
+        selected != null -> Modifier.selectable(interactionSource = source, indication = null, selected = selected, enabled = enabled, role = Role.RadioButton, onClick = onClick)
+        else -> Modifier.clickable(interactionSource = source, indication = null, enabled = enabled, role = Role.Button, onClick = onClick)
     }
     Surface(Modifier.fillMaxWidth(), shape = connectedFieldShape(RoundedCornerShape(24.dp)),
         color = if (selected == true) MaterialTheme.colorScheme.secondaryContainer else MaterialTheme.colorScheme.surfaceContainer) {
-        BoxWithConstraints(modifier.fillMaxWidth().then(action).padding(16.dp)) {
+        BoxWithConstraints(modifier.fillMaxWidth().rowMarker(source, enabled).then(action).padding(16.dp)) {
             val stack = checked != null && (LocalDensity.current.fontScale > 1.3f || maxWidth < 280.dp)
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(16.dp)) {
                 Icon(icon, null, Modifier.size(24.dp), tint = if (enabled) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant)

@@ -1,5 +1,7 @@
 package com.monicapass.kmp.ui.components
 
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.foundation.interaction.InteractionSource
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
@@ -31,6 +33,24 @@ import org.jetbrains.compose.resources.stringResource
 @Composable
 internal fun FilterSectionHeader(title: String, collapsed: Boolean, modifier: Modifier, onToggle: () -> Unit) {
     val interactions = remember { MutableInteractionSource() }
+    val action = stringResource(if (collapsed) Res.string.expand else Res.string.collapse)
+    Row(
+        modifier.clickable(interactionSource = interactions, indication = null,
+            role = Role.Button, onClickLabel = action, onClick = onToggle).heightIn(min = 48.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Text(title, Modifier.weight(1f), style = MaterialTheme.typography.titleSmall)
+        DisclosureIcon(interactions, if (collapsed) MonicaIcons.Action.expandMore else MonicaIcons.Action.expandLess)
+    }
+}
+
+@Composable
+internal fun DisclosureIcon(
+    interactions: InteractionSource,
+    image: ImageVector,
+    iconModifier: Modifier = Modifier.size(20.dp),
+    description: String? = null,
+) {
     val focused by interactions.collectIsFocusedAsState()
     val hovered by interactions.collectIsHoveredAsState()
     val pressed by interactions.collectIsPressedAsState()
@@ -41,24 +61,16 @@ internal fun FilterSectionHeader(title: String, collapsed: Boolean, modifier: Mo
         hovered -> colors.onSurface.copy(alpha = 0.08f)
         else -> Color.Transparent
     }
-    val action = stringResource(if (collapsed) Res.string.expand else Res.string.collapse)
-    Row(
-        modifier.clickable(interactionSource = interactions, indication = null,
-            role = Role.Button, onClickLabel = action, onClick = onToggle).heightIn(min = 48.dp),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        Text(title, Modifier.weight(1f), style = MaterialTheme.typography.titleSmall)
-        Box(Modifier.size(28.dp).background(background, CircleShape), contentAlignment = Alignment.Center) {
-            Icon(
-                if (collapsed) MonicaIcons.Action.expandMore else MonicaIcons.Action.expandLess,
-                contentDescription = null,
-                modifier = Modifier.size(20.dp),
-                tint = when {
-                    focused -> colors.onPrimary
-                    pressed -> colors.onSecondaryContainer
-                    else -> colors.onSurfaceVariant
-                },
-            )
-        }
+    Box(Modifier.size(28.dp).background(background, CircleShape), contentAlignment = Alignment.Center) {
+        Icon(
+            image,
+            contentDescription = description,
+            modifier = iconModifier,
+            tint = when {
+                focused -> colors.onPrimary
+                pressed -> colors.onSecondaryContainer
+                else -> colors.onSurfaceVariant
+            },
+        )
     }
 }

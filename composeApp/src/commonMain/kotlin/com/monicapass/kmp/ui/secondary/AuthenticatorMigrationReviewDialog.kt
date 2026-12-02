@@ -1,6 +1,10 @@
 package com.monicapass.kmp.ui.secondary
 
-import androidx.compose.foundation.clickable
+import com.monicapass.kmp.ui.components.rowMarker
+import androidx.compose.ui.semantics.Role
+import androidx.compose.runtime.remember
+import androidx.compose.foundation.selection.toggleable
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
@@ -64,8 +68,10 @@ internal fun AuthenticatorMigrationDialogs(state: VaultAppState) {
                             val data = requireNotNull(item.authenticator)
                             val enabled = !busy && item.id !in plan.duplicateIds
                             fun toggle(checked: Boolean) { selected = if (checked) selected + item.id else selected - item.id }
-                            Row(Modifier.fillMaxWidth().testTag("auth_migration_row_$index")
-                                .clickable(enabled = enabled) { toggle(item.id !in selected) }.padding(horizontal = 16.dp, vertical = 10.dp),
+                            val interactions = remember { MutableInteractionSource() }
+                            Row(Modifier.fillMaxWidth().testTag("auth_migration_check_$index").rowMarker(interactions, enabled)
+                                .toggleable(value = item.id in selected, enabled = enabled, role = Role.Checkbox,
+                                    interactionSource = interactions, indication = null, onValueChange = ::toggle).padding(horizontal = 16.dp, vertical = 10.dp),
                                 verticalAlignment = Alignment.CenterVertically) {
                                 Surface(Modifier.size(42.dp), shape = RoundedCornerShape(14.dp), color = MaterialTheme.colorScheme.primaryContainer) {
                                     Box(contentAlignment = Alignment.Center) { Icon(Icons.Default.Key, null, tint = MaterialTheme.colorScheme.onPrimaryContainer) }
@@ -85,7 +91,7 @@ internal fun AuthenticatorMigrationDialogs(state: VaultAppState) {
                                             style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.tertiary)
                                     }
                                 }
-                                Checkbox(item.id in selected, ::toggle, enabled = enabled, modifier = Modifier.testTag("auth_migration_check_$index"))
+                                Checkbox(item.id in selected, onCheckedChange = null, enabled = enabled)
                             }
                         }
                     }

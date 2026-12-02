@@ -1,5 +1,6 @@
 package com.monicapass.kmp.ui.providers
 
+import com.monicapass.kmp.ui.components.MonicaDropdownMenuItem
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
@@ -174,7 +175,7 @@ fun ProviderWorkspaceScreen(app: VaultAppState, modifier: Modifier = Modifier) {
                     Box {
                         TextButton(onClick = { accountSecurityMenu = true }, enabled = !state.busy && state.accountSecurityAvailable, modifier = Modifier.testTag("provider-account-security")) { Text(stringResource(Res.string.providers_account_security)) }
                         DropdownMenu(accountSecurityMenu, { accountSecurityMenu = false }) {
-                            BitwardenAccountSecurityKind.entries.forEach { kind -> DropdownMenuItem(text = { Text(stringResource(when (kind) {
+                            BitwardenAccountSecurityKind.entries.forEach { kind -> MonicaDropdownMenuItem(text = { Text(stringResource(when (kind) {
                                 BitwardenAccountSecurityKind.PASSWORD -> Res.string.providers_account_password
                                 BitwardenAccountSecurityKind.KDF -> Res.string.providers_account_kdf
                                 BitwardenAccountSecurityKind.DELETE -> Res.string.providers_account_delete

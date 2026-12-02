@@ -1,5 +1,9 @@
 package com.monicapass.kmp.ui.secondary
 
+import com.monicapass.kmp.ui.components.DisclosureIcon
+import androidx.compose.ui.semantics.Role
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import com.monicapass.kmp.ui.components.rowAction
 import com.monicapass.kmp.ui.components.MonicaDropdownMenu
 import com.monicapass.kmp.ui.components.MonicaDropdownMenuItem
 import androidx.compose.animation.AnimatedVisibility
@@ -679,7 +683,7 @@ private fun BitwardenSendConnectionDialog(
                         )
                         challenge.providers.forEach { provider ->
                             Surface(
-                            modifier = Modifier.fillMaxWidth().clickable {
+                            modifier = Modifier.fillMaxWidth().rowAction {
                                 selectedProvider = provider
                                 captchaResponse = ""
                             },
@@ -1234,13 +1238,14 @@ private fun SendItemCard(
     alwaysExpanded: Boolean = false,
 ) {
     var expanded by remember(send.id) { mutableStateOf(false) }
+    val interactions = remember { MutableInteractionSource() }
     val arrowRotation by animateFloatAsState(
         targetValue = if (expanded) 180f else 0f,
         animationSpec = tween(durationMillis = 260, easing = FastOutSlowInEasing),
         label = "send-arrow",
     )
     Card(
-        modifier = Modifier.fillMaxWidth().then(if (alwaysExpanded) Modifier else Modifier.clickable { expanded = !expanded }),
+        modifier = Modifier.fillMaxWidth().then(if (alwaysExpanded) Modifier else Modifier.clickable(interactionSource = interactions, indication = null, role = Role.Button) { expanded = !expanded }),
         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerHigh),
     ) {
         Column(
@@ -1281,12 +1286,8 @@ private fun SendItemCard(
                         )
                     }
                 }
-                if (!alwaysExpanded) Icon(
-                    MonicaIcons.Action.expandMore,
-                    contentDescription = null,
-                    modifier = Modifier.rotate(arrowRotation),
-                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
+                if (!alwaysExpanded) DisclosureIcon(interactions, MonicaIcons.Action.expandMore,
+                    Modifier.size(24.dp).rotate(arrowRotation))
             }
 
             AnimatedVisibility(

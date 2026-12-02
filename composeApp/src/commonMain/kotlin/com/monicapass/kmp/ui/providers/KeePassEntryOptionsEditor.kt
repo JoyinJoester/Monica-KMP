@@ -1,5 +1,6 @@
 package com.monicapass.kmp.ui.providers
 
+import com.monicapass.kmp.ui.components.MonicaDropdownMenuItem
 import androidx.compose.foundation.layout.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
@@ -78,7 +79,7 @@ internal fun KeePassEntryOptionsEditor(value: NativeKeePassEntryOptions, change:
     Box {
         TextButton(onClick = { expanded = true }) { Text("$label · $current") }
         DropdownMenu(expanded, { expanded = false }) {
-            options.forEach { (id, name) -> DropdownMenuItem(text = { Text(name) },
+            options.forEach { (id, name) -> MonicaDropdownMenuItem(text = { Text(name) },
                 onClick = { expanded = false; pick(id) }) }
         }
     }

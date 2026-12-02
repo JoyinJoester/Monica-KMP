@@ -1,5 +1,6 @@
 package com.monicapass.kmp.ui.settings
 
+import com.monicapass.kmp.ui.components.rowAction
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
@@ -203,7 +204,7 @@ fun CustomColorSettingsScreen(
             ) {
                 BUILT_IN_PRESETS.forEach { preset ->
                     Surface(
-                        modifier = Modifier.width(132.dp).clickable { draft = preset.colors },
+                        modifier = Modifier.width(132.dp).rowAction { draft = preset.colors },
                         shape = RoundedCornerShape(16.dp),
                         color = MaterialTheme.colorScheme.surfaceContainer,
                     ) {
@@ -266,7 +267,7 @@ private fun SeedColorCard(
     onClick: () -> Unit,
 ) {
     Card(
-        modifier = Modifier.fillMaxWidth().clickable(onClick = onClick),
+        modifier = Modifier.fillMaxWidth().rowAction(onClick = onClick),
         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow),
     ) {
         Row(

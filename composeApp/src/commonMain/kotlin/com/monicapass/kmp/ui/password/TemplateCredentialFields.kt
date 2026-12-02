@@ -1,5 +1,6 @@
 package com.monicapass.kmp.ui.password
 
+import com.monicapass.kmp.ui.components.MonicaDropdownMenuItem
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.*
@@ -104,7 +105,7 @@ internal fun TemplateCredentialField(key: String, value: String, algorithm: Stri
                 }
             }} else null)
         ExposedDropdownMenu(choosing, { choosing = false }) {
-            choices.forEach { option -> DropdownMenuItem(text = { Text(option) }, onClick = { onChoice(option); choosing = false }) }
+            choices.forEach { option -> MonicaDropdownMenuItem(text = { Text(option) }, onClick = { onChoice(option); choosing = false }) }
         }
     }
 }

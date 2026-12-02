@@ -1,6 +1,6 @@
 package com.monicapass.kmp.platform.globalfill
 
-import androidx.compose.foundation.clickable
+import com.monicapass.kmp.ui.components.rowAction
 import androidx.compose.foundation.gestures.detectDragGestures
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.input.pointer.pointerInput
@@ -164,7 +164,7 @@ fun GlobalFillPicker(
                     singleLine = true, modifier = Modifier.fillMaxWidth().focusRequester(searchFocus).testTag("global_fill_search"))
                 LazyColumn(Modifier.height(accountListHeight).fillMaxWidth().testTag("global_fill_accounts"), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                     items(visible, key = { it.id }) { account ->
-                        Surface(Modifier.fillMaxWidth().testTag("global_fill_account_${account.id}").clickable { selectedId = account.id },
+                        Surface(Modifier.fillMaxWidth().testTag("global_fill_account_${account.id}").rowAction { selectedId = account.id },
                             shape = MaterialTheme.shapes.medium,
                             color = if (selectedId == account.id) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surfaceContainerHigh) {
                             Column(Modifier.padding(12.dp)) {

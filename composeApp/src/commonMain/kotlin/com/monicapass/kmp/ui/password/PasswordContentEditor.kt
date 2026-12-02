@@ -1,9 +1,9 @@
 package com.monicapass.kmp.ui.password
 
+import com.monicapass.kmp.ui.components.rowAction
 import com.monicapass.kmp.ui.components.MonicaDropdownMenu
 import com.monicapass.kmp.ui.components.MonicaDropdownMenuItem
 import com.monicapass.kmp.ui.components.MonicaMenuStyle
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -81,7 +81,7 @@ internal fun PasswordContentMenu(
                 trailingContent = { Icon(MonicaIcons.Action.add, null) },
                 colors = ListItemDefaults.colors(containerColor = MaterialTheme.colorScheme.surfaceContainerHigh),
                 modifier = Modifier.fillMaxWidth().padding(bottom = 2.dp).clip(passwordContentGroupShape(index, sections.size))
-                    .testTag("password_content_choose_${section.name}").clickable(role = Role.Button) { onDismiss(); onAddSection(section) },
+                    .testTag("password_content_choose_${section.name}").rowAction(role = Role.Button) { onDismiss(); onAddSection(section) },
             ) }
         }
     }

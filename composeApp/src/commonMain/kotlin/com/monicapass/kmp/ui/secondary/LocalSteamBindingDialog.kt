@@ -1,6 +1,6 @@
 package com.monicapass.kmp.ui.secondary
 
-import androidx.compose.foundation.clickable
+import com.monicapass.kmp.ui.components.rowAction
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -42,7 +42,7 @@ internal fun LocalSteamBindingDialog(state: VaultAppState, item: VaultSecureItem
             SteamDialogList(Modifier.weight(1f, fill = false)) {
                 itemsIndexed(filtered, key = { _, entry -> entry.id }) { index, entry ->
                     Surface(shape = steamSelectionShape(index, filtered.size), color = if (entry.id == selectedId) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surfaceContainer,
-                        modifier = Modifier.fillMaxWidth().testTag("steam_binding_option_${entry.id}").clickable(enabled = !busy) {
+                        modifier = Modifier.fillMaxWidth().testTag("steam_binding_option_${entry.id}").rowAction(enabled = !busy) {
                             selectedId = entry.id; busy = true; failed = false
                             scope.launch {
                                 try { if (state.saveLocalSteamBinding(expectedItem, entry, generation)) onDismiss() else failed = true }

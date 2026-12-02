@@ -1,6 +1,6 @@
 package com.monicapass.kmp.ui.desktop
 
-import androidx.compose.foundation.clickable
+import com.monicapass.kmp.ui.components.rowAction
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
@@ -122,7 +122,7 @@ internal fun DesktopShortcutDialog(router: DesktopCommandRouter, onDismiss: () -
                             colors = ListItemDefaults.colors(containerColor = if (entries.getOrNull(selected)?.first == command)
                                 MaterialTheme.colorScheme.secondaryContainer else MaterialTheme.colorScheme.surfaceContainerHigh),
                             modifier = Modifier.testTag("desktop-shortcut-${command.name}").alpha(if (enabled) 1f else 0.55f)
-                                .clickable(enabled = enabled) { onExecute(command) })
+                                .rowAction(enabled = enabled) { onExecute(command) })
                     }
                 }
                 Text(stringResource(Res.string.desktop_shortcuts_native), style = MaterialTheme.typography.bodySmall)

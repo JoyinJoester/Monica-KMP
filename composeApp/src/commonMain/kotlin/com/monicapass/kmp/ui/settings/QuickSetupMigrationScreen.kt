@@ -1,5 +1,9 @@
 package com.monicapass.kmp.ui.settings
 
+import com.monicapass.kmp.ui.components.DisclosureIcon
+import androidx.compose.ui.semantics.Role
+import androidx.compose.runtime.remember
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.animation.*
 import androidx.compose.animation.core.*
 import androidx.compose.foundation.clickable
@@ -217,9 +221,10 @@ private fun SetupDockPreview(destinations:List<VaultDestination>){NavigationBar{
 @Composable
 private fun SetupExpandable(title:String,reduce:Boolean,content:@Composable ColumnScope.() -> Unit){
     var expanded by rememberSaveable{mutableStateOf(false)}
+    val interactions = remember { MutableInteractionSource() }
     val rotation by animateFloatAsState(if(expanded)180f else 0f,animationSpec=if(reduce)snap()else spring(dampingRatio=Spring.DampingRatioNoBouncy,stiffness=Spring.StiffnessMediumLow))
     Surface(shape=RoundedCornerShape(24.dp),color=MaterialTheme.colorScheme.surfaceContainerLow){Column{
-        Row(Modifier.fillMaxWidth().clickable{expanded=!expanded}.padding(16.dp),verticalAlignment=Alignment.CenterVertically){Text(title,Modifier.weight(1f),style=MaterialTheme.typography.titleMedium);Icon(MonicaIcons.Action.expandMore,null,Modifier.graphicsLayer{rotationZ=rotation})}
+        Row(Modifier.fillMaxWidth().clickable(interactionSource = interactions, indication = null, role = Role.Button){expanded=!expanded}.padding(16.dp),verticalAlignment=Alignment.CenterVertically){Text(title,Modifier.weight(1f),style=MaterialTheme.typography.titleMedium);DisclosureIcon(interactions, MonicaIcons.Action.expandMore, Modifier.size(24.dp).graphicsLayer { rotationZ = rotation })}
         AuthenticatorExpandableContent(expanded, reduce) { Column(Modifier.padding(12.dp),verticalArrangement=Arrangement.spacedBy(12.dp)){content()} }
     }}
 }

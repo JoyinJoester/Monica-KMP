@@ -1,6 +1,6 @@
 package com.monicapass.kmp.ui.secondary
 
-import androidx.compose.foundation.clickable
+import com.monicapass.kmp.ui.components.rowAction
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -49,7 +49,7 @@ internal fun SteamLoginPasswordPicker(state: VaultAppState, onSelect: (VaultEntr
                                 maxLines = 2, overflow = TextOverflow.Ellipsis) },
                             leadingContent = { Icon(MonicaIcons.Navigation.passwords, contentDescription = null) },
                             colors = ListItemDefaults.colors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow),
-                            modifier = Modifier.clip(steamSelectionShape(index, candidates.size)).testTag("steam_login_password_${entry.id}").clickable {
+                            modifier = Modifier.clip(steamSelectionShape(index, candidates.size)).testTag("steam_login_password_${entry.id}").rowAction {
                                 if (state.isUnlocked && state.steamForeground && !state.steamAuthBusy &&
                                     state.entries.singleOrNull { it.id == entry.id } == entry && eligible(entry)) onSelect(entry)
                             })

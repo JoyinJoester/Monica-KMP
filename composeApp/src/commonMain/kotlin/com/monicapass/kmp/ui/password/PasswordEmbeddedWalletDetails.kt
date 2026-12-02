@@ -1,5 +1,6 @@
 package com.monicapass.kmp.ui.password
 
+import com.monicapass.kmp.ui.components.rowAction
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.ExperimentalFoundationApi
@@ -176,7 +177,7 @@ private fun PasswordEmbeddedDetails(entry: VaultEntry, state: VaultAppState?, no
             models.filter { it.first.kind == EmbeddedWalletContent.Kind.NOTE }.forEach { (_, result) -> result.getOrNull()?.let { model ->
                 ListItem(headlineContent = { Text(model.item.title, maxLines = 2, overflow = TextOverflow.Ellipsis) },
                     supportingContent = { Text(stringResource(Res.string.embedded_wallet_independent_assets, model.snapshot.assets.size)) },
-                    leadingContent = { Icon(MonicaIcons.Field.notes, null) }, modifier = Modifier.testTag("password_embedded_note_preview").clickable { selected = model })
+                    leadingContent = { Icon(MonicaIcons.Field.notes, null) }, modifier = Modifier.testTag("password_embedded_note_preview").rowAction { selected = model })
             } }
             if (preserved) PasswordDetailSurface(stringResource(Res.string.migration_content_block_unavailable)) {
                 Text(stringResource(Res.string.migration_content_block_preserved))

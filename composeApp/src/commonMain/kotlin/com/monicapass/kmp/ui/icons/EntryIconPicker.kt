@@ -1,6 +1,6 @@
 package com.monicapass.kmp.ui.icons
 
-import androidx.compose.foundation.clickable
+import com.monicapass.kmp.ui.components.rowAction
 import androidx.compose.foundation.background
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.layout.*
@@ -129,7 +129,7 @@ internal fun EmojiIconPicker(initial: String?, onDismiss: () -> Unit, onSelect: 
 
 @Composable
 private fun IconActionRow(icon: ImageVector, label: String, tag: String, onClick: () -> Unit, emphasizeError: Boolean = false) {
-    Surface(modifier = Modifier.fillMaxWidth().clickable(onClick = onClick).testTag(tag), shape = RoundedCornerShape(18.dp),
+    Surface(modifier = Modifier.fillMaxWidth().rowAction(onClick = onClick).testTag(tag), shape = RoundedCornerShape(18.dp),
         color = MaterialTheme.colorScheme.surfaceContainerHighest, tonalElevation = 1.dp) {
         Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 14.dp), verticalAlignment = Alignment.CenterVertically) {
             val color = if (emphasizeError) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurface

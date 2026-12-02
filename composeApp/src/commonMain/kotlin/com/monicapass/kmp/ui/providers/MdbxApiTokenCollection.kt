@@ -1,5 +1,8 @@
 package com.monicapass.kmp.ui.providers
 
+import com.monicapass.kmp.ui.components.rowMarker
+import androidx.compose.runtime.remember
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.animation.animateContentSize
 import androidx.compose.foundation.layout.*
@@ -155,9 +158,10 @@ internal fun MdbxApiTokenCollection(state: MdbxWorkspaceState, modifier: Modifie
 
 @Composable
 private fun MdbxTokenRow(state: MdbxWorkspaceState, item: MdbxItem) {
+    val interactions = remember { MutableInteractionSource() }
     Surface(shape = RoundedCornerShape(16.dp), color = if (item.id in state.tokenSelection) MaterialTheme.colorScheme.secondaryContainer
         else MaterialTheme.colorScheme.surfaceContainerLow, modifier = Modifier.fillMaxWidth().testTag("mdbx-token-row-${item.id}")
-            .combinedClickable(enabled = !state.busy, onClick = {
+            .rowMarker(interactions, !state.busy).combinedClickable(interactionSource = interactions, indication = null, enabled = !state.busy, onClick = {
                 if (state.tokenSelection.isEmpty()) state.reveal(item) else state.toggleToken(item)
             }, onLongClick = { state.toggleToken(item) })) {
         Row(Modifier.padding(horizontal = 14.dp, vertical = 10.dp), verticalAlignment = Alignment.CenterVertically) {

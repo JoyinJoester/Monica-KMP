@@ -1,11 +1,12 @@
 package com.monicapass.kmp.ui.secondary
 
+import com.monicapass.kmp.ui.components.rowMarker
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import com.monicapass.kmp.ui.components.MonicaMenuStyle
 import com.monicapass.kmp.ui.components.MonicaDropdownMenu
 import com.monicapass.kmp.ui.components.MonicaDropdownMenuItem
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.combinedClickable
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -440,9 +441,10 @@ private fun SteamVaultContent(state: VaultAppState, modifier: Modifier, onLocal:
                 if (items.isEmpty()) item("empty") { SecondaryEmptyState(stringResource(Res.string.steam_empty_title)) }
                 items(items, key = VaultSecureItem::id) { item ->
                 val data = item.authenticator ?: return@items
+                val interactions = remember { MutableInteractionSource() }
                 val code = generateVaultOtp(data, nowSeconds)
                 Card(
-                    modifier = Modifier.fillMaxWidth().combinedClickable(
+                    modifier = Modifier.fillMaxWidth().rowMarker(interactions).combinedClickable(interactionSource = interactions, indication = null,
                         onClick = { selectedId = item.id },
                         onLongClick = { scope.launch { clipboard.copySensitive(code) } },
                     ),

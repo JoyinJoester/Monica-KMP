@@ -1,8 +1,7 @@
 package com.monicapass.kmp.ui.secondary
 
-import androidx.compose.foundation.hoverable
+import com.monicapass.kmp.ui.components.rowMarker
 import androidx.compose.foundation.interaction.MutableInteractionSource
-import androidx.compose.foundation.interaction.collectIsHoveredAsState
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -39,7 +38,6 @@ internal fun NativeSteamGuardCard(state: VaultAppState, view: NativeSteamGuardVi
     LaunchedEffect(copied) { if (copied) { delay(2000); copied = false } }
     val visible = !state.uiCustomizationPreferences.authenticatorCardHideCodeByDefault || guard.isRevealed(view.id)
     val interactions = remember { MutableInteractionSource() }
-    val hovered by interactions.collectIsHoveredAsState()
     val revealLabel = stringResource(Res.string.kmp_steam_guard_reveal)
     val copyLabel = stringResource(if (copied) Res.string.copied_to_clipboard else Res.string.copy)
     val copyCode = { scope.launch { copied = guard.copy(view.id, clipboard) }; Unit }
@@ -55,10 +53,9 @@ internal fun NativeSteamGuardCard(state: VaultAppState, view: NativeSteamGuardVi
     DesktopItemContextMenu(actions) {
     Surface(modifier.fillMaxWidth().testTag("steam_native_guard_card_${view.id}")
         .clip(RoundedCornerShape(16.dp))
-        .then(if (isDesktopUi) Modifier.hoverable(interactions) else Modifier)
-        .then(if (onOpen == null) Modifier else Modifier.desktopItemClickable(onClick = onOpen)),
-        shape = RoundedCornerShape(16.dp), color = if (isDesktopUi && hovered) MaterialTheme.colorScheme.surfaceContainerHigh
-            else MaterialTheme.colorScheme.surfaceContainerLow) {
+        .then(if (isDesktopUi) Modifier.rowMarker(interactions, onOpen != null) else Modifier)
+        .then(if (onOpen == null) Modifier else Modifier.desktopItemClickable(desktopInteractionSource = interactions, onClick = onOpen)),
+        shape = RoundedCornerShape(16.dp), color = MaterialTheme.colorScheme.surfaceContainerLow) {
         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                 Surface(Modifier.size(36.dp), shape = CircleShape, color = MaterialTheme.colorScheme.primary) {

@@ -1,5 +1,8 @@
 package com.monicapass.kmp.ui.password
 
+import com.monicapass.kmp.ui.components.rowMarker
+import androidx.compose.runtime.remember
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
@@ -156,6 +159,7 @@ private fun IndependentCredentialSectionRow(
     removeDescription: String = "",
     removeTag: String = "independent_remove",
 ) {
+    val interactions = remember { MutableInteractionSource() }
     Surface(
         shape = shape,
         color = if (selected) MaterialTheme.colorScheme.primaryContainer
@@ -167,7 +171,8 @@ private fun IndependentCredentialSectionRow(
         Row(verticalAlignment = Alignment.CenterVertically) {
             Row(
                 modifier = modifier.weight(1f).heightIn(min = 76.dp)
-                    .selectable(selected = selected, enabled = enabled, role = Role.RadioButton, onClick = onClick)
+                    .rowMarker(interactions, enabled)
+                    .selectable(selected = selected, enabled = enabled, role = Role.RadioButton, interactionSource = interactions, indication = null, onClick = onClick)
                     .padding(horizontal = 16.dp, vertical = 14.dp),
                 horizontalArrangement = Arrangement.spacedBy(12.dp),
                 verticalAlignment = Alignment.CenterVertically,

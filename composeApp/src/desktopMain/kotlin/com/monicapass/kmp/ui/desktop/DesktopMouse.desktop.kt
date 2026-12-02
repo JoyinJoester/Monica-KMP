@@ -1,5 +1,6 @@
 package com.monicapass.kmp.ui.desktop
 
+import com.monicapass.kmp.ui.components.rowAction
 import androidx.compose.foundation.ContextMenuArea
 import androidx.compose.foundation.ContextMenuItem
 import androidx.compose.foundation.ContextMenuRepresentation
@@ -48,11 +49,8 @@ import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.input.pointer.pointerHoverIcon
 import androidx.compose.ui.input.pointer.PointerIcon
 import androidx.compose.foundation.BorderStroke
-import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsFocusedAsState
-import androidx.compose.foundation.interaction.collectIsHoveredAsState
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
@@ -163,15 +161,13 @@ internal fun DesktopContextMenuContent(actions: List<DesktopMenuAction>, onDismi
                 if (index > 0 && (action.group != actions[index - 1].group || action.destructive != actions[index - 1].destructive))
                     HorizontalDivider(Modifier.padding(horizontal = 10.dp, vertical = 4.dp), color = MaterialTheme.colorScheme.outlineVariant)
                 val interactions = remember { MutableInteractionSource() }
-                val hovered by interactions.collectIsHoveredAsState()
                 val focused by interactions.collectIsFocusedAsState()
                 LaunchedEffect(focused) { if (focused) focusedIndex = index }
                 val colors = MaterialTheme.colorScheme
                 val foreground = if (action.destructive) colors.error else colors.onSurface
                 val tint = if (action.available) foreground else colors.onSurface.copy(alpha = .38f)
                 Row(Modifier.fillMaxWidth().focusRequester(requests[index]).clip(RoundedCornerShape(DesktopMenuDefaults.rowRadius))
-                    .background(if (action.available && (hovered || focused)) colors.secondaryContainer else androidx.compose.ui.graphics.Color.Transparent)
-                    .clickable(enabled = action.available, interactionSource = interactions, indication = ripple(), role = Role.Button) { invoke(index) }
+                    .rowAction(enabled = action.available, interactionSource = interactions, role = Role.Button) { invoke(index) }
                     .heightIn(min = DesktopMenuDefaults.rowHeight).padding(horizontal = 10.dp, vertical = 4.dp),
                     verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(DesktopMenuDefaults.gap)) {
                     Box(Modifier.size(DesktopMenuDefaults.iconSize)) { action.icon?.let { Icon(it, null, Modifier.size(DesktopMenuDefaults.iconSize), tint = tint) } }
@@ -189,7 +185,8 @@ internal fun DesktopContextMenuContent(actions: List<DesktopMenuAction>, onDismi
 
 @OptIn(ExperimentalFoundationApi::class)
 actual fun Modifier.desktopItemClickable(onClick: () -> Unit, onLongClick: (() -> Unit)?,
-    onDoubleClick: (() -> Unit)?, onModifiedClick: ((Boolean, Boolean) -> Unit)?, enabled: Boolean): Modifier =
+    onDoubleClick: (() -> Unit)?, onModifiedClick: ((Boolean, Boolean) -> Unit)?, enabled: Boolean,
+    desktopInteractionSource: MutableInteractionSource?): Modifier =
     pointerInput(onModifiedClick, enabled) {
         awaitEachGesture {
             val down = awaitFirstDown(requireUnconsumed = false, pass = PointerEventPass.Initial)
@@ -200,6 +197,6 @@ actual fun Modifier.desktopItemClickable(onClick: () -> Unit, onLongClick: (() -
                 if (up != null) { up.consume(); onModifiedClick(keys.isCtrlPressed, keys.isShiftPressed) }
             }
         }
-    }.combinedClickable(interactionSource = null, indication = null, enabled = enabled,
+    }.combinedClickable(interactionSource = desktopInteractionSource, indication = null, enabled = enabled,
         onClick = onClick, onLongClick = onLongClick, onDoubleClick = onDoubleClick)
         .pointerHoverIcon(PointerIcon.Hand)

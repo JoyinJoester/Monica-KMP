@@ -1,6 +1,6 @@
 package com.monicapass.kmp.ui.password
 
-import androidx.compose.foundation.clickable
+import com.monicapass.kmp.ui.components.rowAction
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
@@ -46,7 +46,7 @@ internal fun PasswordCommonAccountPicker(
                     else -> Res.string.username
                 })) },
                 supportingContent = { Text(if (template.type == "PASSWORD") "••••••••" else template.content) },
-                modifier = Modifier.clickable { onSelect(template); open = false },
+                modifier = Modifier.rowAction { onSelect(template); open = false },
             ) }
             if (billing != null) TextButton(onClick = { onBillingAddress(billing); open = false }) {
                 Text(stringResource(Res.string.common_account_billing_use_saved))
@@ -73,7 +73,7 @@ internal fun PasswordSsoReferencePicker(referenceId: String?, entries: List<Vaul
             items(entries.filter { !it.isDeleted && !it.isSsoLogin() && (query.isBlank() || it.title.contains(query, true) || it.username.contains(query, true)) }, key = VaultEntry::id) { entry ->
                 ListItem(headlineContent = { Text(entry.title) }, supportingContent = { Text(entry.username) },
                     trailingContent = { if (entry.id == referenceId) Icon(MonicaIcons.Action.check, null) },
-                    modifier = Modifier.clickable { onSelect(entry.id); open = false })
+                    modifier = Modifier.rowAction { onSelect(entry.id); open = false })
             }
         }
     }

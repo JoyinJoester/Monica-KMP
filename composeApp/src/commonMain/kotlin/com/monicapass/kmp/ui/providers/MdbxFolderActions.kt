@@ -1,5 +1,6 @@
 package com.monicapass.kmp.ui.providers
 
+import com.monicapass.kmp.ui.components.MonicaDropdownMenuItem
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
@@ -30,7 +31,7 @@ internal fun MdbxFolderActions(state: MdbxWorkspaceState, folder: MdbxFolder) {
         DropdownMenu(menu, { menu = false }) {
             val actions = if (folder.deleted) listOf(MdbxFolderAction.RESTORE)
                 else listOf(MdbxFolderAction.SAVE, MdbxFolderAction.MOVE, MdbxFolderAction.TRASH)
-            for (action in actions) DropdownMenuItem(text = { Text(stringResource(folderLabel(action))) }, onClick = {
+            for (action in actions) MonicaDropdownMenuItem(text = { Text(stringResource(folderLabel(action))) }, onClick = {
                 menu = false; state.reviewFolder(folder, action)
             }, modifier = Modifier.testTag("mdbx-folder-action-" + action.name))
         }

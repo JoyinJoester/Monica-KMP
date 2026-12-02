@@ -2,9 +2,8 @@
 
 package com.monicapass.kmp.ui.secondary
 
-import androidx.compose.foundation.hoverable
+import com.monicapass.kmp.ui.components.rowMarker
 import androidx.compose.foundation.interaction.MutableInteractionSource
-import androidx.compose.foundation.interaction.collectIsHoveredAsState
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
@@ -82,7 +81,6 @@ internal fun SteamConfirmationsContent(state: VaultAppState, selectedItemId: Str
             anchor = row.id
         }
         val interactions = remember { MutableInteractionSource() }
-        val hovered by interactions.collectIsHoveredAsState()
         DesktopItemContextMenu(listOf(
             DesktopMenuAction(stringResource(Res.string.details), MonicaIcons.Navigation.steam,
                 enabled = enabled, action = { if (current(row)) detail = row }),
@@ -92,10 +90,10 @@ internal fun SteamConfirmationsContent(state: VaultAppState, selectedItemId: Str
         )) {
         Card(Modifier.fillMaxWidth(), shape = RoundedCornerShape(12.dp),
             colors = CardDefaults.cardColors(containerColor = if (isSelected) MaterialTheme.colorScheme.primaryContainer
-                else if (isDesktopUi && hovered) MaterialTheme.colorScheme.surfaceContainerHigh else MaterialTheme.colorScheme.surfaceContainerLow)) {
+                else MaterialTheme.colorScheme.surfaceContainerLow)) {
             Row(Modifier.fillMaxWidth().testTag("steam_confirmation_row_${row.id}").semantics { this.selected = isSelected }
-                .then(if (isDesktopUi) Modifier.hoverable(interactions) else Modifier)
-                .desktopItemClickable(enabled = enabled, onClick = { if (current(row)) { if (selectionMode) toggle() else detail = row } },
+                .then(if (isDesktopUi) Modifier.rowMarker(interactions, enabled) else Modifier)
+                .desktopItemClickable(desktopInteractionSource = interactions, enabled = enabled, onClick = { if (current(row)) { if (selectionMode) toggle() else detail = row } },
                     onLongClick = { if (current(row)) { selectionMode = true; toggle() } },
                     onModifiedClick = { control, shift -> modify(row, control, shift) })
                 .padding(horizontal = 12.dp, vertical = 10.dp), verticalAlignment = Alignment.CenterVertically) {

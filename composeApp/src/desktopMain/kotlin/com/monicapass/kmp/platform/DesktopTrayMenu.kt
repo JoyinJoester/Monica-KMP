@@ -1,10 +1,8 @@
 package com.monicapass.kmp.platform
 
+import com.monicapass.kmp.ui.components.rowAction
 import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
-import androidx.compose.foundation.interaction.collectIsFocusedAsState
-import androidx.compose.foundation.interaction.collectIsHoveredAsState
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -78,16 +76,10 @@ internal fun DesktopTrayMenu(
 private fun TrayMenuAction(label: String, icon: ImageVector, onClick: () -> Unit,
                            modifier: Modifier, emphasized: Boolean = false) {
     val interaction = remember { MutableInteractionSource() }
-    val focused by interaction.collectIsFocusedAsState()
-    val hovered by interaction.collectIsHoveredAsState()
     val colors = MaterialTheme.colorScheme
-    val background = when {
-        focused || hovered -> colors.surfaceContainerHighest
-        emphasized -> colors.primaryContainer
-        else -> Color.Transparent
-    }
+    val background = if (emphasized) colors.primaryContainer else Color.Transparent
     Row(modifier.fillMaxWidth().clip(RoundedCornerShape(DesktopMenuDefaults.rowRadius)).background(background)
-        .clickable(interactionSource = interaction, indication = ripple(), role = Role.Button, onClick = onClick)
+        .rowAction(interactionSource = interaction, role = Role.Button, onClick = onClick)
         .heightIn(min = DesktopMenuDefaults.rowHeight).padding(horizontal = 10.dp, vertical = 4.dp),
         verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(DesktopMenuDefaults.gap)) {
         Icon(icon, contentDescription = null, modifier = Modifier.size(DesktopMenuDefaults.iconSize),

@@ -1,11 +1,11 @@
 package com.monicapass.kmp.ui.password
 
+import com.monicapass.kmp.ui.components.rowAction
 import com.monicapass.kmp.ui.components.MonicaDropdownMenu
 import com.monicapass.kmp.ui.components.MonicaDropdownMenuItem
 import com.monicapass.kmp.ui.components.MonicaMenuStyle
 import androidx.compose.material.icons.filled.KeyboardArrowUp
 import androidx.compose.material.icons.filled.KeyboardArrowDown
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -66,7 +66,7 @@ internal fun PasswordUsernameActions(value: String, templates: List<VaultCommonA
                 Button(onClick = { onChange(generated); open = false }, enabled = generated.isNotBlank()) { Text(stringResource(Res.string.confirm)) }
             }
             templates.filter { it.type in setOf("ACCOUNT", "NAME", "EMAIL", "PHONE") }.forEach { template ->
-                ListItem(headlineContent = { Text(template.content) }, modifier = Modifier.clickable { onChange(template.content); open = false })
+                ListItem(headlineContent = { Text(template.content) }, modifier = Modifier.rowAction { onChange(template.content); open = false })
             }
         }
     }

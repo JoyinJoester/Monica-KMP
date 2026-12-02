@@ -1,5 +1,8 @@
 package com.monicapass.kmp.ui.password
 
+import com.monicapass.kmp.ui.components.DisclosureIcon
+import androidx.compose.runtime.remember
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import com.monicapass.kmp.ui.components.MonicaDropdownMenu
 import com.monicapass.kmp.ui.components.MonicaDropdownMenuItem
 import com.monicapass.kmp.ui.components.MonicaMenuStyle
@@ -101,11 +104,12 @@ internal fun PasswordEditorTopBar(
 @Composable
 internal fun PasswordEditorStorageCard(category: String, onCategoryChange: (String) -> Unit, categories: List<VaultCategory> = emptyList()) {
     var expanded by remember { mutableStateOf(false) }
+    val interactions = remember { MutableInteractionSource() }
     val categoryLabel = if (category.isBlank() || category == "未分类") stringResource(Res.string.category_none) else category
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
         Surface(shape = RoundedCornerShape(20.dp), color = MaterialTheme.colorScheme.secondaryContainer, tonalElevation = 2.dp) {
             Row(
-                Modifier.fillMaxWidth().clickable { expanded = !expanded }.padding(horizontal = 14.dp, vertical = 12.dp),
+                Modifier.fillMaxWidth().clickable(interactionSource = interactions, indication = null, role = Role.Button) { expanded = !expanded }.padding(horizontal = 14.dp, vertical = 12.dp),
                 horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically,
             ) {
                 Surface(shape = RoundedCornerShape(14.dp), color = MaterialTheme.colorScheme.secondary, modifier = Modifier.size(40.dp)) {
@@ -115,7 +119,7 @@ internal fun PasswordEditorStorageCard(category: String, onCategoryChange: (Stri
                     Text(stringResource(Res.string.storage_location), style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold, color = MaterialTheme.colorScheme.onSecondaryContainer)
                     Text("Monica · $categoryLabel", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSecondaryContainer.copy(alpha = .78f))
                 }
-                Icon(Icons.Default.UnfoldMore, null, tint = MaterialTheme.colorScheme.onSecondaryContainer)
+                DisclosureIcon(interactions, Icons.Default.UnfoldMore)
             }
         }
         if (expanded) {

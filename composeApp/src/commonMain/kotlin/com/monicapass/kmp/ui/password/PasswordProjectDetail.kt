@@ -1,7 +1,7 @@
 package com.monicapass.kmp.ui.password
 
+import com.monicapass.kmp.ui.components.rowAction
 import androidx.compose.foundation.Image
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
@@ -154,7 +154,7 @@ internal fun PasswordBoundNoteSection(
                 headlineContent = { Text(available.title) },
                 supportingContent = { Text(available.note?.content.orEmpty().take(100), maxLines = 2) },
                 trailingContent = { if (available.id == noteId) Icon(MonicaIcons.Action.check, null) },
-                modifier = Modifier.clickable { onBind(available.id); pickerOpen = false },
+                modifier = Modifier.rowAction { onBind(available.id); pickerOpen = false },
             ) }
             if (notes.isEmpty()) Text(stringResource(Res.string.no_results))
             Spacer(Modifier.height(24.dp))

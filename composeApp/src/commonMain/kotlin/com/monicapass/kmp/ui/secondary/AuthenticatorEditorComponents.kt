@@ -1,10 +1,10 @@
 package com.monicapass.kmp.ui.secondary
 
+import com.monicapass.kmp.ui.components.rowAction
 import com.monicapass.kmp.ui.components.MonicaDropdownMenu
 import com.monicapass.kmp.ui.components.MonicaExposedDropdownMenu
 import com.monicapass.kmp.ui.components.MonicaDropdownMenuItem
 import com.monicapass.kmp.ui.components.MonicaMenuStyle
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.relocation.BringIntoViewRequester
@@ -120,7 +120,7 @@ internal fun AuthenticatorAddContentSheet(
                     trailingContent = if (selected) {{ Icon(Icons.Default.Check, stringResource(Res.string.local_settings_selected)) }} else null,
                     colors = ListItemDefaults.colors(containerColor = MaterialTheme.colorScheme.surfaceContainerHigh),
                     modifier = Modifier.fillMaxWidth().clip(shape).testTag("item_editor_choose_${option.first}")
-                        .clickable(role = Role.Button) { onSelect(option.first) })
+                        .rowAction(role = Role.Button) { onSelect(option.first) })
             }
         }
     }

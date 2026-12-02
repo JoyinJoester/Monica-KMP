@@ -1,5 +1,6 @@
 package com.monicapass.kmp.ui.providers
 
+import com.monicapass.kmp.ui.components.MonicaDropdownMenuItem
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -73,7 +74,7 @@ internal fun MdbxObjectEditor(state: MdbxWorkspaceState, original: MdbxDetail?, 
                             Text(mdbxTypeLabel(createType))
                         }
                         DropdownMenu(chooseType, { chooseType = false }) {
-                            for (value in types) DropdownMenuItem(text = { Text(mdbxTypeLabel(value)) },
+                            for (value in types) MonicaDropdownMenuItem(text = { Text(mdbxTypeLabel(value)) },
                                 onClick = { createType = value; chooseType = false }, modifier = Modifier.testTag("mdbx-type-" + value))
                         }
                     }

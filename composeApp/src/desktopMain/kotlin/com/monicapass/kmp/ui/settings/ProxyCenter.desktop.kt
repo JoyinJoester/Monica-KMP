@@ -1,5 +1,6 @@
 package com.monicapass.kmp.ui.settings
 
+import com.monicapass.kmp.ui.components.MonicaDropdownMenuItem
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
@@ -261,7 +262,7 @@ private fun ProxyChoice(label:StringResource, options:List<Pair<String,String>>,
             Text(stringResource(label)+" · "+(options.firstOrNull { it.first==value }?.second ?: "—"))
         }
         DropdownMenu(open,{open=false}) { options.forEach { (id,text) ->
-            DropdownMenuItem(text={Text(text)},onClick={select(id);open=false})
+            MonicaDropdownMenuItem(text={Text(text)},onClick={select(id);open=false})
         } }
     }
 }

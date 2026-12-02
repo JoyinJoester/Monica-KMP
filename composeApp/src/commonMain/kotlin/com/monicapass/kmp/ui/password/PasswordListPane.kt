@@ -1,8 +1,8 @@
 package com.monicapass.kmp.ui.password
 
+import com.monicapass.kmp.ui.components.rowAction
 import com.monicapass.kmp.ui.components.MonicaDropdownMenu
 import com.monicapass.kmp.ui.components.MonicaDropdownMenuItem
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -316,7 +316,7 @@ fun PasswordListPane(
                     val row = nativeRows[i]
                     androidx.compose.material3.ListItem(headlineContent = { Text(row.summary.title) },
                         supportingContent = { Text(listOf(row.source.name, row.summary.username).filter { it.isNotBlank() }.joinToString(" · ")) },
-                        modifier = Modifier.clickable { state.providers.openNativeLogin(row.source, row.summary.id, fromPasswordList = true) })
+                        modifier = Modifier.rowAction { state.providers.openNativeLogin(row.source, row.summary.id, fromPasswordList = true) })
                 }
                 item("count") {
                     Text(
@@ -569,7 +569,7 @@ private fun PasswordSupplementalCard(
     val hasSourceIcon = item.hasSourceIcon()
     val showIcon = shouldShowPasswordPageCardIcon(customization, hasSourceIcon)
     Card(
-        modifier = Modifier.fillMaxWidth().clickable(onClick = onClick),
+        modifier = Modifier.fillMaxWidth().rowAction(onClick = onClick),
         shape = RoundedCornerShape(16.dp),
         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainer),
         elevation = CardDefaults.cardElevation(defaultElevation = 2.dp),

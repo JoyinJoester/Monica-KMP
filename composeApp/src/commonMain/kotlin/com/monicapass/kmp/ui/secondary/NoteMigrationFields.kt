@@ -1,7 +1,7 @@
 package com.monicapass.kmp.ui.secondary
 
+import com.monicapass.kmp.ui.components.rowAction
 import androidx.compose.foundation.layout.*
-import androidx.compose.foundation.clickable
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
@@ -117,7 +117,7 @@ internal fun NoteFileAttachments(attachments: List<VaultAttachment>, onExport: (
         if (LocalDesktopNotePane.current != null) {
             NoteToolGroup {
                 Column(Modifier.fillMaxWidth().testTag("note_file_${file.id}")
-                    .then(if (onOpen != null && file.source == VaultAttachment.SOURCE_LOCAL) Modifier.clickable { onOpen(file) } else Modifier)) {
+                    .then(if (onOpen != null && file.source == VaultAttachment.SOURCE_LOCAL) Modifier.rowAction { onOpen(file) } else Modifier)) {
                     Text(file.fileName, style = MaterialTheme.typography.labelLarge)
                     Text("${file.sizeBytes} B", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
@@ -130,7 +130,7 @@ internal fun NoteFileAttachments(attachments: List<VaultAttachment>, onExport: (
             return@forEach
         }
         ListItem(headlineContent = { Text(file.fileName) }, supportingContent = { Text("${file.sizeBytes} B") },
-            modifier = Modifier.testTag("note_file_${file.id}").then(if (onOpen != null && file.source == VaultAttachment.SOURCE_LOCAL) Modifier.clickable { onOpen(file) } else Modifier),
+            modifier = Modifier.testTag("note_file_${file.id}").then(if (onOpen != null && file.source == VaultAttachment.SOURCE_LOCAL) Modifier.rowAction { onOpen(file) } else Modifier),
             leadingContent = { Icon(MonicaIcons.Field.document, null) },
             trailingContent = { Row {
                 if (onExport != null && (exportableIds == null || file.id in exportableIds)) IconButton(onClick = { onExport(file.id) }) { Icon(MonicaIcons.Action.exportFile, stringResource(Res.string.migration_notes_export_data_button)) }

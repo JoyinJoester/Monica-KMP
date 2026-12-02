@@ -1,5 +1,6 @@
 package com.monicapass.kmp.ui.desktop
 
+import com.monicapass.kmp.ui.components.rowAction
 import androidx.compose.animation.animateContentSize
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.*
@@ -318,7 +319,7 @@ private fun WorkspacePathItem(crumb: WorkspaceCrumb, source: Boolean, compact: B
             shape = RoundedCornerShape(if (compact) 10.dp else 8.dp)) {
             Text(label, Modifier.testTag("workspace-crumb-${crumb.id}")
                 .widthIn(max = if (compact && source) 100.dp else if (compact) 150.dp else 240.dp)
-                .then(if (crumb.navigate != null) Modifier.clickable(role = Role.Button, onClick = crumb.navigate) else Modifier)
+                .then(if (crumb.navigate != null) Modifier.rowAction(role = Role.Button, onClick = crumb.navigate) else Modifier)
                 .padding(horizontal = if (compact) 10.dp else 8.dp, vertical = if (compact) 4.dp else 7.dp),
                 style = MaterialTheme.typography.labelMedium, fontWeight = if (source) FontWeight.SemiBold else FontWeight.Normal,
                 maxLines = 1, overflow = TextOverflow.Ellipsis)
@@ -329,7 +330,7 @@ private fun WorkspacePathItem(crumb: WorkspaceCrumb, source: Boolean, compact: B
 @Composable
 private fun StatusAction(tag: String, label: String, icon: ImageVector, compact: Boolean, color: Color, click: () -> Unit, running: Boolean = false) {
     DesktopTooltip(label) {
-        Row(Modifier.testTag(tag).clickable(role = Role.Button, onClick = click).semantics { contentDescription = label }
+        Row(Modifier.testTag(tag).rowAction(role = Role.Button, onClick = click).semantics { contentDescription = label }
             .heightIn(min = 36.dp).padding(horizontal = 8.dp, vertical = 6.dp),
             verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
             if (running) CircularProgressIndicator(Modifier.size(14.dp), strokeWidth = 1.5.dp, color = color)

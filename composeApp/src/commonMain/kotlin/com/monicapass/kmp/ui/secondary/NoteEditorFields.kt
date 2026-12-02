@@ -1,5 +1,9 @@
 package com.monicapass.kmp.ui.secondary
 
+import com.monicapass.kmp.ui.components.DisclosureIcon
+import androidx.compose.ui.semantics.Role
+import androidx.compose.runtime.remember
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import com.monicapass.kmp.ui.components.MonicaDropdownMenu
 import com.monicapass.kmp.ui.components.MonicaDropdownMenuItem
 import com.monicapass.kmp.ui.components.MonicaMenuStyle
@@ -57,9 +61,10 @@ internal fun NoteStorageSection(
         }
         return
     }
+    val interactions = remember { MutableInteractionSource() }
     Surface(shape = RoundedCornerShape(20.dp), color = MaterialTheme.colorScheme.secondaryContainer, tonalElevation = 2.dp) {
         Column(Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 12.dp)) {
-            Row(Modifier.fillMaxWidth().clickable { expanded = !expanded }, verticalAlignment = Alignment.CenterVertically,
+            Row(Modifier.fillMaxWidth().clickable(interactionSource = interactions, indication = null, role = Role.Button) { expanded = !expanded }, verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                 Surface(shape = androidx.compose.foundation.shape.RoundedCornerShape(14.dp), color = MaterialTheme.colorScheme.secondary) {
                     Icon(MonicaIcons.Navigation.authenticator, null, Modifier.size(40.dp).padding(10.dp), tint = MaterialTheme.colorScheme.onSecondary)
@@ -68,7 +73,7 @@ internal fun NoteStorageSection(
                     Text(stringResource(Res.string.migration_notes_storage_location), style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold, color = MaterialTheme.colorScheme.onSecondaryContainer)
                     Text("Monica · $categoryLabel", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSecondaryContainer.copy(alpha = .78f), maxLines = 2, overflow = TextOverflow.Ellipsis)
                 }
-                Icon(Icons.Default.UnfoldMore, null, tint = MaterialTheme.colorScheme.onSecondaryContainer)
+                DisclosureIcon(interactions, Icons.Default.UnfoldMore)
             }
             MonicaDropdownMenu(expanded = expanded, onDismissRequest = { expanded = false },
                 style = MonicaMenuStyle.CHOICE) {

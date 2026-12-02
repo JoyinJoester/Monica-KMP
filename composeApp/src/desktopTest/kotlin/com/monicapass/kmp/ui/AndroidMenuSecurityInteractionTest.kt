@@ -9,6 +9,9 @@ import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.graphics.toPixelMap
 import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.ui.semantics.SemanticsActions
+import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.*
@@ -29,6 +32,61 @@ import kotlin.test.*
 
 @OptIn(ExperimentalTestApi::class, ExperimentalMaterial3Api::class)
 class AndroidMenuSecurityInteractionTest {
+    @Test fun menuAndSettingsShowFeedbackOnlyAtTheLeadingEdge() = runDesktopComposeUiTest(width = 500, height = 400) {
+        var rtl by mutableStateOf(false)
+        var checked by mutableStateOf(false)
+        setContent {
+            MonicaResourceProvider(VaultLanguage.ENGLISH) { MonicaTheme(VaultThemeMode.DARK) {
+                CompositionLocalProvider(LocalLayoutDirection provides if (rtl) LayoutDirection.Rtl else LayoutDirection.Ltr) {
+                    Column(Modifier.width(360.dp).testTag("feedback-panel")) {
+                        SettingsControlRow(MonicaIcons.Field.security, "Screenshot protection", "", checked = checked,
+                            onCheckedChange = { checked = it }, modifier = Modifier.testTag("setting"))
+                        MonicaDropdownMenuItem(text = { Text("Copy link") }, selected = true, onClick = {},
+                            modifier = Modifier.testTag("option"))
+                        MonicaDropdownMenuItem(text = { Text("Unavailable") }, enabled = false, onClick = { error("disabled") },
+                            modifier = Modifier.testTag("disabled-option"))
+                        TextButton(onClick = {}, modifier = Modifier.testTag("park")) { Text("Done") }
+                    }
+                }
+            } }
+        }
+        val park = onNodeWithTag("park")
+        fun pixels(image: ImageBitmap) = IntArray(image.width * image.height).also { image.readPixels(it) }
+        for (rightToLeft in listOf(false, true)) {
+            runOnIdle { rtl = rightToLeft }
+            for (tag in listOf("setting", "option", "disabled-option")) {
+                val row = onNodeWithTag(tag)
+                park.performMouseInput { moveTo(center) }
+                park.performSemanticsAction(SemanticsActions.RequestFocus)
+                val idle = row.captureToImage()
+                val baseline = pixels(idle)
+                fun changes() = pixels(row.captureToImage()).let { now -> baseline.indices.filter { baseline[it] != now[it] } }
+                fun verifyEdge(indices: List<Int>) {
+                    assertTrue(indices.isNotEmpty())
+                    assertTrue(indices.all { val x = it % idle.width
+                        if (rightToLeft) x >= idle.width * 0.94 else x < idle.width * 0.06 })
+                }
+                row.performMouseInput { moveTo(center) }
+                val hovered = changes()
+                if (tag == "disabled-option") {
+                    assertTrue(hovered.isEmpty())
+                } else {
+                    verifyEdge(hovered)
+                    row.performSemanticsAction(SemanticsActions.RequestFocus)
+                    row.assertIsFocused()
+                    val focused = changes()
+                    verifyEdge(focused)
+                    assertTrue(focused.size > hovered.size)
+                    save(onNodeWithTag("feedback-panel").captureToImage(), "row-focus-$tag-$rightToLeft")
+                }
+            }
+        }
+        onNodeWithTag("setting").performSemanticsAction(SemanticsActions.RequestFocus)
+        onNodeWithTag("setting").performKeyInput { pressKey(Key.Spacebar) }
+        onNodeWithTag("setting").assertIsOn()
+        onNodeWithTag("option").assertIsSelected()
+    }
+
     @Test fun lightActionMenuUsesAndroidSurfaceAndOnlyDispatchesTheChosenCallback() = menuFixture(false) { events ->
         onNodeWithText("Open menu").performClick()
         onNodeWithTag("shared_menu").assertIsDisplayed().assertWidthIsAtLeast(220.dp)
@@ -186,12 +244,12 @@ class AndroidMenuSecurityInteractionTest {
                 waitUntil(timeoutMillis = 15_000) { state.isUnlocked }
                 val bytes = fixture.vaultFile.readBytes()
                 onNode(hasText("Master Password & Locking") and hasClickAction()).performScrollTo().performClick()
-                onNode(hasText("Security Analysis") and hasClickAction() and hasAnyAncestor(hasTestTag("desktop_master_detail"))).performScrollTo().performClick()
+                onNode(hasContentDescription("Security Analysis") and hasAnyAncestor(hasTestTag("desktop_master_list"))).performClick()
                 onNodeWithTag("security_issue_WEAK").performScrollTo().performClick()
                 onNodeWithTag("security_analysis_back").performClick()
                 onNodeWithTag("security_analysis_back").performClick()
                 onNodeWithText("Reset Master Password").assertExists()
-                onNode(hasText("Security Analysis") and hasClickAction() and hasAnyAncestor(hasTestTag("desktop_master_detail"))).performScrollTo().performClick()
+                onNode(hasContentDescription("Security Analysis") and hasAnyAncestor(hasTestTag("desktop_master_list"))).performClick()
                 onNodeWithTag("security_issue_WEAK").performScrollTo().performClick()
                 onNodeWithTag("security_entry_weak").performClick()
                 assertEquals("weak", state.selectedEntry?.id)
