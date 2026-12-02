@@ -1,12 +1,8 @@
 package com.monicapass.kmp.ui.desktop
 
 import com.monicapass.kmp.ui.components.rowAction
-import androidx.compose.animation.animateContentSize
-import androidx.compose.animation.core.tween
 import androidx.compose.foundation.*
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.layout.*
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
@@ -20,34 +16,27 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.monicapass.kmp.domain.analyzePasswordSecurity
 import com.monicapass.kmp.presentation.*
-import com.monicapass.kmp.providers.webdav.WebDavPath
 import com.monicapass.kmp.ui.icons.MonicaIcons
-import com.monicapass.kmp.ui.navigation.localDestinationItems
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.withContext
 import monica_kmp.composeapp.generated.resources.*
 import org.jetbrains.compose.resources.stringResource
 
-internal data class WorkspaceSecuritySummary(val total: Int, val atRisk: Int)
-internal data class WorkspaceCrumb(val id: String, val label: String, val navigate: (() -> Unit)? = null)
-
 @Composable
-private fun rememberWorkspaceSecurity(app: VaultAppState): WorkspaceSecuritySummary? {
+private fun rememberSuggestionCount(app: VaultAppState): Int {
     val entries = app.entries
     // Key only the computation: the editor/content remains in the same composition when data changes.
     return key(entries, app.desktopSessionVersion) {
-        val result by produceState<WorkspaceSecuritySummary?>(null) {
+        val result by produceState(0) {
             while (true) {
                 val now = app.currentEpochMillis()
                 value = withContext(Dispatchers.Default) {
-                    val report = analyzePasswordSecurity(entries, now)
-                    WorkspaceSecuritySummary(report.totalPasswords, report.findings.size)
+                    analyzePasswordSecurity(entries, now).findings.size
                 }
                 delay(60_000)
             }
@@ -56,13 +45,11 @@ private fun rememberWorkspaceSecurity(app: VaultAppState): WorkspaceSecuritySumm
     }
 }
 
-/** Owned by the unlocked app shell; a lock or privacy shield disposes paths, results and actions. */
+/** Owned by the unlocked app shell; a lock or privacy shield disposes vault identity, results and actions. */
 @Composable
 internal fun DesktopWorkspaceStatusHost(app: VaultAppState, content: @Composable () -> Unit) {
     if (!app.desktopWorkspace.enabled || !app.isUnlocked) { content(); return }
-    val security = rememberWorkspaceSecurity(app)
     val activities = workspaceActivities(app)
-    val path = workspacePath(app)
     var activityOpen by remember { mutableStateOf(false) }
     val density = LocalDensity.current
     var width by remember { mutableIntStateOf(0) }
@@ -73,8 +60,14 @@ internal fun DesktopWorkspaceStatusHost(app: VaultAppState, content: @Composable
     Layout(modifier = Modifier.fillMaxSize().onSizeChanged { width = it.width }.testTag("workspace-status-host"), content = {
         Box(Modifier.fillMaxSize().testTag("workspace-status-content")) { content() }
         Box {
-            if (visible) WorkspaceStatusStrip(path, activities, security, false,
-                { activityOpen = true }, { app.desktopSecurityTool.open(app.desktopSessionVersion) }, app::lock, app.reduceAnimations)
+            if (visible) WorkspaceStatusStrip(
+                vaultName = workspaceVaultName(app),
+                activity = activities.primaryActivity(),
+                suggestionCount = rememberSuggestionCount(app),
+                onActivity = { activityOpen = true },
+                onSecurity = { app.desktopSecurityTool.open(app.desktopSessionVersion) },
+                onLock = app::lock,
+            )
         }
     }) { children, constraints ->
         val bar = children[1].measure(constraints.copy(minHeight = 0))
@@ -115,120 +108,37 @@ internal fun DesktopWorkspaceStatusHost(app: VaultAppState, content: @Composable
 }
 
 @Composable
-private fun workspacePath(app: VaultAppState): List<WorkspaceCrumb> {
-    val destination = if (app.returnToUnifiedVault) VaultDestination.VAULT_V2 else app.currentDestination
-    val p = app.providers
-    val m = p.mdbx
-    val c = p.cloud
-    val canNavigate = !app.isBusy && !app.exchangeBusy && !app.editorSaveBusy && !p.busy && !m.busy && !c.busy
-    val version = app.desktopSessionVersion
-    fun action(block: () -> Unit): (() -> Unit)? = if (!canNavigate) null else ({
-        app.desktopWorkspace.requestLeave {
-            if (app.isUnlocked && app.desktopSessionVersion == version && !app.isBusy && !app.exchangeBusy && !app.editorSaveBusy && !p.busy && !m.busy && !c.busy) block()
-        }
-    })
-    return buildList {
-        if (p.visible && c.visible) {
-            add(WorkspaceCrumb("source", c.activeAccount?.name?.ifBlank { null } ?: stringResource(Res.string.workspace_cloud)))
-            c.path.forEach { folder -> add(WorkspaceCrumb(folder.key.identity, folder.name, action { c.navigate(folder) })) }
-        } else if (p.visible && m.visible) {
-            add(WorkspaceCrumb("source", m.connection?.name ?: "MDBX", if (m.unlocked) action { m.root() } else null))
-            val byId = m.folders.associateBy { it.id }
-            workspaceAncestorIds(m.folder?.id, byId.mapValues { it.value.parentId }).forEach { id ->
-                val folder = byId.getValue(id)
-                add(WorkspaceCrumb(id, folder.title, action { m.select(folder) }))
-            }
-            if (!m.unlocked && m.connection != null) add(WorkspaceCrumb("locked", stringResource(Res.string.workspace_locked)))
-            if (m.trash) add(WorkspaceCrumb("trash", stringResource(Res.string.workspace_trash)))
-        } else if (p.visible && p.page != ProviderPage.CONNECTIONS) {
-            add(WorkspaceCrumb("source", p.activeName.ifBlank { p.page.name }, action {
-                if (p.page == ProviderPage.WEBDAV) p.browse(WebDavPath.Root)
-                else { p.clearDetail(); p.selectedGroup = null; p.trash = false }
-            }))
-            when (p.page) {
-                ProviderPage.KEEPASS -> {
-                    val groups = p.keepassWorkspace?.groups.orEmpty().associateBy { it.id }
-                    workspaceAncestorIds(p.selectedGroup, groups.mapValues { it.value.parentId }).forEach { id ->
-                        add(WorkspaceCrumb(id, groups.getValue(id).name, action { p.clearDetail(); p.selectedGroup = id; p.trash = false }))
-                    }
-                }
-                ProviderPage.BITWARDEN -> p.bitwardenView?.folders?.firstOrNull { it.id == p.selectedGroup }?.let {
-                    add(WorkspaceCrumb(it.id, it.name))
-                }
-                ProviderPage.WEBDAV -> {
-                    val parts = p.directory.value.split('/').filter { it.isNotBlank() }
-                    parts.forEachIndexed { i, name -> add(WorkspaceCrumb("dav-$i", name,
-                        action { p.browse(WebDavPath(parts.take(i + 1).joinToString("/"))) })) }
-                }
-                else -> Unit
-            }
-            if (p.trash) add(WorkspaceCrumb("trash", stringResource(Res.string.workspace_trash)))
-        } else {
-            val aggregate = destination == VaultDestination.VAULT_V2
-            val sourceName = if (aggregate) p.sourceTiles().firstOrNull { it.key == app.unifiedVaultSource }?.name ?: "Monica" else "Monica"
-            add(WorkspaceCrumb("source", sourceName, action {
-                closeLocalWorkspaceDetail(app)
-                p.hide()
-                if (aggregate) {
-                    app.selectDestination(VaultDestination.VAULT_V2)
-                    app.unifiedVaultSource = null
-                    app.updateVaultV2Preferences(app.vaultV2Preferences.copy(categoryId = null, favoritesOnly = false, uncategorizedOnly = false))
-                } else {
-                    app.selectPasswordDatabase(null)
-                    app.selectDestination(VaultDestination.PASSWORDS)
-                }
-            }))
-            if (p.visible) add(WorkspaceCrumb("connections", stringResource(Res.string.workspace_vaults)))
-            else {
-                localDestinationItems(listOf(destination)).singleOrNull()?.let {
-                    add(WorkspaceCrumb("page", stringResource(it.fullLabel), action {
-                        closeLocalWorkspaceDetail(app)
-                        app.selectPasswordFolder(null)
-                        if (destination == VaultDestination.VAULT_V2) {
-                            app.selectDestination(VaultDestination.VAULT_V2)
-                            app.unifiedVaultSource = null
-                            app.updateVaultV2Preferences(app.vaultV2Preferences.copy(categoryId = null, favoritesOnly = false, uncategorizedOnly = false))
-                        }
-                    }))
-                }
-                if (destination == VaultDestination.PASSWORDS) {
-                    if (app.selectedPasswordSource != PasswordSourceFilter.ALL) add(WorkspaceCrumb("filter", when (app.selectedPasswordSource) {
-                        PasswordSourceFilter.LOCAL -> stringResource(Res.string.workspace_local)
-                        PasswordSourceFilter.KEEPASS -> "KeePass"
-                        PasswordSourceFilter.BITWARDEN -> "Bitwarden"
-                        PasswordSourceFilter.MDBX -> "MDBX"
-                        else -> stringResource(Res.string.workspace_all_sources)
-                    }))
-                    app.selectedCategory?.let { add(WorkspaceCrumb("category", it, action { closeLocalWorkspaceDetail(app) })) }
-                    app.providers.sourceTiles().firstOrNull { it.key == app.selectedPasswordSourceKey }?.let {
-                        add(WorkspaceCrumb("database", it.name))
-                    }
-                    app.passwordFolderFilter?.let { folder ->
-                        if (folder.sourceKey == "local") {
-                            val segments = folder.name.split('/')
-                            segments.indices.forEach { i ->
-                                val path = segments.take(i + 1).joinToString("/")
-                                add(WorkspaceCrumb("folder-$i", segments[i], action {
-                                    closeLocalWorkspaceDetail(app)
-                                    app.categoryRecords.firstOrNull { it.name == path && it.bitwardenVaultId == null && it.mdbxDatabaseId == null }?.let { category ->
-                                        app.selectPasswordFolder(PasswordFolderFilter("local", category.id, category.name,
-                                            app.categoryRecords.filter { it.id == category.id || it.name.startsWith(path + "/") }.mapTo(hashSetOf()) { it.id }))
-                                    }
-                                }))
-                            }
-                        } else add(WorkspaceCrumb("folder", folder.name))
-                    }
-                }
-                if (destination == VaultDestination.VAULT_V2) {
-                    app.categoryRecords.firstOrNull { it.id == app.vaultV2Preferences.categoryId }?.let {
-                        add(WorkspaceCrumb("category", it.name))
-                    }
-                    if (app.vaultV2Preferences.favoritesOnly) add(WorkspaceCrumb("favorite", stringResource(Res.string.desktop_note_favorite)))
-                    if (app.vaultV2Preferences.uncategorizedOnly) add(WorkspaceCrumb("uncategorized", stringResource(Res.string.migration_notes_filter_uncategorized)))
-                }
-            }
-        }
+private fun workspaceVaultName(app: VaultAppState): String {
+    val providers = app.providers
+    if (providers.visible) return when {
+        providers.cloud.visible -> providers.cloud.activeAccount?.name?.takeIf { it.isNotBlank() }
+            ?: stringResource(Res.string.workspace_cloud)
+        providers.mdbx.visible -> providers.mdbx.connection?.name?.takeIf { it.isNotBlank() } ?: "MDBX"
+        providers.page == ProviderPage.CONNECTIONS -> stringResource(Res.string.workspace_sources)
+        providers.activeName.isNotBlank() -> providers.activeName
+        providers.page == ProviderPage.KEEPASS -> "KeePass"
+        providers.page == ProviderPage.BITWARDEN -> "Bitwarden"
+        else -> "WebDAV"
     }
+
+    val aggregate = app.returnToUnifiedVault || app.currentDestination == VaultDestination.VAULT_V2
+    val sourceKey = when {
+        aggregate -> app.unifiedVaultSource
+        app.currentDestination == VaultDestination.PASSWORDS -> app.passwordFolderFilter?.sourceKey ?: app.selectedPasswordSourceKey
+        else -> "local"
+    }
+    val local = stringResource(Res.string.category_selection_menu_local_database)
+    if (sourceKey == "local") return local
+    val sources = providers.sourceTiles()
+    sources.firstOrNull { it.key == sourceKey }?.let { return it.name }
+    if (!aggregate) when (app.selectedPasswordSource) {
+        PasswordSourceFilter.LOCAL -> return local
+        PasswordSourceFilter.KEEPASS -> return "KeePass"
+        PasswordSourceFilter.BITWARDEN -> return "Bitwarden"
+        PasswordSourceFilter.MDBX -> return "MDBX"
+        PasswordSourceFilter.ALL -> Unit
+    }
+    return if (sources.isEmpty()) local else stringResource(Res.string.password_picker_all_databases)
 }
 
 private fun closeLocalWorkspaceDetail(app: VaultAppState) {
@@ -241,101 +151,62 @@ private fun closeLocalWorkspaceDetail(app: VaultAppState) {
 }
 
 @Composable
-internal fun WorkspaceStatusStrip(path: List<WorkspaceCrumb>, activities: List<WorkspaceActivity>, security: WorkspaceSecuritySummary?,
-    compact: Boolean, onActivity: () -> Unit, onSecurity: () -> Unit, onLock: () -> Unit, reduceAnimations: Boolean = false) {
-    val primary = activities.primaryActivity()
-    val securityLabel = stringResource(when {
-        security == null -> Res.string.workspace_audit_checking
-        security.total == 0 -> Res.string.workspace_audit_empty
-        security.atRisk == 0 -> Res.string.workspace_audit_clear
-        else -> Res.string.workspace_audit_count
-    }, security?.atRisk ?: 0)
-    val activityLabel = if (primary.id == "local" && primary.phase == WorkspacePhase.IDLE) stringResource(Res.string.workspace_ready)
-        else activityTitle(primary) + " · " + activityText(primary)
-    val statusDescription = stringResource(Res.string.workspace_status)
-    val motion = if (reduceAnimations) Modifier else Modifier.animateContentSize(tween(180))
-    Column(Modifier.fillMaxWidth().then(motion)
-        .then(if (compact) Modifier.padding(horizontal = 12.dp, vertical = 8.dp) else Modifier)
-        .testTag(if (compact) "workspace-status-compact" else "workspace-status-wide")) {
-        if (compact) {
-            Row(Modifier.fillMaxWidth().semantics { contentDescription = statusDescription },
-                verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                Surface(shape = CircleShape, color = MaterialTheme.colorScheme.secondaryContainer) {
-                    StatusAction("workspace-activity", activityLabel, MonicaIcons.Action.sync, true, phaseColor(primary.phase), onActivity,
-                        running = activities.any { it.phase == WorkspacePhase.RUNNING })
-                }
-                Surface(Modifier.weight(1f), color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = .35f), shape = RoundedCornerShape(14.dp)) {
-                    Row(Modifier.heightIn(min = 36.dp).padding(horizontal = 8.dp, vertical = 6.dp), verticalAlignment = Alignment.CenterVertically) {
-                        WorkspacePath(path, true, Modifier.weight(1f))
-                        StatusAction("workspace-security", securityLabel, MonicaIcons.Field.security, true,
-                            if ((security?.atRisk ?: 0) > 0) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurfaceVariant, onSecurity)
-                        StatusAction("workspace-lock", stringResource(Res.string.providers_lock), MonicaIcons.Navigation.passwords, true,
-                            MaterialTheme.colorScheme.onSurfaceVariant, onLock)
-                    }
+private fun WorkspaceStatusStrip(
+    vaultName: String,
+    activity: WorkspaceActivity?,
+    suggestionCount: Int,
+    onActivity: () -> Unit,
+    onSecurity: () -> Unit,
+    onLock: () -> Unit,
+) {
+    val colors = MaterialTheme.colorScheme
+    Column(Modifier.fillMaxWidth().background(colors.surface).testTag("workspace-status-wide")) {
+        HorizontalDivider(color = colors.outlineVariant.copy(alpha = .35f))
+        Row(
+            Modifier.fillMaxWidth().heightIn(min = 36.dp).padding(start = 16.dp, end = 8.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
+            Box(Modifier.weight(1f)) {
+                DesktopTooltip(vaultName) {
+                    Text(vaultName, Modifier.testTag("workspace-vault-name"), color = colors.onSurfaceVariant,
+                        style = MaterialTheme.typography.bodySmall, maxLines = 1, overflow = TextOverflow.Ellipsis)
                 }
             }
-        } else {
-            HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = .5f))
-            Surface(color = MaterialTheme.colorScheme.surfaceContainer) {
-                Row(Modifier.fillMaxWidth().heightIn(min = 36.dp).padding(horizontal = 10.dp)
-                    .semantics { contentDescription = statusDescription }, verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-                    WorkspacePath(path, false, Modifier.weight(1f))
-                    VerticalDivider(Modifier.height(18.dp).padding(horizontal = 5.dp))
-                    StatusAction("workspace-activity", activityLabel, MonicaIcons.Action.sync, false, phaseColor(primary.phase), onActivity,
-                        running = activities.any { it.phase == WorkspacePhase.RUNNING })
-                    VerticalDivider(Modifier.height(18.dp).padding(horizontal = 5.dp))
-                    StatusAction("workspace-security", securityLabel, MonicaIcons.Field.security, false,
-                        if ((security?.atRisk ?: 0) > 0) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurfaceVariant, onSecurity)
-                    StatusAction("workspace-lock", stringResource(Res.string.providers_lock), MonicaIcons.Navigation.passwords, true,
-                        MaterialTheme.colorScheme.onSurfaceVariant, onLock)
-                }
+            if (activity != null) {
+                val phase = activity.phase
+                val label = if (phase == WorkspacePhase.DIRTY || phase == WorkspacePhase.SAVING) activityText(activity)
+                    else activityTitle(activity) + " · " + activityText(activity)
+                StatusAction("workspace-activity", label, onActivity, phaseColor(phase),
+                    running = phase in setOf(WorkspacePhase.RUNNING, WorkspacePhase.SYNCING, WorkspacePhase.SAVING))
             }
+            if (suggestionCount > 0) {
+                val label = stringResource(Res.string.workspace_audit_count, suggestionCount)
+                StatusAction("workspace-security", label, onSecurity, colors.onSurfaceVariant,
+                    icon = MonicaIcons.Field.security, tooltip = stringResource(Res.string.workspace_audit_scope))
+            }
+            StatusAction("workspace-lock", stringResource(Res.string.local_lock_vault), onLock, colors.onSurfaceVariant,
+                icon = MonicaIcons.Navigation.passwords, iconOnly = true)
         }
     }
 }
 
 @Composable
-private fun WorkspacePath(path: List<WorkspaceCrumb>, compact: Boolean, modifier: Modifier) {
-    val scroll = rememberScrollState()
-    LaunchedEffect(path.map { it.id }, scroll.maxValue) { scroll.scrollTo(scroll.maxValue) }
-    Row(modifier.testTag("workspace-path"), verticalAlignment = Alignment.CenterVertically) {
-        path.firstOrNull()?.let { WorkspacePathItem(it, true, compact) }
-        Row(Modifier.weight(1f).horizontalScroll(scroll), verticalAlignment = Alignment.CenterVertically) {
-            path.drop(1).forEach { crumb ->
-                Icon(MonicaIcons.Navigation.forward, null, Modifier.padding(horizontal = 4.dp).size(12.dp), tint = MaterialTheme.colorScheme.onSurfaceVariant)
-                WorkspacePathItem(crumb, false, compact)
-            }
-        }
-    }
-}
-
-@Composable
-private fun WorkspacePathItem(crumb: WorkspaceCrumb, source: Boolean, compact: Boolean) {
-    val label = crumb.label.ifBlank { "—" }
-    DesktopTooltip(label) {
-        Surface(color = if (source) MaterialTheme.colorScheme.primaryContainer else Color.Transparent,
-            contentColor = if (source) MaterialTheme.colorScheme.onPrimaryContainer else MaterialTheme.colorScheme.onSurfaceVariant,
-            shape = RoundedCornerShape(if (compact) 10.dp else 8.dp)) {
-            Text(label, Modifier.testTag("workspace-crumb-${crumb.id}")
-                .widthIn(max = if (compact && source) 100.dp else if (compact) 150.dp else 240.dp)
-                .then(if (crumb.navigate != null) Modifier.rowAction(role = Role.Button, onClick = crumb.navigate) else Modifier)
-                .padding(horizontal = if (compact) 10.dp else 8.dp, vertical = if (compact) 4.dp else 7.dp),
-                style = MaterialTheme.typography.labelMedium, fontWeight = if (source) FontWeight.SemiBold else FontWeight.Normal,
-                maxLines = 1, overflow = TextOverflow.Ellipsis)
-        }
-    }
-}
-
-@Composable
-private fun StatusAction(tag: String, label: String, icon: ImageVector, compact: Boolean, color: Color, click: () -> Unit, running: Boolean = false) {
-    DesktopTooltip(label) {
-        Row(Modifier.testTag(tag).rowAction(role = Role.Button, onClick = click).semantics { contentDescription = label }
-            .heightIn(min = 36.dp).padding(horizontal = 8.dp, vertical = 6.dp),
-            verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+private fun StatusAction(
+    tag: String, label: String, click: () -> Unit, color: Color, icon: ImageVector? = null,
+    iconOnly: Boolean = false, running: Boolean = false, tooltip: String = label,
+) {
+    DesktopTooltip(tooltip) {
+        Row(
+            Modifier.testTag(tag).rowAction(role = Role.Button, onClick = click).semantics { contentDescription = label }
+                .sizeIn(minWidth = 36.dp, minHeight = 36.dp).padding(horizontal = 6.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(6.dp, Alignment.CenterHorizontally),
+        ) {
             if (running) CircularProgressIndicator(Modifier.size(14.dp), strokeWidth = 1.5.dp, color = color)
-            else Icon(icon, null, Modifier.size(16.dp), tint = color)
-            if (!compact) Text(label, Modifier.widthIn(max = 240.dp), color = color, style = MaterialTheme.typography.labelMedium, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            else if (icon != null) Icon(icon, null, Modifier.size(16.dp), tint = color)
+            if (!iconOnly) Text(label, Modifier.widthIn(max = 240.dp), color = color, style = MaterialTheme.typography.labelMedium,
+                maxLines = 1, overflow = TextOverflow.Ellipsis)
         }
     }
 }
@@ -343,7 +214,7 @@ private fun StatusAction(tag: String, label: String, icon: ImageVector, compact:
 @Composable private fun activityTitle(activity: WorkspaceActivity) = stringResource(activity.title)
 @Composable private fun activityText(activity: WorkspaceActivity) = stringResource(activity.phase.label)
 @Composable private fun phaseColor(phase: WorkspacePhase) = when (phase) {
-    WorkspacePhase.FAILED, WorkspacePhase.PENDING, WorkspacePhase.REFRESH -> MaterialTheme.colorScheme.error
-    WorkspacePhase.RUNNING, WorkspacePhase.DIRTY -> MaterialTheme.colorScheme.primary
+    WorkspacePhase.FAILED, WorkspacePhase.CONFLICT -> MaterialTheme.colorScheme.error
+    WorkspacePhase.PENDING, WorkspacePhase.REFRESH -> MaterialTheme.colorScheme.primary
     else -> MaterialTheme.colorScheme.onSurfaceVariant
 }

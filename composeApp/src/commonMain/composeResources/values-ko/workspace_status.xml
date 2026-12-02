@@ -1,0 +1,4 @@
+<resources>
+    <string name="workspace_audit_count">보안 권장 사항 %1$d개</string>
+    <string name="workspace_conflict">충돌 확인 필요</string>
+</resources>

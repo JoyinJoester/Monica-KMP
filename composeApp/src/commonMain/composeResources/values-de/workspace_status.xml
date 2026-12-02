@@ -1,0 +1,4 @@
+<resources>
+    <string name="workspace_audit_count">Sicherheitstipps: %1$d</string>
+    <string name="workspace_conflict">Konflikt prüfen</string>
+</resources>

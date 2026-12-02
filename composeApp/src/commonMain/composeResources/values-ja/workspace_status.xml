@@ -1,0 +1,4 @@
+<resources>
+    <string name="workspace_audit_count">セキュリティの提案 %1$d 件</string>
+    <string name="workspace_conflict">競合を確認してください</string>
+</resources>

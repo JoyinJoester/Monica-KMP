@@ -1,0 +1,4 @@
+<resources>
+    <string name="workspace_audit_count">Gợi ý bảo mật: %1$d</string>
+    <string name="workspace_conflict">Cần xem lại xung đột</string>
+</resources>

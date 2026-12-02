@@ -1,0 +1,4 @@
+<resources>
+    <string name="workspace_audit_count">安全建議 %1$d</string>
+    <string name="workspace_conflict">有衝突待處理</string>
+</resources>

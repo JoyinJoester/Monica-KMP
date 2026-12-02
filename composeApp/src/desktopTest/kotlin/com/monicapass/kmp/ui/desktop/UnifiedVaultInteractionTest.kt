@@ -76,7 +76,7 @@ class UnifiedVaultInteractionTest {
     @Test fun folderAndKindFiltersSurviveDetailReturnAndResize() = withUi { app, width ->
         runOnIdle { app.selectDestination(VaultDestination.VAULT_V2) }
         onNodeWithTag("vault-folder-work").performClick()
-        onNodeWithTag("workspace-crumb-category", useUnmergedTree = true).assertTextEquals("Work")
+        onNodeWithTag("vault-folder-work").assertIsSelected()
         onNodeWithText("Alpha login").assertIsDisplayed()
         onNodeWithText("Bravo note").assertIsDisplayed()
         runOnIdle { app.updateVaultV2Preferences(app.vaultV2Preferences.copy(filter = "NOTE")); width.value = 620 }
@@ -89,7 +89,7 @@ class UnifiedVaultInteractionTest {
         onNodeWithText("Bravo note").assertIsDisplayed()
         runOnIdle { width.value = 1180 }
         onNodeWithTag("workspace-status-wide").assertIsDisplayed()
-        onNodeWithTag("workspace-crumb-page").performClick()
+        onNodeWithTag("vault-folder-work").performClick().assertIsNotSelected()
         assertNull(app.vaultV2Preferences.categoryId)
     }
 
@@ -123,7 +123,7 @@ class UnifiedVaultInteractionTest {
         listOf("vault-filter-open", "vault-search-open", "vault-more-open").forEach { onNodeWithTag(it).assertIsDisplayed() }
         onNodeWithTag("workspace-status-compact").assertDoesNotExist()
         onNodeWithTag("workspace-status-wide").assertDoesNotExist()
-        onNodeWithTag("workspace-crumb-page").assertDoesNotExist()
+        onNodeWithTag("workspace-vault-name", useUnmergedTree = true).assertDoesNotExist()
         capture("compact-zh")
         onNodeWithTag("vault-folder-work").performClick().assertIsSelected()
         onNodeWithTag("vault-folder-work").performClick().assertIsNotSelected()
@@ -224,7 +224,7 @@ class UnifiedVaultInteractionTest {
             onNodeWithTag("vault-master-pane").assertIsDisplayed()
             onNodeWithTag("vault-detail-pane").assertIsDisplayed()
             onNodeWithTag("dock_icon_VAULT_V2").assertIsSelected()
-            onNodeWithTag("workspace-crumb-page").assertTextEquals("Vault")
+            onNodeWithTag("workspace-vault-name", useUnmergedTree = true).assertTextEquals("Monica")
             onNodeWithTag("vault-empty-detail").assertDoesNotExist()
             onNode(hasText(title) and hasAnyAncestor(hasTestTag("unified-vault-list"))).assertIsSelected()
             onAllNodesWithTag("desktop_split_handle").assertCountEquals(1)

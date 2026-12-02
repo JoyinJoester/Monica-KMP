@@ -8,6 +8,7 @@
     <string name="workspace_queued">Waiting to sync</string>
     <string name="workspace_saved">Completed</string>
     <string name="workspace_pending">Review needed</string>
+    <string name="workspace_conflict">Conflict needs review</string>
     <string name="workspace_error">Action failed</string>
     <string name="workspace_unsaved">Unsaved changes</string>
     <string name="workspace_local_save">Local save</string>
@@ -21,7 +22,7 @@
     <string name="workspace_audit_checking">Local check…</string>
     <string name="workspace_audit_empty">No local passwords</string>
     <string name="workspace_audit_clear">Local check · no findings</string>
-    <string name="workspace_audit_count">Local check · %1$d at risk</string>
+    <string name="workspace_audit_count">Security suggestions: %1$d</string>
     <string name="workspace_audit_scope">Checks Monica local passwords for weak or reused passwords, age, and HTTP websites. External vaults are not included. Updates when local records change.</string>
     <string name="workspace_path">Current location</string>
     <string name="workspace_locked">Vault locked</string>

@@ -29,15 +29,16 @@ class WorkspaceStatusInteractionTest {
         val bar = onNodeWithTag("workspace-status-wide").getUnclippedBoundsInRoot()
         val content = onNodeWithTag("workspace-status-content").getUnclippedBoundsInRoot()
         assertTrue(bar.top >= content.bottom && bar.bottom <= 820.dp)
-        val path = onNodeWithTag("workspace-path").getUnclippedBoundsInRoot()
-        val activity = onNodeWithTag("workspace-activity").getUnclippedBoundsInRoot()
+        val name = onNodeWithTag("workspace-vault-name", useUnmergedTree = true).assertTextEquals("Monica").assertHasNoClickAction().getUnclippedBoundsInRoot()
+        onNodeWithTag("workspace-activity").assertDoesNotExist()
         val security = onNodeWithTag("workspace-security").getUnclippedBoundsInRoot()
-        assertTrue(path.right <= activity.left && activity.right <= security.left)
-        onNodeWithTag("workspace-crumb-source").assertTextEquals("Monica")
-        onNodeWithTag("workspace-security").assertContentDescriptionEquals("Local check · 1 at risk")
+        val lock = onNodeWithTag("workspace-lock").getUnclippedBoundsInRoot()
+        assertTrue(name.right <= security.left && security.right <= lock.left)
+        onNodeWithTag("workspace-security").requestFocus().performKeyInput { pressKey(Key.Enter) }
+        assertTrue(app.desktopSecurityTool.isOpenFor(true, app.desktopSessionVersion))
         capture("wide-en")
         runOnIdle { app.updateLanguage(VaultLanguage.CHINESE) }
-        await(hasContentDescription("本地检查 · 1 项风险"))
+        await(hasContentDescription("安全建议 1"))
         capture("wide-zh")
     }
 
@@ -65,7 +66,7 @@ class WorkspaceStatusInteractionTest {
         }
     }
 
-    @Test fun hidingStatusDismissesActivityDialogAndWideningRestoresOnlyTheBar() = withUi { app, controls ->
+    @Test fun hidingStatusDismissesActivityDialogAndWideningRestoresOnlyTheBar() = withUi(connections = pendingConnection) { app, controls ->
         onNodeWithTag("workspace-activity").performClick()
         await(hasText("Activity & sync"))
         runOnIdle { controls.width.value = 620 }
@@ -94,30 +95,35 @@ class WorkspaceStatusInteractionTest {
         assertTrue(app.desktopWorkspace.hasUnsavedChanges)
     }
 
-    @Test fun breadcrumbCancelRetainsDraftAndDiscardReturnsToRootWithoutSaving() = withUi { app, _ ->
+    @Test fun activityNavigationProtectsDraftUntilDiscardIsConfirmed() = withUi { app, _ ->
         runOnIdle { app.selectedCategory = "Synthetic folder"; app.requestNewLocalLogin() }
         await(hasText("Title *") and hasSetTextAction())
         onNode(hasText("Title *") and hasSetTextAction()).performTextInput("Must not save this draft")
-        await(hasContentDescription("Local save · Unsaved changes"))
-        onNodeWithTag("workspace-crumb-source").performClick()
+        await(hasContentDescription("Unsaved changes"))
+        onNodeWithTag("workspace-activity").performClick()
+        onNodeWithText("Open databases & backup").performClick()
         await(hasText("Discard unsaved changes?"))
         onNode(hasText("Cancel") and hasAnyAncestor(isDialog())).performClick()
         onNode(hasText("Title *") and hasSetTextAction()).assertTextContains("Must not save this draft")
         assertEquals("Synthetic folder", app.selectedCategory)
-        onNodeWithTag("workspace-crumb-source").performClick()
+        onNodeWithTag("workspace-activity").performClick()
+        onNodeWithText("Open databases & backup").performClick()
         onNodeWithText("Discard and continue").performClick()
         waitUntil { !app.isAddDialogOpen && !app.desktopWorkspace.hasUnsavedChanges }
-        assertNull(app.selectedCategory)
+        assertEquals(VaultDestination.SETTINGS, app.currentDestination)
         assertEquals(listOf("one"), app.entries.map { it.id })
         onNodeWithText("Must not save this draft").assertDoesNotExist()
     }
 
     @Test fun savedPasswordRecomputesSecurityWithoutReopeningTheVault() = withUi { app, _ ->
         runOnIdle { app.saveEntry("one", "Synthetic login", "fixture", "Vz9!mT4#sK8@pR2", "https://example.invalid", "", "") }
-        await(hasContentDescription("Local check · no findings"))
+        waitUntil { app.entries.single().password == "Vz9!mT4#sK8@pR2" && onAllNodesWithTag("workspace-security").fetchSemanticsNodes().isEmpty() }
+        onNodeWithTag("workspace-activity").assertDoesNotExist()
+        onNodeWithTag("workspace-lock").assertIsDisplayed()
+        capture("quiet")
         assertEquals("Vz9!mT4#sK8@pR2", app.entries.single().password)
         runOnIdle { app.saveEntry("one", "Synthetic login", "fixture", "weak", "http://example.invalid", "", "") }
-        await(hasContentDescription("Local check · 1 at risk"))
+        await(hasContentDescription("Security suggestions: 1"))
     }
 
     @Test fun compactDetailKeepsItsOwnBackActionWithoutAStatusBar() = withUi(width = 620) { app, _ ->
@@ -129,21 +135,20 @@ class WorkspaceStatusInteractionTest {
         assertNoStatusOrReservedSpace()
     }
 
-    @Test fun privacyShieldDisposesPathAndActivityDialogAndLockClearsActions() = withUi { app, controls ->
-        runOnIdle { app.selectedCategory = "Private synthetic path" }
+    @Test fun privacyShieldDisposesIdentityAndActivityDialogAndLockClearsActions() = withUi(connections = pendingConnection) { app, controls ->
         onNodeWithTag("workspace-activity").performClick()
         await(hasText("Activity & sync"))
         runOnIdle { controls.shield.value = true }
         onNodeWithTag("workspace-status-host").assertDoesNotExist()
         onNodeWithText("Activity & sync").assertDoesNotExist()
-        onNodeWithText("Private synthetic path").assertDoesNotExist()
+        onNodeWithTag("workspace-vault-name", useUnmergedTree = true).assertDoesNotExist()
         runOnIdle { controls.shield.value = false }
         onNodeWithTag("workspace-status-wide").assertIsDisplayed()
         onNodeWithText("Activity & sync").assertDoesNotExist()
         onNodeWithTag("workspace-lock").performClick()
         waitUntil { !app.isUnlocked }
         onNodeWithTag("workspace-status-host").assertDoesNotExist()
-        onNodeWithContentDescription("Local check · 1 at risk").assertDoesNotExist()
+        onNodeWithContentDescription("Security suggestions: 1").assertDoesNotExist()
     }
 
     @Test fun pendingConnectionRecoveryIsVisibleWithoutOpeningOrContactingIt() =
@@ -156,7 +161,7 @@ class WorkspaceStatusInteractionTest {
                 .performScrollTo().assertIsDisplayed()
         }
 
-    @Test fun keyboardCanOpenStatusDetailsAndNavigateToDataSettings() = withUi { app, _ ->
+    @Test fun keyboardCanOpenStatusDetailsAndNavigateToDataSettings() = withUi(connections = pendingConnection) { app, _ ->
         onNodeWithTag("workspace-activity").requestFocus().performKeyInput { pressKey(Key.Enter) }
         await(hasText("Activity & sync"))
         onNodeWithText("Open databases & backup").performClick()
@@ -165,7 +170,7 @@ class WorkspaceStatusInteractionTest {
         assertNoStatusOrReservedSpace()
     }
 
-    @Test fun nativeKeePassAncestorsNavigateWithoutRewritingTheEncryptedFile() {
+    @Test fun keePassNameStaysInBarWhileFolderPickerNavigatesWithoutRewritingFile() {
         val directory = Files.createTempDirectory("monica-status-kdbx-").toFile()
         val file = File(directory, "synthetic.kdbx")
         val source = JvmLocalKeePassSource(file.absolutePath)
@@ -190,12 +195,13 @@ class WorkspaceStatusInteractionTest {
                 runOnIdle { app.providers.chooseKeePass(false, "Synthetic vault", secret) }
                 waitUntil(timeoutMillis = 20_000) { app.providers.keepassWorkspace != null && !app.providers.busy }
                 runOnIdle { app.providers.show(); app.providers.selectedGroup = child }
-                onNodeWithTag("workspace-crumb-$child").assertTextEquals("Private folder")
-                onNodeWithTag("workspace-crumb-$parent").performClick()
+                onNodeWithTag("workspace-vault-name", useUnmergedTree = true).assertTextEquals(file.name).assertHasNoClickAction()
+                onNode(hasText("Private folder") and hasClickAction()).performClick()
+                onNodeWithText("Projects").performClick()
                 assertEquals(parent, app.providers.selectedGroup)
-                onNodeWithTag("workspace-crumb-$child").assertDoesNotExist()
                 capture("native-keepass")
-                onNodeWithTag("workspace-crumb-source").performClick()
+                onNode(hasText("Projects") and hasClickAction()).performClick()
+                onNodeWithText("All items").performClick()
                 assertNull(app.providers.selectedGroup)
                 assertContentEquals(original, file.readBytes())
             }
@@ -212,23 +218,38 @@ class WorkspaceStatusInteractionTest {
     @Test fun backupRetryConflictAndRetentionNeverLookSuccessfullySynced() {
         for (status in listOf(BackupStatus.FAILED, BackupStatus.RETRY, BackupStatus.AUTHENTICATION))
             assertEquals(WorkspacePhase.FAILED, workspaceBackupPhase(false, false, true, status))
-        for (status in listOf(BackupStatus.REVIEW, BackupStatus.CONFLICT, BackupStatus.RETENTION))
+        for (status in listOf(BackupStatus.REVIEW, BackupStatus.RETENTION))
             assertEquals(WorkspacePhase.PENDING, workspaceBackupPhase(false, false, false, status))
+        assertEquals(WorkspacePhase.CONFLICT, workspaceBackupPhase(false, false, true, BackupStatus.CONFLICT))
         assertEquals(WorkspacePhase.RUNNING, workspaceBackupPhase(true, false, true, BackupStatus.COMPLETE))
         assertEquals(WorkspacePhase.PENDING, workspaceBackupPhase(false, false, true, BackupStatus.COMPLETE))
         assertEquals(WorkspacePhase.COMPLETE, workspaceBackupPhase(false, false, false, BackupStatus.COMPLETE))
         assertEquals(WorkspacePhase.IDLE, workspaceBackupPhase(false, false, false, BackupStatus.IDLE))
     }
 
-    @Test fun failuresAndPendingWorkOutrankOldSuccessAndPathsTerminateOnInvalidTrees() {
-        fun activity(phase: WorkspacePhase) = WorkspaceActivity(phase.name, Res.string.workspace_sources, phase)
-        assertEquals(WorkspacePhase.FAILED, listOf(WorkspacePhase.COMPLETE, WorkspacePhase.RUNNING, WorkspacePhase.PENDING, WorkspacePhase.FAILED).map(::activity).primaryActivity().phase)
-        assertEquals(WorkspacePhase.PENDING, listOf(WorkspacePhase.COMPLETE, WorkspacePhase.PENDING).map(::activity).primaryActivity().phase)
-        assertEquals(listOf("root", "parent", "child"), workspaceAncestorIds("child", mapOf("root" to null, "parent" to "root", "child" to "parent")))
-        assertEquals(listOf("child"), workspaceAncestorIds("child", mapOf("child" to "missing")))
-        assertEquals(2, workspaceAncestorIds("a", mapOf("a" to "b", "b" to "a")).distinct().size)
-        assertTrue(workspaceAncestorIds("missing", emptyMap()).isEmpty())
+    @Test fun highestPriorityActivityWinsAndOldSuccessStaysQuiet() {
+        fun primary(vararg phases: WorkspacePhase) = phases.map { WorkspaceActivity(it.name, Res.string.workspace_sources, it) }.primaryActivity()?.phase
+        assertNull(primary(WorkspacePhase.IDLE, WorkspacePhase.COMPLETE))
+        assertEquals(WorkspacePhase.SAVING, primary(WorkspacePhase.DIRTY, WorkspacePhase.SAVING))
+        assertEquals(WorkspacePhase.SYNCING, primary(WorkspacePhase.QUEUED, WorkspacePhase.SYNCING))
+        assertEquals(WorkspacePhase.PENDING, primary(WorkspacePhase.COMPLETE, WorkspacePhase.RUNNING, WorkspacePhase.PENDING))
+        assertEquals(WorkspacePhase.FAILED, primary(WorkspacePhase.PENDING, WorkspacePhase.FAILED))
+        assertEquals(WorkspacePhase.CONFLICT, primary(WorkspacePhase.SYNCING, WorkspacePhase.CONFLICT))
     }
+
+    @Test fun vaultNameFollowsPasswordAndAggregateSourceSelections() = withUi(
+        connections = ProviderConnections(localKeePass = listOf(SavedKeePassConnection("fixture", "Team vault", "synthetic.kdbx"))),
+    ) { app, _ ->
+        onNodeWithTag("workspace-vault-name", useUnmergedTree = true).assertTextEquals("All databases")
+        runOnIdle { app.selectPasswordDatabase("keepass:fixture", PasswordSourceFilter.KEEPASS) }
+        onNodeWithTag("workspace-vault-name", useUnmergedTree = true).assertTextEquals("Team vault")
+        runOnIdle { app.selectDestination(VaultDestination.VAULT_V2); app.unifiedVaultSource = "local" }
+        onNodeWithTag("workspace-vault-name", useUnmergedTree = true).assertTextEquals("Monica")
+        runOnIdle { app.unifiedVaultSource = "keepass:fixture" }
+        onNodeWithTag("workspace-vault-name", useUnmergedTree = true).assertTextEquals("Team vault")
+    }
+
+    private val pendingConnection = ProviderConnections(pendingWrites = setOf("dav:fixture"))
 
     private class Controls(width: Int) {
         val width = mutableStateOf(width)
@@ -262,7 +283,7 @@ class WorkspaceStatusInteractionTest {
                 waitUntil(timeoutMillis = 15_000) { app?.isInitialized == true }
                 runOnIdle { app!!.unlock(MASTER) }
                 waitUntil(timeoutMillis = 20_000) { app?.isUnlocked == true }
-                if (width >= 900 && width / fontScale >= 800) await(hasContentDescription("Local check · 1 at risk"))
+                if (width >= 900 && width / fontScale >= 800) await(hasContentDescription("Security suggestions: 1"))
                 block(app!!, controls)
             }
         } finally { service.close(); java.util.Locale.setDefault(locale) }
@@ -274,7 +295,7 @@ class WorkspaceStatusInteractionTest {
     private fun ComposeUiTest.assertNoStatusOrReservedSpace() {
         onNodeWithTag("workspace-status-wide").assertDoesNotExist()
         onNodeWithTag("workspace-status-compact").assertDoesNotExist()
-        onNodeWithTag("workspace-path").assertDoesNotExist()
+        onNodeWithTag("workspace-vault-name", useUnmergedTree = true).assertDoesNotExist()
         val host = onNodeWithTag("workspace-status-host").getUnclippedBoundsInRoot()
         val content = onNodeWithTag("workspace-status-content").getUnclippedBoundsInRoot()
         assertEquals(host.bottom, content.bottom)

@@ -8,6 +8,7 @@
     <string name="workspace_queued">等待同步</string>
     <string name="workspace_saved">已完成</string>
     <string name="workspace_pending">需要确认</string>
+    <string name="workspace_conflict">有冲突待处理</string>
     <string name="workspace_error">操作失败</string>
     <string name="workspace_unsaved">有未保存修改</string>
     <string name="workspace_local_save">本地保存</string>
@@ -21,7 +22,7 @@
     <string name="workspace_audit_checking">本地检查中…</string>
     <string name="workspace_audit_empty">暂无本地密码</string>
     <string name="workspace_audit_clear">本地检查 · 未发现问题</string>
-    <string name="workspace_audit_count">本地检查 · %1$d 项风险</string>
+    <string name="workspace_audit_count">安全建议 %1$d</string>
     <string name="workspace_audit_scope">检查 Monica 本地密码的弱密码、重复、使用时间和 HTTP 网站。外部密码库不在检查范围内，本地记录变化后自动更新。</string>
     <string name="workspace_path">当前位置</string>
     <string name="workspace_locked">密码库已锁定</string>
