@@ -3,7 +3,6 @@ package com.monicapass.kmp.ui.secondary
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
@@ -12,15 +11,16 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.window.Popup
-import androidx.compose.ui.window.PopupProperties
+import com.monicapass.kmp.ui.components.FilterMenuPanel
+import com.monicapass.kmp.ui.components.DesktopFilterTools
+import com.monicapass.kmp.ui.components.filterSectionLabel
+import com.monicapass.kmp.ui.desktop.isDesktopUi
 import com.monicapass.kmp.presentation.*
 import com.monicapass.kmp.ui.components.ExpressiveFilterChip
 import com.monicapass.kmp.ui.components.FilterSectionHeader
 import com.monicapass.kmp.ui.icons.MonicaIcons
 import com.monicapass.kmp.ui.password.CategoryEdit
 import com.monicapass.kmp.ui.password.CategoryEditDialog
-import com.monicapass.kmp.ui.password.FilterMenuPosition
 import monica_kmp.composeapp.generated.resources.*
 import org.jetbrains.compose.resources.stringResource
 
@@ -74,24 +74,19 @@ internal fun VaultFilterMenu(state: VaultAppState, expanded: Boolean, width: Dp,
     val prefs = state.vaultV2Preferences
     val categories = state.categoryRecords.filter { it.bitwardenVaultId == null && it.bitwardenFolderId == null && it.mdbxDatabaseId == null }
         .sortedBy { it.sortOrder }
-    if (expanded) Popup(popupPositionProvider = FilterMenuPosition, onDismissRequest = onDismiss,
-        properties = PopupProperties(focusable = true)) {
-        Surface(shape = RoundedCornerShape(28.dp), color = MaterialTheme.colorScheme.surfaceContainerHigh, shadowElevation = 8.dp) {
-            Column(Modifier.width(width).heightIn(max = 660.dp).testTag("vault-filter-menu")) {
+    val sections = listOf("databases", "folders", "quick")
+    if (expanded) FilterMenuPanel(width, "vault-filter-menu", sections, edit, "vault-filter-section-", "vault-filter-done", onDismiss) { tab ->
                 Column(Modifier.weight(1f, fill = false).verticalScroll(rememberScrollState()).padding(horizontal = 16.dp)) {
-                    listOf("databases", "folders", "quick").forEach { section ->
-                        FilterSectionHeader(
-                            title = stringResource(when (section) {
-                                "databases" -> Res.string.category_selection_menu_databases
-                                "folders" -> Res.string.category_selection_menu_folders
-                                else -> Res.string.category_selection_menu_quick_filters
-                            }),
+                    sections.forEach { section ->
+                        if (tab != null && section != tab) return@forEach
+                        if (tab == null) FilterSectionHeader(
+                            title = stringResource(filterSectionLabel(section)),
                             collapsed = section in collapsed,
                             modifier = Modifier.fillMaxWidth().testTag("vault-filter-section-$section"),
                         ) {
                             collapsed = if (section in collapsed) collapsed - section else collapsed + section
                         }
-                        if (section !in collapsed || edit) when (section) {
+                        if (tab != null || section !in collapsed || edit) when (section) {
                             "databases" -> FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                                 VaultFilterChip(state, state.unifiedVaultSource == null, stringResource(Res.string.filter_all),
                                     MonicaIcons.Action.folder, "vault-source-all") { state.unifiedVaultSource = null }
@@ -140,7 +135,9 @@ internal fun VaultFilterMenu(state: VaultAppState, expanded: Boolean, width: Dp,
                         }
                     }
                 }
-                Column(Modifier.padding(horizontal = 16.dp)) {
+                if (isDesktopUi) DesktopFilterTools(edit, "vault-new-category", "vault-edit-categories", "vault-clear-filters",
+                    { categoryEdit = CategoryEdit(null, state.categoryRecords) }, { edit = !edit }, { clearVaultFilters(state) })
+                else Column(Modifier.padding(horizontal = 16.dp)) {
                     HorizontalDivider(Modifier.padding(vertical = 8.dp))
                     Row(Modifier.height(IntrinsicSize.Min), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         FilledTonalButton({ categoryEdit = CategoryEdit(null, state.categoryRecords) }, Modifier.weight(1f).fillMaxHeight().testTag("vault-new-category"), contentPadding = PaddingValues(horizontal = 10.dp, vertical = 8.dp)) {
@@ -155,8 +152,6 @@ internal fun VaultFilterMenu(state: VaultAppState, expanded: Boolean, width: Dp,
                         TextButton(onDismiss, Modifier.testTag("vault-filter-done")) { Text(stringResource(Res.string.close)) }
                     }
                 }
-            }
-        }
     }
     if (expanded) categoryEdit?.let { CategoryEditDialog(state, it) { categoryEdit = null } }
     LaunchedEffect(expanded) { if (!expanded) { edit = false; categoryEdit = null } }

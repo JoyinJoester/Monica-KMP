@@ -11,10 +11,11 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.*
-import androidx.compose.ui.window.Popup
-import androidx.compose.ui.window.PopupProperties
 import androidx.compose.ui.window.PopupPositionProvider
-import androidx.compose.foundation.shape.RoundedCornerShape
+import com.monicapass.kmp.ui.components.FilterMenuPanel
+import com.monicapass.kmp.ui.components.DesktopFilterTools
+import com.monicapass.kmp.ui.components.filterSectionLabel
+import com.monicapass.kmp.ui.desktop.isDesktopUi
 import com.monicapass.kmp.domain.*
 import com.monicapass.kmp.presentation.*
 import com.monicapass.kmp.ui.components.ExpressiveFilterChip
@@ -57,20 +58,13 @@ internal fun PasswordFilterMenu(state: VaultAppState, index: NativePasswordIndex
         .filter { it in PasswordFilterOptions.QUICK_FILTERS }.distinct()
     val local = state.categoryRecords.filter { it.bitwardenVaultId == null && it.mdbxDatabaseId == null && it.bitwardenFolderId == null }
         .sortedWith(compareBy<VaultCategory> { it.sortOrder }.thenBy { it.name })
-    if (expanded) Popup(popupPositionProvider = FilterMenuPosition, onDismissRequest = onDismiss,
-        properties = PopupProperties(focusable = true)) {
-        Surface(shape = RoundedCornerShape(28.dp), color = MaterialTheme.colorScheme.surfaceContainerHigh,
-            shadowElevation = 8.dp) {
-        Column(Modifier.width(width).heightIn(max = 660.dp).testTag("password_filter_menu")) {
+    if (expanded) FilterMenuPanel(width, "password_filter_menu", order, edit, "filter_section_", "filter_close", onDismiss) { tab ->
         Column(Modifier.weight(1f, fill = false).verticalScroll(rememberScrollState()).padding(horizontal = 16.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
             order.forEachIndexed { moduleIndex, module ->
-                val title = stringResource(when (module) {
-                    "databases" -> Res.string.category_selection_menu_databases
-                    "folders" -> Res.string.category_selection_menu_folders
-                    else -> Res.string.category_selection_menu_quick_filters
-                })
+                if (tab != null && tab != module) return@forEachIndexed
+                val title = stringResource(filterSectionLabel(module))
                 val collapsed = module in preferences.passwordFilterCollapsedModules
-                Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                if (tab == null) Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                     FilterSectionHeader(title, collapsed, Modifier.weight(1f).testTag("filter_section_$module")) {
                         state.updateUiCustomizationPreferences(preferences.copy(passwordFilterCollapsedModules =
                             if (collapsed) preferences.passwordFilterCollapsedModules - module else preferences.passwordFilterCollapsedModules + module))
@@ -79,7 +73,7 @@ internal fun PasswordFilterMenu(state: VaultAppState, index: NativePasswordIndex
                         state.updateUiCustomizationPreferences(preferences.copy(passwordFilterModuleOrder = order.moved(moduleIndex, delta)))
                     }
                 }
-                if (!collapsed || edit) when (module) {
+                if (tab != null || !collapsed || edit) when (module) {
                     "databases" -> {
                         FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                             ExpressiveFilterChip(animated = !state.reduceAnimations, selected = state.selectedPasswordSourceKey == null && state.selectedPasswordSource == PasswordSourceFilter.ALL,
@@ -156,10 +150,7 @@ internal fun PasswordFilterMenu(state: VaultAppState, index: NativePasswordIndex
                 }
             }
         }
-        Column(Modifier.padding(horizontal = 16.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-            HorizontalDivider(Modifier.padding(vertical = 8.dp))
-            Row(Modifier.height(IntrinsicSize.Min), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                FilledTonalButton(onClick = {
+        val newFolder: () -> Unit = {
                     val target = state.passwordFolderFilter?.sourceKey ?: state.selectedPasswordSourceKey
                     val source = state.providers.sourceTiles().firstOrNull { it.key == target }
                     val native = index.sources.firstOrNull { it.sourceKey == target }
@@ -167,7 +158,13 @@ internal fun PasswordFilterMenu(state: VaultAppState, index: NativePasswordIndex
                         state.passwordFolderFilter?.takeIf { it.sourceKey == native.sourceKey }?.id)
                     else if (source != null) { onDismiss(); state.providers.openSourceTile(source) }
                     else categoryDialog = CategoryEdit(null, state.categoryRecords)
-                }, modifier = Modifier.weight(1f).fillMaxHeight().testTag("filter_new_category"), contentPadding = PaddingValues(horizontal = 10.dp, vertical = 8.dp)) {
+        }
+        if (isDesktopUi) DesktopFilterTools(edit, "filter_new_category", "filter_edit", "filter_clear",
+            newFolder, { edit = !edit }, state::clearFilters)
+        else Column(Modifier.padding(horizontal = 16.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+            HorizontalDivider(Modifier.padding(vertical = 8.dp))
+            Row(Modifier.height(IntrinsicSize.Min), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                FilledTonalButton(onClick = newFolder, modifier = Modifier.weight(1f).fillMaxHeight().testTag("filter_new_category"), contentPadding = PaddingValues(horizontal = 10.dp, vertical = 8.dp)) {
                     Text(stringResource(Res.string.providers_new_folder))
                 }
                 FilledTonalButton(onClick = { edit = !edit }, modifier = Modifier.weight(1f).fillMaxHeight().testTag("filter_edit"), contentPadding = PaddingValues(horizontal = 10.dp, vertical = 8.dp)) {
@@ -180,8 +177,6 @@ internal fun PasswordFilterMenu(state: VaultAppState, index: NativePasswordIndex
             }
         }
     }
-        }
-        }
     if (expanded) nativeDialog?.let { NativeFilterFolderEditor(state, it) { nativeDialog = null } }
     if (expanded) categoryDialog?.let { CategoryEditDialog(state, it) { categoryDialog = null } }
     LaunchedEffect(expanded) { if (!expanded) { categoryDialog = null; nativeDialog = null; edit = false } }

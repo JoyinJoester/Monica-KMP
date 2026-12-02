@@ -24,6 +24,7 @@ import com.monicapass.kmp.presentation.*
 import com.monicapass.kmp.domain.*
 import com.monicapass.kmp.providers.*
 import com.monicapass.kmp.ui.components.ExpressiveTopBar
+import com.monicapass.kmp.ui.components.FilterMenuButton
 import com.monicapass.kmp.ui.icons.MonicaIcons
 import com.monicapass.kmp.ui.password.NativeSourceTiles
 import kotlinx.coroutines.CancellationException
@@ -113,13 +114,9 @@ internal fun VaultV2Screen(state: VaultAppState, modifier: Modifier = Modifier,
             onSearchExpandedChange = { searchExpanded = it }, searchHint = stringResource(Res.string.kmp_ui_search_vault),
             actions = {
                 Box {
-                    IconButton({ filterExpanded = true }, Modifier.testTag("vault-filter-open")) {
-                        BadgedBox(badge = {
-                            val count = listOf(preferences.favoritesOnly, preferences.uncategorizedOnly,
-                                preferences.categoryId != null, preferences.filter != "ALL", state.unifiedVaultSource != null).count { it }
-                            if (count > 0) Badge { Text(count.toString()) }
-                        }) { Icon(MonicaIcons.Action.folder, stringResource(Res.string.category)) }
-                    }
+                    val count = listOf(preferences.favoritesOnly, preferences.uncategorizedOnly,
+                        preferences.categoryId != null, preferences.filter != "ALL", state.unifiedVaultSource != null).count { it }
+                    FilterMenuButton(count, "vault-filter-open") { filterExpanded = true }
                     VaultFilterMenu(state, filterExpanded, menuWidth) { filterExpanded = false }
                 }
                 IconButton({ searchExpanded = true }, Modifier.testTag("vault-search-open")) { Icon(MonicaIcons.Action.search, stringResource(Res.string.search)) }

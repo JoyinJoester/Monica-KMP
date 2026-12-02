@@ -96,6 +96,7 @@ class PasswordFilterNativeInteractionTest {
                 setContent { MonicaResourceProvider(VaultLanguage.ENGLISH) { MonicaTheme(VaultThemeMode.LIGHT) {
                     PasswordFilterMenu(app, rememberNativePasswordIndex(app), true, 420.dp) {}
                 } } }
+                onNodeWithTag("filter_section_folders").performClick()
                 waitUntil(timeoutMillis = 20_000) { onAllNodesWithTag("filter_native_folder_${p.keepassWorkspace!!.rootGroupId}").fetchSemanticsNodes().isNotEmpty() }
                 onNodeWithTag("filter_new_category").assertIsDisplayed().performClick()
                 onNodeWithTag("filter_native_name").performTextInput("Created")

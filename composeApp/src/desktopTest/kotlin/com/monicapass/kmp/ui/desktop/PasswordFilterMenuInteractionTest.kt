@@ -22,43 +22,23 @@ import java.io.File
 
 @OptIn(ExperimentalTestApi::class)
 class PasswordFilterMenuInteractionTest {
-    @Test fun folderHeaderKeepsHoverAndKeyboardFeedbackOnTheChevron() = withUi(width = 390) { app, _, _ ->
-        runOnIdle {
-            app.updateLanguage(VaultLanguage.CHINESE)
-            app.updateThemeMode(VaultThemeMode.DARK)
-        }
+    @Test fun keyboardSwitchesSectionsWithoutChangingFiltersAndEscapeClosesPanel() = withUi(width = 390) { app, _, _ ->
+        runOnIdle { app.updateLanguage(VaultLanguage.CHINESE); app.updateThemeMode(VaultThemeMode.DARK) }
         openMenu()
-        val header = onNodeWithTag("filter_section_folders")
-        val source = onNodeWithTag("filter_source_local")
-        source.performSemanticsAction(SemanticsActions.RequestFocus)
-        source.performMouseInput { moveTo(center) }
-        fun headerPixels(): IntArray {
-            val image = header.captureToImage()
-            return IntArray(image.width * image.height).also { image.readPixels(it) }
-        }
-        val idle = headerPixels()
-        val width = header.captureToImage().width
-        fun assertLocalFeedback(pixels: IntArray) {
-            val changed = pixels.indices.filter { pixels[it] != idle[it] }
-            assertTrue(changed.isNotEmpty(), "Expected visible feedback")
-            assertTrue(changed.all { it % width > width * 3 / 4 }, "Section highlight spread across the row")
-        }
-        header.performMouseInput { moveTo(center) }
-        waitForIdle()
-        val hovered = headerPixels()
-        assertLocalFeedback(hovered)
-        capture("folder-hover", "password_filter_menu")
-        source.performMouseInput { moveTo(center) }
-        source.performKeyInput { pressKey(Key.Tab) }
-        header.assertIsFocused()
-        val focused = headerPixels()
-        assertLocalFeedback(focused)
-        assertFalse(hovered.contentEquals(focused))
-        capture("folder-focus", "password_filter_menu")
-        header.performKeyInput { pressKey(Key.Enter) }
-        onNodeWithTag("filter_category_work").assertDoesNotExist()
-        header.performMouseInput { click(centerLeft + androidx.compose.ui.geometry.Offset(5f, 0f)) }
+        val quick = onNodeWithTag("filter_section_quick")
+        quick.assertIsSelected()
+        onNodeWithTag("filter_quick_TWO_FA").performClick()
+        capture("desktop-quick-dark", "password_filter_menu")
+        quick.performSemanticsAction(SemanticsActions.RequestFocus)
+        quick.performKeyInput { pressKey(Key.DirectionLeft) }
+        val folders = onNodeWithTag("filter_section_folders")
+        folders.assertIsFocused().assertIsSelected()
         onNodeWithTag("filter_category_work").assertIsDisplayed()
+        onNodeWithTag("filter_quick_TWO_FA").assertDoesNotExist()
+        capture("desktop-folders-dark", "password_filter_menu")
+        folders.performKeyInput { pressKey(Key.Escape) }
+        onNodeWithTag("password_filter_menu").assertDoesNotExist()
+        assertEquals(setOf("TWO_FA"), app.passwordFilterOptions.quick)
     }
 
     @Test fun ordinaryWheelScrollsQuickAndCategoryStripsWithoutChangingFilters() = withUi(width = 390, extraCategories = 12) { app, _, _ ->
@@ -91,7 +71,9 @@ class PasswordFilterMenuInteractionTest {
         assertEquals(listOf("alpha"), app.visibleEntries.map { it.id })
         onNodeWithTag("password_filter_menu").assertExists()
         capture("combined", "password_filter_menu")
+        onNodeWithTag("filter_section_databases").performClick()
         onNodeWithTag("filter_source_local").performScrollTo().performClick()
+        onNodeWithTag("filter_section_quick").performClick()
         onNodeWithTag("filter_quick_UNCATEGORIZED").performScrollTo().performClick()
         assertEquals("local", app.selectedPasswordSourceKey)
         assertTrue(app.visibleEntries.isEmpty())
@@ -131,7 +113,7 @@ class PasswordFilterMenuInteractionTest {
         runOnIdle { width.value = 1180 }
         openMenu()
         onNodeWithTag("filter_quick_NOTES").performScrollTo().assertIsSelected()
-        onNodeWithTag("filter_section_databases").performScrollTo()
+        onNodeWithTag("filter_section_databases").assertIsDisplayed()
         capture("wide-zh", "password_filter_menu")
         runOnIdle { app.lock() }
         onNodeWithTag("password_filter_menu").assertDoesNotExist()
@@ -146,8 +128,8 @@ class PasswordFilterMenuInteractionTest {
         assertEquals(listOf("databases", "quick", "folders"), app.uiCustomizationPreferences.passwordFilterModuleOrder)
         onNodeWithTag("quick_NOTES_up").performScrollTo().performClick()
         assertEquals(listOf("FAVORITE", "NOTES", "TWO_FA"), app.uiCustomizationPreferences.passwordFilterQuickOrder.take(3))
-        onNodeWithTag("filter_edit").assertIsDisplayed().performClick()
         onNodeWithTag("filter_section_folders").performScrollTo().performClick()
+        onNodeWithTag("filter_edit").assertIsDisplayed().performClick()
         waitUntil(timeoutMillis = 10_000) {
             runBlocking {
                 val cold = SecureVaultService(storage, JvmVaultCrypto(10_000))
@@ -165,8 +147,10 @@ class PasswordFilterMenuInteractionTest {
     @Test fun typesAreMultiSelectAndFolderSelectionPreservesQuickConditions() = withUi { app, _, _ ->
         openMenu()
         onNodeWithTag("filter_quick_FAVORITE").performScrollTo().performClick()
+        onNodeWithTag("filter_section_folders").performClick()
         onNodeWithTag("filter_category_work").performScrollTo().performClick()
         assertEquals(listOf("alpha"), app.visibleEntries.map { it.id })
+        onNodeWithTag("filter_section_quick").performClick()
         onNodeWithTag("filter_type_WIFI").performScrollTo().performClick()
         assertTrue(app.visibleEntries.isEmpty())
         onNodeWithTag("filter_type_PASSWORD").performScrollTo().performClick()
@@ -183,10 +167,12 @@ class PasswordFilterMenuInteractionTest {
         capture("shortcut-rows", "password_list_pane")
         openMenu()
         onNodeWithTag("filter_quick_FAVORITE").performScrollTo().assertIsSelected()
+        onNodeWithTag("filter_section_folders").performClick()
         onNodeWithTag("filter_category_work").performScrollTo().assertIsSelected()
         onNodeWithTag("filter_clear").performClick()
         onNodeWithTag("shortcut_quick_FAVORITE").assertIsNotSelected()
         onNodeWithTag("shortcut_category_work").assertIsNotSelected()
+        onNodeWithTag("filter_section_quick").performClick()
         onNodeWithTag("filter_quick_NOTES").performScrollTo().performClick()
         runOnIdle { app.updateUiCustomizationPreferences(app.uiCustomizationPreferences.copy(
             passwordListQuickFiltersEnabled = false, passwordListCategoryQuickFiltersEnabled = false)) }

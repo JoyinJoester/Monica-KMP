@@ -140,7 +140,9 @@ class UnifiedVaultInteractionTest {
         listOf("databases", "folders", "quick").forEach { onNodeWithTag("vault-filter-section-$it").assertExists() }
         capture("menu-compact", "vault-filter-menu")
         onNodeWithTag("vault-menu-quick-FAVORITE").performScrollTo().performClick().assertIsSelected()
+        onNodeWithTag("vault-filter-section-databases").performClick()
         onNodeWithTag("vault-source-local").performScrollTo().performClick()
+        onNodeWithTag("vault-filter-section-folders").performClick()
         onNodeWithTag("vault-category-work").performScrollTo().performClick()
         onNodeWithTag("vault-filter-done").performClick()
         onNodeWithTag("vault-quick-FAVORITE").assertIsSelected()

@@ -61,6 +61,7 @@ import com.monicapass.kmp.presentation.PasswordSourceFilter
 import com.monicapass.kmp.presentation.VaultAppState
 import com.monicapass.kmp.presentation.VaultDestination
 import com.monicapass.kmp.ui.components.ExpressiveTopBar
+import com.monicapass.kmp.ui.components.FilterMenuButton
 import com.monicapass.kmp.ui.components.ExpressiveFilterChip
 import com.monicapass.kmp.ui.icons.MonicaIcons
 import monica_kmp.composeapp.generated.resources.*
@@ -141,12 +142,10 @@ fun PasswordListPane(
             onSearchExpandedChange = { searchExpanded = it },
         ) {
             Box {
-                IconButton(onClick = { categoryMenuExpanded = true }, modifier = Modifier.testTag("password_filter_open")) {
-                    androidx.compose.material3.BadgedBox(badge = {
-                        val count = state.passwordFilterOptions.quick.size + state.passwordCredentialTypes.size
-                        if (count > 0) androidx.compose.material3.Badge { Text(count.toString()) }
-                    }) { Icon(MonicaIcons.Action.folder, contentDescription = stringResource(Res.string.category)) }
-                }
+                val count = state.passwordFilterOptions.quick.size + state.passwordCredentialTypes.size +
+                    listOf(state.selectedPasswordSourceKey != null || state.selectedPasswordSource != PasswordSourceFilter.ALL,
+                        state.passwordFolderFilter != null || state.selectedCategory != null).count { isDesktopUi && it }
+                FilterMenuButton(count, "password_filter_open") { categoryMenuExpanded = true }
                 PasswordFilterMenu(state, nativeIndex, categoryMenuExpanded, menuWidth) { categoryMenuExpanded = false }
             }
             IconButton(onClick = { searchExpanded = true }) {

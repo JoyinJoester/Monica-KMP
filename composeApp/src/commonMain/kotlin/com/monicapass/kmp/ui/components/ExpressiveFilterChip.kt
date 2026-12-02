@@ -24,6 +24,11 @@ internal fun ExpressiveFilterChip(
     animated: Boolean = true,
     leadingIcon: (@Composable () -> Unit)? = null,
 ) {
+    val desktopCell = LocalFilterCellWidth.current
+    if (desktopCell != androidx.compose.ui.unit.Dp.Unspecified) {
+        DesktopFilterOption(desktopCell, selected, enabled, modifier, onClick, label)
+        return
+    }
     val interaction = remember { MutableInteractionSource() }
     val pressed by interaction.collectIsPressedAsState()
     val radius by animateDpAsState(if (selected || pressed) 12.dp else 20.dp,
