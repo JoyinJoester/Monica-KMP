@@ -1,6 +1,11 @@
 package com.monicapass.kmp.ui.generator
 
+import com.monicapass.kmp.ui.AdaptiveModalPanel
+
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import com.monicapass.kmp.ui.desktop.isDesktopUi
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material3.*
@@ -27,8 +32,8 @@ internal fun GeneratorHistorySheet(state: VaultAppState, onDismiss: () -> Unit, 
     val clipboard = LocalSensitiveClipboard.current
     val sheet = rememberModalBottomSheetState(skipPartiallyExpanded = true)
     val records = state.generatorHistory.filter { it.mode !in state.generatorPreferences.historyHiddenModes }
-    fun close(after: () -> Unit = {}) { scope.launch { sheet.hide(); onDismiss(); after() } }
-    ModalBottomSheet(onDismissRequest = { close() }, sheetState = sheet) {
+    fun close(after: () -> Unit = {}) { scope.launch { if (!isDesktopUi) sheet.hide(); onDismiss(); after() } }
+    AdaptiveModalPanel(onDismissRequest = { close() }, sheetState = sheet) {
         Column(Modifier.fillMaxWidth().padding(16.dp)) {
             Row(Modifier.fillMaxWidth().padding(bottom = 16.dp), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
                 Text(stringResource(Res.string.history), style = MaterialTheme.typography.titleLarge)
@@ -80,8 +85,8 @@ internal fun GeneratorHistorySheet(state: VaultAppState, onDismiss: () -> Unit, 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 internal fun GeneratorHistoryFilter(state: VaultAppState, onDismiss: () -> Unit) {
-    ModalBottomSheet(onDismissRequest = onDismiss, sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)) {
-        Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+    AdaptiveModalPanel(onDismissRequest = onDismiss, sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)) {
+        Column(Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Text(stringResource(Res.string.select_history_types), style = MaterialTheme.typography.titleLarge)
             Text(stringResource(Res.string.history_filter_description), style = MaterialTheme.typography.bodyMedium)
             GeneratorMode.entries.filter { it != GeneratorMode.SSH_KEY && it != GeneratorMode.GPG_KEY }.forEach { mode ->

@@ -1,5 +1,7 @@
 package com.monicapass.kmp.ui.settings
 
+import com.monicapass.kmp.ui.AdaptiveModalPanel
+
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
@@ -93,7 +95,7 @@ internal fun CommonAccountTemplatesScreen(state: VaultAppState, onBack: () -> Un
     if (showEditor) {
         var type by remember(editing?.id) { mutableStateOf(editing?.type ?: "ACCOUNT") }
         var content by remember(editing?.id) { mutableStateOf(editing?.content.orEmpty()) }
-        ModalBottomSheet(onDismissRequest = { showEditor = false },containerColor = MaterialTheme.colorScheme.surfaceContainerLow,shape = RoundedCornerShape(topStart = 28.dp,topEnd = 28.dp)) {
+        AdaptiveModalPanel(onDismissRequest = { showEditor = false },containerColor = MaterialTheme.colorScheme.surfaceContainerLow,shape = RoundedCornerShape(topStart = 28.dp,topEnd = 28.dp)) {
             Column(Modifier.fillMaxWidth().navigationBarsPadding().imePadding().verticalScroll(rememberScrollState()).padding(horizontal = 20.dp,vertical = 8.dp),verticalArrangement = Arrangement.spacedBy(14.dp)) {
                 Text(stringResource(if (editing == null) Res.string.common_account_template_add else Res.string.common_account_template_edit),style = MaterialTheme.typography.headlineSmall)
                 Text(stringResource(Res.string.common_account_templates_create_hint),style = MaterialTheme.typography.bodySmall)

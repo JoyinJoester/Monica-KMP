@@ -1,5 +1,7 @@
 package com.monicapass.kmp.ui.settings
 
+import com.monicapass.kmp.ui.AdaptiveModalPanel
+
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
@@ -29,7 +31,7 @@ internal fun SettingsInterfaceScaleSheet(state: VaultAppState, onDismiss: () -> 
         Density(appDensity.density * 100f / state.interfaceScalePercent, appDensity.fontScale)
     }
     CompositionLocalProvider(LocalDensity provides systemDensity) {
-        ModalBottomSheet(onDismissRequest = onDismiss, sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
+        AdaptiveModalPanel(onDismissRequest = onDismiss, sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
             containerColor = MaterialTheme.colorScheme.surface) {
             var draft by remember(state.interfaceScalePercent) { mutableIntStateOf(state.interfaceScalePercent) }
             val effectiveDpi = (systemDensity.density * 160f * draft / 100f).roundToInt()

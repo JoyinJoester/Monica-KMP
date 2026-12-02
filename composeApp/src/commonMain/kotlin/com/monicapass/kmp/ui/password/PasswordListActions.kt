@@ -1,5 +1,7 @@
 package com.monicapass.kmp.ui.password
 
+import com.monicapass.kmp.ui.AdaptiveModalPanel
+
 import com.monicapass.kmp.ui.components.rowMarker
 import androidx.compose.ui.semantics.Role
 import androidx.compose.runtime.remember
@@ -109,7 +111,7 @@ internal fun PasswordSelectionBar(
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 internal fun PasswordDisplayOptionsSheet(preferences: UiCustomizationPreferences, onChange: (UiCustomizationPreferences) -> Unit, onDismiss: () -> Unit) {
-    ModalBottomSheet(onDismissRequest = onDismiss, sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
+    AdaptiveModalPanel(onDismissRequest = onDismiss, sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
         containerColor = MaterialTheme.colorScheme.surface) {
         Column(Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(horizontal = 24.dp).padding(bottom = 24.dp).navigationBarsPadding()) {
             Text(stringResource(Res.string.display_options_menu_title), style = MaterialTheme.typography.titleLarge, modifier = Modifier.padding(vertical = 16.dp))
@@ -161,7 +163,7 @@ internal fun PasswordCollectionSheet(
         PasswordListCollection.TRASH -> state.entries.filter(VaultEntry::isDeleted).sortedByDescending { it.deletedAtEpochMillis }
         PasswordListCollection.TIMELINE -> state.entries.filterNot(VaultEntry::isDeleted).filter { it.passwordHistory.isNotEmpty() }.sortedByDescending { it.updatedAtEpochMillis }
     }
-    ModalBottomSheet(onDismissRequest = onDismiss, sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)) {
+    AdaptiveModalPanel(onDismissRequest = onDismiss, sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)) {
         Text(stringResource(when (collection) {
             PasswordListCollection.ARCHIVE -> Res.string.archive_page_title
             PasswordListCollection.TRASH -> Res.string.trash_bin

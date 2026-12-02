@@ -213,7 +213,8 @@ fun App(
                 com.monicapass.kmp.ui.desktop.DesktopCommandHost(enabled = state.isUnlocked && appResumed && !privacyShieldVisible) {
                 com.monicapass.kmp.ui.desktop.RegisterDesktopCommand(com.monicapass.kmp.ui.desktop.DesktopCommand.LOCK, state.isUnlocked) { state.lock() }
                 com.monicapass.kmp.ui.desktop.DesktopShortcutHelpHost(enabled = state.isUnlocked && appResumed && !privacyShieldVisible) {
-                Surface(modifier = Modifier.fillMaxSize()) {
+                com.monicapass.kmp.ui.ModalWorkspace { backdrop ->
+                Surface(modifier = Modifier.fillMaxSize().then(backdrop)) {
                     when {
                         privacyShieldVisible && state.isUnlocked -> Box(Modifier.fillMaxSize())
                         !state.isInitialized -> {
@@ -229,6 +230,7 @@ fun App(
                         }
                         else -> com.monicapass.kmp.ui.screens.VaultAuthenticationFlow(state)
                     }
+                }
                 }
                 if (desktopWorkspaceEnabled && state.isUnlocked && !privacyShieldVisible && state.desktopWorkspace.leaveConfirmationVisible) {
                     com.monicapass.kmp.ui.platform.DesktopLeaveConfirmation(state.desktopWorkspace)

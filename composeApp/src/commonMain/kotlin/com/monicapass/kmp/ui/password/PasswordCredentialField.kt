@@ -42,7 +42,7 @@ internal fun PasswordCredentialField(
         value = value,
         onValueChange = onValueChange,
         modifier = modifier,
-        textStyle = TextStyle.Default,
+        textStyle = if (com.monicapass.kmp.ui.desktop.isDesktopUi) MaterialTheme.typography.bodyLarge else TextStyle.Default,
         label = { Text(label) },
         leadingIcon = icon?.let { image -> { Icon(image, null) } },
         trailingIcon = trailing,

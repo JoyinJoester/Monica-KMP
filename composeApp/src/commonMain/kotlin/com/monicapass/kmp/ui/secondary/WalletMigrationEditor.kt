@@ -1,5 +1,7 @@
 package com.monicapass.kmp.ui.secondary
 
+import com.monicapass.kmp.ui.AdaptiveModalPanel
+
 import com.monicapass.kmp.ui.components.MonicaDropdownMenu
 import com.monicapass.kmp.ui.components.MonicaDropdownMenuItem
 import com.monicapass.kmp.ui.components.MonicaMenuStyle
@@ -254,7 +256,7 @@ internal fun MigratedWalletDraftEditor(initial: VaultSecureItem, ownerId: String
         }
     }
     }
-    if (adding) ModalBottomSheet(onDismissRequest = { adding = false }) {
+    if (adding) AdaptiveModalPanel(onDismissRequest = { adding = false }) {
         Column(Modifier.padding(16.dp).verticalScroll(rememberScrollState())) {
             sections.filterNot { it.key in available }.forEach { section -> TextButton(onClick = { added = added + section.key; editing = section.key; adding = false }) { Text(stringResource(section.title)) } }
             if ("custom" in available) TextButton(onClick = { editing = "custom"; adding = false }) { Text(stringResource(Res.string.migration_wallet_custom_field_add)) }

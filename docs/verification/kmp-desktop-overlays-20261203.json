@@ -1,0 +1,50 @@
+{
+  "date": "2026-12-03",
+  "platform": "Windows x64 / Compose Desktop 1.9.1 / JDK 17",
+  "uniquePassedTests": 54,
+  "failedTests": 0,
+  "skippedTests": 0,
+  "runs": {
+    "compile-01": {
+      "exitCode": 0,
+      "seconds": 249.17
+    },
+    "test-01": {
+      "exitCode": 1,
+      "seconds": 48.939
+    },
+    "test-02": {
+      "exitCode": 1,
+      "seconds": 331.5
+    },
+    "test-03": {
+      "exitCode": 1,
+      "seconds": 371.548
+    },
+    "delivery-01": {
+      "exitCode": 0,
+      "seconds": 333.326
+    }
+  },
+  "desktopPackage": "D:\\MonicaEvidence\\20261203-kmp-desktop-overlays\\distribution\\main\\app\\Monica KMP\\Monica KMP.exe",
+  "packagedJarSha256": "28d3f7795d1c6f967a09f31b1e0a31ef1831beae06d804a1fbc919ebc4d8ff9e",
+  "fontSha256": "a9ac770798857d5e8ac593ced42b22e40a7c08cec98319f92b0eccc2783a77ba",
+  "packagedFontAndLicenseVerified": true,
+  "packagedJarMatchesCompiledJar": true,
+  "androidSharedCompilation": true,
+  "reclaimedBytes": 0,
+  "freeBytes": {
+    "C": 49404719104,
+    "D": 62343790592
+  },
+  "limits": [
+    "Synthetic desktop fixtures only; no user vault migration or write.",
+    "Windows Compose pixel/interaction validation; no physical GPU benchmark or macOS/Linux native-window validation.",
+    "Android compilation only, no Android device run or APK produced."
+  ],
+  "priorFailures": [
+    "test-01: new test API compilation errors corrected.",
+    "test-02: 47/52 passed; caller test tags were masked by modal tag, source breadcrumb scope regressed, and a pixel comparison included button hover feedback. Corrected wrapper/source scope and compared the full static pattern instead.",
+    "test-03: 53/54 passed; new history test incorrectly expected filter close to exit history. Existing navigation deliberately returns to history. Corrected expectation; delivery-01 reran all five generator tests."
+  ]
+}

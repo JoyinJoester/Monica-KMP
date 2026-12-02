@@ -14,10 +14,10 @@ import com.monicapass.kmp.presentation.VaultColorScheme
 import com.monicapass.kmp.ui.theme.monicaPalette
 
 // Exact original Type.kt typography; do not globally remove Material letter spacing.
-private val MonicaTypography = Typography(bodyLarge = TextStyle(
+private val MonicaTypography = platformTypography(Typography(bodyLarge = TextStyle(
     fontFamily = FontFamily.Default, fontWeight = FontWeight.Normal,
     fontSize = 16.sp, lineHeight = 24.sp, letterSpacing = 0.5.sp,
-))
+)))
 
 @Composable
 fun MonicaTheme(

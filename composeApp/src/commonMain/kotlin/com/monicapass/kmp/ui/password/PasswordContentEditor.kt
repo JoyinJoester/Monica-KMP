@@ -1,5 +1,7 @@
 package com.monicapass.kmp.ui.password
 
+import com.monicapass.kmp.ui.AdaptiveModalPanel
+
 import com.monicapass.kmp.ui.components.rowAction
 import com.monicapass.kmp.ui.components.MonicaDropdownMenu
 import com.monicapass.kmp.ui.components.MonicaDropdownMenuItem
@@ -48,7 +50,7 @@ internal fun PasswordContentMenu(
         PasswordContentSection.ADDRESS, PasswordContentSection.CUSTOM_FIELDS, PasswordContentSection.ATTACHMENTS),
     includeBlocks: Boolean = true,
 ) {
-    ModalBottomSheet(onDismissRequest = onDismiss, sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)) {
+    AdaptiveModalPanel(onDismissRequest = onDismiss, sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)) {
         Column(Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).navigationBarsPadding()
             .padding(horizontal = 12.dp).padding(bottom = 24.dp)) {
             Text(stringResource(Res.string.migration_password_content_add), style = MaterialTheme.typography.headlineSmall,

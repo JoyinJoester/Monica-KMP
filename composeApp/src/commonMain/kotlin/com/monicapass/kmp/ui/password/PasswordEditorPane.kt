@@ -116,6 +116,7 @@ fun PasswordEditorPane(
     val guardedBack = rememberDesktopLeave(onBack)
     val originalDraft = rememberDesktopEditorValue("password.originalDraft", entry?.id, customization.presetCustomFields) { initialDraft ?: initialCustomizedDraft(entry, customization) }
     var draft by rememberDesktopEditorValue("password.draft", entry?.id, customization.presetCustomFields) { mutableStateOf(originalDraft) }
+    com.monicapass.kmp.ui.desktop.PasswordEditorLocation(draft.category, editing = entry != null)
     val attachmentOwner = rememberDesktopEditorValue("password.attachmentOwner", entry?.id) { createId() }
     var independentSession by rememberDesktopEditorValue("password.independentSession", entry?.id) { mutableStateOf<IndependentCredentialSession?>(null) }
     val editorScope = rememberCoroutineScope()

@@ -1,5 +1,7 @@
 package com.monicapass.kmp.ui.secondary
 
+import com.monicapass.kmp.ui.AdaptiveModalPanel
+
 import com.monicapass.kmp.ui.components.MonicaMenuStyle
 import com.monicapass.kmp.ui.components.MonicaDropdownMenu
 import com.monicapass.kmp.ui.components.MonicaDropdownMenuItem
@@ -96,7 +98,7 @@ internal fun LocalSteamMoveSheet(state: VaultAppState, selectedIds: Set<String>,
             finally { busy = false }
         }
     }
-    ModalBottomSheet(onDismissRequest = { if (!busy) onDismiss() }, modifier = Modifier.testTag("steam_move_sheet")) {
+    AdaptiveModalPanel(onDismissRequest = { if (!busy) onDismiss() }, modifier = Modifier.testTag("steam_move_sheet")) {
         Column(Modifier.fillMaxWidth().heightIn(max = 480.dp).verticalScroll(rememberScrollState()).padding(20.dp),
             verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Text(stringResource(Res.string.move_to_category), style = MaterialTheme.typography.titleLarge)

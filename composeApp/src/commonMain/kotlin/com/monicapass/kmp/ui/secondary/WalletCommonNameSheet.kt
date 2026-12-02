@@ -1,5 +1,7 @@
 package com.monicapass.kmp.ui.secondary
 
+import com.monicapass.kmp.ui.AdaptiveModalPanel
+
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -32,7 +34,7 @@ internal fun WalletCommonNameSheet(suggestions: CommonNameSuggestions, currentNa
     var failed by remember { mutableStateOf(false) }
     val scope = rememberCoroutineScope()
     val sheet = rememberModalBottomSheetState(confirmValueChange = { !busy })
-    ModalBottomSheet(onDismissRequest = { if (!busy) onDismiss() }, sheetState = sheet,
+    AdaptiveModalPanel(onDismissRequest = { if (!busy) onDismiss() }, sheetState = sheet,
         modifier = Modifier.testTag("common_name_sheet"),
         containerColor = MaterialTheme.colorScheme.surfaceContainerLow,
         shape = RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp)) {

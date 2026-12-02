@@ -196,9 +196,11 @@ class WorkspaceStatusInteractionTest {
                 waitUntil(timeoutMillis = 20_000) { app.providers.keepassWorkspace != null && !app.providers.busy }
                 runOnIdle { app.providers.show(); app.providers.selectedGroup = child }
                 onNodeWithTag("workspace-vault-name", useUnmergedTree = true).assertTextEquals(file.name).assertHasNoClickAction()
+                onNodeWithTag("workspace-location", useUnmergedTree = true).assertTextEquals(" › Projects › Private folder")
                 onNode(hasText("Private folder") and hasClickAction()).performClick()
                 onNodeWithText("Projects").performClick()
                 assertEquals(parent, app.providers.selectedGroup)
+                onNodeWithTag("workspace-location", useUnmergedTree = true).assertTextEquals(" › Projects")
                 capture("native-keepass")
                 onNode(hasText("Projects") and hasClickAction()).performClick()
                 onNodeWithText("All items").performClick()
@@ -247,6 +249,59 @@ class WorkspaceStatusInteractionTest {
         onNodeWithTag("workspace-vault-name", useUnmergedTree = true).assertTextEquals("Monica")
         runOnIdle { app.unifiedVaultSource = "keepass:fixture" }
         onNodeWithTag("workspace-vault-name", useUnmergedTree = true).assertTextEquals("Team vault")
+    }
+
+    @Test fun breadcrumbTracksActualEditorStorageAndClearsOnLeaveAndLock() = withUi(
+        connections = ProviderConnections(localKeePass = listOf(SavedKeePassConnection("fixture", "Team vault", "synthetic.kdbx"))),
+    ) { app, controls ->
+        runOnIdle { app.selectPasswordDatabase("keepass:fixture", PasswordSourceFilter.KEEPASS) }
+        onNodeWithTag("workspace-vault-name", useUnmergedTree = true).assertTextEquals("Team vault")
+        runOnIdle { app.selectedCategory = "Projects/Work"; app.requestNewLocalLogin() }
+        await(hasText("Title *") and hasSetTextAction())
+        onNodeWithTag("workspace-vault-name", useUnmergedTree = true).assertTextEquals("Monica")
+        onNodeWithTag("workspace-location", useUnmergedTree = true).assertTextContains("No category", substring = true)
+            .assertTextContains("Add Password", substring = true)
+        onNodeWithText("Storage Location").performScrollTo().performClick()
+        onNode(hasText("Category") and hasSetTextAction()).performTextReplacement("Actual/Draft folder")
+        onNodeWithTag("workspace-location", useUnmergedTree = true).assertTextContains("Actual/Draft folder", substring = true)
+        onNodeWithText("No category", substring = false).performClick()
+        onNodeWithTag("workspace-location", useUnmergedTree = true).assertTextContains("No category", substring = true)
+        runOnIdle { controls.width.value = 620 }
+        assertNoStatusOrReservedSpace()
+        runOnIdle { controls.width.value = 1180 }
+        onNodeWithTag("workspace-location", useUnmergedTree = true).assertTextContains("No category", substring = true)
+        capture("editor-path")
+        runOnIdle { app.isAddDialogOpen = false; app.desktopWorkspace.resetEditors(); app.select(null); app.selectDestination(VaultDestination.NOTES) }
+        onNodeWithTag("workspace-location", useUnmergedTree = true).assertTextContains("Notes", substring = true)
+        onNodeWithTag("workspace-location", useUnmergedTree = true).assertTextEquals(" › Notes")
+        runOnIdle { app.lock() }
+        onNodeWithTag("workspace-location", useUnmergedTree = true).assertDoesNotExist()
+    }
+
+    @Test fun detailBreadcrumbUsesRecordCategoryAndTitle() = withUi { app, _ ->
+        runOnIdle { app.openLocalSearchResult("one") }
+        await(hasContentDescription("Edit"))
+        onNodeWithTag("workspace-location", useUnmergedTree = true).assertTextContains("Synthetic login", substring = true)
+        onNodeWithContentDescription("Edit").performClick()
+        await(hasText("Title *") and hasSetTextAction())
+        onNodeWithTag("workspace-location", useUnmergedTree = true).assertTextContains("Edit Password", substring = true)
+    }
+
+    @Test fun lockingWithDesktopModalOpenDisposesItsContentAndLocation() = withUi { app, _ ->
+        runOnIdle { app.requestNewLocalLogin() }
+        await(hasTestTag("password_editor_icon"))
+        onNodeWithTag("password_editor_icon").performClick()
+        onNodeWithTag("entry_icon_actions").assertIsDisplayed()
+        capture("modal-background")
+        runOnIdle { app.lock() }
+        onNodeWithTag("entry_icon_actions").assertDoesNotExist()
+        onNodeWithTag("desktop-modal-panel").assertDoesNotExist()
+        onNodeWithTag("workspace-location", useUnmergedTree = true).assertDoesNotExist()
+        runOnIdle { app.unlock(MASTER) }
+        waitUntil { app.isUnlocked }
+        onNodeWithTag("workspace-status-wide").assertIsDisplayed()
+        onNodeWithTag("desktop-modal-panel").assertDoesNotExist()
+        capture("after-modal-lock")
     }
 
     private val pendingConnection = ProviderConnections(pendingWrites = setOf("dav:fixture"))

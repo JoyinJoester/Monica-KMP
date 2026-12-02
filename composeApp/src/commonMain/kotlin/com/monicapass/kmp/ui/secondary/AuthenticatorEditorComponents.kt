@@ -1,5 +1,7 @@
 package com.monicapass.kmp.ui.secondary
 
+import com.monicapass.kmp.ui.AdaptiveModalPanel
+
 import com.monicapass.kmp.ui.components.rowAction
 import com.monicapass.kmp.ui.components.MonicaDropdownMenu
 import com.monicapass.kmp.ui.components.MonicaExposedDropdownMenu
@@ -105,7 +107,7 @@ internal fun AuthenticatorAddContentSheet(
         Triple("association", Res.string.association_options, Icons.Default.Link) to association,
         Triple("advanced", Res.string.advanced_options, Icons.Default.Tune) to advanced,
     )
-    ModalBottomSheet(onDismissRequest = onDismiss, sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)) {
+    AdaptiveModalPanel(onDismissRequest = onDismiss, sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)) {
         Column(Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).navigationBarsPadding()
             .padding(horizontal = 12.dp).padding(bottom = 24.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
             Text(stringResource(Res.string.migration_auth_add_content), style = MaterialTheme.typography.headlineSmall,

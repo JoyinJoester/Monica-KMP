@@ -56,12 +56,15 @@ internal fun DesktopWorkspaceStatusHost(app: VaultAppState, content: @Composable
     val compact = with(density) { width.toDp() < 900.dp || width.toDp() / fontScale < 800.dp }
     val visible = !compact && (app.currentDestination != VaultDestination.SETTINGS || app.providers.visible)
     LaunchedEffect(visible) { if (!visible) activityOpen = false }
+    val editorLocation = remember { mutableStateOf<EditorLocation?>(null) }
     // Keep the body at the same composition location so hiding the bar cannot reset editors.
     Layout(modifier = Modifier.fillMaxSize().onSizeChanged { width = it.width }.testTag("workspace-status-host"), content = {
-        Box(Modifier.fillMaxSize().testTag("workspace-status-content")) { content() }
+        Box(Modifier.fillMaxSize().testTag("workspace-status-content")) {
+            CompositionLocalProvider(LocalEditorLocation provides editorLocation) { content() }
+        }
         Box {
             if (visible) WorkspaceStatusStrip(
-                vaultName = workspaceVaultName(app),
+                location = editorLocation.value?.location ?: workspaceLocation(app, workspaceVaultName(app)),
                 activity = activities.primaryActivity(),
                 suggestionCount = rememberSuggestionCount(app),
                 onActivity = { activityOpen = true },
@@ -152,7 +155,7 @@ private fun closeLocalWorkspaceDetail(app: VaultAppState) {
 
 @Composable
 private fun WorkspaceStatusStrip(
-    vaultName: String,
+    location: WorkspaceLocation,
     activity: WorkspaceActivity?,
     suggestionCount: Int,
     onActivity: () -> Unit,
@@ -168,9 +171,14 @@ private fun WorkspaceStatusStrip(
             horizontalArrangement = Arrangement.spacedBy(8.dp),
         ) {
             Box(Modifier.weight(1f)) {
-                DesktopTooltip(vaultName) {
-                    Text(vaultName, Modifier.testTag("workspace-vault-name"), color = colors.onSurfaceVariant,
-                        style = MaterialTheme.typography.bodySmall, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                DesktopTooltip(location.path) {
+                    Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.semantics { contentDescription = location.path }) {
+                        Text(location.vault, Modifier.widthIn(max = 180.dp).testTag("workspace-vault-name"), color = colors.onSurfaceVariant,
+                            style = MaterialTheme.typography.bodySmall, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                        if (location.segments.isNotEmpty()) Text(" › " + location.segments.joinToString(" › "),
+                            Modifier.weight(1f, fill = false).testTag("workspace-location"), color = colors.onSurfaceVariant,
+                            style = MaterialTheme.typography.bodySmall, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    }
                 }
             }
             if (activity != null) {

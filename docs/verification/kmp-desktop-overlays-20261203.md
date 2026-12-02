@@ -1,0 +1,16 @@
+# Desktop panels, workspace locations and Google Sans Flex
+
+Desktop selectors previously appeared as mobile bottom sheets, including a username generator far below its input. Desktop panels now open as bounded, centered dialogs with a close action; the username generator opens next to its field with automatic focus, Enter confirmation, Escape/click-outside cancellation and window-edge placement. Android retains its bottom-sheet presentation.
+
+The app shell applies a 7 dp Gaussian blur while a desktop adaptive modal is present. Modal content is rendered in its own layer and stays sharp. The effect is reference-counted for nested panels and is removed when the owning composition disappears. Small anchored username tools leave the workspace clear. Ordinary alert dialogs and independent desktop windows are outside this change.
+
+The status bar displays source, page, folder and current item/task, with a full-path tooltip and ellipsis for narrow space. List browsing retains its selected source. Password editors publish their actual local destination and current draft category, independent of list filters. Secondary editors omit a saved category while editing, rather than presenting it as the unsaved destination. Native KeePass folders include their ancestor path. Compact-window hiding, settings-page hiding, draft retention on resize and privacy/lock disposal are retained.
+
+The original Google Sans Flex variable font is bundled only in desktop resources, together with its SIL OFL 1.1 license, trademark notice and provenance. Body/headings/display use different ROND and opsz coordinates; width is 100, weight follows the requested weight, and italic uses slnt=-10. Chinese uses system fallback. No runtime download or change to Android's font is required.
+
+Validation: all 54 distinct desktop test methods passed across the final broad run and the corrected generator regression. The broad run was 53/54; the remaining test had the wrong expectation for returning from history filters, and all five generator tests passed after correcting that expectation. Windows distribution creation and Android shared-source compilation passed. Packaged application JAR matches the compiled JAR; font bytes, license, trademark notice and provenance were verified inside it. The native loader applied real ROND, opsz, wdth, wght and slnt axes. All tests use synthetic data. Windows Compose rendering does not establish macOS/Linux native-window behavior, physical GPU performance, or Android device behavior. No user vault migration or database changes were performed by this task.
+
+
+Inspected synthetic screenshots include the actual app modal/background, the restored app after lock/unlock, draft destination breadcrumbs, light username popup, clear mixed-script modal text, and dark large-font scrolling. Images remain local in ignored design directories.
+
+Earlier compilation and test failures are retained locally; the JSON report records their causes and the text test report identifies the successful run for each method. No recent build/recovery material or shared dependency cache was removed. No new APK or R8 mapping was produced, so no eligible duplicate was reclaimed. The existing D-drive checkout and build targets were reused.

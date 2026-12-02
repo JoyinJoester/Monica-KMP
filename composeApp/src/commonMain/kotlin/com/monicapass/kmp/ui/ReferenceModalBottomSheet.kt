@@ -16,7 +16,7 @@ internal fun ReferenceModalBottomSheet(
     containerColor: Color = MaterialTheme.colorScheme.surfaceContainerLow,
     content: @Composable ColumnScope.() -> Unit,
 ) {
-    ModalBottomSheet(onDismissRequest = onDismissRequest, sheetState = sheetState,
+    AdaptiveModalPanel(onDismissRequest = onDismissRequest, sheetState = sheetState,
         shape = RoundedCornerShape(topStart = 32.dp, topEnd = 32.dp), containerColor = containerColor, tonalElevation = 0.dp,
         dragHandle = { BottomSheetDefaults.DragHandle(color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.38f), width = 40.dp) },
         content = content)

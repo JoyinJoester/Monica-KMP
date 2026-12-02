@@ -194,6 +194,28 @@ class MigrationGeneratorInteractionTest {
         }
     }
 
+    @Test fun desktopHistoryCanOpenFilterAndCloseWithoutWaitingForASheetAnimation() = MigrationInteractionFixture().use { fixture ->
+        val clipboard = DesktopSensitiveClipboard(Clipboard("monica-generator-history-panel"))
+        try {
+            runDesktopComposeUiTest(width = 900, height = 700) {
+                generatorContent(fixture, clipboard) {}
+                await(hasTestTag("generator_result"))
+                onNodeWithContentDescription("History").performClick()
+                onNodeWithTag("desktop-modal-panel").assertIsDisplayed()
+                onNodeWithContentDescription("Filter History").performClick()
+                await(hasText("Select History Types"))
+                onNodeWithTag("desktop-modal-close").performClick()
+                // Closing history filters deliberately returns to the history list.
+                onNodeWithContentDescription("Filter History").assertIsDisplayed()
+                onNodeWithTag("desktop-modal-close").performClick()
+                onNodeWithTag("desktop-modal-panel").assertDoesNotExist()
+                onNodeWithContentDescription("History").performClick()
+                onNodeWithTag("desktop-modal-close").performClick()
+                onNodeWithTag("desktop-modal-panel").assertDoesNotExist()
+            }
+        } finally { clipboard.close() }
+    }
+
     private fun ComposeUiTest.generatorContent(fixture: MigrationInteractionFixture, clipboard: DesktopSensitiveClipboard, publish: (VaultAppState) -> Unit) {
         setContent {
             val state = fixture.rememberState()

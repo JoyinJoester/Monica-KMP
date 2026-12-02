@@ -87,7 +87,7 @@ internal fun IndependentCredentialPicker(accounts: List<IndependentCredentialDra
     fun closeThen(action: () -> Unit) {
         if (closing) return
         closing = true
-        scope.launch { try { sheetState.hide(); action(); onDismiss() } finally { closing = false } }
+        scope.launch { try { if (!com.monicapass.kmp.ui.desktop.isDesktopUi) sheetState.hide(); action(); onDismiss() } finally { closing = false } }
     }
     BoxWithConstraints(Modifier.fillMaxSize()) {
         val sheetHeight = maxHeight * 0.82f
