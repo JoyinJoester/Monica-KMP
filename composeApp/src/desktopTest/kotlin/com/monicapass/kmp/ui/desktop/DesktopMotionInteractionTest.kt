@@ -44,7 +44,7 @@ class DesktopMotionInteractionTest {
         val center = onNodeWithTag("host").captureToImage().toPixelMap()[80, 30]
         assertTrue(center.blue > .99f && center.red < .01f, "Current page must stay fully opaque")
         save(onNodeWithTag("host").captureToImage(), "page-middle")
-        mainClock.advanceTimeBy(250)
+        mainClock.advanceTimeBy(1000)
         waitForIdle()
         assertEquals(0, topOfBlue())
         save(onNodeWithTag("host").captureToImage(), "page-end")
@@ -101,7 +101,7 @@ class DesktopMotionInteractionTest {
         mainClock.advanceTimeBy(64)
         val middle = modalPixels(onNode(isDialog()).captureToImage())
         save(onNode(isDialog()).captureToImage(), "modal-middle")
-        mainClock.advanceTimeBy(250)
+        mainClock.advanceTimeBy(1000)
         val last = modalPixels(onNode(isDialog()).captureToImage())
         assertTrue(first.first < middle.first && middle.first < last.first, "Rendered widths: $first -> $middle -> $last")
         assertTrue(first.second > middle.second && middle.second > last.second, "Rendered top edge: $first -> $middle -> $last")
@@ -150,7 +150,7 @@ class DesktopMotionInteractionTest {
         assertNotEquals(idle, middle)
         assertNotEquals(middle, hovered)
         row.performMouseInput { exit() }
-        mainClock.advanceTimeBy(250)
+        mainClock.advanceTimeBy(1000)
         row.requestFocus()
         mainClock.advanceTimeByFrame()
         row.assertIsFocused()
@@ -158,7 +158,7 @@ class DesktopMotionInteractionTest {
         runOnIdle { motion = false }
         mainClock.advanceTimeByFrame()
         val focused = row.captureToImage()
-        mainClock.advanceTimeBy(250)
+        mainClock.advanceTimeBy(1000)
         assertContentEquals(pixels(focused), pixels(row.captureToImage()))
     }
 

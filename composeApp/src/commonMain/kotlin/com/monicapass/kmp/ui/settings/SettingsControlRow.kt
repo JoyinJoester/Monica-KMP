@@ -2,7 +2,6 @@ package com.monicapass.kmp.ui.settings
 
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.snap
-import androidx.compose.animation.core.tween
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.hoverable
 import androidx.compose.foundation.interaction.MutableInteractionSource
@@ -26,7 +25,6 @@ import com.monicapass.kmp.ui.components.connectedFieldShape
 import com.monicapass.kmp.ui.components.rowMarker
 import com.monicapass.kmp.ui.desktop.isDesktopUi
 import com.monicapass.kmp.ui.desktop.desktopMotionEnabled
-import com.monicapass.kmp.ui.desktop.M3eStandardEasing
 import com.monicapass.kmp.ui.icons.MonicaIcons
 
 @Composable
@@ -50,7 +48,7 @@ internal fun SettingsControlRow(icon: ImageVector, title: String, subtitle: Stri
         }
     val animatedContainer by animateColorAsState(
         targetContainer,
-        animationSpec = if (motion) tween(140, easing = M3eStandardEasing) else snap(),
+        animationSpec = if (motion) MaterialTheme.motionScheme.fastEffectsSpec() else snap(),
         label = "settings_control_row_bg",
     )
     val container = if (motion) animatedContainer else targetContainer

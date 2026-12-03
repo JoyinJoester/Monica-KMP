@@ -1,0 +1,72 @@
+{
+  "baseCommit": "bb4080b824add56a086f03ea50cbb2cac8506367",
+  "verifiedAt": "2026-12-03T17:47:15.406305+08:00",
+  "validation": {
+    "exitCode": 0,
+    "seconds": 167.948
+  },
+  "fullUiRun": {
+    "exitCode": 1,
+    "seconds": 2039.338
+  },
+  "desktopUi": {
+    "tests": 741,
+    "failures": 1,
+    "errors": 0,
+    "skipped": 0
+  },
+  "focusedNoteRetest": {
+    "tests": 30,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0
+  },
+  "initialFailurePassedOnUnchangedRetest": [
+    [
+      "com.monicapass.kmp.ui.secondary.DesktopNoteWorkspaceInteractionTest",
+      "lockClearsTheSingleNoteAndColdStorageRetainsOnlyItsEncryptedDraft[desktop]"
+    ]
+  ],
+  "package": {
+    "uniqueDependencyClasses": 41541,
+    "applicationJarSha256": "f0c212f3dd1ee35c8b6a30f5f0ee27ef6ec6f558b7d03f4fda14b1c0e331022c",
+    "packagedJarMatchesBuild": true,
+    "officialExpressiveWrappersPackaged": true,
+    "legacySliderShapeAbsent": true,
+    "matchingCompiledClasses": 5448,
+    "cliManifestMatches": true,
+    "cliAliases": {
+      "monica-pass.exe": "monica 1.0.102",
+      "monica.exe": "monica 1.0.102",
+      "monicapass.exe": "monica 1.0.102"
+    },
+    "windowsDiagnostic": {
+      "dpapi": "Available",
+      "windowsHello": "Unavailable"
+    },
+    "browserSmoke": {
+      "invalidOriginExit": 2,
+      "lockedExit": 3,
+      "directHostExit": 3,
+      "stdoutEmpty": true
+    }
+  },
+  "sourceInputsUnchanged": 4079,
+  "upstreamSourceSha256": "377fb74bc538d89fa56ee5fbafbb4385e705674b91e9abf739c029f91e0957e1",
+  "android": [
+    {
+      "file": "androidApp-debug.apk",
+      "bytes": 60012744,
+      "sha256": "1b9ace7b574af9b9645f6b6063ca1c0977251d82c0d72160a86dacc4436ad306"
+    }
+  ],
+  "initialRuns": {
+    "compile01": "Desktop compilation and Android assembleDebug passed before the final slider input-area repair.",
+    "focused01": "22 UI tests, 20 passed and 2 slider visible-height failures.",
+    "focused02": "7 slider tests, 5 passed and 2 touch-height failures; the input area really was 44 dp.",
+    "focused03": "8 slider tests passed after centering the official handle in a 48 dp thumb slot, including both edge clicks."
+  },
+  "baselineOnly": "Native JVM XML copied by focused01/focused02 was from the previous dependency task and is not a fresh test. No full native/Rust/backend/device suite rerun. Two existing desktop draft process-restart tests were executed with the focused note retest.",
+  "evidence": "D:\\MonicaEvidence\\20261203-kmp-official-expressive",
+  "visuals": "Local ignored design directory only; synthetic fixtures. No screenshot committed."
+}

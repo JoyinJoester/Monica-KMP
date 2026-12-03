@@ -195,7 +195,6 @@ fun App(
         androidx.compose.ui.unit.Density(baseDensity.density * state.interfaceScalePercent / 100f, baseDensity.fontScale)
     }
     CompositionLocalProvider(
-        com.monicapass.kmp.ui.components.LocalSliderAnimationsEnabled provides !state.reduceAnimations,
         com.monicapass.kmp.ui.desktop.LocalDesktopMotionEnabled provides !state.reduceAnimations,
         LocalSensitiveClipboard provides configuredClipboard,
         LocalExternalAttachmentGateway provides externalAttachmentGateway,
@@ -206,7 +205,7 @@ fun App(
             state.desktopWorkspace.takeIf { desktopWorkspaceEnabled },
     ) {
         MonicaResourceProvider(state.language) {
-            MonicaTheme(state.themeMode, state.colorScheme, state.customColorSeeds, state.oledPureBlackEnabled) {
+            MonicaTheme(state.themeMode, state.colorScheme, state.customColorSeeds, state.oledPureBlackEnabled, reduceAnimations = state.reduceAnimations) {
                 val colors = androidx.compose.material3.MaterialTheme.colorScheme
                 SideEffect {
                     onThemeSurfaceChanged(colors.surface.toArgb(), colors.onSurface.toArgb(), colors.surface.luminance() < 0.5f)
@@ -221,7 +220,7 @@ fun App(
                         privacyShieldVisible && state.isUnlocked -> Box(Modifier.fillMaxSize())
                         !state.isInitialized -> {
                             Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                                CircularProgressIndicator()
+                                com.monicapass.kmp.ui.components.MonicaLoadingIndicator()
                             }
                         }
                         state.initializationFailed -> VaultStartupErrorScreen(state::initialize)

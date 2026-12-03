@@ -209,7 +209,7 @@ class LocalSteamPageInteractionTest {
         assertTrue(middleRed > .98f)
         onNodeWithTag(previous).assertDoesNotExist()
         capture("steam_motion_host", "$label-intermediate")
-        mainClock.advanceTimeBy(220); waitForIdle()
+        mainClock.advanceTimeBy(1000); waitForIdle()
         assertTrue(abs(onNodeWithTag(current).fetchSemanticsNode().boundsInRoot.width - 440f) < .1f)
         assertEquals(0.dp, onNodeWithTag(current).getUnclippedBoundsInRoot().top)
         assertTrue(pageRed() > .98f)

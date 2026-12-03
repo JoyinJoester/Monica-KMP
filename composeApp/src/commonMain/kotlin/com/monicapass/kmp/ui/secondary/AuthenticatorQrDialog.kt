@@ -54,7 +54,7 @@ internal fun AuthenticatorQrDialog(item: VaultSecureItem, onDismiss: () -> Unit,
                     when {
                         current != null -> Image(current, stringResource(Res.string.show_qr_code), Modifier.fillMaxSize().padding(8.dp))
                         failed -> Text(stringResource(Res.string.migration_auth_qr_failed), Modifier.padding(16.dp), textAlign = TextAlign.Center)
-                        else -> CircularProgressIndicator()
+                        else -> com.monicapass.kmp.ui.components.MonicaLoadingIndicator()
                     }
                 }
                 Spacer(Modifier.height(24.dp))

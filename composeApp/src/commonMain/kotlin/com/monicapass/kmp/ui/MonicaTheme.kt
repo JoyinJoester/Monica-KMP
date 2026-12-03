@@ -1,17 +1,16 @@
 package com.monicapass.kmp.ui
 
 import androidx.compose.foundation.isSystemInDarkTheme
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.MaterialExpressiveTheme
-import androidx.compose.material3.Shapes
+import androidx.compose.material3.MotionScheme
 import androidx.compose.material3.Typography
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.monicapass.kmp.domain.CustomColorSeeds
 import com.monicapass.kmp.presentation.VaultThemeMode
@@ -24,15 +23,6 @@ private val MonicaTypography = platformTypography(Typography(bodyLarge = TextSty
     fontSize = 16.sp, lineHeight = 24.sp, letterSpacing = 0.5.sp,
 )))
 
-// Material 3 Expressive rounded shape scale for crisp tonal containers and overlays.
-private val MonicaShapes = Shapes(
-    extraSmall = RoundedCornerShape(6.dp),
-    small = RoundedCornerShape(12.dp),
-    medium = RoundedCornerShape(16.dp),
-    large = RoundedCornerShape(24.dp),
-    extraLarge = RoundedCornerShape(28.dp),
-)
-
 @Composable
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
 fun MonicaTheme(
@@ -40,6 +30,7 @@ fun MonicaTheme(
     selectedColorScheme: VaultColorScheme = VaultColorScheme.DEFAULT,
     customColorSeeds: CustomColorSeeds = CustomColorSeeds(),
     oledPureBlackEnabled: Boolean = false,
+    reduceAnimations: Boolean = false,
     content: @Composable () -> Unit,
 ) {
     configurePlatformDialogPolicy()
@@ -51,12 +42,14 @@ fun MonicaTheme(
     val colors = (if (selectedColorScheme == VaultColorScheme.DEFAULT) platformDynamicColorScheme(dark) else null)
         ?: monicaPalette(dark, selectedColorScheme, customColorSeeds)
     platformSystemBarAppearance(dark)
-    MaterialExpressiveTheme(
-        colorScheme = if (dark && oledPureBlackEnabled) colors.withPureBlackSurfaces() else colors,
-        typography = MonicaTypography,
-        shapes = MonicaShapes,
-        content = content,
-    )
+    CompositionLocalProvider(LocalMaterialMotionEnabled provides !reduceAnimations) {
+        MaterialExpressiveTheme(
+            colorScheme = if (dark && oledPureBlackEnabled) colors.withPureBlackSurfaces() else colors,
+            typography = MonicaTypography,
+            motionScheme = if (reduceAnimations) ReducedMaterialMotion else MotionScheme.expressive(),
+            content = content,
+        )
+    }
 }
 
 // Preserve a readable tonal ladder above pure black so cards, rail and popovers stay distinct in OLED mode.

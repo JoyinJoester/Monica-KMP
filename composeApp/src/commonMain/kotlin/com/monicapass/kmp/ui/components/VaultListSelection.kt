@@ -2,7 +2,6 @@ package com.monicapass.kmp.ui.components
 
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.snap
-import androidx.compose.animation.core.tween
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -15,7 +14,6 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
-import com.monicapass.kmp.ui.desktop.M3eStandardEasing
 import com.monicapass.kmp.ui.desktop.desktopMotionEnabled
 
 @Composable
@@ -28,7 +26,7 @@ internal fun vaultRowColor(selected: Boolean, hovered: Boolean = false): Color {
     }
     val animated by animateColorAsState(
         targetValue = target,
-        animationSpec = if (desktopMotionEnabled()) tween(140, easing = M3eStandardEasing) else snap(),
+        animationSpec = if (desktopMotionEnabled()) MaterialTheme.motionScheme.fastEffectsSpec() else snap(),
         label = "VaultRowColor",
     )
     return animated

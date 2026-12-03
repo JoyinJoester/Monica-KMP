@@ -68,7 +68,7 @@ internal fun GeneratorMigratedResultCard(
     // 渐变动画
     val cardAlpha by animateFloatAsState(
         targetValue = 1f,
-        animationSpec = if (reduceAnimations) snap() else tween(durationMillis = 300, easing = FastOutSlowInEasing),
+        animationSpec = if (reduceAnimations) snap() else MaterialTheme.motionScheme.defaultEffectsSpec(),
         label = "card_alpha"
     )
 
@@ -78,7 +78,7 @@ internal fun GeneratorMigratedResultCard(
             colorScheme.tertiaryContainer
         else
             colorScheme.secondaryContainer,
-        animationSpec = if (reduceAnimations) snap() else tween(durationMillis = 300),
+        animationSpec = if (reduceAnimations) snap() else MaterialTheme.motionScheme.defaultEffectsSpec(),
         label = "button_color"
     )
     val buttonContentColor by animateColorAsState(
@@ -87,7 +87,7 @@ internal fun GeneratorMigratedResultCard(
         } else {
             colorScheme.onSecondaryContainer
         },
-        animationSpec = if (reduceAnimations) snap() else tween(durationMillis = 300),
+        animationSpec = if (reduceAnimations) snap() else MaterialTheme.motionScheme.defaultEffectsSpec(),
         label = "button_content_color"
     )
     val cardPadding = 20.dp - 10.dp * progress

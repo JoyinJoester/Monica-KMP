@@ -28,7 +28,8 @@ import kotlin.test.*
 class MonicaSliderInteractionTest {
     @Test fun mouseDragWorksBothWaysAndCommitsOnlyOnRelease() = withSlider { controls ->
         val slider = onNodeWithTag("wheel")
-        slider.assertHeightIsAtLeast(48.dp)
+        // The official handle stays 44 dp; its centered slot keeps input at 48 dp.
+        slider.assertTouchHeightIsEqualTo(48.dp)
         slider.performMouseInput { moveTo(center); press(); moveTo(Offset(width * .8f, center.y), delayMillis = 160) }
         runOnIdle { assertTrue(controls.value > 70f); assertEquals(0, controls.finished) }
         slider.performMouseInput { moveTo(Offset(width * .2f, center.y), delayMillis = 160) }
@@ -66,8 +67,18 @@ class MonicaSliderInteractionTest {
         slider.assertRangeInfoEquals(androidx.compose.ui.semantics.ProgressBarRangeInfo(75f, 0f..100f, 99))
         slider.performMouseInput { click(Offset(width * .1f, center.y)) }
         runOnIdle { assertTrue(controls.value > 80f) }
-        slider.assertHeightIsAtLeast(48.dp)
+        // The official handle stays 44 dp; its centered slot keeps input at 48 dp.
+        slider.assertTouchHeightIsEqualTo(48.dp)
         capture("rtl-dark-large")
+    }
+
+    @Test fun mouseClicksAtBothVerticalEdgesReachTheOfficialSlider() = withSlider { controls ->
+        val slider = onNodeWithTag("wheel")
+        slider.assertHeightIsAtLeast(48.dp).assertTouchHeightIsEqualTo(48.dp)
+        slider.performMouseInput { click(Offset(width * .8f, 1f)) }
+        runOnIdle { assertTrue(controls.value > 70f); assertEquals(1, controls.finished) }
+        slider.performMouseInput { click(Offset(width * .2f, height - 1f)) }
+        runOnIdle { assertTrue(controls.value < 30f); assertEquals(2, controls.finished) }
     }
 
     @Test fun rangeChangesAndDenseTicksKeepEveryAccessibleStep() = withSlider { controls ->
@@ -82,27 +93,18 @@ class MonicaSliderInteractionTest {
         capture("continuous")
     }
 
-    @Test fun wheelRollsThroughIntermediateFramesAndReducedMotionStaysStill() = withSlider { controls ->
+    @Test fun externalUpdatesSettleWithoutDecorativeRotationOrCallbacks() = withSlider { controls ->
         val slider = onNodeWithTag("wheel")
         for (motion in listOf(true, false)) {
-            runOnIdle { controls.motion = motion; controls.value = 50f }
+            runOnIdle { controls.motion = motion; controls.value = 65f }
             waitForIdle()
             mainClock.autoAdvance = false
             try {
-                for (value in listOf(65f, 35f)) {
-                    runOnIdle { controls.value = value }
-                    val hashes = mutableListOf<Int>()
-                    repeat(10) {
-                        mainClock.advanceTimeBy(16)
-                        waitForIdle()
-                        val bitmap = slider.captureToImage()
-                        val pixels = IntArray(bitmap.width * bitmap.height)
-                        bitmap.readPixels(pixels)
-                        hashes += pixels.contentHashCode()
-                    }
-                    if (motion) assertTrue(hashes.distinct().size >= 3, "Wheel must visibly roll: $hashes")
-                    else assertEquals(1, hashes.distinct().size, "Reduced motion must stay still: $hashes")
-                }
+                val first = slider.captureToImage()
+                val before = IntArray(first.width * first.height).also { first.readPixels(it) }
+                mainClock.advanceTimeBy(1_000)
+                val last = slider.captureToImage()
+                assertContentEquals(before, IntArray(last.width * last.height).also { last.readPixels(it) })
             } finally { mainClock.autoAdvance = true }
             runOnIdle { assertEquals(0, controls.changes); assertEquals(0, controls.finished) }
         }
@@ -143,10 +145,9 @@ class MonicaSliderInteractionTest {
         block: ComposeUiTest.(Controls) -> Unit) = runDesktopComposeUiTest(width = 540, height = 240) {
         val controls = Controls()
         setContent {
-            CompositionLocalProvider(LocalSliderAnimationsEnabled provides controls.motion,
-                LocalLayoutDirection provides if (rtl) LayoutDirection.Rtl else LayoutDirection.Ltr,
+            CompositionLocalProvider(LocalLayoutDirection provides if (rtl) LayoutDirection.Rtl else LayoutDirection.Ltr,
                 LocalDensity provides Density(LocalDensity.current.density, fontScale)) {
-                MonicaResourceProvider(if (rtl) VaultLanguage.ARABIC else VaultLanguage.ENGLISH) { MonicaTheme(if (dark) VaultThemeMode.DARK else VaultThemeMode.LIGHT) {
+                MonicaResourceProvider(if (rtl) VaultLanguage.ARABIC else VaultLanguage.ENGLISH) { MonicaTheme(if (dark) VaultThemeMode.DARK else VaultThemeMode.LIGHT, reduceAnimations = !controls.motion) {
                     Surface { Column(Modifier.fillMaxWidth().padding(24.dp).testTag("slider-example")) {
                         Text("Length: ${controls.value.toInt()}")
                         MonicaSlider(controls.value, { controls.value = it; controls.changes++ },

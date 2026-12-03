@@ -7,10 +7,7 @@ import com.monicapass.kmp.ui.components.MonicaDropdownMenu
 import androidx.compose.material.icons.filled.TextFields
 import androidx.compose.animation.core.*
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.interaction.MutableInteractionSource
-import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.*
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.*
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.*
@@ -22,6 +19,7 @@ import androidx.compose.ui.focus.*
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.text.*
 import androidx.compose.ui.text.font.FontWeight
@@ -219,32 +217,29 @@ internal fun GeneratorTypeSplitButton(
 
     val rotation by animateFloatAsState(
         targetValue = if (expanded) 180f else 0f,
-        animationSpec = if (reduceAnimations) snap() else tween(durationMillis = 220, easing = FastOutSlowInEasing),
+        animationSpec = if (reduceAnimations) snap() else MaterialTheme.motionScheme.fastSpatialSpec(),
         label = "generator_split_rotation"
     )
 
     Box(modifier = Modifier.wrapContentSize(Alignment.TopStart)) {
-        // CMP 1.8 has no SplitButton; use its published small tokens (40dp/2dp,4dp inner).
-        val leadingInteractions = remember { MutableInteractionSource() }
-        val trailingInteractions = remember { MutableInteractionSource() }
-        val leadingPressed by leadingInteractions.collectIsPressedAsState()
-        val trailingPressed by trailingInteractions.collectIsPressedAsState()
-        val leadingCorner by animateDpAsState(if (leadingPressed) 12.dp else 4.dp,
-            animationSpec = if (reduceAnimations) snap() else spring(dampingRatio = 1f, stiffness = 700f))
-        val trailingCorner by animateDpAsState(if (expanded) 24.dp else if (trailingPressed) 12.dp else 4.dp,
-            animationSpec = if (reduceAnimations) snap() else spring(dampingRatio = 1f, stiffness = 700f))
-        Row(horizontalArrangement = Arrangement.spacedBy(2.dp), verticalAlignment = Alignment.CenterVertically) {
-            FilledTonalButton(onClick = onGenerateCurrent, modifier = Modifier.heightIn(min = 40.dp),
-                shape = RoundedCornerShape(topStart = 24.dp, bottomStart = 24.dp, topEnd = leadingCorner, bottomEnd = leadingCorner),
-                contentPadding = PaddingValues(start = 16.dp, end = 12.dp, top = 10.dp, bottom = 10.dp), interactionSource = leadingInteractions) {
-                Icon(Icons.Default.Refresh, null, Modifier.size(20.dp))
-                Spacer(Modifier.width(ButtonDefaults.IconSpacing)); Text(stringResource(selectedGenerator.label))
-            }
-            FilledTonalButton(onClick = { onExpandedChange(!expanded) }, modifier = Modifier.heightIn(min = 40.dp).widthIn(min = 48.dp),
-                shape = RoundedCornerShape(topStart = trailingCorner, bottomStart = trailingCorner, topEnd = 24.dp, bottomEnd = 24.dp),
-                contentPadding = PaddingValues(horizontal = 13.dp, vertical = 9.dp), interactionSource = trailingInteractions) {
-                Icon(Icons.Default.ExpandMore, stringResource(Res.string.generator_switch_type), Modifier.size(22.dp).graphicsLayer { rotationZ = rotation })
-            }
+        MaterialTheme(motionScheme = if (reduceAnimations) com.monicapass.kmp.ui.ReducedMaterialMotion else MaterialTheme.motionScheme) {
+            SplitButtonLayout(
+                leadingButton = {
+                    SplitButtonDefaults.TonalLeadingButton(onClick = onGenerateCurrent,
+                        modifier = Modifier.testTag("generator-type-action")) {
+                        Icon(Icons.Default.Refresh, null, Modifier.size(SplitButtonDefaults.LeadingIconSize))
+                        Spacer(Modifier.width(ButtonDefaults.IconSpacing))
+                        Text(stringResource(selectedGenerator.label))
+                    }
+                },
+                trailingButton = {
+                    SplitButtonDefaults.TonalTrailingButton(checked = expanded, onCheckedChange = onExpandedChange,
+                        modifier = Modifier.testTag("generator-type-menu")) {
+                        Icon(Icons.Default.ExpandMore, stringResource(Res.string.generator_switch_type),
+                            Modifier.size(SplitButtonDefaults.TrailingIconSize).graphicsLayer { rotationZ = rotation })
+                    }
+                },
+            )
         }
 
         MonicaDropdownMenu(

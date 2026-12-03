@@ -6,7 +6,6 @@ import com.monicapass.kmp.ui.desktop.DesktopTooltip
 import com.monicapass.kmp.ui.desktop.RegisterDesktopCommand
 import com.monicapass.kmp.ui.desktop.isDesktopUi
 import androidx.compose.animation.*
-import androidx.compose.animation.core.tween
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.gestures.detectHorizontalDragGestures
@@ -46,11 +45,8 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.TextFieldValue
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.style.TextOverflow
-import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.SizeTransform
-import androidx.compose.animation.core.spring
-import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.ui.graphics.graphicsLayer
 import org.jetbrains.compose.resources.stringResource
 import androidx.compose.ui.unit.Dp
@@ -176,9 +172,11 @@ fun ExpressiveTopBar(
             wideSearch -> searchWidth + 16.dp
             else -> 0.dp
         }
+        val fadeSpec = MaterialTheme.motionScheme.fastEffectsSpec<Float>()
+        val sizeSpec = MaterialTheme.motionScheme.defaultSpatialSpec<androidx.compose.ui.unit.IntSize>()
         val titleAlpha by animateFloatAsState(
             targetValue = if (searchExpanded && !wideSearch) 0f else 1f,
-            animationSpec = tween(180, easing = com.monicapass.kmp.ui.desktop.M3eStandardEasing),
+            animationSpec = MaterialTheme.motionScheme.fastEffectsSpec(),
             label = "TitleAlpha"
         )
         // 1. 标题区 (在左侧，始终占位，只改变透明度)
@@ -249,13 +247,13 @@ fun ExpressiveTopBar(
                 AnimatedContent(
                     targetState = searchExpanded,
                     transitionSpec = {
-                        fadeIn(animationSpec = tween(220, easing = com.monicapass.kmp.ui.desktop.M3eEmphasizedDecelerate))
-                            .togetherWith(fadeOut(animationSpec = tween(160)))
+                        fadeIn(animationSpec = fadeSpec)
+                            .togetherWith(fadeOut(animationSpec = fadeSpec))
                             .using(
                                 SizeTransform(
                                     clip = false,
                                     sizeAnimationSpec = { _, _ ->
-                                        tween(260, easing = com.monicapass.kmp.ui.desktop.M3eEmphasizedDecelerate)
+                                        sizeSpec
                                     }
                                 )
                             )

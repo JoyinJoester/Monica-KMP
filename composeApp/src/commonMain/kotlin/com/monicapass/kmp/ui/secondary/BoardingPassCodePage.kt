@@ -79,7 +79,7 @@ internal fun BoardingPassCodeContent(code: VaultBoardingPassBarcode, onDismiss: 
             when {
                 rendered != null -> Image(rendered, stringResource(Res.string.boarding_code_show), Modifier.fillMaxSize().testTag("boarding_pass_barcode"),
                     contentScale = ContentScale.Inside, filterQuality = FilterQuality.None)
-                loading -> CircularProgressIndicator(color = Color.Black, modifier = Modifier.testTag("boarding_pass_code_loading"))
+                loading -> com.monicapass.kmp.ui.components.MonicaLoadingIndicator(color = Color.Black, modifier = Modifier.testTag("boarding_pass_code_loading"))
                 else -> Text(stringResource(Res.string.boarding_code_unavailable), color = Color.Black,
                     modifier = Modifier.verticalScroll(rememberScrollState()).testTag("boarding_pass_code_error"))
             }

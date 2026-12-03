@@ -16,8 +16,11 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.FilledTonalButton
+import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
+import androidx.compose.material3.MaterialShapes
+import androidx.compose.material3.toShape
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -120,7 +123,7 @@ internal fun DesktopDetailActionBar(
                                 FilledTonalButton(
                                     onClick = primaryAction.onClick,
                                     modifier = Modifier.widthIn(max = 260.dp).heightIn(min = 40.dp),
-                                    shape = CircleShape,
+                                    shapes = ButtonDefaults.shapes(),
                                     contentPadding = PaddingValues(horizontal = 16.dp, vertical = 10.dp),
                                 ) {
                                     Icon(primaryAction.icon, primaryAction.contentDescription, Modifier.size(18.dp))
@@ -141,7 +144,8 @@ internal fun DesktopDetailActionBar(
     }
 }
 
-/** Expressive M3E empty detail placeholder with tonal squircle emblem. */
+/** Empty detail placeholder using Material's expressive shape collection. */
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 internal fun DesktopEmptyDetailPane(
     icon: ImageVector,
@@ -156,7 +160,7 @@ internal fun DesktopEmptyDetailPane(
     ) {
         Surface(
             modifier = Modifier.size(76.dp),
-            shape = RoundedCornerShape(26.dp),
+            shape = MaterialShapes.Cookie9Sided.toShape(),
             color = colors.surfaceContainerHigh,
             border = BorderStroke(1.dp, colors.outlineVariant.copy(alpha = 0.28f)),
         ) {

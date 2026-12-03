@@ -2,8 +2,12 @@
 
 The application uses Kotlin 2.5.0, Compose Multiplatform/Material3 1.13.0,
 AGP 9.5.3 and Gradle 9.9.3. Build and package with a maintained JDK 25 LTS.
-The shared theme uses MaterialExpressiveTheme with the existing Monica color,
-typography and shape customizations. The desktop theme disables Compose 1.13's
+The shared theme uses MaterialExpressiveTheme with the existing Monica colors
+and Google Sans Flex typography, upstream shape defaults and MotionScheme.expressive().
+Sliders and generator split buttons use official Material3 drawing and interaction
+implementations; reduced motion supplies a snap MotionScheme. Spacious loading
+states use LoadingIndicator with a static official shape when motion is reduced.
+The desktop theme disables Compose 1.13's
 new default dialog animation: its exit path retains a graphics snapshot of the
 removed content, which is unsuitable for password/QR dialogs. Existing Monica
 modal entrances remain enabled. The temporary upstream flag is isolated in

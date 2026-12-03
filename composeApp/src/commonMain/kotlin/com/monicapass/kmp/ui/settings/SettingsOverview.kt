@@ -2,9 +2,7 @@ package com.monicapass.kmp.ui.settings
 
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.snap
-import androidx.compose.animation.core.tween
 import com.monicapass.kmp.ui.desktop.desktopMotionEnabled
-import com.monicapass.kmp.ui.desktop.M3eStandardEasing
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.hoverable
 import androidx.compose.foundation.interaction.MutableInteractionSource
@@ -138,7 +136,7 @@ internal fun SettingsOverviewItem(
         }
     val animatedContainer by animateColorAsState(
         targetContainer,
-        animationSpec = if (motion) tween(140, easing = M3eStandardEasing) else snap(),
+        animationSpec = if (motion) MaterialTheme.motionScheme.fastEffectsSpec() else snap(),
         label = "settings_overview_container",
     )
     val containerColor = if (motion) animatedContainer else targetContainer
