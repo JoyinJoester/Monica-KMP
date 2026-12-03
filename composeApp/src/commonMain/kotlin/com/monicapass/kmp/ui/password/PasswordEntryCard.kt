@@ -1,46 +1,43 @@
 package com.monicapass.kmp.ui.password
 
-import androidx.compose.foundation.combinedClickable
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.animateDpAsState
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.togetherWith
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.ExperimentalFoundationApi
-import androidx.compose.foundation.Image
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.interaction.collectIsHoveredAsState
+import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.Checkbox
-import androidx.compose.material3.LinearProgressIndicator
-import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
-import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Surface
-import androidx.compose.material3.Text
-import androidx.compose.runtime.Composable
-import androidx.compose.runtime.remember
-import androidx.compose.foundation.layout.height
+import androidx.compose.material3.*
+import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.monicapass.kmp.domain.*
+import com.monicapass.kmp.ui.components.ExpressiveEmblem
+import com.monicapass.kmp.ui.components.ExpressiveShapeTokens
+import com.monicapass.kmp.ui.desktop.DesktopTooltip
+import com.monicapass.kmp.ui.desktop.desktopItemClickable
+import com.monicapass.kmp.ui.desktop.desktopPointerHand
+import com.monicapass.kmp.ui.desktop.isDesktopUi
+import com.monicapass.kmp.ui.icons.EntryIconContent
+import com.monicapass.kmp.ui.icons.MonicaIcons
+import com.monicapass.kmp.ui.icons.resolveEntryIcon
+import com.monicapass.kmp.ui.monicaFastEffectsSpec
+import com.monicapass.kmp.ui.monicaFastSpatialSpec
+import com.monicapass.kmp.ui.platform.LocalSensitiveClipboard
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
 import monica_kmp.composeapp.generated.resources.*
 import org.jetbrains.compose.resources.stringResource
-import com.monicapass.kmp.platform.decodeImageBitmap
-import kotlin.io.encoding.Base64
-import kotlin.io.encoding.ExperimentalEncodingApi
-import com.monicapass.kmp.domain.UiCustomizationPreferences
-import com.monicapass.kmp.ui.icons.MonicaIcons
-import com.monicapass.kmp.ui.icons.EntryIconContent
-import com.monicapass.kmp.ui.icons.resolveEntryIcon
-import com.monicapass.kmp.ui.desktop.desktopItemClickable
 
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
@@ -65,50 +62,73 @@ fun PasswordEntryCard(
     val visibleFields = visiblePasswordCardFields(customization, showAuthenticator)
     val hasSourceIcon = resolveEntryIcon(entry.customIconType, entry.customIconValue, entry.allWebsites.firstOrNull().orEmpty(), entry.title, entry.appPackageName).matched
     val showIcon = shouldShowPasswordPageCardIcon(customization, hasSourceIcon)
-    val shape = RoundedCornerShape(if (expandedGroup) 12.dp else 16.dp)
+    val cardInteractions = remember { MutableInteractionSource() }
+    val hovered by cardInteractions.collectIsHoveredAsState()
+    val clipboard = LocalSensitiveClipboard.current
+    val scope = rememberCoroutineScope()
+    var copiedField by remember(entry.id) { mutableStateOf<String?>(null) }
+    LaunchedEffect(copiedField) { if (copiedField != null) { delay(1_400); copiedField = null } }
+    val colors = MaterialTheme.colorScheme
+    val containerColor by animateColorAsState(
+        when {
+            selected -> colors.primaryContainer
+            isDesktopUi && hovered -> colors.surfaceContainerHigh
+            expandedGroup -> colors.surfaceContainer
+            else -> colors.surfaceContainerLow
+        },
+        monicaFastEffectsSpec(), label = "password_card_bg",
+    )
+    val borderColor by animateColorAsState(
+        when {
+            selected -> colors.primary.copy(alpha = 0.45f)
+            isDesktopUi && hovered -> colors.outlineVariant.copy(alpha = 0.72f)
+            else -> colors.outlineVariant.copy(alpha = 0.22f)
+        },
+        monicaFastEffectsSpec(), label = "password_card_border",
+    )
+    val cornerRadius by animateDpAsState(
+        when { expandedGroup -> 14.dp; selected -> 22.dp; else -> 18.dp },
+        monicaFastSpatialSpec(), label = "password_card_radius",
+    )
+    val effectsSpec = monicaFastEffectsSpec<Float>()
     Card(
-        modifier = modifier.fillMaxWidth().desktopItemClickable(onClick = onClick, onLongClick = onLongClick,
-            onDoubleClick = onDoubleClick, onModifiedClick = onModifiedClick),
-        shape = shape,
-        colors = CardDefaults.cardColors(
-            containerColor = if (selected) {
-                MaterialTheme.colorScheme.primaryContainer
-            } else {
-                MaterialTheme.colorScheme.surfaceContainer
-            },
+        modifier = modifier.fillMaxWidth().desktopItemClickable(
+            onClick = onClick, onLongClick = onLongClick,
+            onDoubleClick = onDoubleClick, onModifiedClick = onModifiedClick,
+            interactionSource = cardInteractions,
         ),
-        elevation = CardDefaults.cardElevation(defaultElevation = 3.dp, pressedElevation = 6.dp),
+        shape = RoundedCornerShape(cornerRadius),
+        colors = CardDefaults.cardColors(containerColor = containerColor),
+        border = BorderStroke(1.dp, borderColor),
+        elevation = CardDefaults.cardElevation(defaultElevation = 0.dp, hoveredElevation = 1.dp, pressedElevation = 2.dp),
     ) {
         Row(
-            modifier = Modifier.fillMaxWidth().padding(if (expandedGroup) 10.dp else 20.dp),
+            modifier = Modifier.fillMaxWidth().padding(if (expandedGroup) 12.dp else 16.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             if (showIcon) {
-                PasswordCardIcon(entry, customization)
-                Spacer(Modifier.width(16.dp))
+                PasswordCardIcon(entry, customization, active = selected || (isDesktopUi && hovered))
+                Spacer(Modifier.width(14.dp))
             }
-            Column(
-                modifier = Modifier.weight(1f),
-                verticalArrangement = Arrangement.spacedBy(8.dp),
-            ) {
-                Row(verticalAlignment = Alignment.CenterVertically) {
+            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     Text(
                         text = entry.title.ifBlank { stringResource(Res.string.kmp_ui_unnamed) },
                         modifier = Modifier.weight(1f),
-                        style = MaterialTheme.typography.titleLarge,
-                        fontWeight = FontWeight.Bold,
+                        style = MaterialTheme.typography.titleMedium,
+                        fontWeight = FontWeight.SemiBold,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
                     )
                     if (stackCount > 1) {
                         Surface(
-                            shape = RoundedCornerShape(10.dp),
-                            color = MaterialTheme.colorScheme.secondaryContainer,
-                            contentColor = MaterialTheme.colorScheme.onSecondaryContainer,
+                            shape = RoundedCornerShape(999.dp),
+                            color = colors.secondaryContainer,
+                            contentColor = colors.onSecondaryContainer,
                         ) {
                             Text(
                                 text = stackCount.toString(),
-                                modifier = Modifier.padding(horizontal = 8.dp, vertical = 2.dp),
+                                modifier = Modifier.padding(horizontal = 9.dp, vertical = 2.dp),
                                 style = MaterialTheme.typography.labelMedium,
                                 fontWeight = FontWeight.Bold,
                             )
@@ -118,11 +138,10 @@ fun PasswordEntryCard(
                 visibleFields.forEach { field ->
                     when (field) {
                         UiCustomizationPreferences.PASSWORD_FIELD_USERNAME -> PasswordCardField(
-                            icon = MonicaIcons.Field.account,
-                            value = maskCardNumbersInPasswordPreview(entry.username),
+                            MonicaIcons.Field.account, maskCardNumbersInPasswordPreview(entry.username),
                         )
                         UiCustomizationPreferences.PASSWORD_FIELD_WEBSITE -> PasswordCardField(
-                            icon = MonicaIcons.Field.website, value = entry.allWebsites.firstOrNull().orEmpty(),
+                            MonicaIcons.Field.website, entry.allWebsites.firstOrNull().orEmpty(),
                         )
                         "APP_NAME" -> PasswordCardField(MonicaIcons.Action.grid, entry.appName.ifBlank { entry.appPackageName })
                         "NOTE_PREVIEW" -> PasswordCardField(MonicaIcons.Field.notes, maskPasswordNotePreview(entry.notes))
@@ -130,36 +149,68 @@ fun PasswordEntryCard(
                     }
                 }
                 if (showAuthenticator) {
-                    Row(
-                        horizontalArrangement = Arrangement.spacedBy(8.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                    ) {
-                        Icon(
-                            MonicaIcons.Field.security,
-                            contentDescription = null,
-                            modifier = Modifier.size(18.dp),
-                            tint = MaterialTheme.colorScheme.primary,
-                        )
-                        Text(
-                            text = formatCardAuthenticatorCode(checkNotNull(authenticatorCode)),
-                            style = MaterialTheme.typography.titleMedium,
-                            fontWeight = FontWeight.Bold,
-                            color = MaterialTheme.colorScheme.primary,
-                        )
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+                        Icon(MonicaIcons.Field.security, null, Modifier.size(18.dp), tint = colors.primary)
+                        Text(formatCardAuthenticatorCode(checkNotNull(authenticatorCode)),
+                            style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold, color = colors.primary)
                     }
                 }
             }
-            if (onToggleGroupCover != null && !selectionMode) IconButton(onClick = onToggleGroupCover, modifier = Modifier.size(36.dp)) {
-                Icon(if (entry.isGroupCover) MonicaIcons.Action.check else MonicaIcons.Action.image,
-                    stringResource(Res.string.migration_password_set_cover), tint = MaterialTheme.colorScheme.tertiary)
+            if (isDesktopUi && !selectionMode && stackCount == 1) {
+                AnimatedVisibility(visible = hovered || copiedField != null, enter = fadeIn(effectsSpec), exit = fadeOut(effectsSpec)) {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        if (entry.username.isNotBlank()) {
+                            val label = stringResource(if (copiedField == "user") Res.string.generator_copied else Res.string.copy_username)
+                            DesktopTooltip(label) {
+                                IconButton(
+                                    onClick = { scope.launch { if (clipboard.copySensitiveIfCurrent(entry.username) { true }) copiedField = "user" } },
+                                    modifier = Modifier.size(36.dp).desktopPointerHand().testTag("password_card_copy_username_${entry.id}"),
+                                ) {
+                                    AnimatedContent(copiedField == "user", transitionSpec = { fadeIn(effectsSpec) togetherWith fadeOut(effectsSpec) }, label = "u_copy") { done ->
+                                        Icon(if (done) MonicaIcons.Action.check else MonicaIcons.Field.account, label, Modifier.size(18.dp),
+                                            tint = if (done) colors.primary else colors.onSurfaceVariant)
+                                    }
+                                }
+                            }
+                        }
+                        if (entry.password.isNotBlank()) {
+                            val label = stringResource(if (copiedField == "pass") Res.string.generator_copied else Res.string.copy_password)
+                            DesktopTooltip(label) {
+                                IconButton(
+                                    onClick = { scope.launch { if (clipboard.copySensitiveIfCurrent(entry.password) { true }) copiedField = "pass" } },
+                                    modifier = Modifier.size(36.dp).desktopPointerHand().testTag("password_card_copy_password_${entry.id}"),
+                                ) {
+                                    AnimatedContent(copiedField == "pass", transitionSpec = { fadeIn(effectsSpec) togetherWith fadeOut(effectsSpec) }, label = "p_copy") { done ->
+                                        Icon(if (done) MonicaIcons.Action.check else MonicaIcons.Action.copy, label, Modifier.size(18.dp),
+                                            tint = if (done) colors.primary else colors.onSurfaceVariant)
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
             }
-            if (selectionMode) Checkbox(checked = selected, onCheckedChange = { onClick() })
-            else IconButton(onClick = onToggleFavorite, modifier = Modifier.size(48.dp)) {
-                Icon(
-                    imageVector = if (entry.isFavorite) MonicaIcons.Action.favorite else MonicaIcons.Action.favoriteBorder,
-                    contentDescription = stringResource(if (entry.isFavorite) Res.string.remove_from_favorites else Res.string.add_to_favorites),
-                    tint = if (entry.isFavorite) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
-                )
+            if (onToggleGroupCover != null && !selectionMode) {
+                val coverLabel = stringResource(Res.string.migration_password_set_cover)
+                DesktopTooltip(coverLabel) {
+                    IconButton(onClick = onToggleGroupCover, modifier = Modifier.size(36.dp).desktopPointerHand()) {
+                        Icon(if (entry.isGroupCover) MonicaIcons.Action.check else MonicaIcons.Action.image, coverLabel, tint = colors.tertiary)
+                    }
+                }
+            }
+            if (selectionMode) {
+                Checkbox(checked = selected, onCheckedChange = { onClick() }, modifier = Modifier.desktopPointerHand())
+            } else {
+                val favLabel = stringResource(if (entry.isFavorite) Res.string.remove_from_favorites else Res.string.add_to_favorites)
+                DesktopTooltip(favLabel) {
+                    IconToggleButton(checked = entry.isFavorite, onCheckedChange = { onToggleFavorite() }, modifier = Modifier.size(44.dp).desktopPointerHand()) {
+                        Icon(
+                            imageVector = if (entry.isFavorite) MonicaIcons.Action.favorite else MonicaIcons.Action.favoriteBorder,
+                            contentDescription = favLabel,
+                            tint = if (entry.isFavorite) colors.primary else colors.onSurfaceVariant,
+                        )
+                    }
+                }
             }
         }
         if (showAuthenticator) {
@@ -168,7 +219,7 @@ fun PasswordEntryCard(
                 LinearProgressIndicator(
                     progress = { vaultOtpRemainingSeconds(otp, nowSeconds).toFloat() / otp.period.coerceAtLeast(1) },
                     modifier = Modifier.fillMaxWidth().height(4.dp),
-                    trackColor = MaterialTheme.colorScheme.primary.copy(alpha = 0.1f),
+                    trackColor = colors.primary.copy(alpha = 0.1f),
                 )
             }
         }
@@ -176,19 +227,26 @@ fun PasswordEntryCard(
 }
 
 @Composable
-internal fun PasswordCardIcon(entry: VaultEntry, customization: UiCustomizationPreferences) {
-    Surface(modifier = Modifier.size(40.dp), shape = RoundedCornerShape(12.dp),
-        color = MaterialTheme.colorScheme.primaryContainer, contentColor = MaterialTheme.colorScheme.onPrimaryContainer) {
-        Box(contentAlignment = Alignment.Center) {
-            EntryIconContent(entry.customIconType, entry.customIconValue, entry.allWebsites.firstOrNull().orEmpty(), entry.title, entry.appPackageName,
-                defaultIcon = when (entry.customIconType) {
-                    VaultEntry.ICON_TYPE_FAVICON -> MonicaIcons.Field.website
-                    VaultEntry.ICON_TYPE_UPLOADED -> MonicaIcons.Action.image
-                    VaultEntry.ICON_TYPE_SIMPLE -> MonicaIcons.Navigation.passwords
-                    else -> MonicaIcons.Field.key
-                },
-                size = 26.dp, initialWhenUnmatched = customization.unmatchedIconHandlingStrategy == UiCustomizationPreferences.UNMATCHED_INITIAL)
-        }
+internal fun PasswordCardIcon(entry: VaultEntry, customization: UiCustomizationPreferences, active: Boolean = false) {
+    ExpressiveEmblem(
+        polygon = ExpressiveShapeTokens.Squircle,
+        activePolygon = ExpressiveShapeTokens.Cookie9,
+        active = active,
+        size = 42.dp,
+        containerColor = if (active) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.primaryContainer,
+        contentColor = if (active) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onPrimaryContainer,
+    ) {
+        EntryIconContent(
+            entry.customIconType, entry.customIconValue, entry.allWebsites.firstOrNull().orEmpty(), entry.title, entry.appPackageName,
+            defaultIcon = when (entry.customIconType) {
+                VaultEntry.ICON_TYPE_FAVICON -> MonicaIcons.Field.website
+                VaultEntry.ICON_TYPE_UPLOADED -> MonicaIcons.Action.image
+                VaultEntry.ICON_TYPE_SIMPLE -> MonicaIcons.Navigation.passwords
+                else -> MonicaIcons.Field.key
+            },
+            size = 24.dp,
+            initialWhenUnmatched = customization.unmatchedIconHandlingStrategy == UiCustomizationPreferences.UNMATCHED_INITIAL,
+        )
     }
 }
 
@@ -196,19 +254,8 @@ internal fun PasswordCardIcon(entry: VaultEntry, customization: UiCustomizationP
 private fun PasswordCardField(icon: androidx.compose.ui.graphics.vector.ImageVector, value: String) {
     if (value.isBlank()) return
     Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
-        Icon(
-            icon,
-            contentDescription = null,
-            modifier = Modifier.size(18.dp),
-            tint = MaterialTheme.colorScheme.primary.copy(alpha = 0.8f),
-        )
-        Text(
-            text = value,
-            style = MaterialTheme.typography.bodyLarge,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis,
-        )
+        Icon(icon, contentDescription = null, modifier = Modifier.size(16.dp), tint = MaterialTheme.colorScheme.primary.copy(alpha = 0.8f))
+        Text(value, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
     }
 }
 
@@ -217,21 +264,13 @@ private fun formatCardAuthenticatorCode(code: String): String {
     return code.chunked(split).joinToString(" ")
 }
 
-internal fun visiblePasswordCardFields(
-    customization: UiCustomizationPreferences,
-    hasAuthenticator: Boolean,
-): List<String> = if (hasAuthenticator && customization.passwordCardHideOtherContentWhenAuthenticator) {
-    emptyList()
-} else {
-    customization.passwordCardDisplayFields
-}
+internal fun visiblePasswordCardFields(customization: UiCustomizationPreferences, hasAuthenticator: Boolean): List<String> =
+    if (hasAuthenticator && customization.passwordCardHideOtherContentWhenAuthenticator) emptyList()
+    else customization.passwordCardDisplayFields
 
-internal fun shouldShowPasswordPageCardIcon(
-    customization: UiCustomizationPreferences,
-    hasSourceIcon: Boolean,
-): Boolean = customization.iconCardsEnabled &&
-    customization.passwordPageIconEnabled &&
-    (hasSourceIcon || customization.unmatchedIconHandlingStrategy != UiCustomizationPreferences.UNMATCHED_HIDE)
+internal fun shouldShowPasswordPageCardIcon(customization: UiCustomizationPreferences, hasSourceIcon: Boolean): Boolean =
+    customization.iconCardsEnabled && customization.passwordPageIconEnabled &&
+        (hasSourceIcon || customization.unmatchedIconHandlingStrategy != UiCustomizationPreferences.UNMATCHED_HIDE)
 
 internal fun parsePasswordCardAuthenticator(secret: String): VaultAuthenticatorData? = runCatching {
     if (secret.isBlank()) null

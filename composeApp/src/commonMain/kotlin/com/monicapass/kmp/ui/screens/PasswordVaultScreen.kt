@@ -252,7 +252,7 @@ fun PasswordVaultScreen(state: VaultAppState) {
                         workspace?.requestLeave { closeEditor(); state.selectDestination(it) } ?: run { closeEditor(); state.selectDestination(it) }
                     },
                 )
-                VerticalDivider()
+                VerticalDivider(color = androidx.compose.material3.MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.45f))
                 }
                 if (currentDestination == VaultDestination.PASSWORDS) {
                     val available = viewportWidth - (if (hideNavigation) 0.dp else 81.dp)
@@ -274,7 +274,7 @@ fun PasswordVaultScreen(state: VaultAppState) {
                             modifier = Modifier.align(Alignment.BottomEnd).padding(20.dp),
                         )
                     }
-                    com.monicapass.kmp.ui.desktop.DesktopSplitHandle(splitWidth, available, { listWidth = it.value })
+                    com.monicapass.kmp.ui.desktop.DesktopSplitHandle(splitWidth, available, { listWidth = it.value }, onResetWidth = { listWidth = 420f })
                     if (state.isAddDialogOpen) {
                         passwordEditorContent(Modifier.weight(1f).fillMaxHeight().then(passwordMotion))
                     } else {

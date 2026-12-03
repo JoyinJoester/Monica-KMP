@@ -18,6 +18,12 @@ import androidx.compose.ui.unit.dp
 import com.monicapass.kmp.domain.UiCustomizationPreferences
 import com.monicapass.kmp.domain.VaultEntry
 import com.monicapass.kmp.presentation.VaultAppState
+import androidx.compose.ui.window.Dialog
+import com.monicapass.kmp.ui.desktop.DesktopContentScrollbar
+import com.monicapass.kmp.ui.desktop.DesktopTooltip
+import com.monicapass.kmp.ui.desktop.desktopHorizontalWheelScroll
+import com.monicapass.kmp.ui.desktop.desktopPointerHand
+import com.monicapass.kmp.ui.desktop.isDesktopUi
 import com.monicapass.kmp.ui.icons.MonicaIcons
 import monica_kmp.composeapp.generated.resources.*
 import org.jetbrains.compose.resources.stringResource
@@ -38,29 +44,29 @@ internal fun PasswordSelectionBar(
     Surface(color = MaterialTheme.colorScheme.primaryContainer, shape = RoundedCornerShape(24.dp),
         modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 4.dp)) {
         Column(Modifier.padding(horizontal = 8.dp, vertical = 4.dp)) {
+            val exitSel = stringResource(Res.string.exit_selection_mode)
+            val favSel = stringResource(Res.string.favorite)
+            val moveSel = stringResource(Res.string.move_to_category)
+            val stackSel = stringResource(Res.string.batch_stack_mode_stack)
+            val archiveSel = stringResource(Res.string.archive_page_title)
+            val deleteSel = stringResource(Res.string.delete)
+            val moreSel = stringResource(Res.string.more_options)
+            val barScroll = rememberScrollState()
             Row(verticalAlignment = Alignment.CenterVertically) {
-                IconButton(onClick = { onSelectionChange(emptySet()) }) { Icon(MonicaIcons.Action.clear, stringResource(Res.string.exit_selection_mode)) }
+                DesktopTooltip(exitSel) { IconButton(onClick = { onSelectionChange(emptySet()) }, modifier = Modifier.desktopPointerHand()) { Icon(MonicaIcons.Action.clear, exitSel) } }
                 Text(stringResource(Res.string.selected_items, count), Modifier.weight(1f), style = MaterialTheme.typography.titleMedium)
-                TextButton(onClick = {
-                    onSelectionChange(if (allVisible) selectedIds - visibleIds else selectedIds + visibleIds)
-                }) { Text(stringResource(if (allVisible) Res.string.deselect_all else Res.string.select_all)) }
+                TextButton(onClick = { onSelectionChange(if (allVisible) selectedIds - visibleIds else selectedIds + visibleIds) }, modifier = Modifier.desktopPointerHand()) {
+                    Text(stringResource(if (allVisible) Res.string.deselect_all else Res.string.select_all))
+                }
             }
-            Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.Center) {
-                IconButton(onClick = { state.toggleEntriesFavorite(selectedIds) }) {
-                    Icon(MonicaIcons.Action.favorite, stringResource(Res.string.favorite))
-                }
-                IconButton(onClick = { categoryPicker = true }) { Icon(MonicaIcons.Action.folder, stringResource(Res.string.move_to_category)) }
-                IconButton(onClick = { stackConfirmation = true }, enabled = count >= 2) {
-                    Icon(MonicaIcons.Action.grid, stringResource(Res.string.batch_stack_mode_stack))
-                }
-                IconButton(onClick = { state.setEntriesArchived(selectedIds, true); onSelectionChange(emptySet()) }) {
-                    Icon(MonicaIcons.Action.archive, stringResource(Res.string.archive_page_title))
-                }
-                IconButton(onClick = { deleteConfirmation = true }) {
-                    Icon(MonicaIcons.Action.delete, stringResource(Res.string.delete), tint = MaterialTheme.colorScheme.error)
-                }
+            Row(Modifier.fillMaxWidth().desktopHorizontalWheelScroll(barScroll).horizontalScroll(barScroll), horizontalArrangement = Arrangement.Center) {
+                DesktopTooltip(favSel) { IconButton(onClick = { state.toggleEntriesFavorite(selectedIds) }, modifier = Modifier.desktopPointerHand()) { Icon(MonicaIcons.Action.favorite, favSel) } }
+                DesktopTooltip(moveSel) { IconButton(onClick = { categoryPicker = true }, modifier = Modifier.desktopPointerHand()) { Icon(MonicaIcons.Action.folder, moveSel) } }
+                DesktopTooltip(stackSel) { IconButton(onClick = { stackConfirmation = true }, enabled = count >= 2, modifier = Modifier.desktopPointerHand(count >= 2)) { Icon(MonicaIcons.Action.grid, stackSel) } }
+                DesktopTooltip(archiveSel) { IconButton(onClick = { state.setEntriesArchived(selectedIds, true); onSelectionChange(emptySet()) }, modifier = Modifier.desktopPointerHand()) { Icon(MonicaIcons.Action.archive, archiveSel) } }
+                DesktopTooltip(deleteSel) { IconButton(onClick = { deleteConfirmation = true }, modifier = Modifier.desktopPointerHand()) { Icon(MonicaIcons.Action.delete, deleteSel, tint = MaterialTheme.colorScheme.error) } }
                 Box {
-                    IconButton(onClick = { more = true }) { Icon(MonicaIcons.Action.more, stringResource(Res.string.more_options)) }
+                    DesktopTooltip(moreSel) { IconButton(onClick = { more = true }, modifier = Modifier.desktopPointerHand()) { Icon(MonicaIcons.Action.more, moreSel) } }
                     MonicaDropdownMenu(more, onDismissRequest = { more = false }) {
                         MonicaDropdownMenuItem(text = { Text(stringResource(Res.string.batch_stack_mode_auto)) },
                             onClick = { state.unstackEntries(selectedIds); more = false; onSelectionChange(emptySet()) },
@@ -104,34 +110,81 @@ internal fun PasswordSelectionBar(
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 internal fun PasswordDisplayOptionsSheet(preferences: UiCustomizationPreferences, onChange: (UiCustomizationPreferences) -> Unit, onDismiss: () -> Unit) {
-    ModalBottomSheet(onDismissRequest = onDismiss, sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
-        containerColor = MaterialTheme.colorScheme.surface) {
-        Column(Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(horizontal = 24.dp).padding(bottom = 24.dp).navigationBarsPadding()) {
-            Text(stringResource(Res.string.display_options_menu_title), style = MaterialTheme.typography.titleLarge, modifier = Modifier.padding(vertical = 16.dp))
-            Text(stringResource(Res.string.stack_mode_menu_title), color = MaterialTheme.colorScheme.primary, style = MaterialTheme.typography.labelLarge)
-            listOf(
-                UiCustomizationPreferences.STACK_CARD_AUTO to stringResource(Res.string.stack_mode_auto),
-                UiCustomizationPreferences.STACK_CARD_ALWAYS_EXPANDED to stringResource(Res.string.stack_mode_expand),
-            ).forEach { (value, label) -> PasswordOptionRow(label, preferences.stackCardMode == value) { onChange(preferences.copy(stackCardMode = value)); onDismiss() } }
-            HorizontalDivider(Modifier.padding(vertical = 12.dp))
-            Text(stringResource(Res.string.group_mode_menu_title), color = MaterialTheme.colorScheme.primary, style = MaterialTheme.typography.labelLarge)
-            listOf(
-                UiCustomizationPreferences.PASSWORD_GROUP_SMART to stringResource(Res.string.group_mode_smart),
-                UiCustomizationPreferences.PASSWORD_GROUP_NOTE to stringResource(Res.string.group_mode_note),
-                UiCustomizationPreferences.PASSWORD_GROUP_WEBSITE to stringResource(Res.string.group_mode_website),
-                UiCustomizationPreferences.PASSWORD_GROUP_APP to stringResource(Res.string.group_mode_app),
-                UiCustomizationPreferences.PASSWORD_GROUP_TITLE to stringResource(Res.string.group_mode_title),
-            ).forEach { (value, label) -> PasswordOptionRow(label, preferences.passwordGroupMode == value) { onChange(preferences.copy(passwordGroupMode = value)); onDismiss() } }
-            HorizontalDivider(Modifier.padding(vertical = 12.dp))
-            Text(stringResource(Res.string.password_card_display_mode_title), color = MaterialTheme.colorScheme.primary, style = MaterialTheme.typography.labelLarge)
-            listOf(
-                UiCustomizationPreferences.PASSWORD_CARD_SHOW_ALL to stringResource(Res.string.display_mode_all),
-                UiCustomizationPreferences.PASSWORD_CARD_TITLE_USERNAME to stringResource(Res.string.display_mode_title_username),
-                UiCustomizationPreferences.PASSWORD_CARD_TITLE_ONLY to stringResource(Res.string.display_mode_title_only),
-            ).forEach { (value, label) -> PasswordOptionRow(label, preferences.passwordCardDisplayMode == value) {
-                onChange(preferences.withPasswordCardDisplayMode(value)); onDismiss()
-            } }
+    val stackOpts = listOf(UiCustomizationPreferences.STACK_CARD_AUTO to stringResource(Res.string.stack_mode_auto),
+        UiCustomizationPreferences.STACK_CARD_ALWAYS_EXPANDED to stringResource(Res.string.stack_mode_expand))
+    val groupOpts = listOf(
+        UiCustomizationPreferences.PASSWORD_GROUP_SMART to stringResource(Res.string.group_mode_smart),
+        UiCustomizationPreferences.PASSWORD_GROUP_NOTE to stringResource(Res.string.group_mode_note),
+        UiCustomizationPreferences.PASSWORD_GROUP_WEBSITE to stringResource(Res.string.group_mode_website),
+        UiCustomizationPreferences.PASSWORD_GROUP_APP to stringResource(Res.string.group_mode_app),
+        UiCustomizationPreferences.PASSWORD_GROUP_TITLE to stringResource(Res.string.group_mode_title),
+    )
+    val cardOpts = listOf(
+        UiCustomizationPreferences.PASSWORD_CARD_SHOW_ALL to stringResource(Res.string.display_mode_all),
+        UiCustomizationPreferences.PASSWORD_CARD_TITLE_USERNAME to stringResource(Res.string.display_mode_title_username),
+        UiCustomizationPreferences.PASSWORD_CARD_TITLE_ONLY to stringResource(Res.string.display_mode_title_only),
+    )
+    val body: @Composable () -> Unit = {
+        val scroll = rememberScrollState()
+        Box(Modifier.fillMaxWidth()) {
+            Column(Modifier.fillMaxWidth().verticalScroll(scroll).padding(horizontal = 24.dp).padding(bottom = 24.dp).navigationBarsPadding(),
+                verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                Row(Modifier.fillMaxWidth().padding(top = 16.dp, bottom = 4.dp), verticalAlignment = Alignment.CenterVertically) {
+                    Text(stringResource(Res.string.display_options_menu_title), style = MaterialTheme.typography.titleLarge, modifier = Modifier.weight(1f))
+                    if (isDesktopUi) {
+                        val closeLabel = stringResource(Res.string.cancel)
+                        DesktopTooltip(closeLabel) {
+                            IconButton(onClick = onDismiss, modifier = Modifier.desktopPointerHand()) { Icon(MonicaIcons.Action.clear, closeLabel) }
+                        }
+                    }
+                }
+                Text(stringResource(Res.string.stack_mode_menu_title), color = MaterialTheme.colorScheme.primary, style = MaterialTheme.typography.labelLarge)
+                SingleChoiceSegmentedButtonRow(Modifier.fillMaxWidth()) {
+                    stackOpts.forEachIndexed { idx, (value, label) ->
+                        SegmentedButton(preferences.stackCardMode == value, { onChange(preferences.copy(stackCardMode = value)); onDismiss() },
+                            shape = SegmentedButtonDefaults.itemShape(idx, stackOpts.size), modifier = Modifier.desktopPointerHand()) { Text(label, maxLines = 1) }
+                    }
+                }
+                HorizontalDivider(Modifier.padding(vertical = 4.dp))
+                Text(stringResource(Res.string.group_mode_menu_title), color = MaterialTheme.colorScheme.primary, style = MaterialTheme.typography.labelLarge)
+                Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                    groupOpts.forEachIndexed { idx, (value, label) ->
+                        Surface(
+                            onClick = { onChange(preferences.copy(passwordGroupMode = value)); onDismiss() },
+                            shape = RoundedCornerShape(
+                                topStart = if (idx == 0) 20.dp else 4.dp, topEnd = if (idx == 0) 20.dp else 4.dp,
+                                bottomStart = if (idx == groupOpts.lastIndex) 20.dp else 4.dp, bottomEnd = if (idx == groupOpts.lastIndex) 20.dp else 4.dp,
+                            ),
+                            color = if (preferences.passwordGroupMode == value) MaterialTheme.colorScheme.secondaryContainer else MaterialTheme.colorScheme.surfaceContainer,
+                            modifier = Modifier.fillMaxWidth().desktopPointerHand(),
+                        ) {
+                            Row(Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 10.dp), verticalAlignment = Alignment.CenterVertically) {
+                                RadioButton(preferences.passwordGroupMode == value, onClick = null)
+                                Text(label, Modifier.padding(start = 12.dp), style = MaterialTheme.typography.bodyLarge)
+                            }
+                        }
+                    }
+                }
+                HorizontalDivider(Modifier.padding(vertical = 4.dp))
+                Text(stringResource(Res.string.password_card_display_mode_title), color = MaterialTheme.colorScheme.primary, style = MaterialTheme.typography.labelLarge)
+                SingleChoiceSegmentedButtonRow(Modifier.fillMaxWidth()) {
+                    cardOpts.forEachIndexed { idx, (value, label) ->
+                        SegmentedButton(preferences.passwordCardDisplayMode == value, { onChange(preferences.withPasswordCardDisplayMode(value)); onDismiss() },
+                            shape = SegmentedButtonDefaults.itemShape(idx, cardOpts.size), modifier = Modifier.desktopPointerHand()) { Text(label, maxLines = 1) }
+                    }
+                }
+            }
+            DesktopContentScrollbar(scroll, Modifier.align(Alignment.CenterEnd).fillMaxHeight())
         }
+    }
+    if (isDesktopUi) {
+        Dialog(onDismissRequest = onDismiss) {
+            Surface(Modifier.widthIn(min = 380.dp, max = 520.dp).heightIn(max = 640.dp),
+                shape = RoundedCornerShape(28.dp), color = MaterialTheme.colorScheme.surfaceContainerHigh, tonalElevation = 6.dp) { body() }
+        }
+    } else {
+        ModalBottomSheet(onDismissRequest = onDismiss, sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
+            containerColor = MaterialTheme.colorScheme.surface) { body() }
     }
 }
 

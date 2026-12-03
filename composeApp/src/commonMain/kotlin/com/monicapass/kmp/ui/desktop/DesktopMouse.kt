@@ -1,5 +1,6 @@
 package com.monicapass.kmp.ui.desktop
 
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
@@ -33,6 +34,7 @@ expect fun Modifier.desktopItemClickable(
     onDoubleClick: (() -> Unit)? = null,
     onModifiedClick: ((control: Boolean, shift: Boolean) -> Unit)? = null,
     enabled: Boolean = true,
+    interactionSource: MutableInteractionSource? = null,
 ): Modifier
 
 data class DesktopSelection(val ids: Set<String>, val anchor: String?)

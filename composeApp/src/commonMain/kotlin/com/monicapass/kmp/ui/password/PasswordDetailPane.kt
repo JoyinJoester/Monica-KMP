@@ -52,6 +52,14 @@ import com.monicapass.kmp.domain.PasswordSecurityIssue
 import com.monicapass.kmp.domain.PasswordSecurityReport
 import com.monicapass.kmp.ui.components.ActionStrip
 import com.monicapass.kmp.ui.components.ActionStripItem
+import com.monicapass.kmp.ui.components.ExpressiveEmptyState
+import com.monicapass.kmp.ui.components.ExpressiveShapeTokens
+import com.monicapass.kmp.ui.desktop.DesktopListScrollbar
+import com.monicapass.kmp.ui.desktop.DesktopTooltip
+import com.monicapass.kmp.ui.desktop.desktopPointerHand
+import com.monicapass.kmp.ui.desktop.isDesktopUi
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.lazy.rememberLazyListState
 import com.monicapass.kmp.ui.icons.MonicaIcons
 import com.monicapass.kmp.ui.platform.LocalSensitiveClipboard
 import com.monicapass.kmp.ui.attachments.AttachmentPreviewDialog
@@ -89,12 +97,14 @@ internal fun PasswordDetailPane(
     var showArchiveConfirmation by remember(entry?.id) { mutableStateOf(false) }
 
     if (entry == null) {
-        Box(modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-            Text(
-                text = stringResource(Res.string.kmp_ui_select_a_password_item),
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
-        }
+        ExpressiveEmptyState(
+            icon = MonicaIcons.Navigation.passwords,
+            title = stringResource(Res.string.kmp_ui_select_a_password_item),
+            polygon = ExpressiveShapeTokens.Clover4,
+            containerColor = MaterialTheme.colorScheme.primaryContainer,
+            contentColor = MaterialTheme.colorScheme.onPrimaryContainer,
+            modifier = modifier.fillMaxSize(),
+        )
         return
     }
     val contentScope = detailScope ?: resolvePasswordDetailScope(entry, projectEntries.ifEmpty { listOf(entry) })
@@ -151,8 +161,11 @@ internal fun PasswordDetailPane(
                 },
                 navigationIcon = {
                     if (onBack != null) {
-                        IconButton(onClick = onBack) {
-                            Icon(MonicaIcons.Navigation.back, contentDescription = stringResource(Res.string.back))
+                        val backLabel = stringResource(Res.string.back)
+                        DesktopTooltip(backLabel) {
+                            IconButton(onClick = onBack, modifier = Modifier.desktopPointerHand()) {
+                                Icon(MonicaIcons.Navigation.back, contentDescription = backLabel)
+                            }
                         }
                     }
                 },
@@ -200,9 +213,12 @@ internal fun PasswordDetailPane(
             )
         },
     ) { padding ->
+        val detailListState = rememberLazyListState()
+        Box(Modifier.fillMaxSize().padding(padding)) {
         LazyColumn(
-            modifier = Modifier.fillMaxSize().padding(padding).testTag("password_detail_list"),
-            contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 104.dp),
+            state = detailListState,
+            modifier = Modifier.fillMaxSize().testTag("password_detail_list"),
+            contentPadding = PaddingValues(start = 16.dp, end = if (isDesktopUi) 28.dp else 16.dp, top = 8.dp, bottom = 104.dp),
             verticalArrangement = Arrangement.spacedBy(16.dp),
         ) {
             item("header") {
@@ -373,6 +389,8 @@ internal fun PasswordDetailPane(
                         stringResource(Res.string.migration_password_modified, passwordTimestampLabel(contentOwner.updatedAtEpochMillis)),
                 )
             }
+        }
+        DesktopListScrollbar(detailListState, Modifier.align(Alignment.CenterEnd).fillMaxHeight())
         }
     }
 

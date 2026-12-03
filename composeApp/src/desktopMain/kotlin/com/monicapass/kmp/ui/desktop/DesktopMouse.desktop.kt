@@ -189,7 +189,8 @@ internal fun DesktopContextMenuContent(actions: List<DesktopMenuAction>, onDismi
 
 @OptIn(ExperimentalFoundationApi::class)
 actual fun Modifier.desktopItemClickable(onClick: () -> Unit, onLongClick: (() -> Unit)?,
-    onDoubleClick: (() -> Unit)?, onModifiedClick: ((Boolean, Boolean) -> Unit)?, enabled: Boolean): Modifier =
+    onDoubleClick: (() -> Unit)?, onModifiedClick: ((Boolean, Boolean) -> Unit)?, enabled: Boolean,
+    interactionSource: MutableInteractionSource?): Modifier =
     pointerInput(onModifiedClick, enabled) {
         awaitEachGesture {
             val down = awaitFirstDown(requireUnconsumed = false, pass = PointerEventPass.Initial)
@@ -200,6 +201,11 @@ actual fun Modifier.desktopItemClickable(onClick: () -> Unit, onLongClick: (() -
                 if (up != null) { up.consume(); onModifiedClick(keys.isCtrlPressed, keys.isShiftPressed) }
             }
         }
-    }.combinedClickable(interactionSource = null, indication = null, enabled = enabled,
-        onClick = onClick, onLongClick = onLongClick, onDoubleClick = onDoubleClick)
-        .pointerHoverIcon(PointerIcon.Hand)
+    }.combinedClickable(
+        interactionSource = interactionSource ?: MutableInteractionSource(),
+        indication = null,
+        enabled = enabled,
+        onClick = onClick,
+        onLongClick = onLongClick,
+        onDoubleClick = onDoubleClick,
+    ).pointerHoverIcon(PointerIcon.Hand)

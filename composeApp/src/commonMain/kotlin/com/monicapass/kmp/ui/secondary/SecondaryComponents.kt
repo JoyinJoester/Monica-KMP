@@ -29,7 +29,11 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import com.monicapass.kmp.presentation.VaultAppState
 import com.monicapass.kmp.domain.VaultCategory
+import com.monicapass.kmp.ui.components.ExpressiveEmptyState
+import com.monicapass.kmp.ui.components.ExpressiveShapeTokens
 import com.monicapass.kmp.ui.components.ExpressiveTopBar
+import com.monicapass.kmp.ui.desktop.DesktopTooltip
+import com.monicapass.kmp.ui.desktop.desktopPointerHand
 import com.monicapass.kmp.ui.icons.MonicaIcons
 import monica_kmp.composeapp.generated.resources.Res
 import monica_kmp.composeapp.generated.resources.*
@@ -68,8 +72,11 @@ internal fun SecondaryExpressiveTopBar(
         searchSubmitLabel = searchSubmitLabel,
         actions = {
             leadingActions()
-            IconButton(onClick = { searchExpanded = true }, modifier = Modifier.testTag("secondary_search_action")) {
-                Icon(MonicaIcons.Action.search, contentDescription = stringResource(Res.string.search))
+            val searchLabel = stringResource(Res.string.search)
+            DesktopTooltip(searchLabel) {
+                IconButton(onClick = { searchExpanded = true }, modifier = Modifier.testTag("secondary_search_action").desktopPointerHand()) {
+                    Icon(MonicaIcons.Action.search, contentDescription = searchLabel)
+                }
             }
             actions()
         },
@@ -84,8 +91,11 @@ internal fun SecondaryCategoryAction(
 ) {
     var expanded by remember { mutableStateOf(false) }
     Box {
-        IconButton(onClick = { expanded = true }) {
-            Icon(MonicaIcons.Action.folder, contentDescription = stringResource(Res.string.category))
+        val catLabel = stringResource(Res.string.category)
+        DesktopTooltip(catLabel) {
+            IconButton(onClick = { expanded = true }, modifier = Modifier.desktopPointerHand()) {
+                Icon(MonicaIcons.Action.folder, contentDescription = catLabel)
+            }
         }
         MonicaDropdownMenu(expanded = expanded, onDismissRequest = { expanded = false },
             style = MonicaMenuStyle.CHOICE) {
@@ -119,17 +129,12 @@ internal fun SecondaryCategoryAction(
 
 @Composable
 internal fun SecondaryEmptyState(text: String) {
-    Box(
-        modifier = Modifier.fillMaxWidth().padding(top = 40.dp, bottom = 24.dp),
-        contentAlignment = Alignment.Center,
-    ) {
-        Text(
-            text = text,
-            style = MaterialTheme.typography.bodyMedium,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-            textAlign = TextAlign.Center,
-        )
-    }
+    ExpressiveEmptyState(
+        icon = MonicaIcons.Field.document,
+        title = text,
+        polygon = ExpressiveShapeTokens.Cookie6,
+        modifier = Modifier.fillMaxWidth().padding(top = 24.dp, bottom = 24.dp),
+    )
 }
 
 @Composable

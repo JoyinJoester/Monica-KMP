@@ -2,6 +2,9 @@ package com.monicapass.kmp.ui.generator
 
 import com.monicapass.kmp.ui.components.MonicaDropdownMenu
 import com.monicapass.kmp.ui.components.MonicaDropdownMenuItem
+import com.monicapass.kmp.ui.desktop.DesktopTooltip
+import com.monicapass.kmp.ui.desktop.desktopPointerHand
+import com.monicapass.kmp.ui.monicaFastEffectsSpec
 import androidx.compose.animation.*
 import androidx.compose.animation.core.*
 import androidx.compose.foundation.layout.*
@@ -148,7 +151,7 @@ internal fun GeneratorMigratedResultCard(
     Box {
     ElevatedCard(
         onClick = { resultMenu = true },
-        modifier = modifier.testTag("generator_result")
+        modifier = modifier.testTag("generator_result").desktopPointerHand()
             .fillMaxWidth()
             .graphicsLayer { alpha = cardAlpha },
         elevation = CardDefaults.elevatedCardElevation(
@@ -192,7 +195,7 @@ internal fun GeneratorMigratedResultCard(
                     Spacer(modifier = Modifier.width(8.dp))
 
                     FilledTonalButton(
-                        modifier = Modifier.testTag("generator_copy_result"),
+                        modifier = Modifier.testTag("generator_copy_result").desktopPointerHand(),
                         onClick = {
                             onCopy(result)
                             showCopied = true

@@ -4,7 +4,14 @@ import com.monicapass.kmp.ui.platform.PlatformBackHandler
 import com.monicapass.kmp.ui.desktop.DesktopCommand
 import com.monicapass.kmp.ui.desktop.DesktopTooltip
 import com.monicapass.kmp.ui.desktop.RegisterDesktopCommand
+import com.monicapass.kmp.ui.desktop.desktopPointerHand
 import com.monicapass.kmp.ui.desktop.isDesktopUi
+import com.monicapass.kmp.ui.monicaDefaultEffectsSpec
+import com.monicapass.kmp.ui.monicaDefaultSpatialSpec
+import com.monicapass.kmp.ui.monicaFastEffectsSpec
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.hoverable
+import androidx.compose.foundation.interaction.collectIsHoveredAsState
 import androidx.compose.animation.*
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
@@ -174,9 +181,31 @@ fun ExpressiveTopBar(
         }
         val titleAlpha by animateFloatAsState(
             targetValue = if (searchExpanded && !wideSearch) 0f else 1f,
-            animationSpec = tween(200),
+            animationSpec = monicaFastEffectsSpec(),
             label = "TitleAlpha"
         )
+        val pillInteractions = remember { MutableInteractionSource() }
+        val pillHovered by pillInteractions.collectIsHoveredAsState()
+        val pillContainerColor by animateColorAsState(
+            targetValue = when {
+                searchExpanded -> MaterialTheme.colorScheme.surfaceContainerHighest
+                pillHovered -> MaterialTheme.colorScheme.surfaceContainerHighest
+                else -> MaterialTheme.colorScheme.surfaceContainerHigh
+            },
+            animationSpec = monicaFastEffectsSpec(),
+            label = "PillColor"
+        )
+        val pillBorderColor by animateColorAsState(
+            targetValue = when {
+                searchExpanded -> MaterialTheme.colorScheme.primary.copy(alpha = 0.45f)
+                pillHovered -> MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.7f)
+                else -> MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.25f)
+            },
+            animationSpec = monicaFastEffectsSpec(),
+            label = "PillBorderColor"
+        )
+        val pillEffectsSpec = monicaDefaultEffectsSpec<Float>()
+        val pillSizeSpec = monicaDefaultSpatialSpec<androidx.compose.ui.unit.IntSize>()
         // 1. 标题区 (在左侧，始终占位，只改变透明度)
         Row(
             modifier = Modifier
@@ -209,6 +238,7 @@ fun ExpressiveTopBar(
                 modifier = Modifier
 
                     .height(56.dp)
+                    .hoverable(pillInteractions)
                     .testTag("topbar-action-pill")
                     .onGloballyPositioned { coordinates ->
                         onActionPillBoundsChanged?.invoke(coordinates.boundsInWindow())
@@ -237,21 +267,20 @@ fun ExpressiveTopBar(
                         }
                     },
                 shape = RoundedCornerShape(50),
-                color = MaterialTheme.colorScheme.surfaceContainerHigh,
-                tonalElevation = 2.dp
+                color = pillContainerColor,
+                border = BorderStroke(1.dp, pillBorderColor),
+                tonalElevation = if (searchExpanded || pillHovered) 3.dp else 1.dp
             ) {
                 // 内容切换
                 AnimatedContent(
                     targetState = searchExpanded,
                     transitionSpec = {
-                        fadeIn(animationSpec = tween(300))
-                            .togetherWith(fadeOut(animationSpec = tween(300)))
+                        fadeIn(animationSpec = pillEffectsSpec)
+                            .togetherWith(fadeOut(animationSpec = pillEffectsSpec))
                             .using(
                                 SizeTransform(
                                     clip = false,
-                                    sizeAnimationSpec = { _, _ ->
-                                        tween(300, easing = FastOutSlowInEasing)
-                                    }
+                                    sizeAnimationSpec = { _, _ -> pillSizeSpec }
                                 )
                             )
                     },
@@ -316,14 +345,14 @@ fun ExpressiveTopBar(
                                 if (onSearchSubmit != null) {
                                     val submitLabel = searchSubmitLabel ?: stringResource(Res.string.search)
                                     DesktopTooltip(submitLabel) {
-                                        IconButton(onClick = onSearchSubmit, modifier = Modifier.testTag("topbar-search-submit")) {
+                                        IconButton(onClick = onSearchSubmit, modifier = Modifier.testTag("topbar-search-submit").desktopPointerHand()) {
                                             Icon(Icons.Default.Search, submitLabel)
                                         }
                                     }
                                 }
                                 if (searchQuery.isNotEmpty()) {
                                     DesktopTooltip(stringResource(Res.string.clear_search)) {
-                                    IconButton(onClick = { onSearchQueryChange("") }) {
+                                    IconButton(onClick = { onSearchQueryChange("") }, modifier = Modifier.desktopPointerHand()) {
                                         Icon(
                                             Icons.Default.Clear,
                                             stringResource(Res.string.clear_search),
@@ -334,7 +363,7 @@ fun ExpressiveTopBar(
                                 }
 
                                 DesktopTooltip(stringResource(Res.string.topbar_close_search)) {
-                                IconButton(onClick = { closeSearch() }) {
+                                IconButton(onClick = { closeSearch() }, modifier = Modifier.desktopPointerHand()) {
                                     Icon(
                                         imageVector = Icons.Default.ArrowForward, // 使用向右的箭头，表示收回方向
                                         contentDescription = stringResource(Res.string.topbar_close_search),

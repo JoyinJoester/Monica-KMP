@@ -1,5 +1,6 @@
 package com.monicapass.kmp.ui.components
 
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.height
@@ -16,6 +17,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.unit.dp
+import com.monicapass.kmp.ui.desktop.DesktopTooltip
+import com.monicapass.kmp.ui.desktop.desktopPointerHand
 
 data class ActionStripItem(
     val icon: ImageVector,
@@ -24,6 +27,7 @@ data class ActionStripItem(
     val tint: Color? = null,
 )
 
+/** Material 3 Expressive floating toolbar strip with desktop hover tooltips and pointer feedback. */
 @Composable
 fun ActionStrip(
     actions: List<ActionStripItem>,
@@ -36,7 +40,9 @@ fun ActionStrip(
         shape = CircleShape,
         color = containerColor,
         contentColor = contentColor,
-        shadowElevation = 6.dp,
+        tonalElevation = 2.dp,
+        shadowElevation = 4.dp,
+        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.35f)),
     ) {
         Row(
             modifier = Modifier.padding(horizontal = 8.dp),
@@ -44,12 +50,14 @@ fun ActionStrip(
             horizontalArrangement = Arrangement.spacedBy(4.dp),
         ) {
             actions.forEach { action ->
-                IconButton(onClick = action.onClick) {
-                    Icon(
-                        imageVector = action.icon,
-                        contentDescription = action.contentDescription,
-                        tint = action.tint ?: LocalContentColor.current,
-                    )
+                DesktopTooltip(action.contentDescription) {
+                    IconButton(onClick = action.onClick, modifier = Modifier.desktopPointerHand()) {
+                        Icon(
+                            imageVector = action.icon,
+                            contentDescription = action.contentDescription,
+                            tint = action.tint ?: LocalContentColor.current,
+                        )
+                    }
                 }
             }
         }

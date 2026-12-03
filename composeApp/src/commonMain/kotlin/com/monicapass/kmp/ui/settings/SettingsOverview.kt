@@ -22,7 +22,17 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.unit.dp
 import com.monicapass.kmp.presentation.VaultAppState
 import com.monicapass.kmp.presentation.VaultThemeMode
+import androidx.compose.animation.animateColorAsState
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.interaction.collectIsHoveredAsState
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
+import com.monicapass.kmp.ui.components.ExpressiveEmblem
+import com.monicapass.kmp.ui.components.ExpressiveShapeTokens
+import com.monicapass.kmp.ui.desktop.desktopPointerHand
 import com.monicapass.kmp.ui.desktop.isDesktopUi
+import com.monicapass.kmp.ui.monicaFastEffectsSpec
 import com.monicapass.kmp.ui.icons.MonicaIcons
 import monica_kmp.composeapp.generated.resources.Res
 import monica_kmp.composeapp.generated.resources.*
@@ -96,29 +106,57 @@ internal fun SettingsOverviewItem(
     enabled: Boolean = true,
     selected: Boolean = false,
 ) {
+    val interactions = remember { MutableInteractionSource() }
+    val hovered by interactions.collectIsHoveredAsState()
+    val colors = MaterialTheme.colorScheme
+    val containerColor by animateColorAsState(
+        when {
+            selected -> colors.primaryContainer
+            isDesktopUi && hovered -> colors.surfaceContainerHigh
+            else -> colors.surfaceContainer
+        },
+        monicaFastEffectsSpec(), label = "settings_row_bg",
+    )
+    val borderColor by animateColorAsState(
+        when {
+            selected -> colors.primary.copy(alpha = 0.4f)
+            isDesktopUi && hovered -> colors.outlineVariant.copy(alpha = 0.55f)
+            else -> androidx.compose.ui.graphics.Color.Transparent
+        },
+        monicaFastEffectsSpec(), label = "settings_row_border",
+    )
     Card(
         onClick = onClick,
         enabled = enabled,
-        modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 1.dp),
+        interactionSource = interactions,
+        modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 1.dp).desktopPointerHand(enabled),
         shape = RoundedCornerShape(
             topStart = if (index == 0) 24.dp else 4.dp,
             topEnd = if (index == 0) 24.dp else 4.dp,
             bottomStart = if (index == count - 1) 24.dp else 4.dp,
             bottomEnd = if (index == count - 1) 24.dp else 4.dp,
         ),
-        colors = CardDefaults.cardColors(containerColor = if (selected) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surfaceContainer),
+        border = BorderStroke(1.dp, borderColor),
+        colors = CardDefaults.cardColors(containerColor = containerColor),
     ) {
         Row(
-            modifier = Modifier.fillMaxWidth().padding(16.dp),
+            modifier = Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 12.dp),
             verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(16.dp),
+            horizontalArrangement = Arrangement.spacedBy(14.dp),
         ) {
-            Icon(icon, contentDescription = null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(24.dp))
+            ExpressiveEmblem(
+                polygon = ExpressiveShapeTokens.Squircle,
+                activePolygon = ExpressiveShapeTokens.Cookie6,
+                active = selected || (isDesktopUi && hovered),
+                size = 38.dp,
+                containerColor = if (selected) colors.primary else colors.secondaryContainer.copy(alpha = 0.72f),
+                contentColor = if (selected) colors.onPrimary else colors.onSecondaryContainer,
+            ) { Icon(icon, contentDescription = null, modifier = Modifier.size(20.dp)) }
             Column(Modifier.weight(1f)) {
                 Text(title, style = MaterialTheme.typography.bodyLarge)
-                Text(subtitle, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                Text(subtitle, style = MaterialTheme.typography.bodyMedium, color = colors.onSurfaceVariant)
             }
-            Icon(Icons.Default.ChevronRight, contentDescription = null, tint = MaterialTheme.colorScheme.onSurfaceVariant)
+            Icon(Icons.Default.ChevronRight, contentDescription = null, tint = colors.onSurfaceVariant)
         }
     }
 }

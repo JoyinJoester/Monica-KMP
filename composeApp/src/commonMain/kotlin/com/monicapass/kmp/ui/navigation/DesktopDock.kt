@@ -27,6 +27,7 @@ import com.monicapass.kmp.presentation.VaultAppState
 import com.monicapass.kmp.presentation.VaultDestination
 import com.monicapass.kmp.ui.desktop.DesktopItemContextMenu
 import com.monicapass.kmp.ui.desktop.DesktopMenuAction
+import com.monicapass.kmp.ui.desktop.desktopPointerHand
 import com.monicapass.kmp.ui.icons.MonicaIcons
 import com.monicapass.kmp.ui.platform.LocalAppResumed
 import kotlinx.coroutines.launch
@@ -122,13 +123,13 @@ internal fun DesktopDock(state: VaultAppState, onSelect: (VaultDestination) -> U
     val editAction = DesktopMenuAction(if (editing) doneLabel else editLabel, MonicaIcons.Action.edit,
         enabled = !saving, action = { if (editing) finish() else { restore(); editing = true; failed = false } })
     DesktopItemContextMenu(listOf(editAction)) {
-        Surface(color = MaterialTheme.colorScheme.surface) {
+        Surface(color = MaterialTheme.colorScheme.surfaceContainerLow) {
             Column(Modifier.width(80.dp).fillMaxHeight().testTag("desktop_dock")
                 .focusRequester(focus).onPreviewKeyEvent {
                     if (editing && it.type == KeyEventType.KeyDown && it.key == Key.Escape && !saving) { finish(); true } else false
                 }.focusable(), horizontalAlignment = Alignment.CenterHorizontally) {
                 if (editing) TextButton(onClick = ::finish, enabled = !saving,
-                    modifier = Modifier.fillMaxWidth().testTag("dock_done"), contentPadding = PaddingValues(4.dp)) {
+                    modifier = Modifier.fillMaxWidth().desktopPointerHand(!saving).testTag("dock_done"), contentPadding = PaddingValues(4.dp)) {
                     Text(doneLabel, textAlign = TextAlign.Center, style = MaterialTheme.typography.labelLarge)
                 }
                 if (saving) LinearProgressIndicator(Modifier.fillMaxWidth().testTag("dock_saving"))
@@ -178,7 +179,7 @@ internal fun DesktopDock(state: VaultAppState, onSelect: (VaultDestination) -> U
                                             onClick = { if (!editing) onSelect(destination) })
                                         if (editing && shown) CompositionLocalProvider(LocalMinimumInteractiveComponentSize provides 24.dp) {
                                             IconButton(onClick = { setVisible(destination, false) }, enabled = !saving && !dragging && canHide,
-                                                modifier = Modifier.align(Alignment.TopEnd).size(24.dp).testTag("dock_hide_$token")) {
+                                                modifier = Modifier.align(Alignment.TopEnd).size(24.dp).desktopPointerHand(!saving && !dragging && canHide).testTag("dock_hide_$token")) {
                                                 Icon(MonicaIcons.Action.clear, stringResource(Res.string.dock_hide_item, stringResource(item.fullLabel)),
                                                     Modifier.size(16.dp), tint = MaterialTheme.colorScheme.onSurfaceVariant)
                                             }
@@ -203,12 +204,32 @@ private fun DockDestination(item: DestinationItem, current: VaultDestination, sh
     enabled: Boolean, onClick: () -> Unit) {
     val label = stringResource(item.fullLabel)
     val fontScale = androidx.compose.ui.platform.LocalDensity.current.fontScale.coerceAtLeast(1f)
-    NavigationRailItem(modifier = modifier.width(76.dp).heightIn(min = 64.dp * fontScale)
-        .alpha(if (shown) 1f else .55f),
+    NavigationRailItem(
+        modifier = modifier.width(76.dp).heightIn(min = 64.dp * fontScale)
+            .desktopPointerHand(enabled)
+            .alpha(if (shown) 1f else .55f),
         selected = shown && LocalNavigationPolicy.dockDestination(current) == item.destination,
-        enabled = enabled, onClick = onClick, icon = { Icon(item.icon, label) },
-        label = { Text(stringResource(item.shortLabel), modifier = Modifier.requiredWidth(76.dp).wrapContentHeight(unbounded = true),
-            textAlign = TextAlign.Center, style = MaterialTheme.typography.labelMedium,
-            maxLines = 1, softWrap = false, overflow = TextOverflow.Ellipsis) },
-        alwaysShowLabel = true)
+        enabled = enabled,
+        onClick = onClick,
+        icon = { Icon(item.icon, label) },
+        label = {
+            Text(
+                stringResource(item.shortLabel),
+                modifier = Modifier.requiredWidth(76.dp).wrapContentHeight(unbounded = true),
+                textAlign = TextAlign.Center,
+                style = MaterialTheme.typography.labelMedium,
+                maxLines = 1,
+                softWrap = false,
+                overflow = TextOverflow.Ellipsis,
+            )
+        },
+        colors = NavigationRailItemDefaults.colors(
+            indicatorColor = MaterialTheme.colorScheme.secondaryContainer,
+            selectedIconColor = MaterialTheme.colorScheme.onSecondaryContainer,
+            selectedTextColor = MaterialTheme.colorScheme.onSurface,
+            unselectedIconColor = MaterialTheme.colorScheme.onSurfaceVariant,
+            unselectedTextColor = MaterialTheme.colorScheme.onSurfaceVariant,
+        ),
+        alwaysShowLabel = true,
+    )
 }

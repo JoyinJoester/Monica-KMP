@@ -1,6 +1,14 @@
 package com.monicapass.kmp.ui.settings
 
+import androidx.compose.animation.animateColorAsState
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.hoverable
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.interaction.collectIsHoveredAsState
+import com.monicapass.kmp.ui.desktop.desktopPointerHand
+import com.monicapass.kmp.ui.desktop.isDesktopUi
+import com.monicapass.kmp.ui.monicaFastEffectsSpec
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.selection.selectable
@@ -26,13 +34,28 @@ internal fun SettingsControlRow(icon: ImageVector, title: String, subtitle: Stri
     onClick: () -> Unit = {}, enabled: Boolean = true, checked: Boolean? = null,
     onCheckedChange: (Boolean) -> Unit = {}, selected: Boolean? = null, modifier: Modifier = Modifier,
     trailing: (@Composable () -> Unit)? = null) {
+    val interactions = remember { MutableInteractionSource() }
+    val hovered by interactions.collectIsHoveredAsState()
+    val colors = MaterialTheme.colorScheme
+    val containerColor by animateColorAsState(
+        when {
+            selected == true -> colors.secondaryContainer
+            isDesktopUi && hovered && enabled -> colors.surfaceContainerHigh
+            else -> colors.surfaceContainer
+        },
+        monicaFastEffectsSpec(), label = "settings_control_bg",
+    )
     val action = when {
         checked != null -> Modifier.toggleable(value = checked, enabled = enabled, role = Role.Switch, onValueChange = onCheckedChange)
         selected != null -> Modifier.selectable(selected = selected, enabled = enabled, role = Role.RadioButton, onClick = onClick)
         else -> Modifier.clickable(enabled = enabled, role = Role.Button, onClick = onClick)
     }
-    Surface(Modifier.fillMaxWidth(), shape = connectedFieldShape(RoundedCornerShape(24.dp)),
-        color = if (selected == true) MaterialTheme.colorScheme.secondaryContainer else MaterialTheme.colorScheme.surfaceContainer) {
+    Surface(
+        Modifier.fillMaxWidth().hoverable(interactions, enabled = enabled).desktopPointerHand(enabled),
+        shape = connectedFieldShape(RoundedCornerShape(24.dp)),
+        color = containerColor,
+        border = if (isDesktopUi && hovered && enabled) BorderStroke(1.dp, colors.outlineVariant.copy(alpha = 0.55f)) else null,
+    ) {
         BoxWithConstraints(modifier.fillMaxWidth().then(action).padding(16.dp)) {
             val stack = checked != null && (LocalDensity.current.fontScale > 1.3f || maxWidth < 280.dp)
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(16.dp)) {

@@ -2,6 +2,9 @@ package com.monicapass.kmp.ui.generator
 
 import com.monicapass.kmp.ui.components.MonicaMenuStyle
 import com.monicapass.kmp.ui.components.MonicaDropdownMenu
+import com.monicapass.kmp.ui.desktop.DesktopTooltip
+import com.monicapass.kmp.ui.desktop.desktopPointerHand
+import com.monicapass.kmp.ui.monicaFastSpatialSpec
 import androidx.compose.material.icons.filled.TextFields
 import androidx.compose.animation.core.*
 import androidx.compose.foundation.clickable
@@ -217,7 +220,7 @@ internal fun GeneratorTypeSplitButton(
 
     val rotation by animateFloatAsState(
         targetValue = if (expanded) 180f else 0f,
-        animationSpec = if (reduceAnimations) snap() else tween(durationMillis = 220, easing = FastOutSlowInEasing),
+        animationSpec = monicaFastSpatialSpec(reduceAnimations),
         label = "generator_split_rotation"
     )
 
@@ -228,20 +231,23 @@ internal fun GeneratorTypeSplitButton(
         val leadingPressed by leadingInteractions.collectIsPressedAsState()
         val trailingPressed by trailingInteractions.collectIsPressedAsState()
         val leadingCorner by animateDpAsState(if (leadingPressed) 12.dp else 4.dp,
-            animationSpec = if (reduceAnimations) snap() else spring(dampingRatio = 1f, stiffness = 700f))
+            animationSpec = monicaFastSpatialSpec(reduceAnimations))
         val trailingCorner by animateDpAsState(if (expanded) 24.dp else if (trailingPressed) 12.dp else 4.dp,
-            animationSpec = if (reduceAnimations) snap() else spring(dampingRatio = 1f, stiffness = 700f))
+            animationSpec = monicaFastSpatialSpec(reduceAnimations))
+        val switchLabel = stringResource(Res.string.generator_switch_type)
         Row(horizontalArrangement = Arrangement.spacedBy(2.dp), verticalAlignment = Alignment.CenterVertically) {
-            FilledTonalButton(onClick = onGenerateCurrent, modifier = Modifier.heightIn(min = 40.dp),
+            FilledTonalButton(onClick = onGenerateCurrent, modifier = Modifier.heightIn(min = 40.dp).desktopPointerHand(),
                 shape = RoundedCornerShape(topStart = 24.dp, bottomStart = 24.dp, topEnd = leadingCorner, bottomEnd = leadingCorner),
                 contentPadding = PaddingValues(start = 16.dp, end = 12.dp, top = 10.dp, bottom = 10.dp), interactionSource = leadingInteractions) {
                 Icon(Icons.Default.Refresh, null, Modifier.size(20.dp))
                 Spacer(Modifier.width(ButtonDefaults.IconSpacing)); Text(stringResource(selectedGenerator.label))
             }
-            FilledTonalButton(onClick = { onExpandedChange(!expanded) }, modifier = Modifier.heightIn(min = 40.dp).widthIn(min = 48.dp),
-                shape = RoundedCornerShape(topStart = trailingCorner, bottomStart = trailingCorner, topEnd = 24.dp, bottomEnd = 24.dp),
-                contentPadding = PaddingValues(horizontal = 13.dp, vertical = 9.dp), interactionSource = trailingInteractions) {
-                Icon(Icons.Default.ExpandMore, stringResource(Res.string.generator_switch_type), Modifier.size(22.dp).graphicsLayer { rotationZ = rotation })
+            DesktopTooltip(switchLabel) {
+                FilledTonalButton(onClick = { onExpandedChange(!expanded) }, modifier = Modifier.heightIn(min = 40.dp).widthIn(min = 48.dp).desktopPointerHand(),
+                    shape = RoundedCornerShape(topStart = trailingCorner, bottomStart = trailingCorner, topEnd = 24.dp, bottomEnd = 24.dp),
+                    contentPadding = PaddingValues(horizontal = 13.dp, vertical = 9.dp), interactionSource = trailingInteractions) {
+                    Icon(Icons.Default.ExpandMore, switchLabel, Modifier.size(22.dp).graphicsLayer { rotationZ = rotation })
+                }
             }
         }
 

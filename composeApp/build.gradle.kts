@@ -90,6 +90,7 @@ kotlin {
                 implementation(libs.kotlinx.serialization.json)
                 implementation(libs.material.kolor)
                 implementation(libs.reorderable)
+                implementation(libs.androidx.graphics.shapes)
             }
         }
         val commonTest by getting {

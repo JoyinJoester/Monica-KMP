@@ -23,7 +23,7 @@ internal fun DesktopGeneratorPanels(modifier: Modifier = Modifier,
         Layout(modifier = Modifier.fillMaxSize(), content = {
             Box(Modifier.testTag("desktop_master_list")) { options() }
             Box(Modifier.testTag("desktop_master_detail")) { result() }
-            if (wide) DesktopSplitHandle(split, available, { requestedWidth = it.value })
+            if (wide) DesktopSplitHandle(split, available, { requestedWidth = it.value }, onResetWidth = { requestedWidth = null })
         }) { children, constraints ->
             val width = constraints.maxWidth
             val height = constraints.maxHeight

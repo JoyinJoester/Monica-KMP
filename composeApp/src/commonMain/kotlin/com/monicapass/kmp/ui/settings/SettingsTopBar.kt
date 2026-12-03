@@ -12,7 +12,9 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import com.monicapass.kmp.ui.components.MonicaExpressiveLoader
 import com.monicapass.kmp.ui.desktop.DesktopTooltip
+import com.monicapass.kmp.ui.desktop.desktopPointerHand
 import com.monicapass.kmp.ui.icons.MonicaIcons
 import monica_kmp.composeapp.generated.resources.*
 import org.jetbrains.compose.resources.stringResource
@@ -37,8 +39,11 @@ internal fun DesktopSettingsOverviewBar(
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 if (onBack != null) {
-                    IconButton(onClick = onBack) {
-                        Icon(MonicaIcons.Navigation.back, stringResource(Res.string.back))
+                    val backLabel = stringResource(Res.string.back)
+                    DesktopTooltip(backLabel) {
+                        IconButton(onClick = onBack, modifier = Modifier.desktopPointerHand()) {
+                            Icon(MonicaIcons.Navigation.back, backLabel)
+                        }
                     }
                 }
                 OutlinedTextField(
@@ -63,7 +68,7 @@ internal fun DesktopSettingsOverviewBar(
                     ),
                 )
                 DesktopTooltip(analysisLabel) {
-                    FilledTonalIconButton(onClick = onSecurityAnalysis, enabled = enabled, modifier = Modifier.size(48.dp)) {
+                    FilledTonalIconButton(onClick = onSecurityAnalysis, enabled = enabled, modifier = Modifier.size(48.dp).desktopPointerHand(enabled)) {
                         Icon(MonicaIcons.Field.security, analysisLabel)
                     }
                 }
@@ -85,8 +90,11 @@ internal fun SettingsTopBar(
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(8.dp),
         ) {
-            IconButton(onClick = onBack) {
-                Icon(MonicaIcons.Navigation.back, stringResource(Res.string.back))
+            val backLabel = stringResource(Res.string.back)
+            DesktopTooltip(backLabel) {
+                IconButton(onClick = onBack, modifier = Modifier.desktopPointerHand()) {
+                    Icon(MonicaIcons.Navigation.back, backLabel)
+                }
             }
             Text(
                 text = title,
@@ -95,9 +103,7 @@ internal fun SettingsTopBar(
                 fontWeight = FontWeight.Bold,
             )
             if (busy) {
-                Surface(shape = CircleShape, color = MaterialTheme.colorScheme.surfaceContainerHigh) {
-                    CircularProgressIndicator(Modifier.padding(horizontal = 16.dp, vertical = 12.dp).size(24.dp), strokeWidth = 2.dp)
-                }
+                MonicaExpressiveLoader(contained = true, size = 40.dp)
             }
         }
     }

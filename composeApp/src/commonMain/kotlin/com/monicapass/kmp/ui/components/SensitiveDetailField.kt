@@ -3,7 +3,21 @@ package com.monicapass.kmp.ui.components
 import com.monicapass.kmp.ui.components.MonicaDropdownMenu
 import com.monicapass.kmp.ui.components.MonicaDropdownMenuItem
 import androidx.compose.material.icons.filled.TextFields
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.animateContentSize
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.togetherWith
+import androidx.compose.foundation.background
+import androidx.compose.foundation.hoverable
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.interaction.collectIsHoveredAsState
+import com.monicapass.kmp.ui.desktop.DesktopTooltip
+import com.monicapass.kmp.ui.desktop.desktopPointerHand
+import com.monicapass.kmp.ui.desktop.isDesktopUi
+import com.monicapass.kmp.ui.monicaFastEffectsSpec
+import kotlinx.coroutines.delay
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
@@ -47,25 +61,79 @@ internal fun SensitiveDetailField(label: String, value: String, hidden: Boolean 
     val clipboard = LocalSensitiveClipboard.current
     val scope = rememberCoroutineScope()
     var reveal by remember(label, copyValue) { mutableStateOf(false) }
+    var copied by remember(label, copyValue) { mutableStateOf(false) }
     var menu by remember(label, copyValue) { mutableStateOf(false) }
     var large by remember(label, copyValue) { mutableStateOf(false) }
     var barcode by remember(label, copyValue) { mutableStateOf(false) }
+    val fieldInteractions = remember { MutableInteractionSource() }
+    val fieldHovered by fieldInteractions.collectIsHoveredAsState()
+    val hoverBg by animateColorAsState(
+        targetValue = if (isDesktopUi && fieldHovered) MaterialTheme.colorScheme.surfaceContainerHigh.copy(alpha = 0.72f) else Color.Transparent,
+        animationSpec = monicaFastEffectsSpec(),
+        label = "detail_field_hover_bg",
+    )
+    LaunchedEffect(copied) {
+        if (copied) {
+            delay(1_400)
+            copied = false
+        }
+    }
     val displayed = if (hidden && !reveal) "••••••••" else value
-    val copy = { scope.launch { clipboard.copySensitive(copyValue) }; Unit }
-    BoxWithConstraints(modifier.fillMaxWidth().animateContentSize()) {
+    val copy = {
+        scope.launch { clipboard.copySensitive(copyValue) }
+        copied = true
+    }
+    val revealLabel = stringResource(if (reveal) Res.string.migration_wallet_hide else Res.string.migration_wallet_show)
+    val copyLabel = stringResource(Res.string.migration_wallet_copy)
+    val moreLabel = stringResource(Res.string.field_action_more)
+    val effectsSpec = monicaFastEffectsSpec<Float>()
+    BoxWithConstraints(
+        modifier
+            .fillMaxWidth()
+            .clip(RoundedCornerShape(14.dp))
+            .hoverable(fieldInteractions)
+            .background(hoverBg)
+            .padding(horizontal = if (isDesktopUi) 8.dp else 0.dp, vertical = if (isDesktopUi) 4.dp else 0.dp)
+            .animateContentSize(),
+    ) {
         val separate = maxWidth < 240.dp || LocalDensity.current.fontScale > 1.25f
         val actions: @Composable () -> Unit = {
             FlowRow(horizontalArrangement = Arrangement.End) {
-                if (hidden) IconButton(onClick = { reveal = !reveal }, Modifier.size(48.dp)) {
-                    Icon(if (reveal) MonicaIcons.Action.visibilityOff else MonicaIcons.Action.visibility,
-                        stringResource(if (reveal) Res.string.migration_wallet_hide else Res.string.migration_wallet_show), Modifier.size(20.dp), tint = MaterialTheme.colorScheme.onSurfaceVariant)
+                if (hidden) DesktopTooltip(revealLabel) {
+                    IconToggleButton(
+                        checked = reveal,
+                        onCheckedChange = { reveal = it },
+                        modifier = Modifier.size(44.dp).desktopPointerHand(),
+                    ) {
+                        Icon(
+                            if (reveal) MonicaIcons.Action.visibilityOff else MonicaIcons.Action.visibility,
+                            revealLabel,
+                            Modifier.size(20.dp),
+                            tint = if (reveal) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                    }
                 }
-                if (copyable) IconButton(onClick = copy, Modifier.size(48.dp)) {
-                    Icon(MonicaIcons.Action.copy, stringResource(Res.string.migration_wallet_copy), Modifier.size(20.dp), tint = MaterialTheme.colorScheme.onSurfaceVariant)
+                if (copyable) DesktopTooltip(if (copied) stringResource(Res.string.generator_copied) else copyLabel) {
+                    IconButton(onClick = copy, Modifier.size(44.dp).desktopPointerHand()) {
+                        AnimatedContent(
+                            targetState = copied,
+                            transitionSpec = { fadeIn(effectsSpec) togetherWith fadeOut(effectsSpec) },
+                            label = "copy_icon_feedback",
+                        ) { done ->
+                            Icon(
+                                if (done) MonicaIcons.Action.check else MonicaIcons.Action.copy,
+                                copyLabel,
+                                Modifier.size(20.dp),
+                                tint = if (done) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
+                            )
+                        }
+                    }
                 }
                 Box {
-                    IconButton(onClick = { menu = true }, Modifier.size(48.dp)) {
-                        Icon(MonicaIcons.Action.more, stringResource(Res.string.field_action_more), Modifier.size(20.dp), tint = MaterialTheme.colorScheme.onSurfaceVariant)
+                    DesktopTooltip(moreLabel) {
+                        IconButton(onClick = { menu = true }, Modifier.size(44.dp).desktopPointerHand()) {
+                            Icon(MonicaIcons.Action.more, moreLabel, Modifier.size(20.dp), tint = MaterialTheme.colorScheme.onSurfaceVariant)
+                        }
                     }
                     MonicaDropdownMenu(menu, { menu = false }) {
                         if (copyable) MonicaDropdownMenuItem(text = { Column { Text(stringResource(Res.string.migration_wallet_copy)); Text(displayed, style = MaterialTheme.typography.bodySmall) } }, onClick = { copy(); menu = false },
@@ -85,7 +153,7 @@ internal fun SensitiveDetailField(label: String, value: String, hidden: Boolean 
                 Text(label, Modifier.weight(1f), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 if (!separate) actions()
             }
-            Text(displayed, Modifier.fillMaxWidth().clip(RoundedCornerShape(4.dp)).testTag("sensitive_field_value").clickable { menu = true }.padding(vertical = 6.dp),
+            Text(displayed, Modifier.fillMaxWidth().clip(RoundedCornerShape(8.dp)).testTag("sensitive_field_value").desktopPointerHand().clickable { menu = true }.padding(vertical = 6.dp),
                 style = MaterialTheme.typography.bodyLarge, fontWeight = FontWeight.Medium,
                 fontFamily = if (hidden && !reveal) FontFamily.Monospace else null,
                 maxLines = if (hidden && !reveal) 1 else Int.MAX_VALUE)
@@ -160,7 +228,7 @@ internal fun SensitiveBarcodePreview(value: String, label: String, modifier: Mod
                             .testTag("${tagPrefix}_preview_$format"),
                         contentScale = if (format == "CODE_128") ContentScale.Inside else ContentScale.Fit,
                         filterQuality = FilterQuality.None)
-                    rendered.loading -> CircularProgressIndicator(Modifier.padding(24.dp))
+                    rendered.loading -> MonicaExpressiveLoader(Modifier.padding(24.dp), contained = true, size = 48.dp)
                     else -> Text(stringResource(when {
                         rendered.tooWide -> Res.string.field_barcode_linear_too_wide
                         format == "CODE_128" -> Res.string.migration_wallet_field_barcode_linear_failed

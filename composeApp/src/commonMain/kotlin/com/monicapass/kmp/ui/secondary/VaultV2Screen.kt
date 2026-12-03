@@ -18,7 +18,11 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.rememberLazyListState
+import com.monicapass.kmp.ui.desktop.DesktopListScrollbar
+import com.monicapass.kmp.ui.desktop.isDesktopUi
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
@@ -265,9 +269,12 @@ fun VaultV2Screen(state: VaultAppState, modifier: Modifier = Modifier) {
                 currentSection = sections.keys.firstOrNull() ?: "#",
                 pathLabel = locationTitle,
             )
+            val v2ListState = rememberLazyListState()
+            Box(Modifier.weight(1f).fillMaxWidth()) {
             LazyColumn(
+                state = v2ListState,
                 modifier = Modifier.fillMaxSize(),
-                contentPadding = PaddingValues(start = 12.dp, end = 12.dp, top = 8.dp, bottom = 96.dp),
+                contentPadding = PaddingValues(start = 12.dp, end = if (isDesktopUi) 24.dp else 12.dp, top = 8.dp, bottom = 96.dp),
                 verticalArrangement = Arrangement.spacedBy(6.dp),
             ) {
                 item("filters") { filtersContent() }
@@ -287,6 +294,8 @@ fun VaultV2Screen(state: VaultAppState, modifier: Modifier = Modifier) {
                         VaultV2Card(item, { openItem(item) })
                     }
                 }
+            }
+            DesktopListScrollbar(v2ListState, Modifier.align(Alignment.CenterEnd).fillMaxHeight())
             }
         }
     }

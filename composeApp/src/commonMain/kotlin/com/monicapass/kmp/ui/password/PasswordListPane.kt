@@ -57,6 +57,8 @@ import com.monicapass.kmp.domain.parseQrImport
 import com.monicapass.kmp.presentation.PasswordSourceFilter
 import com.monicapass.kmp.presentation.VaultAppState
 import com.monicapass.kmp.presentation.VaultDestination
+import com.monicapass.kmp.ui.components.ExpressiveEmptyState
+import com.monicapass.kmp.ui.components.ExpressiveShapeTokens
 import com.monicapass.kmp.ui.components.ExpressiveTopBar
 import com.monicapass.kmp.ui.icons.MonicaIcons
 import monica_kmp.composeapp.generated.resources.*
@@ -143,8 +145,11 @@ fun PasswordListPane(
             onSearchExpandedChange = { searchExpanded = it },
         ) {
             Box {
-                IconButton(onClick = { categoryMenuExpanded = true }) {
-                    Icon(MonicaIcons.Action.folder, contentDescription = stringResource(Res.string.category))
+                val categoryLabel = stringResource(Res.string.category)
+                DesktopTooltip(categoryLabel) {
+                    IconButton(onClick = { categoryMenuExpanded = true }, modifier = Modifier.desktopPointerHand()) {
+                        Icon(MonicaIcons.Action.folder, contentDescription = categoryLabel)
+                    }
                 }
                 MonicaDropdownMenu(
                     expanded = categoryMenuExpanded,
@@ -177,12 +182,18 @@ fun PasswordListPane(
                     }
                 }
             }
-            IconButton(onClick = { searchExpanded = true }) {
-                Icon(MonicaIcons.Action.search, contentDescription = stringResource(Res.string.search))
+            val searchLabel = stringResource(Res.string.search)
+            DesktopTooltip(searchLabel) {
+                IconButton(onClick = { searchExpanded = true }, modifier = Modifier.desktopPointerHand()) {
+                    Icon(MonicaIcons.Action.search, contentDescription = searchLabel)
+                }
             }
             Box {
-                IconButton(onClick = { actionsMenuExpanded = true }) {
-                    Icon(MonicaIcons.Action.more, contentDescription = stringResource(Res.string.more_options))
+                val moreLabel = stringResource(Res.string.more_options)
+                DesktopTooltip(moreLabel) {
+                    IconButton(onClick = { actionsMenuExpanded = true }, modifier = Modifier.desktopPointerHand()) {
+                        Icon(MonicaIcons.Action.more, contentDescription = moreLabel)
+                    }
                 }
                 MonicaDropdownMenu(
                     expanded = actionsMenuExpanded,
@@ -309,21 +320,12 @@ fun PasswordListPane(
             !state.favoriteOnly && !state.notesOnly && !state.attachmentsOnly && !state.authenticatorOnly }.orEmpty()
         val totalItemCount = nativeRows.size + (if (showPasswordEntries) state.visibleEntries.distinctBy { it.passwordProjectKey() }.size else 0) + supplementalItems.size
         if (totalItemCount == 0) {
-            Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                    Icon(
-                        MonicaIcons.Action.search,
-                        contentDescription = null,
-                        tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
-                    Spacer(Modifier.height(12.dp))
-                    Text(
-                        text = stringResource(Res.string.no_results),
-                        style = MaterialTheme.typography.bodyLarge,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
-                }
-            }
+            ExpressiveEmptyState(
+                icon = MonicaIcons.Action.search,
+                title = stringResource(Res.string.no_results),
+                polygon = ExpressiveShapeTokens.SoftBurst,
+                modifier = Modifier.fillMaxSize(),
+            )
         } else {
             DesktopItemContextMenu(state.entries.firstOrNull { it.id == (activeRow ?: state.selectedEntryId) }?.let(contextActions).orEmpty(), keyboardOnly = true) {
             Box(Modifier.fillMaxSize()) {
@@ -428,8 +430,9 @@ private fun PasswordQuickFilters(
     aggregateTypeFilter: String?,
     onAggregateTypeFilterChange: (String?) -> Unit,
 ) {
+    val scroll = rememberScrollState()
     Row(
-        modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(horizontal = 16.dp),
+        modifier = Modifier.fillMaxWidth().desktopHorizontalWheelScroll(scroll).horizontalScroll(scroll).padding(horizontal = 16.dp),
         horizontalArrangement = Arrangement.spacedBy(8.dp),
     ) {
         customization.passwordListQuickFilterItems.forEach { item ->
@@ -554,8 +557,9 @@ private fun AggregateFilterChip(
 
 @Composable
 private fun PasswordCategoryQuickFilters(state: VaultAppState) {
+    val scroll = rememberScrollState()
     Row(
-        modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(horizontal = 16.dp),
+        modifier = Modifier.fillMaxWidth().desktopHorizontalWheelScroll(scroll).horizontalScroll(scroll).padding(horizontal = 16.dp),
         horizontalArrangement = Arrangement.spacedBy(8.dp),
     ) {
         FilterChip(

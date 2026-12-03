@@ -20,6 +20,7 @@ material-kolor = "2.1.1"
 bouncycastle = "1.78.1"
 reorderable = "3.0.0"
 pdfbox = "3.0.8"
+graphics-shapes = "1.1.0"
 
 [libraries]
 zxcvbn = { module = "com.nulab-inc:zxcvbn", version = "1.9.0" }
@@ -43,6 +44,7 @@ material-kolor = { module = "com.materialkolor:material-kolor", version.ref = "m
 bouncycastle = { module = "org.bouncycastle:bcprov-jdk18on", version.ref = "bouncycastle" }
 reorderable = { module = "sh.calvin.reorderable:reorderable", version.ref = "reorderable" }
 pdfbox = { module = "org.apache.pdfbox:pdfbox", version.ref = "pdfbox" }
+androidx-graphics-shapes = { module = "androidx.graphics:graphics-shapes", version.ref = "graphics-shapes" }
 
 [plugins]
 androidApplication = { id = "com.android.application", version.ref = "agp" }

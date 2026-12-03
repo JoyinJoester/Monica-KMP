@@ -4,6 +4,10 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.fillMaxHeight
+import com.monicapass.kmp.ui.components.ExpressiveEmptyState
+import com.monicapass.kmp.ui.components.ExpressiveShapeTokens
+import com.monicapass.kmp.ui.desktop.DesktopContentScrollbar
 import com.monicapass.kmp.ui.desktop.DesktopMasterDetail
 import com.monicapass.kmp.ui.desktop.isDesktopUi
 import androidx.compose.foundation.layout.Row
@@ -149,8 +153,9 @@ fun SettingsScreen(
                 }
             },
         ) { paddingValues ->
+            Box(Modifier.fillMaxSize().padding(paddingValues)) {
             Column(
-                modifier = Modifier.fillMaxSize().padding(paddingValues).verticalScroll(currentSettingsScrollState),
+                modifier = Modifier.fillMaxSize().verticalScroll(currentSettingsScrollState).padding(end = if (isDesktopUi) 12.dp else 0.dp),
                 horizontalAlignment = Alignment.CenterHorizontally,
             ) {
             Column(
@@ -517,6 +522,8 @@ fun SettingsScreen(
                 }
             }
         }
+        DesktopContentScrollbar(currentSettingsScrollState, Modifier.align(Alignment.CenterEnd).fillMaxHeight())
+        }
         }
 
     }
@@ -573,10 +580,14 @@ fun SettingsScreen(
         list = { settingsContent(it, null) },
         detail = detailContent.takeIf { selectedPage != null || showSecurityDetails || showRecoveryQuestions || showChangePassword },
         emptyDetail = { paneModifier ->
-            Box(paneModifier.padding(24.dp), contentAlignment = Alignment.Center) {
-                Text(stringResource(Res.string.desktop_settings_select_hint), style = MaterialTheme.typography.bodyLarge,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant)
-            }
+            ExpressiveEmptyState(
+                icon = MonicaIcons.Navigation.settings,
+                title = stringResource(Res.string.desktop_settings_select_hint),
+                polygon = ExpressiveShapeTokens.Cookie12,
+                containerColor = MaterialTheme.colorScheme.primaryContainer,
+                contentColor = MaterialTheme.colorScheme.onPrimaryContainer,
+                modifier = paneModifier,
+            )
         },
     )
     if (showInterfaceScale) SettingsInterfaceScaleSheet(state) { showInterfaceScale = false }
