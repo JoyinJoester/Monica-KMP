@@ -5,7 +5,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 
-/** Official Material filter chip; desktop filter panels retain their compact option layout. */
+/** Official Material chip; a desktop filter panel supplies tonal toggle tiles instead. */
 @Composable
 internal fun ExpressiveFilterChip(
     selected: Boolean,
@@ -19,7 +19,7 @@ internal fun ExpressiveFilterChip(
 ) {
     val desktopCell = LocalFilterCellWidth.current
     if (desktopCell != androidx.compose.ui.unit.Dp.Unspecified) {
-        DesktopFilterOption(desktopCell, selected, enabled, modifier, onClick, label, selectionRole)
+        DesktopFilterOption(desktopCell, selected, enabled, modifier, onClick, label, selectionRole, leadingIcon)
         return
     }
     MaterialTheme(motionScheme = if (animated) MaterialTheme.motionScheme else com.monicapass.kmp.ui.ReducedMaterialMotion) {

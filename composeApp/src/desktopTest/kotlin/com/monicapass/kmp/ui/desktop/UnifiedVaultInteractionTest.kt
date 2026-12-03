@@ -1,3 +1,5 @@
+@file:Suppress("INVISIBLE_REFERENCE", "INVISIBLE_MEMBER")
+
 package com.monicapass.kmp.ui.desktop
 
 import androidx.compose.foundation.layout.*
@@ -27,7 +29,8 @@ class UnifiedVaultInteractionTest {
     @Test fun desktopFilterSearchAndSelectionRolesKeepAggregateConditionsIndependent() = withUi { app, _ ->
         runOnIdle { app.selectDestination(VaultDestination.VAULT_V2); app.favoriteOnly = true }
         onNodeWithTag("vault-filter-open").performClick()
-        onNodeWithTag("vault-filter-menu-columns").assertIsDisplayed()
+        onNodeWithTag("vault-filter-menu-sections").assertIsDisplayed()
+        onNodeWithTag("vault-filter-menu-columns").assertDoesNotExist()
         onNodeWithTag("vault-menu-quick-FAVORITE")
             .assert(SemanticsMatcher.expectValue(SemanticsProperties.Role, Role.Checkbox)).performClick().assertIsOn()
         onNodeWithTag("vault-kind-PASSWORD")
@@ -53,6 +56,7 @@ class UnifiedVaultInteractionTest {
         onNodeWithTag("vault-menu-quick-FAVORITE").assertIsOn()
         onNodeWithTag("vault-kind-PASSWORD").assertIsSelected()
         capture("desktop-quick-dark-zh", "vault-filter-menu")
+        capture("centered-workspace-dark-zh", scene = true)
         onNodeWithTag("vault-clear-filters").performClick()
         assertNull(app.unifiedVaultSource)
         assertNull(app.vaultV2Preferences.categoryId)
@@ -461,9 +465,9 @@ class UnifiedVaultInteractionTest {
         } finally { service.close(); java.util.Locale.setDefault(locale) }
     }
 
-    private fun ComposeUiTest.capture(name: String, tag: String = "workspace-status-host") {
+    private fun ComposeUiTest.capture(name: String, tag: String = "workspace-status-host", scene: Boolean = false) {
         val directory = System.getProperty("monica.kmp.uiEvidenceDir")?.let { File(it).apply { mkdirs() } } ?: return
-        val bitmap = onNodeWithTag(tag).captureToImage()
+        val bitmap = if (scene) (this as SkikoComposeUiTest).captureToImage() else onNodeWithTag(tag).captureToImage()
         val pixels = IntArray(bitmap.width * bitmap.height); bitmap.readPixels(pixels)
         val image = java.awt.image.BufferedImage(bitmap.width, bitmap.height, java.awt.image.BufferedImage.TYPE_INT_ARGB)
         image.setRGB(0, 0, bitmap.width, bitmap.height, pixels, 0, bitmap.width)

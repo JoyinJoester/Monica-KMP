@@ -27,7 +27,8 @@ class PasswordFilterMenuInteractionTest {
     private val desktopBack = com.monicapass.kmp.ui.DesktopBackTestInput()
     @Test fun searchableDesktopFoldersPreserveSelectionAndKeyboardNavigation() = withUi { app, _, _ ->
         openMenu()
-        onNodeWithTag("password_filter_menu-columns").assertIsDisplayed()
+        onNodeWithTag("password_filter_menu-sections").assertIsDisplayed()
+        onNodeWithTag("password_filter_menu-columns").assertDoesNotExist()
         onNodeWithTag("filter_quick_FAVORITE").assert(SemanticsMatcher.expectValue(SemanticsProperties.Role, Role.Checkbox))
             .performClick().assertIsOn()
         val folders = onNodeWithTag("filter_section_folders")
@@ -80,7 +81,7 @@ class PasswordFilterMenuInteractionTest {
         onNodeWithTag("filter_clear").performClick()
         onNodeWithTag("filter_source_all").assertIsSelected()
         val panel = onNodeWithTag("password_filter_menu").getUnclippedBoundsInRoot()
-        assertTrue(panel.bottom - panel.top < 300.dp, "Short source lists should not leave a tall empty panel")
+        assertTrue(panel.bottom - panel.top < 380.dp, "Short source lists should not leave a tall empty panel")
     }
 
     @Test fun actualSmallDesktopWindowContainsPopupAndKeepsFooterOutsideScrolling() =

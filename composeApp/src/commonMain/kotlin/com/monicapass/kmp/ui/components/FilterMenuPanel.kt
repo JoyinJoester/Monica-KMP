@@ -1,15 +1,12 @@
 package com.monicapass.kmp.ui.components
 
-import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.foundation.interaction.*
 import androidx.compose.foundation.layout.*
-import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.*
@@ -30,14 +27,18 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.toggleableState
+import androidx.compose.ui.semantics.selected
+import androidx.compose.ui.semantics.role
 import androidx.compose.ui.state.ToggleableState
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.*
 import androidx.compose.ui.window.Popup
 import androidx.compose.ui.window.PopupProperties
+import androidx.compose.ui.window.PopupPositionProvider
+import com.monicapass.kmp.ui.TrackDesktopModal
+import com.monicapass.kmp.ui.desktop.rememberDesktopEntrance
 import com.monicapass.kmp.ui.desktop.DesktopTooltip
 import com.monicapass.kmp.ui.desktop.DesktopContentScrollbar
 import com.monicapass.kmp.ui.desktop.isDesktopUi
@@ -47,6 +48,16 @@ import monica_kmp.composeapp.generated.resources.*
 import org.jetbrains.compose.resources.stringResource
 
 internal val LocalFilterCellWidth = compositionLocalOf { Dp.Unspecified }
+private val LocalFilterTiles = compositionLocalOf { false }
+
+/** A filter belongs to the whole workspace, independent of the master-pane toolbar position. */
+internal object DesktopFilterPosition : PopupPositionProvider {
+    override fun calculatePosition(anchorBounds: IntRect, windowSize: IntSize, layoutDirection: LayoutDirection,
+        popupContentSize: IntSize) = IntOffset(
+        ((windowSize.width - popupContentSize.width) / 2).coerceAtLeast(0),
+        ((windowSize.height - popupContentSize.height) / 2).coerceAtLeast(0),
+    )
+}
 
 internal fun filterSectionLabel(id: String) = when (id) {
     "databases" -> Res.string.category_selection_menu_databases
@@ -75,56 +86,49 @@ internal fun FilterMenuPanel(width: Dp, tag: String, order: List<String>, editin
     var selected by remember { mutableStateOf("quick") }
     var query by remember(selected, editing) { mutableStateOf("") }
     val searchFocus = remember { FocusRequester() }
-    Popup(popupPositionProvider = FilterMenuPosition, onDismissRequest = dismiss, properties = PopupProperties(focusable = true)) {
+    if (desktop) TrackDesktopModal()
+    Popup(popupPositionProvider = if (desktop) DesktopFilterPosition else FilterMenuPosition,
+        onDismissRequest = dismiss, properties = PopupProperties(focusable = true)) {
         if (!desktop) {
             Surface(shape = RoundedCornerShape(28.dp), color = MaterialTheme.colorScheme.surfaceContainerHigh, shadowElevation = 8.dp) {
                 Column(Modifier.width(width).heightIn(max = 660.dp).testTag(tag)) { content(null, "") }
             }
         } else BoxWithConstraints {
             val colors = MaterialTheme.colorScheme
-            val panelWidth = 560.dp.coerceAtMost((maxWidth - 24.dp).coerceAtLeast(240.dp))
-            val sideBySide = !editing && panelWidth / LocalDensity.current.fontScale >= 480.dp
-            val railWidth = 144.dp
-            val contentWidth = panelWidth - if (sideBySide) railWidth else 0.dp
+            val panelWidth = 600.dp.coerceAtMost((maxWidth - 32.dp).coerceAtLeast(240.dp))
+            val tiles = !editing && selected == "quick"
+            val columns = if (tiles && panelWidth / LocalDensity.current.fontScale >= 360.dp) 2 else 1
+            val cellWidth = (panelWidth - 40.dp - 8.dp * (columns - 1)) / columns
             Surface(
-                shape = RoundedCornerShape(24.dp),
-                color = colors.surfaceContainerHigh,
-                shadowElevation = 12.dp,
-                border = BorderStroke(1.dp, colors.outlineVariant.copy(alpha = 0.34f)),
+                modifier = rememberDesktopEntrance(tag, modal = true),
+                shape = MaterialTheme.shapes.extraLarge,
+                color = colors.surfaceContainer,
+                shadowElevation = 16.dp,
             ) {
-                Column(Modifier.width(panelWidth).heightIn(max = (maxHeight - 24.dp).coerceIn(160.dp, 480.dp))
+                Column(Modifier.width(panelWidth).heightIn(max = (maxHeight - 32.dp).coerceIn(160.dp, 620.dp))
                     .testTag(tag).onPreviewKeyEvent { event ->
                         if (!editing && selected != "quick" && event.isCtrlPressed && event.key == Key.F && event.type == KeyEventType.KeyDown) {
                             searchFocus.requestFocus(); true
                         } else false
                     }) {
-                    Row(Modifier.fillMaxWidth().padding(start = 18.dp, end = 8.dp, top = 6.dp, bottom = 6.dp), verticalAlignment = Alignment.CenterVertically) {
+                    Row(Modifier.fillMaxWidth().padding(start = 24.dp, end = 14.dp, top = 16.dp, bottom = 12.dp), verticalAlignment = Alignment.CenterVertically) {
                         Text(stringResource(if (editing) Res.string.ux_edit_layout else Res.string.filter_title),
-                            Modifier.weight(1f), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
+                            Modifier.weight(1f), style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.SemiBold)
                         DesktopTooltip(stringResource(Res.string.close)) {
-                            IconButton(dismiss, Modifier.size(34.dp).testTag(closeTag)) {
-                                Icon(MonicaIcons.Action.clear, stringResource(Res.string.close), Modifier.size(18.dp), tint = colors.onSurfaceVariant)
+                            IconButton(dismiss, Modifier.size(40.dp).testTag(closeTag)) {
+                                Icon(MonicaIcons.Action.clear, stringResource(Res.string.close), Modifier.size(20.dp), tint = colors.onSurfaceVariant)
                             }
                         }
                     }
-                    HorizontalDivider(color = colors.outlineVariant.copy(alpha = .28f))
-                    val body: @Composable ColumnScope.() -> Unit = {
+                    if (!editing) FilterSections(order, selected, sectionPrefix, "$tag-sections") { selected = it }
+                    Column(Modifier.weight(1f, fill = false)) {
                         if (!editing && selected != "quick") FilterSearch(query, { query = it }, searchFocus, "$tag-search")
                         val tab = selected.takeUnless { editing }
                         key(tab) {
-                            CompositionLocalProvider(LocalFilterCellWidth provides (contentWidth - 32.dp)) { content(tab, query.trim()) }
+                            CompositionLocalProvider(LocalFilterCellWidth provides cellWidth, LocalFilterTiles provides tiles) {
+                                content(tab, query.trim())
+                            }
                         }
-                    }
-                    if (sideBySide) Row(Modifier.weight(1f, fill = false).fillMaxWidth()
-                        .background(colors.surfaceContainer).testTag("$tag-columns")) {
-                        Column(Modifier.width(railWidth)
-                            .verticalScroll(rememberScrollState())) {
-                            FilterSections(order, selected, sectionPrefix, vertical = true) { selected = it }
-                        }
-                        Column(Modifier.weight(1f).background(colors.surfaceContainerHigh), content = body)
-                    } else {
-                        if (!editing) FilterSections(order, selected, sectionPrefix, vertical = false) { selected = it }
-                        Column(Modifier.weight(1f, fill = false), content = body)
                     }
                 }
             }
@@ -145,7 +149,7 @@ private fun FilterSearch(query: String, change: (String) -> Unit, focus: FocusRe
         cursorBrush = SolidColor(colors.primary),
         modifier = Modifier
             .fillMaxWidth()
-            .padding(horizontal = 16.dp, vertical = 10.dp)
+            .padding(horizontal = 20.dp, vertical = 10.dp)
             .focusRequester(focus)
             .onFocusChanged { focused = it.isFocused }
             .testTag(tag)
@@ -179,20 +183,26 @@ private fun FilterSearch(query: String, change: (String) -> Unit, focus: FocusRe
 }
 
 @Composable
-private fun FilterSections(order: List<String>, selected: String, prefix: String, vertical: Boolean, select: (String) -> Unit) {
+private fun FilterSections(order: List<String>, selected: String, prefix: String, tag: String, select: (String) -> Unit) {
     val focus = remember(order) { order.map { FocusRequester() } }
+    val colors = MaterialTheme.colorScheme
     val direction = if (LocalLayoutDirection.current == LayoutDirection.Ltr) 1 else -1
-    val items: @Composable (Modifier) -> Unit = { itemModifier ->
+    Row(Modifier.fillMaxWidth().selectableGroup().padding(start = 20.dp, end = 20.dp, bottom = 12.dp)
+        .height(IntrinsicSize.Min).testTag(tag), horizontalArrangement = Arrangement.spacedBy(ButtonGroupDefaults.ConnectedSpaceBetween)) {
         order.forEachIndexed { i, id ->
             val active = selected == id
-            val interactions = remember { MutableInteractionSource() }
-            val hovered by interactions.collectIsHoveredAsState()
-            val focused by interactions.collectIsFocusedAsState()
-            val colors = MaterialTheme.colorScheme
-            Box(itemModifier.focusRequester(focus[i]).onPreviewKeyEvent { event ->
+            ToggleButton(checked = active, onCheckedChange = { select(id) },
+                colors = ToggleButtonDefaults.colors(containerColor = colors.surfaceContainerHighest,
+                    contentColor = colors.onSurfaceVariant, checkedContainerColor = colors.primary,
+                    checkedContentColor = colors.onPrimary),
+                shapes = when (i) {
+                    0 -> ButtonGroupDefaults.connectedLeadingButtonShapes()
+                    order.lastIndex -> ButtonGroupDefaults.connectedTrailingButtonShapes()
+                    else -> ButtonGroupDefaults.connectedMiddleButtonShapes()
+                },
+                contentPadding = PaddingValues(horizontal = 10.dp, vertical = 12.dp),
+                modifier = Modifier.weight(1f).fillMaxHeight().focusRequester(focus[i]).onPreviewKeyEvent { event ->
                 val step = when (event.key) {
-                    Key.DirectionUp -> if (vertical) -1 else 0
-                    Key.DirectionDown -> if (vertical) 1 else 0
                     Key.DirectionLeft -> -direction
                     Key.DirectionRight -> direction
                     else -> 0
@@ -201,24 +211,16 @@ private fun FilterSections(order: List<String>, selected: String, prefix: String
                     val next = (i + step + order.size) % order.size
                     select(order[next]); focus[next].requestFocus(); true
                 }
-            }.clip(RoundedCornerShape(14.dp)).background(when {
-                active || focused -> colors.secondaryContainer
-                hovered -> colors.surfaceContainerHighest
-                else -> Color.Transparent
-            }).selectable(active, interactions, null, role = Role.Tab) { select(id) }.testTag(prefix + id)
-                .padding(horizontal = 12.dp, vertical = 10.dp), contentAlignment = if (vertical) Alignment.CenterStart else Alignment.Center) {
+            }.semantics { role = Role.Tab; this.selected = active }.testTag(prefix + id)) {
                 Text(
-                    stringResource(filterSectionLabel(id)),
-                    textAlign = if (vertical) TextAlign.Start else TextAlign.Center,
+                    stringResource(if (id == "folders") Res.string.category else filterSectionLabel(id)),
+                    textAlign = TextAlign.Center,
                     style = MaterialTheme.typography.labelLarge,
                     fontWeight = if (active) FontWeight.SemiBold else FontWeight.Medium,
-                    color = if (active || focused) colors.onSecondaryContainer else colors.onSurfaceVariant,
                 )
             }
         }
     }
-    if (vertical) Column(Modifier.selectableGroup().padding(8.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) { items(Modifier.fillMaxWidth()) }
-    else Row(Modifier.fillMaxWidth().selectableGroup().padding(8.dp), horizontalArrangement = Arrangement.spacedBy(4.dp)) { items(Modifier.weight(1f)) }
 }
 
 internal fun filterTextMatches(label: String, query: String): Boolean = query.isBlank() || label.contains(query.trim(), ignoreCase = true)
@@ -227,7 +229,7 @@ internal fun filterTextMatches(label: String, query: String): Boolean = query.is
 internal fun ColumnScope.FilterMenuList(spacing: Dp = 0.dp, content: @Composable ColumnScope.() -> Unit) {
     val scroll = rememberScrollState()
     Box(Modifier.weight(1f, fill = false)) {
-        Column(Modifier.verticalScroll(scroll).padding(horizontal = 16.dp, vertical = 6.dp),
+        Column(Modifier.verticalScroll(scroll).padding(horizontal = if (isDesktopUi) 20.dp else 16.dp, vertical = 6.dp),
             verticalArrangement = Arrangement.spacedBy(spacing), content = content)
         if (isDesktopUi) Box(Modifier.matchParentSize()) {
             DesktopContentScrollbar(scroll, Modifier.align(Alignment.CenterEnd).fillMaxHeight())
@@ -237,48 +239,50 @@ internal fun ColumnScope.FilterMenuList(spacing: Dp = 0.dp, content: @Composable
 
 @Composable
 internal fun DesktopFilterOption(width: Dp, selected: Boolean, enabled: Boolean, modifier: Modifier, onClick: () -> Unit,
-    label: @Composable () -> Unit, role: Role = Role.Checkbox) {
+    label: @Composable () -> Unit, role: Role = Role.Checkbox, leadingIcon: (@Composable () -> Unit)? = null) {
     val focusManager = LocalFocusManager.current
-    val interactions = remember { MutableInteractionSource() }
-    val hovered by interactions.collectIsHoveredAsState()
-    val focused by interactions.collectIsFocusedAsState()
     val colors = MaterialTheme.colorScheme
-    Row(modifier.width(width).clip(RoundedCornerShape(12.dp)).background(when {
-        focused -> colors.secondaryContainer
-        selected -> colors.secondaryContainer.copy(alpha = 0.45f)
-        hovered -> colors.surfaceContainerHighest
-        else -> Color.Transparent
-    }).onPreviewKeyEvent { event ->
+    val tiles = LocalFilterTiles.current
+    FilledTonalToggleButton(checked = selected, onCheckedChange = { onClick() }, enabled = enabled,
+        colors = FilledTonalToggleButtonDefaults.colors(containerColor = colors.surfaceContainerHigh,
+            contentColor = colors.onSurfaceVariant, checkedContainerColor = colors.secondaryContainer,
+            checkedContentColor = colors.onSecondaryContainer),
+        contentPadding = PaddingValues(horizontal = 14.dp, vertical = 12.dp),
+        modifier = modifier.width(width).heightIn(min = 48.dp).onPreviewKeyEvent { event ->
         if (event.type != KeyEventType.KeyDown) false else when (event.key) {
             Key.DirectionDown -> focusManager.moveFocus(FocusDirection.Down)
             Key.DirectionUp -> focusManager.moveFocus(FocusDirection.Up)
+            Key.DirectionLeft -> if (tiles) focusManager.moveFocus(FocusDirection.Left) else false
+            Key.DirectionRight -> if (tiles) focusManager.moveFocus(FocusDirection.Right) else false
             else -> false
         }
-    }.selectable(selected, interactions, null, enabled, role = role, onClick = onClick)
-        .semantics { if (role == Role.Checkbox) toggleableState = if (selected) ToggleableState.On else ToggleableState.Off }
-        .heightIn(min = 36.dp).padding(horizontal = 10.dp, vertical = 5.dp), verticalAlignment = Alignment.CenterVertically) {
-        Box(Modifier.size(18.dp), contentAlignment = Alignment.Center) {
-            if (role == Role.RadioButton) RadioButton(selected, null, Modifier.size(18.dp), enabled = enabled)
-            else Checkbox(selected, null, Modifier.size(18.dp), enabled = enabled)
-        }
-        Spacer(Modifier.width(10.dp))
-        CompositionLocalProvider(LocalContentColor provides when {
-            !enabled -> colors.onSurface.copy(alpha = .38f)
-            selected || focused -> colors.onSecondaryContainer
-            else -> colors.onSurface
+    }.semantics {
+        this.role = role
+        this.selected = selected
+        if (role == Role.Checkbox) toggleableState = if (selected) ToggleableState.On else ToggleableState.Off
         }) {
-            ProvideTextStyle(MaterialTheme.typography.bodyMedium, label)
+        if (leadingIcon != null) {
+            Box(Modifier.size(20.dp), contentAlignment = Alignment.Center) { leadingIcon() }
+            Spacer(Modifier.width(10.dp))
+        }
+        Box(Modifier.weight(1f), contentAlignment = if (tiles && leadingIcon == null) Alignment.Center else Alignment.CenterStart) {
+            ProvideTextStyle(MaterialTheme.typography.labelLarge, label)
+        }
+        Spacer(Modifier.width(8.dp))
+        Box(Modifier.size(18.dp), contentAlignment = Alignment.Center) {
+            if (selected) Icon(MonicaIcons.Action.check, null, Modifier.size(18.dp))
         }
     }
 }
 
 @Composable
 internal fun DesktopFilterTools(edit: Boolean, newTag: String, editTag: String, clearTag: String,
-    newFolder: () -> Unit, toggleEdit: () -> Unit, clear: () -> Unit) {
-    HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.3f))
-    Row(Modifier.fillMaxWidth().padding(horizontal = 10.dp, vertical = 4.dp), verticalAlignment = Alignment.CenterVertically) {
-        TextButton(clear, Modifier.testTag(clearTag)) { Text(stringResource(Res.string.local_clear_filters)) }
-        Spacer(Modifier.weight(1f))
+    newFolder: () -> Unit, toggleEdit: () -> Unit, clear: () -> Unit, done: () -> Unit) {
+    Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 12.dp), verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+        TextButton(clear, Modifier.weight(1f).wrapContentWidth(Alignment.Start).testTag(clearTag), contentPadding = PaddingValues(horizontal = 8.dp)) {
+            Text(stringResource(Res.string.local_clear_filters), textAlign = TextAlign.Center)
+        }
         val create = stringResource(Res.string.providers_new_folder)
         DesktopTooltip(create) {
             IconButton(newFolder, Modifier.size(36.dp).testTag(newTag)) { Icon(MonicaIcons.Action.add, create, Modifier.size(18.dp)) }
@@ -288,6 +292,10 @@ internal fun DesktopFilterTools(edit: Boolean, newTag: String, editTag: String, 
             IconButton(toggleEdit, Modifier.size(36.dp).testTag(editTag)) {
                 Icon(if (edit) MonicaIcons.Action.check else MonicaIcons.Action.edit, customize, Modifier.size(18.dp))
             }
+        }
+        FilledTonalButton(onClick = done, modifier = Modifier.testTag("$clearTag-done"), shapes = ButtonDefaults.shapes(),
+            contentPadding = PaddingValues(horizontal = 16.dp, vertical = 10.dp)) {
+            Text(stringResource(Res.string.autofill_blacklist_dialog_done))
         }
     }
 }

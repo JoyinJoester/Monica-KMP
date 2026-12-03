@@ -93,7 +93,7 @@ internal fun VaultFilterMenu(state: VaultAppState, expanded: Boolean, width: Dp,
                         val allLabel = stringResource(Res.string.filter_all)
                         val localLabel = stringResource(Res.string.category_selection_menu_local_database)
                         val sources = state.providers.sourceTiles().filter { filterTextMatches(it.name, query) }
-                        FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                             if (filterTextMatches(allLabel, query)) VaultFilterChip(state, state.unifiedVaultSource == null, stringResource(Res.string.filter_all),
                                 MonicaIcons.Action.folder, "vault-source-all") { state.unifiedVaultSource = null }
                             if (filterTextMatches(localLabel, query)) VaultFilterChip(state, state.unifiedVaultSource == "local", stringResource(Res.string.category_selection_menu_local_database),
@@ -114,7 +114,7 @@ internal fun VaultFilterMenu(state: VaultAppState, expanded: Boolean, width: Dp,
                     "folders" -> {
                         val allLabel = stringResource(Res.string.kmp_ui_all_categories)
                         val matching = categories.filter { filterTextMatches(it.name, query) }
-                        FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                             if (filterTextMatches(allLabel, query)) VaultFilterChip(state, prefs.categoryId == null, stringResource(Res.string.kmp_ui_all_categories),
                                 MonicaIcons.Action.folder, "vault-category-all") {
                                 state.updateVaultV2Preferences(prefs.copy(categoryId = null, uncategorizedOnly = false))
@@ -134,12 +134,12 @@ internal fun VaultFilterMenu(state: VaultAppState, expanded: Boolean, width: Dp,
                             Text(stringResource(Res.string.no_results), Modifier.padding(vertical = 16.dp), style = MaterialTheme.typography.bodySmall)
                     }
                     else -> {
-                        FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                             VaultQuickFilter(state, "FAVORITE", "vault-menu-quick-")
                             VaultQuickFilter(state, "UNCATEGORIZED", "vault-menu-quick-")
                         }
-                        Text(stringResource(Res.string.common_account_template_type), style = MaterialTheme.typography.labelLarge, modifier = Modifier.padding(top = 8.dp))
-                        FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        Text(stringResource(Res.string.common_account_template_type), style = MaterialTheme.typography.labelLarge, modifier = Modifier.padding(top = 8.dp, bottom = 4.dp))
+                        FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                             UnifiedVaultKind.entries.forEach { kind ->
                                 VaultFilterChip(state, prefs.filter == kind.name, stringResource(kind.label()), kind.icon(), "vault-kind-${kind.name}") {
                                     state.updateVaultV2Preferences(prefs.copy(filter = kind.name))
@@ -151,7 +151,7 @@ internal fun VaultFilterMenu(state: VaultAppState, expanded: Boolean, width: Dp,
             }
         }
         if (isDesktopUi) DesktopFilterTools(edit, "vault-new-category", "vault-edit-categories", "vault-clear-filters",
-            { categoryEdit = CategoryEdit(null, state.categoryRecords) }, { edit = !edit }, { clearVaultFilters(state) })
+            { categoryEdit = CategoryEdit(null, state.categoryRecords) }, { edit = !edit }, { clearVaultFilters(state) }, onDismiss)
         else Column(Modifier.padding(horizontal = 16.dp)) {
             HorizontalDivider(Modifier.padding(vertical = 8.dp))
             Row(Modifier.height(IntrinsicSize.Min), horizontalArrangement = Arrangement.spacedBy(8.dp)) {

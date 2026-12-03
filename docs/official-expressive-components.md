@@ -8,7 +8,7 @@ their shape tokens and transitions. Dependency versions remain in the version ca
 | Theme | `MaterialExpressiveTheme`, upstream `Shapes()` defaults and `MotionScheme.expressive()`; Monica colors and Google Sans Flex remain customized |
 | Sliders | Official `Slider`, `SliderDefaults.Thumb` and `SliderDefaults.Track`; the wrapper binds controlled values/ranges and centers the unmodified 44 dp handle in a 48 dp slot so mouse input also reaches the edges |
 | Generator split action | `SplitButtonLayout` and `SplitButtonDefaults.TonalLeadingButton` / `TonalTrailingButton`; official pressed/checked morphs and toggle semantics |
-| Filter chips | Official `FilterChip` visual defaults; desktop filter panels retain their compact option layout |
+| Filter chips and desktop panel | Official `FilterChip` outside the panel; a window-centered desktop panel uses connected `ToggleButton` shapes for its top sections and `FilledTonalToggleButton` selection tiles, with an adaptive two-column quick-filter grid |
 | Empty detail illustration | `MaterialShapes.Cookie9Sided.toShape()` |
 | Detail primary action | Official `ButtonDefaults.shapes()` pressed morph |
 | Spacious loading states | Official `LoadingIndicator`, including its polygon morph sequence; compact button progress circles remain Material3 progress indicators |
@@ -21,7 +21,7 @@ loading shape must not imply zero-percent progress. Framework duration-scale
 zero also chooses that stationary presentation.
 
 Desktop-specific layout and behavior remain application responsibilities:
-resizable split panes, compact filter options, scroll-wheel navigation, keyboard
+resizable split panes, centered filter layout, scroll-wheel navigation, keyboard
 focus markers, exact-value editing and immediate sensitive-page disposal.
 Other application-specific transitions (for example stack expansion and the
 mobile navigation sequence) remain separate from this replacement of the

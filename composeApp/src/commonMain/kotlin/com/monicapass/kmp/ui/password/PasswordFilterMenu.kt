@@ -81,7 +81,7 @@ internal fun PasswordFilterMenu(state: VaultAppState, index: NativePasswordIndex
                         val allLabel = stringResource(Res.string.filter_all)
                         val localLabel = stringResource(Res.string.category_selection_menu_local_database)
                         val sources = state.providers.sourceTiles().filter { filterTextMatches(it.name, query) }
-                        FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                             if (filterTextMatches(allLabel, query)) ExpressiveFilterChip(selectionRole = Role.RadioButton, animated = !state.reduceAnimations, selected = state.selectedPasswordSourceKey == null && state.selectedPasswordSource == PasswordSourceFilter.ALL,
                                 onClick = { state.selectPasswordDatabase(null) }, label = { Text(stringResource(Res.string.filter_all)) },
                                 modifier = Modifier.testTag("filter_source_all"))
@@ -116,7 +116,7 @@ internal fun PasswordFilterMenu(state: VaultAppState, index: NativePasswordIndex
                             (state.selectedPasswordSourceKey == null || it.source.sourceKey == state.selectedPasswordSourceKey) &&
                                 filterTextMatches("${it.source.name} ${it.path}", query)
                         }
-                        FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                             if (filterTextMatches(allLabel, query)) ExpressiveFilterChip(selectionRole = Role.RadioButton, animated = !state.reduceAnimations, selected = state.passwordFolderFilter == null && state.selectedCategory == null,
                                 onClick = { state.selectPasswordFolder(null) }, label = { Text(stringResource(Res.string.kmp_ui_all_categories)) })
                             if (state.selectedPasswordSourceKey in setOf(null, "local") && state.selectedPasswordSource in setOf(PasswordSourceFilter.ALL, PasswordSourceFilter.LOCAL)) {
@@ -155,11 +155,11 @@ internal fun PasswordFilterMenu(state: VaultAppState, index: NativePasswordIndex
                                 OrderActions(i, quickOrder.size, "quick_$id") { delta -> state.updateUiCustomizationPreferences(
                                     preferences.copy(passwordFilterQuickOrder = quickOrder.moved(i, delta))) }
                             }
-                        } else FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        } else FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                             quickOrder.forEach { PasswordQuickFilterChip(state, it) }
                         }
-                        Text(stringResource(Res.string.login_type_label), style = MaterialTheme.typography.labelLarge, modifier = Modifier.padding(top = 8.dp))
-                        FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        Text(stringResource(Res.string.login_type_label), style = MaterialTheme.typography.labelLarge, modifier = Modifier.padding(top = 8.dp, bottom = 4.dp))
+                        FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                             PasswordFilterOptions.TYPES.forEach { type -> ExpressiveFilterChip(animated = !state.reduceAnimations, selected = type in state.passwordCredentialTypes,
                                 onClick = { state.passwordCredentialTypes = if (type in state.passwordCredentialTypes) state.passwordCredentialTypes - type else state.passwordCredentialTypes + type },
                                 label = { Text(stringResource(passwordTypeLabel(type))) }, modifier = Modifier.testTag("filter_type_$type")) }
@@ -178,7 +178,7 @@ internal fun PasswordFilterMenu(state: VaultAppState, index: NativePasswordIndex
                     else categoryDialog = CategoryEdit(null, state.categoryRecords)
         }
         if (isDesktopUi) DesktopFilterTools(edit, "filter_new_category", "filter_edit", "filter_clear",
-            newFolder, { edit = !edit }, state::clearFilters)
+            newFolder, { edit = !edit }, state::clearFilters, onDismiss)
         else Column(Modifier.padding(horizontal = 16.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
             HorizontalDivider(Modifier.padding(vertical = 8.dp))
             Row(Modifier.height(IntrinsicSize.Min), horizontalArrangement = Arrangement.spacedBy(8.dp)) {

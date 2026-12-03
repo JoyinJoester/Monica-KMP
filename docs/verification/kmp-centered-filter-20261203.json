@@ -1,0 +1,134 @@
+{
+  "baseCommit": "9d4e08164f61a303cb81821b7bfca8e7c7cd8331",
+  "build": {
+    "exitCode": 0,
+    "seconds": 1008.974
+  },
+  "tests": {
+    "suites": [
+      {
+        "name": "CenteredFilterInteractionTest[desktop]",
+        "tests": "3",
+        "failures": "0",
+        "errors": "0",
+        "skipped": "0",
+        "time": "2.415",
+        "failedTests": []
+      },
+      {
+        "name": "DesktopHorizontalWheelTest[desktop]",
+        "tests": "3",
+        "failures": "0",
+        "errors": "0",
+        "skipped": "0",
+        "time": "1.551",
+        "failedTests": []
+      },
+      {
+        "name": "PasswordFilterMenuInteractionTest[desktop]",
+        "tests": "11",
+        "failures": "0",
+        "errors": "0",
+        "skipped": "0",
+        "time": "21.885",
+        "failedTests": []
+      },
+      {
+        "name": "PasswordFilterNativeInteractionTest[desktop]",
+        "tests": "2",
+        "failures": "0",
+        "errors": "0",
+        "skipped": "0",
+        "time": "16.74",
+        "failedTests": []
+      },
+      {
+        "name": "UnifiedVaultInteractionTest[desktop]",
+        "tests": "18",
+        "failures": "0",
+        "errors": "0",
+        "skipped": "0",
+        "time": "22.326",
+        "failedTests": []
+      },
+      {
+        "name": "DesktopOverlayInteractionTest[desktop]",
+        "tests": "7",
+        "failures": "0",
+        "errors": "0",
+        "skipped": "0",
+        "time": "3.424",
+        "failedTests": []
+      }
+    ],
+    "totals": {
+      "tests": 44,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    }
+  },
+  "unchangedBuildInputs": 4396,
+  "sourceSha256": {
+    "composeApp/src/commonMain/kotlin/com/monicapass/kmp/ui/components/ExpressiveFilterChip.kt": "33a544cca18f7ad496556e910499c7d6f1763a414913667dadf9b0446d83ed5c",
+    "composeApp/src/commonMain/kotlin/com/monicapass/kmp/ui/components/FilterMenuPanel.kt": "37b62401e8143494314fa0648096546d473c5e3d73adff22c271ed1a20cd7d3e",
+    "composeApp/src/commonMain/kotlin/com/monicapass/kmp/ui/password/PasswordFilterMenu.kt": "7c408521efb6fa290f812ef9047c4cfb0e2645fd48608c0be24845790d7ef640",
+    "composeApp/src/commonMain/kotlin/com/monicapass/kmp/ui/secondary/VaultFilterMenu.kt": "a6edb89c0dc66070d19dbab5586c8810b550bb9eaa41234eeca1677847e6131b",
+    "composeApp/src/desktopTest/kotlin/com/monicapass/kmp/ui/desktop/CenteredFilterInteractionTest.kt": "22d38d610fca0227c17b1bdaf95601049ee42227c8afbe75c6adf1685dac142d",
+    "composeApp/src/desktopTest/kotlin/com/monicapass/kmp/ui/desktop/PasswordFilterMenuInteractionTest.kt": "30a18674b76d475a6febab7d41815128183f7a174df9c69a2c85e0f22f989d5c",
+    "composeApp/src/desktopTest/kotlin/com/monicapass/kmp/ui/desktop/UnifiedVaultInteractionTest.kt": "8c0a7d4f5fd1bab36e8e9c5c54a3e0e6e9ef89663f453f6958d59045c1bc0424"
+  },
+  "package": {
+    "javaVersion": "openjdk version \"25.0.5.1\" 2026-11-17 LTS\r\nOpenJDK Runtime Environment Temurin-25.0.5.1+2 (build 25.0.5.1+2-LTS)\r\nOpenJDK 64-Bit Server VM Temurin-25.0.5.1+2 (build 25.0.5.1+2-LTS, mixed mode)",
+    "uniqueDependencyClasses": 41542,
+    "applicationJarSha256": "95492e0de18f847c28baa32bc25d5f73145d04296d82cda066bfd922d5695599",
+    "packagedJarMatchesBuild": true,
+    "officialExpressiveWrappersPackaged": true,
+    "centeredFilterPackaged": true,
+    "legacySliderShapeAbsent": true,
+    "matchingCompiledClasses": 5449,
+    "cliManifestMatches": true,
+    "cliAliases": {
+      "monica-pass.exe": "monica 1.0.102",
+      "monica.exe": "monica 1.0.102",
+      "monicapass.exe": "monica 1.0.102"
+    },
+    "windowsDiagnostic": {
+      "dpapi": "Available",
+      "windowsHello": "Unavailable"
+    },
+    "browserSmoke": {
+      "invalidOriginExit": 2,
+      "lockedExit": 3,
+      "directHostExit": 3,
+      "stdoutEmpty": true
+    }
+  },
+  "androidApks": {
+    "androidApp-debug.apk": "77363ce2e21fcc95625564654522f48db10627fc48f2f3dd18380a54626e0cac"
+  },
+  "inspectedImages": {
+    "vault-centered-workspace-dark-zh": "88746c63fb67a3ef37ff6fde69556647b528199877a1cf2223b8697f9bdfeb0c",
+    "vault-desktop-quick-dark-zh": "bbc2a234bf4364929f8f38777d279a5ad3d25f2edad187d3612495c63a40f023",
+    "filter-real-small-window-zh": "cf2d4a79f106a8a551142aaca20b1ae70e6a3a7e679f5a0ad94b45db4d8b60ff",
+    "centered-small-rtl-large": "dd8d9df353b3c68cad8f72e5cf69e9351f3b7fa91bd789429f022d92c09d950a",
+    "filter-search-folders-light": "dc8b025a6b621e9ea127f9ccf8644077f161fd99d2d71238f6a5689c274e50c3",
+    "filter-desktop-quick-dark": "7dce624e8b770aa878d28805214ad0a8e42a5a0595eb80ae74dccf0ae5201216"
+  },
+  "attempts": {
+    "focused01": {
+      "exitCode": 1,
+      "seconds": 355.769
+    },
+    "focused02": {
+      "exitCode": 0,
+      "seconds": 671.685
+    }
+  },
+  "limitations": [
+    "Synthetic Windows Compose rendering/input; no macOS or Linux native-window validation.",
+    "Android assembly only in this task; no Android device run.",
+    "Backend, cryptography, CLI compatibility and full UI suites were not repeated."
+  ],
+  "failureNote": "focused01 failed compilation at the FilledTonalButton overload; named arguments fixed it. No tests ran in that attempt. focused02 passed all 44 tests before final visual refinements."
+}
