@@ -28,7 +28,7 @@ internal fun WalletBankPrimaryFields(bank: VaultBankCardData, onChange: (VaultBa
             TextField(walletCardTypeText(bank.cardType), {}, readOnly = true, label = { Text(stringResource(Res.string.migration_wallet_card_type)) },
                 textStyle = MaterialTheme.typography.bodyMedium,
                 leadingIcon = { Icon(MonicaIcons.Navigation.wallet, null) }, trailingIcon = { ExposedDropdownMenuDefaults.TrailingIcon(expanded) },
-                modifier = Modifier.menuAnchor().fillMaxWidth(), shape = androidx.compose.foundation.shape.RoundedCornerShape(24.dp),
+                modifier = Modifier.menuAnchor(ExposedDropdownMenuAnchorType.PrimaryNotEditable).fillMaxWidth(), shape = androidx.compose.foundation.shape.RoundedCornerShape(24.dp),
                 colors = TextFieldDefaults.colors(focusedContainerColor = MaterialTheme.colorScheme.surfaceContainerHigh, unfocusedContainerColor = MaterialTheme.colorScheme.surfaceContainer,
                     focusedIndicatorColor = androidx.compose.ui.graphics.Color.Transparent, unfocusedIndicatorColor = androidx.compose.ui.graphics.Color.Transparent))
             MonicaExposedDropdownMenu(expanded, { expanded = false }) {

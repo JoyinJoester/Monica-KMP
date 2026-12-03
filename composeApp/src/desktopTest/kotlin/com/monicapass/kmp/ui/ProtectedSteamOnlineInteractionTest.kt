@@ -19,10 +19,11 @@ import kotlin.test.*
 
 @OptIn(ExperimentalTestApi::class)
 class ProtectedSteamOnlineInteractionTest {
+    private val desktopBack = DesktopBackTestInput()
     @Test fun remainingTimeFollowsTheGrantedDeadlineWhileThePageStaysOpen() {
         ProtectedSteamOnlineFixture().use { f ->
             runDesktopComposeUiTest(width=1280,height=1000) {
-                setContent { MonicaResourceProvider(VaultLanguage.ENGLISH) { MonicaTheme(VaultThemeMode.LIGHT) { SteamVaultScreen(f.app) } } }
+                setContent { desktopBack.Install(); MonicaResourceProvider(VaultLanguage.ENGLISH) { MonicaTheme(VaultThemeMode.LIGHT) { SteamVaultScreen(f.app) } } }
                 onNodeWithText("Temporary online access · 120 seconds remaining").assertExists()
                 runOnIdle { f.now += 1_500 }
                 mainClock.advanceTimeBy(1_100)
@@ -40,7 +41,7 @@ class ProtectedSteamOnlineInteractionTest {
         for(language in listOf(VaultLanguage.ENGLISH,VaultLanguage.CHINESE,VaultLanguage.JAPANESE,VaultLanguage.RUSSIAN,VaultLanguage.VIETNAMESE)) {
             ProtectedSteamOnlineFixture(open=false).use { f ->
                 runDesktopComposeUiTest(width=1280,height=1000) {
-                    setContent { CompositionLocalProvider(LocalDensity provides Density(1f,1.5f)) {
+                    setContent { desktopBack.Install(); CompositionLocalProvider(LocalDensity provides Density(1f,1.5f)) {
                         MonicaResourceProvider(language) { MonicaTheme(VaultThemeMode.DARK) {
                             if(f.state.visible) ProviderWorkspaceScreen(f.app) else SteamVaultScreen(f.app)
                         } }
@@ -52,7 +53,7 @@ class ProtectedSteamOnlineInteractionTest {
                     onNodeWithTag("steam_protected_online_password").performTextInput(f.server.password)
                     onNodeWithTag("steam_protected_online_confirm").performMouseInput { click(button=MouseButton.Secondary) }
                     runOnIdle { assertNull(f.app.steamNativeSource); assertFalse(f.app.protectedSteamOnlineBusy) }
-                    onNode(isRoot() and hasAnyDescendant(hasTestTag("steam_protected_online_review"))).performKeyInput { pressKey(Key.Escape) }
+                    desktopBack.pressEscape(this)
                     waitUntil(timeoutMillis=10_000){f.app.protectedSteamOnlineReview==null}
                     onNodeWithTag("bitwarden-steam-protected-online").performScrollTo().performMouseInput { click() }
                     assertEquals("",onNodeWithTag("steam_protected_online_password").fetchSemanticsNode().config[SemanticsProperties.EditableText].text)
@@ -92,7 +93,7 @@ class ProtectedSteamOnlineInteractionTest {
                     onNodeWithTag("steam_session_password").performTextInput(f.server.password)
                     onNodeWithTag("steam_session_confirm").performMouseInput { click(button=MouseButton.Secondary) }
                     runOnIdle { assertEquals(0,f.server.allocations) }
-                    onNode(isRoot() and hasAnyDescendant(hasTestTag("steam_session_review"))).performKeyInput { pressKey(Key.Escape) }
+                    desktopBack.pressEscape(this)
                     waitUntil(timeoutMillis=10_000){f.app.steamNativeSessionReview==null}
                     onNodeWithTag("steam_native_refresh_session").performScrollTo().performMouseInput { click() }
                     waitUntil(timeoutMillis=15_000){f.app.steamNativeSessionReview!=null && !f.app.steamAuthBusy}
@@ -108,7 +109,7 @@ class ProtectedSteamOnlineInteractionTest {
     @Test fun mouseEndsTemporaryAccessAndBusyEscapeDiscardsLateSource() {
         ProtectedSteamOnlineFixture(open=false).use { f ->
             runDesktopComposeUiTest(width=1280,height=1000) {
-                setContent { MonicaResourceProvider(VaultLanguage.ENGLISH) { MonicaTheme(VaultThemeMode.LIGHT) {
+                setContent { desktopBack.Install(); MonicaResourceProvider(VaultLanguage.ENGLISH) { MonicaTheme(VaultThemeMode.LIGHT) {
                     if(f.state.visible) ProviderWorkspaceScreen(f.app) else SteamVaultScreen(f.app)
                 } } }
                 onNodeWithTag("bitwarden-steam-protected-online").performScrollTo().performMouseInput { click() }

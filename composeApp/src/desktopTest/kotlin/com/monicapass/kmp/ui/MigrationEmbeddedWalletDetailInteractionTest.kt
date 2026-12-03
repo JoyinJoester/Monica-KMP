@@ -122,7 +122,7 @@ class MigrationEmbeddedWalletDetailInteractionTest {
         runOnIdle { f.state.select(OTHER) }
         awaitAbsent("embedded_wallet_detail_BANK_CARD")
         onNodeWithTag("wallet_stack_browser").assertDoesNotExist()
-        runOnIdle { oldExport() }
+        runOnIdle { invokeRetiredSemanticsAction(oldExport) }
         mainClock.advanceTimeBy(500); waitForIdle()
         assertTrue(f.exports.isEmpty())
         assertEquals(OTHER, f.state.selectedEntryId)
@@ -133,14 +133,14 @@ class MigrationEmbeddedWalletDetailInteractionTest {
         runOnIdle { f.state.lock() }
         waitUntil(timeoutMillis = 15_000) { !f.state.isUnlocked }
         awaitAbsent("embedded_wallet_detail_BANK_CARD")
-        runOnIdle { preLockExport() }
+        runOnIdle { invokeRetiredSemanticsAction(preLockExport) }
         mainClock.advanceTimeBy(500); waitForIdle()
         assertTrue(f.exports.isEmpty())
         runOnIdle { f.state.unlock(MASTER) }
         waitUntil(timeoutMillis = 15_000) { f.state.isUnlocked && !f.state.isBusy }
         awaitAbsent("embedded_wallet_detail_BANK_CARD")
         onNodeWithTag("wallet_stack_browser").assertDoesNotExist()
-        runOnIdle { preLockExport() }
+        runOnIdle { invokeRetiredSemanticsAction(preLockExport) }
         mainClock.advanceTimeBy(500); waitForIdle()
         assertTrue(f.exports.isEmpty(), "A pre-lock detail action must not become valid after unlock")
         runOnIdle { f.state.select(PARENT) }

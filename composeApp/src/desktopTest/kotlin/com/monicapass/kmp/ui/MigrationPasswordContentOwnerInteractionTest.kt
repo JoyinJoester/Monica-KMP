@@ -140,15 +140,15 @@ class MigrationPasswordContentOwnerInteractionTest {
         val oldSave = assertNotNull(onNodeWithTag("attachment_preview_save").fetchSemanticsNode().config[SemanticsActions.OnClick].action)
         runOnIdle { f.state.select(P); f.state.select(S) }
         awaitAbsent("attachment_preview")
-        runOnIdle { oldSave() }
+        runOnIdle { invokeRetiredSemanticsAction(oldSave) }
         mainClock.advanceTimeBy(500); waitForIdle(); assertTrue(f.gateway.saved.isEmpty())
         scroll("password_detail_section_ATTACHMENTS")
         onNodeWithTag("attachment_tile_p-file").performClick(); awaitTag("attachment_preview_text")
         val preLock = assertNotNull(onNodeWithTag("attachment_preview_save").fetchSemanticsNode().config[SemanticsActions.OnClick].action)
         runOnIdle { f.state.lock() }; awaitAbsent("attachment_preview")
-        runOnIdle { preLock() }; mainClock.advanceTimeBy(500); waitForIdle()
+        runOnIdle { invokeRetiredSemanticsAction(preLock) }; mainClock.advanceTimeBy(500); waitForIdle()
         runOnIdle { f.state.unlock(MASTER) }; waitUntil(timeoutMillis = 15_000) { f.state.isUnlocked && !f.state.isBusy }
-        runOnIdle { f.state.select(S); preLock() }; mainClock.advanceTimeBy(500); waitForIdle()
+        runOnIdle { f.state.select(S); invokeRetiredSemanticsAction(preLock) }; mainClock.advanceTimeBy(500); waitForIdle()
         assertTrue(f.gateway.saved.isEmpty()); f.assertFiles(before)
         runBlocking { assertEquals(f.initialEntries, f.coldEntries()) }
     }

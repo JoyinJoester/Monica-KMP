@@ -45,7 +45,7 @@ class CloudWorkspaceInteractionTest {
                 waitUntil(timeoutMillis = 10_000) { state.entries.size == 2 && !state.busy }
                 onNodeWithTag("cloud-open-selected").assertIsNotEnabled()
                 onNodeWithTag("cloud-file-database").performMouseInput { click() }
-                waitForIdle()
+                waitUntil(timeoutMillis = 5_000) { state.selection == f.file.key }
                 assertEquals(f.file.key, state.selection); onNodeWithTag("cloud-open-selected").assertIsEnabled()
                 onNodeWithTag("cloud-file-folder").performMouseInput { click(button = MouseButton.Secondary) }
                 assertEquals(f.file.key, state.selection); assertEquals(1, state.path.size)
@@ -55,8 +55,11 @@ class CloudWorkspaceInteractionTest {
                 waitUntil(timeoutMillis = 10_000) { state.path.size == 2 && !state.busy }
                 onNodeWithTag("cloud-back").performClick(); waitUntil(timeoutMillis = 10_000) { state.path.size == 1 && !state.busy }
                 onNodeWithTag("cloud-file-database").performMouseInput { click() }
-                waitForIdle()
+                waitUntil(timeoutMillis = 5_000) { onAllNodes(hasTestTag("cloud-file-database") and isFocused()).fetchSemanticsNodes().isNotEmpty() }
+                assertEquals(f.file.key, state.selection)
+                onNodeWithTag("cloud-file-database").assertIsFocused()
                 onNodeWithTag("cloud-file-database").performKeyInput { keyDown(Key.Enter); keyUp(Key.Enter) }
+                waitUntil(timeoutMillis = 10_000) { onAllNodesWithTag("cloud-unlock-password").fetchSemanticsNodes().isNotEmpty() }
                 onNodeWithTag("cloud-unlock-password").assertExists()
                 onNodeWithTag("cloud-unlock-confirm").assertIsNotEnabled()
                 onNodeWithText("Cancel").performClick()
@@ -77,7 +80,7 @@ class CloudWorkspaceInteractionTest {
                 onNodeWithTag("cloud-file-long-80").assertIsDisplayed()
                 capture("desktop-scrollbar-bottom")
                 onNodeWithTag("cloud-file-long-80").assertIsDisplayed().performMouseInput { click() }
-                waitForIdle()
+                waitUntil(timeoutMillis = 5_000) { state.selection?.itemId == "long-80" }
                 assertEquals("long-80", state.selection!!.itemId)
                 onNodeWithTag("cloud-search").performTextInput("Folder"); assertNull(state.selection)
                 onNodeWithTag("cloud-file-folder").assertExists()

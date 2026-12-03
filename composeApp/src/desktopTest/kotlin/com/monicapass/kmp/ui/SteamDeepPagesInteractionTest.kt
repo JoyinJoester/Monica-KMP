@@ -24,6 +24,7 @@ import kotlin.test.*
 /** Production dialogs, actual pointer input, synthetic vault and Steam responses only. */
 @OptIn(ExperimentalTestApi::class)
 class SteamDeepPagesInteractionTest {
+    private val desktopBack = DesktopBackTestInput()
     @Test fun keyOnlyExplainsItsScopeAndCancelDropsSecretAtLargeText() = withVault { vault ->
         runDesktopComposeUiTest(width = 780, height = 540) {
             var visible by mutableStateOf(true)
@@ -65,7 +66,7 @@ class SteamDeepPagesInteractionTest {
             runOnIdle { visible = true }
             assertEquals("", onNodeWithTag("steam_login_password_search").fetchSemanticsNode().config[SemanticsProperties.EditableText].text)
             onNodeWithTag("steam_login_password_password-01").assertIsDisplayed()
-            onNodeWithTag("steam_login_password_search").performKeyInput { pressKey(Key.Escape) }
+            desktopBack.pressEscape(this)
             onNodeWithTag("steam_login_password_picker").assertDoesNotExist()
             assertEquals(40, runBlocking { vault.getAll() }.size)
         }
@@ -76,7 +77,7 @@ class SteamDeepPagesInteractionTest {
             runDesktopComposeUiTest(width = 780, height = 540) {
                 var shown by mutableStateOf(true)
                 val responses = mutableListOf<Boolean>()
-                setContent { CompositionLocalProvider(LocalDensity provides Density(1f, 1.5f)) {
+                setContent { desktopBack.Install(); CompositionLocalProvider(LocalDensity provides Density(1f, 1.5f)) {
                     MonicaResourceProvider(language) { MonicaTheme(themeMode = VaultThemeMode.DARK) {
                         if (shown) SteamLoginRequestDialog(longLogin, true, { responses += it }, { shown = false })
                     } }
@@ -117,7 +118,7 @@ class SteamDeepPagesInteractionTest {
             onNodeWithTag("steam_action_review").assertExists()
             onNodeWithTag("steam_action_submit").assertIsNotEnabled().assertIsDisplayed()
             assertTrue(security.writes.isEmpty())
-            onNodeWithTag("steam_action_review").performKeyInput { pressKey(Key.Escape) }
+            desktopBack.pressEscape(this)
             onNodeWithTag("steam_action_review").assertDoesNotExist()
             onNodeWithTag("steam_login_details_client-1").performScrollTo().performMouseInput { click() }
             runOnIdle { security.rows = emptyList(); app.refreshSteamPendingLogins("steam") }
@@ -131,7 +132,7 @@ class SteamDeepPagesInteractionTest {
         ProtectedSteamOnlineFixture().use { f ->
             f.review()
             runDesktopComposeUiTest(width = 780, height = 540) {
-                setContent { CompositionLocalProvider(LocalDensity provides Density(1f, 1.5f)) {
+                setContent { desktopBack.Install(); CompositionLocalProvider(LocalDensity provides Density(1f, 1.5f)) {
                     MonicaResourceProvider(VaultLanguage.ENGLISH) { MonicaTheme(VaultThemeMode.DARK) {
                         NativeSteamSessionDialogs(f.app)
                     } }
@@ -157,7 +158,7 @@ class SteamDeepPagesInteractionTest {
         security: SteamAccountSecurityService = UnavailableSteamAccountSecurityService,
         body: @Composable (VaultAppState) -> Unit): VaultAppState {
         var published: VaultAppState? = null
-        setContent {
+        setContent { desktopBack.Install();
             val scope = rememberCoroutineScope()
             val state = remember { VaultAppState(vault, scope, { 1_800_000_000_000L }, steamAccountSecurityService = security) }
             SideEffect { published = state }

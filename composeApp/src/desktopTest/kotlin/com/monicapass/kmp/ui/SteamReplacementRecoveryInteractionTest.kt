@@ -22,6 +22,7 @@ import kotlin.test.*
 
 @OptIn(ExperimentalTestApi::class)
 class SteamReplacementRecoveryInteractionTest {
+    private val desktopBack = DesktopBackTestInput()
     @Test fun actualProtectedRecoveryEntryClearsEachPasswordAndCancelRevokesContinuation() = runBlocking {
         ReplacementFixture().use { f ->
             f.vault.create(ReplacementFixture.MASTER); f.server.protect(); f.service.restoreCached(f.account, f.server.snapshot())
@@ -42,7 +43,7 @@ class SteamReplacementRecoveryInteractionTest {
                 state.show(); state.openBitwarden(saved)
                 withTimeout(20_000) { while (state.busy) delay(5) }
                 runDesktopComposeUiTest(width = 1280, height = 1000) {
-                    setContent { MonicaResourceProvider(VaultLanguage.ENGLISH) { MonicaTheme(VaultThemeMode.DARK) { ProviderWorkspaceScreen(app) } } }
+                    setContent { desktopBack.Install(); MonicaResourceProvider(VaultLanguage.ENGLISH) { MonicaTheme(VaultThemeMode.DARK) { ProviderWorkspaceScreen(app) } } }
                     onNodeWithTag("steam_session_recovery_open").performMouseInput { click() }
                     waitUntil(timeoutMillis = 10_000) { state.steamReplacementRecoveryReview != null && !state.busy }
                     onNodeWithTag("steam_session_recovery_reconcile").performMouseInput { click() }
@@ -59,7 +60,7 @@ class SteamReplacementRecoveryInteractionTest {
                     onNodeWithTag("steam_session_recovery_continue").performScrollTo().performMouseInput { click() }
                     assertEquals("", onNodeWithTag("provider-protected-password").fetchSemanticsNode().config[SemanticsProperties.EditableText].text)
                     onNodeWithTag("provider-protected-password").performTextInput(f.server.password)
-                    onNode(isRoot() and hasAnyDescendant(hasTestTag("provider-protected-password"))).performKeyInput { pressKey(Key.Escape) }
+                    desktopBack.pressEscape(this)
                     waitUntil(timeoutMillis = 10_000) { state.steamReplacementRecoveryReview == null }
                     assertEquals(0, f.server.deletes)
                     onNodeWithTag("steam_session_recovery_open").performMouseInput { click() }
@@ -87,7 +88,7 @@ class SteamReplacementRecoveryInteractionTest {
             SteamSessionWriteFixture().use { f ->
                 f.interruptUpload(); assertNull(f.app.steamNativeSource)
                 runDesktopComposeUiTest(width = 1280, height = 1000) {
-                    setContent { CompositionLocalProvider(LocalDensity provides Density(1f, 1.5f)) {
+                    setContent { desktopBack.Install(); CompositionLocalProvider(LocalDensity provides Density(1f, 1.5f)) {
                         MonicaResourceProvider(language) { MonicaTheme(VaultThemeMode.DARK) { SteamVaultScreen(f.app) } }
                     } }
                     onNodeWithTag("steam_session_recovery_open").assertIsDisplayed().performMouseInput { click() }
@@ -103,7 +104,7 @@ class SteamReplacementRecoveryInteractionTest {
                     onNodeWithTag("steam_session_recovery_continue").performScrollTo().assertIsDisplayed().assertIsEnabled()
                     captureRecovery(language.name.lowercase() + "-ready")
                     assertEquals(0, f.server.deletes); assertTrue(f.state.writeFrozen)
-                    onNode(isRoot() and hasAnyDescendant(hasTestTag("steam_session_recovery_dialog"))).performKeyInput { pressKey(Key.Escape) }
+                    desktopBack.pressEscape(this)
                     waitUntil(timeoutMillis = 10_000) { f.state.steamReplacementRecoveryReview == null }
                     onNodeWithTag("steam_session_recovery_open").performMouseInput { click() }
                     waitUntil(timeoutMillis = 10_000) { f.state.steamReplacementRecoveryReview != null && !f.state.busy }
@@ -119,7 +120,7 @@ class SteamReplacementRecoveryInteractionTest {
         SteamSessionWriteFixture().use { f ->
             f.interruptUpload()
             runDesktopComposeUiTest(width = 1280, height = 1000) {
-                setContent { MonicaResourceProvider(VaultLanguage.ENGLISH) { MonicaTheme(VaultThemeMode.LIGHT) { ProviderWorkspaceScreen(f.app) } } }
+                setContent { desktopBack.Install(); MonicaResourceProvider(VaultLanguage.ENGLISH) { MonicaTheme(VaultThemeMode.LIGHT) { ProviderWorkspaceScreen(f.app) } } }
                 onNodeWithTag("steam_session_recovery_open").assertIsDisplayed().performMouseInput { click() }
                 waitUntil(timeoutMillis = 10_000) { f.state.steamReplacementRecoveryReview != null && !f.state.busy }
                 onNodeWithTag("steam_session_recovery_reconcile").performMouseInput { click() }
@@ -147,7 +148,7 @@ class SteamReplacementRecoveryInteractionTest {
                 f.app.selectSteamNativeSource(null)
             } else f.interruptUpload()
             runDesktopComposeUiTest(width = 1280, height = 1000) {
-                setContent { MonicaResourceProvider(VaultLanguage.ENGLISH) { MonicaTheme(VaultThemeMode.DARK) { SteamVaultScreen(f.app) } } }
+                setContent { desktopBack.Install(); MonicaResourceProvider(VaultLanguage.ENGLISH) { MonicaTheme(VaultThemeMode.DARK) { SteamVaultScreen(f.app) } } }
                 onNodeWithTag("steam_session_recovery_open").performMouseInput { click() }
                 waitUntil(timeoutMillis = 10_000) { f.state.steamReplacementRecoveryReview != null && !f.state.busy }
                 onNodeWithTag("steam_session_recovery_continue").assertDoesNotExist()

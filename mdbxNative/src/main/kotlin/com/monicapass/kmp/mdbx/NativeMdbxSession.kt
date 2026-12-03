@@ -536,6 +536,7 @@ class NativeMdbxSession(path: Path, private val deviceId: String, private val di
                         nativeRevision.branches.single { it.branchName == "main" }.headCommitId, noOp = true)
                 }
                 val limits = defaultCompositeWriteOperationLimits().copy(attachmentLimits = defaultAttachmentBatchLimits().copy(
+                    maxCommands = NativeMdbxAttachmentLimits.MAX_COMMANDS.toULong(),
                     maxPlaintextBytesPerCommand = NativeMdbxAttachmentLimits.MAX_BYTES.toULong(), maxPlaintextBytes = NativeMdbxAttachmentLimits.MAX_BYTES.toULong()))
                 val branch = nativeRevision.branches.single { it.branchName == "main" }.branchId
                 val source = sourceIdentity(current)

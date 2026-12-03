@@ -1,27 +1,37 @@
 [versions]
-agp = "8.7.3"
-android-activity = "1.10.1"
-android-biometric = "1.1.0"
-android-fragment = "1.6.2"
-compose-multiplatform = "1.9.1"
-kotlin = "2.1.20"
-coroutines = "1.10.2"
-serialization = "1.8.1"
-kotpass = "0.10.0"
-kotlin-xml-builder = "1.9.1"
-okio = "3.9.0"
-okhttp = "4.12.0"
-jna = "5.15.0"
-zxing = "3.5.3"
+agp = "9.5.3"
+android-activity = "1.13.0"
+android-biometric = "1.4.0"
+android-fragment = "1.9.1"
+compose-multiplatform = "1.13.0"
+kotlin = "2.5.0"
+coroutines = "1.11.0"
+serialization = "1.13.0"
+kotpass = "0.13.0"
+navigationevent = "1.1.1"
+okio = "3.18.2"
+okhttp = "5.5.1"
+jna = "5.19.1"
+zxing = "3.5.4"
 zxing-embedded = "4.3.0"
-credentials = "1.2.2"
-work = "2.8.1"
-material-kolor = "2.1.1"
-bouncycastle = "1.78.1"
-reorderable = "3.0.0"
+credentials = "1.6.0"
+work = "2.12.0"
+material-kolor = "5.0.1"
+bouncycastle = "1.87"
+reorderable = "3.1.0"
 pdfbox = "3.0.8"
 
 [libraries]
+androidx-test-runner = { module = "androidx.test:runner", version = "1.7.0" }
+androidx-test-core = { module = "androidx.test:core", version = "1.7.0" }
+androidx-test-junit = { module = "androidx.test.ext:junit", version = "1.3.0" }
+compose-ui-test-junit4 = { module = "org.jetbrains.compose.ui:ui-test-junit4", version.ref = "compose-multiplatform" }
+compose-material3 = { module = "org.jetbrains.compose.material3:material3", version.ref = "compose-multiplatform" }
+compose-material-icons = { module = "org.jetbrains.compose.material:material-icons-extended", version = "1.7.3" }
+jna = { module = "net.java.dev.jna:jna", version.ref = "jna" }
+json = { module = "org.json:json", version = "20260814" }
+okhttp-mockwebserver = { module = "com.squareup.okhttp3:mockwebserver", version.ref = "okhttp" }
+bouncycastle-pkix = { module = "org.bouncycastle:bcpkix-jdk18on", version.ref = "bouncycastle" }
 zxcvbn = { module = "com.nulab-inc:zxcvbn", version = "1.9.0" }
 bouncycastle-pg = { module = "org.bouncycastle:bcpg-jdk18on", version.ref = "bouncycastle" }
 androidx-activity-compose = { module = "androidx.activity:activity-compose", version.ref = "android-activity" }
@@ -31,7 +41,7 @@ kotlinx-coroutines-core = { module = "org.jetbrains.kotlinx:kotlinx-coroutines-c
 kotlinx-coroutines-test = { module = "org.jetbrains.kotlinx:kotlinx-coroutines-test", version.ref = "coroutines" }
 kotlinx-serialization-json = { module = "org.jetbrains.kotlinx:kotlinx-serialization-json", version.ref = "serialization" }
 kotpass = { module = "app.keemobile:kotpass", version.ref = "kotpass" }
-kotlin-xml-builder = { module = "org.redundent:kotlin-xml-builder", version.ref = "kotlin-xml-builder" }
+androidx-navigationevent-compose = { module = "androidx.navigationevent:navigationevent-compose", version.ref = "navigationevent" }
 okio-jvm = { module = "com.squareup.okio:okio-jvm", version.ref = "okio" }
 okhttp = { module = "com.squareup.okhttp3:okhttp", version.ref = "okhttp" }
 jna-platform = { module = "net.java.dev.jna:jna-platform", version.ref = "jna" }
@@ -45,6 +55,7 @@ reorderable = { module = "sh.calvin.reorderable:reorderable", version.ref = "reo
 pdfbox = { module = "org.apache.pdfbox:pdfbox", version.ref = "pdfbox" }
 
 [plugins]
+androidMultiplatformLibrary = { id = "com.android.kotlin.multiplatform.library", version.ref = "agp" }
 androidApplication = { id = "com.android.application", version.ref = "agp" }
 composeCompiler = { id = "org.jetbrains.kotlin.plugin.compose", version.ref = "kotlin" }
 composeMultiplatform = { id = "org.jetbrains.compose", version.ref = "compose-multiplatform" }

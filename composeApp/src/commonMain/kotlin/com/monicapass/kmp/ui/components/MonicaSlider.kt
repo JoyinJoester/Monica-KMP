@@ -76,13 +76,13 @@ internal fun MonicaSlider(
         rememberUpdatedState(0f)
     }
 
+    val sliderState = remember(steps, valueRange) { SliderState(value, steps, valueRange) }
+    sliderState.value = value
     Slider(
-        value = value,
+        state = sliderState,
         onValueChange = onValueChange,
         modifier = modifier.heightIn(min = 48.dp).padding(horizontal = 6.dp),
         enabled = enabled,
-        valueRange = valueRange,
-        steps = steps,
         onValueChangeFinished = onValueChangeFinished,
         colors = colors,
         interactionSource = interactionSource,

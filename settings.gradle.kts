@@ -23,3 +23,5 @@ dependencyResolutionManagement {
 rootProject.name = "Monica-KMP"
 include(":composeApp")
 include(":mdbxNative")
+
+include(":androidApp")

@@ -166,7 +166,7 @@ pub struct WebDavClient {
 
 impl WebDavClient {
     pub fn new(profile: WebDavProfile, password: Zeroizing<String>) -> Result<Self> {
-        let http = reqwest::Client::builder()
+        let http = crate::upstream::transport_builder()
             .https_only(true)
             .no_proxy()
             .redirect(reqwest::redirect::Policy::none())

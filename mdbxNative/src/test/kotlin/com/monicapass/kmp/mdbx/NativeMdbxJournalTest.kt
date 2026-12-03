@@ -94,7 +94,7 @@ class NativeMdbxJournalTest {
             CoroutineScope::class.java, Json::class.java, kotlinx.serialization.Serializable::class.java,
             com.sun.jna.Native::class.java, com.sun.jna.platform.win32.Kernel32::class.java)
         val cp = types.map { File(it.protectionDomain.codeSource.location.toURI()).absolutePath }.distinct().joinToString(File.pathSeparator)
-        val process = ProcessBuilder(java.path, "-cp", cp, JournalProcessProbe::class.java.name, mode, root.toString()).redirectErrorStream(true).start()
+        val process = ProcessBuilder(java.path, "--enable-native-access=ALL-UNNAMED", "-cp", cp, JournalProcessProbe::class.java.name, mode, root.toString()).redirectErrorStream(true).start()
         try {
             check(process.waitFor(20, TimeUnit.SECONDS))
             return process.exitValue() to process.inputStream.bufferedReader().readText()

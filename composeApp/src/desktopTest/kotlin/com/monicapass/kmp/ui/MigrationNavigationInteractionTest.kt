@@ -23,10 +23,12 @@ class MigrationNavigationInteractionTest {
                 await(hasTestTag("navigation_switch_AUTHENTICATOR"))
                 onNodeWithText("PASSWORDS").assertDoesNotExist()
                 onNodeWithText("Move Up").assertDoesNotExist()
-                onNodeWithTag("navigation_switch_AUTHENTICATOR").performClick()
-                waitUntil(timeoutMillis = 15_000) { VaultDestination.AUTHENTICATOR !in state.visibleDestinations }
-                onNodeWithTag("navigation_switch_WALLET").performClick()
-                waitUntil(timeoutMillis = 15_000) { VaultDestination.WALLET !in state.visibleDestinations }
+                val hide = state.visibleDestinations.filter { it != VaultDestination.PASSWORDS && it != VaultDestination.SETTINGS }
+                for (destination in hide) {
+                    onNodeWithTag("navigation_switch_${destination.name}").performScrollTo().performClick()
+                    waitUntil(timeoutMillis = 15_000) { destination !in state.visibleDestinations }
+                }
+                onNodeWithTag("navigation_switch_PASSWORDS").performScrollTo()
                 onNodeWithTag("navigation_switch_PASSWORDS").assertIsNotEnabled()
                 onNodeWithTag("navigation_settings_list").performScrollToNode(hasTestTag("navigation_auto_hide"))
                 onNodeWithTag("navigation_auto_hide").performClick()
@@ -54,7 +56,7 @@ class MigrationNavigationInteractionTest {
         MigrationInteractionFixture().use { fixture ->
             lateinit var state: VaultAppState
             val baseline = LocalNavigationPolicy.originalDestinationOrder
-            val reordered = baseline.toMutableList().apply { add(1, removeAt(0)) }
+            val reordered = baseline.toMutableList().apply { add(baseline.indexOf(VaultDestination.AUTHENTICATOR), removeAt(baseline.indexOf(VaultDestination.PASSWORDS))) }
             runDesktopComposeUiTest(width = 620, height = 1200) {
                 settingsContent(fixture) { state = it }
                 await(hasTestTag("navigation_drag_PASSWORDS"))
@@ -75,7 +77,7 @@ class MigrationNavigationInteractionTest {
                 dragPasswordsOntoAuthenticator()
                 assertVisibleNavigationOrder(reordered)
                 onRoot().performTouchInput { up() }
-                waitUntil(timeoutMillis = 15_000) { state.navigationDestinationOrder.first() == VaultDestination.AUTHENTICATOR }
+                waitUntil(timeoutMillis = 15_000) { state.navigationDestinationOrder == reordered }
                 assertEquals(reordered, state.navigationDestinationOrder)
                 assertVisibleNavigationOrder(reordered)
                 assertEquals(reordered.map { it.name }, runBlocking { fixture.service.getUiPreferences().navigationDestinationOrder })

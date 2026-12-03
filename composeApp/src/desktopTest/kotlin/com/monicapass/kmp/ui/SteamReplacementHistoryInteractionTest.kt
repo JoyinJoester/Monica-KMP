@@ -22,12 +22,13 @@ import kotlin.test.*
 
 @OptIn(ExperimentalTestApi::class)
 class SteamReplacementHistoryInteractionTest {
+    private val desktopBack = DesktopBackTestInput()
     @Test fun actualHistoryEntryReviewCancelAndSingleRestoreWorkInFiveLargeDarkLocales() {
         for (language in listOf(VaultLanguage.ENGLISH, VaultLanguage.CHINESE, VaultLanguage.JAPANESE, VaultLanguage.RUSSIAN, VaultLanguage.VIETNAMESE)) {
             SteamSessionWriteFixture(missingNativeSteamRaw).use { f ->
                 val first = f.completedHistory()
                 runDesktopComposeUiTest(width = 1280, height = 1000) {
-                    setContent { CompositionLocalProvider(LocalDensity provides Density(1f, 1.5f)) {
+                    setContent { desktopBack.Install(); CompositionLocalProvider(LocalDensity provides Density(1f, 1.5f)) {
                         MonicaResourceProvider(language) { MonicaTheme(VaultThemeMode.DARK) { SteamVaultScreen(f.app) } }
                     } }
                     onNodeWithTag("steam_history_open").assertIsDisplayed().performMouseInput { click() }
@@ -44,7 +45,7 @@ class SteamReplacementHistoryInteractionTest {
                     val before = f.server.requests.toList()
                     onNodeWithTag("steam_history_restore").performMouseInput { click(button = MouseButton.Secondary) }
                     runOnIdle { assertEquals(before, f.server.requests) }
-                    root.performKeyInput { pressKey(Key.Escape) }
+                    desktopBack.pressEscape(this)
                     onNodeWithTag("steam_history_review").assertDoesNotExist()
                     onNodeWithTag("steam_history_dialog").assertExists()
                     onNodeWithTag("steam_history_select_${first.id}").performScrollTo().performMouseInput { click() }
@@ -77,7 +78,7 @@ class SteamReplacementHistoryInteractionTest {
                 val state = app.providers; state.show(); state.openBitwarden(saved)
                 withTimeout(20_000) { while (state.busy) delay(5) }
                 runDesktopComposeUiTest(width = 1280, height = 1000) {
-                    setContent { MonicaResourceProvider(VaultLanguage.ENGLISH) { MonicaTheme(VaultThemeMode.DARK) { ProviderWorkspaceScreen(app) } } }
+                    setContent { desktopBack.Install(); MonicaResourceProvider(VaultLanguage.ENGLISH) { MonicaTheme(VaultThemeMode.DARK) { ProviderWorkspaceScreen(app) } } }
                     onNodeWithTag("steam_history_open").assertIsDisplayed().performMouseInput { click() }
                     waitUntil(timeoutMillis = 10_000) { state.steamReplacementHistoryVisible && !state.busy }
                     onNodeWithTag("steam_history_select_${first.record.id}").performScrollTo().performMouseInput { click() }
@@ -85,7 +86,7 @@ class SteamReplacementHistoryInteractionTest {
                     onAllNodesWithText("Confirm to view").assertCountEquals(0)
                     val before = f.server.requests.toList()
                     onNodeWithTag("provider-protected-password").performTextInput(f.server.password)
-                    onNode(isRoot() and hasAnyDescendant(hasTestTag("provider-protected-password"))).performKeyInput { pressKey(Key.Escape) }
+                    desktopBack.pressEscape(this)
                     onNodeWithTag("steam_history_dialog").assertExists(); assertEquals(before, f.server.requests)
                     onNodeWithTag("steam_history_select_${first.record.id}").performScrollTo().performMouseInput { click() }
                     onNodeWithTag("steam_history_restore").performMouseInput { click() }

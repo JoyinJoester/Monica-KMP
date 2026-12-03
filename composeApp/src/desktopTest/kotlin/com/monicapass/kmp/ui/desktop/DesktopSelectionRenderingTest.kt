@@ -48,8 +48,10 @@ class DesktopSelectionRenderingTest {
                 waitForIdle()
                 val pixels = onNodeWithTag("frame_host").captureToImage().toPixelMap()
                 val color = if (next == "detail-a") Color.Red else Color.Blue
-                for ((x,y) in listOf(1 to 1, pixels.width/2 to pixels.height/2, pixels.width-2 to pixels.height-2)) {
-                    assertEquals(color.toArgb(), pixels[x,y].toArgb(), "$next frame $it at $x,$y must remain opaque and fill the page")
+                // The desktop entrance translates the page down by at most 7 dp.
+                // Sample inside its bounds; the exposed top gutter belongs to the host.
+                for ((x,y) in listOf(1 to 12, pixels.width/2 to pixels.height/2, pixels.width-2 to pixels.height-2)) {
+                    assertEquals(color.toArgb(), pixels[x,y].toArgb(), "$next frame $it at $x,$y must remain opaque within the incoming page")
                 }
             }
         }

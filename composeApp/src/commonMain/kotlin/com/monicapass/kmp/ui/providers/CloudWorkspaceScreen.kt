@@ -16,6 +16,8 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.input.key.*
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.semantics
@@ -99,6 +101,7 @@ fun CloudWorkspaceScreen(state: CloudWorkspaceState, modifier: Modifier = Modifi
                                 LazyColumn(state = list, modifier = Modifier.fillMaxSize().padding(end = 12.dp).testTag("cloud-files"), contentPadding = PaddingValues(bottom = 24.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                                     if (state.displayed.isEmpty() && !state.busy) item { Text(stringResource(Res.string.cloud_empty), Modifier.padding(16.dp)) }
                                     items(state.displayed, key = { it.key.identity }) { file ->
+                                        val rowFocus = remember { FocusRequester() }
                                         val openLabel = stringResource(Res.string.providers_open)
                                         val detailLabel = stringResource(Res.string.cloud_details)
                                         val actions = listOf(
@@ -106,9 +109,12 @@ fun CloudWorkspaceScreen(state: CloudWorkspaceState, modifier: Modifier = Modifi
                                             DesktopMenuAction(detailLabel, enabled = !state.busy) { details = file })
                                         DesktopItemContextMenu(actions) {
                                             Surface(shape = MaterialTheme.shapes.large, color = if (state.selection == file.key) MaterialTheme.colorScheme.secondaryContainer else MaterialTheme.colorScheme.surfaceContainerLow,
-                                                modifier = Modifier.fillMaxWidth().testTag("cloud-file-${file.key.itemId}").semantics { selected = state.selection == file.key }.onPreviewKeyEvent {
+                                                modifier = Modifier.fillMaxWidth().testTag("cloud-file-${file.key.itemId}").focusRequester(rowFocus).semantics { selected = state.selection == file.key }.onPreviewKeyEvent {
                                                     if (it.key == Key.Enter && !state.busy) { if (it.type == KeyEventType.KeyUp) activate(file); true } else false
-                                                }.desktopItemClickable(onClick = { state.select(file.key) }, onDoubleClick = { activate(file) }, enabled = !state.busy)) {
+                                                }.desktopItemClickable(onClick = {
+                                                    if (isDesktopUi) rowFocus.requestFocus()
+                                                    state.select(file.key)
+                                                }, onDoubleClick = { activate(file) }, enabled = !state.busy)) {
                                                 Row(Modifier.padding(12.dp), verticalAlignment = Alignment.CenterVertically) {
                                                     Icon(if (file.kind == CloudFileKind.FOLDER) MonicaIcons.Action.folder else MonicaIcons.Action.generate, null)
                                                     Column(Modifier.weight(1f).padding(horizontal = 12.dp)) {

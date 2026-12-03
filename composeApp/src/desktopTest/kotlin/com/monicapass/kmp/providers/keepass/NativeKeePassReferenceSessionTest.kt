@@ -21,7 +21,7 @@ class NativeKeePassReferenceSessionTest {
             fields.associate { it.first to EntryValue.Plain(it.second) }))
 
     private fun database(major: Int, entries: List<Entry>): KeePassDatabase {
-        val meta = Meta(name = "Synthetic references", maintenanceHistoryDays = -1, historyMaxItems = -1, historyMaxSize = -1)
+        val meta = Meta(name = "Synthetic references", maintenanceHistoryDays = UInt.MAX_VALUE, historyMaxItems = -1, historyMaxSize = -1)
         val base: KeePassDatabase = if (major == 3) KeePassDatabase.Ver3x.create("Root", meta, credentials)
             else KeePassDatabase.Ver4x.create("Root", meta, credentials).let {
                 it.copy(header = it.header.copy(kdfParameters = KdfParameters.Aes(6000UL, ByteArray(32) { 9 }.toByteString())))

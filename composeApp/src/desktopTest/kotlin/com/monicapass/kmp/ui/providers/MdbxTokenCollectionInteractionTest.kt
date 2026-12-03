@@ -30,17 +30,28 @@ class MdbxTokenCollectionInteractionTest {
     private val other = UUID.randomUUID().toString()
     private val ids = listOf(UUID.randomUUID().toString(), UUID.randomUUID().toString())
     private fun seed(path: Path) = runBlocking {
-        val session = NativeMdbxSession(path, "synthetic-collection-seed")
+        val local = SecureVaultService(MemoryVaultStorage(), JvmVaultCrypto(defaultKdfIterations = 10_000))
+        assertIs<VaultCreateResult.Success>(local.create("synthetic-journal-master"))
+        val secrets = object : com.monicapass.kmp.platform.SecureSecretStore {
+            private val values = mutableMapOf<String, ByteArray>()
+            override suspend fun put(alias: String, secret: ByteArray) { values[alias] = secret.copyOf() }
+            override suspend fun get(alias: String) = values[alias]?.copyOf()
+            override suspend fun contains(alias: String) = alias in values
+            override suspend fun delete(alias: String) { values.remove(alias)?.fill(0) }
+        }
+        val access = NativeMdbxJournalAccess(local, path.resolveSibling(path.fileName.toString() + "-installation"), secrets)
+        val session = NativeMdbxSession(path, access.deviceId(), journalFactory = access.journalFactory())
         try {
             val empty = session.create("native-master")
-            session.write(empty, listOf(MdbxWriteCommand.CreateProject(folder, "GitLab"), MdbxWriteCommand.CreateProject(other, "GitHub")) +
+            val receipt = session.write(empty, listOf(MdbxWriteCommand.CreateProject(folder, "GitLab"), MdbxWriteCommand.CreateProject(other, "GitHub")) +
                 ids.mapIndexed { index, id ->
                     MdbxWriteCommand.CreateEntry(id, if (index == 0) folder else other, "api-token", if (index == 0) "gitlab-work" else "github-ci",
                         "{\"schema\":\"monica.gateway.credential.v1\",\"provider\":\"gitlab\",\"token\":\"synthetic-secret-123456\"}")
                 } + NativeMdbxTokenMetadataStore.commands(ids.first(), folder, null,
                     "{\"notes\":\"retain protected scope\",\"schema\":\"monica.api-token.fields.v1\"}", false),
                 listOf(MdbxAttachmentBatchCommand.Create(UUID.randomUUID().toString(), folder, ids.first(), "scope.txt", "text/plain", byteArrayOf(9,8,7))))
-        } finally { session.close() }
+            session.acknowledgeOperation(checkNotNull(receipt.operationId), checkNotNull(receipt.proof), receipt.commitId)
+        } finally { session.close(); local.close() }
     }
 
     @Test fun actualNativeCollectionSelectionFavoriteStacksReopenAndSourceIsolation() {

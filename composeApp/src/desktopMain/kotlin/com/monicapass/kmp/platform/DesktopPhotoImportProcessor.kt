@@ -1,7 +1,7 @@
 package com.monicapass.kmp.platform
 
 import androidx.compose.ui.graphics.toComposeImageBitmap
-import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.graphics.asComposeImageBitmap
 import androidx.compose.ui.graphics.ImageBitmap
 import java.awt.RenderingHints
 import java.awt.image.BufferedImage
@@ -59,7 +59,7 @@ private fun decodeSkiaPhoto(bytes: ByteArray, retainPixels: Boolean): PreparedPh
                 // Skiko validates native status and throws on incomplete input or unsupported scaling.
                 codec.readPixels(bitmap)
                 val pixels = IntArray(width * height)
-                bitmap.asImageBitmap().readPixels(pixels)
+                bitmap.asComposeImageBitmap().readPixels(pixels)
                 val buffered = BufferedImage(width, height, BufferedImage.TYPE_INT_ARGB)
                 try {
                     buffered.setRGB(0, 0, width, height, pixels, 0, width)

@@ -22,8 +22,8 @@ internal class NativeKeePassHistoryPolicy(private val nowProvider: () -> Instant
         )
         val maintained = (entry.history + entry.copy(history = emptyList()))
             .filter { snapshot ->
-                meta.maintenanceHistoryDays < 0 || snapshot.times?.lastModificationTime?.let {
-                    ChronoUnit.DAYS.between(it, now) < meta.maintenanceHistoryDays
+                snapshot.times?.lastModificationTime?.let {
+                    ChronoUnit.DAYS.between(it, now) < meta.maintenanceHistoryDays.toLong()
                 } != false
             }.toMutableList()
         if (meta.historyMaxItems >= 0) while (maintained.size > meta.historyMaxItems) removeOldest(maintained)

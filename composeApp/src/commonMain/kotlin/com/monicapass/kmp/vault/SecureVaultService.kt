@@ -1185,9 +1185,10 @@ class SecureVaultService(
         require(records.size < 100 || expected != null)
         val next = snapshot.copy(revision = snapshot.revision + 1, uiPreferences = snapshot.uiPreferences.copy(
             steamEnrollments = if (expected == null) records + value else records.map { if (it.id == value.id) value else it }))
+        val expectedCommit = snapshotForPersistence(next)
         try { persist(next) { maintenanceGuard(access) } }
         catch (cancelled: CancellationException) { throw cancelled }
-        catch (failure: Exception) { if (sessionAccess.value != access || snapshot != next) throw failure }
+        catch (failure: Exception) { if (sessionAccess.value != access || snapshot != expectedCommit) throw failure }
     }
 
     internal suspend fun checkSteamEnrollment(expected: com.monicapass.kmp.steam.SteamEnrollment, generation: Long) = withVaultLock {
@@ -1227,9 +1228,10 @@ class SecureVaultService(
             authenticator = policy.apply(policy.credentials(payload), payload, raw, policy.source(payload)))
         val next = snapshot.copy(revision = snapshot.revision + 1, secureItems = snapshot.secureItems + item,
             uiPreferences = snapshot.uiPreferences.copy(steamEnrollments = snapshot.uiPreferences.steamEnrollments.filterNot { it.id == expected.id }))
+        val expectedCommit = snapshotForPersistence(next)
         try { persist(next) { maintenanceGuard(access) } }
         catch (cancelled: CancellationException) { throw cancelled }
-        catch (failure: Exception) { if (sessionAccess.value != access || snapshot != next) throw failure }
+        catch (failure: Exception) { if (sessionAccess.value != access || snapshot != expectedCommit) throw failure }
         item
     }
 
@@ -1540,6 +1542,7 @@ class SecureVaultService(
         val savedAttachmentIds = values.flatMap { it.attachments }.mapTo(hashSetOf()) { it.id }
         savedAttachmentIds.forEach { attachmentDrafts[it]?.saveAttempted = true }
         val committedSnapshot = snapshot.copy(revision = snapshot.revision + 1, entries = entries.values.toList())
+        val expectedCommit = snapshotForPersistence(committedSnapshot)
         try {
             persist(committedSnapshot)
         } catch (cancelled: CancellationException) {
@@ -1547,7 +1550,7 @@ class SecureVaultService(
         } catch (failure: Exception) {
             // Independent new rows must not remain retryable after a confirmed atomic replacement.
             // The persistence layer adopts this exact snapshot only after observing its file bytes.
-            if (!acceptObservedCommit || !isUnlocked || sessionGeneration != savingGeneration || snapshot != committedSnapshot) throw failure
+            if (!acceptObservedCommit || !isUnlocked || sessionGeneration != savingGeneration || snapshot != expectedCommit) throw failure
         }
         savedAttachmentIds.forEach(attachmentDrafts::remove)
         attachmentDraftOwners.values.distinct().forEach { discardAttachmentDraftsLocked(it) }
@@ -1595,11 +1598,12 @@ class SecureVaultService(
             if (item.sortOrder == next) item else item.copy(sortOrder = next, updatedAtEpochMillis = now)
         }
         val committed = snapshot.copy(revision = snapshot.revision + 1, secureItems = updated)
+        val expectedCommit = snapshotForPersistence(committed)
         try { persist(committed) }
         catch (cancelled: CancellationException) { throw cancelled }
         catch (failure: Exception) {
             // The writer only adopts this exact snapshot after observing its committed file bytes.
-            if (!isUnlocked || sessionGeneration != expectedGeneration || snapshot != committed) throw failure
+            if (!isUnlocked || sessionGeneration != expectedGeneration || snapshot != expectedCommit) throw failure
         }
     }
 
@@ -1796,11 +1800,12 @@ class SecureVaultService(
         }
         val next = snapshot.copy(revision = snapshot.revision + 1, secureItems = if (previous == null) snapshot.secureItems + updated
             else snapshot.secureItems.map { if (it.id == previous.id) updated else it })
+        val expectedCommit = snapshotForPersistence(next)
         try { persist(next) }
         catch (cancelled: CancellationException) { throw cancelled }
         catch (failure: Exception) {
             // The persistence layer only adopts an exact byte-observed commit. Unknown state locks.
-            if (!isUnlocked || sessionGeneration != expectedGeneration || snapshot != next) throw failure
+            if (!isUnlocked || sessionGeneration != expectedGeneration || snapshot != expectedCommit) throw failure
         }
         updated
     }
@@ -1819,10 +1824,11 @@ class SecureVaultService(
         val updated = expectedItem.copy(title = title, updatedAtEpochMillis = now)
         val next = snapshot.copy(revision = snapshot.revision + 1,
             secureItems = snapshot.secureItems.map { if (it.id == expectedItem.id) updated else it })
+        val expectedCommit = snapshotForPersistence(next)
         try { persist(next) }
         catch (cancelled: CancellationException) { throw cancelled }
         catch (failure: Exception) {
-            if (!isUnlocked || sessionGeneration != expectedGeneration || snapshot != next) throw failure
+            if (!isUnlocked || sessionGeneration != expectedGeneration || snapshot != expectedCommit) throw failure
         }
         updated
     }
@@ -1846,10 +1852,11 @@ class SecureVaultService(
         val updated = expectedItem.copy(authenticator = data.copy(boundPasswordId = expectedTarget?.id), updatedAtEpochMillis = now)
         val next = snapshot.copy(revision = snapshot.revision + 1,
             secureItems = snapshot.secureItems.map { if (it.id == expectedItem.id) updated else it })
+        val expectedCommit = snapshotForPersistence(next)
         try { persist(next) }
         catch (cancelled: CancellationException) { throw cancelled }
         catch (failure: Exception) {
-            if (!isUnlocked || sessionGeneration != expectedGeneration || snapshot != next) throw failure
+            if (!isUnlocked || sessionGeneration != expectedGeneration || snapshot != expectedCommit) throw failure
         }
         updated
     }
@@ -1868,9 +1875,10 @@ class SecureVaultService(
         }
         if (updated == snapshot.secureItems) return@withVaultLock
         val next = snapshot.copy(revision = snapshot.revision + 1, secureItems = updated)
+        val expectedCommit = snapshotForPersistence(next)
         try { persist(next) }
         catch (cancelled: CancellationException) { throw cancelled }
-        catch (failure: Exception) { if (!isUnlocked || sessionGeneration != expectedGeneration || snapshot != next) throw failure }
+        catch (failure: Exception) { if (!isUnlocked || sessionGeneration != expectedGeneration || snapshot != expectedCommit) throw failure }
     }
 
     /** Replace only the visible local Steam slots; hidden categories keep their positions. */
@@ -1892,9 +1900,10 @@ class SecureVaultService(
             if (rank != null && item.sortOrder != rank) item.copy(sortOrder = rank, updatedAtEpochMillis = now) else item
         }
         val next = snapshot.copy(revision = snapshot.revision + 1, secureItems = updated)
+        val expectedCommit = snapshotForPersistence(next)
         try { persist(next) }
         catch (cancelled: CancellationException) { throw cancelled }
-        catch (failure: Exception) { if (!isUnlocked || sessionGeneration != expectedGeneration || snapshot != next) throw failure }
+        catch (failure: Exception) { if (!isUnlocked || sessionGeneration != expectedGeneration || snapshot != expectedCommit) throw failure }
     }
 
     internal suspend fun saveSteamSession(expected: VaultSecureItem, authenticated: com.monicapass.kmp.steam.SteamAuthenticatedSession,
@@ -2743,14 +2752,19 @@ class SecureVaultService(
         persist(snapshot.copy(revision = snapshot.revision + 1, secureItems = items.values.toList()))
     }
 
+    private fun snapshotForPersistence(updated: VaultSnapshot): VaultSnapshot {
+        // Include the generated backup revision when reconciling an observed commit.
+        // Backup receipts and retry timestamps must not trigger a new backup.
+        val contentChanged = updated != snapshot.copy(revision = updated.revision,
+            automaticBackup = updated.automaticBackup, folderBackup = updated.folderBackup)
+        return if (contentChanged) updated.copy(folderContentRevision = snapshot.folderContentRevision + 1) else updated
+    }
+
     private suspend fun persist(updated: VaultSnapshot, beforeWrite: suspend () -> Unit = {}) {
         val expectedAccess = sessionAccess.value
         val key = requireUnlocked()
         val file = checkNotNull(currentFile)
-        // Backup receipts and retry timestamps must never trigger a new change-driven backup.
-        val contentChanged = updated != snapshot.copy(revision = updated.revision, automaticBackup = updated.automaticBackup,
-            folderBackup = updated.folderBackup)
-        val next = if (contentChanged) updated.copy(folderContentRevision = snapshot.folderContentRevision + 1) else updated
+        val next = snapshotForPersistence(updated)
         val updatedFile = file.copy(encryptedSnapshot = encryptSnapshot(key, next))
         checkSessionUnchanged(expectedAccess)
         beforeWrite()

@@ -35,6 +35,32 @@ import kotlin.test.*
 
 @OptIn(ExperimentalTestApi::class, ExperimentalMaterial3Api::class)
 class DesktopOverlayInteractionTest {
+    private val desktopBack = DesktopBackTestInput()
+    @Test fun revokingSensitiveDialogOwnerRemovesEveryRenderedPixelImmediately() = runDesktopComposeUiTest(width = 700, height = 500) {
+        var open by mutableStateOf(false)
+        setContent { theme {
+            Canvas(Modifier.fillMaxSize()) { drawRect(Color.Blue) }
+            if (open) AlertDialog(
+                onDismissRequest = { open = false },
+                text = { Text("Synthetic sensitive value") },
+                confirmButton = { TextButton({ open = false }) { Text("Close") } },
+            )
+        } }
+        val host = this as SkikoComposeUiTest
+        val before = pixels(host.captureToImage())
+        runOnIdle { open = true }
+        onNodeWithText("Synthetic sensitive value").assertIsDisplayed()
+        assertFalse(before.contentEquals(pixels(host.captureToImage())))
+        mainClock.autoAdvance = false
+        runOnIdle { open = false }
+        repeat(16) { frame ->
+            mainClock.advanceTimeByFrame()
+            onNodeWithText("Synthetic sensitive value").assertDoesNotExist()
+            assertContentEquals(before, pixels(host.captureToImage()), "No retired dialog snapshot may remain at frame $frame")
+        }
+        mainClock.autoAdvance = true
+    }
+
     @Test fun narrowDesktopNeverUsesMobileDragHandleOrSheetPresentation() = runDesktopComposeUiTest(width = 420, height = 360) {
         val open = mutableStateOf(true)
         setContent { theme {
@@ -52,7 +78,7 @@ class DesktopOverlayInteractionTest {
         onNodeWithTag("desktop-modal-close").assertIsDisplayed()
         onNodeWithTag("last-choice").performScrollTo().assertIsDisplayed()
         save(onNodeWithTag("desktop-modal-panel").captureToImage(), "narrow-desktop-dialog")
-        onNodeWithTag("desktop-modal-close").performKeyInput { pressKey(Key.Escape) }
+        desktopBack.pressEscape(this)
         onNodeWithTag("desktop-modal-panel").assertDoesNotExist()
     }
 
@@ -84,7 +110,7 @@ class DesktopOverlayInteractionTest {
         save(blurred, "blurred-workspace")
         save(onNodeWithTag("desktop-modal-panel").captureToImage(), "clear-modal")
         onNodeWithTag("nested-open").performClick()
-        onNodeWithText("Nested panel").performKeyInput { pressKey(Key.Escape) }
+        desktopBack.pressEscape(this)
         onNodeWithText("Nested panel").assertDoesNotExist()
         assertTrue(edgeContrast(onNodeWithTag("backdrop").captureToImage()) < edgeContrast(before) * .25)
         onNodeWithTag("desktop-modal-close").performClick()
@@ -128,7 +154,7 @@ class DesktopOverlayInteractionTest {
         } }
         onNodeWithTag("username-picker-anchor").performClick()
         onNodeWithTag("username-picker-value").assertIsFocused().assertTextContains("candidate-1")
-        onNodeWithTag("username-picker-value").performKeyInput { pressKey(Key.Escape) }
+        desktopBack.pressEscape(this)
         onNodeWithTag("username-picker").assertDoesNotExist()
         assertEquals("original", value.value)
         onNodeWithTag("username-picker-anchor").performClick()
@@ -169,7 +195,8 @@ class DesktopOverlayInteractionTest {
             FontCase(FontWeight.Bold, FontStyle.Italic, 40f, 36f),
         )) {
             loadTypeface(googleSansFlexFont(weight, style, roundness, optical)).use { typeface ->
-                assertEquals("Google Sans Flex", typeface.familyName)
+                // New Skia reports the optical-size named family from this same font.
+                assertTrue(typeface.familyName in setOf("Google Sans Flex", "Google Sans Flex ${optical.toInt()}pt"))
                 val axes = assertNotNull(typeface.variations).associate { it.tag to it.value }
                 assertEquals(weight.weight.toFloat(), axes["wght"])
                 assertEquals(roundness, axes["ROND"])
@@ -183,6 +210,7 @@ class DesktopOverlayInteractionTest {
 
     private data class FontCase(val weight: FontWeight, val style: FontStyle, val roundness: Float, val optical: Float)
     @Composable private fun theme(dark: Boolean = false, content: @Composable () -> Unit) {
+        desktopBack.Install()
         MonicaResourceProvider(VaultLanguage.ENGLISH) { MonicaTheme(if (dark) VaultThemeMode.DARK else VaultThemeMode.LIGHT, content = content) }
     }
     private fun pixels(bitmap: ImageBitmap) = IntArray(bitmap.width * bitmap.height).also { bitmap.readPixels(it) }

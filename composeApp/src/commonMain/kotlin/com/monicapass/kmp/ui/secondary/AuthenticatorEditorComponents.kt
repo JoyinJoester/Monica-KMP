@@ -137,7 +137,7 @@ internal fun AuthenticatorAdvancedFields(draft: AuthenticatorEditorDraft, onChan
             AuthenticatorEditorTextField(otpTypeLabel(draft.otpType), {}, readOnly = true,
                 label = { Text(stringResource(Res.string.otp_type)) }, leadingIcon = { Icon(Icons.Default.Shield, null) },
                 trailingIcon = { ExposedDropdownMenuDefaults.TrailingIcon(typesOpen) },
-                modifier = Modifier.menuAnchor().fillMaxWidth().testTag("otp_type_selector"))
+                modifier = Modifier.menuAnchor(ExposedDropdownMenuAnchorType.PrimaryNotEditable).fillMaxWidth().testTag("otp_type_selector"))
             MonicaExposedDropdownMenu(typesOpen, { typesOpen = false }) {
                 VaultOtpType.entries.forEach { type ->
                     MonicaDropdownMenuItem(text = { Column {
@@ -209,7 +209,7 @@ internal fun AuthenticatorAdvancedFields(draft: AuthenticatorEditorDraft, onChan
                 AuthenticatorEditorTextField(draft.algorithm, {}, readOnly = true,
                     label = { Text(stringResource(Res.string.migration_content_block_algorithm)) },
                     trailingIcon = { ExposedDropdownMenuDefaults.TrailingIcon(algorithmOpen) },
-                    modifier = Modifier.menuAnchor().fillMaxWidth().testTag("otp_algorithm"))
+                    modifier = Modifier.menuAnchor(ExposedDropdownMenuAnchorType.PrimaryNotEditable).fillMaxWidth().testTag("otp_algorithm"))
                 MonicaExposedDropdownMenu(algorithmOpen, { algorithmOpen = false }) {
                     listOf("SHA1", "SHA256", "SHA512").forEach { algorithm ->
                         MonicaDropdownMenuItem(text = { Text(algorithm) }, onClick = { onChange(draft.copy(algorithm = algorithm)); algorithmOpen = false },

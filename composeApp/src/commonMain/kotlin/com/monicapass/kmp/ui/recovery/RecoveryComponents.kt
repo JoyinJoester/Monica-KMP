@@ -82,7 +82,7 @@ internal fun RecoveryQuestionEditor(title: String, selected: Int?, excluded: Int
         ExposedDropdownMenuBox(expanded, { if (enabled) expanded = it }) {
             OutlinedTextField(selected?.let { stringResource(recoveryQuestionLabel(it)) }.orEmpty(), {}, readOnly = true, enabled = enabled,
                 label = { Text(stringResource(Res.string.select_question)) }, trailingIcon = { ExposedDropdownMenuDefaults.TrailingIcon(expanded) },
-                modifier = Modifier.fillMaxWidth().menuAnchor(), shape = RoundedCornerShape(22.dp))
+                modifier = Modifier.fillMaxWidth().menuAnchor(ExposedDropdownMenuAnchorType.PrimaryNotEditable, enabled = enabled), shape = RoundedCornerShape(22.dp))
             MonicaExposedDropdownMenu(expanded, { expanded = false }) {
                 recoveryQuestionIds.filter { it != excluded || it == selected || it == CUSTOM_RECOVERY_QUESTION }.forEach { id ->
                     MonicaDropdownMenuItem(text = { Text(stringResource(recoveryQuestionLabel(id))) }, onClick = { expanded = false; onSelect(id) },

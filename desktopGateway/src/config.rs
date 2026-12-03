@@ -4,7 +4,7 @@ use std::io::{Read, Write};
 use std::net::{Ipv4Addr, SocketAddrV4};
 use std::path::{Path, PathBuf};
 
-use rand::RngCore;
+use rand::TryRng;
 use serde::{Deserialize, Serialize, de::DeserializeOwned};
 use sha2::{Digest, Sha256};
 use subtle::ConstantTimeEq;
@@ -443,7 +443,7 @@ pub fn connection_fingerprint(connection: &Connection) -> String {
 
 pub fn new_capability() -> Zeroizing<String> {
     let mut bytes = Zeroizing::new([0_u8; 32]);
-    rand::rngs::OsRng.fill_bytes(bytes.as_mut());
+    rand::rngs::SysRng.try_fill_bytes(bytes.as_mut()).expect("OS randomness unavailable");
     Zeroizing::new(hex::encode(*bytes))
 }
 

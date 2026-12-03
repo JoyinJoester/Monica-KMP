@@ -24,7 +24,7 @@ pub fn client() -> Result<reqwest::Client> {
 }
 
 pub(crate) fn client_builder() -> reqwest::ClientBuilder {
-    reqwest::Client::builder()
+    transport_builder()
         .https_only(true)
         .redirect(reqwest::redirect::Policy::none())
         .retry(reqwest::retry::never())
@@ -32,6 +32,16 @@ pub(crate) fn client_builder() -> reqwest::ClientBuilder {
         .connect_timeout(Duration::from_secs(5))
         .timeout(TIMEOUT)
         .pool_max_idle_per_host(0)
+}
+
+/// reqwest 0.13's provider-free rustls backend requires explicit initialization.
+/// Use the same provider for broker, WebDAV and scoped loopback transports.
+pub(crate) fn transport_builder() -> reqwest::ClientBuilder {
+    static INITIALIZE_TLS: std::sync::Once = std::sync::Once::new();
+    INITIALIZE_TLS.call_once(|| {
+        let _ = rustls::crypto::ring::default_provider().install_default();
+    });
+    reqwest::Client::builder()
 }
 
 pub(crate) async fn execute(

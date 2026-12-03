@@ -1,5 +1,7 @@
 package com.monicapass.kmp.ui
 
+import androidx.compose.ui.unit.dp
+
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
@@ -168,7 +170,7 @@ class LocalSteamPageInteractionTest {
         }
     }
 
-    @Test fun detailAndBackRenderOnlyCurrentPageWithIntermediateScaleAndFade() = Fixture().use { f ->
+    @Test fun detailAndBackRenderOnlyCurrentPageWithDesktopTranslation() = Fixture().use { f ->
         runDesktopComposeUiTest(width = 440, height = 1100) {
             content(f, motionColors = true); await("authenticator_card_${f.initial.id}")
             mainClock.autoAdvance = false
@@ -195,19 +197,21 @@ class LocalSteamPageInteractionTest {
     private fun ComposeUiTest.assertMotion(current: String, previous: String, label: String) {
         mainClock.advanceTimeByFrame(); waitForIdle()
         onNodeWithTag(previous).assertDoesNotExist()
-        val firstWidth = onNodeWithTag(current).fetchSemanticsNode().boundsInRoot.width
+        val firstBounds = onNodeWithTag(current).getUnclippedBoundsInRoot()
         val firstRed = pageRed()
-        assertTrue(firstWidth < 440f && firstWidth >= 430f, "Current page starts at compact scale")
-        assertTrue(firstRed < .1f, "First current frame starts transparent over the host")
-        mainClock.advanceTimeBy(96); waitForIdle()
-        val middleWidth = onNodeWithTag(current).fetchSemanticsNode().boundsInRoot.width
+        assertEquals(440.dp, firstBounds.right - firstBounds.left)
+        assertTrue(firstBounds.top > 0.dp && firstBounds.top <= 7.dp, "Desktop page starts with a short vertical offset")
+        assertTrue(firstRed > .98f, "Desktop pages remain opaque during navigation")
+        mainClock.advanceTimeBy(48); waitForIdle()
+        val middleBounds = onNodeWithTag(current).getUnclippedBoundsInRoot()
         val middleRed = pageRed()
-        assertTrue(middleWidth > firstWidth && middleWidth < 440f, "Actual page geometry must have an intermediate scale")
-        assertTrue(middleRed > firstRed && middleRed < .99f, "Actual page pixels must have an intermediate fade")
+        assertTrue(middleBounds.top < firstBounds.top && middleBounds.top > 0.dp, "Actual page geometry must have an intermediate offset")
+        assertTrue(middleRed > .98f)
         onNodeWithTag(previous).assertDoesNotExist()
         capture("steam_motion_host", "$label-intermediate")
         mainClock.advanceTimeBy(220); waitForIdle()
         assertTrue(abs(onNodeWithTag(current).fetchSemanticsNode().boundsInRoot.width - 440f) < .1f)
+        assertEquals(0.dp, onNodeWithTag(current).getUnclippedBoundsInRoot().top)
         assertTrue(pageRed() > .98f)
     }
 

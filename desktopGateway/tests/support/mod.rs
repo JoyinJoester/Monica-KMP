@@ -1,7 +1,7 @@
 //! A real authenticated desktop channel for subprocess contract tests. No production bypass.
 #![allow(dead_code)]
-use hmac::{Hmac, Mac};
-use rand::RngCore;
+use hmac::{Hmac, KeyInit, Mac};
+use rand::TryRng;
 use sha2::Sha256;
 use std::{io::{Read,Write},net::{TcpListener,TcpStream},path::PathBuf,sync::{Arc,OnceLock,atomic::{AtomicBool,Ordering}},time::Duration};
 use serde_json::json;
@@ -11,7 +11,7 @@ impl Owner {
     pub fn start() -> Self {
         let directory=tempfile::tempdir().unwrap();
         let listener=TcpListener::bind("127.0.0.1:0").unwrap(); listener.set_nonblocking(true).unwrap();
-        let mut key=[0;32]; rand::rngs::OsRng.fill_bytes(&mut key);
+        let mut key=[0;32]; rand::rngs::SysRng.try_fill_bytes(&mut key).unwrap();
         let descriptor=serde_json::to_vec(&json!({"version":1,"port":listener.local_addr().unwrap().port(),"key":hex::encode(key)})).unwrap();
         let path=directory.path().join("owner-session");
         std::fs::write(&path,protect(descriptor)).unwrap();
@@ -40,7 +40,7 @@ fn serve(mut s: TcpStream,key: &[u8],live: &AtomicBool) -> std::io::Result<()> {
     // Windows inherits FIONBIO from the listener for accepted sockets.
     s.set_nonblocking(false)?;
     s.set_read_timeout(Some(Duration::from_secs(2)))?;s.set_write_timeout(Some(Duration::from_secs(2)))?;
-    let mut n=[0;64];s.read_exact(&mut n[..32])?;rand::rngs::OsRng.fill_bytes(&mut n[32..]);
+    let mut n=[0;64];s.read_exact(&mut n[..32])?;rand::rngs::SysRng.try_fill_bytes(&mut n[32..]).unwrap();
     s.write_all(&n[32..])?;s.write_all(&sign(key,b"server",&n,&[]).finalize().into_bytes())?;
     let mut len=[0;4];s.read_exact(&mut len)?;let len=u32::from_be_bytes(len) as usize;if len>4096{return Ok(());}
     let mut body=vec![0;len];s.read_exact(&mut body)?;let mut proof=[0;32];s.read_exact(&mut proof)?;

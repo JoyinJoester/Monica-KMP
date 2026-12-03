@@ -1,0 +1,109 @@
+{
+  "baseCommit": "34b124946e7dabafdad55883227e3a5db28c7c41",
+  "gradle": {
+    "exitCode": 0,
+    "seconds": 2201.988
+  },
+  "tests": {
+    "composeApp": {
+      "tests": 2084,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 1
+    },
+    "mdbxNative": {
+      "tests": 46,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    }
+  },
+  "rust": {
+    "suites": 12,
+    "totals": {
+      "passed": 383,
+      "failed": 0,
+      "ignored": 3,
+      "measured": 0,
+      "filtered": 0
+    },
+    "run": {
+      "exitCode": 0,
+      "seconds": 1426.469
+    },
+    "ignored": [
+      "test contract_tests::android_returned_contract ... ignored, requires independent Android synthetic output; see compatibility validation guide",
+      "test passwords::tests::export_android_password_fixture ... ignored, exports synthetic fixture for Android password adapter instrumentation",
+      "test passwords::tests::verify_android_password_return ... ignored, requires independently returned Android password adapter fixture"
+    ],
+    "inputHashesUnchanged": true
+  },
+  "device": {
+    "apk": "composeApp/build/outputs/apk/androidTest/composeApp-androidTest.apk",
+    "sha256": "e85ab0fdffc04349e457cd6ae5ce0070e929d1aa8fec08fc7e0994347f910360",
+    "serial": "127.0.0.1:16416",
+    "user": "10",
+    "methods": [
+      "androidPrivatePathIdentityAndTrustedRootAgree",
+      "androidJournalPlatformPreflight",
+      "installationIdentitySurvivesStoreRecreationAndRejectsInvalidOrCorruptInput",
+      "androidDirectoryInitializationRetriesParentFsyncBeforeNativeDispatch",
+      "installedAbiSharedGatewayAndCompleteColdRestore"
+    ],
+    "seconds": 19.393,
+    "passed": true,
+    "foregroundUserAfter": "0"
+  },
+  "package": {
+    "javaVersion": "openjdk version \"25.0.5.1\" 2026-11-17 LTS\r\nOpenJDK Runtime Environment Temurin-25.0.5.1+2 (build 25.0.5.1+2-LTS)\r\nOpenJDK 64-Bit Server VM Temurin-25.0.5.1+2 (build 25.0.5.1+2-LTS, mixed mode)",
+    "uniqueDependencyClasses": 41540,
+    "applicationJarSha256": "15cbfa155d44f9197e87343592026583c34d1a1048af666530fcf098b1def3a4",
+    "packagedJarMatchesBuild": true,
+    "matchingCompiledClasses": 5447,
+    "cliManifestMatches": true,
+    "cliAliases": {
+      "monica-pass.exe": "monica 1.0.102",
+      "monica.exe": "monica 1.0.102",
+      "monicapass.exe": "monica 1.0.102"
+    },
+    "windowsDiagnostic": {
+      "dpapi": "Available",
+      "windowsHello": "Unavailable"
+    },
+    "browserSmoke": {
+      "invalidOriginExit": 2,
+      "lockedExit": 3,
+      "directHostExit": 3,
+      "stdoutEmpty": true
+    }
+  },
+  "artifacts": {
+    "unchangedCargoInputs": 94,
+    "movedDeviceTestFiles": 20,
+    "androidPackages": [
+      {
+        "path": "androidApp\\build\\outputs\\apk\\debug\\androidApp-debug.apk",
+        "sha256": "15a65c2f5013eeb0eb325ed60b93ec9d46072a2a5c9db10226d1fb7a4302452d",
+        "package": "com.monicapass.kmp",
+        "minSdk": 26,
+        "targetSdk": 37,
+        "native": [
+          "lib/arm64-v8a/libmdbx_ffi.so",
+          "lib/x86_64/libmdbx_ffi.so"
+        ]
+      },
+      {
+        "path": "composeApp\\build\\outputs\\apk\\androidTest\\composeApp-androidTest.apk",
+        "sha256": "e85ab0fdffc04349e457cd6ae5ce0070e929d1aa8fec08fc7e0994347f910360",
+        "package": "com.monicapass.kmp.recoverytest",
+        "minSdk": 26,
+        "targetSdk": 37,
+        "native": [
+          "lib/arm64-v8a/libmdbx_ffi.so",
+          "lib/x86_64/libmdbx_ffi.so"
+        ]
+      }
+    ]
+  },
+  "unchangedFinalSourceInputs": 4187
+}

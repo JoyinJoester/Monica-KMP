@@ -337,7 +337,7 @@ fn android_key_cli_roundtrip(with_key_file: bool) {
     assert!(!line.contains(PASSWORD));
     assert!(!line.contains(second["api_key"].as_str().unwrap()));
     let ready: Value = serde_json::from_str(&line).unwrap();
-    assert_eq!(ready["event"], "ready");
+    assert_eq!(ready["event"], "ready", "broker response: {ready}");
     assert_eq!(ready["data"]["proxy_sessions"][0]["grant"], "model-client");
     let expires = ready["data"]["proxy_sessions"][0]["expires_at_unix"]
         .as_i64()
@@ -1030,7 +1030,7 @@ fn a_cli_management_command_drains_a_running_broker_before_editing() {
     let mut line = String::new();
     reader.read_line(&mut line).unwrap();
     let ready: Value = serde_json::from_str(&line).unwrap();
-    assert_eq!(ready["event"], "ready");
+    assert_eq!(ready["event"], "ready", "broker response: {ready}");
     assert!(!line.contains(PASSWORD));
     let checked = success(cli(directory.path(), &["ck", "work", "-j"], None));
     assert_eq!(checked["tools"].as_array().unwrap().len(), 3);

@@ -1,9 +1,15 @@
 plugins { kotlin("jvm") }
 
-kotlin { jvmToolchain(17) }
+kotlin { jvmToolchain(25)
+    compilerOptions.jvmTarget.set(org.jetbrains.kotlin.gradle.dsl.JvmTarget.JVM_17) }
+
+java {
+    sourceCompatibility = JavaVersion.VERSION_17
+    targetCompatibility = JavaVersion.VERSION_17
+}
 
 dependencies {
-    implementation("net.java.dev.jna:jna:5.15.0")
+    implementation(libs.jna)
     implementation(libs.jna.platform)
     implementation(libs.kotlinx.coroutines.core)
     implementation(libs.kotlinx.serialization.json)
@@ -15,7 +21,7 @@ val generatedBindings = layout.buildDirectory.dir("generated/bindings")
 val nativeResources = layout.buildDirectory.dir("generated/resources")
 val rustTarget = providers.gradleProperty("monicaMdbxTarget").orElse(layout.buildDirectory.dir("rust").map { it.asFile.absolutePath })
 val nativeHost = System.getProperty("os.name") + "/" + System.getProperty("os.arch")
-val generateNative by tasks.registering(Exec::class) {
+val generateNative = tasks.register<Exec>("generateNative") {
     inputs.dir(nativeSource)
     inputs.dir("native-overlay")
     inputs.file("build-windows.ps1")
@@ -38,4 +44,4 @@ sourceSets.main {
     kotlin.srcDir(files(generatedBindings).builtBy(generateNative))
     resources.srcDir(files(nativeResources).builtBy(generateNative))
 }
-tasks.test { maxParallelForks = 1; maxHeapSize = "768m"; jvmArgs("-XX:ActiveProcessorCount=2", "-XX:+UseSerialGC") }
+tasks.test { maxParallelForks = 1; maxHeapSize = "768m"; jvmArgs("-XX:ActiveProcessorCount=2", "-XX:+UseSerialGC", "--enable-native-access=ALL-UNNAMED") }

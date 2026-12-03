@@ -18,11 +18,12 @@ import kotlin.test.*
 
 @OptIn(ExperimentalTestApi::class)
 class NativeSteamSessionInteractionTest {
+    private val desktopBack = DesktopBackTestInput()
     @Test fun actualReviewShowsOriginalIdentityInFiveLargeDarkLocalesAndEscapeRevokesIt() {
         for (language in listOf(VaultLanguage.ENGLISH, VaultLanguage.CHINESE, VaultLanguage.JAPANESE, VaultLanguage.RUSSIAN, VaultLanguage.VIETNAMESE)) {
             SteamSessionWriteFixture().use { f ->
                 runDesktopComposeUiTest(width = 1280, height = 1000) {
-                    setContent { CompositionLocalProvider(LocalDensity provides Density(1f, 1.5f)) {
+                    setContent { desktopBack.Install(); CompositionLocalProvider(LocalDensity provides Density(1f, 1.5f)) {
                         MonicaResourceProvider(language) { MonicaTheme(VaultThemeMode.DARK) { SteamVaultScreen(f.app) } }
                     } }
                     onNodeWithTag("steam_native_refresh_session").assertIsDisplayed().performMouseInput { click() }
@@ -37,7 +38,7 @@ class NativeSteamSessionInteractionTest {
                     for (y in 0 until bitmap.height) for (x in 0 until bitmap.width) buffered.setRGB(x, y, pixels[x,y].toArgb())
                     val folder = File(System.getProperty("monica.kmp.uiEvidenceDir", "../docs/design/20261119-complete-pc/native"), "steam-session-writeback").apply { mkdirs() }
                     ImageIO.write(buffered, "png", File(folder, "${language.name.lowercase()}-review.png"))
-                    onNode(isRoot() and hasAnyDescendant(hasTestTag("steam_session_review"))).performKeyInput { pressKey(Key.Escape) }
+                    desktopBack.pressEscape(this)
                     waitUntil(timeoutMillis = 10_000) { f.app.steamNativeSessionReview == null }
                     assertEquals(0, f.server.allocations)
                 }
@@ -49,7 +50,7 @@ class NativeSteamSessionInteractionTest {
         SteamSessionWriteFixture().use { f ->
             f.blockedMethod = "DELETE"
             runDesktopComposeUiTest(width = 1280, height = 1000) {
-                setContent { MonicaResourceProvider(VaultLanguage.ENGLISH) { MonicaTheme(VaultThemeMode.LIGHT) { SteamVaultScreen(f.app) } } }
+                setContent { desktopBack.Install(); MonicaResourceProvider(VaultLanguage.ENGLISH) { MonicaTheme(VaultThemeMode.LIGHT) { SteamVaultScreen(f.app) } } }
                 onNodeWithTag("steam_native_refresh_session").assertIsDisplayed().performMouseInput { click() }
                 waitUntil(timeoutMillis = 10_000) { f.app.steamNativeSessionReview != null && !f.app.steamAuthBusy }
                 onNodeWithTag("steam_session_confirm").performMouseInput { click(button = MouseButton.Secondary) }
@@ -75,7 +76,7 @@ class NativeSteamSessionInteractionTest {
         SteamSessionWriteFixture().use { f ->
             f.blockedMethod = "DELETE"
             runDesktopComposeUiTest(width = 1280, height = 1000) {
-                setContent { MonicaResourceProvider(VaultLanguage.ENGLISH) { MonicaTheme(VaultThemeMode.LIGHT) { SteamVaultScreen(f.app) } } }
+                setContent { desktopBack.Install(); MonicaResourceProvider(VaultLanguage.ENGLISH) { MonicaTheme(VaultThemeMode.LIGHT) { SteamVaultScreen(f.app) } } }
                 onNodeWithTag("steam_native_refresh_session").assertIsDisplayed().performMouseInput { click() }
                 waitUntil(timeoutMillis = 10_000) { f.app.steamNativeSessionReview != null && !f.app.steamAuthBusy }
                 onNodeWithTag("steam_session_confirm").performMouseInput { click() }

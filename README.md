@@ -53,6 +53,7 @@ Monica KMP 是独立的 Kotlin Multiplatform 客户端，以 Monica Android 的�
 ## 工程结构
 
 ```text
+androidApp/          Android 应用打包入口（AGP 9）
 composeApp/
   src/commonMain/    共享模型、状态和 Compose UI
   src/commonTest/    共享行为测试
@@ -67,7 +68,7 @@ docs/
 
 ## 构建
 
-环境要求：JDK 17、Android SDK 35。以下命令在本项目根目录运行。SDK 路径通过本机 `ANDROID_HOME` 或不入库的 `local.properties` 配置。
+环境要求：最新维护版 JDK 25 LTS、Android SDK 37.1（含 Build Tools）。Kotlin 2.5.0、Compose Multiplatform 1.13.0、AGP 9.5.3 与 Gradle 9.9.3 由工程固定。以下命令在本项目根目录运行。SDK 路径通过本机 `ANDROID_HOME` 或不入库的 `local.properties` 配置。
 
 当前 Windows x64 桌面构建还需要 PowerShell 7（`pwsh`）、Rust／Cargo 的 Windows MSVC 工具链及其 C++ 链接工具，以及 PATH 中的 `uniffi-bindgen 0.31.1`。MDBX 原生源码、版本清单、桌面扩展和测试夹具均在 `mdbxNative/` 中；构建会核对固定源码哈希并生成 DLL 与 Kotlin 绑定，无需相邻 Android 工程。浏览器原生消息启动器通过 Windows 自带的 .NET Framework 64 位 C# 编译器生成。安装 UniFFI 工具：
 
@@ -78,14 +79,14 @@ cargo install uniffi --version 0.31.1 --features cli --locked
 ```powershell
 ./gradlew.bat :composeApp:desktopTest
 ./gradlew.bat :composeApp:createDistributable
-./gradlew.bat :composeApp:assembleDebug
+./gradlew.bat :androidApp:assembleDebug
 ```
 
 构建产物位置：
 
 ```text
 composeApp/build/compose/binaries/main/app/Monica KMP/Monica KMP.exe
-composeApp/build/outputs/apk/debug/composeApp-debug.apk
+androidApp/build/outputs/apk/debug/androidApp-debug.apk
 ```
 
 开发运行 Windows 桌面端：
@@ -98,7 +99,7 @@ Android 包名为 `com.monicapass.kmp`，与原版隔离。Windows 桌面端默�
 
 ### Linux / macOS 桌面构建
 
-在目标操作系统上安装 JDK 17、Python 3、Rust/Cargo、C/C++ 编译与链接工具，以及 `uniffi-bindgen 0.31.1`。Linux 打包 DEB 需要 `dpkg-deb`、`fakeroot`，运行系统密钥存储需要 libsecret 的 `secret-tool` 和已解锁的 Secret Service（如 GNOME Keyring），图形界面需要可用的 X11／桌面会话及字体。macOS 需 Xcode Command Line Tools；DMG、签名和 Keychain 行为须在对应 Mac 上另行验证。当前只打包宿主系统和宿主架构，不生成其他系统的安装包。
+在目标操作系统上安装最新维护版 JDK 25 LTS、Python 3、Rust/Cargo、C/C++ 编译与链接工具，以及 `uniffi-bindgen 0.31.1`。Linux 打包 DEB 需要 `dpkg-deb`、`fakeroot`，运行系统密钥存储需要 libsecret 的 `secret-tool` 和已解锁的 Secret Service（如 GNOME Keyring），图形界面需要可用的 X11／桌面会话及字体。macOS 需 Xcode Command Line Tools；DMG、签名和 Keychain 行为须在对应 Mac 上另行验证。当前只打包宿主系统和宿主架构，不生成其他系统的安装包。
 
 ```sh
 cargo install uniffi --version 0.31.1 --features cli --locked
@@ -139,12 +140,15 @@ jpackage 额外生成 Linux `bin/MonicaBrowserNative` 与 macOS `Contents/MacOS/
 
 | 组件 | 版本 |
 |---|---:|
-| Kotlin | 2.1.20 |
-| Compose Multiplatform | 1.9.1 |
-| Android Gradle Plugin | 8.7.3 |
-| Gradle Wrapper | 8.9 |
+| Kotlin | 2.5.0 |
+| Compose Multiplatform / Material3 | 1.13.0 |
+| Android Gradle Plugin | 9.5.3 |
+| Gradle Wrapper | 9.9.3 |
+| 构建与桌面运行时 | JDK 25 LTS |
 | Android minSdk | 26 |
-| Android compileSdk | 35 |
+| Android compileSdk / targetSdk | 37.1 / 37 |
+
+依赖基线、Android 模块拆分及原生兼容约束见 [依赖维护说明](docs/dependency-policy.md)。
 
 普通构建和测试不会自动提交、发布或复制安装包到交付目录。
 

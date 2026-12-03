@@ -2,7 +2,8 @@ package com.monicapass.kmp.ui
 
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
+import androidx.compose.material3.MaterialExpressiveTheme
 import androidx.compose.material3.Shapes
 import androidx.compose.material3.Typography
 import androidx.compose.runtime.Composable
@@ -33,6 +34,7 @@ private val MonicaShapes = Shapes(
 )
 
 @Composable
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
 fun MonicaTheme(
     themeMode: VaultThemeMode = VaultThemeMode.SYSTEM,
     selectedColorScheme: VaultColorScheme = VaultColorScheme.DEFAULT,
@@ -40,6 +42,7 @@ fun MonicaTheme(
     oledPureBlackEnabled: Boolean = false,
     content: @Composable () -> Unit,
 ) {
+    configurePlatformDialogPolicy()
     val dark = when (themeMode) {
         VaultThemeMode.SYSTEM -> isSystemInDarkTheme()
         VaultThemeMode.LIGHT -> false
@@ -48,7 +51,7 @@ fun MonicaTheme(
     val colors = (if (selectedColorScheme == VaultColorScheme.DEFAULT) platformDynamicColorScheme(dark) else null)
         ?: monicaPalette(dark, selectedColorScheme, customColorSeeds)
     platformSystemBarAppearance(dark)
-    MaterialTheme(
+    MaterialExpressiveTheme(
         colorScheme = if (dark && oledPureBlackEnabled) colors.withPureBlackSurfaces() else colors,
         typography = MonicaTypography,
         shapes = MonicaShapes,

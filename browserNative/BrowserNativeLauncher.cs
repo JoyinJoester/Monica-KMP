@@ -29,7 +29,7 @@ internal static class BrowserNativeLauncher {
                 string jars = Path.Combine(root.FullName, "app");
                 if (!File.Exists(java) || !Directory.Exists(jars) || Directory.GetFiles(jars, "*.jar").Length == 0) continue;
                 // This process only forwards bounded native messages; it never opens a vault or runs a KDF.
-                var start = new ProcessStartInfo(java, "-Xms16m -Xmx256m -XX:ActiveProcessorCount=2 -XX:+UseSerialGC -cp " + Quote(Path.Combine(jars, "*")) + " com.monicapass.kmp.browser.BrowserNativeHostMainKt " + Origin) {
+                var start = new ProcessStartInfo(java, "-Xms16m -Xmx256m -XX:ActiveProcessorCount=2 -XX:+UseSerialGC --enable-native-access=ALL-UNNAMED -cp " + Quote(Path.Combine(jars, "*")) + " com.monicapass.kmp.browser.BrowserNativeHostMainKt " + Origin) {
                     UseShellExecute = false, CreateNoWindow = true,
                     RedirectStandardInput = true, RedirectStandardOutput = true, RedirectStandardError = true
                 };

@@ -1219,7 +1219,9 @@ class VaultAppState(
                 source = providers.acquireProtectedSteamSource(review, password)
                 currentCoroutineContext().ensureActive()
                 check(owner == protectedSteamOnlineOwner && protectedSteamOnlineReview === review && isUnlocked && source.current)
-                protectedSteamOnlineReview = null; protectedSteamOnlineBusy = false; protectedSteamOnlineJob = null
+                protectedSteamOnlineReview = null
+                // Keep acquisition busy until the source and its account load have
+                // been published; observers must not see an idle, empty handoff.
                 openNativeSteamSource(source)
                 source = null
             } catch (cancelled: CancellationException) { throw cancelled }

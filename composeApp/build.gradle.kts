@@ -5,7 +5,7 @@ import java.util.Properties
 
 plugins {
     alias(libs.plugins.kotlinMultiplatform)
-    alias(libs.plugins.androidApplication)
+    alias(libs.plugins.androidMultiplatformLibrary)
     alias(libs.plugins.composeMultiplatform)
     alias(libs.plugins.composeCompiler)
     alias(libs.plugins.kotlinSerialization)
@@ -22,7 +22,7 @@ val kmpReleaseRepository = kmpVersionProperties.getProperty("releaseRepository")
     require(it.matches(Regex("[A-Za-z0-9-]+/[A-Za-z0-9_.-]+")))
 }
 val kmpBuildInfoDirectory = layout.buildDirectory.dir("generated/kmpBuildInfo/commonMain")
-val generateKmpBuildInfo by tasks.registering {
+val generateKmpBuildInfo = tasks.register("generateKmpBuildInfo") {
     inputs.properties(mapOf("versionName" to kmpVersionName, "releaseRepository" to kmpReleaseRepository))
     outputs.dir(kmpBuildInfoDirectory)
     val output = kmpBuildInfoDirectory.map { it.file("com/monicapass/kmp/KmpBuildInfo.kt") }
@@ -40,7 +40,7 @@ val generateKmpBuildInfo by tasks.registering {
     }
 }
 
-val prepareAndroidMdbxSources by tasks.registering(Sync::class) {
+val prepareAndroidMdbxSources = tasks.register<Sync>("prepareAndroidMdbxSources") {
     dependsOn(":mdbxNative:generateNative")
     from(rootProject.file("mdbxNative/src/main/kotlin")) {
         exclude("**/MdbxNativeRuntime.kt", "**/WindowsFileIdentity.kt", "**/NativeJournalDurability.kt")
@@ -48,7 +48,7 @@ val prepareAndroidMdbxSources by tasks.registering(Sync::class) {
     from(rootProject.file("mdbxNative/build/generated/bindings"))
     into(layout.buildDirectory.dir("generated/androidMdbx/kotlin"))
 }
-val buildAndroidMdbx by tasks.registering(Exec::class) {
+val buildAndroidMdbx = tasks.register<Exec>("buildAndroidMdbx") {
     dependsOn(":mdbxNative:generateNative")
     inputs.dir(rootProject.file("mdbxNative/native"))
     inputs.dir(rootProject.file("mdbxNative/native-overlay"))
@@ -63,7 +63,33 @@ val buildAndroidMdbx by tasks.registering(Exec::class) {
 }
 
 kotlin {
-    androidTarget {
+    jvmToolchain(25)
+    android {
+        namespace = "com.monicapass.kmp"
+        // AGP's KMP test APK derives its package/target identity from testNamespace.
+        testNamespace = "com.monicapass.kmp" + when {
+            providers.gradleProperty("monicaStoreRecoveryDeviceTests").orNull == "true" -> ".storecheck"
+            providers.gradleProperty("monicaParityDeviceTests").orNull == "true" -> ".parityux"
+            providers.gradleProperty("monicaIsolatedDeviceTests").orNull == "true" -> ".recoverytest"
+            else -> ".devicetest"
+        }
+        compileSdk { version = release(37) { minorApiLevel = 1 } }
+        minSdk = 26
+        androidResources.enable = true
+        packaging {
+            jniLibs.useLegacyPackaging = true
+            jniLibs.keepDebugSymbols += "**/libmdbx_ffi.so"
+            resources.excludes += "/META-INF/{AL2.0,LGPL2.1}"
+            resources.excludes += "META-INF/versions/9/OSGI-INF/MANIFEST.MF"
+            resources.merges += "META-INF/LICENSE.md"
+        }
+        withJava()
+        withHostTest {}
+        withDeviceTest {
+            applicationId = testNamespace
+            targetSdk { version = release(37) }
+            instrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
+        }
         compilerOptions {
             jvmTarget.set(JvmTarget.JVM_11)
         }
@@ -77,13 +103,13 @@ kotlin {
     }
 
     sourceSets {
-        val commonMain by getting {
+        val commonMain = getByName("commonMain") {
             kotlin.srcDir(files(kmpBuildInfoDirectory).builtBy(generateKmpBuildInfo))
             dependencies {
                 implementation(compose.runtime)
                 implementation(compose.foundation)
-                implementation(compose.material3)
-                implementation(compose.materialIconsExtended)
+                implementation(libs.compose.material3)
+                implementation(libs.compose.material.icons)
                 implementation(compose.ui)
                 implementation(compose.components.resources)
                 implementation(libs.kotlinx.coroutines.core)
@@ -92,17 +118,18 @@ kotlin {
                 implementation(libs.reorderable)
             }
         }
-        val commonTest by getting {
+        val commonTest = getByName("commonTest") {
             dependencies {
                 implementation(kotlin("test"))
                 implementation(libs.kotlinx.coroutines.test)
             }
         }
-        val jvmMain by creating {
+        val jvmMain = create("jvmMain") {
             dependsOn(commonMain)
             dependencies {
                 implementation(libs.kotpass)
-                implementation(libs.kotlin.xml.builder)
+                // Kotpass 0.13 ships its XML builder/Commons classes inside its JAR.
+                // Adding a second XML builder causes duplicate classes in Android.
                 implementation(libs.okhttp)
                 implementation(libs.okio.jvm)
                 implementation(libs.bouncycastle)
@@ -110,16 +137,16 @@ kotlin {
                 implementation(libs.zxcvbn)
             }
         }
-        val androidMain by getting {
+        val androidMain = getByName("androidMain") {
             dependsOn(jvmMain)
             kotlin.srcDir("src/nativeJvmMain/kotlin")
             kotlin.srcDir(files(layout.buildDirectory.dir("generated/androidMdbx/kotlin")).builtBy(prepareAndroidMdbxSources))
             dependencies {
-                implementation("net.java.dev.jna:jna:5.17.0@aar")
+                implementation("net.java.dev.jna:jna:${libs.versions.jna.get()}@aar")
                 implementation(libs.androidx.activity.compose)
                 implementation(libs.androidx.biometric)
-                // Biometric 1.1 pulls Fragment 1.2, whose legacy request-code check
-                // rejects ActivityResultRegistry document pickers on modern Activity.
+                // Keep Fragment aligned with Activity: older request-code checks
+                // reject ActivityResultRegistry document picker requests.
                 implementation(libs.androidx.fragment)
                 implementation(libs.zxing.core)
                 implementation(libs.zxing.android.embedded)
@@ -127,15 +154,15 @@ kotlin {
                 implementation(libs.androidx.work.runtime.ktx)
             }
         }
-        val androidInstrumentedTest by getting {
+        val androidDeviceTest = getByName("androidDeviceTest") {
             dependencies {
                 implementation(kotlin("test"))
-                implementation("androidx.test:runner:1.7.0")
-                implementation("androidx.test:core:1.7.0")
-                implementation("androidx.test.ext:junit:1.3.0")
+                implementation(libs.androidx.test.runner)
+                implementation(libs.androidx.test.core)
+                implementation(libs.androidx.test.junit)
             }
         }
-        val desktopMain by getting {
+        val desktopMain = getByName("desktopMain") {
             dependsOn(jvmMain)
             kotlin.srcDir("src/nativeJvmMain/kotlin")
             dependencies {
@@ -143,15 +170,16 @@ kotlin {
                 implementation(compose.desktop.currentOs)
                 implementation(libs.pdfbox)
                 implementation(libs.jna.platform)
-                implementation("org.json:json:20240303")
+                implementation(libs.json)
                 implementation(libs.zxing.core)
             }
         }
-        val desktopTest by getting {
+        val desktopTest = getByName("desktopTest") {
             dependencies {
-                implementation(compose.desktop.uiTestJUnit4)
-                implementation("com.squareup.okhttp3:mockwebserver:4.12.0")
-                implementation("org.bouncycastle:bcpkix-jdk18on:1.78.1")
+                implementation(libs.compose.ui.test.junit4)
+                implementation(libs.androidx.navigationevent.compose)
+                implementation(libs.okhttp.mockwebserver)
+                implementation(libs.bouncycastle.pkix)
                 runtimeOnly(compose.desktop.currentOs)
             }
         }
@@ -170,68 +198,35 @@ tasks.withType<org.gradle.api.tasks.testing.Test>().matching { it.name == "deskt
     )
 }
 
-android {
-    namespace = "com.monicapass.kmp"
-    compileSdk = 35
-
-    defaultConfig {
-        applicationId = "com.monicapass.kmp"
-        minSdk = 26
-        targetSdk = 35
-        versionCode = kmpVersionCode
-        versionName = kmpVersionName
-        testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
-        ndk.abiFilters += listOf("arm64-v8a", "x86_64")
+// The Android application is packaged by :androidApp. The KMP library owns
+// platform implementation/resources and its instrumented tests.
+androidComponents {
+    onVariants { variant ->
+        variant.sources.jniLibs?.addStaticSourceDirectory(layout.buildDirectory.dir("generated/androidMdbx/runtime/jniLibs").get().asFile.absolutePath)
+        variant.sources.assets?.addStaticSourceDirectory(layout.buildDirectory.dir("generated/androidMdbx/runtime/assets").get().asFile.absolutePath)
     }
-    // Local device checks must not replace another user's installed KMP code across Android users.
-    if (providers.gradleProperty("monicaStoreRecoveryDeviceTests").orNull == "true") {
-        buildTypes.getByName("debug").applicationIdSuffix = ".storecheck"
-    } else if (providers.gradleProperty("monicaParityDeviceTests").orNull == "true") {
-        buildTypes.getByName("debug").applicationIdSuffix = ".parityux"
-    } else if (providers.gradleProperty("monicaIsolatedDeviceTests").orNull == "true") {
-        buildTypes.getByName("debug").applicationIdSuffix = ".recoverytest"
-    }
-
-    compileOptions {
-        sourceCompatibility = JavaVersion.VERSION_11
-        targetCompatibility = JavaVersion.VERSION_11
-    }
-
-    buildFeatures {
-        compose = true
-    }
-
-    packaging {
-        jniLibs.useLegacyPackaging = true
-        jniLibs.keepDebugSymbols += "**/libmdbx_ffi.so"
-        resources.excludes += "/META-INF/{AL2.0,LGPL2.1}"
-        // JVM-only OSGi metadata is duplicated by bcprov and jspecify on Android.
-        resources.excludes += "META-INF/versions/9/OSGI-INF/MANIFEST.MF"
-    }
-    sourceSets.getByName("main") {
-        jniLibs.srcDir(layout.buildDirectory.dir("generated/androidMdbx/runtime/jniLibs"))
-        assets.srcDir(layout.buildDirectory.dir("generated/androidMdbx/runtime/assets"))
-    }
-    sourceSets.getByName("androidTest").java.srcDir("src/androidInstrumentedTest/java")
 }
-tasks.named("preBuild").configure { dependsOn(buildAndroidMdbx) }
+tasks.matching { it.name.contains("merge", ignoreCase = true) &&
+    (it.name.contains("JniLib") || it.name.contains("Assets")) }.configureEach {
+    dependsOn(buildAndroidMdbx)
+}
 
 val browserLauncherDirectory = layout.buildDirectory.dir("browser-native-launcher")
 val windowsDesktopHost = System.getProperty("os.name").startsWith("Windows")
 val unixBrowserLauncherProperties = browserLauncherDirectory.map { it.file("MonicaBrowserNative.properties") }
-val prepareUnixBrowserNativeLauncher by tasks.registering {
+val prepareUnixBrowserNativeLauncher = tasks.register("prepareUnixBrowserNativeLauncher") {
     onlyIf { !windowsDesktopHost }
     outputs.file(unixBrowserLauncherProperties)
     doLast {
         unixBrowserLauncherProperties.get().asFile.apply {
             parentFile.mkdirs()
             writeText("main-class=com.monicapass.kmp.browser.BrowserNativeHostMainKt\n" +
-                "arguments=\njava-options=-Xms16m -Xmx256m -XX:ActiveProcessorCount=2 -XX:+UseSerialGC -Djava.awt.headless=true\n" +
+                "arguments=\njava-options=-Xms16m -Xmx256m -XX:ActiveProcessorCount=2 -XX:+UseSerialGC --enable-native-access=ALL-UNNAMED -Djava.awt.headless=true\n" +
                 "linux-shortcut=false\n")
         }
     }
 }
-val compileBrowserNativeLauncher by tasks.registering(Exec::class) {
+val compileBrowserNativeLauncher = tasks.register<Exec>("compileBrowserNativeLauncher") {
     onlyIf { windowsDesktopHost }
     val source = rootProject.file("browserNative/BrowserNativeLauncher.cs")
     val output = browserLauncherDirectory.map { it.file("MonicaBrowserNative.exe") }
@@ -243,7 +238,7 @@ val compileBrowserNativeLauncher by tasks.registering(Exec::class) {
 }
 val browserApplicationResources = layout.buildDirectory.dir("browser-application-resources")
 val gatewayResources = layout.buildDirectory.dir("client-access")
-val buildDesktopGateway by tasks.registering(Exec::class) {
+val buildDesktopGateway = tasks.register<Exec>("buildDesktopGateway") {
     val script = rootProject.file("desktopGateway/build.py")
     inputs.files(script, rootProject.fileTree("desktopGateway") { include("src/**/*.rs", "Cargo.*", "LICENSE", "*.md", "scripts/install-browser.ps1") })
     inputs.dir(rootProject.file("mdbxNative/native/crates"))
@@ -260,8 +255,10 @@ val buildDesktopGateway by tasks.registering(Exec::class) {
 }
 // The browser stdio host needs java; Compose's default jlink image strips native commands.
 val browserRuntime = layout.buildDirectory.dir("browser-runtime-smartcardio")
-val packagingJdk = providers.environmentVariable("JAVA_HOME").orElse(System.getProperty("java.home"))
-val createBrowserRuntime by tasks.registering(Exec::class) {
+val packagingJdk = extensions.getByType<org.gradle.jvm.toolchain.JavaToolchainService>()
+    .launcherFor { languageVersion.set(JavaLanguageVersion.of(25)) }
+    .map { it.metadata.installationPath.asFile.absolutePath }
+val createBrowserRuntime = tasks.register<Exec>("createBrowserRuntime") {
     inputs.file(packagingJdk.map { "$it/release" })
     inputs.property("runtimeModules", "java.base,java.desktop,java.logging,jdk.crypto.ec,jdk.httpserver,java.smartcardio")
     outputs.dir(browserRuntime)
@@ -277,7 +274,7 @@ val createBrowserRuntime by tasks.registering(Exec::class) {
         "--add-modules", "java.base,java.desktop,java.logging,jdk.crypto.ec,jdk.httpserver,java.smartcardio", "--strip-debug", "--no-header-files", "--no-man-pages",
         "--output", browserRuntime.get().asFile.absolutePath)
 }
-val prepareBrowserApplicationResources by tasks.registering(Sync::class) {
+val prepareBrowserApplicationResources = tasks.register<Sync>("prepareBrowserApplicationResources") {
     dependsOn(buildDesktopGateway)
     from(gatewayResources) {
         into("common/client-access")
@@ -311,10 +308,11 @@ tasks.matching { it.name == "createDistributable" || it.name == "prepareAppResou
 compose.desktop {
     application {
         mainClass = "com.monicapass.kmp.MainKt"
+        javaHome = packagingJdk.get()
         // Leave memory and CPU headroom for other desktop applications. This bounds
         // the Java heap and JVM pool sizing, not native allocations or total CPU use.
         // 2 GiB still accommodates the supported 512 MiB Bitwarden Argon2 setting.
-        jvmArgs += listOf("-Xms64m", "-Xmx2g", "-XX:ActiveProcessorCount=4")
+        jvmArgs += listOf("-Xms64m", "-Xmx2g", "-XX:ActiveProcessorCount=4", "--enable-native-access=ALL-UNNAMED")
 
         nativeDistributions {
             targetFormats(TargetFormat.Msi, TargetFormat.Dmg, TargetFormat.Deb)

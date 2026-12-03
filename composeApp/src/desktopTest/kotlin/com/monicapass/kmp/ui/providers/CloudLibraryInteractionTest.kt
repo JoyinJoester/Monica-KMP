@@ -88,15 +88,15 @@ class CloudLibraryInteractionTest {
                 }
                 waitUntil(timeoutMillis = 10_000) { state.savedOpening != null && !state.busy }
                 for (lang in listOf(VaultLanguage.ENGLISH, VaultLanguage.CHINESE, VaultLanguage.JAPANESE, VaultLanguage.RUSSIAN, VaultLanguage.VIETNAMESE)) {
-                    val changed = language != lang
+                    val request = state.savedOpening
                     runOnIdle { language = lang }
-                    if (changed) {
-                        // Language changes rebuild the page and revoke the previous editor.
-                        waitUntil(timeoutMillis = 10_000) { state.savedOpening == null && !state.busy }
-                        onNodeWithTag("cloud-unlock-password").assertDoesNotExist()
-                        runOnIdle { state.showLibrary(f.file.key, forceCredentials = true) }
-                        waitUntil(timeoutMillis = 10_000) { state.savedOpening != null && !state.busy }
-                    }
+                    waitForIdle()
+                    // Resource changes preserve the editor in current Compose. Its
+                    // identity and empty password must survive each locale change.
+                    assertSame(request, state.savedOpening)
+                    onNodeWithTag("cloud-unlock-password").assert(
+                        SemanticsMatcher.expectValue(androidx.compose.ui.semantics.SemanticsProperties.EditableText,
+                            androidx.compose.ui.text.AnnotatedString("")))
                     onNodeWithTag("cloud-save-connection").performScrollTo().assertIsDisplayed().assertIsOn()
                     onNodeWithTag("cloud-remember-password").performScrollTo().assertIsDisplayed().assertIsOn()
                     onNodeWithTag("cloud-remember-password").performMouseInput { click() }

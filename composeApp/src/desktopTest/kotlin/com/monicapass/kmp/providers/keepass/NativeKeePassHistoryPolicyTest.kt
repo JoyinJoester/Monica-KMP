@@ -9,7 +9,7 @@ import kotlin.test.*
 class NativeKeePassHistoryPolicyTest {
     private val now = Instant.parse("2026-11-23T12:00:00Z")
     private val policy = NativeKeePassHistoryPolicy { now }
-    private val unlimited = Meta(maintenanceHistoryDays = -1, historyMaxItems = -1, historyMaxSize = -1)
+    private val unlimited = Meta(maintenanceHistoryDays = UInt.MAX_VALUE, historyMaxItems = -1, historyMaxSize = -1)
     private fun entry(time: Instant? = now, title: String = "Synthetic") = Entry(UUID.randomUUID(),
         fields = EntryFields(mapOf("Title" to EntryValue.Plain(title))),
         times = time?.let { TimeData.create().copy(lastModificationTime = it) })
@@ -37,7 +37,7 @@ class NativeKeePassHistoryPolicyTest {
 
     @Test fun maintenanceDaysPreserveUnknownDatesAndItemLimitRemovesOldestModification() {
         val current = entry().copy(history = listOf(entry(now.minusSeconds(3 * 86400), "old"), entry(null, "unknown"), entry(now.minusSeconds(86400), "recent")))
-        val aged = policy.edit(current, unlimited.copy(maintenanceHistoryDays = 2), emptyMap()) { it.copy(tags = listOf("edit")) }
+        val aged = policy.edit(current, unlimited.copy(maintenanceHistoryDays = 2u), emptyMap()) { it.copy(tags = listOf("edit")) }
         assertEquals(listOf("unknown", "recent", "Synthetic"), aged.history.map { it.fields["Title"]?.content })
         val limited = policy.edit(current, unlimited.copy(historyMaxItems = 2), emptyMap()) { it.copy(tags = listOf("edit")) }
         assertEquals(listOf("recent", "Synthetic"), limited.history.map { it.fields["Title"]?.content })

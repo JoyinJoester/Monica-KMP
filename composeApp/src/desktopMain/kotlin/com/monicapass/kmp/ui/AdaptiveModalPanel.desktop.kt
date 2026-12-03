@@ -20,7 +20,7 @@ import com.monicapass.kmp.ui.icons.MonicaIcons
 import monica_kmp.composeapp.generated.resources.*
 import org.jetbrains.compose.resources.stringResource
 
-@OptIn(ExperimentalMaterial3Api::class)
+@OptIn(ExperimentalMaterial3Api::class, androidx.compose.ui.ExperimentalComposeUiApi::class)
 @Composable
 internal actual fun AdaptiveModalPanel(
     onDismissRequest: () -> Unit,
@@ -35,7 +35,7 @@ internal actual fun AdaptiveModalPanel(
     TrackDesktopModal()
     val colors = MaterialTheme.colorScheme
     val closeLabel = stringResource(Res.string.close)
-    Dialog(onDismissRequest, properties = DialogProperties(usePlatformDefaultWidth = false)) {
+    Dialog(onDismissRequest, properties = DialogProperties(usePlatformDefaultWidth = false, animateTransition = false)) {
         Surface(
             modifier = Modifier
                 .padding(16.dp)

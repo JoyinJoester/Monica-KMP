@@ -300,6 +300,7 @@ class FirstStepsInteractionTest {
                 onNode(hasText("仓库工具") and detail).assertDoesNotExist()
                 onNode(hasSetTextAction() and overview).performTextInput("MCP")
                 onNode(hasText("客户端访问") and overview).performScrollTo().performClick()
+                onNodeWithText("已有独立代理配置与密码库访问").performScrollTo().performClick()
                 await(hasText("尚未授权任何客户端。"))
                 onNodeWithText("模型代理").performClick()
                 onNodeWithText("选择 MDBX 文件").assertExists()

@@ -158,7 +158,7 @@ private fun <T> GeneratorDropdown(label: String, value: String, options: List<Pa
     var expanded by remember { mutableStateOf(false) }
     ExposedDropdownMenuBox(expanded, { if (enabled) expanded = it }) {
         OutlinedTextField(value, {}, readOnly = true, enabled = enabled, label = { Text(label) }, shape = RoundedCornerShape(12.dp),
-            trailingIcon = { ExposedDropdownMenuDefaults.TrailingIcon(expanded) }, modifier = Modifier.fillMaxWidth().menuAnchor())
+            trailingIcon = { ExposedDropdownMenuDefaults.TrailingIcon(expanded) }, modifier = Modifier.fillMaxWidth().menuAnchor(ExposedDropdownMenuAnchorType.PrimaryNotEditable, enabled = enabled))
         MonicaExposedDropdownMenu(expanded, { expanded = false }) { options.forEach { (id, title) -> MonicaDropdownMenuItem(text = { Text(title) }, onClick = { expanded = false; select(id) },
             selected = value == title) } }
     }

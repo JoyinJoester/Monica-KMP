@@ -88,11 +88,15 @@ class DesktopUtilityPagesInteractionTest {
         runOnIdle { width.value = 700.dp }
         onNodeWithTag("send-edit-name").assertTextContains("Unsaved edit")
         runOnIdle { width.value = 1200.dp }
+        runOnIdle { assertTrue(state.desktopWorkspace.hasUnsavedChanges) }
         onNodeWithTag("send-row-beta").performMouseInput { click() }
+        waitUntil(timeoutMillis = 5_000) { state.desktopWorkspace.leaveConfirmationVisible }
         onNodeWithText("Discard unsaved changes?").assertIsDisplayed()
         onNode(hasText("Cancel") and hasAnyAncestor(isDialog())).performClick()
         onNodeWithTag("send-edit-name").assertTextContains("Unsaved edit")
+        runOnIdle { assertTrue(state.desktopWorkspace.hasUnsavedChanges) }
         onNodeWithTag("send-row-beta").performMouseInput { click() }
+        waitUntil(timeoutMillis = 5_000) { state.desktopWorkspace.leaveConfirmationVisible }
         onNodeWithText("Discard and continue").performClick()
         onNodeWithContentDescription("Create Send").performClick()
         onNode(hasText("Title") and hasSetTextAction()).performTextReplacement("Unsaved create")

@@ -88,7 +88,22 @@ internal class DesktopProxyManager(val binary: File, private val directory: File
             return result
         } finally {
             input.fill(0)
-            if (!keep) child?.let { if (it.isAlive) it.destroyForcibly() }
+            if (!keep) child?.let(::discardChild)
+        }
+    }
+
+    private fun discardChild(process: Process) {
+        if (process.isAlive) process.destroyForcibly()
+        // Process termination is asynchronous, including on Windows. A failed
+        // start must finish retiring its child before reporting it as stopped.
+        try { process.waitFor(5, TimeUnit.SECONDS) }
+        catch (_: InterruptedException) { Thread.currentThread().interrupt() }
+        synchronized(this) {
+            if (broker === process && !process.isAlive) {
+                broker = null
+                brokerStore = null
+                brokerGrant = null
+            }
         }
     }
 

@@ -8,7 +8,7 @@
 //! which segment to fetch or hand over next, and remembers where it stopped.
 
 use std::collections::BTreeMap;
-use std::io::Write;
+use std::io::{Read, Write};
 use std::path::{Path, PathBuf};
 
 use mdbx_storage::error::StorageError;
@@ -1150,13 +1150,61 @@ pub(crate) fn relocate_pending(source: &ConfigStore, target: &ConfigStore) -> Re
         let relative = pending.file.strip_prefix(source.path.with_extension("sync")).map_err(|_| GatewayError::InvalidConfig)?;
         let next = target.path.with_extension("sync").join(relative);
         crate::succession::regular_path(&next)?;
-        let mut f = std::fs::File::open(&next).map_err(|_| GatewayError::StateUnavailable)?;
+        let f = std::fs::File::open(&next).map_err(|_| GatewayError::StateUnavailable)?;
         if !f.metadata().is_ok_and(|m| m.is_file() && m.len() == pending.size) { return Err(GatewayError::ObjectChanged); }
         let mut hash = Sha256::new();
-        std::io::copy(&mut f,&mut hash).map_err(|_| GatewayError::StateUnavailable)?;
+        let mut reader = f.take(pending.size.saturating_add(1));
+        let mut buffer = [0_u8; 64 * 1024];
+        let mut size = 0_u64;
+        loop {
+            let count = reader.read(&mut buffer).map_err(|_| GatewayError::StateUnavailable)?;
+            if count == 0 { break; }
+            size += count as u64;
+            hash.update(&buffer[..count]);
+        }
+        if size != pending.size { return Err(GatewayError::ObjectChanged); }
         if hex::encode(hash.finalize()) != pending.digest { return Err(GatewayError::ObjectChanged); }
         pending.file = next;
         write_json(&path,&cursor,true)?;
     }
     Ok(())
+}
+
+#[cfg(test)]
+mod dependency_upgrade_tests {
+    use super::*;
+
+    #[test]
+    fn pending_segment_relocation_checks_all_chunks_and_preserves_failed_cursor() {
+        let directory = tempfile::tempdir().unwrap();
+        let source = ConfigStore::new(directory.path().join("old/gateway.json"));
+        let target = ConfigStore::new(directory.path().join("new/gateway.json"));
+        let source_file = source.path.with_extension("sync").join("pending.mdbxsync");
+        let target_file = target.path.with_extension("sync").join("pending.mdbxsync");
+        let payload: Vec<u8> = (0..150_001).map(|i| (i % 251) as u8).collect();
+        crate::config::ensure_parent(&target_file).unwrap();
+        std::fs::write(&target_file, &payload).unwrap();
+        let cursor_file = target.path.with_extension("sync.json");
+        let cursor = serde_json::json!({
+            "vault_id": "synthetic",
+            "pending": {"file": source_file, "remote": "remote", "size": payload.len(),
+                "digest": hex::encode(Sha256::digest(&payload))}
+        });
+        write_json(&cursor_file, &cursor, false).unwrap();
+        relocate_pending(&source, &target).unwrap();
+        let moved: serde_json::Value = read_json(&cursor_file, MAX_CURSOR_BYTES).unwrap();
+        assert_eq!(moved["pending"]["file"], serde_json::json!(target_file));
+
+        write_json(&cursor_file, &cursor, true).unwrap();
+        let before = std::fs::read(&cursor_file).unwrap();
+        let mut corrupt = payload;
+        corrupt[140_000] ^= 1;
+        std::fs::write(&target_file, &corrupt).unwrap();
+        assert_eq!(relocate_pending(&source, &target).unwrap_err(), GatewayError::ObjectChanged);
+        assert_eq!(std::fs::read(&cursor_file).unwrap(), before);
+        corrupt.push(0);
+        std::fs::write(&target_file, &corrupt).unwrap();
+        assert_eq!(relocate_pending(&source, &target).unwrap_err(), GatewayError::ObjectChanged);
+        assert_eq!(std::fs::read(&cursor_file).unwrap(), before);
+    }
 }

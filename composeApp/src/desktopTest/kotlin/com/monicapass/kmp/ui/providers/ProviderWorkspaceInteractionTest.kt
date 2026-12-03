@@ -188,6 +188,7 @@ class ProviderWorkspaceInteractionTest {
             onNodeWithTag("provider-search-open").performClick()
             waitUntil(timeoutMillis = 15_000) { fixture.app.providers.searchComplete }
             onNodeWithText("Unlock this source before searching").performClick()
+            waitUntil(timeoutMillis = 10_000) { onAllNodesWithText("Choose a key file (optional)").fetchSemanticsNodes().isNotEmpty() }
             onNodeWithText("Choose a key file (optional)").assertIsDisplayed()
             assertNull(fixture.app.providers.keepassWorkspace)
             onNodeWithText("Cancel").performClick()
@@ -231,7 +232,8 @@ class ProviderWorkspaceInteractionTest {
             render(fixture) {
                 repeat(2) { index ->
                     onAllNodesWithText("Retained item").filter(hasClickAction()).onFirst().performClick()
-                    onNodeWithTag("provider-verify-protected").performClick()
+                    awaitTag("provider-verify-protected")
+                onNodeWithTag("provider-verify-protected").performClick()
                     onNodeWithTag("provider-protected-password").performTextInput("remote-synthetic-password")
                     onNodeWithTag("provider-protected-submit").performClick()
                     waitUntil(timeoutMillis = 10_000) { fixture.app.providers.protectedDetail != null && !fixture.app.providers.busy }
@@ -284,6 +286,7 @@ class ProviderWorkspaceInteractionTest {
             onNodeWithText("Bitwarden / Vaultwarden").assertIsDisplayed()
             save(onRoot().captureToImage(), "connections-light")
             onNodeWithText("KeePass", substring = false).performClick()
+            waitUntil(timeoutMillis = 10_000) { onAllNodesWithText("Choose a key file (optional)").fetchSemanticsNodes().isNotEmpty() }
             onNodeWithText("Choose a key file (optional)").assertIsDisplayed()
             onNodeWithText("Cancel").performClick()
             assertTrue(fixture.app.providers.connections.localKeePass.isEmpty())
@@ -386,8 +389,10 @@ class ProviderWorkspaceInteractionTest {
                 onNodeWithText("Synthetic card").performClick()
                 onNodeWithText("4111111111111111").assertDoesNotExist(); onNodeWithText("Synthetic-SSN").assertDoesNotExist()
                 onNodeWithText("Synthetic-passport").assertDoesNotExist(); onNodeWithText("Synthetic-license").assertDoesNotExist()
+                waitUntil(timeoutMillis = 10_000) { onAllNodesWithText("••••••••••••").fetchSemanticsNodes().size == 4 }
                 onAllNodesWithText("••••••••••••").assertCountEquals(4)
                 onNodeWithText("Retained item").performClick()
+                awaitTag("provider-verify-protected")
                 onAllNodesWithText("Enter this Bitwarden account’s master password", substring = true).onLast().assertIsDisplayed()
                 save(onRoot().captureToImage(), "bitwarden-retained-dark")
             }
@@ -400,6 +405,7 @@ class ProviderWorkspaceInteractionTest {
             fixture.app.providers.loginBitwarden(backend.account.vaultUrl, backend.account.email, "synthetic"); fixture.settle()
             render(fixture) {
                 onNodeWithText("Retained item").performClick()
+                awaitTag("provider-verify-protected")
                 onNodeWithTag("provider-verify-protected").performClick()
                 onNodeWithTag("provider-protected-password").performTextInput("local-wrong-password")
                 onNodeWithTag("provider-protected-submit").performClick()
@@ -416,6 +422,7 @@ class ProviderWorkspaceInteractionTest {
                 save(onRoot().captureToImage(), "bitwarden-confirmed-read-only")
                 runOnIdle { fixture.app.providers.clearDetail() }
                 onNodeWithText("Retained item").performClick()
+                awaitTag("provider-verify-protected")
                 onNodeWithTag("provider-verify-protected").assertIsDisplayed()
                 onNodeWithText("Verified synthetic item").assertDoesNotExist()
             }
@@ -428,7 +435,8 @@ class ProviderWorkspaceInteractionTest {
         Fixture(backend).use { fixture ->
             fixture.app.providers.loginBitwarden(backend.account.vaultUrl, backend.account.email, "synthetic"); fixture.settle()
             render(fixture, dark = true, large = true) {
-                onNodeWithText("Retained item").performClick(); onNodeWithTag("provider-verify-protected").performClick()
+                onNodeWithText("Retained item").performClick(); awaitTag("provider-verify-protected")
+                onNodeWithTag("provider-verify-protected").performClick()
                 onNodeWithTag("provider-protected-password").performTextInput("remote-synthetic-password")
                 save(onNode(isDialog()).captureToImage(), "bitwarden-confirmation-large-dark")
                 onNodeWithTag("provider-protected-submit").performClick()
@@ -465,7 +473,8 @@ class ProviderWorkspaceInteractionTest {
                 fixture.app.providers.loginBitwarden(backend.account.vaultUrl, backend.account.email, "synthetic"); fixture.settle()
                 fixture.app.providers.selectBitwarden("protected")
                 render(fixture, large = true, language = language) {
-                    onNodeWithTag("provider-verify-protected").performClick()
+                    awaitTag("provider-verify-protected")
+                onNodeWithTag("provider-verify-protected").performClick()
                     onNodeWithTag("provider-protected-password").assertIsDisplayed()
                     onNodeWithTag("provider-protected-submit").assertIsNotEnabled()
                     onNodeWithTag("provider-protected-cancel").performClick()
@@ -482,6 +491,7 @@ class ProviderWorkspaceInteractionTest {
             fixture.app.providers.loginBitwarden(backend.account.vaultUrl, backend.account.email, "synthetic"); fixture.settle()
             fixture.app.providers.selectBitwarden("protected")
             render(fixture, windowFocus = focused) {
+                awaitTag("provider-verify-protected")
                 onNodeWithTag("provider-verify-protected").performClick()
                 onNodeWithTag("provider-protected-password").performTextInput("remote-synthetic-password")
                 onNodeWithTag("provider-protected-submit").performClick()
@@ -537,6 +547,8 @@ class ProviderWorkspaceInteractionTest {
         override suspend fun beginLogin(vaultUrl: String, email: String, password: String, captchaResponse: String?) = BitwardenVaultLoginResult.Ready(view)
         override suspend fun saveCipher(account: BitwardenVaultAccount, draft: BitwardenVaultCipherDraft, expectedRevisionDate: String?): BitwardenVaultView { drafts += draft; return view }
     }
+
+    private fun ComposeUiTest.awaitTag(tag: String) = waitUntil(timeoutMillis = 10_000) { onAllNodesWithTag(tag).fetchSemanticsNodes().isNotEmpty() }
 
     private fun fixture(block: (Fixture) -> Unit) { Fixture().use(block) }
     private fun render(fixture: Fixture, width: Int = 1280, height: Int = 800, dark: Boolean = false, large: Boolean = false, language: VaultLanguage = VaultLanguage.ENGLISH, windowFocus: State<Boolean>? = null, block: ComposeUiTest.() -> Unit) = runDesktopComposeUiTest(width = width, height = height) {

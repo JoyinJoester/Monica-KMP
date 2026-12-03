@@ -24,6 +24,7 @@ import java.io.File
 
 @OptIn(ExperimentalTestApi::class)
 class PasswordFilterMenuInteractionTest {
+    private val desktopBack = com.monicapass.kmp.ui.DesktopBackTestInput()
     @Test fun searchableDesktopFoldersPreserveSelectionAndKeyboardNavigation() = withUi { app, _, _ ->
         openMenu()
         onNodeWithTag("password_filter_menu-columns").assertIsDisplayed()
@@ -57,7 +58,7 @@ class PasswordFilterMenuInteractionTest {
         search.assertIsFocused().assert(SemanticsMatcher.expectValue(SemanticsProperties.EditableText, AnnotatedString("")))
         work.assertIsSelected()
         assertEquals(setOf("FAVORITE"), app.passwordFilterOptions.quick)
-        search.performKeyInput { pressKey(Key.Escape) }
+        desktopBack.pressEscape(this)
         onNodeWithTag("password_filter_menu").assertDoesNotExist()
     }
 
@@ -115,7 +116,7 @@ class PasswordFilterMenuInteractionTest {
         onNodeWithTag("filter_category_work").assertIsDisplayed()
         onNodeWithTag("filter_quick_TWO_FA").assertDoesNotExist()
         capture("desktop-folders-dark", "password_filter_menu")
-        folders.performKeyInput { pressKey(Key.Escape) }
+        desktopBack.pressEscape(this)
         onNodeWithTag("password_filter_menu").assertDoesNotExist()
         assertEquals(setOf("TWO_FA"), app.passwordFilterOptions.quick)
     }
@@ -294,7 +295,7 @@ class PasswordFilterMenuInteractionTest {
         }
         try { runDesktopComposeUiTest(width = windowWidth, height = windowHeight) {
             var app: VaultAppState? = null; val size = mutableStateOf(width)
-            setContent { CompositionLocalProvider(LocalDensity provides Density(LocalDensity.current.density, fontScale)) {
+            setContent { desktopBack.Install(); CompositionLocalProvider(LocalDensity provides Density(LocalDensity.current.density, fontScale)) {
                 Box(Modifier.width(size.value.dp).fillMaxHeight()) {
                     App(service, UnavailableExchangeFileGateway, UnavailableRemoteTransportFactory, System::currentTimeMillis,
                         desktopWorkspaceEnabled = true, onStateReady = { app = it })
