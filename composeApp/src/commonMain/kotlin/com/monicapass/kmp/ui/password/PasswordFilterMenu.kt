@@ -93,7 +93,7 @@ internal fun PasswordFilterMenu(state: VaultAppState, index: NativePasswordIndex
                                         state.selectPasswordDatabase(tile.key, PasswordSourceFilter.valueOf(tile.kind.name))
                                         if (!tile.open) { onDismiss(); state.providers.openSourceTile(tile) }
                                     }, label = { Text(tile.name, maxLines = 2, overflow = TextOverflow.Ellipsis, modifier = Modifier.widthIn(max = 220.dp)) },
-                                    leadingIcon = { Icon(if (tile.open) MonicaIcons.Action.folder else MonicaIcons.Navigation.passwords, null, Modifier.size(24.dp)) })
+                                    leadingIcon = { Icon(if (tile.open) MonicaIcons.Action.folder else MonicaIcons.Navigation.passwords, null, Modifier.size(FilterChipDefaults.IconSize)) })
                             }
                         }
                         if (sources.isEmpty() && !filterTextMatches(allLabel, query) && !filterTextMatches(localLabel, query))
@@ -125,7 +125,7 @@ internal fun PasswordFilterMenu(state: VaultAppState, index: NativePasswordIndex
                                         onClick = { if (edit) categoryDialog = CategoryEdit(category, state.categoryRecords) else state.selectPasswordFolder(
                                             PasswordFolderFilter("local", category.id, category.name, local.filter { it.id == category.id || it.name.startsWith(category.name + "/") }.mapTo(hashSetOf()) { it.id })) },
                                         label = { Text(category.name, maxLines = 3, overflow = TextOverflow.Ellipsis) },
-                                        leadingIcon = { Icon(if (edit) MonicaIcons.Action.edit else MonicaIcons.Action.folder, null, Modifier.size(24.dp)) },
+                                        leadingIcon = { Icon(if (edit) MonicaIcons.Action.edit else MonicaIcons.Action.folder, null, Modifier.size(FilterChipDefaults.IconSize)) },
                                         modifier = Modifier.testTag("filter_category_${category.id}"))
                                 }
                             }
@@ -136,7 +136,7 @@ internal fun PasswordFilterMenu(state: VaultAppState, index: NativePasswordIndex
                                         else state.selectPasswordFolder(PasswordFolderFilter(item.source.sourceKey, item.folder.id, item.path, item.descendants))
                                     } },
                                     label = { Text(if (state.selectedPasswordSourceKey == null) "${item.source.name} · ${item.path}" else item.path, maxLines = 3) },
-                                    leadingIcon = { Icon(if (edit) MonicaIcons.Action.edit else MonicaIcons.Action.folder, null, Modifier.size(24.dp)) },
+                                    leadingIcon = { Icon(if (edit) MonicaIcons.Action.edit else MonicaIcons.Action.folder, null, Modifier.size(FilterChipDefaults.IconSize)) },
                                     modifier = Modifier.testTag("filter_native_folder_${item.folder.id}"))
                             }
                         }
@@ -213,7 +213,7 @@ internal fun PasswordQuickFilterChip(state: VaultAppState, id: String, tagPrefix
             UiCustomizationPreferences.QUICK_FILTER_NEVER_STACK -> MonicaIcons.Action.linkOff
             UiCustomizationPreferences.QUICK_FILTER_MANUAL_STACK_ONLY -> MonicaIcons.Action.link
             else -> MonicaIcons.Action.folder
-        }, null, Modifier.size(24.dp)) }, modifier = Modifier.testTag("$tagPrefix$id"))
+        }, null, Modifier.size(FilterChipDefaults.IconSize)) }, modifier = Modifier.testTag("$tagPrefix$id"))
 }
 
 internal fun <T> List<T>.moved(index: Int, delta: Int): List<T> = toMutableList().also { it.add(index + delta, it.removeAt(index)) }

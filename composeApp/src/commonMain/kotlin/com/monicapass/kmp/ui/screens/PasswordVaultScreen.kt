@@ -15,6 +15,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.widthIn
@@ -336,7 +337,7 @@ fun PasswordVaultScreen(state: VaultAppState) {
                         workspace?.requestLeave { closeEditor(); state.selectDestination(it) } ?: run { closeEditor(); state.selectDestination(it) }
                     },
                 )
-                VerticalDivider()
+                VerticalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.28f))
                 }
                 if (aggregate || currentDestination == VaultDestination.PASSWORDS) {
                     val available = viewportWidth - (if (hideNavigation) 0.dp else 81.dp) - 10.dp
@@ -481,9 +482,22 @@ fun PasswordVaultScreen(state: VaultAppState) {
 
 @Composable
 private fun UnifiedVaultReturnAction(enabled: Boolean, onBack: () -> Unit) {
-    androidx.compose.material3.TextButton(onClick = onBack, enabled = enabled,
-        modifier = Modifier.padding(horizontal = 12.dp).testTag("return-to-unified-vault")) {
-        androidx.compose.material3.Icon(com.monicapass.kmp.ui.icons.MonicaIcons.Navigation.back, null)
-        androidx.compose.material3.Text(org.jetbrains.compose.resources.stringResource(Res.string.nav_v2_vault_short))
+    val colors = MaterialTheme.colorScheme
+    androidx.compose.material3.Surface(
+        modifier = Modifier.fillMaxWidth(),
+        color = colors.surfaceContainerLow,
+    ) {
+        androidx.compose.foundation.layout.Column {
+            androidx.compose.material3.TextButton(
+                onClick = onBack,
+                enabled = enabled,
+                modifier = Modifier.padding(horizontal = 12.dp, vertical = 2.dp).testTag("return-to-unified-vault"),
+            ) {
+                androidx.compose.material3.Icon(com.monicapass.kmp.ui.icons.MonicaIcons.Navigation.back, null)
+                androidx.compose.foundation.layout.Spacer(Modifier.width(6.dp))
+                androidx.compose.material3.Text(org.jetbrains.compose.resources.stringResource(Res.string.nav_v2_vault_short))
+            }
+            androidx.compose.material3.HorizontalDivider(color = colors.outlineVariant.copy(alpha = 0.28f))
+        }
     }
 }

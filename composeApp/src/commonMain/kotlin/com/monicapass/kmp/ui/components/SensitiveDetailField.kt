@@ -55,16 +55,29 @@ internal fun SensitiveDetailField(label: String, value: String, hidden: Boolean 
         val separate = maxWidth < 240.dp || LocalDensity.current.fontScale > 1.25f
         val actions: @Composable () -> Unit = {
             FlowRow(horizontalArrangement = Arrangement.End) {
-                if (hidden) IconButton(onClick = { reveal = !reveal }, Modifier.size(48.dp)) {
-                    Icon(if (reveal) MonicaIcons.Action.visibilityOff else MonicaIcons.Action.visibility,
-                        stringResource(if (reveal) Res.string.migration_wallet_hide else Res.string.migration_wallet_show), Modifier.size(20.dp), tint = MaterialTheme.colorScheme.onSurfaceVariant)
+                if (hidden) {
+                    val toggleLabel = stringResource(if (reveal) Res.string.migration_wallet_hide else Res.string.migration_wallet_show)
+                    com.monicapass.kmp.ui.desktop.DesktopTooltip(toggleLabel) {
+                        IconButton(onClick = { reveal = !reveal }, Modifier.size(44.dp)) {
+                            Icon(if (reveal) MonicaIcons.Action.visibilityOff else MonicaIcons.Action.visibility,
+                                toggleLabel, Modifier.size(20.dp), tint = MaterialTheme.colorScheme.onSurfaceVariant)
+                        }
+                    }
                 }
-                if (copyable) IconButton(onClick = copy, Modifier.size(48.dp)) {
-                    Icon(MonicaIcons.Action.copy, stringResource(Res.string.migration_wallet_copy), Modifier.size(20.dp), tint = MaterialTheme.colorScheme.onSurfaceVariant)
+                if (copyable) {
+                    val copyLabel = stringResource(Res.string.migration_wallet_copy)
+                    com.monicapass.kmp.ui.desktop.DesktopTooltip(copyLabel) {
+                        IconButton(onClick = copy, Modifier.size(44.dp)) {
+                            Icon(MonicaIcons.Action.copy, copyLabel, Modifier.size(20.dp), tint = MaterialTheme.colorScheme.onSurfaceVariant)
+                        }
+                    }
                 }
                 Box {
-                    IconButton(onClick = { menu = true }, Modifier.size(48.dp)) {
-                        Icon(MonicaIcons.Action.more, stringResource(Res.string.field_action_more), Modifier.size(20.dp), tint = MaterialTheme.colorScheme.onSurfaceVariant)
+                    val moreLabel = stringResource(Res.string.field_action_more)
+                    com.monicapass.kmp.ui.desktop.DesktopTooltip(moreLabel) {
+                        IconButton(onClick = { menu = true }, Modifier.size(44.dp)) {
+                            Icon(MonicaIcons.Action.more, moreLabel, Modifier.size(20.dp), tint = MaterialTheme.colorScheme.onSurfaceVariant)
+                        }
                     }
                     MonicaDropdownMenu(menu, { menu = false }) {
                         if (copyable) MonicaDropdownMenuItem(text = { Column { Text(stringResource(Res.string.migration_wallet_copy)); Text(displayed, style = MaterialTheme.typography.bodySmall, maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis) } }, onClick = { copy(); menu = false },

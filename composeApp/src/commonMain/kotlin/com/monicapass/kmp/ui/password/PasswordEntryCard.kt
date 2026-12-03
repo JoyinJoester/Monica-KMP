@@ -1,8 +1,13 @@
 package com.monicapass.kmp.ui.password
 
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.Image
+import androidx.compose.foundation.hoverable
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.interaction.collectIsHoveredAsState
+import androidx.compose.runtime.getValue
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -68,29 +73,33 @@ fun PasswordEntryCard(
     val visibleFields = visiblePasswordCardFields(customization, showAuthenticator)
     val hasSourceIcon = resolveEntryIcon(entry.customIconType, entry.customIconValue, entry.allWebsites.firstOrNull().orEmpty(), entry.title, entry.appPackageName).matched
     val showIcon = shouldShowPasswordPageCardIcon(customization, hasSourceIcon)
-    val shape = RoundedCornerShape(if (expandedGroup) 12.dp else 16.dp)
+    val shape = RoundedCornerShape(if (expandedGroup) 14.dp else 18.dp)
+    val hoverSource = remember { MutableInteractionSource() }
+    val hovered by hoverSource.collectIsHoveredAsState()
+    val colors = MaterialTheme.colorScheme
     Card(
-        modifier = modifier.fillMaxWidth().desktopItemClickable(onClick = onClick, onLongClick = onLongClick,
+        modifier = modifier.fillMaxWidth().hoverable(hoverSource).desktopItemClickable(onClick = onClick, onLongClick = onLongClick,
             onDoubleClick = onDoubleClick, onModifiedClick = onModifiedClick),
         shape = shape,
+        border = if (isDesktopUi && !selected) BorderStroke(1.dp, colors.outlineVariant.copy(alpha = if (hovered) 0.34f else 0.18f)) else null,
         colors = CardDefaults.cardColors(
-            containerColor = if (isDesktopUi) vaultRowColor(selected) else if (selected) {
-                MaterialTheme.colorScheme.primaryContainer
+            containerColor = if (isDesktopUi) vaultRowColor(selected, hovered) else if (selected) {
+                colors.primaryContainer
             } else {
-                MaterialTheme.colorScheme.surfaceContainer
+                colors.surfaceContainer
             },
         ),
         elevation = if (isDesktopUi) CardDefaults.cardElevation(0.dp) else CardDefaults.cardElevation(defaultElevation = 3.dp, pressedElevation = 6.dp),
     ) {
         Row(
             modifier = Modifier.fillMaxWidth().then(if (isDesktopUi)
-                Modifier.vaultSelectionMark(selected).padding(horizontal = 14.dp, vertical = 8.dp)
+                Modifier.vaultSelectionMark(selected).padding(start = 16.dp, end = 10.dp, top = 10.dp, bottom = 10.dp)
                 else Modifier.padding(if (expandedGroup) 10.dp else 20.dp)),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             if (showIcon) {
                 PasswordCardIcon(entry, customization)
-                Spacer(Modifier.width(16.dp))
+                Spacer(Modifier.width(14.dp))
             }
             Column(
                 modifier = Modifier.weight(1f),

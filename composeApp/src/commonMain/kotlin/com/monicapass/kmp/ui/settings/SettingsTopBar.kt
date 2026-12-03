@@ -79,25 +79,40 @@ internal fun SettingsTopBar(
     busy: Boolean,
     onBack: () -> Unit,
 ) {
-    Surface(color = MaterialTheme.colorScheme.surface, tonalElevation = 0.dp) {
-        Row(
-            Modifier.fillMaxWidth().heightIn(min = 88.dp).padding(horizontal = 12.dp, vertical = 12.dp),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(8.dp),
-        ) {
-            IconButton(onClick = onBack) {
-                Icon(MonicaIcons.Navigation.back, stringResource(Res.string.back))
-            }
-            Text(
-                text = title,
-                modifier = Modifier.weight(1f),
-                style = MaterialTheme.typography.headlineMedium,
-                fontWeight = FontWeight.Bold,
-            )
-            if (busy) {
-                Surface(shape = CircleShape, color = MaterialTheme.colorScheme.surfaceContainerHigh) {
-                    CircularProgressIndicator(Modifier.padding(horizontal = 16.dp, vertical = 12.dp).size(24.dp), strokeWidth = 2.dp)
+    val desktop = com.monicapass.kmp.ui.desktop.isDesktopUi
+    val colors = MaterialTheme.colorScheme
+    val backLabel = stringResource(Res.string.back)
+    Surface(color = colors.surface, tonalElevation = 0.dp) {
+        Column {
+            Row(
+                Modifier
+                    .fillMaxWidth()
+                    .heightIn(min = if (desktop) 64.dp else 88.dp)
+                    .padding(horizontal = if (desktop) 16.dp else 12.dp, vertical = if (desktop) 10.dp else 12.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+                DesktopTooltip(backLabel) {
+                    IconButton(onClick = onBack) {
+                        Icon(MonicaIcons.Navigation.back, backLabel)
+                    }
                 }
+                Text(
+                    text = title,
+                    modifier = Modifier.weight(1f),
+                    style = if (desktop) MaterialTheme.typography.headlineSmall else MaterialTheme.typography.headlineMedium,
+                    fontWeight = FontWeight.Bold,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
+                if (busy) {
+                    Surface(shape = CircleShape, color = colors.surfaceContainerHigh) {
+                        CircularProgressIndicator(Modifier.padding(horizontal = 14.dp, vertical = 10.dp).size(22.dp), strokeWidth = 2.dp)
+                    }
+                }
+            }
+            if (desktop) {
+                HorizontalDivider(color = colors.outlineVariant.copy(alpha = 0.24f))
             }
         }
     }

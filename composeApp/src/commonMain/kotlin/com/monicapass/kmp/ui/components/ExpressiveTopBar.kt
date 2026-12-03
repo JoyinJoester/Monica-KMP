@@ -7,6 +7,7 @@ import com.monicapass.kmp.ui.desktop.RegisterDesktopCommand
 import com.monicapass.kmp.ui.desktop.isDesktopUi
 import androidx.compose.animation.*
 import androidx.compose.animation.core.tween
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.gestures.detectHorizontalDragGestures
 import androidx.compose.foundation.interaction.MutableInteractionSource
@@ -157,12 +158,15 @@ fun ExpressiveTopBar(
         isLongTitle -> MaterialTheme.typography.titleMedium
         else -> MaterialTheme.typography.headlineLarge
     }
-    val horizontalInset = 24.dp
+    val horizontalInset = if (isDesktopUi) 20.dp else 24.dp
+    val verticalInset = if (isDesktopUi) 12.dp else 16.dp
+    val minBarHeight = if (isDesktopUi) 72.dp else 88.dp
+    val pillHeight = if (isDesktopUi) 48.dp else 56.dp
     BoxWithConstraints(
         modifier = modifier
             .fillMaxWidth()
-            .heightIn(min = 88.dp)
-            .padding(horizontal = horizontalInset, vertical = 16.dp),
+            .heightIn(min = minBarHeight)
+            .padding(horizontal = horizontalInset, vertical = verticalInset),
         contentAlignment = Alignment.Center
     ) {
         val wideSearch = isDesktopUi && maxWidth + horizontalInset * 2 >= 840.dp
@@ -174,7 +178,7 @@ fun ExpressiveTopBar(
         }
         val titleAlpha by animateFloatAsState(
             targetValue = if (searchExpanded && !wideSearch) 0f else 1f,
-            animationSpec = tween(200),
+            animationSpec = tween(180, easing = com.monicapass.kmp.ui.desktop.M3eStandardEasing),
             label = "TitleAlpha"
         )
         // 1. 标题区 (在左侧，始终占位，只改变透明度)
@@ -184,7 +188,7 @@ fun ExpressiveTopBar(
                 .graphicsLayer { alpha = titleAlpha }
                 .padding(end = pillReserve),
             verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(16.dp)
+            horizontalArrangement = Arrangement.spacedBy(14.dp)
         ) {
             navigationIcon?.invoke()
 
@@ -208,7 +212,7 @@ fun ExpressiveTopBar(
 
                 modifier = Modifier
 
-                    .height(56.dp)
+                    .height(pillHeight)
                     .testTag("topbar-action-pill")
                     .onGloballyPositioned { coordinates ->
                         onActionPillBoundsChanged?.invoke(coordinates.boundsInWindow())
@@ -238,19 +242,20 @@ fun ExpressiveTopBar(
                     },
                 shape = RoundedCornerShape(50),
                 color = MaterialTheme.colorScheme.surfaceContainerHigh,
-                tonalElevation = 2.dp
+                border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.28f)),
+                tonalElevation = 1.dp
             ) {
                 // 内容切换
                 AnimatedContent(
                     targetState = searchExpanded,
                     transitionSpec = {
-                        fadeIn(animationSpec = tween(300))
-                            .togetherWith(fadeOut(animationSpec = tween(300)))
+                        fadeIn(animationSpec = tween(220, easing = com.monicapass.kmp.ui.desktop.M3eEmphasizedDecelerate))
+                            .togetherWith(fadeOut(animationSpec = tween(160)))
                             .using(
                                 SizeTransform(
                                     clip = false,
                                     sizeAnimationSpec = { _, _ ->
-                                        tween(300, easing = FastOutSlowInEasing)
+                                        tween(260, easing = com.monicapass.kmp.ui.desktop.M3eEmphasizedDecelerate)
                                     }
                                 )
                             )

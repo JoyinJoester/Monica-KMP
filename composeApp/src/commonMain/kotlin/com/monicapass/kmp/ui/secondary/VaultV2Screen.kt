@@ -1,6 +1,10 @@
 package com.monicapass.kmp.ui.secondary
 
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.interaction.collectIsHoveredAsState
 import androidx.compose.foundation.layout.*
+import com.monicapass.kmp.ui.components.DesktopEmptyDetailPane
 import com.monicapass.kmp.ui.components.vaultRowColor
 import com.monicapass.kmp.ui.components.vaultSelectionMark
 import androidx.compose.ui.layout.onSizeChanged
@@ -119,9 +123,13 @@ internal fun VaultV2Screen(state: VaultAppState, modifier: Modifier = Modifier,
                     FilterMenuButton(count, "vault-filter-open") { filterExpanded = true }
                     VaultFilterMenu(state, filterExpanded, menuWidth) { filterExpanded = false }
                 }
-                IconButton({ searchExpanded = true }, Modifier.testTag("vault-search-open")) { Icon(MonicaIcons.Action.search, stringResource(Res.string.search)) }
+                com.monicapass.kmp.ui.desktop.DesktopTooltip(stringResource(Res.string.search)) {
+                    IconButton({ searchExpanded = true }, Modifier.testTag("vault-search-open")) { Icon(MonicaIcons.Action.search, stringResource(Res.string.search)) }
+                }
                 Box {
-                    IconButton({ moreExpanded = true }, Modifier.testTag("vault-more-open")) { Icon(MonicaIcons.Action.more, stringResource(Res.string.more_options)) }
+                    com.monicapass.kmp.ui.desktop.DesktopTooltip(stringResource(Res.string.more_options)) {
+                        IconButton({ moreExpanded = true }, Modifier.testTag("vault-more-open")) { Icon(MonicaIcons.Action.more, stringResource(Res.string.more_options)) }
+                    }
                     MonicaDropdownMenu(moreExpanded, { moreExpanded = false }) {
                         MonicaDropdownMenuItem(text = { Text(stringResource(Res.string.workspace_open_data)) },
                             onClick = { moreExpanded = false; state.desktopWorkspace.requestLeave { state.openSettingsPage("DATA") } }, leadingIcon = { Icon(MonicaIcons.Action.folder, null) })
@@ -202,8 +210,8 @@ internal fun VaultV2Screen(state: VaultAppState, modifier: Modifier = Modifier,
 }
 
 private fun unifiedRowShape(index: Int, count: Int) = RoundedCornerShape(
-    topStart = if (index == 0) 14.dp else 4.dp, topEnd = if (index == 0) 14.dp else 4.dp,
-    bottomStart = if (index == count - 1) 14.dp else 4.dp, bottomEnd = if (index == count - 1) 14.dp else 4.dp)
+    topStart = if (index == 0) 18.dp else 4.dp, topEnd = if (index == 0) 18.dp else 4.dp,
+    bottomStart = if (index == count - 1) 18.dp else 4.dp, bottomEnd = if (index == count - 1) 18.dp else 4.dp)
 
 @Composable
 private fun UnifiedVaultRow(row: UnifiedVaultItem, index: Int, count: Int, state: VaultAppState, open: () -> Unit) {
@@ -213,17 +221,40 @@ private fun UnifiedVaultRow(row: UnifiedVaultItem, index: Int, count: Int, state
         UnifiedVaultTarget.PASSKEY -> state.passkeyDetailItemId == row.id
         UnifiedVaultTarget.NATIVE -> false
     }
-    Surface(onClick = open, shape = unifiedRowShape(index, count),
-        color = vaultRowColor(selected),
-        modifier = Modifier.fillMaxWidth().testTag("vault-item-" + row.key).semantics { this.selected = selected }) {
-        Row(Modifier.vaultSelectionMark(selected).padding(horizontal = 14.dp, vertical = 6.dp).heightIn(min = 48.dp),
-            verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-            Icon(row.kind.icon(), stringResource(row.kind.label()), Modifier.size(22.dp),
-                tint = if (selected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant)
+    val interactions = remember { MutableInteractionSource() }
+    val hovered by interactions.collectIsHoveredAsState()
+    val colors = MaterialTheme.colorScheme
+    Surface(
+        onClick = open,
+        interactionSource = interactions,
+        shape = unifiedRowShape(index, count),
+        color = vaultRowColor(selected, hovered),
+        border = if (!selected) BorderStroke(1.dp, colors.outlineVariant.copy(alpha = if (hovered) 0.34f else 0.16f)) else null,
+        modifier = Modifier.fillMaxWidth().testTag("vault-item-" + row.key).semantics { this.selected = selected },
+    ) {
+        Row(
+            Modifier.vaultSelectionMark(selected).padding(start = 16.dp, end = 14.dp, top = 8.dp, bottom = 8.dp).heightIn(min = 50.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(12.dp),
+        ) {
+            Surface(
+                modifier = Modifier.size(38.dp),
+                shape = RoundedCornerShape(12.dp),
+                color = if (selected) colors.primaryContainer else colors.surfaceContainerHigh,
+            ) {
+                Box(contentAlignment = Alignment.Center) {
+                    Icon(
+                        row.kind.icon(),
+                        stringResource(row.kind.label()),
+                        Modifier.size(20.dp),
+                        tint = if (selected) colors.onPrimaryContainer else colors.primary,
+                    )
+                }
+            }
             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
                 Text(row.title, style = MaterialTheme.typography.titleSmall, maxLines = 1, overflow = TextOverflow.Ellipsis)
                 Text(listOf(row.subtitle.ifBlank { stringResource(row.kind.label()) }, row.sourceName).joinToString(" · "),
-                    style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    style = MaterialTheme.typography.bodySmall, color = colors.onSurfaceVariant,
                     maxLines = 1, overflow = TextOverflow.Ellipsis)
                 if (row.target == UnifiedVaultTarget.SECURE && row.kind in setOf(UnifiedVaultKind.AUTHENTICATOR, UnifiedVaultKind.STEAM)) {
                     state.secureItems.firstOrNull { it.id == row.id && !it.isDeleted && !it.isArchived }?.authenticator?.let { data ->
@@ -231,9 +262,15 @@ private fun UnifiedVaultRow(row: UnifiedVaultItem, index: Int, count: Int, state
                     }
                 }
             }
-            if (row.members > 1) Text(row.members.toString(), style = MaterialTheme.typography.labelMedium)
+            if (row.members > 1) Surface(
+                shape = RoundedCornerShape(10.dp),
+                color = colors.secondaryContainer,
+                contentColor = colors.onSecondaryContainer,
+            ) {
+                Text(row.members.toString(), Modifier.padding(horizontal = 8.dp, vertical = 2.dp), style = MaterialTheme.typography.labelMedium)
+            }
             if (row.favorite) Icon(MonicaIcons.Action.favorite, stringResource(Res.string.kmp_ui_favorited),
-                Modifier.size(16.dp), tint = MaterialTheme.colorScheme.primary)
+                Modifier.size(16.dp), tint = colors.primary)
         }
     }
 }
@@ -252,10 +289,9 @@ private fun UnifiedVaultOtp(data: VaultAuthenticatorData, hidden: Boolean, offse
 
 @Composable
 internal fun UnifiedVaultEmptyDetail(modifier: Modifier = Modifier) {
-    Column(modifier.testTag("vault-empty-detail"), horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.spacedBy(16.dp, Alignment.CenterVertically)) {
-        Icon(MonicaIcons.Action.folder, null, Modifier.size(48.dp), tint = MaterialTheme.colorScheme.outline)
-        Text(stringResource(Res.string.desktop_select_item), style = MaterialTheme.typography.titleMedium,
-            color = MaterialTheme.colorScheme.onSurfaceVariant)
-    }
+    DesktopEmptyDetailPane(
+        icon = MonicaIcons.Navigation.home,
+        title = stringResource(Res.string.desktop_select_item),
+        modifier = modifier.testTag("vault-empty-detail"),
+    )
 }

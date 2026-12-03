@@ -1,5 +1,14 @@
 package com.monicapass.kmp.ui.settings
 
+import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.snap
+import androidx.compose.animation.core.tween
+import com.monicapass.kmp.ui.desktop.desktopMotionEnabled
+import com.monicapass.kmp.ui.desktop.M3eStandardEasing
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.hoverable
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.interaction.collectIsHoveredAsState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -13,14 +22,18 @@ import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.ChevronRight
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.monicapass.kmp.presentation.VaultAppState
 import com.monicapass.kmp.presentation.VaultThemeMode
@@ -112,29 +125,78 @@ internal fun SettingsOverviewItem(
         }
         return
     }
+    val colors = MaterialTheme.colorScheme
+    val interactionSource = remember { MutableInteractionSource() }
+    val hovered by interactionSource.collectIsHoveredAsState()
+    val outer = if (isDesktopUi) 20.dp else 24.dp
+    val inner = if (isDesktopUi) 6.dp else 4.dp
+    val motion = desktopMotionEnabled()
+    val targetContainer = when {
+            selected -> colors.secondaryContainer
+            isDesktopUi && hovered && enabled -> colors.surfaceContainerHigh
+            else -> colors.surfaceContainerLow
+        }
+    val animatedContainer by animateColorAsState(
+        targetContainer,
+        animationSpec = if (motion) tween(140, easing = M3eStandardEasing) else snap(),
+        label = "settings_overview_container",
+    )
+    val containerColor = if (motion) animatedContainer else targetContainer
+    val badgeContainer = when {
+        selected -> colors.primary
+        else -> colors.surfaceContainerHigh
+    }
+    val badgeIcon = when {
+        selected -> colors.onPrimary
+        else -> colors.primary
+    }
+    val titleColor = if (selected) colors.onSecondaryContainer else colors.onSurface
+    val subtitleColor = if (selected) colors.onSecondaryContainer.copy(alpha = 0.78f) else colors.onSurfaceVariant
+    val chevronColor = if (selected) colors.onSecondaryContainer else colors.onSurfaceVariant
+
     Card(
         onClick = onClick,
         enabled = enabled,
-        modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 1.dp),
+        interactionSource = interactionSource,
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(horizontal = 16.dp, vertical = 1.dp)
+            .hoverable(interactionSource, enabled = enabled),
         shape = RoundedCornerShape(
-            topStart = if (index == 0) 24.dp else 4.dp,
-            topEnd = if (index == 0) 24.dp else 4.dp,
-            bottomStart = if (index == count - 1) 24.dp else 4.dp,
-            bottomEnd = if (index == count - 1) 24.dp else 4.dp,
+            topStart = if (index == 0) outer else inner,
+            topEnd = if (index == 0) outer else inner,
+            bottomStart = if (index == count - 1) outer else inner,
+            bottomEnd = if (index == count - 1) outer else inner,
         ),
-        colors = CardDefaults.cardColors(containerColor = if (selected) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surfaceContainer),
+        border = if (isDesktopUi && !selected) BorderStroke(1.dp, colors.outlineVariant.copy(alpha = 0.22f)) else null,
+        colors = CardDefaults.cardColors(containerColor = containerColor),
+        elevation = CardDefaults.cardElevation(defaultElevation = 0.dp),
     ) {
         Row(
-            modifier = Modifier.fillMaxWidth().padding(16.dp),
+            modifier = Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = if (isDesktopUi) 12.dp else 16.dp),
             verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(16.dp),
+            horizontalArrangement = Arrangement.spacedBy(14.dp),
         ) {
-            Icon(icon, contentDescription = null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(24.dp))
-            Column(Modifier.weight(1f)) {
-                Text(title, style = MaterialTheme.typography.bodyLarge)
-                Text(subtitle, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            Surface(
+                modifier = Modifier.size(38.dp),
+                shape = RoundedCornerShape(12.dp),
+                color = badgeContainer,
+                contentColor = badgeIcon,
+            ) {
+                Box(contentAlignment = Alignment.Center) {
+                    Icon(icon, contentDescription = null, modifier = Modifier.size(20.dp))
+                }
             }
-            Icon(Icons.Default.ChevronRight, contentDescription = null, tint = MaterialTheme.colorScheme.onSurfaceVariant)
+            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                Text(
+                    title,
+                    style = MaterialTheme.typography.bodyLarge,
+                    color = titleColor,
+                    fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Medium,
+                )
+                Text(subtitle, style = MaterialTheme.typography.bodySmall, color = subtitleColor)
+            }
+            Icon(Icons.Default.ChevronRight, contentDescription = null, tint = chevronColor, modifier = Modifier.size(20.dp))
         }
     }
 }

@@ -1,6 +1,7 @@
 package com.monicapass.kmp.ui.desktop
 
 import androidx.compose.foundation.focusable
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.PlainTooltip
 import androidx.compose.material3.Text
@@ -156,7 +157,20 @@ actual fun DesktopTooltip(text: String, beside: Boolean, content: @Composable ()
     } }
     TooltipBox(
         positionProvider = if (beside) sidePosition else TooltipDefaults.rememberPlainTooltipPositionProvider(),
-        tooltip = { PlainTooltip { Text(text) } },
+        tooltip = {
+            PlainTooltip(
+                shape = androidx.compose.foundation.shape.RoundedCornerShape(12.dp),
+                containerColor = androidx.compose.material3.MaterialTheme.colorScheme.inverseSurface,
+                contentColor = androidx.compose.material3.MaterialTheme.colorScheme.inverseOnSurface,
+                shadowElevation = 6.dp,
+            ) {
+                Text(
+                    text = text,
+                    modifier = Modifier.widthIn(max = 280.dp),
+                    style = androidx.compose.material3.MaterialTheme.typography.bodySmall,
+                )
+            }
+        },
         state = rememberTooltipState(),
         focusable = false,
         content = content,

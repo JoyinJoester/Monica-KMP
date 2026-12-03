@@ -162,8 +162,7 @@ class MigrationPasswordDetailOrderInteractionTest {
         waitForIdle()
     }
     private fun ComposeUiTest.dismissSheet() {
-        onNode(SemanticsMatcher.keyIsDefined(SemanticsActions.Dismiss))
-            .performSemanticsAction(SemanticsActions.Dismiss) { assertTrue(it()) }
+        onNodeWithTag("desktop-modal-close").assertIsDisplayed().performClick()
         mainClock.advanceTimeBy(500); waitForIdle()
     }
     private fun ComposeUiTest.stackNext() {

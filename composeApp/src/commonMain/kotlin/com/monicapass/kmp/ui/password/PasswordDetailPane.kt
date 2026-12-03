@@ -1,6 +1,13 @@
 package com.monicapass.kmp.ui.password
 
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.material3.Surface
+import com.monicapass.kmp.ui.components.DesktopDetailActionBar
+import com.monicapass.kmp.ui.components.DesktopEmptyDetailPane
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -95,12 +102,11 @@ internal fun PasswordDetailPane(
     var showArchiveConfirmation by remember(entry?.id) { mutableStateOf(false) }
 
     if (entry == null) {
-        Box(modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-            Text(
-                text = stringResource(Res.string.kmp_ui_select_a_password_item),
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
-        }
+        DesktopEmptyDetailPane(
+            icon = MonicaIcons.Navigation.passwords,
+            title = stringResource(Res.string.kmp_ui_select_a_password_item),
+            modifier = modifier.fillMaxSize(),
+        )
         return
     }
     val contentScope = detailScope ?: resolvePasswordDetailScope(entry, projectEntries.ifEmpty { listOf(entry) })
@@ -218,7 +224,12 @@ internal fun PasswordDetailPane(
             verticalArrangement = Arrangement.spacedBy(16.dp),
         ) {
             item("header") {
-                HeaderSection(contentOwner, categoryLabel, showTitle = !isDesktopUi || onBack == null)
+                HeaderSection(
+                    entry = contentOwner,
+                    categoryLabel = categoryLabel,
+                    showTitle = !isDesktopUi || onBack == null,
+                    customization = embeddedWalletState?.uiCustomizationPreferences ?: com.monicapass.kmp.domain.UiCustomizationPreferences(),
+                )
             }
             item("credentials") {
                 Box(Modifier.fillMaxWidth().testTag("password_detail_primary_credential")) {
@@ -244,6 +255,7 @@ internal fun PasswordDetailPane(
                                 PasswordSecurityIssue.INSECURE_WEBSITE -> stringResource(Res.string.kmp_ui_contains_an_unsafe_website)
                             }
                         }.joinToString(" · "),
+                        warning = true,
                     )
                 }
             }
@@ -437,50 +449,81 @@ private fun ownershipLabel(ownership: VaultPasswordOwnership): String = when (ow
 
 @Composable
 private fun PasswordDetailToolbar(actions: List<ActionStripItem>, edit: ActionStripItem?) {
-    Column(Modifier.fillMaxWidth().testTag("password-detail-toolbar")) {
-        HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = .6f))
-        BoxWithConstraints(Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 4.dp)) {
-            val labeledEdit = edit != null && maxWidth >= 320.dp &&
-                androidx.compose.ui.platform.LocalDensity.current.fontScale <= 1.3f
-            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                actions.forEach { action ->
-                    if (action != edit || !labeledEdit) IconButton(onClick = action.onClick) {
-                        Icon(action.icon, action.contentDescription, Modifier.size(20.dp),
-                            tint = action.tint ?: MaterialTheme.colorScheme.onSurfaceVariant)
-                    }
+    DesktopDetailActionBar(
+        actions = actions,
+        primaryAction = edit,
+        modifier = Modifier.testTag("password-detail-toolbar"),
+    )
+}
+
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun HeaderSection(
+    entry: VaultEntry,
+    categoryLabel: String,
+    showTitle: Boolean,
+    customization: com.monicapass.kmp.domain.UiCustomizationPreferences = com.monicapass.kmp.domain.UiCustomizationPreferences(),
+) {
+    val colors = MaterialTheme.colorScheme
+    Row(
+        modifier = Modifier.fillMaxWidth().padding(vertical = 8.dp),
+        horizontalArrangement = Arrangement.spacedBy(14.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        if (isDesktopUi && showTitle) {
+            Surface(
+                modifier = Modifier.size(48.dp),
+                shape = RoundedCornerShape(16.dp),
+                color = colors.primaryContainer,
+                contentColor = colors.onPrimaryContainer,
+            ) {
+                Box(contentAlignment = Alignment.Center) {
+                    com.monicapass.kmp.ui.icons.EntryIconContent(
+                        entry.customIconType,
+                        entry.customIconValue,
+                        entry.allWebsites.firstOrNull().orEmpty(),
+                        entry.title,
+                        entry.appPackageName,
+                        defaultIcon = when (entry.customIconType) {
+                            VaultEntry.ICON_TYPE_FAVICON -> MonicaIcons.Field.website
+                            VaultEntry.ICON_TYPE_UPLOADED -> MonicaIcons.Action.image
+                            VaultEntry.ICON_TYPE_SIMPLE -> MonicaIcons.Navigation.passwords
+                            else -> MonicaIcons.Field.key
+                        },
+                        size = 26.dp,
+                        initialWhenUnmatched = customization.unmatchedIconHandlingStrategy == com.monicapass.kmp.domain.UiCustomizationPreferences.UNMATCHED_INITIAL,
+                    )
                 }
-                if (labeledEdit && edit != null) {
-                    Spacer(Modifier.weight(1f))
-                    FilledTonalButton(onClick = edit.onClick) {
-                        Icon(edit.icon, edit.contentDescription, Modifier.size(18.dp))
-                        Spacer(Modifier.width(8.dp))
-                        Text(edit.contentDescription)
-                    }
-                }
+            }
+        }
+        Column(
+            modifier = Modifier.weight(1f),
+            verticalArrangement = Arrangement.spacedBy(6.dp),
+        ) {
+            if (showTitle) Text(
+                text = entry.title,
+                style = MaterialTheme.typography.headlineSmall,
+                fontWeight = FontWeight.Bold,
+            )
+            FlowRow(
+                horizontalArrangement = Arrangement.spacedBy(6.dp),
+                verticalArrangement = Arrangement.spacedBy(4.dp),
+            ) {
+                HeaderBadge(categoryLabel, colors.surfaceContainerHigh, colors.onSurfaceVariant)
+                if (entry.hasAuthenticator) HeaderBadge("2FA", colors.secondaryContainer, colors.onSecondaryContainer)
+                if (entry.isArchived) HeaderBadge(stringResource(Res.string.kmp_ui_archived).trim(' ', '·'), colors.tertiaryContainer, colors.onTertiaryContainer)
             }
         }
     }
 }
 
 @Composable
-private fun HeaderSection(entry: VaultEntry, categoryLabel: String, showTitle: Boolean) {
-    Column(
-        modifier = Modifier.fillMaxWidth().padding(vertical = 8.dp),
-        verticalArrangement = Arrangement.spacedBy(4.dp),
-    ) {
-        if (showTitle) Text(
-            text = entry.title,
-            style = MaterialTheme.typography.headlineSmall,
-            fontWeight = FontWeight.Bold,
-        )
+private fun HeaderBadge(label: String, containerColor: androidx.compose.ui.graphics.Color, contentColor: androidx.compose.ui.graphics.Color) {
+    Surface(shape = CircleShape, color = containerColor, contentColor = contentColor) {
         Text(
-            text = buildString {
-                append(categoryLabel)
-                if (entry.hasAuthenticator) append(" · 2FA")
-                if (entry.isArchived) append(stringResource(Res.string.kmp_ui_archived))
-            },
-            style = MaterialTheme.typography.bodyMedium,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            text = label,
+            modifier = Modifier.padding(horizontal = 10.dp, vertical = 3.dp),
+            style = MaterialTheme.typography.labelMedium,
         )
     }
 }
@@ -494,31 +537,37 @@ private fun DetailCard(
     trailingIcon: ImageVector? = null,
     trailingDescription: String? = null,
     onTrailingClick: (() -> Unit)? = null,
+    warning: Boolean = false,
 ) {
     val clipboard = LocalSensitiveClipboard.current
     val clipboardScope = rememberCoroutineScope()
+    val colors = MaterialTheme.colorScheme
+    val container = if (warning) colors.errorContainer.copy(alpha = 0.34f) else colors.surfaceContainerLow
+    val accent = if (warning) colors.error else colors.primary
+    val border = if (warning) BorderStroke(1.dp, colors.error.copy(alpha = 0.28f))
+        else if (isDesktopUi) BorderStroke(1.dp, colors.outlineVariant.copy(alpha = 0.24f)) else null
 
     Card(
         modifier = Modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(24.dp),
-        colors = CardDefaults.cardColors(
-            containerColor = MaterialTheme.colorScheme.surfaceContainerLow,
-        ),
+        shape = RoundedCornerShape(if (isDesktopUi) 22.dp else 24.dp),
+        border = border,
+        colors = CardDefaults.cardColors(containerColor = container),
+        elevation = CardDefaults.cardElevation(defaultElevation = 0.dp),
     ) {
         Column(
-            modifier = Modifier.fillMaxWidth().padding(16.dp),
-            verticalArrangement = Arrangement.spacedBy(12.dp),
+            modifier = Modifier.fillMaxWidth().padding(18.dp),
+            verticalArrangement = Arrangement.spacedBy(10.dp),
         ) {
             Row(
-                horizontalArrangement = Arrangement.spacedBy(12.dp),
+                horizontalArrangement = Arrangement.spacedBy(10.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                Icon(icon, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
+                Icon(icon, contentDescription = null, modifier = Modifier.size(18.dp), tint = accent)
                 Text(
                     text = title,
                     modifier = Modifier.weight(1f),
-                    style = MaterialTheme.typography.labelLarge,
-                    color = MaterialTheme.colorScheme.primary,
+                    style = MaterialTheme.typography.titleSmall,
+                    color = accent,
                     fontWeight = FontWeight.SemiBold,
                 )
             }

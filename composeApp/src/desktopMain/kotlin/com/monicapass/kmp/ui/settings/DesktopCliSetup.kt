@@ -1,13 +1,18 @@
 package com.monicapass.kmp.ui.settings
 
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.selection.SelectionContainer
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.text.font.FontFamily
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.unit.dp
 import com.monicapass.kmp.platform.*
@@ -53,46 +58,76 @@ internal fun DesktopCliSetup(binary: File, installation: DesktopCliInstallation?
         catch(_: Exception) { failed=true }
         finally { busy=false }
     }
+    val colors = MaterialTheme.colorScheme
     SettingsSectionCard(stringResource(Res.string.cs_title),stringResource(Res.string.cs_description)) {
         if(busy) LinearProgressIndicator(Modifier.fillMaxWidth().testTag("cli-setup-progress"))
-        if(failed) Text(stringResource(Res.string.cs_failed),color=MaterialTheme.colorScheme.error)
+        if(failed) Text(stringResource(Res.string.cs_failed),color=colors.error,style=MaterialTheme.typography.bodySmall)
         installed?.let {
-            Text(stringResource(Res.string.cs_installed),style=MaterialTheme.typography.titleSmall)
-            SelectionContainer { Text(it.directory.absolutePath,style=MaterialTheme.typography.bodySmall) }
-            Text(stringResource(Res.string.cs_terminal),style=MaterialTheme.typography.bodySmall)
-            if (it.config.parentFile.name.startsWith("import-")) {
-                if (registrationFailed) Text(stringResource(Res.string.cs_register_failed), color=MaterialTheme.colorScheme.error)
-                TextButton({
-                    operation {
-                        val imported = manager.preview(LegacyCli(null,it.config,emptyMap()))
-                        owner.registerImported(imported.databases)
-                        registrationFailed = false
-                        complete = true
+            Surface(
+                shape = RoundedCornerShape(18.dp),
+                color = colors.secondaryContainer.copy(alpha = 0.55f),
+                border = BorderStroke(1.dp, colors.secondary.copy(alpha = 0.22f)),
+            ) {
+                Column(Modifier.fillMaxWidth().padding(14.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                    Text(stringResource(Res.string.cs_installed),style=MaterialTheme.typography.titleSmall,fontWeight=FontWeight.SemiBold,color=colors.onSecondaryContainer)
+                    Surface(shape = RoundedCornerShape(10.dp), color = colors.surface.copy(alpha = 0.72f)) {
+                        SelectionContainer {
+                            Text(
+                                it.directory.absolutePath,
+                                modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp),
+                                style = MaterialTheme.typography.bodySmall,
+                                fontFamily = FontFamily.Monospace,
+                            )
+                        }
                     }
-                }, enabled=!busy) { Text(stringResource(Res.string.cs_register)) }
-            }
-        }
-        if(complete) Text(stringResource(Res.string.cs_completed),color=MaterialTheme.colorScheme.primary)
-        if(!skipped) {
-            installations?.let { found ->
-                Text(stringResource(if(found.isEmpty()) Res.string.cs_none else Res.string.cs_found))
-                found.forEach { legacy ->
-                    Column(verticalArrangement=Arrangement.spacedBy(4.dp)) {
-                        SelectionContainer { Text((legacy.directory ?: legacy.config)?.absolutePath.orEmpty(),style=MaterialTheme.typography.bodySmall) }
-                        if(legacy.config!=null) TextButton({ operation { preview=manager.preview(legacy) } },enabled=!busy) { Text(stringResource(Res.string.cs_review)) }
-                        else Text(stringResource(Res.string.cs_no_data),style=MaterialTheme.typography.bodySmall)
+                    Text(stringResource(Res.string.cs_terminal),style=MaterialTheme.typography.bodySmall,color=colors.onSecondaryContainer.copy(alpha = 0.85f))
+                    if (it.config.parentFile.name.startsWith("import-")) {
+                        if (registrationFailed) Text(stringResource(Res.string.cs_register_failed), color=colors.error, style=MaterialTheme.typography.bodySmall)
+                        FilledTonalButton({
+                            operation {
+                                val imported = manager.preview(LegacyCli(null,it.config,emptyMap()))
+                                owner.registerImported(imported.databases)
+                                registrationFailed = false
+                                complete = true
+                            }
+                        }, enabled=!busy, shape = CircleShape) { Text(stringResource(Res.string.cs_register)) }
                     }
                 }
             }
         }
-        FlowRow(horizontalArrangement=Arrangement.spacedBy(8.dp)) {
-            Button({ operation { installed=manager.install(); complete=true } },enabled=!busy,modifier=Modifier.testTag("cli-install")) {
+        if(complete) Text(stringResource(Res.string.cs_completed),color=colors.primary,style=MaterialTheme.typography.bodySmall,fontWeight=FontWeight.Medium)
+        if(!skipped) {
+            installations?.let { found ->
+                Text(stringResource(if(found.isEmpty()) Res.string.cs_none else Res.string.cs_found), style = MaterialTheme.typography.bodyMedium, color = colors.onSurfaceVariant)
+                found.forEach { legacy ->
+                    Surface(
+                        shape = RoundedCornerShape(16.dp),
+                        color = colors.surfaceContainer,
+                        border = BorderStroke(1.dp, colors.outlineVariant.copy(alpha = 0.22f)),
+                    ) {
+                        Column(Modifier.fillMaxWidth().padding(12.dp), verticalArrangement=Arrangement.spacedBy(6.dp)) {
+                            SelectionContainer {
+                                Text(
+                                    (legacy.directory ?: legacy.config)?.absolutePath.orEmpty(),
+                                    style = MaterialTheme.typography.bodySmall,
+                                    fontFamily = FontFamily.Monospace,
+                                )
+                            }
+                            if(legacy.config!=null) FilledTonalButton({ operation { preview=manager.preview(legacy) } },enabled=!busy, shape = CircleShape) { Text(stringResource(Res.string.cs_review)) }
+                            else Text(stringResource(Res.string.cs_no_data),style=MaterialTheme.typography.bodySmall,color=colors.onSurfaceVariant)
+                        }
+                    }
+                }
+            }
+        }
+        FlowRow(horizontalArrangement=Arrangement.spacedBy(8.dp), verticalArrangement=Arrangement.spacedBy(8.dp)) {
+            Button({ operation { installed=manager.install(); complete=true } },enabled=!busy,shape=CircleShape,modifier=Modifier.testTag("cli-install")) {
                 Text(stringResource(if(installed==null) Res.string.cs_install else Res.string.cs_update))
             }
             OutlinedButton({ operation {
                 val file=picker?.chooseFile(false,null,listOf(ExchangeFileType("CLI / JSON",listOf("exe","json"))))
                 if(file!=null) { val selected=manager.selected(file); preview=manager.preview(selected) }
-            } },enabled=!busy && picker!=null) { Text(stringResource(Res.string.cs_choose)) }
+            } },enabled=!busy && picker!=null, shape = CircleShape) { Text(stringResource(Res.string.cs_choose)) }
             TextButton({ skipped=!skipped },enabled=!busy) { Text(stringResource(if(skipped) Res.string.cs_show else Res.string.cs_skip)) }
             TextButton({ operation { installations=manager.discover(); installed=manager.installed(); skipped=false } },enabled=!busy) { Text(stringResource(Res.string.refresh)) }
         }

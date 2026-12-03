@@ -81,8 +81,23 @@ internal fun NoteDetailContent(
                     }
                 })
             },
+            bottomBar = {
+                if (com.monicapass.kmp.ui.desktop.isDesktopUi) {
+                    onEdit?.let { edit ->
+                        val editAction = ActionStripItem(
+                            icon = MonicaIcons.Action.edit,
+                            contentDescription = stringResource(Res.string.migration_notes_edit),
+                            onClick = edit,
+                        )
+                        com.monicapass.kmp.ui.components.DesktopDetailActionBar(
+                            actions = listOf(editAction),
+                            primaryAction = editAction,
+                        )
+                    }
+                }
+            },
             floatingActionButton = {
-                onEdit?.let { edit ->
+                if (!com.monicapass.kmp.ui.desktop.isDesktopUi) onEdit?.let { edit ->
                     ActionStrip(
                         actions = listOf(ActionStripItem(icon = MonicaIcons.Action.edit,
                             contentDescription = stringResource(Res.string.migration_notes_edit), onClick = edit)),

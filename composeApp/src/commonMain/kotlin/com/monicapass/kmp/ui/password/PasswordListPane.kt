@@ -148,12 +148,16 @@ fun PasswordListPane(
                 FilterMenuButton(count, "password_filter_open") { categoryMenuExpanded = true }
                 PasswordFilterMenu(state, nativeIndex, categoryMenuExpanded, menuWidth) { categoryMenuExpanded = false }
             }
-            IconButton(onClick = { searchExpanded = true }) {
-                Icon(MonicaIcons.Action.search, contentDescription = stringResource(Res.string.search))
+            DesktopTooltip(stringResource(Res.string.search)) {
+                IconButton(onClick = { searchExpanded = true }) {
+                    Icon(MonicaIcons.Action.search, contentDescription = stringResource(Res.string.search))
+                }
             }
             Box {
-                IconButton(onClick = { actionsMenuExpanded = true }) {
-                    Icon(MonicaIcons.Action.more, contentDescription = stringResource(Res.string.more_options))
+                DesktopTooltip(stringResource(Res.string.more_options)) {
+                    IconButton(onClick = { actionsMenuExpanded = true }) {
+                        Icon(MonicaIcons.Action.more, contentDescription = stringResource(Res.string.more_options))
+                    }
                 }
                 MonicaDropdownMenu(
                     expanded = actionsMenuExpanded,
@@ -447,14 +451,14 @@ internal fun PasswordCategoryQuickFilters(state: VaultAppState, index: NativePas
         ExpressiveFilterChip(animated = !state.reduceAnimations,
             selected = state.passwordFolderFilter == null && state.selectedCategory == null,
             onClick = { state.selectPasswordFolder(null) }, label = { Text(stringResource(Res.string.kmp_ui_all_categories)) },
-            leadingIcon = { Icon(MonicaIcons.Action.folder, null, Modifier.size(24.dp)) }, modifier = Modifier.testTag("shortcut_category_all"))
+            leadingIcon = { Icon(MonicaIcons.Action.folder, null, Modifier.size(androidx.compose.material3.FilterChipDefaults.IconSize)) }, modifier = Modifier.testTag("shortcut_category_all"))
         if (localVisible) local.sortedWith(compareBy<VaultCategory> { it.sortOrder }.thenBy { it.name }).forEach { category ->
             val selected = state.passwordFolderFilter?.let { it.sourceKey == "local" && it.id == category.id } == true
             ExpressiveFilterChip(animated = !state.reduceAnimations, selected = selected,
                 onClick = { state.selectPasswordFolder(if (selected) null else com.monicapass.kmp.presentation.PasswordFolderFilter(
                     "local", category.id, category.name, local.filter { it.id == category.id || it.name.startsWith(category.name + "/") }.mapTo(hashSetOf()) { it.id })) },
                 label = { Text(category.name, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.widthIn(max = 240.dp)) },
-                leadingIcon = { Icon(MonicaIcons.Action.folder, null, Modifier.size(24.dp)) }, modifier = Modifier.testTag("shortcut_category_${category.id}"))
+                leadingIcon = { Icon(MonicaIcons.Action.folder, null, Modifier.size(androidx.compose.material3.FilterChipDefaults.IconSize)) }, modifier = Modifier.testTag("shortcut_category_${category.id}"))
         }
         native.forEach { folder ->
             val selected = state.passwordFolderFilter?.let { it.sourceKey == folder.source.sourceKey && it.id == folder.folder.id } == true
@@ -463,7 +467,7 @@ internal fun PasswordCategoryQuickFilters(state: VaultAppState, index: NativePas
                     folder.source.sourceKey, folder.folder.id, folder.path, folder.descendants))
             }, label = { Text(if (state.selectedPasswordSourceKey == null) "${folder.source.name} · ${folder.path}" else folder.path,
                 maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.widthIn(max = 240.dp)) },
-                leadingIcon = { Icon(MonicaIcons.Action.folder, null, Modifier.size(24.dp)) }, modifier = Modifier.testTag("shortcut_native_folder_${folder.folder.id}"))
+                leadingIcon = { Icon(MonicaIcons.Action.folder, null, Modifier.size(androidx.compose.material3.FilterChipDefaults.IconSize)) }, modifier = Modifier.testTag("shortcut_native_folder_${folder.folder.id}"))
         }
     }
 }

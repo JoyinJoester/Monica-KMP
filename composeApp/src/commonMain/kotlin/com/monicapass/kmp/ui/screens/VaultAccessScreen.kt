@@ -1,7 +1,9 @@
 package com.monicapass.kmp.ui.screens
 
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.text.KeyboardActions
@@ -94,41 +96,135 @@ fun VaultAccessScreen(
         }
     }
     PlatformBackHandler(!vaultExists && confirming && !isBusy) { confirming = false; confirmationValue = TextFieldValue(); localError = null }
+    val desktop = com.monicapass.kmp.ui.desktop.isDesktopUi
+    val colors = MaterialTheme.colorScheme
     BoxWithConstraints(Modifier.fillMaxSize().imePadding().testTag("vault_access_screen")) {
         val availableHeight = maxHeight
         Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()), horizontalAlignment = Alignment.CenterHorizontally) {
-            Column(Modifier.widthIn(max = 484.dp).fillMaxWidth().heightIn(min = availableHeight).padding(32.dp),
-                horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center) {
-                Text(stringResource(Res.string.app_name), style = MaterialTheme.typography.headlineLarge.copy(fontWeight = FontWeight.Bold), color = MaterialTheme.colorScheme.primary)
-                Text(stringResource(when { vaultExists -> Res.string.enter_master_password; confirming -> Res.string.confirm_master_password; else -> Res.string.setup_master_password }),
-                    style = MaterialTheme.typography.bodyLarge, textAlign = TextAlign.Center, modifier = Modifier.padding(vertical = 16.dp))
-                if (!vaultExists && !confirming) Text(tooShort, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, textAlign = TextAlign.Center)
-                Spacer(Modifier.height(32.dp))
-                MasterPasswordInput(value = input, onValueChange = { updated, unsupportedInput ->
-                    if (confirming) confirmationValue = updated else passwordValue = updated
-                    if (updated.text != input.text || unsupportedInput) {
-                        localError = if (unsupportedInput) unsupported else null
-                        onInputChanged()
+            Box(
+                modifier = Modifier.fillMaxWidth().heightIn(min = availableHeight).padding(if (desktop) 32.dp else 0.dp),
+                contentAlignment = Alignment.Center,
+            ) {
+                val formContent: @Composable () -> Unit = {
+                    Column(
+                        modifier = Modifier
+                            .widthIn(max = if (desktop) 440.dp else 484.dp)
+                            .fillMaxWidth()
+                            .padding(if (desktop) 36.dp else 32.dp),
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                        verticalArrangement = Arrangement.Center,
+                    ) {
+                        Surface(
+                            modifier = Modifier.size(64.dp),
+                            shape = RoundedCornerShape(22.dp),
+                            color = colors.primaryContainer,
+                            contentColor = colors.onPrimaryContainer,
+                        ) {
+                            Box(contentAlignment = Alignment.Center) {
+                                Icon(MonicaIcons.Field.security, contentDescription = null, modifier = Modifier.size(30.dp))
+                            }
+                        }
+                        Spacer(Modifier.height(18.dp))
+                        Text(
+                            stringResource(Res.string.app_name),
+                            style = MaterialTheme.typography.headlineLarge.copy(fontWeight = FontWeight.Bold),
+                            color = colors.onSurface,
+                        )
+                        Text(
+                            stringResource(when {
+                                vaultExists -> Res.string.enter_master_password
+                                confirming -> Res.string.confirm_master_password
+                                else -> Res.string.setup_master_password
+                            }),
+                            style = MaterialTheme.typography.bodyLarge,
+                            color = colors.onSurfaceVariant,
+                            textAlign = TextAlign.Center,
+                            modifier = Modifier.padding(top = 8.dp, bottom = 12.dp),
+                        )
+                        if (!vaultExists && !confirming) Text(
+                            tooShort,
+                            style = MaterialTheme.typography.bodySmall,
+                            color = colors.onSurfaceVariant,
+                            textAlign = TextAlign.Center,
+                        )
+                        Spacer(Modifier.height(24.dp))
+                        MasterPasswordInput(
+                            value = input,
+                            onValueChange = { updated, unsupportedInput ->
+                                if (confirming) confirmationValue = updated else passwordValue = updated
+                                if (updated.text != input.text || unsupportedInput) {
+                                    localError = if (unsupportedInput) unsupported else null
+                                    onInputChanged()
+                                }
+                            },
+                            modifier = Modifier.fillMaxWidth().testTag("vault_access_password"),
+                            label = inputLabel,
+                            enabled = !isBusy,
+                            visible = visible,
+                            onToggleVisibility = { visible = !visible },
+                            onSubmit = ::submit,
+                            enterPolicy = enterPolicy,
+                            imeAction = if (!vaultExists && !confirming) ImeAction.Next else ImeAction.Done,
+                        )
+                        (localError ?: errorMessage)?.let {
+                            Text(
+                                it,
+                                modifier = Modifier.fillMaxWidth().padding(top = 8.dp),
+                                color = colors.error,
+                                style = MaterialTheme.typography.bodySmall,
+                            )
+                        }
+                        Spacer(Modifier.height(22.dp))
+                        Button(
+                            onClick = ::submit,
+                            enabled = canSubmit,
+                            shape = CircleShape,
+                            modifier = Modifier.fillMaxWidth().heightIn(min = 50.dp).testTag("vault_access_submit"),
+                        ) {
+                            if (isBusy) CircularProgressIndicator(Modifier.size(20.dp), strokeWidth = 2.dp, color = colors.onPrimary)
+                            else Text(stringResource(when {
+                                vaultExists -> Res.string.unlock
+                                confirming -> Res.string.confirm
+                                else -> Res.string.set_up_password
+                            }))
+                        }
+                        if (vaultExists && biometricAvailable) {
+                            Spacer(Modifier.height(10.dp))
+                            FilledTonalButton(
+                                onClick = onBiometricUnlock,
+                                enabled = !isBusy,
+                                shape = CircleShape,
+                                modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp).testTag("vault_access_biometric"),
+                            ) {
+                                Icon(MonicaIcons.Field.biometric, null, Modifier.size(20.dp))
+                                Spacer(Modifier.width(8.dp))
+                                Text(biometricLabel ?: stringResource(Res.string.use_biometric))
+                            }
+                        }
+                        if (vaultExists && onForgotPassword != null) {
+                            Spacer(Modifier.height(14.dp))
+                            TextButton(
+                                onClick = onForgotPassword,
+                                enabled = !isBusy,
+                                modifier = Modifier.testTag("vault_access_forgot_password"),
+                            ) {
+                                Text(stringResource(Res.string.forgot_password))
+                            }
+                        }
                     }
-                }, modifier = Modifier.fillMaxWidth().testTag("vault_access_password"), label = inputLabel,
-                    enabled = !isBusy, visible = visible, onToggleVisibility = { visible = !visible },
-                    onSubmit = ::submit, enterPolicy = enterPolicy,
-                    imeAction = if (!vaultExists && !confirming) ImeAction.Next else ImeAction.Done)
-                (localError ?: errorMessage)?.let { Text(it, modifier = Modifier.fillMaxWidth().padding(top = 8.dp), color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall) }
-                Spacer(Modifier.height(24.dp))
-                Button(onClick = ::submit, enabled = canSubmit, modifier = Modifier.fillMaxWidth().testTag("vault_access_submit")) {
-                    if (isBusy) CircularProgressIndicator(Modifier.size(20.dp), strokeWidth = 2.dp, color = MaterialTheme.colorScheme.onPrimary)
-                    else Text(stringResource(when { vaultExists -> Res.string.unlock; confirming -> Res.string.confirm; else -> Res.string.set_up_password }))
                 }
-                if (vaultExists && biometricAvailable) {
-                    Spacer(Modifier.height(12.dp))
-                    OutlinedButton(onClick = onBiometricUnlock, enabled = !isBusy, modifier = Modifier.fillMaxWidth().testTag("vault_access_biometric")) {
-                        Icon(MonicaIcons.Field.biometric, null, Modifier.size(20.dp)); Spacer(Modifier.width(8.dp)); Text(biometricLabel ?: stringResource(Res.string.use_biometric))
+                if (desktop) {
+                    Surface(
+                        shape = RoundedCornerShape(32.dp),
+                        color = colors.surface,
+                        tonalElevation = 0.dp,
+                        border = BorderStroke(1.dp, colors.outlineVariant.copy(alpha = 0.34f)),
+                        shadowElevation = 8.dp,
+                    ) {
+                        formContent()
                     }
-                }
-                if (vaultExists && onForgotPassword != null) {
-                    Spacer(Modifier.height(16.dp))
-                    TextButton(onClick = onForgotPassword, enabled = !isBusy, modifier = Modifier.testTag("vault_access_forgot_password")) { Text(stringResource(Res.string.forgot_password)) }
+                } else {
+                    formContent()
                 }
             }
         }

@@ -2,11 +2,16 @@ package com.monicapass.kmp.ui.desktop
 
 import com.monicapass.kmp.ui.components.rowAction
 import androidx.compose.foundation.*
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.interaction.collectIsFocusedAsState
+import androidx.compose.foundation.interaction.collectIsHoveredAsState
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.Layout
@@ -16,6 +21,7 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.Dp
@@ -176,21 +182,33 @@ private fun WorkspaceStatusStrip(
     onLock: () -> Unit,
 ) {
     val colors = MaterialTheme.colorScheme
-    Column(Modifier.fillMaxWidth().background(colors.surface).testTag("workspace-status-wide")) {
-        HorizontalDivider(thickness = 1.dp, color = colors.outlineVariant.copy(alpha = .35f))
+    Column(Modifier.fillMaxWidth().background(colors.surfaceContainerLow).testTag("workspace-status-wide")) {
+        HorizontalDivider(thickness = 1.dp, color = colors.outlineVariant.copy(alpha = .28f))
         Row(
             Modifier.fillMaxWidth().height(rowHeight).padding(start = 16.dp, end = 8.dp),
             verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(8.dp),
+            horizontalArrangement = Arrangement.spacedBy(6.dp),
         ) {
             Box(Modifier.weight(1f)) {
                 DesktopTooltip(location.path) {
                     Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.semantics { contentDescription = location.path }) {
-                        Text(location.vault, Modifier.widthIn(max = 180.dp).testTag("workspace-vault-name"), color = colors.onSurfaceVariant,
-                            style = MaterialTheme.typography.bodySmall, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                        if (location.segments.isNotEmpty()) Text(" › " + location.segments.joinToString(" › "),
-                            Modifier.weight(1f, fill = false).testTag("workspace-location"), color = colors.onSurfaceVariant,
-                            style = MaterialTheme.typography.bodySmall, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                        Text(
+                            location.vault,
+                            Modifier.widthIn(max = 180.dp).testTag("workspace-vault-name"),
+                            color = colors.onSurface,
+                            style = MaterialTheme.typography.labelMedium,
+                            fontWeight = FontWeight.SemiBold,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                        )
+                        if (location.segments.isNotEmpty()) Text(
+                            " › " + location.segments.joinToString(" › "),
+                            Modifier.weight(1f, fill = false).testTag("workspace-location"),
+                            color = colors.onSurfaceVariant,
+                            style = MaterialTheme.typography.bodySmall,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                        )
                     }
                 }
             }
@@ -204,7 +222,8 @@ private fun WorkspaceStatusStrip(
             if (suggestionCount > 0) {
                 val label = stringResource(Res.string.workspace_audit_count, suggestionCount)
                 StatusAction("workspace-security", label, onSecurity, colors.onSurfaceVariant,
-                    icon = MonicaIcons.Field.security, tooltip = stringResource(Res.string.workspace_audit_scope))
+                    icon = MonicaIcons.Field.security, iconTint = colors.primary,
+                    tooltip = stringResource(Res.string.workspace_audit_scope))
             }
             StatusAction("workspace-lock", stringResource(Res.string.local_lock_vault), onLock, colors.onSurfaceVariant,
                 icon = MonicaIcons.Navigation.passwords, iconOnly = true)
@@ -215,17 +234,31 @@ private fun WorkspaceStatusStrip(
 @Composable
 private fun StatusAction(
     tag: String, label: String, click: () -> Unit, color: Color, icon: ImageVector? = null,
-    iconOnly: Boolean = false, running: Boolean = false, tooltip: String = label,
+    iconTint: Color = color, iconOnly: Boolean = false, running: Boolean = false, tooltip: String = label,
 ) {
+    val interactions = remember { MutableInteractionSource() }
+    val hovered by interactions.collectIsHoveredAsState()
+    val focused by interactions.collectIsFocusedAsState()
+    val colors = MaterialTheme.colorScheme
+    val background = when {
+        focused -> colors.secondaryContainer.copy(alpha = 0.72f)
+        hovered -> colors.surfaceContainerHigh
+        else -> Color.Transparent
+    }
     DesktopTooltip(tooltip) {
         Row(
-            Modifier.testTag(tag).rowAction(role = Role.Button, onClick = click).semantics { contentDescription = label }
-                .sizeIn(minWidth = 36.dp, minHeight = 36.dp).padding(horizontal = 6.dp),
+            Modifier.testTag(tag)
+                .clip(RoundedCornerShape(10.dp))
+                .background(background)
+                .rowAction(role = Role.Button, interactionSource = interactions, onClick = click)
+                .semantics { contentDescription = label }
+                .sizeIn(minWidth = 36.dp, minHeight = 30.dp)
+                .padding(horizontal = 8.dp, vertical = 4.dp),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(6.dp, Alignment.CenterHorizontally),
         ) {
             if (running) CircularProgressIndicator(Modifier.size(14.dp), strokeWidth = 1.5.dp, color = color)
-            else if (icon != null) Icon(icon, null, Modifier.size(16.dp), tint = color)
+            else if (icon != null) Icon(icon, null, Modifier.size(16.dp), tint = iconTint)
             if (!iconOnly) Text(label, Modifier.widthIn(max = 240.dp), color = color, style = MaterialTheme.typography.labelMedium,
                 maxLines = 1, overflow = TextOverflow.Ellipsis)
         }

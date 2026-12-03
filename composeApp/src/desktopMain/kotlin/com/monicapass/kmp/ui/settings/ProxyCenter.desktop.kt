@@ -46,8 +46,14 @@ internal actual fun DesktopGatewaySettings() {
     TextButton({ legacy=!legacy }) { Text(stringResource(Res.string.ca_legacy)) }
     if(!legacy) return
     var tab by remember { mutableStateOf(CenterTab.ISSUES) }
-    FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-        CenterTab.entries.forEach { t -> FilterChip(tab == t,{ tab = t },{ Text(stringResource(t.label)) }) }
+    FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        CenterTab.entries.forEach { t ->
+            com.monicapass.kmp.ui.components.ExpressiveFilterChip(
+                selected = tab == t,
+                onClick = { tab = t },
+                label = { Text(stringResource(t.label)) },
+            )
+        }
     }
     Text(stringResource(Res.string.access_session_help), style = MaterialTheme.typography.bodySmall)
     when (tab) {

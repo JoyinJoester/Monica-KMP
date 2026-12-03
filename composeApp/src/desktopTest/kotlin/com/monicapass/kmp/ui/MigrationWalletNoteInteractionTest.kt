@@ -3,6 +3,7 @@ package com.monicapass.kmp.ui
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.material3.Surface
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.key
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Modifier
@@ -15,6 +16,7 @@ import com.monicapass.kmp.presentation.VaultDestination
 import com.monicapass.kmp.presentation.VaultLanguage
 import com.monicapass.kmp.presentation.VaultThemeMode
 import com.monicapass.kmp.ui.secondary.NoteVaultScreen
+import com.monicapass.kmp.ui.secondary.NoteEditor
 import com.monicapass.kmp.ui.secondary.WalletVaultScreen
 import com.monicapass.kmp.vault.*
 import kotlinx.coroutines.Dispatchers
@@ -291,7 +293,22 @@ class MigrationWalletNoteInteractionTest {
                         MonicaTheme(VaultThemeMode.LIGHT) {
                             Surface(Modifier.fillMaxSize()) {
                                 if (state.isUnlocked) {
-                                    if (destination == VaultDestination.WALLET) WalletVaultScreen(state) else NoteVaultScreen(state)
+                                    if (destination == VaultDestination.WALLET) WalletVaultScreen(state)
+                                    else if (state.isSecondaryEditorOpen) {
+                                        // These migration tests exercise the standalone editor's Back/fullscreen contract.
+                                        // DesktopNoteWorkspaceInteractionTest covers the desktop workspace and its save/close behavior.
+                                        val startedWithExistingNote = remember { state.secondaryEditorItemId != null }
+                                        key(state.secondaryEditorItemId) {
+                                            NoteEditor(
+                                                item = state.secureItems.firstOrNull { it.id == state.secondaryEditorItemId },
+                                                startedWithExistingNote = startedWithExistingNote,
+                                                state = state, createId = state::createItemId,
+                                                onBack = state::closeSecondaryEditor,
+                                                onSave = { state.saveSecureItem(it) },
+                                                onSaveAndStay = { state.saveSecureItem(it, closeEditorAfterSave = false) },
+                                            )
+                                        }
+                                    } else NoteVaultScreen(state)
                                 }
                             }
                         }

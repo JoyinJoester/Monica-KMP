@@ -61,15 +61,42 @@ internal fun MigratedWalletDetail(item: VaultSecureItem, state: VaultAppState, m
     val template = item.document?.let { VaultWalletPassTemplate.fromStored(it.walletTemplate) }
     val read: suspend (String) -> ByteArray? = embeddedAccess?.read ?: { savedAccess?.read(it) }
     val fileAccessCurrent = { state.isUnlocked && (embeddedAccess?.isCurrent?.invoke() ?: (savedAccess?.isCurrent == true)) }
-    Scaffold(modifier, topBar = { TopAppBar(title = { Text(item.title) }, navigationIcon = { IconButton(
-        onClick = embeddedAccess?.onBack ?: state::closeSecondaryDetail,
-        modifier = if (embeddedAccess != null) Modifier.testTag("embedded_wallet_detail_back") else Modifier
-    ) { Icon(MonicaIcons.Navigation.back, stringResource(Res.string.migration_wallet_back)) } }) },
-        floatingActionButton = { if (embeddedAccess == null) ActionStrip(listOf(
-            ActionStripItem(if (item.isFavorite) MonicaIcons.Action.favorite else MonicaIcons.Action.favoriteBorder, stringResource(Res.string.migration_wallet_favorite), { state.toggleSecureItemFavorite(item.id) }),
-            ActionStripItem(MonicaIcons.Action.edit, stringResource(Res.string.migration_wallet_edit), { state.openSecondaryEditor(item.id) }),
-            ActionStripItem(MonicaIcons.Action.delete, stringResource(Res.string.migration_wallet_delete), { delete = true }, tint = MaterialTheme.colorScheme.error)),
-            containerColor = MaterialTheme.colorScheme.tertiaryContainer, contentColor = MaterialTheme.colorScheme.onTertiaryContainer) }) { padding ->
+    val walletActions = listOf(
+        ActionStripItem(
+            if (item.isFavorite) MonicaIcons.Action.favorite else MonicaIcons.Action.favoriteBorder,
+            stringResource(Res.string.migration_wallet_favorite),
+            { state.toggleSecureItemFavorite(item.id) },
+            tint = if (item.isFavorite) MaterialTheme.colorScheme.primary else null,
+        ),
+        ActionStripItem(MonicaIcons.Action.edit, stringResource(Res.string.migration_wallet_edit), { state.openSecondaryEditor(item.id) }),
+        ActionStripItem(MonicaIcons.Action.delete, stringResource(Res.string.migration_wallet_delete), { delete = true }, tint = MaterialTheme.colorScheme.error),
+    )
+    Scaffold(
+        modifier,
+        topBar = {
+            TopAppBar(title = { Text(item.title) }, navigationIcon = {
+                IconButton(
+                    onClick = embeddedAccess?.onBack ?: state::closeSecondaryDetail,
+                    modifier = if (embeddedAccess != null) Modifier.testTag("embedded_wallet_detail_back") else Modifier,
+                ) { Icon(MonicaIcons.Navigation.back, stringResource(Res.string.migration_wallet_back)) }
+            })
+        },
+        bottomBar = {
+            if (embeddedAccess == null && com.monicapass.kmp.ui.desktop.isDesktopUi) {
+                com.monicapass.kmp.ui.components.DesktopDetailActionBar(
+                    actions = walletActions,
+                    primaryAction = walletActions[1],
+                )
+            }
+        },
+        floatingActionButton = {
+            if (embeddedAccess == null && !com.monicapass.kmp.ui.desktop.isDesktopUi) ActionStrip(
+                walletActions,
+                containerColor = MaterialTheme.colorScheme.tertiaryContainer,
+                contentColor = MaterialTheme.colorScheme.onTertiaryContainer,
+            )
+        },
+    ) { padding ->
         Column(Modifier.fillMaxSize().padding(padding).verticalScroll(rememberScrollState()).padding(12.dp)
             .then(if (embeddedAccess != null) Modifier.testTag("embedded_wallet_detail_list") else Modifier), verticalArrangement = Arrangement.spacedBy(12.dp)) {
             Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
@@ -127,7 +154,7 @@ internal fun MigratedWalletDetail(item: VaultSecureItem, state: VaultAppState, m
             }, savedAccess ?: item, state.isUnlocked,
                 readThumbnail = { read(it.id) }, isCurrent = fileAccessCurrent, onOpen = { selectedFile = it })
             }
-            Spacer(Modifier.height(96.dp))
+            Spacer(Modifier.height(if (com.monicapass.kmp.ui.desktop.isDesktopUi) 24.dp else 96.dp))
         }
     }
     selectedFile?.takeIf { selected -> fileAccessCurrent() && (embeddedAccess?.files ?: item.attachments).any { it == selected } }?.let { file ->
@@ -201,9 +228,20 @@ private fun WalletEmbeddedImageDialog(bitmap: ImageBitmap, id: String, onDismiss
 
 @Composable
 private fun WalletDetailGroup(title: String, spacing: androidx.compose.ui.unit.Dp = 12.dp, content: @Composable ColumnScope.() -> Unit) {
-    Surface(shape = RoundedCornerShape(24.dp), color = MaterialTheme.colorScheme.surfaceContainerLow) {
-        Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(spacing)) {
-            Text(title, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+    val desktop = com.monicapass.kmp.ui.desktop.isDesktopUi
+    val colors = MaterialTheme.colorScheme
+    Surface(
+        shape = RoundedCornerShape(if (desktop) 22.dp else 24.dp),
+        color = colors.surfaceContainerLow,
+        border = if (desktop) androidx.compose.foundation.BorderStroke(1.dp, colors.outlineVariant.copy(alpha = 0.24f)) else null,
+    ) {
+        Column(Modifier.fillMaxWidth().padding(if (desktop) 18.dp else 16.dp), verticalArrangement = Arrangement.spacedBy(spacing)) {
+            Text(
+                text = title,
+                style = if (desktop) MaterialTheme.typography.titleSmall else MaterialTheme.typography.titleMedium,
+                color = if (desktop) colors.primary else colors.onSurface,
+                fontWeight = if (desktop) FontWeight.SemiBold else FontWeight.Bold,
+            )
             content()
         }
     }

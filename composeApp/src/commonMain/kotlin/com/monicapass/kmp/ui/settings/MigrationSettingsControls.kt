@@ -4,8 +4,11 @@ import com.monicapass.kmp.ui.components.MonicaSlider as Slider
 
 import com.monicapass.kmp.ui.AdaptiveModalPanel
 
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
@@ -16,6 +19,7 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.unit.dp
 import com.monicapass.kmp.presentation.VaultAppState
@@ -60,40 +64,81 @@ private fun SettingsInterfaceScaleControls(state: VaultAppState, density: Densit
     var draft by remember(state.interfaceScalePercent) { mutableIntStateOf(state.interfaceScalePercent) }
     val effectiveDpi = (density.density * 160f * draft / 100f).roundToInt()
     val scrolling = if (inline) Modifier else Modifier.navigationBarsPadding().verticalScroll(rememberScrollState())
-    Column(Modifier.widthIn(max = if (inline) 560.dp else androidx.compose.ui.unit.Dp.Infinity).fillMaxWidth()
-        .then(scrolling).padding(start = if (inline) 12.dp else 24.dp, end = if (inline) 12.dp else 24.dp, bottom = 24.dp)
+    val colors = MaterialTheme.colorScheme
+    Column(Modifier.widthIn(max = if (inline) 580.dp else androidx.compose.ui.unit.Dp.Infinity).fillMaxWidth()
+        .then(scrolling).padding(start = if (inline) 4.dp else 24.dp, end = if (inline) 4.dp else 24.dp, bottom = 24.dp)
         .testTag("interface-scale-controls")) {
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
             Column(Modifier.weight(1f)) {
                 if (!inline) {
-                    Text(stringResource(Res.string.migration_settings_scale), style = MaterialTheme.typography.headlineSmall)
+                    Text(stringResource(Res.string.migration_settings_scale), style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold)
                     Spacer(Modifier.height(4.dp))
                 }
                 Text(stringResource(Res.string.migration_settings_scale_desc), style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    color = colors.onSurfaceVariant)
             }
             if (onDismiss != null) IconButton(onClick = onDismiss) { Icon(MonicaIcons.Action.clear, stringResource(Res.string.cancel)) }
         }
         Spacer(Modifier.height(if (inline) 16.dp else 24.dp))
-        Surface(color = if (inline) MaterialTheme.colorScheme.surfaceContainer else MaterialTheme.colorScheme.primaryContainer,
-            shape = if (inline) MaterialTheme.shapes.medium else MaterialTheme.shapes.extraLarge) {
-            Row(Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = if (inline) 12.dp else 18.dp),
-                horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
-                Text("$draft%", Modifier.testTag("interface-scale-value"),
-                    style = if (inline) MaterialTheme.typography.headlineSmall else MaterialTheme.typography.headlineMedium)
-                Text("$effectiveDpi DPI", style = if (inline) MaterialTheme.typography.bodyMedium else MaterialTheme.typography.titleLarge)
+        Surface(
+            color = if (inline) colors.surfaceContainerLow else colors.primaryContainer,
+            shape = RoundedCornerShape(24.dp),
+            border = if (inline) BorderStroke(1.dp, colors.outlineVariant.copy(alpha = 0.28f)) else null,
+        ) {
+            Column(
+                Modifier.fillMaxWidth().padding(20.dp),
+                verticalArrangement = Arrangement.spacedBy(16.dp),
+            ) {
+                Row(
+                    Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Text(
+                        "$draft%",
+                        Modifier.testTag("interface-scale-value"),
+                        style = MaterialTheme.typography.headlineMedium,
+                        fontWeight = FontWeight.Bold,
+                        color = if (inline) colors.primary else colors.onPrimaryContainer,
+                    )
+                    Surface(
+                        shape = CircleShape,
+                        color = if (inline) colors.secondaryContainer else colors.surface.copy(alpha = 0.72f),
+                        contentColor = if (inline) colors.onSecondaryContainer else colors.onSurface,
+                    ) {
+                        Text(
+                            "$effectiveDpi DPI",
+                            modifier = Modifier.padding(horizontal = 12.dp, vertical = 5.dp),
+                            style = MaterialTheme.typography.labelLarge,
+                        )
+                    }
+                }
+                Slider(
+                    value = draft.toFloat(),
+                    onValueChange = { draft = it.roundToInt().coerceIn(80, 120) },
+                    onValueChangeFinished = { if (draft != state.interfaceScalePercent) state.updateInterfaceScalePercent(draft) },
+                    valueRange = 80f..120f,
+                    steps = 39,
+                    modifier = Modifier.fillMaxWidth().testTag("interface-scale-slider")
+                        .semantics { stateDescription = "$draft%, $effectiveDpi DPI" },
+                )
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                    Text("80%", style = MaterialTheme.typography.labelMedium, color = colors.onSurfaceVariant)
+                    Text("100%", style = MaterialTheme.typography.labelMedium, color = if (draft == 100) colors.primary else colors.onSurfaceVariant)
+                    Text("120%", style = MaterialTheme.typography.labelMedium, color = colors.onSurfaceVariant)
+                }
             }
         }
-        Spacer(Modifier.height(if (inline) 12.dp else 20.dp))
-        Slider(value = draft.toFloat(), onValueChange = { draft = it.roundToInt().coerceIn(80, 120) },
-            onValueChangeFinished = { if (draft != state.interfaceScalePercent) state.updateInterfaceScalePercent(draft) },
-            valueRange = 80f..120f, steps = 39, modifier = Modifier.fillMaxWidth().testTag("interface-scale-slider")
-                .semantics { stateDescription = "$draft%, $effectiveDpi DPI" })
-        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) { Text("80%"); Text("120%") }
-        Spacer(Modifier.height(12.dp))
-        TextButton(onClick = { draft = 100; state.updateInterfaceScalePercent(100) }, enabled = draft != 100,
-            modifier = Modifier.align(Alignment.End).testTag("interface-scale-reset")) {
-            Icon(MonicaIcons.Action.refresh, null); Spacer(Modifier.width(8.dp)); Text(stringResource(Res.string.migration_settings_scale_reset))
+        Spacer(Modifier.height(14.dp))
+        FilledTonalButton(
+            onClick = { draft = 100; state.updateInterfaceScalePercent(100) },
+            enabled = draft != 100,
+            shape = CircleShape,
+            modifier = Modifier.align(Alignment.End).testTag("interface-scale-reset"),
+        ) {
+            Icon(MonicaIcons.Action.refresh, null, modifier = Modifier.size(18.dp))
+            Spacer(Modifier.width(8.dp))
+            Text(stringResource(Res.string.migration_settings_scale_reset))
         }
     }
 }

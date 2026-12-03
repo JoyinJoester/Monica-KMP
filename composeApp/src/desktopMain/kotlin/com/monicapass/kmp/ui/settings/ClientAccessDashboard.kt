@@ -1,13 +1,19 @@
 package com.monicapass.kmp.ui.settings
 
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalClipboardManager
 import androidx.compose.ui.text.AnnotatedString
+import androidx.compose.ui.text.font.FontFamily
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.monicapass.kmp.platform.*
 import com.monicapass.kmp.providers.*
@@ -28,21 +34,54 @@ internal fun ClientAccessDashboard() {
     var failed by remember { mutableStateOf(false) }
     var copied by remember { mutableStateOf(false) }
     val scope=rememberCoroutineScope()
+    val colors = MaterialTheme.colorScheme
     SettingsSectionCard(stringResource(Res.string.ca_title),stringResource(Res.string.ca_help)) {
-        Button({ adding=true;failed=false }) { Text(stringResource(Res.string.ca_add)) }
-        if(failed) Text(stringResource(Res.string.ca_failed),color=MaterialTheme.colorScheme.error)
-        if(copied) Text(stringResource(Res.string.px_copied))
-        if(manager.sessions.isEmpty()) Text(stringResource(Res.string.ca_empty),color=MaterialTheme.colorScheme.onSurfaceVariant)
+        Button({ adding=true;failed=false }, shape = CircleShape) { Text(stringResource(Res.string.ca_add)) }
+        if(failed) Text(stringResource(Res.string.ca_failed),color=colors.error,style=MaterialTheme.typography.bodySmall)
+        if(copied) Text(stringResource(Res.string.px_copied),color=colors.primary,style=MaterialTheme.typography.bodySmall)
+        if(manager.sessions.isEmpty()) Text(stringResource(Res.string.ca_empty),color=colors.onSurfaceVariant,style=MaterialTheme.typography.bodyMedium)
         manager.sessions.forEach { session ->
-            Surface(shape=MaterialTheme.shapes.large,color=MaterialTheme.colorScheme.surfaceContainer) {
-                Column(Modifier.fillMaxWidth().padding(16.dp),verticalArrangement=Arrangement.spacedBy(6.dp)) {
-                    Text(session.name,style=MaterialTheme.typography.titleMedium)
-                    Text(listOf(session.source,session.entry,session.field).joinToString(" / "))
-                    Text(stringResource(if(session.stopped) Res.string.ca_stopped else Res.string.ca_active))
+            val active = !session.stopped
+            Surface(
+                shape = RoundedCornerShape(20.dp),
+                color = colors.surfaceContainer,
+                border = BorderStroke(1.dp, if (active) colors.primary.copy(alpha = 0.28f) else colors.outlineVariant.copy(alpha = 0.24f)),
+            ) {
+                Column(Modifier.fillMaxWidth().padding(16.dp),verticalArrangement=Arrangement.spacedBy(10.dp)) {
+                    Row(
+                        Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        Text(session.name,style=MaterialTheme.typography.titleMedium,fontWeight=FontWeight.SemiBold,modifier=Modifier.weight(1f))
+                        Surface(
+                            shape = CircleShape,
+                            color = if (active) colors.primaryContainer else colors.surfaceContainerHighest,
+                            contentColor = if (active) colors.onPrimaryContainer else colors.onSurfaceVariant,
+                        ) {
+                            Text(
+                                stringResource(if(session.stopped) Res.string.ca_stopped else Res.string.ca_active),
+                                modifier = Modifier.padding(horizontal = 10.dp, vertical = 3.dp),
+                                style = MaterialTheme.typography.labelMedium,
+                            )
+                        }
+                    }
+                    Surface(
+                        shape = RoundedCornerShape(10.dp),
+                        color = colors.surfaceContainerHigh,
+                    ) {
+                        Text(
+                            listOf(session.source,session.entry,session.field).joinToString(" / "),
+                            modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp),
+                            style = MaterialTheme.typography.bodySmall,
+                            fontFamily = FontFamily.Monospace,
+                            color = colors.onSurfaceVariant,
+                        )
+                    }
                     FlowRow(horizontalArrangement=Arrangement.spacedBy(8.dp)) {
-                        if(!session.stopped) {
-                            FilledTonalButton({ session.stop() }) { Text(stringResource(Res.string.px_stop)) }
-                            TextButton({ scope.launch {
+                        if(active) {
+                            FilledTonalButton({ session.stop() }, shape = CircleShape) { Text(stringResource(Res.string.px_stop)) }
+                            OutlinedButton({ scope.launch {
                                 try {
                                     val config=withContext(Dispatchers.IO) {
                                         val ready=checkNotNull(session.ready)
@@ -61,16 +100,27 @@ internal fun ClientAccessDashboard() {
                                     }
                                     check(!session.stopped && session.grant.live());clipboard.setText(AnnotatedString(config));copied=true
                                 } catch(e:CancellationException) { throw e } catch(_:Exception) { failed=true }
-                            } }) { Text(stringResource(Res.string.px_copy)) }
+                            } }, shape = CircleShape) { Text(stringResource(Res.string.px_copy)) }
                         }
                     }
                     session.approvals.forEach { request ->
-                        Text(stringResource(Res.string.ca_approval),style=MaterialTheme.typography.titleSmall)
-                        Text(request.getValue("tool").jsonPrimitive.content+" · "+request.getValue("repository").jsonPrimitive.content)
-                        Text(request.getValue("preview").jsonPrimitive.content)
-                        Row {
-                            Button({ session.decide(request.getValue("id").jsonPrimitive.long,true) }) { Text(stringResource(Res.string.ca_allow_once)) }
-                            TextButton({ session.decide(request.getValue("id").jsonPrimitive.long,false) }) { Text(stringResource(Res.string.ca_deny)) }
+                        Surface(
+                            shape = RoundedCornerShape(16.dp),
+                            color = colors.tertiaryContainer.copy(alpha = 0.7f),
+                            contentColor = colors.onTertiaryContainer,
+                        ) {
+                            Column(Modifier.fillMaxWidth().padding(14.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                                Text(stringResource(Res.string.ca_approval),style=MaterialTheme.typography.titleSmall,fontWeight=FontWeight.SemiBold)
+                                Text(
+                                    request.getValue("tool").jsonPrimitive.content+" · "+request.getValue("repository").jsonPrimitive.content,
+                                    style = MaterialTheme.typography.labelLarge,
+                                )
+                                Text(request.getValue("preview").jsonPrimitive.content, style = MaterialTheme.typography.bodySmall)
+                                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                    Button({ session.decide(request.getValue("id").jsonPrimitive.long,true) }, shape = CircleShape) { Text(stringResource(Res.string.ca_allow_once)) }
+                                    TextButton({ session.decide(request.getValue("id").jsonPrimitive.long,false) }) { Text(stringResource(Res.string.ca_deny)) }
+                                }
+                            }
                         }
                     }
                 }

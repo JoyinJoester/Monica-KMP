@@ -1722,6 +1722,38 @@ private fun PasskeyDetailPage(
     var showRemarkDialog by remember(passkey.id) { mutableStateOf(false) }
     var remarkInput by remember(passkey.id) { mutableStateOf(passkey.notes) }
     val boundPassword = state.entries.firstOrNull { it.id == passkey.boundPasswordId }
+    val passkeyActions = buildList {
+        if (boundPassword == null) {
+            add(ActionStripItem(MonicaIcons.Action.link, stringResource(Res.string.bind_password), onClick = { showPasswordPicker = true }))
+        } else {
+            add(
+                ActionStripItem(
+                    MonicaIcons.Navigation.forward,
+                    stringResource(Res.string.kmp_ui_view_linked_password),
+                    onClick = {
+                        state.select(boundPassword.id)
+                        state.selectDestination(VaultDestination.PASSWORDS)
+                    },
+                ),
+            )
+            add(ActionStripItem(MonicaIcons.Action.link, stringResource(Res.string.kmp_ui_change_linked_password), onClick = { showPasswordPicker = true }))
+            add(
+                ActionStripItem(
+                    MonicaIcons.Action.linkOff,
+                    stringResource(Res.string.migration_password_unlink),
+                    onClick = { state.savePasskey(passkey.copy(boundPasswordId = null)) },
+                ),
+            )
+        }
+        add(
+            ActionStripItem(
+                icon = MonicaIcons.Action.delete,
+                contentDescription = stringResource(Res.string.attachment_delete),
+                onClick = { showDeleteConfirm = true },
+                tint = MaterialTheme.colorScheme.error,
+            ),
+        )
+    }
     Scaffold(
         modifier = modifier.fillMaxSize(),
         topBar = {
@@ -1740,49 +1772,33 @@ private fun PasskeyDetailPage(
                 },
             )
         },
+        bottomBar = {
+            if (com.monicapass.kmp.ui.desktop.isDesktopUi) {
+                com.monicapass.kmp.ui.components.DesktopDetailActionBar(
+                    actions = passkeyActions,
+                    primaryAction = passkeyActions.firstOrNull { it.tint != MaterialTheme.colorScheme.error },
+                )
+            }
+        },
         floatingActionButton = {
-            ActionStrip(
-                actions = buildList {
-                    if (boundPassword == null) {
-                        add(ActionStripItem(MonicaIcons.Action.link, stringResource(Res.string.bind_password), onClick = { showPasswordPicker = true }))
-                    } else {
-                        add(
-                            ActionStripItem(
-                                MonicaIcons.Navigation.forward,
-                                stringResource(Res.string.kmp_ui_view_linked_password),
-                                onClick = {
-                                    state.select(boundPassword.id)
-                                    state.selectDestination(VaultDestination.PASSWORDS)
-                                },
-                            ),
-                        )
-                        add(ActionStripItem(MonicaIcons.Action.link, stringResource(Res.string.kmp_ui_change_linked_password), onClick = { showPasswordPicker = true }))
-                        add(
-                            ActionStripItem(
-                                MonicaIcons.Action.linkOff,
-                                stringResource(Res.string.migration_password_unlink),
-                                onClick = { state.savePasskey(passkey.copy(boundPasswordId = null)) },
-                            ),
-                        )
-                    }
-                    add(
-                        ActionStripItem(
-                            icon = MonicaIcons.Action.delete,
-                            contentDescription = stringResource(Res.string.attachment_delete),
-                            onClick = { showDeleteConfirm = true },
-                            tint = MaterialTheme.colorScheme.error,
-                        ),
-                    )
-                },
+            if (!com.monicapass.kmp.ui.desktop.isDesktopUi) ActionStrip(
+                actions = passkeyActions,
                 containerColor = MaterialTheme.colorScheme.tertiaryContainer,
                 contentColor = MaterialTheme.colorScheme.onTertiaryContainer,
             )
         },
     ) { padding ->
+        val desktop = com.monicapass.kmp.ui.desktop.isDesktopUi
         Column(
-            modifier = Modifier.fillMaxSize().padding(padding).verticalScroll(rememberScrollState())
-                .padding(16.dp),
-            verticalArrangement = Arrangement.spacedBy(16.dp),
+            modifier = Modifier.fillMaxSize().padding(padding).verticalScroll(rememberScrollState()),
+            horizontalAlignment = Alignment.CenterHorizontally,
+        ) {
+        Column(
+            modifier = Modifier
+                .then(if (desktop) Modifier.widthIn(max = 820.dp) else Modifier)
+                .fillMaxWidth()
+                .padding(horizontal = if (desktop) 24.dp else 16.dp, vertical = if (desktop) 20.dp else 16.dp),
+            verticalArrangement = Arrangement.spacedBy(if (desktop) 14.dp else 16.dp),
         ) {
             PasskeyHeroCard(passkey = passkey, onEditRemark = {
                 remarkInput = passkey.notes
@@ -1823,20 +1839,25 @@ private fun PasskeyDetailPage(
             }
             Card(
                 modifier = Modifier.fillMaxWidth(),
-                shape = androidx.compose.foundation.shape.RoundedCornerShape(24.dp),
-                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.errorContainer.copy(alpha = 0.65f)),
+                shape = androidx.compose.foundation.shape.RoundedCornerShape(if (desktop) 22.dp else 24.dp),
+                border = if (desktop) androidx.compose.foundation.BorderStroke(1.dp, MaterialTheme.colorScheme.error.copy(alpha = 0.28f)) else null,
+                colors = CardDefaults.cardColors(
+                    containerColor = MaterialTheme.colorScheme.errorContainer.copy(alpha = if (desktop) 0.34f else 0.65f),
+                ),
+                elevation = CardDefaults.cardElevation(defaultElevation = 0.dp),
             ) {
-                Column(Modifier.fillMaxWidth().padding(20.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                Column(Modifier.fillMaxWidth().padding(if (desktop) 18.dp else 20.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
                     Row(horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.CenterVertically) {
-                        Icon(MonicaIcons.Action.delete, contentDescription = null, tint = MaterialTheme.colorScheme.error)
-                        Text(stringResource(Res.string.attachment_delete), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.error)
+                        Icon(MonicaIcons.Action.delete, contentDescription = null, modifier = Modifier.size(18.dp), tint = MaterialTheme.colorScheme.error)
+                        Text(stringResource(Res.string.attachment_delete), style = if (desktop) MaterialTheme.typography.titleSmall else MaterialTheme.typography.titleMedium, fontWeight = if (desktop) FontWeight.SemiBold else FontWeight.Bold, color = MaterialTheme.colorScheme.error)
                     }
                     Text(
                         stringResource(Res.string.migration_auth_passkey_delete, 1),
-                        color = MaterialTheme.colorScheme.onErrorContainer,
+                        color = if (desktop) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.onErrorContainer,
                     )
                     Button(
                         onClick = { showDeleteConfirm = true },
+                        shape = CircleShape,
                         colors = androidx.compose.material3.ButtonDefaults.buttonColors(
                             containerColor = MaterialTheme.colorScheme.error,
                             contentColor = MaterialTheme.colorScheme.onError,
@@ -1846,6 +1867,7 @@ private fun PasskeyDetailPage(
                     }
                 }
             }
+        }
         }
     }
 
@@ -1922,24 +1944,37 @@ private fun PasskeyDetailPage(
 
 @Composable
 private fun PasskeyHeroCard(passkey: VaultPasskey, onEditRemark: () -> Unit) {
+    val desktop = com.monicapass.kmp.ui.desktop.isDesktopUi
+    val colors = MaterialTheme.colorScheme
     Card(
         modifier = Modifier.fillMaxWidth(),
-        shape = androidx.compose.foundation.shape.RoundedCornerShape(28.dp),
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow),
+        shape = androidx.compose.foundation.shape.RoundedCornerShape(if (desktop) 24.dp else 28.dp),
+        border = if (desktop) androidx.compose.foundation.BorderStroke(1.dp, colors.outlineVariant.copy(alpha = 0.24f)) else null,
+        colors = CardDefaults.cardColors(containerColor = colors.surfaceContainerLow),
+        elevation = CardDefaults.cardElevation(defaultElevation = 0.dp),
     ) {
         Column(Modifier.fillMaxWidth().padding(18.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(14.dp)) {
-                Box(Modifier.size(52.dp), contentAlignment = Alignment.Center) {
-                    Icon(MonicaIcons.Navigation.passkey, contentDescription = null, modifier = Modifier.size(42.dp), tint = MaterialTheme.colorScheme.primary)
+                Surface(
+                    modifier = Modifier.size(if (desktop) 48.dp else 52.dp),
+                    shape = androidx.compose.foundation.shape.RoundedCornerShape(16.dp),
+                    color = colors.primaryContainer,
+                    contentColor = colors.onPrimaryContainer,
+                ) {
+                    Box(contentAlignment = Alignment.Center) {
+                        Icon(MonicaIcons.Navigation.passkey, contentDescription = null, modifier = Modifier.size(26.dp))
+                    }
                 }
                 Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
                     Text(passkey.displayTitle(), style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
                     Text(passkey.userDisplayName.ifBlank { passkey.userName }, style = MaterialTheme.typography.bodyMedium)
-                    Text(passkey.rpName.ifBlank { passkey.rpId }, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    Text(passkey.rpName.ifBlank { passkey.rpId }, style = MaterialTheme.typography.bodySmall, color = colors.onSurfaceVariant)
                 }
             }
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
-                Text(passkey.rpId, style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                Surface(shape = CircleShape, color = colors.surfaceContainerHigh, contentColor = colors.onSurfaceVariant) {
+                    Text(passkey.rpId, modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp), style = MaterialTheme.typography.labelMedium)
+                }
                 TextButton(onClick = onEditRemark) { Text(stringResource(Res.string.passkey_edit_remark)) }
             }
         }
@@ -1959,11 +1994,11 @@ private fun PasskeyBindingCard(
         Text(boundPasswordTitle, style = MaterialTheme.typography.bodyLarge, fontWeight = FontWeight.SemiBold)
         LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             if (!hasBoundPassword) {
-                item { androidx.compose.material3.FilledTonalButton(onClick = onBind) { Text(stringResource(Res.string.bind_password)) } }
+                item { androidx.compose.material3.FilledTonalButton(onClick = onBind, shape = CircleShape) { Text(stringResource(Res.string.bind_password)) } }
             } else {
-                item { androidx.compose.material3.FilledTonalButton(onClick = onOpen) { Text(stringResource(Res.string.attachment_move_dialog_details)) } }
-                item { OutlinedButton(onClick = onBind) { Text(stringResource(Res.string.kmp_ui_change_linked_password)) } }
-                item { OutlinedButton(onClick = onUnbind) { Text(stringResource(Res.string.unbind)) } }
+                item { androidx.compose.material3.FilledTonalButton(onClick = onOpen, shape = CircleShape) { Text(stringResource(Res.string.attachment_move_dialog_details)) } }
+                item { OutlinedButton(onClick = onBind, shape = CircleShape) { Text(stringResource(Res.string.kmp_ui_change_linked_password)) } }
+                item { OutlinedButton(onClick = onUnbind, shape = CircleShape) { Text(stringResource(Res.string.unbind)) } }
             }
         }
     }
@@ -1971,15 +2006,24 @@ private fun PasskeyBindingCard(
 
 @Composable
 private fun PasskeySectionCard(title: String, icon: androidx.compose.ui.graphics.vector.ImageVector, content: @Composable () -> Unit) {
+    val desktop = com.monicapass.kmp.ui.desktop.isDesktopUi
+    val colors = MaterialTheme.colorScheme
     Card(
         modifier = Modifier.fillMaxWidth(),
-        shape = androidx.compose.foundation.shape.RoundedCornerShape(24.dp),
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerHigh),
+        shape = androidx.compose.foundation.shape.RoundedCornerShape(if (desktop) 22.dp else 24.dp),
+        border = if (desktop) androidx.compose.foundation.BorderStroke(1.dp, colors.outlineVariant.copy(alpha = 0.24f)) else null,
+        colors = CardDefaults.cardColors(containerColor = if (desktop) colors.surfaceContainerLow else colors.surfaceContainerHigh),
+        elevation = CardDefaults.cardElevation(defaultElevation = 0.dp),
     ) {
-        Column(Modifier.fillMaxWidth().padding(20.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
+        Column(Modifier.fillMaxWidth().padding(if (desktop) 18.dp else 20.dp), verticalArrangement = Arrangement.spacedBy(if (desktop) 12.dp else 16.dp)) {
             Row(horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.CenterVertically) {
-                Icon(icon, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
-                Text(title, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.primary)
+                Icon(icon, contentDescription = null, modifier = Modifier.size(if (desktop) 18.dp else 24.dp), tint = colors.primary)
+                Text(
+                    title,
+                    style = if (desktop) MaterialTheme.typography.titleSmall else MaterialTheme.typography.titleMedium,
+                    fontWeight = if (desktop) FontWeight.SemiBold else FontWeight.Bold,
+                    color = colors.primary,
+                )
             }
             content()
         }

@@ -1,6 +1,9 @@
 package com.monicapass.kmp.ui.components
 
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
@@ -17,6 +20,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.FocusDirection
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.input.key.*
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.LocalDensity
@@ -27,7 +31,9 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.toggleableState
 import androidx.compose.ui.state.ToggleableState
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.*
 import androidx.compose.ui.window.Popup
@@ -75,24 +81,33 @@ internal fun FilterMenuPanel(width: Dp, tag: String, order: List<String>, editin
                 Column(Modifier.width(width).heightIn(max = 660.dp).testTag(tag)) { content(null, "") }
             }
         } else BoxWithConstraints {
+            val colors = MaterialTheme.colorScheme
             val panelWidth = 560.dp.coerceAtMost((maxWidth - 24.dp).coerceAtLeast(240.dp))
             val sideBySide = !editing && panelWidth / LocalDensity.current.fontScale >= 480.dp
-            val contentWidth = panelWidth - if (sideBySide) 132.dp else 0.dp
-            Surface(shape = RoundedCornerShape(12.dp), color = MaterialTheme.colorScheme.surfaceContainerHigh, shadowElevation = 8.dp) {
+            val railWidth = 144.dp
+            val contentWidth = panelWidth - if (sideBySide) railWidth else 0.dp
+            Surface(
+                shape = RoundedCornerShape(24.dp),
+                color = colors.surfaceContainerHigh,
+                shadowElevation = 12.dp,
+                border = BorderStroke(1.dp, colors.outlineVariant.copy(alpha = 0.34f)),
+            ) {
                 Column(Modifier.width(panelWidth).heightIn(max = (maxHeight - 24.dp).coerceIn(160.dp, 480.dp))
                     .testTag(tag).onPreviewKeyEvent { event ->
                         if (!editing && selected != "quick" && event.isCtrlPressed && event.key == Key.F && event.type == KeyEventType.KeyDown) {
                             searchFocus.requestFocus(); true
                         } else false
                     }) {
-                    Row(Modifier.fillMaxWidth().padding(start = 14.dp, end = 6.dp), verticalAlignment = Alignment.CenterVertically) {
+                    Row(Modifier.fillMaxWidth().padding(start = 18.dp, end = 8.dp, top = 6.dp, bottom = 6.dp), verticalAlignment = Alignment.CenterVertically) {
                         Text(stringResource(if (editing) Res.string.ux_edit_layout else Res.string.filter_title),
-                            Modifier.weight(1f), style = MaterialTheme.typography.titleSmall)
-                        IconButton(dismiss, Modifier.size(34.dp).testTag(closeTag)) {
-                            Icon(MonicaIcons.Action.clear, stringResource(Res.string.close), Modifier.size(18.dp))
+                            Modifier.weight(1f), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
+                        DesktopTooltip(stringResource(Res.string.close)) {
+                            IconButton(dismiss, Modifier.size(34.dp).testTag(closeTag)) {
+                                Icon(MonicaIcons.Action.clear, stringResource(Res.string.close), Modifier.size(18.dp), tint = colors.onSurfaceVariant)
+                            }
                         }
                     }
-                    HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = .5f))
+                    HorizontalDivider(color = colors.outlineVariant.copy(alpha = .28f))
                     val body: @Composable ColumnScope.() -> Unit = {
                         if (!editing && selected != "quick") FilterSearch(query, { query = it }, searchFocus, "$tag-search")
                         val tab = selected.takeUnless { editing }
@@ -101,12 +116,12 @@ internal fun FilterMenuPanel(width: Dp, tag: String, order: List<String>, editin
                         }
                     }
                     if (sideBySide) Row(Modifier.weight(1f, fill = false).fillMaxWidth()
-                        .background(MaterialTheme.colorScheme.surfaceContainer).testTag("$tag-columns")) {
-                        Column(Modifier.width(132.dp)
+                        .background(colors.surfaceContainer).testTag("$tag-columns")) {
+                        Column(Modifier.width(railWidth)
                             .verticalScroll(rememberScrollState())) {
                             FilterSections(order, selected, sectionPrefix, vertical = true) { selected = it }
                         }
-                        Column(Modifier.weight(1f).background(MaterialTheme.colorScheme.surfaceContainerHigh), content = body)
+                        Column(Modifier.weight(1f).background(colors.surfaceContainerHigh), content = body)
                     } else {
                         if (!editing) FilterSections(order, selected, sectionPrefix, vertical = false) { selected = it }
                         Column(Modifier.weight(1f, fill = false), content = body)
@@ -121,23 +136,46 @@ internal fun FilterMenuPanel(width: Dp, tag: String, order: List<String>, editin
 private fun FilterSearch(query: String, change: (String) -> Unit, focus: FocusRequester, tag: String) {
     val label = stringResource(Res.string.search)
     val colors = MaterialTheme.colorScheme
-    BasicTextField(query, change, singleLine = true, textStyle = MaterialTheme.typography.bodyMedium.copy(color = colors.onSurface),
-        cursorBrush = SolidColor(colors.primary), modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp)
-            .focusRequester(focus).testTag(tag).semantics { contentDescription = label },
+    var focused by remember { mutableStateOf(false) }
+    BasicTextField(
+        query,
+        change,
+        singleLine = true,
+        textStyle = MaterialTheme.typography.bodyMedium.copy(color = colors.onSurface),
+        cursorBrush = SolidColor(colors.primary),
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(horizontal = 16.dp, vertical = 10.dp)
+            .focusRequester(focus)
+            .onFocusChanged { focused = it.isFocused }
+            .testTag(tag)
+            .semantics { contentDescription = label },
         decorationBox = { field ->
-            Row(Modifier.clip(RoundedCornerShape(6.dp)).background(colors.surfaceContainerHighest).heightIn(min = 36.dp)
-                .padding(start = 10.dp, end = 4.dp), verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                Icon(MonicaIcons.Action.search, null, Modifier.size(16.dp), tint = colors.onSurfaceVariant)
+            Row(
+                Modifier
+                    .clip(CircleShape)
+                    .background(colors.surfaceContainerHighest)
+                    .border(
+                        width = if (focused) 1.5.dp else 1.dp,
+                        color = if (focused) colors.primary.copy(alpha = 0.78f) else colors.outlineVariant.copy(alpha = 0.28f),
+                        shape = CircleShape,
+                    )
+                    .heightIn(min = 38.dp)
+                    .padding(start = 12.dp, end = 6.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+                Icon(MonicaIcons.Action.search, null, Modifier.size(16.dp), tint = if (focused) colors.primary else colors.onSurfaceVariant)
                 Box(Modifier.weight(1f)) {
                     if (query.isEmpty()) Text(label, color = colors.onSurfaceVariant, style = MaterialTheme.typography.bodyMedium)
                     field()
                 }
                 if (query.isNotEmpty()) IconButton({ change(""); focus.requestFocus() }, Modifier.size(30.dp).testTag("$tag-clear")) {
-                    Icon(MonicaIcons.Action.clear, stringResource(Res.string.clear_search), Modifier.size(16.dp))
+                    Icon(MonicaIcons.Action.clear, stringResource(Res.string.clear_search), Modifier.size(16.dp), tint = colors.onSurfaceVariant)
                 } else Spacer(Modifier.width(4.dp))
             }
-        })
+        },
+    )
 }
 
 @Composable
@@ -163,19 +201,24 @@ private fun FilterSections(order: List<String>, selected: String, prefix: String
                     val next = (i + step + order.size) % order.size
                     select(order[next]); focus[next].requestFocus(); true
                 }
-            }.clip(RoundedCornerShape(6.dp)).background(when {
+            }.clip(RoundedCornerShape(14.dp)).background(when {
                 active || focused -> colors.secondaryContainer
                 hovered -> colors.surfaceContainerHighest
-                else -> androidx.compose.ui.graphics.Color.Transparent
+                else -> Color.Transparent
             }).selectable(active, interactions, null, role = Role.Tab) { select(id) }.testTag(prefix + id)
-                .padding(horizontal = 10.dp, vertical = 10.dp), contentAlignment = if (vertical) Alignment.CenterStart else Alignment.Center) {
-                Text(stringResource(filterSectionLabel(id)), textAlign = if (vertical) TextAlign.Start else TextAlign.Center,
-                    style = MaterialTheme.typography.labelMedium, color = if (active) colors.onSecondaryContainer else colors.onSurfaceVariant)
+                .padding(horizontal = 12.dp, vertical = 10.dp), contentAlignment = if (vertical) Alignment.CenterStart else Alignment.Center) {
+                Text(
+                    stringResource(filterSectionLabel(id)),
+                    textAlign = if (vertical) TextAlign.Start else TextAlign.Center,
+                    style = MaterialTheme.typography.labelLarge,
+                    fontWeight = if (active) FontWeight.SemiBold else FontWeight.Medium,
+                    color = if (active || focused) colors.onSecondaryContainer else colors.onSurfaceVariant,
+                )
             }
         }
     }
-    if (vertical) Column(Modifier.selectableGroup().padding(6.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) { items(Modifier.fillMaxWidth()) }
-    else Row(Modifier.fillMaxWidth().selectableGroup().padding(6.dp), horizontalArrangement = Arrangement.spacedBy(4.dp)) { items(Modifier.weight(1f)) }
+    if (vertical) Column(Modifier.selectableGroup().padding(8.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) { items(Modifier.fillMaxWidth()) }
+    else Row(Modifier.fillMaxWidth().selectableGroup().padding(8.dp), horizontalArrangement = Arrangement.spacedBy(4.dp)) { items(Modifier.weight(1f)) }
 }
 
 internal fun filterTextMatches(label: String, query: String): Boolean = query.isBlank() || label.contains(query.trim(), ignoreCase = true)
@@ -184,7 +227,7 @@ internal fun filterTextMatches(label: String, query: String): Boolean = query.is
 internal fun ColumnScope.FilterMenuList(spacing: Dp = 0.dp, content: @Composable ColumnScope.() -> Unit) {
     val scroll = rememberScrollState()
     Box(Modifier.weight(1f, fill = false)) {
-        Column(Modifier.verticalScroll(scroll).padding(horizontal = 16.dp),
+        Column(Modifier.verticalScroll(scroll).padding(horizontal = 16.dp, vertical = 6.dp),
             verticalArrangement = Arrangement.spacedBy(spacing), content = content)
         if (isDesktopUi) Box(Modifier.matchParentSize()) {
             DesktopContentScrollbar(scroll, Modifier.align(Alignment.CenterEnd).fillMaxHeight())
@@ -200,10 +243,11 @@ internal fun DesktopFilterOption(width: Dp, selected: Boolean, enabled: Boolean,
     val hovered by interactions.collectIsHoveredAsState()
     val focused by interactions.collectIsFocusedAsState()
     val colors = MaterialTheme.colorScheme
-    Row(modifier.width(width).clip(RoundedCornerShape(6.dp)).background(when {
+    Row(modifier.width(width).clip(RoundedCornerShape(12.dp)).background(when {
         focused -> colors.secondaryContainer
+        selected -> colors.secondaryContainer.copy(alpha = 0.45f)
         hovered -> colors.surfaceContainerHighest
-        else -> androidx.compose.ui.graphics.Color.Transparent
+        else -> Color.Transparent
     }).onPreviewKeyEvent { event ->
         if (event.type != KeyEventType.KeyDown) false else when (event.key) {
             Key.DirectionDown -> focusManager.moveFocus(FocusDirection.Down)
@@ -212,14 +256,18 @@ internal fun DesktopFilterOption(width: Dp, selected: Boolean, enabled: Boolean,
         }
     }.selectable(selected, interactions, null, enabled, role = role, onClick = onClick)
         .semantics { if (role == Role.Checkbox) toggleableState = if (selected) ToggleableState.On else ToggleableState.Off }
-        .heightIn(min = 32.dp).padding(horizontal = 6.dp, vertical = 4.dp), verticalAlignment = Alignment.CenterVertically) {
+        .heightIn(min = 36.dp).padding(horizontal = 10.dp, vertical = 5.dp), verticalAlignment = Alignment.CenterVertically) {
         Box(Modifier.size(18.dp), contentAlignment = Alignment.Center) {
             if (role == Role.RadioButton) RadioButton(selected, null, Modifier.size(18.dp), enabled = enabled)
             else Checkbox(selected, null, Modifier.size(18.dp), enabled = enabled)
         }
-        Spacer(Modifier.width(5.dp))
-        CompositionLocalProvider(LocalContentColor provides if (enabled) colors.onSurface else colors.onSurface.copy(alpha = .38f)) {
-            ProvideTextStyle(MaterialTheme.typography.bodySmall, label)
+        Spacer(Modifier.width(10.dp))
+        CompositionLocalProvider(LocalContentColor provides when {
+            !enabled -> colors.onSurface.copy(alpha = .38f)
+            selected || focused -> colors.onSecondaryContainer
+            else -> colors.onSurface
+        }) {
+            ProvideTextStyle(MaterialTheme.typography.bodyMedium, label)
         }
     }
 }
@@ -227,8 +275,8 @@ internal fun DesktopFilterOption(width: Dp, selected: Boolean, enabled: Boolean,
 @Composable
 internal fun DesktopFilterTools(edit: Boolean, newTag: String, editTag: String, clearTag: String,
     newFolder: () -> Unit, toggleEdit: () -> Unit, clear: () -> Unit) {
-    HorizontalDivider()
-    Row(Modifier.fillMaxWidth().padding(horizontal = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+    HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.3f))
+    Row(Modifier.fillMaxWidth().padding(horizontal = 10.dp, vertical = 4.dp), verticalAlignment = Alignment.CenterVertically) {
         TextButton(clear, Modifier.testTag(clearTag)) { Text(stringResource(Res.string.local_clear_filters)) }
         Spacer(Modifier.weight(1f))
         val create = stringResource(Res.string.providers_new_folder)

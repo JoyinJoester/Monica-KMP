@@ -52,8 +52,9 @@ actual fun DesktopContentScrollbar(state: ScrollState, modifier: Modifier) {
 
 @Composable
 private fun materialScrollbarStyle() = LocalScrollbarStyle.current.copy(
-    unhoverColor = MaterialTheme.colorScheme.outline,
-    hoverColor = MaterialTheme.colorScheme.primary,
+    unhoverColor = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.72f),
+    hoverColor = MaterialTheme.colorScheme.primary.copy(alpha = 0.85f),
+    thickness = 7.dp,
 )
 
 @Composable
@@ -83,8 +84,22 @@ actual fun DesktopSplitHandle(width: Dp, availableWidth: Dp, onWidthChange: (Dp)
         Box(Modifier.fillMaxSize().drawBehind {
             val amount = highlight.value
             val lineWidth = (1f + amount * 2f).dp.toPx()
-            drawRect(lerp(colors.outlineVariant, colors.primary, amount),
-                Offset((size.width - lineWidth) / 2f, 0f), Size(lineWidth, size.height))
+            val restingColor = colors.outlineVariant.copy(alpha = 0.34f)
+            drawRect(
+                lerp(restingColor, colors.primary, amount),
+                Offset((size.width - lineWidth) / 2f, 0f),
+                Size(lineWidth, size.height),
+            )
+            if (amount > 0.02f) {
+                val pillWidth = 4.dp.toPx()
+                val pillHeight = (36.dp.toPx() * amount).coerceAtMost(size.height)
+                drawRoundRect(
+                    color = colors.primary.copy(alpha = amount),
+                    topLeft = Offset((size.width - pillWidth) / 2f, (size.height - pillHeight) / 2f),
+                    size = Size(pillWidth, pillHeight),
+                    cornerRadius = androidx.compose.ui.geometry.CornerRadius(pillWidth / 2f),
+                )
+            }
         })
     }
 }

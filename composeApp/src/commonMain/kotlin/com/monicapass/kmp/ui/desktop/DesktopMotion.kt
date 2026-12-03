@@ -1,7 +1,7 @@
 package com.monicapass.kmp.ui.desktop
 
 import androidx.compose.animation.core.Animatable
-import androidx.compose.animation.core.FastOutSlowInEasing
+import androidx.compose.animation.core.CubicBezierEasing
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.snap
 import androidx.compose.animation.core.tween
@@ -12,6 +12,10 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.unit.dp
 
 internal val LocalDesktopMotionEnabled = staticCompositionLocalOf { true }
+
+// Material 3 Expressive emphasized decelerate curve for spatial desktop entrances and interactions.
+internal val M3eEmphasizedDecelerate = CubicBezierEasing(0.05f, 0.7f, 0.1f, 1.0f)
+internal val M3eStandardEasing = CubicBezierEasing(0.2f, 0.0f, 0.0f, 1.0f)
 
 @Composable
 internal fun desktopMotionEnabled(): Boolean {
@@ -32,22 +36,26 @@ internal fun rememberDesktopEntrance(
     val progress = remember(routeKey) { Animatable(if (motion && (modal || !firstComposition)) 0f else 1f) }
     SideEffect { firstComposition = false }
     LaunchedEffect(progress, motion) {
-        if (motion) progress.animateTo(1f, tween(180, easing = FastOutSlowInEasing))
+        if (motion) progress.animateTo(1f, tween(if (modal) 210 else 190, easing = M3eEmphasizedDecelerate))
         else progress.snapTo(1f)
     }
     return Modifier.graphicsLayer {
         val remaining = if (motion) 1f - progress.value else 0f
-        translationY = 6.dp.toPx() * remaining
+        translationY = (if (modal) 10.dp else 7.dp).toPx() * remaining
         // Pages stay fully opaque to avoid a flash on every selection. Only modal surfaces scale.
-        scaleX = if (modal) 1f - .015f * remaining else 1f
+        scaleX = if (modal) 1f - .025f * remaining else 1f
         scaleY = scaleX
     }
 }
 
-/** Small pointer feedback; disabling motion settles immediately, including mid-animation. */
+/** Expressive pointer feedback; disabling motion settles immediately, including mid-animation. */
 @Composable
 internal fun desktopFeedback(target: Float, enabled: Boolean = true): State<Float> {
     val motion = desktopMotionEnabled() && enabled
-    val animated = animateFloatAsState(target, if (motion) tween(120) else snap(), label = "DesktopFeedback")
+    val animated = animateFloatAsState(
+        targetValue = target,
+        animationSpec = if (motion) tween(140, easing = M3eStandardEasing) else snap(),
+        label = "DesktopFeedback",
+    )
     return if (motion) animated else rememberUpdatedState(target)
 }

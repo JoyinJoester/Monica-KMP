@@ -18,7 +18,7 @@ internal fun ModalWorkspace(content: @Composable (Modifier) -> Unit) {
     if (!isDesktopUi) { content(Modifier); return }
     val depth = remember { mutableIntStateOf(0) }
     CompositionLocalProvider(LocalModalDepth provides depth) {
-        content(if (depth.intValue > 0) Modifier.blur(7.dp) else Modifier)
+        content(if (depth.intValue > 0) Modifier.blur(8.dp) else Modifier)
     }
 }
 

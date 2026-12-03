@@ -1,0 +1,157 @@
+package com.monicapass.kmp.ui.desktop
+
+import androidx.compose.foundation.layout.*
+import androidx.compose.runtime.*
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.ImageBitmap
+import androidx.compose.ui.graphics.toPixelMap
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.test.*
+import androidx.compose.ui.unit.Density
+import androidx.compose.ui.unit.dp
+import com.monicapass.kmp.App
+import com.monicapass.kmp.domain.*
+import com.monicapass.kmp.exchange.UnavailableExchangeFileGateway
+import com.monicapass.kmp.presentation.*
+import com.monicapass.kmp.sync.UnavailableRemoteTransportFactory
+import com.monicapass.kmp.ui.MonicaResourceProvider
+import com.monicapass.kmp.ui.MonicaTheme
+import com.monicapass.kmp.ui.components.ActionStripItem
+import com.monicapass.kmp.ui.components.DesktopDetailActionBar
+import com.monicapass.kmp.ui.icons.MonicaIcons
+import com.monicapass.kmp.ui.settings.SettingsControlRow
+import com.monicapass.kmp.vault.*
+import kotlinx.coroutines.runBlocking
+import org.junit.Test
+import java.awt.image.BufferedImage
+import java.io.File
+import javax.imageio.ImageIO
+import kotlin.test.*
+
+@OptIn(ExperimentalTestApi::class)
+class DesktopM3eIntegrationTest {
+    @Test fun narrowFooterKeepsEveryActionReachable() = footer(280, 1f)
+    @Test fun largeTextFooterKeepsEveryActionReachable() = footer(360, 1.6f)
+    @Test fun longPrimaryLabelKeepsEveryActionReachable() = footer(360, 1f)
+
+    private fun footer(width: Int, fontScale: Float) = runDesktopComposeUiTest(width = width, height = 240) {
+        val clicked = mutableListOf<String>()
+        val labels = listOf("Favorite", "View the password linked to this passkey", "Unlink", "Delete")
+        setContent {
+            CompositionLocalProvider(LocalDensity provides Density(LocalDensity.current.density, fontScale)) {
+                MonicaTheme(VaultThemeMode.LIGHT) {
+                    val actions = labels.map { label -> ActionStripItem(MonicaIcons.Action.edit, label, { clicked += label }) }
+                    DesktopDetailActionBar(actions, actions[1], Modifier.testTag("footer"))
+                }
+            }
+        }
+        val host = onNodeWithTag("footer").getUnclippedBoundsInRoot()
+        assertTrue(host.bottom - host.top <= 72.dp, "Long labels must not inflate a desktop footer into a tall oval")
+        val bounds = labels.map { label ->
+            val action = onNode(hasContentDescription(label) and hasClickAction())
+            action.assertIsDisplayed()
+            val rect = action.getUnclippedBoundsInRoot()
+            assertTrue(rect.left >= host.left && rect.right <= host.right, "$label must fit in the footer: $rect / $host")
+            assertTrue(rect.right - rect.left >= 40.dp && rect.bottom - rect.top >= 40.dp, "$label needs a usable pointer target")
+            action.performMouseInput { click() }
+            rect
+        }
+        bounds.forEachIndexed { i, a -> bounds.drop(i + 1).forEach { b ->
+            assertTrue(a.right <= b.left || b.right <= a.left || a.bottom <= b.top || b.bottom <= a.top, "Footer actions must not overlap")
+        } }
+        assertEquals(labels, clicked)
+        capture(onNodeWithTag("footer").captureToImage(), "footer-$width-$fontScale")
+    }
+
+    @Test fun reducedMotionMakesSettingsHoverSettleOnTheFirstFrame() = runDesktopComposeUiTest(width = 420, height = 180) {
+        setContent { CompositionLocalProvider(LocalDesktopMotionEnabled provides false) {
+            MonicaTheme(VaultThemeMode.LIGHT) {
+                Box(Modifier.fillMaxWidth().testTag("settings-row")) {
+                    SettingsControlRow(MonicaIcons.Action.edit, "Theme", "Synthetic preference")
+                }
+            }
+        } }
+        val row = onNodeWithTag("settings-row")
+        val idle = row.captureToImage().toPixelMap()[200, 8]
+        mainClock.autoAdvance = false
+        row.performMouseInput { enter(center) }
+        mainClock.advanceTimeByFrame()
+        val first = row.captureToImage().toPixelMap()[200, 8]
+        mainClock.advanceTimeBy(400)
+        val settled = row.captureToImage().toPixelMap()[200, 8]
+        assertNotEquals(idle, settled)
+        assertEquals(settled, first, "Reduce animations must include the new settings hover fill")
+        mainClock.autoAdvance = true
+    }
+
+    @Test fun lightDesktopPagesKeepDockedActionsAndCaptureTheirLayout() = pages(false, 1f)
+    @Test fun darkDesktopPagesKeepDockedActionsAndCaptureTheirLayout() = pages(true, 1f)
+    @Test fun largeTextDesktopPagesKeepDockedActionsAndCaptureTheirLayout() = pages(false, 1.5f)
+    @Test fun oledDesktopKeepsReadableContainersAboveItsBlackCanvas() = pages(true, 1f, oled = true)
+
+    private fun pages(dark: Boolean, fontScale: Float, oled: Boolean = false) {
+        val locale = java.util.Locale.getDefault()
+        val service = SecureVaultService(MemoryVaultStorage(), JvmVaultCrypto(defaultKdfIterations = 10_000))
+        runBlocking {
+            assertEquals(VaultCreateResult.Success, service.create(MASTER))
+            service.saveUiPreferences(VaultUiPreferences(language = "en", quickSetupCompleted = true, reduceAnimations = true))
+            service.upsert(VaultEntry("login", "Example account", "alice@example.invalid", "weak", website = "http://example.invalid"))
+            service.saveSecureItem(VaultSecureItem("card", VaultSecureItemType.BANK_CARD, "Travel card",
+                bankCard = VaultBankCardData("4111111111111111", "ALICE EXAMPLE", "12", "2030", cvv = "123")), 1)
+            service.savePasskey(VaultPasskey("key", "credential", "example.invalid", "Example account", "uid", "alice", "Alice Example",
+                publicKey = "synthetic-public", privateKeyReference = "synthetic-reference"), 1)
+            service.lock()
+        }
+        try {
+            runDesktopComposeUiTest(width = 1180, height = 900) {
+                var app: VaultAppState? = null
+                setContent {
+                    CompositionLocalProvider(LocalDensity provides Density(LocalDensity.current.density, fontScale)) {
+                        App(service, UnavailableExchangeFileGateway, UnavailableRemoteTransportFactory, System::currentTimeMillis,
+                            desktopWorkspaceEnabled = true, onStateReady = { app = it })
+                    }
+                }
+                waitUntil(timeoutMillis = 20_000) { app?.isInitialized == true }
+                runOnIdle { app!!.unlock(MASTER) }
+                waitUntil(timeoutMillis = 20_000) { app?.isUnlocked == true && app?.isBusy == false }
+                runOnIdle {
+                    app!!.updateThemeMode(if (dark) VaultThemeMode.DARK else VaultThemeMode.LIGHT)
+                    app!!.updateOledPureBlackEnabled(oled)
+                }
+                val suffix = "${if (oled) "oled" else if (dark) "dark" else "light"}-$fontScale"
+                for (destination in listOf(VaultDestination.PASSWORDS, VaultDestination.WALLET, VaultDestination.PASSKEY, VaultDestination.VAULT_V2, VaultDestination.SETTINGS)) {
+                    runOnIdle {
+                        app!!.selectDestination(destination)
+                        when (destination) {
+                            VaultDestination.PASSWORDS -> app!!.select("login")
+                            VaultDestination.WALLET -> app!!.openSecondaryDetail("card")
+                            VaultDestination.PASSKEY -> app!!.openPasskeyDetail("key")
+                            else -> Unit
+                        }
+                    }
+                    waitForIdle()
+                    if (destination == VaultDestination.PASSWORDS) onNodeWithTag("password-detail-toolbar").assertIsDisplayed()
+                    if (destination == VaultDestination.WALLET || destination == VaultDestination.PASSKEY) {
+                        onNode(hasContentDescription("Delete") and hasClickAction()).assertIsDisplayed()
+                    }
+                    capture(onNodeWithTag("workspace-status-host").captureToImage(), "m3e-${destination.name.lowercase()}-$suffix")
+                }
+                runOnIdle { app!!.lock() }
+                waitUntil(timeoutMillis = 20_000) { app?.isUnlocked == false }
+                onNodeWithTag("password-detail-toolbar").assertDoesNotExist()
+                onNodeWithText("Travel card").assertDoesNotExist()
+            }
+        } finally { service.close(); java.util.Locale.setDefault(locale) }
+    }
+
+    private fun capture(bitmap: ImageBitmap, name: String) {
+        val dir = System.getProperty("monica.kmp.uiEvidenceDir")?.let { File(it).apply { mkdirs() } } ?: return
+        val pixels = IntArray(bitmap.width * bitmap.height).also { bitmap.readPixels(it) }
+        val image = BufferedImage(bitmap.width, bitmap.height, BufferedImage.TYPE_INT_ARGB)
+        image.setRGB(0, 0, bitmap.width, bitmap.height, pixels, 0, bitmap.width)
+        check(ImageIO.write(image, "png", File(dir, "$name.png")))
+    }
+
+    companion object { private const val MASTER = "Synthetic-Desktop-M3e!" }
+}

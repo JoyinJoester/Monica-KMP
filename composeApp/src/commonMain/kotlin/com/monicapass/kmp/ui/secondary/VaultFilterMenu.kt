@@ -36,7 +36,7 @@ internal fun VaultFilterChip(state: VaultAppState, selected: Boolean, label: Str
     tag: String, selectionRole: Role = Role.RadioButton, onClick: () -> Unit) {
     ExpressiveFilterChip(selected, onClick, { Text(label, maxLines = 1, overflow = TextOverflow.Ellipsis,
         modifier = Modifier.widthIn(max = if (isDesktopUi) 320.dp else 240.dp)) }, animated = !state.reduceAnimations, selectionRole = selectionRole,
-        leadingIcon = { Icon(icon, null, Modifier.size(24.dp)) }, modifier = Modifier.testTag(tag))
+        leadingIcon = { Icon(icon, null, Modifier.size(FilterChipDefaults.IconSize)) }, modifier = Modifier.testTag(tag))
 }
 
 @Composable

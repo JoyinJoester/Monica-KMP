@@ -22,6 +22,7 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.CustomAccessibilityAction
 import androidx.compose.ui.semantics.customActions
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -30,6 +31,7 @@ import com.monicapass.kmp.presentation.VaultAppState
 import com.monicapass.kmp.presentation.VaultDestination
 import com.monicapass.kmp.ui.desktop.DesktopItemContextMenu
 import com.monicapass.kmp.ui.desktop.DesktopMenuAction
+import com.monicapass.kmp.ui.desktop.DesktopTooltip
 import com.monicapass.kmp.ui.icons.MonicaIcons
 import com.monicapass.kmp.ui.platform.LocalAppResumed
 import kotlinx.coroutines.launch
@@ -125,7 +127,7 @@ internal fun DesktopDock(state: VaultAppState, onSelect: (VaultDestination) -> U
     val editAction = DesktopMenuAction(if (editing) doneLabel else editLabel, MonicaIcons.Action.edit,
         enabled = !saving, action = { if (editing) finish() else { restore(); editing = true; failed = false } })
     DesktopItemContextMenu(listOf(editAction)) {
-        Surface(color = MaterialTheme.colorScheme.surface) {
+        Surface(color = MaterialTheme.colorScheme.surfaceContainerLow) {
             Column(Modifier.width(80.dp).fillMaxHeight().testTag("desktop_dock")
                 .focusRequester(focus).onPreviewKeyEvent {
                     if (editing && it.type == KeyEventType.KeyDown && it.key == Key.Escape && !saving) { finish(); true } else false
@@ -192,7 +194,10 @@ internal fun DesktopDock(state: VaultAppState, onSelect: (VaultDestination) -> U
                         }
                     }
                 }
-                HorizontalDivider(Modifier.padding(horizontal = 12.dp))
+                HorizontalDivider(
+                    modifier = Modifier.padding(horizontal = 14.dp),
+                    color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.35f),
+                )
                 DockDestination(localDestinationItems(listOf(VaultDestination.SETTINGS)).single(), current, true,
                     Modifier.padding(vertical = 8.dp).testTag("dock_settings"), enabled = !saving,
                     onClick = { finish(); onSelect(VaultDestination.SETTINGS) })
@@ -205,19 +210,43 @@ internal fun DesktopDock(state: VaultAppState, onSelect: (VaultDestination) -> U
 private fun DockDestination(item: DestinationItem, current: VaultDestination, shown: Boolean, modifier: Modifier,
     enabled: Boolean, onClick: () -> Unit) {
     val label = stringResource(item.fullLabel)
+    val selected = shown && LocalNavigationPolicy.dockDestination(current) == item.destination
+    val colors = MaterialTheme.colorScheme
     val fontScale = androidx.compose.ui.platform.LocalDensity.current.fontScale.coerceAtLeast(1f)
     val interactions = remember { MutableInteractionSource() }
     val hover by interactions.collectIsHoveredAsState()
     val press by interactions.collectIsPressedAsState()
     val iconScale = com.monicapass.kmp.ui.desktop.desktopFeedback(
-        if (!enabled) 1f else if (press) .94f else if (hover) 1.06f else 1f)
-    NavigationRailItem(modifier = modifier.width(76.dp).heightIn(min = 64.dp * fontScale)
-        .alpha(if (shown) 1f else .55f),
-        selected = shown && LocalNavigationPolicy.dockDestination(current) == item.destination,
-        enabled = enabled, interactionSource = interactions, onClick = onClick,
-        icon = { Icon(item.icon, label, Modifier.graphicsLayer { scaleX = iconScale.value; scaleY = scaleX }) },
-        label = { Text(stringResource(item.shortLabel), modifier = Modifier.requiredWidth(76.dp).wrapContentHeight(unbounded = true),
-            textAlign = TextAlign.Center, style = MaterialTheme.typography.labelMedium,
-            maxLines = 1, softWrap = false, overflow = TextOverflow.Ellipsis) },
-        alwaysShowLabel = true)
+        if (!enabled) 1f else if (press) .92f else if (hover) 1.08f else 1f)
+    DesktopTooltip(label, beside = true) {
+        NavigationRailItem(
+            modifier = modifier.width(76.dp).heightIn(min = 64.dp * fontScale)
+                .alpha(if (shown) 1f else .55f),
+            selected = selected,
+            enabled = enabled,
+            interactionSource = interactions,
+            onClick = onClick,
+            colors = NavigationRailItemDefaults.colors(
+                selectedIconColor = colors.onSecondaryContainer,
+                selectedTextColor = colors.onSurface,
+                indicatorColor = colors.secondaryContainer,
+                unselectedIconColor = colors.onSurfaceVariant,
+                unselectedTextColor = colors.onSurfaceVariant,
+            ),
+            icon = { Icon(item.icon, label, Modifier.graphicsLayer { scaleX = iconScale.value; scaleY = scaleX }) },
+            label = {
+                Text(
+                    stringResource(item.shortLabel),
+                    modifier = Modifier.requiredWidth(76.dp).wrapContentHeight(unbounded = true),
+                    textAlign = TextAlign.Center,
+                    style = MaterialTheme.typography.labelMedium,
+                    fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Medium,
+                    maxLines = 1,
+                    softWrap = false,
+                    overflow = TextOverflow.Ellipsis,
+                )
+            },
+            alwaysShowLabel = true,
+        )
+    }
 }

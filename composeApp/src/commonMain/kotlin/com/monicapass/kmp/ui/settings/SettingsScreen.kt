@@ -14,6 +14,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.ScrollState
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.verticalScroll
@@ -165,8 +166,22 @@ internal fun SettingsScreen(
                 horizontalAlignment = Alignment.CenterHorizontally,
             ) {
             Column(
-                modifier = Modifier.fillMaxWidth().padding(horizontal = if (page == null) 0.dp else 12.dp, vertical = if (page == null) 0.dp else 16.dp),
-                verticalArrangement = Arrangement.spacedBy(if (page == null) 0.dp else 8.dp),
+                modifier = Modifier
+                    .then(if (page != null && isDesktopUi) Modifier.widthIn(max = 760.dp) else Modifier)
+                    .fillMaxWidth()
+                    .padding(
+                        horizontal = when {
+                            page == null -> 0.dp
+                            isDesktopUi -> 24.dp
+                            else -> 12.dp
+                        },
+                        vertical = when {
+                            page == null -> 0.dp
+                            isDesktopUi -> 20.dp
+                            else -> 16.dp
+                        },
+                    ),
+                verticalArrangement = Arrangement.spacedBy(if (page == null) 0.dp else 12.dp),
             ) {
                 if (page == null && !isDesktopUi) {
                     SettingsSecuritySummary(onOpen = { if (overviewEnabled) showSecurityDetails = true }, enabled = overviewEnabled)
@@ -565,10 +580,11 @@ internal fun SettingsScreen(
         list = { settingsContent(it, null) },
         detail = detailContent.takeIf { selectedPage != null || showSecurityDetails || showRecoveryQuestions || showChangePassword },
         emptyDetail = { paneModifier ->
-            Box(paneModifier.padding(24.dp), contentAlignment = Alignment.Center) {
-                Text(stringResource(Res.string.desktop_settings_select_hint), style = MaterialTheme.typography.bodyLarge,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant)
-            }
+            com.monicapass.kmp.ui.components.DesktopEmptyDetailPane(
+                icon = MonicaIcons.Navigation.settings,
+                title = stringResource(Res.string.desktop_settings_select_hint),
+                modifier = paneModifier,
+            )
         },
     )
     if (showInterfaceScale) SettingsInterfaceScaleSheet(state) { showInterfaceScale = false }

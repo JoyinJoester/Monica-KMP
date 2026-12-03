@@ -1,21 +1,40 @@
 package com.monicapass.kmp.ui.components
 
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.FilledTonalButton
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
+import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import com.monicapass.kmp.ui.desktop.DesktopTooltip
 
 data class ActionStripItem(
     val icon: ImageVector,
@@ -53,5 +72,108 @@ fun ActionStrip(
                 }
             }
         }
+    }
+}
+
+/** Docked M3E desktop detail action footer so controls never occlude scrollable detail fields. */
+@Composable
+internal fun DesktopDetailActionBar(
+    actions: List<ActionStripItem>,
+    primaryAction: ActionStripItem? = null,
+    modifier: Modifier = Modifier,
+) {
+    val colors = MaterialTheme.colorScheme
+    Surface(
+        modifier = modifier.fillMaxWidth(),
+        color = colors.surfaceContainerLow,
+    ) {
+        Column(Modifier.fillMaxWidth()) {
+            HorizontalDivider(thickness = 1.dp, color = colors.outlineVariant.copy(alpha = 0.28f))
+            BoxWithConstraints(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp)) {
+                val showLabeledPrimary = primaryAction != null && maxWidth >= 320.dp &&
+                    LocalDensity.current.fontScale <= 1.3f
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(4.dp),
+                ) {
+                    actions.forEach { action ->
+                        if (action != primaryAction || !showLabeledPrimary) {
+                            DesktopTooltip(action.contentDescription) {
+                                IconButton(onClick = action.onClick) {
+                                    Icon(
+                                        imageVector = action.icon,
+                                        contentDescription = action.contentDescription,
+                                        modifier = Modifier.size(20.dp),
+                                        tint = action.tint ?: colors.onSurfaceVariant,
+                                    )
+                                }
+                            }
+                        }
+                    }
+                    if (showLabeledPrimary && primaryAction != null) {
+                        Box(
+                            modifier = Modifier.weight(1f).padding(start = 8.dp),
+                            contentAlignment = Alignment.CenterEnd,
+                        ) {
+                            DesktopTooltip(primaryAction.contentDescription) {
+                                FilledTonalButton(
+                                    onClick = primaryAction.onClick,
+                                    modifier = Modifier.widthIn(max = 260.dp).heightIn(min = 40.dp),
+                                    shape = CircleShape,
+                                    contentPadding = PaddingValues(horizontal = 16.dp, vertical = 10.dp),
+                                ) {
+                                    Icon(primaryAction.icon, primaryAction.contentDescription, Modifier.size(18.dp))
+                                    Spacer(Modifier.width(8.dp))
+                                    Text(
+                                        text = primaryAction.contentDescription,
+                                        maxLines = 1,
+                                        softWrap = false,
+                                        overflow = TextOverflow.Ellipsis,
+                                    )
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
+/** Expressive M3E empty detail placeholder with tonal squircle emblem. */
+@Composable
+internal fun DesktopEmptyDetailPane(
+    icon: ImageVector,
+    title: String,
+    modifier: Modifier = Modifier,
+) {
+    val colors = MaterialTheme.colorScheme
+    Column(
+        modifier = modifier.padding(32.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.spacedBy(18.dp, Alignment.CenterVertically),
+    ) {
+        Surface(
+            modifier = Modifier.size(76.dp),
+            shape = RoundedCornerShape(26.dp),
+            color = colors.surfaceContainerHigh,
+            border = BorderStroke(1.dp, colors.outlineVariant.copy(alpha = 0.28f)),
+        ) {
+            Box(contentAlignment = Alignment.Center) {
+                Icon(
+                    imageVector = icon,
+                    contentDescription = null,
+                    modifier = Modifier.size(34.dp),
+                    tint = colors.primary,
+                )
+            }
+        }
+        Text(
+            text = title,
+            style = MaterialTheme.typography.titleMedium,
+            color = colors.onSurfaceVariant,
+            textAlign = TextAlign.Center,
+        )
     }
 }

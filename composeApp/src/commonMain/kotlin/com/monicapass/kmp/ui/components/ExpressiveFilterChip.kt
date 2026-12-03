@@ -43,11 +43,17 @@ internal fun ExpressiveFilterChip(
         else -> colors.surfaceContainer
     },
         if (animated) tween(160) else snap())
+    val borderColor = when {
+        focused -> colors.primary
+        selected -> Color.Transparent
+        hovered -> colors.outlineVariant.copy(alpha = 0.65f)
+        else -> colors.outlineVariant.copy(alpha = 0.36f)
+    }
     FilterChip(selected = selected, onClick = onClick, label = label, modifier = modifier,
         enabled = enabled, interactionSource = interaction, shape = RoundedCornerShape(radius), leadingIcon = leadingIcon,
         border = FilterChipDefaults.filterChipBorder(enabled, selected,
-            borderColor = if (focused) colors.primary else Color.Transparent,
-            selectedBorderColor = if (focused) colors.primary else Color.Transparent,
+            borderColor = borderColor,
+            selectedBorderColor = borderColor,
             borderWidth = 1.dp, selectedBorderWidth = 1.dp),
         colors = FilterChipDefaults.filterChipColors(containerColor = background, selectedContainerColor = background,
             labelColor = colors.onSurfaceVariant, iconColor = colors.onSurfaceVariant,

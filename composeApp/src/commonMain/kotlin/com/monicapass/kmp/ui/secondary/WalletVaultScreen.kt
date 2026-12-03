@@ -135,10 +135,11 @@ fun WalletVaultScreen(state: VaultAppState, modifier: Modifier = Modifier) {
         list = { contentModifier -> savedList.SaveableStateProvider("wallet-list") { MigratedWalletList(state, contentModifier) } },
         detail = detail,
         emptyDetail = { contentModifier ->
-            Box(contentModifier.padding(24.dp), contentAlignment = Alignment.Center) {
-                Text(stringResource(Res.string.desktop_wallet_select_hint),
-                    style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
-            }
+            com.monicapass.kmp.ui.components.DesktopEmptyDetailPane(
+                icon = MonicaIcons.Navigation.wallet,
+                title = stringResource(Res.string.desktop_wallet_select_hint),
+                modifier = contentModifier,
+            )
         })
 }
 
@@ -406,6 +407,22 @@ private fun WalletDetailPage(
 ) {
     var showDeleteConfirm by remember(item.id) { mutableStateOf(false) }
 
+    val detailActions = listOf(
+        ActionStripItem(
+            icon = if (item.isFavorite) MonicaIcons.Action.favorite else MonicaIcons.Action.favoriteBorder,
+            contentDescription = if (item.isFavorite) stringResource(Res.string.migration_notes_remove_from_favorites) else stringResource(Res.string.desktop_note_favorite),
+            onClick = { state.toggleSecureItemFavorite(item.id) },
+            tint = if (item.isFavorite) MaterialTheme.colorScheme.primary else null,
+        ),
+        ActionStripItem(MonicaIcons.Action.edit, stringResource(Res.string.independent_choose), onClick = onEdit),
+        ActionStripItem(
+            icon = MonicaIcons.Action.delete,
+            contentDescription = stringResource(Res.string.migration_notes_delete),
+            onClick = { showDeleteConfirm = true },
+            tint = MaterialTheme.colorScheme.error,
+        ),
+    )
+
     Scaffold(
         modifier = modifier.fillMaxSize(),
         topBar = {
@@ -416,23 +433,17 @@ private fun WalletDetailPage(
                 },
             )
         },
+        bottomBar = {
+            if (isDesktopUi) {
+                com.monicapass.kmp.ui.components.DesktopDetailActionBar(
+                    actions = detailActions,
+                    primaryAction = detailActions[1],
+                )
+            }
+        },
         floatingActionButton = {
-            ActionStrip(
-                actions = listOf(
-                    ActionStripItem(
-                        icon = if (item.isFavorite) MonicaIcons.Action.favorite else MonicaIcons.Action.favoriteBorder,
-                        contentDescription = if (item.isFavorite) stringResource(Res.string.migration_notes_remove_from_favorites) else stringResource(Res.string.desktop_note_favorite),
-                        onClick = { state.toggleSecureItemFavorite(item.id) },
-                        tint = if (item.isFavorite) MaterialTheme.colorScheme.primary else null,
-                    ),
-                    ActionStripItem(MonicaIcons.Action.edit, stringResource(Res.string.independent_choose), onClick = onEdit),
-                    ActionStripItem(
-                        icon = MonicaIcons.Action.delete,
-                        contentDescription = stringResource(Res.string.migration_notes_delete),
-                        onClick = { showDeleteConfirm = true },
-                        tint = MaterialTheme.colorScheme.error,
-                    ),
-                ),
+            if (!isDesktopUi) ActionStrip(
+                actions = detailActions,
                 containerColor = MaterialTheme.colorScheme.tertiaryContainer,
                 contentColor = MaterialTheme.colorScheme.onTertiaryContainer,
             )
