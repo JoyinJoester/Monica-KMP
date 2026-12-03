@@ -1,0 +1,28 @@
+{
+  "task": "desktop-lock-page-appearance",
+  "baseCommit": "f1e6acd760bcf44e05ba85414574012f4352711f",
+  "desktopTests": {
+    "tests": 8,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0
+  },
+  "android": "assembleDebug passed",
+  "desktop": "createDistributable passed",
+  "buildExitCode": 0,
+  "buildSeconds": 477.133,
+  "buildInputsMatched": 4402,
+  "packagedVaultAccessClassMatchesBuild": true,
+  "desktopJarSha256": "df25cec6bf06ace84f69250f5dd659e10b4c4a8ea67bfdb7df7841d6e58b3bc5",
+  "androidDebugApk": {
+    "path": "androidApp/build/outputs/apk/debug/androidApp-debug.apk",
+    "sizeBytes": 60295923,
+    "sha256": "159f135604e5c0c96e9430db33702f8ccc17a9abf38548587a124c8b3e1b037d"
+  },
+  "sourceHashes": {
+    "composeApp/src/commonMain/kotlin/com/monicapass/kmp/ui/screens/VaultAccessScreen.kt": "022f26d088d3726fdf614bf74981305f441f5f23c11faaa7e7bb06ae1a45885a",
+    "composeApp/src/desktopTest/kotlin/com/monicapass/kmp/ui/VaultAccessAppearanceInteractionTest.kt": "595f6b37e5950b4606db44c71eadbd9d0f95d6625efec397e944e73fd6c913a1"
+  },
+  "screenshots": "Actual light and dark desktop lock-screen renders inspected; files remain under ignored docs/design/20261203-lock-page/final03 and are not committed.",
+  "limits": "Android appearance was compile/assemble checked but not instrumented on a device."
+}
