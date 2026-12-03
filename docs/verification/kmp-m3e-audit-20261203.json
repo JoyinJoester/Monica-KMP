@@ -1,0 +1,1286 @@
+{
+  "date": "2026-12-03",
+  "baseCommit": "ac016703fa61ca9325360d086712963f93b1a972",
+  "scope": "KMP desktop UI audit; no production or test code changes",
+  "subagentsUsed": false,
+  "sourceFilesIndexed": 334,
+  "sourceInventorySha256": "2ba4ce4fc0ac235892ddb3d8e15924669b8bba10a493fe3995918fc08d254500",
+  "findings": [
+    {
+      "id": "M01",
+      "priority": "P1",
+      "title": "状态栏分类与详情不一致",
+      "observation": "详情显示 Work，状态栏显示 No category。两处使用了不同的分类解析规则。",
+      "recommendation": "共享 categoryId 优先的分类解析；核对重命名、遗留分类、聚合视图和编辑状态。",
+      "basis": "当前截图 + 源码确认",
+      "illustrationFile": "vault-landscape-passwords.png"
+    },
+    {
+      "id": "M02",
+      "priority": "P1",
+      "title": "详情出现两层返回和重复标题",
+      "observation": "验证码详情同时绘制聚合库返回栏、子页顶栏与正文标题。不同类型的编辑/删除位置也不同。",
+      "recommendation": "由桌面详情容器负责单一页头和统一操作区域，子页面展示内容。",
+      "basis": "当前截图 + 源码确认",
+      "illustrationFile": "vault-landscape-authenticator.png"
+    },
+    {
+      "id": "M03",
+      "priority": "P1",
+      "title": "原生数据库工作区缺少操作层级",
+      "observation": "MDBX 顶部多排文字操作混合了数据库、目录、项目与导入操作。KeePass / Bitwarden 也与本地页明显脱节。",
+      "recommendation": "统一标题状态、搜索新建、文件夹列表、详情四区；保留各来源的能力与只读限制。",
+      "basis": "当前截图 + 源码确认",
+      "illustrationFile": "list-chinese.png"
+    },
+    {
+      "id": "M04",
+      "priority": "P2",
+      "title": "表单结构、宽度和点击区域不统一",
+      "observation": "云库姓名/说明输入只占半宽，密码框却是整行。Send 还有连续描边字段、无整行点击的选择项和主次按钮同权重问题。",
+      "recommendation": "统一表单分组与宽度，让选项整行可点，明确保存动作。Send 的桌面入口已是嵌入页。",
+      "basis": "云库当前截图；Send 共享表单源码确认",
+      "illustrationFile": "runtime-library-attach-runtime.png"
+    },
+    {
+      "id": "M05",
+      "priority": "P2",
+      "title": "菜单说明占空间，状态反馈偏弱",
+      "observation": "大字号下两段相同的禁用说明撑高菜单；共享反馈以细侧边标记为主，聚焦和按压共用样式。",
+      "recommendation": "整行悬停/按压状态层 + 克制的键盘焦点；集中显示单项限定原因。",
+      "basis": "布局有截图；反馈模型由源码确认",
+      "illustrationFile": "batch-menu-large-text.png"
+    },
+    {
+      "id": "M06",
+      "priority": "P2",
+      "title": "部分动画未接入减少动画",
+      "observation": "敏感字段尺寸、密码类型箭头和姓名建议仍使用独立默认动画。主题 MotionScheme 不会自动覆盖它们。",
+      "recommendation": "统一应用偏好与系统 duration scale，按空间/颜色变化选用主题动画规格。",
+      "basis": "源码确认，未新做逐帧复现",
+      "illustrationFile": null
+    },
+    {
+      "id": "M07",
+      "priority": "P2",
+      "title": "空关联信息占据完整详情卡片",
+      "observation": "未关联笔记仍显示标题、空状态和重复标签按钮，占据与有效凭据相近的空间。",
+      "recommendation": "未关联时变为紧凑操作行；已关联或关联异常时保留完整信息。",
+      "basis": "当前截图 + 源码确认",
+      "illustrationFile": "vault-detail-light-zh.png"
+    },
+    {
+      "id": "M08",
+      "priority": "P2",
+      "title": "生成动作分散且远离结果",
+      "observation": "左上类型分体按钮可以生成，右下还有生成按钮；结果在右上，入口含义和位置不够直观。",
+      "recommendation": "在结果附近集中生成、复制和保存；类型选择保持明确。",
+      "basis": "当前截图 + 源码确认；布局建议",
+      "illustrationFile": "generator-wide.png"
+    },
+    {
+      "id": "M09",
+      "priority": "P3",
+      "title": "设置左右两栏视觉重量接近",
+      "observation": "导航与内容都有逐行边缘、图标底板和相近文字层级，普通选项装饰偏多。",
+      "recommendation": "减少普通行重复边框/底板，突出当前选中项和右侧标题；保持字号与点击面积。",
+      "basis": "当前截图；视觉精简建议",
+      "illustrationFile": "settings-security-zh.png"
+    },
+    {
+      "id": "M10",
+      "priority": "P3",
+      "title": "窄笔记工具面板按固定宽度分配",
+      "observation": "长语言、大字号下工具名称和按钮明显换行，固定工具面板同时压缩正文。",
+      "recommendation": "结合字号与可用宽度分配面板，必要时使用可关闭侧面板或居中工具窗。",
+      "basis": "当前截图；现有按钮可达性测试通过",
+      "illustrationFile": "m3e-narrow-russian-large-find.png"
+    }
+  ],
+  "sourceReferences": [
+    {
+      "file": "composeApp/src/commonMain/kotlin/com/monicapass/kmp/ui/desktop/WorkspaceLocation.kt",
+      "line": 79
+    },
+    {
+      "file": "composeApp/src/commonMain/kotlin/com/monicapass/kmp/ui/password/PasswordDetailPane.kt",
+      "line": 114
+    },
+    {
+      "file": "composeApp/src/desktopTest/kotlin/com/monicapass/kmp/ui/desktop/UnifiedVaultInteractionTest.kt",
+      "line": 433
+    },
+    {
+      "file": "composeApp/src/commonMain/kotlin/com/monicapass/kmp/ui/screens/PasswordVaultScreen.kt",
+      "line": 367
+    },
+    {
+      "file": "composeApp/src/commonMain/kotlin/com/monicapass/kmp/ui/secondary/AuthenticatorVaultScreen.kt",
+      "line": 1343
+    },
+    {
+      "file": "composeApp/src/commonMain/kotlin/com/monicapass/kmp/ui/secondary/AuthenticatorVaultScreen.kt",
+      "line": 1368
+    },
+    {
+      "file": "composeApp/src/commonMain/kotlin/com/monicapass/kmp/ui/providers/ProviderWorkspaceScreen.kt",
+      "line": 177
+    },
+    {
+      "file": "composeApp/src/commonMain/kotlin/com/monicapass/kmp/ui/providers/ProviderWorkspaceScreen.kt",
+      "line": 227
+    },
+    {
+      "file": "composeApp/src/commonMain/kotlin/com/monicapass/kmp/ui/providers/ProviderWorkspaceScreen.kt",
+      "line": 666
+    },
+    {
+      "file": "composeApp/src/commonMain/kotlin/com/monicapass/kmp/ui/providers/MdbxWorkspaceScreen.kt",
+      "line": 169
+    },
+    {
+      "file": "composeApp/src/commonMain/kotlin/com/monicapass/kmp/ui/secondary/SendEditDialog.kt",
+      "line": 45
+    },
+    {
+      "file": "composeApp/src/commonMain/kotlin/com/monicapass/kmp/ui/secondary/SendEditDialog.kt",
+      "line": 54
+    },
+    {
+      "file": "composeApp/src/commonMain/kotlin/com/monicapass/kmp/ui/secondary/SendEditDialog.kt",
+      "line": 57
+    },
+    {
+      "file": "composeApp/src/commonMain/kotlin/com/monicapass/kmp/ui/secondary/SendVaultScreen.kt",
+      "line": 404
+    },
+    {
+      "file": "composeApp/src/commonMain/kotlin/com/monicapass/kmp/ui/providers/CloudWorkspaceScreen.kt",
+      "line": 279
+    },
+    {
+      "file": "composeApp/src/desktopMain/kotlin/com/monicapass/kmp/ui/desktop/DesktopMouse.desktop.kt",
+      "line": 176
+    },
+    {
+      "file": "composeApp/src/commonMain/kotlin/com/monicapass/kmp/ui/components/MonicaMenu.kt",
+      "line": 93
+    },
+    {
+      "file": "composeApp/src/commonMain/kotlin/com/monicapass/kmp/ui/components/RowFeedback.kt",
+      "line": 26
+    },
+    {
+      "file": "composeApp/src/commonMain/kotlin/com/monicapass/kmp/ui/MonicaTheme.kt",
+      "line": 45
+    },
+    {
+      "file": "composeApp/src/commonMain/kotlin/com/monicapass/kmp/ui/components/SensitiveDetailField.kt",
+      "line": 54
+    },
+    {
+      "file": "composeApp/src/commonMain/kotlin/com/monicapass/kmp/ui/password/PasswordEditorHeader.kt",
+      "line": 69
+    },
+    {
+      "file": "composeApp/src/commonMain/kotlin/com/monicapass/kmp/ui/secondary/WalletCommonNameInput.kt",
+      "line": 98
+    },
+    {
+      "file": "composeApp/src/commonMain/kotlin/com/monicapass/kmp/ui/password/PasswordProjectDetail.kt",
+      "line": 141
+    },
+    {
+      "file": "composeApp/src/commonMain/kotlin/com/monicapass/kmp/ui/secondary/GeneratorVaultScreen.kt",
+      "line": 161
+    },
+    {
+      "file": "composeApp/src/commonMain/kotlin/com/monicapass/kmp/ui/secondary/GeneratorVaultScreen.kt",
+      "line": 201
+    },
+    {
+      "file": "composeApp/src/commonMain/kotlin/com/monicapass/kmp/ui/settings/SettingsControlRow.kt",
+      "line": 71
+    },
+    {
+      "file": "composeApp/src/commonMain/kotlin/com/monicapass/kmp/ui/settings/SettingsRows.kt",
+      "line": 95
+    },
+    {
+      "file": "composeApp/src/commonMain/kotlin/com/monicapass/kmp/ui/secondary/DesktopNoteWorkspace.kt",
+      "line": 119
+    },
+    {
+      "file": "docs/official-expressive-components.md",
+      "line": null
+    }
+  ],
+  "runs": [
+    {
+      "name": "audit01",
+      "exitCode": 0,
+      "seconds": 481.842,
+      "testSummary": {
+        "suites": [
+          {
+            "name": "DesktopWorkflowInteractionTest[desktop]",
+            "tests": "8",
+            "failures": "0",
+            "errors": "0",
+            "skipped": "0",
+            "time": "12.419",
+            "failedTests": []
+          },
+          {
+            "name": "SettingsOwnershipInteractionTest[desktop]",
+            "tests": "9",
+            "failures": "0",
+            "errors": "0",
+            "skipped": "0",
+            "time": "7.206",
+            "failedTests": []
+          },
+          {
+            "name": "UnifiedVaultInteractionTest[desktop]",
+            "tests": "18",
+            "failures": "0",
+            "errors": "0",
+            "skipped": "0",
+            "time": "21.032",
+            "failedTests": []
+          },
+          {
+            "name": "DesktopOverlayInteractionTest[desktop]",
+            "tests": "7",
+            "failures": "0",
+            "errors": "0",
+            "skipped": "0",
+            "time": "4.841",
+            "failedTests": []
+          },
+          {
+            "name": "DesktopUtilityPagesInteractionTest[desktop]",
+            "tests": "7",
+            "failures": "0",
+            "errors": "0",
+            "skipped": "0",
+            "time": "34.574",
+            "failedTests": []
+          },
+          {
+            "name": "LocalSteamPageInteractionTest[desktop]",
+            "tests": "6",
+            "failures": "0",
+            "errors": "0",
+            "skipped": "0",
+            "time": "5.892",
+            "failedTests": []
+          },
+          {
+            "name": "MigrationAuthenticatorEditorInteractionTest[desktop]",
+            "tests": "5",
+            "failures": "0",
+            "errors": "0",
+            "skipped": "0",
+            "time": "21.437",
+            "failedTests": []
+          },
+          {
+            "name": "MigrationGeneratorInteractionTest[desktop]",
+            "tests": "6",
+            "failures": "0",
+            "errors": "0",
+            "skipped": "0",
+            "time": "15.132",
+            "failedTests": []
+          },
+          {
+            "name": "MigrationPasswordInteractionTest[desktop]",
+            "tests": "19",
+            "failures": "0",
+            "errors": "0",
+            "skipped": "0",
+            "time": "44.336",
+            "failedTests": []
+          },
+          {
+            "name": "ProviderWorkspaceInteractionTest[desktop]",
+            "tests": "19",
+            "failures": "0",
+            "errors": "0",
+            "skipped": "0",
+            "time": "118.694",
+            "failedTests": []
+          },
+          {
+            "name": "DesktopNoteWorkspaceInteractionTest[desktop]",
+            "tests": "17",
+            "failures": "0",
+            "errors": "0",
+            "skipped": "0",
+            "time": "138.088",
+            "failedTests": []
+          },
+          {
+            "name": "SendDesktopInteractionTest[desktop]",
+            "tests": "3",
+            "failures": "0",
+            "errors": "0",
+            "skipped": "0",
+            "time": "4.099",
+            "failedTests": []
+          },
+          {
+            "name": "VaultAccessAppearanceInteractionTest[desktop]",
+            "tests": "8",
+            "failures": "0",
+            "errors": "0",
+            "skipped": "0",
+            "time": "5.023",
+            "failedTests": []
+          },
+          {
+            "name": "WalletDesktopSplitInteractionTest[desktop]",
+            "tests": "5",
+            "failures": "0",
+            "errors": "0",
+            "skipped": "0",
+            "time": "19.65",
+            "failedTests": []
+          }
+        ],
+        "totals": {
+          "tests": 137,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0
+        }
+      },
+      "inputsUnchanged": true,
+      "inputManifestSha256": "2d57f0c9160fcf0c1b18a2975a4a4603d0bc37fc2d8f436641423dd107d5252d"
+    },
+    {
+      "name": "audit02",
+      "exitCode": 0,
+      "seconds": 163.611,
+      "testSummary": {
+        "suites": [
+          {
+            "name": "DesktopDockInteractionTest[desktop]",
+            "tests": "14",
+            "failures": "0",
+            "errors": "0",
+            "skipped": "0",
+            "time": "74.422",
+            "failedTests": []
+          },
+          {
+            "name": "DesktopCliSetupInteractionTest[desktop]",
+            "tests": "2",
+            "failures": "0",
+            "errors": "0",
+            "skipped": "0",
+            "time": "19.377",
+            "failedTests": []
+          },
+          {
+            "name": "FirstStepsInteractionTest[desktop]",
+            "tests": "13",
+            "failures": "0",
+            "errors": "0",
+            "skipped": "0",
+            "time": "21.499",
+            "failedTests": []
+          },
+          {
+            "name": "CloudLibraryInteractionTest[desktop]",
+            "tests": "2",
+            "failures": "0",
+            "errors": "0",
+            "skipped": "0",
+            "time": "6.14",
+            "failedTests": []
+          },
+          {
+            "name": "MdbxWorkspaceInteractionTest[desktop]",
+            "tests": "2",
+            "failures": "0",
+            "errors": "0",
+            "skipped": "0",
+            "time": "14.791",
+            "failedTests": []
+          }
+        ],
+        "totals": {
+          "tests": 33,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0
+        }
+      },
+      "inputsUnchanged": true,
+      "inputManifestSha256": "2d57f0c9160fcf0c1b18a2975a4a4603d0bc37fc2d8f436641423dd107d5252d"
+    }
+  ],
+  "totals": {
+    "suites": 19,
+    "tests": 170,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0
+  },
+  "screenshots": {
+    "count": 166,
+    "retention": "Local only. Not tracked. Contact sheets inspected, selected originals reviewed.",
+    "limitations": [
+      "Some frames are diagnostic or component-only fixtures.",
+      "Standalone Send and some CLI fixtures use MaterialTheme, not the full application theme.",
+      "Cloud multi-language capture overwrites the same filename; only final language remains.",
+      "Three fixed-path dock images are recorded but not used as individual visual findings."
+    ],
+    "manifest": [
+      {
+        "name": "audit01/blurred-workspace.png",
+        "bytes": 15323,
+        "sha256": "df80db0b44d10a174051b2a4ff37626fbf125471ebd10a394deef7d9371879d6"
+      },
+      {
+        "name": "audit01/clear-modal.png",
+        "bytes": 5303,
+        "sha256": "baf6e70b8ecee899a3715285c118a7a69be34d15e8e898789864e5efbc0eb74f"
+      },
+      {
+        "name": "audit01/dark-large-scroll.png",
+        "bytes": 18666,
+        "sha256": "bfbde64d693d69064bc20befdb405bc38186a591f9999cd8b6485b3208f391a6"
+      },
+      {
+        "name": "audit01/desktop-workflows-20261117/analysis-desktop-large-text.png",
+        "bytes": 19257,
+        "sha256": "bdbd6d4c578b42d06ed8f72493758f118c2f68c816146278e51f7cabde2189ce"
+      },
+      {
+        "name": "audit01/desktop-workflows-20261117/analysis-desktop-light.png",
+        "bytes": 57516,
+        "sha256": "6092b274d785bc9cd2ce252e50c9dec9722d4411b6767a341a36f6b8ef18857a"
+      },
+      {
+        "name": "audit01/desktop-workflows-20261117/batch-menu-large-text.png",
+        "bytes": 11641,
+        "sha256": "d0ffcc61c4c797e7196b50bef396a08ae0e1fcb29f3c9ba0e70978bebb0cd4da"
+      },
+      {
+        "name": "audit01/desktop-workflows-20261117/batch-menu-light.png",
+        "bytes": 8046,
+        "sha256": "dd9bc47aeb99cc9020c1928001a3c07ab055a97a8923710ff774a96cf1ba9408"
+      },
+      {
+        "name": "audit01/desktop-workflows-20261117/single-menu-dark.png",
+        "bytes": 4862,
+        "sha256": "3fddcdc7319d6296ec230e7efc02a760ee28f2dba976c19fbb2633ba21ec142f"
+      },
+      {
+        "name": "audit01/generator-slider-page.png",
+        "bytes": 41220,
+        "sha256": "e312d47bc359879f9e59111347168015a250d701abb4f2fbcad1b0d9611618ac"
+      },
+      {
+        "name": "audit01/local-steam-pages/detail-export-failure-104896252228500.png",
+        "bytes": 3923,
+        "sha256": "7e5307a1f0a96eaff9b57d7e3c2ed465d889002cade8a411436c1e24cec8d184"
+      },
+      {
+        "name": "audit01/local-steam-pages/detail-export-success-104896071513000.png",
+        "bytes": 5368,
+        "sha256": "fc9e7ab2f204a21ca9c3ed3342f04d0f9685623abeb4812d054ad2b66d96af89"
+      },
+      {
+        "name": "audit01/local-steam-pages/detail-no-empty-actions-104895358552900.png",
+        "bytes": 26589,
+        "sha256": "8f4899fbfc9b0e2592ce0ed974dd0febf0d3a587452c79a9cbb867e7a392a1c7"
+      },
+      {
+        "name": "audit01/local-steam-pages/detail-to-list-intermediate-104898757892000.png",
+        "bytes": 14578,
+        "sha256": "37ab3f4141c276549f9604b26c2e88085e8da52ccf447c9fd39c06dd8d5b1579"
+      },
+      {
+        "name": "audit01/local-steam-pages/key-only-failure-retains-input-104897939865700.png",
+        "bytes": 13282,
+        "sha256": "4b18ccac62495fdb5dbe7515751be53ca6c528c8d29eae829ae3178432f64f2f"
+      },
+      {
+        "name": "audit01/local-steam-pages/list-to-detail-intermediate-104898625425300.png",
+        "bytes": 28029,
+        "sha256": "9e6608c8e8a2627031b0cb830f88bd96deba851f6ff544f77011e2dd2f4f95b2"
+      },
+      {
+        "name": "audit01/local-steam-pages/remark-failure-retains-draft-104897032635600.png",
+        "bytes": 5770,
+        "sha256": "7d76b5e958a71205a787c0f8cde36a191507fea3a5b088e0a94081ec385d9d8f"
+      },
+      {
+        "name": "audit01/markdown-workspace-20261124/entry-first-frame.png",
+        "bytes": 75019,
+        "sha256": "492b614d6474fe8ba9adb25a99193229d6578ae7f9671bda04260275d4a5b5cf"
+      },
+      {
+        "name": "audit01/markdown-workspace-20261124/m3e-edit-attachment-metadata.png",
+        "bytes": 43448,
+        "sha256": "b42272a444aecfc2969f1a796d655ee406e7908f4c29655c51f09f9e0afc795c"
+      },
+      {
+        "name": "audit01/markdown-workspace-20261124/m3e-edit-grouped-fields.png",
+        "bytes": 51126,
+        "sha256": "09ea92c0204a4a4798551d4db201bacafc589976fc89fe5ea16653f9a2935775"
+      },
+      {
+        "name": "audit01/markdown-workspace-20261124/m3e-light-attachments.png",
+        "bytes": 53987,
+        "sha256": "a7b3614758dfbea19533a3d3d736edb8608e4d8f7a87fdb4f8e8a6008d0913e2"
+      },
+      {
+        "name": "audit01/markdown-workspace-20261124/m3e-light-find.png",
+        "bytes": 60508,
+        "sha256": "8d5ba68865b17dcdd1e2e115d0affa3628c5ddfe77caaa95b8e2ed266c2498f0"
+      },
+      {
+        "name": "audit01/markdown-workspace-20261124/m3e-light-format.png",
+        "bytes": 67592,
+        "sha256": "54f56a45f90e3e82ded16289c9cf85fd9f30a1361a7b1b37cf15040fb6aef99b"
+      },
+      {
+        "name": "audit01/markdown-workspace-20261124/m3e-light-outline.png",
+        "bytes": 52622,
+        "sha256": "a27e817398be0f31f36d240624fd89e3eb48b14d286b573639ea5e972e508113"
+      },
+      {
+        "name": "audit01/markdown-workspace-20261124/m3e-light-properties.png",
+        "bytes": 58971,
+        "sha256": "4c79a8c53f2be701bbe11eafa36a5af7505d62673af4da78bc0b22179e01348b"
+      },
+      {
+        "name": "audit01/markdown-workspace-20261124/m3e-light-reading-draft.png",
+        "bytes": 45095,
+        "sha256": "c4765729d267d71818150af526c9352c349d9b189f3d5f5b0e1779c84d334a5f"
+      },
+      {
+        "name": "audit01/markdown-workspace-20261124/m3e-narrow-russian-large-find.png",
+        "bytes": 51299,
+        "sha256": "b3c32ea86994c08afe21366304de6b89a0c3426e2f8ecf4d1f5e55cf84db977a"
+      },
+      {
+        "name": "audit01/markdown-workspace-20261124/m3e-read-attachment-metadata.png",
+        "bytes": 45861,
+        "sha256": "59eb274f686456d73d9796af5f46f5adcd90f04b1eb337ddc95dbd5492cb6f27"
+      },
+      {
+        "name": "audit01/markdown-workspace-20261124/m3e-read-attachments.png",
+        "bytes": 42406,
+        "sha256": "bcc7afe890ddcf5ccd9407f7c0bb9cb88f139dd4a3f51903ccf9b94bb687ef4b"
+      },
+      {
+        "name": "audit01/markdown-workspace-20261124/m3e-read-find.png",
+        "bytes": 46066,
+        "sha256": "acc64ab8ad27cac3d518a09bf5a39b86c550ae2cf4b6e5907658c2da025855fb"
+      },
+      {
+        "name": "audit01/markdown-workspace-20261124/m3e-read-grouped-fields-masked.png",
+        "bytes": 47358,
+        "sha256": "44dad8a8ef9819aa5227d6d5d9615b45a557deafe651f8c185ba65ac4419e83d"
+      },
+      {
+        "name": "audit01/markdown-workspace-20261124/m3e-read-outline.png",
+        "bytes": 41073,
+        "sha256": "8f8709afdeeb706d042653e28ccb2d4c11e12abf86bef587ad32a4d1a99b0c0d"
+      },
+      {
+        "name": "audit01/markdown-workspace-20261124/m3e-read-properties.png",
+        "bytes": 41963,
+        "sha256": "fb3edb3419bae1003c8f237754543fed4a0e550225883227990901c4187f2008"
+      },
+      {
+        "name": "audit01/markdown-workspace-20261124/performance-scaled-wrapped-end.png",
+        "bytes": 66172,
+        "sha256": "251f6c081a4691ed49865efa4d9ca967e0938c591a40f723d3078e88d1a581eb"
+      },
+      {
+        "name": "audit01/markdown-workspace-20261124/performance-scaled-wrapped-top.png",
+        "bytes": 68136,
+        "sha256": "8f17272e8b4779cf07cb209b83697acb4ed072e5ff630db4901c848448ae6e86"
+      },
+      {
+        "name": "audit01/markdown-workspace-20261124/single-reading-edited.png",
+        "bytes": 40937,
+        "sha256": "8cb08354cad7975991028e1cbd09deeea9488e1a211df156939bb7171644b549"
+      },
+      {
+        "name": "audit01/markdown-workspace-20261124/single-source-narrow-properties.png",
+        "bytes": 37532,
+        "sha256": "44714c627dfb406fb11de908b9606cd0b8892d7690bd00df2e1bc2a8f455c4e5"
+      },
+      {
+        "name": "audit01/markdown-workspace-20261124/single-source-preview-dark.png",
+        "bytes": 58431,
+        "sha256": "9131bad3ff398e181d934b989d5324ff8707647ac62459d61e732fe39c35e680"
+      },
+      {
+        "name": "audit01/markdown-workspace-20261124/single-source-preview-horizontal.png",
+        "bytes": 45770,
+        "sha256": "05ea626d9e5810907d7236189e0413d71d08917ade7140b8cc3f75f6b6d65a32"
+      },
+      {
+        "name": "audit01/markdown-workspace-20261124/source-tools-outline.png",
+        "bytes": 37380,
+        "sha256": "06c63bd0bd012271218972f843cfea715fe5dd04cfe03fca777a1b113998aacd"
+      },
+      {
+        "name": "audit01/markdown-workspace-20261124/staged-table-complete.png",
+        "bytes": 57502,
+        "sha256": "6ad83546c690ce80c1fde7340edcdcabc5be514df272839c5c3c9c6ec121571b"
+      },
+      {
+        "name": "audit01/narrow-desktop-dialog.png",
+        "bytes": 9126,
+        "sha256": "73726ec93d0cda1d193ca59094b7bc0549fdcc3544c9fa36e14719add2e37c68"
+      },
+      {
+        "name": "audit01/password-interactions/cancel-block-parent-with-token-draft.png",
+        "bytes": 54982,
+        "sha256": "a8aa9c3a6b4a39dca3ef668129c32e9def0b1c1cce247245bdfde6c9557a391e"
+      },
+      {
+        "name": "audit01/password-interactions/detail-actions-linear-code.png",
+        "bytes": 61989,
+        "sha256": "96f77d454933d427b6c4916f5cc176a1746847621430f962a07337aca6dcc3de"
+      },
+      {
+        "name": "audit01/password-interactions/future-ssh-retained-future-format.png",
+        "bytes": 51625,
+        "sha256": "ed9fc24bca14e8dbb1caff583b47fe42b4cfa4416f548241e26b41635dadcdb0"
+      },
+      {
+        "name": "audit01/password-interactions/independent-cancel-child-saved-parent-draft.png",
+        "bytes": 49228,
+        "sha256": "deef9420481bd5fa5ce72118b0936d42f3ec041faa0e23b28b8caef5a51edbc7"
+      },
+      {
+        "name": "audit01/password-interactions/independent-late-file-after-removed-account.png",
+        "bytes": 41155,
+        "sha256": "45baacaf67d4335d3b3a2ec3df8a5d8b64bb566ad8d3179c7bf2f311fb672608"
+      },
+      {
+        "name": "audit01/password-interactions/independent-scope-account-b-private.png",
+        "bytes": 50133,
+        "sha256": "dfc875fb147778af3e040f45e89dc2fe440d742e4adea395d9390d474f003b9b"
+      },
+      {
+        "name": "audit01/password-interactions/independent-scope-common-fields.png",
+        "bytes": 52193,
+        "sha256": "f975f5141ceba29b140b45f68ff8fdd6fdd6082e63387b9d4f04511b34e7f693"
+      },
+      {
+        "name": "audit01/password-interactions/legacy-notes-reopened-long-note.png",
+        "bytes": 13761,
+        "sha256": "b729333ed9c791d99b9ccb136010dc4d607b2c31865375f4ad1cfe3a496b616a"
+      },
+      {
+        "name": "audit01/password-interactions/project-reopened-project.png",
+        "bytes": 64324,
+        "sha256": "fe1ffbcddfe3e784357e56287b6462180fb47d9154a445bc50dc408014eb4134"
+      },
+      {
+        "name": "audit01/password-interactions/project-two-password-draft.png",
+        "bytes": 58609,
+        "sha256": "92421cd33893dcfe288d50b8323286edb22e9ebc8d8a0950032bcc8025d8ebc5"
+      },
+      {
+        "name": "audit01/password-interactions/save-block-reopened-api-key.png",
+        "bytes": 15923,
+        "sha256": "0fc4c59855a6bf46e8658291993ad972935d9cb7d41ca836fb89bd33c9414420"
+      },
+      {
+        "name": "audit01/password-interactions/standalone-api-api-key-detail.png",
+        "bytes": 48591,
+        "sha256": "82390104745fd3f8f705d92c0dfb9884a704d1e36d4ad928bdfaa5a8977ea835"
+      },
+      {
+        "name": "audit01/password-interactions/standalone-gpg-gpg-detail.png",
+        "bytes": 54464,
+        "sha256": "9e8dea35bf8aea9f56145e2b98be8ad12669f7e4e0c20f3d31b4a98a5f0fcbbb"
+      },
+      {
+        "name": "audit01/password-interactions/standalone-ssh-ssh-detail.png",
+        "bytes": 55980,
+        "sha256": "a7289fce20bb4e29f7351ff9fb1cfa77ea1dd911c7ecfccb9ba721905590b637"
+      },
+      {
+        "name": "audit01/password-interactions/supported-ssh-metadata-shared-ssh-form.png",
+        "bytes": 61387,
+        "sha256": "e1e237105e1cfb8dbf9c2f6416e45c20017562ed5d2fa2e79348ca877ea088c8"
+      },
+      {
+        "name": "audit01/providers-20261117/bitwarden-confirmation-large-dark.png",
+        "bytes": 62272,
+        "sha256": "fd428ef3bcb277d9715ac1aa33d5db399944a0156d142e673448a997b00379cd"
+      },
+      {
+        "name": "audit01/providers-20261117/bitwarden-confirmed-read-only.png",
+        "bytes": 41458,
+        "sha256": "008f2c3ba47502cb26b77a90286472a1eb216d03fdac711a0d58dd0c38ad86b9"
+      },
+      {
+        "name": "audit01/providers-20261117/bitwarden-native-types-light.png",
+        "bytes": 27537,
+        "sha256": "0272c183fead6ed783df54f53d12e47ea63112c7caa33727cc4728d16776a441"
+      },
+      {
+        "name": "audit01/providers-20261117/bitwarden-retained-dark.png",
+        "bytes": 43806,
+        "sha256": "26d43ad75a7b6ee0b521fd35d2bb03674238ecf3756580738e486fa9be94efd3"
+      },
+      {
+        "name": "audit01/providers-20261117/connected-search-chinese-large.png",
+        "bytes": 49350,
+        "sha256": "82b40c016a4563bfb8b3056489d311f04e1c0dc33a9194f4fd4ce48c69dd434c"
+      },
+      {
+        "name": "audit01/providers-20261117/connected-search-english-large.png",
+        "bytes": 50741,
+        "sha256": "039b1c1ffb91e81f6c0076920ac90f9ca1fb4be5af8fbe0f6309e396fd990164"
+      },
+      {
+        "name": "audit01/providers-20261117/connected-search-japanese-large.png",
+        "bytes": 52193,
+        "sha256": "5a59609da224f1e2512d15e209e34dac23ec0b9c81ae2606e844477e8e2c1e57"
+      },
+      {
+        "name": "audit01/providers-20261117/connected-search-large.png",
+        "bytes": 50101,
+        "sha256": "d0cb6a2e441c1d0d9af649caddb418dea3756ffc94c6edc63fac7630c18217ce"
+      },
+      {
+        "name": "audit01/providers-20261117/connected-search-russian-large.png",
+        "bytes": 49469,
+        "sha256": "756db87e85d540fa297e53699a270b288778358ce728c34a29ebb3ccaa7a7d4b"
+      },
+      {
+        "name": "audit01/providers-20261117/connected-search-vietnamese-large.png",
+        "bytes": 53964,
+        "sha256": "c948215849810529464fd50aa5870c0c98e49adb660c68bafb05bda8f4ba64ca"
+      },
+      {
+        "name": "audit01/providers-20261117/connections-light.png",
+        "bytes": 34362,
+        "sha256": "a98c277f18a9ef989313a138b71a493beadcdb111ccfead4b42c0dacb697e888"
+      },
+      {
+        "name": "audit01/providers-20261117/diagnostic-history-before-click.png",
+        "bytes": 38353,
+        "sha256": "c3d82894031673a18466858b8d19f847770d66e004c2d6f64f52be24fc42d24c"
+      },
+      {
+        "name": "audit01/providers-20261117/native-detail-light.png",
+        "bytes": 40309,
+        "sha256": "bca44318a1d9067ffe7814b63b661e14be86af1ab4f3712a385b98d6d89a725e"
+      },
+      {
+        "name": "audit01/providers-20261117/native-editor-dark.png",
+        "bytes": 37325,
+        "sha256": "675dbc8b9cf7763f4d1186444cd71c94d905af22099ae8bed39e85b1694f90c8"
+      },
+      {
+        "name": "audit01/providers-20261117/native-history-compact-dark-large.png",
+        "bytes": 43803,
+        "sha256": "c42c7e37f29409604784837b9262192ba2e4a6527a7785d5473d77f88c10e58c"
+      },
+      {
+        "name": "audit01/providers-20261117/native-history-delete-large.png",
+        "bytes": 60567,
+        "sha256": "a05e6dc015afd5e051bc62adfe91e7b9942c8d9951cd18e39125e425eb8c1bfe"
+      },
+      {
+        "name": "audit01/providers-20261117/native-history-preview-large.png",
+        "bytes": 51398,
+        "sha256": "fee7a30b9148a7cc3d1fdbb363be15c70a6ba989529ca94bb53f8857f13fcff6"
+      },
+      {
+        "name": "audit01/providers-20261117/native-history-restore-large.png",
+        "bytes": 62369,
+        "sha256": "91c15264bdc2e40108b6e66f64b41268bf5f664a5eea4821821fd67ade967016"
+      },
+      {
+        "name": "audit01/providers-20261117/native-reference-detail-large.png",
+        "bytes": 57833,
+        "sha256": "e0b0065348d0aed6300ad92ac248de77da52b1bcdd05d36dc6b02e7e4c2c4d1d"
+      },
+      {
+        "name": "audit01/send-edit-CHINESE.png",
+        "bytes": 33192,
+        "sha256": "955312b805cdbe5e9885427996a8e372a0c60639442441cb6744a8ec889eba3e"
+      },
+      {
+        "name": "audit01/send-edit-ENGLISH.png",
+        "bytes": 32069,
+        "sha256": "dca3d1a20efaedd3e779dc4f8c134574ca838eca73d31736cb67ecdb3c9fc684"
+      },
+      {
+        "name": "audit01/send-edit-JAPANESE.png",
+        "bytes": 34824,
+        "sha256": "bbd11e0b792b15c73d58cc9da5cbbfad231769c7f5e78dec62af1714c1766cf4"
+      },
+      {
+        "name": "audit01/send-edit-RUSSIAN.png",
+        "bytes": 34088,
+        "sha256": "ad7aa471e6561c1a9fe9443e1bd34097339385fc130abc410572a086826238a2"
+      },
+      {
+        "name": "audit01/send-edit-VIETNAMESE.png",
+        "bytes": 32710,
+        "sha256": "0c08918f4248a7a71ed092e95c3bf2f3f9cab25c49cf7bd6615241175fc10837"
+      },
+      {
+        "name": "audit01/send-receive-CHINESE.png",
+        "bytes": 15354,
+        "sha256": "23412925a5050cb61ed679e6c2d2c5b411dd7028811187147768b7512219aa4c"
+      },
+      {
+        "name": "audit01/send-receive-ENGLISH.png",
+        "bytes": 15187,
+        "sha256": "dab47ddfaff7a54f4a9aaed697208cc489d0b46878ff25b7d84b61c49fba15c1"
+      },
+      {
+        "name": "audit01/send-receive-JAPANESE.png",
+        "bytes": 15544,
+        "sha256": "1f0d97b38760389cbe86d3778e9a5f79ec305e2db42428f697fdaa20e5af7f65"
+      },
+      {
+        "name": "audit01/send-receive-RUSSIAN.png",
+        "bytes": 16669,
+        "sha256": "26ca6d610e92fc94899a394edff910ed3229075a8f7b1b783c9089142bb2e71c"
+      },
+      {
+        "name": "audit01/send-receive-VIETNAMESE.png",
+        "bytes": 16087,
+        "sha256": "723819251a24630d03a0ca70821515707c31356d5b3aa959fa70f5683fb45017"
+      },
+      {
+        "name": "audit01/settings-capabilities-en.png",
+        "bytes": 73389,
+        "sha256": "de06dd525e1921e87870d25847866e2bdfe7d178f0bb2fe8aa384c4243351364"
+      },
+      {
+        "name": "audit01/settings-capture-compact-large-zh.png",
+        "bytes": 37546,
+        "sha256": "36a25b94b501cdd811f60ac621c9afcd1f1d574983d2600cbe309dbb8427fde8"
+      },
+      {
+        "name": "audit01/settings-capture-compact-large.png",
+        "bytes": 21340,
+        "sha256": "262610f3eeef825fc91749bf6b528d37dfebdc43c3c82dde4f489a0656263213"
+      },
+      {
+        "name": "audit01/settings-capture-en.png",
+        "bytes": 32227,
+        "sha256": "88a4e11eec12c2021405228401a74ad17e385f9e37e3042ceeec9e2ef0cd9961"
+      },
+      {
+        "name": "audit01/settings-scale-after-narrow.png",
+        "bytes": 23157,
+        "sha256": "e8b310a5d53016028969d22e2f22ee2ed47df54e8e6368eb5170c97b8f5d44ae"
+      },
+      {
+        "name": "audit01/settings-scale-inline-compact-dark-zh.png",
+        "bytes": 18814,
+        "sha256": "f015d074c9b91099dbcf3bb97d632344f264e2f3fa1244057dda7ef00ff22644"
+      },
+      {
+        "name": "audit01/settings-scale-inline-light.png",
+        "bytes": 66093,
+        "sha256": "637c4c89960b732b4371a5edd83171cd936fea58972cabdae1f1aac5cbdf6b90"
+      },
+      {
+        "name": "audit01/settings-scale-wheel-after-drag.png",
+        "bytes": 68567,
+        "sha256": "ce8cb5e11f259a8732146ba3977efddac0b93749e79f9025b8978825cecd690d"
+      },
+      {
+        "name": "audit01/settings-security-en.png",
+        "bytes": 85885,
+        "sha256": "77ea077f52cfc86cc6b392cc0c82a055603f7171a519ccec3a28956e108b76e3"
+      },
+      {
+        "name": "audit01/settings-security-zh.png",
+        "bytes": 69979,
+        "sha256": "3a7966bdbd423449d8987971639a365f9ea8452fbc02b1254363f01793f7c859"
+      },
+      {
+        "name": "audit01/username-popup.png",
+        "bytes": 7623,
+        "sha256": "c479d66445f8d4e1827bf45823823893cee50975f73fc63351ba5c3079173d8d"
+      },
+      {
+        "name": "audit01/utility-layout-20261123/generator-wide.png",
+        "bytes": 52463,
+        "sha256": "08e78c2ca6f86b5d0788c0f9a24db47d887245fd56924cddcb7d1a3e3c8e76b3"
+      },
+      {
+        "name": "audit01/utility-layout-20261123/generator-zh-large.png",
+        "bytes": 58864,
+        "sha256": "d004ad0d8d0de8e2902a02df2e4b6e82b452b211b34a207a1be6883cb8d01280"
+      },
+      {
+        "name": "audit01/utility-layout-20261123/send-create-wide.png",
+        "bytes": 57607,
+        "sha256": "04ad7e2f52061a0b5c9eddfe27901ea9e40f1b2e799915920fcbcdee99899072"
+      },
+      {
+        "name": "audit01/utility-layout-20261123/send-disconnected-wide.png",
+        "bytes": 27349,
+        "sha256": "1a085592d4513d5cdf8855fa96358843d514915908b234553b7218fec50ec88d"
+      },
+      {
+        "name": "audit01/utility-layout-20261123/send-file-wide.png",
+        "bytes": 61313,
+        "sha256": "e0a9241940a81258637baf48e478135509bb537bbf2bc9dba029055940ee3db5"
+      },
+      {
+        "name": "audit01/utility-layout-20261123/send-zh-large.png",
+        "bytes": 33755,
+        "sha256": "079f718c9666a69b748ee4e1923b19e1c4b88f77031f73318330ba1028b95b8e"
+      },
+      {
+        "name": "audit01/utility-layout-20261123/settings-wide.png",
+        "bytes": 88681,
+        "sha256": "8f06b4f7104e575f24cc3b7e34a071166fd97563d76f17722bac9b87536c2006"
+      },
+      {
+        "name": "audit01/utility-layout-20261123/settings-zh-large.png",
+        "bytes": 63158,
+        "sha256": "e3d15270e5ff344dbad14b46a600decba7d1ab6ae168294a05553d59e16ee9da"
+      },
+      {
+        "name": "audit01/vault-access-dark.png",
+        "bytes": 14370,
+        "sha256": "08f44dbfb17241217c6500bd58130f190467144e4cba01798b1cbb634e9ebec4"
+      },
+      {
+        "name": "audit01/vault-access-light.png",
+        "bytes": 14240,
+        "sha256": "7d62e85243853af4528965dcb4cf683ba7fcc52fa7d9e76fa0083d64155dc935"
+      },
+      {
+        "name": "audit01/vault-centered-workspace-dark-zh.png",
+        "bytes": 134943,
+        "sha256": "88746c63fb67a3ef37ff6fde69556647b528199877a1cf2223b8697f9bdfeb0c"
+      },
+      {
+        "name": "audit01/vault-compact-large.png",
+        "bytes": 35250,
+        "sha256": "773ae90b9a80a3b20ebc8b2a2d8033b4cf6ce760e59b43b9b520192645b9fb3c"
+      },
+      {
+        "name": "audit01/vault-compact-zh.png",
+        "bytes": 32662,
+        "sha256": "90dabe74cb3ba1eb107ccaeeef13ec30f4847b9c73f9ae5ead0960b0baaaf53e"
+      },
+      {
+        "name": "audit01/vault-desktop-quick-dark-zh.png",
+        "bytes": 20633,
+        "sha256": "bbc2a234bf4364929f8f38777d279a5ad3d25f2edad187d3612495c63a40f023"
+      },
+      {
+        "name": "audit01/vault-desktop-search-dark-zh.png",
+        "bytes": 11815,
+        "sha256": "e9d56b3e25d66b86b9ff5d3f5848c77f43da554cc857ed4bae118b1785333097"
+      },
+      {
+        "name": "audit01/vault-detail-light-zh.png",
+        "bytes": 63113,
+        "sha256": "5f87a00049962b5915cae2c7ceabca1ed0b28b9db1aadad98494de4d622845ca"
+      },
+      {
+        "name": "audit01/vault-landscape-authenticator.png",
+        "bytes": 65289,
+        "sha256": "95cd0bf235e46211720458b6488ba6fff5ebb993a4a8694946f5e2de80123af8"
+      },
+      {
+        "name": "audit01/vault-landscape-empty.png",
+        "bytes": 50223,
+        "sha256": "f10c568cf7017f187efe894c70ed71d9c800c47a66367c9828b5121a1603d969"
+      },
+      {
+        "name": "audit01/vault-landscape-notes.png",
+        "bytes": 68895,
+        "sha256": "06422778bcef8f8f682c081ccaeff32e7e413d1cb5dcbf9c9c3e65f9e2773751"
+      },
+      {
+        "name": "audit01/vault-landscape-passkey.png",
+        "bytes": 69590,
+        "sha256": "54fbc4d249f754704a7a315f2f6919fc37bcacffac64842218c9e33e461fa86a"
+      },
+      {
+        "name": "audit01/vault-landscape-passwords.png",
+        "bytes": 68206,
+        "sha256": "5c7e0bacd9bd0f33dfb098ff9e3b8ca0d5f142fcde64d1b5758aef1274e0f901"
+      },
+      {
+        "name": "audit01/vault-landscape-wallet.png",
+        "bytes": 64301,
+        "sha256": "055a5d7feed244c63751d2c21fe770ef57bcb4503c95b4896f9f002de766dbf1"
+      },
+      {
+        "name": "audit01/vault-menu-compact.png",
+        "bytes": 24167,
+        "sha256": "f8e2d4a57d5c5cdcc07762520aff9bd187f5118e65a252a0285167444d786c47"
+      },
+      {
+        "name": "audit01/vault-menu-large-zh.png",
+        "bytes": 29183,
+        "sha256": "65cf171efa2f9ec928ac1f7a14f6598a6a65b835041eb9722dee65b3bd8db935"
+      },
+      {
+        "name": "audit01/vault-scroll-return-compact.png",
+        "bytes": 35970,
+        "sha256": "9ba97178d67de7987a3e463ae306ae33a76b79ab8d406a08cea9bb1f00b60d5a"
+      },
+      {
+        "name": "audit01/vault-ultrawide-wallet.png",
+        "bytes": 69805,
+        "sha256": "c1250e4fce58fe3e65f68158b6fc6d8d1406f198d4873b98526c06f6b3c6da7c"
+      },
+      {
+        "name": "audit01/vault-wheel-vault-folder-shortcuts.png",
+        "bytes": 34745,
+        "sha256": "53a9407eff85fe92fe2ee23f6f7378016b8ec572db5f7ee3476a35351c856133"
+      },
+      {
+        "name": "audit01/vault-wheel-vault-quick-shortcuts.png",
+        "bytes": 33810,
+        "sha256": "6fc398434398cbb1b42bd70c6a21681cf227be69cbf2d9c1340a5d2b415118be"
+      },
+      {
+        "name": "audit01/vault-wide-zh.png",
+        "bytes": 49761,
+        "sha256": "67627c03edf30a5d32e80352115ddf331f22db188bcb49796600cf7fae0d436d"
+      },
+      {
+        "name": "audit01/vault-wide.png",
+        "bytes": 50995,
+        "sha256": "128a63e3ab23aa512ee9df1ae8da68a982a08c9ba379014647ff5457933b9bfa"
+      },
+      {
+        "name": "audit01/wallet-split-20261123/wallet-wide-editor.png",
+        "bytes": 56738,
+        "sha256": "c6e2cd0dd5e54d3ffc26746903fcea5aeffcbff858ed168dd0234c230bae5e3d"
+      },
+      {
+        "name": "audit01/wallet-split-20261123/wallet-wide-unselected.png",
+        "bytes": 33227,
+        "sha256": "a056845d4fb263302239f1e0477807873aa5402b441c87a7d5765fe9c694fdc2"
+      },
+      {
+        "name": "audit02/cli-auto-complete.png",
+        "bytes": 26503,
+        "sha256": "8f5afb0ded52a588458a98b7917f8e2d8e1c033460f3a27799feacc3fdcf66f7"
+      },
+      {
+        "name": "audit02/cli-auto-found.png",
+        "bytes": 20986,
+        "sha256": "a91580a90e1b137165f1efbc36f7c19604285b9f10e47561c251a9d58d9f960b"
+      },
+      {
+        "name": "audit02/cli-auto-migrate.png",
+        "bytes": 51267,
+        "sha256": "6ef44c4da057575fb93f8f94a4c02ee42c8d92dbf6b2eeb023afc3af97de9f5b"
+      },
+      {
+        "name": "audit02/cli-installed.png",
+        "bytes": 33626,
+        "sha256": "d1f873d2aed089b803eae1f31793c1ebff02efb4e915f086b1885145dffe10d0"
+      },
+      {
+        "name": "audit02/cli-review.png",
+        "bytes": 42292,
+        "sha256": "12b4196d1c41d20c7b9e3482f81e5f8567bcc5147cfca6ba7c952258b4d0c865"
+      },
+      {
+        "name": "audit02/desktop-setup-compact-tools.png",
+        "bytes": 25187,
+        "sha256": "5ece8e13230e21a45349b6f6bc67938bb9690a8e8dbe875e443c4fe3edfa88a3"
+      },
+      {
+        "name": "audit02/desktop-setup-compact.png",
+        "bytes": 24115,
+        "sha256": "1c8a85d9709323f7512758259f6228146ec3f41b3dd63df1800e11445b44c249"
+      },
+      {
+        "name": "audit02/desktop-setup-database-settings-exchange.png",
+        "bytes": 80274,
+        "sha256": "16d963e87406c17a301f59d3ca62dbfb32f53ed3ce0746b84db17991a83aac1f"
+      },
+      {
+        "name": "audit02/desktop-setup-database-settings-wide.png",
+        "bytes": 77811,
+        "sha256": "aaf7e07cf3520f560b9428bf918dec339b85b0b52360b767f162ca6bf58f55c4"
+      },
+      {
+        "name": "audit02/desktop-setup-proxy-center.png",
+        "bytes": 49355,
+        "sha256": "ee0d858dbc8a3ad4ad6717f8d92256603ed584d600aca13a83f0edaff74c5c98"
+      },
+      {
+        "name": "audit02/desktop-setup-wide.png",
+        "bytes": 34245,
+        "sha256": "1187c210d02156b11556d998a9a9f0b0730201a086414ebe90426b00112b7d79"
+      },
+      {
+        "name": "audit02/desktop-setup-zh.png",
+        "bytes": 30096,
+        "sha256": "ca49aee2b6d51416a87c4ef2fed98e7b4c8c97d3ff389e48140170ff6ffe5846"
+      },
+      {
+        "name": "audit02/dock-editor-20261123/actual-workspace-hidden-current.png",
+        "bytes": 58390,
+        "sha256": "f99ffb72a4c67adaa8d05fd844c7e501ba0cd71f4a0124a225003dfd84cd70ea"
+      },
+      {
+        "name": "audit02/dock-editor-20261123/drag-added-note.png",
+        "bytes": 23401,
+        "sha256": "6886ebb8569986b34cc3425e6275e0225f040d5aa97bc1c299cf89118d4a3db1"
+      },
+      {
+        "name": "audit02/dock-editor-20261123/edit-hidden-password.png",
+        "bytes": 22091,
+        "sha256": "3fc544b29badb928f733365d750b74f87783198bf89c5af23eb1a9300f42f93a"
+      },
+      {
+        "name": "audit02/dock-editor-20261123/large-font-edit.png",
+        "bytes": 21343,
+        "sha256": "427ea2d3e199a822b5796fde1f23e074b50bf0fcb8492c9ca8e29cbf9ef50b3d"
+      },
+      {
+        "name": "audit02/dock-editor-20261123/passkey-capsule.png",
+        "bytes": 19727,
+        "sha256": "078747c3c9fb6b8074826d45104295129eda574d7c5519c074e746c7687d8c55"
+      },
+      {
+        "name": "audit02/dock-editor-20261123/physical-key-manager.png",
+        "bytes": 41477,
+        "sha256": "c2c95a727fa323d1643547ce90ae6a371c0fb741e95de6d3971b2465251c20e0"
+      },
+      {
+        "name": "audit02/dock-editor-20261123/settings-toolbar-1180.png",
+        "bytes": 63493,
+        "sha256": "7205ef3d31b387f44477d2d654073da5353c154ce3948f33a9d483195dfa253f"
+      },
+      {
+        "name": "audit02/dock-editor-20261123/settings-toolbar-780.png",
+        "bytes": 49148,
+        "sha256": "cf07878d6fab20ddc97fe25c9ba04cbc837093f1e06da4c41c03d0a538a2d950"
+      },
+      {
+        "name": "audit02/mdbx-native/editor-chinese.png",
+        "bytes": 30816,
+        "sha256": "7474be4d2d88475bf2dd960a01e854bdb6291e5aa4078a5eee2df03fa759e0aa"
+      },
+      {
+        "name": "audit02/mdbx-native/history-chinese.png",
+        "bytes": 42571,
+        "sha256": "5f3ed11ed3f80ff572b23f4d004ae793392ab329812044b918d9eaaaa5a6a435"
+      },
+      {
+        "name": "audit02/mdbx-native/list-chinese.png",
+        "bytes": 22121,
+        "sha256": "5527a480c18d59195226e0789c050ee480c340c3fa02763adca6a900e625ae11"
+      },
+      {
+        "name": "audit02/mdbx-native/tiles-chinese-large.png",
+        "bytes": 17216,
+        "sha256": "597e7220a99ff30d485a0c38df4b612162ba26e5fd16eae39cfaec3e74ce945b"
+      },
+      {
+        "name": "audit02/mdbx-native/tiles-english-large.png",
+        "bytes": 17904,
+        "sha256": "e0ac25457063da68ae684d45cf60a82b6c457fcef3e9983bd917270c727ccc16"
+      },
+      {
+        "name": "audit02/mdbx-native/tiles-japanese-large.png",
+        "bytes": 16886,
+        "sha256": "2c6f8b42358cab6cee0194dc57eea962a72f4ae363ea67589fd8a89de0b8185e"
+      },
+      {
+        "name": "audit02/mdbx-native/tiles-russian-large.png",
+        "bytes": 18228,
+        "sha256": "17260ded544a3e5643212eb44d74600645ccbb54a27806196e85723ea9617ef5"
+      },
+      {
+        "name": "audit02/mdbx-native/tiles-vietnamese-large.png",
+        "bytes": 18088,
+        "sha256": "0826175c1c314873071515bdc9eea0a0f26bae00cc8586040ccbad8f4ddd803b"
+      },
+      {
+        "name": "audit02/mdbx-native/unlock-chinese-large.png",
+        "bytes": 35944,
+        "sha256": "53ec213e255d6c245165eb9a973170604a2a8ebf9345de00f04ee77e59baba6c"
+      },
+      {
+        "name": "audit02/mdbx-native/unlock-english-large.png",
+        "bytes": 37170,
+        "sha256": "cecf92a6a3be255efcd2fcb723f687e08786fba29f9d817d61d9e31df1c53469"
+      },
+      {
+        "name": "audit02/mdbx-native/unlock-japanese-large.png",
+        "bytes": 37829,
+        "sha256": "d6c52f182a8e6a0f98864c30139a55a58932c0bd19a5384d51b3de2111259059"
+      },
+      {
+        "name": "audit02/mdbx-native/unlock-russian-large.png",
+        "bytes": 39128,
+        "sha256": "3d1feab5378b8f665a774109b387305893a0e33c8f4b5153afa96fabd7e6034e"
+      },
+      {
+        "name": "audit02/mdbx-native/unlock-vietnamese-large.png",
+        "bytes": 36854,
+        "sha256": "61ae8704505868fed59ef2a0514fad744f82962b1c16b318b5d51c19290b9707"
+      },
+      {
+        "name": "cloud-fixed-output/runtime-library-attach-runtime.png",
+        "bytes": 53656,
+        "sha256": "cd5b1e92a5654f28162ec698816952d9e15939015812c1ef82de6de0c88dc2b0"
+      },
+      {
+        "name": "cloud-fixed-output/runtime-library-large-font-runtime.png",
+        "bytes": 66128,
+        "sha256": "ddbdb8c37214909fcbacf5bc9455bd19fe4dd881856080f564f2e5bd5ae79859"
+      },
+      {
+        "name": "dock-fixed-output/dock-one-action.png",
+        "bytes": 1414,
+        "sha256": "17517325ccbc515ee4ed43b420c898ea407d0d41ddd7a2f7f625ea788f7db026"
+      },
+      {
+        "name": "dock-fixed-output/settings-shell-security.png",
+        "bytes": 97310,
+        "sha256": "904d2a3de4d0f8bd6bf96a6eb7ae43e5fdefaf0a0c1e2c888800d106adb4ca0f"
+      },
+      {
+        "name": "dock-fixed-output/settings-shell-compact-theme.png",
+        "bytes": 41987,
+        "sha256": "5e9b616ded6139c3f25e216e08d6d1cbccb9290f17d0f78697589efea8b0e27d"
+      }
+    ]
+  },
+  "limits": [
+    "Windows synthetic Compose tests only; no macOS/Linux runtime validation.",
+    "Not every settings route or dialog was rendered.",
+    "No new frame-by-frame reduced-motion, full accessibility, or real-cloud verification.",
+    "Passing existing tests does not resolve the audit findings."
+  ],
+  "storage": {
+    "newPackage": false,
+    "newRepositoryCopy": false,
+    "reclaimedBytes": 0,
+    "decision": "No verified redundant APK/mapping. Preserve recent source, build, logs, tests and recovery files."
+  }
+}
