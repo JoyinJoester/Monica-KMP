@@ -53,9 +53,6 @@ internal fun DesktopMarkdownEditor(draft: NoteEditorDraftState, imageBitmaps: Ma
     LaunchedEffect(view, pendingFocus) {
         if (pendingFocus && view != DesktopNoteView.READ) { sourceFocus.requestFocus(); pendingFocus = false }
     }
-    LaunchedEffect(pane?.tools?.selected, pane?.active) {
-        if (pane?.active == true && pane.tools.selected == DesktopNoteTool.FIND) findFocus.requestFocus()
-    }
     fun update(value: TextFieldValue) { history.record(draft.contentField, value); draft.contentField = value }
     fun insert(action: DesktopMarkdownInsert) {
         if (busy || draft.contentField.composition != null) return
@@ -78,7 +75,9 @@ internal fun DesktopMarkdownEditor(draft: NoteEditorDraftState, imageBitmaps: Ma
         draft.contentField = draft.contentField.copy(selection = destination)
     }
     if (pane?.active != false) {
-        RegisterDesktopCommand(DesktopCommand.SEARCH) { pane?.tools?.selected = DesktopNoteTool.FIND }
+        RegisterDesktopCommand(DesktopCommand.SEARCH) {
+            pane?.tools?.let { it.explicitlyOpened = true; it.selected = DesktopNoteTool.FIND }
+        }
     }
     val tools: @Composable (DesktopNoteTool) -> Unit = { tool ->
         Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 12.dp).padding(bottom = 12.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
@@ -124,6 +123,7 @@ internal fun DesktopMarkdownEditor(draft: NoteEditorDraftState, imageBitmaps: Ma
                     }
                 }
                 DesktopNoteTool.FIND -> {
+                    LaunchedEffect(Unit) { findFocus.requestFocus() }
                     NoteToolGroup {
                     OutlinedTextField(query, { query = it }, Modifier.fillMaxWidth().testTag("note_find_query").focusRequester(findFocus), singleLine = true,
                         shape = RoundedCornerShape(16.dp), label = { Text(stringResource(Res.string.desktop_note_find_text)) })

@@ -26,7 +26,9 @@ internal fun KeePassNativeFieldValue(field: NativeKeePassField) {
     val scope = rememberCoroutineScope()
     LaunchedEffect(resumed) { if (!resumed) revealed = false }
     BitwardenSensitiveFocusEffect { revealed = false }
-    OutlinedCard(shape = MaterialTheme.shapes.large, modifier = Modifier.fillMaxWidth().testTag("kp-field-${field.name}")) {
+    Card(shape = MaterialTheme.shapes.large, modifier = Modifier.fillMaxWidth().testTag("kp-field-${field.name}"),
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow),
+        border = if (com.monicapass.kmp.ui.desktop.isDesktopUi) null else CardDefaults.outlinedCardBorder()) {
         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
             Text(nativeFieldLabel(field.name), style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.primary)
             Row(verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {

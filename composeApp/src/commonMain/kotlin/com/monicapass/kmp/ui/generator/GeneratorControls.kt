@@ -213,6 +213,7 @@ internal fun GeneratorTypeSplitButton(
     onGenerateCurrent: () -> Unit,
     onSelectType: (GeneratorMode) -> Unit,
     reduceAnimations: Boolean = false,
+    generationEnabled: Boolean = true,
 ) {
 
     val rotation by animateFloatAsState(
@@ -225,11 +226,13 @@ internal fun GeneratorTypeSplitButton(
         MaterialTheme(motionScheme = if (reduceAnimations) com.monicapass.kmp.ui.ReducedMaterialMotion else MaterialTheme.motionScheme) {
             SplitButtonLayout(
                 leadingButton = {
-                    SplitButtonDefaults.TonalLeadingButton(onClick = onGenerateCurrent,
+                    SplitButtonDefaults.TonalLeadingButton(onClick = onGenerateCurrent, enabled = generationEnabled,
                         modifier = Modifier.testTag("generator-type-action")) {
                         Icon(Icons.Default.Refresh, null, Modifier.size(SplitButtonDefaults.LeadingIconSize))
                         Spacer(Modifier.width(ButtonDefaults.IconSpacing))
-                        Text(stringResource(selectedGenerator.label))
+                        Text(if (com.monicapass.kmp.ui.desktop.isDesktopUi)
+                            stringResource(Res.string.generator_generate) + " · " + stringResource(selectedGenerator.label)
+                        else stringResource(selectedGenerator.label))
                     }
                 },
                 trailingButton = {

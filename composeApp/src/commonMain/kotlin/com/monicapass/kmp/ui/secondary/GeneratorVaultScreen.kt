@@ -159,12 +159,14 @@ fun GeneratorVaultScreen(state: VaultAppState, modifier: Modifier = Modifier) {
             com.monicapass.kmp.ui.navigation.StandaloneSettingsMenu(state)
         }
     }, floatingActionButton = {
+        if (!isDesktopUi) {
         val rotation by animateFloatAsState(if (regenerateAnimation) 360f else 0f,
             animationSpec = if (state.reduceAnimations) snap() else tween(500, easing = FastOutSlowInEasing),
             finishedListener = { regenerateAnimation = false })
         FloatingActionButton(onClick = { if (!busy) { regenerateAnimation = true; regenerate(true) } },
             modifier = Modifier.padding(bottom = com.monicapass.kmp.ui.navigation.LocalGeneratorFabBottomPadding.current)) {
             Icon(MonicaIcons.Action.refresh, stringResource(Res.string.regenerate), Modifier.size(24.dp).graphicsLayer { rotationZ = rotation })
+        }
         }
     }) { padding ->
         val optionsContent: @Composable () -> Unit = {
@@ -199,19 +201,19 @@ fun GeneratorVaultScreen(state: VaultAppState, modifier: Modifier = Modifier) {
         val selector: @Composable () -> Unit = {
             Box(Modifier.fillMaxWidth().padding(bottom = 20.dp)) {
                 GeneratorTypeSplitButton(form.mode, menu, { menu = it }, { if (!busy) regenerate(true) },
-                    { menu = false; form.mode = it }, reduceAnimations = state.reduceAnimations)
+                    { menu = false; form.mode = it }, reduceAnimations = state.reduceAnimations, generationEnabled = !busy)
             }
         }
         if (isDesktopUi) {
             DesktopGeneratorPanels(Modifier.fillMaxSize().padding(padding), options = {
                 Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 16.dp)) {
-                    selector()
                     optionsContent()
                     Spacer(Modifier.height(96.dp))
                 }
             }, result = {
                 Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp), horizontalAlignment = Alignment.CenterHorizontally) {
                     Column(Modifier.widthIn(max = 760.dp).fillMaxWidth()) {
+                        selector()
                         resultContent(0f)
                         if (error != null) Text(error.orEmpty(), color = MaterialTheme.colorScheme.error, modifier = Modifier.padding(bottom = 12.dp))
                         if (!busy && result.isEmpty() && (form.mode != GeneratorMode.SSH_KEY || sshKey == null) && (form.mode != GeneratorMode.GPG_KEY || gpgKey == null)) {

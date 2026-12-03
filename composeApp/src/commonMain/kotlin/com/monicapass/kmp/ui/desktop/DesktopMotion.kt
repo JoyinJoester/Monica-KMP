@@ -6,7 +6,6 @@ import androidx.compose.animation.core.snap
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.MotionDurationScale
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.unit.dp
 
@@ -14,8 +13,7 @@ internal val LocalDesktopMotionEnabled = staticCompositionLocalOf { true }
 
 @Composable
 internal fun desktopMotionEnabled(): Boolean {
-    val scale = rememberCoroutineScope().coroutineContext[MotionDurationScale]?.scaleFactor ?: 1f
-    return isDesktopUi && LocalDesktopMotionEnabled.current && scale > 0f
+    return isDesktopUi && com.monicapass.kmp.ui.materialMotionEnabled()
 }
 
 /** Transforms only the current content. Never owns an outgoing page or delays its disposal. */

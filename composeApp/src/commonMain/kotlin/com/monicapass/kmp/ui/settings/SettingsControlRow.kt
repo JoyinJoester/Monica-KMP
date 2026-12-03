@@ -54,7 +54,7 @@ internal fun SettingsControlRow(icon: ImageVector, title: String, subtitle: Stri
     val container = if (motion) animatedContainer else targetContainer
     val badgeBg = when {
         isSelected -> colors.primary
-        else -> colors.surfaceContainerHigh
+        else -> if (isDesktopUi) androidx.compose.ui.graphics.Color.Transparent else colors.surfaceContainerHigh
     }
     val badgeTint = when {
         isSelected -> colors.onPrimary
@@ -72,7 +72,6 @@ internal fun SettingsControlRow(icon: ImageVector, title: String, subtitle: Stri
         Modifier.fillMaxWidth().hoverable(source, enabled = enabled),
         shape = connectedFieldShape(RoundedCornerShape(if (isDesktopUi) 20.dp else 24.dp)),
         color = container,
-        border = if (isDesktopUi && !isSelected) BorderStroke(1.dp, colors.outlineVariant.copy(alpha = 0.22f)) else null,
     ) {
         BoxWithConstraints(modifier.fillMaxWidth().rowMarker(source, enabled).then(action).padding(horizontal = 14.dp, vertical = if (isDesktopUi) 12.dp else 16.dp)) {
             val stack = checked != null && (LocalDensity.current.fontScale > 1.3f || maxWidth < 280.dp)

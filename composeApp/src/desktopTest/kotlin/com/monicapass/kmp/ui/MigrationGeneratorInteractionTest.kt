@@ -28,7 +28,7 @@ class MigrationGeneratorInteractionTest {
                 await(hasTestTag("generator_result"))
                 val slider = onAllNodes(SemanticsMatcher.keyIsDefined(SemanticsProperties.ProgressBarRangeInfo))[0]
                 slider.performSemanticsAction(androidx.compose.ui.semantics.SemanticsActions.SetProgress) { it(48f) }
-                onNodeWithContentDescription("Regenerate").performClick()
+                onNodeWithTag("generator-type-action").performClick()
                 waitUntil(timeoutMillis = 20_000) { displayedGeneratedValues(48).size == 1 }
                 assertEquals(48, generatedText(48).length)
                 val dir = System.getProperty("monica.kmp.uiEvidenceDir")?.let { java.io.File(it).apply { mkdirs() } }
@@ -104,7 +104,7 @@ class MigrationGeneratorInteractionTest {
                     onNodeWithText(NAME_ERROR).assertDoesNotExist()
                     onNodeWithTag("gpg_name").performTextInput("Synthetic <invalid>")
                     onNodeWithTag("gpg_email").performTextInput("invalid-email")
-                    onNodeWithContentDescription("Regenerate").performClick()
+                    onNodeWithTag("generator-type-action").performClick()
                     await(hasText(NAME_ERROR))
                     onNodeWithText(EMAIL_ERROR).assertIsDisplayed()
                     assertTrue(state.generatorHistory.none { it.mode == "GPG_KEY" })
@@ -114,7 +114,7 @@ class MigrationGeneratorInteractionTest {
                     onNodeWithTag("gpg_email").performTextReplacement("")
                     onNodeWithText(EMAIL_ERROR).assertDoesNotExist()
                     onNodeWithTag("gpg_name").performTextReplacement("")
-                    onNodeWithContentDescription("Regenerate").performClick()
+                    onNodeWithTag("generator-type-action").performClick()
                     await(hasText(NAME_ERROR))
                     assertTrue(state.generatorHistory.none { it.mode == "GPG_KEY" })
                     onNodeWithText("Could not generate the key. Please retry.").assertDoesNotExist()
@@ -139,7 +139,7 @@ class MigrationGeneratorInteractionTest {
                     assertEquals(12, first.length)
                     assertTrue(first.all { it.isLetterOrDigit() || it in "!@#\$%^&*()_+-=[]{}|;:,.<>?" })
                     waitUntil(timeoutMillis = 30_000) { state.generatorHistory.singleOrNull()?.value == first }
-                    onNodeWithContentDescription("Regenerate").performClick()
+                    onNodeWithTag("generator-type-action").performClick()
                     waitUntil(timeoutMillis = 30_000) { generatedText(12) != first && state.generatorHistory.size == 2 }
                     assertEquals(first, state.generatorHistory.last().value)
                     copied = generatedText(12)

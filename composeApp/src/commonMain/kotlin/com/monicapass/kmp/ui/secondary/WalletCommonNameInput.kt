@@ -95,7 +95,13 @@ internal fun WalletCommonNameInput(field: WalletMigrationField, state: VaultAppS
                 bringIntoView.bringIntoView(Rect(0f, 0f, panelSize.width.toFloat(), panelSize.height + clearance))
             }
         }
-        AnimatedVisibility(matches.isNotEmpty() && state.isUnlocked) {
+        val motion = com.monicapass.kmp.ui.materialMotionEnabled()
+        AnimatedVisibility(matches.isNotEmpty() && state.isUnlocked,
+            enter = if (motion) androidx.compose.animation.expandVertically(MaterialTheme.motionScheme.fastSpatialSpec()) +
+                androidx.compose.animation.fadeIn(MaterialTheme.motionScheme.fastEffectsSpec()) else androidx.compose.animation.EnterTransition.None,
+            exit = if (motion && state.isUnlocked) androidx.compose.animation.shrinkVertically(MaterialTheme.motionScheme.fastSpatialSpec()) +
+                androidx.compose.animation.fadeOut(MaterialTheme.motionScheme.fastEffectsSpec()) else androidx.compose.animation.ExitTransition.None,
+        ) {
             Column(Modifier.fillMaxWidth().padding(vertical = 6.dp).bringIntoViewRequester(bringIntoView)
                 .onSizeChanged { panelSize = it }.testTag("common_name_suggestions"), verticalArrangement = Arrangement.spacedBy(2.dp)) {
                 matches.forEachIndexed { index, candidate ->

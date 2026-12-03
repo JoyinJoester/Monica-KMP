@@ -369,6 +369,33 @@ class UnifiedVaultInteractionTest {
         assertFalse(app.returnToUnifiedVault)
     }
 
+    @Test fun categoryPathTracksTheCurrentCategoryAndAggregateDetailsHaveOneHeading() = withUi { app, _ ->
+        runOnIdle { app.selectDestination(VaultDestination.VAULT_V2) }
+        openAggregateRow("Alpha login")
+        onNodeWithTag("workspace-location", useUnmergedTree = true).assertTextContains("Work", substring = true)
+        onNode(hasText("Work") and hasAnyAncestor(hasTestTag("vault-detail-pane"))).assertExists()
+        runOnIdle { app.changePasswordCategory(app.categoryRecords, "work", "Projects", {}) }
+        waitUntil(timeoutMillis = 15_000) { app.categoryRecords.any { it.id == "work" && it.name == "Projects" } }
+        onNodeWithTag("workspace-location", useUnmergedTree = true).assertTextContains("Projects", substring = true)
+        onNode(hasText("Projects") and hasAnyAncestor(hasTestTag("vault-detail-pane"))).assertExists()
+        capture("refined-category-path")
+        onNodeWithTag("return-to-unified-vault").performClick()
+        openAggregateRow("Charlie code")
+        onAllNodes(hasText("Charlie code") and hasAnyAncestor(hasTestTag("vault-detail-pane"))).assertCountEquals(1)
+        onAllNodesWithContentDescription("Back").assertCountEquals(0)
+        onNodeWithTag("return-to-unified-vault").assertIsDisplayed()
+        onNodeWithContentDescription("Edit").assertIsDisplayed().performClick()
+        waitUntil { app.isSecondaryEditorOpen }
+        onNodeWithTag("return-to-unified-vault").performClick()
+        waitUntil { app.currentDestination == VaultDestination.VAULT_V2 }
+        openAggregateRow("Alpha backup")
+        onNodeWithTag("workspace-location", useUnmergedTree = true).assertTextContains("Uncategorized", substring = true)
+        onNodeWithTag("return-to-unified-vault").performClick()
+        openAggregateRow("Echo passkey")
+        onNodeWithTag("workspace-location", useUnmergedTree = true).assertTextContains("Echo passkey", substring = true)
+        onNodeWithContentDescription("Edit remark").assertIsDisplayed()
+    }
+
     private fun ComposeUiTest.openAggregateRow(title: String) {
         onNodeWithTag("unified-vault-list").performScrollToNode(hasText(title))
         onNode(hasText(title) and hasAnyAncestor(hasTestTag("unified-vault-list"))).performClick()

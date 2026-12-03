@@ -8,6 +8,7 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.Surface
 import com.monicapass.kmp.ui.components.DesktopDetailActionBar
 import com.monicapass.kmp.ui.components.DesktopEmptyDetailPane
+import com.monicapass.kmp.ui.components.categoryDisplayName
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -111,8 +112,7 @@ internal fun PasswordDetailPane(
     }
     val contentScope = detailScope ?: resolvePasswordDetailScope(entry, projectEntries.ifEmpty { listOf(entry) })
     val contentOwner = contentScope.contentOwner
-    val categoryLabel = embeddedWalletState?.categoryRecords?.firstOrNull { it.id == contentOwner.categoryId }?.name
-        ?: contentOwner.category.takeUnless { it.isBlank() || it == "未分类" && contentOwner.categoryId == null }
+    val categoryLabel = contentOwner.categoryDisplayName(embeddedWalletState?.categoryRecords.orEmpty())
         ?: stringResource(Res.string.password_list_quick_filter_uncategorized)
     val detailGeneration = embeddedWalletState?.passwordDetailGeneration
     val attachmentAccess = remember(contentScope, embeddedWalletState, detailGeneration) { embeddedWalletState?.createPasswordAttachmentDetailAccess(contentOwner, contentScope) }

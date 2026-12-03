@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="workspace_database_tools">庫務</string>
+    <string name="workspace_item_tools">項目</string>
+</resources>

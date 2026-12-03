@@ -37,6 +37,7 @@ internal class DesktopNoteDocument(val key: String, id: String?, editing: Boolea
 }
 internal class DesktopNoteToolHost {
     var selected by mutableStateOf<DesktopNoteTool?>(DesktopNoteTool.OUTLINE)
+    var explicitlyOpened by mutableStateOf(false)
     var panel by mutableStateOf<(@Composable (DesktopNoteTool) -> Unit)?>(null)
 }
 internal data class DesktopNotePaneContext(val document: DesktopNoteDocument, val tools: DesktopNoteToolHost) {
@@ -88,12 +89,17 @@ internal fun DesktopNoteWorkspace(state: VaultAppState, modifier: Modifier = Mod
     CompositionLocalProvider(LocalMinimumInteractiveComponentSize provides 32.dp) {
     BoxWithConstraints(modifier.fillMaxSize().testTag("desktop_note_workspace")) {
         val wide = maxWidth >= 1000.dp
-        val showPanel = tools.selected != null
+        val fontScale = androidx.compose.ui.platform.LocalDensity.current.fontScale.coerceIn(1f, 1.5f)
+        val toolWidth = 264.dp * fontScale
+        val sidePanelFits = maxWidth >= toolWidth + 480.dp
+        val showPanel = tools.selected != null && (sidePanelFits || tools.explicitlyOpened)
         Column(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.surfaceContainer).padding(12.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp)) {
             Row(Modifier.fillMaxWidth().heightIn(min = 40.dp),
                 verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                NoteToolIcon(MonicaIcons.Navigation.back, stringResource(Res.string.desktop_note_back), !state.editorSaveBusy) { requestClose() }
+                if (!embedded) {
+                    NoteToolIcon(MonicaIcons.Navigation.back, stringResource(Res.string.desktop_note_back), !state.editorSaveBusy) { requestClose() }
+                }
                 Text(stringResource(Res.string.nav_notes), style = MaterialTheme.typography.titleMedium, modifier = Modifier.weight(1f))
                 Surface(shape = RoundedCornerShape(24.dp), color = MaterialTheme.colorScheme.surfaceContainerHigh) {
                     Row(Modifier.padding(4.dp), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
@@ -115,8 +121,8 @@ internal fun DesktopNoteWorkspace(state: VaultAppState, modifier: Modifier = Mod
                 Surface(Modifier.weight(1f).fillMaxHeight(), shape = RoundedCornerShape(24.dp), color = MaterialTheme.colorScheme.surfaceContainerLow) {
                     DesktopNoteDocumentPane(document, tools, state, ::closed, { document.closeRequested = false })
                 }
-                if (showPanel) {
-                    Surface(Modifier.width(if (wide) 248.dp else 216.dp).fillMaxHeight().testTag("note_tools_panel"),
+                if (showPanel && sidePanelFits) {
+                    Surface(Modifier.width(toolWidth).fillMaxHeight().testTag("note_tools_panel"),
                         shape = RoundedCornerShape(24.dp), color = MaterialTheme.colorScheme.surfaceContainerLow) {
                     Column {
                         Row(Modifier.fillMaxWidth().heightIn(min = 64.dp).padding(horizontal = 16.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -137,9 +143,22 @@ internal fun DesktopNoteWorkspace(state: VaultAppState, modifier: Modifier = Mod
                             DesktopNoteTool.FIND -> MonicaIcons.Action.search
                             DesktopNoteTool.ATTACHMENTS -> MonicaIcons.Action.image
                             DesktopNoteTool.PROPERTIES -> MonicaIcons.Navigation.settings
-                        }, desktopNoteToolLabel(tool), selected = tools.selected == tool, tag = "note_tool_${tool.name}", size = 40.dp, sideTooltip = true) {
-                            tools.selected = tool.takeUnless { tools.selected == tool }
+                        }, desktopNoteToolLabel(tool), selected = showPanel && tools.selected == tool, tag = "note_tool_${tool.name}", size = 40.dp, sideTooltip = true) {
+                            tools.selected = tool.takeUnless { showPanel && tools.selected == tool }
+                            tools.explicitlyOpened = tools.selected != null
                         }
+                    }
+                }
+            }
+        }
+        if (showPanel && !sidePanelFits) {
+            com.monicapass.kmp.ui.AdaptiveModalPanel(onDismissRequest = { tools.selected = null }) {
+                Column(Modifier.fillMaxWidth().heightIn(min = 240.dp).testTag("note_tools_panel")) {
+                    Text(desktopNoteToolLabel(checkNotNull(tools.selected)),
+                        style = MaterialTheme.typography.titleLarge,
+                        modifier = Modifier.padding(horizontal = 24.dp, vertical = 12.dp).testTag("note_tools_title"))
+                    Box(Modifier.weight(1f, fill = false).fillMaxWidth()) {
+                        tools.panel?.invoke(checkNotNull(tools.selected))
                     }
                 }
             }

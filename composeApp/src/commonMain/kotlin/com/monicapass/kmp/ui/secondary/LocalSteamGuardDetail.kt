@@ -13,6 +13,10 @@ import com.monicapass.kmp.domain.localSteamAccountLabel
 import com.monicapass.kmp.domain.localSteamRemark
 import com.monicapass.kmp.presentation.VaultAppState
 import com.monicapass.kmp.ui.icons.MonicaIcons
+import com.monicapass.kmp.ui.components.ActionStripItem
+import com.monicapass.kmp.ui.components.DesktopDetailActionBar
+import com.monicapass.kmp.ui.desktop.isDesktopUi
+import com.monicapass.kmp.ui.desktop.LocalDesktopDetailOnly
 import com.monicapass.kmp.ui.platform.LocalSensitiveClipboard
 import kotlinx.coroutines.launch
 import monica_kmp.composeapp.generated.resources.*
@@ -34,15 +38,20 @@ internal fun LocalSteamGuardDetail(state: VaultAppState, item: VaultSecureItem, 
     val snackbar = remember { SnackbarHostState() }
     val onMessage: (String) -> Unit = { message -> scope.launch { snackbar.showSnackbar(message) }; Unit }
     val bound = state.entries.firstOrNull { it.id == data.boundPasswordId && !it.isDeleted && !it.isArchived }
+    val edit = ActionStripItem(MonicaIcons.Action.edit, stringResource(Res.string.edit), { state.openSecondaryEditor(item.id) })
+    val actions = listOf(edit,
+        ActionStripItem(MonicaIcons.Action.exportFile, stringResource(Res.string.migration_auth_export_mafile), { showExport = true },
+            enabled = !state.exchangeBusy, modifier = Modifier.testTag("steam_detail_export")),
+        ActionStripItem(MonicaIcons.Action.delete, stringResource(Res.string.delete), { showDelete = true }, MaterialTheme.colorScheme.error))
     Scaffold(modifier = modifier, snackbarHost = { SnackbarHost(snackbar) }, topBar = {
-        TopAppBar(title = { Text(stringResource(Res.string.nav_steam), maxLines = 1) },
+        if (!LocalDesktopDetailOnly.current) TopAppBar(title = { Text(stringResource(Res.string.nav_steam), maxLines = 1) },
             navigationIcon = { IconButton(onClick = onBack, modifier = Modifier.testTag("steam_detail_back")) { Icon(MonicaIcons.Navigation.back, stringResource(Res.string.back)) } },
-            actions = {
+            actions = { if (!isDesktopUi) {
                 IconButton(onClick = { state.openSecondaryEditor(item.id) }) { Icon(MonicaIcons.Action.edit, stringResource(Res.string.edit)) }
                 IconButton(onClick = { showExport = true }, enabled = !state.exchangeBusy, modifier = Modifier.testTag("steam_detail_export")) { Icon(MonicaIcons.Action.exportFile, stringResource(Res.string.migration_auth_export_mafile)) }
                 IconButton(onClick = { showDelete = true }) { Icon(MonicaIcons.Action.delete, stringResource(Res.string.delete)) }
-            })
-    }) { padding ->
+            } })
+    }, bottomBar = { if (isDesktopUi) DesktopDetailActionBar(actions, edit) }) { padding ->
         Column(Modifier.fillMaxSize().padding(padding).verticalScroll(rememberScrollState()).padding(16.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
             val displayItem = item.copy(title = localSteamRemark(item).ifBlank { localSteamAccountLabel(item) },
                 authenticator = data.copy(accountName = localSteamAccountLabel(item)))

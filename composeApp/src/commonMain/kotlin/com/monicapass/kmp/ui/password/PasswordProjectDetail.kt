@@ -138,14 +138,20 @@ internal fun PasswordBoundNoteSection(
     var pickerOpen by remember { mutableStateOf(false) }
     val notes = availableNotes.filter { it.itemType == VaultSecureItemType.NOTE && !it.isDeleted }
     val note = notes.firstOrNull { it.id == noteId }
-    PasswordDetailSurface(stringResource(Res.string.migration_password_bind_note)) {
+    if (com.monicapass.kmp.ui.desktop.isDesktopUi && noteId == null) {
+        TextButton(onClick = { pickerOpen = true }, enabled = canBind) {
+            Icon(MonicaIcons.Action.link, null, Modifier.size(18.dp))
+            Spacer(Modifier.width(8.dp))
+            Text(stringResource(Res.string.bind_note))
+        }
+    } else PasswordDetailSurface(stringResource(Res.string.migration_password_bind_note)) {
         if (note != null) {
             Text(note.title, style = MaterialTheme.typography.titleSmall)
             Text(note.note?.content.orEmpty().take(600), style = MaterialTheme.typography.bodyMedium)
             if (onOpen != null) TextButton(onClick = { onOpen(note.id) }) { Text(stringResource(Res.string.open_bound_note)) }
-        } else Text(stringResource(Res.string.migration_password_no_linked_note), color = MaterialTheme.colorScheme.onSurfaceVariant)
+        } else Text(stringResource(if (noteId != null) Res.string.bound_note_missing_message else Res.string.migration_password_no_linked_note), color = MaterialTheme.colorScheme.onSurfaceVariant)
         Row {
-            TextButton(onClick = { pickerOpen = true }, enabled = canBind) { Text(stringResource(Res.string.migration_password_bind_note)) }
+            TextButton(onClick = { pickerOpen = true }, enabled = canBind) { Text(stringResource(Res.string.bind_note)) }
             if (noteId != null) TextButton(onClick = { onBind(null) }, enabled = canBind) { Text(stringResource(Res.string.migration_password_unlink)) }
         }
     }

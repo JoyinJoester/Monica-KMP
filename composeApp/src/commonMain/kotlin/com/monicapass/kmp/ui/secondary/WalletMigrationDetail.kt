@@ -74,7 +74,7 @@ internal fun MigratedWalletDetail(item: VaultSecureItem, state: VaultAppState, m
     Scaffold(
         modifier,
         topBar = {
-            TopAppBar(title = { Text(item.title) }, navigationIcon = {
+            if (embeddedAccess != null || !com.monicapass.kmp.ui.desktop.LocalDesktopDetailOnly.current) TopAppBar(title = { Text(item.title) }, navigationIcon = {
                 IconButton(
                     onClick = embeddedAccess?.onBack ?: state::closeSecondaryDetail,
                     modifier = if (embeddedAccess != null) Modifier.testTag("embedded_wallet_detail_back") else Modifier,

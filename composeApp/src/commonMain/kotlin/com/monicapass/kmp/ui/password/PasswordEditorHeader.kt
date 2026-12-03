@@ -61,12 +61,18 @@ internal fun PasswordEditorTopBar(
             )
         },
         navigationIcon = {
-            IconButton(onClick = onBack) { Icon(MonicaIcons.Navigation.back, stringResource(Res.string.back)) }
+            if (!com.monicapass.kmp.ui.desktop.LocalDesktopDetailOnly.current) {
+                IconButton(onClick = onBack) { Icon(MonicaIcons.Navigation.back, stringResource(Res.string.back)) }
+            }
         },
         actions = {
             Box {
                 val typeDescription = stringResource(Res.string.login_type_label)
-                val arrowRotation by animateFloatAsState(if (expanded) 180f else 0f)
+                val motion = com.monicapass.kmp.ui.materialMotionEnabled()
+                val targetRotation = if (expanded) 180f else 0f
+                val animatedRotation by animateFloatAsState(targetRotation,
+                    animationSpec = if (motion) MaterialTheme.motionScheme.fastSpatialSpec() else androidx.compose.animation.core.snap())
+                val arrowRotation = if (motion) animatedRotation else targetRotation
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp),
                     modifier = Modifier.widthIn(max = 148.dp).defaultMinSize(minHeight = 32.dp).clip(RoundedCornerShape(50))
                         .background(MaterialTheme.colorScheme.secondaryContainer).clickable(enabled = allowLoginTypeChange, role = Role.Button) { expanded = true }

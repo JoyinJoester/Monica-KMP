@@ -46,8 +46,8 @@
     <string name="keepass_native_auto_type_tokens_hint">For example: {USERNAME}{TAB}{PASSWORD}{ENTER}</string>
     <string name="keepass_native_auto_type_window">Window match</string>
     <string name="keepass_native_entry_auto_type_title">Entry Auto-Type</string>
-    <string name="keepass_native_metadata">KeePass metadata</string>
-    <string name="keepass_native_group_properties">Folder properties</string>
+    <string name="keepass_native_metadata">KeePass 元数据</string>
+    <string name="keepass_native_group_properties">文件夹属性</string>
     <string name="keepass_native_default_auto_type_sequence">Default Auto-Type sequence</string>
     <string name="keepass_native_auto_type_policy">Auto-Type: %1$s</string>
     <string name="keepass_native_search_policy">Search: %1$s</string>

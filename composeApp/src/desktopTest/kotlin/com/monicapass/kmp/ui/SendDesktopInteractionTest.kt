@@ -116,6 +116,38 @@ class SendDesktopInteractionTest {
         } } finally { Locale.setDefault(previous) }
     }
 
+    @Test fun inlineSendOptionsUseWholeRowsAndPasswordChoiceControlsSave() {
+        val previous = Locale.getDefault()
+        try { runDesktopComposeUiTest(width = 1000, height = 900) {
+            val vault = SecureVaultService(MemoryVaultStorage(), JvmVaultCrypto(defaultKdfIterations = 10_000))
+            setContent {
+                val scope = rememberCoroutineScope()
+                val state = remember { VaultAppState(vault, scope, { 1_800_000_000_000L }) }
+                MonicaResourceProvider(VaultLanguage.ENGLISH) { MonicaTheme(VaultThemeMode.LIGHT) {
+                    SendEditDialog(state, BitwardenSendItem("id", "access", "key", 0, "Synthetic title",
+                        textContent = "Synthetic body", deletionAtEpochMillis = 1_800_100_000_000L), inline = true) {}
+                } }
+            }
+            for (index in 0..2) {
+                val row = onNodeWithTag("send-edit-option-$index")
+                row.performScrollTo().assertIsOff()
+                row.performMouseInput { click(androidx.compose.ui.geometry.Offset(width * .75f, height / 2f)) }
+                row.assertIsOn()
+                row.performClick().assertIsOff()
+            }
+            onNodeWithTag("send-edit-password-REPLACE").performScrollTo().performClick().assertIsSelected()
+            onNodeWithTag("send-edit-save").assertIsNotEnabled()
+            onNodeWithTag("send-edit-password-KEEP").performClick().assertIsSelected()
+            onNodeWithTag("send-edit-save").assertIsEnabled()
+            val bitmap = onRoot().captureToImage(); val pixels = bitmap.toPixelMap()
+            val image = BufferedImage(bitmap.width, bitmap.height, BufferedImage.TYPE_INT_ARGB)
+            for (y in 0 until bitmap.height) for (x in 0 until bitmap.width) image.setRGB(x, y, pixels[x, y].toArgb())
+            ImageIO.write(image, "png", File(System.getProperty("monica.kmp.uiEvidenceDir"), "send-inline-security.png"))
+            onNodeWithTag("send-edit-name").performScrollTo().assertTextContains("Synthetic title")
+            vault.close()
+        } } finally { Locale.setDefault(previous) }
+    }
+
     private fun ComposeUiTest.capture(name:String) {
         val bitmap=onNode(isDialog()).captureToImage();val pixels=bitmap.toPixelMap()
         val image=BufferedImage(bitmap.width,bitmap.height,BufferedImage.TYPE_INT_ARGB)

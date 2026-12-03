@@ -24,7 +24,9 @@ internal fun DesktopNoteReadingContent(item: VaultSecureItem, source: String, im
     val pane = LocalDesktopNotePane.current
     var search by remember(item.id) { mutableStateOf("") }
     if (pane?.active != false) {
-        RegisterDesktopCommand(DesktopCommand.SEARCH) { pane?.tools?.selected = DesktopNoteTool.FIND }
+        RegisterDesktopCommand(DesktopCommand.SEARCH) {
+            pane?.tools?.let { it.explicitlyOpened = true; it.selected = DesktopNoteTool.FIND }
+        }
         RegisterDesktopCommand(DesktopCommand.SAVE, false) { }
         if (onEdit != null) RegisterDesktopCommand(DesktopCommand.EDIT, true, onEdit)
     }

@@ -142,7 +142,7 @@ internal fun SettingsOverviewItem(
     val containerColor = if (motion) animatedContainer else targetContainer
     val badgeContainer = when {
         selected -> colors.primary
-        else -> colors.surfaceContainerHigh
+        else -> if (isDesktopUi) androidx.compose.ui.graphics.Color.Transparent else colors.surfaceContainerHigh
     }
     val badgeIcon = when {
         selected -> colors.onPrimary
@@ -166,7 +166,6 @@ internal fun SettingsOverviewItem(
             bottomStart = if (index == count - 1) outer else inner,
             bottomEnd = if (index == count - 1) outer else inner,
         ),
-        border = if (isDesktopUi && !selected) BorderStroke(1.dp, colors.outlineVariant.copy(alpha = 0.22f)) else null,
         colors = CardDefaults.cardColors(containerColor = containerColor),
         elevation = CardDefaults.cardElevation(defaultElevation = 0.dp),
     ) {

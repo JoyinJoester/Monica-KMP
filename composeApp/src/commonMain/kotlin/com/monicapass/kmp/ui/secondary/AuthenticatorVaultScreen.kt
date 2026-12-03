@@ -1337,15 +1337,25 @@ internal fun AuthenticatorDetailPage(
     val code = remember(data, nowSeconds) { generateVaultOtp(data, nowSeconds) }
     val otpAuthUri = if (supportsOtpAuthExport(data)) buildOtpAuthUri(data) else null
     val remaining = remember(data, nowSeconds) { vaultOtpRemainingSeconds(data, nowSeconds) }
+    val desktop = com.monicapass.kmp.ui.desktop.isDesktopUi
+    val embedded = desktop && com.monicapass.kmp.ui.desktop.LocalDesktopDetailOnly.current
+    val editAction = ActionStripItem(MonicaIcons.Action.edit, stringResource(Res.string.edit), { state.openSecondaryEditor(item.id) })
+    val desktopActions = listOf(
+        ActionStripItem(if (item.isFavorite) MonicaIcons.Action.favorite else MonicaIcons.Action.favoriteBorder,
+            stringResource(if (item.isFavorite) Res.string.remove_from_favorites else Res.string.add_to_favorites),
+            { state.toggleSecureItemFavorite(item.id) }),
+        editAction,
+        ActionStripItem(MonicaIcons.Action.delete, stringResource(Res.string.kmp_move_to_trash), { showDelete = true }, MaterialTheme.colorScheme.error),
+    )
     Scaffold(
         modifier = modifier.fillMaxSize(),
         topBar = {
-            TopAppBar(
+            if (!embedded) TopAppBar(
                 title = { Text(item.title, maxLines = 1) },
                 navigationIcon = {
                     IconButton(onClick = onBack) { Icon(MonicaIcons.Navigation.back, contentDescription = stringResource(Res.string.developer_settings_back)) }
                 },
-                actions = {
+                actions = { if (!desktop) {
                     IconButton(onClick = { state.toggleSecureItemFavorite(item.id) }) {
                         Icon(
                             if (item.isFavorite) MonicaIcons.Action.favorite else MonicaIcons.Action.favoriteBorder,
@@ -1356,16 +1366,17 @@ internal fun AuthenticatorDetailPage(
                         Icon(MonicaIcons.Action.edit, contentDescription = stringResource(Res.string.timeline_op_update))
                     }
                     IconButton(onClick = { showDelete = true }) { Icon(MonicaIcons.Action.delete, contentDescription = stringResource(Res.string.kmp_move_to_trash)) }
-                },
+                } },
             )
         },
+        bottomBar = { if (desktop) com.monicapass.kmp.ui.components.DesktopDetailActionBar(desktopActions, editAction) },
     ) { padding ->
         Column(
             modifier = Modifier.fillMaxSize().padding(padding).verticalScroll(rememberScrollState())
                 .padding(horizontal = 20.dp, vertical = 16.dp),
             verticalArrangement = Arrangement.spacedBy(14.dp),
         ) {
-            Text(item.title, style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.Bold)
+            if (!desktop || embedded) Text(item.title, style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.Bold)
             Card(
                 modifier = Modifier.fillMaxWidth(),
                 colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.primaryContainer),
@@ -1722,7 +1733,13 @@ private fun PasskeyDetailPage(
     var showRemarkDialog by remember(passkey.id) { mutableStateOf(false) }
     var remarkInput by remember(passkey.id) { mutableStateOf(passkey.notes) }
     val boundPassword = state.entries.firstOrNull { it.id == passkey.boundPasswordId }
+    val desktop = com.monicapass.kmp.ui.desktop.isDesktopUi
+    val editRemark = ActionStripItem(MonicaIcons.Action.edit, stringResource(Res.string.passkey_edit_remark), {
+        remarkInput = passkey.notes
+        showRemarkDialog = true
+    })
     val passkeyActions = buildList {
+        if (desktop) add(editRemark)
         if (boundPassword == null) {
             add(ActionStripItem(MonicaIcons.Action.link, stringResource(Res.string.bind_password), onClick = { showPasswordPicker = true }))
         } else {
@@ -1757,26 +1774,26 @@ private fun PasskeyDetailPage(
     Scaffold(
         modifier = modifier.fillMaxSize(),
         topBar = {
-            TopAppBar(
-                title = { Text(passkey.displayTitle(), maxLines = 1) },
+            if (!com.monicapass.kmp.ui.desktop.LocalDesktopDetailOnly.current) TopAppBar(
+                title = { Text(if (desktop) stringResource(Res.string.nav_passkey) else passkey.displayTitle(), maxLines = 1) },
                 navigationIcon = {
                     IconButton(onClick = onBack) { Icon(MonicaIcons.Navigation.back, contentDescription = stringResource(Res.string.developer_settings_back)) }
                 },
-                actions = {
+                actions = { if (!desktop) {
                     IconButton(onClick = {
                         remarkInput = passkey.notes
                         showRemarkDialog = true
                     }) {
                         Icon(MonicaIcons.Action.edit, contentDescription = stringResource(Res.string.passkey_edit_remark))
                     }
-                },
+                } },
             )
         },
         bottomBar = {
             if (com.monicapass.kmp.ui.desktop.isDesktopUi) {
                 com.monicapass.kmp.ui.components.DesktopDetailActionBar(
                     actions = passkeyActions,
-                    primaryAction = passkeyActions.firstOrNull { it.tint != MaterialTheme.colorScheme.error },
+                    primaryAction = editRemark,
                 )
             }
         },
@@ -1975,7 +1992,7 @@ private fun PasskeyHeroCard(passkey: VaultPasskey, onEditRemark: () -> Unit) {
                 Surface(shape = CircleShape, color = colors.surfaceContainerHigh, contentColor = colors.onSurfaceVariant) {
                     Text(passkey.rpId, modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp), style = MaterialTheme.typography.labelMedium)
                 }
-                TextButton(onClick = onEditRemark) { Text(stringResource(Res.string.passkey_edit_remark)) }
+                if (!desktop) TextButton(onClick = onEditRemark) { Text(stringResource(Res.string.passkey_edit_remark)) }
             }
         }
     }

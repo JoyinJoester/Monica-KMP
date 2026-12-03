@@ -1,0 +1,135 @@
+{
+  "baseCommit": "bf27d88337d47a981c7aa446b01746d3f9fa24ad",
+  "rounds": [
+    {
+      "label": "final02",
+      "exitCode": 1,
+      "seconds": 846.225,
+      "tests": 187,
+      "failures": 1,
+      "errors": 0,
+      "skipped": 0
+    },
+    {
+      "label": "final03",
+      "exitCode": 0,
+      "seconds": 870.256,
+      "tests": 39,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    },
+    {
+      "label": "final04",
+      "exitCode": 0,
+      "seconds": 740.382,
+      "tests": 2,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    }
+  ],
+  "uniqueMethods": 188,
+  "latestMethodResults": {
+    "passed": 188
+  },
+  "suites": {
+    "com.monicapass.kmp.ui.DesktopCliSetupInteractionTest": 2,
+    "com.monicapass.kmp.ui.DesktopOverlayInteractionTest": 7,
+    "com.monicapass.kmp.ui.DesktopUtilityPagesInteractionTest": 7,
+    "com.monicapass.kmp.ui.FirstStepsInteractionTest": 13,
+    "com.monicapass.kmp.ui.LocalSteamPageInteractionTest": 6,
+    "com.monicapass.kmp.ui.MigrationAuthenticatorEditorInteractionTest": 5,
+    "com.monicapass.kmp.ui.MigrationGeneratorInteractionTest": 6,
+    "com.monicapass.kmp.ui.SendDesktopInteractionTest": 4,
+    "com.monicapass.kmp.ui.VaultAccessAppearanceInteractionTest": 8,
+    "com.monicapass.kmp.ui.WalletCommonNameInteractionTest": 7,
+    "com.monicapass.kmp.ui.WalletDesktopSplitInteractionTest": 5,
+    "com.monicapass.kmp.ui.desktop.DesktopDockInteractionTest": 14,
+    "com.monicapass.kmp.ui.desktop.DesktopMotionInteractionTest": 7,
+    "com.monicapass.kmp.ui.desktop.DesktopWorkflowInteractionTest": 8,
+    "com.monicapass.kmp.ui.desktop.SettingsOwnershipInteractionTest": 9,
+    "com.monicapass.kmp.ui.desktop.UnifiedVaultInteractionTest": 19,
+    "com.monicapass.kmp.ui.password.MigrationPasswordInteractionTest": 20,
+    "com.monicapass.kmp.ui.providers.CloudLibraryInteractionTest": 2,
+    "com.monicapass.kmp.ui.providers.MdbxWorkspaceInteractionTest": 2,
+    "com.monicapass.kmp.ui.providers.ProviderWorkspaceInteractionTest": 19,
+    "com.monicapass.kmp.ui.secondary.DesktopNoteWorkspaceInteractionTest": 18
+  },
+  "note": "Results combine the latest execution of each method across focused runs; final02 was not an all-passing batch.",
+  "finalInputCount": 4428,
+  "changedFinalInputs": [],
+  "packagedDesktopJars": [
+    {
+      "file": "composeApp-desktop-e778c6894b2b163729fc64eef84c6099.jar",
+      "sha256": "19d409b508e85a0e7be45d0f7840bbba54fc01a0dbcb8d60490e2e05c298d793",
+      "bytes": 31475864
+    }
+  ],
+  "limits": [
+    "Windows Compose test host with synthetic data",
+    "Windows application directory packaging, not an MSI install or OS smoke test",
+    "Android shared-code compilation only; no APK or device run",
+    "No macOS/Linux execution",
+    "No real cloud account, user vault or CLI migration"
+  ],
+  "checks": {
+    "androidTask": ":composeApp:compileAndroidMain",
+    "windowsTask": ":composeApp:createDistributable"
+  },
+  "localizedResourceConfigurations": 20,
+  "localizedResourceValues": 40,
+  "auditItems": [
+    "M01",
+    "M02",
+    "M03",
+    "M04",
+    "M05",
+    "M06",
+    "M07",
+    "M08",
+    "M09",
+    "M10"
+  ],
+  "earlierAttempts": [
+    {
+      "label": "check01",
+      "tests": 78,
+      "passed": 74,
+      "failures": 4,
+      "seconds": 654.233,
+      "reason": "Obsolete generator FAB locator in three tests; scroll request on now-fixed native edit button in one test."
+    },
+    {
+      "label": "check02",
+      "seconds": 385.69,
+      "testsRun": false,
+      "reason": "Production compiled; test compilation failed on unavailable DpRect.height property. Corrected to bottom - top."
+    },
+    {
+      "label": "final01",
+      "seconds": 9.491,
+      "testsRun": false,
+      "reason": "Requested removed compileDebugKotlinAndroid task; corrected to compileAndroidMain."
+    }
+  ],
+  "visualInspection": {
+    "final02ContactSheets": 11,
+    "representativeOriginalsReviewed": true,
+    "final03Originals": [
+      "password detail",
+      "authenticator detail",
+      "Passkey detail",
+      "renamed category path"
+    ],
+    "final04Originals": [
+      "MDBX Chinese item list",
+      "MDBX English large-text connection list"
+    ],
+    "note": "Synthetic Compose raster checkpoints; screenshots and galleries are local only. Counts do not represent distinct pages."
+  },
+  "storage": {
+    "reclaimedBytes": 0,
+    "reason": "No confirmed disposable duplicate APK or mapping; recent builds, logs, recovery and test evidence protected. Existing D-drive build/cache reused."
+  }
+}

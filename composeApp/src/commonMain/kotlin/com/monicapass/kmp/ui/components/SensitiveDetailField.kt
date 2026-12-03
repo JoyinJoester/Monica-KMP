@@ -51,7 +51,8 @@ internal fun SensitiveDetailField(label: String, value: String, hidden: Boolean 
     var barcode by remember(label, copyValue) { mutableStateOf(false) }
     val displayed = if (hidden && !reveal) "••••••••" else value
     val copy = { scope.launch { clipboard.copySensitive(copyValue) }; Unit }
-    BoxWithConstraints(modifier.fillMaxWidth().animateContentSize()) {
+    val sizeMotion = if (com.monicapass.kmp.ui.materialMotionEnabled()) Modifier.animateContentSize(MaterialTheme.motionScheme.defaultSpatialSpec()) else Modifier
+    BoxWithConstraints(modifier.fillMaxWidth().then(sizeMotion)) {
         val separate = maxWidth < 240.dp || LocalDensity.current.fontScale > 1.25f
         val actions: @Composable () -> Unit = {
             FlowRow(horizontalArrangement = Arrangement.End) {

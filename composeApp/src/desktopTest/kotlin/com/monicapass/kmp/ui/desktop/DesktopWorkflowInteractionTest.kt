@@ -33,6 +33,7 @@ class DesktopWorkflowInteractionTest {
     @Test fun batchMenuExplainsScopeDisablesSingleActionsAndArrowsWrapThroughEnabledActions() = menu(3) { events ->
         onNodeWithTag("context_target").performMouseInput { click(button = MouseButton.Secondary) }
         onNodeWithTag("desktop_menu_scope").assertTextEquals("3 items selected")
+        onAllNodesWithTag("desktop_menu_selection_hint").assertCountEquals(1)
         onNodeWithText("Open").assertIsNotEnabled().performMouseInput { click() }
         onNodeWithText("Edit").assertIsNotEnabled()
         assertTrue(events.isEmpty())

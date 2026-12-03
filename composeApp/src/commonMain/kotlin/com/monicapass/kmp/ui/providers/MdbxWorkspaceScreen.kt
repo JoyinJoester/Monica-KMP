@@ -122,7 +122,17 @@ fun MdbxWorkspaceScreen(state: MdbxWorkspaceState, modifier: Modifier = Modifier
             if (state.busy) LinearProgressIndicator(Modifier.fillMaxWidth().testTag("mdbx-busy"))
             state.problem?.let { MdbxError(it) }
             if (state.identityRecovery) Text(stringResource(if (state.explicitlyReadOnly) Res.string.providers_read_only else Res.string.mdbx_identity_read_only), modifier = Modifier.padding(vertical = 8.dp).testTag("mdbx-identity-read-only"))
-            else MdbxRemoteSyncPanel(state) { connect = it to false }
+            val hasDatabaseTools = state.remoteSyncAvailable || state.unlocked &&
+                (state.canExportBackup || state.folder != null && !state.tokenCollection)
+            if (hasDatabaseTools && (!state.identityRecovery || state.unlocked && state.canExportBackup)) NativeWorkspaceTools(stringResource(Res.string.workspace_database_tools)) {
+                if (!state.identityRecovery) MdbxRemoteSyncPanel(state) { connect = it to false }
+                if (state.unlocked && state.folder != null && !state.tokenCollection) {
+                    TextButton(onClick = state::chooseLocalSteam, enabled = !state.busy && !state.trash && state.canCreate,
+                        modifier = Modifier.testTag("mdbx-copy-steam-in")) { Text(stringResource(Res.string.mdbx_pc_copy_steam_in)) }
+                }
+                if (state.unlocked && state.canExportBackup) TextButton(onClick = state::exportBackup, enabled = !state.busy,
+                    modifier = Modifier.testTag("mdbx-complete-backup")) { Text(stringResource(Res.string.mdbx_complete_backup)) }
+            }
             if (state.unlocked && state.pendingOperations.isNotEmpty()) MdbxRecoveryOperations(state)
             if (state.copiedSteam) Text(stringResource(Res.string.mdbx_pc_copy_done), color = MaterialTheme.colorScheme.primary,
                 modifier = Modifier.padding(vertical = 8.dp))
@@ -152,8 +162,6 @@ fun MdbxWorkspaceScreen(state: MdbxWorkspaceState, modifier: Modifier = Modifier
                 }
             } else {
                 if (state.connection?.privateWorkingCopy == true) Text(stringResource(Res.string.mdbx_private_working_copy), style = MaterialTheme.typography.bodySmall)
-                if (state.canExportBackup) TextButton(onClick = state::exportBackup, enabled = !state.busy,
-                    modifier = Modifier.testTag("mdbx-complete-backup")) { Text(stringResource(Res.string.mdbx_complete_backup)) }
                 if (state.exportedBackup != null) Text(stringResource(Res.string.mdbx_complete_backup_saved), modifier = Modifier.testTag("mdbx-complete-backup-saved"))
                 if (!state.identityRecovery && (state.treeIntent != null || !state.trash && state.folder != null && state.saved.any { it.location != state.connection?.location }))
                     MdbxTreeTransferActions(state)
@@ -169,24 +177,21 @@ fun MdbxWorkspaceScreen(state: MdbxWorkspaceState, modifier: Modifier = Modifier
                 OutlinedTextField(state.query, { state.query = it.take(256) }, singleLine = true,
                     placeholder = { Text(stringResource(Res.string.providers_search)) }, shape = RoundedCornerShape(28.dp),
                     modifier = Modifier.fillMaxWidth().padding(vertical = 8.dp).testTag("mdbx-search"))
-                FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                NativeWorkspaceTools(stringResource(Res.string.workspace_item_tools)) {
                     if (!state.identityRecovery) TextButton(onClick = { state.showTokenCollection() }, enabled = !state.busy, modifier = Modifier.testTag("mdbx-token-collection")) {
                         Text(stringResource(Res.string.mdbx_token_collection))
                     }
                     TextButton(onClick = { createFolder = true }, enabled = !state.busy && !state.trash && state.canCreate) { Text(stringResource(Res.string.providers_new_folder)) }
                     if (state.folder != null) {
-                        TextButton(onClick = { state.closeDetail(); editor = true }, enabled = !state.busy && !state.trash && state.canCreate) { Text(stringResource(Res.string.providers_new_entry)) }
+                        FilledTonalButton(onClick = { state.closeDetail(); editor = true }, enabled = !state.busy && !state.trash && state.canCreate) { Text(stringResource(Res.string.providers_new_entry)) }
                         TextButton(onClick = { state.closeDetail(); tokenEditor = true }, enabled = !state.busy && !state.trash && state.canCreate,
                             modifier = Modifier.testTag("mdbx-new-token")) { Text(stringResource(Res.string.mdbx_pc_token_add)) }
                         TextButton(onClick = state::choosePasskeys, enabled = !state.busy && !state.trash && state.canCreate && state.passkeyIntent == null,
                             modifier = Modifier.testTag("mdbx-passkey-transfer")) { Text(stringResource(Res.string.passkey)) }
-                        TextButton(onClick = state::chooseLocalSteam, enabled = !state.busy && !state.trash && state.canCreate, modifier = Modifier.testTag("mdbx-copy-steam-in")) {
-                            Text(stringResource(Res.string.mdbx_pc_copy_steam_in))
-                        }
                     }
                     FilterChip(state.trash, onClick = state::toggleTrash, enabled = !state.busy, label = { Text(stringResource(Res.string.providers_trash)) })
                 }
-                Box(Modifier.fillMaxWidth().then(if (reduceAnimations) Modifier else Modifier.animateContentSize())) {
+                Box(Modifier.fillMaxWidth().then(if (reduceAnimations || !com.monicapass.kmp.ui.materialMotionEnabled()) Modifier else Modifier.animateContentSize(MaterialTheme.motionScheme.fastSpatialSpec()))) {
                     state.folder?.let { current -> Text(folderIndex.ancestors(current.id).joinToString(" / ") { it.title },
                         style = MaterialTheme.typography.titleMedium, modifier = Modifier.padding(vertical = 8.dp)) }
                 }

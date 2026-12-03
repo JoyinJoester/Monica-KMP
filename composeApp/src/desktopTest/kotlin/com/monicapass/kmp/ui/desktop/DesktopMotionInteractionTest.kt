@@ -162,6 +162,26 @@ class DesktopMotionInteractionTest {
         assertContentEquals(pixels(focused), pixels(row.captureToImage()))
     }
 
+    @Test fun reducedMotionRevealsAndHidesLongProtectedFieldsWithoutIntermediateSizes() = runDesktopComposeUiTest(width = 300, height = 600) {
+        setContent { MonicaResourceProvider(VaultLanguage.ENGLISH) { MonicaTheme(VaultThemeMode.LIGHT, reduceAnimations = true) {
+            com.monicapass.kmp.ui.components.SensitiveDetailField("Synthetic secret", "long protected value ".repeat(16),
+                hidden = true, modifier = Modifier.testTag("secret-field"))
+        } } }
+        val field = onNodeWithTag("secret-field")
+        val maskedHeight = field.getUnclippedBoundsInRoot().let { it.bottom - it.top }
+        mainClock.autoAdvance = false
+        onNodeWithContentDescription("Show").performClick()
+        mainClock.advanceTimeByFrame()
+        val shownHeight = field.getUnclippedBoundsInRoot().let { it.bottom - it.top }
+        assertTrue(shownHeight > maskedHeight)
+        mainClock.advanceTimeBy(500)
+        assertEquals(shownHeight, field.getUnclippedBoundsInRoot().let { it.bottom - it.top })
+        onNodeWithContentDescription("Hide").performClick()
+        mainClock.advanceTimeByFrame()
+        assertEquals(maskedHeight, field.getUnclippedBoundsInRoot().let { it.bottom - it.top })
+        mainClock.autoAdvance = true
+    }
+
     private class Controls {
         var route by mutableStateOf("old")
         var caption by mutableStateOf("synthetic draft")

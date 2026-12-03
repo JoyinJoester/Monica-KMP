@@ -3,12 +3,16 @@ package com.monicapass.kmp.ui.secondary
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.selection.selectableGroup
+import androidx.compose.foundation.selection.toggleable
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.semantics.Role
 import com.monicapass.kmp.presentation.VaultAppState
 import com.monicapass.kmp.send.*
 import androidx.compose.ui.Alignment
@@ -44,27 +48,43 @@ internal fun SendEditDialog(state: VaultAppState, item: BitwardenSendItem, inlin
     val fields: @Composable (Modifier) -> Unit = { fieldModifier ->
         Column(fieldModifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(12.dp)) {
             if (state.bitwardenSendError != null) Text(stringResource(Res.string.pc_send_failed), color = MaterialTheme.colorScheme.error)
-            OutlinedTextField(name, { name = it }, label = { Text(stringResource(Res.string.title)) }, enabled = !blocked, modifier = Modifier.fillMaxWidth().testTag("send-edit-name"))
-            if (item.isTextType) OutlinedTextField(text, { text = it }, label = { Text(stringResource(Res.string.send_content_label)) }, enabled = !blocked, modifier = Modifier.fillMaxWidth())
-            OutlinedTextField(notes, { notes = it }, label = { Text(stringResource(Res.string.notes)) }, enabled = !blocked, modifier = Modifier.fillMaxWidth())
-            OutlinedTextField(limit, { limit = it }, label = { Text(stringResource(Res.string.send_max_access_count)) }, enabled = !blocked, modifier = Modifier.fillMaxWidth())
-            OutlinedTextField(renew, { renew = it }, label = { Text(stringResource(Res.string.pc_send_renew)) }, enabled = !blocked, modifier = Modifier.fillMaxWidth())
-            listOf(Res.string.send_tag_disabled to disabled, Res.string.send_hide_email to hideEmail,
-                *if (item.isTextType) arrayOf(Res.string.send_hide_text to hideText) else emptyArray()).forEachIndexed { index, (label, checked) ->
-                Row { Checkbox(checked, { when(index) { 0 -> disabled=it; 1 -> hideEmail=it; else -> hideText=it } }, enabled = !blocked)
-                    Text(stringResource(label), Modifier.weight(1f)) }
+            SecondaryEditorSection(stringResource(Res.string.send_content_label)) {
+                OutlinedTextField(name, { name = it }, label = { Text(stringResource(Res.string.title)) }, singleLine = true, enabled = !blocked, modifier = Modifier.fillMaxWidth().testTag("send-edit-name"))
+                if (item.isTextType) OutlinedTextField(text, { text = it }, label = { Text(stringResource(Res.string.send_content_label)) }, minLines = 3, enabled = !blocked, modifier = Modifier.fillMaxWidth())
+                OutlinedTextField(notes, { notes = it }, label = { Text(stringResource(Res.string.notes)) }, enabled = !blocked, modifier = Modifier.fillMaxWidth())
             }
-            SendPasswordAction.entries.forEach { action -> Row {
-                RadioButton(passwordAction == action, { passwordAction = action }, enabled = !blocked)
-                Text(stringResource(when(action) { SendPasswordAction.KEEP -> Res.string.pc_send_password_keep
-                    SendPasswordAction.REPLACE -> Res.string.pc_send_password_replace
-                    SendPasswordAction.REMOVE -> Res.string.pc_send_password_remove }), Modifier.weight(1f))
-            } }
-            if (passwordAction == SendPasswordAction.REPLACE) OutlinedTextField(password, { password=it },
-                label = { Text(stringResource(Res.string.send_access_password_optional)) }, visualTransformation = PasswordVisualTransformation(), enabled = !blocked, modifier = Modifier.fillMaxWidth())
+            SecondaryEditorSection(stringResource(Res.string.send_options_section_title)) {
+                OutlinedTextField(limit, { limit = it }, label = { Text(stringResource(Res.string.send_max_access_count)) }, enabled = !blocked, modifier = Modifier.fillMaxWidth())
+                OutlinedTextField(renew, { renew = it }, label = { Text(stringResource(Res.string.pc_send_renew)) }, enabled = !blocked, modifier = Modifier.fillMaxWidth())
+                listOf(Res.string.send_tag_disabled to disabled, Res.string.send_hide_email to hideEmail,
+                    *if (item.isTextType) arrayOf(Res.string.send_hide_text to hideText) else emptyArray()).forEachIndexed { index, (label, checked) ->
+                    Row(Modifier.fillMaxWidth().toggleable(value = checked, enabled = !blocked, role = Role.Checkbox,
+                        onValueChange = { when(index) { 0 -> disabled=it; 1 -> hideEmail=it; else -> hideText=it } })
+                        .heightIn(min = 48.dp).padding(horizontal = 12.dp).testTag("send-edit-option-$index"), verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                        Checkbox(checked, onCheckedChange = null, enabled = !blocked)
+                        Text(stringResource(label), Modifier.weight(1f)) }
+                }
+            }
+            SecondaryEditorSection(stringResource(Res.string.settings_group_security)) {
+                Column(Modifier.selectableGroup()) {
+                SendPasswordAction.entries.forEach { action -> Row(Modifier.fillMaxWidth()
+                    .selectable(selected = passwordAction == action, enabled = !blocked, role = Role.RadioButton, onClick = { passwordAction = action })
+                    .heightIn(min = 48.dp).padding(horizontal = 12.dp).testTag("send-edit-password-${action.name}"), verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                    RadioButton(passwordAction == action, onClick = null, enabled = !blocked)
+                    Text(stringResource(when(action) { SendPasswordAction.KEEP -> Res.string.pc_send_password_keep
+                        SendPasswordAction.REPLACE -> Res.string.pc_send_password_replace
+                        SendPasswordAction.REMOVE -> Res.string.pc_send_password_remove }), Modifier.weight(1f),
+                        color = if (action == SendPasswordAction.REMOVE) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurface)
+                } }
+                }
+                if (passwordAction == SendPasswordAction.REPLACE) OutlinedTextField(password, { password=it },
+                    label = { Text(stringResource(Res.string.send_access_password_optional)) }, visualTransformation = PasswordVisualTransformation(), enabled = !blocked, modifier = Modifier.fillMaxWidth())
+            }
         }
     }
-    val saveButton: @Composable () -> Unit = { TextButton(enabled = !blocked && name.isNotBlank() && (!item.isTextType || text.isNotEmpty()) &&
+    val saveButton: @Composable () -> Unit = { Button(enabled = !blocked && name.isNotBlank() && (!item.isTextType || text.isNotEmpty()) &&
             (limit.isBlank() || limit.toIntOrNull()?.let { it > 0 } == true) &&
             (renew.isBlank() || renew.toIntOrNull() in 1..30) && (passwordAction != SendPasswordAction.REPLACE || password.isNotEmpty()),
             modifier = Modifier.testTag("send-edit-save"), onClick = {
@@ -84,7 +104,9 @@ internal fun SendEditDialog(state: VaultAppState, item: BitwardenSendItem, inlin
                     Icon(MonicaIcons.Navigation.back, stringResource(Res.string.back))
                 }
             }) },
-            bottomBar = { Row(Modifier.fillMaxWidth().padding(16.dp), horizontalArrangement = Arrangement.End) { cancelButton(); saveButton() } },
+            bottomBar = { Surface(color = MaterialTheme.colorScheme.surfaceContainerLow) {
+                Row(Modifier.fillMaxWidth().padding(16.dp), horizontalArrangement = Arrangement.spacedBy(12.dp, Alignment.End)) { cancelButton(); saveButton() }
+            } },
         ) { padding ->
             Box(Modifier.fillMaxSize().padding(padding), contentAlignment = Alignment.TopCenter) {
                 fields(Modifier.widthIn(max = 760.dp).fillMaxWidth().fillMaxHeight().padding(16.dp))

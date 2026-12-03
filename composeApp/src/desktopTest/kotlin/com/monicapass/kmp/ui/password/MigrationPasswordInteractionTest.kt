@@ -28,6 +28,25 @@ import kotlin.test.*
 /** Synthetic vaults and actual Compose actions. Raster checkpoints are not native OS captures. */
 @OptIn(ExperimentalTestApi::class)
 class MigrationPasswordInteractionTest {
+    @Test fun unavailableLinkedNoteRemainsExplicitUntilUnlinkedAndCanBeLinkedAgain() = withPasswordUi("linked-note-state", seed = {
+        upsert(VaultEntry("linked-login", "Synthetic linked login", "user", "synthetic", boundNoteId = "missing"))
+        saveSecureItem(VaultSecureItem("available-note", VaultSecureItemType.NOTE, "Synthetic related note",
+            note = VaultNoteData("Synthetic linked body")), 1L)
+    }) { fixture ->
+        openPasswordListRow("Synthetic linked login")
+        val unavailable = "The linked note is unavailable. You can relink or remove this reference."
+        onNodeWithTag("password_detail_list").performScrollToNode(hasText(unavailable))
+        onNodeWithText(unavailable).assertIsDisplayed()
+        assertEquals("missing", fixture.coldEntries().single().boundNoteId)
+        onNodeWithText("Unlink").performClick()
+        waitUntil(timeoutMillis = 15_000) { fixture.coldEntries().single().boundNoteId == null }
+        onNodeWithText("Link Note").performClick()
+        onNodeWithText("Synthetic related note").performClick()
+        waitUntil(timeoutMillis = 15_000) { fixture.coldEntries().single().boundNoteId == "available-note" }
+        onNodeWithTag("password_detail_list").performScrollToNode(hasText("Synthetic linked body"))
+        onNodeWithText("Synthetic linked body").assertIsDisplayed()
+    }
+
     @Test fun blankTitleSaveRefocusesTheFieldAndKeepsTheDraft() = withPasswordUi("required-title") { fixture ->
         onNodeWithContentDescription("Add Password").performClick()
         await(hasText("Title *") and hasSetTextAction())

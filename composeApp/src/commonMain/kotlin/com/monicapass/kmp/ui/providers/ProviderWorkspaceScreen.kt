@@ -174,7 +174,7 @@ fun ProviderWorkspaceScreen(app: VaultAppState, modifier: Modifier = Modifier) {
             if (state.bitwardenRefreshing) Text(stringResource(Res.string.providers_bitwarden_refreshing), Modifier.padding(horizontal = 16.dp).testTag("provider-sync-status"))
             if (state.page == ProviderPage.BITWARDEN && !editing) {
                 BitwardenOutboxPanel(state)
-                FlowRow(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                NativeWorkspaceTools(stringResource(Res.string.providers_account_security)) {
                     TextButton(onClick = { connectionDialog = ConnectionDialog(if (state.accountSecurityRecoveryAvailable) "bitwarden-security-reauth" else "bitwarden-reauth") },
                         enabled = !state.busy && state.bitwardenView?.account?.serverDeleted != true, modifier = Modifier.testTag("provider-reauthenticate")) {
                         Text(stringResource(if (state.accountSecurityRecoveryAvailable) Res.string.providers_account_recover else Res.string.providers_bitwarden_reauthenticate))
@@ -224,23 +224,21 @@ fun ProviderWorkspaceScreen(app: VaultAppState, modifier: Modifier = Modifier) {
             if (state.message) Text(stringResource(Res.string.providers_completed), Modifier.padding(horizontal = 16.dp), color = MaterialTheme.colorScheme.primary)
             if (!editing) com.monicapass.kmp.ui.secondary.SteamReplacementHistoryEntries(state, Modifier.padding(12.dp), activeOnly = true)
             if (!editing) com.monicapass.kmp.ui.secondary.SteamReplacementRecoveryEntries(state, Modifier.padding(12.dp), activeOnly = true)
-            if (state.page == ProviderPage.KEEPASS && !editing) TextButton(onClick = state::chooseLocalSteam,
-                enabled = !state.busy && !state.writeFrozen && !state.trash && state.keepassWorkspace?.writable == true,
-                modifier = Modifier.padding(horizontal = 12.dp).testTag("keepass-copy-steam-in")) {
-                Text(stringResource(Res.string.keepass_pc_copy_steam_in))
-            }
-            if (state.page == ProviderPage.KEEPASS && !editing) FlowRow {
-                KeePassComparisonAction(state); KeePassWorkspaceProperties(state)
-            }
-            if (state.page == ProviderPage.KEEPASS && !state.busy && !editing && state.localConnection != null) {
-                Row(Modifier.padding(horizontal = 12.dp)) {
+            if (state.page == ProviderPage.KEEPASS && !editing) NativeWorkspaceTools(stringResource(Res.string.workspace_database_tools)) {
+                KeePassComparisonAction(state)
+                KeePassWorkspaceProperties(state)
+                if (!state.busy && state.localConnection != null) {
                     TextButton(onClick = state::exportLocalKeePass) { Text(stringResource(Res.string.providers_export_keepass)) }
                     if (state.editableKeePassCopyAvailable) TextButton(onClick = { connectionDialog = ConnectionDialog("local-copy", local = state.localConnection) }) {
                         Text(stringResource(Res.string.providers_copy_keepass))
                     }
                 }
-                if (state.editableKeePassCopyAvailable) Text(stringResource(Res.string.providers_saf_read_only), Modifier.padding(horizontal = 16.dp))
+                TextButton(onClick = state::chooseLocalSteam,
+                    enabled = !state.busy && !state.writeFrozen && !state.trash && state.keepassWorkspace?.writable == true,
+                    modifier = Modifier.testTag("keepass-copy-steam-in")) { Text(stringResource(Res.string.keepass_pc_copy_steam_in)) }
             }
+            if (state.page == ProviderPage.KEEPASS && !editing && state.editableKeePassCopyAvailable)
+                Text(stringResource(Res.string.providers_saf_read_only), Modifier.padding(horizontal = 16.dp))
             when (state.page) {
                 ProviderPage.CONNECTIONS -> ConnectionsPane(state, { connectionDialog = it }, Modifier.weight(1f))
                 ProviderPage.WEBDAV -> WebDavPane(state, onOpen = { connectionDialog = ConnectionDialog("remote-open", remotePath = it) },
@@ -662,9 +660,9 @@ private fun ProviderEntryDetail(state: ProviderWorkspaceState, historyIndex: Int
         }), onConfirm = { password -> state.performProtectedBitwarden(action, password) { protectedAction = null } }) }
     if (kp == null && bw == null) { Text(stringResource(Res.string.providers_select_entry), style = MaterialTheme.typography.titleMedium); return }
     val editable = !state.busy && !state.writeFrozen && historyIndex == null && (kp?.entry?.writable ?: (bw?.editable == true || bw?.protectedEditable == true))
-    Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-        Text(kp?.entry?.title ?: bw?.name?.ifBlank { stringResource(Res.string.providers_retained_item) }.orEmpty(), style = MaterialTheme.typography.headlineSmall)
-        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+    val desktop = com.monicapass.kmp.ui.desktop.isDesktopUi
+    val itemActions: @Composable () -> Unit = {
+        FlowRow(Modifier.fillMaxWidth().padding(12.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             FilledTonalButton(onClick = onEdit, enabled = editable) { Text(stringResource(Res.string.providers_edit)) }
             TextButton(onClick = onMove, enabled = editable) { Text(stringResource(Res.string.providers_move)) }
             TextButton(onClick = {
@@ -677,74 +675,81 @@ private fun ProviderEntryDetail(state: ProviderWorkspaceState, historyIndex: Int
                 Text(stringResource(if (kp?.entry?.recycled == true || bw?.deletedDate != null) Res.string.providers_restore else Res.string.providers_trash))
             }
         }
-        if (!editable) Text(if (bw != null) bitwardenReadOnlyLabel(bw) else stringResource(Res.string.providers_read_only), color = MaterialTheme.colorScheme.onSurfaceVariant)
-        if (kp != null && historyIndex == null && state.nativeSteamCopyAvailable) OutlinedButton(
-            onClick = state::reviewNativeSteam, enabled = !state.busy,
-            modifier = Modifier.testTag("keepass-copy-steam-out")) { Text(stringResource(Res.string.keepass_pc_copy_steam_out)) }
-        if (kp != null && historyIndex == null && state.nativeSteamCopyAvailable && onSteam != null) OutlinedButton(
-            onClick = onSteam, enabled = !state.busy, modifier = Modifier.testTag("keepass-steam-online-source")) {
-            Text(stringResource(Res.string.pc_steam_native_open))
-        }
-        if (bw != null && com.monicapass.kmp.steam.BitwardenSteamPayload.readable(bw) &&
-            state.nativeSteamSourceName != null && onSteam != null) OutlinedButton(
-            onClick = onSteam, enabled = !state.busy, modifier = Modifier.testTag("bitwarden-steam-online-source")) {
-            Text(stringResource(Res.string.pc_steam_native_open))
-        }
-        if (bw != null && com.monicapass.kmp.steam.BitwardenSteamPayload.protectedReadable(bw)) OutlinedButton(
-            onClick = { state.clearProtectedSteamGuard(); steamCopy = false; steamPassword = true }, enabled = !state.busy,
-            modifier = Modifier.testTag("bitwarden-steam-protected-open")) { Text(stringResource(Res.string.pc_steam_protected_open)) }
-        if (bw != null && com.monicapass.kmp.steam.BitwardenSteamPayload.protectedReadable(bw) && onProtectedSteam != null) OutlinedButton(
-            onClick = onProtectedSteam, enabled = !state.busy, modifier = Modifier.testTag("bitwarden-steam-protected-online")) {
-            Text(stringResource(Res.string.pc_steam_online_read_open))
-        }
-        if (bw?.readOnlyReason == BitwardenVaultReadOnlyReason.PASSWORD_REQUIRED) {
-            if (state.bitwardenView?.account?.passwordVerification == null) Text(stringResource(Res.string.providers_bitwarden_verification_missing))
-            else FilledTonalButton(onClick = { verification = true }, enabled = !state.busy, modifier = Modifier.testTag("provider-verify-protected")) {
-                Text(stringResource(Res.string.providers_bitwarden_verify))
+    }
+    Column(Modifier.fillMaxSize()) {
+        Column(Modifier.weight(1f).fillMaxWidth().verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            Text(kp?.entry?.title ?: bw?.name?.ifBlank { stringResource(Res.string.providers_retained_item) }.orEmpty(), style = MaterialTheme.typography.headlineSmall)
+            if (!desktop) itemActions()
+            if (!editable) Text(if (bw != null) bitwardenReadOnlyLabel(bw) else stringResource(Res.string.providers_read_only), color = MaterialTheme.colorScheme.onSurfaceVariant)
+            if (kp != null && historyIndex == null && state.nativeSteamCopyAvailable) OutlinedButton(
+                onClick = state::reviewNativeSteam, enabled = !state.busy,
+                modifier = Modifier.testTag("keepass-copy-steam-out")) { Text(stringResource(Res.string.keepass_pc_copy_steam_out)) }
+            if (kp != null && historyIndex == null && state.nativeSteamCopyAvailable && onSteam != null) OutlinedButton(
+                onClick = onSteam, enabled = !state.busy, modifier = Modifier.testTag("keepass-steam-online-source")) {
+                Text(stringResource(Res.string.pc_steam_native_open))
+            }
+            if (bw != null && com.monicapass.kmp.steam.BitwardenSteamPayload.readable(bw) &&
+                state.nativeSteamSourceName != null && onSteam != null) OutlinedButton(
+                onClick = onSteam, enabled = !state.busy, modifier = Modifier.testTag("bitwarden-steam-online-source")) {
+                Text(stringResource(Res.string.pc_steam_native_open))
+            }
+            if (bw != null && com.monicapass.kmp.steam.BitwardenSteamPayload.protectedReadable(bw)) OutlinedButton(
+                onClick = { state.clearProtectedSteamGuard(); steamCopy = false; steamPassword = true }, enabled = !state.busy,
+                modifier = Modifier.testTag("bitwarden-steam-protected-open")) { Text(stringResource(Res.string.pc_steam_protected_open)) }
+            if (bw != null && com.monicapass.kmp.steam.BitwardenSteamPayload.protectedReadable(bw) && onProtectedSteam != null) OutlinedButton(
+                onClick = onProtectedSteam, enabled = !state.busy, modifier = Modifier.testTag("bitwarden-steam-protected-online")) {
+                Text(stringResource(Res.string.pc_steam_online_read_open))
+            }
+            if (bw?.readOnlyReason == BitwardenVaultReadOnlyReason.PASSWORD_REQUIRED) {
+                if (state.bitwardenView?.account?.passwordVerification == null) Text(stringResource(Res.string.providers_bitwarden_verification_missing))
+                else FilledTonalButton(onClick = { verification = true }, enabled = !state.busy, modifier = Modifier.testTag("provider-verify-protected")) {
+                    Text(stringResource(Res.string.providers_bitwarden_verify))
+                }
+            }
+            if (kp != null) key(kp.entry.id, kp.sourceRevision, historyIndex) {
+                kp.fields.forEach { field -> key(field.name) { KeePassNativeFieldValue(field) } }
+            }
+            if (bw != null) {
+                bw.values.forEach { (name, value) -> ProviderValue(nativeFieldLabel(name), value, sensitiveNativeField(name)) }
+                bw.customFields.forEach { ProviderValue(it.name, it.value, it.type == 1) }
+                bw.uris.forEach { ProviderValue(stringResource(Res.string.providers_url), it.uri, false) }
+                ProviderValue(stringResource(Res.string.providers_notes), bw.notes, false)
+            }
+            HorizontalDivider()
+            Text(stringResource(Res.string.providers_attachments), style = MaterialTheme.typography.titleMedium)
+            kp?.attachments?.forEach { attachment ->
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Text(attachment.name, Modifier.weight(1f))
+                    IconButton(onClick = { state.downloadKeePassAttachment(kp.entry.id, attachment.name, historyIndex) }, enabled = !state.busy) { Icon(MonicaIcons.Action.importFile, stringResource(Res.string.providers_download)) }
+                    IconButton(onClick = { state.mutateKeePass({ it.removeAttachment(kp.entry.id, attachment.name) }) }, enabled = editable) { Icon(MonicaIcons.Action.delete, stringResource(Res.string.providers_remove_attachment)) }
+                }
+            }
+            bw?.attachments?.forEach { attachment ->
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Text(attachment.fileName, Modifier.weight(1f))
+                    IconButton(onClick = {
+                        if (bw.reprompt == 1) protectedAction = BitwardenProtectedAction.Download(attachment.id) else state.downloadBitwardenAttachment(bw.id, attachment)
+                    }, enabled = !state.busy && (bw.reprompt == 0 || bw.readOnlyReason == BitwardenVaultReadOnlyReason.VERIFIED_PROTECTED)) { Icon(MonicaIcons.Action.importFile, stringResource(Res.string.providers_download)) }
+                    IconButton(onClick = {
+                        if (bw.reprompt == 1) protectedAction = BitwardenProtectedAction.DeleteAttachment(attachment.id)
+                        else state.mutateBitwarden({ service, account -> service.deleteAttachment(account, bw.id, bw.revisionDate, attachment.id) })
+                    }, enabled = editable) { Icon(MonicaIcons.Action.delete, stringResource(Res.string.providers_remove_attachment)) }
+                }
+            }
+            TextButton(onClick = {
+                if (kp != null) state.addKeePassAttachment(kp.entry.id)
+                else bw?.let { if (it.reprompt == 1) state.prepareProtectedBitwardenAttachment(it.id, it.revisionDate) else state.addBitwardenAttachment(it.id, it.revisionDate) }
+            }, enabled = editable, modifier = Modifier.testTag("provider-add-attachment")) { Text(stringResource(Res.string.providers_add_attachment)) }
+            if (kp != null && kp.historyVersions.isNotEmpty()) key(state.activeKey) {
+                KeePassHistorySection(kp, historyIndex, state.busy,
+                    writable = state.keepassWorkspace?.writable == true && !state.writeFrozen && !kp.entry.recycled,
+                    onPreview = onHistory, onReviewVisible = onHistoryReview,
+                    onApply = { index, revision, delete, done ->
+                        state.applyKeePassHistory(kp.entry.id, index, revision, delete) { done(); onHistorySaved() }
+                    })
             }
         }
-        if (kp != null) key(kp.entry.id, kp.sourceRevision, historyIndex) {
-            kp.fields.forEach { field -> key(field.name) { KeePassNativeFieldValue(field) } }
-        }
-        if (bw != null) {
-            bw.values.forEach { (name, value) -> ProviderValue(nativeFieldLabel(name), value, sensitiveNativeField(name)) }
-            bw.customFields.forEach { ProviderValue(it.name, it.value, it.type == 1) }
-            bw.uris.forEach { ProviderValue(stringResource(Res.string.providers_url), it.uri, false) }
-            ProviderValue(stringResource(Res.string.providers_notes), bw.notes, false)
-        }
-        HorizontalDivider()
-        Text(stringResource(Res.string.providers_attachments), style = MaterialTheme.typography.titleMedium)
-        kp?.attachments?.forEach { attachment ->
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Text(attachment.name, Modifier.weight(1f))
-                IconButton(onClick = { state.downloadKeePassAttachment(kp.entry.id, attachment.name, historyIndex) }, enabled = !state.busy) { Icon(MonicaIcons.Action.importFile, stringResource(Res.string.providers_download)) }
-                IconButton(onClick = { state.mutateKeePass({ it.removeAttachment(kp.entry.id, attachment.name) }) }, enabled = editable) { Icon(MonicaIcons.Action.delete, stringResource(Res.string.providers_remove_attachment)) }
-            }
-        }
-        bw?.attachments?.forEach { attachment ->
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Text(attachment.fileName, Modifier.weight(1f))
-                IconButton(onClick = {
-                    if (bw.reprompt == 1) protectedAction = BitwardenProtectedAction.Download(attachment.id) else state.downloadBitwardenAttachment(bw.id, attachment)
-                }, enabled = !state.busy && (bw.reprompt == 0 || bw.readOnlyReason == BitwardenVaultReadOnlyReason.VERIFIED_PROTECTED)) { Icon(MonicaIcons.Action.importFile, stringResource(Res.string.providers_download)) }
-                IconButton(onClick = {
-                    if (bw.reprompt == 1) protectedAction = BitwardenProtectedAction.DeleteAttachment(attachment.id)
-                    else state.mutateBitwarden({ service, account -> service.deleteAttachment(account, bw.id, bw.revisionDate, attachment.id) })
-                }, enabled = editable) { Icon(MonicaIcons.Action.delete, stringResource(Res.string.providers_remove_attachment)) }
-            }
-        }
-        TextButton(onClick = {
-            if (kp != null) state.addKeePassAttachment(kp.entry.id)
-            else bw?.let { if (it.reprompt == 1) state.prepareProtectedBitwardenAttachment(it.id, it.revisionDate) else state.addBitwardenAttachment(it.id, it.revisionDate) }
-        }, enabled = editable, modifier = Modifier.testTag("provider-add-attachment")) { Text(stringResource(Res.string.providers_add_attachment)) }
-        if (kp != null && kp.historyVersions.isNotEmpty()) key(state.activeKey) {
-            KeePassHistorySection(kp, historyIndex, state.busy,
-                writable = state.keepassWorkspace?.writable == true && !state.writeFrozen && !kp.entry.recycled,
-                onPreview = onHistory, onReviewVisible = onHistoryReview,
-                onApply = { index, revision, delete, done ->
-                    state.applyKeePassHistory(kp.entry.id, index, revision, delete) { done(); onHistorySaved() }
-                })
-        }
+        if (desktop) Surface(color = MaterialTheme.colorScheme.surfaceContainerLow) { itemActions() }
     }
 }
 

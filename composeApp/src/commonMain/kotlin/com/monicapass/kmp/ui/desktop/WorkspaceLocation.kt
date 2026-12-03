@@ -4,6 +4,7 @@ import androidx.compose.runtime.*
 import com.monicapass.kmp.presentation.*
 import com.monicapass.kmp.providers.mdbx.MdbxFolderIndex
 import com.monicapass.kmp.ui.settings.destinationLabel
+import com.monicapass.kmp.ui.components.categoryDisplayName
 import monica_kmp.composeapp.generated.resources.*
 import org.jetbrains.compose.resources.stringResource
 
@@ -74,11 +75,13 @@ internal fun workspaceLocation(app: VaultAppState, vault: String): WorkspaceLoca
     val secondary = app.secureItems.firstOrNull {
         it.id == (app.secondaryEditorItemId ?: app.secondaryDetailItemId ?: app.passkeyDetailItemId)
     }
+    val passkey = app.passkeys.firstOrNull { it.id == app.passkeyDetailItemId }
     val localEditor = app.isAddDialogOpen || app.isSecondaryEditorOpen
     val folder = when {
-        selected != null -> selected.category
+        selected != null -> selected.categoryDisplayName(app.categoryRecords) ?: stringResource(Res.string.password_list_quick_filter_uncategorized)
         app.isSecondaryEditorOpen -> null
         secondary != null -> app.categoryRecords.firstOrNull { it.id == secondary.categoryId }?.name
+        passkey != null -> app.categoryRecords.firstOrNull { it.id == passkey.categoryId }?.name
         app.currentDestination == VaultDestination.VAULT_V2 -> app.categoryRecords.firstOrNull { it.id == app.vaultV2Preferences.categoryId }?.name
         app.currentDestination == VaultDestination.PASSWORDS -> app.passwordFolderFilter?.name ?: app.selectedCategory
         else -> null
@@ -90,5 +93,5 @@ internal fun workspaceLocation(app: VaultAppState, vault: String): WorkspaceLoca
         else -> null
     }
     return WorkspaceLocation(if (localEditor) stringResource(Res.string.category_selection_menu_local_database) else vault,
-        listOfNotNull(destinationLabel(app.currentDestination), normalizedFolder, selected?.title ?: secondary?.title, action))
+        listOfNotNull(destinationLabel(app.currentDestination), normalizedFolder, selected?.title ?: secondary?.title ?: passkey?.displayTitle(), action))
 }

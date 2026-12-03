@@ -44,6 +44,8 @@ data class ActionStripItem(
     val contentDescription: String,
     val onClick: () -> Unit,
     val tint: Color? = null,
+    val enabled: Boolean = true,
+    val modifier: Modifier = Modifier,
 )
 
 @Composable
@@ -66,11 +68,11 @@ fun ActionStrip(
             horizontalArrangement = Arrangement.spacedBy(4.dp),
         ) {
             actions.forEach { action ->
-                IconButton(onClick = action.onClick) {
+                IconButton(onClick = action.onClick, enabled = action.enabled, modifier = action.modifier) {
                     Icon(
                         imageVector = action.icon,
                         contentDescription = action.contentDescription,
-                        tint = action.tint ?: LocalContentColor.current,
+                        tint = if (action.enabled) action.tint ?: LocalContentColor.current else MaterialTheme.colorScheme.onSurface.copy(alpha = .38f),
                     )
                 }
             }
@@ -103,12 +105,12 @@ internal fun DesktopDetailActionBar(
                     actions.forEach { action ->
                         if (action != primaryAction || !showLabeledPrimary) {
                             DesktopTooltip(action.contentDescription) {
-                                IconButton(onClick = action.onClick) {
+                                IconButton(onClick = action.onClick, enabled = action.enabled, modifier = action.modifier) {
                                     Icon(
                                         imageVector = action.icon,
                                         contentDescription = action.contentDescription,
                                         modifier = Modifier.size(20.dp),
-                                        tint = action.tint ?: colors.onSurfaceVariant,
+                                        tint = if (action.enabled) action.tint ?: colors.onSurfaceVariant else colors.onSurface.copy(alpha = .38f),
                                     )
                                 }
                             }
@@ -122,7 +124,8 @@ internal fun DesktopDetailActionBar(
                             DesktopTooltip(primaryAction.contentDescription) {
                                 FilledTonalButton(
                                     onClick = primaryAction.onClick,
-                                    modifier = Modifier.widthIn(max = 260.dp).heightIn(min = 40.dp),
+                                    enabled = primaryAction.enabled,
+                                    modifier = primaryAction.modifier.widthIn(max = 260.dp).heightIn(min = 40.dp),
                                     shapes = ButtonDefaults.shapes(),
                                     contentPadding = PaddingValues(horizontal = 16.dp, vertical = 10.dp),
                                 ) {

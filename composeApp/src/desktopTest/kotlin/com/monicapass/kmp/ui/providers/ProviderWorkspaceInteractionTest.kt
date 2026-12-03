@@ -59,7 +59,7 @@ class ProviderWorkspaceInteractionTest {
             onNodeWithTag("kp-field-reveal-Password").performScrollTo().performMouseInput { click() }
             onNodeWithTag("kp-field-display-Password").assertTextEquals("synthetic-reference-secret")
             save(onRoot().captureToImage(), "native-reference-detail-large")
-            onNodeWithText("Edit", substring = false).performScrollTo().performMouseInput { click() }
+            onNodeWithText("Edit", substring = false).assertIsDisplayed().performMouseInput { click() }
             onNodeWithTag("provider-entry-title").assertTextContains(title)
             assertEquals(revision, state.keepassWorkspace!!.revision)
             assertEquals(password, state.keepassDetail!!.fields.single { it.name == "Password" }.value)

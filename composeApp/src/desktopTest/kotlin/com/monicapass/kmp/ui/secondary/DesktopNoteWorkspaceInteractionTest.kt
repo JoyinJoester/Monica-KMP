@@ -439,6 +439,27 @@ class DesktopNoteWorkspaceInteractionTest {
         f.cold { saved -> assertEquals(SOURCE_A, saved.getSecureItems().single { it.id == "one" }.note!!.content) }
     }
 
+    @Test fun narrowLargeTextToolsLeaveTheDraftAndCursorIntactAndCloseOnLock() =
+        fixture(width = 580, language = VaultLanguage.RUSSIAN, fontScale = 1.5f) { f ->
+            runOnIdle { f.state.openSecondaryEditor("one") }
+            onNodeWithTag("note_tools_panel").assertDoesNotExist()
+            source("primary").performTextReplacement("# Draft\n\nneedle needle")
+            source("primary").performClick().performKeyInput { pressKey(Key.MoveHome) }
+            val selection = source("primary").fetchSemanticsNode().config[SemanticsProperties.TextSelectionRange]
+            source("primary").performKeyInput { withKeyDown(Key.CtrlLeft) { pressKey(Key.F) } }
+            onNodeWithTag("desktop-modal-panel").assertIsDisplayed()
+            onNodeWithTag("note_find_query").performTextReplacement("needle")
+            onNodeWithTag("note_replace_all").assertIsDisplayed()
+            capture("refined-narrow-russian-tools")
+            onNodeWithTag("desktop-modal-close").performClick()
+            source("primary").assertTextEquals("# Draft\n\nneedle needle")
+            assertEquals(selection, source("primary").fetchSemanticsNode().config[SemanticsProperties.TextSelectionRange])
+            onNodeWithTag("note_tool_FIND").performClick()
+            runOnIdle { f.state.lock() }
+            onNodeWithTag("desktop-modal-panel").assertDoesNotExist()
+            onNodeWithText("# Draft\n\nneedle needle").assertDoesNotExist()
+        }
+
     private fun fixture(width: Int = 1440, theme: VaultThemeMode = VaultThemeMode.LIGHT, language: VaultLanguage = VaultLanguage.ENGLISH,
         initialSource: String = SOURCE_A, fontScale: Float = 1f,
         initialFields: List<VaultSecureField> = emptyList(), initialAttachments: List<VaultAttachment> = emptyList(),
@@ -478,7 +499,8 @@ class DesktopNoteWorkspaceInteractionTest {
     private fun ComposeUiTest.capture(name: String) {
         mainClock.advanceTimeByFrame()
         waitForIdle()
-        val bitmap = onNodeWithTag("desktop_note_workspace").captureToImage(); val pixels = bitmap.toPixelMap()
+        val bitmap = if (onAllNodes(isDialog()).fetchSemanticsNodes().isNotEmpty()) onNode(isDialog()).captureToImage()
+            else onNodeWithTag("desktop_note_workspace").captureToImage(); val pixels = bitmap.toPixelMap()
         val image = BufferedImage(bitmap.width, bitmap.height, BufferedImage.TYPE_INT_ARGB)
         for(y in 0 until bitmap.height) for(x in 0 until bitmap.width) image.setRGB(x,y,pixels[x,y].toArgb())
         val root = File(System.getProperty("monica.kmp.uiEvidenceDir"),"markdown-workspace-20261124").apply { mkdirs() }

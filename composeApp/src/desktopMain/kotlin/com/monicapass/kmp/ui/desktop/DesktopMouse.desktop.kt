@@ -128,7 +128,8 @@ internal fun DesktopContextMenuContent(actions: List<DesktopMenuAction>, onDismi
     fun focus(index: Int?) { index?.let { focusedIndex = it; requests[it].requestFocus() } }
     fun invoke(index: Int) { if (actions[index].available) { onDismiss(); actions[index].action() } }
     LaunchedEffect(actions) { focus(enabled.firstOrNull()) }
-    Surface(modifier.widthIn(min = DesktopMenuDefaults.minWidth, max = DesktopMenuDefaults.maxWidth)
+    val menuScale = androidx.compose.ui.platform.LocalDensity.current.fontScale.coerceIn(1f, 1.5f)
+    Surface(modifier.widthIn(min = DesktopMenuDefaults.minWidth, max = DesktopMenuDefaults.maxWidth * menuScale)
         .width(IntrinsicSize.Max).onPreviewKeyEvent { event ->
         if (event.type != KeyEventType.KeyDown || event.isAltPressed || event.isMetaPressed) false
         else if (!event.isCtrlPressed && event.key == Key.Escape) { onDismiss(); true }
@@ -157,6 +158,11 @@ internal fun DesktopContextMenuContent(actions: List<DesktopMenuAction>, onDismi
                     style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant,
                     modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp).testTag("desktop_menu_scope"))
             }
+            if (actions.any { it.singleItemOnly && (it.scopeCount ?: 1) > 1 }) {
+                Text(stringResource(Res.string.desktop_menu_single_item_only),
+                    style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp).testTag("desktop_menu_selection_hint"))
+            }
             actions.forEachIndexed { index, action ->
                 if (index > 0 && (action.group != actions[index - 1].group || action.destructive != actions[index - 1].destructive))
                     HorizontalDivider(Modifier.padding(horizontal = 10.dp, vertical = 4.dp), color = MaterialTheme.colorScheme.outlineVariant)
@@ -173,8 +179,6 @@ internal fun DesktopContextMenuContent(actions: List<DesktopMenuAction>, onDismi
                     Box(Modifier.size(DesktopMenuDefaults.iconSize)) { action.icon?.let { Icon(it, null, Modifier.size(DesktopMenuDefaults.iconSize), tint = tint) } }
                     Column(Modifier.weight(1f)) {
                         Text(action.label, style = DesktopMenuDefaults.labelStyle(), color = tint)
-                        if (action.singleItemOnly && (action.scopeCount ?: 1) > 1)
-                            Text(stringResource(Res.string.desktop_menu_single_item_only), style = MaterialTheme.typography.labelSmall, color = tint)
                     }
                     action.shortcut?.let { Text(it.label, style = MaterialTheme.typography.labelSmall, color = tint) }
                 }

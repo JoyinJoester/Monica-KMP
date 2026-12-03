@@ -276,8 +276,8 @@ private fun CloudOpenDialog(state: CloudWorkspaceState, file: CloudFileMetadata,
     AlertDialog(onDismissRequest = { state.cancel(); dismiss() }, title = { Text(file.name, maxLines = 2, overflow = TextOverflow.Ellipsis) }, text = {
         Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(12.dp)) {
             Text(stringResource(Res.string.cloud_native_note))
-            OutlinedTextField(name, { name = it.take(255) }, enabled = !state.busy, singleLine = true, label = { Text(stringResource(Res.string.providers_name)) }, modifier = Modifier.testTag("cloud-library-name"))
-            OutlinedTextField(description, { description = it.take(4096) }, enabled = !state.busy, label = { Text(stringResource(Res.string.cloud_description)) }, modifier = Modifier.testTag("cloud-library-description"))
+            OutlinedTextField(name, { name = it.take(255) }, enabled = !state.busy, singleLine = true, label = { Text(stringResource(Res.string.providers_name)) }, modifier = Modifier.fillMaxWidth().testTag("cloud-library-name"))
+            OutlinedTextField(description, { description = it.take(4096) }, enabled = !state.busy, label = { Text(stringResource(Res.string.cloud_description)) }, modifier = Modifier.fillMaxWidth().testTag("cloud-library-description"))
             MasterPasswordInput(password, { value, _ -> password = value }, stringResource(Res.string.providers_password), !state.busy, passwordVisible,
                 { passwordVisible = !passwordVisible }, ::submit, enterPolicy, Modifier.testTag("cloud-unlock-password"))
             if (saved?.library?.rememberedPassword == true) Text(stringResource(Res.string.cloud_password_kept), style = MaterialTheme.typography.bodySmall)
