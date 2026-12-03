@@ -41,6 +41,7 @@ internal fun DesktopCliSetup(binary: File, installation: DesktopCliInstallation?
     var failed by remember { mutableStateOf(false) }
     var complete by remember { mutableStateOf(false) }
     var registrationFailed by remember { mutableStateOf(false) }
+    var importedRegistered by remember { mutableStateOf(false) }
     var skipped by remember { mutableStateOf(false) }
     fun operation(action: suspend () -> Unit) {
         if(busy) return
@@ -59,6 +60,7 @@ internal fun DesktopCliSetup(binary: File, installation: DesktopCliInstallation?
         finally { busy=false }
     }
     val colors = MaterialTheme.colorScheme
+    val migrationAvailable = !skipped && installations.orEmpty().any { it.config != null }
     SettingsSectionCard(stringResource(Res.string.cs_title),stringResource(Res.string.cs_description)) {
         if(busy) LinearProgressIndicator(Modifier.fillMaxWidth().testTag("cli-setup-progress"))
         if(failed) Text(stringResource(Res.string.cs_failed),color=colors.error,style=MaterialTheme.typography.bodySmall)
@@ -81,25 +83,26 @@ internal fun DesktopCliSetup(binary: File, installation: DesktopCliInstallation?
                         }
                     }
                     Text(stringResource(Res.string.cs_terminal),style=MaterialTheme.typography.bodySmall,color=colors.onSecondaryContainer.copy(alpha = 0.85f))
-                    if (it.config.parentFile.name.startsWith("import-")) {
+                    if (it.config.parentFile.name.startsWith("import-") && !importedRegistered) {
                         if (registrationFailed) Text(stringResource(Res.string.cs_register_failed), color=colors.error, style=MaterialTheme.typography.bodySmall)
                         FilledTonalButton({
                             operation {
                                 val imported = manager.preview(LegacyCli(null,it.config,emptyMap()))
                                 owner.registerImported(imported.databases)
+                                importedRegistered = true
                                 registrationFailed = false
                                 complete = true
                             }
-                        }, enabled=!busy, shape = CircleShape) { Text(stringResource(Res.string.cs_register)) }
+                        }, enabled=!busy, shape = CircleShape, modifier=Modifier.testTag("cli-register-imported")) { Text(stringResource(Res.string.cs_register)) }
                     }
                 }
             }
         }
-        if(complete) Text(stringResource(Res.string.cs_completed),color=colors.primary,style=MaterialTheme.typography.bodySmall,fontWeight=FontWeight.Medium)
+        if(complete) Text(stringResource(Res.string.cs_completed),color=colors.primary,style=MaterialTheme.typography.bodySmall,fontWeight=FontWeight.Medium,modifier=Modifier.testTag("cli-setup-complete"))
         if(!skipped) {
             installations?.let { found ->
-                Text(stringResource(if(found.isEmpty()) Res.string.cs_none else Res.string.cs_found), style = MaterialTheme.typography.bodyMedium, color = colors.onSurfaceVariant)
-                found.forEach { legacy ->
+                if(found.isNotEmpty() || installed==null) Text(stringResource(if(found.isEmpty()) Res.string.cs_none else Res.string.cs_found), style = MaterialTheme.typography.bodyMedium, color = colors.onSurfaceVariant)
+                found.forEachIndexed { index, legacy ->
                     Surface(
                         shape = RoundedCornerShape(16.dp),
                         color = colors.surfaceContainer,
@@ -113,7 +116,10 @@ internal fun DesktopCliSetup(binary: File, installation: DesktopCliInstallation?
                                     fontFamily = FontFamily.Monospace,
                                 )
                             }
-                            if(legacy.config!=null) FilledTonalButton({ operation { preview=manager.preview(legacy) } },enabled=!busy, shape = CircleShape) { Text(stringResource(Res.string.cs_review)) }
+                            if(legacy.config!=null) Button({ operation { preview=manager.preview(legacy) } },enabled=!busy,
+                                shapes=ButtonDefaults.shapes(),modifier=Modifier.testTag("cli-review-$index")) {
+                                Text(stringResource(Res.string.cs_start_migration))
+                            }
                             else Text(stringResource(Res.string.cs_no_data),style=MaterialTheme.typography.bodySmall,color=colors.onSurfaceVariant)
                         }
                     }
@@ -121,15 +127,18 @@ internal fun DesktopCliSetup(binary: File, installation: DesktopCliInstallation?
             }
         }
         FlowRow(horizontalArrangement=Arrangement.spacedBy(8.dp), verticalArrangement=Arrangement.spacedBy(8.dp)) {
-            Button({ operation { installed=manager.install(); complete=true } },enabled=!busy,shape=CircleShape,modifier=Modifier.testTag("cli-install")) {
+            val install: () -> Unit = { operation { installed=manager.install(); complete=true } }
+            if (migrationAvailable) TextButton(install,enabled=!busy,modifier=Modifier.testTag("cli-install")) {
+                Text(stringResource(if(installed==null) Res.string.cs_install_only else Res.string.cs_update))
+            } else Button(install,enabled=!busy,shapes=ButtonDefaults.shapes(),modifier=Modifier.testTag("cli-install")) {
                 Text(stringResource(if(installed==null) Res.string.cs_install else Res.string.cs_update))
             }
             OutlinedButton({ operation {
                 val file=picker?.chooseFile(false,null,listOf(ExchangeFileType("CLI / JSON",listOf("exe","json"))))
                 if(file!=null) { val selected=manager.selected(file); preview=manager.preview(selected) }
             } },enabled=!busy && picker!=null, shape = CircleShape) { Text(stringResource(Res.string.cs_choose)) }
-            TextButton({ skipped=!skipped },enabled=!busy) { Text(stringResource(if(skipped) Res.string.cs_show else Res.string.cs_skip)) }
-            TextButton({ operation { installations=manager.discover(); installed=manager.installed(); skipped=false } },enabled=!busy) { Text(stringResource(Res.string.refresh)) }
+            if (installations?.isNotEmpty() == true) TextButton({ skipped=!skipped },enabled=!busy) { Text(stringResource(if(skipped) Res.string.cs_show else Res.string.cs_skip)) }
+            TextButton({ operation { installations=manager.discover(); installed=manager.installed(); skipped=false } },enabled=!busy,modifier=Modifier.testTag("cli-refresh")) { Text(stringResource(Res.string.refresh)) }
         }
     }
     preview?.let { value ->
@@ -141,9 +150,10 @@ internal fun DesktopCliSetup(binary: File, installation: DesktopCliInstallation?
                 preview=null
                 try {
                     owner.registerImported(imported.databases)
+                    importedRegistered=true
                     registrationFailed=false; complete=true
                 } catch (e: CancellationException) { throw e }
-                catch (_: Exception) { registrationFailed=true; complete=false }
+                catch (_: Exception) { importedRegistered=false; registrationFailed=true; complete=false }
                 installations=manager.discover()
             }
         }) }
@@ -163,7 +173,7 @@ private fun CliMigrationDialog(preview: LegacyPreview,busy: Boolean,failed: Bool
             Text(stringResource(Res.string.cs_migration_help))
             Text(stringResource(Res.string.cs_renew,preview.grants))
             if(preview.running) Text(stringResource(Res.string.cs_running),color=MaterialTheme.colorScheme.error)
-            if(failed) Text(stringResource(Res.string.cs_failed),color=MaterialTheme.colorScheme.error)
+            if(failed) Text(stringResource(Res.string.cs_failed),color=MaterialTheme.colorScheme.error,modifier=Modifier.testTag("cli-migration-error"))
             preview.databases.forEach { database ->
                 Text(database.name,style=MaterialTheme.typography.titleSmall)
                 SelectionContainer { Text(database.path.absolutePath,style=MaterialTheme.typography.bodySmall) }
@@ -179,7 +189,7 @@ private fun CliMigrationDialog(preview: LegacyPreview,busy: Boolean,failed: Bool
             }
             if(preview.source.directory!=null) {
                 Row {
-                    Checkbox(remove,{ remove=it },enabled=!busy)
+                    Checkbox(remove,{ remove=it },enabled=!busy,modifier=Modifier.testTag("cli-migration-retire"))
                     Text(stringResource(Res.string.cs_remove),modifier=Modifier.weight(1f))
                 }
             }

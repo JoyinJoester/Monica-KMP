@@ -1,0 +1,137 @@
+{
+  "baseCommit": "d2e833b510d51b3ceefe7fedf970b833f8e7d685",
+  "build": {
+    "exitCode": 0,
+    "seconds": 88.069
+  },
+  "tests": {
+    "suites": [
+      {
+        "name": "DesktopCliActivationTest[desktop]",
+        "tests": "1",
+        "failures": "0",
+        "errors": "0",
+        "skipped": "0",
+        "time": "0.229",
+        "failedTests": []
+      },
+      {
+        "name": "DesktopCliDiscoveryTest[desktop]",
+        "tests": "4",
+        "failures": "0",
+        "errors": "0",
+        "skipped": "0",
+        "time": "1.77",
+        "failedTests": []
+      },
+      {
+        "name": "DesktopClientAccessTest[desktop]",
+        "tests": "1",
+        "failures": "0",
+        "errors": "0",
+        "skipped": "0",
+        "time": "5.467",
+        "failedTests": []
+      },
+      {
+        "name": "DesktopCliInstallationTest[desktop]",
+        "tests": "3",
+        "failures": "0",
+        "errors": "0",
+        "skipped": "0",
+        "time": "21.137",
+        "failedTests": []
+      },
+      {
+        "name": "DesktopCliSetupInteractionTest[desktop]",
+        "tests": "2",
+        "failures": "0",
+        "errors": "0",
+        "skipped": "0",
+        "time": "17.871",
+        "failedTests": []
+      }
+    ],
+    "totals": {
+      "tests": 11,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    }
+  },
+  "unchangedBuildInputs": 4400,
+  "sourceSha256": {
+    "composeApp/src/commonMain/composeResources/values-zh-rCN/desktop_cli_setup.xml": "6f6f2ac5f16049ce880e2e7adad6ba2ae54abfa710bcf2b938a448ad34161706",
+    "composeApp/src/commonMain/composeResources/values-zh/desktop_cli_setup.xml": "6f6f2ac5f16049ce880e2e7adad6ba2ae54abfa710bcf2b938a448ad34161706",
+    "composeApp/src/commonMain/composeResources/values/desktop_cli_setup.xml": "fde496c56830a489a3b3bc67c1df2e59615ac78c342485dbd9d00fce11c42b23",
+    "composeApp/src/desktopMain/kotlin/com/monicapass/kmp/platform/DesktopCliDiscovery.kt": "916b4ae42b20b0e18c0fc14f88cb65be96d8ae1e6f6b3a66553570422730271f",
+    "composeApp/src/desktopMain/kotlin/com/monicapass/kmp/platform/DesktopCliInstallation.kt": "32f0acd0453655a6082e413fe9c2e969cb8f17e75e3be514c340504da51bfe5b",
+    "composeApp/src/desktopMain/kotlin/com/monicapass/kmp/ui/settings/DesktopCliSetup.kt": "583eaa7ad8d6165e49b550cd356a69b76cf1c9de035fc850f477edb3c8ffbc00",
+    "composeApp/src/desktopTest/kotlin/com/monicapass/kmp/platform/DesktopCliDiscoveryTest.kt": "c7747b27425727096cdff682d6eada2104ef12ab09a8a3ffd6627d83d48d5185",
+    "composeApp/src/desktopTest/kotlin/com/monicapass/kmp/platform/DesktopCliInstallationTest.kt": "bbba674502ccb7543df29d9a5a1495e030189aa5d271e69b706c3a62acf75c1c",
+    "composeApp/src/desktopTest/kotlin/com/monicapass/kmp/ui/DesktopCliSetupInteractionTest.kt": "b22d6b9ade77b3eaab7989353d38c50f5cdb905057602c4b0b159ee3e2433d57"
+  },
+  "package": {
+    "javaVersion": "openjdk version \"25.0.5.1\" 2026-11-17 LTS\r\nOpenJDK Runtime Environment Temurin-25.0.5.1+2 (build 25.0.5.1+2-LTS)\r\nOpenJDK 64-Bit Server VM Temurin-25.0.5.1+2 (build 25.0.5.1+2-LTS, mixed mode)",
+    "uniqueDependencyClasses": 41544,
+    "applicationJarSha256": "9938de3a916c373228db31ec271081ae47533f4371d8aa5fa333bf7f52b02828",
+    "packagedJarMatchesBuild": true,
+    "officialExpressiveWrappersPackaged": true,
+    "centeredFilterPackaged": true,
+    "automaticCliDiscoveryPackaged": true,
+    "legacySliderShapeAbsent": true,
+    "matchingCompiledClasses": 5451,
+    "cliManifestMatches": true,
+    "cliAliases": {
+      "monica-pass.exe": "monica 1.0.102",
+      "monica.exe": "monica 1.0.102",
+      "monicapass.exe": "monica 1.0.102"
+    },
+    "windowsDiagnostic": {
+      "dpapi": "Available",
+      "windowsHello": "Unavailable"
+    },
+    "browserSmoke": {
+      "invalidOriginExit": 2,
+      "lockedExit": 3,
+      "directHostExit": 3,
+      "stdoutEmpty": true
+    }
+  },
+  "liveDiscovery": {
+    "found": true,
+    "portableConfigurationFound": true,
+    "legacyAliases": 3,
+    "oldExecutablesLaunched": false,
+    "userFileMetadataUnchanged": true,
+    "userConfigChecksumUnchanged": true
+  },
+  "images": {
+    "cli-auto-complete.png": "d0b51873ad952ba9c62ce431a9d9e8c884396fe142309a2e80e35811c402e587",
+    "cli-auto-found.png": "eb99adb4a1825bc33b4477a4820e3e1ebfead88bb700412b181b5019cc9b931d",
+    "cli-auto-migrate.png": "1bbf992c6b06f5f1f605f98762e773b5b9bac02693e1902462357d2cc056aaea"
+  },
+  "attempts": {
+    "focused01": {
+      "exitCode": 0,
+      "seconds": 414.283
+    },
+    "final01": {
+      "exitCode": 0,
+      "seconds": 90.022
+    },
+    "final02": {
+      "exitCode": 0,
+      "seconds": 88.069
+    }
+  },
+  "probeNote": "First source-mode probe could not launch because the trimmed runtime intentionally excludes jdk.compiler. The probe was compiled with the shared JDK, then passed under the packaged runtime. No application defect or old-binary execution was involved.",
+  "limitations": [
+    "Windows synthetic migration and live read-only discovery; user data was not migrated.",
+    "No Android, macOS or Linux installation run; no full Rust/CLI grammar rerun."
+  ],
+  "excludedVerificationInputs": [
+    "docs/verification/desktop-cli-auto-migration-20261203.md"
+  ],
+  "resourceKeysPerVariant": 27
+}

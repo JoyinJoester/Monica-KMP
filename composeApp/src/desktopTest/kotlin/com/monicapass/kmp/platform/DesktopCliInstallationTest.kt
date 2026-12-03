@@ -98,7 +98,7 @@ class DesktopCliInstallationTest {
         val programs=listOf("monica-pass","monica","monicapass","monica-browser-host").map { it+suffix }
         val live=AtomicBoolean(true)
         val activation=Activation()
-        val manager=DesktopCliInstallation(payload,runtime,live::get,emptyMap(),activation)
+        val manager=DesktopCliInstallation(payload,runtime,live::get,emptyMap(),activation,{ CliDiscoveryHints() })
         val owner=DesktopLoginGrant(runtime,DesktopLoginLibrary("owner","fixture",live::get,live::get,{emptyList()},{_,_->""},{_,_,_,_->},live::get),false,maxRequests=Int.MAX_VALUE,fileName="owner-session")
         init {
             val binary=File(checkNotNull(System.getenv("MONICA_DESKTOP_TEST_ACCESS")))

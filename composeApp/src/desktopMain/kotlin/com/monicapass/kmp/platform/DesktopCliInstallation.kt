@@ -30,6 +30,7 @@ internal class DesktopCliInstallation(
     private val allowed: () -> Boolean,
     private val environment: Map<String,String> = System.getenv(),
     private val activation: CliActivation = SystemCliActivation(),
+    private val discoveryHints: () -> CliDiscoveryHints = { systemCliDiscoveryHints(environment) },
 ) {
     private val suffix = if (Platform.isWindows()) ".exe" else ""
     val programNames = listOf("monica-pass","monica","monicapass","monica-browser-host").map { it+suffix }
@@ -41,14 +42,15 @@ internal class DesktopCliInstallation(
 
     suspend fun discover(): List<LegacyCli> = runInterruptible(Dispatchers.IO) {
         session()
-        val candidates = linkedSetOf<File>()
-        environment["LOCALAPPDATA"]?.let { candidates += File(it,"Programs/MonicaCLI") }
-        environment["PATH"]?.split(File.pathSeparator)?.filter { it.isNotBlank() }?.forEach { candidates += File(it) }
-        environment["HOME"]?.let { candidates += File(it,".local/bin") }
-        val found = candidates.take(512).mapNotNull { runCatching { inspectDirectory(it) }.getOrNull() }.toMutableList()
-        val global = if (Platform.isWindows()) environment["LOCALAPPDATA"]?.let { File(it,"MonicaPass/gateway.json") }
-            else (environment["XDG_STATE_HOME"]?.let(::File) ?: environment["HOME"]?.let { File(it,".local/state") })?.let { File(it,"monica-pass/gateway.json") }
+        val candidates = cliSearchDirectories(environment, discoveryHints())
+        val found = candidates.mapNotNull { directory ->
+            session()
+            runCatching { inspectDirectory(directory) }.getOrNull()
+        }.toMutableList()
+        val global = if (Platform.isWindows()) environment.cliEnvironment("LOCALAPPDATA")?.let { File(it,"MonicaPass/gateway.json") }
+            else (environment.cliEnvironment("XDG_STATE_HOME")?.let(::File) ?: environment.cliEnvironment("HOME")?.let { File(it,".local/state") })?.let { File(it,"monica-pass/gateway.json") }
         if (global?.isFile == true && found.none { it.config == global }) { safe(global); found += LegacyCli(null,global,emptyMap()) }
+        session()
         found.distinctBy { it.directory?.absolutePath ?: it.config?.absolutePath }
     }
 

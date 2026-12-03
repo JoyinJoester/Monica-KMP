@@ -5,8 +5,10 @@
     <string name="cs_terminal">请重新打开终端使用更新后的 PATH。Linux 或 macOS 需要将 ~/.local/bin 加入 PATH。</string>
     <string name="cs_completed">安装已验证。迁入的授权需要重新确认。既有直连配置含真实密钥，迁移无法收回。</string>
     <string name="cs_failed">操作未完成，原数据保留。请关闭旧 CLI，检查所选路径及各库密码后重试；未完成的迁移不会启用。</string>
-    <string name="cs_none">未在标准安装位置和 PATH 中发现旧 CLI。</string>
-    <string name="cs_found">发现旧 CLI 数据 · 可选择是否迁移</string>
+    <string name="cs_none">未在安装位置、PATH 和开始菜单中发现旧 CLI。仍可手动选择自定义位置。</string>
+    <string name="cs_found">已自动找到旧 CLI，可直接迁移到 KMP。</string>
+    <string name="cs_start_migration">迁移旧 CLI</string>
+    <string name="cs_install_only">仅安装 KMP 命令行</string>
     <string name="cs_no_data">未找到便携库配置。如果使用过 -C，请手动选择配置文件。</string>
     <string name="cs_install">安装 KMP 命令行</string>
     <string name="cs_update">更新 KMP 命令行</string>
@@ -21,7 +23,7 @@
     <string name="cs_keyfile">选择密钥文件（可选）</string>
     <string name="cs_clear_key">取消密钥文件</string>
     <string name="cs_remove">验证成功后从 PATH 移除旧命令并停用旧可执行文件；保留密码库和程序恢复副本。</string>
-    <string name="cs_migrate">迁移并安装</string>
+    <string name="cs_migrate">一键迁移并安装</string>
     <string name="cs_register">将迁入的密码库加入桌面列表</string>
     <string name="cs_register_failed">命令行已安装，但密码库还未加入桌面列表。可在此重试。</string>
 </resources>
