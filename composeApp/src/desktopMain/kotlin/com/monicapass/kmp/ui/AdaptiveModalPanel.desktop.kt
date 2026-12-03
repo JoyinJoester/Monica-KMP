@@ -33,7 +33,7 @@ internal actual fun AdaptiveModalPanel(
     TrackDesktopModal()
     Dialog(onDismissRequest, properties = DialogProperties(usePlatformDefaultWidth = false)) {
         Surface(Modifier.padding(12.dp).widthIn(max = 520.dp).fillMaxWidth().heightIn(max = 640.dp)
-            .then(modifier),
+            .then(modifier).then(com.monicapass.kmp.ui.desktop.rememberDesktopEntrance(Unit, modal = true)),
             shape = RoundedCornerShape(14.dp), color = containerColor, tonalElevation = tonalElevation) {
             Column(Modifier.testTag("desktop-modal-panel")) {
                 IconButton(onDismissRequest, Modifier.align(Alignment.End).padding(end = 4.dp).size(36.dp).testTag("desktop-modal-close")) {

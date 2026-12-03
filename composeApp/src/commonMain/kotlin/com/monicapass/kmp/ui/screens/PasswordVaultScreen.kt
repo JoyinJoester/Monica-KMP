@@ -277,10 +277,14 @@ fun PasswordVaultScreen(state: VaultAppState) {
 
     val passwordRouteKey = when {
         state.isAddDialogOpen -> "editor:${editingEntryId.orEmpty()}"
-        compactDetailVisible -> "detail:${state.selectedEntryId.orEmpty()}"
+        compactDetailVisible || com.monicapass.kmp.ui.desktop.isDesktopUi -> "detail:${state.selectedEntryId.orEmpty()}"
         else -> "list"
     }
-    val passwordMotion = rememberCurrentPageMotion(passwordRouteKey, enabled = !state.reduceAnimations)
+    val passwordMotion = rememberCurrentPageMotion(
+        if (com.monicapass.kmp.ui.desktop.isDesktopUi) currentDestination to passwordRouteKey else passwordRouteKey,
+        enabled = !state.reduceAnimations)
+    val destinationMotion = com.monicapass.kmp.ui.desktop.rememberDesktopEntrance(currentDestination, !state.reduceAnimations)
+    val listMotion = com.monicapass.kmp.ui.desktop.rememberDesktopEntrance(navigationDestination, !state.reduceAnimations)
     var viewportPixels by remember { androidx.compose.runtime.mutableIntStateOf(0) }
     val viewportWidth = with(LocalDensity.current) { viewportPixels.toDp() }
     // Move the retained editor during ordinary recomposition, not while subcomposing
@@ -337,7 +341,7 @@ fun PasswordVaultScreen(state: VaultAppState) {
                 if (aggregate || currentDestination == VaultDestination.PASSWORDS) {
                     val available = viewportWidth - (if (hideNavigation) 0.dp else 81.dp) - 10.dp
                     val splitWidth = if (com.monicapass.kmp.ui.desktop.isDesktopUi) com.monicapass.kmp.ui.desktop.desktopSplitWidth((if (aggregate) aggregateListWidth else listWidth).dp, available) else 420.dp
-                    Box(Modifier.width(splitWidth).fillMaxHeight().testTag(if (aggregate) "vault-master-pane" else "password-master-pane")) {
+                    Box(Modifier.width(splitWidth).fillMaxHeight().testTag(if (aggregate) "vault-master-pane" else "password-master-pane").then(listMotion)) {
                         if (aggregate) aggregateList(Modifier.fillMaxSize()) else {
                         passwordListStates.SaveableStateProvider("password-list") { PasswordListPane(
                             state = state,
@@ -366,7 +370,7 @@ fun PasswordVaultScreen(state: VaultAppState) {
                     if (aggregate && !hasAggregateDetail) {
                         com.monicapass.kmp.ui.secondary.UnifiedVaultEmptyDetail(Modifier.fillMaxSize())
                     } else if (currentDestination != VaultDestination.PASSWORDS) {
-                        secondaryContent(Modifier.fillMaxSize())
+                        secondaryContent(Modifier.fillMaxSize().then(destinationMotion))
                     } else if (state.isAddDialogOpen) {
                         passwordEditorContent(Modifier.fillMaxSize().then(passwordMotion))
                     } else {
@@ -397,7 +401,7 @@ fun PasswordVaultScreen(state: VaultAppState) {
                     }
                     }
                 } else {
-                    secondaryContent(Modifier.weight(1f).fillMaxHeight())
+                    secondaryContent(Modifier.weight(1f).fillMaxHeight().then(destinationMotion))
                 }
             }
         } else {
@@ -463,7 +467,7 @@ fun PasswordVaultScreen(state: VaultAppState) {
                     } else if (currentDestination == VaultDestination.VAULT_V2) {
                         aggregateList(Modifier.fillMaxSize().padding(padding).consumeWindowInsets(padding))
                     } else {
-                        secondaryContent(Modifier.fillMaxSize().padding(padding).consumeWindowInsets(padding))
+                        secondaryContent(Modifier.fillMaxSize().padding(padding).consumeWindowInsets(padding).then(destinationMotion))
                     }
                 }
             }

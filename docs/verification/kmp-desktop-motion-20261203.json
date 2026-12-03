@@ -1,0 +1,87 @@
+{
+  "result": "passed",
+  "validationRuns": [
+    "test-03",
+    "test-04"
+  ],
+  "tests": {
+    "tests": 82,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0
+  },
+  "suites": [
+    {
+      "suite": "com.monicapass.kmp.ui.desktop.DesktopDockInteractionTest",
+      "tests": 14,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "seconds": 46.921
+    },
+    {
+      "suite": "com.monicapass.kmp.ui.desktop.DesktopMotionInteractionTest",
+      "tests": 6,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "seconds": 1.296
+    },
+    {
+      "suite": "com.monicapass.kmp.ui.desktop.DesktopMouseAndLayoutInteractionTest",
+      "tests": 15,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "seconds": 45.444
+    },
+    {
+      "suite": "com.monicapass.kmp.ui.desktop.SettingsOwnershipInteractionTest",
+      "tests": 9,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "seconds": 7.166
+    },
+    {
+      "suite": "com.monicapass.kmp.ui.desktop.WorkspaceStatusInteractionTest",
+      "tests": 27,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "seconds": 18.96
+    },
+    {
+      "suite": "com.monicapass.kmp.ui.DesktopOverlayInteractionTest",
+      "tests": 6,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "seconds": 3.677
+    },
+    {
+      "suite": "com.monicapass.kmp.ui.DesktopWorkspaceSafetyInteractionTest",
+      "tests": 5,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "seconds": 7.326
+    }
+  ],
+  "desktopPackaging": "passed",
+  "androidCompilation": "passed",
+  "packagedJarSha256": "0a76eae063902da84c838bc157d1e8f7f81bf85d448e3e4aa0e37a33bf863979",
+  "sourceSha256": {
+    "composeApp/src/commonMain/kotlin/com/monicapass/kmp/App.kt": "12f8bfaf1c5190ca331db7108914dd28fbb56f59b91ee36bb3e8fea615146cf2",
+    "composeApp/src/commonMain/kotlin/com/monicapass/kmp/ui/components/RowFeedback.kt": "b1f5d580a4cdda9c691b35231f7c231eab7090fde2bec4b86df75d462e3ec71b",
+    "composeApp/src/commonMain/kotlin/com/monicapass/kmp/ui/desktop/DesktopMotion.kt": "12248416f5a1e5650146ae8a839ed5a1df6f3d5cee6586981017e47fcb5a8ed9",
+    "composeApp/src/commonMain/kotlin/com/monicapass/kmp/ui/navigation/CurrentPageMotion.kt": "14f7d514b86e8658faef6e5edc7c57397137bdb1ddb336731bf69b59d84855d9",
+    "composeApp/src/commonMain/kotlin/com/monicapass/kmp/ui/navigation/DesktopDock.kt": "6ebfc263bb7988ff5455f9a2c1d3b00736bea351baad7f54e99ae3d69d7485a8",
+    "composeApp/src/commonMain/kotlin/com/monicapass/kmp/ui/screens/PasswordVaultScreen.kt": "c5bc8fcae2a08a6faf612a4b9fffba5d569fc513e79a7f28c1f7aa491a192d81",
+    "composeApp/src/desktopMain/kotlin/com/monicapass/kmp/ui/AdaptiveModalPanel.desktop.kt": "e4aa8990b4e978ef0c16062f57118d0df1d4aa26f90f671f6fbbcb40a5c291a3",
+    "composeApp/src/desktopMain/kotlin/com/monicapass/kmp/ui/desktop/DesktopLayout.desktop.kt": "260cea4f5da63cacb3efdb75b87fcc684c3a1200424d3c4a39d2f96991b0bba6",
+    "composeApp/src/desktopTest/kotlin/com/monicapass/kmp/ui/desktop/DesktopMotionInteractionTest.kt": "7acc8fe8a4876f87f75dbf42b3ec2de26dee9de947f7b89cec00243cc2348c1b",
+    "composeApp/src/desktopTest/kotlin/com/monicapass/kmp/ui/desktop/WorkspaceStatusInteractionTest.kt": "3d58260d7212fe12f3203bdaa547941a31654b02b0710e404ce6b232c4e1e3a6"
+  },
+  "scope": "Windows Compose mouse/keyboard/accessibility and pixel-frame tests with synthetic data. Android compilation only; no new physical-device, macOS or Linux runtime claim."
+}

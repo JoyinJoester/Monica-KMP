@@ -3,6 +3,8 @@ package com.monicapass.kmp.ui.navigation
 import androidx.compose.foundation.focusable
 import androidx.compose.foundation.interaction.DragInteraction
 import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.interaction.collectIsHoveredAsState
+import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
@@ -12,6 +14,7 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.input.key.*
@@ -203,10 +206,16 @@ private fun DockDestination(item: DestinationItem, current: VaultDestination, sh
     enabled: Boolean, onClick: () -> Unit) {
     val label = stringResource(item.fullLabel)
     val fontScale = androidx.compose.ui.platform.LocalDensity.current.fontScale.coerceAtLeast(1f)
+    val interactions = remember { MutableInteractionSource() }
+    val hover by interactions.collectIsHoveredAsState()
+    val press by interactions.collectIsPressedAsState()
+    val iconScale = com.monicapass.kmp.ui.desktop.desktopFeedback(
+        if (!enabled) 1f else if (press) .94f else if (hover) 1.06f else 1f)
     NavigationRailItem(modifier = modifier.width(76.dp).heightIn(min = 64.dp * fontScale)
         .alpha(if (shown) 1f else .55f),
         selected = shown && LocalNavigationPolicy.dockDestination(current) == item.destination,
-        enabled = enabled, onClick = onClick, icon = { Icon(item.icon, label) },
+        enabled = enabled, interactionSource = interactions, onClick = onClick,
+        icon = { Icon(item.icon, label, Modifier.graphicsLayer { scaleX = iconScale.value; scaleY = scaleX }) },
         label = { Text(stringResource(item.shortLabel), modifier = Modifier.requiredWidth(76.dp).wrapContentHeight(unbounded = true),
             textAlign = TextAlign.Center, style = MaterialTheme.typography.labelMedium,
             maxLines = 1, softWrap = false, overflow = TextOverflow.Ellipsis) },

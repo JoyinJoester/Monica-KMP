@@ -27,11 +27,16 @@ internal fun Modifier.rowMarker(source: InteractionSource, enabled: Boolean = tr
     val hover by source.collectIsHoveredAsState()
     val press by source.collectIsPressedAsState()
     val colors = MaterialTheme.colorScheme
+    val desktop = com.monicapass.kmp.ui.desktop.isDesktopUi
+    val visibility = com.monicapass.kmp.ui.desktop.desktopFeedback(if (focus || hover || press) 1f else 0f)
+    val extent = com.monicapass.kmp.ui.desktop.desktopFeedback(if (focus || press) 24f else 14f)
     return drawWithContent {
         drawContent()
-        if (focus || hover || press) {
+        // Keyboard focus and press are immediately visible; hover may fade in/out.
+        val opacity = if (focus || press) 1f else if (desktop) visibility.value else if (hover) 1f else 0f
+        if (opacity > 0f) {
             val width = 3.dp.toPx()
-            val height = minOf(size.height, (if (focus || press) 24.dp else 14.dp).toPx())
+            val height = minOf(size.height, (if (focus || press) 24.dp else if (desktop) extent.value.dp else 14.dp).toPx())
             val inset = 2.dp.toPx()
             val x = if (layoutDirection == LayoutDirection.Ltr) inset else size.width - inset - width
             drawRoundRect(
@@ -39,6 +44,7 @@ internal fun Modifier.rowMarker(source: InteractionSource, enabled: Boolean = tr
                 topLeft = Offset(x, (size.height - height) / 2),
                 size = Size(width, height),
                 cornerRadius = CornerRadius(width / 2),
+                alpha = opacity,
             )
         }
     }

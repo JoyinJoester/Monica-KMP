@@ -28,6 +28,51 @@ import kotlin.test.*
 
 @OptIn(ExperimentalTestApi::class)
 class WorkspaceStatusInteractionTest {
+    @Test fun aggregateSelectionKeepsListAndChromeStillDuringDetailEntrance() = withUi { app, _ ->
+        runOnIdle { app.updateReduceAnimations(false); app.selectDestination(VaultDestination.VAULT_V2) }
+        await(hasText("Synthetic login") and hasClickAction())
+        val list = onNodeWithTag("vault-master-pane").getUnclippedBoundsInRoot()
+        val listContent = onNodeWithTag("vault-toolbar").getUnclippedBoundsInRoot()
+        val settings = onNodeWithTag("dock_settings").getUnclippedBoundsInRoot()
+        val bar = onNodeWithTag("workspace-status-wide").getUnclippedBoundsInRoot()
+        mainClock.autoAdvance = false
+        try {
+            onNode(hasText("Synthetic login") and hasClickAction()).performClick()
+            mainClock.advanceTimeByFrame()
+            assertTrue(app.returnToUnifiedVault)
+            assertEquals(VaultDestination.PASSWORDS, app.currentDestination)
+            for (advance in listOf(0L, 64L, 250L)) {
+                if (advance > 0) mainClock.advanceTimeBy(advance)
+                assertEquals(list, onNodeWithTag("vault-master-pane").getUnclippedBoundsInRoot())
+                assertEquals(listContent, onNodeWithTag("vault-toolbar").getUnclippedBoundsInRoot())
+                assertEquals(settings, onNodeWithTag("dock_settings").getUnclippedBoundsInRoot())
+                assertEquals(bar, onNodeWithTag("workspace-status-wide").getUnclippedBoundsInRoot())
+            }
+        } finally { mainClock.autoAdvance = true }
+    }
+
+    @Test fun desktopNavigationMotionKeepsSettingsButtonFixedAndAppPreferenceStopsIt() = withUi { app, _ ->
+        runOnIdle { app.updateReduceAnimations(false) }
+        val settings = onNodeWithTag("dock_settings").getUnclippedBoundsInRoot()
+        // The outer pane tag precedes its draw transform; measure a child inside the layer.
+        val list = onNodeWithTag("password-toolbar").getUnclippedBoundsInRoot()
+        mainClock.autoAdvance = false
+        try {
+            runOnIdle { app.selectDestination(VaultDestination.SETTINGS) }
+            mainClock.advanceTimeByFrame()
+            assertEquals(settings, onNodeWithTag("dock_settings").getUnclippedBoundsInRoot())
+            mainClock.advanceTimeBy(250)
+            runOnIdle { app.selectDestination(VaultDestination.PASSWORDS) }
+            mainClock.advanceTimeByFrame()
+            val entering = onNodeWithTag("password-toolbar").getUnclippedBoundsInRoot()
+            assertTrue(entering.top > list.top, "Toolbar should move inside a fixed pane: $list -> $entering")
+            assertEquals(settings, onNodeWithTag("dock_settings").getUnclippedBoundsInRoot())
+            runOnIdle { app.updateReduceAnimations(true) }
+            mainClock.advanceTimeByFrame()
+            assertEquals(list, onNodeWithTag("password-toolbar").getUnclippedBoundsInRoot())
+        } finally { mainClock.autoAdvance = true }
+    }
+
     @Test fun wideBarLivesBelowContentAndHasSeparateActions() = withUi { app, _ ->
         val bar = onNodeWithTag("workspace-status-wide").getUnclippedBoundsInRoot()
         val content = onNodeWithTag("workspace-status-content").getUnclippedBoundsInRoot()

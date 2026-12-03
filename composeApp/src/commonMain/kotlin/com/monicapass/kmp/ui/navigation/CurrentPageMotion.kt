@@ -15,8 +15,7 @@ import com.monicapass.kmp.ui.desktop.isDesktopUi
  */
 @Composable
 fun rememberCurrentPageMotion(routeKey: Any, enabled: Boolean = true): Modifier {
-    // Desktop selections replace detail content in place; fading the live page looks like a flash.
-    if (isDesktopUi) return Modifier
+    if (isDesktopUi) return com.monicapass.kmp.ui.desktop.rememberDesktopEntrance(routeKey, enabled)
     var firstComposition by remember { mutableStateOf(true) }
     val state = remember(routeKey, enabled) {
         MutableTransitionState(firstComposition || !enabled).apply { targetState = true }

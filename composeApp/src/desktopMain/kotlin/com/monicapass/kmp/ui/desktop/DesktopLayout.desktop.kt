@@ -4,16 +4,22 @@ import androidx.compose.foundation.VerticalScrollbar
 import androidx.compose.foundation.ScrollState
 import androidx.compose.foundation.LocalScrollbarStyle
 import androidx.compose.foundation.background
+import androidx.compose.foundation.hoverable
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.interaction.collectIsHoveredAsState
 import androidx.compose.foundation.gestures.detectHorizontalDragGestures
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.grid.LazyGridState
 import androidx.compose.foundation.rememberScrollbarAdapter
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.runtime.Composable
-import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.input.pointer.PointerIcon
 import androidx.compose.ui.input.pointer.pointerHoverIcon
 import androidx.compose.ui.input.pointer.pointerInput
@@ -56,14 +62,29 @@ actual fun DesktopSplitHandle(width: Dp, availableWidth: Dp, onWidthChange: (Dp)
     val currentWidth = rememberUpdatedState(width)
     val currentAvailable = rememberUpdatedState(availableWidth)
     val change = rememberUpdatedState(onWidthChange)
+    val interactions = remember { MutableInteractionSource() }
+    val hover by interactions.collectIsHoveredAsState()
+    var dragging by remember { mutableStateOf(false) }
+    val highlight = desktopFeedback(if (dragging || hover) 1f else 0f)
+    val colors = MaterialTheme.colorScheme
     Box(modifier.fillMaxHeight().width(10.dp).testTag("desktop_split_handle")
+        .hoverable(interactions)
         .pointerHoverIcon(PointerIcon(Cursor.getPredefinedCursor(Cursor.E_RESIZE_CURSOR)))
         .pointerInput(density) {
-            detectHorizontalDragGestures { pointer, delta ->
+            detectHorizontalDragGestures(
+                onDragStart = { dragging = true },
+                onDragEnd = { dragging = false },
+                onDragCancel = { dragging = false },
+            ) { pointer, delta ->
                 pointer.consume()
                 change.value(desktopSplitWidth(currentWidth.value + with(density) { delta.toDp() }, currentAvailable.value))
             }
         }, contentAlignment = Alignment.Center) {
-        Box(Modifier.fillMaxHeight().width(1.dp).background(MaterialTheme.colorScheme.outlineVariant))
+        Box(Modifier.fillMaxSize().drawBehind {
+            val amount = highlight.value
+            val lineWidth = (1f + amount * 2f).dp.toPx()
+            drawRect(lerp(colors.outlineVariant, colors.primary, amount),
+                Offset((size.width - lineWidth) / 2f, 0f), Size(lineWidth, size.height))
+        })
     }
 }
