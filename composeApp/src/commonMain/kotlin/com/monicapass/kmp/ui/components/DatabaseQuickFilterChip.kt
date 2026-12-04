@@ -35,10 +35,11 @@ import com.monicapass.kmp.ui.icons.MonicaIcons
 import monica_kmp.composeapp.generated.resources.*
 import org.jetbrains.compose.resources.stringResource
 
-/** Switch to a provider workspace only after any unsaved local editor confirms leaving. */
+/** Open the database from the current page after resolving any unsaved edits. */
 internal fun requestOpenProviderSource(
     state: VaultAppState,
     tile: ProviderWorkspaceState.SourceTile,
+    inMonica: Boolean = isDesktopUi,
     beforeOpen: () -> Unit = {},
 ) {
     val session = state.desktopSessionVersion
@@ -47,9 +48,10 @@ internal fun requestOpenProviderSource(
         if (state.isUnlocked && state.desktopSessionVersion == session && !state.editorSaveBusy && !state.providers.busy) {
             state.isAddDialogOpen = false
             state.closeSecondaryEditor()
+            state.closeNativeRecord()
             state.desktopWorkspace.resetEditors()
             beforeOpen()
-            state.providers.openSourceTile(tile)
+            state.providers.openSourceTile(tile, inMonica)
         }
     }
 }
@@ -61,8 +63,9 @@ internal fun requestOpenProviderManager(state: VaultAppState) {
         if (state.isUnlocked && state.desktopSessionVersion == session && !state.editorSaveBusy && !state.providers.busy) {
             state.isAddDialogOpen = false
             state.closeSecondaryEditor()
+            state.closeNativeRecord()
             state.desktopWorkspace.resetEditors()
-            state.providers.show()
+            state.openSettingsPage("DATA")
         }
     }
 }
@@ -79,7 +82,6 @@ internal fun DatabaseQuickFilterChip(
     onSelectTile: (ProviderWorkspaceState.SourceTile) -> Unit,
     isAllSelected: Boolean = selectedSourceKey == null,
     fallbackLabel: String? = null,
-    onOpenTileManager: (ProviderWorkspaceState.SourceTile) -> Unit = { requestOpenProviderSource(state, it) },
     onOpenProviderManager: () -> Unit = { requestOpenProviderManager(state) },
 ) {
     val tiles = state.providers.sourceTiles()
@@ -135,7 +137,6 @@ internal fun DatabaseQuickFilterChip(
                 onSelectAll = onSelectAll,
                 onSelectLocal = onSelectLocal,
                 onSelectTile = onSelectTile,
-                onOpenTileManager = onOpenTileManager,
                 onOpenProviderManager = onOpenProviderManager,
             )
         }
@@ -152,21 +153,28 @@ internal fun ColumnScope.DatabaseDropdownMenuItems(
     onSelectAll: () -> Unit,
     onSelectLocal: () -> Unit,
     onSelectTile: (ProviderWorkspaceState.SourceTile) -> Unit,
-    onOpenTileManager: (ProviderWorkspaceState.SourceTile) -> Unit = { requestOpenProviderSource(state, it) },
     onOpenProviderManager: () -> Unit = { requestOpenProviderManager(state) },
 ) {
     val tiles = state.providers.sourceTiles()
     val selectedTile = tiles.firstOrNull { it.key == selectedSourceKey }
+    fun select(action: () -> Unit) {
+        onDismiss()
+        if (state.providers.busy || state.providers.mdbx.busy) return
+        state.desktopWorkspace.requestLeave {
+            state.closeNativeRecord()
+            action()
+        }
+    }
     MonicaDropdownMenuItem(
         text = { Text(stringResource(Res.string.password_picker_all_databases), maxLines = 1, overflow = TextOverflow.Ellipsis) },
-        onClick = { onDismiss(); onSelectAll() },
+        onClick = { select(onSelectAll) },
         leadingIcon = { Icon(MonicaIcons.Action.folder, contentDescription = null) },
         selected = isAllSelected,
         modifier = Modifier.testTag("$menuTagPrefix-all"),
     )
     MonicaDropdownMenuItem(
         text = { Text(stringResource(Res.string.category_selection_menu_local_database), maxLines = 1, overflow = TextOverflow.Ellipsis) },
-        onClick = { onDismiss(); onSelectLocal() },
+        onClick = { select(onSelectLocal) },
         leadingIcon = { Icon(MonicaIcons.Action.folder, contentDescription = null) },
         selected = selectedSourceKey == "local",
         modifier = Modifier.testTag("$menuTagPrefix-local"),
@@ -195,7 +203,7 @@ internal fun ColumnScope.DatabaseDropdownMenuItems(
                     }
                 }
             },
-            onClick = { onDismiss(); onSelectTile(tile) },
+            onClick = { select { onSelectTile(tile) } },
             enabled = !state.providers.busy,
             leadingIcon = {
                 Icon(
@@ -207,24 +215,8 @@ internal fun ColumnScope.DatabaseDropdownMenuItems(
             modifier = Modifier.testTag("$menuTagPrefix-${tile.key}"),
         )
     }
-    if (selectedTile != null && selectedTile.open) {
-        HorizontalDivider()
-        MonicaDropdownMenuItem(
-            text = {
-                Text(
-                    "${stringResource(Res.string.providers_open)} · ${selectedTile.name}",
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                )
-            },
-            onClick = { onDismiss(); onOpenTileManager(selectedTile) },
-            enabled = !state.providers.busy,
-            leadingIcon = { Icon(MonicaIcons.Action.folder, contentDescription = null) },
-            modifier = Modifier.testTag("$menuTagPrefix-open-selected"),
-        )
-    }
     if (state.providers.available) {
-        if (selectedTile == null || !selectedTile.open) HorizontalDivider()
+        HorizontalDivider()
         MonicaDropdownMenuItem(
             text = { Text(stringResource(Res.string.providers_title), maxLines = 1, overflow = TextOverflow.Ellipsis) },
             onClick = { onDismiss(); onOpenProviderManager() },

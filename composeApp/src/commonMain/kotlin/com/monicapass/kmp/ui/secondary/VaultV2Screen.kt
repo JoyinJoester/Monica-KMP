@@ -240,7 +240,14 @@ internal fun VaultV2Screen(state: VaultAppState, modifier: Modifier = Modifier,
                         else state.desktopWorkspace.requestLeave {
                             if (row.target != UnifiedVaultTarget.NATIVE) state.openUnifiedVaultItem(row)
                             else nativeRows[row.key]?.let { (source, value) -> scope.launch {
-                                try { source.open(value) }
+                                try {
+                                    if (isDesktopUi) {
+                                        state.isAddDialogOpen = false
+                                        state.closeSecondaryEditor()
+                                        state.desktopWorkspace.resetEditors()
+                                        state.openNativeRecord(source, value)
+                                    } else source.open(value)
+                                }
                                 catch (cancel: CancellationException) { throw cancel }
                                 catch (_: Exception) { native = emptyList(); failed = true; refresh++ }
                             } }
@@ -260,7 +267,9 @@ private fun unifiedRowShape(index: Int, count: Int) = RoundedCornerShape(
 
 @Composable
 private fun UnifiedVaultRow(row: UnifiedVaultItem, index: Int, count: Int, state: VaultAppState, open: () -> Unit) {
-    val selected = state.returnToUnifiedVault && when (row.target) {
+    val selected = if (row.target == UnifiedVaultTarget.NATIVE) {
+        state.currentNativeRecord?.let { it.sourceKey == row.source && it.itemId == row.id } == true
+    } else state.returnToUnifiedVault && when (row.target) {
         UnifiedVaultTarget.PASSWORD -> state.currentDestination == VaultDestination.PASSWORDS && state.selectedEntryId == row.id
         UnifiedVaultTarget.SECURE -> (state.secondaryEditorItemId ?: state.secondaryDetailItemId) == row.id
         UnifiedVaultTarget.PASSKEY -> state.passkeyDetailItemId == row.id

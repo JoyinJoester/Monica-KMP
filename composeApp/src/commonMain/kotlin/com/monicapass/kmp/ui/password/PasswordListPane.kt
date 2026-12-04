@@ -332,7 +332,13 @@ fun PasswordListPane(
                     val row = nativeRows[i]
                     androidx.compose.material3.ListItem(headlineContent = { Text(row.summary.title) },
                         supportingContent = { Text(listOf(row.source.name, row.summary.username).filter { it.isNotBlank() }.joinToString(" · ")) },
-                        modifier = Modifier.rowAction { state.providers.openNativeLogin(row.source, row.summary.id, fromPasswordList = true) })
+                        modifier = Modifier.rowAction {
+                            if (isDesktopUi) state.desktopWorkspace.requestLeave {
+                                state.isAddDialogOpen = false
+                                state.desktopWorkspace.resetEditors()
+                                state.openNativePassword(row.source, row.summary.id)
+                            } else state.providers.openNativeLogin(row.source, row.summary.id, fromPasswordList = true)
+                        })
                 }
                 item("count") {
                     Text(

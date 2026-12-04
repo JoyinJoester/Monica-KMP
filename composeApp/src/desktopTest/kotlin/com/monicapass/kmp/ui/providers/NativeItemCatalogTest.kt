@@ -14,7 +14,7 @@ import com.monicapass.kmp.providers.mdbx.*
 import com.monicapass.kmp.exchange.DesktopExchangeFileGateway
 import com.monicapass.kmp.ui.*
 import com.monicapass.kmp.ui.desktop.DesktopCommandHost
-import com.monicapass.kmp.ui.navigation.LocalDestinationContent
+import com.monicapass.kmp.ui.screens.PasswordVaultScreen
 import com.monicapass.kmp.ui.platform.LocalDesktopWorkspace
 import com.monicapass.kmp.vault.*
 import java.nio.file.Files
@@ -39,7 +39,9 @@ class NativeItemCatalogTest {
         val provider = app.providers
         fun settle() = runBlocking { withTimeout(20_000) { while(provider.busy) delay(5) } }
         try {
-            runBlocking { local.create("master"); provider.hydrate() }
+            runBlocking { local.create("master"); local.lock() }
+            app.unlock("master")
+            runBlocking { withTimeout(20_000) { while (!app.isUnlocked || app.isBusy) delay(5) }; provider.hydrate() }
             provider.chooseKeePass(true,"KDBX","native-master"); settle()
             val root = assertNotNull(provider.keepassWorkspace).rootGroupId
             fun add(type:String,secret:Boolean=false,protectedTitle:Boolean=false) {
@@ -62,13 +64,12 @@ class NativeItemCatalogTest {
             provider.clearDetail(); provider.hide()
             runDesktopComposeUiTest(width=1100,height=840) {
                 setContent {
-                    val settingsNavigation = remember { com.monicapass.kmp.ui.settings.SettingsNavigationState() }
                     val base = LocalWindowInfo.current
                     val window = remember(base) { object : WindowInfo by base { override val isWindowFocused get() = true } }
                     CompositionLocalProvider(LocalWindowInfo provides window,LocalDesktopWorkspace provides app.desktopWorkspace) {
                         MonicaResourceProvider(VaultLanguage.ENGLISH) { MonicaTheme {
                             DesktopCommandHost(true,Modifier.fillMaxSize()) {
-                                if (provider.visible) ProviderWorkspaceScreen(app) else LocalDestinationContent(app, settingsNavigation = settingsNavigation)
+                                if (provider.visible) ProviderWorkspaceScreen(app) else PasswordVaultScreen(app)
                             }
                         } }
                     }
@@ -80,20 +81,21 @@ class NativeItemCatalogTest {
                 runOnIdle { app.closeSecondaryEditor() }
                 waitUntil(timeoutMillis = 10_000) { onAllNodesWithTag("native-catalog-item-" + row.id).fetchSemanticsNodes().isNotEmpty() }
                 onNodeWithTag("native-catalog-item-" + row.id).performClick()
-                waitUntil(timeoutMillis = 10_000) { provider.visible && provider.keepassDetail?.entry?.id == row.id }
+                waitUntil(timeoutMillis = 10_000) { app.currentNativeRecord?.itemId == row.id }
+                assertFalse(provider.visible)
                 assertEquals("synthetic note body",provider.keepassDetail!!.fields.single { it.name == "Notes" }.value)
-                onNodeWithContentDescription("Return to local vault").performClick()
-                waitUntil(timeoutMillis = 10_000) { !provider.visible }
-                onNodeWithTag("native-catalog-item-" + row.id).assertIsDisplayed()
+                onNodeWithTag("monica-native-close").performClick()
+                waitUntil(timeoutMillis = 10_000) { onAllNodesWithTag("native-catalog-item-" + row.id).fetchSemanticsNodes().isNotEmpty() }
                 runOnIdle { app.selectDestination(VaultDestination.VAULT_V2) }
                 val overviewTag = "vault-item-" + nativeUnifiedVaultItem(catalog.key, catalog.name, unknown).key
                 waitUntil(timeoutMillis = 10_000) { onAllNodesWithTag(overviewTag).fetchSemanticsNodes().isNotEmpty() }
                 onNodeWithText("Protected native title").assertDoesNotExist()
                 onNodeWithText("synthetic note body").assertDoesNotExist()
                 onNodeWithTag(overviewTag).performClick()
-                waitUntil(timeoutMillis = 10_000) { provider.visible && provider.keepassDetail?.entry?.id == unknown.id }
-                onNodeWithContentDescription("Return to local vault").performClick()
-                waitUntil(timeoutMillis = 10_000) { !provider.visible }
+                waitUntil(timeoutMillis = 10_000) { app.currentNativeRecord?.itemId == unknown.id }
+                assertFalse(provider.visible)
+                onNodeWithTag("vault-master-pane").assertIsDisplayed()
+                onNodeWithTag("monica-native-close").performClick()
                 onNodeWithTag(overviewTag).assertIsDisplayed()
                 runOnIdle { provider.suspendForBackground() }
                 waitUntil(timeoutMillis = 10_000) { onAllNodesWithTag(overviewTag).fetchSemanticsNodes().isEmpty() }
@@ -131,11 +133,82 @@ class NativeItemCatalogTest {
             assertEquals(row.id, overview.id)
             assertEquals("note", overview.type)
             assertTrue(native.rows(NativeItemPage.PASSKEY).isEmpty()); assertEquals(baseline,reveals)
-            native.open(overview); assertTrue(opened); assertEquals(baseline+1,reveals); assertEquals(row.id,state.detail?.item?.id)
+            assertFails { native.open(overview, inMonica = true, allowed = { reveals == baseline }) }
+            assertFalse(opened)
+            assertNull(state.detail)
+            native.open(overview, inMonica = true)
+            assertTrue(opened)
+            assertFalse(state.visible)
+            assertEquals(baseline+2,reveals)
+            assertEquals(row.id,state.detail?.item?.id)
             state.closeDetail(); state.saveFolder("Change revision") {}; settle()
             assertFalse(native.current()); assertFails { native.open(row) }
             val renewed = state.nativeItemCatalog {}!!; state.lock(); assertFails { renewed.open(row) }
         } finally { state.lock(); vault.close(); scope.cancel() }
+    }
+
+    @Test fun mdbxLoginEditsInMonicaWithNoWorkspaceFolderSelected() {
+        val gateway = testMdbxGateway(DesktopExchangeFileGateway(JPanel()))
+        val vault = SecureVaultService(MemoryVaultStorage(), JvmVaultCrypto(defaultKdfIterations = 10_000))
+        val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
+        val app = VaultAppState(vault, scope, System::currentTimeMillis, mdbxGateway = gateway)
+        val native = app.providers.mdbx
+        fun settle() = runBlocking { withTimeout(20_000) { while (native.busy) delay(5) } }
+        try {
+            runBlocking { vault.create("master"); vault.lock() }
+            app.unlock("master")
+            runBlocking { withTimeout(20_000) { while (!app.isUnlocked || app.isBusy) delay(5) }; app.providers.hydrate() }
+            val path = Files.createTempDirectory("monica-mdbx-edit-").resolve("native.mdbx").toString()
+            native.connect(SavedMdbxConnection(path, "MDBX test"), "native-master", null, true, false) {}
+            settle()
+            native.saveFolder("Original folder") {}
+            settle()
+            val folder = native.folders.single()
+            native.select(folder)
+            settle()
+            native.saveLogin(MdbxLoginDraft("Original MDBX login", "synthetic-user", "synthetic-password"), null) {}
+            settle()
+            native.root()
+            assertNull(native.folder)
+            val original = runBlocking {
+                app.providers.itemCatalogs().single().rows(NativeItemPage.VAULT_V2).single()
+            }
+            app.selectDestination(VaultDestination.VAULT_V2)
+            runDesktopComposeUiTest(width = 1180, height = 840) {
+                setContent {
+                    CompositionLocalProvider(LocalDesktopWorkspace provides app.desktopWorkspace) {
+                        MonicaResourceProvider(VaultLanguage.ENGLISH) {
+                            MonicaTheme { PasswordVaultScreen(app) }
+                        }
+                    }
+                }
+                val list = hasAnyAncestor(hasTestTag("unified-vault-list"))
+                val originalRow = hasText(original.title) and list
+                waitUntil(timeoutMillis = 15_000) { onAllNodes(originalRow).fetchSemanticsNodes().isNotEmpty() }
+                onNode(originalRow).performClick()
+                waitUntil(timeoutMillis = 10_000) { app.currentNativeRecord?.itemId == original.id }
+                assertFalse(app.providers.visible)
+                assertFalse(native.visible)
+                onNodeWithTag("mdbx-detail-edit").performClick()
+                onNodeWithTag("mdbx-entry-title").performTextReplacement("Updated MDBX login")
+                onNodeWithTag("mdbx-entry-save").performClick()
+                waitUntil(timeoutMillis = 25_000) {
+                    !native.busy && onAllNodes(hasText("Updated MDBX login") and list).fetchSemanticsNodes().isNotEmpty()
+                }
+                assertNull(native.folder)
+                assertTrue(app.entries.isEmpty())
+            }
+            val catalog = app.providers.itemCatalogs().single()
+            runBlocking {
+                val edited = catalog.rows(NativeItemPage.VAULT_V2).single()
+                assertEquals(original.id, edited.id)
+                catalog.open(edited, inMonica = true)
+            }
+            val value = assertNotNull(native.detail)
+            assertEquals(folder.id, value.item.folderId)
+            assertEquals("Updated MDBX login", MdbxLoginPayload.decode(value).title)
+            assertEquals("synthetic-password", MdbxLoginPayload.decode(value).password)
+        } finally { app.providers.lock(); vault.close(); scope.cancel() }
     }
 
     @Test fun bitwardenCatalogUsesNativeKindsAndOmitsProtectedAndTrashedCiphers() {

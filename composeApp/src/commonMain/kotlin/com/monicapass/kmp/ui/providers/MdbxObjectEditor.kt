@@ -24,12 +24,33 @@ import com.monicapass.kmp.ui.desktop.DesktopContentScrollbar
 import com.monicapass.kmp.ui.desktop.DesktopTooltip
 import com.monicapass.kmp.ui.desktop.isDesktopUi
 import com.monicapass.kmp.ui.icons.MonicaIcons
+import com.monicapass.kmp.ui.password.PasswordCredentialField
 import monica_kmp.composeapp.generated.resources.*
 import org.jetbrains.compose.resources.stringResource
 
+@Composable
+private fun MdbxRecordEditorField(
+    inMonica: Boolean,
+    value: String,
+    onValueChange: (String) -> Unit,
+    label: String,
+    modifier: Modifier,
+    enabled: Boolean,
+    singleLine: Boolean = false,
+    visualTransformation: VisualTransformation = VisualTransformation.None,
+    trailingIcon: (@Composable () -> Unit)? = null,
+) {
+    if (inMonica) PasswordCredentialField(value, onValueChange, label, modifier,
+        enabled = enabled, singleLine = singleLine, maxLines = if (singleLine) 1 else 6,
+        visualTransformation = visualTransformation, trailing = trailingIcon)
+    else OutlinedTextField(value, onValueChange, modifier, enabled = enabled, label = { Text(label) },
+        singleLine = singleLine, shape = RoundedCornerShape(16.dp),
+        visualTransformation = visualTransformation, trailingIcon = trailingIcon)
+}
+
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalMaterial3ExpressiveApi::class)
 @Composable
-internal fun MdbxObjectEditor(state: MdbxWorkspaceState, original: MdbxDetail?, onDismiss: () -> Unit) {
+internal fun MdbxObjectEditor(state: MdbxWorkspaceState, original: MdbxDetail?, inMonica: Boolean = false, onDismiss: () -> Unit) {
     val decoded = remember(original) { original?.let { runCatching { MdbxLoginPayload.decode(it) }.getOrNull() } }
     var createType by remember(original) { mutableStateOf("login") }
     val login = original == null && createType == "login" || decoded != null
@@ -45,9 +66,11 @@ internal fun MdbxObjectEditor(state: MdbxWorkspaceState, original: MdbxDetail?, 
     var removed by remember { mutableStateOf(emptySet<String>()) }
     var exceeded by remember { mutableStateOf(false) }
     val initial = decoded ?: MdbxLoginDraft(original?.item?.title.orEmpty())
+    val dirty = draft != initial || edited != structured?.values.orEmpty() || uploads.isNotEmpty() || removed.isNotEmpty()
+    if (inMonica) com.monicapass.kmp.ui.platform.TrackDesktopEditorChanges("monica-mdbx-object", dirty)
     fun leave() {
         if (state.busy) return
-        if (draft != initial || edited != structured?.values.orEmpty() || uploads.isNotEmpty() || removed.isNotEmpty()) discard = true
+        if (dirty) discard = true
         else onDismiss()
     }
     com.monicapass.kmp.ui.platform.PlatformBackHandler(enabled = !discard) { leave() }
@@ -131,7 +154,7 @@ internal fun MdbxObjectEditor(state: MdbxWorkspaceState, original: MdbxDetail?, 
                     NativeDetailSectionCard(
                         title = mdbxTypeLabel(activeType),
                         icon = mdbxTypeIcon(activeType),
-                        headerTrailing = if (original == null) {
+                        headerTrailing = if (original == null && !inMonica) {
                             {
                                 val types = listOf("login") + MdbxSecureFields.supportedTypes
                                 var chooseType by remember { mutableStateOf(false) }
@@ -161,32 +184,29 @@ internal fun MdbxObjectEditor(state: MdbxWorkspaceState, original: MdbxDetail?, 
                             }
                         } else null,
                     ) {
-                        OutlinedTextField(
+                        MdbxRecordEditorField(inMonica,
                             value = draft.title,
                             onValueChange = { draft = draft.copy(title = it) },
-                            label = { Text(stringResource(Res.string.providers_name)) },
+                            label = stringResource(Res.string.providers_name),
                             singleLine = true,
                             enabled = !state.busy,
-                            shape = RoundedCornerShape(16.dp),
                             modifier = Modifier.fillMaxWidth().testTag("mdbx-entry-title"),
                         )
                         if (login) {
-                            OutlinedTextField(
+                            MdbxRecordEditorField(inMonica,
                                 value = draft.username,
                                 onValueChange = { draft = draft.copy(username = it) },
-                                label = { Text(stringResource(Res.string.providers_account)) },
+                                label = stringResource(Res.string.providers_account),
                                 singleLine = true,
                                 enabled = !state.busy,
-                                shape = RoundedCornerShape(16.dp),
                                 modifier = Modifier.fillMaxWidth().testTag("mdbx-entry-account"),
                             )
-                            OutlinedTextField(
+                            MdbxRecordEditorField(inMonica,
                                 value = draft.password,
                                 onValueChange = { draft = draft.copy(password = it) },
-                                label = { Text(stringResource(Res.string.providers_password)) },
+                                label = stringResource(Res.string.providers_password),
                                 singleLine = true,
                                 enabled = !state.busy,
-                                shape = RoundedCornerShape(16.dp),
                                 modifier = Modifier.fillMaxWidth().testTag("mdbx-entry-password"),
                                 visualTransformation = if (visible) VisualTransformation.None else PasswordVisualTransformation(),
                                 trailingIcon = {
@@ -198,24 +218,22 @@ internal fun MdbxObjectEditor(state: MdbxWorkspaceState, original: MdbxDetail?, 
                                     }
                                 },
                             )
-                            OutlinedTextField(
+                            MdbxRecordEditorField(inMonica,
                                 value = draft.website,
                                 onValueChange = { draft = draft.copy(website = it) },
-                                label = { Text(stringResource(Res.string.providers_url)) },
+                                label = stringResource(Res.string.providers_url),
                                 singleLine = true,
                                 enabled = !state.busy,
-                                shape = RoundedCornerShape(16.dp),
                                 modifier = Modifier.fillMaxWidth(),
                             )
                         } else if (structured != null) {
                             for (field in structured.fields) key(field.key) {
                                 var reveal by remember { mutableStateOf(false) }
-                                OutlinedTextField(
+                                MdbxRecordEditorField(inMonica,
                                     value = edited[field.key].orEmpty(),
                                     onValueChange = { edited = edited + (field.key to it) },
-                                    label = { Text(stringResource(field.label)) },
+                                    label = stringResource(field.label),
                                     enabled = !state.busy,
-                                    shape = RoundedCornerShape(16.dp),
                                     visualTransformation = if (field.secret && !reveal) PasswordVisualTransformation() else VisualTransformation.None,
                                     trailingIcon = if (field.secret) {
                                         {

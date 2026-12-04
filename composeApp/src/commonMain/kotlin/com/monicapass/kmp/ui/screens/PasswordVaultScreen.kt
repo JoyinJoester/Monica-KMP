@@ -79,6 +79,7 @@ fun PasswordVaultScreen(state: VaultAppState) {
     }
 
     fun startEditor(entryId: String?) {
+        state.closeNativeRecord()
         val edit = entryId?.let { id -> state.entries.firstOrNull { it.id == id }?.let {
             state.beginPasswordContentEdit(resolvePasswordDetailScope(it, state.entries))
         } }
@@ -110,7 +111,8 @@ fun PasswordVaultScreen(state: VaultAppState) {
             text = { androidx.compose.foundation.layout.Column {
                 for (tile in targets) TextButton(onClick = {
                     choosingTarget = false
-                    state.providers.startLoginIn(tile, state.passwordFolderFilter?.id)
+                    if (isDesktopUi) state.startNativePassword(tile, state.passwordFolderFilter?.id)
+                    else state.providers.startLoginIn(tile, state.passwordFolderFilter?.id)
                 }, enabled = !state.providers.busy) {
                     Text(if (state.providers.canCreateLoginIn(tile)) tile.name else stringResource(Res.string.ux_open_for_create, tile.name))
                 }
@@ -142,7 +144,8 @@ fun PasswordVaultScreen(state: VaultAppState) {
         if (currentDestination == VaultDestination.PASSWORDS) openEditor(null)
         else workspace?.requestLeave { workspace.resetEditors(); state.openSecondaryEditor(null) } ?: state.openSecondaryEditor(null)
     }
-    val canNavigate = !state.editorSaveBusy && !state.exchangeBusy && !state.isBusy
+    val canNavigate = !state.editorSaveBusy && !state.exchangeBusy && !state.isBusy &&
+        !(state.currentNativeRecord != null && (state.providers.busy || state.providers.mdbx.busy))
     fun navigate(destination: VaultDestination) {
         val action = { closeEditor(); compactDetailVisible = false; state.selectDestination(destination) }
         workspace?.requestLeave(action) ?: action()
@@ -281,6 +284,7 @@ fun PasswordVaultScreen(state: VaultAppState) {
         else -> "list"
     }
     val passwordMotion = rememberCurrentPageMotion(passwordRouteKey, enabled = !state.reduceAnimations)
+    if (isDesktopUi) com.monicapass.kmp.ui.providers.MonicaDatabaseUnlockDialog(state)
     val destinationMotion = com.monicapass.kmp.ui.desktop.rememberDesktopEntrance(navigationDestination, !state.reduceAnimations)
     val listMotion = com.monicapass.kmp.ui.desktop.rememberDesktopEntrance(navigationDestination, !state.reduceAnimations)
     var listWidth by androidx.compose.runtime.saveable.rememberSaveable { androidx.compose.runtime.mutableFloatStateOf(420f) }
@@ -293,19 +297,24 @@ fun PasswordVaultScreen(state: VaultAppState) {
         val viewportWidth = maxWidth
         val expanded = viewportWidth >= com.monicapass.kmp.ui.desktop.DESKTOP_SHELL_EXPANDED_WIDTH
         val passwordEditorOpen = currentDestination == VaultDestination.PASSWORDS && state.isAddDialogOpen
+        val nativeDetail = state.currentNativeRecord
+        val nativeDetailOpen = nativeDetail != null && (aggregate || currentDestination == VaultDestination.PASSWORDS)
         val passwordDetailOpen = currentDestination == VaultDestination.PASSWORDS && !expanded && compactDetailVisible
         val secondaryDetailOpen = state.secondaryDetailItemId != null || state.passkeyDetailItemId != null
         val hideNavigation = (!aggregate && com.monicapass.kmp.ui.desktop.isDesktopUi && currentDestination == VaultDestination.NOTES &&
             (state.isSecondaryEditorOpen || state.secondaryDetailItemId != null)) ||
             (!com.monicapass.kmp.ui.desktop.isDesktopUi && (state.shouldAutoHideBottomNavigation ||
                 (currentDestination == VaultDestination.SETTINGS && state.settingsDetailVisible)))
-        val showCompactBottomBar = !expanded && !passwordEditorOpen && !passwordDetailOpen &&
+        val showCompactBottomBar = !expanded && !passwordEditorOpen && !passwordDetailOpen && nativeDetail == null &&
             !hideNavigation && !state.isSecondaryEditorOpen && !secondaryDetailOpen
         PlatformBackHandler(
-            enabled = passwordDetailOpen || (currentDestination == VaultDestination.PASSWORDS && !state.isAddDialogOpen && state.selectedEntryId != null) || state.isSecondaryEditorOpen ||
+            enabled = nativeDetail != null || passwordDetailOpen || (currentDestination == VaultDestination.PASSWORDS && !state.isAddDialogOpen && state.selectedEntryId != null) || state.isSecondaryEditorOpen ||
                 secondaryDetailOpen,
         ) {
             when {
+                nativeDetail != null -> if (!state.providers.busy && !state.providers.mdbx.busy) {
+                    state.desktopWorkspace.requestLeave(state::closeNativeRecord)
+                }
                 passwordDetailOpen -> if (state.returnToUnifiedVault) returnToAggregate() else compactDetailVisible = false
                 currentDestination == VaultDestination.PASSWORDS && !state.isAddDialogOpen -> state.select(null)
                 state.isSecondaryEditorOpen -> if (!state.editorSaveBusy) workspace?.requestLeave { state.closeSecondaryEditor() } ?: state.closeSecondaryEditor()
@@ -343,8 +352,8 @@ fun PasswordVaultScreen(state: VaultAppState) {
                         if (aggregate || currentDestination == VaultDestination.PASSWORDS) {
                             val compactShowingAggregateSecondary = !expanded && state.returnToUnifiedVault &&
                                 currentDestination != VaultDestination.PASSWORDS && currentDestination != VaultDestination.VAULT_V2
-                            val showMaster = expanded || (!passwordEditorOpen && !passwordDetailOpen && !compactShowingAggregateSecondary)
-                            val showDetail = expanded || passwordEditorOpen || passwordDetailOpen || compactShowingAggregateSecondary
+                            val showMaster = expanded || (!nativeDetailOpen && !passwordEditorOpen && !passwordDetailOpen && !compactShowingAggregateSecondary)
+                            val showDetail = expanded || nativeDetailOpen || passwordEditorOpen || passwordDetailOpen || compactShowingAggregateSecondary
                             val showSplit = showMaster && showDetail
                             val available = viewportWidth - (if (!expanded || hideNavigation) 0.dp else 81.dp) - 10.dp
                             val splitWidth = if (com.monicapass.kmp.ui.desktop.isDesktopUi) {
@@ -407,7 +416,9 @@ fun PasswordVaultScreen(state: VaultAppState) {
                                         Box(Modifier.weight(1f).fillMaxSize()) {
                                             val hasAggregateDetail = state.returnToUnifiedVault && (state.isAddDialogOpen || state.selectedEntryId != null && currentDestination == VaultDestination.PASSWORDS ||
                                                 state.isSecondaryEditorOpen || state.secondaryDetailItemId != null || state.passkeyDetailItemId != null)
-                                            if (aggregate && !hasAggregateDetail) {
+                                            if (nativeDetail != null) {
+                                                com.monicapass.kmp.ui.providers.MonicaNativeRecordPane(state, nativeDetail)
+                                            } else if (aggregate && !hasAggregateDetail) {
                                                 com.monicapass.kmp.ui.secondary.UnifiedVaultEmptyDetail(Modifier.fillMaxSize())
                                             } else if (currentDestination != VaultDestination.PASSWORDS) {
                                                 secondaryContent(Modifier.fillMaxSize())

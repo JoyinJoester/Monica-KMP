@@ -149,7 +149,7 @@ private fun workspaceVaultName(app: VaultAppState): String {
     }
 
     val aggregate = app.returnToUnifiedVault || app.currentDestination == VaultDestination.VAULT_V2
-    val sourceKey = when {
+    val sourceKey = app.currentNativeRecord?.sourceKey ?: when {
         aggregate -> app.unifiedVaultSource
         app.currentDestination == VaultDestination.PASSWORDS -> app.passwordFolderFilter?.sourceKey ?: app.selectedPasswordSourceKey
         app.currentDestination in setOf(

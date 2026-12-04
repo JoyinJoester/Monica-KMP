@@ -74,7 +74,7 @@ internal fun NativeCatalogItemsSection(
 ) {
     val provider = state.providers
     val suppressed = state.isSecondaryEditorOpen || state.secondaryDetailItemId != null ||
-        state.passkeyDetailItemId != null || state.desktopWorkspace.hasUnsavedChanges
+        state.passkeyDetailItemId != null
     val observation = provider.loginObservation()
     var rows by remember(observation, page) { mutableStateOf(emptyList<Pair<NativeItemCatalog, NativeItemSummary>>()) }
     var failed by remember(observation, page) { mutableStateOf(false) }
@@ -132,33 +132,30 @@ internal fun NativeCatalogItemsSection(
         ) {
             LazyColumn(Modifier.fillMaxWidth().heightIn(max = 172.dp).testTag("native-catalog-" + page.name)) {
                 items(filtered, key = { (source, item) -> source.key.length.toString() + ":" + source.key + item.id }) { (source, item) ->
-                    Surface(
+                    com.monicapass.kmp.ui.providers.NativeSelectableRow(
+                        title = item.title,
+                        subtitle = source.name,
+                        icon = when (page) {
+                            NativeItemPage.NOTES -> MonicaIcons.Navigation.notes
+                            NativeItemPage.WALLET -> MonicaIcons.Navigation.wallet
+                            NativeItemPage.AUTHENTICATOR -> MonicaIcons.Navigation.authenticator
+                            NativeItemPage.PASSKEY -> MonicaIcons.Navigation.passkey
+                            NativeItemPage.STEAM -> MonicaIcons.Navigation.steam
+                            NativeItemPage.VAULT_V2 -> MonicaIcons.Navigation.passwords
+                        },
+                        selected = state.currentNativeRecord?.let { it.sourceKey == source.key && it.itemId == item.id } == true,
                         onClick = {
-                            scope.launch {
-                                try { source.open(item) }
-                                catch (cancel: CancellationException) { throw cancel }
-                                catch (_: Exception) { rows = emptyList(); refresh++ }
+                            state.desktopWorkspace.requestLeave {
+                                state.desktopWorkspace.resetEditors()
+                                scope.launch {
+                                    try { state.openNativeRecord(source, item) }
+                                    catch (cancel: CancellationException) { throw cancel }
+                                    catch (_: Exception) { refresh++ }
+                                }
                             }
                         },
-                        color = androidx.compose.ui.graphics.Color.Transparent,
                         modifier = Modifier.fillMaxWidth().testTag("native-catalog-item-" + item.id),
-                    ) {
-                        Row(
-                            Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp),
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(12.dp),
-                        ) {
-                            Text(item.title, Modifier.weight(1f), maxLines = 1, overflow = TextOverflow.Ellipsis)
-                            Text(
-                                source.name,
-                                Modifier.widthIn(max = 160.dp),
-                                maxLines = 1,
-                                overflow = TextOverflow.Ellipsis,
-                                style = MaterialTheme.typography.labelMedium,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            )
-                        }
-                    }
+                    )
                 }
             }
         }

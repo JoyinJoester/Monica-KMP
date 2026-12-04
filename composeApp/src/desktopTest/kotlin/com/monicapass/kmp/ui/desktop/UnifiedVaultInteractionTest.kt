@@ -474,7 +474,8 @@ class UnifiedVaultInteractionTest {
         onNodeWithTag("vault-quick-database").performClick()
         onNodeWithTag("vault-quick-source-keepass:synthetic").performClick()
         onNodeWithText("Discard and continue").performClick()
-        waitUntil { app.providers.visible }
+        onNode(hasText("KeePass") and hasAnyAncestor(isDialog())).assertIsDisplayed()
+        assertFalse(app.providers.visible)
         assertFalse(app.isAddDialogOpen)
         assertFalse(app.desktopWorkspace.hasUnsavedChanges)
         assertEquals("Alpha login", app.entries.single { it.id == "login" }.title)

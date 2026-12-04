@@ -305,7 +305,7 @@ class MdbxWorkspaceState(private val vault: SecureVaultService, private val scop
             { id,field -> values(id)[field.toInt()].second })
     }
 
-    internal fun nativeItemCatalog(opened: () -> Unit): com.monicapass.kmp.providers.NativeItemCatalog? {
+    internal fun nativeItemCatalog(opened: (Boolean) -> Unit): com.monicapass.kmp.providers.NativeItemCatalog? {
         val selected = connection ?: return null; val engine = native ?: return null; val rev = revision ?: return null
         val token = generation; val gen = vault.sessionGeneration
         fun current() = foreground && !busy && !recoveryBlocked && pendingOperations.isEmpty() && vault.isUnlocked &&
@@ -313,14 +313,16 @@ class MdbxWorkspaceState(private val vault: SecureVaultService, private val scop
         if (!current()) return null
         return com.monicapass.kmp.providers.NativeItemCatalog("mdbx:" + selected.location, selected.name, ::current, { page ->
             com.monicapass.kmp.providers.mdbxCatalogRows(engine,rev,page,::current)
-        }, { row ->
+        }, { row, inMonica, allowed ->
             val valid = com.monicapass.kmp.providers.mdbxCatalogRows(engine,rev,row.page,::current)
             check(row in valid && current())
             val value = engine.reveal(row.id,rev)
-            currentCoroutineContext().ensureActive(); check(current() && value.item.id == row.id && value.item.title == row.title &&
+            currentCoroutineContext().ensureActive(); check(allowed() && current() && value.item.id == row.id && value.item.title == row.title &&
                 value.item.schema == 1u && !value.item.deleted && (row.page == com.monicapass.kmp.providers.NativeItemPage.VAULT_V2 ||
                     com.monicapass.kmp.providers.typedPage(value.item.type) == row.page))
-            retainedForPasswords = false; visible = true; detail = value; opened()
+            if (!inMonica) { retainedForPasswords = false; visible = true }
+            detail = value
+            opened(inMonica)
         })
     }
     private var native: MdbxWorkspaceSession? = null
@@ -396,12 +398,13 @@ class MdbxWorkspaceState(private val vault: SecureVaultService, private val scop
             if (clipboard.copySensitiveUntil(if (password) login.password else login.username, ttl, ::current) && current()) onCopied()
         }
     }
-    internal suspend fun openLoginDetail(id: String, current: () -> Boolean) {
+    internal suspend fun openLoginDetail(id: String, inMonica: Boolean = false, current: () -> Boolean) {
         check(current()); val session = checkNotNull(native); val expected = checkNotNull(revision)
         val value = session.reveal(id, expected)
         check(current() && session === native && revision === expected && !value.item.deleted && value.item.id == id &&
             value.item.type == "login" && value.item.schema == 1u)
-        retainedForPasswords = false; visible = true; detail = value
+        if (!inMonica) { retainedForPasswords = false; visible = true }
+        detail = value
     }
     private var retainedForPasswords = false
     fun returnToPasswords() {
@@ -420,12 +423,13 @@ class MdbxWorkspaceState(private val vault: SecureVaultService, private val scop
             check(detail === owner && revision === expected); linkedReview = LinkedReview(owner, expected, rows)
         }
     }
-    internal fun openLinked(review: LinkedReview, item: MdbxItem) {
+    internal fun openLinked(review: LinkedReview, item: MdbxItem, onOpened: () -> Unit = {}) {
         if (linkedReview !== review || detail !== review.owner || revision !== review.expected || item !in review.rows || busy) return
         run { token ->
             val record = native!!.reveal(item.id, review.expected); check(token)
             check(linkedReview === review && detail === review.owner && record.item == item && MdbxSecureFields.read(record) != null)
             linkedReview = null; detail = record
+            onOpened()
         }
     }
     fun closeSteamCopy() { localSteamSources = null }
@@ -929,10 +933,10 @@ class MdbxWorkspaceState(private val vault: SecureVaultService, private val scop
         }
     }
     fun saveLogin(draft: MdbxLoginDraft, original: MdbxDetail?, uploads: List<MdbxUpload> = emptyList(), removed: Set<String> = emptySet(), onSaved: () -> Unit) {
-        val target = folder ?: return
+        val target = original?.item?.folderId ?: folder?.id ?: return
         if (trash || !canWrite || original != null && original !== detail) return
         val payload = try { require(original == null || MdbxLoginPayload.groupId(original) == null); MdbxLoginPayload.encode(original, draft) } catch (_: Exception) { problem = MdbxProblem.UNSUPPORTED; return }
-        change(MdbxChange.Entry(original?.item?.id, target.id, "login", draft.title, payload, uploads, removed), onSaved)
+        change(MdbxChange.Entry(original?.item?.id, target, "login", draft.title, payload, uploads, removed), onSaved)
     }
     internal fun saveSecureFields(original: MdbxDetail, title: String, edited: Map<String, String>, uploads: List<MdbxUpload>,
         removed: Set<String>, create: Boolean, onSaved: () -> Unit) {
@@ -959,6 +963,14 @@ class MdbxWorkspaceState(private val vault: SecureVaultService, private val scop
     fun trashItem(item: MdbxItem, onSaved: () -> Unit) {
         if (item !in items || !item.knownSchema() || !canWrite) return
         change(MdbxChange.Trash(item, trash), onSaved)
+    }
+    internal fun manageSelectedRecord(original: MdbxDetail, destination: MdbxFolder?, onSaved: () -> Unit) {
+        if (busy || !canWrite || trash || original !== detail || original.item.deleted || !original.item.knownSchema()) return
+        val operation = if (destination == null) MdbxChange.Trash(original.item, restore = false) else {
+            if (destination !in folders || destination.deleted || destination.id == original.item.folderId) return
+            MdbxChange.Move(original.item, destination.id)
+        }
+        change(operation, onSaved)
     }
     private fun change(value: MdbxChange, onSaved: () -> Unit) = run { token ->
         val result = native!!.write(revision!!, value); check(token)

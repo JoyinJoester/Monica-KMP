@@ -31,7 +31,8 @@ import org.jetbrains.compose.resources.stringResource
 /** Android AddEditApiTokenScreen forms; a native token never enters the local password table. */
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalMaterial3ExpressiveApi::class)
 @Composable
-internal fun MdbxApiTokenEditor(state: MdbxWorkspaceState, original: MdbxDetail?, app: VaultAppState? = null, onDismiss: () -> Unit) {
+internal fun MdbxApiTokenEditor(state: MdbxWorkspaceState, original: MdbxDetail?, app: VaultAppState? = null,
+    inMonica: Boolean = false, onDismiss: () -> Unit) {
     val initial = remember(original) { original?.payload ?: MdbxApiTokenPayload.empty().toString() }
     val initialMetadata = remember(original) { original?.tokenMetadata?.payload ?: MdbxApiTokenMetadata.empty() }
     var title by remember(original) { mutableStateOf(original?.item?.title.orEmpty()) }
@@ -51,6 +52,7 @@ internal fun MdbxApiTokenEditor(state: MdbxWorkspaceState, original: MdbxDetail?
         MdbxApiTokenMetadata.valid(metadata) && count <= MdbxAttachmentLimits.MAX_COUNT && MdbxApiTokenPayload.text(fields, "token").let { it.length < 16 || !title.contains(it) }
     val changed = title != original?.item?.title.orEmpty() || payload != initial || metadata != initialMetadata ||
         favorite != (original?.tokenMetadata?.favorite == true) || uploads.isNotEmpty() || removed.isNotEmpty()
+    if (inMonica) com.monicapass.kmp.ui.platform.TrackDesktopEditorChanges("monica-mdbx-token", changed)
     fun leave() { if (changed) discard = true else onDismiss() }
     DisposableEffect(original) { onDispose { uploads.forEach(MdbxUpload::clear); uploads = emptyList(); payload = ""; metadata = ""; title = "" } }
     val colors = MaterialTheme.colorScheme

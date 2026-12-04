@@ -379,6 +379,39 @@ class ProviderWorkspaceInteractionTest {
         }
     }
 
+    @Test fun bitwardenLoginEditsInMonicaAndWritesTheOriginalCipher() {
+        val backend = SyntheticBitwarden()
+        val login = BitwardenVaultCipher("external-login", 1, "Original remote login", "", null, false, 0,
+            mapOf("username" to "synthetic-user", "password" to "synthetic-password"),
+            emptyList(), emptyList(), emptyList(), "remote-revision")
+        backend.view = backend.view.copy(ciphers = listOf(login))
+        Fixture(backend, monicaShell = true).use { fixture ->
+            val app = fixture.app
+            app.providers.loginBitwarden(backend.account.vaultUrl, backend.account.email, "synthetic")
+            fixture.settle()
+            app.providers.hide()
+            app.selectDestination(VaultDestination.VAULT_V2)
+            render(fixture, monicaShell = true) {
+                val list = hasAnyAncestor(hasTestTag("unified-vault-list"))
+                val row = hasText(login.name) and list
+                waitUntil(timeoutMillis = 15_000) { onAllNodes(row).fetchSemanticsNodes().isNotEmpty() }
+                onNode(row).performClick().assertIsSelected()
+                awaitTag("monica-native-record")
+                assertFalse(app.providers.visible)
+                onNode(hasText("Edit") and hasAnyAncestor(hasTestTag("monica-native-record"))).performClick()
+                onNodeWithTag("provider-entry-title").performTextReplacement("Updated remote login")
+                onNodeWithTag("provider-save").performClick()
+                waitUntil(timeoutMillis = 15_000) { backend.drafts.size == 1 && !app.providers.busy }
+                val draft = backend.drafts.single()
+                assertEquals(login.id, draft.id)
+                assertEquals("Updated remote login", draft.name)
+                assertEquals(login.values, draft.values)
+                assertEquals(login.revisionDate, backend.savedRevision)
+                assertTrue(app.entries.isEmpty())
+            }
+        }
+    }
+
     @Test fun nativeCardAndIdentityValuesAreMaskedAndRepromptRecordShowsRetainedReason() {
         val backend = SyntheticBitwarden()
         fun cipher(id: String, values: Map<String, String>, reprompt: Int = 0) = BitwardenVaultCipher(id, 3, if (reprompt == 0) "Synthetic $id" else "", "", null, false, reprompt, values, emptyList(), emptyList(), emptyList(), "revision", readOnlyReason = if (reprompt != 0) BitwardenVaultReadOnlyReason.PASSWORD_REQUIRED else null)
@@ -510,6 +543,7 @@ class ProviderWorkspaceInteractionTest {
             passwordVerification = com.monicapass.kmp.send.BitwardenPasswordVerification(0, 1, keyEnvelope = "synthetic-envelope"))
         var view = BitwardenVaultView(account, BitwardenVaultSnapshot(account.accountId, account.vaultUrl, account.email, "synthetic encrypted", 1), emptyList(), emptyList())
         val drafts = mutableListOf<BitwardenVaultCipherDraft>()
+        var savedRevision: String? = null
         var verifications = 0
         var reauthentications = 0
         var allowProtectedEditing = false
@@ -545,26 +579,34 @@ class ProviderWorkspaceInteractionTest {
             return BitwardenAccountSecurityOutcome(confirmed, account.copy(securityOperationId = record.id, serverDeleted = true, requiresReauthentication = true))
         }
         override suspend fun beginLogin(vaultUrl: String, email: String, password: String, captchaResponse: String?) = BitwardenVaultLoginResult.Ready(view)
-        override suspend fun saveCipher(account: BitwardenVaultAccount, draft: BitwardenVaultCipherDraft, expectedRevisionDate: String?): BitwardenVaultView { drafts += draft; return view }
+        override suspend fun saveCipher(account: BitwardenVaultAccount, draft: BitwardenVaultCipherDraft, expectedRevisionDate: String?): BitwardenVaultView {
+            savedRevision = expectedRevisionDate
+            drafts += draft
+            return view
+        }
     }
 
     private fun ComposeUiTest.awaitTag(tag: String) = waitUntil(timeoutMillis = 10_000) { onAllNodesWithTag(tag).fetchSemanticsNodes().isNotEmpty() }
 
     private fun fixture(block: (Fixture) -> Unit) { Fixture().use(block) }
-    private fun render(fixture: Fixture, width: Int = 1280, height: Int = 800, dark: Boolean = false, large: Boolean = false, language: VaultLanguage = VaultLanguage.ENGLISH, windowFocus: State<Boolean>? = null, block: ComposeUiTest.() -> Unit) = runDesktopComposeUiTest(width = width, height = height) {
+    private fun render(fixture: Fixture, width: Int = 1280, height: Int = 800, dark: Boolean = false, large: Boolean = false, language: VaultLanguage = VaultLanguage.ENGLISH, windowFocus: State<Boolean>? = null, monicaShell: Boolean = false, block: ComposeUiTest.() -> Unit) = runDesktopComposeUiTest(width = width, height = height) {
         setContent {
             val platformWindow = LocalWindowInfo.current
             val focusedWindow = remember(platformWindow, windowFocus) { object : WindowInfo by platformWindow { override val isWindowFocused get() = windowFocus?.value ?: true } }
             CompositionLocalProvider(LocalDensity provides Density(1f, if (large) 1.5f else 1f), LocalDesktopWorkspace provides fixture.app.desktopWorkspace, LocalWindowInfo provides focusedWindow) {
                 MonicaResourceProvider(language) { MonicaTheme(if (dark) VaultThemeMode.DARK else VaultThemeMode.LIGHT) {
-                    DesktopCommandHost(true, Modifier.fillMaxSize()) { ProviderWorkspaceScreen(fixture.app) }
+                    DesktopCommandHost(true, Modifier.fillMaxSize()) {
+                        if (monicaShell) com.monicapass.kmp.ui.screens.PasswordVaultScreen(fixture.app)
+                        else ProviderWorkspaceScreen(fixture.app)
+                    }
                 } }
             }
         }
         block()
     }
     private class Fixture(backend: BitwardenVaultService = UnavailableBitwardenVaultService,
-        payloads: com.monicapass.kmp.providers.backup.BackupPayloadStore = com.monicapass.kmp.providers.backup.UnavailableBackupPayloadStore) : AutoCloseable {
+        payloads: com.monicapass.kmp.providers.backup.BackupPayloadStore = com.monicapass.kmp.providers.backup.UnavailableBackupPayloadStore,
+        monicaShell: Boolean = false) : AutoCloseable {
         val directory = Files.createTempDirectory("monica-provider-ui-").toFile()
         private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
         private val vault = SecureVaultService(MemoryVaultStorage(), JvmVaultCrypto(), workerContext = Dispatchers.IO)
@@ -574,7 +616,19 @@ class ProviderWorkspaceInteractionTest {
             override fun source(location: String) = JvmLocalKeePassSource(location)
         }
         val app = VaultAppState(vault, scope, System::currentTimeMillis, localKeePassGateway = gateway, bitwardenVaultService = backend, backupPayloadStore = payloads)
-        init { runBlocking { vault.create("Synthetic-desktop-local-master"); app.providers.hydrate() }; app.desktopWorkspace.enabled = true; app.providers.show() }
+        init {
+            val password = "Synthetic-desktop-local-master"
+            runBlocking {
+                vault.create(password)
+                if (monicaShell) vault.lock() else app.providers.hydrate()
+            }
+            if (monicaShell) {
+                app.unlock(password)
+                runBlocking { withTimeout(20_000) { while (!app.isUnlocked || app.isBusy) delay(5) }; app.providers.hydrate() }
+            }
+            app.desktopWorkspace.enabled = true
+            app.providers.show()
+        }
         fun native() { app.providers.chooseKeePass(true, "Synthetic", "Synthetic-native-kdbx-master"); settle(); check(app.providers.keepassWorkspace != null) { app.providers.problem.toString() } }
         fun settle() = runBlocking { withTimeout(15_000) { while (app.providers.busy) delay(5) } }
         override fun close() { app.providers.lock(); scope.cancel(); vault.close(); check(directory.name.startsWith("monica-provider-ui-")); directory.deleteRecursively() }

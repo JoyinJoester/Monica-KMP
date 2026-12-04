@@ -122,12 +122,6 @@ internal fun VaultFilterMenu(state: VaultAppState, expanded: Boolean, width: Dp,
                             Text(stringResource(Res.string.no_results), Modifier.padding(vertical = 16.dp), style = MaterialTheme.typography.bodySmall)
                         if (!edit && state.providers.sourceTiles().isNotEmpty()) {
                             FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                                state.providers.sourceTiles().firstOrNull { it.key == state.unifiedVaultSource && it.open }?.let { tile ->
-                                    TextButton(onClick = { onDismiss(); requestOpenProviderSource(state, tile) },
-                                        modifier = Modifier.testTag("vault-source-open-manager")) {
-                                        Text("${stringResource(Res.string.providers_open)} · ${tile.name}")
-                                    }
-                                }
                                 if (state.providers.available) TextButton(onClick = { onDismiss(); requestOpenProviderManager(state) },
                                     modifier = Modifier.testTag("vault-source-manage-all")) {
                                     Text(stringResource(Res.string.providers_title))

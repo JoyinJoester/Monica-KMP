@@ -51,10 +51,10 @@ class DesktopQuickFilterDatabaseTest {
 
         onNodeWithTag("wallet_quick_database").performClick()
         onNodeWithTag("wallet_quick_source-keepass:synthetic").assertIsDisplayed().performClick()
-        waitUntil(timeoutMillis = 15_000) { app.providers.visible }
+        onNode(hasText("KeePass") and hasAnyAncestor(isDialog())).assertIsDisplayed()
+        assertFalse(app.providers.visible)
         assertEquals("keepass:synthetic", app.secondarySourceKey(VaultDestination.WALLET))
-        runOnIdle { app.providers.hide() }
-        waitUntil(timeoutMillis = 15_000) { !app.providers.visible }
+        onNode(hasText("Cancel") and hasAnyAncestor(isDialog())).performClick()
         onNodeWithText("Delta card").assertDoesNotExist()
         onNodeWithTag("native-catalog-unlock-WALLET").assertIsDisplayed()
 
@@ -65,7 +65,8 @@ class DesktopQuickFilterDatabaseTest {
 
         onNodeWithTag("wallet_quick_database").performClick()
         onNodeWithTag("wallet_quick_source-manage").assertIsDisplayed().performClick()
-        waitUntil(timeoutMillis = 15_000) { app.providers.visible }
+        waitUntil(timeoutMillis = 15_000) { app.currentDestination == VaultDestination.SETTINGS }
+        assertFalse(app.providers.visible)
     }
 
     @Test fun passwordsSwitchesDatabaseInsideQuickFiltersInsteadOfSeparateSourceRow() = withLockedSourceUi { app ->
@@ -85,10 +86,10 @@ class DesktopQuickFilterDatabaseTest {
 
         onNodeWithTag("shortcut_database_filter").performClick()
         onNodeWithTag("shortcut_source-keepass:synthetic").assertIsDisplayed().performClick()
-        waitUntil(timeoutMillis = 15_000) { app.providers.visible }
+        onNode(hasText("KeePass") and hasAnyAncestor(isDialog())).assertIsDisplayed()
+        assertFalse(app.providers.visible)
         assertEquals("keepass:synthetic", app.selectedPasswordSourceKey)
-        runOnIdle { app.providers.hide() }
-        waitUntil(timeoutMillis = 15_000) { !app.providers.visible }
+        onNode(hasText("Cancel") and hasAnyAncestor(isDialog())).performClick()
         onNode(loginRow).assertDoesNotExist()
 
         onNodeWithTag("shortcut_database_filter").performClick()
@@ -174,9 +175,22 @@ class DesktopQuickFilterDatabaseTest {
                 waitUntil(timeoutMillis = 10_000) { onAllNodesWithTag("native-catalog-item-${row.id}").fetchSemanticsNodes().isNotEmpty() }
                 onNodeWithText("Local Monica note").assertDoesNotExist()
 
+                onNodeWithTag("native-catalog-item-${row.id}").performClick()
+                waitUntil(timeoutMillis = 10_000) { app.currentNativeRecord?.itemId == row.id }
+                onNodeWithTag("note-toolbar").assertIsDisplayed()
+                val pane = hasAnyAncestor(hasTestTag("monica-native-record"))
+                onNode(hasText(row.title) and pane).assertIsDisplayed()
+                assertFalse(provider.visible)
+                onNode(hasText("Edit") and pane).performClick()
+                onNodeWithTag("provider-entry-title").performTextReplacement("Edited in Monica Notes")
+                onNodeWithTag("provider-save").performClick()
+                waitUntil(timeoutMillis = 25_000) {
+                    !provider.busy && provider.keepassWorkspace?.entries?.any { it.id == row.id && it.title == "Edited in Monica Notes" } == true
+                }
+                onNodeWithTag("monica-native-close").performClick()
                 onNodeWithTag("note_quick_database").performClick()
-                onNodeWithTag("note_quick_source-open-selected").assertIsDisplayed().performClick()
-                waitUntil(timeoutMillis = 10_000) { provider.visible }
+                onNodeWithTag("note_quick_source-open-selected").assertDoesNotExist()
+                onNodeWithTag("note_quick_source-manage").assertIsDisplayed()
             }
         } finally {
             provider.lock()

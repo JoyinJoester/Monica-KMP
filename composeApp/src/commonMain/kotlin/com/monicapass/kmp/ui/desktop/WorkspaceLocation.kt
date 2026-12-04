@@ -34,10 +34,11 @@ internal fun PasswordEditorLocation(category: String, editing: Boolean) {
 @Composable
 internal fun workspaceLocation(app: VaultAppState, vault: String): WorkspaceLocation {
     val providers = app.providers
-    if (providers.visible) {
+    val record = app.currentNativeRecord
+    if (providers.visible || record != null) {
         val segments = when {
             providers.cloud.visible -> providers.cloud.path.map { it.name }
-            providers.mdbx.visible -> {
+            providers.mdbx.visible || record?.sourceKey?.startsWith("mdbx:") == true -> {
                 val mdbx = providers.mdbx
                 val folderId = mdbx.detail?.item?.folderId ?: mdbx.folder?.id
                 val folders = if (mdbx.trash) listOf(stringResource(Res.string.providers_trash))
@@ -67,7 +68,9 @@ internal fun workspaceLocation(app: VaultAppState, vault: String): WorkspaceLoca
             providers.page == ProviderPage.CONNECTIONS -> listOf(stringResource(Res.string.providers_saved))
             else -> emptyList()
         }
-        return WorkspaceLocation(vault, segments.ifEmpty {
+        val action = if (record != null && record.itemId == null) stringResource(Res.string.add_password) else null
+        val location = if (record != null) listOf(destinationLabel(app.currentDestination)) + segments + listOfNotNull(action) else segments
+        return WorkspaceLocation(vault, location.ifEmpty {
             listOf(stringResource(if (providers.cloud.visible) Res.string.cloud_choose_account else Res.string.providers_all))
         })
     }

@@ -18,13 +18,17 @@ internal fun BitwardenVaultCipher.overviewSummary() = NativeItemSummary(id, name
     }, favorite)
 /** A session-bound source; opening a row never materializes a local replica or routes by title. */
 internal class NativeItemCatalog(val key: String, val name: String, val current: () -> Boolean,
-    private val load: suspend (NativeItemPage) -> List<NativeItemSummary>, private val select: suspend (NativeItemSummary) -> Unit) {
+    private val load: suspend (NativeItemPage) -> List<NativeItemSummary>,
+    private val select: suspend (NativeItemSummary, Boolean, () -> Boolean) -> Unit) {
     suspend fun rows(page: NativeItemPage): List<NativeItemSummary> {
         check(current()); val rows = load(page); currentCoroutineContext().ensureActive(); check(current())
         check(rows.all { it.page == page } && rows.distinctBy { it.id }.size == rows.size)
         return rows
     }
-    suspend fun open(row: NativeItemSummary) { check(current()); select(row) }
+    suspend fun open(row: NativeItemSummary, inMonica: Boolean = false, allowed: () -> Boolean = { true }) {
+        check(current() && allowed())
+        select(row, inMonica, allowed)
+    }
     override fun toString() = "NativeItemCatalog(<redacted>)"
 }
 internal fun typedPage(type: String?): NativeItemPage? = when (type) {

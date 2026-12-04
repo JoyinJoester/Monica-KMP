@@ -107,12 +107,6 @@ internal fun PasswordFilterMenu(state: VaultAppState, index: NativePasswordIndex
                             Text(stringResource(Res.string.no_results), Modifier.padding(vertical = 16.dp), style = MaterialTheme.typography.bodySmall)
                         if (!edit && state.providers.sourceTiles().isNotEmpty()) {
                             FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                                state.providers.sourceTiles().firstOrNull { it.key == state.selectedPasswordSourceKey && it.open }?.let { tile ->
-                                    TextButton(onClick = { onDismiss(); requestOpenProviderSource(state, tile) },
-                                        modifier = Modifier.testTag("filter_source_open_manager")) {
-                                        Text("${stringResource(Res.string.providers_open)} · ${tile.name}")
-                                    }
-                                }
                                 if (state.providers.available) TextButton(onClick = { onDismiss(); requestOpenProviderManager(state) },
                                     modifier = Modifier.testTag("filter_source_manage_all")) {
                                     Text(stringResource(Res.string.providers_title))
@@ -165,9 +159,6 @@ internal fun PasswordFilterMenu(state: VaultAppState, index: NativePasswordIndex
                             Text(stringResource(Res.string.no_results), Modifier.padding(vertical = 16.dp), style = MaterialTheme.typography.bodySmall)
                         if (index.loading) Text(stringResource(Res.string.loading), style = MaterialTheme.typography.bodySmall)
                         if (index.hasFailureFor(state)) Text(stringResource(Res.string.kmp_filter_source_changed), style = MaterialTheme.typography.bodySmall)
-                        state.providers.sourceTiles().firstOrNull { it.key == state.selectedPasswordSourceKey }?.let { tile ->
-                            TextButton(onClick = { onDismiss(); requestOpenProviderSource(state, tile) }) { Text(stringResource(Res.string.folder_management_title)) }
-                        }
                     }
                     else -> {
                         if (edit) quickOrder.forEachIndexed { i, id ->

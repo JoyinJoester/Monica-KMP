@@ -632,30 +632,7 @@ fun MdbxWorkspaceScreen(
             },
         )
     }
-    state.linkedReview?.let { review ->
-        AlertDialog(
-            onDismissRequest = state::closeLinkedReview,
-            title = { Text(review.owner.item.title) },
-            text = {
-                Column(Modifier.heightIn(max = 420.dp).verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                    if (review.rows.isEmpty()) Text(stringResource(Res.string.no_results), color = MaterialTheme.colorScheme.onSurfaceVariant)
-                    for (row in review.rows) {
-                        NativeSelectableRow(
-                            title = row.title,
-                            subtitle = stringResource(if (row.type == "note") Res.string.notes else Res.string.authenticator),
-                            icon = if (row.type == "note") MonicaIcons.Navigation.notes else MonicaIcons.Navigation.authenticator,
-                            selected = false,
-                            enabled = !state.busy,
-                            onClick = { state.openLinked(review, row) },
-                            modifier = Modifier.testTag("mdbx-linked-" + row.id),
-                        )
-                    }
-                    state.problem?.let { MdbxError(it) }
-                }
-            },
-            confirmButton = { TextButton(state::closeLinkedReview) { Text(stringResource(Res.string.providers_close)) } },
-        )
-    }
+    state.linkedReview?.let { MdbxLinkedEntriesDialog(state, it) }
     state.localSteamSources?.let { sources ->
         var selected by remember(sources) { mutableStateOf<com.monicapass.kmp.domain.VaultSecureItem?>(null) }
         AlertDialog(
@@ -699,29 +676,7 @@ fun MdbxWorkspaceScreen(
             },
         )
     }
-    copyNative?.takeIf { state.detail === it }?.let { source ->
-        AlertDialog(
-            onDismissRequest = { if (!state.busy) copyNative = null },
-            title = { Text(stringResource(Res.string.mdbx_pc_copy_steam_out)) },
-            text = {
-                Column(Modifier.widthIn(max = 560.dp).heightIn(max = 520.dp).verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                    Text(source.item.title, style = MaterialTheme.typography.titleMedium)
-                    Text(stringResource(Res.string.mdbx_pc_copy_scope), style = MaterialTheme.typography.bodyMedium)
-                    Text(stringResource(Res.string.mdbx_pc_copy_local_conflict), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                    state.problem?.let { MdbxError(it) }
-                }
-            },
-            dismissButton = { TextButton(onClick = { copyNative = null }, enabled = !state.busy) { Text(stringResource(Res.string.providers_cancel)) } },
-            confirmButton = {
-                Button(
-                    onClick = { state.copyNativeSteam(source) },
-                    enabled = !state.busy,
-                    shapes = ButtonDefaults.shapes(),
-                    modifier = Modifier.testTag("mdbx-copy-confirm"),
-                ) { Text(stringResource(Res.string.providers_copy)) }
-            },
-        )
-    }
+    copyNative?.takeIf { state.detail === it }?.let { MdbxCopySteamOutDialog(state, it) { copyNative = null } }
     state.history?.let { commits ->
         MdbxHistoryDialog(state, commits)
     }
@@ -959,7 +914,7 @@ private fun MdbxDatabaseHub(
 
 @OptIn(ExperimentalMaterial3ExpressiveApi::class, ExperimentalLayoutApi::class)
 @Composable
-private fun MdbxInlineDetailPane(
+internal fun MdbxInlineDetailPane(
     state: MdbxWorkspaceState,
     detail: MdbxDetail,
     folderIndex: MdbxFolderIndex,
@@ -969,6 +924,8 @@ private fun MdbxInlineDetailPane(
     onEditObject: () -> Unit,
     onPreviewAttachment: (MdbxAttachment) -> Unit,
     onCopyNativeSteam: () -> Unit,
+    onMoveRecord: (() -> Unit)? = null,
+    onTrashRecord: (() -> Unit)? = null,
 ) {
     val decoded = remember(detail) { runCatching { MdbxLoginPayload.decode(detail) }.getOrNull() }
     val token = remember(detail) { if (detail.item.type == "api-token" && detail.item.schema == 1u) MdbxApiTokenPayload.decode(detail.payload) else null }
@@ -1148,8 +1105,15 @@ private fun MdbxInlineDetailPane(
                 }
             } else null,
         ) {
-            TextButton(onClick = state::closeDetail) {
-                Text(stringResource(Res.string.providers_close))
+            if (onMoveRecord != null) TextButton(onMoveRecord, enabled = !state.busy) {
+                Text(stringResource(Res.string.providers_move))
+            }
+            if (onTrashRecord != null) TextButton(onTrashRecord, enabled = !state.busy,
+                colors = ButtonDefaults.textButtonColors(contentColor = colors.error)) {
+                Text(stringResource(Res.string.providers_trash))
+            }
+            if (onMoveRecord == null && onTrashRecord == null) {
+                TextButton(onClick = state::closeDetail) { Text(stringResource(Res.string.providers_close)) }
             }
         }
     }
@@ -1244,7 +1208,7 @@ private fun MdbxHistoryDialog(state: MdbxWorkspaceState, commits: List<MdbxCommi
 
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
-private fun MdbxConnectDialog(state: MdbxWorkspaceState, value: SavedMdbxConnection, create: Boolean, onDismiss: () -> Unit) {
+internal fun MdbxConnectDialog(state: MdbxWorkspaceState, value: SavedMdbxConnection, create: Boolean, onDismiss: () -> Unit) {
     var password by remember { mutableStateOf("") }
     var passwordVisible by remember { mutableStateOf(false) }
     var key by remember { mutableStateOf<ByteArray?>(null) }
@@ -1372,4 +1336,55 @@ internal fun MdbxError(problem: MdbxProblem) {
         tone = NativeBannerTone.ERROR,
         icon = MonicaIcons.Field.security,
     )
+}
+
+@Composable
+internal fun MdbxLinkedEntriesDialog(state: MdbxWorkspaceState, review: MdbxWorkspaceState.LinkedReview, onOpen: (MdbxItem) -> Unit = { state.openLinked(review, it) }) {
+        AlertDialog(
+            onDismissRequest = state::closeLinkedReview,
+            title = { Text(review.owner.item.title) },
+            text = {
+                Column(Modifier.heightIn(max = 420.dp).verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                    if (review.rows.isEmpty()) Text(stringResource(Res.string.no_results), color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    for (row in review.rows) {
+                        NativeSelectableRow(
+                            title = row.title,
+                            subtitle = stringResource(if (row.type == "note") Res.string.notes else Res.string.authenticator),
+                            icon = if (row.type == "note") MonicaIcons.Navigation.notes else MonicaIcons.Navigation.authenticator,
+                            selected = false,
+                            enabled = !state.busy,
+                            onClick = { onOpen(row) },
+                            modifier = Modifier.testTag("mdbx-linked-" + row.id),
+                        )
+                    }
+                    state.problem?.let { MdbxError(it) }
+                }
+            },
+            confirmButton = { TextButton(state::closeLinkedReview) { Text(stringResource(Res.string.providers_close)) } },
+        )
+}
+
+@Composable
+internal fun MdbxCopySteamOutDialog(state: MdbxWorkspaceState, source: MdbxDetail, onDismiss: () -> Unit) {
+        AlertDialog(
+            onDismissRequest = { if (!state.busy) onDismiss() },
+            title = { Text(stringResource(Res.string.mdbx_pc_copy_steam_out)) },
+            text = {
+                Column(Modifier.widthIn(max = 560.dp).heightIn(max = 520.dp).verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                    Text(source.item.title, style = MaterialTheme.typography.titleMedium)
+                    Text(stringResource(Res.string.mdbx_pc_copy_scope), style = MaterialTheme.typography.bodyMedium)
+                    Text(stringResource(Res.string.mdbx_pc_copy_local_conflict), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    state.problem?.let { MdbxError(it) }
+                }
+            },
+            dismissButton = { TextButton(onClick = onDismiss, enabled = !state.busy) { Text(stringResource(Res.string.providers_cancel)) } },
+            confirmButton = {
+                Button(
+                    onClick = { state.copyNativeSteam(source) },
+                    enabled = !state.busy,
+                    shapes = ButtonDefaults.shapes(),
+                    modifier = Modifier.testTag("mdbx-copy-confirm"),
+                ) { Text(stringResource(Res.string.providers_copy)) }
+            },
+        )
 }

@@ -2,11 +2,15 @@ package com.monicapass.kmp.ui.navigation
 
 import androidx.compose.foundation.layout.*
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.movableContentOf
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import com.monicapass.kmp.presentation.LocalNavigationPolicy
 import com.monicapass.kmp.presentation.VaultAppState
 import com.monicapass.kmp.presentation.VaultDestination
 import com.monicapass.kmp.ui.desktop.isDesktopUi
+import com.monicapass.kmp.ui.desktop.LocalDesktopDetailOnly
 import com.monicapass.kmp.ui.secondary.GeneratorVaultScreen
 import com.monicapass.kmp.ui.secondary.NoteVaultScreen
 import com.monicapass.kmp.ui.secondary.LocalSteamGuardScreen
@@ -23,6 +27,19 @@ internal fun LocalDestinationContent(state: VaultAppState, modifier: Modifier = 
         if (!state.isSecondaryEditorOpen && state.secondaryDetailItemId == null && state.passkeyDetailItemId == null &&
             !state.desktopWorkspace.hasUnsavedChanges && state.providers.sourceTiles().isNotEmpty()) NativeCatalogPane(state.providers, catalog)
         LocalPageBody(state, page, Modifier.fillMaxWidth().weight(1f), settingsNavigation)
+    } else if (catalog != null && isDesktopUi) {
+        val pageContent = remember(state, page, settingsNavigation) {
+            movableContentOf<Modifier> { paneModifier -> LocalPageBody(state, page, paneModifier, settingsNavigation) }
+        }
+        val record = state.currentNativeRecord
+        if (record == null) pageContent(modifier)
+        else com.monicapass.kmp.ui.desktop.DesktopMasterDetail(
+            modifier = modifier,
+            list = { paneModifier ->
+                CompositionLocalProvider(LocalDesktopDetailOnly provides true) { pageContent(paneModifier) }
+            },
+            detail = { paneModifier -> com.monicapass.kmp.ui.providers.MonicaNativeRecordPane(state, record, paneModifier) },
+        )
     } else LocalPageBody(state, page, modifier, settingsNavigation)
 }
 

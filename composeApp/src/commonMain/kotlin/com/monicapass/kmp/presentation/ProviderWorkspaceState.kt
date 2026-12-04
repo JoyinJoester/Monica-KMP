@@ -420,14 +420,14 @@ class ProviderWorkspaceState(
         ProviderSearchKind.BITWARDEN -> !writeFrozen
         ProviderSearchKind.LOCAL -> false
     }
-    internal fun startLoginIn(tile: SourceTile, folder: String?) {
+    internal fun startLoginIn(tile: SourceTile, folder: String?, inMonica: Boolean = false) {
         if (tile !in sourceTiles() || !unlocked || busy) return
         consumeCreateLogin()
-        if (!canCreateLoginIn(tile)) { openSourceTile(tile); return }
-        show()
+        if (!canCreateLoginIn(tile)) { openSourceTile(tile, inMonica); return }
+        if (!inMonica) show()
         if (tile.kind == ProviderSearchKind.MDBX) {
             mdbx.root()
-            mdbx.show()
+            if (!inMonica) mdbx.show()
             createLoginFolder = folder
             createLoginTarget = tile.key
             return
@@ -439,28 +439,35 @@ class ProviderWorkspaceState(
         createLoginTarget = tile.key
     }
 
-    internal fun openSourceTile(tile: SourceTile) {
+    internal fun openSourceTile(tile: SourceTile, inMonica: Boolean = false) {
         if (busy || tile !in sourceTiles() || !vault.isUnlocked) return
-        show()
+        if (!inMonica) show()
         when (tile.kind) {
             ProviderSearchKind.KEEPASS -> if (!tile.open) passwordSourceRequest = tile else page = ProviderPage.KEEPASS
-            ProviderSearchKind.MDBX -> { mdbx.show(); if (!tile.open) passwordSourceRequest = tile }
+            ProviderSearchKind.MDBX -> {
+                if (!inMonica) mdbx.show()
+                if (!tile.open) passwordSourceRequest = tile
+            }
             ProviderSearchKind.BITWARDEN -> connections.bitwarden.singleOrNull { "bitwarden:${it.account.providerIdentity()}" == tile.key }?.let(::openBitwarden)
             ProviderSearchKind.LOCAL -> Unit
         }
     }
     internal fun loginObservation(): List<Any?> = listOf(vault.sessionGeneration, navigationRevision, activeKey, busy, writeFrozen,
         keepassWorkspace?.revision, bitwardenLoginEpoch, mdbx.loginObservation(), connections.pendingWrites)
-    internal fun openNativeLogin(source: NativeLoginSource, entryId: String, fromPasswordList: Boolean = false, onOpened: () -> Unit = {}) {
-        if (!source.current()) return
+    internal fun openNativeLogin(source: NativeLoginSource, entryId: String, fromPasswordList: Boolean = false,
+        inMonica: Boolean = false, allowed: () -> Boolean = { true }, onOpened: () -> Unit = {}) {
+        if (!source.current() || !allowed()) return
         run { token ->
             when (source.kind) {
-                ProviderSearchKind.MDBX -> mdbx.openLoginDetail(entryId) { mdbx.nativeLoginSource()?.id == source.id && source.current() }
+                ProviderSearchKind.MDBX -> mdbx.openLoginDetail(entryId, inMonica) {
+                    allowed() && mdbx.nativeLoginSource()?.id == source.id && source.current()
+                }
                 ProviderSearchKind.KEEPASS -> {
                     val engine = checkNotNull(keepass); val ws = checkNotNull(keepassWorkspace)
                     check(activeKey == source.id && ws.entries.any { it.id == entryId && !it.recycled && (if (fromPasswordList) it.passwordListEligible else it.fillEligible) })
                     val detail = engine.checkedEntry(entryId, ws.revision); check(token)
-                    check(keepass === engine && keepassWorkspace === ws); keepassDetail = detail; page = ProviderPage.KEEPASS
+                    check(allowed() && keepass === engine && keepassWorkspace === ws)
+                    keepassDetail = detail; page = ProviderPage.KEEPASS
                 }
                 ProviderSearchKind.BITWARDEN -> {
                     check(activeKey == "bitwarden:${source.id}" && !writeFrozen &&
@@ -469,7 +476,9 @@ class ProviderWorkspaceState(
                 }
                 else -> error("Unexpected native source")
             }
-            check(token); visible = true; onOpened()
+            check(token)
+            if (!inMonica) visible = true
+            onOpened()
         }
     }
 
@@ -612,7 +621,7 @@ class ProviderWorkspaceState(
             activeKey == key && !busy && !writeFrozen && key !in connections.pendingWrites
         if (!current()) return emptyList()
         return buildList {
-            mdbx.nativeItemCatalog { visible = true }?.let(::add)
+            mdbx.nativeItemCatalog { inMonica -> if (!inMonica) visible = true }?.let(::add)
             val engine = keepass; val ws = keepassWorkspace
             if (engine != null && ws != null) {
                 fun live() = current() && keepass === engine && keepassWorkspace === ws
@@ -620,13 +629,14 @@ class ProviderWorkspaceState(
                     engine.validateRevision(ws.revision)
                     ws.entries.filter { !it.recycled && (if (page == NativeItemPage.VAULT_V2) it.overviewEligible else typedPage(it.catalogType) == page) }
                         .map { NativeItemSummary(it.id,it.title,page,it.catalogType ?: if (it.fillEligible) "login" else "other") }
-                }, { row ->
+                }, { row, inMonica, allowed ->
                     check(live() && ws.entries.singleOrNull { it.id == row.id && !it.recycled && it.title == row.title }?.let {
                         if (row.page == NativeItemPage.VAULT_V2) it.overviewEligible else typedPage(it.catalogType) == row.page } == true)
                     val value = engine.checkedEntry(row.id,ws.revision)
-                    currentCoroutineContext().ensureActive(); check(live() && value.sourceRevision == ws.revision && !value.entry.recycled &&
+                    currentCoroutineContext().ensureActive(); check(allowed() && live() && value.sourceRevision == ws.revision && !value.entry.recycled &&
                         value.entry.id == row.id && value.entry.title == row.title)
-                    keepassDetail = value; page = ProviderPage.KEEPASS; visible = true
+                    keepassDetail = value; page = ProviderPage.KEEPASS
+                    if (!inMonica) visible = true
                 }))
             }
             val view = bitwardenView; val epoch = bitwardenLoginEpoch
@@ -638,11 +648,12 @@ class ProviderWorkspaceState(
                 if (live()) add(NativeItemCatalog(key,activeName,::live,{ target ->
                     if (target == NativeItemPage.VAULT_V2) view.ciphers.filter(::searchableBitwardenCipher).map { it.overviewSummary() }
                     else view.ciphers.filter { target in it.catalogPages() }.map { NativeItemSummary(it.id,it.name,target) }
-                },{ row ->
-                    check(live() && view.ciphers.singleOrNull { it.id == row.id && it.name == row.title }?.let {
+                },{ row, inMonica, allowed ->
+                    check(allowed() && live() && view.ciphers.singleOrNull { it.id == row.id && it.name == row.title }?.let {
                         if (row.page == NativeItemPage.VAULT_V2) searchableBitwardenCipher(it) && it.overviewSummary() == row
                         else row.page in it.catalogPages() } == true)
-                    clearProtectedDetail(); bitwardenDetailId = row.id; page = ProviderPage.BITWARDEN; visible = true
+                    clearProtectedDetail(); bitwardenDetailId = row.id; page = ProviderPage.BITWARDEN
+                    if (!inMonica) visible = true
                 }))
             }
         }
@@ -767,7 +778,7 @@ class ProviderWorkspaceState(
                 ProviderSearchKind.MDBX -> {
                     val source = mdbSource
                     check(source != null && source.id == result.sourceId && source.current() && reviewedSearch.toString() == result.revision)
-                    mdbx.openLoginDetail(result.entryId, source.current)
+                    mdbx.openLoginDetail(result.entryId, current = source.current)
                     check(token); clearSearch(); onOpened()
                 }
                 ProviderSearchKind.KEEPASS -> {
@@ -1803,7 +1814,7 @@ class ProviderWorkspaceState(
         run { token ->
             val revealed = bitwarden.revealProtectedCipher(account, detail.id, detail.revisionDate, password)
             check(token); currentCoroutineContext().ensureActive()
-            if (revision == detailRevision && visible && bitwardenDetailId == detail.id && bitwardenView?.account?.providerIdentity() == account.providerIdentity())
+            if (revision == detailRevision && bitwardenDetailId == detail.id && bitwardenView?.account?.providerIdentity() == account.providerIdentity())
                 protectedDetail = revealed
         }
     }

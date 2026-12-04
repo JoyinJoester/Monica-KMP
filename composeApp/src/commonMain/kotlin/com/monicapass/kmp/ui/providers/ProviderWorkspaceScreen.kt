@@ -45,7 +45,7 @@ import monica_kmp.composeapp.generated.resources.*
 import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.stringResource
 
-private data class ConnectionDialog(val mode: String, val local: SavedKeePassConnection? = null, val remotePath: WebDavPath? = null, val webDav: SavedWebDavConnection? = null)
+internal data class ConnectionDialog(val mode: String, val local: SavedKeePassConnection? = null, val remotePath: WebDavPath? = null, val webDav: SavedWebDavConnection? = null)
 
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class, ExperimentalMaterial3ExpressiveApi::class)
 @Composable
@@ -551,10 +551,16 @@ fun ProviderWorkspaceScreen(app: VaultAppState, modifier: Modifier = Modifier) {
         if (state.page == ProviderPage.KEEPASS) state.mutateKeePass({ it.createGroup(state.selectedGroup ?: state.keepassWorkspace!!.rootGroupId, name) }, onSaved = { groupDialog = false })
         else state.mutateBitwarden({ service, account -> service.saveFolder(account, name) }, { groupDialog = false })
     }
-    if (moveDialog) AlertDialog(
-        onDismissRequest = { moveDialog = false },
+    if (moveDialog) ProviderMoveEntryDialog(state) { moveDialog = false }
+}
+
+
+@Composable
+internal fun ProviderMoveEntryDialog(state: ProviderWorkspaceState, onDismiss: () -> Unit) {
+    AlertDialog(
+        onDismissRequest = onDismiss,
         title = { Text(stringResource(Res.string.providers_move)) },
-        confirmButton = { TextButton(onClick = { moveDialog = false }) { Text(stringResource(Res.string.providers_cancel)) } },
+        confirmButton = { TextButton(onClick = onDismiss) { Text(stringResource(Res.string.providers_cancel)) } },
         text = {
             Column(Modifier.heightIn(max = 420.dp).verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                 if (state.page == ProviderPage.KEEPASS) state.keepassWorkspace?.groups?.filter { !it.recycled }?.forEach { group ->
@@ -564,7 +570,7 @@ fun ProviderWorkspaceScreen(app: VaultAppState, modifier: Modifier = Modifier) {
                         icon = MonicaIcons.Action.folder,
                         selected = state.keepassDetail?.entry?.groupId == group.id,
                         enabled = !state.busy,
-                        onClick = { state.keepassDetail?.entry?.id?.let { id -> state.mutateKeePass({ it.moveEntry(id, group.id) }, onSaved = { moveDialog = false }) } },
+                        onClick = { state.keepassDetail?.entry?.id?.let { id -> state.mutateKeePass({ it.moveEntry(id, group.id) }, onSaved = onDismiss) } },
                     )
                 } else state.bitwardenView?.folders?.forEach { folder ->
                     NativeSelectableRow(
@@ -573,7 +579,7 @@ fun ProviderWorkspaceScreen(app: VaultAppState, modifier: Modifier = Modifier) {
                         icon = MonicaIcons.Action.folder,
                         selected = state.bitwardenDetail?.folderId == folder.id,
                         enabled = !state.busy,
-                        onClick = { state.bitwardenDetail?.let { detail -> state.mutateBitwarden({ service, account -> service.saveCipher(account, detail.draft().copy(folderId = folder.id), detail.revisionDate) }, { moveDialog = false }) } },
+                        onClick = { state.bitwardenDetail?.let { detail -> state.mutateBitwarden({ service, account -> service.saveCipher(account, detail.draft().copy(folderId = folder.id), detail.revisionDate) }, onDismiss) } },
                     )
                 }
             }
@@ -1151,7 +1157,8 @@ private fun ProviderEntryList(state: ProviderWorkspaceState, onEdit: (String) ->
 
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
-private fun NativeEntryEditor(app: VaultAppState, onCancel: () -> Unit, onSaved: () -> Unit) {
+internal fun NativeEntryEditor(app: VaultAppState, onCancel: () -> Unit, onSaved: () -> Unit,
+    inMonica: Boolean = false, allowTypeSelection: Boolean = true) {
     val state = app.providers
     val kp = state.keepassDetail
     val bw = state.bitwardenDetail
@@ -1246,7 +1253,7 @@ private fun NativeEntryEditor(app: VaultAppState, onCancel: () -> Unit, onSaved:
                     NativeDetailSectionCard(
                         title = if (state.page == ProviderPage.KEEPASS) "KeePass" else "Bitwarden",
                         icon = if (state.page == ProviderPage.KEEPASS) MonicaIcons.Field.key else MonicaIcons.Navigation.authenticator,
-                        headerTrailing = if (state.page == ProviderPage.BITWARDEN && bw == null) {
+                        headerTrailing = if (state.page == ProviderPage.BITWARDEN && bw == null && allowTypeSelection) {
                             {
                                 var expanded by remember { mutableStateOf(false) }
                                 Box {
@@ -1269,18 +1276,19 @@ private fun NativeEntryEditor(app: VaultAppState, onCancel: () -> Unit, onSaved:
                             }
                         } else null,
                     ) {
-                        OutlinedTextField(
-                            value = title,
-                            onValueChange = { title = it },
-                            modifier = Modifier.fillMaxWidth().testTag("provider-entry-title"),
-                            label = { Text(stringResource(Res.string.providers_name)) },
-                            singleLine = true,
-                            shape = RoundedCornerShape(16.dp),
-                        )
+                        val titleModifier = Modifier.fillMaxWidth().testTag("provider-entry-title")
+                        val titleLabel = stringResource(Res.string.providers_name)
+                        if (inMonica) com.monicapass.kmp.ui.password.PasswordCredentialField(title, { title = it },
+                            titleLabel, titleModifier, enabled = !state.busy)
+                        else OutlinedTextField(title, { title = it }, titleModifier, label = { Text(titleLabel) },
+                            singleLine = true, shape = RoundedCornerShape(16.dp))
                         fields.filterKeys { it != "Title" }.forEach { (name, value) ->
                             val hidden = kp?.fields?.firstOrNull { it.name == name }?.protected == true || sensitiveNativeField(name)
                             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                                Box(Modifier.weight(1f)) { ProviderInput(value, { fields = fields + (name to it) }, nativeFieldLabel(name), hidden) }
+                                Box(Modifier.weight(1f)) {
+                                    ProviderInput(value, { fields = fields + (name to it) }, nativeFieldLabel(name), hidden,
+                                        useMonicaField = inMonica)
+                                }
                                 if (state.page == ProviderPage.KEEPASS && name !in setOf("UserName", "Password", "URL", "Notes")) {
                                     IconButton(onClick = { fields = fields - name }) {
                                         Icon(MonicaIcons.Action.delete, stringResource(Res.string.providers_remove_field), tint = colors.error)
@@ -1356,7 +1364,7 @@ private fun NativeEntryEditor(app: VaultAppState, onCancel: () -> Unit, onSaved:
 
 @OptIn(ExperimentalLayoutApi::class, ExperimentalMaterial3ExpressiveApi::class)
 @Composable
-private fun ProviderEntryDetail(
+internal fun ProviderEntryDetail(
     state: ProviderWorkspaceState,
     historyIndex: Int?,
     onEdit: () -> Unit,
@@ -1366,6 +1374,7 @@ private fun ProviderEntryDetail(
     onProtectedSteam: (() -> Unit)? = null,
     onHistoryReview: (Boolean) -> Unit = {},
     onHistorySaved: () -> Unit = {},
+    inMonica: Boolean = false,
 ) {
     val kp = state.keepassDetail
     val bw = state.bitwardenDetail
@@ -1559,7 +1568,8 @@ private fun ProviderEntryDetail(
 
                     if (kp != null) key(kp.entry.id, kp.sourceRevision, historyIndex) {
                         NativeDetailSectionCard(title = stringResource(Res.string.providers_type_login), icon = MonicaIcons.Field.key) {
-                            kp.fields.forEach { field -> key(field.name) { KeePassNativeFieldValue(field) } }
+                            kp.fields.filterNot { inMonica && it.name == "Title" }
+                                .forEach { field -> key(field.name) { KeePassNativeFieldValue(field) } }
                         }
                     }
 
@@ -1793,8 +1803,23 @@ private fun ProviderValue(name: String, value: String, hidden: Boolean) {
 }
 
 @Composable
-private fun ProviderInput(value: String, change: (String) -> Unit, label: String, hidden: Boolean = false, enabled: Boolean = true) {
+private fun ProviderInput(value: String, change: (String) -> Unit, label: String, hidden: Boolean = false,
+    enabled: Boolean = true, useMonicaField: Boolean = false) {
     var reveal by remember { mutableStateOf(false) }
+    val transform = if (hidden && !reveal) PasswordVisualTransformation() else VisualTransformation.None
+    val visibilityButton: (@Composable () -> Unit)? = if (hidden) {
+        {
+            IconButton(onClick = { reveal = !reveal }, enabled = enabled) {
+                Icon(if (reveal) MonicaIcons.Action.visibilityOff else MonicaIcons.Action.visibility,
+                    stringResource(Res.string.providers_reveal))
+            }
+        }
+    } else null
+    if (useMonicaField) {
+        com.monicapass.kmp.ui.password.PasswordCredentialField(value, change, label, enabled = enabled,
+            visualTransformation = transform, trailing = visibilityButton, singleLine = hidden)
+        return
+    }
     OutlinedTextField(
         value = value,
         onValueChange = change,
@@ -1802,14 +1827,8 @@ private fun ProviderInput(value: String, change: (String) -> Unit, label: String
         label = { Text(label) },
         singleLine = hidden,
         enabled = enabled,
-        visualTransformation = if (hidden && !reveal) PasswordVisualTransformation() else VisualTransformation.None,
-        trailingIcon = if (hidden) {
-            {
-                IconButton(onClick = { reveal = !reveal }) {
-                    Icon(if (reveal) MonicaIcons.Action.visibilityOff else MonicaIcons.Action.visibility, stringResource(Res.string.providers_reveal))
-                }
-            }
-        } else null,
+        visualTransformation = transform,
+        trailingIcon = visibilityButton,
         shape = RoundedCornerShape(16.dp),
     )
 }
@@ -1984,7 +2003,7 @@ private fun validRemoteName(value: String) = value.isNotBlank() && value !in set
 
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
-private fun ConnectionEditor(state: ProviderWorkspaceState, dialog: ConnectionDialog, onDismiss: () -> Unit) {
+internal fun ConnectionEditor(state: ProviderWorkspaceState, dialog: ConnectionDialog, onDismiss: () -> Unit) {
     val reauth = dialog.mode.endsWith("reauth")
     val securityRecovery = dialog.mode == "bitwarden-security-reauth"
     fun authenticate(password: String, captcha: String?) {

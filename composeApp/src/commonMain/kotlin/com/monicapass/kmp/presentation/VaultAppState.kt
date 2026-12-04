@@ -80,6 +80,9 @@ import com.monicapass.kmp.platform.UnavailableUpdateDelivery
 import com.monicapass.kmp.send.BitwardenFileSendDraft
 import com.monicapass.kmp.send.BitwardenSendConnection
 import com.monicapass.kmp.providers.providerIdentity
+import com.monicapass.kmp.providers.NativeItemCatalog
+import com.monicapass.kmp.providers.NativeItemSummary
+import com.monicapass.kmp.providers.NativeLoginSource
 import com.monicapass.kmp.send.BitwardenSendItem
 import com.monicapass.kmp.send.BitwardenSendPreferences
 import com.monicapass.kmp.send.BitwardenSendService
@@ -319,6 +322,7 @@ class VaultAppState(
         }
     }
     fun selectPasswordDatabase(key: String?, kind: PasswordSourceFilter = PasswordSourceFilter.ALL) {
+        closeNativeRecord()
         selectedPasswordSourceKey = key
         selectedPasswordSource = kind
         selectedCategory = null
@@ -2759,6 +2763,7 @@ class VaultAppState(
     var desktopSessionInvalidation: (() -> Unit)? = null
 
     fun lock() {
+        closeNativeRecord()
         unifiedVaultQuery = ""
         unifiedVaultSource = null
         secondarySourceKeys = emptyMap()
@@ -2919,6 +2924,7 @@ class VaultAppState(
     }
 
     fun selectDestination(destination: VaultDestination) {
+        closeNativeRecord()
         returnToUnifiedVault = false
         if (currentDestination != destination) passwordViewGeneration += 1
         closeSecondaryEditor()
@@ -2931,10 +2937,78 @@ class VaultAppState(
     private var secondarySourceKeys by mutableStateOf<Map<VaultDestination, String>>(emptyMap())
     fun secondarySourceKey(destination: VaultDestination): String? = secondarySourceKeys[destination]
     fun selectSecondarySource(destination: VaultDestination, key: String?) {
+        closeNativeRecord()
         secondarySourceKeys = if (key == null) secondarySourceKeys - destination else secondarySourceKeys + (destination to key)
     }
     var returnToUnifiedVault by mutableStateOf(false)
         private set
+
+    internal data class NativeRecord(val sourceKey: String, val itemId: String?)
+    private var nativeRecord by mutableStateOf<NativeRecord?>(null)
+    private var nativeRequest = 0
+    internal val currentNativeRecord: NativeRecord?
+        get() = nativeRecord?.takeIf { record ->
+            isUnlocked && !providers.visible && when {
+                record.itemId == null -> providers.createLoginTarget == record.sourceKey
+                record.sourceKey.startsWith("mdbx:") ->
+                    "mdbx:${providers.mdbx.connection?.location}" == record.sourceKey &&
+                        providers.mdbx.detail?.item?.id == record.itemId
+                providers.activeKey != record.sourceKey -> false
+                record.sourceKey.startsWith("bitwarden:") -> providers.bitwardenDetail?.id == record.itemId
+                else -> providers.keepassDetail?.entry?.id == record.itemId
+            }
+        }
+
+    internal fun closeNativeRecord() {
+        nativeRequest++
+        val record = nativeRecord ?: return
+        nativeRecord = null
+        if (record.itemId == null) providers.consumeCreateLogin()
+        if (record.sourceKey.startsWith("mdbx:")) {
+            if ("mdbx:${providers.mdbx.connection?.location}" == record.sourceKey) {
+                providers.mdbx.closeLoginProject()
+                providers.mdbx.closeDetail()
+            }
+        } else if (providers.activeKey == record.sourceKey) {
+            providers.clearDetail()
+        }
+    }
+
+    private fun beginNativeRecord(): () -> Boolean {
+        closeNativeRecord()
+        if (returnToUnifiedVault) {
+            returnToUnifiedVault = false
+            currentDestination = VaultDestination.VAULT_V2
+        }
+        closeSecondaryDetail()
+        selectedEntryId = null
+        val request = nativeRequest
+        val session = desktopSessionVersion
+        return { isUnlocked && !providers.visible && session == desktopSessionVersion && request == nativeRequest }
+    }
+
+    internal suspend fun openNativeRecord(source: NativeItemCatalog, row: NativeItemSummary) {
+        val allowed = beginNativeRecord()
+        source.open(row, inMonica = true, allowed = allowed)
+        if (allowed()) nativeRecord = NativeRecord(source.key, row.id)
+    }
+
+    internal fun openNativePassword(source: NativeLoginSource, id: String) {
+        val allowed = beginNativeRecord()
+        providers.openNativeLogin(source, id, fromPasswordList = true, inMonica = true, allowed = allowed) {
+            if (allowed()) nativeRecord = NativeRecord(source.sourceKey, id)
+        }
+    }
+
+    internal fun startNativePassword(tile: ProviderWorkspaceState.SourceTile, folder: String?) {
+        beginNativeRecord()
+        providers.startLoginIn(tile, folder, inMonica = true)
+        if (providers.createLoginTarget == tile.key) nativeRecord = NativeRecord(tile.key, null)
+    }
+
+    internal fun selectLinkedNativeRecord(owner: NativeRecord, id: String) {
+        if (nativeRecord == owner) nativeRecord = owner.copy(itemId = id)
+    }
 
     internal fun openUnifiedVaultItem(row: UnifiedVaultItem) {
         if (!isUnlocked || editorSaveBusy) return
@@ -2965,6 +3039,7 @@ class VaultAppState(
     }
 
     fun openSecondaryEditor(itemId: String?) {
+        closeNativeRecord()
         closeSecondaryDetail()
         secondaryEditorItemId = itemId
         isSecondaryEditorOpen = true
@@ -2977,12 +3052,14 @@ class VaultAppState(
     }
 
     fun openSecondaryDetail(itemId: String) {
+        closeNativeRecord()
         closeSecondaryEditor()
         passkeyDetailItemId = null
         secondaryDetailItemId = itemId
     }
 
     fun openPasskeyDetail(itemId: String) {
+        closeNativeRecord()
         closeSecondaryEditor()
         secondaryDetailItemId = null
         passkeyDetailItemId = itemId
@@ -2994,6 +3071,7 @@ class VaultAppState(
     }
 
     fun select(entryId: String?) {
+        closeNativeRecord()
         selectedEntryId = entryId
     }
 

@@ -25,11 +25,12 @@ import org.jetbrains.compose.resources.stringResource
 
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalMaterial3ExpressiveApi::class)
 @Composable
-internal fun MdbxLoginProjectEditor(state: MdbxWorkspaceState, review: MdbxWorkspaceState.LoginProject) {
+internal fun MdbxLoginProjectEditor(state: MdbxWorkspaceState, review: MdbxWorkspaceState.LoginProject, inMonica: Boolean = false) {
     val original = remember(review) { review.rows.map(MdbxLoginPayload::decode) }
     val groups = remember(review) { review.rows.map { MdbxLoginPayload.credentialMetadata(it)?.get("groupId")?.jsonPrimitive?.content ?: it.item.id } }
     var edited by remember(review) { mutableStateOf(original) }
     var discard by remember(review) { mutableStateOf(false) }
+    if (inMonica) com.monicapass.kmp.ui.platform.TrackDesktopEditorChanges("monica-mdbx-project", edited != original)
     fun leave() { if (!state.busy) { if (edited == original) state.closeLoginProject() else discard = true } }
     PlatformBackHandler(!discard, ::leave)
     val colors = MaterialTheme.colorScheme
