@@ -394,7 +394,7 @@ private fun PreviewLabel(
 }
 
 @Composable
-private fun ColorPickerDialog(
+internal fun ColorPickerDialog(
     initialArgb: Long,
     onColorChanged: (Long) -> Unit,
     onColorSelected: (Long) -> Unit,

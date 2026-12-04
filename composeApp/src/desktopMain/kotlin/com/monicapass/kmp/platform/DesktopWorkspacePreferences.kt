@@ -19,6 +19,7 @@ import java.util.concurrent.Executors
 import java.util.concurrent.ScheduledFuture
 import java.util.concurrent.TimeUnit
 import com.monicapass.kmp.domain.CustomColorSeeds
+import com.monicapass.kmp.domain.PaletteTuning
 import com.monicapass.kmp.presentation.VaultAppearance
 import com.monicapass.kmp.presentation.VaultThemeMode
 import com.monicapass.kmp.presentation.VaultColorScheme
@@ -97,16 +98,32 @@ class DesktopWorkspacePreferences(private val file: File) : AutoCloseable {
                 seed("tertiary", defaults.tertiary), seed("neutral", defaults.neutral),
                 seed("neutralVariant", defaults.neutralVariant)).normalized(),
             oledPureBlackEnabled = values.getProperty("appearance.oled") == "true",
+            paletteAdjustments = buildMap {
+                VaultColorScheme.entries.forEach { scheme ->
+                    val raw = this@DesktopWorkspacePreferences.values.getProperty("appearance.tuning.${scheme.name}")?.takeIf(String::isNotBlank) ?: return@forEach
+                    val decoded = PaletteTuning.decode(raw)
+                    if (decoded != PaletteTuning.Default) put(scheme, decoded)
+                }
+            },
         )
     }
 
     fun rememberAppearance(appearance: VaultAppearance) {
         val seeds = appearance.customColorSeeds.normalized()
-        update(mapOf("appearance.mode" to appearance.themeMode.name, "appearance.palette" to appearance.colorScheme.name,
-            "appearance.oled" to appearance.oledPureBlackEnabled.toString(),
-            "appearance.seed.primary" to seeds.primary.toString(), "appearance.seed.secondary" to seeds.secondary.toString(),
-            "appearance.seed.tertiary" to seeds.tertiary.toString(), "appearance.seed.neutral" to seeds.neutral.toString(),
-            "appearance.seed.neutralVariant" to seeds.neutralVariant.toString()))
+        updateNullable(buildMap<String, String?> {
+            put("appearance.mode", appearance.themeMode.name)
+            put("appearance.palette", appearance.colorScheme.name)
+            put("appearance.oled", appearance.oledPureBlackEnabled.toString())
+            put("appearance.seed.primary", seeds.primary.toString())
+            put("appearance.seed.secondary", seeds.secondary.toString())
+            put("appearance.seed.tertiary", seeds.tertiary.toString())
+            put("appearance.seed.neutral", seeds.neutral.toString())
+            put("appearance.seed.neutralVariant", seeds.neutralVariant.toString())
+            VaultColorScheme.entries.forEach { scheme ->
+                val tuning = appearance.paletteAdjustments[scheme]?.normalized() ?: PaletteTuning.Default
+                put("appearance.tuning.${scheme.name}", if (tuning == PaletteTuning.Default) null else tuning.encode())
+            }
+        })
     }
 
     fun windowBounds(screens: List<Rectangle>): DesktopWindowBounds? = synchronized(lock) {
@@ -137,9 +154,13 @@ class DesktopWorkspacePreferences(private val file: File) : AutoCloseable {
     fun rememberFillPlacement(value: DesktopFillPlacement) = update(mapOf("fill.placement" to value.name))
     fun rememberFillPosition(value: java.awt.Point) = update(mapOf("fill.x" to value.x.toString(), "fill.y" to value.y.toString()))
 
-    private fun update(changes: Map<String, String>) = synchronized(lock) {
+    private fun update(changes: Map<String, String>) = updateNullable(changes)
+
+    private fun updateNullable(changes: Map<String, String?>) = synchronized(lock) {
         if (closed || changes.all { (key, value) -> values.getProperty(key) == value }) return@synchronized
-        changes.forEach { (key, value) -> values.setProperty(key, value) }
+        changes.forEach { (key, value) ->
+            if (value == null) values.remove(key) else values.setProperty(key, value)
+        }
         dirty = true
         pending?.cancel(false)
         pending = writer.schedule({ runCatching { flush() } }, 250, TimeUnit.MILLISECONDS)
@@ -177,7 +198,7 @@ class DesktopWorkspacePreferences(private val file: File) : AutoCloseable {
         const val MAX_PATH_CHARS = 4096
         val ALLOWED_KEYS = setOf("directory.open", "directory.save", "window.x", "window.y", "window.width", "window.height", "window.maximized",
             "appearance.mode", "appearance.palette", "appearance.oled", "appearance.seed.primary", "appearance.seed.secondary",
-            "appearance.seed.tertiary", "appearance.seed.neutral", "appearance.seed.neutralVariant", "fill.placement", "fill.x", "fill.y")
+            "appearance.seed.tertiary", "appearance.seed.neutral", "appearance.seed.neutralVariant", "fill.placement", "fill.x", "fill.y") + VaultColorScheme.entries.map { "appearance.tuning.${it.name}" }
     }
 }
 

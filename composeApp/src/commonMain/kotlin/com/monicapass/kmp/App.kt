@@ -204,7 +204,7 @@ fun App(
             state.desktopWorkspace.takeIf { desktopWorkspaceEnabled },
     ) {
         MonicaResourceProvider(state.language) {
-            MonicaTheme(state.themeMode, state.colorScheme, state.customColorSeeds, state.oledPureBlackEnabled, state.reduceAnimations) {
+            MonicaTheme(state.themeMode, state.colorScheme, state.customColorSeeds, state.oledPureBlackEnabled, state.reduceAnimations, state.activePaletteTuning) {
                 val colors = androidx.compose.material3.MaterialTheme.colorScheme
                 SideEffect {
                     onThemeSurfaceChanged(colors.surface.toArgb(), colors.onSurface.toArgb(), colors.surface.luminance() < 0.5f)

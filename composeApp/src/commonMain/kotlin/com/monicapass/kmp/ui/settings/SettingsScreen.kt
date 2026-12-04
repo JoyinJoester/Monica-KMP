@@ -19,7 +19,6 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.ScrollState
-import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
@@ -53,7 +52,6 @@ import com.monicapass.kmp.presentation.VaultAppState
 import com.monicapass.kmp.presentation.VaultDestination
 import com.monicapass.kmp.presentation.VaultThemeMode
 import com.monicapass.kmp.presentation.VaultColorScheme
-import com.monicapass.kmp.ui.generateCustomMaterialColorScheme
 import com.monicapass.kmp.ui.icons.MonicaIcons
 import monica_kmp.composeapp.generated.resources.Res
 import monica_kmp.composeapp.generated.resources.*
@@ -384,36 +382,10 @@ fun SettingsScreen(
                 }
 
                 if (page == SettingsPage.COLOR_SCHEME) {
-                    Text(stringResource(Res.string.color_scheme), style = MaterialTheme.typography.titleMedium)
-                    Text(
-                        stringResource(Res.string.kmp_ui_the_selection_is_applied_immediately_and_stored_encrypted_in_the_current_va),
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    PaletteGalleryContent(
+                        state = state,
+                        onEditCustomSeeds = { navigateToSettingsPage(SettingsPage.CUSTOM_COLOR) },
                     )
-                    val systemDarkTheme = isSystemInDarkTheme()
-                    val previewDarkTheme = when (state.themeMode) {
-                        VaultThemeMode.SYSTEM -> systemDarkTheme
-                        VaultThemeMode.LIGHT -> false
-                        VaultThemeMode.DARK -> true
-                    }
-                    val customPreview = remember(state.customColorSeeds, previewDarkTheme) {
-                        generateCustomMaterialColorScheme(previewDarkTheme, state.customColorSeeds)
-                    }
-                    VaultColorScheme.entries.forEach { scheme ->
-                        ColorSchemeOptionCard(
-                            scheme = scheme,
-                            selected = state.colorScheme == scheme,
-                            customColorSeeds = state.customColorSeeds,
-                            customPreview = customPreview.takeIf { scheme == VaultColorScheme.CUSTOM },
-                            onClick = {
-                                if (scheme == VaultColorScheme.CUSTOM) {
-                                    navigateToSettingsPage(SettingsPage.CUSTOM_COLOR)
-                                } else {
-                                    state.updateColorScheme(scheme)
-                                }
-                            },
-                        )
-                    }
                 }
 
                 if (page == SettingsPage.LANGUAGE) {

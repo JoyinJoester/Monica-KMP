@@ -418,6 +418,7 @@ data class VaultUiPreferences(
     val language: String = "SYSTEM",
     val colorScheme: String = "DEFAULT",
     val customColorSeeds: CustomColorSeeds = CustomColorSeeds(),
+    val paletteAdjustments: Map<String, PaletteTuning> = emptyMap(),
     val oledPureBlackEnabled: Boolean = false,
     val interfaceScalePercent: Int = 100,
     val reduceAnimations: Boolean = false,

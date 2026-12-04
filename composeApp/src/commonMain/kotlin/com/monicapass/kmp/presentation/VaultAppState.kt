@@ -33,6 +33,7 @@ import com.monicapass.kmp.domain.VaultOtpType
 import com.monicapass.kmp.domain.GeneratedHistoryRecord
 import com.monicapass.kmp.domain.GeneratorUiPreferences
 import com.monicapass.kmp.domain.CustomColorSeeds
+import com.monicapass.kmp.domain.PaletteTuning
 import com.monicapass.kmp.domain.UiCustomizationPreferences
 import com.monicapass.kmp.domain.VaultV2UiPreferences
 import com.monicapass.kmp.domain.VaultUiPreferences
@@ -295,8 +296,12 @@ class VaultAppState(
         private set
     var customColorSeeds by mutableStateOf(initialAppearance.customColorSeeds.normalized())
         private set
+    var paletteAdjustments by mutableStateOf(initialAppearance.paletteAdjustments.filterValues { it.normalized() != PaletteTuning.Default }.mapValues { it.value.normalized() })
+        private set
+    val activePaletteTuning: PaletteTuning
+        get() = paletteAdjustments[colorScheme] ?: PaletteTuning.Default
     val appearance: VaultAppearance
-        get() = VaultAppearance(themeMode, colorScheme, customColorSeeds, oledPureBlackEnabled)
+        get() = VaultAppearance(themeMode, colorScheme, customColorSeeds, oledPureBlackEnabled, paletteAdjustments)
     var screenshotProtectionEnabled by mutableStateOf(true)
         private set
     var visibleDestinations by mutableStateOf(navigationPolicy.defaultDestinations)
@@ -3839,6 +3844,16 @@ class VaultAppState(
         persistUiPreferences()
     }
 
+    fun updatePaletteTuning(scheme: VaultColorScheme, tuning: PaletteTuning) {
+        val normalized = tuning.normalized()
+        paletteAdjustments = if (normalized == PaletteTuning.Default) {
+            paletteAdjustments - scheme
+        } else {
+            paletteAdjustments + (scheme to normalized)
+        }
+        persistUiPreferences()
+    }
+
     fun updateScreenshotProtectionEnabled(enabled: Boolean) {
         screenshotProtectionEnabled = enabled
         persistUiPreferences()
@@ -4083,6 +4098,13 @@ class VaultAppState(
         colorScheme = runCatching { VaultColorScheme.valueOf(preferences.colorScheme) }
             .getOrDefault(VaultColorScheme.DEFAULT)
         customColorSeeds = preferences.customColorSeeds.normalized()
+        paletteAdjustments = buildMap {
+            preferences.paletteAdjustments.forEach { (key, raw) ->
+                val scheme = runCatching { VaultColorScheme.valueOf(key) }.getOrNull() ?: return@forEach
+                val normalized = raw.normalized()
+                if (normalized != PaletteTuning.Default) put(scheme, normalized)
+            }
+        }
         screenshotProtectionEnabled = preferences.screenshotProtectionEnabled
         val migratedAutoLockSeconds = if (preferences.defaultsVersion < 1 && preferences.autoLockSeconds == 30) {
             300
@@ -4129,6 +4151,7 @@ class VaultAppState(
         language = language.preferenceValue,
         colorScheme = colorScheme.name,
         customColorSeeds = customColorSeeds.normalized(),
+        paletteAdjustments = paletteAdjustments.mapKeys { it.key.name }.mapValues { it.value.normalized() },
         walletStackLoopEnabled = walletStackLoopEnabled,
         oledPureBlackEnabled = oledPureBlackEnabled,
         interfaceScalePercent = interfaceScalePercent,

@@ -11,15 +11,19 @@ import androidx.compose.material3.Typography
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.compositionLocalOf
+import androidx.compose.runtime.remember
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.monicapass.kmp.domain.CustomColorSeeds
+import com.monicapass.kmp.domain.PaletteTuning
 import com.monicapass.kmp.presentation.VaultColorScheme
 import com.monicapass.kmp.presentation.VaultThemeMode
-import com.monicapass.kmp.ui.theme.monicaPalette
+import com.monicapass.kmp.ui.theme.animatedPalette
+import com.monicapass.kmp.ui.theme.baseMonicaPalette
+import com.monicapass.kmp.ui.theme.tunePalette
 
 val LocalReduceAnimations = compositionLocalOf { false }
 
@@ -65,6 +69,7 @@ fun MonicaTheme(
     customColorSeeds: CustomColorSeeds = CustomColorSeeds(),
     oledPureBlackEnabled: Boolean = false,
     reduceAnimations: Boolean = false,
+    paletteTuning: PaletteTuning = PaletteTuning.Default,
     content: @Composable () -> Unit,
 ) {
     val dark = when (themeMode) {
@@ -72,26 +77,18 @@ fun MonicaTheme(
         VaultThemeMode.LIGHT -> false
         VaultThemeMode.DARK -> true
     }
-    val colors = (if (selectedColorScheme == VaultColorScheme.DEFAULT) platformDynamicColorScheme(dark) else null)
-        ?: monicaPalette(dark, selectedColorScheme, customColorSeeds)
+    val dynamic = if (selectedColorScheme == VaultColorScheme.DEFAULT) platformDynamicColorScheme(dark) else null
+    val targetColors = remember(dark, selectedColorScheme, customColorSeeds, oledPureBlackEnabled, dynamic, paletteTuning) {
+        val base = baseMonicaPalette(dark, selectedColorScheme, customColorSeeds, oledPureBlackEnabled, dynamic)
+        tunePalette(base, paletteTuning)
+    }
     platformSystemBarAppearance(dark)
     CompositionLocalProvider(LocalReduceAnimations provides reduceAnimations) {
         MaterialTheme(
-            colorScheme = if (dark && oledPureBlackEnabled) colors.withPureBlackSurfaces() else colors,
+            colorScheme = animatedPalette(targetColors, !reduceAnimations),
             shapes = MonicaExpressiveShapes,
             typography = MonicaTypography,
             content = content,
         )
     }
-}
-
-private fun androidx.compose.material3.ColorScheme.withPureBlackSurfaces(): androidx.compose.material3.ColorScheme {
-    val pureBlack = androidx.compose.ui.graphics.Color(0xFF000000)
-    val elevatedBlack = androidx.compose.ui.graphics.Color(0xFF050505)
-    val outlineBlack = androidx.compose.ui.graphics.Color(0xFF141414)
-    return copy(background = pureBlack, surface = pureBlack, surfaceDim = pureBlack,
-        surfaceBright = elevatedBlack, surfaceContainerLowest = pureBlack, surfaceContainerLow = pureBlack,
-        surfaceContainer = pureBlack, surfaceContainerHigh = elevatedBlack, surfaceContainerHighest = outlineBlack,
-        inverseSurface = androidx.compose.ui.graphics.Color(0xFFF2F2F2), surfaceVariant = outlineBlack,
-        outlineVariant = androidx.compose.ui.graphics.Color(0xFF1F1F1F), scrim = pureBlack)
 }
