@@ -1,5 +1,8 @@
 package com.monicapass.kmp.ui.generator
 
+import com.monicapass.kmp.ui.desktop.desktopPointerHand
+import com.monicapass.kmp.ui.desktop.DesktopTooltip
+import androidx.compose.foundation.BorderStroke
 import com.monicapass.kmp.ui.components.MonicaDropdownMenu
 import com.monicapass.kmp.ui.components.MonicaDropdownMenuItem
 import androidx.compose.foundation.layout.*
@@ -21,11 +24,11 @@ import org.jetbrains.compose.resources.stringResource
 internal fun GeneratorSshResult(key: Map<String, String>, onCopy: (String) -> Unit, modifier: Modifier = Modifier) {
     var menu by remember(key) { mutableStateOf(false) }
     Box(modifier) {
-        ElevatedCard(onClick = { menu = true }, modifier = Modifier.fillMaxWidth().testTag("ssh_result")) {
+        Card(onClick = { menu = true }, modifier = Modifier.fillMaxWidth().desktopPointerHand().testTag("ssh_result"), shape = RoundedCornerShape(20.dp), colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerHigh), border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.4f))) {
             Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
                 Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                     Text(stringResource(Res.string.generator_ssh_key), Modifier.weight(1f), style = MaterialTheme.typography.titleMedium)
-                    IconButton(onClick = { menu = true }) { Icon(MonicaIcons.Action.more, stringResource(Res.string.more_options)) }
+                    val moreLabel = stringResource(Res.string.more_options); DesktopTooltip(moreLabel) { IconButton(onClick = { menu = true }, modifier = Modifier.desktopPointerHand()) { Icon(MonicaIcons.Action.more, moreLabel) } }
                 }
                 Text(key["fingerprintSha256"].orEmpty(), fontFamily = FontFamily.Monospace, style = MaterialTheme.typography.titleLarge)
                 Text(key["algorithm"].orEmpty(), style = MaterialTheme.typography.bodyMedium)
@@ -49,7 +52,7 @@ internal fun GeneratorGpgResult(key: Map<String, String>, onCopy: (String) -> Un
     var menu by remember(key) { mutableStateOf(false) }
     var visible by remember(key) { mutableStateOf(false) }
     Box(modifier) {
-        Card(onClick = { menu = true }, shape = RoundedCornerShape(16.dp), colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainer), modifier = Modifier.fillMaxWidth().testTag("gpg_result")) {
+        Card(onClick = { menu = true }, shape = RoundedCornerShape(20.dp), colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerHigh), border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.4f)), modifier = Modifier.fillMaxWidth().desktopPointerHand().testTag("gpg_result")) {
             Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Text(key["userId"].orEmpty(), Modifier.weight(1f), style = MaterialTheme.typography.titleMedium)

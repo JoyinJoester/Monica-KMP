@@ -1,5 +1,6 @@
 package com.monicapass.kmp.ui.secondary
 
+import com.monicapass.kmp.ui.components.MonicaExpressiveLoader
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
@@ -160,7 +161,7 @@ private fun WalletEmbeddedDetailPhotos(item: VaultSecureItem, state: VaultAppSta
                     when (preview) {
                         is PhotoPreview.Ready -> Image(preview.bitmap, label, Modifier.fillMaxSize(), contentScale = ContentScale.Crop)
                         PhotoPreview.Failed -> Text(stringResource(Res.string.photo_preview_failed), color = MaterialTheme.colorScheme.error)
-                        PhotoPreview.Loading -> CircularProgressIndicator(Modifier.size(24.dp))
+                        PhotoPreview.Loading -> MonicaExpressiveLoader(size = 26.dp)
                     }
                     Surface(Modifier.align(Alignment.BottomStart).padding(4.dp), color = MaterialTheme.colorScheme.surface.copy(alpha = .8f), shape = RoundedCornerShape(4.dp)) {
                         Text(label, Modifier.padding(horizontal = 6.dp, vertical = 2.dp), style = MaterialTheme.typography.labelSmall)

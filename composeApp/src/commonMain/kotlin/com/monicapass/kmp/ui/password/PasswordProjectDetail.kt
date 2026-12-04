@@ -1,5 +1,6 @@
 package com.monicapass.kmp.ui.password
 
+import com.monicapass.kmp.ui.ReferenceModalBottomSheet
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
@@ -147,7 +148,7 @@ internal fun PasswordBoundNoteSection(
             if (noteId != null) TextButton(onClick = { onBind(null) }, enabled = canBind) { Text(stringResource(Res.string.migration_password_unlink)) }
         }
     }
-    if (pickerOpen) ModalBottomSheet(onDismissRequest = { pickerOpen = false }, sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)) {
+    if (pickerOpen) ReferenceModalBottomSheet(onDismissRequest = { pickerOpen = false }, sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)) {
         Column(Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(24.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Text(stringResource(Res.string.migration_password_bind_note), style = MaterialTheme.typography.titleLarge)
             notes.forEach { available -> ListItem(
@@ -215,7 +216,7 @@ internal fun PasswordContentBlockDetail(stored: PasswordContentBlocks.Stored, en
             colors = ListItemDefaults.colors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow),
         )
     }
-    if (open) ModalBottomSheet(onDismissRequest = { open = false }, sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)) {
+    if (open) ReferenceModalBottomSheet(onDismissRequest = { open = false }, sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)) {
         Column(Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).navigationBarsPadding().padding(12.dp).padding(bottom = 24.dp)) {
             PasswordContentBlockDetailBody(stored, entry)
         }

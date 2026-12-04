@@ -1,5 +1,8 @@
 package com.monicapass.kmp.ui.generator
 
+import com.monicapass.kmp.ui.desktop.isDesktopUi
+import com.monicapass.kmp.ui.components.MonicaExpressiveLoader
+import com.monicapass.kmp.ui.ReferenceModalBottomSheet
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
@@ -27,8 +30,8 @@ internal fun GeneratorHistorySheet(state: VaultAppState, onDismiss: () -> Unit, 
     val clipboard = LocalSensitiveClipboard.current
     val sheet = rememberModalBottomSheetState(skipPartiallyExpanded = true)
     val records = state.generatorHistory.filter { it.mode !in state.generatorPreferences.historyHiddenModes }
-    fun close(after: () -> Unit = {}) { scope.launch { sheet.hide(); onDismiss(); after() } }
-    ModalBottomSheet(onDismissRequest = { close() }, sheetState = sheet) {
+    fun close(after: () -> Unit = {}) { if (isDesktopUi) { onDismiss(); after() } else scope.launch { sheet.hide(); onDismiss(); after() } }
+    ReferenceModalBottomSheet(onDismissRequest = { close() }, sheetState = sheet) {
         Column(Modifier.fillMaxWidth().padding(16.dp)) {
             Row(Modifier.fillMaxWidth().padding(bottom = 16.dp), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
                 Text(stringResource(Res.string.history), style = MaterialTheme.typography.titleLarge)
@@ -64,7 +67,7 @@ internal fun GeneratorHistorySheet(state: VaultAppState, onDismiss: () -> Unit, 
                                 Button(enabled = !saved && !saving, onClick = { saving = true; scope.launch {
                                     try { saved = state.saveGeneratedPasswordDraft(PasswordEntryDraft(title = title, password = record.value, notes = notes)) } finally { saving = false }
                                 } }, modifier = Modifier.fillMaxWidth(), colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.primaryContainer, contentColor = MaterialTheme.colorScheme.onPrimaryContainer)) {
-                                    if (saving) CircularProgressIndicator(Modifier.size(18.dp), strokeWidth = 2.dp) else Icon(if (saved) MonicaIcons.Action.check else MonicaIcons.Action.save, null)
+                                    if (saving) MonicaExpressiveLoader(size = 18.dp) else Icon(if (saved) MonicaIcons.Action.check else MonicaIcons.Action.save, null)
                                     Spacer(Modifier.width(8.dp)); Text(stringResource(if (saved) Res.string.saved_to_vault else Res.string.save_to_vault))
                                 }
                             }
@@ -80,7 +83,7 @@ internal fun GeneratorHistorySheet(state: VaultAppState, onDismiss: () -> Unit, 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 internal fun GeneratorHistoryFilter(state: VaultAppState, onDismiss: () -> Unit) {
-    ModalBottomSheet(onDismissRequest = onDismiss, sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)) {
+    ReferenceModalBottomSheet(onDismissRequest = onDismiss, sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)) {
         Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Text(stringResource(Res.string.select_history_types), style = MaterialTheme.typography.titleLarge)
             Text(stringResource(Res.string.history_filter_description), style = MaterialTheme.typography.bodyMedium)

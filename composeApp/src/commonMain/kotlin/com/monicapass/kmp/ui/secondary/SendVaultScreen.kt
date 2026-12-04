@@ -1,5 +1,6 @@
 package com.monicapass.kmp.ui.secondary
 
+import com.monicapass.kmp.ui.components.MonicaExpressiveLoader
 import com.monicapass.kmp.ui.components.MonicaDropdownMenu
 import com.monicapass.kmp.ui.components.MonicaDropdownMenuItem
 import androidx.compose.animation.AnimatedVisibility
@@ -221,7 +222,7 @@ fun SendVaultScreen(state: VaultAppState, modifier: Modifier = Modifier) {
                             enabled = connection != null && !state.bitwardenSendBusy,
                         ) {
                             if (state.bitwardenSendBusy && connection != null) {
-                                CircularProgressIndicator(modifier = Modifier.size(20.dp), strokeWidth = 2.dp)
+                                MonicaExpressiveLoader(size = 20.dp)
                             } else {
                                 Icon(MonicaIcons.Action.refresh, contentDescription = stringResource(Res.string.refresh))
                             }
@@ -784,7 +785,7 @@ private fun BitwardenSendConnectionDialog(
                 enabled = !state.bitwardenSendBusy && if (challenge == null) primaryCanSubmit else captchaResponse.isNotBlank(),
             ) {
                 if (state.bitwardenSendBusy) {
-                    CircularProgressIndicator(modifier = Modifier.size(18.dp), strokeWidth = 2.dp)
+                    MonicaExpressiveLoader(size = 18.dp)
                 } else {
                     Text(
                         if (challenge == null) {
@@ -925,7 +926,7 @@ private fun SendCreateScreen(
                 },
             ) {
                 if (state.bitwardenSendBusy) {
-                    CircularProgressIndicator(modifier = Modifier.size(22.dp), strokeWidth = 2.dp)
+                    MonicaExpressiveLoader(size = 22.dp)
                 } else {
                     Icon(MonicaIcons.Action.check, contentDescription = stringResource(Res.string.save))
                 }
@@ -1027,7 +1028,7 @@ private fun SendCreateScreen(
                         modifier = Modifier.fillMaxWidth(),
                     ) {
                         if (selectingFile) {
-                            CircularProgressIndicator(modifier = Modifier.size(18.dp), strokeWidth = 2.dp)
+                            MonicaExpressiveLoader(size = 18.dp)
                         } else {
                             Text(selectedFile?.displayName ?: stringResource(Res.string.send_select_file))
                         }

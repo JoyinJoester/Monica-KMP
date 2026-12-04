@@ -1,5 +1,7 @@
 package com.monicapass.kmp.ui.secondary
 
+import androidx.compose.foundation.lazy.rememberLazyListState
+import com.monicapass.kmp.ui.desktop.desktopHorizontalWheelScroll
 import com.monicapass.kmp.ui.components.MonicaMenuStyle
 import com.monicapass.kmp.ui.components.MonicaDropdownMenu
 import com.monicapass.kmp.ui.components.MonicaDropdownMenuItem
@@ -749,7 +751,7 @@ internal fun WalletImageAttachmentCard(
                     if (loadFailed) {
                         Text(stringResource(Res.string.photo_preview_failed), color = MaterialTheme.colorScheme.error)
                     } else {
-                        androidx.compose.material3.CircularProgressIndicator(modifier = Modifier.size(28.dp))
+                        com.monicapass.kmp.ui.components.MonicaExpressiveLoader(contained = true, size = 32.dp)
                     }
                 }
             }
@@ -1055,7 +1057,8 @@ private fun WalletEditor(
         ) {
             item {
                 SecondaryEditorSection(stringResource(Res.string.kmp_ui_item_type), if (item == null) stringResource(Res.string.kmp_ui_select_the_type_of_wallet_item_to_save) else stringResource(Res.string.kmp_ui_the_type_cannot_be_changed_for_an_existing_item)) {
-                    LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    val walletTypeRow = rememberLazyListState()
+                    LazyRow(state = walletTypeRow, modifier = Modifier.desktopHorizontalWheelScroll(walletTypeRow), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         items(walletTypes) { type ->
                             FilterChip(
                                 selected = selectedType == type,
@@ -1200,7 +1203,8 @@ private fun BankCardFields(value: VaultBankCardData, onChange: (VaultBankCardDat
         storedBrand = value.brand,
     )
     Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-        LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        val cardTypeRow = rememberLazyListState()
+        LazyRow(state = cardTypeRow, modifier = Modifier.desktopHorizontalWheelScroll(cardTypeRow), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             items(VaultCardType.entries) { type ->
                 FilterChip(
                     selected = value.cardType == type,
@@ -1260,7 +1264,8 @@ private fun BankCardFields(value: VaultBankCardData, onChange: (VaultBankCardDat
 @Composable
 private fun DocumentFields(value: VaultDocumentData, onChange: (VaultDocumentData) -> Unit) {
     Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-        LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        val docTypeRow = rememberLazyListState()
+        LazyRow(state = docTypeRow, modifier = Modifier.desktopHorizontalWheelScroll(docTypeRow), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             items(VaultDocumentType.entries) { type ->
                 FilterChip(
                     selected = value.documentType == type,
@@ -1327,7 +1332,8 @@ private fun AddressFields(value: VaultBillingAddressData, onChange: (VaultBillin
 @Composable
 private fun PaymentFields(value: VaultPaymentAccountData, onChange: (VaultPaymentAccountData) -> Unit) {
     Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-        LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        val payTypeRow = rememberLazyListState()
+        LazyRow(state = payTypeRow, modifier = Modifier.desktopHorizontalWheelScroll(payTypeRow), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             items(VaultPaymentAccountType.entries) { type ->
                 FilterChip(
                     selected = value.paymentType == type,

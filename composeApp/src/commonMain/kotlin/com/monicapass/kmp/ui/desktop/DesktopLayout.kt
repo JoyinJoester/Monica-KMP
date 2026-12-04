@@ -34,6 +34,7 @@ expect fun Modifier.desktopPointerHand(enabled: Boolean = true): Modifier
 
 /** Maps vertical mouse wheel movement to horizontal scrolling on chip/filter strips. */
 expect fun Modifier.desktopHorizontalWheelScroll(scrollState: ScrollState): Modifier
+expect fun Modifier.desktopHorizontalWheelScroll(listState: LazyListState): Modifier
 
 /** Desktop pointer resizing, with limits that always leave room for the detail pane. */
 fun desktopSplitWidth(requested: Dp, available: Dp): Dp = requested.coerceIn(280.dp, (available - 370.dp).coerceIn(280.dp, 620.dp))

@@ -1,5 +1,6 @@
 package com.monicapass.kmp.ui.attachments
 
+import com.monicapass.kmp.ui.components.MonicaExpressiveLoader
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.horizontalScroll
@@ -161,7 +162,7 @@ internal fun AttachmentPreviewDialog(
                     if (actionFailed) Text(stringResource(Res.string.attachment_error_io), Modifier.padding(12.dp), color = MaterialTheme.colorScheme.error)
                     Box(Modifier.weight(1f).fillMaxWidth(), contentAlignment = Alignment.Center) {
                         when (val value = displayedPreview) {
-                            AttachmentPreview.Loading -> CircularProgressIndicator()
+                            AttachmentPreview.Loading -> MonicaExpressiveLoader(contained = true, size = 48.dp)
                             is AttachmentPreview.Picture -> Image(value.bitmap, file.fileName, Modifier.fillMaxSize().testTag("attachment_preview_image"), contentScale = ContentScale.Fit)
                             is AttachmentPreview.Text -> Box(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.surfaceVariant)
                                 .verticalScroll(rememberScrollState()).horizontalScroll(rememberScrollState()).padding(16.dp)) {
@@ -201,7 +202,7 @@ private fun PdfPreviewContent(document: AttachmentPdfDocument, isCurrent: () -> 
         Box(Modifier.weight(1f).fillMaxWidth(), contentAlignment = Alignment.Center) {
             if (failed) Text(stringResource(Res.string.attachment_error_io), color = MaterialTheme.colorScheme.error)
             else bitmap?.let { Image(it, null, Modifier.fillMaxSize().testTag("attachment_preview_pdf_page"), contentScale = ContentScale.Fit) }
-                ?: CircularProgressIndicator()
+                ?: MonicaExpressiveLoader(contained = true, size = 44.dp)
         }
         if (document.pageCount > 1) Row(Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 8.dp),
             horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {

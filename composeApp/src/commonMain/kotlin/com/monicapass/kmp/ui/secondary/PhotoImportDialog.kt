@@ -1,5 +1,6 @@
 package com.monicapass.kmp.ui.secondary
 
+import com.monicapass.kmp.ui.components.MonicaExpressiveLoader
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.*
@@ -74,7 +75,7 @@ internal fun PhotoImportDialog(selection: PhotoImportSelection, cropFirst: Boole
                 finally { busy = false }
             } }
         }, enabled = !busy && estimated != null, modifier = Modifier.testTag("photo_import_confirm")) {
-            if (busy) CircularProgressIndicator(Modifier.size(18.dp), strokeWidth = 2.dp)
+            if (busy) MonicaExpressiveLoader(size = 18.dp)
             else Text(stringResource(Res.string.photo_import_dialog_confirm))
         } },
         dismissButton = { TextButton(::dismiss, enabled = !busy, modifier = Modifier.testTag("photo_import_cancel")) { Text(stringResource(Res.string.cancel)) } })

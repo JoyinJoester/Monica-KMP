@@ -1,5 +1,7 @@
 package com.monicapass.kmp.ui.secondary
 
+import com.monicapass.kmp.ui.desktop.desktopHorizontalWheelScroll
+import com.monicapass.kmp.ui.ReferenceModalBottomSheet
 import com.monicapass.kmp.ui.components.MonicaDropdownMenu
 import com.monicapass.kmp.ui.components.MonicaDropdownMenuItem
 import com.monicapass.kmp.ui.components.MonicaMenuStyle
@@ -206,9 +208,9 @@ internal fun MigratedWalletDraftEditor(initial: VaultSecureItem, ownerId: String
                     }
                     Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     Text(stringResource(Res.string.migration_wallet_section_basic_info), Modifier.padding(horizontal = 12.dp), style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                    if (kind.type == VaultSecureItemType.DOCUMENT && kind.template == null) LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    if (kind.type == VaultSecureItemType.DOCUMENT && kind.template == null) { val docRow = rememberLazyListState(); LazyRow(state = docRow, modifier = Modifier.desktopHorizontalWheelScroll(docRow), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         items(VaultDocumentType.entries) { value -> FilterChip(doc.documentType == value, onClick = { doc = doc.copy(documentType = value) }, label = { Text(walletDocumentTypeText(value)) }) }
-                    }
+                    } }
                     if (kind.type == VaultSecureItemType.BANK_CARD) WalletBankPrimaryFields(bank, { bank = it }, state)
                     else if (kind.template != null) WalletPassEditor(kind.template!!, doc, state, { updated -> if (title.isBlank() && updated.boardingPassBarcode != doc.boardingPassBarcode) title = "${updated.walletFields["origin"].orEmpty()} → ${updated.walletFields["destination"].orEmpty()}"; doc = updated })
                     else Column(verticalArrangement = Arrangement.spacedBy(2.dp)) { fields["primary"].orEmpty().forEach {
@@ -254,7 +256,7 @@ internal fun MigratedWalletDraftEditor(initial: VaultSecureItem, ownerId: String
         }
     }
     }
-    if (adding) ModalBottomSheet(onDismissRequest = { adding = false }) {
+    if (adding) ReferenceModalBottomSheet(onDismissRequest = { adding = false }) {
         Column(Modifier.padding(16.dp).verticalScroll(rememberScrollState())) {
             sections.filterNot { it.key in available }.forEach { section -> TextButton(onClick = { added = added + section.key; editing = section.key; adding = false }) { Text(stringResource(section.title)) } }
             if ("custom" in available) TextButton(onClick = { editing = "custom"; adding = false }) { Text(stringResource(Res.string.migration_wallet_custom_field_add)) }

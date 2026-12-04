@@ -1,5 +1,6 @@
 package com.monicapass.kmp.ui.password
 
+import com.monicapass.kmp.ui.ReferenceModalBottomSheet
 import com.monicapass.kmp.ui.components.MonicaDropdownMenu
 import com.monicapass.kmp.ui.components.MonicaDropdownMenuItem
 import com.monicapass.kmp.ui.components.MonicaMenuStyle
@@ -57,7 +58,7 @@ internal fun PasswordUsernameActions(value: String, templates: List<VaultCommonA
             Icon(MonicaIcons.Action.copy, stringResource(Res.string.copy), Modifier.size(20.dp))
         }
     }
-    if (open) ModalBottomSheet(onDismissRequest = { open = false }, sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)) {
+    if (open) ReferenceModalBottomSheet(onDismissRequest = { open = false }, sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)) {
         Column(Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(24.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
             Text(stringResource(Res.string.username), style = MaterialTheme.typography.titleLarge)
             PasswordCredentialField(generated, { generated = it }, stringResource(Res.string.username))

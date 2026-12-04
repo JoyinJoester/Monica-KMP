@@ -1,5 +1,6 @@
 package com.monicapass.kmp.ui.providers
 
+import com.monicapass.kmp.ui.components.MonicaExpressiveLoader
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -55,7 +56,7 @@ internal fun MdbxObjectEditor(state: MdbxWorkspaceState, original: MdbxDetail?, 
                     else if (baseline != null) state.saveSecureFields(baseline, draft.title, edited, uploads, removed, create = original == null, onSaved = onDismiss)
                 }, enabled = state.canWrite && !state.busy && valid && draft.title.isNotBlank() && draft.title.length <= 512 && count <= MdbxAttachmentLimits.MAX_COUNT,
                     modifier = Modifier.widthIn(max = 760.dp).fillMaxWidth().heightIn(min = 56.dp).testTag("mdbx-entry-save")) {
-                    if (state.busy) CircularProgressIndicator(Modifier.size(20.dp), strokeWidth = 2.dp)
+                    if (state.busy) MonicaExpressiveLoader(size = 20.dp)
                     else Text(stringResource(Res.string.providers_save))
                 }
             }

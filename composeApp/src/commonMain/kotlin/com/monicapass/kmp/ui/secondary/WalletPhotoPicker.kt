@@ -1,5 +1,6 @@
 package com.monicapass.kmp.ui.secondary
 
+import com.monicapass.kmp.ui.components.MonicaExpressiveLoader
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
@@ -88,7 +89,7 @@ internal fun WalletPhotoPicker(ownerId: String, attachments: List<VaultAttachmen
                 onGallery = { open(role) }, onCamera = if (access.cameraAvailable) ({ open(role, true) }) else null,
                 onRemove = { currentChange(currentAttachments.filterNot { it.id == photo?.id }) }, readAttachment = access.read)
         }
-        if (opening) CircularProgressIndicator(Modifier.size(24.dp).testTag("photo_import_opening"))
+        if (opening) MonicaExpressiveLoader(Modifier.testTag("photo_import_opening"), size = 24.dp)
         if (failed) Text(stringResource(Res.string.photo_preview_failed), color = MaterialTheme.colorScheme.error, modifier = Modifier.testTag("photo_open_error"))
         val slotted = setOfNotNull(front?.id, back?.id)
         NoteFileAttachments(attachments.filter { it.mimeType.startsWith("image/") && it.id !in slotted },
@@ -126,7 +127,7 @@ internal fun WalletPhotoCard(ownerId: String, photo: VaultAttachment?, label: St
                     preview is PhotoPreview.Ready -> Image(preview.bitmap, label,
                         Modifier.fillMaxSize().clickable { show = true }, contentScale = ContentScale.Crop)
                     preview == PhotoPreview.Failed -> Text(stringResource(Res.string.photo_preview_failed), Modifier.padding(12.dp).testTag("photo_failed_$tag"), color = MaterialTheme.colorScheme.error)
-                    else -> CircularProgressIndicator(Modifier.size(24.dp))
+                    else -> MonicaExpressiveLoader(size = 24.dp)
                 }
                 if (photo != null && onRemove != null) IconButton(onRemove, Modifier.align(Alignment.TopEnd).padding(4.dp).size(32.dp)
                     .background(MaterialTheme.colorScheme.errorContainer, RoundedCornerShape(16.dp)).testTag("photo_remove_$tag"), enabled = enabled) {

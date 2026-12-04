@@ -1,5 +1,6 @@
 package com.monicapass.kmp.ui.password
 
+import com.monicapass.kmp.ui.components.MonicaExpressiveLoader
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
@@ -62,7 +63,7 @@ internal fun IndependentCredentialBar(selected: Int?, credentialCount: Int, busy
         FloatingActionButton(onClick = { if (!busy && canSave) onSave() }, modifier = Modifier.testTag("independent_save").semantics { if (busy || !canSave) disabled() },
             containerColor = if (canSave && !busy) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surfaceVariant,
             contentColor = if (canSave && !busy) MaterialTheme.colorScheme.onPrimaryContainer else MaterialTheme.colorScheme.onSurfaceVariant) {
-            if (busy) CircularProgressIndicator(Modifier.size(22.dp), strokeWidth = 2.dp) else Icon(Icons.Rounded.Check, stringResource(Res.string.save))
+            if (busy) MonicaExpressiveLoader(size = 22.dp) else Icon(Icons.Rounded.Check, stringResource(Res.string.save))
         }
     }
 }

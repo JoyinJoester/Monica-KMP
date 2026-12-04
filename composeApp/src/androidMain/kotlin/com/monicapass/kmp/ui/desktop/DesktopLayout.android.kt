@@ -11,6 +11,7 @@ import androidx.compose.ui.unit.Dp
 actual fun Modifier.desktopResizeCursor(horizontal: Boolean): Modifier = this
 actual fun Modifier.desktopPointerHand(enabled: Boolean): Modifier = this
 actual fun Modifier.desktopHorizontalWheelScroll(scrollState: ScrollState): Modifier = this
+actual fun Modifier.desktopHorizontalWheelScroll(listState: LazyListState): Modifier = this
 
 @Composable actual fun DesktopListScrollbar(state: LazyListState, modifier: Modifier) = Unit
 @Composable actual fun DesktopGridScrollbar(state: LazyGridState, modifier: Modifier) = Unit

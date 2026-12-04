@@ -1,5 +1,6 @@
 package com.monicapass.kmp.ui.secondary
 
+import com.monicapass.kmp.ui.desktop.desktopHorizontalWheelScroll
 import com.monicapass.kmp.ui.components.MonicaMenuStyle
 import com.monicapass.kmp.ui.components.MonicaDropdownMenu
 import com.monicapass.kmp.ui.components.MonicaDropdownMenuItem
@@ -182,7 +183,7 @@ fun AuthenticatorVaultScreen(
                 sectionHeader = sectionHeader,
             )
             if (com.monicapass.kmp.ui.desktop.isDesktopUi) {
-                com.monicapass.kmp.ui.desktop.DesktopSplitHandle(splitWidth, availableWidth, { desktopListWidth = it.value })
+                com.monicapass.kmp.ui.desktop.DesktopSplitHandle(splitWidth, availableWidth, { desktopListWidth = it.value }, onResetWidth = { desktopListWidth = 420f })
             } else VerticalDivider()
             AuthenticatorEditor(
                 state = state,
@@ -1952,7 +1953,8 @@ private fun PasskeyBindingCard(
     PasskeySectionCard(stringResource(Res.string.bind_password), MonicaIcons.Action.link) {
         Text(stringResource(Res.string.kmp_ui_link_the_passkey_to_a_password_entry_for_this_account), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
         Text(boundPasswordTitle, style = MaterialTheme.typography.bodyLarge, fontWeight = FontWeight.SemiBold)
-        LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        val bindActionsRow = rememberLazyListState()
+        LazyRow(state = bindActionsRow, modifier = Modifier.desktopHorizontalWheelScroll(bindActionsRow), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             if (!hasBoundPassword) {
                 item { androidx.compose.material3.FilledTonalButton(onClick = onBind) { Text(stringResource(Res.string.bind_password)) } }
             } else {
@@ -2128,7 +2130,7 @@ internal fun AuthenticatorEditor(
                 containerColor = if (draft.canSave && !state.editorSaveBusy) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surfaceVariant,
                 contentColor = if (draft.canSave && !state.editorSaveBusy) MaterialTheme.colorScheme.onPrimaryContainer else MaterialTheme.colorScheme.onSurfaceVariant,
             ) {
-                if (state.editorSaveBusy) androidx.compose.material3.CircularProgressIndicator(Modifier.size(22.dp), strokeWidth = 2.dp)
+                if (state.editorSaveBusy) com.monicapass.kmp.ui.components.MonicaExpressiveLoader(size = 22.dp)
                 else Icon(MonicaIcons.Action.check, contentDescription = stringResource(Res.string.save))
             }
         },

@@ -1,5 +1,6 @@
 package com.monicapass.kmp.ui.secondary
 
+import com.monicapass.kmp.ui.desktop.desktopHorizontalWheelScroll
 import org.jetbrains.compose.resources.stringResource
 import monica_kmp.composeapp.generated.resources.*
 import com.monicapass.kmp.ui.components.MonicaDropdownMenu
@@ -314,8 +315,10 @@ private fun VaultV2FilterPanel(
     onUncategorizedChange: (Boolean) -> Unit,
     onCategoryChange: (String?) -> Unit,
 ) {
+    val typeRow = rememberLazyListState()
+    val catRow = rememberLazyListState()
     Column(verticalArrangement = Arrangement.spacedBy(0.dp)) {
-        LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        LazyRow(state = typeRow, modifier = Modifier.desktopHorizontalWheelScroll(typeRow), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             items(VaultV2Filter.entries.size) { index ->
                 val option = VaultV2Filter.entries[index]
                 FilterChip(
@@ -325,7 +328,7 @@ private fun VaultV2FilterPanel(
                 )
             }
         }
-        LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        LazyRow(state = catRow, modifier = Modifier.desktopHorizontalWheelScroll(catRow), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             item {
                 FilterChip(
                     selected = !favoritesOnly && !uncategorizedOnly && selectedCategoryId == null,

@@ -1,5 +1,6 @@
 package com.monicapass.kmp.ui.password
 
+import com.monicapass.kmp.ui.ReferenceModalBottomSheet
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
@@ -35,7 +36,7 @@ internal fun PasswordCommonAccountPicker(
         Icon(MonicaIcons.Field.account, null)
         Text(stringResource(Res.string.common_account_templates_title), Modifier.padding(start = 8.dp))
     }
-    if (open) ModalBottomSheet(onDismissRequest = { open = false }, sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)) {
+    if (open) ReferenceModalBottomSheet(onDismissRequest = { open = false }, sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)) {
         Column(Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(24.dp)) {
             Text(stringResource(Res.string.common_account_templates_title), style = MaterialTheme.typography.titleLarge)
             templates.forEach { template -> ListItem(
@@ -66,7 +67,7 @@ internal fun PasswordSsoReferencePicker(referenceId: String?, entries: List<Vaul
         Text(selected?.title ?: stringResource(Res.string.sso_provider_label), Modifier.padding(start = 8.dp))
     }
     if (referenceId != null) TextButton(onClick = { onSelect(null) }) { Text(stringResource(Res.string.migration_password_unlink)) }
-    if (open) ModalBottomSheet(onDismissRequest = { open = false }, sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)) {
+    if (open) ReferenceModalBottomSheet(onDismissRequest = { open = false }, sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)) {
         Text(stringResource(Res.string.sso_provider_label), Modifier.padding(24.dp), style = MaterialTheme.typography.titleLarge)
         OutlinedTextField(query, { query = it }, Modifier.fillMaxWidth().padding(horizontal = 24.dp), label = { Text(stringResource(Res.string.search)) })
         LazyColumn(Modifier.fillMaxWidth().heightIn(max = 420.dp), contentPadding = PaddingValues(bottom = 32.dp)) {

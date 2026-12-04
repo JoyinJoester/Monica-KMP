@@ -1,5 +1,10 @@
 package com.monicapass.kmp.ui.secondary
 
+import androidx.compose.foundation.shape.RoundedCornerShape
+import com.monicapass.kmp.ui.desktop.desktopPointerHand
+import com.monicapass.kmp.ui.desktop.DesktopTooltip
+import androidx.compose.foundation.BorderStroke
+import com.monicapass.kmp.ui.components.MonicaExpressiveLoader
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.animation.core.*
 import androidx.compose.foundation.layout.*
@@ -162,22 +167,26 @@ fun GeneratorVaultScreen(state: VaultAppState, modifier: Modifier = Modifier) {
         val rotation by animateFloatAsState(if (regenerateAnimation) 360f else 0f,
             animationSpec = if (state.reduceAnimations) snap() else tween(500, easing = FastOutSlowInEasing),
             finishedListener = { regenerateAnimation = false })
-        FloatingActionButton(onClick = { if (!busy) { regenerateAnimation = true; regenerate(true) } },
-            modifier = Modifier.padding(bottom = com.monicapass.kmp.ui.navigation.LocalGeneratorFabBottomPadding.current)) {
-            Icon(MonicaIcons.Action.refresh, stringResource(Res.string.regenerate), Modifier.size(24.dp).graphicsLayer { rotationZ = rotation })
+        val regenLabel = stringResource(Res.string.regenerate)
+        DesktopTooltip(regenLabel) {
+            FloatingActionButton(onClick = { if (!busy) { regenerateAnimation = true; regenerate(true) } },
+                shape = RoundedCornerShape(20.dp),
+                modifier = Modifier.padding(bottom = com.monicapass.kmp.ui.navigation.LocalGeneratorFabBottomPadding.current).desktopPointerHand(!busy)) {
+                Icon(MonicaIcons.Action.refresh, regenLabel, Modifier.size(24.dp).graphicsLayer { rotationZ = rotation })
+            }
         }
     }) { padding ->
         val optionsContent: @Composable () -> Unit = {
-            ElevatedCard(Modifier.fillMaxWidth(), colors = CardDefaults.elevatedCardColors(containerColor = MaterialTheme.colorScheme.surfaceContainer),
-                elevation = CardDefaults.elevatedCardElevation(defaultElevation = 2.dp)) {
+            Card(Modifier.fillMaxWidth(), shape = RoundedCornerShape(24.dp), colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainer),
+                border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.35f))) {
                 GeneratorOptions(form, busy, state.reduceAnimations)
             }
         }
         val resultContent: @Composable (Float) -> Unit = { progress ->
             if (form.mode == GeneratorMode.SSH_KEY) {
-                if (busy) ElevatedCard(Modifier.fillMaxWidth().padding(bottom = 20.dp)) {
+                if (busy) Card(Modifier.fillMaxWidth().padding(bottom = 20.dp), shape = RoundedCornerShape(20.dp), colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerHigh)) {
                     Row(Modifier.padding(16.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                        CircularProgressIndicator(Modifier.size(24.dp)); Text(stringResource(Res.string.ssh_key_generating))
+                        MonicaExpressiveLoader(size = 26.dp); Text(stringResource(Res.string.ssh_key_generating))
                     }
                 } else sshKey?.let { key -> GeneratorSshResult(key, { value -> scope.launch { clipboard.copySensitive(value) } }, Modifier.padding(bottom = 20.dp)) }
             } else if (form.mode == GeneratorMode.GPG_KEY) {

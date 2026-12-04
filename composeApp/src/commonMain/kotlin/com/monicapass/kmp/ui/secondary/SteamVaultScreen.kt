@@ -251,7 +251,7 @@ private fun SteamVaultContent(state: VaultAppState, modifier: Modifier, onLocal:
                             enabled = networkItemId?.let { state.steamSession(it)?.hasCommunitySession } == true && !state.steamNetworkBusy,
                         ) {
                             if (state.steamNetworkBusy) {
-                                CircularProgressIndicator(modifier = Modifier.size(20.dp), strokeWidth = 2.dp)
+                                com.monicapass.kmp.ui.components.MonicaExpressiveLoader(size = 20.dp)
                             } else {
                                 Icon(MonicaIcons.Action.refresh, contentDescription = stringResource(Res.string.refresh))
                             }
@@ -521,7 +521,7 @@ private fun SteamVaultContent(state: VaultAppState, modifier: Modifier, onLocal:
         }
     }
     if (splitGuard) {
-        if (isDesktopUi) DesktopSplitHandle(splitWidth, viewportWidth, { requestedWidth = it.value })
+        if (isDesktopUi) DesktopSplitHandle(splitWidth, viewportWidth, { requestedWidth = it.value }, onResetWidth = { requestedWidth = null })
         Box(Modifier.weight(if (isDesktopUi) 1f else .58f).fillMaxSize().testTag("steam_native_guard_detail_pane")) {
             selectedId?.let { id -> NativeSteamGuardDetail(state, id, guardSeconds,
                 onBack = { selectedId = null }, modifier = Modifier.fillMaxSize(), showProgress = false) }
@@ -575,7 +575,7 @@ private fun SteamVaultContent(state: VaultAppState, modifier: Modifier, onLocal:
                         Icon(MonicaIcons.Action.edit, contentDescription = null)
                         Text(stringResource(Res.string.kmp_steam_manual_add))
                     }
-                    if (state.exchangeBusy) CircularProgressIndicator(modifier = Modifier.align(Alignment.CenterHorizontally))
+                    if (state.exchangeBusy) com.monicapass.kmp.ui.components.MonicaExpressiveLoader(modifier = Modifier.align(Alignment.CenterHorizontally), contained = true, size = 40.dp)
                 }
             },
             confirmButton = {},
@@ -627,7 +627,7 @@ private fun SteamNativeSourceCard(state: VaultAppState, source: com.monicapass.k
                 }
                 DesktopTooltip(stringResource(Res.string.pc_steam_native_reload)) { IconButton(onClick = state::refreshSteamNativeAccounts, enabled = !busy,
                     modifier = Modifier.testTag("steam_native_reload")) {
-                    if (reloading) CircularProgressIndicator(Modifier.size(20.dp), strokeWidth = 2.dp)
+                    if (reloading) com.monicapass.kmp.ui.components.MonicaExpressiveLoader(size = 20.dp)
                     else Icon(MonicaIcons.Action.refresh, stringResource(Res.string.pc_steam_native_reload))
                 } }
             }
@@ -655,7 +655,7 @@ private fun SteamNativeSourceCard(state: VaultAppState, source: com.monicapass.k
             TextButton(onClick = state::refreshSteamNativeAccounts, enabled = !busy,
                 modifier = Modifier.testTag("steam_native_reload")) {
                 if (reloading) {
-                    CircularProgressIndicator(Modifier.size(16.dp), strokeWidth = 2.dp)
+                    com.monicapass.kmp.ui.components.MonicaExpressiveLoader(size = 16.dp)
                     Spacer(Modifier.width(8.dp))
                 }
                 Text(stringResource(if (reloading) Res.string.pc_steam_native_checking else Res.string.pc_steam_native_reload),
@@ -1356,7 +1356,7 @@ internal fun SteamAuthenticationDialog(
                                         verticalAlignment = Alignment.CenterVertically,
                                         horizontalArrangement = Arrangement.spacedBy(10.dp),
                                     ) {
-                                        CircularProgressIndicator(modifier = Modifier.size(20.dp), strokeWidth = 2.dp)
+                                        com.monicapass.kmp.ui.components.MonicaExpressiveLoader(size = 20.dp)
                                         Text(
                                             text = stringResource(Res.string.steam_login_waiting_approval),
                                             color = MaterialTheme.colorScheme.onSurfaceVariant,
@@ -1404,7 +1404,7 @@ internal fun SteamAuthenticationDialog(
                                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                                 )
                             } else if (state.steamAuthBusy) {
-                                CircularProgressIndicator(modifier = Modifier.size(32.dp))
+                                com.monicapass.kmp.ui.components.MonicaExpressiveLoader(contained = true, size = 36.dp)
                                 Text(
                                     text = stringResource(Res.string.steam_qr_login_import_starting),
                                     style = MaterialTheme.typography.bodySmall,
@@ -1414,7 +1414,7 @@ internal fun SteamAuthenticationDialog(
                         }
                     }
                     if (state.steamAuthBusy && credentialChallenge == null && mode == SteamAuthenticationMode.CREDENTIALS) {
-                        CircularProgressIndicator(modifier = Modifier.size(28.dp))
+                        com.monicapass.kmp.ui.components.MonicaExpressiveLoader(contained = true, size = 32.dp)
                     }
                 }
             }

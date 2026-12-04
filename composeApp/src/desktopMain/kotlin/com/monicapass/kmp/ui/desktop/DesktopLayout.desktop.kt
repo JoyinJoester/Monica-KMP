@@ -56,6 +56,24 @@ actual fun Modifier.desktopHorizontalWheelScroll(scrollState: ScrollState): Modi
         }
     }
 
+actual fun Modifier.desktopHorizontalWheelScroll(listState: LazyListState): Modifier =
+    pointerInput(listState) {
+        awaitPointerEventScope {
+            while (true) {
+                val event = awaitPointerEvent(PointerEventPass.Main)
+                if (event.type == PointerEventType.Scroll && (listState.canScrollForward || listState.canScrollBackward)) {
+                    val delta = event.changes.fold(0f) { acc, change ->
+                        acc + if (change.scrollDelta.x != 0f) change.scrollDelta.x else change.scrollDelta.y
+                    }
+                    if (delta != 0f) {
+                        val consumed = listState.dispatchRawDelta(delta * 56f)
+                        if (consumed != 0f) event.changes.forEach { it.consume() }
+                    }
+                }
+            }
+        }
+    }
+
 @Composable
 actual fun DesktopListScrollbar(state: LazyListState, modifier: Modifier) {
     VerticalScrollbar(rememberScrollbarAdapter(state), modifier.width(10.dp).testTag("desktop_list_scrollbar"), style = materialScrollbarStyle())

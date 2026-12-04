@@ -121,18 +121,18 @@ fun MonicaExpressiveLoader(
     val canvas: @Composable () -> Unit = {
         val activeMorph = morphs[step]
         val progress = morphProgress.value
-        Canvas(Modifier.size(if (contained) size * 0.72f else size).progressSemantics()) {
+        Canvas(Modifier.size(if (contained) size * 0.72f else size)) {
             val path = activeMorph.asCubics(progress.coerceIn(0f, 1f)).toComposePath(this.size)
             rotate(rotation) { drawPath(path = path, color = color) }
         }
     }
 
     if (contained) {
-        Surface(modifier = modifier.size(size), shape = CircleShape, color = containerColor) {
+        Surface(modifier = modifier.progressSemantics().size(size), shape = CircleShape, color = containerColor) {
             Box(contentAlignment = Alignment.Center) { canvas() }
         }
     } else {
-        Box(modifier = modifier.size(size), contentAlignment = Alignment.Center) { canvas() }
+        Box(modifier = modifier.progressSemantics().size(size), contentAlignment = Alignment.Center) { canvas() }
     }
 }
 

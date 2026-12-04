@@ -1,5 +1,6 @@
 package com.monicapass.kmp.ui.attachments
 
+import com.monicapass.kmp.ui.components.MonicaExpressiveLoader
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -99,7 +100,7 @@ internal fun AttachmentCarousel(
                         if (downloading || failed || pending) Surface(Modifier.align(Alignment.BottomEnd).padding(16.dp),
                             shape = RoundedCornerShape(16.dp), color = MaterialTheme.colorScheme.secondaryContainer) {
                             Box(Modifier.size(48.dp), contentAlignment = Alignment.Center) {
-                                if (downloading) CircularProgressIndicator(Modifier.size(24.dp), strokeWidth = 2.dp)
+                                if (downloading) MonicaExpressiveLoader(size = 24.dp)
                                 else Icon(if (failed) Icons.Default.Refresh else Icons.Default.CloudDownload, null)
                             }
                         }

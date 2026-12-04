@@ -1,5 +1,6 @@
 package com.monicapass.kmp.ui.settings
 
+import com.monicapass.kmp.ui.components.MonicaExpressiveLoader
 import androidx.compose.animation.*
 import androidx.compose.animation.core.*
 import androidx.compose.foundation.clickable
@@ -98,7 +99,7 @@ fun QuickSetupMigrationScreen(state:VaultAppState,onFinish:()->Unit={}) {
         LinearProgressIndicator(progress={(stepIndex+1f)/7},modifier=Modifier.fillMaxWidth().height(4.dp))
     }},bottomBar={Surface(tonalElevation=3.dp){Row(Modifier.fillMaxWidth().navigationBarsPadding().padding(12.dp),horizontalArrangement=Arrangement.spacedBy(12.dp),verticalAlignment=Alignment.CenterVertically){
         if(stepIndex>0)OutlinedButton(onClick={stepIndex--},enabled=!saving&&!dragging){Text(stringResource(Res.string.back))}
-        Button(onClick=::next,enabled=!saving&&!dragging,modifier=Modifier.weight(1f)){if(saving)CircularProgressIndicator(Modifier.size(20.dp),strokeWidth=2.dp)else Text(stringResource(when{step==SetupStep.WELCOME->Res.string.kmp_ui_customize;step==SetupStep.PRESET&&pending!=null->Res.string.qs_use_preset;step==SetupStep.READY->Res.string.qs_enter_monica;else->Res.string.qs_next}))}
+        Button(onClick=::next,enabled=!saving&&!dragging,modifier=Modifier.weight(1f)){if(saving)MonicaExpressiveLoader(size=20.dp,color=MaterialTheme.colorScheme.onPrimary)else Text(stringResource(when{step==SetupStep.WELCOME->Res.string.kmp_ui_customize;step==SetupStep.PRESET&&pending!=null->Res.string.qs_use_preset;step==SetupStep.READY->Res.string.qs_enter_monica;else->Res.string.qs_next}))}
     }}}){padding->
         AnimatedContent(targetState=step,label="quick_setup_step",modifier=Modifier.fillMaxSize().padding(padding),transitionSpec={
             if(state.reduceAnimations)EnterTransition.None togetherWith ExitTransition.None else {

@@ -1,5 +1,7 @@
 package com.monicapass.kmp.ui.password
 
+import com.monicapass.kmp.ui.components.MonicaExpressiveLoader
+import com.monicapass.kmp.ui.ReferenceModalBottomSheet
 import com.monicapass.kmp.ui.components.MonicaDropdownMenu
 import com.monicapass.kmp.ui.components.MonicaDropdownMenuItem
 import com.monicapass.kmp.ui.components.MonicaMenuStyle
@@ -48,7 +50,7 @@ internal fun PasswordContentMenu(
         PasswordContentSection.ADDRESS, PasswordContentSection.CUSTOM_FIELDS, PasswordContentSection.ATTACHMENTS),
     includeBlocks: Boolean = true,
 ) {
-    ModalBottomSheet(onDismissRequest = onDismiss, sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)) {
+    ReferenceModalBottomSheet(onDismissRequest = onDismiss, sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)) {
         Column(Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).navigationBarsPadding()
             .padding(horizontal = 12.dp).padding(bottom = 24.dp)) {
             Text(stringResource(Res.string.migration_password_content_add), style = MaterialTheme.typography.headlineSmall,
@@ -235,7 +237,7 @@ internal fun PasswordContentBlockEditor(
                     } else saveFailure = pending.kind != PasswordContentBlocks.Kind.API_KEY
                 }
             }, modifier = Modifier.testTag("block_save")) {
-                if (saving) CircularProgressIndicator(Modifier.size(24.dp)) else Icon(MonicaIcons.Action.check, stringResource(Res.string.save))
+                if (saving) MonicaExpressiveLoader(size = 24.dp) else Icon(MonicaIcons.Action.check, stringResource(Res.string.save))
             }
         }) { padding ->
             Column(Modifier.fillMaxSize().padding(padding).consumeWindowInsets(padding).verticalScroll(rememberScrollState())

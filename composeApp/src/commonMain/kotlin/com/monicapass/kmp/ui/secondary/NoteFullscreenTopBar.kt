@@ -1,5 +1,6 @@
 package com.monicapass.kmp.ui.secondary
 
+import com.monicapass.kmp.ui.components.MonicaExpressiveLoader
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.*
@@ -39,7 +40,7 @@ internal fun NoteFullscreenTopBar(previewMode: Boolean, onModeChange: (Boolean) 
         Surface(shape = RoundedCornerShape(18.dp), tonalElevation = 2.dp,
             color = if (canSave && !isSaving) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.surfaceContainer) {
             IconButton(onClick = onSave, enabled = canSave && !isSaving) {
-                if (isSaving) CircularProgressIndicator(Modifier.size(18.dp), strokeWidth = 2.dp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                if (isSaving) MonicaExpressiveLoader(size = 18.dp, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 else Icon(MonicaIcons.Action.check, stringResource(Res.string.migration_notes_save),
                     tint = if (canSave) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurfaceVariant)
             }

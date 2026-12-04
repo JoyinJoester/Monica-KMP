@@ -1,5 +1,6 @@
 package com.monicapass.kmp.ui.recovery
 
+import com.monicapass.kmp.ui.components.MonicaExpressiveLoader
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
@@ -70,7 +71,7 @@ fun MasterPasswordResetScreen(state: VaultAppState, onBack: () -> Unit, modifier
         error?.let { RecoveryError(it) }
         Spacer(Modifier.height(16.dp))
         Button(onClick = ::submit, modifier = Modifier.fillMaxWidth(), enabled = !busy && !success && (recovered || current.isNotEmpty()) && next.isNotEmpty() && confirmation.isNotEmpty()) {
-            if (busy) { CircularProgressIndicator(Modifier.size(16.dp), strokeWidth = 2.dp); Spacer(Modifier.width(8.dp)) }
+            if (busy) { MonicaExpressiveLoader(size = 18.dp, color = MaterialTheme.colorScheme.onPrimary); Spacer(Modifier.width(8.dp)) }
             Text(stringResource(Res.string.reset_password))
         }
     }

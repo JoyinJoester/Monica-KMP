@@ -1,5 +1,8 @@
 package com.monicapass.kmp.ui.desktop
 
+import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.lazy.LazyRow
+import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.ScrollState
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.*
@@ -258,5 +261,48 @@ class DesktopM3ExpressiveInteractionTest {
         onNodeWithContentDescription("Copy").performClick()
         waitForIdle()
         assertEquals(listOf("SuperSecret!99"), copied)
+    }
+
+    @Test fun lazyRowHorizontalWheelScrollAdvancesListWithVerticalMouseWheel() = runDesktopComposeUiTest(width = 320, height = 120) {
+        lateinit var listState: LazyListState
+        setContent {
+            listState = rememberLazyListState()
+            MonicaTheme(VaultThemeMode.LIGHT) {
+                LazyRow(
+                    state = listState,
+                    modifier = Modifier.fillMaxWidth().testTag("wheel_lazy_row").desktopHorizontalWheelScroll(listState).padding(8.dp),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                ) {
+                    items(16) { index ->
+                        FilterChip(selected = index == 0, onClick = {}, label = { Text("Source $index") })
+                    }
+                }
+            }
+        }
+        waitForIdle()
+        assertEquals(0, listState.firstVisibleItemIndex)
+        assertEquals(0, listState.firstVisibleItemScrollOffset)
+        assertTrue(listState.canScrollForward)
+        onNodeWithTag("wheel_lazy_row").performMouseInput { moveTo(center); scroll(3f, ScrollWheel.Vertical) }
+        waitForIdle()
+        assertTrue(
+            listState.firstVisibleItemIndex > 0 || listState.firstVisibleItemScrollOffset > 0,
+            "Vertical wheel must scroll horizontal LazyRow",
+        )
+    }
+
+    @Test fun referenceModalBottomSheetForwardsModifierTagOntoDesktopDialog() = runDesktopComposeUiTest(width = 800, height = 600) {
+        setContent {
+            MonicaTheme(VaultThemeMode.LIGHT) {
+                Surface(Modifier.fillMaxSize()) {
+                    ReferenceModalBottomSheet(onDismissRequest = {}, modifier = Modifier.testTag("tagged_desktop_sheet")) {
+                        Text("Tagged content", Modifier.padding(16.dp))
+                    }
+                }
+            }
+        }
+        waitForIdle()
+        onNode(isDialog()).assertIsDisplayed()
+        onNodeWithTag("tagged_desktop_sheet").assertIsDisplayed()
     }
 }

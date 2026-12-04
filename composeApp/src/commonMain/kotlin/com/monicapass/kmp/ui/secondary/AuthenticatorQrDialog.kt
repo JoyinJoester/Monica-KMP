@@ -1,5 +1,6 @@
 package com.monicapass.kmp.ui.secondary
 
+import com.monicapass.kmp.ui.components.MonicaExpressiveLoader
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
@@ -54,7 +55,7 @@ internal fun AuthenticatorQrDialog(item: VaultSecureItem, onDismiss: () -> Unit,
                     when {
                         current != null -> Image(current, stringResource(Res.string.show_qr_code), Modifier.fillMaxSize().padding(8.dp))
                         failed -> Text(stringResource(Res.string.migration_auth_qr_failed), Modifier.padding(16.dp), textAlign = TextAlign.Center)
-                        else -> CircularProgressIndicator()
+                        else -> MonicaExpressiveLoader(contained = true, size = 48.dp)
                     }
                 }
                 Spacer(Modifier.height(24.dp))

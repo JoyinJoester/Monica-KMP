@@ -1,5 +1,6 @@
 package com.monicapass.kmp.ui.providers
 
+import com.monicapass.kmp.ui.components.MonicaExpressiveLoader
 import androidx.compose.animation.animateContentSize
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
@@ -79,7 +80,7 @@ fun CloudWorkspaceScreen(state: CloudWorkspaceState, modifier: Modifier = Modifi
                             OutlinedButton(onClick = state::refresh, enabled = !state.busy, modifier = Modifier.testTag("cloud-refresh")) { Text(stringResource(Res.string.providers_reload)) }
                         }
                         if (state.busy) Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                            CircularProgressIndicator(Modifier.size(24.dp)); Text(stringResource(if (state.authenticating) Res.string.cloud_authorizing else Res.string.cloud_loading), Modifier.weight(1f).padding(horizontal = 12.dp))
+                            MonicaExpressiveLoader(size = 24.dp); Text(stringResource(if (state.authenticating) Res.string.cloud_authorizing else Res.string.cloud_loading), Modifier.weight(1f).padding(horizontal = 12.dp))
                             TextButton(onClick = state::cancel, modifier = Modifier.testTag("cloud-cancel")) { Text(stringResource(Res.string.providers_cancel)) }
                         }
                         state.problem?.let { CloudProblem(it) }

@@ -1,5 +1,6 @@
 package com.monicapass.kmp.ui.providers
 
+import com.monicapass.kmp.ui.components.MonicaExpressiveLoader
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -60,7 +61,7 @@ internal fun MdbxApiTokenEditor(state: MdbxWorkspaceState, original: MdbxDetail?
     }, bottomBar = { Box(Modifier.fillMaxWidth().padding(12.dp), contentAlignment = Alignment.Center) {
         Button(onClick = { state.saveApiToken(original, title, payload, metadata, favorite, uploads, removed, onDismiss) },
             enabled = valid && !state.busy, modifier = Modifier.widthIn(max = 760.dp).fillMaxWidth().heightIn(min = 56.dp).testTag("mdbx-token-save")) {
-            if (state.busy) CircularProgressIndicator(Modifier.size(20.dp), strokeWidth = 2.dp)
+            if (state.busy) MonicaExpressiveLoader(size = 20.dp)
             else Text(stringResource(Res.string.providers_save))
         }
     } }) { padding ->

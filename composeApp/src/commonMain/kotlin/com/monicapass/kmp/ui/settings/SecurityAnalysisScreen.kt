@@ -1,5 +1,15 @@
 package com.monicapass.kmp.ui.settings
 
+import com.monicapass.kmp.ui.monicaFastEffectsSpec
+import com.monicapass.kmp.ui.desktop.isDesktopUi
+import com.monicapass.kmp.ui.desktop.desktopPointerHand
+import com.monicapass.kmp.ui.desktop.DesktopTooltip
+import com.monicapass.kmp.ui.components.ExpressiveShapeTokens
+import com.monicapass.kmp.ui.components.ExpressiveEmptyState
+import androidx.compose.foundation.interaction.collectIsHoveredAsState
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.animation.animateColorAsState
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
@@ -55,15 +65,18 @@ internal fun SecurityAnalysisScreen(
             TopAppBar(
                 title = { Text(if (desktopLayout) stringResource(Res.string.security_analysis) else selectedIssue?.let { issueTitle(it) } ?: stringResource(Res.string.security_analysis)) },
                 navigationIcon = {
-                    IconButton(onClick = ::back, modifier = Modifier.testTag("security_analysis_back")) {
-                        Icon(MonicaIcons.Navigation.back, stringResource(Res.string.back))
+                    val backLabel = stringResource(Res.string.back)
+                    DesktopTooltip(backLabel) {
+                        IconButton(onClick = ::back, modifier = Modifier.desktopPointerHand().testTag("security_analysis_back")) {
+                            Icon(MonicaIcons.Navigation.back, backLabel)
+                        }
                     }
                 },
                 actions = {
                     if (onWindowAction != null) TextButton(onClick = onWindowAction, modifier = Modifier.testTag("security_analysis_window_action")) {
                         Text(windowActionLabel ?: stringResource(Res.string.desktop_tool_detach))
                     }
-                    if (onLock != null) IconButton(onClick = onLock) { Icon(Icons.Default.Lock, stringResource(Res.string.global_fill_lock)) }
+                    if (onLock != null) { val lockLabel = stringResource(Res.string.global_fill_lock); DesktopTooltip(lockLabel) { IconButton(onClick = onLock, modifier = Modifier.desktopPointerHand()) { Icon(Icons.Default.Lock, lockLabel) } } }
                 },
             )
         },
@@ -100,7 +113,7 @@ internal fun SecurityAnalysisScreen(
                                         style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
                                     Text(stringResource(Res.string.security_issue_simple_count_subtitle, findings.size), Modifier.padding(top = 12.dp), style = MaterialTheme.typography.labelLarge)
                                 }
-                                if (findings.isEmpty()) item { Text(stringResource(Res.string.kmp_security_category_empty), Modifier.padding(vertical = 16.dp)) }
+                                if (findings.isEmpty()) item { ExpressiveEmptyState(icon = MonicaIcons.Action.check, title = stringResource(Res.string.kmp_security_category_empty), polygon = ExpressiveShapeTokens.Sunny, modifier = Modifier.fillMaxWidth().padding(vertical = 24.dp)) }
                                 items(findings, key = { it.entryId }) { finding -> SecurityDetailEntryRow(finding, onOpenEntry) }
                             }
                             DesktopListScrollbar(detailScroll, Modifier.align(Alignment.CenterEnd).fillMaxHeight())
@@ -143,9 +156,7 @@ internal fun SecurityAnalysisScreen(
                         Text(stringResource(Res.string.security_issue_simple_count_subtitle, findings.size), Modifier.padding(top = 8.dp), style = MaterialTheme.typography.labelLarge)
                     }
                     if (findings.isEmpty()) item {
-                        Card(shape = RoundedCornerShape(20.dp), modifier = Modifier.fillMaxWidth()) {
-                            Text(stringResource(Res.string.kmp_security_category_empty), Modifier.padding(20.dp))
-                        }
+                        ExpressiveEmptyState(icon = MonicaIcons.Action.check, title = stringResource(Res.string.kmp_security_category_empty), polygon = ExpressiveShapeTokens.Sunny, modifier = Modifier.fillMaxWidth().padding(vertical = 16.dp))
                     }
                     items(findings, key = { it.entryId }) { finding -> SecurityDetailEntryRow(finding, onOpenEntry) }
                 }
@@ -192,8 +203,11 @@ private fun SecurityOverviewHeader(report: PasswordSecurityReport) {
 @Composable
 private fun SecurityIssueRow(issue: PasswordSecurityIssue, count: Int, selected: Boolean? = null, onClick: () -> Unit) {
     val accent = if (count == 0) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.error
-    Surface(onClick = onClick, color = if (selected == true) MaterialTheme.colorScheme.secondaryContainer else Color.Transparent, shape = RoundedCornerShape(16.dp),
-        modifier = Modifier.fillMaxWidth().testTag("security_issue_${issue.name}").then(if (selected == null) Modifier else Modifier.semantics { this.selected = selected })) {
+    val interactions = remember { MutableInteractionSource() }
+    val hovered by interactions.collectIsHoveredAsState()
+    val bg by animateColorAsState(when { selected == true -> MaterialTheme.colorScheme.secondaryContainer; isDesktopUi && hovered -> MaterialTheme.colorScheme.surfaceContainerHigh; else -> Color.Transparent }, monicaFastEffectsSpec(), label = "sec_issue_bg")
+    Surface(onClick = onClick, interactionSource = interactions, color = bg, shape = RoundedCornerShape(16.dp),
+        modifier = Modifier.fillMaxWidth().desktopPointerHand().testTag("security_issue_${issue.name}").then(if (selected == null) Modifier else Modifier.semantics { this.selected = selected })) {
         Row(Modifier.heightIn(min = 72.dp).padding(horizontal = 12.dp, vertical = 10.dp),
             verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
             Surface(Modifier.size(40.dp), shape = RoundedCornerShape(12.dp), color = accent.copy(alpha = .12f)) {
@@ -223,9 +237,13 @@ private fun SecurityRiskDistribution(report: PasswordSecurityReport) {
 
 @Composable
 private fun SecurityDetailEntryRow(finding: PasswordSecurityFinding, onOpenEntry: (String) -> Unit) {
-    Card(onClick = { onOpenEntry(finding.entryId) }, shape = RoundedCornerShape(20.dp),
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow),
-        modifier = Modifier.fillMaxWidth().testTag("security_entry_${finding.entryId}")) {
+    val interactions = remember { MutableInteractionSource() }
+    val hovered by interactions.collectIsHoveredAsState()
+    val bg by animateColorAsState(if (isDesktopUi && hovered) MaterialTheme.colorScheme.surfaceContainerHigh else MaterialTheme.colorScheme.surfaceContainerLow, monicaFastEffectsSpec(), label = "sec_entry_bg")
+    Card(onClick = { onOpenEntry(finding.entryId) }, interactionSource = interactions, shape = RoundedCornerShape(20.dp),
+        colors = CardDefaults.cardColors(containerColor = bg),
+        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = if (isDesktopUi && hovered) 0.65f else 0.25f)),
+        modifier = Modifier.fillMaxWidth().desktopPointerHand().testTag("security_entry_${finding.entryId}")) {
         Row(Modifier.padding(16.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
             Icon(MonicaIcons.Field.key, null, tint = MaterialTheme.colorScheme.primary)
             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(6.dp)) {

@@ -1,5 +1,6 @@
 package com.monicapass.kmp.ui.password
 
+import com.monicapass.kmp.ui.desktop.desktopHorizontalWheelScroll
 import androidx.compose.foundation.gestures.detectDragGesturesAfterLongPress
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.*
@@ -20,7 +21,7 @@ internal fun NativeSourceTiles(state: ProviderWorkspaceState) {
     val tiles = state.sourceTiles()
     if (tiles.isEmpty()) return
     val keys = tiles.map { it.key }; val list = rememberLazyListState()
-    LazyRow(state = list, contentPadding = PaddingValues(horizontal = 12.dp), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+    LazyRow(state = list, modifier = Modifier.desktopHorizontalWheelScroll(list), contentPadding = PaddingValues(horizontal = 12.dp), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
         items(tiles, key = { it.key }) { tile ->
             var target by remember { mutableStateOf<String?>(null) }
             InputChip(selected = tile.open || target != null, onClick = { state.openSourceTile(tile) }, enabled = !state.busy,

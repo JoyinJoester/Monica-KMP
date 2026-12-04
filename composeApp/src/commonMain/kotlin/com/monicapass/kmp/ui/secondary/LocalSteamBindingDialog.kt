@@ -1,5 +1,6 @@
 package com.monicapass.kmp.ui.secondary
 
+import com.monicapass.kmp.ui.ReferenceModalBottomSheet
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.itemsIndexed
@@ -31,8 +32,8 @@ internal fun LocalSteamBindingDialog(state: VaultAppState, item: VaultSecureItem
     var busy by remember { mutableStateOf(false) }
     var failed by remember { mutableStateOf(false) }
     val scope = rememberCoroutineScope()
-    ModalBottomSheet(onDismissRequest = { if (!busy) onDismiss() },
-        sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true), modifier = Modifier.testTag("steam_binding_dialog")) {
+    ReferenceModalBottomSheet(onDismissRequest = { if (!busy) onDismiss() },
+        modifier = Modifier.testTag("steam_binding_dialog"), sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)) {
         Column(Modifier.fillMaxWidth().heightIn(max = 600.dp).padding(horizontal = 20.dp).padding(bottom = 20.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
             Text(stringResource(Res.string.select_password_to_bind), style = MaterialTheme.typography.titleLarge)
             OutlinedTextField(query, { query = it }, enabled = !busy, singleLine = true,

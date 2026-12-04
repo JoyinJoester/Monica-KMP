@@ -1,5 +1,9 @@
 package com.monicapass.kmp.ui.secondary
 
+import com.monicapass.kmp.ui.desktop.desktopPointerHand
+import com.monicapass.kmp.ui.desktop.DesktopTooltip
+import androidx.compose.foundation.lazy.rememberLazyListState
+import com.monicapass.kmp.ui.desktop.desktopHorizontalWheelScroll
 import com.monicapass.kmp.ui.components.MonicaDropdownMenu
 import com.monicapass.kmp.ui.components.MonicaDropdownMenuItem
 import com.monicapass.kmp.ui.components.MonicaMenuStyle
@@ -216,8 +220,10 @@ internal fun MarkdownQuickToolbar(onAction: (MarkdownEditorAction) -> Unit) {
         shape = RoundedCornerShape(12.dp),
         color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.35f),
     ) {
+        val toolbarState = rememberLazyListState()
         LazyRow(
-            modifier = Modifier.fillMaxWidth().padding(horizontal = 4.dp, vertical = 2.dp),
+            state = toolbarState,
+            modifier = Modifier.fillMaxWidth().desktopHorizontalWheelScroll(toolbarState).padding(horizontal = 4.dp, vertical = 2.dp),
             horizontalArrangement = Arrangement.spacedBy(2.dp),
         ) {
             val actions = listOf(
@@ -233,8 +239,10 @@ internal fun MarkdownQuickToolbar(onAction: (MarkdownEditorAction) -> Unit) {
                 MarkdownEditorAction.IMAGE to MonicaIcons.Action.image,
             )
             items(actions) { (action, icon) ->
-                IconButton(onClick = { onAction(action) }) {
-                    Icon(icon, contentDescription = action.name, tint = MaterialTheme.colorScheme.onSurfaceVariant)
+                DesktopTooltip(action.name) {
+                    IconButton(onClick = { onAction(action) }, modifier = Modifier.desktopPointerHand()) {
+                        Icon(icon, contentDescription = action.name, tint = MaterialTheme.colorScheme.onSurfaceVariant)
+                    }
                 }
             }
         }
@@ -258,7 +266,8 @@ internal fun NoteImagesSection(
     ) {
         run {
             if (attachments.isNotEmpty()) {
-                LazyRow(horizontalArrangement = Arrangement.spacedBy(10.dp), contentPadding = PaddingValues(vertical = 4.dp)) {
+                val imageRow = rememberLazyListState()
+                LazyRow(state = imageRow, modifier = Modifier.desktopHorizontalWheelScroll(imageRow), horizontalArrangement = Arrangement.spacedBy(10.dp), contentPadding = PaddingValues(vertical = 4.dp)) {
                     items(attachments, key = VaultAttachment::id) { attachment ->
                         Box(
                             modifier = Modifier.size(100.dp).clip(MaterialTheme.shapes.medium)

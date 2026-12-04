@@ -1,5 +1,6 @@
 package com.monicapass.kmp.ui.settings
 
+import com.monicapass.kmp.ui.components.MonicaExpressiveLoader
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Box
@@ -464,7 +465,7 @@ fun SettingsScreen(
                                     state.updateCheckStatus != VaultAppState.UpdateCheckStatus.CHECKING,
                             ) {
                                 if (state.updateCheckStatus == VaultAppState.UpdateCheckStatus.CHECKING) {
-                                    CircularProgressIndicator(modifier = Modifier.size(18.dp), strokeWidth = 2.dp)
+                                    MonicaExpressiveLoader(size = 18.dp)
                                 } else {
                                     Text(stringResource(Res.string.update_check_title))
                                 }

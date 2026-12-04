@@ -1,5 +1,6 @@
 package com.monicapass.kmp.ui.password
 
+import com.monicapass.kmp.ui.components.MonicaExpressiveLoader
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
@@ -53,7 +54,7 @@ internal fun PasswordEmbeddedCopyAction(kind: EmbeddedWalletContent.Kind, modifi
     var open by remember(kind) { mutableStateOf(false) }
     FilledTonalButton(onClick = { open = true }, enabled = !actions.busy,
         modifier = modifier.testTag("wallet_copy_open_${kind.name}")) {
-        if (actions.busy) CircularProgressIndicator(Modifier.size(18.dp), strokeWidth = 2.dp)
+        if (actions.busy) MonicaExpressiveLoader(size = 18.dp)
         else Icon(MonicaIcons.Action.copy, null, Modifier.size(20.dp))
         Spacer(Modifier.width(8.dp))
         Text(embeddedWalletCopyLabel(kind))

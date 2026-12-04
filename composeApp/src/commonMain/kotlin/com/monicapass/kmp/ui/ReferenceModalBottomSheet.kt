@@ -26,6 +26,7 @@ import com.monicapass.kmp.ui.desktop.isDesktopUi
 @Composable
 internal fun ReferenceModalBottomSheet(
     onDismissRequest: () -> Unit,
+    modifier: Modifier = Modifier,
     sheetState: SheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
     containerColor: Color = MaterialTheme.colorScheme.surfaceContainerLow,
     content: @Composable ColumnScope.() -> Unit,
@@ -36,7 +37,7 @@ internal fun ReferenceModalBottomSheet(
             properties = DialogProperties(usePlatformDefaultWidth = false),
         ) {
             Surface(
-                modifier = Modifier.widthIn(min = 360.dp, max = 560.dp).heightIn(max = 680.dp).padding(24.dp),
+                modifier = modifier.widthIn(min = 360.dp, max = 560.dp).heightIn(max = 680.dp).padding(24.dp),
                 shape = RoundedCornerShape(28.dp),
                 color = containerColor,
                 tonalElevation = 0.dp,
@@ -47,7 +48,7 @@ internal fun ReferenceModalBottomSheet(
             }
         }
     } else {
-        ModalBottomSheet(onDismissRequest = onDismissRequest, sheetState = sheetState,
+        ModalBottomSheet(onDismissRequest = onDismissRequest, modifier = modifier, sheetState = sheetState,
             shape = RoundedCornerShape(topStart = 32.dp, topEnd = 32.dp), containerColor = containerColor, tonalElevation = 0.dp,
             dragHandle = { BottomSheetDefaults.DragHandle(color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.38f), width = 40.dp) },
             content = content)

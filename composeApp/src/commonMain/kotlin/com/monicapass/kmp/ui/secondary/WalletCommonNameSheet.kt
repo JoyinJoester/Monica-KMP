@@ -1,5 +1,7 @@
 package com.monicapass.kmp.ui.secondary
 
+import com.monicapass.kmp.ui.components.MonicaExpressiveLoader
+import com.monicapass.kmp.ui.ReferenceModalBottomSheet
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -32,10 +34,9 @@ internal fun WalletCommonNameSheet(suggestions: CommonNameSuggestions, currentNa
     var failed by remember { mutableStateOf(false) }
     val scope = rememberCoroutineScope()
     val sheet = rememberModalBottomSheetState(confirmValueChange = { !busy })
-    ModalBottomSheet(onDismissRequest = { if (!busy) onDismiss() }, sheetState = sheet,
-        modifier = Modifier.testTag("common_name_sheet"),
-        containerColor = MaterialTheme.colorScheme.surfaceContainerLow,
-        shape = RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp)) {
+    ReferenceModalBottomSheet(onDismissRequest = { if (!busy) onDismiss() },
+        modifier = Modifier.testTag("common_name_sheet"), sheetState = sheet,
+        containerColor = MaterialTheme.colorScheme.surfaceContainerLow) {
         Column(Modifier.fillMaxWidth().navigationBarsPadding().imePadding().verticalScroll(rememberScrollState())
             .padding(horizontal = 20.dp, vertical = 8.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
@@ -80,7 +81,7 @@ internal fun WalletCommonNameSheet(suggestions: CommonNameSuggestions, currentNa
                     }
                 }, enabled = !busy, modifier = Modifier.fillMaxWidth().testTag("common_name_save"), shape = RoundedCornerShape(20.dp),
                     colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.primaryContainer, contentColor = MaterialTheme.colorScheme.onPrimaryContainer)) {
-                    if (busy) CircularProgressIndicator(Modifier.size(20.dp).testTag("common_name_save_busy"), strokeWidth = 2.dp)
+                    if (busy) MonicaExpressiveLoader(Modifier.testTag("common_name_save_busy"), size = 20.dp)
                     else Icon(Icons.Default.Save, null)
                     Spacer(Modifier.width(8.dp)); Text(stringResource(Res.string.common_name_fill_save_template))
                 }

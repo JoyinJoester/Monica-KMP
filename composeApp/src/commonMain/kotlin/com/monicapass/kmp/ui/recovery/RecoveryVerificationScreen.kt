@@ -1,5 +1,6 @@
 package com.monicapass.kmp.ui.recovery
 
+import com.monicapass.kmp.ui.components.MonicaExpressiveLoader
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
@@ -48,7 +49,7 @@ internal fun RecoveryVerificationScreen(state: VaultAppState, onBack: () -> Unit
                 } finally { busy = false }
             }
         }, enabled = !busy && first.isNotBlank() && second.isNotBlank() && attempts < 3, modifier = Modifier.fillMaxWidth(), shape = RoundedCornerShape(24.dp)) {
-            if (busy) CircularProgressIndicator(Modifier.size(16.dp), strokeWidth = 2.dp) else Icon(Icons.Default.LockReset, null)
+            if (busy) MonicaExpressiveLoader(size = 18.dp, color = MaterialTheme.colorScheme.onPrimary) else Icon(Icons.Default.LockReset, null)
             Spacer(Modifier.width(8.dp)); Text(stringResource(Res.string.verify_answers))
         }
         if (attempts >= 3) OutlinedButton(onClick = onBack, modifier = Modifier.fillMaxWidth(), shape = RoundedCornerShape(24.dp)) { Text(stringResource(Res.string.back_to_login)) }

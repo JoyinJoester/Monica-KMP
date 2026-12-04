@@ -1,5 +1,6 @@
 package com.monicapass.kmp.ui.secondary
 
+import com.monicapass.kmp.ui.components.MonicaExpressiveLoader
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
@@ -79,7 +80,7 @@ internal fun BoardingPassCodeContent(code: VaultBoardingPassBarcode, onDismiss: 
             when {
                 rendered != null -> Image(rendered, stringResource(Res.string.boarding_code_show), Modifier.fillMaxSize().testTag("boarding_pass_barcode"),
                     contentScale = ContentScale.Inside, filterQuality = FilterQuality.None)
-                loading -> CircularProgressIndicator(color = Color.Black, modifier = Modifier.testTag("boarding_pass_code_loading"))
+                loading -> MonicaExpressiveLoader(modifier = Modifier.testTag("boarding_pass_code_loading"), size = 40.dp, color = Color.Black)
                 else -> Text(stringResource(Res.string.boarding_code_unavailable), color = Color.Black,
                     modifier = Modifier.verticalScroll(rememberScrollState()).testTag("boarding_pass_code_error"))
             }

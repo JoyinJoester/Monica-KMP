@@ -1,5 +1,6 @@
 package com.monicapass.kmp.ui.secondary
 
+import com.monicapass.kmp.ui.components.MonicaExpressiveLoader
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
@@ -98,7 +99,7 @@ internal fun AuthenticatorMigrationDialogs(state: VaultAppState) {
                         Spacer(Modifier.width(8.dp))
                         Button(enabled = selected.isNotEmpty() && !busy, onClick = { state.confirmAuthenticatorMigration(selected) },
                             modifier = Modifier.testTag("auth_migration_import")) {
-                            if (busy) { CircularProgressIndicator(Modifier.size(18.dp), strokeWidth = 2.dp, color = MaterialTheme.colorScheme.onPrimary); Spacer(Modifier.width(8.dp)) }
+                            if (busy) { MonicaExpressiveLoader(size = 18.dp, color = MaterialTheme.colorScheme.onPrimary); Spacer(Modifier.width(8.dp)) }
                             Text(stringResource(Res.string.totp_migration_import_selected, selected.size))
                         }
                     }

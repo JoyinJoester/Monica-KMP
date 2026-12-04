@@ -1,5 +1,7 @@
 package com.monicapass.kmp.ui.generator
 
+import com.monicapass.kmp.ui.desktop.desktopPointerHand
+import androidx.compose.foundation.BorderStroke
 import com.monicapass.kmp.ui.components.MonicaExposedDropdownMenu
 import com.monicapass.kmp.ui.components.MonicaDropdownMenuItem
 import androidx.compose.foundation.clickable
@@ -38,14 +40,14 @@ internal fun GeneratorOptions(form: GeneratorForm, busy: Boolean, reduceAnimatio
                 GeneratorCheckbox(stringResource(Res.string.include_numbers), digits) { digits = it }
                 GeneratorCheckbox(stringResource(Res.string.include_symbols), symbols) { symbols = it; if (!it) symbolsMin = 0 }
                 var expanded by remember { mutableStateOf(false) }
-                ElevatedCard(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 6.dp), colors = CardDefaults.elevatedCardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow)) {
+                Card(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 6.dp), shape = RoundedCornerShape(20.dp), colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow), border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.35f))) {
                     Column(Modifier.padding(12.dp)) {
                         Row(verticalAlignment = Alignment.CenterVertically) {
                             Column(Modifier.weight(1f)) {
                                 Text(stringResource(Res.string.generator_symbols_setup), style = MaterialTheme.typography.titleSmall)
                                 Text(stringResource(Res.string.generator_effective_symbols, filteredSymbols.ifEmpty { "-" }), style = MaterialTheme.typography.bodySmall)
                             }
-                            IconButton(onClick = { expanded = !expanded }, enabled = symbols) { Icon(if (expanded) MonicaIcons.Action.expandLess else MonicaIcons.Action.expandMore, stringResource(Res.string.generator_symbols_setup)) }
+                            IconButton(onClick = { expanded = !expanded }, enabled = symbols, modifier = Modifier.desktopPointerHand(symbols)) { Icon(if (expanded) MonicaIcons.Action.expandLess else MonicaIcons.Action.expandMore, stringResource(Res.string.generator_symbols_setup)) }
                         }
                         AuthenticatorExpandableContent(expanded, reduceAnimations) {
                             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {

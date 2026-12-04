@@ -1,5 +1,6 @@
 package com.monicapass.kmp.ui.recovery
 
+import com.monicapass.kmp.ui.components.MonicaExpressiveLoader
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
@@ -63,7 +64,7 @@ fun RecoveryQuestionsSetupScreen(state: VaultAppState, onBack: () -> Unit, modif
                 }
             }
         }, enabled = !busy && first != null && second != null && answerFirst.isNotBlank() && answerSecond.isNotBlank(), modifier = Modifier.fillMaxWidth(), shape = RoundedCornerShape(24.dp)) {
-            if (busy) CircularProgressIndicator(Modifier.size(16.dp), strokeWidth = 2.dp) else Icon(Icons.Default.Check, null)
+            if (busy) MonicaExpressiveLoader(size = 18.dp, color = MaterialTheme.colorScheme.onPrimary) else Icon(Icons.Default.Check, null)
             Spacer(Modifier.width(8.dp)); Text(stringResource(if (initial != null) Res.string.update_questions else Res.string.save_questions))
         }
     }

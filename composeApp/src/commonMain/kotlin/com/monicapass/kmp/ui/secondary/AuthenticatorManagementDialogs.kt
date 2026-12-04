@@ -1,5 +1,6 @@
 package com.monicapass.kmp.ui.secondary
 
+import com.monicapass.kmp.ui.components.MonicaExpressiveLoader
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
@@ -72,7 +73,7 @@ internal fun AuthenticatorPasskeyDeleteDialog(
                     } else wrongPassword = true
                 } finally { busy = false }
             }
-        }) { if (busy) CircularProgressIndicator(Modifier.size(18.dp), strokeWidth = 2.dp) else Text(stringResource(Res.string.delete), color = MaterialTheme.colorScheme.error) } },
+        }) { if (busy) MonicaExpressiveLoader(size = 18.dp) else Text(stringResource(Res.string.delete), color = MaterialTheme.colorScheme.error) } },
         dismissButton = { TextButton(enabled = !busy, onClick = onDismiss) { Text(stringResource(Res.string.cancel)) } },
     )
 }

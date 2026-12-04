@@ -1,5 +1,6 @@
 package com.monicapass.kmp.ui.settings
 
+import com.monicapass.kmp.ui.desktop.desktopHorizontalWheelScroll
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
@@ -197,8 +198,9 @@ fun CustomColorSettingsScreen(
             }
 
             Text(stringResource(Res.string.kmp_ui_built_in_palettes), style = MaterialTheme.typography.titleMedium)
+            val presetsScroll = rememberScrollState()
             Row(
-                modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
+                modifier = Modifier.fillMaxWidth().desktopHorizontalWheelScroll(presetsScroll).horizontalScroll(presetsScroll),
                 horizontalArrangement = Arrangement.spacedBy(10.dp),
             ) {
                 BUILT_IN_PRESETS.forEach { preset ->
@@ -439,8 +441,9 @@ private fun ColorPickerDialog(
                 ) {}
 
                 Text(stringResource(Res.string.kmp_ui_quick_swatch), style = MaterialTheme.typography.bodyMedium)
+                val swatchesScroll = rememberScrollState()
                 Row(
-                    modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
+                    modifier = Modifier.fillMaxWidth().desktopHorizontalWheelScroll(swatchesScroll).horizontalScroll(swatchesScroll),
                     horizontalArrangement = Arrangement.spacedBy(8.dp),
                 ) {
                     QUICK_SWATCHES.forEach { swatch ->
