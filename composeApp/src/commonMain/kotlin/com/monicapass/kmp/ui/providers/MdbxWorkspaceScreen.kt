@@ -571,7 +571,6 @@ fun MdbxWorkspaceScreen(
                                         folderIndex = folderIndex,
                                         app = app,
                                         compact = !wide,
-                                        reduceAnimations = reduceAnimations,
                                         onEditToken = { tokenEditor = true },
                                         onEditObject = { editor = true },
                                         onPreviewAttachment = { previewAttachment = it },
@@ -966,7 +965,6 @@ private fun MdbxInlineDetailPane(
     folderIndex: MdbxFolderIndex,
     app: com.monicapass.kmp.presentation.VaultAppState?,
     compact: Boolean,
-    reduceAnimations: Boolean,
     onEditToken: () -> Unit,
     onEditObject: () -> Unit,
     onPreviewAttachment: (MdbxAttachment) -> Unit,
@@ -983,11 +981,7 @@ private fun MdbxInlineDetailPane(
     val scroll = rememberScrollState()
     val colors = MaterialTheme.colorScheme
 
-    Column(
-        modifier = Modifier
-            .fillMaxSize()
-            .then(rememberDesktopEntrance(detail.item.id, enabled = !reduceAnimations)),
-    ) {
+    Column(Modifier.fillMaxSize()) {
         if (compact) {
             Row(
                 modifier = Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 6.dp),

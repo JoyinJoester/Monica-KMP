@@ -111,8 +111,14 @@ fun WalletVaultScreen(state: VaultAppState, modifier: Modifier = Modifier) {
     val editorItem = state.secondaryEditorItemId?.let { id ->
         state.secureItems.firstOrNull { it.id == id }
     }
-    val route = when { state.isSecondaryEditorOpen -> "edit:${state.secondaryEditorItemId}"; state.secondaryDetailItemId != null -> "detail:${state.secondaryDetailItemId}"; else -> "list" }
-    val animatedModifier = modifier.then(com.monicapass.kmp.ui.navigation.rememberCurrentPageMotion(route))
+    val layoutModifier = if (isDesktopUi) modifier else {
+        val route = when {
+            state.isSecondaryEditorOpen -> "edit:${state.secondaryEditorItemId}"
+            state.secondaryDetailItemId != null -> "detail:${state.secondaryDetailItemId}"
+            else -> "list"
+        }
+        modifier.then(com.monicapass.kmp.ui.navigation.rememberCurrentPageMotion(route))
+    }
     val detailItem = state.secondaryDetailItemId?.let { id ->
         state.secureItems.firstOrNull { it.id == id && !it.isDeleted && it.itemType in walletTypes }
     }
@@ -131,7 +137,7 @@ fun WalletVaultScreen(state: VaultAppState, modifier: Modifier = Modifier) {
             modifier = contentModifier,
         )
     } else null
-    DesktopMasterDetail(animatedModifier,
+    DesktopMasterDetail(layoutModifier,
         list = { contentModifier -> savedList.SaveableStateProvider("wallet-list") { MigratedWalletList(state, contentModifier) } },
         detail = detail,
         emptyDetail = { contentModifier ->

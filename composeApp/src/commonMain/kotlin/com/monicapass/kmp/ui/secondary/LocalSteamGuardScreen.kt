@@ -14,6 +14,7 @@ import com.monicapass.kmp.presentation.VaultAppState
 import com.monicapass.kmp.presentation.VaultDestination
 import com.monicapass.kmp.providers.NativeItemPage
 import com.monicapass.kmp.ui.components.SecondaryQuickFilterBar
+import com.monicapass.kmp.ui.desktop.LocalDesktopDetailOnly
 import com.monicapass.kmp.ui.desktop.isDesktopUi
 import com.monicapass.kmp.ui.icons.MonicaIcons
 import com.monicapass.kmp.ui.navigation.NativeCatalogItemsSection
@@ -53,7 +54,10 @@ fun LocalSteamGuardScreen(state: VaultAppState, modifier: Modifier = Modifier, o
     val editorItem = state.secureItems.firstOrNull { it.id == state.secondaryEditorItemId && !it.isDeleted }
     val detail = state.secureItems.firstOrNull { it.id == state.secondaryDetailItemId && !it.isDeleted && it.authenticator?.otpType == VaultOtpType.STEAM }
     val route = if (state.isSecondaryEditorOpen) "editor:${editorItem?.id}" else detail?.let { "detail:${it.id}" } ?: "list"
-    val pageModifier = modifier.then(rememberCurrentPageMotion(route, enabled = !state.reduceAnimations))
+    val embeddedOnDesktop = isDesktopUi && LocalDesktopDetailOnly.current
+    val pageModifier = modifier.then(rememberCurrentPageMotion(
+        route, enabled = !state.reduceAnimations && !embeddedOnDesktop,
+    ))
     LocalSteamExchangeResult(state)
     if (state.isSecondaryEditorOpen) {
         AuthenticatorEditor(state, editorItem, state::closeSecondaryEditor, state::saveSecureItem,

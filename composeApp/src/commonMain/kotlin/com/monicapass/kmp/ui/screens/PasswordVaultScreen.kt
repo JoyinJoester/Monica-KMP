@@ -11,6 +11,7 @@ import com.monicapass.kmp.ui.platform.TrackDesktopEditorChanges
 import com.monicapass.kmp.ui.platform.rememberDesktopLeave
 import com.monicapass.kmp.ui.desktop.DesktopCommand
 import com.monicapass.kmp.ui.desktop.RegisterDesktopCommand
+import com.monicapass.kmp.ui.desktop.isDesktopUi
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Row
@@ -276,13 +277,11 @@ fun PasswordVaultScreen(state: VaultAppState) {
 
     val passwordRouteKey = when {
         state.isAddDialogOpen -> "editor:${editingEntryId.orEmpty()}"
-        compactDetailVisible || com.monicapass.kmp.ui.desktop.isDesktopUi -> "detail:${state.selectedEntryId.orEmpty()}"
+        !isDesktopUi && compactDetailVisible -> "detail:${state.selectedEntryId.orEmpty()}"
         else -> "list"
     }
-    val passwordMotion = rememberCurrentPageMotion(
-        if (com.monicapass.kmp.ui.desktop.isDesktopUi) currentDestination to passwordRouteKey else passwordRouteKey,
-        enabled = !state.reduceAnimations)
-    val destinationMotion = com.monicapass.kmp.ui.desktop.rememberDesktopEntrance(currentDestination, !state.reduceAnimations)
+    val passwordMotion = rememberCurrentPageMotion(passwordRouteKey, enabled = !state.reduceAnimations)
+    val destinationMotion = com.monicapass.kmp.ui.desktop.rememberDesktopEntrance(navigationDestination, !state.reduceAnimations)
     val listMotion = com.monicapass.kmp.ui.desktop.rememberDesktopEntrance(navigationDestination, !state.reduceAnimations)
     var listWidth by androidx.compose.runtime.saveable.rememberSaveable { androidx.compose.runtime.mutableFloatStateOf(420f) }
     var aggregateListWidth by androidx.compose.runtime.saveable.rememberSaveable { androidx.compose.runtime.mutableFloatStateOf(420f) }
@@ -411,7 +410,7 @@ fun PasswordVaultScreen(state: VaultAppState) {
                                             if (aggregate && !hasAggregateDetail) {
                                                 com.monicapass.kmp.ui.secondary.UnifiedVaultEmptyDetail(Modifier.fillMaxSize())
                                             } else if (currentDestination != VaultDestination.PASSWORDS) {
-                                                secondaryContent(Modifier.fillMaxSize().then(destinationMotion))
+                                                secondaryContent(Modifier.fillMaxSize())
                                             } else if (state.isAddDialogOpen) {
                                                 passwordEditorContent(Modifier.fillMaxSize().then(passwordMotion))
                                             } else {
@@ -433,7 +432,7 @@ fun PasswordVaultScreen(state: VaultAppState) {
                                                     onEdit = { openEditor(state.selectedEntryId) },
                                                     onToggleArchive = state::toggleArchived,
                                                     onDelete = state::deleteSelected,
-                                                    modifier = Modifier.fillMaxSize().then(passwordMotion),
+                                                    modifier = Modifier.fillMaxSize().then(if (isDesktopUi) Modifier else passwordMotion),
                                                     securityReport = state.passwordSecurityReport,
                                                     showSecurityAnalysis = state.uiCustomizationPreferences.passwordDetailSecurityAnalysisEnabled,
                                                     separateUsernameAccountEnabled = state.uiCustomizationPreferences.separateUsernameAccountEnabled,

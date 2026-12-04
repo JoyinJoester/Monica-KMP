@@ -502,7 +502,6 @@ fun ProviderWorkspaceScreen(app: VaultAppState, modifier: Modifier = Modifier) {
                                             onHistory = { index -> state.keepassDetail?.entry?.id?.let { state.selectKeePassEntry(it, index) { historyIndex = index } } },
                                             onSteam = if (app.steamOnlineAvailable) ({ app.openNativeSteamSource(state.nativeSteamSource()) }) else null,
                                             onProtectedSteam = if (app.steamOnlineAvailable) app::beginProtectedSteamOnline else null,
-                                            reduceAnimations = app.reduceAnimations,
                                         )
                                     }
                                 }
@@ -524,7 +523,6 @@ fun ProviderWorkspaceScreen(app: VaultAppState, modifier: Modifier = Modifier) {
                                                 onHistory = { index -> state.keepassDetail?.entry?.id?.let { state.selectKeePassEntry(it, index) { historyIndex = index } } },
                                                 onSteam = if (app.steamOnlineAvailable) ({ app.openNativeSteamSource(state.nativeSteamSource()) }) else null,
                                                 onProtectedSteam = if (app.steamOnlineAvailable) app::beginProtectedSteamOnline else null,
-                                                reduceAnimations = app.reduceAnimations,
                                             )
                                         }
                                     },
@@ -1368,7 +1366,6 @@ private fun ProviderEntryDetail(
     onProtectedSteam: (() -> Unit)? = null,
     onHistoryReview: (Boolean) -> Unit = {},
     onHistorySaved: () -> Unit = {},
-    reduceAnimations: Boolean = false,
 ) {
     val kp = state.keepassDetail
     val bw = state.bitwardenDetail
@@ -1468,8 +1465,6 @@ private fun ProviderEntryDetail(
         }
     }
 
-    val entranceKey = kp?.entry?.id ?: bw?.id ?: ""
-    val entrance = rememberDesktopEntrance(entranceKey, enabled = !reduceAnimations)
     val scroll = rememberScrollState()
     val entryTitle = kp?.entry?.title ?: bw?.name?.ifBlank { stringResource(Res.string.providers_retained_item) }.orEmpty()
     val entrySubtitle = kp?.entry?.userName?.ifBlank { null } ?: bw?.values?.get("username")?.ifBlank { null }
@@ -1482,7 +1477,6 @@ private fun ProviderEntryDetail(
                     modifier = Modifier
                         .widthIn(max = 820.dp)
                         .fillMaxWidth()
-                        .then(entrance)
                         .padding(horizontal = if (desktop) 24.dp else 4.dp, vertical = if (desktop) 20.dp else 8.dp),
                     verticalArrangement = Arrangement.spacedBy(16.dp),
                 ) {

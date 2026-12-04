@@ -270,6 +270,38 @@ class UnifiedVaultInteractionTest {
         assertTrue(list.getUnclippedBoundsInRoot().bottom <= toolbar.getUnclippedBoundsInRoot().top)
     }
 
+    @Test fun switchingRowsPositionsTheNewDetailOnItsFirstFrame() = withUi(reduceAnimations = false) { app, _ ->
+        runOnIdle { app.selectDestination(VaultDestination.VAULT_V2) }
+        openAggregateRow("Alpha login")
+        val pane = hasTestTag("vault-detail-pane")
+        val originalDetail = onNode(hasText("Alpha login") and hasAnyAncestor(pane))
+
+        for ((title, detailMarker) in listOf(
+            "Alpha backup" to hasTestTag("password-detail-toolbar"),
+            "Delta card" to hasText("Card Details", ignoreCase = true),
+        )) {
+            val list = hasTestTag("unified-vault-list")
+            onNode(list).performScrollToNode(hasText(title))
+            val master = onNode(list).getUnclippedBoundsInRoot()
+            try {
+                mainClock.autoAdvance = false
+                onNode(hasText(title) and hasAnyAncestor(list)).performClick()
+                mainClock.advanceTimeByFrame()
+                originalDetail.assertDoesNotExist()
+                val detail = onNode(detailMarker and hasAnyAncestor(pane))
+                detail.assertIsDisplayed()
+                val firstFrame = detail.getUnclippedBoundsInRoot()
+                mainClock.advanceTimeBy(80)
+                assertEquals(firstFrame, detail.getUnclippedBoundsInRoot(), title)
+                mainClock.advanceTimeBy(600)
+                assertEquals(firstFrame, detail.getUnclippedBoundsInRoot(), title)
+                assertEquals(master, onNode(list).getUnclippedBoundsInRoot(), title)
+            } finally {
+                mainClock.autoAdvance = true
+            }
+        }
+    }
+
     @Test fun landscapeKeepsAggregateListBesideEveryLocalDetailKind() = withUi { app, _ ->
         runOnIdle { app.selectDestination(VaultDestination.VAULT_V2) }
         onNodeWithTag("vault-empty-detail").assertIsDisplayed()
@@ -464,7 +496,7 @@ class UnifiedVaultInteractionTest {
     }
 
     private fun withUi(width: Int = 1180, fontScale: Float = 1f, withSourceTile: Boolean = false, wheelFolders: Boolean = false,
-        chineseTitles: Boolean = false,
+        chineseTitles: Boolean = false, reduceAnimations: Boolean = true,
         block: ComposeUiTest.(VaultAppState, MutableState<Int>) -> Unit) {
         val locale = java.util.Locale.getDefault()
         val service = SecureVaultService(MemoryVaultStorage(), JvmVaultCrypto(10_000))
@@ -473,7 +505,7 @@ class UnifiedVaultInteractionTest {
             if (withSourceTile) service.saveProviderConnections(ProviderConnections(localKeePass = listOf(
                 SavedKeePassConnection("synthetic", "Synthetic external vault", "synthetic-unused.kdbx"))),
                 service.sessionGeneration, ProviderConnections())
-            service.saveUiPreferences(VaultUiPreferences(defaultsVersion = 4, language = "en", quickSetupCompleted = true, reduceAnimations = true))
+            service.saveUiPreferences(VaultUiPreferences(defaultsVersion = 4, language = "en", quickSetupCompleted = true, reduceAnimations = reduceAnimations))
             service.upsertCategory(VaultCategory("work", "Work"))
             if (chineseTitles) {
                 service.upsert(VaultEntry("wang", "汪 示例", "synthetic", "secret"))
