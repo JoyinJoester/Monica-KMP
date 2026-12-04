@@ -14,6 +14,8 @@ import com.monicapass.kmp.ui.components.FilterMenuList
 import com.monicapass.kmp.ui.components.DesktopFilterTools
 import com.monicapass.kmp.ui.components.filterSectionLabel
 import com.monicapass.kmp.ui.components.filterTextMatches
+import com.monicapass.kmp.ui.components.requestOpenProviderManager
+import com.monicapass.kmp.ui.components.requestOpenProviderSource
 import androidx.compose.ui.semantics.Role
 import com.monicapass.kmp.ui.desktop.isDesktopUi
 import com.monicapass.kmp.presentation.*
@@ -102,14 +104,36 @@ internal fun VaultFilterMenu(state: VaultAppState, expanded: Boolean, width: Dp,
                                 VaultFilterChip(state, state.unifiedVaultSource == tile.key, tile.name,
                                     if (tile.open) MonicaIcons.Action.folder else MonicaIcons.Navigation.passwords, "vault-source-${tile.key}") {
                                     if (!state.providers.busy) {
-                                        state.unifiedVaultSource = tile.key
-                                        if (!tile.open) { onDismiss(); state.providers.openSourceTile(tile) }
+                                        if (tile.open) {
+                                            state.unifiedVaultSource = tile.key
+                                            if (prefs.categoryId != null) state.updateVaultV2Preferences(prefs.copy(categoryId = null))
+                                        } else {
+                                            onDismiss()
+                                            requestOpenProviderSource(state, tile) {
+                                                state.unifiedVaultSource = tile.key
+                                                if (prefs.categoryId != null) state.updateVaultV2Preferences(prefs.copy(categoryId = null))
+                                            }
+                                        }
                                     }
                                 }
                             }
                         }
                         if (sources.isEmpty() && !filterTextMatches(allLabel, query) && !filterTextMatches(localLabel, query))
                             Text(stringResource(Res.string.no_results), Modifier.padding(vertical = 16.dp), style = MaterialTheme.typography.bodySmall)
+                        if (!edit && state.providers.sourceTiles().isNotEmpty()) {
+                            FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                state.providers.sourceTiles().firstOrNull { it.key == state.unifiedVaultSource && it.open }?.let { tile ->
+                                    TextButton(onClick = { onDismiss(); requestOpenProviderSource(state, tile) },
+                                        modifier = Modifier.testTag("vault-source-open-manager")) {
+                                        Text("${stringResource(Res.string.providers_open)} · ${tile.name}")
+                                    }
+                                }
+                                if (state.providers.available) TextButton(onClick = { onDismiss(); requestOpenProviderManager(state) },
+                                    modifier = Modifier.testTag("vault-source-manage-all")) {
+                                    Text(stringResource(Res.string.providers_title))
+                                }
+                            }
+                        }
                     }
                     "folders" -> {
                         val allLabel = stringResource(Res.string.kmp_ui_all_categories)

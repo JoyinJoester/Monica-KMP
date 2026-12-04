@@ -60,9 +60,11 @@ import com.monicapass.kmp.domain.parseQrImport
 import com.monicapass.kmp.presentation.PasswordSourceFilter
 import com.monicapass.kmp.presentation.VaultAppState
 import com.monicapass.kmp.presentation.VaultDestination
+import com.monicapass.kmp.ui.components.DatabaseQuickFilterChip
 import com.monicapass.kmp.ui.components.ExpressiveTopBar
 import com.monicapass.kmp.ui.components.FilterMenuButton
 import com.monicapass.kmp.ui.components.ExpressiveFilterChip
+import com.monicapass.kmp.ui.components.requestOpenProviderSource
 import com.monicapass.kmp.ui.icons.MonicaIcons
 import monica_kmp.composeapp.generated.resources.*
 import org.jetbrains.compose.resources.stringResource
@@ -203,7 +205,7 @@ fun PasswordListPane(
             }
         }
 
-        if (activeSelectedIds.isEmpty()) NativeSourceTiles(state.providers)
+        if (!isDesktopUi && activeSelectedIds.isEmpty()) NativeSourceTiles(state.providers)
         if (activeSelectedIds.isNotEmpty()) PasswordSelectionBar(state, activeSelectedIds, visibleProjectIds) { selectedIds = it.intersect(visibleProjectIds) }
         if (customization.passwordListQuickFiltersEnabled) {
             PasswordQuickFilters(
@@ -412,10 +414,39 @@ private fun PasswordQuickFilters(
     customization: UiCustomizationPreferences,
 ) {
     val scroll = rememberScrollState()
+    val hasSources = state.providers.sourceTiles().isNotEmpty() || state.selectedPasswordSourceKey != null ||
+        state.selectedPasswordSource != PasswordSourceFilter.ALL
     Row(
         modifier = Modifier.fillMaxWidth().testTag("password_quick_shortcuts").desktopHorizontalWheel(scroll).horizontalScroll(scroll).padding(horizontal = 16.dp),
         horizontalArrangement = Arrangement.spacedBy(8.dp),
     ) {
+        if (isDesktopUi && hasSources) {
+            val selectedKey = state.selectedPasswordSourceKey ?: when (state.selectedPasswordSource) {
+                PasswordSourceFilter.LOCAL -> "local"
+                else -> null
+            }
+            val fallbackLabel = when (state.selectedPasswordSource) {
+                PasswordSourceFilter.KEEPASS -> "KeePass"
+                PasswordSourceFilter.BITWARDEN -> "Bitwarden"
+                PasswordSourceFilter.MDBX -> "MDBX"
+                else -> null
+            }
+            DatabaseQuickFilterChip(
+                state = state,
+                selectedSourceKey = selectedKey,
+                isAllSelected = state.selectedPasswordSourceKey == null && state.selectedPasswordSource == PasswordSourceFilter.ALL,
+                fallbackLabel = fallbackLabel,
+                chipTag = "shortcut_database_filter",
+                menuTagPrefix = "shortcut_source",
+                onSelectAll = { state.selectPasswordDatabase(null) },
+                onSelectLocal = { state.selectPasswordDatabase("local", PasswordSourceFilter.LOCAL) },
+                onSelectTile = { tile ->
+                    val kind = PasswordSourceFilter.valueOf(tile.kind.name)
+                    if (tile.open) state.selectPasswordDatabase(tile.key, kind)
+                    else requestOpenProviderSource(state, tile) { state.selectPasswordDatabase(tile.key, kind) }
+                },
+            )
+        }
         (customization.passwordFilterQuickOrder + customization.passwordListQuickFilterItems).distinct()
             .filter { it in customization.passwordListQuickFilterItems && it in com.monicapass.kmp.presentation.PasswordFilterOptions.QUICK_FILTERS }.forEach { item ->
             PasswordQuickFilterChip(state, item, "shortcut_quick_")

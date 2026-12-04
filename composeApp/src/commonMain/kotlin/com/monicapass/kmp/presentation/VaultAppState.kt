@@ -2761,6 +2761,7 @@ class VaultAppState(
     fun lock() {
         unifiedVaultQuery = ""
         unifiedVaultSource = null
+        secondarySourceKeys = emptyMap()
         returnToUnifiedVault = false
         newLocalLoginRequested = false
         requestedPasswordDetailId = null
@@ -2927,6 +2928,11 @@ class VaultAppState(
 
     var unifiedVaultQuery by mutableStateOf("")
     var unifiedVaultSource by mutableStateOf<String?>(null)
+    private var secondarySourceKeys by mutableStateOf<Map<VaultDestination, String>>(emptyMap())
+    fun secondarySourceKey(destination: VaultDestination): String? = secondarySourceKeys[destination]
+    fun selectSecondarySource(destination: VaultDestination, key: String?) {
+        secondarySourceKeys = if (key == null) secondarySourceKeys - destination else secondarySourceKeys + (destination to key)
+    }
     var returnToUnifiedVault by mutableStateOf(false)
         private set
 

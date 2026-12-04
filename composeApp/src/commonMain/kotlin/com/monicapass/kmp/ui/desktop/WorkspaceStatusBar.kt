@@ -152,13 +152,20 @@ private fun workspaceVaultName(app: VaultAppState): String {
     val sourceKey = when {
         aggregate -> app.unifiedVaultSource
         app.currentDestination == VaultDestination.PASSWORDS -> app.passwordFolderFilter?.sourceKey ?: app.selectedPasswordSourceKey
+        app.currentDestination in setOf(
+            VaultDestination.WALLET,
+            VaultDestination.NOTES,
+            VaultDestination.AUTHENTICATOR,
+            VaultDestination.PASSKEY,
+            VaultDestination.STEAM,
+        ) -> app.secondarySourceKey(app.currentDestination)
         else -> "local"
     }
     val local = stringResource(Res.string.category_selection_menu_local_database)
     if (sourceKey == "local") return local
     val sources = providers.sourceTiles()
     sources.firstOrNull { it.key == sourceKey }?.let { return it.name }
-    if (!aggregate) when (app.selectedPasswordSource) {
+    if (!aggregate && app.currentDestination == VaultDestination.PASSWORDS) when (app.selectedPasswordSource) {
         PasswordSourceFilter.LOCAL -> return local
         PasswordSourceFilter.KEEPASS -> return "KeePass"
         PasswordSourceFilter.BITWARDEN -> return "Bitwarden"

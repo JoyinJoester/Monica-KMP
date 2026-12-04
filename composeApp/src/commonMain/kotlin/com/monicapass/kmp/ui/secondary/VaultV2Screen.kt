@@ -22,13 +22,16 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.selected
 import com.monicapass.kmp.ui.desktop.DesktopListScrollbar
 import com.monicapass.kmp.ui.desktop.desktopHorizontalWheel
+import com.monicapass.kmp.ui.desktop.isDesktopUi
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.monicapass.kmp.presentation.*
 import com.monicapass.kmp.domain.*
 import com.monicapass.kmp.providers.*
+import com.monicapass.kmp.ui.components.DatabaseQuickFilterChip
 import com.monicapass.kmp.ui.components.ExpressiveTopBar
 import com.monicapass.kmp.ui.components.FilterMenuButton
+import com.monicapass.kmp.ui.components.requestOpenProviderSource
 import com.monicapass.kmp.ui.icons.MonicaIcons
 import com.monicapass.kmp.ui.password.NativeSourceTiles
 import kotlinx.coroutines.CancellationException
@@ -142,6 +145,29 @@ internal fun VaultV2Screen(state: VaultAppState, modifier: Modifier = Modifier,
             })
         LazyRow(Modifier.fillMaxWidth().testTag("vault-quick-shortcuts").desktopHorizontalWheel(quickScroll), state = quickScroll, contentPadding = PaddingValues(horizontal = 12.dp),
             horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            if (isDesktopUi && (state.providers.sourceTiles().isNotEmpty() || state.unifiedVaultSource != null)) {
+                item("database") {
+                    DatabaseQuickFilterChip(
+                        state = state,
+                        selectedSourceKey = state.unifiedVaultSource,
+                        chipTag = "vault-quick-database",
+                        menuTagPrefix = "vault-quick-source",
+                        onSelectAll = { state.unifiedVaultSource = null },
+                        onSelectLocal = { state.unifiedVaultSource = "local" },
+                        onSelectTile = { tile ->
+                            if (tile.open) {
+                                state.unifiedVaultSource = tile.key
+                                if (preferences.categoryId != null) state.updateVaultV2Preferences(preferences.copy(categoryId = null))
+                            } else {
+                                requestOpenProviderSource(state, tile) {
+                                    state.unifiedVaultSource = tile.key
+                                    if (preferences.categoryId != null) state.updateVaultV2Preferences(preferences.copy(categoryId = null))
+                                }
+                            }
+                        },
+                    )
+                }
+            }
             items(listOf("FAVORITE", "AUTHENTICATOR", "NOTE", "UNCATEGORIZED")) { VaultQuickFilter(state, it) }
             if (preferences.filter !in listOf("ALL", "AUTHENTICATOR", "NOTE")) item {
                 UnifiedVaultKind.entries.firstOrNull { it.name == preferences.filter }?.let { VaultQuickFilter(state, it.name) }
@@ -160,17 +186,9 @@ internal fun VaultV2Screen(state: VaultAppState, modifier: Modifier = Modifier,
         Box(Modifier.weight(1f).fillMaxWidth()) {
         LazyColumn(Modifier.fillMaxSize().testTag("unified-vault-list"), state = listState, contentPadding = PaddingValues(12.dp, 8.dp, 12.dp, 24.dp),
             verticalArrangement = Arrangement.spacedBy(2.dp)) {
-            if (state.providers.sourceTiles().isNotEmpty()) item("sources") {
+            if (!isDesktopUi && state.providers.sourceTiles().isNotEmpty()) item("sources") {
                 NativeSourceTiles(state.providers) { tile ->
-                    val session = state.desktopSessionVersion
-                    if (!state.editorSaveBusy) state.desktopWorkspace.requestLeave {
-                        if (state.isUnlocked && state.desktopSessionVersion == session && !state.editorSaveBusy) {
-                            state.isAddDialogOpen = false
-                            state.closeSecondaryEditor()
-                            state.desktopWorkspace.resetEditors()
-                            state.providers.openSourceTile(tile)
-                        }
-                    }
+                    requestOpenProviderSource(state, tile)
                 }
             }
             if (loading) item("loading") { LinearProgressIndicator(Modifier.fillMaxWidth()) }

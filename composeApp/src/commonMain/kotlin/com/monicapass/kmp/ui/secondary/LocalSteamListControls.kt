@@ -20,7 +20,9 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.unit.dp
 import com.monicapass.kmp.domain.*
 import com.monicapass.kmp.presentation.VaultAppState
+import com.monicapass.kmp.presentation.VaultDestination
 import com.monicapass.kmp.ui.components.ExpressiveTopBar
+import com.monicapass.kmp.ui.components.SecondaryDatabaseMenuItems
 import com.monicapass.kmp.ui.icons.MonicaIcons
 import com.monicapass.kmp.ui.navigation.StandaloneSettingsMenu
 import kotlinx.coroutines.launch
@@ -29,9 +31,12 @@ import org.jetbrains.compose.resources.stringResource
 
 @Composable
 internal fun LocalSteamListTopBar(state: VaultAppState, selectedCategory: String?, searchExpanded: Boolean,
-    selectionActive: Boolean, onSearch: (String) -> Unit, onExpand: (Boolean) -> Unit, onCategory: (String?) -> Unit, onOnline: (() -> Unit)? = null) {
+    selectionActive: Boolean, onSearch: (String) -> Unit, onExpand: (Boolean) -> Unit, onCategory: (String?) -> Unit,
+    onOnline: (() -> Unit)? = null, sourceKey: String? = null, onSelectExternalSource: () -> Unit = {}) {
     var categoryMenu by remember { mutableStateOf(false) }
-    ExpressiveTopBar(stringResource(Res.string.nav_steam), state.searchQuery, onSearch, searchExpanded, onExpand,
+    val selectedTile = state.providers.sourceTiles().firstOrNull { it.key == sourceKey }
+    val title = selectedTile?.name ?: stringResource(Res.string.nav_steam)
+    ExpressiveTopBar(title, state.searchQuery, onSearch, searchExpanded, onExpand,
         searchHint = stringResource(Res.string.steam_search_tokens_hint), searchBackEnabled = !selectionActive,
         actions = {
             if (onOnline != null && state.steamOnlineAvailable) TextButton(onClick = onOnline, modifier = Modifier.testTag("steam_online_open")) { Text(stringResource(Res.string.pc_steam_online)) }
@@ -53,6 +58,14 @@ internal fun LocalSteamListTopBar(state: VaultAppState, selectedCategory: String
                             leadingIcon = { androidx.compose.material3.Icon(com.monicapass.kmp.ui.icons.MonicaIcons.Action.folder, null) },
                             selected = selectedCategory == category.id)
                     }
+                    SecondaryDatabaseMenuItems(
+                        state = state,
+                        destination = VaultDestination.STEAM,
+                        sourceKey = sourceKey,
+                        menuTagPrefix = "steam_menu_source",
+                        onDismiss = { categoryMenu = false },
+                        onSelectExternalSource = onSelectExternalSource,
+                    )
                 }
             }
             IconButton(onClick = { onExpand(true) }, modifier = Modifier.testTag("steam_search_open")) {

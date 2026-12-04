@@ -6,6 +6,7 @@ import androidx.compose.ui.Modifier
 import com.monicapass.kmp.presentation.LocalNavigationPolicy
 import com.monicapass.kmp.presentation.VaultAppState
 import com.monicapass.kmp.presentation.VaultDestination
+import com.monicapass.kmp.ui.desktop.isDesktopUi
 import com.monicapass.kmp.ui.secondary.GeneratorVaultScreen
 import com.monicapass.kmp.ui.secondary.NoteVaultScreen
 import com.monicapass.kmp.ui.secondary.LocalSteamGuardScreen
@@ -17,7 +18,7 @@ import com.monicapass.kmp.ui.settings.SettingsNavigationState
 internal fun LocalDestinationContent(state: VaultAppState, modifier: Modifier = Modifier, settingsNavigation: SettingsNavigationState) {
     val page = state.navigationPolicy.resolveRoute(state.currentDestination)
     val catalog = com.monicapass.kmp.providers.NativeItemPage.entries.firstOrNull { it.name == page.name && page != VaultDestination.VAULT_V2 }
-    if (catalog != null) Column(modifier.fillMaxSize()) {
+    if (catalog != null && !isDesktopUi) Column(modifier.fillMaxSize()) {
         // A provider switch unmounts the destination. Offer it only from the list, never over a local draft.
         if (!state.isSecondaryEditorOpen && state.secondaryDetailItemId == null && state.passkeyDetailItemId == null &&
             !state.desktopWorkspace.hasUnsavedChanges && state.providers.sourceTiles().isNotEmpty()) NativeCatalogPane(state.providers, catalog)

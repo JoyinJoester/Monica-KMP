@@ -11,7 +11,12 @@ import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.unit.dp
 import com.monicapass.kmp.domain.*
 import com.monicapass.kmp.presentation.VaultAppState
+import com.monicapass.kmp.presentation.VaultDestination
+import com.monicapass.kmp.providers.NativeItemPage
+import com.monicapass.kmp.ui.components.SecondaryQuickFilterBar
+import com.monicapass.kmp.ui.desktop.isDesktopUi
 import com.monicapass.kmp.ui.icons.MonicaIcons
+import com.monicapass.kmp.ui.navigation.NativeCatalogItemsSection
 import com.monicapass.kmp.ui.navigation.rememberCurrentPageMotion
 import com.monicapass.kmp.ui.platform.PlatformBackHandler
 import monica_kmp.composeapp.generated.resources.*
@@ -26,8 +31,16 @@ fun LocalSteamGuardScreen(state: VaultAppState, modifier: Modifier = Modifier, o
     var selectedCategory by remember { mutableStateOf<String?>(null) }
     var searchExpanded by remember { mutableStateOf(state.searchQuery.isNotBlank()) }
     var selectedIds by remember { mutableStateOf<Set<String>>(emptySet()) }
+    val sourceKey = state.secondarySourceKey(VaultDestination.STEAM)
+    val sourceTiles = state.providers.sourceTiles()
+    val effectiveSource = sourceKey?.takeIf { it == "local" || sourceTiles.any { tile -> tile.key == it } }
+    LaunchedEffect(sourceKey, sourceTiles) {
+        if (sourceKey != null && effectiveSource == null) state.selectSecondarySource(VaultDestination.STEAM, null)
+    }
+    val showLocal = effectiveSource == null || effectiveSource == "local"
+    var nativeRowCount by remember { mutableIntStateOf(0) }
     val allSteamItems = localSteamAccounts(state.secureItems)
-    val steamItems = localSteamAccounts(state.secureItems, state.searchQuery, selectedCategory)
+    val steamItems = if (!showLocal) emptyList() else localSteamAccounts(state.secureItems, state.searchQuery, selectedCategory)
     fun clearSearch() { searchExpanded = false; state.searchQuery = "" }
     fun openDetail(item: VaultSecureItem) { clearSearch(); selectedIds = emptySet(); state.openSecondaryDetail(item.id) }
     LaunchedEffect(state.searchQuery) { selectedIds = emptySet() }
@@ -65,17 +78,46 @@ fun LocalSteamGuardScreen(state: VaultAppState, modifier: Modifier = Modifier, o
         LocalSteamListTopBar(state, selectedCategory, searchExpanded, selectedIds.isNotEmpty(),
             onSearch = { state.searchQuery = it; selectedIds = emptySet() },
             onExpand = { expanded -> searchExpanded = expanded; if (!expanded) { state.searchQuery = ""; selectedIds = emptySet() } },
-            onCategory = { selectedCategory = it; clearSearch(); selectedIds = emptySet(); state.closeSecondaryDetail() }, onOnline = onOnline)
+            onCategory = {
+                selectedCategory = it
+                if (it != null && !showLocal) state.selectSecondarySource(VaultDestination.STEAM, "local")
+                clearSearch(); selectedIds = emptySet(); state.closeSecondaryDetail()
+            },
+            onOnline = onOnline,
+            sourceKey = effectiveSource,
+            onSelectExternalSource = { selectedCategory = null })
     }, floatingActionButton = {
         if (selectedIds.isEmpty()) FloatingActionButton(onClick = { showAdd = true }, modifier = Modifier.testTag("steam_add")) { Icon(MonicaIcons.Action.add, stringResource(Res.string.steam_add_account_title)) }
     }) { padding ->
         Box(Modifier.fillMaxSize().padding(padding)) {
         Column(Modifier.fillMaxSize()) {
+            if (isDesktopUi && selectedIds.isEmpty() && (sourceTiles.isNotEmpty() || effectiveSource != null)) {
+                SecondaryQuickFilterBar(
+                    state = state,
+                    destination = VaultDestination.STEAM,
+                    sourceKey = effectiveSource,
+                    barTag = "steam_quick_shortcuts",
+                    chipTag = "steam_quick_database",
+                    menuTagPrefix = "steam_quick_source",
+                    onSelectExternalSource = { selectedCategory = null },
+                )
+            }
+            if (isDesktopUi && selectedIds.isEmpty() && effectiveSource != "local") {
+                NativeCatalogItemsSection(
+                    state = state,
+                    page = NativeItemPage.STEAM,
+                    sourceFilter = effectiveSource,
+                    searchQuery = state.searchQuery,
+                    onVisibleCountChange = { nativeRowCount = it },
+                )
+            } else LaunchedEffect(effectiveSource, selectedIds.isEmpty()) { nativeRowCount = 0 }
             if (steamItems.isNotEmpty() && state.uiCustomizationPreferences.validatorUnifiedProgressBar == UiCustomizationPreferences.UNIFIED_PROGRESS_ENABLED) {
                 AuthenticatorUnifiedProgress(clock, state.uiCustomizationPreferences, timeOffsetSeconds = state.totpTimeOffsetSeconds)
             }
-            if (steamItems.isEmpty()) Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                SecondaryEmptyState(stringResource(if (allSteamItems.isEmpty() && state.searchQuery.isBlank() && selectedCategory == null) Res.string.steam_empty_title else Res.string.no_results))
+            if (steamItems.isEmpty()) {
+                if (!isDesktopUi || nativeRowCount == 0) Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+                    SecondaryEmptyState(stringResource(if (showLocal && allSteamItems.isEmpty() && state.searchQuery.isBlank() && selectedCategory == null) Res.string.steam_empty_title else Res.string.no_results))
+                }
             } else AuthenticatorItemsPane(state, steamItems, selectedIds,
                 onSelect = { selectedIds = if (it in selectedIds) selectedIds - it else selectedIds + it },
                 onDelete = { deleteItem = it }, modifier = Modifier.weight(1f), steam = true,

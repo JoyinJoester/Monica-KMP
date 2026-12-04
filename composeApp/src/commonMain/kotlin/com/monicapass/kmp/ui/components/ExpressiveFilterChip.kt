@@ -15,6 +15,7 @@ internal fun ExpressiveFilterChip(
     enabled: Boolean = true,
     animated: Boolean = true,
     leadingIcon: (@Composable () -> Unit)? = null,
+    trailingIcon: (@Composable () -> Unit)? = null,
     selectionRole: androidx.compose.ui.semantics.Role = androidx.compose.ui.semantics.Role.Checkbox,
 ) {
     val desktopCell = LocalFilterCellWidth.current
@@ -24,6 +25,6 @@ internal fun ExpressiveFilterChip(
     }
     MaterialTheme(motionScheme = if (animated) MaterialTheme.motionScheme else com.monicapass.kmp.ui.ReducedMaterialMotion) {
         FilterChip(selected = selected, onClick = onClick, label = label, modifier = modifier,
-            enabled = enabled, leadingIcon = leadingIcon)
+            enabled = enabled, leadingIcon = leadingIcon, trailingIcon = trailingIcon)
     }
 }

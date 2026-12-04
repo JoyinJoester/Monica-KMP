@@ -27,8 +27,14 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.unit.dp
 import com.monicapass.kmp.domain.*
 import com.monicapass.kmp.presentation.VaultAppState
+import com.monicapass.kmp.presentation.VaultDestination
+import com.monicapass.kmp.providers.NativeItemPage
+import com.monicapass.kmp.ui.components.ExpressiveFilterChip
 import com.monicapass.kmp.ui.components.ExpressiveTopBar
+import com.monicapass.kmp.ui.components.SecondaryDatabaseMenuItems
+import com.monicapass.kmp.ui.components.SecondaryQuickFilterBar
 import com.monicapass.kmp.ui.icons.MonicaIcons
+import com.monicapass.kmp.ui.navigation.NativeCatalogItemsSection
 import monica_kmp.composeapp.generated.resources.*
 import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.stringResource
@@ -86,9 +92,17 @@ private fun MigratedWalletListContent(state: VaultAppState, modifier: Modifier =
     var showCover by remember { mutableStateOf(true) }
     val coverBounds = remember { mutableStateMapOf<String, Rect>() }
     var addToStack by remember { mutableStateOf(false) }
+    val sourceKey = state.secondarySourceKey(VaultDestination.WALLET)
+    val sourceTiles = state.providers.sourceTiles()
+    val effectiveSource = sourceKey?.takeIf { it == "local" || sourceTiles.any { tile -> tile.key == it } }
+    LaunchedEffect(sourceKey, sourceTiles) {
+        if (sourceKey != null && effectiveSource == null) state.selectSecondarySource(VaultDestination.WALLET, null)
+    }
+    val showLocal = effectiveSource == null || effectiveSource == "local"
+    var nativeRowCount by remember { mutableIntStateOf(0) }
     val all = orderNoteItems(state.secureItems.filter { !it.isDeleted && it.itemType in walletTypes }, state.walletItemOrder, VaultSecureItem::id)
     val matchingSearch = state.visibleSecureItems(*walletTypes.toTypedArray()).map { it.id }.toSet()
-    val visible = all.filter { item -> item.id in matchingSearch && type.matches(item) && when (categoryFilter) {
+    val visible = if (!showLocal) emptyList() else all.filter { item -> item.id in matchingSearch && type.matches(item) && when (categoryFilter) {
         WalletCategoryFilter.ALL -> true
         WalletCategoryFilter.STARRED -> item.isFavorite
         WalletCategoryFilter.UNCATEGORIZED -> item.categoryId == null
@@ -171,11 +185,13 @@ private fun MigratedWalletListContent(state: VaultAppState, modifier: Modifier =
                 icon = MonicaIcons.Action.delete) { mutateFromList { deleteIds = ids } })
         }.withDesktopSelectionScope(ids.size)
     }
-    val title = when (categoryFilter) {
-        WalletCategoryFilter.CATEGORY -> state.categoryRecords.firstOrNull { it.id == category }?.name ?: stringResource(Res.string.migration_wallet_nav_card_wallet)
-        WalletCategoryFilter.STARRED -> stringResource(Res.string.migration_wallet_filter_starred)
-        WalletCategoryFilter.UNCATEGORIZED -> stringResource(Res.string.migration_wallet_filter_uncategorized)
-        WalletCategoryFilter.ALL -> stringResource(Res.string.migration_wallet_nav_card_wallet)
+    val selectedTile = sourceTiles.firstOrNull { it.key == effectiveSource }
+    val title = when {
+        categoryFilter == WalletCategoryFilter.CATEGORY -> state.categoryRecords.firstOrNull { it.id == category }?.name ?: stringResource(Res.string.migration_wallet_nav_card_wallet)
+        categoryFilter == WalletCategoryFilter.STARRED -> stringResource(Res.string.migration_wallet_filter_starred)
+        categoryFilter == WalletCategoryFilter.UNCATEGORIZED -> stringResource(Res.string.migration_wallet_filter_uncategorized)
+        selectedTile != null -> selectedTile.name
+        else -> stringResource(Res.string.migration_wallet_nav_card_wallet)
     }
     fun moveItem(id: String, offset: Int) {
         val ids = visible.map { it.id }.toMutableList()
@@ -192,7 +208,8 @@ private fun MigratedWalletListContent(state: VaultAppState, modifier: Modifier =
     Scaffold(modifier = modifier,
         topBar = {
             ExpressiveTopBar(title, state.searchQuery, { state.searchQuery = it }, searchOpen,
-                { searchOpen = it; if (!it) state.searchQuery = "" }, stringResource(Res.string.migration_wallet_search), actions = {
+                { searchOpen = it; if (!it) state.searchQuery = "" }, stringResource(Res.string.migration_wallet_search),
+                modifier = Modifier.testTag("wallet-toolbar"), actions = {
                     Box {
                         IconButton(onClick = { filterOpen = true }) { Icon(MonicaIcons.Action.folder, stringResource(Res.string.migration_wallet_category)) }
                         MonicaDropdownMenu(expanded = filterOpen, onDismissRequest = { filterOpen = false },
@@ -205,12 +222,24 @@ private fun MigratedWalletListContent(state: VaultAppState, modifier: Modifier =
                             MonicaDropdownMenuItem(text = { Text(stringResource(Res.string.migration_wallet_filter_uncategorized)) }, onClick = { category = null; categoryFilter = WalletCategoryFilter.UNCATEGORIZED; filterOpen = false },
                                 leadingIcon = { androidx.compose.material3.Icon(com.monicapass.kmp.ui.icons.MonicaIcons.Action.folder, null) },
                                 selected = category == null && categoryFilter == WalletCategoryFilter.UNCATEGORIZED)
-                            state.categoryRecords.forEach { value -> MonicaDropdownMenuItem(text = { Text(value.name) }, onClick = { category = value.id; categoryFilter = WalletCategoryFilter.CATEGORY; filterOpen = false },
+                            state.categoryRecords.forEach { value -> MonicaDropdownMenuItem(text = { Text(value.name) }, onClick = { category = value.id; categoryFilter = WalletCategoryFilter.CATEGORY; if (!showLocal) state.selectSecondarySource(VaultDestination.WALLET, "local"); filterOpen = false },
                                 leadingIcon = { androidx.compose.material3.Icon(com.monicapass.kmp.ui.icons.MonicaIcons.Action.folder, null) },
                                 selected = category == value.id && categoryFilter == WalletCategoryFilter.CATEGORY) }
                             HorizontalDivider()
                             MigratedWalletType.entries.forEach { value -> MonicaDropdownMenuItem(text = { Text(stringResource(value.label)) }, trailingIcon = { if (type == value) Icon(MonicaIcons.Action.check, null) }, onClick = { type = value; filterOpen = false },
                                 selected = type == value) }
+                            SecondaryDatabaseMenuItems(
+                                state = state,
+                                destination = VaultDestination.WALLET,
+                                sourceKey = effectiveSource,
+                                menuTagPrefix = "wallet_menu_source",
+                                onDismiss = { filterOpen = false },
+                                onSelectExternalSource = {
+                                    if (categoryFilter == WalletCategoryFilter.CATEGORY) {
+                                        category = null; categoryFilter = WalletCategoryFilter.ALL
+                                    }
+                                },
+                            )
                         }
                     }
                     IconButton(onClick = { searchOpen = true }) { Icon(MonicaIcons.Action.search, stringResource(Res.string.migration_wallet_search)) }
@@ -230,7 +259,65 @@ private fun MigratedWalletListContent(state: VaultAppState, modifier: Modifier =
         },
         floatingActionButton = { if (selected.isEmpty()) FloatingActionButton(onClick = { openEditor(null) }) { Icon(MonicaIcons.Action.add, stringResource(Res.string.migration_wallet_add)) } },
     ) { padding ->
-        Box(Modifier.fillMaxSize().padding(padding)) {
+        Column(Modifier.fillMaxSize().padding(padding)) {
+            if (isDesktopUi && selected.isEmpty() && (sourceTiles.isNotEmpty() || effectiveSource != null)) {
+                SecondaryQuickFilterBar(
+                    state = state,
+                    destination = VaultDestination.WALLET,
+                    sourceKey = effectiveSource,
+                    barTag = "wallet_quick_shortcuts",
+                    chipTag = "wallet_quick_database",
+                    menuTagPrefix = "wallet_quick_source",
+                    onSelectExternalSource = {
+                        if (categoryFilter == WalletCategoryFilter.CATEGORY) {
+                            category = null; categoryFilter = WalletCategoryFilter.ALL
+                        }
+                    },
+                ) {
+                    ExpressiveFilterChip(
+                        selected = categoryFilter == WalletCategoryFilter.STARRED,
+                        onClick = {
+                            category = null
+                            categoryFilter = if (categoryFilter == WalletCategoryFilter.STARRED) WalletCategoryFilter.ALL else WalletCategoryFilter.STARRED
+                            if (!showLocal) state.selectSecondarySource(VaultDestination.WALLET, null)
+                        },
+                        label = { Text(stringResource(Res.string.migration_wallet_filter_starred)) },
+                        animated = !state.reduceAnimations,
+                        leadingIcon = {
+                            Icon(
+                                if (categoryFilter == WalletCategoryFilter.STARRED) MonicaIcons.Action.favorite else MonicaIcons.Action.favoriteBorder,
+                                contentDescription = null,
+                                modifier = Modifier.size(FilterChipDefaults.IconSize),
+                            )
+                        },
+                        modifier = Modifier.testTag("wallet_quick_starred"),
+                    )
+                    ExpressiveFilterChip(
+                        selected = categoryFilter == WalletCategoryFilter.UNCATEGORIZED,
+                        onClick = {
+                            category = null
+                            categoryFilter = if (categoryFilter == WalletCategoryFilter.UNCATEGORIZED) WalletCategoryFilter.ALL else WalletCategoryFilter.UNCATEGORIZED
+                            if (!showLocal) state.selectSecondarySource(VaultDestination.WALLET, null)
+                        },
+                        label = { Text(stringResource(Res.string.migration_wallet_filter_uncategorized)) },
+                        animated = !state.reduceAnimations,
+                        leadingIcon = {
+                            Icon(MonicaIcons.Action.folder, contentDescription = null, modifier = Modifier.size(FilterChipDefaults.IconSize))
+                        },
+                        modifier = Modifier.testTag("wallet_quick_uncategorized"),
+                    )
+                }
+            }
+            if (isDesktopUi && effectiveSource != "local") {
+                NativeCatalogItemsSection(
+                    state = state,
+                    page = NativeItemPage.WALLET,
+                    sourceFilter = effectiveSource,
+                    searchQuery = state.searchQuery,
+                    onVisibleCountChange = { nativeRowCount = it },
+                )
+            } else LaunchedEffect(effectiveSource) { nativeRowCount = 0 }
+        Box(Modifier.weight(1f).fillMaxWidth()) {
             val listState = rememberLazyListState()
             var localSingles by remember { mutableStateOf(singles) }
             var dragBase by remember { mutableStateOf<List<VaultSecureItem>?>(null) }
@@ -248,7 +335,7 @@ private fun MigratedWalletListContent(state: VaultAppState, modifier: Modifier =
             val latestAll by rememberUpdatedState(all)
             val latestSelected by rememberUpdatedState(selected)
             val latestResumed by rememberUpdatedState(resumed)
-            val filters = listOf(state.searchQuery, type, category, categoryFilter)
+            val filters = listOf(state.searchQuery, type, category, categoryFilter, effectiveSource)
             val latestFilters by rememberUpdatedState(filters)
             val reorderEnabled = selected.isNotEmpty() && resumed && state.isUnlocked
             fun sourceUnchanged() = state.isUnlocked && latestResumed && latestSelected.isNotEmpty() &&
@@ -312,7 +399,7 @@ private fun MigratedWalletListContent(state: VaultAppState, modifier: Modifier =
                     onToggleSelection = { modifySelection(it, true, false) },
                     onRangeSelection = { anchor, id -> if (selectionAnchor == null) selectionAnchor = anchor; modifySelection(id, false, true) }),
                 contentPadding = PaddingValues(12.dp, 12.dp, if (isDesktopUi) 28.dp else 12.dp, 96.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                if (visible.isEmpty()) item { SecondaryEmptyState(stringResource(Res.string.migration_wallet_ime_empty_card_wallet_title)) }
+                if (visible.isEmpty() && (!isDesktopUi || nativeRowCount == 0)) item { SecondaryEmptyState(stringResource(Res.string.migration_wallet_ime_empty_card_wallet_title)) }
                 items(stacks, key = { "stack:${it.id}" }) { stack ->
                     val member = all.first { it.id == stack.coverId }
                     val visibleCover = browseStack != stack.id || showCover
@@ -372,6 +459,7 @@ private fun MigratedWalletListContent(state: VaultAppState, modifier: Modifier =
                     IconButton(onClick = { selected = emptySet() }) { Icon(MonicaIcons.Action.clear, stringResource(Res.string.migration_wallet_close)) }
                 }
             }
+        }
         }
     }
     if (deleteIds.isNotEmpty()) AlertDialog(onDismissRequest = { deleteIds = emptySet() }, title = { Text(stringResource(Res.string.migration_wallet_delete)) },

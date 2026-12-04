@@ -17,6 +17,8 @@ import com.monicapass.kmp.ui.components.FilterMenuList
 import com.monicapass.kmp.ui.components.DesktopFilterTools
 import com.monicapass.kmp.ui.components.filterSectionLabel
 import com.monicapass.kmp.ui.components.filterTextMatches
+import com.monicapass.kmp.ui.components.requestOpenProviderManager
+import com.monicapass.kmp.ui.components.requestOpenProviderSource
 import androidx.compose.ui.semantics.Role
 import com.monicapass.kmp.ui.desktop.isDesktopUi
 import com.monicapass.kmp.domain.*
@@ -90,14 +92,33 @@ internal fun PasswordFilterMenu(state: VaultAppState, index: NativePasswordIndex
                             sources.forEach { tile ->
                                 ExpressiveFilterChip(selectionRole = Role.RadioButton, animated = !state.reduceAnimations, selected = state.selectedPasswordSourceKey == tile.key, enabled = !state.providers.busy,
                                     onClick = {
-                                        state.selectPasswordDatabase(tile.key, PasswordSourceFilter.valueOf(tile.kind.name))
-                                        if (!tile.open) { onDismiss(); state.providers.openSourceTile(tile) }
+                                        val kind = PasswordSourceFilter.valueOf(tile.kind.name)
+                                        if (tile.open) state.selectPasswordDatabase(tile.key, kind)
+                                        else {
+                                            onDismiss()
+                                            requestOpenProviderSource(state, tile) { state.selectPasswordDatabase(tile.key, kind) }
+                                        }
                                     }, label = { Text(tile.name, maxLines = 2, overflow = TextOverflow.Ellipsis, modifier = Modifier.widthIn(max = 220.dp)) },
-                                    leadingIcon = { Icon(if (tile.open) MonicaIcons.Action.folder else MonicaIcons.Navigation.passwords, null, Modifier.size(FilterChipDefaults.IconSize)) })
+                                    leadingIcon = { Icon(if (tile.open) MonicaIcons.Action.folder else MonicaIcons.Navigation.passwords, null, Modifier.size(FilterChipDefaults.IconSize)) },
+                                    modifier = Modifier.testTag("filter_source_${tile.key}"))
                             }
                         }
                         if (sources.isEmpty() && !filterTextMatches(allLabel, query) && !filterTextMatches(localLabel, query))
                             Text(stringResource(Res.string.no_results), Modifier.padding(vertical = 16.dp), style = MaterialTheme.typography.bodySmall)
+                        if (!edit && state.providers.sourceTiles().isNotEmpty()) {
+                            FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                state.providers.sourceTiles().firstOrNull { it.key == state.selectedPasswordSourceKey && it.open }?.let { tile ->
+                                    TextButton(onClick = { onDismiss(); requestOpenProviderSource(state, tile) },
+                                        modifier = Modifier.testTag("filter_source_open_manager")) {
+                                        Text("${stringResource(Res.string.providers_open)} · ${tile.name}")
+                                    }
+                                }
+                                if (state.providers.available) TextButton(onClick = { onDismiss(); requestOpenProviderManager(state) },
+                                    modifier = Modifier.testTag("filter_source_manage_all")) {
+                                    Text(stringResource(Res.string.providers_title))
+                                }
+                            }
+                        }
                         if (edit) state.providers.sourceTiles().let { tiles -> tiles.forEachIndexed { i, tile ->
                             Row(verticalAlignment = Alignment.CenterVertically) {
                                 Text(tile.name, Modifier.weight(1f), maxLines = 2)
@@ -145,7 +166,7 @@ internal fun PasswordFilterMenu(state: VaultAppState, index: NativePasswordIndex
                         if (index.loading) Text(stringResource(Res.string.loading), style = MaterialTheme.typography.bodySmall)
                         if (index.hasFailureFor(state)) Text(stringResource(Res.string.kmp_filter_source_changed), style = MaterialTheme.typography.bodySmall)
                         state.providers.sourceTiles().firstOrNull { it.key == state.selectedPasswordSourceKey }?.let { tile ->
-                            TextButton(onClick = { onDismiss(); state.providers.openSourceTile(tile) }) { Text(stringResource(Res.string.folder_management_title)) }
+                            TextButton(onClick = { onDismiss(); requestOpenProviderSource(state, tile) }) { Text(stringResource(Res.string.folder_management_title)) }
                         }
                     }
                     else -> {
@@ -174,7 +195,7 @@ internal fun PasswordFilterMenu(state: VaultAppState, index: NativePasswordIndex
                     val native = index.sources.firstOrNull { it.sourceKey == target }
                     if (native != null) nativeDialog = NativeFolderEdit(native, null, index.folders,
                         state.passwordFolderFilter?.takeIf { it.sourceKey == native.sourceKey }?.id)
-                    else if (source != null) { onDismiss(); state.providers.openSourceTile(source) }
+                    else if (source != null) { onDismiss(); requestOpenProviderSource(state, source) }
                     else categoryDialog = CategoryEdit(null, state.categoryRecords)
         }
         if (isDesktopUi) DesktopFilterTools(edit, "filter_new_category", "filter_edit", "filter_clear",

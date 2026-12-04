@@ -191,6 +191,8 @@ class PasswordFilterMenuInteractionTest {
         capture("compact-actions", "password_filter_menu")
         onNodeWithTag("filter_quick_NOTES").performScrollTo().performClick()
         assertEquals(listOf("alpha"), app.visibleEntries.map { it.id })
+        onNodeWithTag("filter_close").performClick()
+        onNodeWithTag("password_filter_menu").assertDoesNotExist()
         runOnIdle { width.value = 1180 }
         openMenu()
         onNodeWithTag("filter_quick_NOTES").performScrollTo().assertIsSelected()

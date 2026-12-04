@@ -6,6 +6,7 @@ import com.monicapass.kmp.ui.components.MonicaDropdownMenuItem
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
@@ -81,6 +82,7 @@ internal fun SecondaryCategoryAction(
     categories: List<VaultCategory>,
     selectedCategoryId: String?,
     onSelect: (String?) -> Unit,
+    extraMenuContent: @Composable ColumnScope.(dismiss: () -> Unit) -> Unit = {},
 ) {
     var expanded by remember { mutableStateOf(false) }
     Box {
@@ -113,6 +115,7 @@ internal fun SecondaryCategoryAction(
                     selected = selectedCategoryId == category.id,
                     leadingIcon = { androidx.compose.material3.Icon(com.monicapass.kmp.ui.icons.MonicaIcons.Action.folder, null) })
             }
+            extraMenuContent { expanded = false }
         }
     }
 }
