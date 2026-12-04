@@ -19,8 +19,6 @@ import androidx.compose.ui.test.*
 import androidx.compose.ui.text.TextRange
 import androidx.compose.ui.text.input.TextFieldValue
 import androidx.compose.ui.unit.Density
-import com.monicapass.kmp.domain.CustomColorSeeds
-import com.monicapass.kmp.presentation.VaultColorScheme
 import com.monicapass.kmp.presentation.VaultLanguage
 import com.monicapass.kmp.presentation.VaultThemeMode
 import com.monicapass.kmp.presentation.VaultAppState
@@ -30,7 +28,6 @@ import com.monicapass.kmp.platform.SecureSecretStore
 import com.monicapass.kmp.ui.settings.SettingsScreen
 import com.monicapass.kmp.ui.screens.VaultAccessScreen
 import com.monicapass.kmp.ui.screens.VaultPasswordEnterPolicy
-import com.monicapass.kmp.ui.theme.monicaPalette
 import java.awt.image.BufferedImage
 import java.io.File
 import java.util.Locale
@@ -40,6 +37,7 @@ import org.junit.Before
 import org.junit.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
+import kotlin.test.assertNotEquals
 import kotlin.test.assertTrue
 import kotlin.test.assertContentEquals
 import kotlinx.coroutines.runBlocking
@@ -125,12 +123,17 @@ class VaultAccessAppearanceInteractionTest {
             } }
         } }
         val field = passwordField()
+        onNodeWithText("Enter your master password").assertIsDisplayed()
+        onNodeWithText("Monica").assertDoesNotExist()
         field.assertTextContains("Master Password")
+        val idleFill = assertBorderlessPasswordField()
         field.assertIsDisplayed().assert(SemanticsMatcher.expectValue(SemanticsProperties.Password, Unit)).performClick()
+        field.assertIsFocused()
+        assertNotEquals(idleFill, assertBorderlessPasswordField(), "Focus should change the fill")
         onNodeWithTag("vault_access_submit").assertIsNotEnabled()
         assertEquals(0, biometric)
         onNodeWithText("Use Windows Hello").assertIsDisplayed()
-        assertPillAndSave(dark)
+        saveUnlockScreenshot(dark)
         onNodeWithTag("vault_access_biometric").performClick()
         assertEquals(1, biometric)
         field.performTextInput(PASSWORD)
@@ -252,12 +255,17 @@ class VaultAccessAppearanceInteractionTest {
         assertEquals(expected, layouts.single().layoutInput.text.text)
     }
 
-    private fun ComposeUiTest.assertPillAndSave(dark: Boolean) {
-        val palette = monicaPalette(dark, VaultColorScheme.DEFAULT, CustomColorSeeds())
+    private fun ComposeUiTest.assertBorderlessPasswordField(): Int {
         val fieldBitmap = onNodeWithTag("vault_access_password").captureToImage()
         val fieldPixels = fieldBitmap.toPixelMap()
-        assertEquals(palette.surface.toArgb(), fieldPixels[10, 1].toArgb())
-        assertEquals(palette.primary.toArgb(), fieldPixels[fieldBitmap.width / 2, 1].toArgb())
+        val center = fieldBitmap.width / 2
+        val fill = fieldPixels[center, 8].toArgb()
+        assertEquals(fill, fieldPixels[center, 1].toArgb(), "The upper edge should blend into the fill")
+        assertEquals(fill, fieldPixels[center, fieldBitmap.height - 2].toArgb(), "The lower edge should blend into the fill")
+        return fill
+    }
+
+    private fun ComposeUiTest.saveUnlockScreenshot(dark: Boolean) {
         val evidenceDirectory = System.getProperty("monica.kmp.uiEvidenceDir") ?: return
         val directory = File(evidenceDirectory).apply { check(isDirectory || mkdirs()) }
         val bitmap = onNodeWithTag("vault_access_screen").captureToImage()

@@ -5,24 +5,13 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.foundation.text.KeyboardActions
-import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.input.key.*
 import androidx.compose.ui.platform.testTag
-import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.semantics.text
-import androidx.compose.ui.text.AnnotatedString
-import androidx.compose.ui.text.TextRange
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
-import androidx.compose.ui.text.input.KeyboardCapitalization
-import androidx.compose.ui.text.input.KeyboardType
-import androidx.compose.ui.text.input.PasswordVisualTransformation
-import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.text.input.TextFieldValue
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
@@ -96,6 +85,7 @@ fun VaultAccessScreen(
     }
     PlatformBackHandler(!vaultExists && confirming && !isBusy) { confirming = false; confirmationValue = TextFieldValue(); localError = null }
     val desktop = com.monicapass.kmp.ui.desktop.isDesktopUi
+    val desktopUnlock = desktop && vaultExists
     val colors = MaterialTheme.colorScheme
     BoxWithConstraints(Modifier.fillMaxSize().imePadding().testTag("vault_access_screen")) {
         val availableHeight = maxHeight
@@ -127,23 +117,33 @@ fun VaultAccessScreen(
                             }
                             Spacer(Modifier.height(18.dp))
                         }
-                        Text(
-                            stringResource(Res.string.app_name),
-                            style = MaterialTheme.typography.headlineLarge.copy(fontWeight = FontWeight.Bold),
-                            color = if (desktop) colors.primary else colors.onSurface,
-                        )
+                        if (!desktopUnlock) {
+                            Text(
+                                stringResource(Res.string.app_name),
+                                style = MaterialTheme.typography.headlineLarge.copy(fontWeight = FontWeight.Bold),
+                                color = if (desktop) colors.primary else colors.onSurface,
+                            )
+                        }
                         Text(
                             stringResource(when {
                                 vaultExists -> Res.string.enter_master_password
                                 confirming -> Res.string.confirm_master_password
                                 else -> Res.string.setup_master_password
                             }),
-                            style = MaterialTheme.typography.bodyLarge,
-                            color = colors.onSurfaceVariant,
+                            style = if (desktopUnlock) MaterialTheme.typography.titleLarge else MaterialTheme.typography.bodyLarge,
+                            color = if (desktopUnlock) colors.onSurface else colors.onSurfaceVariant,
                             textAlign = TextAlign.Center,
                             modifier = Modifier.padding(
-                                top = if (desktop) 16.dp else 8.dp,
-                                bottom = if (desktop) 16.dp else 12.dp,
+                                top = when {
+                                    desktopUnlock -> 0.dp
+                                    desktop -> 16.dp
+                                    else -> 8.dp
+                                },
+                                bottom = when {
+                                    desktopUnlock -> 0.dp
+                                    desktop -> 16.dp
+                                    else -> 12.dp
+                                },
                             ),
                         )
                         if (!vaultExists && !confirming) Text(
@@ -152,7 +152,7 @@ fun VaultAccessScreen(
                             color = colors.onSurfaceVariant,
                             textAlign = TextAlign.Center,
                         )
-                        Spacer(Modifier.height(if (desktop) 32.dp else 24.dp))
+                        Spacer(Modifier.height(if (desktop && !desktopUnlock) 32.dp else 24.dp))
                         MasterPasswordInput(
                             value = input,
                             onValueChange = { updated, unsupportedInput ->
@@ -170,6 +170,7 @@ fun VaultAccessScreen(
                             onSubmit = ::submit,
                             enterPolicy = enterPolicy,
                             imeAction = if (!vaultExists && !confirming) ImeAction.Next else ImeAction.Done,
+                            borderless = desktopUnlock,
                         )
                         (localError ?: errorMessage)?.let {
                             Text(
@@ -195,27 +196,15 @@ fun VaultAccessScreen(
                         }
                         if (vaultExists && biometricAvailable) {
                             Spacer(Modifier.height(10.dp))
-                            if (desktop) {
-                                OutlinedButton(
-                                    onClick = onBiometricUnlock,
-                                    enabled = !isBusy,
-                                    modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp).testTag("vault_access_biometric"),
-                                ) {
-                                    Icon(MonicaIcons.Field.biometric, null, Modifier.size(20.dp))
-                                    Spacer(Modifier.width(8.dp))
-                                    Text(biometricLabel ?: stringResource(Res.string.use_biometric))
-                                }
-                            } else {
-                                FilledTonalButton(
-                                    onClick = onBiometricUnlock,
-                                    enabled = !isBusy,
-                                    shape = CircleShape,
-                                    modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp).testTag("vault_access_biometric"),
-                                ) {
-                                    Icon(MonicaIcons.Field.biometric, null, Modifier.size(20.dp))
-                                    Spacer(Modifier.width(8.dp))
-                                    Text(biometricLabel ?: stringResource(Res.string.use_biometric))
-                                }
+                            FilledTonalButton(
+                                onClick = onBiometricUnlock,
+                                enabled = !isBusy,
+                                shape = CircleShape,
+                                modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp).testTag("vault_access_biometric"),
+                            ) {
+                                Icon(MonicaIcons.Field.biometric, null, Modifier.size(20.dp))
+                                Spacer(Modifier.width(8.dp))
+                                Text(biometricLabel ?: stringResource(Res.string.use_biometric))
                             }
                         }
                         if (vaultExists && onForgotPassword != null) {
