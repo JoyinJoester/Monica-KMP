@@ -67,7 +67,8 @@ private fun DesktopWorkspaceStatusHostContent(compact: Boolean, app: VaultAppSta
     val activities = workspaceActivities(app)
     var activityOpen by remember { mutableStateOf(false) }
     val density = LocalDensity.current
-    val visible = !compact && (app.currentDestination != VaultDestination.SETTINGS || app.providers.visible)
+    val standaloneConnections = app.providers.visible && !app.settingsConnectionsOpen
+    val visible = !compact && (app.currentDestination != VaultDestination.SETTINGS || standaloneConnections)
     // Settings hides status contents, not the shell's bottom inset. Size both states from
     // the current typography so navigation and font changes cannot move the dock button.
     val statusRowHeight = with(density) {

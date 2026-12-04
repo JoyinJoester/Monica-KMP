@@ -164,32 +164,55 @@ class FirstStepsInteractionTest {
         val detail = hasAnyAncestor(hasTestTag("desktop_master_detail"))
         onNode(hasText("Databases and connections") and overview).assertDoesNotExist()
         onNode(hasText("Ctrl+K / F1", substring = true) and overview).assertDoesNotExist()
-        onNode(hasSetTextAction() and overview).performTextInput("KeePass")
+        val settingsSearch = onNode(hasSetTextAction() and overview)
+        settingsSearch.performTextInput("KeePass")
         onNode(hasText("Database & Backup") and overview).performScrollTo().performClick()
         fun row(name: String) = onNode(hasText(name) and hasClickAction() and detail)
+        val workspace = hasAnyAncestor(hasTestTag("provider-workspace"))
+        val back = onNode(hasContentDescription("Back") and workspace)
+        val dock = onNodeWithTag("dock_settings")
+        val dockBounds = dock.getUnclippedBoundsInRoot()
         row("MDBX databases").performScrollTo().performClick()
         await(hasTestTag("mdbx-back"))
         waitUntil(timeoutMillis = 15_000) { !app.providers.mdbx.busy }
-        onNodeWithTag("mdbx-back").performClick()
+        onNode(hasTestTag("mdbx-back") and detail).assertIsDisplayed().performClick()
         for ((label, action, excluded) in listOf(
             Triple("Local KeePass Database", "KeePass", "Bitwarden / Vaultwarden"),
             Triple("Bitwarden sync", "Bitwarden / Vaultwarden", "KeePass"),
             Triple("WebDAV Backup", "WebDAV", "KeePass"),
         )) {
             row(label).performScrollTo().performClick()
-            await(hasTestTag("provider-workspace"))
-            onNodeWithText(excluded).assertDoesNotExist()
-            onNode(hasText(action) and hasClickAction()).assertIsDisplayed().performMouseInput { click() }
+            onNode(hasTestTag("provider-workspace") and detail).assertIsDisplayed()
+            onNode(hasText(excluded) and workspace).assertDoesNotExist()
+            onNode(hasText(action) and hasClickAction() and workspace).assertIsDisplayed().performMouseInput { click() }
             val field = if (action == "KeePass") "Choose a key file (optional)" else "Server URL"
             await(hasText(field))
             onNodeWithText(field).assertIsDisplayed()
             onNodeWithText("Cancel").assertIsDisplayed().performClick()
-            onNodeWithContentDescription("Back").performClick()
+            back.performClick()
             await(hasText("Database tools"))
         }
         row("Databases and connections").performScrollTo().performClick()
-        onNodeWithText("Manage databases and cloud vaults").assertIsDisplayed()
-        onNodeWithContentDescription("Back").performClick()
+        onNode(hasText("Manage databases and cloud vaults") and workspace).assertIsDisplayed()
+        settingsSearch.assertIsDisplayed().assertTextContains("KeePass")
+        dock.assertIsDisplayed()
+        assertEquals(dockBounds, dock.getUnclippedBoundsInRoot())
+        onNodeWithTag("workspace-status-inset").assertExists()
+        onNodeWithTag("workspace-status-wide").assertDoesNotExist()
+        capture("database-connections-wide")
+        back.performClick()
+        settingsSearch.assertTextContains("KeePass")
+
+        row("Databases and connections").performScrollTo().performClick()
+        onNode(hasText("Database & Backup") and overview).performScrollTo().performClick()
+        onNodeWithTag("provider-workspace").assertDoesNotExist()
+        row("Databases and connections").performScrollTo().performClick()
+        dock.assertIsDisplayed()
+        runOnIdle { app.selectDestination(VaultDestination.PASSWORDS) }
+        onNodeWithTag("provider-workspace").assertDoesNotExist()
+        runOnIdle { assertFalse(app.providers.visible) }
+        dock.performClick()
+        onNode(hasText("Database & Backup") and overview).performScrollTo().performClick()
         row("Folder backups").performScrollTo().performClick()
         onNodeWithText("Close").performClick()
         row("Folder backups").assertIsDisplayed()
@@ -201,6 +224,25 @@ class FirstStepsInteractionTest {
         capture("database-settings-exchange")
         runOnIdle { assertTrue(app.providers.connections.localKeePass.isEmpty() && app.providers.connections.bitwarden.isEmpty()) }
     }
+
+    @Test fun compactDatabaseConnectionsReturnToTheSettingsDetail() =
+        firstRun(true, width = 560, height = 650) { app ->
+            onNodeWithTag("setup-workspace").performScrollTo().performClick()
+            runOnIdle { app.selectDestination(VaultDestination.SETTINGS) }
+            onNodeWithText("Database & Backup").performScrollTo().performClick()
+            onNodeWithText("Databases and connections").performScrollTo().performClick()
+
+            val workspace = hasAnyAncestor(hasTestTag("provider-workspace"))
+            onNode(hasTestTag("provider-workspace") and hasAnyAncestor(hasTestTag("desktop_master_detail"))).assertIsDisplayed()
+            onNodeWithTag("desktop_master_list").assertDoesNotExist()
+            onNode(hasText("Manage databases and cloud vaults") and workspace).assertIsDisplayed()
+            capture("database-connections-compact")
+            onNode(hasContentDescription("Back") and workspace).performClick()
+            onNodeWithTag("provider-workspace").assertDoesNotExist()
+            onNodeWithText("Database tools").performScrollTo().assertIsDisplayed()
+            onNodeWithContentDescription("Back").performClick()
+            onNodeWithTag("desktop_master_list").assertIsDisplayed()
+        }
 
     @Test fun compactDatabaseSettingsSeparateImportAndExportWithoutChangingTheVault() =
         firstRun(false, width = 520, height = 600, fontScale = 1.5f) { app ->

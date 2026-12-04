@@ -49,9 +49,13 @@ internal data class ConnectionDialog(val mode: String, val local: SavedKeePassCo
 
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class, ExperimentalMaterial3ExpressiveApi::class)
 @Composable
-fun ProviderWorkspaceScreen(app: VaultAppState, modifier: Modifier = Modifier) {
+fun ProviderWorkspaceScreen(app: VaultAppState, modifier: Modifier = Modifier, inSettingsPane: Boolean = false) {
     val state = app.providers
     fun closeWorkspace() {
+        if (inSettingsPane) {
+            app.closeSettingsConnections()
+            return
+        }
         val fromSettings = state.settingsConnections != null
         state.hide()
         if (fromSettings && !state.visible) app.openSettingsPage(com.monicapass.kmp.ui.settings.SettingsPage.DATA.name)
@@ -61,8 +65,17 @@ fun ProviderWorkspaceScreen(app: VaultAppState, modifier: Modifier = Modifier) {
         return
     }
     if (state.mdbx.visible) {
-        MdbxWorkspaceScreen(state.mdbx, modifier, reduceAnimations = app.reduceAnimations, app = app,
-            onClose = { state.mdbx.hide(); if (state.settingsConnections == SettingsConnections.MDBX) closeWorkspace() })
+        MdbxWorkspaceScreen(
+            state.mdbx, modifier, reduceAnimations = app.reduceAnimations, app = app,
+            allowWorkspaceBackShortcut = inSettingsPane,
+            onClose = {
+                if (state.settingsConnections == SettingsConnections.MDBX && inSettingsPane) closeWorkspace()
+                else {
+                    state.mdbx.hide()
+                    if (state.settingsConnections == SettingsConnections.MDBX) closeWorkspace()
+                }
+            },
+        )
         return
     }
     val workspace = LocalDesktopWorkspace.current
@@ -130,10 +143,17 @@ fun ProviderWorkspaceScreen(app: VaultAppState, modifier: Modifier = Modifier) {
         else if (state.remoteKeePass) connectionDialog = ConnectionDialog("remote-open", remotePath = state.remotePath)
         else state.localConnection?.let { connectionDialog = ConnectionDialog("local-open", local = it) }
     }
-    RegisterDesktopCommand(DesktopCommand.SEARCH, entryPage && !editing && noDialog) { searchRequest++ }
+    if (!inSettingsPane || entryPage) {
+        RegisterDesktopCommand(DesktopCommand.SEARCH, entryPage && !editing && noDialog) { searchRequest++ }
+    }
     LaunchedEffect(searchRequest) { if (searchRequest > 0 && entryPage && !editing) searchFocus.requestFocus() }
     RegisterDesktopCommand(DesktopCommand.REFRESH, state.page != ProviderPage.CONNECTIONS && !state.busy && !editing && noDialog) { reload() }
-    RegisterDesktopCommand(DesktopCommand.SETTINGS, !state.busy && noDialog) { leave { state.hide(); app.selectDestination(VaultDestination.SETTINGS) } }
+    RegisterDesktopCommand(DesktopCommand.SETTINGS, !state.busy && noDialog) {
+        leave {
+            if (inSettingsPane) closeWorkspace()
+            else { state.hide(); app.selectDestination(VaultDestination.SETTINGS) }
+        }
+    }
     RegisterDesktopCommand(DesktopCommand.CONNECTIONS, !state.busy && noDialog) { leave {
         if (state.settingsConnections != null) state.showSettingsConnections(SettingsConnections.ALL) else state.home()
     } }

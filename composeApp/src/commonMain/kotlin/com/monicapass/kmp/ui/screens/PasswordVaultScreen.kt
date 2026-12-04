@@ -144,9 +144,10 @@ fun PasswordVaultScreen(state: VaultAppState) {
         if (currentDestination == VaultDestination.PASSWORDS) openEditor(null)
         else workspace?.requestLeave { workspace.resetEditors(); state.openSecondaryEditor(null) } ?: state.openSecondaryEditor(null)
     }
-    val canNavigate = !state.editorSaveBusy && !state.exchangeBusy && !state.isBusy &&
+    val canNavigate = !state.editorSaveBusy && !state.exchangeBusy && !state.isBusy && !state.settingsConnectionsBusy &&
         !(state.currentNativeRecord != null && (state.providers.busy || state.providers.mdbx.busy))
     fun navigate(destination: VaultDestination) {
+        if (state.settingsConnectionsBusy) return
         val action = { closeEditor(); compactDetailVisible = false; state.selectDestination(destination) }
         workspace?.requestLeave(action) ?: action()
     }
@@ -167,7 +168,7 @@ fun PasswordVaultScreen(state: VaultAppState) {
         destinations.getOrNull((index - 1).mod(destinations.size))?.let { navigate(it.destination) }
     }
     RegisterDesktopCommand(DesktopCommand.SETTINGS, canNavigate) { navigate(VaultDestination.SETTINGS) }
-    RegisterDesktopCommand(DesktopCommand.CONNECTIONS, canNavigate && state.providers.available) {
+    RegisterDesktopCommand(DesktopCommand.CONNECTIONS, canNavigate && state.providers.available && !state.settingsConnectionsOpen) {
         val action = { closeEditor(); state.closeSecondaryEditor(); workspace?.resetEditors(); state.providers.show() }
         workspace?.requestLeave(action) ?: action()
     }
@@ -306,7 +307,7 @@ fun PasswordVaultScreen(state: VaultAppState) {
             (!com.monicapass.kmp.ui.desktop.isDesktopUi && (state.shouldAutoHideBottomNavigation ||
                 (currentDestination == VaultDestination.SETTINGS && state.settingsDetailVisible)))
         val showCompactBottomBar = !expanded && !passwordEditorOpen && !passwordDetailOpen && nativeDetail == null &&
-            !hideNavigation && !state.isSecondaryEditorOpen && !secondaryDetailOpen
+            !hideNavigation && !state.isSecondaryEditorOpen && !secondaryDetailOpen && !state.settingsConnectionsOpen
         PlatformBackHandler(
             enabled = nativeDetail != null || passwordDetailOpen || (currentDestination == VaultDestination.PASSWORDS && !state.isAddDialogOpen && state.selectedEntryId != null) || state.isSecondaryEditorOpen ||
                 secondaryDetailOpen,
@@ -336,9 +337,7 @@ fun PasswordVaultScreen(state: VaultAppState) {
                         if (com.monicapass.kmp.ui.desktop.isDesktopUi) com.monicapass.kmp.ui.navigation.DesktopDock(
                             state = state,
                             current = navigationDestination,
-                            onSelect = {
-                                workspace?.requestLeave { closeEditor(); state.selectDestination(it) } ?: run { closeEditor(); state.selectDestination(it) }
-                            },
+                            onSelect = ::navigate,
                         ) else ExpandedVaultNavigation(
                             current = navigationDestination,
                             destinations = state.visibleDestinations,

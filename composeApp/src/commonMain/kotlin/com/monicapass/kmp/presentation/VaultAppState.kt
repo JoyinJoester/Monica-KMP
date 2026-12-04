@@ -2923,13 +2923,32 @@ class VaultAppState(
         }
     }
 
+    internal val settingsConnectionsOpen: Boolean
+        get() = desktopWorkspace.enabled && currentDestination == VaultDestination.SETTINGS &&
+            providers.visible && providers.settingsConnections != null
+
+    internal val settingsConnectionsBusy: Boolean
+        get() = settingsConnectionsOpen && (providers.busy ||
+            (providers.mdbx.visible && providers.mdbx.busy) ||
+            (providers.cloud.visible && providers.cloud.busy))
+
+    internal fun closeSettingsConnections(): Boolean {
+        if (!settingsConnectionsOpen) return true
+        if (settingsConnectionsBusy) return false
+        if (providers.mdbx.visible) providers.mdbx.hide()
+        providers.hide()
+        return !providers.visible
+    }
+
     fun selectDestination(destination: VaultDestination) {
+        val route = navigationPolicy.resolveRoute(destination)
+        if (route != VaultDestination.SETTINGS && !closeSettingsConnections()) return
         closeNativeRecord()
         returnToUnifiedVault = false
         if (currentDestination != destination) passwordViewGeneration += 1
         closeSecondaryEditor()
         closeSecondaryDetail()
-        currentDestination = navigationPolicy.resolveRoute(destination)
+        currentDestination = route
     }
 
     var unifiedVaultQuery by mutableStateOf("")

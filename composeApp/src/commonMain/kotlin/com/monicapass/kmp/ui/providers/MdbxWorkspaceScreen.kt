@@ -43,6 +43,7 @@ fun MdbxWorkspaceScreen(
     modifier: Modifier = Modifier,
     reduceAnimations: Boolean = false,
     app: com.monicapass.kmp.presentation.VaultAppState? = null,
+    allowWorkspaceBackShortcut: Boolean = false,
     onClose: () -> Unit = state::hide,
 ) {
     var connect by remember { mutableStateOf<Pair<SavedMdbxConnection, Boolean>?>(null) }
@@ -135,12 +136,9 @@ fun MdbxWorkspaceScreen(
     val noModalOverlay = !editor && !tokenEditor && !createFolder && deletion == null && connect == null &&
         previewAttachment == null && copyNative == null && state.folderReview == null &&
         state.passkeySources == null && state.snapshots == null && state.history == null
-    RegisterDesktopCommand(DesktopCommand.BACK, !state.busy && state.unlocked && noModalOverlay && state.detail != null) {
-        state.closeDetail()
-    }
-    com.monicapass.kmp.ui.platform.PlatformBackHandler(!state.busy && state.unlocked && noModalOverlay && state.detail != null) {
-        state.closeDetail()
-    }
+    val canNavigateBack = !state.busy && noModalOverlay &&
+        (allowWorkspaceBackShortcut || (state.unlocked && state.detail != null))
+    com.monicapass.kmp.ui.platform.PlatformBackHandler(canNavigateBack, ::navigateBack)
 
     Scaffold(
         modifier = modifier,

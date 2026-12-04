@@ -52,6 +52,7 @@ import com.monicapass.kmp.presentation.VaultThemeMode
 import com.monicapass.kmp.presentation.VaultColorScheme
 import com.monicapass.kmp.ui.generateCustomMaterialColorScheme
 import com.monicapass.kmp.ui.icons.MonicaIcons
+import com.monicapass.kmp.ui.providers.ProviderWorkspaceScreen
 import monica_kmp.composeapp.generated.resources.Res
 import monica_kmp.composeapp.generated.resources.*
 import org.jetbrains.compose.resources.stringResource
@@ -106,12 +107,21 @@ private fun SettingsScreenContent(
     LaunchedEffect(settingsQuery) {
         if (isDesktopUi) settingsScrollStates[null]?.scrollTo(0)
     }
+    fun leaveSettingsConnections(action: () -> Unit) {
+        if (state.settingsConnectionsBusy) return
+        state.desktopWorkspace.requestLeave {
+            if (state.closeSettingsConnections()) action()
+        }
+    }
+
+    fun showSecurityAnalysis() = leaveSettingsConnections { showSecurityDetails = true }
+
     fun navigateToSettingsPage(page: SettingsPage) {
         // The password/recovery forms own their busy state and explicit back action.
         if (showChangePassword || showRecoveryQuestions) return
         if (page == SettingsPage.INTERFACE_SCALE && !isDesktopUi) { showInterfaceScale = true; return }
-        if (page == selectedPage && !showSecurityDetails) return
-        state.desktopWorkspace.requestLeave {
+        if (page == selectedPage && !showSecurityDetails && !state.settingsConnectionsOpen) return
+        leaveSettingsConnections {
             state.desktopWorkspace.resetEditors()
             showSecurityDetails = false
             if (page == SettingsPage.SCREENSHOT_PROTECTION) {
@@ -138,7 +148,7 @@ private fun SettingsScreenContent(
 
     LaunchedEffect(state.requestedSettingsPage) {
         val request = state.requestedSettingsPage ?: return@LaunchedEffect
-        if (request == "SECURITY_ANALYSIS") showSecurityDetails = true
+        if (request == "SECURITY_ANALYSIS") showSecurityAnalysis()
         else SettingsPage.entries.firstOrNull { it.name == request }?.let { navigateToSettingsPage(it) }
         state.clearRequestedSettingsPage()
     }
@@ -148,7 +158,10 @@ private fun SettingsScreenContent(
         state.updateSettingsDetailVisibility(selectedPage != null || showRecoveryQuestions || showChangePassword || showSecurityDetails)
         onDispose { state.updateSettingsDetailVisibility(false) }
     }
-    com.monicapass.kmp.ui.platform.PlatformBackHandler(!showSecurityDetails && (selectedPage != null || state.shouldAutoHideBottomNavigation), ::navigateBackInSettings)
+    com.monicapass.kmp.ui.platform.PlatformBackHandler(
+        !state.settingsConnectionsOpen && !showSecurityDetails && (selectedPage != null || state.shouldAutoHideBottomNavigation),
+        ::navigateBackInSettings,
+    )
     @Composable
     fun settingsContent(paneModifier: Modifier, page: SettingsPage?) {
         val overviewEnabled = !showChangePassword && !showRecoveryQuestions
@@ -167,7 +180,7 @@ private fun SettingsScreenContent(
                         enabled = overviewEnabled,
                         busy = state.exchangeBusy,
                         onBack = if (state.shouldAutoHideBottomNavigation && !wideLayout) ::navigateBackInSettings else null,
-                        onSecurityAnalysis = { showSecurityDetails = true },
+                        onSecurityAnalysis = ::showSecurityAnalysis,
                     )
                 } else if (page != null || state.shouldAutoHideBottomNavigation) {
                     SettingsTopBar(
@@ -546,6 +559,10 @@ private fun SettingsScreenContent(
     }
 
     val detailContent: @Composable (Modifier) -> Unit = detail@{ paneModifier ->
+        if (state.settingsConnectionsOpen) {
+            ProviderWorkspaceScreen(state, paneModifier, inSettingsPane = true)
+            return@detail
+        }
         if (showSecurityDetails) {
             SecurityAnalysisScreen(
                 report = state.passwordSecurityReport,
@@ -595,7 +612,10 @@ private fun SettingsScreenContent(
     }
     DesktopMasterDetail(
         list = { settingsContent(it, null) },
-        detail = detailContent.takeIf { selectedPage != null || showSecurityDetails || showRecoveryQuestions || showChangePassword },
+        detail = detailContent.takeIf {
+            state.settingsConnectionsOpen || selectedPage != null ||
+                showSecurityDetails || showRecoveryQuestions || showChangePassword
+        },
         emptyDetail = { paneModifier ->
             com.monicapass.kmp.ui.components.DesktopEmptyDetailPane(
                 icon = MonicaIcons.Navigation.settings,
