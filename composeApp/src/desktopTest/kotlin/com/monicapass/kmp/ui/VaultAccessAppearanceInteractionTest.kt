@@ -123,8 +123,9 @@ class VaultAccessAppearanceInteractionTest {
             } }
         } }
         val field = passwordField()
-        onNodeWithText("Enter your master password").assertIsDisplayed()
-        onNodeWithText("Monica").assertDoesNotExist()
+        val name = onNodeWithText("Monica").assertIsDisplayed()
+        val prompt = onNodeWithText("Enter your master password").assertIsDisplayed()
+        assertTrue(name.getUnclippedBoundsInRoot().bottom <= prompt.getUnclippedBoundsInRoot().top)
         field.assertTextContains("Master Password")
         val idleFill = assertBorderlessPasswordField()
         field.assertIsDisplayed().assert(SemanticsMatcher.expectValue(SemanticsProperties.Password, Unit)).performClick()

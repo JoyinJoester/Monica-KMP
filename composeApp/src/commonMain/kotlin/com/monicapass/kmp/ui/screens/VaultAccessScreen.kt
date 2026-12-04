@@ -117,25 +117,23 @@ fun VaultAccessScreen(
                             }
                             Spacer(Modifier.height(18.dp))
                         }
-                        if (!desktopUnlock) {
-                            Text(
-                                stringResource(Res.string.app_name),
-                                style = MaterialTheme.typography.headlineLarge.copy(fontWeight = FontWeight.Bold),
-                                color = if (desktop) colors.primary else colors.onSurface,
-                            )
-                        }
+                        Text(
+                            stringResource(Res.string.app_name),
+                            style = MaterialTheme.typography.headlineLarge.copy(fontWeight = FontWeight.Bold),
+                            color = if (desktop) colors.primary else colors.onSurface,
+                        )
                         Text(
                             stringResource(when {
                                 vaultExists -> Res.string.enter_master_password
                                 confirming -> Res.string.confirm_master_password
                                 else -> Res.string.setup_master_password
                             }),
-                            style = if (desktopUnlock) MaterialTheme.typography.titleLarge else MaterialTheme.typography.bodyLarge,
-                            color = if (desktopUnlock) colors.onSurface else colors.onSurfaceVariant,
+                            style = MaterialTheme.typography.bodyLarge,
+                            color = colors.onSurfaceVariant,
                             textAlign = TextAlign.Center,
                             modifier = Modifier.padding(
                                 top = when {
-                                    desktopUnlock -> 0.dp
+                                    desktopUnlock -> 8.dp
                                     desktop -> 16.dp
                                     else -> 8.dp
                                 },
