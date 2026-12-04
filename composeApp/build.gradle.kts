@@ -135,6 +135,7 @@ kotlin {
                 implementation(libs.bouncycastle)
                 implementation(libs.bouncycastle.pg)
                 implementation(libs.zxcvbn)
+                implementation(libs.icu4j)
             }
         }
         val androidMain = getByName("androidMain") {

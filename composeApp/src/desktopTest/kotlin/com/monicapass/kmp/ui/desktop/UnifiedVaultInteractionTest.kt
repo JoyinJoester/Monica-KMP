@@ -26,6 +26,24 @@ import kotlin.test.*
 
 @OptIn(ExperimentalTestApi::class)
 class UnifiedVaultInteractionTest {
+    @Test fun chineseTitlesShowUnderPinyinInitialsAfterFiltering() = withUi(chineseTitles = true) { app, _ ->
+        runOnIdle {
+            app.unifiedVaultQuery = "示例"
+            app.selectDestination(VaultDestination.VAULT_V2)
+        }
+        val list = hasAnyAncestor(hasTestTag("unified-vault-list"))
+        val first = hasText("蒋 示例") and list
+        val second = hasText("汪 示例") and list
+        waitUntil(timeoutMillis = 15_000) { onAllNodes(first).fetchSemanticsNodes().isNotEmpty() }
+        onNode(first).assertIsDisplayed()
+        onNode(second).assertIsDisplayed()
+        onNode(hasText("J") and list).assertIsDisplayed()
+        onNode(hasText("W") and list).assertIsDisplayed()
+        onNode(hasText("蒋") and list).assertDoesNotExist()
+        onNode(hasText("汪") and list).assertDoesNotExist()
+        capture("pinyin-initials")
+    }
+
     @Test fun desktopFilterSearchAndSelectionRolesKeepAggregateConditionsIndependent() = withUi { app, _ ->
         runOnIdle { app.selectDestination(VaultDestination.VAULT_V2); app.favoriteOnly = true }
         onNodeWithTag("vault-filter-open").performClick()
@@ -446,6 +464,7 @@ class UnifiedVaultInteractionTest {
     }
 
     private fun withUi(width: Int = 1180, fontScale: Float = 1f, withSourceTile: Boolean = false, wheelFolders: Boolean = false,
+        chineseTitles: Boolean = false,
         block: ComposeUiTest.(VaultAppState, MutableState<Int>) -> Unit) {
         val locale = java.util.Locale.getDefault()
         val service = SecureVaultService(MemoryVaultStorage(), JvmVaultCrypto(10_000))
@@ -456,6 +475,10 @@ class UnifiedVaultInteractionTest {
                 service.sessionGeneration, ProviderConnections())
             service.saveUiPreferences(VaultUiPreferences(defaultsVersion = 4, language = "en", quickSetupCompleted = true, reduceAnimations = true))
             service.upsertCategory(VaultCategory("work", "Work"))
+            if (chineseTitles) {
+                service.upsert(VaultEntry("wang", "汪 示例", "synthetic", "secret"))
+                service.upsert(VaultEntry("jiang", "蒋 示例", "synthetic", "secret"))
+            }
             if (wheelFolders) repeat(12) {
                 service.upsertCategory(VaultCategory("wheel-$it", "Wheel folder $it"))
                 service.upsert(VaultEntry("wheel-$it", "Wheel entry $it", "synthetic", "secret", categoryId = "wheel-$it"))

@@ -13,11 +13,12 @@ class UnifiedVaultItemsTest {
         val passkey = VaultPasskey("same", "credential", "example.invalid", "Example", "user-id", "user", "User", publicKey = "public", privateKeyReference = "secret-key")
         val rows = localUnifiedVaultItems(listOf(password, password.copy(id = "wifi", loginType = VaultEntry.LOGIN_TYPE_WIFI),
             password.copy(id = "trash", isDeleted = true), password.copy(id = "archive", isArchived = true)), secure, listOf(passkey))
+        val sections = groupUnifiedVaultItemsByInitial(rows)
         assertEquals(9, rows.size)
         assertEquals(rows.size, rows.map { it.key }.distinct().size)
         assertEquals(2, rows.count { it.kind == UnifiedVaultKind.PASSWORD })
         for (secret in listOf("secret-password", "secret-note", "secret-key"))
-            assertTrue(filterUnifiedVaultItems(rows, VaultV2UiPreferences(), secret).isEmpty())
+            assertTrue(filterUnifiedVaultSections(sections, VaultV2UiPreferences(), secret).isEmpty())
     }
 
     @Test fun groupsOnlyRealProjectsAndSearchesEveryMember() {
@@ -26,7 +27,8 @@ class UnifiedVaultItemsTest {
         val unrelated = first.copy(id = "three", passwordGroupId = null)
         val rows = localUnifiedVaultItems(listOf(first, second, unrelated), emptyList(), emptyList())
         assertEquals(2, rows.size)
-        val project = filterUnifiedVaultItems(rows, VaultV2UiPreferences(favoritesOnly = true, categoryId = "folder"), "second").single()
+        val project = filterUnifiedVaultSections(groupUnifiedVaultItemsByInitial(rows),
+            VaultV2UiPreferences(favoritesOnly = true, categoryId = "folder"), "second").values.flatten().single()
         assertEquals(2, project.members)
         assertEquals("one", project.id)
     }
@@ -36,17 +38,32 @@ class UnifiedVaultItemsTest {
         val rows = listOf(nativeUnifiedVaultItem("mdbx:a", "A", native), nativeUnifiedVaultItem("mdbx:b", "B", native))
         assertEquals(2, rows.map { it.key }.distinct().size)
         assertEquals(UnifiedVaultKind.OTHER, rows.first().kind)
-        assertEquals(rows.take(1), filterUnifiedVaultItems(rows, VaultV2UiPreferences(), "", "mdbx:a"))
+        assertEquals(rows.take(1), filterUnifiedVaultSections(
+            groupUnifiedVaultItemsByInitial(rows), VaultV2UiPreferences(), "", "mdbx:a").values.flatten())
     }
 
     @Test fun categoriesFavoritesKindsAndSearchComposeWithoutMutatingInput() {
         val rows = localUnifiedVaultItems(listOf(VaultEntry("p", "Alpha", "alice", "secret", isFavorite = true, categoryId = "work")),
             listOf(VaultSecureItem("n", VaultSecureItemType.NOTE, "Alpha note", note = VaultNoteData("hidden"))), emptyList())
-        assertEquals("p", filterUnifiedVaultItems(rows, VaultV2UiPreferences(favoritesOnly = true), "alpha alice").single().id)
-        assertEquals("n", filterUnifiedVaultItems(rows, VaultV2UiPreferences(uncategorizedOnly = true), "").single().id)
-        assertTrue(filterUnifiedVaultItems(rows, VaultV2UiPreferences(filter = "PASSKEY"), "").isEmpty())
-        assertEquals(2, filterUnifiedVaultItems(rows, VaultV2UiPreferences(filter = "old-unknown"), "").size)
-        assertEquals("中", unifiedVaultSection("中文"))
-        assertEquals("#", unifiedVaultSection("123"))
+        val sections = groupUnifiedVaultItemsByInitial(rows)
+        assertEquals("p", filterUnifiedVaultSections(sections, VaultV2UiPreferences(favoritesOnly = true), "alpha alice").values.flatten().single().id)
+        assertEquals("n", filterUnifiedVaultSections(sections, VaultV2UiPreferences(uncategorizedOnly = true), "").values.flatten().single().id)
+        assertTrue(filterUnifiedVaultSections(sections, VaultV2UiPreferences(filter = "PASSKEY"), "").isEmpty())
+        assertEquals(2, filterUnifiedVaultSections(sections, VaultV2UiPreferences(filter = "old-unknown"), "").values.flatten().size)
+    }
+
+    @Test fun chineseTitlesUseLatinInitialsAndPinyinOrder() {
+        val titles = listOf("123", "希", "西安", "汪", "Steam", "热", "蒋", "École", "裕", "Xi account", "!!!", "　")
+        val rows = localUnifiedVaultItems(titles.mapIndexed { index, title -> VaultEntry("test-$index", title, "", "") },
+            emptyList(), emptyList())
+        val sections = groupUnifiedVaultItemsByInitial(rows)
+
+        assertEquals(listOf("E", "J", "R", "S", "W", "X", "Y", "#"), sections.keys.toList())
+        assertEquals(listOf("École", "蒋", "热", "Steam", "汪", "希", "Xi account", "西安", "裕", "!!!", "　", "123"),
+            sections.values.flatten().map { it.title })
+
+        val matches = filterUnifiedVaultSections(sections, VaultV2UiPreferences(), "西")
+        assertEquals(listOf("X"), matches.keys.toList())
+        assertEquals("西安", matches.getValue("X").single().title)
     }
 }

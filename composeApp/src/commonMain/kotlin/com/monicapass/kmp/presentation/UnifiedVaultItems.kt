@@ -70,17 +70,51 @@ internal fun nativeUnifiedVaultItem(source: String, name: String, row: NativeIte
         UnifiedVaultTarget.NATIVE, row.favorite, source = source, sourceName = name)
 }
 
-internal fun filterUnifiedVaultItems(items: List<UnifiedVaultItem>, preferences: VaultV2UiPreferences, query: String,
-    source: String? = null): List<UnifiedVaultItem> {
-    val filter = UnifiedVaultKind.entries.firstOrNull { it.name == preferences.filter } ?: UnifiedVaultKind.ALL
-    val terms = query.trim().split(Regex("\\s+")).filter { it.isNotEmpty() }
-    return items.filter { item ->
-        (source == null || source == item.source) && (filter == UnifiedVaultKind.ALL || item.kind == filter) &&
-            (!preferences.favoritesOnly || item.favorite) && (!preferences.uncategorizedOnly || item.categoryIds.isEmpty()) &&
-            (preferences.categoryId == null || preferences.categoryId in item.categoryIds) &&
-            terms.all { term -> (item.searchValues + listOf(item.title, item.subtitle, item.sourceName)).any { it.contains(term, true) } }
-    }.sortedWith(compareBy<UnifiedVaultItem> { unifiedVaultSection(it.title) == "#" }.thenBy { it.title.lowercase() }.thenBy { it.key })
+internal fun groupUnifiedVaultItemsByInitial(
+    items: List<UnifiedVaultItem>,
+    preparedKeys: Map<String, String> = emptyMap(),
+): Map<String, List<UnifiedVaultItem>> {
+    val sortKeys = items.asSequence().map { it.title }.distinct().associateWith { title ->
+        preparedKeys[title] ?: unifiedVaultTitleSortKey(title)
+    }
+    return items.groupBy { item ->
+        sortKeys.getValue(item.title).firstOrNull()?.takeIf { it in 'a'..'z' }?.uppercase() ?: "#"
+    }.entries.sortedWith(compareBy({ it.key == "#" }, { it.key })).associate { (initial, rows) ->
+        initial to rows.sortedWith(compareBy({ sortKeys.getValue(it.title) }, { it.key }))
+    }
 }
 
-internal fun unifiedVaultSection(title: String): String = title.trim().firstOrNull()?.uppercaseChar()
-    ?.takeIf { it.isLetter() }?.toString() ?: "#"
+internal fun filterUnifiedVaultSections(sections: Map<String, List<UnifiedVaultItem>>, preferences: VaultV2UiPreferences,
+    query: String, source: String? = null): Map<String, List<UnifiedVaultItem>> {
+    val filter = UnifiedVaultKind.entries.firstOrNull { it.name == preferences.filter } ?: UnifiedVaultKind.ALL
+    val terms = query.trim().split(Regex("\\s+")).filter { it.isNotEmpty() }
+    return buildMap {
+        sections.forEach { (initial, rows) ->
+            val matches = rows.filter { item ->
+                (source == null || source == item.source) && (filter == UnifiedVaultKind.ALL || item.kind == filter) &&
+                    (!preferences.favoritesOnly || item.favorite) && (!preferences.uncategorizedOnly || item.categoryIds.isEmpty()) &&
+                    (preferences.categoryId == null || preferences.categoryId in item.categoryIds) &&
+                    terms.all { term -> (item.searchValues + listOf(item.title, item.subtitle, item.sourceName)).any { it.contains(term, true) } }
+            }
+            if (matches.isNotEmpty()) put(initial, matches)
+        }
+    }
+}
+
+internal fun vaultTitleNeedsTransliteration(title: String): Boolean = title.any { it.code > 0x7f }
+
+internal fun unifiedVaultTitleSortKey(title: String): String {
+    val trimmed = title.trim()
+    if (trimmed.isEmpty()) return "#"
+    val latin = if (vaultTitleNeedsTransliteration(trimmed)) transliterateVaultTitle(trimmed) else trimmed
+    return buildString(latin.length) {
+        latin.forEach { char ->
+            when {
+                char.isLetterOrDigit() -> append(char)
+                char.isWhitespace() && isNotEmpty() && last() != ' ' -> append(' ')
+            }
+        }
+    }.trimEnd().ifEmpty { trimmed }.lowercase()
+}
+
+internal expect fun transliterateVaultTitle(title: String): String

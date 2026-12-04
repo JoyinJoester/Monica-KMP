@@ -35,7 +35,10 @@ import com.monicapass.kmp.ui.components.requestOpenProviderSource
 import com.monicapass.kmp.ui.icons.MonicaIcons
 import com.monicapass.kmp.ui.password.NativeSourceTiles
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import monica_kmp.composeapp.generated.resources.*
 import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.stringResource
@@ -108,8 +111,32 @@ internal fun VaultV2Screen(state: VaultAppState, modifier: Modifier = Modifier,
         nativeUnifiedVaultItem(source.key, source.name, row).copy(searchValues = loginFields[source.key to row.id].orEmpty())
     }
     val preferences = state.vaultV2Preferences
-    val filtered = filterUnifiedVaultItems(all, preferences, state.unifiedVaultQuery, state.unifiedVaultSource)
-    val sections = filtered.groupBy { unifiedVaultSection(it.title) }
+    val query = state.unifiedVaultQuery
+    val selectedSource = state.unifiedVaultSource
+    val titlesToTransliterate = remember(all) {
+        all.asSequence().map { it.title }.filter(::vaultTitleNeedsTransliteration).toSet()
+    }
+    var preparedKeys by remember(titlesToTransliterate) {
+        mutableStateOf<Map<String, String>?>(if (titlesToTransliterate.isEmpty()) emptyMap() else null)
+    }
+    LaunchedEffect(titlesToTransliterate) {
+        if (titlesToTransliterate.isNotEmpty()) {
+            preparedKeys = withContext(Dispatchers.Default) {
+                titlesToTransliterate.associateWith { title ->
+                    ensureActive()
+                    unifiedVaultTitleSortKey(title)
+                }
+            }
+        }
+    }
+    val sortKeys = preparedKeys
+    val grouping = sortKeys == null
+    val grouped = remember(all, sortKeys) {
+        sortKeys?.let { groupUnifiedVaultItemsByInitial(all, it) }.orEmpty()
+    }
+    val sections = remember(grouped, preferences, query, selectedSource) {
+        filterUnifiedVaultSections(grouped, preferences, query, selectedSource)
+    }
     val folders = state.categoryRecords.filter { category -> local.any { category.id in it.categoryIds } }.sortedBy { it.sortOrder }
     val title = state.categoryRecords.firstOrNull { it.id == preferences.categoryId }?.name ?: stringResource(Res.string.nav_v2_vault_short)
 
@@ -191,14 +218,14 @@ internal fun VaultV2Screen(state: VaultAppState, modifier: Modifier = Modifier,
                     requestOpenProviderSource(state, tile)
                 }
             }
-            if (loading) item("loading") { LinearProgressIndicator(Modifier.fillMaxWidth()) }
+            if (loading || grouping) item("loading") { LinearProgressIndicator(Modifier.fillMaxWidth()) }
             if (failed) item("retry") {
                 Column {
                     Text(stringResource(Res.string.kmp_filter_source_changed))
                     TextButton({ refresh++ }) { Text(stringResource(Res.string.local_retry)) }
                 }
             }
-            if (filtered.isEmpty() && !loading && !failed) item("empty") { SecondaryEmptyState(stringResource(Res.string.kmp_ui_no_matching_vault_item)) }
+            if (sections.isEmpty() && !loading && !grouping && !failed) item("empty") { SecondaryEmptyState(stringResource(Res.string.kmp_ui_no_matching_vault_item)) }
             sections.forEach { (section, rows) ->
                 item("header:$section") {
                     Row(Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 5.dp),
