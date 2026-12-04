@@ -1,5 +1,8 @@
 package com.monicapass.kmp.ui.generator
 
+import com.monicapass.kmp.ui.components.ExpressiveShapeTokens
+import com.monicapass.kmp.ui.components.ExpressiveEmblem
+import androidx.compose.foundation.BorderStroke
 import com.monicapass.kmp.ui.components.MonicaDropdownMenu
 import com.monicapass.kmp.ui.components.MonicaDropdownMenuItem
 import com.monicapass.kmp.ui.desktop.DesktopTooltip
@@ -81,7 +84,7 @@ internal fun GeneratorMigratedResultCard(
             colorScheme.tertiaryContainer
         else
             colorScheme.secondaryContainer,
-        animationSpec = if (reduceAnimations) snap() else tween(durationMillis = 300),
+        animationSpec = monicaFastEffectsSpec(reduceAnimations),
         label = "button_color"
     )
     val buttonContentColor by animateColorAsState(
@@ -90,7 +93,7 @@ internal fun GeneratorMigratedResultCard(
         } else {
             colorScheme.onSecondaryContainer
         },
-        animationSpec = if (reduceAnimations) snap() else tween(durationMillis = 300),
+        animationSpec = monicaFastEffectsSpec(reduceAnimations),
         label = "button_content_color"
     )
     val cardPadding = 20.dp - 10.dp * progress
@@ -149,17 +152,15 @@ internal fun GeneratorMigratedResultCard(
     val resultTextScrollState = rememberScrollState()
 
     Box {
-    ElevatedCard(
+    Card(
         onClick = { resultMenu = true },
         modifier = modifier.testTag("generator_result").desktopPointerHand()
             .fillMaxWidth()
             .graphicsLayer { alpha = cardAlpha },
-        elevation = CardDefaults.elevatedCardElevation(
-            defaultElevation = cardElevation
-        ),
-        colors = CardDefaults.elevatedCardColors(
-            containerColor = cardContainerColor
-        )
+        shape = RoundedCornerShape(24.dp),
+        border = BorderStroke(1.dp, colorScheme.outlineVariant.copy(alpha = 0.4f)),
+        colors = CardDefaults.cardColors(containerColor = cardContainerColor),
+        elevation = CardDefaults.cardElevation(defaultElevation = 0.dp),
     ) {
         val isCompact = compactMode
         Column(
@@ -177,12 +178,16 @@ internal fun GeneratorMigratedResultCard(
                         horizontalArrangement = Arrangement.spacedBy(8.dp),
                         modifier = Modifier.weight(1f, fill = false)
                     ) {
-                        Icon(
-                            imageVector = Icons.Default.Key,
-                            contentDescription = null,
-                            tint = colorScheme.primary,
-                            modifier = Modifier.size(headerIconSize)
-                        )
+                        ExpressiveEmblem(
+                            polygon = ExpressiveShapeTokens.Cookie9,
+                            activePolygon = ExpressiveShapeTokens.SoftBurst,
+                            active = showCopied,
+                            size = headerIconSize + 12.dp,
+                            containerColor = colorScheme.primary.copy(alpha = 0.14f),
+                            contentColor = colorScheme.primary,
+                        ) {
+                            Icon(imageVector = Icons.Default.Key, contentDescription = null, modifier = Modifier.size(headerIconSize * 0.78f))
+                        }
                         Text(
                             text = title ?: stringResource(Res.string.generated_password),
                             style = if (isCompact) MaterialTheme.typography.labelLarge else MaterialTheme.typography.titleMedium,

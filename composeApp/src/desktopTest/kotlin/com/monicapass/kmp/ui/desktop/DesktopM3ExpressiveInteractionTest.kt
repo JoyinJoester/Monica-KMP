@@ -1,5 +1,10 @@
 package com.monicapass.kmp.ui.desktop
 
+import com.monicapass.kmp.ui.settings.SecurityAnalysisScreen
+import com.monicapass.kmp.ui.password.PasswordDetailPane
+import com.monicapass.kmp.ui.generator.GeneratorMigratedResultCard
+import com.monicapass.kmp.ui.components.MonicaDropdownMenuItem
+import com.monicapass.kmp.ui.components.MonicaDropdownMenu
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.LazyListState
@@ -304,5 +309,56 @@ class DesktopM3ExpressiveInteractionTest {
         waitForIdle()
         onNode(isDialog()).assertIsDisplayed()
         onNodeWithTag("tagged_desktop_sheet").assertIsDisplayed()
+    }
+
+    @Test fun passwordDetailHeroPillsSecurityAnalysisAndGeneratorResultRenderExpressively() = runDesktopComposeUiTest(width = 960, height = 720) {
+        val entry = VaultEntry(
+            id = "detail-1", title = "Monica Cloud", username = "alice@example.com",
+            password = "Strong-Password-2026!", website = "https://monica.example.com",
+            category = "Work", authenticatorKey = "JBSWY3DPEHPK3PXP", hasAuthenticator = true, isFavorite = true,
+        )
+        var copiedGen = ""
+        setContent {
+            MonicaResourceProvider(VaultLanguage.ENGLISH) {
+                MonicaTheme(VaultThemeMode.LIGHT) {
+                    Surface(Modifier.fillMaxSize()) {
+                        Column(Modifier.fillMaxSize().padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                            GeneratorMigratedResultCard(
+                                result = "Ax9!kL2#mP7@qR",
+                                onCopy = { copiedGen = it },
+                            )
+                            Box(Modifier.weight(1f).fillMaxWidth()) {
+                                PasswordDetailPane(
+                                    entry = entry, onBack = null, onToggleFavorite = {},
+                                    onEdit = {}, onToggleArchive = {}, onDelete = {},
+                                )
+                            }
+                        }
+                    }
+                }
+            }
+        }
+        waitForIdle()
+        onNodeWithTag("generator_copy_result").performClick()
+        waitForIdle()
+        assertEquals("Ax9!kL2#mP7@qR", copiedGen)
+        onNodeWithText("Work").assertIsDisplayed()
+        onNodeWithText("2FA").assertIsDisplayed()
+    }
+
+    @Test fun securityAnalysisScreenShowsOrganicScoreAndEmptyFindingsState() = runDesktopComposeUiTest(width = 1040, height = 720) {
+        val report = PasswordSecurityReport(totalPasswords = 4, weakCount = 0, reusedCount = 0, staleCount = 0, insecureWebsiteCount = 0, score = 100, findings = emptyList())
+        setContent {
+            MonicaResourceProvider(VaultLanguage.ENGLISH) {
+                MonicaTheme(VaultThemeMode.LIGHT) {
+                    SecurityAnalysisScreen(report = report, onBack = {}, onOpenEntry = {}, desktopLayout = true)
+                }
+            }
+        }
+        waitForIdle()
+        onNodeWithTag("security_analysis_score").assertTextEquals("100")
+        onNodeWithTag("security_issue_WEAK").performMouseInput { moveTo(center); click() }
+        waitForIdle()
+        onNodeWithTag("security_analysis_list").assertIsDisplayed()
     }
 }

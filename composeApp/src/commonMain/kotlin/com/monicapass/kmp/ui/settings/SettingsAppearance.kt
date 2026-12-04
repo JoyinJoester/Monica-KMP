@@ -1,5 +1,17 @@
 package com.monicapass.kmp.ui.settings
 
+import com.monicapass.kmp.ui.monicaFastEffectsSpec
+import com.monicapass.kmp.ui.desktop.isDesktopUi
+import com.monicapass.kmp.ui.desktop.desktopPointerHand
+import com.monicapass.kmp.ui.components.ExpressiveShapeTokens
+import com.monicapass.kmp.ui.components.ExpressiveEmblem
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.getValue
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.interaction.collectIsHoveredAsState
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.animation.animateColorAsState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -41,12 +53,32 @@ internal fun ColorSchemeOptionCard(
     onClick: () -> Unit,
 ) {
     val colors = colorSchemePreview(scheme)
+    val interactions = remember { MutableInteractionSource() }
+    val hovered by interactions.collectIsHoveredAsState()
+    val schemeColors = MaterialTheme.colorScheme
+    val bg by animateColorAsState(
+        when {
+            selected -> schemeColors.primaryContainer
+            isDesktopUi && hovered -> schemeColors.surfaceContainerHigh
+            else -> schemeColors.surfaceContainerLow
+        },
+        monicaFastEffectsSpec(), label = "color_scheme_bg",
+    )
+    val border by animateColorAsState(
+        when {
+            selected -> schemeColors.primary.copy(alpha = 0.5f)
+            isDesktopUi && hovered -> schemeColors.outlineVariant.copy(alpha = 0.7f)
+            else -> schemeColors.outlineVariant.copy(alpha = 0.25f)
+        },
+        monicaFastEffectsSpec(), label = "color_scheme_border",
+    )
     Card(
         onClick = onClick,
-        modifier = Modifier.fillMaxWidth(),
-        colors = CardDefaults.cardColors(
-            containerColor = if (selected) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surfaceContainerLow,
-        ),
+        interactionSource = interactions,
+        modifier = Modifier.fillMaxWidth().desktopPointerHand(),
+        shape = RoundedCornerShape(20.dp),
+        border = BorderStroke(1.dp, border),
+        colors = CardDefaults.cardColors(containerColor = bg),
     ) {
         Row(
             modifier = Modifier.fillMaxWidth().padding(14.dp),
@@ -103,7 +135,7 @@ internal fun ColorSchemeOptionCard(
                     }
                 }
             }
-            if (selected) Icon(MonicaIcons.Action.check, contentDescription = stringResource(Res.string.local_settings_selected), tint = MaterialTheme.colorScheme.primary)
+            if (selected) ExpressiveEmblem(polygon = ExpressiveShapeTokens.Cookie6, activePolygon = ExpressiveShapeTokens.Cookie6, active = true, size = 30.dp, containerColor = schemeColors.primary, contentColor = schemeColors.onPrimary) { Icon(MonicaIcons.Action.check, contentDescription = stringResource(Res.string.local_settings_selected), modifier = Modifier.size(16.dp)) }
         }
     }
 }

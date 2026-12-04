@@ -1,5 +1,8 @@
 package com.monicapass.kmp.ui.settings
 
+import com.monicapass.kmp.ui.components.ExpressiveEmblem
+import androidx.compose.ui.draw.clip
+import androidx.compose.foundation.shape.CircleShape
 import com.monicapass.kmp.ui.monicaFastEffectsSpec
 import com.monicapass.kmp.ui.desktop.isDesktopUi
 import com.monicapass.kmp.ui.desktop.desktopPointerHand
@@ -65,11 +68,8 @@ internal fun SecurityAnalysisScreen(
             TopAppBar(
                 title = { Text(if (desktopLayout) stringResource(Res.string.security_analysis) else selectedIssue?.let { issueTitle(it) } ?: stringResource(Res.string.security_analysis)) },
                 navigationIcon = {
-                    val backLabel = stringResource(Res.string.back)
-                    DesktopTooltip(backLabel) {
-                        IconButton(onClick = ::back, modifier = Modifier.desktopPointerHand().testTag("security_analysis_back")) {
-                            Icon(MonicaIcons.Navigation.back, backLabel)
-                        }
+                    IconButton(onClick = ::back, modifier = Modifier.desktopPointerHand().testTag("security_analysis_back")) {
+                        Icon(MonicaIcons.Navigation.back, stringResource(Res.string.back))
                     }
                 },
                 actions = {
@@ -170,13 +170,21 @@ internal fun SecurityAnalysisScreen(
 private fun SecurityOverviewHeader(report: PasswordSecurityReport) {
     val colors = MaterialTheme.colorScheme
     val scoreColor = when { report.score >= 80 -> colors.primary; report.score >= 55 -> colors.tertiary; else -> colors.error }
-    Card(shape = RoundedCornerShape(20.dp), colors = CardDefaults.cardColors(containerColor = colors.surfaceVariant.copy(alpha = .22f))) {
+    val scorePolygon = when { report.score >= 80 -> ExpressiveShapeTokens.Sunny; report.score >= 55 -> ExpressiveShapeTokens.Cookie9; else -> ExpressiveShapeTokens.SoftBurst }
+    Card(shape = RoundedCornerShape(24.dp), colors = CardDefaults.cardColors(containerColor = colors.surfaceContainerHigh),
+        border = BorderStroke(1.dp, colors.outlineVariant.copy(alpha = 0.35f))) {
         BoxWithConstraints(Modifier.fillMaxWidth().padding(20.dp)) {
             val stacked = maxWidth < 420.dp || LocalDensity.current.fontScale > 1.2f
             val score: @Composable () -> Unit = {
-                Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                    Text(if (report.totalPasswords == 0) "—" else report.score.toString(), style = MaterialTheme.typography.displayMedium, fontWeight = FontWeight.Bold, color = scoreColor, modifier = Modifier.testTag("security_analysis_score"))
-                    Text(stringResource(Res.string.security_score_out_of_100), style = MaterialTheme.typography.labelLarge, color = colors.onSurfaceVariant)
+                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(14.dp)) {
+                    ExpressiveEmblem(polygon = scorePolygon, activePolygon = scorePolygon, active = true, size = 56.dp,
+                        containerColor = scoreColor.copy(alpha = 0.16f), contentColor = scoreColor) {
+                        Icon(MonicaIcons.Field.security, null, Modifier.size(26.dp))
+                    }
+                    Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                        Text(if (report.totalPasswords == 0) "—" else report.score.toString(), style = MaterialTheme.typography.displayMedium, fontWeight = FontWeight.Bold, color = scoreColor, modifier = Modifier.testTag("security_analysis_score"))
+                        Text(stringResource(Res.string.security_score_out_of_100), style = MaterialTheme.typography.labelLarge, color = colors.onSurfaceVariant)
+                    }
                 }
             }
             val status: @Composable () -> Unit = {
@@ -229,7 +237,7 @@ private fun SecurityRiskDistribution(report: PasswordSecurityReport) {
         Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
             Text(stringResource(Res.string.kmp_security_distribution), style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold)
             LinearProgressIndicator(progress = { if (report.totalPasswords == 0) 0f else report.findings.size.toFloat() / report.totalPasswords },
-                modifier = Modifier.fillMaxWidth(), color = MaterialTheme.colorScheme.error, trackColor = MaterialTheme.colorScheme.primaryContainer)
+                modifier = Modifier.fillMaxWidth().height(10.dp).clip(CircleShape), color = MaterialTheme.colorScheme.error, trackColor = MaterialTheme.colorScheme.primaryContainer)
             Text(stringResource(Res.string.kmp_security_distribution_counts, report.findings.size, report.totalPasswords - report.findings.size), style = MaterialTheme.typography.bodySmall)
         }
     }

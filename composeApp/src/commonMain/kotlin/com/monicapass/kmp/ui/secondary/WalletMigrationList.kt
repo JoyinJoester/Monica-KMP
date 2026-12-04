@@ -194,7 +194,7 @@ private fun MigratedWalletListContent(state: VaultAppState, modifier: Modifier =
             ExpressiveTopBar(title, state.searchQuery, { state.searchQuery = it }, searchOpen,
                 { searchOpen = it; if (!it) state.searchQuery = "" }, stringResource(Res.string.migration_wallet_search), actions = {
                     Box {
-                        IconButton(onClick = { filterOpen = true }) { Icon(MonicaIcons.Action.folder, stringResource(Res.string.migration_wallet_category)) }
+                        val catLabel = stringResource(Res.string.migration_wallet_category); DesktopTooltip(catLabel) { IconButton(onClick = { filterOpen = true }, modifier = Modifier.desktopPointerHand()) { Icon(MonicaIcons.Action.folder, catLabel) } }
                         MonicaDropdownMenu(expanded = filterOpen, onDismissRequest = { filterOpen = false },
                             style = MonicaMenuStyle.CHOICE) {
                             MonicaDropdownMenuItem(text = { Text(stringResource(Res.string.migration_wallet_filter_all)) }, onClick = { category = null; categoryFilter = WalletCategoryFilter.ALL; filterOpen = false },
@@ -213,9 +213,9 @@ private fun MigratedWalletListContent(state: VaultAppState, modifier: Modifier =
                                 selected = type == value) }
                         }
                     }
-                    IconButton(onClick = { searchOpen = true }) { Icon(MonicaIcons.Action.search, stringResource(Res.string.migration_wallet_search)) }
+                    val searchLabel = stringResource(Res.string.migration_wallet_search); DesktopTooltip(searchLabel) { IconButton(onClick = { searchOpen = true }, modifier = Modifier.desktopPointerHand()) { Icon(MonicaIcons.Action.search, searchLabel) } }
                     Box {
-                        IconButton(onClick = { menuOpen = true }) { Icon(MonicaIcons.Action.more, stringResource(Res.string.migration_wallet_more_options)) }
+                        val moreLabel = stringResource(Res.string.migration_wallet_more_options); DesktopTooltip(moreLabel) { IconButton(onClick = { menuOpen = true }, modifier = Modifier.desktopPointerHand()) { Icon(MonicaIcons.Action.more, moreLabel) } }
                         MonicaDropdownMenu(expanded = menuOpen, onDismissRequest = { menuOpen = false },
                             style = MonicaMenuStyle.CHOICE) {
                             MigratedWalletType.entries.forEach { value -> MonicaDropdownMenuItem(text = { Text(stringResource(value.label)) }, onClick = { type = value; menuOpen = false },
@@ -228,7 +228,7 @@ private fun MigratedWalletListContent(state: VaultAppState, modifier: Modifier =
                     }
                 })
         },
-        floatingActionButton = { if (selected.isEmpty()) FloatingActionButton(onClick = { openEditor(null) }) { Icon(MonicaIcons.Action.add, stringResource(Res.string.migration_wallet_add)) } },
+        floatingActionButton = { if (selected.isEmpty()) { val addLabel = stringResource(Res.string.migration_wallet_add); DesktopTooltip(addLabel) { FloatingActionButton(onClick = { openEditor(null) }, shape = RoundedCornerShape(20.dp), modifier = Modifier.desktopPointerHand()) { Icon(MonicaIcons.Action.add, addLabel) } } } },
     ) { padding ->
         Box(Modifier.fillMaxSize().padding(padding)) {
             val listState = rememberLazyListState()

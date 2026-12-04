@@ -1,5 +1,13 @@
 package com.monicapass.kmp.ui.secondary
 
+import com.monicapass.kmp.ui.monicaFastSpatialSpec
+import com.monicapass.kmp.ui.monicaFastEffectsSpec
+import com.monicapass.kmp.ui.components.ExpressiveShapeTokens
+import com.monicapass.kmp.ui.components.ExpressiveEmblem
+import androidx.compose.foundation.interaction.collectIsHoveredAsState
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.animation.core.animateDpAsState
+import androidx.compose.animation.animateColorAsState
 import com.monicapass.kmp.ui.components.MonicaMenuStyle
 import com.monicapass.kmp.ui.components.MonicaDropdownMenu
 import com.monicapass.kmp.ui.components.MonicaDropdownMenuItem
@@ -161,9 +169,11 @@ internal fun MigratedNoteList(state: VaultAppState, modifier: Modifier = Modifie
                             }
                         }
                     }
-                    IconButton(onClick = { searchOpen = true }) { Icon(MonicaIcons.Action.search, stringResource(Res.string.migration_notes_search)) }
+                    val searchLabel = stringResource(Res.string.migration_notes_search)
+                    DesktopTooltip(searchLabel) { IconButton(onClick = { searchOpen = true }, modifier = Modifier.desktopPointerHand()) { Icon(MonicaIcons.Action.search, searchLabel) } }
                     Box {
-                        IconButton(onClick = { menuOpen = true }) { Icon(MonicaIcons.Action.more, stringResource(Res.string.migration_notes_more_options)) }
+                        val moreLabel = stringResource(Res.string.migration_notes_more_options)
+                        DesktopTooltip(moreLabel) { IconButton(onClick = { menuOpen = true }, modifier = Modifier.desktopPointerHand()) { Icon(MonicaIcons.Action.more, moreLabel) } }
                         MonicaDropdownMenu(expanded = menuOpen, onDismissRequest = { menuOpen = false }) {
                             MonicaDropdownMenuItem(
                                 text = { Text(stringResource(if (state.noteGridMode) Res.string.migration_notes_authenticator_layout_standard else Res.string.migration_notes_authenticator_layout_tile)) },
@@ -178,8 +188,13 @@ internal fun MigratedNoteList(state: VaultAppState, modifier: Modifier = Modifie
             )
         },
         floatingActionButton = {
-            if (selected.isEmpty()) FloatingActionButton(onClick = { state.openSecondaryEditor(null) }) {
-                Icon(MonicaIcons.Action.add, stringResource(Res.string.migration_notes_add_note_title))
+            if (selected.isEmpty()) {
+                val addLabel = stringResource(Res.string.migration_notes_add_note_title)
+                DesktopTooltip(addLabel) {
+                    FloatingActionButton(onClick = { state.openSecondaryEditor(null) }, shape = RoundedCornerShape(20.dp), modifier = Modifier.desktopPointerHand()) {
+                        Icon(MonicaIcons.Action.add, addLabel)
+                    }
+                }
             }
         },
     ) { padding ->
@@ -335,17 +350,25 @@ private fun MigratedNoteCard(item: VaultSecureItem, selected: Boolean, tile: Boo
     val secondary = if (selected) MaterialTheme.colorScheme.onPrimaryContainer.copy(alpha = .72f) else MaterialTheme.colorScheme.onSurfaceVariant
     val activation = LocalDesktopNoteActivation.current
     DesktopItemContextMenu(contextActions) {
+    val cardInteractions = remember { MutableInteractionSource() }
+    val hovered by cardInteractions.collectIsHoveredAsState()
+    val colors = MaterialTheme.colorScheme
+    val isActive = selected || (isDesktopUi && focused)
+    val bg by animateColorAsState(when { isActive -> colors.primaryContainer; isDesktopUi && hovered -> colors.surfaceContainerHigh; else -> colors.surfaceContainerLow }, monicaFastEffectsSpec(), label = "note_card_bg")
+    val border by animateColorAsState(when { isActive -> colors.primary.copy(alpha = 0.45f); isDesktopUi && hovered -> colors.outlineVariant.copy(alpha = 0.72f); else -> colors.outlineVariant.copy(alpha = 0.24f) }, monicaFastEffectsSpec(), label = "note_card_border")
+    val radius by animateDpAsState(if (isActive) 22.dp else 18.dp, monicaFastSpatialSpec(), label = "note_card_radius")
     val click = Modifier.desktopItemClickable(onClick = { if (onDoubleClick != null) activation?.arm(item.id); onClick() },
-        onDoubleClick = if (activation == null) onDoubleClick else null, onModifiedClick = onModifiedClick)
+        onDoubleClick = if (activation == null) onDoubleClick else null, onModifiedClick = onModifiedClick, interactionSource = cardInteractions)
     // Touch must consume the release after a stationary hold before the tap handler sees it.
     val gestures = if (isDesktopUi) dragModifier.then(click) else click.then(dragModifier)
     Card(Modifier.fillMaxWidth().then(if (tile) Modifier.height(220.dp) else Modifier).then(gestures),
-        shape = RoundedCornerShape(8.dp), colors = CardDefaults.cardColors(containerColor = if (selected || (isDesktopUi && focused)) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surfaceContainer),
-        elevation = CardDefaults.cardElevation(defaultElevation = 1.dp)) {
-        Column(Modifier.then(if (tile) Modifier.fillMaxSize() else Modifier.fillMaxWidth()).padding(if (tile) 12.dp else 16.dp)) {
+        shape = RoundedCornerShape(radius), colors = CardDefaults.cardColors(containerColor = bg),
+        border = BorderStroke(1.dp, border), elevation = CardDefaults.cardElevation(defaultElevation = 0.dp)) {
+        Column(Modifier.then(if (tile) Modifier.fillMaxSize() else Modifier.fillMaxWidth()).padding(if (tile) 14.dp else 16.dp)) {
             Row(Modifier.fillMaxWidth().then(if (tile) Modifier.height(42.dp) else Modifier), verticalAlignment = Alignment.CenterVertically) {
-                Box(Modifier.size(if (tile) 34.dp else 36.dp).clip(CircleShape).background(MaterialTheme.colorScheme.primary.copy(alpha = if (selected) .22f else .12f)), contentAlignment = Alignment.Center) {
-                    Icon(MonicaIcons.Navigation.notes, null, modifier = Modifier.size(if (tile) 19.dp else 20.dp), tint = MaterialTheme.colorScheme.primary)
+                ExpressiveEmblem(ExpressiveShapeTokens.Squircle, ExpressiveShapeTokens.Cookie6, active = isActive || (isDesktopUi && hovered), size = if (tile) 36.dp else 38.dp,
+                    containerColor = if (isActive) colors.primary else colors.primaryContainer.copy(alpha = 0.7f), contentColor = if (isActive) colors.onPrimary else colors.onPrimaryContainer) {
+                    Icon(MonicaIcons.Navigation.notes, null, modifier = Modifier.size(if (tile) 18.dp else 20.dp))
                 }
                 Spacer(Modifier.width(if (tile) 9.dp else 12.dp))
                 Text(resolveNoteTitle(item.title, note.content), Modifier.weight(1f), style = if (tile) MaterialTheme.typography.titleSmall else MaterialTheme.typography.titleMedium,

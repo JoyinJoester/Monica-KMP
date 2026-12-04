@@ -1,5 +1,12 @@
 package com.monicapass.kmp.ui.components
 
+import com.monicapass.kmp.ui.monicaFastEffectsSpec
+import com.monicapass.kmp.ui.desktop.isDesktopUi
+import com.monicapass.kmp.ui.desktop.desktopPointerHand
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.getValue
+import androidx.compose.foundation.interaction.collectIsHoveredAsState
+import androidx.compose.animation.animateColorAsState
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.ScrollState
 import androidx.compose.foundation.interaction.MutableInteractionSource
@@ -81,15 +88,25 @@ fun MonicaDropdownMenuItem(
 ) {
     val foreground = if (destructive) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurface
     val itemColors = colors ?: MenuDefaults.itemColors(textColor = foreground, leadingIconColor = foreground)
+    val resolvedInteractions = interactionSource ?: remember { MutableInteractionSource() }
+    val hovered by resolvedInteractions.collectIsHoveredAsState()
+    val containerColor by animateColorAsState(
+        when {
+            selected == true -> MaterialTheme.colorScheme.secondaryContainer
+            isDesktopUi && hovered && enabled -> MaterialTheme.colorScheme.surfaceContainerHighest
+            else -> Color.Transparent
+        },
+        monicaFastEffectsSpec(), label = "menu_item_bg",
+    )
     Surface(
-        color = if (selected == true) MaterialTheme.colorScheme.secondaryContainer else Color.Transparent,
-        shape = RoundedCornerShape(if (selected == true) 18.dp else 4.dp),
-        modifier = if (selected != null) Modifier.padding(horizontal = 8.dp) else Modifier,
+        color = containerColor,
+        shape = RoundedCornerShape(if (selected == true) 18.dp else 14.dp),
+        modifier = Modifier.padding(horizontal = if (selected != null) 8.dp else 6.dp),
     ) {
         DropdownMenuItem(
             text = { ProvideTextStyle(MaterialTheme.typography.bodyLarge, text) },
             onClick = onClick,
-            modifier = modifier.then(if (selected == null) Modifier else Modifier.semantics {
+            modifier = modifier.desktopPointerHand(enabled).then(if (selected == null) Modifier else Modifier.semantics {
                 this.selected = selected; role = Role.RadioButton
             }),
             leadingIcon = leadingIcon?.let { icon -> { MenuIcon(icon) } },
@@ -97,7 +114,7 @@ fun MonicaDropdownMenuItem(
                 { Icon(MonicaIcons.Action.check, null, Modifier.size(22.dp)) }
             } else null,
             enabled = enabled, colors = itemColors, contentPadding = contentPadding,
-            interactionSource = interactionSource,
+            interactionSource = resolvedInteractions,
         )
     }
 }

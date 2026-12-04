@@ -1,5 +1,23 @@
 package com.monicapass.kmp.ui.password
 
+import kotlinx.coroutines.delay
+import com.monicapass.kmp.ui.monicaFastEffectsSpec
+import com.monicapass.kmp.ui.icons.EntryIconContent
+import com.monicapass.kmp.ui.components.ExpressiveEmblem
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.material3.Surface
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.interaction.collectIsHoveredAsState
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.hoverable
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.animation.togetherWith
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.AnimatedContent
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
@@ -441,26 +459,44 @@ private fun ownershipLabel(ownership: VaultPasswordOwnership): String = when (ow
     is VaultPasswordOwnership.Conflict -> stringResource(Res.string.kmp_ui_ownership_conflict)
 }
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun HeaderSection(entry: VaultEntry) {
-    Column(
+    val colors = MaterialTheme.colorScheme
+    Row(
         modifier = Modifier.fillMaxWidth().padding(vertical = 8.dp),
-        verticalArrangement = Arrangement.spacedBy(4.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(16.dp),
     ) {
-        Text(
-            text = entry.title,
-            style = MaterialTheme.typography.headlineSmall,
-            fontWeight = FontWeight.Bold,
-        )
-        Text(
-            text = buildString {
-                append(entry.category)
-                if (entry.hasAuthenticator) append(" · 2FA")
-                if (entry.isArchived) append(stringResource(Res.string.kmp_ui_archived))
-            },
-            style = MaterialTheme.typography.bodyMedium,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-        )
+        ExpressiveEmblem(
+            polygon = ExpressiveShapeTokens.Squircle,
+            activePolygon = ExpressiveShapeTokens.Cookie9,
+            active = entry.isFavorite,
+            size = 54.dp,
+            containerColor = if (entry.isFavorite) colors.primaryContainer else colors.secondaryContainer,
+            contentColor = if (entry.isFavorite) colors.onPrimaryContainer else colors.onSecondaryContainer,
+        ) {
+            EntryIconContent(
+                entry.customIconType, entry.customIconValue, entry.allWebsites.firstOrNull().orEmpty(), entry.title, entry.appPackageName,
+                defaultIcon = MonicaIcons.Field.key,
+                size = 26.dp,
+            )
+        }
+        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Text(text = entry.title, style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold)
+            FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                if (entry.category.isNotBlank()) DetailPill(entry.category, colors.surfaceContainerHigh, colors.onSurfaceVariant)
+                if (entry.hasAuthenticator) DetailPill("2FA", colors.tertiaryContainer, colors.onTertiaryContainer)
+                if (entry.isArchived) DetailPill(stringResource(Res.string.kmp_ui_archived).trim(' ', '·'), colors.secondaryContainer, colors.onSecondaryContainer)
+            }
+        }
+    }
+}
+
+@Composable
+private fun DetailPill(text: String, containerColor: androidx.compose.ui.graphics.Color, contentColor: androidx.compose.ui.graphics.Color) {
+    Surface(shape = RoundedCornerShape(999.dp), color = containerColor, contentColor = contentColor) {
+        Text(text, modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp), style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.Medium)
     }
 }
 
@@ -476,52 +512,41 @@ private fun DetailCard(
 ) {
     val clipboard = LocalSensitiveClipboard.current
     val clipboardScope = rememberCoroutineScope()
+    val interactions = remember { MutableInteractionSource() }
+    val hovered by interactions.collectIsHoveredAsState()
+    var copied by remember(copyValue) { mutableStateOf(false) }
+    LaunchedEffect(copied) { if (copied) { delay(1_400); copied = false } }
+    val colors = MaterialTheme.colorScheme
+    val bg by animateColorAsState(if (isDesktopUi && hovered) colors.surfaceContainer else colors.surfaceContainerLow, monicaFastEffectsSpec(), label = "detail_card_bg")
+    val border by animateColorAsState(colors.outlineVariant.copy(alpha = if (isDesktopUi && hovered) 0.55f else 0.25f), monicaFastEffectsSpec(), label = "detail_card_border")
+    val effectsSpec = monicaFastEffectsSpec<Float>()
 
     Card(
-        modifier = Modifier.fillMaxWidth(),
+        modifier = Modifier.fillMaxWidth().hoverable(interactions),
         shape = RoundedCornerShape(24.dp),
-        colors = CardDefaults.cardColors(
-            containerColor = MaterialTheme.colorScheme.surfaceContainerLow,
-        ),
+        border = BorderStroke(1.dp, border),
+        colors = CardDefaults.cardColors(containerColor = bg),
     ) {
-        Column(
-            modifier = Modifier.fillMaxWidth().padding(16.dp),
-            verticalArrangement = Arrangement.spacedBy(12.dp),
-        ) {
-            Row(
-                horizontalArrangement = Arrangement.spacedBy(12.dp),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                Icon(icon, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
-                Text(
-                    text = title,
-                    modifier = Modifier.weight(1f),
-                    style = MaterialTheme.typography.labelLarge,
-                    color = MaterialTheme.colorScheme.primary,
-                    fontWeight = FontWeight.SemiBold,
-                )
+        Column(modifier = Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            Row(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
+                Icon(icon, contentDescription = null, tint = colors.primary)
+                Text(text = title, modifier = Modifier.weight(1f), style = MaterialTheme.typography.labelLarge, color = colors.primary, fontWeight = FontWeight.SemiBold)
             }
             Row(verticalAlignment = Alignment.CenterVertically) {
-                Text(
-                    text = value,
-                    modifier = Modifier.weight(1f),
-                    style = MaterialTheme.typography.bodyLarge,
-                )
+                Text(text = value, modifier = Modifier.weight(1f), style = MaterialTheme.typography.bodyLarge)
                 if (copyValue != null) {
-                    IconButton(
-                        onClick = {
-                            clipboardScope.launch {
-                                clipboard.copySensitive(copyValue)
+                    val copyLabel = stringResource(if (copied) Res.string.generator_copied else Res.string.copy)
+                    DesktopTooltip(copyLabel) {
+                        IconButton(onClick = { clipboardScope.launch { if (clipboard.copySensitiveIfCurrent(copyValue) { true }) copied = true } }, modifier = Modifier.desktopPointerHand()) {
+                            AnimatedContent(copied, transitionSpec = { fadeIn(effectsSpec) togetherWith fadeOut(effectsSpec) }, label = "detail_copy") { done ->
+                                Icon(if (done) MonicaIcons.Action.check else MonicaIcons.Action.copy, contentDescription = copyLabel, tint = if (done) colors.primary else colors.onSurfaceVariant)
                             }
-                        },
-                    ) {
-                        Icon(MonicaIcons.Action.copy, contentDescription = stringResource(Res.string.copy))
+                        }
                     }
                 }
                 if (trailingIcon != null && onTrailingClick != null) {
-                    IconButton(onClick = onTrailingClick) {
-                        Icon(trailingIcon, contentDescription = trailingDescription)
-                    }
+                    val action = @Composable { IconButton(onClick = onTrailingClick, modifier = Modifier.desktopPointerHand()) { Icon(trailingIcon, contentDescription = trailingDescription) } }
+                    if (trailingDescription != null) DesktopTooltip(trailingDescription) { action() } else action()
                 }
             }
         }
