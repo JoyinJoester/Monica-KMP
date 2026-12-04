@@ -55,13 +55,15 @@ fun desktopUsableScreens(): List<Rectangle> = GraphicsEnvironment.getLocalGraphi
 /** Only geometry, selected directories and appearance are stored; never credential or draft content. */
 class DesktopWorkspacePreferences(private val file: File) : AutoCloseable {
     private val lock = Any()
+    private val ioLock = Any()
     private val values = Properties()
     private val writer = Executors.newSingleThreadScheduledExecutor { runnable ->
         Thread(runnable, "monica-desktop-ui-preferences").apply { isDaemon = true }
     }
     private var pending: ScheduledFuture<*>? = null
     private var closed = false
-    private var dirty = false
+    private var revision = 0L
+    private var flushedRevision = 0L
 
     init {
         runCatching {
@@ -140,23 +142,30 @@ class DesktopWorkspacePreferences(private val file: File) : AutoCloseable {
     private fun update(changes: Map<String, String>) = synchronized(lock) {
         if (closed || changes.all { (key, value) -> values.getProperty(key) == value }) return@synchronized
         changes.forEach { (key, value) -> values.setProperty(key, value) }
-        dirty = true
+        revision++
         pending?.cancel(false)
         pending = writer.schedule({ runCatching { flush() } }, 250, TimeUnit.MILLISECONDS)
     }
 
-    fun flush() = synchronized(lock) {
-        if (!dirty) return@synchronized
+    fun flush(): Unit = synchronized(ioLock) {
+        val snapshot = synchronized(lock) {
+            if (revision == flushedRevision) return@synchronized null
+            val copy = Properties()
+            values.stringPropertyNames().forEach { key -> copy.setProperty(key, values.getProperty(key)) }
+            copy to revision
+        } ?: return
         val parent = requireNotNull(file.absoluteFile.parentFile)
-        if (!parent.exists() && !parent.mkdirs()) return@synchronized
+        if (!parent.exists() && !parent.mkdirs()) return
         // UI preferences never follow an existing symlink into an unrelated location.
-        if (Files.exists(file.toPath(), NOFOLLOW_LINKS) && !Files.isRegularFile(file.toPath(), NOFOLLOW_LINKS)) return@synchronized
+        if (Files.exists(file.toPath(), NOFOLLOW_LINKS) && !Files.isRegularFile(file.toPath(), NOFOLLOW_LINKS)) return
         val temporary = Files.createTempFile(parent.toPath(), ".desktop-ui-", ".tmp")
         try {
-            Files.newBufferedWriter(temporary, Charsets.UTF_8).use { values.store(it, null) }
+            Files.newBufferedWriter(temporary, Charsets.UTF_8).use { snapshot.first.store(it, null) }
             try { Files.move(temporary, file.toPath(), ATOMIC_MOVE, REPLACE_EXISTING) }
             catch (_: AtomicMoveNotSupportedException) { Files.move(temporary, file.toPath(), REPLACE_EXISTING) }
-            dirty = false
+            synchronized(lock) {
+                if (snapshot.second > flushedRevision) flushedRevision = snapshot.second
+            }
         } finally { Files.deleteIfExists(temporary) }
     }
 
@@ -166,8 +175,8 @@ class DesktopWorkspacePreferences(private val file: File) : AutoCloseable {
             closed = true
             pending?.cancel(false)
             pending = null
-            runCatching { flush() }
         }
+        runCatching { flush() }
         writer.shutdown()
     }
 

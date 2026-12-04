@@ -122,8 +122,8 @@ class MdbxTokenCollectionInteractionTest {
             runOnIdle { state!!.query = ""; state!!.toggleToken(state!!.items.first()) }
             onNodeWithTag("mdbx-back").performClick()
             assertTrue(state!!.tokenCollection); assertTrue(state!!.tokenSelection.isEmpty())
-            onNodeWithTag("mdbx-token-folder-filter").performClick()
-            onNodeWithTag("mdbx-token-filter-$folder").performClick()
+            onNodeWithTag("mdbx-token-folder-filter").assertIsDisplayed().performClick()
+            onNodeWithTag("mdbx-token-filter-$folder").assertIsDisplayed().performClick()
             waitUntil(timeoutMillis = 20_000) { !state!!.busy && state!!.tokenFolder?.id == folder }
             assertEquals(listOf(ids.first()), state!!.items.map { it.id })
             runOnIdle { state!!.toggleToken(state!!.items.single()) }

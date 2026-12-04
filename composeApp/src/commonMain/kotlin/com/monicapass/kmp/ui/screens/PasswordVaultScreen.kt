@@ -12,15 +12,14 @@ import com.monicapass.kmp.ui.platform.rememberDesktopLeave
 import com.monicapass.kmp.ui.desktop.DesktopCommand
 import com.monicapass.kmp.ui.desktop.RegisterDesktopCommand
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.width
-import androidx.compose.material3.Scaffold
 import androidx.compose.material3.VerticalDivider
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -30,8 +29,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.layout.onSizeChanged
-import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.unit.dp
 import com.monicapass.kmp.presentation.LocalNavigationPolicy
 import com.monicapass.kmp.presentation.VaultAppState
@@ -286,16 +284,15 @@ fun PasswordVaultScreen(state: VaultAppState) {
         enabled = !state.reduceAnimations)
     val destinationMotion = com.monicapass.kmp.ui.desktop.rememberDesktopEntrance(currentDestination, !state.reduceAnimations)
     val listMotion = com.monicapass.kmp.ui.desktop.rememberDesktopEntrance(navigationDestination, !state.reduceAnimations)
-    var viewportPixels by remember { androidx.compose.runtime.mutableIntStateOf(0) }
-    val viewportWidth = with(LocalDensity.current) { viewportPixels.toDp() }
-    // Move the retained editor during ordinary recomposition, not while subcomposing
-    // a measured layout: the latter can attach its LayoutNode before the old parent releases it.
-    androidx.compose.foundation.layout.Column(Modifier.fillMaxSize()) {
-    if (state.returnToUnifiedVault && viewportWidth < 900.dp) UnifiedVaultReturnAction(!state.editorSaveBusy, ::returnToAggregate)
-    Box(Modifier.weight(1f).onSizeChanged { viewportPixels = it.width }) {
-        var listWidth by androidx.compose.runtime.saveable.rememberSaveable { androidx.compose.runtime.mutableFloatStateOf(420f) }
-        var aggregateListWidth by androidx.compose.runtime.saveable.rememberSaveable { androidx.compose.runtime.mutableFloatStateOf(420f) }
-        val expanded = viewportWidth >= 900.dp
+    var listWidth by androidx.compose.runtime.saveable.rememberSaveable { androidx.compose.runtime.mutableFloatStateOf(420f) }
+    var aggregateListWidth by androidx.compose.runtime.saveable.rememberSaveable { androidx.compose.runtime.mutableFloatStateOf(420f) }
+    // Measure viewport constraints synchronously so shell chrome (DesktopDock vs bottom bar)
+    // and nested master-detail panes switch in the exact same frame, while keeping secondary,
+    // list and editor subtrees in stable composition slots so resize never tears down or
+    // reparents live content.
+    BoxWithConstraints(Modifier.fillMaxSize()) {
+        val viewportWidth = maxWidth
+        val expanded = viewportWidth >= com.monicapass.kmp.ui.desktop.DESKTOP_SHELL_EXPANDED_WIDTH
         val passwordEditorOpen = currentDestination == VaultDestination.PASSWORDS && state.isAddDialogOpen
         val passwordDetailOpen = currentDestination == VaultDestination.PASSWORDS && !expanded && compactDetailVisible
         val secondaryDetailOpen = state.secondaryDetailItemId != null || state.passkeyDetailItemId != null
@@ -303,6 +300,8 @@ fun PasswordVaultScreen(state: VaultAppState) {
             (state.isSecondaryEditorOpen || state.secondaryDetailItemId != null)) ||
             (!com.monicapass.kmp.ui.desktop.isDesktopUi && (state.shouldAutoHideBottomNavigation ||
                 (currentDestination == VaultDestination.SETTINGS && state.settingsDetailVisible)))
+        val showCompactBottomBar = !expanded && !passwordEditorOpen && !passwordDetailOpen &&
+            !hideNavigation && !state.isSecondaryEditorOpen && !secondaryDetailOpen
         PlatformBackHandler(
             enabled = passwordDetailOpen || (currentDestination == VaultDestination.PASSWORDS && !state.isAddDialogOpen && state.selectedEntryId != null) || state.isSecondaryEditorOpen ||
                 secondaryDetailOpen,
@@ -318,164 +317,150 @@ fun PasswordVaultScreen(state: VaultAppState) {
         // Original MainScreenFab uses 116dp with an 80dp dock, or 24dp without it.
         androidx.compose.runtime.CompositionLocalProvider(
             com.monicapass.kmp.ui.desktop.LocalDesktopDetailOnly provides state.returnToUnifiedVault,
+            com.monicapass.kmp.ui.desktop.LocalDesktopShellExpanded provides expanded,
             com.monicapass.kmp.ui.navigation.LocalGeneratorFabBottomPadding provides
                 (if (expanded || state.shouldAutoHideBottomNavigation) 24.dp else 36.dp),
         ) {
-        if (expanded) {
-            Row(Modifier.fillMaxSize()) {
-                if (!hideNavigation) {
-                if (com.monicapass.kmp.ui.desktop.isDesktopUi) com.monicapass.kmp.ui.navigation.DesktopDock(
-                    state = state,
-                    current = navigationDestination,
-                    onSelect = {
-                        workspace?.requestLeave { closeEditor(); state.selectDestination(it) } ?: run { closeEditor(); state.selectDestination(it) }
-                    },
-                ) else ExpandedVaultNavigation(
-                    current = navigationDestination,
-                    destinations = state.visibleDestinations,
-                    onSelect = {
-                        workspace?.requestLeave { closeEditor(); state.selectDestination(it) } ?: run { closeEditor(); state.selectDestination(it) }
-                    },
-                )
-                VerticalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.28f))
-                }
-                if (aggregate || currentDestination == VaultDestination.PASSWORDS) {
-                    val available = viewportWidth - (if (hideNavigation) 0.dp else 81.dp) - 10.dp
-                    val splitWidth = if (com.monicapass.kmp.ui.desktop.isDesktopUi) com.monicapass.kmp.ui.desktop.desktopSplitWidth((if (aggregate) aggregateListWidth else listWidth).dp, available) else 420.dp
-                    Box(Modifier.width(splitWidth).fillMaxHeight().testTag(if (aggregate) "vault-master-pane" else "password-master-pane").then(listMotion)) {
-                        if (aggregate) aggregateList(Modifier.fillMaxSize()) else {
-                        passwordListStates.SaveableStateProvider("password-list") { PasswordListPane(
+            androidx.compose.foundation.layout.Column(Modifier.fillMaxSize()) {
+                if (state.returnToUnifiedVault && !expanded) UnifiedVaultReturnAction(!state.editorSaveBusy, ::returnToAggregate)
+                Row(Modifier.weight(1f).fillMaxWidth()) {
+                    if (expanded && !hideNavigation) {
+                        if (com.monicapass.kmp.ui.desktop.isDesktopUi) com.monicapass.kmp.ui.navigation.DesktopDock(
                             state = state,
-                            onEntrySelected = { id ->
-                                if (state.isAddDialogOpen) workspace?.requestLeave { closeEditor(); state.select(id) } ?: run { closeEditor(); state.select(id) }
-                                else state.select(id)
+                            current = navigationDestination,
+                            onSelect = {
+                                workspace?.requestLeave { closeEditor(); state.selectDestination(it) } ?: run { closeEditor(); state.selectDestination(it) }
                             },
-                            onEditEntry = { openEditor(it) },
-                            onOpenCommonAccounts = { workspace?.requestLeave { closeEditor(); state.openSettingsPage("COMMON_ACCOUNTS") } ?: state.openSettingsPage("COMMON_ACCOUNTS") },
-                            modifier = Modifier.fillMaxSize(),
-                        ) }
-                        PasswordAddButton(
-                            state = state,
-                            onAddPassword = { openEditor(null) },
-                            modifier = Modifier.align(Alignment.BottomEnd).padding(20.dp),
-                        )
-                    }
-                    }
-                    com.monicapass.kmp.ui.desktop.DesktopSplitHandle(splitWidth, available,
-                        { if (aggregate) aggregateListWidth = it.value else listWidth = it.value })
-                    androidx.compose.foundation.layout.Column(Modifier.weight(1f).fillMaxHeight().testTag(if (aggregate) "vault-detail-pane" else "password-detail-pane")) {
-                    if (state.returnToUnifiedVault) UnifiedVaultReturnAction(!state.editorSaveBusy, ::returnToAggregate)
-                    Box(Modifier.weight(1f).fillMaxSize()) {
-                    val hasAggregateDetail = state.returnToUnifiedVault && (state.isAddDialogOpen || state.selectedEntryId != null && currentDestination == VaultDestination.PASSWORDS ||
-                        state.isSecondaryEditorOpen || state.secondaryDetailItemId != null || state.passkeyDetailItemId != null)
-                    if (aggregate && !hasAggregateDetail) {
-                        com.monicapass.kmp.ui.secondary.UnifiedVaultEmptyDetail(Modifier.fillMaxSize())
-                    } else if (currentDestination != VaultDestination.PASSWORDS) {
-                        secondaryContent(Modifier.fillMaxSize().then(destinationMotion))
-                    } else if (state.isAddDialogOpen) {
-                        passwordEditorContent(Modifier.fillMaxSize().then(passwordMotion))
-                    } else {
-                        PasswordDetailPane(
-                            entry = state.selectedEntry,
-                            detailScope = detailScope,
-                            embeddedWalletState = state,
-                    projectEntries = state.selectedEntry?.let { passwordProjectEntries(it, state.entries) }.orEmpty(),
-                    relatedEntries = state.entries.filterNot { it.isDeleted },
-                    availableNotes = state.secureItems.filter { !it.isDeleted && it.itemType == VaultSecureItemType.NOTE },
-                    onClearPasswordHistory = { state.selectedEntryId?.let(state::clearEntryPasswordHistory) },
-                    onDeletePasswordHistory = { historyId -> state.selectedEntryId?.let { state.deleteEntryPasswordHistory(it, historyId) } },
-                    onOpenRelatedEntry = state::select,
-                    onExportContentText = state::exportPasswordContentText,
-                    onOpenNote = { id -> state.selectDestination(VaultDestination.NOTES); state.openSecondaryDetail(id) },
-                    onBindNote = { id -> detailScope?.let { state.bindPasswordContentNote(it, id) } },
-                            onBack = null,
-                            onToggleFavorite = state::toggleFavorite,
-                            onEdit = { openEditor(state.selectedEntryId) },
-                            onToggleArchive = state::toggleArchived,
-                            onDelete = state::deleteSelected,
-                            modifier = Modifier.fillMaxSize().then(passwordMotion),
-                            securityReport = state.passwordSecurityReport,
-                            showSecurityAnalysis = state.uiCustomizationPreferences.passwordDetailSecurityAnalysisEnabled,
-                            separateUsernameAccountEnabled = state.uiCustomizationPreferences.separateUsernameAccountEnabled,
-                        )
-                    }
-                    }
-                    }
-                } else {
-                    secondaryContent(Modifier.weight(1f).fillMaxHeight().then(destinationMotion))
-                }
-            }
-        } else {
-            if (state.isAddDialogOpen && currentDestination == VaultDestination.PASSWORDS) {
-                passwordEditorContent(Modifier.fillMaxSize().then(passwordMotion))
-            } else if (compactDetailVisible && currentDestination == VaultDestination.PASSWORDS) {
-                PasswordDetailPane(
-                    entry = state.selectedEntry,
-                    detailScope = detailScope,
-                    embeddedWalletState = state,
-                    projectEntries = state.selectedEntry?.let { passwordProjectEntries(it, state.entries) }.orEmpty(),
-                    relatedEntries = state.entries.filterNot { it.isDeleted },
-                    availableNotes = state.secureItems.filter { !it.isDeleted && it.itemType == VaultSecureItemType.NOTE },
-                    onClearPasswordHistory = { state.selectedEntryId?.let(state::clearEntryPasswordHistory) },
-                    onDeletePasswordHistory = { historyId -> state.selectedEntryId?.let { state.deleteEntryPasswordHistory(it, historyId) } },
-                    onOpenRelatedEntry = state::select,
-                    onExportContentText = state::exportPasswordContentText,
-                    onOpenNote = { id -> state.selectDestination(VaultDestination.NOTES); state.openSecondaryDetail(id) },
-                    onBindNote = { id -> detailScope?.let { state.bindPasswordContentNote(it, id) } },
-                    onBack = { if (state.returnToUnifiedVault) returnToAggregate() else compactDetailVisible = false },
-                    onToggleFavorite = state::toggleFavorite,
-                    onEdit = { openEditor(state.selectedEntryId) },
-                    onToggleArchive = state::toggleArchived,
-                    onDelete = state::deleteSelected,
-                    modifier = Modifier.fillMaxSize().then(passwordMotion),
-                    securityReport = state.passwordSecurityReport,
-                    showSecurityAnalysis = state.uiCustomizationPreferences.passwordDetailSecurityAnalysisEnabled,
-                    separateUsernameAccountEnabled = state.uiCustomizationPreferences.separateUsernameAccountEnabled,
-                )
-            } else {
-                Scaffold(
-                    modifier = Modifier.fillMaxSize(),
-                    bottomBar = {
-                        if (!hideNavigation && !state.isSecondaryEditorOpen && !secondaryDetailOpen) {
-                        CompactVaultNavigation(
+                        ) else ExpandedVaultNavigation(
                             current = navigationDestination,
                             destinations = state.visibleDestinations,
                             onSelect = {
-                                workspace?.requestLeave { closeEditor(); state.selectDestination(it); compactDetailVisible = false } ?: run {
-                                    closeEditor(); state.selectDestination(it); compactDetailVisible = false
-                                }
+                                workspace?.requestLeave { closeEditor(); state.selectDestination(it) } ?: run { closeEditor(); state.selectDestination(it) }
                             },
                         )
-                        }
-                    },
-                    floatingActionButton = {
-                        if (currentDestination == VaultDestination.PASSWORDS) {
-                            PasswordAddButton(state = state, onAddPassword = { openEditor(null) })
-                        }
-                    },
-                ) { padding ->
-                    if (currentDestination == VaultDestination.PASSWORDS) {
-                        passwordListStates.SaveableStateProvider("password-list") { PasswordListPane(
-                            state = state,
-                            onOpenCommonAccounts = { state.openSettingsPage("COMMON_ACCOUNTS") },
-                            onEntrySelected = { entryId ->
-                                state.select(entryId)
-                                compactDetailVisible = true
-                            },
-                            onEditEntry = { openEditor(it) },
-                            modifier = Modifier.fillMaxSize().padding(padding).consumeWindowInsets(padding),
-                        ) }
-                    } else if (currentDestination == VaultDestination.VAULT_V2) {
-                        aggregateList(Modifier.fillMaxSize().padding(padding).consumeWindowInsets(padding))
-                    } else {
-                        secondaryContent(Modifier.fillMaxSize().padding(padding).consumeWindowInsets(padding).then(destinationMotion))
+                        VerticalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.28f))
                     }
+                    Box(Modifier.weight(1f).fillMaxHeight()) {
+                        if (aggregate || currentDestination == VaultDestination.PASSWORDS) {
+                            val compactShowingAggregateSecondary = !expanded && state.returnToUnifiedVault &&
+                                currentDestination != VaultDestination.PASSWORDS && currentDestination != VaultDestination.VAULT_V2
+                            val showMaster = expanded || (!passwordEditorOpen && !passwordDetailOpen && !compactShowingAggregateSecondary)
+                            val showDetail = expanded || passwordEditorOpen || passwordDetailOpen || compactShowingAggregateSecondary
+                            val showSplit = showMaster && showDetail
+                            val available = viewportWidth - (if (!expanded || hideNavigation) 0.dp else 81.dp) - 10.dp
+                            val splitWidth = if (com.monicapass.kmp.ui.desktop.isDesktopUi) {
+                                com.monicapass.kmp.ui.desktop.desktopSplitWidth((if (aggregate) aggregateListWidth else listWidth).dp, available)
+                            } else 420.dp
+                            Row(Modifier.fillMaxSize()) {
+                                if (showMaster) {
+                                    val masterModifier = if (showSplit) {
+                                        Modifier.width(splitWidth).fillMaxHeight()
+                                            .clipToBounds()
+                                            .testTag(if (aggregate) "vault-master-pane" else "password-master-pane")
+                                            .then(listMotion)
+                                    } else {
+                                        Modifier.fillMaxSize().clipToBounds()
+                                    }
+                                    Box(masterModifier) {
+                                        if (aggregate) aggregateList(Modifier.fillMaxSize()) else {
+                                            passwordListStates.SaveableStateProvider("password-list") {
+                                                PasswordListPane(
+                                                    state = state,
+                                                    onEntrySelected = { id ->
+                                                        if (expanded) {
+                                                            if (state.isAddDialogOpen) workspace?.requestLeave { closeEditor(); state.select(id) } ?: run { closeEditor(); state.select(id) }
+                                                            else state.select(id)
+                                                        } else {
+                                                            state.select(id)
+                                                            compactDetailVisible = true
+                                                        }
+                                                    },
+                                                    onEditEntry = { openEditor(it) },
+                                                    onOpenCommonAccounts = { workspace?.requestLeave { closeEditor(); state.openSettingsPage("COMMON_ACCOUNTS") } ?: state.openSettingsPage("COMMON_ACCOUNTS") },
+                                                    modifier = Modifier.fillMaxSize(),
+                                                )
+                                            }
+                                            PasswordAddButton(
+                                                state = state,
+                                                onAddPassword = { openEditor(null) },
+                                                modifier = Modifier.align(Alignment.BottomEnd).padding(if (showSplit) 20.dp else 16.dp),
+                                            )
+                                        }
+                                    }
+                                }
+                                if (showSplit) {
+                                    com.monicapass.kmp.ui.desktop.DesktopSplitHandle(
+                                        splitWidth,
+                                        available,
+                                        { if (aggregate) aggregateListWidth = it.value else listWidth = it.value },
+                                    )
+                                }
+                                if (showDetail) {
+                                    val detailModifier = if (showSplit) {
+                                        Modifier.weight(1f).fillMaxHeight()
+                                            .clipToBounds()
+                                            .testTag(if (aggregate) "vault-detail-pane" else "password-detail-pane")
+                                    } else {
+                                        Modifier.weight(1f).fillMaxHeight().clipToBounds()
+                                    }
+                                    androidx.compose.foundation.layout.Column(detailModifier) {
+                                        if (showSplit && state.returnToUnifiedVault) UnifiedVaultReturnAction(!state.editorSaveBusy, ::returnToAggregate)
+                                        Box(Modifier.weight(1f).fillMaxSize()) {
+                                            val hasAggregateDetail = state.returnToUnifiedVault && (state.isAddDialogOpen || state.selectedEntryId != null && currentDestination == VaultDestination.PASSWORDS ||
+                                                state.isSecondaryEditorOpen || state.secondaryDetailItemId != null || state.passkeyDetailItemId != null)
+                                            if (aggregate && !hasAggregateDetail) {
+                                                com.monicapass.kmp.ui.secondary.UnifiedVaultEmptyDetail(Modifier.fillMaxSize())
+                                            } else if (currentDestination != VaultDestination.PASSWORDS) {
+                                                secondaryContent(Modifier.fillMaxSize().then(destinationMotion))
+                                            } else if (state.isAddDialogOpen) {
+                                                passwordEditorContent(Modifier.fillMaxSize().then(passwordMotion))
+                                            } else {
+                                                PasswordDetailPane(
+                                                    entry = state.selectedEntry,
+                                                    detailScope = detailScope,
+                                                    embeddedWalletState = state,
+                                                    projectEntries = state.selectedEntry?.let { passwordProjectEntries(it, state.entries) }.orEmpty(),
+                                                    relatedEntries = state.entries.filterNot { it.isDeleted },
+                                                    availableNotes = state.secureItems.filter { !it.isDeleted && it.itemType == VaultSecureItemType.NOTE },
+                                                    onClearPasswordHistory = { state.selectedEntryId?.let(state::clearEntryPasswordHistory) },
+                                                    onDeletePasswordHistory = { historyId -> state.selectedEntryId?.let { state.deleteEntryPasswordHistory(it, historyId) } },
+                                                    onOpenRelatedEntry = state::select,
+                                                    onExportContentText = state::exportPasswordContentText,
+                                                    onOpenNote = { id -> state.selectDestination(VaultDestination.NOTES); state.openSecondaryDetail(id) },
+                                                    onBindNote = { id -> detailScope?.let { state.bindPasswordContentNote(it, id) } },
+                                                    onBack = if (showSplit) null else ({ if (state.returnToUnifiedVault) returnToAggregate() else compactDetailVisible = false }),
+                                                    onToggleFavorite = state::toggleFavorite,
+                                                    onEdit = { openEditor(state.selectedEntryId) },
+                                                    onToggleArchive = state::toggleArchived,
+                                                    onDelete = state::deleteSelected,
+                                                    modifier = Modifier.fillMaxSize().then(passwordMotion),
+                                                    securityReport = state.passwordSecurityReport,
+                                                    showSecurityAnalysis = state.uiCustomizationPreferences.passwordDetailSecurityAnalysisEnabled,
+                                                    separateUsernameAccountEnabled = state.uiCustomizationPreferences.separateUsernameAccountEnabled,
+                                                )
+                                            }
+                                        }
+                                    }
+                                }
+                            }
+                        } else {
+                            secondaryContent(Modifier.fillMaxSize().clipToBounds().then(destinationMotion))
+                        }
+                    }
+                }
+                if (showCompactBottomBar) {
+                    CompactVaultNavigation(
+                        current = navigationDestination,
+                        destinations = state.visibleDestinations,
+                        onSelect = {
+                            workspace?.requestLeave { closeEditor(); state.selectDestination(it); compactDetailVisible = false } ?: run {
+                                closeEditor(); state.selectDestination(it); compactDetailVisible = false
+                            }
+                        },
+                    )
                 }
             }
         }
-        }
-    }
-
     }
     VaultShellDialogs(state)
 }

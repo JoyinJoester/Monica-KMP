@@ -58,7 +58,7 @@ class ProviderWorkspaceInteractionTest {
             onNodeWithTag("kp-field-display-Password").assertDoesNotExist()
             onNodeWithTag("kp-field-reveal-Password").performScrollTo().performMouseInput { click() }
             onNodeWithTag("kp-field-display-Password").assertTextEquals("synthetic-reference-secret")
-            save(onRoot().captureToImage(), "native-reference-detail-large")
+            save(onNodeWithTag("provider-workspace").captureToImage(), "native-reference-detail-large")
             onNodeWithText("Edit", substring = false).assertIsDisplayed().performMouseInput { click() }
             onNodeWithTag("provider-entry-title").assertTextContains(title)
             assertEquals(revision, state.keepassWorkspace!!.revision)

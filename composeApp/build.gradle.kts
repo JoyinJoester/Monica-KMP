@@ -312,7 +312,15 @@ compose.desktop {
         // Leave memory and CPU headroom for other desktop applications. This bounds
         // the Java heap and JVM pool sizing, not native allocations or total CPU use.
         // 2 GiB still accommodates the supported 512 MiB Bitwarden Argon2 setting.
-        jvmArgs += listOf("-Xms64m", "-Xmx2g", "-XX:ActiveProcessorCount=4", "--enable-native-access=ALL-UNNAMED")
+        // Synchronous D3D12 live resize locks Windows swap-chain presentation to DWM
+        // during interactive border drags so newly exposed bounds do not flash black.
+        jvmArgs += listOf(
+            "-Xms64m",
+            "-Xmx2g",
+            "-XX:ActiveProcessorCount=4",
+            "--enable-native-access=ALL-UNNAMED",
+            "-Dskiko.rendering.windows.direct3DSynchronousLiveResize=true",
+        )
 
         nativeDistributions {
             targetFormats(TargetFormat.Msi, TargetFormat.Dmg, TargetFormat.Deb)

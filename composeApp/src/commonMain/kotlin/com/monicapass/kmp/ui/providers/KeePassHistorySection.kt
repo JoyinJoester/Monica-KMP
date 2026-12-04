@@ -1,14 +1,20 @@
 package com.monicapass.kmp.ui.providers
 
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.monicapass.kmp.providers.keepass.*
+import com.monicapass.kmp.ui.desktop.isDesktopUi
+import com.monicapass.kmp.ui.icons.MonicaIcons
 import com.monicapass.kmp.ui.password.passwordTimestampLabel
 import com.monicapass.kmp.ui.platform.LocalAppResumed
 import monica_kmp.composeapp.generated.resources.*
@@ -18,53 +24,138 @@ private data class HistoryAction(val version: NativeKeePassHistoryVersion, val d
 
 /** Display sorting never changes native indices. Mouse preview and writes are separate actions. */
 @Composable
-@OptIn(ExperimentalLayoutApi::class)
-internal fun KeePassHistorySection(detail: NativeKeePassEntryDetail, selectedIndex: Int?, busy: Boolean,
-    writable: Boolean, onPreview: (Int?) -> Unit, onReviewVisible: (Boolean) -> Unit = {},
-    onApply: (Int, String, Boolean, () -> Unit) -> Unit) {
+@OptIn(ExperimentalLayoutApi::class, ExperimentalMaterial3ExpressiveApi::class)
+internal fun KeePassHistorySection(
+    detail: NativeKeePassEntryDetail,
+    selectedIndex: Int?,
+    busy: Boolean,
+    writable: Boolean,
+    onPreview: (Int?) -> Unit,
+    onReviewVisible: (Boolean) -> Unit = {},
+    onApply: (Int, String, Boolean, () -> Unit) -> Unit,
+) {
     var action by remember(detail.entry.id, detail.sourceRevision) { mutableStateOf<HistoryAction?>(null) }
     DisposableEffect(action != null) { onReviewVisible(action != null); onDispose { onReviewVisible(false) } }
     val resumed = LocalAppResumed.current
     LaunchedEffect(resumed) { if (!resumed) action = null }
     val versions = remember(detail.historyVersions) { detail.historyVersions.newestFirst() }
     fun timestamp(version: NativeKeePassHistoryVersion) = version.modifiedAtEpochMillis?.let { passwordTimestampLabel(it) }
-    Text(stringResource(Res.string.kp_history_saved_versions, versions.size), style = MaterialTheme.typography.titleMedium)
-    TextButton(onClick = { onPreview(null) }, enabled = !busy, modifier = Modifier.testTag("kp-history-current")) {
-        Text(stringResource(Res.string.providers_current))
-    }
-    versions.forEach { version ->
-        OutlinedCard(shape = MaterialTheme.shapes.large, modifier = Modifier.fillMaxWidth()) {
-            Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                TextButton(onClick = { onPreview(version.index) }, enabled = !busy,
-                    modifier = Modifier.testTag("kp-history-preview-${version.index}")) {
-                    Text(version.title.ifBlank { stringResource(Res.string.providers_retained_item) }, style = MaterialTheme.typography.titleSmall)
-                }
-                Text(timestamp(version) ?: stringResource(Res.string.kp_history_time_unknown), style = MaterialTheme.typography.bodySmall)
-                Text(stringResource(Res.string.kp_history_field_count, version.fieldCount),
-                    color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodySmall)
-                if (selectedIndex == version.index) Text(stringResource(Res.string.kp_history_preview), style = MaterialTheme.typography.labelMedium)
-                FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    TextButton(onClick = { action = HistoryAction(version, true) }, enabled = !busy && writable,
-                        modifier = Modifier.testTag("kp-history-delete-${version.index}")) { Text(stringResource(Res.string.kp_history_delete)) }
-                    TextButton(onClick = { action = HistoryAction(version, false) }, enabled = !busy && writable,
-                        modifier = Modifier.testTag("kp-history-restore-${version.index}")) { Text(stringResource(Res.string.providers_restore_history)) }
+    val colors = MaterialTheme.colorScheme
+
+    NativeDetailSectionCard(
+        title = stringResource(Res.string.kp_history_saved_versions, versions.size),
+        icon = MonicaIcons.Action.history,
+        headerTrailing = {
+            NativeToolChip(
+                label = stringResource(Res.string.providers_current),
+                onClick = { onPreview(null) },
+                enabled = !busy,
+                emphasized = selectedIndex == null,
+                modifier = Modifier.testTag("kp-history-current"),
+            )
+        },
+    ) {
+        versions.forEach { version ->
+            val previewing = selectedIndex == version.index
+            Surface(
+                shape = RoundedCornerShape(16.dp),
+                color = if (previewing) colors.secondaryContainer.copy(alpha = 0.65f) else colors.surfaceContainer,
+                border = if (isDesktopUi) BorderStroke(
+                    width = if (previewing) 1.5.dp else 1.dp,
+                    color = if (previewing) colors.primary.copy(alpha = 0.55f) else colors.outlineVariant.copy(alpha = 0.2f),
+                ) else null,
+                modifier = Modifier.fillMaxWidth(),
+            ) {
+                Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    ) {
+                        TextButton(
+                            onClick = { onPreview(version.index) },
+                            enabled = !busy,
+                            contentPadding = PaddingValues(horizontal = 6.dp, vertical = 2.dp),
+                            modifier = Modifier.weight(1f, fill = false).testTag("kp-history-preview-${version.index}"),
+                        ) {
+                            Text(
+                                version.title.ifBlank { stringResource(Res.string.providers_retained_item) },
+                                style = MaterialTheme.typography.titleSmall,
+                                fontWeight = FontWeight.SemiBold,
+                            )
+                        }
+                        if (previewing) {
+                            NativeBadgePill(
+                                label = stringResource(Res.string.kp_history_preview),
+                                containerColor = colors.primaryContainer,
+                                contentColor = colors.onPrimaryContainer,
+                            )
+                        }
+                    }
+                    Row(
+                        modifier = Modifier.fillMaxWidth().padding(horizontal = 6.dp),
+                        horizontalArrangement = Arrangement.spacedBy(12.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        Text(
+                            timestamp(version) ?: stringResource(Res.string.kp_history_time_unknown),
+                            style = MaterialTheme.typography.bodySmall,
+                            color = colors.onSurfaceVariant,
+                        )
+                        Text(
+                            stringResource(Res.string.kp_history_field_count, version.fieldCount),
+                            color = colors.onSurfaceVariant,
+                            style = MaterialTheme.typography.bodySmall,
+                        )
+                    }
+                    FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                        TextButton(
+                            onClick = { action = HistoryAction(version, false) },
+                            enabled = !busy && writable,
+                            modifier = Modifier.testTag("kp-history-restore-${version.index}"),
+                        ) {
+                            Text(stringResource(Res.string.providers_restore_history))
+                        }
+                        TextButton(
+                            onClick = { action = HistoryAction(version, true) },
+                            enabled = !busy && writable,
+                            colors = ButtonDefaults.textButtonColors(contentColor = colors.error),
+                            modifier = Modifier.testTag("kp-history-delete-${version.index}"),
+                        ) {
+                            Text(stringResource(Res.string.kp_history_delete))
+                        }
+                    }
                 }
             }
         }
     }
+
     action?.let { review ->
-        AlertDialog(onDismissRequest = { if (!busy) action = null },
+        AlertDialog(
+            onDismissRequest = { if (!busy) action = null },
             title = { Text(stringResource(if (review.delete) Res.string.kp_history_delete else Res.string.providers_restore_history)) },
-            text = { Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                BitwardenSensitiveFocusEffect { action = null }
-                Text(review.version.title.ifBlank { stringResource(Res.string.providers_retained_item) })
-                Text(timestamp(review.version) ?: stringResource(Res.string.kp_history_time_unknown))
-                Text(stringResource(if (review.delete) Res.string.kp_history_delete_message else Res.string.kp_history_restore_message))
-            } },
-            confirmButton = { TextButton(onClick = {
-                onApply(review.version.index, detail.sourceRevision, review.delete) { action = null }
-            }, enabled = !busy && writable, modifier = Modifier.testTag("kp-history-confirm")) { Text(stringResource(Res.string.confirm)) } },
-            dismissButton = { TextButton(onClick = { action = null }, enabled = !busy,
-                modifier = Modifier.testTag("kp-history-cancel")) { Text(stringResource(Res.string.providers_cancel)) } })
+            text = {
+                Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                    BitwardenSensitiveFocusEffect { action = null }
+                    Text(review.version.title.ifBlank { stringResource(Res.string.providers_retained_item) }, style = MaterialTheme.typography.titleMedium)
+                    Text(timestamp(review.version) ?: stringResource(Res.string.kp_history_time_unknown), style = MaterialTheme.typography.bodySmall, color = colors.onSurfaceVariant)
+                    Text(stringResource(if (review.delete) Res.string.kp_history_delete_message else Res.string.kp_history_restore_message))
+                }
+            },
+            confirmButton = {
+                Button(
+                    onClick = { onApply(review.version.index, detail.sourceRevision, review.delete) { action = null } },
+                    enabled = !busy && writable,
+                    shapes = ButtonDefaults.shapes(),
+                    colors = if (review.delete) ButtonDefaults.buttonColors(containerColor = colors.error, contentColor = colors.onError) else ButtonDefaults.buttonColors(),
+                    modifier = Modifier.testTag("kp-history-confirm"),
+                ) { Text(stringResource(Res.string.confirm)) }
+            },
+            dismissButton = {
+                TextButton(onClick = { action = null }, enabled = !busy, modifier = Modifier.testTag("kp-history-cancel")) {
+                    Text(stringResource(Res.string.providers_cancel))
+                }
+            },
+        )
     }
 }

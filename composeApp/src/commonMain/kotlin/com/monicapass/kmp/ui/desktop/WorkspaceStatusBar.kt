@@ -15,7 +15,6 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.Layout
-import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.Role
@@ -56,11 +55,18 @@ private fun rememberSuggestionCount(app: VaultAppState): Int {
 @Composable
 internal fun DesktopWorkspaceStatusHost(app: VaultAppState, content: @Composable () -> Unit) {
     if (!app.desktopWorkspace.enabled || !app.isUnlocked) { content(); return }
+    val fontScale = LocalDensity.current.fontScale
+    BoxWithConstraints(Modifier.fillMaxSize().testTag("workspace-status-host")) {
+        val compact = maxWidth < DESKTOP_SHELL_EXPANDED_WIDTH || maxWidth / fontScale < 800.dp
+        DesktopWorkspaceStatusHostContent(compact = compact, app = app, content = content)
+    }
+}
+
+@Composable
+private fun DesktopWorkspaceStatusHostContent(compact: Boolean, app: VaultAppState, content: @Composable () -> Unit) {
     val activities = workspaceActivities(app)
     var activityOpen by remember { mutableStateOf(false) }
     val density = LocalDensity.current
-    var width by remember { mutableIntStateOf(0) }
-    val compact = with(density) { width.toDp() < 900.dp || width.toDp() / fontScale < 800.dp }
     val visible = !compact && (app.currentDestination != VaultDestination.SETTINGS || app.providers.visible)
     // Settings hides status contents, not the shell's bottom inset. Size both states from
     // the current typography so navigation and font changes cannot move the dock button.
@@ -70,7 +76,7 @@ internal fun DesktopWorkspaceStatusHost(app: VaultAppState, content: @Composable
     LaunchedEffect(visible) { if (!visible) activityOpen = false }
     val editorLocation = remember { mutableStateOf<EditorLocation?>(null) }
     // Keep the body at the same composition location so hiding the bar cannot reset editors.
-    Layout(modifier = Modifier.fillMaxSize().onSizeChanged { width = it.width }.testTag("workspace-status-host"), content = {
+    Layout(modifier = Modifier.fillMaxSize(), content = {
         Box(Modifier.fillMaxSize().testTag("workspace-status-content")) {
             CompositionLocalProvider(LocalEditorLocation provides editorLocation) { content() }
         }

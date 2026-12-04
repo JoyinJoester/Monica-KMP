@@ -1,33 +1,50 @@
 package com.monicapass.kmp.ui.providers
 
-import androidx.compose.foundation.layout.*
 import androidx.compose.animation.animateContentSize
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.background
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.grid.*
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalDensity
-import com.monicapass.kmp.ui.platform.LocalAppResumed
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.PasswordVisualTransformation
+import androidx.compose.ui.text.input.VisualTransformation
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.monicapass.kmp.presentation.MdbxWorkspaceState
 import com.monicapass.kmp.providers.mdbx.*
+import com.monicapass.kmp.ui.components.DesktopEmptyDetailPane
+import com.monicapass.kmp.ui.components.rowMarker
+import com.monicapass.kmp.ui.desktop.*
 import com.monicapass.kmp.ui.icons.MonicaIcons
+import com.monicapass.kmp.ui.platform.LocalAppResumed
 import monica_kmp.composeapp.generated.resources.*
 import org.jetbrains.compose.resources.stringResource
 
-@OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
+@OptIn(ExperimentalMaterial3Api::class, ExperimentalMaterial3ExpressiveApi::class, ExperimentalLayoutApi::class)
 @Composable
-fun MdbxWorkspaceScreen(state: MdbxWorkspaceState, modifier: Modifier = Modifier, reduceAnimations: Boolean = false,
-    app: com.monicapass.kmp.presentation.VaultAppState? = null, onClose: () -> Unit = state::hide) {
+fun MdbxWorkspaceScreen(
+    state: MdbxWorkspaceState,
+    modifier: Modifier = Modifier,
+    reduceAnimations: Boolean = false,
+    app: com.monicapass.kmp.presentation.VaultAppState? = null,
+    onClose: () -> Unit = state::hide,
+) {
     var connect by remember { mutableStateOf<Pair<SavedMdbxConnection, Boolean>?>(null) }
     LaunchedEffect(app?.providers?.passwordSourceRequest) {
         val providers = app?.providers ?: return@LaunchedEffect
@@ -47,13 +64,24 @@ fun MdbxWorkspaceScreen(state: MdbxWorkspaceState, modifier: Modifier = Modifier
         val folder = state.folders.firstOrNull { !it.deleted && it.id == selectedForCreate }
         when {
             !matches -> LaunchedEffect(target) { providers.consumeCreateLogin() }
-            folder == null -> AlertDialog(onDismissRequest = providers::consumeCreateLogin,
+            folder == null -> AlertDialog(
+                onDismissRequest = providers::consumeCreateLogin,
                 title = { Text(stringResource(Res.string.v2_select_folder)) },
-                text = { LazyColumn {
-                    items(state.folders.filterNot { it.deleted }, key = { it.id }) { choice ->
-                        TextButton({ selectedForCreate = choice.id }) { Text(folderTree.ancestors(choice.id).joinToString(" / ") { it.title }) }
+                text = {
+                    LazyColumn(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                        items(state.folders.filterNot { it.deleted }, key = { it.id }) { choice ->
+                            NativeSelectableRow(
+                                title = folderTree.ancestors(choice.id).joinToString(" / ") { it.title },
+                                subtitle = "",
+                                icon = MonicaIcons.Action.folder,
+                                selected = false,
+                                onClick = { selectedForCreate = choice.id },
+                            )
+                        }
                     }
-                } }, confirmButton = { TextButton(providers::consumeCreateLogin) { Text(stringResource(Res.string.cancel)) } })
+                },
+                confirmButton = { TextButton(providers::consumeCreateLogin) { Text(stringResource(Res.string.cancel)) } },
+            )
             else -> LaunchedEffect(target, folder.id, state.folder, state.problem) {
                 if (state.folder == folder) {
                     providers.consumeCreateLogin()
@@ -97,137 +125,483 @@ fun MdbxWorkspaceScreen(state: MdbxWorkspaceState, modifier: Modifier = Modifier
         return
     }
     fun select(create: Boolean) { state.choose(create) { connect = it to create } }
-    Scaffold(modifier, topBar = {
-        TopAppBar(title = { Text(state.connection?.name ?: stringResource(Res.string.mdbx_pc_title)) },
-            navigationIcon = { IconButton(onClick = { if (state.folder != null || state.tokenCollection) state.back() else onClose() }, enabled = !state.busy,
-                modifier = Modifier.testTag("mdbx-back")) {
-                Icon(MonicaIcons.Navigation.back, stringResource(Res.string.back))
-            } }, actions = {
-                if (state.unlocked) {
-                    if (app != null) IconButton(onClick = { state.returnToPasswords(); app.providers.hide() }, enabled = !state.busy) {
-                        Icon(MonicaIcons.Navigation.back, stringResource(Res.string.providers_back_local))
+    fun navigateBack() {
+        when {
+            state.detail != null -> state.closeDetail()
+            state.folder != null || state.tokenCollection -> state.back()
+            else -> onClose()
+        }
+    }
+    val noModalOverlay = !editor && !tokenEditor && !createFolder && deletion == null && connect == null &&
+        previewAttachment == null && copyNative == null && state.folderReview == null &&
+        state.passkeySources == null && state.snapshots == null && state.history == null
+    RegisterDesktopCommand(DesktopCommand.BACK, !state.busy && state.unlocked && noModalOverlay && state.detail != null) {
+        state.closeDetail()
+    }
+    com.monicapass.kmp.ui.platform.PlatformBackHandler(!state.busy && state.unlocked && noModalOverlay && state.detail != null) {
+        state.closeDetail()
+    }
+
+    Scaffold(
+        modifier = modifier,
+        containerColor = MaterialTheme.colorScheme.surface,
+        topBar = {
+            NativeWorkspaceHeaderBar(
+                title = state.connection?.name ?: stringResource(Res.string.mdbx_pc_title),
+                badge = if (state.unlocked) "MDBX" else null,
+                subtitle = if (state.unlocked && state.connection?.privateWorkingCopy == true) {
+                    stringResource(Res.string.mdbx_private_working_copy)
+                } else null,
+                icon = MonicaIcons.Action.archive,
+                navigationIcon = {
+                    DesktopTooltip(stringResource(Res.string.back)) {
+                        IconButton(
+                            onClick = ::navigateBack,
+                            enabled = !state.busy,
+                            modifier = Modifier.testTag("mdbx-back"),
+                        ) {
+                            Icon(MonicaIcons.Navigation.back, stringResource(Res.string.back))
+                        }
                     }
-                    if (!state.identityRecovery) TextButton(onClick = { state.showSnapshots() }, enabled = !state.busy, modifier = Modifier.testTag("mdbx-snapshots-open")) {
-                        Text(stringResource(Res.string.mdbx_pc_snapshots))
+                },
+                actions = if (state.unlocked) {
+                    {
+                        if (app != null) {
+                            DesktopTooltip(stringResource(Res.string.providers_back_local)) {
+                                IconButton(
+                                    onClick = { state.returnToPasswords(); app.providers.hide() },
+                                    enabled = !state.busy,
+                                ) {
+                                    Icon(MonicaIcons.Navigation.home, stringResource(Res.string.providers_back_local), modifier = Modifier.size(20.dp))
+                                }
+                            }
+                        }
+                        if (!state.identityRecovery) {
+                            TextButton(
+                                onClick = { state.showSnapshots() },
+                                enabled = !state.busy,
+                                modifier = Modifier.testTag("mdbx-snapshots-open"),
+                                contentPadding = PaddingValues(horizontal = 12.dp, vertical = 6.dp),
+                            ) {
+                                Text(stringResource(Res.string.mdbx_pc_snapshots), style = MaterialTheme.typography.labelLarge)
+                            }
+                        }
+                        DesktopTooltip(stringResource(Res.string.providers_history)) {
+                            IconButton(
+                                onClick = { state.showHistory() },
+                                enabled = !state.busy,
+                                modifier = Modifier.testTag("mdbx-history-open"),
+                            ) {
+                                Icon(MonicaIcons.Action.history, stringResource(Res.string.providers_history), modifier = Modifier.size(20.dp))
+                            }
+                        }
+                        DesktopTooltip(stringResource(Res.string.providers_reload)) {
+                            IconButton(onClick = state::refresh, enabled = !state.busy) {
+                                Icon(MonicaIcons.Action.refresh, stringResource(Res.string.providers_reload), modifier = Modifier.size(20.dp))
+                            }
+                        }
+                        TextButton(
+                            onClick = { state.lock() },
+                            contentPadding = PaddingValues(horizontal = 12.dp, vertical = 6.dp),
+                        ) {
+                            Icon(MonicaIcons.Navigation.passwords, contentDescription = null, modifier = Modifier.size(16.dp))
+                            Spacer(Modifier.width(6.dp))
+                            Text(stringResource(Res.string.providers_lock), style = MaterialTheme.typography.labelLarge)
+                        }
                     }
-                    IconButton(onClick = { state.showHistory() }, enabled = !state.busy, modifier = Modifier.testTag("mdbx-history-open")) { Icon(MonicaIcons.Action.history, stringResource(Res.string.providers_history)) }
-                    IconButton(onClick = state::refresh, enabled = !state.busy) { Icon(MonicaIcons.Action.refresh, stringResource(Res.string.providers_reload)) }
-                    TextButton(onClick = { state.lock() }) { Text(stringResource(Res.string.providers_lock)) }
-                }
-            })
-    }, bottomBar = {
-        if (!state.unlocked) MdbxOpenCreateActions(!state.busy, { select(false) }, { select(true) })
-    }) { padding ->
-        Column(Modifier.fillMaxSize().padding(padding).padding(horizontal = 12.dp)) {
+                } else null,
+            )
+        },
+    ) { padding ->
+        Column(Modifier.fillMaxSize().padding(padding)) {
             if (state.busy) LinearProgressIndicator(Modifier.fillMaxWidth().testTag("mdbx-busy"))
-            state.problem?.let { MdbxError(it) }
-            if (state.identityRecovery) Text(stringResource(if (state.explicitlyReadOnly) Res.string.providers_read_only else Res.string.mdbx_identity_read_only), modifier = Modifier.padding(vertical = 8.dp).testTag("mdbx-identity-read-only"))
+
             val hasDatabaseTools = state.remoteSyncAvailable || state.unlocked &&
                 (state.canExportBackup || state.folder != null && !state.tokenCollection)
-            if (hasDatabaseTools && (!state.identityRecovery || state.unlocked && state.canExportBackup)) NativeWorkspaceTools(stringResource(Res.string.workspace_database_tools)) {
-                if (!state.identityRecovery) MdbxRemoteSyncPanel(state) { connect = it to false }
-                if (state.unlocked && state.folder != null && !state.tokenCollection) {
-                    TextButton(onClick = state::chooseLocalSteam, enabled = !state.busy && !state.trash && state.canCreate,
-                        modifier = Modifier.testTag("mdbx-copy-steam-in")) { Text(stringResource(Res.string.mdbx_pc_copy_steam_in)) }
+            if (hasDatabaseTools && (!state.identityRecovery || state.unlocked && state.canExportBackup)) {
+                NativeWorkspaceTools(stringResource(Res.string.workspace_database_tools)) {
+                    if (!state.identityRecovery) MdbxRemoteSyncPanel(state) { connect = it to false }
+                    if (state.unlocked && state.folder != null && !state.tokenCollection) {
+                        NativeToolChip(
+                            label = stringResource(Res.string.mdbx_pc_copy_steam_in),
+                            onClick = state::chooseLocalSteam,
+                            icon = MonicaIcons.Navigation.steam,
+                            enabled = !state.busy && !state.trash && state.canCreate,
+                            modifier = Modifier.testTag("mdbx-copy-steam-in"),
+                        )
+                    }
+                    if (state.unlocked && state.canExportBackup) {
+                        NativeToolChip(
+                            label = stringResource(Res.string.mdbx_complete_backup),
+                            onClick = state::exportBackup,
+                            icon = MonicaIcons.Action.exportFile,
+                            enabled = !state.busy,
+                            modifier = Modifier.testTag("mdbx-complete-backup"),
+                        )
+                    }
                 }
-                if (state.unlocked && state.canExportBackup) TextButton(onClick = state::exportBackup, enabled = !state.busy,
-                    modifier = Modifier.testTag("mdbx-complete-backup")) { Text(stringResource(Res.string.mdbx_complete_backup)) }
             }
-            if (state.unlocked && state.pendingOperations.isNotEmpty()) MdbxRecoveryOperations(state)
-            if (state.copiedSteam) Text(stringResource(Res.string.mdbx_pc_copy_done), color = MaterialTheme.colorScheme.primary,
-                modifier = Modifier.padding(vertical = 8.dp))
-            if (state.recoveryPath != null) Text(stringResource(Res.string.mdbx_pc_recovery_saved),
-                style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.primary, modifier = Modifier.padding(vertical = 8.dp))
+
             if (!state.unlocked) {
-                if (state.saved.isEmpty()) Box(Modifier.weight(1f).fillMaxWidth(), contentAlignment = Alignment.Center) {
-                    Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                        Icon(MonicaIcons.Action.folder, null, Modifier.size(48.dp), tint = MaterialTheme.colorScheme.primary)
-                        Text(stringResource(Res.string.mdbx_pc_intro), style = MaterialTheme.typography.bodyLarge)
-                    }
-                } else LazyVerticalGrid(GridCells.Adaptive(156.dp * LocalDensity.current.fontScale.coerceAtLeast(1f)),
-                    Modifier.weight(1f), contentPadding = PaddingValues(top = 8.dp, bottom = 12.dp),
-                    verticalArrangement = Arrangement.spacedBy(8.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    items(state.saved, key = { it.location }) { saved ->
-                        Card(onClick = { connect = saved to false }, enabled = !state.busy, shape = RoundedCornerShape(24.dp),
-                            colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow),
-                            modifier = Modifier.fillMaxWidth().testTag("mdbx-saved-${saved.name}")) {
-                            Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                                Icon(MonicaIcons.Action.folder, null, Modifier.size(28.dp), tint = MaterialTheme.colorScheme.primary)
-                                Text(saved.name, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold, minLines = 2)
-                                Text("MDBX", style = MaterialTheme.typography.bodySmall)
-                                Text(stringResource(Res.string.mdbx_pc_locked), style = MaterialTheme.typography.bodySmall, minLines = 2)
-                            }
-                        }
-                    }
-                }
+                MdbxDatabaseHub(
+                    state = state,
+                    onOpen = { select(false) },
+                    onCreate = { select(true) },
+                    onSelectSaved = { connect = it to false },
+                    modifier = Modifier.weight(1f).fillMaxWidth(),
+                )
             } else {
-                if (state.connection?.privateWorkingCopy == true) Text(stringResource(Res.string.mdbx_private_working_copy), style = MaterialTheme.typography.bodySmall)
-                if (state.exportedBackup != null) Text(stringResource(Res.string.mdbx_complete_backup_saved), modifier = Modifier.testTag("mdbx-complete-backup-saved"))
-                if (!state.identityRecovery && (state.treeIntent != null || !state.trash && state.folder != null && state.saved.any { it.location != state.connection?.location }))
-                    MdbxTreeTransferActions(state)
-                if (state.passkeyIntent != null) MdbxPasskeyRecovery(state)
-                if (state.tokenCollection) {
-                    FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        FilterChip(state.trash, onClick = state::toggleTrash, enabled = !state.busy,
-                            modifier = Modifier.testTag("mdbx-token-trash-filter"), label = { Text(stringResource(Res.string.providers_trash)) })
-                        TextButton(state::closeTokenCollection, enabled = !state.busy) { Text(stringResource(Res.string.mdbx_pc_title)) }
-                    }
-                    MdbxApiTokenCollection(state, Modifier.weight(1f), reduceAnimations)
-                } else {
-                OutlinedTextField(state.query, { state.query = it.take(256) }, singleLine = true,
-                    placeholder = { Text(stringResource(Res.string.providers_search)) }, shape = RoundedCornerShape(28.dp),
-                    modifier = Modifier.fillMaxWidth().padding(vertical = 8.dp).testTag("mdbx-search"))
-                NativeWorkspaceTools(stringResource(Res.string.workspace_item_tools)) {
-                    if (!state.identityRecovery) TextButton(onClick = { state.showTokenCollection() }, enabled = !state.busy, modifier = Modifier.testTag("mdbx-token-collection")) {
-                        Text(stringResource(Res.string.mdbx_token_collection))
-                    }
-                    TextButton(onClick = { createFolder = true }, enabled = !state.busy && !state.trash && state.canCreate) { Text(stringResource(Res.string.providers_new_folder)) }
-                    if (state.folder != null) {
-                        FilledTonalButton(onClick = { state.closeDetail(); editor = true }, enabled = !state.busy && !state.trash && state.canCreate) { Text(stringResource(Res.string.providers_new_entry)) }
-                        TextButton(onClick = { state.closeDetail(); tokenEditor = true }, enabled = !state.busy && !state.trash && state.canCreate,
-                            modifier = Modifier.testTag("mdbx-new-token")) { Text(stringResource(Res.string.mdbx_pc_token_add)) }
-                        TextButton(onClick = state::choosePasskeys, enabled = !state.busy && !state.trash && state.canCreate && state.passkeyIntent == null,
-                            modifier = Modifier.testTag("mdbx-passkey-transfer")) { Text(stringResource(Res.string.passkey)) }
-                    }
-                    FilterChip(state.trash, onClick = state::toggleTrash, enabled = !state.busy, label = { Text(stringResource(Res.string.providers_trash)) })
-                }
-                Box(Modifier.fillMaxWidth().then(if (reduceAnimations || !com.monicapass.kmp.ui.materialMotionEnabled()) Modifier else Modifier.animateContentSize(MaterialTheme.motionScheme.fastSpatialSpec()))) {
-                    state.folder?.let { current -> Text(folderIndex.ancestors(current.id).joinToString(" / ") { it.title },
-                        style = MaterialTheme.typography.titleMedium, modifier = Modifier.padding(vertical = 8.dp)) }
-                }
-                val folders = (if (state.trash && state.folder == null) state.folders.filter { it.deleted } else if (state.trash) emptyList() else folderIndex.children(state.folder?.id)).filter { it.title.contains(state.query, true) }
-                val entries = if (state.folder == null) emptyList() else state.items.filter { it.title.contains(state.query, true) }
-                LazyColumn(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp), contentPadding = PaddingValues(vertical = 8.dp)) {
-                    if (state.query.isNotEmpty() && folders.isEmpty() && entries.isEmpty() && !state.busy && !state.hasMore) item {
-                        Column(Modifier.fillMaxWidth().padding(16.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-                            Text(stringResource(Res.string.no_results))
-                            TextButton(onClick = { state.query = "" }, modifier = Modifier.testTag("mdbx-search-clear")) {
-                                Text(stringResource(Res.string.clear_search))
-                            }
+                // Contextual banners above the workspace split pane
+                val hasBanners = state.problem != null || state.identityRecovery || state.pendingOperations.isNotEmpty() ||
+                    state.copiedSteam || state.recoveryPath != null || state.exportedBackup != null || state.passkeyIntent != null
+                if (hasBanners) {
+                    Column(
+                        modifier = Modifier.fillMaxWidth().padding(horizontal = if (isDesktopUi) 20.dp else 12.dp, vertical = 8.dp),
+                        verticalArrangement = Arrangement.spacedBy(8.dp),
+                    ) {
+                        state.problem?.let { MdbxError(it) }
+                        if (state.identityRecovery) {
+                            NativeStatusBanner(
+                                text = stringResource(if (state.explicitlyReadOnly) Res.string.providers_read_only else Res.string.mdbx_identity_read_only),
+                                tone = NativeBannerTone.WARNING,
+                                icon = MonicaIcons.Field.security,
+                                modifier = Modifier.testTag("mdbx-identity-read-only"),
+                            )
+                        }
+                        if (state.pendingOperations.isNotEmpty()) MdbxRecoveryOperations(state)
+                        if (state.passkeyIntent != null) MdbxPasskeyRecovery(state)
+                        if (state.copiedSteam) {
+                            NativeStatusBanner(
+                                text = stringResource(Res.string.mdbx_pc_copy_done),
+                                tone = NativeBannerTone.POSITIVE,
+                                icon = MonicaIcons.Action.check,
+                            )
+                        }
+                        if (state.recoveryPath != null) {
+                            NativeStatusBanner(
+                                text = stringResource(Res.string.mdbx_pc_recovery_saved),
+                                tone = NativeBannerTone.INFO,
+                                icon = MonicaIcons.Field.security,
+                            )
+                        }
+                        if (state.exportedBackup != null) {
+                            NativeStatusBanner(
+                                text = stringResource(Res.string.mdbx_complete_backup_saved),
+                                tone = NativeBannerTone.POSITIVE,
+                                icon = MonicaIcons.Action.check,
+                                modifier = Modifier.testTag("mdbx-complete-backup-saved"),
+                            )
                         }
                     }
-                    if (!state.trash || state.folder == null) {
-                        items(folders, key = { "folder:${it.id}" }) { folder ->
-                            MdbxNativeRow(folder.title, stringResource(Res.string.providers_folder), !state.busy,
-                                { if (folder.deleted) state.reviewFolder(folder, MdbxFolderAction.RESTORE) else state.select(folder) }) {
-                                if (!state.identityRecovery) MdbxFolderActions(state, folder)
-                            }
-                        }
-                    }
-                    if (state.folder != null) {
-                        items(entries, key = { it.id }) { item ->
-                            MdbxNativeRow(item.title, mdbxTypeLabel(item.type), !state.busy, { state.reveal(item) }, {
-                                if (!state.identityRecovery) IconButton(onClick = { deletion = item }, enabled = !state.busy && item.knownSchema(), modifier = Modifier.testTag("mdbx-trash-${item.id}")) {
-                                    Icon(if (state.trash) MonicaIcons.Action.refresh else MonicaIcons.Action.delete,
-                                        stringResource(if (state.trash) Res.string.providers_restore else Res.string.delete))
+                }
+
+                // Responsive Desktop Master-Detail Split Pane
+                BoxWithConstraints(Modifier.weight(1f).fillMaxWidth()) {
+                    val viewportWidth = maxWidth
+                    val wide = isDesktopUi && viewportWidth >= 860.dp
+                    var requestedWidth by rememberSaveable { mutableStateOf<Float?>(null) }
+                    val initialWidth = (viewportWidth * 0.40f).coerceIn(340.dp, 480.dp)
+                    val splitWidth = desktopSplitWidth(requestedWidth?.dp ?: initialWidth, viewportWidth)
+
+                    Row(Modifier.fillMaxSize()) {
+                        if (wide || state.detail == null) {
+                            Column(
+                                modifier = (if (wide) Modifier.width(splitWidth) else Modifier.weight(1f))
+                                    .fillMaxHeight()
+                                    .padding(horizontal = if (isDesktopUi) 16.dp else 12.dp),
+                            ) {
+                                if (state.tokenCollection) {
+                                    FlowRow(
+                                        modifier = Modifier.fillMaxWidth().padding(top = 12.dp, bottom = 6.dp),
+                                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                                        verticalArrangement = Arrangement.spacedBy(6.dp),
+                                        itemVerticalAlignment = Alignment.CenterVertically,
+                                    ) {
+                                        FilterChip(
+                                            selected = state.trash,
+                                            onClick = state::toggleTrash,
+                                            enabled = !state.busy,
+                                            leadingIcon = { Icon(MonicaIcons.Action.delete, null, Modifier.size(16.dp)) },
+                                            modifier = Modifier.testTag("mdbx-token-trash-filter"),
+                                            label = { Text(stringResource(Res.string.providers_trash)) },
+                                        )
+                                        NativeToolChip(
+                                            label = stringResource(Res.string.mdbx_pc_title),
+                                            onClick = state::closeTokenCollection,
+                                            icon = MonicaIcons.Action.folder,
+                                            enabled = !state.busy,
+                                        )
+                                    }
+                                    MdbxApiTokenCollection(state, Modifier.weight(1f), reduceAnimations)
+                                } else {
+                                    NativeSearchField(
+                                        value = state.query,
+                                        onValueChange = { state.query = it.take(256) },
+                                        placeholder = stringResource(Res.string.providers_search),
+                                        tag = "mdbx-search",
+                                        modifier = Modifier.padding(top = 12.dp, bottom = 10.dp),
+                                    )
+
+                                    // Compact M3E Creation & View Actions (replaces the old nested "项目" box)
+                                    FlowRow(
+                                        modifier = Modifier.fillMaxWidth().padding(bottom = 10.dp),
+                                        horizontalArrangement = Arrangement.spacedBy(6.dp),
+                                        verticalArrangement = Arrangement.spacedBy(6.dp),
+                                        itemVerticalAlignment = Alignment.CenterVertically,
+                                    ) {
+                                        if (state.folder != null) {
+                                            NativeToolChip(
+                                                label = stringResource(Res.string.providers_new_entry),
+                                                onClick = { state.closeDetail(); editor = true },
+                                                icon = MonicaIcons.Action.add,
+                                                enabled = !state.busy && !state.trash && state.canCreate,
+                                                emphasized = true,
+                                            )
+                                        }
+                                        NativeToolChip(
+                                            label = stringResource(Res.string.providers_new_folder),
+                                            onClick = { createFolder = true },
+                                            icon = MonicaIcons.Action.folder,
+                                            enabled = !state.busy && !state.trash && state.canCreate,
+                                            emphasized = state.folder == null,
+                                        )
+                                        if (state.folder != null) {
+                                            NativeToolChip(
+                                                label = stringResource(Res.string.mdbx_pc_token_add),
+                                                onClick = { state.closeDetail(); tokenEditor = true },
+                                                icon = MonicaIcons.Action.code,
+                                                enabled = !state.busy && !state.trash && state.canCreate,
+                                                modifier = Modifier.testTag("mdbx-new-token"),
+                                            )
+                                            NativeToolChip(
+                                                label = stringResource(Res.string.passkey),
+                                                onClick = state::choosePasskeys,
+                                                icon = MonicaIcons.Navigation.passkey,
+                                                enabled = !state.busy && !state.trash && state.canCreate && state.passkeyIntent == null,
+                                                modifier = Modifier.testTag("mdbx-passkey-transfer"),
+                                            )
+                                        }
+                                        if (!state.identityRecovery) {
+                                            NativeToolChip(
+                                                label = stringResource(Res.string.mdbx_token_collection),
+                                                onClick = { state.showTokenCollection() },
+                                                icon = MonicaIcons.Action.list,
+                                                enabled = !state.busy,
+                                                modifier = Modifier.testTag("mdbx-token-collection"),
+                                            )
+                                        }
+                                        FilterChip(
+                                            selected = state.trash,
+                                            onClick = state::toggleTrash,
+                                            enabled = !state.busy,
+                                            leadingIcon = { Icon(MonicaIcons.Action.delete, null, Modifier.size(16.dp)) },
+                                            label = { Text(stringResource(Res.string.providers_trash)) },
+                                        )
+                                    }
+
+                                    // Interactive Breadcrumb + Tree Transfer Strip
+                                    val pathMotion = if (reduceAnimations || !com.monicapass.kmp.ui.materialMotionEnabled()) Modifier
+                                        else Modifier.animateContentSize(MaterialTheme.motionScheme.fastSpatialSpec())
+                                    Box(Modifier.fillMaxWidth().then(pathMotion)) {
+                                        val currentFolder = state.folder
+                                        val showTransfer = !state.identityRecovery &&
+                                            (state.treeIntent != null || !state.trash && currentFolder != null && state.saved.any { it.location != state.connection?.location })
+                                        if (currentFolder != null || showTransfer) {
+                                            Surface(
+                                                modifier = Modifier.fillMaxWidth().padding(bottom = 10.dp),
+                                                shape = RoundedCornerShape(14.dp),
+                                                color = MaterialTheme.colorScheme.surfaceContainerLow,
+                                                border = if (isDesktopUi) BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.2f)) else null,
+                                            ) {
+                                                FlowRow(
+                                                    modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 8.dp),
+                                                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                                                    verticalArrangement = Arrangement.spacedBy(6.dp),
+                                                    itemVerticalAlignment = Alignment.CenterVertically,
+                                                ) {
+                                                    if (currentFolder != null) {
+                                                        Icon(
+                                                            MonicaIcons.Action.folder,
+                                                            contentDescription = null,
+                                                            modifier = Modifier.size(17.dp),
+                                                            tint = MaterialTheme.colorScheme.primary,
+                                                        )
+                                                        Text(
+                                                            text = folderIndex.ancestors(currentFolder.id).joinToString(" / ") { it.title },
+                                                            style = MaterialTheme.typography.titleSmall,
+                                                            fontWeight = FontWeight.SemiBold,
+                                                            color = MaterialTheme.colorScheme.onSurface,
+                                                            modifier = Modifier.weight(1f, fill = false),
+                                                        )
+                                                    }
+                                                    if (showTransfer) MdbxTreeTransferActions(state)
+                                                }
+                                            }
+                                        }
+                                    }
+
+                                    val folders = (if (state.trash && state.folder == null) state.folders.filter { it.deleted }
+                                        else if (state.trash) emptyList()
+                                        else folderIndex.children(state.folder?.id)).filter { it.title.contains(state.query, true) }
+                                    val entries = if (state.folder == null) emptyList()
+                                        else state.items.filter { it.title.contains(state.query, true) }
+                                    val listState = rememberLazyListState()
+
+                                    Box(Modifier.weight(1f).fillMaxWidth()) {
+                                        LazyColumn(
+                                            state = listState,
+                                            modifier = Modifier.fillMaxSize().padding(end = if (isDesktopUi) 10.dp else 0.dp),
+                                            verticalArrangement = Arrangement.spacedBy(6.dp),
+                                            contentPadding = PaddingValues(top = 2.dp, bottom = 16.dp),
+                                        ) {
+                                            if (state.query.isNotEmpty() && folders.isEmpty() && entries.isEmpty() && !state.busy && !state.hasMore) {
+                                                item("empty-search") {
+                                                    NativeDetailSectionCard(modifier = Modifier.padding(vertical = 8.dp)) {
+                                                        Column(
+                                                            modifier = Modifier.fillMaxWidth().padding(vertical = 12.dp),
+                                                            horizontalAlignment = Alignment.CenterHorizontally,
+                                                            verticalArrangement = Arrangement.spacedBy(10.dp),
+                                                        ) {
+                                                            Icon(MonicaIcons.Action.search, null, Modifier.size(28.dp), tint = MaterialTheme.colorScheme.onSurfaceVariant)
+                                                            Text(stringResource(Res.string.no_results), style = MaterialTheme.typography.titleSmall)
+                                                            FilledTonalButton(
+                                                                onClick = { state.query = "" },
+                                                                shapes = ButtonDefaults.shapes(),
+                                                                modifier = Modifier.testTag("mdbx-search-clear"),
+                                                            ) {
+                                                                Text(stringResource(Res.string.clear_search))
+                                                            }
+                                                        }
+                                                    }
+                                                }
+                                            }
+                                            if (!state.trash || state.folder == null) {
+                                                items(folders, key = { "folder:${it.id}" }) { folder ->
+                                                    NativeSelectableRow(
+                                                        title = folder.title,
+                                                        subtitle = stringResource(Res.string.providers_folder),
+                                                        icon = MonicaIcons.Action.folder,
+                                                        selected = false,
+                                                        enabled = !state.busy,
+                                                        iconContainerColor = MaterialTheme.colorScheme.secondaryContainer,
+                                                        iconTint = MaterialTheme.colorScheme.onSecondaryContainer,
+                                                        onClick = {
+                                                            if (folder.deleted) state.reviewFolder(folder, MdbxFolderAction.RESTORE)
+                                                            else state.select(folder)
+                                                        },
+                                                        trailing = if (!state.identityRecovery) {
+                                                            { MdbxFolderActions(state, folder) }
+                                                        } else null,
+                                                    )
+                                                }
+                                            }
+                                            if (state.folder != null) {
+                                                items(entries, key = { it.id }) { item ->
+                                                    val isSelected = state.detail?.item?.id == item.id
+                                                    NativeSelectableRow(
+                                                        title = item.title,
+                                                        subtitle = mdbxTypeLabel(item.type),
+                                                        icon = mdbxTypeIcon(item.type),
+                                                        selected = isSelected,
+                                                        enabled = !state.busy,
+                                                        onClick = { state.reveal(item) },
+                                                        trailing = if (!state.identityRecovery) {
+                                                            {
+                                                                val actionDesc = stringResource(if (state.trash) Res.string.providers_restore else Res.string.delete)
+                                                                DesktopTooltip(actionDesc) {
+                                                                    IconButton(
+                                                                        onClick = { deletion = item },
+                                                                        enabled = !state.busy && item.knownSchema(),
+                                                                        modifier = Modifier.testTag("mdbx-trash-${item.id}"),
+                                                                    ) {
+                                                                        Icon(
+                                                                            imageVector = if (state.trash) MonicaIcons.Action.refresh else MonicaIcons.Action.delete,
+                                                                            contentDescription = actionDesc,
+                                                                            modifier = Modifier.size(19.dp),
+                                                                            tint = if (!state.busy && item.knownSchema()) {
+                                                                                if (state.trash) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.error
+                                                                            } else MaterialTheme.colorScheme.onSurface.copy(alpha = 0.38f),
+                                                                        )
+                                                                    }
+                                                                }
+                                                            }
+                                                        } else null,
+                                                    )
+                                                }
+                                            }
+                                            if (state.hasMore) {
+                                                item("load-more") {
+                                                    Box(Modifier.fillMaxWidth().padding(vertical = 8.dp), contentAlignment = Alignment.Center) {
+                                                        FilledTonalButton(
+                                                            onClick = state::more,
+                                                            enabled = !state.busy,
+                                                            shapes = ButtonDefaults.shapes(),
+                                                        ) {
+                                                            Text(stringResource(Res.string.mdbx_pc_more))
+                                                        }
+                                                    }
+                                                }
+                                            }
+                                        }
+                                        if (isDesktopUi) {
+                                            DesktopListScrollbar(listState, Modifier.align(Alignment.CenterEnd).fillMaxHeight())
+                                        }
+                                    }
                                 }
-                            })
+                            }
+                        }
+
+                        if (wide) {
+                            DesktopSplitHandle(splitWidth, viewportWidth, { requestedWidth = it.value })
+                        }
+
+                        if (wide || state.detail != null) {
+                            Box(Modifier.weight(1f).fillMaxHeight()) {
+                                val detail = state.detail
+                                if (detail == null) {
+                                    DesktopEmptyDetailPane(
+                                        icon = if (state.folder != null) MonicaIcons.Field.key else MonicaIcons.Action.folder,
+                                        title = stringResource(Res.string.providers_select_entry),
+                                        modifier = Modifier.fillMaxSize(),
+                                    )
+                                } else {
+                                    MdbxInlineDetailPane(
+                                        state = state,
+                                        detail = detail,
+                                        folderIndex = folderIndex,
+                                        app = app,
+                                        compact = !wide,
+                                        reduceAnimations = reduceAnimations,
+                                        onEditToken = { tokenEditor = true },
+                                        onEditObject = { editor = true },
+                                        onPreviewAttachment = { previewAttachment = it },
+                                        onCopyNativeSteam = { copyNative = detail },
+                                    )
+                                }
+                            }
                         }
                     }
-                    if (state.hasMore) item { TextButton(onClick = state::more, enabled = !state.busy) { Text(stringResource(Res.string.mdbx_pc_more)) } }
-                }
                 }
             }
+        }
+    }
+
+    state.detail?.let { detail ->
+        previewAttachment?.takeIf { it in detail.attachments }?.let { attachment ->
+            com.monicapass.kmp.ui.attachments.AttachmentPreviewDialog(
+                file = com.monicapass.kmp.domain.VaultAttachment(
+                    attachment.id, "MDBX", attachment.name,
+                    attachment.mimeType ?: "application/octet-stream", attachment.size, attachment.sha256,
+                    createdAtEpochMillis = 0, updatedAtEpochMillis = 0,
+                ),
+                ownerKey = detail.item.id,
+                unlocked = state.unlocked,
+                read = { state.readAttachment(detail, attachment) },
+                isCurrent = { state.detail === detail && focused },
+                onSave = null,
+                onDismiss = { previewAttachment = null },
+                allowExternal = false,
+            )
         }
     }
     state.passkeySources?.let { MdbxPasskeyPicker(state, it) }
@@ -235,204 +609,773 @@ fun MdbxWorkspaceScreen(state: MdbxWorkspaceState, modifier: Modifier = Modifier
     connect?.let { (value, create) -> MdbxConnectDialog(state, value, create, onDismiss = { connect = null }) }
     if (createFolder && state.unlocked) {
         var name by remember { mutableStateOf("") }
-        AlertDialog(onDismissRequest = { if (!state.busy) createFolder = false },
+        AlertDialog(
+            onDismissRequest = { if (!state.busy) createFolder = false },
             title = { Text(stringResource(Res.string.providers_new_folder)) },
-            text = { OutlinedTextField(name, { name = it }, label = { Text(stringResource(Res.string.providers_name)) }, singleLine = true, modifier = Modifier.testTag("mdbx-folder-name")) },
-            dismissButton = { TextButton(onClick = { createFolder = false }, enabled = !state.busy) { Text(stringResource(Res.string.providers_cancel)) } },
-            confirmButton = { TextButton(onClick = { state.saveFolder(name) { createFolder = false } }, enabled = !state.busy && name.isNotBlank(), modifier = Modifier.testTag("mdbx-folder-save")) { Text(stringResource(Res.string.providers_save)) } })
-    }
-    state.detail?.let { detail ->
-        val decoded = remember(detail) { runCatching { MdbxLoginPayload.decode(detail) }.getOrNull() }
-        val token = remember(detail) { if (detail.item.type == "api-token" && detail.item.schema == 1u) MdbxApiTokenPayload.decode(detail.payload) else null }
-        val structured = remember(detail) { MdbxSecureFields.read(detail) }
-        val tokenEditable = token != null && detail.tokenMetadata?.let { MdbxApiTokenMetadata.valid(it.payload) } == true
-        AlertDialog(onDismissRequest = state::closeDetail, title = { Text(detail.item.title) },
-            confirmButton = { TextButton(onClick = state::closeDetail) { Text(stringResource(Res.string.providers_close)) } },
-            dismissButton = { if (!state.identityRecovery && !detail.item.deleted && !state.trash && (decoded != null || tokenEditable || structured != null))
-                TextButton(onClick = { if (detail.item.type == "api-token") tokenEditor = true
-                    else if (decoded != null && MdbxLoginPayload.groupId(detail) != null) state.editProject(detail)
-                    else editor = true }, enabled = !state.busy,
-                    modifier = Modifier.testTag("mdbx-detail-edit")) { Text(stringResource(Res.string.providers_edit)) } },
             text = {
-                Column(Modifier.widthIn(max = 560.dp).heightIn(max = 520.dp).verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                    if (tokenEditable) {
-                        MdbxApiTokenDetail(detail, state, app)
-                    } else if (decoded != null) {
-                        key(detail) { MdbxLoginDetail(state, detail, decoded) }
-                        OutlinedButton({ state.reviewLinked(detail) }, enabled = state.canWrite && !state.busy,
-                            modifier = Modifier.testTag("mdbx-linked-open")) {
-                            Text(stringResource(Res.string.password_bound_note_title) + " / " + stringResource(Res.string.authenticator))
-                        }
-                    } else if (structured != null) {
-                        key(detail) { MdbxStructuredDetail(structured) }
-                    } else {
-                        Text(stringResource(Res.string.mdbx_pc_native_record))
-                        Text(mdbxTypeLabel(detail.item.type), style = MaterialTheme.typography.bodySmall)
-                        Text(stringResource(Res.string.providers_read_only))
-                        Text(stringResource(Res.string.migration_content_block_preserved))
-                    }
-                    if (!state.identityRecovery && detail.item.type == "steam-mafile" && detail.item.schema == 1u && !detail.item.deleted) {
-                        if (app?.steamOnlineAvailable == true) OutlinedButton(
-                            onClick = { app.openNativeSteamSource(state.nativeSteamSource()) }, enabled = !state.busy,
-                            modifier = Modifier.testTag("mdbx-steam-online-source")) { Text(stringResource(Res.string.pc_steam_native_open)) }
-                        OutlinedButton(onClick = { copyNative = detail }, enabled = !state.busy, modifier = Modifier.testTag("mdbx-copy-steam-out")) {
-                            Text(stringResource(Res.string.mdbx_pc_copy_steam_out))
-                        }
-                    }
-                    if (detail.attachments.isNotEmpty()) Text(stringResource(Res.string.providers_attachments), style = MaterialTheme.typography.titleMedium)
-                    detail.attachments.forEach { attachment ->
-                        OutlinedButton(onClick = { previewAttachment = attachment }, enabled = !state.busy && !state.identityRecovery,
-                            modifier = Modifier.fillMaxWidth().testTag("mdbx-attachment-${attachment.id}")) { Text(attachment.name) }
-                    }
-                }
-            })
-        previewAttachment?.takeIf { it in detail.attachments }?.let { attachment ->
-            com.monicapass.kmp.ui.attachments.AttachmentPreviewDialog(
-                file = com.monicapass.kmp.domain.VaultAttachment(attachment.id, "MDBX", attachment.name,
-                    attachment.mimeType ?: "application/octet-stream", attachment.size, attachment.sha256,
-                    createdAtEpochMillis = 0, updatedAtEpochMillis = 0),
-                ownerKey = detail.item.id, unlocked = state.unlocked,
-                read = { state.readAttachment(detail, attachment) }, isCurrent = { state.detail === detail && focused },
-                onSave = null, onDismiss = { previewAttachment = null }, allowExternal = false)
-        }
+                OutlinedTextField(
+                    value = name,
+                    onValueChange = { name = it },
+                    label = { Text(stringResource(Res.string.providers_name)) },
+                    singleLine = true,
+                    shape = RoundedCornerShape(16.dp),
+                    modifier = Modifier.fillMaxWidth().testTag("mdbx-folder-name"),
+                )
+            },
+            dismissButton = { TextButton(onClick = { createFolder = false }, enabled = !state.busy) { Text(stringResource(Res.string.providers_cancel)) } },
+            confirmButton = {
+                Button(
+                    onClick = { state.saveFolder(name) { createFolder = false } },
+                    enabled = !state.busy && name.isNotBlank(),
+                    shapes = ButtonDefaults.shapes(),
+                    modifier = Modifier.testTag("mdbx-folder-save"),
+                ) { Text(stringResource(Res.string.providers_save)) }
+            },
+        )
     }
     state.linkedReview?.let { review ->
-        AlertDialog(onDismissRequest = state::closeLinkedReview, title = { Text(review.owner.item.title) },
-            text = { Column(Modifier.heightIn(max = 420.dp).verticalScroll(rememberScrollState())) {
-                if (review.rows.isEmpty()) Text(stringResource(Res.string.no_results))
-                for (row in review.rows) TextButton({ state.openLinked(review, row) }, enabled = !state.busy,
-                    modifier = Modifier.testTag("mdbx-linked-" + row.id)) {
-                    Text(row.title + " · " + stringResource(if (row.type == "note") Res.string.notes else Res.string.authenticator))
+        AlertDialog(
+            onDismissRequest = state::closeLinkedReview,
+            title = { Text(review.owner.item.title) },
+            text = {
+                Column(Modifier.heightIn(max = 420.dp).verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                    if (review.rows.isEmpty()) Text(stringResource(Res.string.no_results), color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    for (row in review.rows) {
+                        NativeSelectableRow(
+                            title = row.title,
+                            subtitle = stringResource(if (row.type == "note") Res.string.notes else Res.string.authenticator),
+                            icon = if (row.type == "note") MonicaIcons.Navigation.notes else MonicaIcons.Navigation.authenticator,
+                            selected = false,
+                            enabled = !state.busy,
+                            onClick = { state.openLinked(review, row) },
+                            modifier = Modifier.testTag("mdbx-linked-" + row.id),
+                        )
+                    }
+                    state.problem?.let { MdbxError(it) }
                 }
-                state.problem?.let { MdbxError(it) }
-            } }, confirmButton = { TextButton(state::closeLinkedReview) { Text(stringResource(Res.string.providers_close)) } })
+            },
+            confirmButton = { TextButton(state::closeLinkedReview) { Text(stringResource(Res.string.providers_close)) } },
+        )
     }
     state.localSteamSources?.let { sources ->
         var selected by remember(sources) { mutableStateOf<com.monicapass.kmp.domain.VaultSecureItem?>(null) }
-        AlertDialog(onDismissRequest = { if (!state.busy) state.closeSteamCopy() },
+        AlertDialog(
+            onDismissRequest = { if (!state.busy) state.closeSteamCopy() },
             title = { Text(stringResource(Res.string.mdbx_pc_copy_steam_in)) },
-            text = { Column(Modifier.widthIn(max = 560.dp).heightIn(max = 560.dp).verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                Text(state.folder?.title.orEmpty(), style = MaterialTheme.typography.titleSmall)
-                Text(stringResource(Res.string.mdbx_pc_copy_scope))
-                state.problem?.let { MdbxError(it) }
-                if (sources.isEmpty()) Text(stringResource(Res.string.mdbx_pc_no_steam))
-                sources.forEach { source ->
-                    Surface(onClick = { selected = source }, enabled = !state.busy, shape = RoundedCornerShape(12.dp),
-                        color = if (selected == source) MaterialTheme.colorScheme.secondaryContainer else MaterialTheme.colorScheme.surfaceContainerLow,
-                        modifier = Modifier.fillMaxWidth().testTag("mdbx-copy-source-${source.id}")) {
-                        Row(Modifier.padding(horizontal = 14.dp, vertical = 10.dp), verticalAlignment = Alignment.CenterVertically) {
-                            RadioButton(selected == source, onClick = null)
-                            Column(Modifier.padding(start = 12.dp)) { Text(source.title); Text(source.authenticator?.accountName.orEmpty(), style = MaterialTheme.typography.bodySmall) }
+            text = {
+                Column(Modifier.widthIn(max = 560.dp).heightIn(max = 560.dp).verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                    state.folder?.title?.takeIf { it.isNotBlank() }?.let {
+                        NativeBadgePill(label = it, icon = MonicaIcons.Action.folder)
+                    }
+                    Text(stringResource(Res.string.mdbx_pc_copy_scope), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    state.problem?.let { MdbxError(it) }
+                    if (sources.isEmpty()) Text(stringResource(Res.string.mdbx_pc_no_steam), color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    sources.forEach { source ->
+                        Surface(
+                            onClick = { selected = source },
+                            enabled = !state.busy,
+                            shape = RoundedCornerShape(16.dp),
+                            color = if (selected == source) MaterialTheme.colorScheme.secondaryContainer else MaterialTheme.colorScheme.surfaceContainerLow,
+                            modifier = Modifier.fillMaxWidth().testTag("mdbx-copy-source-${source.id}"),
+                        ) {
+                            Row(Modifier.padding(horizontal = 14.dp, vertical = 10.dp), verticalAlignment = Alignment.CenterVertically) {
+                                RadioButton(selected == source, onClick = null)
+                                Column(Modifier.padding(start = 12.dp)) {
+                                    Text(source.title, style = MaterialTheme.typography.titleSmall)
+                                    Text(source.authenticator?.accountName.orEmpty(), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                                }
+                            }
                         }
                     }
                 }
-            } }, dismissButton = { TextButton(onClick = state::closeSteamCopy, enabled = !state.busy) { Text(stringResource(Res.string.providers_cancel)) } },
-            confirmButton = { TextButton(onClick = { selected?.let(state::copyLocalSteam) }, enabled = selected != null && !state.busy,
-                modifier = Modifier.testTag("mdbx-copy-confirm")) { Text(stringResource(Res.string.providers_copy)) } })
+            },
+            dismissButton = { TextButton(onClick = state::closeSteamCopy, enabled = !state.busy) { Text(stringResource(Res.string.providers_cancel)) } },
+            confirmButton = {
+                Button(
+                    onClick = { selected?.let(state::copyLocalSteam) },
+                    enabled = selected != null && !state.busy,
+                    shapes = ButtonDefaults.shapes(),
+                    modifier = Modifier.testTag("mdbx-copy-confirm"),
+                ) { Text(stringResource(Res.string.providers_copy)) }
+            },
+        )
     }
     copyNative?.takeIf { state.detail === it }?.let { source ->
-        AlertDialog(onDismissRequest = { if (!state.busy) copyNative = null }, title = { Text(stringResource(Res.string.mdbx_pc_copy_steam_out)) },
-            text = { Column(Modifier.widthIn(max = 560.dp).heightIn(max = 520.dp).verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                Text(source.item.title); Text(stringResource(Res.string.mdbx_pc_copy_scope)); Text(stringResource(Res.string.mdbx_pc_copy_local_conflict))
-                state.problem?.let { MdbxError(it) }
-            } }, dismissButton = { TextButton(onClick = { copyNative = null }, enabled = !state.busy) { Text(stringResource(Res.string.providers_cancel)) } },
-            confirmButton = { TextButton(onClick = { state.copyNativeSteam(source) }, enabled = !state.busy,
-                modifier = Modifier.testTag("mdbx-copy-confirm")) { Text(stringResource(Res.string.providers_copy)) } })
+        AlertDialog(
+            onDismissRequest = { if (!state.busy) copyNative = null },
+            title = { Text(stringResource(Res.string.mdbx_pc_copy_steam_out)) },
+            text = {
+                Column(Modifier.widthIn(max = 560.dp).heightIn(max = 520.dp).verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                    Text(source.item.title, style = MaterialTheme.typography.titleMedium)
+                    Text(stringResource(Res.string.mdbx_pc_copy_scope), style = MaterialTheme.typography.bodyMedium)
+                    Text(stringResource(Res.string.mdbx_pc_copy_local_conflict), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    state.problem?.let { MdbxError(it) }
+                }
+            },
+            dismissButton = { TextButton(onClick = { copyNative = null }, enabled = !state.busy) { Text(stringResource(Res.string.providers_cancel)) } },
+            confirmButton = {
+                Button(
+                    onClick = { state.copyNativeSteam(source) },
+                    enabled = !state.busy,
+                    shapes = ButtonDefaults.shapes(),
+                    modifier = Modifier.testTag("mdbx-copy-confirm"),
+                ) { Text(stringResource(Res.string.providers_copy)) }
+            },
+        )
     }
     state.history?.let { commits ->
-        AlertDialog(onDismissRequest = state::closeHistory, title = { Text(stringResource(Res.string.providers_history)) },
-            confirmButton = { TextButton(onClick = state::closeHistory) { Text(stringResource(Res.string.providers_close)) } },
-            text = { LazyColumn(Modifier.widthIn(max = 560.dp).heightIn(max = 560.dp).testTag("mdbx-history"), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                items(commits, key = { it.id }) { commit ->
-                    Surface(shape = RoundedCornerShape(16.dp), color = MaterialTheme.colorScheme.surfaceContainerLow) {
-                        Column(Modifier.fillMaxWidth().padding(12.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                            Text(remember(commit.time) { runCatching {
-                                java.time.OffsetDateTime.parse(commit.time).atZoneSameInstant(java.time.ZoneId.systemDefault())
-                                    .format(java.time.format.DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm:ss"))
-                            }.getOrDefault(commit.time) }, style = MaterialTheme.typography.titleSmall)
-                            Text(stringResource(Res.string.mdbx_pc_change_count, commit.changes.size), style = MaterialTheme.typography.bodyMedium)
-                            val names = commit.changes.mapNotNull { change -> state.items.find { it.id == change.id }?.title
-                                ?: state.folders.find { it.id == change.id }?.title }.distinct()
-                            if (names.isNotEmpty()) Text(names.joinToString(" · "), style = MaterialTheme.typography.bodySmall,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant)
+        MdbxHistoryDialog(state, commits)
+    }
+    deletion?.let { item ->
+        AlertDialog(
+            onDismissRequest = { if (!state.busy) deletion = null },
+            title = { Text(stringResource(if (state.trash) Res.string.providers_restore else Res.string.delete)) },
+            text = { Text(stringResource(Res.string.mdbx_pc_change_review, item.title)) },
+            dismissButton = { TextButton(onClick = { deletion = null }, enabled = !state.busy) { Text(stringResource(Res.string.providers_cancel)) } },
+            confirmButton = {
+                Button(
+                    onClick = { state.trashItem(item) { deletion = null } },
+                    enabled = !state.busy,
+                    shapes = ButtonDefaults.shapes(),
+                    colors = if (state.trash) ButtonDefaults.buttonColors() else ButtonDefaults.buttonColors(
+                        containerColor = MaterialTheme.colorScheme.error,
+                        contentColor = MaterialTheme.colorScheme.onError,
+                    ),
+                ) { Text(stringResource(if (state.trash) Res.string.providers_restore else Res.string.delete)) }
+            },
+        )
+    }
+}
+
+@OptIn(ExperimentalMaterial3ExpressiveApi::class, ExperimentalLayoutApi::class)
+@Composable
+private fun MdbxDatabaseHub(
+    state: MdbxWorkspaceState,
+    onOpen: () -> Unit,
+    onCreate: () -> Unit,
+    onSelectSaved: (SavedMdbxConnection) -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val colors = MaterialTheme.colorScheme
+    val fontScale = LocalDensity.current.fontScale.coerceAtLeast(1f)
+    Box(modifier, contentAlignment = Alignment.TopCenter) {
+        Column(
+            modifier = Modifier
+                .widthIn(max = 980.dp)
+                .fillMaxSize()
+                .padding(horizontal = if (isDesktopUi) 28.dp else 16.dp, vertical = 20.dp),
+            verticalArrangement = Arrangement.spacedBy(20.dp),
+        ) {
+            state.problem?.let { MdbxError(it) }
+
+            // Expressive Hero Card with connected Open / Create desktop actions (replaces full-width bottom slabs)
+            Surface(
+                modifier = Modifier.fillMaxWidth(),
+                shape = RoundedCornerShape(28.dp),
+                color = colors.surfaceContainerLow,
+                border = if (isDesktopUi) BorderStroke(1.dp, colors.outlineVariant.copy(alpha = 0.24f)) else null,
+            ) {
+                Column(
+                    modifier = Modifier.fillMaxWidth().padding(if (isDesktopUi) 24.dp else 18.dp),
+                    verticalArrangement = Arrangement.spacedBy(16.dp),
+                ) {
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(16.dp),
+                    ) {
+                        Surface(
+                            modifier = Modifier.size(56.dp),
+                            shape = MaterialShapes.Cookie9Sided.toShape(),
+                            color = colors.primaryContainer,
+                            contentColor = colors.onPrimaryContainer,
+                        ) {
+                            Box(contentAlignment = Alignment.Center) {
+                                Icon(MonicaIcons.Action.archive, contentDescription = null, modifier = Modifier.size(28.dp))
+                            }
+                        }
+                        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                            Text(
+                                text = stringResource(Res.string.mdbx_pc_title),
+                                style = MaterialTheme.typography.headlineSmall,
+                                fontWeight = FontWeight.Bold,
+                                color = colors.onSurface,
+                            )
+                            Text(
+                                text = stringResource(Res.string.mdbx_pc_intro),
+                                style = MaterialTheme.typography.bodyMedium,
+                                color = colors.onSurfaceVariant,
+                            )
+                        }
+                    }
+
+                    FlowRow(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(10.dp),
+                        verticalArrangement = Arrangement.spacedBy(8.dp),
+                        itemVerticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        FilledTonalButton(
+                            onClick = onOpen,
+                            enabled = !state.busy,
+                            shapes = ButtonDefaults.shapes(),
+                            modifier = Modifier.heightIn(min = 44.dp).testTag("mdbx-open"),
+                            contentPadding = PaddingValues(horizontal = 20.dp, vertical = 10.dp),
+                        ) {
+                            Icon(MonicaIcons.Action.folder, contentDescription = null, modifier = Modifier.size(18.dp))
+                            Spacer(Modifier.width(8.dp))
+                            Text(stringResource(Res.string.providers_open))
+                        }
+                        Button(
+                            onClick = onCreate,
+                            enabled = !state.busy,
+                            shapes = ButtonDefaults.shapes(),
+                            modifier = Modifier.heightIn(min = 44.dp).testTag("mdbx-create"),
+                            contentPadding = PaddingValues(horizontal = 20.dp, vertical = 10.dp),
+                        ) {
+                            Icon(MonicaIcons.Action.add, contentDescription = null, modifier = Modifier.size(18.dp))
+                            Spacer(Modifier.width(8.dp))
+                            Text(stringResource(Res.string.providers_create))
+                        }
+                        if (state.remoteSyncAvailable && !state.identityRecovery) {
+                            MdbxRemoteSyncPanel(state, onSelectSaved)
                         }
                     }
                 }
-                if (state.hasMoreHistory) item { TextButton(onClick = { state.showHistory(more = true) }, enabled = !state.busy) { Text(stringResource(Res.string.mdbx_pc_more)) } }
-            } })
-    }
-    deletion?.let { item -> AlertDialog(onDismissRequest = { if (!state.busy) deletion = null },
-        title = { Text(stringResource(if (state.trash) Res.string.providers_restore else Res.string.delete)) },
-        text = { Text(stringResource(Res.string.mdbx_pc_change_review, item.title)) },
-        dismissButton = { TextButton(onClick = { deletion = null }, enabled = !state.busy) { Text(stringResource(Res.string.providers_cancel)) } },
-        confirmButton = { TextButton(onClick = { state.trashItem(item) { deletion = null } }, enabled = !state.busy) { Text(stringResource(if (state.trash) Res.string.providers_restore else Res.string.delete)) } }) }
-}
-
-@Composable
-private fun MdbxNativeRow(title: String, subtitle: String, enabled: Boolean, onClick: () -> Unit, trailing: @Composable () -> Unit = {}) {
-    Surface(onClick = onClick, enabled = enabled, shape = RoundedCornerShape(16.dp), color = MaterialTheme.colorScheme.surfaceContainerLow) {
-        Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 12.dp), verticalAlignment = Alignment.CenterVertically) {
-            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                Text(title, style = MaterialTheme.typography.titleMedium)
-                Text(subtitle, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
-            trailing()
+
+            // Saved MDBX Databases Grid
+            if (state.saved.isEmpty()) {
+                DesktopEmptyDetailPane(
+                    icon = MonicaIcons.Action.folder,
+                    title = stringResource(Res.string.mdbx_pc_intro),
+                    modifier = Modifier.weight(1f).fillMaxWidth(),
+                )
+            } else {
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(10.dp),
+                ) {
+                    Text(
+                        text = stringResource(Res.string.providers_saved),
+                        style = MaterialTheme.typography.titleMedium,
+                        fontWeight = FontWeight.SemiBold,
+                        color = colors.onSurface,
+                    )
+                    NativeBadgePill(
+                        label = state.saved.size.toString(),
+                        containerColor = colors.secondaryContainer,
+                        contentColor = colors.onSecondaryContainer,
+                    )
+                }
+                val gridState = rememberLazyGridState()
+                Box(Modifier.weight(1f).fillMaxWidth()) {
+                    LazyVerticalGrid(
+                        state = gridState,
+                        columns = GridCells.Adaptive((260.dp * fontScale).coerceAtMost(420.dp)),
+                        modifier = Modifier.fillMaxSize().padding(end = if (isDesktopUi) 10.dp else 0.dp),
+                        contentPadding = PaddingValues(bottom = 20.dp),
+                        verticalArrangement = Arrangement.spacedBy(12.dp),
+                        horizontalArrangement = Arrangement.spacedBy(12.dp),
+                    ) {
+                        items(state.saved, key = { it.location }) { saved ->
+                            val interactions = remember { MutableInteractionSource() }
+                            Card(
+                                onClick = { onSelectSaved(saved) },
+                                enabled = !state.busy,
+                                interactionSource = interactions,
+                                shape = RoundedCornerShape(24.dp),
+                                colors = CardDefaults.cardColors(containerColor = colors.surfaceContainerLow),
+                                border = if (isDesktopUi) BorderStroke(1.dp, colors.outlineVariant.copy(alpha = 0.24f)) else null,
+                                elevation = CardDefaults.cardElevation(defaultElevation = 0.dp),
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .clip(RoundedCornerShape(24.dp))
+                                    .rowMarker(interactions, !state.busy)
+                                    .testTag("mdbx-saved-${saved.name}"),
+                            ) {
+                                Column(
+                                    modifier = Modifier.fillMaxWidth().padding(18.dp),
+                                    verticalArrangement = Arrangement.spacedBy(12.dp),
+                                ) {
+                                    Row(
+                                        modifier = Modifier.fillMaxWidth(),
+                                        verticalAlignment = Alignment.CenterVertically,
+                                        horizontalArrangement = Arrangement.spacedBy(10.dp),
+                                    ) {
+                                        Surface(
+                                            modifier = Modifier.size(42.dp),
+                                            shape = RoundedCornerShape(14.dp),
+                                            color = colors.primaryContainer,
+                                            contentColor = colors.onPrimaryContainer,
+                                        ) {
+                                            Box(contentAlignment = Alignment.Center) {
+                                                Icon(MonicaIcons.Action.folder, contentDescription = null, modifier = Modifier.size(22.dp))
+                                            }
+                                        }
+                                        Spacer(Modifier.weight(1f))
+                                        NativeBadgePill(
+                                            label = "MDBX",
+                                            containerColor = colors.secondaryContainer,
+                                            contentColor = colors.onSecondaryContainer,
+                                        )
+                                        NativeBadgePill(
+                                            label = stringResource(Res.string.mdbx_pc_locked),
+                                            icon = MonicaIcons.Navigation.passwords,
+                                            containerColor = colors.surfaceContainerHigh,
+                                            contentColor = colors.onSurfaceVariant,
+                                        )
+                                    }
+                                    Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                                        Text(
+                                            text = saved.name,
+                                            style = MaterialTheme.typography.titleMedium,
+                                            fontWeight = FontWeight.SemiBold,
+                                            color = colors.onSurface,
+                                            maxLines = 2,
+                                            overflow = TextOverflow.Ellipsis,
+                                        )
+                                        if (saved.location.isNotBlank() && saved.location != saved.name) {
+                                            Text(
+                                                text = saved.location,
+                                                style = MaterialTheme.typography.bodySmall,
+                                                color = colors.onSurfaceVariant,
+                                                maxLines = 1,
+                                                overflow = TextOverflow.Ellipsis,
+                                            )
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    }
+                    if (isDesktopUi) {
+                        DesktopGridScrollbar(gridState, Modifier.align(Alignment.CenterEnd).fillMaxHeight())
+                    }
+                }
+            }
+        }
+    }
+}
+
+@OptIn(ExperimentalMaterial3ExpressiveApi::class, ExperimentalLayoutApi::class)
+@Composable
+private fun MdbxInlineDetailPane(
+    state: MdbxWorkspaceState,
+    detail: MdbxDetail,
+    folderIndex: MdbxFolderIndex,
+    app: com.monicapass.kmp.presentation.VaultAppState?,
+    compact: Boolean,
+    reduceAnimations: Boolean,
+    onEditToken: () -> Unit,
+    onEditObject: () -> Unit,
+    onPreviewAttachment: (MdbxAttachment) -> Unit,
+    onCopyNativeSteam: () -> Unit,
+) {
+    val decoded = remember(detail) { runCatching { MdbxLoginPayload.decode(detail) }.getOrNull() }
+    val token = remember(detail) { if (detail.item.type == "api-token" && detail.item.schema == 1u) MdbxApiTokenPayload.decode(detail.payload) else null }
+    val structured = remember(detail) { MdbxSecureFields.read(detail) }
+    val tokenEditable = token != null && detail.tokenMetadata?.let { MdbxApiTokenMetadata.valid(it.payload) } == true
+    val canEdit = !state.identityRecovery && !detail.item.deleted && !state.trash && (decoded != null || tokenEditable || structured != null)
+    val folderPath = remember(detail.item.folderId, folderIndex) {
+        folderIndex.ancestors(detail.item.folderId).joinToString(" / ") { it.title }
+    }
+    val scroll = rememberScrollState()
+    val colors = MaterialTheme.colorScheme
+
+    Column(
+        modifier = Modifier
+            .fillMaxSize()
+            .then(rememberDesktopEntrance(detail.item.id, enabled = !reduceAnimations)),
+    ) {
+        if (compact) {
+            Row(
+                modifier = Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 6.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                IconButton(onClick = state::closeDetail) {
+                    Icon(MonicaIcons.Navigation.back, stringResource(Res.string.back))
+                }
+                Text(
+                    text = detail.item.title,
+                    style = MaterialTheme.typography.titleMedium,
+                    fontWeight = FontWeight.SemiBold,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier.weight(1f),
+                )
+            }
+            HorizontalDivider(thickness = 1.dp, color = colors.outlineVariant.copy(alpha = 0.22f))
+        }
+
+        Box(Modifier.weight(1f).fillMaxWidth()) {
+            Column(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .verticalScroll(scroll)
+                    .padding(horizontal = if (isDesktopUi) 24.dp else 16.dp, vertical = 18.dp),
+                verticalArrangement = Arrangement.spacedBy(16.dp),
+            ) {
+                NativeDetailHeader(
+                    title = detail.item.title,
+                    icon = mdbxTypeIcon(detail.item.type),
+                ) {
+                    NativeBadgePill(
+                        label = mdbxTypeLabel(detail.item.type),
+                        containerColor = colors.secondaryContainer,
+                        contentColor = colors.onSecondaryContainer,
+                    )
+                    if (folderPath.isNotBlank()) {
+                        NativeBadgePill(
+                            label = folderPath,
+                            icon = MonicaIcons.Action.folder,
+                            containerColor = colors.surfaceContainerHigh,
+                            contentColor = colors.onSurfaceVariant,
+                        )
+                    }
+                    if (!canEdit) {
+                        NativeBadgePill(
+                            label = stringResource(Res.string.providers_read_only),
+                            containerColor = colors.tertiaryContainer,
+                            contentColor = colors.onTertiaryContainer,
+                        )
+                    }
+                }
+
+                if (tokenEditable) {
+                    MdbxApiTokenDetail(detail, state, app)
+                } else if (decoded != null) {
+                    key(detail) { MdbxLoginDetail(state, detail, decoded) }
+                    FilledTonalButton(
+                        onClick = { state.reviewLinked(detail) },
+                        enabled = state.canWrite && !state.busy,
+                        shapes = ButtonDefaults.shapes(),
+                        modifier = Modifier.testTag("mdbx-linked-open"),
+                    ) {
+                        Icon(MonicaIcons.Action.link, contentDescription = null, modifier = Modifier.size(18.dp))
+                        Spacer(Modifier.width(8.dp))
+                        Text(stringResource(Res.string.password_bound_note_title) + " / " + stringResource(Res.string.authenticator))
+                    }
+                } else if (structured != null) {
+                    key(detail) { MdbxStructuredDetail(structured) }
+                } else {
+                    NativeDetailSectionCard(
+                        title = stringResource(Res.string.mdbx_pc_native_record),
+                        icon = MonicaIcons.Field.security,
+                    ) {
+                        Text(mdbxTypeLabel(detail.item.type), style = MaterialTheme.typography.titleSmall)
+                        Text(stringResource(Res.string.providers_read_only), style = MaterialTheme.typography.bodyMedium, color = colors.onSurfaceVariant)
+                        Text(stringResource(Res.string.migration_content_block_preserved), style = MaterialTheme.typography.bodySmall, color = colors.onSurfaceVariant)
+                    }
+                }
+
+                if (!state.identityRecovery && detail.item.type == "steam-mafile" && detail.item.schema == 1u && !detail.item.deleted) {
+                    NativeDetailSectionCard(
+                        title = stringResource(Res.string.nav_steam),
+                        icon = MonicaIcons.Navigation.steam,
+                    ) {
+                        FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                            if (app?.steamOnlineAvailable == true) {
+                                FilledTonalButton(
+                                    onClick = { app.openNativeSteamSource(state.nativeSteamSource()) },
+                                    enabled = !state.busy,
+                                    shapes = ButtonDefaults.shapes(),
+                                    modifier = Modifier.testTag("mdbx-steam-online-source"),
+                                ) {
+                                    Text(stringResource(Res.string.pc_steam_native_open))
+                                }
+                            }
+                            OutlinedButton(
+                                onClick = onCopyNativeSteam,
+                                enabled = !state.busy,
+                                shapes = ButtonDefaults.shapes(),
+                                modifier = Modifier.testTag("mdbx-copy-steam-out"),
+                            ) {
+                                Text(stringResource(Res.string.mdbx_pc_copy_steam_out))
+                            }
+                        }
+                    }
+                }
+
+                if (detail.attachments.isNotEmpty()) {
+                    NativeDetailSectionCard(
+                        title = stringResource(Res.string.providers_attachments),
+                        icon = MonicaIcons.Field.document,
+                        headerTrailing = {
+                            NativeBadgePill(
+                                label = detail.attachments.size.toString(),
+                                containerColor = colors.surfaceContainerHigh,
+                                contentColor = colors.onSurfaceVariant,
+                            )
+                        },
+                    ) {
+                        detail.attachments.forEach { attachment ->
+                            Surface(
+                                onClick = { onPreviewAttachment(attachment) },
+                                enabled = !state.busy && !state.identityRecovery,
+                                shape = RoundedCornerShape(14.dp),
+                                color = colors.surfaceContainer,
+                                modifier = Modifier.fillMaxWidth().testTag("mdbx-attachment-${attachment.id}"),
+                            ) {
+                                Row(
+                                    modifier = Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 12.dp),
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    horizontalArrangement = Arrangement.spacedBy(12.dp),
+                                ) {
+                                    Icon(MonicaIcons.Field.document, contentDescription = null, modifier = Modifier.size(18.dp), tint = colors.primary)
+                                    Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                                        Text(attachment.name, style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.Medium, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                                        Text("${attachment.size} B", style = MaterialTheme.typography.bodySmall, color = colors.onSurfaceVariant)
+                                    }
+                                    Icon(MonicaIcons.Navigation.forward, contentDescription = null, modifier = Modifier.size(18.dp), tint = colors.onSurfaceVariant)
+                                }
+                            }
+                        }
+                    }
+                }
+
+                Spacer(Modifier.height(8.dp))
+            }
+            if (isDesktopUi) {
+                DesktopContentScrollbar(scroll, Modifier.align(Alignment.CenterEnd).fillMaxHeight())
+            }
+        }
+
+        NativeDetailActionBar(
+            primaryLabel = if (canEdit) stringResource(Res.string.providers_edit) else null,
+            primaryIcon = MonicaIcons.Action.edit,
+            primaryEnabled = !state.busy,
+            primaryTag = "mdbx-detail-edit",
+            onPrimary = if (canEdit) {
+                {
+                    if (detail.item.type == "api-token") onEditToken()
+                    else if (decoded != null && MdbxLoginPayload.groupId(detail) != null) state.editProject(detail)
+                    else onEditObject()
+                }
+            } else null,
+        ) {
+            TextButton(onClick = state::closeDetail) {
+                Text(stringResource(Res.string.providers_close))
+            }
         }
     }
 }
 
 @Composable
-private fun MdbxOpenCreateActions(enabled: Boolean, open: () -> Unit, create: () -> Unit) {
-    BoxWithConstraints(Modifier.fillMaxWidth().padding(12.dp)) {
-        val stacked = maxWidth / LocalDensity.current.fontScale < 260.dp
-        val first = if (stacked) RoundedCornerShape(28.dp, 28.dp, 8.dp, 8.dp) else RoundedCornerShape(28.dp, 8.dp, 8.dp, 28.dp)
-        val last = if (stacked) RoundedCornerShape(8.dp, 8.dp, 28.dp, 28.dp) else RoundedCornerShape(8.dp, 28.dp, 28.dp, 8.dp)
-        val buttons: @Composable (Modifier) -> Unit = { button ->
-            FilledTonalButton(open, button.heightIn(min = 56.dp).testTag("mdbx-open"), enabled = enabled, shape = first) { Text(stringResource(Res.string.providers_open)) }
-            Button(create, button.heightIn(min = 56.dp).testTag("mdbx-create"), enabled = enabled, shape = last) { Text(stringResource(Res.string.providers_create)) }
-        }
-        if (stacked) Column(verticalArrangement = Arrangement.spacedBy(3.dp)) { buttons(Modifier.fillMaxWidth()) }
-        else Row(horizontalArrangement = Arrangement.spacedBy(3.dp)) { buttons(Modifier.weight(1f)) }
-    }
+private fun MdbxHistoryDialog(state: MdbxWorkspaceState, commits: List<MdbxCommit>) {
+    val colors = MaterialTheme.colorScheme
+    AlertDialog(
+        onDismissRequest = state::closeHistory,
+        title = {
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                Icon(MonicaIcons.Action.history, contentDescription = null, tint = colors.primary)
+                Text(stringResource(Res.string.providers_history))
+            }
+        },
+        confirmButton = { TextButton(onClick = state::closeHistory) { Text(stringResource(Res.string.providers_close)) } },
+        text = {
+            LazyColumn(
+                modifier = Modifier.widthIn(max = 560.dp).heightIn(max = 560.dp).testTag("mdbx-history"),
+                verticalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+                items(commits, key = { it.id }) { commit ->
+                    Surface(
+                        shape = RoundedCornerShape(18.dp),
+                        color = colors.surfaceContainerLow,
+                        border = if (isDesktopUi) BorderStroke(1.dp, colors.outlineVariant.copy(alpha = 0.22f)) else null,
+                    ) {
+                        Row(
+                            modifier = Modifier.fillMaxWidth().padding(14.dp),
+                            horizontalArrangement = Arrangement.spacedBy(12.dp),
+                            verticalAlignment = Alignment.Top,
+                        ) {
+                            Box(
+                                modifier = Modifier
+                                    .padding(top = 6.dp)
+                                    .size(8.dp)
+                                    .clip(CircleShape)
+                                    .background(colors.primary),
+                            )
+                            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                                Row(
+                                    modifier = Modifier.fillMaxWidth(),
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                                ) {
+                                    Text(
+                                        text = remember(commit.time) {
+                                            runCatching {
+                                                java.time.OffsetDateTime.parse(commit.time).atZoneSameInstant(java.time.ZoneId.systemDefault())
+                                                    .format(java.time.format.DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm:ss"))
+                                            }.getOrDefault(commit.time)
+                                        },
+                                        style = MaterialTheme.typography.titleSmall,
+                                        fontWeight = FontWeight.SemiBold,
+                                        modifier = Modifier.weight(1f),
+                                    )
+                                    NativeBadgePill(
+                                        label = stringResource(Res.string.mdbx_pc_change_count, commit.changes.size),
+                                        containerColor = colors.secondaryContainer,
+                                        contentColor = colors.onSecondaryContainer,
+                                    )
+                                }
+                                val names = commit.changes.mapNotNull { change ->
+                                    state.items.find { it.id == change.id }?.title
+                                        ?: state.folders.find { it.id == change.id }?.title
+                                }.distinct()
+                                if (names.isNotEmpty()) {
+                                    Text(
+                                        text = names.joinToString(" · "),
+                                        style = MaterialTheme.typography.bodySmall,
+                                        color = colors.onSurfaceVariant,
+                                    )
+                                }
+                            }
+                        }
+                    }
+                }
+                if (state.hasMoreHistory) {
+                    item {
+                        Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
+                            TextButton(onClick = { state.showHistory(more = true) }, enabled = !state.busy) {
+                                Text(stringResource(Res.string.mdbx_pc_more))
+                            }
+                        }
+                    }
+                }
+            }
+        },
+    )
 }
 
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 private fun MdbxConnectDialog(state: MdbxWorkspaceState, value: SavedMdbxConnection, create: Boolean, onDismiss: () -> Unit) {
     var password by remember { mutableStateOf("") }
+    var passwordVisible by remember { mutableStateOf(false) }
     var key by remember { mutableStateOf<ByteArray?>(null) }
     var glitter by remember { mutableStateOf(false) }
     var reader by remember { mutableStateOf(false) }
     DisposableEffect(Unit) { onDispose { key?.fill(0); key = null; password = "" } }
-    AlertDialog(onDismissRequest = { if (!state.busy) onDismiss() }, title = { Text(value.name) },
-        text = { Column(Modifier.widthIn(max = 560.dp).heightIn(max = 520.dp).verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-            state.problem?.let { MdbxError(it) }
-            if (!create && value.remoteSync?.bootstrapDigest == null) FilterChip(reader, onClick = { reader = !reader }, enabled = !state.busy,
-                label = { Text(stringResource(Res.string.providers_read_only)) }, modifier = Modifier.testTag("mdbx-open-read-only"))
-            OutlinedTextField(password, { password = it }, label = { Text(stringResource(Res.string.providers_password)) }, singleLine = true,
-                visualTransformation = PasswordVisualTransformation(), enabled = !state.busy, modifier = Modifier.fillMaxWidth().testTag("mdbx-unlock-password"), shape = RoundedCornerShape(16.dp))
-            TextButton(onClick = { state.chooseKey { key?.fill(0); key = it } }, enabled = !state.busy, modifier = Modifier.testTag("mdbx-key-select")) { Text(stringResource(if (key == null) Res.string.providers_key_file else Res.string.mdbx_pc_key_selected)) }
-            if (key != null) TextButton(onClick = { key?.fill(0); key = null }, enabled = !state.busy) { Text(stringResource(Res.string.mdbx_pc_remove_key)) }
-            if (create) Row(verticalAlignment = Alignment.CenterVertically) {
-                Checkbox(glitter, { glitter = it }, enabled = !state.busy)
-                Text(stringResource(Res.string.mdbx_pc_glitter))
+    val colors = MaterialTheme.colorScheme
+    AlertDialog(
+        onDismissRequest = { if (!state.busy) onDismiss() },
+        title = {
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                Surface(
+                    modifier = Modifier.size(38.dp),
+                    shape = RoundedCornerShape(12.dp),
+                    color = colors.primaryContainer,
+                    contentColor = colors.onPrimaryContainer,
+                ) {
+                    Box(contentAlignment = Alignment.Center) {
+                        Icon(MonicaIcons.Navigation.passwords, contentDescription = null, modifier = Modifier.size(20.dp))
+                    }
+                }
+                Text(value.name, maxLines = 2, overflow = TextOverflow.Ellipsis)
             }
-        } },
+        },
+        text = {
+            Column(Modifier.widthIn(max = 560.dp).heightIn(max = 520.dp).verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                state.problem?.let { MdbxError(it) }
+                if (!create && value.remoteSync?.bootstrapDigest == null) {
+                    FilterChip(
+                        selected = reader,
+                        onClick = { reader = !reader },
+                        enabled = !state.busy,
+                        leadingIcon = { Icon(MonicaIcons.Action.visibility, null, Modifier.size(16.dp)) },
+                        label = { Text(stringResource(Res.string.providers_read_only)) },
+                        modifier = Modifier.testTag("mdbx-open-read-only"),
+                    )
+                }
+                OutlinedTextField(
+                    value = password,
+                    onValueChange = { password = it },
+                    label = { Text(stringResource(Res.string.providers_password)) },
+                    singleLine = true,
+                    visualTransformation = if (passwordVisible) VisualTransformation.None else PasswordVisualTransformation(),
+                    trailingIcon = {
+                        IconButton(onClick = { passwordVisible = !passwordVisible }, enabled = !state.busy) {
+                            Icon(
+                                if (passwordVisible) MonicaIcons.Action.visibilityOff else MonicaIcons.Action.visibility,
+                                stringResource(if (passwordVisible) Res.string.hide_password else Res.string.show_password),
+                            )
+                        }
+                    },
+                    enabled = !state.busy,
+                    modifier = Modifier.fillMaxWidth().testTag("mdbx-unlock-password"),
+                    shape = RoundedCornerShape(16.dp),
+                )
+                Surface(
+                    shape = RoundedCornerShape(16.dp),
+                    color = colors.surfaceContainerLow,
+                    border = if (isDesktopUi) BorderStroke(1.dp, colors.outlineVariant.copy(alpha = 0.22f)) else null,
+                ) {
+                    Row(
+                        modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 6.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(6.dp),
+                    ) {
+                        Icon(MonicaIcons.Field.key, contentDescription = null, modifier = Modifier.size(18.dp), tint = colors.primary)
+                        TextButton(
+                            onClick = { state.chooseKey { key?.fill(0); key = it } },
+                            enabled = !state.busy,
+                            modifier = Modifier.weight(1f).testTag("mdbx-key-select"),
+                        ) {
+                            Text(
+                                stringResource(if (key == null) Res.string.providers_key_file else Res.string.mdbx_pc_key_selected),
+                                modifier = Modifier.fillMaxWidth(),
+                            )
+                        }
+                        if (key != null) {
+                            TextButton(onClick = { key?.fill(0); key = null }, enabled = !state.busy) {
+                                Text(stringResource(Res.string.mdbx_pc_remove_key))
+                            }
+                        }
+                    }
+                }
+                if (create) {
+                    Surface(shape = RoundedCornerShape(14.dp), color = colors.surfaceContainerLow) {
+                        Row(Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 4.dp), verticalAlignment = Alignment.CenterVertically) {
+                            Checkbox(glitter, { glitter = it }, enabled = !state.busy)
+                            Text(stringResource(Res.string.mdbx_pc_glitter), style = MaterialTheme.typography.bodyMedium)
+                        }
+                    }
+                }
+            }
+        },
         dismissButton = { TextButton(onClick = onDismiss, enabled = !state.busy) { Text(stringResource(Res.string.providers_cancel)) } },
-        confirmButton = { TextButton(onClick = { if (reader) state.connectReadOnly(value,password,key,onDismiss) else state.connect(value, password, key, create, glitter, onDismiss) },
-            enabled = !state.busy && (password.isNotEmpty() || !create && key != null) && (!glitter || key != null), modifier = Modifier.testTag("mdbx-connect-confirm")) {
-            Text(stringResource(if (create) Res.string.providers_create else Res.string.providers_open))
-        } })
+        confirmButton = {
+            Button(
+                onClick = {
+                    if (reader) state.connectReadOnly(value, password, key, onDismiss)
+                    else state.connect(value, password, key, create, glitter, onDismiss)
+                },
+                enabled = !state.busy && (password.isNotEmpty() || !create && key != null) && (!glitter || key != null),
+                shapes = ButtonDefaults.shapes(),
+                modifier = Modifier.testTag("mdbx-connect-confirm"),
+            ) {
+                Text(stringResource(if (create) Res.string.providers_create else Res.string.providers_open))
+            }
+        },
+    )
 }
 
 @Composable
-internal fun MdbxError(problem: MdbxProblem) = Text(stringResource(when (problem) {
-    MdbxProblem.MIGRATION_REQUIRED -> Res.string.mdbx_pc_migration
-    MdbxProblem.POLICY -> Res.string.mdbx_pc_policy
-    MdbxProblem.CHANGED -> Res.string.providers_error_conflict
-    MdbxProblem.LOCKED -> Res.string.mdbx_pc_locked
-    MdbxProblem.UNSUPPORTED -> Res.string.providers_error_unsupported
-    MdbxProblem.UNCERTAIN -> Res.string.mdbx_pc_uncertain
-    MdbxProblem.RECOVERY -> Res.string.mdbx_pc_recovery_failed
-    MdbxProblem.SAVED_REFRESH -> Res.string.mdbx_operation_saved_refresh
-    MdbxProblem.FAILED -> Res.string.providers_error_failed
-}), color = MaterialTheme.colorScheme.error, modifier = Modifier.padding(vertical = 8.dp))
+internal fun MdbxError(problem: MdbxProblem) {
+    NativeStatusBanner(
+        text = stringResource(when (problem) {
+            MdbxProblem.MIGRATION_REQUIRED -> Res.string.mdbx_pc_migration
+            MdbxProblem.POLICY -> Res.string.mdbx_pc_policy
+            MdbxProblem.CHANGED -> Res.string.providers_error_conflict
+            MdbxProblem.LOCKED -> Res.string.mdbx_pc_locked
+            MdbxProblem.UNSUPPORTED -> Res.string.providers_error_unsupported
+            MdbxProblem.UNCERTAIN -> Res.string.mdbx_pc_uncertain
+            MdbxProblem.RECOVERY -> Res.string.mdbx_pc_recovery_failed
+            MdbxProblem.SAVED_REFRESH -> Res.string.mdbx_operation_saved_refresh
+            MdbxProblem.FAILED -> Res.string.providers_error_failed
+        }),
+        tone = NativeBannerTone.ERROR,
+        icon = MonicaIcons.Field.security,
+    )
+}

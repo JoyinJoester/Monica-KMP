@@ -11,6 +11,7 @@ import androidx.compose.ui.graphics.toPixelMap
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.platform.WindowInfo
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.test.*
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.dp
@@ -44,7 +45,7 @@ class KeePassReferenceInteractionTest {
                 setContent { CompositionLocalProvider(LocalDensity provides Density(1f, 1.5f),
                     LocalAppResumed provides resumed.value, LocalSensitiveClipboard provides clipboard) {
                     MonicaResourceProvider(language) { MonicaTheme(VaultThemeMode.DARK) {
-                        Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(12.dp)) {
+                        Column(Modifier.fillMaxSize().testTag("keepass-reference-test-host").verticalScroll(rememberScrollState()).padding(12.dp)) {
                             KeePassNativeFieldValue(field)
                         }
                     } }
@@ -61,7 +62,7 @@ class KeePassReferenceInteractionTest {
                 onNodeWithTag("kp-field-copy-Password").performMouseInput { click() }
                 waitUntil(timeoutMillis = 5_000) { clipboard.values.size == 1 }
                 assertEquals(listOf(field.displayValue), clipboard.values)
-                save(onRoot().captureToImage(), "${language.name.lowercase()}-reference-large-dark")
+                save(onNodeWithTag("keepass-reference-test-host").captureToImage(), "${language.name.lowercase()}-reference-large-dark")
                 runOnIdle { resumed.value = false }
                 onNodeWithTag("kp-field-display-Password").assertDoesNotExist()
                 onNodeWithTag("kp-field-raw-Password").assertDoesNotExist()

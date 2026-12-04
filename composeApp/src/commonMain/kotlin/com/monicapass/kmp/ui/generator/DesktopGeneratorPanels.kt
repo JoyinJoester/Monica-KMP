@@ -4,25 +4,29 @@ import androidx.compose.foundation.layout.*
 import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.dp
 import com.monicapass.kmp.ui.desktop.DesktopSplitHandle
+import com.monicapass.kmp.ui.desktop.LocalDesktopShellExpanded
 import com.monicapass.kmp.ui.desktop.desktopSplitWidth
+import com.monicapass.kmp.ui.desktop.isDesktopMasterDetailWide
 
 /** Measuring the same two trees preserves controls and focus without moving between lazy compositions. */
 @Composable
 internal fun DesktopGeneratorPanels(modifier: Modifier = Modifier,
     options: @Composable () -> Unit, result: @Composable () -> Unit) {
+    val shellExpanded = LocalDesktopShellExpanded.current
+    var requestedWidth by rememberSaveable { mutableStateOf<Float?>(null) }
     BoxWithConstraints(modifier.fillMaxSize()) {
         val available = maxWidth
-        val wide = available >= 900.dp
-        var requestedWidth by rememberSaveable { mutableStateOf<Float?>(null) }
+        val wide = isDesktopMasterDetailWide(available, shellExpanded)
         val split = desktopSplitWidth(requestedWidth?.dp ?: (available * .40f).coerceIn(340.dp, 520.dp), available)
         Layout(modifier = Modifier.fillMaxSize(), content = {
-            Box(Modifier.testTag("desktop_master_list")) { options() }
-            Box(Modifier.testTag("desktop_master_detail")) { result() }
+            Box(Modifier.clipToBounds().testTag("desktop_master_list")) { options() }
+            Box(Modifier.clipToBounds().testTag("desktop_master_detail")) { result() }
             if (wide) DesktopSplitHandle(split, available, { requestedWidth = it.value })
         }) { children, constraints ->
             val width = constraints.maxWidth

@@ -73,37 +73,94 @@ internal fun SettingsControlRow(icon: ImageVector, title: String, subtitle: Stri
         shape = connectedFieldShape(RoundedCornerShape(if (isDesktopUi) 20.dp else 24.dp)),
         color = container,
     ) {
-        BoxWithConstraints(modifier.fillMaxWidth().rowMarker(source, enabled).then(action).padding(horizontal = 14.dp, vertical = if (isDesktopUi) 12.dp else 16.dp)) {
-            val stack = checked != null && (LocalDensity.current.fontScale > 1.3f || maxWidth < 280.dp)
-            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(14.dp)) {
-                Surface(
-                    modifier = Modifier.size(38.dp),
-                    shape = RoundedCornerShape(12.dp),
-                    color = badgeBg,
-                    contentColor = badgeTint,
-                ) {
-                    Box(contentAlignment = Alignment.Center) {
-                        Icon(icon, null, Modifier.size(20.dp))
-                    }
-                }
-                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                    Text(
-                        title,
-                        style = MaterialTheme.typography.bodyLarge,
-                        color = titleColor,
-                        fontWeight = if (isSelected) FontWeight.SemiBold else FontWeight.Medium,
-                    )
-                    if (subtitle.isNotBlank()) Text(subtitle, style = MaterialTheme.typography.bodySmall, color = subtitleColor)
-                    if (stack) Switch(checked == true, onCheckedChange = null, enabled = enabled,
-                        modifier = Modifier.align(Alignment.End).padding(top = 8.dp))
-                }
-                if (!stack) when {
-                    checked != null -> Switch(checked, onCheckedChange = null, enabled = enabled)
-                    selected != null -> RadioButton(selected, onClick = null, enabled = enabled)
-                    trailing != null -> trailing()
-                    else -> Icon(MonicaIcons.Navigation.forward, null, tint = if (isSelected) colors.onSecondaryContainer else colors.onSurfaceVariant, modifier = Modifier.size(20.dp))
-                }
+        val rowModifier = modifier.fillMaxWidth().rowMarker(source, enabled).then(action)
+            .padding(horizontal = 14.dp, vertical = if (isDesktopUi) 12.dp else 16.dp)
+        if (checked == null) {
+            Box(rowModifier) {
+                SettingsControlRowContent(
+                    icon = icon,
+                    title = title,
+                    subtitle = subtitle,
+                    enabled = enabled,
+                    checked = null,
+                    selected = selected,
+                    isSelected = isSelected,
+                    stack = false,
+                    badgeBg = badgeBg,
+                    badgeTint = badgeTint,
+                    titleColor = titleColor,
+                    subtitleColor = subtitleColor,
+                    trailing = trailing,
+                )
             }
+        } else {
+            val fontScale = LocalDensity.current.fontScale
+            BoxWithConstraints(rowModifier) {
+                val stack = fontScale > 1.3f || maxWidth < 280.dp
+                SettingsControlRowContent(
+                    icon = icon,
+                    title = title,
+                    subtitle = subtitle,
+                    enabled = enabled,
+                    checked = checked,
+                    selected = selected,
+                    isSelected = isSelected,
+                    stack = stack,
+                    badgeBg = badgeBg,
+                    badgeTint = badgeTint,
+                    titleColor = titleColor,
+                    subtitleColor = subtitleColor,
+                    trailing = trailing,
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun SettingsControlRowContent(
+    icon: ImageVector,
+    title: String,
+    subtitle: String,
+    enabled: Boolean,
+    checked: Boolean?,
+    selected: Boolean?,
+    isSelected: Boolean,
+    stack: Boolean,
+    badgeBg: androidx.compose.ui.graphics.Color,
+    badgeTint: androidx.compose.ui.graphics.Color,
+    titleColor: androidx.compose.ui.graphics.Color,
+    subtitleColor: androidx.compose.ui.graphics.Color,
+    trailing: (@Composable () -> Unit)?,
+) {
+    val colors = MaterialTheme.colorScheme
+    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(14.dp)) {
+        Surface(
+            modifier = Modifier.size(38.dp),
+            shape = RoundedCornerShape(12.dp),
+            color = badgeBg,
+            contentColor = badgeTint,
+        ) {
+            Box(contentAlignment = Alignment.Center) {
+                Icon(icon, null, Modifier.size(20.dp))
+            }
+        }
+        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+            Text(
+                title,
+                style = MaterialTheme.typography.bodyLarge,
+                color = titleColor,
+                fontWeight = if (isSelected) FontWeight.SemiBold else FontWeight.Medium,
+            )
+            if (subtitle.isNotBlank()) Text(subtitle, style = MaterialTheme.typography.bodySmall, color = subtitleColor)
+            if (stack) Switch(checked == true, onCheckedChange = null, enabled = enabled,
+                modifier = Modifier.align(Alignment.End).padding(top = 8.dp))
+        }
+        if (!stack) when {
+            checked != null -> Switch(checked, onCheckedChange = null, enabled = enabled)
+            selected != null -> RadioButton(selected, onClick = null, enabled = enabled)
+            trailing != null -> trailing()
+            else -> Icon(MonicaIcons.Navigation.forward, null, tint = if (isSelected) colors.onSecondaryContainer else colors.onSurfaceVariant, modifier = Modifier.size(20.dp))
         }
     }
 }

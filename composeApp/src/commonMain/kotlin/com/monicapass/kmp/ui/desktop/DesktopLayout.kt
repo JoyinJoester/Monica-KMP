@@ -14,6 +14,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
@@ -38,37 +39,58 @@ expect fun DesktopSplitHandle(width: Dp, availableWidth: Dp, onWidthChange: (Dp)
 
 internal val LocalDesktopDetailOnly = androidx.compose.runtime.staticCompositionLocalOf { false }
 
+/**
+ * Provided by the desktop app shell (`PasswordVaultScreen`) so nested master-detail screens
+ * transition atomically with the outer shell navigation chrome instead of showing a split view
+ * alongside a bottom bar or double-flipping across the dock-width gap.
+ */
+internal val LocalDesktopShellExpanded = androidx.compose.runtime.staticCompositionLocalOf<Boolean?> { null }
+
+internal val DESKTOP_SHELL_EXPANDED_WIDTH = 900.dp
+internal val DESKTOP_MASTER_DETAIL_MIN_WIDTH = 810.dp
+
+internal fun isDesktopMasterDetailWide(availableWidth: Dp, shellExpanded: Boolean?): Boolean =
+    isDesktopUi && availableWidth >= DESKTOP_MASTER_DETAIL_MIN_WIDTH && shellExpanded != false
+
 /** Keep the desktop list usable while a detail is open; compact/mobile navigation stays sequential. */
 @Composable
 fun DesktopMasterDetail(modifier: Modifier = Modifier, list: @Composable (Modifier) -> Unit,
     detail: (@Composable (Modifier) -> Unit)?, emptyDetail: (@Composable (Modifier) -> Unit)? = null) {
+    val currentList by rememberUpdatedState(list)
     val currentDetail by rememberUpdatedState(detail)
-    // Moving a live editor across the breakpoint must retain its draft and attachment lifecycle.
+    val currentEmptyDetail by rememberUpdatedState(emptyDetail)
+    // Keep both panes in stable composition slots so crossing the breakpoint neither disposes
+    // the list (e.g. Settings overview/search) nor resets a live editor's draft/attachments.
+    val listContent = remember { movableContentOf { contentModifier: Modifier -> currentList(contentModifier) } }
     val detailContent = remember { movableContentOf { contentModifier: Modifier -> currentDetail?.invoke(contentModifier) } }
+    val detailOnly = LocalDesktopDetailOnly.current
+    val shellExpanded = LocalDesktopShellExpanded.current
+    val hasDetail = detail != null
+    val hasRightPane = hasDetail || emptyDetail != null
+    // Each caller owns its saveable width; a note resize does not change a wallet pane.
+    var requestedWidth by rememberSaveable { mutableStateOf<Float?>(null) }
     BoxWithConstraints(modifier.fillMaxSize()) {
         val viewportWidth = maxWidth
-        // Each caller owns its saveable width; a note resize does not change a wallet pane.
-        var requestedWidth by rememberSaveable { mutableStateOf<Float?>(null) }
-        if (!LocalDesktopDetailOnly.current && isDesktopUi && maxWidth >= 900.dp && (detail != null || emptyDetail != null)) {
-            val initialWidth = (viewportWidth * .40f).coerceIn(340.dp, 520.dp)
-            val splitWidth = desktopSplitWidth(requestedWidth?.dp ?: initialWidth, viewportWidth)
-            Row(Modifier.fillMaxSize()) {
-                Box(Modifier.width(splitWidth).fillMaxHeight().testTag("desktop_master_list")) {
-                    list(Modifier.fillMaxSize())
+        val showSplit = !detailOnly && hasRightPane && isDesktopMasterDetailWide(viewportWidth, shellExpanded)
+        val initialWidth = (viewportWidth * .40f).coerceIn(340.dp, 520.dp)
+        val splitWidth = desktopSplitWidth(requestedWidth?.dp ?: initialWidth, viewportWidth)
+        val showList = showSplit || !hasDetail
+        val showDetail = showSplit || hasDetail
+        Row(Modifier.fillMaxSize()) {
+            if (showList) {
+                val listPaneModifier = if (showSplit) Modifier.width(splitWidth).fillMaxHeight() else Modifier.fillMaxSize()
+                Box(listPaneModifier.clipToBounds().testTag("desktop_master_list")) {
+                    listContent(Modifier.fillMaxSize())
                 }
+            }
+            if (showSplit) {
                 DesktopSplitHandle(splitWidth, viewportWidth, { requestedWidth = it.value })
-                Box(Modifier.weight(1f).fillMaxHeight().testTag("desktop_master_detail")) {
-                    if (detail != null) detailContent(Modifier.fillMaxSize())
-                    else emptyDetail?.invoke(Modifier.fillMaxSize())
+            }
+            if (showDetail) {
+                Box(Modifier.weight(1f).fillMaxHeight().clipToBounds().testTag("desktop_master_detail")) {
+                    if (hasDetail) detailContent(Modifier.fillMaxSize())
+                    else currentEmptyDetail?.invoke(Modifier.fillMaxSize())
                 }
-            }
-        } else if (detail != null) {
-            Box(Modifier.fillMaxSize().testTag("desktop_master_detail")) {
-                detailContent(Modifier.fillMaxSize())
-            }
-        } else {
-            Box(Modifier.fillMaxSize().testTag("desktop_master_list")) {
-                list(Modifier.fillMaxSize())
             }
         }
     }

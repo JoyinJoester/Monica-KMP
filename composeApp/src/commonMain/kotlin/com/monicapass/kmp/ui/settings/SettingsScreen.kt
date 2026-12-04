@@ -62,8 +62,25 @@ internal fun SettingsScreen(
     state: VaultAppState,
     modifier: Modifier = Modifier,
     navigation: SettingsNavigationState = remember { SettingsNavigationState() },
-) = BoxWithConstraints(modifier.fillMaxSize()) {
-    val wideLayout = isDesktopUi && maxWidth >= 900.dp
+) {
+    val shellExpanded = com.monicapass.kmp.ui.desktop.LocalDesktopShellExpanded.current
+    BoxWithConstraints(modifier.fillMaxSize()) {
+        val wideLayout = com.monicapass.kmp.ui.desktop.isDesktopMasterDetailWide(maxWidth, shellExpanded)
+        SettingsScreenContent(
+            state = state,
+            wideLayout = wideLayout,
+            navigation = navigation,
+        )
+    }
+}
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun SettingsScreenContent(
+    state: VaultAppState,
+    wideLayout: Boolean,
+    navigation: SettingsNavigationState,
+) {
     var importMode by remember { mutableStateOf(PortableImportMode.MERGE) }
     var selectedPage by navigation.page
     var settingsPageHistory by navigation.history

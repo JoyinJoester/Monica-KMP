@@ -161,10 +161,13 @@ fun AuthenticatorVaultScreen(
         state.secureItems.firstOrNull { it.id == id && it.itemType == VaultSecureItemType.AUTHENTICATOR }
     }
 
+    val shellExpanded = com.monicapass.kmp.ui.desktop.LocalDesktopShellExpanded.current
+    var desktopListWidth by rememberSaveable { mutableStateOf(420f) }
     BoxWithConstraints(modifier) {
         val availableWidth = maxWidth
-        var desktopListWidth by rememberSaveable { mutableStateOf(420f) }
-        val useWidePane = !com.monicapass.kmp.ui.desktop.LocalDesktopDetailOnly.current && maxWidth >= 840.dp && state.isSecondaryEditorOpen
+        val useWidePane = !com.monicapass.kmp.ui.desktop.LocalDesktopDetailOnly.current &&
+            com.monicapass.kmp.ui.desktop.isDesktopMasterDetailWide(maxWidth, shellExpanded) &&
+            state.isSecondaryEditorOpen
         if (!useWidePane) {
             AuthenticatorListScaffold(
                 state = state,

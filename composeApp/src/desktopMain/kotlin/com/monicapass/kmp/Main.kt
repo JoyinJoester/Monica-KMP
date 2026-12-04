@@ -48,8 +48,10 @@ import com.monicapass.kmp.exchange.readDesktopDroppedFile
 import com.monicapass.kmp.exchange.ExchangeFileType
 import com.monicapass.kmp.platform.DesktopMonicaIcon
 import com.monicapass.kmp.platform.applyDesktopWindowAppearance
+import com.monicapass.kmp.platform.configureDesktopRenderingDefaults
 
 fun main(args: Array<String>) {
+    configureDesktopRenderingDefaults()
     val browserOrigin = args.firstOrNull { it.startsWith("chrome-extension://") }
     if (browserOrigin != null) {
         kotlin.system.exitProcess(com.monicapass.kmp.browser.BrowserNativeHost(com.monicapass.kmp.browser.KmpBrowserExtensionIdentity.allowedOrigins)

@@ -1,0 +1,9 @@
+# Desktop provider workspaces and Windows resize
+
+Claude Code designed and implemented the provider UI and resize changes using its default model. MDBX now uses a database hub and inline item detail. Wide windows offer a resizable master-detail split. KeePass, Bitwarden, WebDAV and cloud workspaces share visual patterns for controls, details and status.
+
+The Windows recording showed stale application bounds and vertical bands inside the live resize area. The desktop launcher opts into synchronous D3D live resize, and AWT uses the current theme surface on exposed containers. Settings switches the navigation and master-detail layout at the same breakpoint. The window preference writer saves its snapshot outside the state lock, so resizing need not wait for its disk write.
+
+The final Windows app directory and Android shared Kotlin compilation passed. The first desktop run passed 121 of 126 methods. The follow-up run corrected screenshot selection when a tooltip creates a second Compose root and restored the visible MDBX Token folder filter at split width. All 31 methods in the follow-up passed, including all five earlier failures. Across both runs each of the 126 distinct methods obtained a passing result. Four focused tests cover renderer configuration, theme background, first-frame layout bounds during width changes and preservation of Settings state. Earlier production and test compile errors were corrected before the successful build.
+
+The final Windows executable was launched with a synthetic profile. Five programmatic Win32 width changes reached their target widths, and maximize and restore returned to the expected bounds. The Compose tests verify application bounds and state. Native interactive drag presentation and GPU-specific frame pacing were not measured. Android validation covers compilation. The tests use synthetic vault data and simulated cloud providers.
