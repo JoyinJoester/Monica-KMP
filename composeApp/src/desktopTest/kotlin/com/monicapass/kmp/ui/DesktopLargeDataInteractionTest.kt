@@ -20,6 +20,7 @@ import com.monicapass.kmp.vault.*
 import java.io.File
 import java.nio.file.Files
 import java.util.Locale
+import java.util.concurrent.atomic.AtomicInteger
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.runBlocking
 import org.junit.Test
@@ -90,6 +91,73 @@ class DesktopLargeDataInteractionTest {
             check(directory.name.startsWith("monica-desktop-large-data-"))
             directory.deleteRecursively()
         }
+    }
+
+    @Test fun changingPasswordRowsDoesNotAnalyzeTheVaultOnTheClickPath() {
+        val service = SecureVaultService(MemoryVaultStorage(), JvmVaultCrypto(defaultKdfIterations = 10_000))
+        val onDemandReports = AtomicInteger()
+        val clock = {
+            if (Thread.currentThread().stackTrace.any {
+                    it.className == VaultAppState::class.java.name && it.methodName == "getPasswordSecurityReport"
+                }) onDemandReports.incrementAndGet()
+            System.currentTimeMillis()
+        }
+        try {
+            runBlocking {
+                assertIs<VaultCreateResult.Success>(service.create(MASTER))
+                service.importPortableData(PortableVaultData(exportedAtEpochMillis = 1, entries = (0 until 1200).map { index ->
+                    VaultEntry("switch-$index", "Switch %04d".format(Locale.ROOT, index), "account-$index", "weak", sortOrder = index)
+                }), PortableImportMode.MERGE, 1)
+                service.saveUiPreferences(VaultUiPreferences(defaultsVersion = 5, quickSetupCompleted = true,
+                    language = "en", reduceAnimations = true))
+                service.lock()
+            }
+            runDesktopComposeUiTest(width = 1440, height = 1050) {
+                lateinit var state: VaultAppState
+                setContent {
+                    val scope = rememberCoroutineScope()
+                    state = remember { VaultAppState(service, scope, clock) }
+                    LaunchedEffect(state) { state.initialize(); state.unlock(MASTER) }
+                    MonicaResourceProvider(com.monicapass.kmp.presentation.VaultLanguage.ENGLISH) {
+                        MonicaTheme { if (state.isUnlocked) PasswordVaultScreen(state) }
+                    }
+                }
+                waitUntil(timeoutMillis = 20_000) { state.isUnlocked && state.entries.size == 1200 }
+                val inList = hasAnyAncestor(hasTestTag("password_list"))
+                val inDetail = hasAnyAncestor(hasTestTag("password_detail_list"))
+                onNodeWithTag("password_list").assertIsDisplayed()
+                val warnings = hasText("Security Analysis") and inDetail
+                waitUntil(timeoutMillis = 10_000) { onAllNodes(warnings).fetchSemanticsNodes().isNotEmpty() }
+
+                fun clickAndCheck(index: Int): Long {
+                    val title = "Switch %04d".format(Locale.ROOT, index)
+                    val start = System.nanoTime()
+                    onNode(hasText(title) and hasClickAction() and inList).performMouseInput { click() }
+                    runOnIdle { assertEquals("switch-$index", state.selectedEntryId, "Single click must not wait for a second click") }
+                    onNode(hasText(title) and inDetail).assertIsDisplayed()
+                    return (System.nanoTime() - start) / 1_000_000
+                }
+
+                clickAndCheck(1)
+                clickAndCheck(0)
+                val before = onDemandReports.get()
+                val samples = List(12) { clickAndCheck((it + 1) % 2) }
+                val repeatedReports = onDemandReports.get() - before
+                println("PASSWORD_SWITCH samplesMs=$samples onDemandReports=$repeatedReports")
+                assertEquals(0, repeatedReports, "Selection must not request a synchronous full-vault security report")
+                onNode(warnings).assertExists()
+
+                onNode(hasText("Switch 0001") and hasClickAction() and inList).performMouseInput {
+                    advanceEventTime(500)
+                    doubleClick()
+                }
+                runOnIdle {
+                    assertEquals("switch-1", state.selectedEntryId)
+                    assertTrue(state.isAddDialogOpen, "Double-click must still open the selected row for editing")
+                }
+                onNodeWithTag("password_detail_list").assertDoesNotExist()
+            }
+        } finally { service.close() }
     }
 
     private companion object { const val MASTER = "Synthetic-Large-Desktop-Master!" }

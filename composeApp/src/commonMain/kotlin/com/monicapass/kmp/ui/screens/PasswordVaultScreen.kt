@@ -44,7 +44,7 @@ import com.monicapass.kmp.ui.password.PasswordDetailPane
 import com.monicapass.kmp.ui.password.PasswordEditorPane
 import com.monicapass.kmp.ui.password.LocalPasswordEmbeddedEditorState
 import com.monicapass.kmp.ui.password.PasswordListPane
-import com.monicapass.kmp.ui.password.passwordProjectEntries
+import com.monicapass.kmp.ui.password.rememberPasswordDetailSecurityIssues
 import com.monicapass.kmp.ui.password.resolvePasswordDetailScope
 import com.monicapass.kmp.presentation.PasswordContentEditSession
 import com.monicapass.kmp.domain.VaultSecureItemType
@@ -71,9 +71,6 @@ fun PasswordVaultScreen(state: VaultAppState) {
     var editingEntryId by rememberDesktopEditorValue("shell.editingEntryId") { mutableStateOf<String?>(null) }
     var contentEdit by rememberDesktopEditorValue("shell.contentEdit") { mutableStateOf<PasswordContentEditSession?>(null) }
     var editorEpoch by rememberDesktopEditorValue("shell.editorEpoch") { androidx.compose.runtime.mutableIntStateOf(0) }
-    val detailScope = remember(state.selectedEntry, state.entries) {
-        state.selectedEntry?.let { resolvePasswordDetailScope(it, state.entries) }
-    }
     androidx.compose.runtime.LaunchedEffect(state.selectedEntryId, state.entries) {
         if (state.selectedEntryId == null || state.entries.any { it.id == state.selectedEntryId && it.isDeleted }) compactDetailVisible = false
     }
@@ -382,6 +379,7 @@ fun PasswordVaultScreen(state: VaultAppState) {
                                                             compactDetailVisible = true
                                                         }
                                                     },
+                                                    immediateMouseSelection = isDesktopUi && showSplit,
                                                     onEditEntry = { openEditor(it) },
                                                     onOpenCommonAccounts = { workspace?.requestLeave { closeEditor(); state.openSettingsPage("COMMON_ACCOUNTS") } ?: state.openSettingsPage("COMMON_ACCOUNTS") },
                                                     modifier = Modifier.fillMaxSize(),
@@ -424,13 +422,30 @@ fun PasswordVaultScreen(state: VaultAppState) {
                                             } else if (state.isAddDialogOpen) {
                                                 passwordEditorContent(Modifier.fillMaxSize().then(passwordMotion))
                                             } else {
+                                                val entry = state.selectedEntry
+                                                val entries = state.entries
+                                                val detailScope = remember(entry, entries) {
+                                                    entry?.let { resolvePasswordDetailScope(it, entries) }
+                                                }
+                                                val relatedEntries = remember(entries) { entries.filterNot { it.isDeleted } }
+                                                val secureItems = state.secureItems
+                                                val availableNotes = remember(secureItems) {
+                                                    secureItems.filter { !it.isDeleted && it.itemType == VaultSecureItemType.NOTE }
+                                                }
+                                                val showSecurityAnalysis = state.uiCustomizationPreferences.passwordDetailSecurityAnalysisEnabled
+                                                val securityIssues = if (isDesktopUi) {
+                                                    if (showSecurityAnalysis && entry != null) {
+                                                        rememberPasswordDetailSecurityIssues(state, entry.id)
+                                                    } else emptySet()
+                                                } else if (showSecurityAnalysis && entry != null) {
+                                                    state.passwordSecurityReport.findings.firstOrNull { it.entryId == entry.id }?.issues.orEmpty()
+                                                } else emptySet()
                                                 PasswordDetailPane(
-                                                    entry = state.selectedEntry,
+                                                    entry = entry,
                                                     detailScope = detailScope,
                                                     embeddedWalletState = state,
-                                                    projectEntries = state.selectedEntry?.let { passwordProjectEntries(it, state.entries) }.orEmpty(),
-                                                    relatedEntries = state.entries.filterNot { it.isDeleted },
-                                                    availableNotes = state.secureItems.filter { !it.isDeleted && it.itemType == VaultSecureItemType.NOTE },
+                                                    relatedEntries = relatedEntries,
+                                                    availableNotes = availableNotes,
                                                     onClearPasswordHistory = { state.selectedEntryId?.let(state::clearEntryPasswordHistory) },
                                                     onDeletePasswordHistory = { historyId -> state.selectedEntryId?.let { state.deleteEntryPasswordHistory(it, historyId) } },
                                                     onOpenRelatedEntry = state::select,
@@ -443,8 +458,7 @@ fun PasswordVaultScreen(state: VaultAppState) {
                                                     onToggleArchive = state::toggleArchived,
                                                     onDelete = state::deleteSelected,
                                                     modifier = Modifier.fillMaxSize().then(if (isDesktopUi) Modifier else passwordMotion),
-                                                    securityReport = state.passwordSecurityReport,
-                                                    showSecurityAnalysis = state.uiCustomizationPreferences.passwordDetailSecurityAnalysisEnabled,
+                                                    securityIssues = securityIssues,
                                                     separateUsernameAccountEnabled = state.uiCustomizationPreferences.separateUsernameAccountEnabled,
                                                 )
                                             }

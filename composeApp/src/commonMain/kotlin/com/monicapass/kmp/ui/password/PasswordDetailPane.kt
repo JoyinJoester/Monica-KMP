@@ -42,6 +42,7 @@ import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.CompositionLocalProvider
 import com.monicapass.kmp.platform.keys.PasswordTemplateCodec
 import com.monicapass.kmp.domain.PasswordEntryDraft
@@ -63,16 +64,38 @@ import com.monicapass.kmp.domain.VaultAttachment
 import com.monicapass.kmp.domain.VaultCustomField
 import com.monicapass.kmp.domain.VaultPasswordOwnership
 import com.monicapass.kmp.domain.PasswordSecurityIssue
-import com.monicapass.kmp.domain.PasswordSecurityReport
+import com.monicapass.kmp.domain.analyzePasswordSecurity
+import com.monicapass.kmp.presentation.VaultAppState
 import com.monicapass.kmp.ui.components.ActionStrip
 import com.monicapass.kmp.ui.components.ActionStripItem
 import com.monicapass.kmp.ui.icons.MonicaIcons
 import com.monicapass.kmp.ui.platform.LocalSensitiveClipboard
 import com.monicapass.kmp.ui.attachments.AttachmentPreviewDialog
 import com.monicapass.kmp.ui.attachments.AttachmentCarousel
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import monica_kmp.composeapp.generated.resources.*
 import org.jetbrains.compose.resources.stringResource
+
+@Composable
+internal fun rememberPasswordDetailSecurityIssues(state: VaultAppState, entryId: String): Set<PasswordSecurityIssue> {
+    val entries = state.entries
+    val session = state.desktopSessionVersion
+    // Reset before reading the next vault snapshot. The selected row is never a job input.
+    var byEntryId by remember(state, entries, session) { mutableStateOf(emptyMap<String, Set<PasswordSecurityIssue>>()) }
+    LaunchedEffect(state, entries, session) {
+        while (true) {
+            val now = state.currentEpochMillis()
+            byEntryId = withContext(Dispatchers.Default) {
+                analyzePasswordSecurity(entries, now).findings.associate { it.entryId to it.issues }
+            }
+            delay(60_000)
+        }
+    }
+    return byEntryId[entryId].orEmpty()
+}
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -84,10 +107,8 @@ internal fun PasswordDetailPane(
     onToggleArchive: () -> Unit,
     onDelete: () -> Unit,
     modifier: Modifier = Modifier,
-    securityReport: PasswordSecurityReport? = null,
-    showSecurityAnalysis: Boolean = true,
+    securityIssues: Set<PasswordSecurityIssue> = emptySet(),
     separateUsernameAccountEnabled: Boolean = false,
-    projectEntries: List<VaultEntry> = emptyList(),
     relatedEntries: List<VaultEntry> = emptyList(),
     availableNotes: List<VaultSecureItem> = emptyList(),
     onClearPasswordHistory: () -> Unit = {},
@@ -110,7 +131,7 @@ internal fun PasswordDetailPane(
         )
         return
     }
-    val contentScope = detailScope ?: resolvePasswordDetailScope(entry, projectEntries.ifEmpty { listOf(entry) })
+    val contentScope = detailScope ?: resolvePasswordDetailScope(entry, listOf(entry))
     val contentOwner = contentScope.contentOwner
     val categoryLabel = contentOwner.categoryDisplayName(embeddedWalletState?.categoryRecords.orEmpty())
         ?: stringResource(Res.string.password_list_quick_filter_uncategorized)
@@ -147,7 +168,6 @@ internal fun PasswordDetailPane(
                 field
             }
         }
-    val securityIssues = securityReport?.findings?.firstOrNull { it.entryId == entry.id }?.issues.orEmpty()
     val barcodeDetail = contentOwner.loginType.equals(VaultEntry.LOGIN_TYPE_BARCODE, ignoreCase = true)
     val templateDetail = PasswordTemplateCodec.type(PasswordEntryDraft.fromEntry(contentOwner)) in setOf("API_KEY", "GPG_KEY", "SSH_KEY", "WIFI")
     val contentPlan = remember(contentScope, barcodeDetail, templateDetail) {
@@ -242,7 +262,7 @@ internal fun PasswordDetailPane(
                     }
                 }
             }
-            if (showSecurityAnalysis && securityIssues.isNotEmpty()) {
+            if (securityIssues.isNotEmpty()) {
                 item("security-analysis") {
                     DetailCard(
                         icon = MonicaIcons.Field.security,

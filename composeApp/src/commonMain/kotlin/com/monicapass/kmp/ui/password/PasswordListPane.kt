@@ -82,6 +82,7 @@ fun PasswordListPane(
     modifier: Modifier = Modifier,
     onOpenCommonAccounts: () -> Unit = { state.selectDestination(VaultDestination.SETTINGS) },
     onEditEntry: (String) -> Unit = onEntrySelected,
+    immediateMouseSelection: Boolean = false,
 ) {
     val density = androidx.compose.ui.platform.LocalDensity.current
     var menuWidth by remember { mutableStateOf(320.dp) }
@@ -101,9 +102,14 @@ fun PasswordListPane(
     var expandedStackKeys by rememberSaveable { mutableStateOf<List<String>>(emptyList()) }
     var aggregateTypeFilter by rememberSaveable { mutableStateOf<String?>(null) }
     val listState = rememberLazyListState()
-    val visibleProjectIds = if (aggregateTypeFilter == null) {
-        expandPasswordProjectSelection(state.visibleEntries.mapTo(linkedSetOf(), VaultEntry::id), state.entries)
-    } else emptySet()
+    val visibleEntries = state.visibleEntries
+    val entries = state.entries
+    val showPasswordEntries = aggregateTypeFilter == null
+    val visibleProjectIds = remember(visibleEntries, entries, showPasswordEntries) {
+        if (showPasswordEntries) expandPasswordProjectSelection(visibleEntries.mapTo(linkedSetOf(), VaultEntry::id), entries)
+        else emptySet()
+    }
+    val clickSequence = remember { DesktopImmediateClickSequence() }
     val activeSelectedIds = selectedIds.intersect(visibleProjectIds)
     LaunchedEffect(visibleProjectIds) { selectedIds = selectedIds.intersect(visibleProjectIds) }
     var nowSeconds by remember { mutableLongStateOf(System.currentTimeMillis() / 1_000) }
@@ -219,12 +225,12 @@ fun PasswordListPane(
         Spacer(Modifier.height(8.dp))
 
         val entryGroups = remember(
-            state.visibleEntries,
+            visibleEntries,
             customization.passwordGroupMode,
             customization.passwordWebsiteStackMatchMode,
         ) {
             groupPasswordEntries(
-                state.visibleEntries.distinctBy { it.passwordProjectKey() },
+                visibleEntries.distinctBy { it.passwordProjectKey() },
                 customization.passwordGroupMode,
                 customization.passwordWebsiteStackMatchMode,
             )
@@ -246,14 +252,18 @@ fun PasswordListPane(
         ) {
             buildPasswordSupplementalItems(state, customization, aggregateTypeFilter)
         }
-        val showPasswordEntries = aggregateTypeFilter == null
-        val selectionUnits = if (showPasswordEntries) entryGroups.flatMap { group ->
-            val expanded = customization.stackCardMode == UiCustomizationPreferences.STACK_CARD_ALWAYS_EXPANDED || group.key in expandedStackKeys
-            if (!expanded && group.entries.size > 1) {
-                listOf(group.entries.first().id to if (group.key.startsWith("manual:")) group.entries.map { it.id } else listOf(group.entries.first().id))
-            } else group.entries.map { it.id to listOf(it.id) }
-        }.toMap() else emptyMap()
-        val orderedRowIds = selectionUnits.keys.toList()
+        val stackMode = customization.stackCardMode
+        val selectionUnits = remember(showPasswordEntries, entryGroups, stackMode, expandedStackKeys) {
+            if (!showPasswordEntries) emptyMap() else entryGroups.flatMap { group ->
+                val expanded = stackMode == UiCustomizationPreferences.STACK_CARD_ALWAYS_EXPANDED || group.key in expandedStackKeys
+                if (!expanded && group.entries.size > 1) {
+                    val cover = group.entries.first().id
+                    val members = if (group.key.startsWith("manual:")) group.entries.map { it.id } else listOf(cover)
+                    listOf(cover to members)
+                } else group.entries.map { it.id to listOf(it.id) }
+            }.toMap()
+        }
+        val orderedRowIds = remember(selectionUnits) { selectionUnits.keys.toList() }
         LaunchedEffect(Unit) { if (isDesktopUi && !state.isAddDialogOpen && activeRow in orderedRowIds) listFocus.requestFocus() }
         // Capturing lambdas carry the current selection through skippable card compositions.
         // Local function references compare equal even when their captured selection changes.
@@ -281,7 +291,7 @@ fun PasswordListPane(
                                 DesktopMenuAction(deleteLabel, icon = com.monicapass.kmp.ui.icons.MonicaIcons.Action.delete, destructive = true) { contextDeleteIds = ids }).withDesktopSelectionScope(passwordProjectSelectionCount(ids, state.entries))
         }
         val nativeRows = nativePasswordRows(state, nativeIndex).takeIf { showPasswordEntries }.orEmpty()
-        val totalItemCount = nativeRows.size + (if (showPasswordEntries) state.visibleEntries.distinctBy { it.passwordProjectKey() }.size else 0) + supplementalItems.size
+        val totalItemCount = nativeRows.size + (if (showPasswordEntries) entryGroups.sumOf { it.entries.size } else 0) + supplementalItems.size
         if (totalItemCount == 0) {
             Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
                 Column(horizontalAlignment = Alignment.CenterHorizontally) {
@@ -352,29 +362,33 @@ fun PasswordListPane(
                     val expanded = customization.stackCardMode ==
                         UiCustomizationPreferences.STACK_CARD_ALWAYS_EXPANDED || group.key in expandedStackKeys
                     // End any tap waiting for a double-click when the user opens or leaves the editor.
-                    androidx.compose.runtime.key(state.isAddDialogOpen) {
-                        PasswordStackCard(
-                            entries = group.entries, expanded = expanded,
-                            alwaysExpanded = customization.stackCardMode == UiCustomizationPreferences.STACK_CARD_ALWAYS_EXPANDED,
-                            onToggleExpand = { expandedStackKeys = if (expanded) expandedStackKeys - group.key else expandedStackKeys + group.key },
-                            selectedIds = activeSelectedIds, detailId = activeRow ?: state.selectedEntryId,
-                            onSelectGroup = if (group.key.startsWith("manual:")) ({
-                                selectedIds = togglePasswordGroupSelection(activeSelectedIds, group.entries, state.entries)
-                            }) else null,
-                            onSelect = { id ->
-                                selectionAnchor = id; activeRow = id; runCatching { listFocus.requestFocus() }
-                                if (activeSelectedIds.isNotEmpty()) selectedIds = togglePasswordProjectSelection(activeSelectedIds, id, state.entries)
-                                else onEntrySelected(id)
-                            },
-                            onLongClick = { id -> selectedIds = togglePasswordProjectSelection(activeSelectedIds, id, state.entries) },
-                            onFavorite = { id -> state.toggleEntriesFavorite(expandPasswordProjectSelection(setOf(id), state.entries)) },
-                            onCover = state::setEntryGroupCover, customization = customization,
-                            nowSeconds = nowSeconds, reduceAnimations = state.reduceAnimations,
-                            modifier = if (state.reduceAnimations) Modifier else Modifier.animateItem(),
-                            onEdit = onEditEntry,
-                            onModifiedSelect = modifySelection,
-                            contextActions = contextActions,
-                        )
+                    androidx.compose.runtime.key(state.isAddDialogOpen, immediateMouseSelection) {
+                        androidx.compose.runtime.CompositionLocalProvider(
+                            LocalDesktopImmediateClickSequence provides clickSequence.takeIf { immediateMouseSelection && !state.isAddDialogOpen },
+                        ) {
+                            PasswordStackCard(
+                                entries = group.entries, expanded = expanded,
+                                alwaysExpanded = customization.stackCardMode == UiCustomizationPreferences.STACK_CARD_ALWAYS_EXPANDED,
+                                onToggleExpand = { expandedStackKeys = if (expanded) expandedStackKeys - group.key else expandedStackKeys + group.key },
+                                selectedIds = activeSelectedIds, detailId = activeRow ?: state.selectedEntryId,
+                                onSelectGroup = if (group.key.startsWith("manual:")) ({
+                                    selectedIds = togglePasswordGroupSelection(activeSelectedIds, group.entries, state.entries)
+                                }) else null,
+                                onSelect = { id ->
+                                    selectionAnchor = id; activeRow = id; runCatching { listFocus.requestFocus() }
+                                    if (activeSelectedIds.isNotEmpty()) selectedIds = togglePasswordProjectSelection(activeSelectedIds, id, state.entries)
+                                    else onEntrySelected(id)
+                                },
+                                onLongClick = { id -> selectedIds = togglePasswordProjectSelection(activeSelectedIds, id, state.entries) },
+                                onFavorite = { id -> state.toggleEntriesFavorite(expandPasswordProjectSelection(setOf(id), state.entries)) },
+                                onCover = state::setEntryGroupCover, customization = customization,
+                                nowSeconds = nowSeconds, reduceAnimations = state.reduceAnimations,
+                                modifier = if (state.reduceAnimations) Modifier else Modifier.animateItem(),
+                                onEdit = onEditEntry,
+                                onModifiedSelect = modifySelection,
+                                contextActions = contextActions,
+                            )
+                        }
                     }
                 }
 

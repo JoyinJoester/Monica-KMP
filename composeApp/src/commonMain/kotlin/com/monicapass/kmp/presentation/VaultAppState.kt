@@ -3,6 +3,7 @@ package com.monicapass.kmp.presentation
 import com.monicapass.kmp.ui.password.PasswordDetailScope
 import com.monicapass.kmp.ui.password.resolvePasswordDetailScope
 
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
@@ -499,30 +500,30 @@ class VaultAppState(
     val selectedEntry: VaultEntry?
         get() = entries.firstOrNull { it.id == selectedEntryId }
 
-    val visibleEntries: List<VaultEntry>
-        get() {
-            if (selectedPasswordSourceKey != null && selectedPasswordSourceKey != "local") return emptyList()
-            val folder = passwordFolderFilter
-            if (folder != null && folder.sourceKey != "local") return emptyList()
-            val live = entries.filter { !it.isDeleted && !it.isArchived }
-            val unstackedProjects = if (UiCustomizationPreferences.QUICK_FILTER_UNSTACKED !in passwordExtraFilters) emptySet() else live.distinctBy { it.localPasswordProjectIdentity() }.groupBy {
-                passwordGroupKey(it, uiCustomizationPreferences.passwordGroupMode, uiCustomizationPreferences.passwordWebsiteStackMatchMode)
-            }.values.filter { it.size == 1 }.flatten().mapTo(hashSetOf()) { it.localPasswordProjectIdentity() }
-            val unstacked = live.filter { it.localPasswordProjectIdentity() in unstackedProjects }.mapTo(hashSetOf()) { it.id }
-            val boundPasskeys = passkeys.mapNotNullTo(hashSetOf()) { it.boundPasswordId }
-            val matching = live.filter { entry ->
-                (folder == null || entry.resolveOwnership() is VaultPasswordOwnership.MonicaLocal &&
-                    (categoryRecords.any { it.id == entry.categoryId && (it.id == folder.id || it.name.startsWith(folder.name + "/")) } || entry.categoryId == null &&
-                        (entry.category == folder.name || entry.category.startsWith(folder.name + "/")))) &&
-                    passwordFilterOptions.matches(entry.filterFacts(boundPasskeys, unstacked))
-            }
-            return filterVaultEntries(
-                entries = matching, query = searchQuery, category = selectedCategory,
-                sourceFilter = selectedPasswordSource,
-                smartDeduplicationEnabled = uiCustomizationPreferences.smartDeduplicationEnabled,
-                applyAllViewDeduplication = passwordFilterOptions.quick.isEmpty() && passwordCredentialTypes.isEmpty() && folder == null,
-            )
+    val visibleEntries: List<VaultEntry> by derivedStateOf {
+        if (selectedPasswordSourceKey != null && selectedPasswordSourceKey != "local") return@derivedStateOf emptyList()
+        val folder = passwordFolderFilter
+        if (folder != null && folder.sourceKey != "local") return@derivedStateOf emptyList()
+        val options = passwordFilterOptions
+        val live = entries.filter { !it.isDeleted && !it.isArchived }
+        val unstackedProjects = if (UiCustomizationPreferences.QUICK_FILTER_UNSTACKED !in passwordExtraFilters) emptySet() else live.distinctBy { it.localPasswordProjectIdentity() }.groupBy {
+            passwordGroupKey(it, uiCustomizationPreferences.passwordGroupMode, uiCustomizationPreferences.passwordWebsiteStackMatchMode)
+        }.values.filter { it.size == 1 }.flatten().mapTo(hashSetOf()) { it.localPasswordProjectIdentity() }
+        val unstacked = live.filter { it.localPasswordProjectIdentity() in unstackedProjects }.mapTo(hashSetOf()) { it.id }
+        val boundPasskeys = passkeys.mapNotNullTo(hashSetOf()) { it.boundPasswordId }
+        val matching = live.filter { entry ->
+            (folder == null || entry.resolveOwnership() is VaultPasswordOwnership.MonicaLocal &&
+                (categoryRecords.any { it.id == entry.categoryId && (it.id == folder.id || it.name.startsWith(folder.name + "/")) } || entry.categoryId == null &&
+                    (entry.category == folder.name || entry.category.startsWith(folder.name + "/")))) &&
+                options.matches(entry.filterFacts(boundPasskeys, unstacked))
         }
+        filterVaultEntries(
+            entries = matching, query = searchQuery, category = selectedCategory,
+            sourceFilter = selectedPasswordSource,
+            smartDeduplicationEnabled = uiCustomizationPreferences.smartDeduplicationEnabled,
+            applyAllViewDeduplication = options.quick.isEmpty() && passwordCredentialTypes.isEmpty() && folder == null,
+        )
+    }
 
     val categories: List<String>
         get() = (categoryRecords.map(VaultCategory::name) + entries.map(VaultEntry::category))

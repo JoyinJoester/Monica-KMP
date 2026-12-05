@@ -2,6 +2,8 @@ package com.monicapass.kmp.ui.desktop
 
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.staticCompositionLocalOf
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
 
@@ -36,6 +38,14 @@ expect fun Modifier.desktopItemClickable(
     enabled: Boolean = true,
     desktopInteractionSource: MutableInteractionSource? = null,
 ): Modifier
+
+/** A shared desktop list accepts double-clicks only on consecutive clicks in the same row. */
+internal class DesktopImmediateClickSequence {
+    data class Click(val row: Any, val position: Offset, val time: Long)
+    var last: Click? = null
+}
+
+internal val LocalDesktopImmediateClickSequence = staticCompositionLocalOf<DesktopImmediateClickSequence?> { null }
 
 data class DesktopSelection(val ids: Set<String>, val anchor: String?)
 

@@ -41,6 +41,13 @@ import com.monicapass.kmp.ui.components.MonicaDropdownMenuItem
 import com.monicapass.kmp.ui.components.MonicaMenuSurface
 import kotlin.math.roundToInt
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.composed
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.input.pointer.PointerType
+import androidx.compose.ui.input.pointer.changedToUpIgnoreConsumed
+import androidx.compose.ui.input.pointer.isAltPressed
+import androidx.compose.ui.input.pointer.isMetaPressed
+import androidx.compose.ui.platform.LocalViewConfiguration
 import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.input.pointer.isPrimaryPressed
 import androidx.compose.ui.input.pointer.isCtrlPressed
@@ -190,17 +197,74 @@ internal fun DesktopContextMenuContent(actions: List<DesktopMenuAction>, onDismi
 @OptIn(ExperimentalFoundationApi::class)
 actual fun Modifier.desktopItemClickable(onClick: () -> Unit, onLongClick: (() -> Unit)?,
     onDoubleClick: (() -> Unit)?, onModifiedClick: ((Boolean, Boolean) -> Unit)?, enabled: Boolean,
-    desktopInteractionSource: MutableInteractionSource?): Modifier =
-    pointerInput(onModifiedClick, enabled) {
+    desktopInteractionSource: MutableInteractionSource?): Modifier = composed {
+    val sequence = LocalDesktopImmediateClickSequence.current
+    val click = rememberUpdatedState(onClick)
+    val longClick = rememberUpdatedState(onLongClick)
+    val doubleClick = rememberUpdatedState(onDoubleClick)
+    val modifiedClick = rememberUpdatedState(onModifiedClick)
+    val config = LocalViewConfiguration.current
+    val row = remember(sequence) { Any() }
+    val release = remember(sequence) { arrayOfNulls<DesktopImmediateClickSequence.Click>(1) }
+    val immediate = sequence != null && onDoubleClick != null
+    DisposableEffect(sequence, row) {
+        onDispose { if (sequence?.last?.row === row) sequence.last = null }
+    }
+    val trackRelease = if (!immediate || sequence == null) Modifier else Modifier.pointerInput(sequence, row, enabled) {
         awaitEachGesture {
             val down = awaitFirstDown(requireUnconsumed = false, pass = PointerEventPass.Initial)
             val keys = currentEvent.keyboardModifiers
-            if (enabled && currentEvent.buttons.isPrimaryPressed && onModifiedClick != null && (keys.isCtrlPressed || keys.isShiftPressed)) {
-                down.consume()
-                val up = waitForUpOrCancellation(pass = PointerEventPass.Initial)
-                if (up != null) { up.consume(); onModifiedClick(keys.isCtrlPressed, keys.isShiftPressed) }
+            val primaryClick = enabled && down.type == PointerType.Mouse && currentEvent.buttons.isPrimaryPressed &&
+                !keys.isCtrlPressed && !keys.isShiftPressed && !keys.isAltPressed && !keys.isMetaPressed
+            if (!primaryClick) {
+                sequence.last = null
+                return@awaitEachGesture
+            }
+            while (true) {
+                val event = awaitPointerEvent(PointerEventPass.Initial)
+                val change = event.changes.firstOrNull { it.id == down.id } ?: break
+                if (change.changedToUpIgnoreConsumed()) {
+                    release[0] = DesktopImmediateClickSequence.Click(row, change.position, change.uptimeMillis)
+                    awaitPointerEvent(PointerEventPass.Final)
+                    if (release[0] != null) sequence.last = null
+                    release[0] = null
+                    break
+                }
             }
         }
-    }.combinedClickable(interactionSource = desktopInteractionSource, indication = null, enabled = enabled,
-        onClick = onClick, onLongClick = onLongClick, onDoubleClick = onDoubleClick)
-        .pointerHoverIcon(PointerIcon.Hand)
+    }
+    trackRelease.pointerInput(onModifiedClick != null, enabled) {
+        awaitEachGesture {
+            val down = awaitFirstDown(requireUnconsumed = false, pass = PointerEventPass.Initial)
+            val keys = currentEvent.keyboardModifiers
+            val modified = modifiedClick.value
+            if (enabled && currentEvent.buttons.isPrimaryPressed && modified != null && (keys.isCtrlPressed || keys.isShiftPressed)) {
+                down.consume()
+                val up = waitForUpOrCancellation(pass = PointerEventPass.Initial)
+                if (up != null) { up.consume(); modifiedClick.value?.invoke(keys.isCtrlPressed, keys.isShiftPressed) }
+            }
+        }
+    }.combinedClickable(
+        interactionSource = desktopInteractionSource,
+        indication = null,
+        enabled = enabled,
+        onClick = {
+            if (!immediate || sequence == null) click.value()
+            else {
+                val current = release[0]
+                release[0] = null
+                val last = sequence.last
+                val matches = current != null && last != null && last.row === row &&
+                    current.time - last.time in config.doubleTapMinTimeMillis..config.doubleTapTimeoutMillis &&
+                    (current.position - last.position).getDistance() <= config.touchSlop
+                sequence.last = if (matches) null else current
+                if (matches) doubleClick.value?.invoke() else click.value()
+            }
+        },
+        onLongClick = if (onLongClick == null) null else ({
+            sequence?.last = null
+            longClick.value?.invoke()
+        }),
+        onDoubleClick = if (immediate || onDoubleClick == null) null else ({ doubleClick.value?.invoke() }),
+    ).pointerHoverIcon(PointerIcon.Hand)
+}
