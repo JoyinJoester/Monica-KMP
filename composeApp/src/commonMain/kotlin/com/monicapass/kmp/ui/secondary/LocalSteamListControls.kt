@@ -21,8 +21,13 @@ import androidx.compose.ui.unit.dp
 import com.monicapass.kmp.domain.*
 import com.monicapass.kmp.presentation.VaultAppState
 import com.monicapass.kmp.presentation.VaultDestination
+import com.monicapass.kmp.ui.components.DesktopFilterFooter
 import com.monicapass.kmp.ui.components.ExpressiveTopBar
+import com.monicapass.kmp.ui.components.FilterMenuButton
+import com.monicapass.kmp.ui.components.FilterMenuList
+import com.monicapass.kmp.ui.components.FilterMenuPanel
 import com.monicapass.kmp.ui.components.SecondaryDatabaseMenuItems
+import com.monicapass.kmp.ui.desktop.isDesktopUi
 import com.monicapass.kmp.ui.icons.MonicaIcons
 import com.monicapass.kmp.ui.navigation.StandaloneSettingsMenu
 import kotlinx.coroutines.launch
@@ -40,7 +45,72 @@ internal fun LocalSteamListTopBar(state: VaultAppState, selectedCategory: String
         searchHint = stringResource(Res.string.steam_search_tokens_hint), searchBackEnabled = !selectionActive,
         actions = {
             if (onOnline != null && state.steamOnlineAvailable) TextButton(onClick = onOnline, modifier = Modifier.testTag("steam_online_open")) { Text(stringResource(Res.string.pc_steam_online)) }
-            Box {
+            val desktop = isDesktopUi
+            val steamActiveFilters = listOf(selectedCategory != null, sourceKey != null).count { it }
+            if (desktop) {
+                val hasDatabases = state.providers.sourceTiles().isNotEmpty() || sourceKey != null
+                val sections = if (hasDatabases) listOf("databases", "folders") else listOf("folders")
+                val activeSections = buildSet {
+                    if (sourceKey != null) add("databases")
+                    if (selectedCategory != null) add("folders")
+                }
+                Box {
+                    FilterMenuButton(steamActiveFilters, "steam_category_filter") { categoryMenu = true }
+                    if (categoryMenu) FilterMenuPanel(
+                        width = 360.dp,
+                        tag = "steam_filter_menu",
+                        order = sections,
+                        editing = false,
+                        sectionPrefix = "steam_filter_section_",
+                        closeTag = "steam_filter_close",
+                        dismiss = { categoryMenu = false },
+                        initialSection = "folders",
+                        activeCount = steamActiveFilters,
+                        activeSections = activeSections,
+                        footer = {
+                            DesktopFilterFooter(
+                                clearTag = "steam_filter_clear",
+                                clear = {
+                                    requestSecondaryFilterSourceChange(state, { categoryMenu = false }) {
+                                        onCategory(null)
+                                        state.selectSecondarySource(VaultDestination.STEAM, null)
+                                    }
+                                },
+                                done = { categoryMenu = false },
+                            )
+                        },
+                    ) { tab, query ->
+                        FilterMenuList {
+                            when (tab) {
+                                "databases" -> SecondaryFilterDatabasesContent(
+                                    state = state,
+                                    destination = VaultDestination.STEAM,
+                                    sourceKey = sourceKey,
+                                    query = query,
+                                    tagPrefix = "steam_menu_source",
+                                    onDismiss = { categoryMenu = false },
+                                    onSelectExternalSource = onSelectExternalSource,
+                                )
+
+                                else -> SecondaryFilterCategoriesContent(
+                                    state = state,
+                                    categories = localSteamCategories(state.categoryRecords),
+                                    selectedCategoryId = selectedCategory,
+                                    query = query,
+                                    allLabel = stringResource(Res.string.filter_all),
+                                    allTag = "steam_filter_all",
+                                    itemTagPrefix = "steam_filter_",
+                                    onSelectAll = { onCategory(null) },
+                                    onSelectCategory = { category ->
+                                        if (sourceKey == null || sourceKey == "local") onCategory(category.id)
+                                        else requestSecondaryFilterSourceChange(state, { categoryMenu = false }) { onCategory(category.id) }
+                                    },
+                                )
+                            }
+                        }
+                    }
+                }
+            } else Box {
                 IconButton(onClick = { categoryMenu = true }, modifier = Modifier.testTag("steam_category_filter")) {
                     Icon(MonicaIcons.Action.folder, stringResource(Res.string.database_source_label))
                 }

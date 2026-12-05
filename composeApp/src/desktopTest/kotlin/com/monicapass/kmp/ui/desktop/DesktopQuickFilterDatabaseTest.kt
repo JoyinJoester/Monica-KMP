@@ -32,6 +32,45 @@ import kotlin.test.*
 
 @OptIn(ExperimentalTestApi::class)
 class DesktopQuickFilterDatabaseTest {
+    @Test fun centeredDatabaseFilterYieldsToUnsavedEditorConfirmation() = withLockedSourceUi { app ->
+        runOnIdle {
+            app.selectDestination(VaultDestination.WALLET)
+            app.desktopWorkspace.track("filter-guard-fixture", true)
+        }
+        waitUntil(timeoutMillis = 15_000) { onAllNodesWithTag("wallet_filter_open").fetchSemanticsNodes().isNotEmpty() }
+        fun chooseLocal() {
+            onNodeWithTag("wallet_filter_open").performClick()
+            onNodeWithTag("wallet_filter_section_databases").performClick()
+            onNodeWithTag("wallet_menu_source-local").performClick()
+        }
+        chooseLocal()
+        onNodeWithTag("wallet_filter_menu").assertDoesNotExist()
+        onNodeWithText("Discard unsaved changes?").assertIsDisplayed()
+        assertNull(app.secondarySourceKey(VaultDestination.WALLET))
+        onNodeWithText("Cancel").performClick()
+        assertTrue(app.desktopWorkspace.hasUnsavedChanges)
+        assertNull(app.secondarySourceKey(VaultDestination.WALLET))
+        chooseLocal()
+        onNodeWithText("Discard and continue").performClick()
+        assertEquals("local", app.secondarySourceKey(VaultDestination.WALLET))
+        assertFalse(app.desktopWorkspace.hasUnsavedChanges)
+
+        runOnIdle { app.desktopWorkspace.track("filter-guard-fixture", true) }
+        fun clearFilters() {
+            onNodeWithTag("wallet_filter_open").performClick()
+            onNodeWithTag("wallet_filter_clear").performClick()
+            onNodeWithTag("wallet_filter_menu").assertDoesNotExist()
+        }
+        clearFilters()
+        onNodeWithText("Discard unsaved changes?").assertIsDisplayed()
+        onNodeWithText("Cancel").performClick()
+        assertEquals("local", app.secondarySourceKey(VaultDestination.WALLET))
+        assertTrue(app.desktopWorkspace.hasUnsavedChanges)
+        clearFilters()
+        onNodeWithText("Discard and continue").performClick()
+        assertNull(app.secondarySourceKey(VaultDestination.WALLET))
+    }
+
     @Test fun walletKeepsDatabaseSwitchingInsideQuickFiltersWithoutOrphanHeaderTile() = withLockedSourceUi { app ->
         runOnIdle { app.selectDestination(VaultDestination.WALLET) }
         waitUntil(timeoutMillis = 15_000) { onAllNodesWithTag("wallet-toolbar").fetchSemanticsNodes().isNotEmpty() }

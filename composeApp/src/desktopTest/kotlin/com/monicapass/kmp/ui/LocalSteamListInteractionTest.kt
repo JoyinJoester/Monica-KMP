@@ -60,9 +60,11 @@ class LocalSteamListInteractionTest {
             content(f); await("steam_category_filter")
             val before = f.file.readBytes()
             onNodeWithTag("steam_category_filter").performClick()
+            onNodeWithTag("steam_filter_menu").assertIsDisplayed()
             onNodeWithTag("steam_filter_cloud").assertDoesNotExist()
             onNodeWithText("Uncategorized").assertDoesNotExist()
             onNodeWithTag("steam_filter_red").performClick()
+            onNodeWithTag("steam_filter_clear-done").performClick()
             onNodeWithTag("authenticator_card_hidden").assertDoesNotExist()
             select("a")
             val bottom = onNodeWithTag("steam_selection_bar").fetchSemanticsNode().boundsInRoot
@@ -74,7 +76,9 @@ class LocalSteamListInteractionTest {
             onNodeWithTag("steam_selection_all").performClick()
             onNodeWithTag("steam_selection_bar").assertDoesNotExist(); onNodeWithTag("steam_add").assertExists()
             select("a")
-            onNodeWithTag("steam_category_filter").performClick(); onNodeWithTag("steam_filter_blue").performClick()
+            onNodeWithTag("steam_category_filter").performClick()
+            onNodeWithTag("steam_filter_blue").performClick()
+            onNodeWithTag("steam_filter_clear-done").performClick()
             onNodeWithTag("steam_selection_bar").assertDoesNotExist()
             onNodeWithTag("authenticator_card_a").assertDoesNotExist(); onNodeWithTag("authenticator_card_hidden").assertExists()
             assertContentEquals(before, f.file.readBytes())
@@ -184,7 +188,12 @@ class LocalSteamListInteractionTest {
         if (onAllNodes(hasSetTextAction()).fetchSemanticsNodes().isEmpty()) onNodeWithTag("steam_search_open").performClick()
         onNode(hasSetTextAction()).performTextReplacement(query); waitForIdle()
     }
-    private fun ComposeUiTest.category(id: String) { onNodeWithTag("steam_category_filter").performClick(); onNodeWithTag("steam_filter_$id").performClick(); waitForIdle() }
+    private fun ComposeUiTest.category(id: String) {
+        onNodeWithTag("steam_category_filter").performClick()
+        onNodeWithTag("steam_filter_$id").performClick()
+        onNodeWithTag("steam_filter_clear-done").performClick()
+        waitForIdle()
+    }
     private fun ComposeUiTest.select(id: String) { onNodeWithTag("authenticator_item_actions_$id").performClick(); onNodeWithText("Select").performClick(); waitForIdle() }
     private fun ComposeUiTest.drag(from: String, to: String) {
         val start = onNodeWithTag("authenticator_card_$from", useUnmergedTree = true).fetchSemanticsNode().boundsInRoot.center

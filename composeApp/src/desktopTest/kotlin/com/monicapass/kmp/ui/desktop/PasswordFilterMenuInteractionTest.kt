@@ -165,6 +165,8 @@ class PasswordFilterMenuInteractionTest {
 
     @Test fun categoriesCanBeCreatedRenamedMovedAndDeletedWithoutLosingItems() = withUi { app, _, service ->
         openMenu()
+        onNodeWithTag("filter_new_category").assertDoesNotExist()
+        onNodeWithTag("filter_section_folders").performClick()
         onNodeWithTag("filter_new_category").assertIsDisplayed().performClick()
         onNodeWithTag("filter_category_name").performTextInput("New")
         onNodeWithTag("filter_category_save").performClick()
@@ -187,10 +189,15 @@ class PasswordFilterMenuInteractionTest {
     @Test fun compactLargeTextCanReachActionsAndLockRemovesPopup() = withUiSized(width = 390, fontScale = 1.5f) { app, width, _, _ ->
         runOnIdle { app.updateLanguage(VaultLanguage.CHINESE) }
         openMenu()
-        onNodeWithTag("filter_new_category").assertIsDisplayed()
+        onNodeWithTag("filter_new_category").assertDoesNotExist()
+        onNodeWithTag("filter_edit").assertIsDisplayed()
+        onNodeWithTag("filter_clear").assertIsDisplayed()
+        onNodeWithTag("filter_clear-done").assertIsDisplayed()
         capture("compact-actions", "password_filter_menu")
         onNodeWithTag("filter_quick_NOTES").performScrollTo().performClick()
         assertEquals(listOf("alpha"), app.visibleEntries.map { it.id })
+        onNodeWithTag("filter_section_folders").performClick()
+        onNodeWithTag("filter_new_category").assertIsDisplayed()
         onNodeWithTag("filter_close").performClick()
         onNodeWithTag("password_filter_menu").assertDoesNotExist()
         runOnIdle { width.value = 1180 }

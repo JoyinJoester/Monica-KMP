@@ -28,8 +28,13 @@ import com.monicapass.kmp.domain.VaultSecureItemType
 import com.monicapass.kmp.presentation.VaultAppState
 import com.monicapass.kmp.presentation.VaultDestination
 import com.monicapass.kmp.providers.NativeItemPage
+import com.monicapass.kmp.ui.components.DesktopFilterFooter
 import com.monicapass.kmp.ui.components.ExpressiveFilterChip
 import com.monicapass.kmp.ui.components.ExpressiveTopBar
+import com.monicapass.kmp.ui.components.FilterGroupCard
+import com.monicapass.kmp.ui.components.FilterMenuButton
+import com.monicapass.kmp.ui.components.FilterMenuList
+import com.monicapass.kmp.ui.components.FilterMenuPanel
 import com.monicapass.kmp.ui.components.SecondaryDatabaseMenuItems
 import com.monicapass.kmp.ui.components.SecondaryQuickFilterBar
 import com.monicapass.kmp.ui.icons.MonicaIcons
@@ -47,7 +52,7 @@ import com.monicapass.kmp.ui.platform.LocalAppResumed
 
 private enum class LocalNoteFilter { ALL, STARRED, UNCATEGORIZED, CATEGORY }
 
-@OptIn(ExperimentalMaterial3Api::class)
+@OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
 @Composable
 internal fun MigratedNoteList(state: VaultAppState, modifier: Modifier = Modifier) {
     var filter by rememberSaveable { mutableStateOf(LocalNoteFilter.ALL) }
@@ -144,7 +149,147 @@ internal fun MigratedNoteList(state: VaultAppState, modifier: Modifier = Modifie
                 searchHint = stringResource(Res.string.migration_notes_search),
                 modifier = Modifier.testTag("note-toolbar"),
                 actions = {
-                    Box {
+                    val desktop = isDesktopUi
+                    val noteActiveFilters = listOf(
+                        filter != LocalNoteFilter.ALL,
+                        tag != null,
+                        effectiveSource != null,
+                    ).count { it }
+                    if (desktop) {
+                        val hasDatabases = sourceTiles.isNotEmpty() || effectiveSource != null
+                        val sections = if (hasDatabases) listOf("databases", "folders", "quick") else listOf("folders", "quick")
+                        val activeSections = buildSet {
+                            if (effectiveSource != null) add("databases")
+                            if (filter == LocalNoteFilter.CATEGORY && categoryId != null) add("folders")
+                            if (filter == LocalNoteFilter.STARRED || filter == LocalNoteFilter.UNCATEGORIZED || tag != null) add("quick")
+                        }
+                        Box {
+                            FilterMenuButton(noteActiveFilters, "note_filter_open") { filterOpen = true }
+                            if (filterOpen) FilterMenuPanel(
+                                width = 360.dp,
+                                tag = "note_filter_menu",
+                                order = sections,
+                                editing = false,
+                                sectionPrefix = "note_filter_section_",
+                                closeTag = "note_filter_close",
+                                dismiss = { filterOpen = false },
+                                activeCount = noteActiveFilters,
+                                activeSections = activeSections,
+                                footer = {
+                                    DesktopFilterFooter(
+                                        clearTag = "note_filter_clear",
+                                        clear = {
+                                            requestSecondaryFilterSourceChange(state, { filterOpen = false }) {
+                                                filter = LocalNoteFilter.ALL
+                                                categoryId = null
+                                                tag = null
+                                                state.selectSecondarySource(VaultDestination.NOTES, null)
+                                            }
+                                        },
+                                        done = { filterOpen = false },
+                                    )
+                                },
+                            ) { tab, query ->
+                                FilterMenuList {
+                                    when (tab) {
+                                        "databases" -> SecondaryFilterDatabasesContent(
+                                            state = state,
+                                            destination = VaultDestination.NOTES,
+                                            sourceKey = effectiveSource,
+                                            query = query,
+                                            tagPrefix = "note_menu_source",
+                                            onDismiss = { filterOpen = false },
+                                            onSelectExternalSource = {
+                                                if (filter == LocalNoteFilter.CATEGORY) {
+                                                    filter = LocalNoteFilter.ALL
+                                                    categoryId = null
+                                                }
+                                            },
+                                        )
+
+                                        "folders" -> SecondaryFilterCategoriesContent(
+                                            state = state,
+                                            categories = state.categoryRecords.sortedBy { it.sortOrder },
+                                            selectedCategoryId = if (filter == LocalNoteFilter.CATEGORY) categoryId else null,
+                                            query = query,
+                                            allLabel = stringResource(Res.string.kmp_ui_all_categories),
+                                            allTag = "note_filter_category_all",
+                                            itemTagPrefix = "note_filter_category_",
+                                            onSelectAll = {
+                                                if (filter == LocalNoteFilter.CATEGORY) filter = LocalNoteFilter.ALL
+                                                categoryId = null
+                                            },
+                                            onSelectCategory = { category ->
+                                                val selectCategory = {
+                                                    filter = LocalNoteFilter.CATEGORY
+                                                    categoryId = category.id
+                                                    if (!showLocal) state.selectSecondarySource(VaultDestination.NOTES, "local")
+                                                }
+                                                if (showLocal) selectCategory()
+                                                else requestSecondaryFilterSourceChange(state, { filterOpen = false }, selectCategory)
+                                            },
+                                        )
+
+                                        else -> {
+                                            FilterGroupCard(stringResource(Res.string.category_selection_menu_quick_filters)) {
+                                                FlowRow(
+                                                    Modifier.fillMaxWidth(),
+                                                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                                                    verticalArrangement = Arrangement.spacedBy(8.dp),
+                                                ) {
+                                                    SecondaryFilterOption(
+                                                        state = state,
+                                                        selected = filter == LocalNoteFilter.ALL && categoryId == null,
+                                                        label = stringResource(Res.string.migration_notes_filter_all),
+                                                        tag = "note_filter_all",
+                                                        icon = MonicaIcons.Field.notes,
+                                                    ) { filter = LocalNoteFilter.ALL; categoryId = null }
+                                                    SecondaryFilterOption(
+                                                        state = state,
+                                                        selected = filter == LocalNoteFilter.STARRED,
+                                                        label = stringResource(Res.string.migration_notes_filter_starred),
+                                                        tag = "note_filter_starred",
+                                                        icon = if (filter == LocalNoteFilter.STARRED) MonicaIcons.Action.favorite else MonicaIcons.Action.favoriteBorder,
+                                                    ) { filter = LocalNoteFilter.STARRED; categoryId = null }
+                                                    SecondaryFilterOption(
+                                                        state = state,
+                                                        selected = filter == LocalNoteFilter.UNCATEGORIZED,
+                                                        label = stringResource(Res.string.migration_notes_filter_uncategorized),
+                                                        tag = "note_filter_uncategorized",
+                                                        icon = MonicaIcons.Action.folder,
+                                                    ) { filter = LocalNoteFilter.UNCATEGORIZED; categoryId = null }
+                                                }
+                                            }
+                                            if (tags.isNotEmpty()) {
+                                                FilterGroupCard(stringResource(Res.string.note_tags)) {
+                                                    FlowRow(
+                                                        Modifier.fillMaxWidth(),
+                                                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                                                        verticalArrangement = Arrangement.spacedBy(8.dp),
+                                                    ) {
+                                                        SecondaryFilterOption(
+                                                            state = state,
+                                                            selected = tag == null,
+                                                            label = stringResource(Res.string.migration_notes_note_all_tags),
+                                                            tag = "note_filter_tag_all",
+                                                        ) { tag = null }
+                                                        tags.forEach { value ->
+                                                            SecondaryFilterOption(
+                                                                state = state,
+                                                                selected = tag == value,
+                                                                label = "#$value",
+                                                                tag = "note_filter_tag_$value",
+                                                            ) { tag = value }
+                                                        }
+                                                    }
+                                                }
+                                            }
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    } else Box {
                         IconButton(onClick = { filterOpen = true }) {
                             Icon(MonicaIcons.Action.folder, stringResource(Res.string.migration_notes_category))
                         }

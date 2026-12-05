@@ -22,6 +22,8 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -131,7 +133,12 @@ import com.monicapass.kmp.presentation.VaultDestination
 import com.monicapass.kmp.providers.NativeItemPage
 import com.monicapass.kmp.ui.components.ActionStrip
 import com.monicapass.kmp.ui.components.ActionStripItem
+import com.monicapass.kmp.ui.components.DesktopFilterFooter
 import com.monicapass.kmp.ui.components.ExpressiveFilterChip
+import com.monicapass.kmp.ui.components.FilterGroupCard
+import com.monicapass.kmp.ui.components.FilterMenuButton
+import com.monicapass.kmp.ui.components.FilterMenuList
+import com.monicapass.kmp.ui.components.FilterMenuPanel
 import com.monicapass.kmp.ui.components.SecondaryDatabaseMenuItems
 import com.monicapass.kmp.ui.components.SecondaryQuickFilterBar
 import com.monicapass.kmp.ui.desktop.isDesktopUi
@@ -222,24 +229,128 @@ private enum class AuthenticatorListFilter {
     BITWARDEN,
 }
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun AuthenticatorListFilterAction(
+    state: VaultAppState,
     items: List<VaultSecureItem>,
     categories: List<VaultCategory>,
     selectedFilter: AuthenticatorListFilter,
     selectedCategoryId: String?,
+    sourceKey: String?,
     onFilterSelected: (AuthenticatorListFilter) -> Unit,
     onCategorySelected: (String?) -> Unit,
+    onSelectExternalSource: () -> Unit,
     extraMenuContent: @Composable androidx.compose.foundation.layout.ColumnScope.(dismiss: () -> Unit) -> Unit = {},
 ) {
     var expanded by remember { mutableStateOf(false) }
+    val desktop = isDesktopUi
     val filters = listOf(
         AuthenticatorListFilter.ALL to stringResource(Res.string.filter_all),
         AuthenticatorListFilter.LOCAL to stringResource(Res.string.filter_monica),
         AuthenticatorListFilter.FAVORITES to stringResource(Res.string.filter_starred),
         AuthenticatorListFilter.UNCATEGORIZED to stringResource(Res.string.filter_uncategorized),
     )
-    Box {
+    if (desktop) {
+        val activeFilters = listOf(
+            selectedFilter != AuthenticatorListFilter.ALL && !(selectedFilter == AuthenticatorListFilter.LOCAL && sourceKey == "local"),
+            selectedCategoryId != null,
+            sourceKey != null,
+        ).count { it }
+        val hasDatabases = state.providers.sourceTiles().isNotEmpty() || sourceKey != null
+        val sections = if (hasDatabases) listOf("databases", "folders", "quick") else listOf("folders", "quick")
+        val activeSections = buildSet {
+            if (sourceKey != null) add("databases")
+            if (selectedCategoryId != null) add("folders")
+            if (selectedCategoryId == null && selectedFilter != AuthenticatorListFilter.ALL) add("quick")
+        }
+        Box {
+            FilterMenuButton(activeFilters, "authenticator_filter_open") { expanded = true }
+            if (expanded) FilterMenuPanel(
+                width = 360.dp,
+                tag = "authenticator_filter_menu",
+                order = sections,
+                editing = false,
+                sectionPrefix = "authenticator_filter_section_",
+                closeTag = "authenticator_filter_close",
+                dismiss = { expanded = false },
+                activeCount = activeFilters,
+                activeSections = activeSections,
+                footer = {
+                    DesktopFilterFooter(
+                        clearTag = "authenticator_filter_clear",
+                        clear = {
+                            requestSecondaryFilterSourceChange(state, { expanded = false }) {
+                                onFilterSelected(AuthenticatorListFilter.ALL)
+                                state.selectSecondarySource(VaultDestination.AUTHENTICATOR, null)
+                            }
+                        },
+                        done = { expanded = false },
+                    )
+                },
+            ) { tab, query ->
+                FilterMenuList {
+                    when (tab) {
+                        "databases" -> SecondaryFilterDatabasesContent(
+                            state = state,
+                            destination = VaultDestination.AUTHENTICATOR,
+                            sourceKey = sourceKey,
+                            query = query,
+                            tagPrefix = "authenticator_menu_source",
+                            onDismiss = { expanded = false },
+                            onSelectExternalSource = onSelectExternalSource,
+                        )
+
+                        "folders" -> SecondaryFilterCategoriesContent(
+                            state = state,
+                            categories = categories.sortedBy { it.sortOrder },
+                            selectedCategoryId = selectedCategoryId,
+                            query = query,
+                            allLabel = stringResource(Res.string.kmp_ui_all_categories),
+                            allTag = "authenticator_filter_category_all",
+                            itemTagPrefix = "authenticator_filter_category_",
+                            onSelectAll = { onCategorySelected(null) },
+                            onSelectCategory = { category ->
+                                if (sourceKey == null || sourceKey == "local") onCategorySelected(category.id)
+                                else requestSecondaryFilterSourceChange(state, { expanded = false }) { onCategorySelected(category.id) }
+                            },
+                        )
+
+                        else -> {
+                            FilterGroupCard(stringResource(Res.string.category_selection_menu_quick_filters)) {
+                                FlowRow(
+                                    Modifier.fillMaxWidth(),
+                                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                                    verticalArrangement = Arrangement.spacedBy(8.dp),
+                                ) {
+                                    filters.forEach { (filter, label) ->
+                                        val isSelected = selectedCategoryId == null && selectedFilter == filter
+                                        SecondaryFilterOption(
+                                            state = state,
+                                            selected = isSelected,
+                                            label = label,
+                                            tag = "authenticator_filter_${filter.name.lowercase()}",
+                                            icon = when (filter) {
+                                                AuthenticatorListFilter.FAVORITES ->
+                                                    if (isSelected) MonicaIcons.Action.favorite else MonicaIcons.Action.favoriteBorder
+                                                AuthenticatorListFilter.LOCAL -> MonicaIcons.Field.security
+                                                else -> MonicaIcons.Action.folder
+                                            },
+                                        ) {
+                                            val externalSourceSelected = sourceKey != null && sourceKey != "local"
+                                            if (filter == AuthenticatorListFilter.LOCAL || externalSourceSelected) {
+                                                requestSecondaryFilterSourceChange(state, { expanded = false }) { onFilterSelected(filter) }
+                                            } else onFilterSelected(filter)
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    } else Box {
         IconButton(onClick = { expanded = true }) {
             Icon(MonicaIcons.Action.folder, contentDescription = stringResource(Res.string.kmp_ui_authenticator_source_and_category))
         }
@@ -1055,10 +1166,12 @@ private fun AuthenticatorListScaffold(
                     searchHint = stringResource(Res.string.search_authenticator),
                     leadingActions = {
                         AuthenticatorListFilterAction(
+                            state = state,
                             items = state.secureItems.filter { it.itemType == VaultSecureItemType.AUTHENTICATOR && !it.isDeleted },
                             categories = state.categoryRecords,
                             selectedFilter = selectedFilter,
                             selectedCategoryId = selectedCategoryId,
+                            sourceKey = effectiveSource,
                             onFilterSelected = {
                                 selectedFilter = it
                                 selectedCategoryId = null
@@ -1069,8 +1182,12 @@ private fun AuthenticatorListScaffold(
                             onCategorySelected = {
                                 selectedFilter = AuthenticatorListFilter.ALL
                                 selectedCategoryId = it
-                                if (!showLocal) state.selectSecondarySource(VaultDestination.AUTHENTICATOR, "local")
+                                if (it != null && !showLocal) state.selectSecondarySource(VaultDestination.AUTHENTICATOR, "local")
                                 exitSelection()
+                            },
+                            onSelectExternalSource = {
+                                selectedCategoryId = null
+                                if (selectedFilter == AuthenticatorListFilter.LOCAL) selectedFilter = AuthenticatorListFilter.ALL
                             },
                             extraMenuContent = { dismiss ->
                                 SecondaryDatabaseMenuItems(
@@ -1599,7 +1716,76 @@ fun PasskeyVaultScreen(
                 title = topBarTitle,
                 searchHint = stringResource(Res.string.kmp_search_passkeys),
                 leadingActions = {
-                    SecondaryCategoryAction(
+                    if (isDesktopUi) {
+                        var passkeyFilterOpen by remember { mutableStateOf(false) }
+                        val passkeyActiveFilters = listOf(selectedCategoryId != null, effectiveSource != null).count { it }
+                        val hasDatabases = sourceTiles.isNotEmpty() || effectiveSource != null
+                        val sections = if (hasDatabases) listOf("databases", "folders") else listOf("folders")
+                        val activeSections = buildSet {
+                            if (effectiveSource != null) add("databases")
+                            if (selectedCategoryId != null) add("folders")
+                        }
+                        Box {
+                            FilterMenuButton(passkeyActiveFilters, "passkey_filter_open") { passkeyFilterOpen = true }
+                            if (passkeyFilterOpen) FilterMenuPanel(
+                                width = 360.dp,
+                                tag = "passkey_filter_menu",
+                                order = sections,
+                                editing = false,
+                                sectionPrefix = "passkey_filter_section_",
+                                closeTag = "passkey_filter_close",
+                                dismiss = { passkeyFilterOpen = false },
+                                initialSection = "folders",
+                                activeCount = passkeyActiveFilters,
+                                activeSections = activeSections,
+                                footer = {
+                                    DesktopFilterFooter(
+                                        clearTag = "passkey_filter_clear",
+                                        clear = {
+                                            requestSecondaryFilterSourceChange(state, { passkeyFilterOpen = false }) {
+                                                selectedCategoryId = null
+                                                state.selectSecondarySource(VaultDestination.PASSKEY, null)
+                                            }
+                                        },
+                                        done = { passkeyFilterOpen = false },
+                                    )
+                                },
+                            ) { tab, query ->
+                                FilterMenuList {
+                                    when (tab) {
+                                        "databases" -> SecondaryFilterDatabasesContent(
+                                            state = state,
+                                            destination = VaultDestination.PASSKEY,
+                                            sourceKey = effectiveSource,
+                                            query = query,
+                                            tagPrefix = "passkey_menu_source",
+                                            onDismiss = { passkeyFilterOpen = false },
+                                            onSelectExternalSource = { selectedCategoryId = null },
+                                        )
+
+                                        else -> SecondaryFilterCategoriesContent(
+                                            state = state,
+                                            categories = state.categoryRecords.sortedBy { it.sortOrder },
+                                            selectedCategoryId = selectedCategoryId,
+                                            query = query,
+                                            allLabel = stringResource(Res.string.kmp_ui_all_categories),
+                                            allTag = "passkey_filter_category_all",
+                                            itemTagPrefix = "passkey_filter_category_",
+                                            onSelectAll = { selectedCategoryId = null },
+                                            onSelectCategory = { category ->
+                                                val selectCategory = {
+                                                    selectedCategoryId = category.id
+                                                    if (!showLocal) state.selectSecondarySource(VaultDestination.PASSKEY, "local")
+                                                }
+                                                if (showLocal) selectCategory()
+                                                else requestSecondaryFilterSourceChange(state, { passkeyFilterOpen = false }, selectCategory)
+                                            },
+                                        )
+                                    }
+                                }
+                            }
+                        }
+                    } else SecondaryCategoryAction(
                         categories = state.categoryRecords,
                         selectedCategoryId = selectedCategoryId,
                         onSelect = {

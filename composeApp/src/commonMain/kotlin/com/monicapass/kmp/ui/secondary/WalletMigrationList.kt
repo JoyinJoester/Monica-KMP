@@ -29,8 +29,13 @@ import com.monicapass.kmp.domain.*
 import com.monicapass.kmp.presentation.VaultAppState
 import com.monicapass.kmp.presentation.VaultDestination
 import com.monicapass.kmp.providers.NativeItemPage
+import com.monicapass.kmp.ui.components.DesktopFilterFooter
 import com.monicapass.kmp.ui.components.ExpressiveFilterChip
 import com.monicapass.kmp.ui.components.ExpressiveTopBar
+import com.monicapass.kmp.ui.components.FilterGroupCard
+import com.monicapass.kmp.ui.components.FilterMenuButton
+import com.monicapass.kmp.ui.components.FilterMenuList
+import com.monicapass.kmp.ui.components.FilterMenuPanel
 import com.monicapass.kmp.ui.components.SecondaryDatabaseMenuItems
 import com.monicapass.kmp.ui.components.SecondaryQuickFilterBar
 import com.monicapass.kmp.ui.icons.MonicaIcons
@@ -68,7 +73,7 @@ internal fun MigratedWalletList(state: VaultAppState, modifier: Modifier = Modif
 
 internal enum class WalletCategoryFilter { ALL, STARRED, UNCATEGORIZED, CATEGORY }
 
-@OptIn(ExperimentalMaterial3Api::class, androidx.compose.foundation.ExperimentalFoundationApi::class)
+@OptIn(ExperimentalMaterial3Api::class, androidx.compose.foundation.ExperimentalFoundationApi::class, ExperimentalLayoutApi::class)
 @Composable
 private fun MigratedWalletListContent(state: VaultAppState, modifier: Modifier = Modifier) {
     var type by rememberSaveable { mutableStateOf(MigratedWalletType.ALL) }
@@ -210,7 +215,144 @@ private fun MigratedWalletListContent(state: VaultAppState, modifier: Modifier =
             ExpressiveTopBar(title, state.searchQuery, { state.searchQuery = it }, searchOpen,
                 { searchOpen = it; if (!it) state.searchQuery = "" }, stringResource(Res.string.migration_wallet_search),
                 modifier = Modifier.testTag("wallet-toolbar"), actions = {
-                    Box {
+                    val desktop = isDesktopUi
+                    val walletActiveFilters = listOf(
+                        categoryFilter != WalletCategoryFilter.ALL,
+                        type != MigratedWalletType.ALL,
+                        effectiveSource != null,
+                    ).count { it }
+                    if (desktop) {
+                        val hasDatabases = sourceTiles.isNotEmpty() || effectiveSource != null
+                        val sections = if (hasDatabases) listOf("databases", "folders", "quick") else listOf("folders", "quick")
+                        val activeSections = buildSet {
+                            if (effectiveSource != null) add("databases")
+                            if (categoryFilter == WalletCategoryFilter.CATEGORY && category != null) add("folders")
+                            if (categoryFilter == WalletCategoryFilter.STARRED ||
+                                categoryFilter == WalletCategoryFilter.UNCATEGORIZED ||
+                                type != MigratedWalletType.ALL
+                            ) add("quick")
+                        }
+                        Box {
+                            FilterMenuButton(walletActiveFilters, "wallet_filter_open") { filterOpen = true }
+                            if (filterOpen) FilterMenuPanel(
+                                width = 360.dp,
+                                tag = "wallet_filter_menu",
+                                order = sections,
+                                editing = false,
+                                sectionPrefix = "wallet_filter_section_",
+                                closeTag = "wallet_filter_close",
+                                dismiss = { filterOpen = false },
+                                activeCount = walletActiveFilters,
+                                activeSections = activeSections,
+                                footer = {
+                                    DesktopFilterFooter(
+                                        clearTag = "wallet_filter_clear",
+                                        clear = {
+                                            requestSecondaryFilterSourceChange(state, { filterOpen = false }) {
+                                                category = null
+                                                categoryFilter = WalletCategoryFilter.ALL
+                                                type = MigratedWalletType.ALL
+                                                state.selectSecondarySource(VaultDestination.WALLET, null)
+                                            }
+                                        },
+                                        done = { filterOpen = false },
+                                    )
+                                },
+                            ) { tab, query ->
+                                FilterMenuList {
+                                    when (tab) {
+                                        "databases" -> SecondaryFilterDatabasesContent(
+                                            state = state,
+                                            destination = VaultDestination.WALLET,
+                                            sourceKey = effectiveSource,
+                                            query = query,
+                                            tagPrefix = "wallet_menu_source",
+                                            onDismiss = { filterOpen = false },
+                                            onSelectExternalSource = {
+                                                if (categoryFilter == WalletCategoryFilter.CATEGORY) {
+                                                    category = null
+                                                    categoryFilter = WalletCategoryFilter.ALL
+                                                }
+                                            },
+                                        )
+
+                                        "folders" -> SecondaryFilterCategoriesContent(
+                                            state = state,
+                                            categories = state.categoryRecords.sortedBy { it.sortOrder },
+                                            selectedCategoryId = if (categoryFilter == WalletCategoryFilter.CATEGORY) category else null,
+                                            query = query,
+                                            allLabel = stringResource(Res.string.kmp_ui_all_categories),
+                                            allTag = "wallet_filter_category_all",
+                                            itemTagPrefix = "wallet_filter_category_",
+                                            onSelectAll = {
+                                                category = null
+                                                if (categoryFilter == WalletCategoryFilter.CATEGORY) {
+                                                    categoryFilter = WalletCategoryFilter.ALL
+                                                }
+                                            },
+                                            onSelectCategory = { value ->
+                                                val selectCategory = {
+                                                    category = value.id
+                                                    categoryFilter = WalletCategoryFilter.CATEGORY
+                                                    if (!showLocal) state.selectSecondarySource(VaultDestination.WALLET, "local")
+                                                }
+                                                if (showLocal) selectCategory()
+                                                else requestSecondaryFilterSourceChange(state, { filterOpen = false }, selectCategory)
+                                            },
+                                        )
+
+                                        else -> {
+                                            FilterGroupCard(stringResource(Res.string.category_selection_menu_quick_filters)) {
+                                                FlowRow(
+                                                    Modifier.fillMaxWidth(),
+                                                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                                                    verticalArrangement = Arrangement.spacedBy(8.dp),
+                                                ) {
+                                                    SecondaryFilterOption(
+                                                        state = state,
+                                                        selected = category == null && categoryFilter == WalletCategoryFilter.ALL,
+                                                        label = stringResource(Res.string.migration_wallet_filter_all),
+                                                        tag = "wallet_filter_all",
+                                                        icon = MonicaIcons.Navigation.wallet,
+                                                    ) { category = null; categoryFilter = WalletCategoryFilter.ALL }
+                                                    SecondaryFilterOption(
+                                                        state = state,
+                                                        selected = category == null && categoryFilter == WalletCategoryFilter.STARRED,
+                                                        label = stringResource(Res.string.migration_wallet_filter_starred),
+                                                        tag = "wallet_filter_starred",
+                                                        icon = if (categoryFilter == WalletCategoryFilter.STARRED) MonicaIcons.Action.favorite else MonicaIcons.Action.favoriteBorder,
+                                                    ) { category = null; categoryFilter = WalletCategoryFilter.STARRED }
+                                                    SecondaryFilterOption(
+                                                        state = state,
+                                                        selected = category == null && categoryFilter == WalletCategoryFilter.UNCATEGORIZED,
+                                                        label = stringResource(Res.string.migration_wallet_filter_uncategorized),
+                                                        tag = "wallet_filter_uncategorized",
+                                                        icon = MonicaIcons.Action.folder,
+                                                    ) { category = null; categoryFilter = WalletCategoryFilter.UNCATEGORIZED }
+                                                }
+                                            }
+                                            FilterGroupCard(stringResource(Res.string.common_account_template_type)) {
+                                                FlowRow(
+                                                    Modifier.fillMaxWidth(),
+                                                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                                                    verticalArrangement = Arrangement.spacedBy(8.dp),
+                                                ) {
+                                                    MigratedWalletType.entries.forEach { value ->
+                                                        SecondaryFilterOption(
+                                                            state = state,
+                                                            selected = type == value,
+                                                            label = stringResource(value.label),
+                                                            tag = "wallet_filter_type_${value.name}",
+                                                        ) { type = value }
+                                                    }
+                                                }
+                                            }
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    } else Box {
                         IconButton(onClick = { filterOpen = true }) { Icon(MonicaIcons.Action.folder, stringResource(Res.string.migration_wallet_category)) }
                         MonicaDropdownMenu(expanded = filterOpen, onDismissRequest = { filterOpen = false },
                             style = MonicaMenuStyle.CHOICE) {
