@@ -121,6 +121,10 @@ private fun SettingsScreenContent(
         // The password/recovery forms own their busy state and explicit back action.
         if (showChangePassword || showRecoveryQuestions) return
         if (page == SettingsPage.INTERFACE_SCALE && !isDesktopUi) { showInterfaceScale = true; return }
+        if (page == SettingsPage.PASSKEY && isDesktopUi) {
+            leaveSettingsConnections { state.selectDestination(VaultDestination.PASSKEY) }
+            return
+        }
         if (page == selectedPage && !showSecurityDetails && !state.settingsConnectionsOpen) return
         leaveSettingsConnections {
             state.desktopWorkspace.resetEditors()
@@ -307,7 +311,7 @@ private fun SettingsScreenContent(
                     SettingsCapabilitiesContent(state)
                 }
                 if (page == SettingsPage.PASSKEY) {
-                    SettingsPasskeyContent(state)
+                    PasskeyDiagnosticsContent(state)
                 }
 
                 if (page == SettingsPage.DATA) {

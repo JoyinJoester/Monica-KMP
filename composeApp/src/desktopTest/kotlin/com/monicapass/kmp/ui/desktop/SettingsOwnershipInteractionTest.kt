@@ -30,6 +30,22 @@ class SettingsOwnershipInteractionTest {
     private val inList = hasAnyAncestor(hasTestTag("desktop_master_list"))
     private val inDetail = hasAnyAncestor(hasTestTag("desktop_master_detail"))
 
+    @Test fun desktopPasskeyHasOneDestinationAndKeepsMetadataDiagnostics() = withUi { app, _, _ ->
+        val label = runBlocking { getString(Res.string.settings_page_passkey) }
+        onNode(hasSetTextAction() and inList).performTextInput(label)
+        onNode(hasText(label) and hasClickAction() and !hasSetTextAction() and inList).assertDoesNotExist()
+
+        runOnIdle { app.openSettingsPage("PASSKEY") }
+        await(hasTestTag("passkey_page"))
+        runOnIdle { assertEquals(VaultDestination.PASSKEY, app.currentDestination) }
+        onNodeWithTag("passkey_more").performClick()
+        onNodeWithTag("passkey_metadata_open").performClick()
+        onNodeWithText("Key references").assertIsDisplayed()
+        onNodeWithText("Password bindings").assertIsDisplayed()
+        onNodeWithTag("passkey_metadata_close").performClick()
+        onNodeWithTag("passkey_page").assertIsDisplayed()
+    }
+
     @Test fun scaleWheelDragKeepsDraftUntilMouseRelease() = withUi { app, _, _ ->
         openOverview("Interface scale")
         val slider = onNodeWithTag("interface-scale-slider")

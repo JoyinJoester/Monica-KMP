@@ -1677,6 +1677,7 @@ fun PasskeyVaultScreen(
 ) {
     var showPhysicalKey by remember { mutableStateOf(false) }
     var showPasskeyActionsMenu by remember { mutableStateOf(false) }
+    var showPasskeyDiagnostics by remember { mutableStateOf(false) }
     val resumed = com.monicapass.kmp.ui.platform.LocalAppResumed.current
     val session = remember { state.desktopSessionVersion }
     if (showPhysicalKey) {
@@ -1698,6 +1699,27 @@ fun PasskeyVaultScreen(
     val topBarTitle = state.categoryRecords.firstOrNull { it.id == selectedCategoryId }?.name
         ?: selectedTile?.name
         ?: stringResource(Res.string.nav_passkey)
+    if (showPasskeyDiagnostics) {
+        com.monicapass.kmp.ui.TrackDesktopModal()
+        AlertDialog(
+            onDismissRequest = { showPasskeyDiagnostics = false },
+            title = { Text(stringResource(Res.string.kmp_ui_passkey_metadata)) },
+            text = {
+                Column(
+                    Modifier.heightIn(max = 440.dp).verticalScroll(rememberScrollState()),
+                    verticalArrangement = Arrangement.spacedBy(4.dp),
+                ) {
+                    com.monicapass.kmp.ui.settings.PasskeyDiagnosticsContent(state, showManageAction = false)
+                }
+            },
+            confirmButton = {
+                TextButton(
+                    onClick = { showPasskeyDiagnostics = false },
+                    modifier = Modifier.testTag("passkey_metadata_close"),
+                ) { Text(stringResource(Res.string.close)) }
+            },
+        )
+    }
     val detailItem = state.passkeyDetailItemId?.let { id -> state.passkeys.firstOrNull { it.id == id } }
     if (detailItem != null) {
         PasskeyDetailPage(
@@ -1815,6 +1837,12 @@ fun PasskeyVaultScreen(
                                 leadingIcon = { Icon(MonicaIcons.Navigation.passkey, null) },
                                 modifier = Modifier.testTag("passkey_physical_key"),
                                 onClick = { showPasskeyActionsMenu = false; showPhysicalKey = true })
+                            if (isDesktopUi) MonicaDropdownMenuItem(
+                                text = { Text(stringResource(Res.string.kmp_ui_passkey_metadata)) },
+                                leadingIcon = { Icon(MonicaIcons.Field.security, null) },
+                                modifier = Modifier.testTag("passkey_metadata_open"),
+                                onClick = { showPasskeyActionsMenu = false; showPasskeyDiagnostics = true },
+                            )
                         }
                     }
                 },

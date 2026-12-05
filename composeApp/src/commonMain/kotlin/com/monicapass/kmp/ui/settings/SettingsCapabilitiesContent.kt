@@ -34,15 +34,15 @@ internal fun SettingsCapabilitiesContent(state: VaultAppState) {
 }
 
 @Composable
-internal fun SettingsPasskeyContent(state: VaultAppState) {
+internal fun PasskeyDiagnosticsContent(state: VaultAppState, showManageAction: Boolean = true) {
     val diagnostics = remember(state.passkeys, state.entries) { analyzePasskeys(state.passkeys, state.entries) }
     Text(stringResource(Res.string.local_settings_passkey_detail), style = MaterialTheme.typography.bodyMedium)
     CapabilitySettingsRow(
         title = stringResource(Res.string.settings_page_passkey),
         detail = stringResource(Res.string.local_settings_passkey_count, diagnostics.total, diagnostics.completeMetadata),
         available = diagnostics.total > 0 && diagnostics.completeMetadata == diagnostics.total,
-        actionLabel = stringResource(Res.string.local_settings_manage),
-        onAction = { state.selectDestination(VaultDestination.PASSKEY) },
+        actionLabel = if (showManageAction) stringResource(Res.string.local_settings_manage) else null,
+        onAction = if (showManageAction) ({ state.selectDestination(VaultDestination.PASSKEY) }) else null,
     )
     CapabilitySettingsRow(
         title = stringResource(Res.string.local_settings_key_references),

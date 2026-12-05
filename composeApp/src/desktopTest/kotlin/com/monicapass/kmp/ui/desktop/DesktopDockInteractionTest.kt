@@ -87,7 +87,7 @@ class DesktopDockInteractionTest {
         assertFalse(state.settingsDetailVisible)
 
         for (page in listOf(SettingsPage.SECURITY, SettingsPage.PERMISSIONS,
-            SettingsPage.PASSKEY, SettingsPage.DATA, SettingsPage.AUTOFILL,
+            SettingsPage.DATA, SettingsPage.AUTOFILL,
             SettingsPage.COMMON_ACCOUNTS, SettingsPage.TRASH, SettingsPage.THEME, SettingsPage.COLOR_SCHEME,
             SettingsPage.LANGUAGE, SettingsPage.NAVIGATION, SettingsPage.PAGE_CUSTOMIZATION, SettingsPage.ABOUT,
             SettingsPage.DEVELOPER)) {
