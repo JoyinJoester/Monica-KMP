@@ -55,8 +55,14 @@ internal fun SettingsOverview(
     Column {
     val groups = listOf(
         Res.string.settings_group_security to (listOf(SettingsPage.SECURITY, SettingsPage.SCREENSHOT_PROTECTION, SettingsPage.PERMISSIONS, SettingsPage.PASSKEY) + listOfNotNull(SettingsPage.CLI_CENTER.takeIf { isDesktopUi })),
-        Res.string.settings_group_data to listOfNotNull(SettingsPage.QUICK_SETUP.takeIf { isDesktopUi }, SettingsPage.DATA,
-            SettingsPage.AUTOFILL, SettingsPage.CATEGORIES, SettingsPage.COMMON_ACCOUNTS, SettingsPage.TRASH),
+        Res.string.settings_group_data to listOfNotNull(
+            SettingsPage.QUICK_SETUP.takeIf { isDesktopUi },
+            SettingsPage.DATA,
+            SettingsPage.AUTOFILL,
+            SettingsPage.CATEGORIES.takeUnless { isDesktopUi },
+            SettingsPage.COMMON_ACCOUNTS,
+            SettingsPage.TRASH,
+        ),
         Res.string.settings_group_appearance to listOf(SettingsPage.THEME, SettingsPage.COLOR_SCHEME, SettingsPage.INTERFACE_SCALE, SettingsPage.LANGUAGE, SettingsPage.NAVIGATION, SettingsPage.PAGE_CUSTOMIZATION),
         Res.string.settings_group_about to listOf(SettingsPage.ABOUT),
         Res.string.settings_group_developer to listOfNotNull(SettingsPage.QUICK_SETUP.takeUnless { isDesktopUi }, SettingsPage.DEVELOPER),

@@ -117,6 +117,7 @@ private fun SettingsScreenContent(
     fun showSecurityAnalysis() = leaveSettingsConnections { showSecurityDetails = true }
 
     fun navigateToSettingsPage(page: SettingsPage) {
+        if (isDesktopUi && page == SettingsPage.CATEGORIES) return
         // The password/recovery forms own their busy state and explicit back action.
         if (showChangePassword || showRecoveryQuestions) return
         if (page == SettingsPage.INTERFACE_SCALE && !isDesktopUi) { showInterfaceScale = true; return }

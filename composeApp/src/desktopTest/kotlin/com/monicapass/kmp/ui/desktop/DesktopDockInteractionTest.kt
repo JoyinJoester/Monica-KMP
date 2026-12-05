@@ -75,8 +75,19 @@ class DesktopDockInteractionTest {
     @Test fun settingsMouseNavigationSurvivesEditorResetInTheActualDesktopShell() = withDock(fullScreen = true, workspaceEnabled = true) { state, fixture, _ ->
         onNodeWithTag("dock_settings").performMouseInput { click() }
         val before = fixture.vaultFile.readBytes()
+        val inList = hasAnyAncestor(hasTestTag("desktop_master_list"))
+        val categoryLabel = runBlocking { getString(SettingsPage.CATEGORIES.label) }
+        val search = onNode(hasSetTextAction() and inList)
+        onNode(hasText(categoryLabel) and hasClickAction() and !hasSetTextAction() and inList).assertDoesNotExist()
+        search.performTextInput(categoryLabel)
+        onNode(hasText(categoryLabel) and hasClickAction() and !hasSetTextAction() and inList).assertDoesNotExist()
+        search.performTextReplacement("")
+        runOnIdle { state.openSettingsPage(SettingsPage.CATEGORIES.name) }
+        waitForIdle()
+        assertFalse(state.settingsDetailVisible)
+
         for (page in listOf(SettingsPage.SECURITY, SettingsPage.PERMISSIONS,
-            SettingsPage.PASSKEY, SettingsPage.DATA, SettingsPage.AUTOFILL, SettingsPage.CATEGORIES,
+            SettingsPage.PASSKEY, SettingsPage.DATA, SettingsPage.AUTOFILL,
             SettingsPage.COMMON_ACCOUNTS, SettingsPage.TRASH, SettingsPage.THEME, SettingsPage.COLOR_SCHEME,
             SettingsPage.LANGUAGE, SettingsPage.NAVIGATION, SettingsPage.PAGE_CUSTOMIZATION, SettingsPage.ABOUT,
             SettingsPage.DEVELOPER)) {
