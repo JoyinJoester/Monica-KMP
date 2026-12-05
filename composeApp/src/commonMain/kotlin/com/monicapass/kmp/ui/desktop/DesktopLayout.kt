@@ -5,6 +5,7 @@ import androidx.compose.foundation.ScrollState
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.grid.LazyGridState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.movableContentOf
@@ -59,6 +60,7 @@ fun DesktopMasterDetail(modifier: Modifier = Modifier, list: @Composable (Modifi
     val currentList by rememberUpdatedState(list)
     val currentDetail by rememberUpdatedState(detail)
     val currentEmptyDetail by rememberUpdatedState(emptyDetail)
+    val clickSequence = remember { DesktopImmediateClickSequence() }
     // Keep both panes in stable composition slots so crossing the breakpoint neither disposes
     // the list (e.g. Settings overview/search) nor resets a live editor's draft/attachments.
     val listContent = remember { movableContentOf { contentModifier: Modifier -> currentList(contentModifier) } }
@@ -80,7 +82,11 @@ fun DesktopMasterDetail(modifier: Modifier = Modifier, list: @Composable (Modifi
             if (showList) {
                 val listPaneModifier = if (showSplit) Modifier.width(splitWidth).fillMaxHeight() else Modifier.fillMaxSize()
                 Box(listPaneModifier.clipToBounds().testTag("desktop_master_list")) {
-                    listContent(Modifier.fillMaxSize())
+                    // In a split view the list stays mounted after selection, so the first
+                    // release can open details immediately and the second can still edit.
+                    CompositionLocalProvider(LocalDesktopImmediateClickSequence provides clickSequence.takeIf { showSplit }) {
+                        listContent(Modifier.fillMaxSize())
+                    }
                 }
             }
             if (showSplit) {
