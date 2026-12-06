@@ -1,5 +1,6 @@
 package com.monicapass.kmp.ui.providers
 
+import com.monicapass.kmp.ui.desktop.DesktopExpressive
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.interaction.MutableInteractionSource
@@ -50,9 +51,10 @@ internal fun NativeWorkspaceTools(title: String, content: @Composable () -> Unit
         ) { content() }
         return
     }
-    Column(Modifier.fillMaxWidth().background(colors.surfaceContainerLowest)) {
+    Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp)
+        .clip(DesktopExpressive.pane).background(colors.surfaceContainerLow)) {
         FlowRow(
-            modifier = Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 6.dp),
+            modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 10.dp),
             horizontalArrangement = Arrangement.spacedBy(6.dp),
             verticalArrangement = Arrangement.spacedBy(6.dp),
             itemVerticalAlignment = Alignment.CenterVertically,
@@ -60,13 +62,12 @@ internal fun NativeWorkspaceTools(title: String, content: @Composable () -> Unit
             Text(
                 text = title,
                 style = MaterialTheme.typography.labelMedium,
-                fontWeight = FontWeight.Medium,
-                color = colors.onSurfaceVariant,
+                fontWeight = FontWeight.SemiBold,
+                color = colors.primary,
                 modifier = Modifier.padding(end = 6.dp),
             )
             content()
         }
-        HorizontalDivider(thickness = 1.dp, color = colors.outlineVariant.copy(alpha = 0.22f))
     }
 }
 
@@ -85,10 +86,10 @@ internal fun NativeToolChip(
 ) {
     val colors = MaterialTheme.colorScheme
     if (emphasized) {
-        FilledTonalButton(
+        Button(
             onClick = onClick,
             enabled = enabled,
-            modifier = modifier.heightIn(min = 34.dp),
+            modifier = modifier.heightIn(min = if (isDesktopUi) 40.dp else 34.dp),
             shapes = ButtonDefaults.shapes(),
             contentPadding = PaddingValues(horizontal = 14.dp, vertical = 6.dp),
         ) {
@@ -102,7 +103,7 @@ internal fun NativeToolChip(
         FilledTonalButton(
             onClick = onClick,
             enabled = enabled,
-            modifier = modifier.heightIn(min = 34.dp),
+            modifier = modifier.heightIn(min = if (isDesktopUi) 40.dp else 34.dp),
             shapes = ButtonDefaults.shapes(),
             colors = ButtonDefaults.filledTonalButtonColors(
                 containerColor = colors.surfaceContainerHigh,
@@ -139,12 +140,12 @@ internal fun NativeWorkspaceHeaderBar(
     actions: (@Composable RowScope.() -> Unit)? = null,
 ) {
     val colors = MaterialTheme.colorScheme
-    Surface(color = colors.surface) {
+    Surface(color = if (isDesktopUi) colors.surfaceContainerLow else colors.surface) {
         Column(Modifier.fillMaxWidth()) {
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .heightIn(min = if (isDesktopUi) 64.dp else 60.dp)
+                    .heightIn(min = if (isDesktopUi) 80.dp else 60.dp)
                     .padding(horizontal = if (isDesktopUi) 16.dp else 8.dp, vertical = 8.dp),
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(10.dp),
@@ -152,10 +153,10 @@ internal fun NativeWorkspaceHeaderBar(
                 navigationIcon()
                 if (icon != null) {
                     Surface(
-                        modifier = Modifier.size(38.dp),
-                        shape = RoundedCornerShape(12.dp),
-                        color = colors.primaryContainer,
-                        contentColor = colors.onPrimaryContainer,
+                        modifier = Modifier.size(if (isDesktopUi) 48.dp else 38.dp),
+                        shape = if (isDesktopUi) DesktopExpressive.badge else RoundedCornerShape(12.dp),
+                        color = colors.primary,
+                        contentColor = colors.onPrimary,
                     ) {
                         Box(contentAlignment = Alignment.Center) {
                             Icon(icon, contentDescription = null, modifier = Modifier.size(20.dp))
@@ -172,7 +173,7 @@ internal fun NativeWorkspaceHeaderBar(
                     ) {
                         Text(
                             text = title,
-                            style = if (isDesktopUi) MaterialTheme.typography.titleLarge else MaterialTheme.typography.titleMedium,
+                            style = if (isDesktopUi) MaterialTheme.typography.headlineMedium else MaterialTheme.typography.titleMedium,
                             fontWeight = FontWeight.Bold,
                             color = colors.onSurface,
                             maxLines = 1,
@@ -200,9 +201,9 @@ internal fun NativeWorkspaceHeaderBar(
                 if (actions != null) {
                     Surface(
                         shape = CircleShape,
-                        color = colors.surfaceContainerHigh,
-                        border = BorderStroke(1.dp, colors.outlineVariant.copy(alpha = 0.28f)),
-                        tonalElevation = 1.dp,
+                        color = colors.secondaryContainer,
+                        contentColor = colors.onSecondaryContainer,
+                        tonalElevation = 0.dp,
                     ) {
                         Row(
                             modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp),
@@ -213,7 +214,6 @@ internal fun NativeWorkspaceHeaderBar(
                     }
                 }
             }
-            HorizontalDivider(thickness = 1.dp, color = colors.outlineVariant.copy(alpha = 0.24f))
         }
     }
 }
@@ -280,7 +280,7 @@ internal fun NativeStatusBanner(
     val border = when (tone) {
         NativeBannerTone.ERROR -> BorderStroke(1.dp, colors.error.copy(alpha = 0.28f))
         NativeBannerTone.WARNING -> BorderStroke(1.dp, colors.tertiary.copy(alpha = 0.28f))
-        else -> if (isDesktopUi) BorderStroke(1.dp, colors.outlineVariant.copy(alpha = 0.22f)) else null
+        else -> null
     }
     Surface(
         modifier = modifier.fillMaxWidth(),
@@ -412,7 +412,6 @@ internal fun NativeSelectableRow(
             ),
         shape = RoundedCornerShape(16.dp),
         color = container,
-        border = if (isDesktopUi && !selected) BorderStroke(1.dp, colors.outlineVariant.copy(alpha = 0.18f)) else null,
     ) {
         Row(
             modifier = Modifier
@@ -485,15 +484,16 @@ internal fun NativeDetailHeader(
 ) {
     val colors = MaterialTheme.colorScheme
     Row(
-        modifier = modifier.fillMaxWidth().padding(vertical = 4.dp),
+        modifier = modifier.fillMaxWidth()
+            .then(if (isDesktopUi) Modifier.clip(DesktopExpressive.identity).background(colors.primaryContainer).padding(20.dp) else Modifier.padding(vertical = 4.dp)),
         horizontalArrangement = Arrangement.spacedBy(14.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Surface(
-            modifier = Modifier.size(48.dp),
-            shape = RoundedCornerShape(16.dp),
-            color = colors.primaryContainer,
-            contentColor = colors.onPrimaryContainer,
+            modifier = Modifier.size(if (isDesktopUi) 56.dp else 48.dp),
+            shape = if (isDesktopUi) DesktopExpressive.badge else RoundedCornerShape(16.dp),
+            color = if (isDesktopUi) colors.primary else colors.primaryContainer,
+            contentColor = if (isDesktopUi) colors.onPrimary else colors.onPrimaryContainer,
         ) {
             Box(contentAlignment = Alignment.Center) {
                 Icon(icon, contentDescription = null, modifier = Modifier.size(24.dp))
@@ -505,9 +505,9 @@ internal fun NativeDetailHeader(
         ) {
             Text(
                 text = title,
-                style = MaterialTheme.typography.headlineSmall,
+                style = if (isDesktopUi) MaterialTheme.typography.headlineMedium else MaterialTheme.typography.headlineSmall,
                 fontWeight = FontWeight.Bold,
-                color = colors.onSurface,
+                color = if (isDesktopUi) colors.onPrimaryContainer else colors.onSurface,
             )
             FlowRow(
                 horizontalArrangement = Arrangement.spacedBy(6.dp),
@@ -527,7 +527,7 @@ internal fun NativeDetailSectionCard(
     icon: ImageVector? = null,
     modifier: Modifier = Modifier,
     containerColor: Color = MaterialTheme.colorScheme.surfaceContainerLow,
-    shape: Shape = RoundedCornerShape(if (isDesktopUi) 22.dp else 24.dp),
+    shape: Shape = if (isDesktopUi) DesktopExpressive.pane else RoundedCornerShape(24.dp),
     headerTrailing: (@Composable () -> Unit)? = null,
     content: @Composable ColumnScope.() -> Unit,
 ) {
@@ -535,7 +535,6 @@ internal fun NativeDetailSectionCard(
     Card(
         modifier = modifier.fillMaxWidth(),
         shape = shape,
-        border = if (isDesktopUi) BorderStroke(1.dp, colors.outlineVariant.copy(alpha = 0.24f)) else null,
         colors = CardDefaults.cardColors(containerColor = containerColor),
         elevation = CardDefaults.cardElevation(defaultElevation = 0.dp),
     ) {
@@ -658,7 +657,6 @@ internal fun NativeDetailActionBar(
         color = colors.surfaceContainerLow,
     ) {
         Column(Modifier.fillMaxWidth()) {
-            HorizontalDivider(thickness = 1.dp, color = colors.outlineVariant.copy(alpha = 0.24f))
             Row(
                 modifier = Modifier.fillMaxWidth().padding(horizontal = 18.dp, vertical = 10.dp),
                 verticalAlignment = Alignment.CenterVertically,

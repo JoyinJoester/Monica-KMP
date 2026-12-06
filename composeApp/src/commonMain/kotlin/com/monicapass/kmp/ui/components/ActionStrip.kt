@@ -1,6 +1,5 @@
 package com.monicapass.kmp.ui.components
 
-import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -162,10 +161,10 @@ internal fun DesktopEmptyDetailPane(
         verticalArrangement = Arrangement.spacedBy(18.dp, Alignment.CenterVertically),
     ) {
         Surface(
-            modifier = Modifier.size(76.dp),
+            modifier = Modifier.size(96.dp),
             shape = MaterialShapes.Cookie9Sided.toShape(),
-            color = colors.surfaceContainerHigh,
-            border = BorderStroke(1.dp, colors.outlineVariant.copy(alpha = 0.28f)),
+            color = colors.primaryContainer,
+            contentColor = colors.onPrimaryContainer,
         ) {
             Box(contentAlignment = Alignment.Center) {
                 Icon(
@@ -178,7 +177,7 @@ internal fun DesktopEmptyDetailPane(
         }
         Text(
             text = title,
-            style = MaterialTheme.typography.titleMedium,
+            style = MaterialTheme.typography.titleLarge,
             color = colors.onSurfaceVariant,
             textAlign = TextAlign.Center,
         )

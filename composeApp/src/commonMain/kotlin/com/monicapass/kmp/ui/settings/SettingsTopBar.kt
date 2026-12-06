@@ -31,6 +31,13 @@ internal fun DesktopSettingsOverviewBar(
     val analysisLabel = stringResource(Res.string.security_analysis)
     Surface(color = colors.surface) {
         Column {
+            Text(
+                stringResource(Res.string.settings),
+                Modifier.padding(start = 20.dp, top = 18.dp, bottom = 8.dp),
+                style = MaterialTheme.typography.displaySmall,
+                color = colors.primary,
+                fontWeight = FontWeight.Bold,
+            )
             Row(
                 Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp),
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
@@ -82,7 +89,7 @@ internal fun SettingsTopBar(
     val desktop = com.monicapass.kmp.ui.desktop.isDesktopUi
     val colors = MaterialTheme.colorScheme
     val backLabel = stringResource(Res.string.back)
-    Surface(color = colors.surface, tonalElevation = 0.dp) {
+    Surface(color = if (desktop) colors.surfaceContainerLow else colors.surface, tonalElevation = 0.dp) {
         Column {
             Row(
                 Modifier
@@ -100,7 +107,8 @@ internal fun SettingsTopBar(
                 Text(
                     text = title,
                     modifier = Modifier.weight(1f),
-                    style = if (desktop) MaterialTheme.typography.headlineSmall else MaterialTheme.typography.headlineMedium,
+                    style = MaterialTheme.typography.headlineMedium,
+                    color = if (desktop) colors.primary else colors.onSurface,
                     fontWeight = FontWeight.Bold,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
@@ -110,9 +118,6 @@ internal fun SettingsTopBar(
                         CircularProgressIndicator(Modifier.padding(horizontal = 14.dp, vertical = 10.dp).size(22.dp), strokeWidth = 2.dp)
                     }
                 }
-            }
-            if (desktop) {
-                HorizontalDivider(color = colors.outlineVariant.copy(alpha = 0.24f))
             }
         }
     }

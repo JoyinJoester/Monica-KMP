@@ -1,5 +1,7 @@
 package com.monicapass.kmp.ui.components
 
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.ui.unit.dp
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.FilterChipDefaults
 import androidx.compose.material3.MaterialTheme
@@ -45,6 +47,7 @@ internal fun ExpressiveFilterChip(
             label = label,
             modifier = modifier,
             enabled = enabled,
+            shape = if (desktop) RoundedCornerShape(if (selected) 18.dp else 10.dp) else FilterChipDefaults.shape,
             leadingIcon = leadingIcon,
             trailingIcon = trailingIcon,
             colors = if (desktop) FilterChipDefaults.filterChipColors(
@@ -59,7 +62,7 @@ internal fun ExpressiveFilterChip(
             border = if (desktop) FilterChipDefaults.filterChipBorder(
                 enabled = enabled,
                 selected = selected,
-                borderColor = colors.outlineVariant.copy(alpha = 0.24f),
+                borderColor = Color.Transparent,
                 selectedBorderColor = Color.Transparent,
             ) else FilterChipDefaults.filterChipBorder(enabled = enabled, selected = selected),
         )

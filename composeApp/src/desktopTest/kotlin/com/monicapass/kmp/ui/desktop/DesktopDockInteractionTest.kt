@@ -120,14 +120,17 @@ class DesktopDockInteractionTest {
         val shield = onNode(hasContentDescription("Security Analysis") and inList)
         val first = onNode(hasText("Master Password & Locking") and hasClickAction() and inList)
         val last = onNode(hasText("Developer Settings") and hasClickAction() and inList)
-        onNode(hasText("Settings") and inList).assertDoesNotExist()
+        val title = onNode(hasText("Settings") and inList).assertIsDisplayed()
+        val titleBounds = title.fetchSemanticsNode().boundsInRoot
         onNode(hasText("Security Analysis") and inList).assertDoesNotExist()
         val searchBounds = search.assertIsDisplayed().fetchSemanticsNode().boundsInRoot
+        assertTrue(titleBounds.bottom <= searchBounds.top, "The page title must leave the search field unobstructed")
         val shieldBounds = shield.assertIsDisplayed().fetchSemanticsNode().boundsInRoot
         assertTrue(searchBounds.right <= shieldBounds.left && shieldBounds.center.y in searchBounds.top..searchBounds.bottom)
         capture("settings-toolbar-$width")
         last.performScrollTo().assertIsDisplayed()
         first.assertIsNotDisplayed()
+        assertEquals(titleBounds, title.fetchSemanticsNode().boundsInRoot)
         assertEquals(searchBounds, search.fetchSemanticsNode().boundsInRoot)
         assertEquals(shieldBounds, shield.fetchSemanticsNode().boundsInRoot)
 

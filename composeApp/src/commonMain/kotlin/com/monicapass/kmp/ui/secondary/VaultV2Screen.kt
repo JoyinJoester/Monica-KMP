@@ -1,6 +1,5 @@
 package com.monicapass.kmp.ui.secondary
 
-import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsHoveredAsState
 import androidx.compose.foundation.layout.*
@@ -283,7 +282,6 @@ private fun UnifiedVaultRow(row: UnifiedVaultItem, index: Int, count: Int, state
         interactionSource = interactions,
         shape = unifiedRowShape(index, count),
         color = vaultRowColor(selected, hovered),
-        border = if (!selected) BorderStroke(1.dp, colors.outlineVariant.copy(alpha = if (hovered) 0.34f else 0.16f)) else null,
         modifier = Modifier.fillMaxWidth().testTag("vault-item-" + row.key).semantics { this.selected = selected },
     ) {
         Row(

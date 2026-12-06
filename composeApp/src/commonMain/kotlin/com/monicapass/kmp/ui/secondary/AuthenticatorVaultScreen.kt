@@ -1590,6 +1590,7 @@ internal fun AuthenticatorDetailPage(
             if (!desktop || embedded) Text(item.title, style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.Bold)
             Card(
                 modifier = Modifier.fillMaxWidth(),
+                shape = if (desktop) com.monicapass.kmp.ui.desktop.DesktopExpressive.identity else MaterialTheme.shapes.medium,
                 colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.primaryContainer),
             ) {
                 Column(Modifier.fillMaxWidth().padding(22.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
@@ -2212,7 +2213,7 @@ private fun PasskeyDetailPage(
             }
             Card(
                 modifier = Modifier.fillMaxWidth(),
-                shape = androidx.compose.foundation.shape.RoundedCornerShape(if (desktop) 22.dp else 24.dp),
+                shape = if (desktop) com.monicapass.kmp.ui.desktop.DesktopExpressive.pane else androidx.compose.foundation.shape.RoundedCornerShape(24.dp),
                 border = if (desktop) androidx.compose.foundation.BorderStroke(1.dp, MaterialTheme.colorScheme.error.copy(alpha = 0.28f)) else null,
                 colors = CardDefaults.cardColors(
                     containerColor = MaterialTheme.colorScheme.errorContainer.copy(alpha = if (desktop) 0.34f else 0.65f),
@@ -2321,27 +2322,26 @@ private fun PasskeyHeroCard(passkey: VaultPasskey, onEditRemark: () -> Unit) {
     val colors = MaterialTheme.colorScheme
     Card(
         modifier = Modifier.fillMaxWidth(),
-        shape = androidx.compose.foundation.shape.RoundedCornerShape(if (desktop) 24.dp else 28.dp),
-        border = if (desktop) androidx.compose.foundation.BorderStroke(1.dp, colors.outlineVariant.copy(alpha = 0.24f)) else null,
-        colors = CardDefaults.cardColors(containerColor = colors.surfaceContainerLow),
+        shape = if (desktop) com.monicapass.kmp.ui.desktop.DesktopExpressive.identity else androidx.compose.foundation.shape.RoundedCornerShape(28.dp),
+        colors = CardDefaults.cardColors(containerColor = if (desktop) colors.primaryContainer else colors.surfaceContainerLow),
         elevation = CardDefaults.cardElevation(defaultElevation = 0.dp),
     ) {
         Column(Modifier.fillMaxWidth().padding(18.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(14.dp)) {
                 Surface(
-                    modifier = Modifier.size(if (desktop) 48.dp else 52.dp),
-                    shape = androidx.compose.foundation.shape.RoundedCornerShape(16.dp),
-                    color = colors.primaryContainer,
-                    contentColor = colors.onPrimaryContainer,
+                    modifier = Modifier.size(if (desktop) 56.dp else 52.dp),
+                    shape = if (desktop) com.monicapass.kmp.ui.desktop.DesktopExpressive.badge else androidx.compose.foundation.shape.RoundedCornerShape(16.dp),
+                    color = if (desktop) colors.primary else colors.primaryContainer,
+                    contentColor = if (desktop) colors.onPrimary else colors.onPrimaryContainer,
                 ) {
                     Box(contentAlignment = Alignment.Center) {
                         Icon(MonicaIcons.Navigation.passkey, contentDescription = null, modifier = Modifier.size(26.dp))
                     }
                 }
                 Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
-                    Text(passkey.displayTitle(), style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
+                    Text(passkey.displayTitle(), style = if (desktop) MaterialTheme.typography.headlineMedium else MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
                     Text(passkey.userDisplayName.ifBlank { passkey.userName }, style = MaterialTheme.typography.bodyMedium)
-                    Text(passkey.rpName.ifBlank { passkey.rpId }, style = MaterialTheme.typography.bodySmall, color = colors.onSurfaceVariant)
+                    Text(passkey.rpName.ifBlank { passkey.rpId }, style = MaterialTheme.typography.bodySmall, color = if (desktop) colors.onPrimaryContainer else colors.onSurfaceVariant)
                 }
             }
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
@@ -2383,8 +2383,7 @@ private fun PasskeySectionCard(title: String, icon: androidx.compose.ui.graphics
     val colors = MaterialTheme.colorScheme
     Card(
         modifier = Modifier.fillMaxWidth(),
-        shape = androidx.compose.foundation.shape.RoundedCornerShape(if (desktop) 22.dp else 24.dp),
-        border = if (desktop) androidx.compose.foundation.BorderStroke(1.dp, colors.outlineVariant.copy(alpha = 0.24f)) else null,
+        shape = if (desktop) com.monicapass.kmp.ui.desktop.DesktopExpressive.pane else androidx.compose.foundation.shape.RoundedCornerShape(24.dp),
         colors = CardDefaults.cardColors(containerColor = if (desktop) colors.surfaceContainerLow else colors.surfaceContainerHigh),
         elevation = CardDefaults.cardElevation(defaultElevation = 0.dp),
     ) {

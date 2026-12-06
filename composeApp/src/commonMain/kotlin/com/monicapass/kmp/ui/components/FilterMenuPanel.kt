@@ -3,7 +3,6 @@ package com.monicapass.kmp.ui.components
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.snap
-import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -33,6 +32,8 @@ import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.input.key.*
+import androidx.compose.ui.input.InputMode
+import androidx.compose.ui.platform.LocalInputModeManager
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.LocalLayoutDirection
@@ -155,10 +156,9 @@ internal fun FilterMenuPanel(
             val filterLayout = DesktopFilterLayout(presentation, narrowStack)
             Surface(
                 modifier = rememberDesktopEntrance(tag, modal = true),
-                shape = MaterialTheme.shapes.extraLarge,
-                color = colors.surfaceContainer,
+                shape = com.monicapass.kmp.ui.desktop.DesktopExpressive.pane,
+                color = colors.surfaceContainerLow,
                 shadowElevation = 20.dp,
-                border = BorderStroke(1.dp, colors.outlineVariant.copy(alpha = 0.22f)),
             ) {
                 Column(
                     Modifier
@@ -185,8 +185,9 @@ internal fun FilterMenuPanel(
                         ) {
                             Text(
                                 stringResource(if (editing) Res.string.ux_edit_layout else Res.string.filter_title),
-                                style = MaterialTheme.typography.titleLarge,
-                                fontWeight = FontWeight.SemiBold,
+                                style = MaterialTheme.typography.headlineMedium,
+                                color = colors.primary,
+                                fontWeight = FontWeight.Bold,
                                 maxLines = 1,
                                 overflow = TextOverflow.Ellipsis,
                             )
@@ -270,7 +271,7 @@ internal fun FilterActionIconButton(
         active && (hovered || pressed) -> lerp(colors.primaryContainer, colors.primary, 0.12f)
         active -> colors.primaryContainer
         pressed -> colors.surfaceContainerHighest
-        hovered -> colors.surfaceContainerHighest
+        hovered || focused -> colors.surfaceContainerHighest
         tonal -> colors.surfaceContainerHigh
         else -> Color.Transparent
     }
@@ -293,7 +294,7 @@ internal fun FilterActionIconButton(
                 .size(size)
                 .clip(CircleShape)
                 .background(bg)
-                .then(if (focused) Modifier.border(1.5.dp, colors.primary.copy(alpha = 0.82f), CircleShape) else Modifier)
+                .then(if (focused && LocalInputModeManager.current.inputMode == InputMode.Keyboard) Modifier.border(1.5.dp, colors.primary.copy(alpha = 0.82f), CircleShape) else Modifier)
                 .hoverable(interactions, enabled = enabled)
                 .clickable(
                     interactionSource = interactions,
@@ -354,7 +355,7 @@ private fun FilterSearch(
                     .clip(CircleShape)
                     .background(bg)
                     .then(
-                        if (focused) Modifier.border(1.5.dp, colors.primary.copy(alpha = 0.72f), CircleShape)
+                        if (focused && LocalInputModeManager.current.inputMode == InputMode.Keyboard) Modifier.border(1.5.dp, colors.primary.copy(alpha = 0.72f), CircleShape)
                         else Modifier,
                     )
                     .heightIn(min = 38.dp)
@@ -427,8 +428,8 @@ private fun FilterSections(
                 colors = ToggleButtonDefaults.colors(
                     containerColor = colors.surfaceContainerHigh,
                     contentColor = colors.onSurfaceVariant,
-                    checkedContainerColor = colors.secondaryContainer,
-                    checkedContentColor = colors.onSecondaryContainer,
+                    checkedContainerColor = colors.primary,
+                    checkedContentColor = colors.onPrimary,
                 ),
                 shapes = when (i) {
                     0 -> ButtonGroupDefaults.connectedLeadingButtonShapes()
@@ -472,7 +473,7 @@ private fun FilterSections(
                             Modifier
                                 .size(6.dp)
                                 .clip(CircleShape)
-                                .background(colors.primary),
+                                .background(if (active) colors.onPrimary else colors.primary),
                         )
                     }
                 }
@@ -493,8 +494,8 @@ internal fun FilterGroupCard(
     val colors = MaterialTheme.colorScheme
     Surface(
         modifier = modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(20.dp),
-        color = colors.surfaceContainerLow,
+        shape = RoundedCornerShape(24.dp),
+        color = colors.surfaceContainerLowest,
     ) {
         Column(
             modifier = Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 12.dp),
@@ -580,7 +581,7 @@ internal fun DesktopFilterOption(
         selected && hovered -> lerp(colors.secondaryContainer, colors.primary, 0.08f)
         selected -> colors.secondaryContainer
         pressed -> colors.surfaceContainerHighest
-        hovered -> if (isChip) colors.surfaceContainerHighest else colors.surfaceContainerHigh
+        hovered || focused -> if (isChip) colors.surfaceContainerHighest else colors.surfaceContainerHigh
         else -> if (isChip) colors.surfaceContainerHigh else colors.surfaceContainerLow
     }
     val animatedBg by animateColorAsState(
@@ -620,7 +621,7 @@ internal fun DesktopFilterOption(
             .then(sizeModifier)
             .clip(shape)
             .background(bg)
-            .then(if (focused) Modifier.border(1.5.dp, colors.primary.copy(alpha = 0.85f), shape) else Modifier)
+            .then(if (focused && LocalInputModeManager.current.inputMode == InputMode.Keyboard) Modifier.border(1.5.dp, colors.primary.copy(alpha = 0.85f), shape) else Modifier)
             .hoverable(interactions, enabled = enabled)
             .onPreviewKeyEvent { event ->
                 if (event.type != KeyEventType.KeyDown) false else when (event.key) {

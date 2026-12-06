@@ -1,5 +1,8 @@
 package com.monicapass.kmp.ui.password
 
+import androidx.compose.foundation.background
+import androidx.compose.ui.draw.clip
+import com.monicapass.kmp.ui.desktop.DesktopExpressive
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
@@ -486,16 +489,17 @@ private fun HeaderSection(
 ) {
     val colors = MaterialTheme.colorScheme
     Row(
-        modifier = Modifier.fillMaxWidth().padding(vertical = 8.dp),
+        modifier = Modifier.fillMaxWidth()
+            .then(if (isDesktopUi && showTitle) Modifier.clip(DesktopExpressive.identity).background(colors.primaryContainer).padding(20.dp) else Modifier.padding(vertical = 8.dp)),
         horizontalArrangement = Arrangement.spacedBy(14.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         if (isDesktopUi && showTitle) {
             Surface(
-                modifier = Modifier.size(48.dp),
-                shape = RoundedCornerShape(16.dp),
-                color = colors.primaryContainer,
-                contentColor = colors.onPrimaryContainer,
+                modifier = Modifier.size(56.dp),
+                shape = DesktopExpressive.badge,
+                color = colors.primary,
+                contentColor = colors.onPrimary,
             ) {
                 Box(contentAlignment = Alignment.Center) {
                     com.monicapass.kmp.ui.icons.EntryIconContent(
@@ -522,7 +526,8 @@ private fun HeaderSection(
         ) {
             if (showTitle) Text(
                 text = entry.title,
-                style = MaterialTheme.typography.headlineSmall,
+                color = if (isDesktopUi) colors.onPrimaryContainer else colors.onSurface,
+                style = if (isDesktopUi) MaterialTheme.typography.headlineMedium else MaterialTheme.typography.headlineSmall,
                 fontWeight = FontWeight.Bold,
             )
             FlowRow(
@@ -565,11 +570,11 @@ private fun DetailCard(
     val container = if (warning) colors.errorContainer.copy(alpha = 0.34f) else colors.surfaceContainerLow
     val accent = if (warning) colors.error else colors.primary
     val border = if (warning) BorderStroke(1.dp, colors.error.copy(alpha = 0.28f))
-        else if (isDesktopUi) BorderStroke(1.dp, colors.outlineVariant.copy(alpha = 0.24f)) else null
+        else null
 
     Card(
         modifier = Modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(if (isDesktopUi) 22.dp else 24.dp),
+        shape = if (isDesktopUi) DesktopExpressive.pane else RoundedCornerShape(24.dp),
         border = border,
         colors = CardDefaults.cardColors(containerColor = container),
         elevation = CardDefaults.cardElevation(defaultElevation = 0.dp),

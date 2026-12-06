@@ -138,11 +138,11 @@ internal fun SettingsOverviewItem(
     val colors = MaterialTheme.colorScheme
     val interactionSource = remember { MutableInteractionSource() }
     val hovered by interactionSource.collectIsHoveredAsState()
-    val outer = if (isDesktopUi) 20.dp else 24.dp
+    val outer = if (isDesktopUi) 28.dp else 24.dp
     val inner = if (isDesktopUi) 6.dp else 4.dp
     val motion = desktopMotionEnabled()
     val targetContainer = when {
-            selected -> colors.secondaryContainer
+            selected -> colors.primaryContainer
             isDesktopUi && hovered && enabled -> colors.surfaceContainerHigh
             else -> colors.surfaceContainerLow
         }
@@ -154,15 +154,15 @@ internal fun SettingsOverviewItem(
     val containerColor = if (motion) animatedContainer else targetContainer
     val badgeContainer = when {
         selected -> colors.primary
-        else -> if (isDesktopUi) androidx.compose.ui.graphics.Color.Transparent else colors.surfaceContainerHigh
+        else -> if (isDesktopUi) colors.secondaryContainer else colors.surfaceContainerHigh
     }
     val badgeIcon = when {
         selected -> colors.onPrimary
         else -> colors.primary
     }
-    val titleColor = if (selected) colors.onSecondaryContainer else colors.onSurface
-    val subtitleColor = if (selected) colors.onSecondaryContainer.copy(alpha = 0.78f) else colors.onSurfaceVariant
-    val chevronColor = if (selected) colors.onSecondaryContainer else colors.onSurfaceVariant
+    val titleColor = if (selected) colors.onPrimaryContainer else colors.onSurface
+    val subtitleColor = if (selected) colors.onPrimaryContainer.copy(alpha = 0.78f) else colors.onSurfaceVariant
+    val chevronColor = if (selected) colors.onPrimaryContainer else colors.onSurfaceVariant
 
     Card(
         onClick = onClick,
@@ -188,7 +188,7 @@ internal fun SettingsOverviewItem(
         ) {
             Surface(
                 modifier = Modifier.size(38.dp),
-                shape = RoundedCornerShape(12.dp),
+                shape = if (isDesktopUi) com.monicapass.kmp.ui.desktop.DesktopExpressive.badge else RoundedCornerShape(12.dp),
                 color = badgeContainer,
                 contentColor = badgeIcon,
             ) {

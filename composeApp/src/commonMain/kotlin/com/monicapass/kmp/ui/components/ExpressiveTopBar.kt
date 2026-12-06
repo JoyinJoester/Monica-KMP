@@ -6,7 +6,6 @@ import com.monicapass.kmp.ui.desktop.DesktopTooltip
 import com.monicapass.kmp.ui.desktop.RegisterDesktopCommand
 import com.monicapass.kmp.ui.desktop.isDesktopUi
 import androidx.compose.animation.*
-import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.gestures.detectHorizontalDragGestures
 import androidx.compose.foundation.interaction.MutableInteractionSource
@@ -152,7 +151,7 @@ fun ExpressiveTopBar(
     val titleStyle = when {
         title.length > 18 -> MaterialTheme.typography.bodyLarge
         isLongTitle -> MaterialTheme.typography.titleMedium
-        else -> MaterialTheme.typography.headlineLarge
+        else -> if (isDesktopUi) MaterialTheme.typography.displaySmall else MaterialTheme.typography.headlineLarge
     }
     val horizontalInset = if (isDesktopUi) 20.dp else 24.dp
     val verticalInset = if (isDesktopUi) 12.dp else 16.dp
@@ -194,7 +193,7 @@ fun ExpressiveTopBar(
                 text = title,
                 style = titleStyle,
                 fontWeight = FontWeight.Bold,
-                color = MaterialTheme.colorScheme.onBackground,
+                color = if (isDesktopUi) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onBackground,
                 maxLines = if (isLongTitle) 2 else 1,
                 overflow = TextOverflow.Clip
             )
@@ -239,9 +238,9 @@ fun ExpressiveTopBar(
                         }
                     },
                 shape = RoundedCornerShape(50),
-                color = MaterialTheme.colorScheme.surfaceContainerHigh,
-                border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.28f)),
-                tonalElevation = 1.dp
+                color = if (isDesktopUi) MaterialTheme.colorScheme.secondaryContainer else MaterialTheme.colorScheme.surfaceContainerHigh,
+                contentColor = if (isDesktopUi) MaterialTheme.colorScheme.onSecondaryContainer else MaterialTheme.colorScheme.onSurface,
+                tonalElevation = 0.dp
             ) {
                 // 内容切换
                 AnimatedContent(

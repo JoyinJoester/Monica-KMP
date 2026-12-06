@@ -1,6 +1,5 @@
 package com.monicapass.kmp.ui.password
 
-import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.Image
@@ -81,7 +80,6 @@ fun PasswordEntryCard(
         modifier = modifier.fillMaxWidth().hoverable(hoverSource).desktopItemClickable(onClick = onClick, onLongClick = onLongClick,
             onDoubleClick = onDoubleClick, onModifiedClick = onModifiedClick),
         shape = shape,
-        border = if (isDesktopUi && !selected) BorderStroke(1.dp, colors.outlineVariant.copy(alpha = if (hovered) 0.34f else 0.18f)) else null,
         colors = CardDefaults.cardColors(
             containerColor = if (isDesktopUi) vaultRowColor(selected, hovered) else if (selected) {
                 colors.primaryContainer

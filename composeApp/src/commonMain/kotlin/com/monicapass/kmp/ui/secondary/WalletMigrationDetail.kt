@@ -231,9 +231,8 @@ private fun WalletDetailGroup(title: String, spacing: androidx.compose.ui.unit.D
     val desktop = com.monicapass.kmp.ui.desktop.isDesktopUi
     val colors = MaterialTheme.colorScheme
     Surface(
-        shape = RoundedCornerShape(if (desktop) 22.dp else 24.dp),
+        shape = if (desktop) com.monicapass.kmp.ui.desktop.DesktopExpressive.pane else RoundedCornerShape(24.dp),
         color = colors.surfaceContainerLow,
-        border = if (desktop) androidx.compose.foundation.BorderStroke(1.dp, colors.outlineVariant.copy(alpha = 0.24f)) else null,
     ) {
         Column(Modifier.fillMaxWidth().padding(if (desktop) 18.dp else 16.dp), verticalArrangement = Arrangement.spacedBy(spacing)) {
             Text(

@@ -11,7 +11,6 @@ import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import com.monicapass.kmp.ui.desktop.desktopMotionEnabled
@@ -20,7 +19,7 @@ import com.monicapass.kmp.ui.desktop.desktopMotionEnabled
 internal fun vaultRowColor(selected: Boolean, hovered: Boolean = false): Color {
     val colors = MaterialTheme.colorScheme
     val target = when {
-        selected -> lerp(colors.surfaceContainer, colors.secondaryContainer, .72f)
+        selected -> colors.secondaryContainer
         hovered -> colors.surfaceContainerHigh
         else -> colors.surfaceContainerLow
     }

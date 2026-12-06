@@ -1,5 +1,10 @@
 package com.monicapass.kmp.ui.navigation
 
+import androidx.compose.animation.core.animateDpAsState
+import androidx.compose.animation.core.snap
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.ui.graphics.Color
+import com.monicapass.kmp.ui.desktop.desktopMotionEnabled
 import androidx.compose.foundation.focusable
 import androidx.compose.foundation.interaction.DragInteraction
 import androidx.compose.foundation.interaction.MutableInteractionSource
@@ -127,7 +132,7 @@ internal fun DesktopDock(state: VaultAppState, onSelect: (VaultDestination) -> U
     val editAction = DesktopMenuAction(if (editing) doneLabel else editLabel, MonicaIcons.Action.edit,
         enabled = !saving, action = { if (editing) finish() else { restore(); editing = true; failed = false } })
     DesktopItemContextMenu(listOf(editAction)) {
-        Surface(color = MaterialTheme.colorScheme.surfaceContainerLow) {
+        Surface(color = MaterialTheme.colorScheme.surfaceContainer) {
             Column(Modifier.width(80.dp).fillMaxHeight().testTag("desktop_dock")
                 .focusRequester(focus).onPreviewKeyEvent {
                     if (editing && it.type == KeyEventType.KeyDown && it.key == Key.Escape && !saving) { finish(); true } else false
@@ -218,6 +223,12 @@ private fun DockDestination(item: DestinationItem, current: VaultDestination, sh
     val press by interactions.collectIsPressedAsState()
     val iconScale = com.monicapass.kmp.ui.desktop.desktopFeedback(
         if (!enabled) 1f else if (press) .92f else if (hover) 1.08f else 1f)
+    val motion = desktopMotionEnabled()
+    val corner by animateDpAsState(
+        targetValue = if (selected) 12.dp else 24.dp,
+        animationSpec = if (motion) MaterialTheme.motionScheme.fastEffectsSpec() else snap(),
+        label = "dock_selection_corner",
+    )
     DesktopTooltip(label, beside = true) {
         NavigationRailItem(
             modifier = modifier.width(76.dp).heightIn(min = 64.dp * fontScale)
@@ -227,13 +238,24 @@ private fun DockDestination(item: DestinationItem, current: VaultDestination, sh
             interactionSource = interactions,
             onClick = onClick,
             colors = NavigationRailItemDefaults.colors(
-                selectedIconColor = colors.onSecondaryContainer,
-                selectedTextColor = colors.onSurface,
-                indicatorColor = colors.secondaryContainer,
+                selectedIconColor = colors.onPrimary,
+                selectedTextColor = colors.primary,
+                indicatorColor = Color.Transparent,
                 unselectedIconColor = colors.onSurfaceVariant,
                 unselectedTextColor = colors.onSurfaceVariant,
             ),
-            icon = { Icon(item.icon, label, Modifier.graphicsLayer { scaleX = iconScale.value; scaleY = scaleX }) },
+            icon = {
+                Surface(
+                    modifier = Modifier.size(width = 56.dp, height = 36.dp),
+                    shape = RoundedCornerShape(topStart = 24.dp, topEnd = corner, bottomEnd = 24.dp, bottomStart = corner),
+                    color = if (selected) colors.primary else Color.Transparent,
+                    contentColor = if (selected) colors.onPrimary else colors.onSurfaceVariant,
+                ) {
+                    Box(contentAlignment = Alignment.Center) {
+                        Icon(item.icon, label, Modifier.size(24.dp).graphicsLayer { scaleX = iconScale.value; scaleY = scaleX })
+                    }
+                }
+            },
             label = {
                 Text(
                     stringResource(item.shortLabel),

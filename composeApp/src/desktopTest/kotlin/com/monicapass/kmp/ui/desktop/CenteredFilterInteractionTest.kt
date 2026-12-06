@@ -52,7 +52,7 @@ class CenteredFilterInteractionTest {
                 LocalLayoutDirection provides if (rtl) LayoutDirection.Rtl else LayoutDirection.Ltr) {
                 MonicaResourceProvider(if (rtl) VaultLanguage.ARABIC else VaultLanguage.CHINESE) {
                     MonicaTheme(VaultThemeMode.DARK, reduceAnimations = true) {
-                        surface = MaterialTheme.colorScheme.surfaceContainer.toArgb()
+                        surface = MaterialTheme.colorScheme.surfaceContainerLow.toArgb()
                         ModalWorkspace { backdrop ->
                             Box(Modifier.fillMaxSize().then(backdrop).testTag("background")) {
                                 Canvas(Modifier.fillMaxSize()) {

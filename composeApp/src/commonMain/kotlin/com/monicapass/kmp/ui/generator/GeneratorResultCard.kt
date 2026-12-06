@@ -8,6 +8,8 @@ import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.shape.RoundedCornerShape
+import com.monicapass.kmp.ui.desktop.isDesktopUi
+import com.monicapass.kmp.ui.desktop.DesktopExpressive
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.*
 import androidx.compose.material3.*
@@ -77,7 +79,7 @@ internal fun GeneratorMigratedResultCard(
         targetValue = if (showCopied)
             colorScheme.tertiaryContainer
         else
-            colorScheme.secondaryContainer,
+            if (isDesktopUi) colorScheme.primary else colorScheme.secondaryContainer,
         animationSpec = if (reduceAnimations) snap() else MaterialTheme.motionScheme.defaultEffectsSpec(),
         label = "button_color"
     )
@@ -85,18 +87,18 @@ internal fun GeneratorMigratedResultCard(
         targetValue = if (showCopied) {
             colorScheme.onTertiaryContainer
         } else {
-            colorScheme.onSecondaryContainer
+            if (isDesktopUi) colorScheme.onPrimary else colorScheme.onSecondaryContainer
         },
         animationSpec = if (reduceAnimations) snap() else MaterialTheme.motionScheme.defaultEffectsSpec(),
         label = "button_content_color"
     )
-    val cardPadding = 20.dp - 10.dp * progress
+    val cardPadding = (if (isDesktopUi) 28.dp else 20.dp) - (if (isDesktopUi) 18.dp else 10.dp) * progress
     val headerIconSize = 24.dp - 6.dp * progress
     val headerSpacing = 16.dp - 8.dp * progress
     val resultMaxHeight = 120.dp - 92.dp * progress
     val infoSpacing = 12.dp - 6.dp * progress
     val infoIconSize = 16.dp - 2.dp * progress
-    val cardElevation = 4.dp * (1f - progress)
+    val cardElevation = if (isDesktopUi) 0.dp else 4.dp * (1f - progress)
     val cardContainerColor = androidx.compose.ui.graphics.lerp(
         colorScheme.primaryContainer,
         MaterialTheme.colorScheme.surfaceContainerHigh,
@@ -137,9 +139,9 @@ internal fun GeneratorMigratedResultCard(
             lineHeight = 28.sp,
             letterSpacing = 0.sp
         )
-        else -> MaterialTheme.typography.headlineSmall.copy(
+        else -> (if (isDesktopUi) MaterialTheme.typography.headlineLarge else MaterialTheme.typography.headlineSmall).copy(
             fontFamily = androidx.compose.ui.text.font.FontFamily.Monospace,
-            lineHeight = MaterialTheme.typography.headlineSmall.lineHeight * 1.2f,
+            lineHeight = (if (isDesktopUi) MaterialTheme.typography.headlineLarge else MaterialTheme.typography.headlineSmall).lineHeight * 1.2f,
             letterSpacing = 0.sp
         )
     }
@@ -154,6 +156,7 @@ internal fun GeneratorMigratedResultCard(
         elevation = CardDefaults.elevatedCardElevation(
             defaultElevation = cardElevation
         ),
+        shape = if (isDesktopUi && !compactMode) DesktopExpressive.identity else MaterialTheme.shapes.large,
         colors = CardDefaults.elevatedCardColors(
             containerColor = cardContainerColor
         )
@@ -182,7 +185,7 @@ internal fun GeneratorMigratedResultCard(
                         )
                         Text(
                             text = title ?: stringResource(Res.string.generated_password),
-                            style = if (isCompact) MaterialTheme.typography.labelLarge else MaterialTheme.typography.titleMedium,
+                            style = if (isCompact) MaterialTheme.typography.labelLarge else if (isDesktopUi) MaterialTheme.typography.titleLarge else MaterialTheme.typography.titleMedium,
                             fontWeight = FontWeight.SemiBold,
                             color = if (isCompact) colorScheme.onSurfaceVariant else colorScheme.onPrimaryContainer,
                             maxLines = 1
@@ -192,7 +195,8 @@ internal fun GeneratorMigratedResultCard(
                     Spacer(modifier = Modifier.width(8.dp))
 
                     FilledTonalButton(
-                        modifier = Modifier.testTag("generator_copy_result"),
+                        modifier = Modifier.heightIn(min = if (isDesktopUi && !isCompact) 48.dp else 40.dp).testTag("generator_copy_result"),
+                        shapes = ButtonDefaults.shapes(),
                         onClick = {
                             onCopy(result)
                             showCopied = true
