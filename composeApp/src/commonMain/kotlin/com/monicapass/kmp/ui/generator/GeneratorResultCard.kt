@@ -4,10 +4,14 @@ import com.monicapass.kmp.ui.components.MonicaDropdownMenu
 import com.monicapass.kmp.ui.components.MonicaDropdownMenuItem
 import androidx.compose.animation.*
 import androidx.compose.animation.core.*
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import com.monicapass.kmp.ui.desktop.DesktopExpressive
+import com.monicapass.kmp.ui.desktop.desktopCardBorder
 import com.monicapass.kmp.ui.desktop.isDesktopUi
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.*
@@ -100,11 +104,19 @@ internal fun GeneratorMigratedResultCard(
     val infoSpacing = 12.dp - 6.dp * progress
     val infoIconSize = 16.dp - 2.dp * progress
     val cardElevation = if (isDesktopUi) 0.dp else 4.dp * (1f - progress)
-    val cardContainerColor = androidx.compose.ui.graphics.lerp(
-        colorScheme.primaryContainer,
-        MaterialTheme.colorScheme.surfaceContainerHigh,
-        progress
-    )
+    val cardContainerColor = if (isDesktopUi) {
+        androidx.compose.ui.graphics.lerp(
+            colorScheme.surfaceContainerLow,
+            colorScheme.surfaceContainerHigh,
+            progress
+        )
+    } else {
+        androidx.compose.ui.graphics.lerp(
+            colorScheme.primaryContainer,
+            MaterialTheme.colorScheme.surfaceContainerHigh,
+            progress
+        )
+    }
     val resultTextStyle = when {
         compactMode && result.length > 72 -> MaterialTheme.typography.bodySmall.copy(
             fontFamily = androidx.compose.ui.text.font.FontFamily.Monospace,
@@ -149,20 +161,23 @@ internal fun GeneratorMigratedResultCard(
     val resultTextScrollState = rememberScrollState()
 
     Box {
-    ElevatedCard(
+    Card(
         onClick = { resultMenu = true },
         modifier = modifier.testTag("generator_result")
             .fillMaxWidth()
             .graphicsLayer { alpha = cardAlpha },
-        elevation = CardDefaults.elevatedCardElevation(
+        elevation = CardDefaults.cardElevation(
             defaultElevation = cardElevation
         ),
-        shape = if (isDesktopUi && !compactMode) MaterialTheme.shapes.extraLarge else MaterialTheme.shapes.large,
-        colors = CardDefaults.elevatedCardColors(
+        border = if (isDesktopUi) desktopCardBorder() else null,
+        shape = if (isDesktopUi && !compactMode) DesktopExpressive.identity else MaterialTheme.shapes.large,
+        colors = CardDefaults.cardColors(
             containerColor = cardContainerColor
         )
     ) {
         val isCompact = compactMode
+        val cardHeadlineColor = if (isCompact) colorScheme.onSurfaceVariant else if (isDesktopUi) colorScheme.onSurface else colorScheme.onPrimaryContainer
+        val cardMetaColor = if (isCompact || isDesktopUi) colorScheme.onSurfaceVariant else colorScheme.onPrimaryContainer.copy(alpha = 0.75f)
         Column(
             modifier = Modifier
                 .fillMaxWidth()
@@ -175,20 +190,37 @@ internal fun GeneratorMigratedResultCard(
                 ) {
                     Row(
                         verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        horizontalArrangement = Arrangement.spacedBy(10.dp),
                         modifier = Modifier.weight(1f, fill = false)
                     ) {
-                        Icon(
-                            imageVector = Icons.Default.Key,
-                            contentDescription = null,
-                            tint = colorScheme.primary,
-                            modifier = Modifier.size(headerIconSize)
-                        )
+                        if (isDesktopUi && !isCompact) {
+                            Surface(
+                                modifier = Modifier.size(36.dp),
+                                shape = RoundedCornerShape(12.dp),
+                                color = colorScheme.primaryContainer,
+                                contentColor = colorScheme.onPrimaryContainer,
+                            ) {
+                                Box(contentAlignment = Alignment.Center) {
+                                    Icon(
+                                        imageVector = Icons.Default.Key,
+                                        contentDescription = null,
+                                        modifier = Modifier.size(18.dp),
+                                    )
+                                }
+                            }
+                        } else {
+                            Icon(
+                                imageVector = Icons.Default.Key,
+                                contentDescription = null,
+                                tint = colorScheme.primary,
+                                modifier = Modifier.size(headerIconSize)
+                            )
+                        }
                         Text(
                             text = title ?: stringResource(Res.string.generated_password),
-                            style = if (isCompact) MaterialTheme.typography.labelLarge else if (isDesktopUi) MaterialTheme.typography.titleLarge else MaterialTheme.typography.titleMedium,
+                            style = if (isCompact) MaterialTheme.typography.labelLarge else if (isDesktopUi) MaterialTheme.typography.titleMedium else MaterialTheme.typography.titleMedium,
                             fontWeight = FontWeight.SemiBold,
-                            color = if (isCompact) colorScheme.onSurfaceVariant else colorScheme.onPrimaryContainer,
+                            color = cardHeadlineColor,
                             maxLines = 1
                         )
                     }
@@ -196,7 +228,7 @@ internal fun GeneratorMigratedResultCard(
                     Spacer(modifier = Modifier.width(8.dp))
 
                     FilledTonalButton(
-                        modifier = Modifier.heightIn(min = if (isDesktopUi && !isCompact) 48.dp else 40.dp).testTag("generator_copy_result"),
+                        modifier = Modifier.heightIn(min = if (isDesktopUi && !isCompact) 44.dp else 40.dp).testTag("generator_copy_result"),
                         shapes = ButtonDefaults.shapes(),
                         onClick = {
                             onCopy(result)
@@ -209,7 +241,7 @@ internal fun GeneratorMigratedResultCard(
                         contentPadding = if (isCompact) {
                             PaddingValues(horizontal = 8.dp, vertical = 6.dp)
                         } else {
-                            PaddingValues(horizontal = 12.dp, vertical = 8.dp)
+                            PaddingValues(horizontal = 16.dp, vertical = 8.dp)
                         }
                     ) {
                         AnimatedContent(
@@ -243,9 +275,14 @@ internal fun GeneratorMigratedResultCard(
                 Spacer(modifier = Modifier.height(headerSpacing))
 
                 if (result.isNotEmpty()) {
-                    Box(
-                        modifier = Modifier
+                    val valueWrapper = if (isDesktopUi && !isCompact) {
+                        Modifier
                             .fillMaxWidth()
+                            .background(colorScheme.surfaceContainerLowest, RoundedCornerShape(16.dp))
+                            .padding(horizontal = 18.dp, vertical = 16.dp)
+                    } else Modifier.fillMaxWidth()
+                    Box(
+                        modifier = valueWrapper
                             .testTag("generator-result-viewport")
                             .heightIn(max = resultMaxHeight)
                             .then(
@@ -275,36 +312,61 @@ internal fun GeneratorMigratedResultCard(
                 }
 
                 if (showStrengthSection) {
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.SpaceBetween
-                    ) {
-                        Text(
-                            text = stringResource(Res.string.legacy_ui_security_level),
-                            style = if (isCompact) MaterialTheme.typography.labelSmall else MaterialTheme.typography.labelMedium,
-                            color = if (isCompact) {
-                                MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.85f)
-                            } else {
-                                MaterialTheme.colorScheme.onPrimaryContainer.copy(alpha = 0.75f)
-                            }
-                        )
-                        Surface(
-                            shape = RoundedCornerShape(99.dp),
-                            color = strengthColor.copy(alpha = if (isCompact) 0.18f else 0.16f),
-                            contentColor = strengthColor
+                    val activeSegments = when (strengthResult?.level) {
+                        GeneratorStrengthLevel.VERY_WEAK -> 1
+                        GeneratorStrengthLevel.WEAK -> 2
+                        GeneratorStrengthLevel.FAIR -> 3
+                        GeneratorStrengthLevel.STRONG -> 4
+                        GeneratorStrengthLevel.VERY_STRONG -> 5
+                        null -> 0
+                    }
+                    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.SpaceBetween
                         ) {
                             Text(
-                                text = generatorStrengthLabel(strengthResult?.level),
-                                modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp),
+                                text = stringResource(Res.string.legacy_ui_security_level),
                                 style = if (isCompact) MaterialTheme.typography.labelSmall else MaterialTheme.typography.labelMedium,
-                                fontWeight = FontWeight.SemiBold
+                                color = cardMetaColor
                             )
+                            Surface(
+                                shape = CircleShape,
+                                color = strengthColor.copy(alpha = 0.14f),
+                                contentColor = strengthColor
+                            ) {
+                                Text(
+                                    text = generatorStrengthLabel(strengthResult?.level),
+                                    modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp),
+                                    style = if (isCompact) MaterialTheme.typography.labelSmall else MaterialTheme.typography.labelMedium,
+                                    fontWeight = FontWeight.SemiBold
+                                )
+                            }
+                        }
+                        if (isDesktopUi && !isCompact) {
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                horizontalArrangement = Arrangement.spacedBy(6.dp),
+                            ) {
+                                for (segment in 1..5) {
+                                    Box(
+                                        modifier = Modifier
+                                            .weight(1f)
+                                            .height(6.dp)
+                                            .background(
+                                                color = if (segment <= activeSegments) strengthColor else colorScheme.surfaceContainerHighest,
+                                                shape = CircleShape,
+                                            )
+                                    )
+                                }
+                            }
                         }
                     }
                 }
 
                 if (result.isNotEmpty() && infoText.isNotBlank()) {
+                    Spacer(modifier = Modifier.height(if (showStrengthSection && isDesktopUi && !isCompact) 8.dp else 4.dp))
                     Row(
                         verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.spacedBy(6.dp)
@@ -312,21 +374,13 @@ internal fun GeneratorMigratedResultCard(
                         Icon(
                             imageVector = Icons.Default.Info,
                             contentDescription = null,
-                            tint = if (isCompact) {
-                                MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.8f)
-                            } else {
-                                MaterialTheme.colorScheme.onPrimaryContainer.copy(alpha = 0.7f)
-                            },
+                            tint = cardMetaColor,
                             modifier = Modifier.size(infoIconSize)
                         )
                         Text(
                             text = infoText,
                             style = if (isCompact) MaterialTheme.typography.bodySmall else MaterialTheme.typography.bodyMedium,
-                            color = if (isCompact) {
-                                MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.8f)
-                            } else {
-                                MaterialTheme.colorScheme.onPrimaryContainer.copy(alpha = 0.7f)
-                            }
+                            color = cardMetaColor
                         )
                     }
                 }
@@ -366,11 +420,12 @@ private fun generatorStrengthLabel(level: GeneratorStrengthLevel?): String = whe
 
 @Composable
 private fun colorizeGeneratorValue(value: String): AnnotatedString = buildAnnotatedString {
+    val colors = MaterialTheme.colorScheme
     value.forEach { char ->
         val color = when {
-            char.isDigit() -> MaterialTheme.colorScheme.secondary
-            !char.isLetter() -> MaterialTheme.colorScheme.error
-            else -> MaterialTheme.colorScheme.onSurface
+            char.isDigit() -> colors.primary
+            !char.isLetter() -> colors.tertiary
+            else -> colors.onSurface
         }
         withStyle(SpanStyle(color = color)) { append(char) }
     }

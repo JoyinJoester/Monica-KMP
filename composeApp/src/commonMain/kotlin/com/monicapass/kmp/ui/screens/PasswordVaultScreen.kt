@@ -12,6 +12,7 @@ import com.monicapass.kmp.ui.platform.rememberDesktopLeave
 import com.monicapass.kmp.ui.desktop.DesktopCommand
 import com.monicapass.kmp.ui.desktop.RegisterDesktopCommand
 import com.monicapass.kmp.ui.desktop.isDesktopUi
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Row
@@ -287,6 +288,7 @@ fun PasswordVaultScreen(state: VaultAppState) {
     val listMotion = com.monicapass.kmp.ui.desktop.rememberDesktopEntrance(navigationDestination, !state.reduceAnimations)
     var listWidth by androidx.compose.runtime.saveable.rememberSaveable { androidx.compose.runtime.mutableFloatStateOf(420f) }
     var aggregateListWidth by androidx.compose.runtime.saveable.rememberSaveable { androidx.compose.runtime.mutableFloatStateOf(420f) }
+    var desktopRailExpanded by androidx.compose.runtime.saveable.rememberSaveable { mutableStateOf(false) }
     // Measure viewport constraints synchronously so shell chrome (DesktopDock vs bottom bar)
     // and nested master-detail panes switch in the exact same frame, while keeping secondary,
     // list and editor subtrees in stable composition slots so resize never tears down or
@@ -330,11 +332,15 @@ fun PasswordVaultScreen(state: VaultAppState) {
             androidx.compose.foundation.layout.Column(Modifier.fillMaxSize()) {
                 if (state.returnToUnifiedVault && !expanded) UnifiedVaultReturnAction(!state.editorSaveBusy, ::returnToAggregate)
                 Row(Modifier.weight(1f).fillMaxWidth()) {
+                    val allowExpandedRail = viewportWidth >= 1120.dp
+                    val effectiveRailExpanded = desktopRailExpanded && allowExpandedRail
                     if (expanded && !hideNavigation) {
                         if (com.monicapass.kmp.ui.desktop.isDesktopUi) com.monicapass.kmp.ui.navigation.DesktopDock(
                             state = state,
                             current = navigationDestination,
                             onSelect = ::navigate,
+                            railExpanded = effectiveRailExpanded,
+                            onToggleRailExpanded = if (allowExpandedRail) ({ desktopRailExpanded = !desktopRailExpanded }) else null,
                         ) else ExpandedVaultNavigation(
                             current = navigationDestination,
                             destinations = state.visibleDestinations,
@@ -342,28 +348,31 @@ fun PasswordVaultScreen(state: VaultAppState) {
                                 workspace?.requestLeave { closeEditor(); state.selectDestination(it) } ?: run { closeEditor(); state.selectDestination(it) }
                             },
                         )
-                        VerticalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.28f))
+                        VerticalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.24f))
                     }
-                    Box(Modifier.weight(1f).fillMaxHeight()) {
+                    BoxWithConstraints(Modifier.weight(1f).fillMaxHeight()) {
+                        val contentWidth = maxWidth
                         if (aggregate || currentDestination == VaultDestination.PASSWORDS) {
                             val compactShowingAggregateSecondary = !expanded && state.returnToUnifiedVault &&
                                 currentDestination != VaultDestination.PASSWORDS && currentDestination != VaultDestination.VAULT_V2
                             val showMaster = expanded || (!nativeDetailOpen && !passwordEditorOpen && !passwordDetailOpen && !compactShowingAggregateSecondary)
                             val showDetail = expanded || nativeDetailOpen || passwordEditorOpen || passwordDetailOpen || compactShowingAggregateSecondary
                             val showSplit = showMaster && showDetail
-                            val available = viewportWidth - (if (!expanded || hideNavigation) 0.dp else 81.dp) - 10.dp
+                            val available = (contentWidth - 10.dp).coerceAtLeast(0.dp)
                             val splitWidth = if (com.monicapass.kmp.ui.desktop.isDesktopUi) {
                                 com.monicapass.kmp.ui.desktop.desktopSplitWidth((if (aggregate) aggregateListWidth else listWidth).dp, available)
                             } else 420.dp
-                            Row(Modifier.fillMaxSize()) {
+                            val paneColors = MaterialTheme.colorScheme
+                            Row(Modifier.fillMaxSize().background(paneColors.surface)) {
                                 if (showMaster) {
                                     val masterModifier = if (showSplit) {
                                         Modifier.width(splitWidth).fillMaxHeight()
+                                            .background(paneColors.surface)
                                             .clipToBounds()
                                             .testTag(if (aggregate) "vault-master-pane" else "password-master-pane")
                                             .then(listMotion)
                                     } else {
-                                        Modifier.fillMaxSize().clipToBounds()
+                                        Modifier.fillMaxSize().background(paneColors.surface).clipToBounds()
                                     }
                                     Box(masterModifier) {
                                         if (aggregate) aggregateList(Modifier.fillMaxSize()) else {
@@ -401,12 +410,14 @@ fun PasswordVaultScreen(state: VaultAppState) {
                                     )
                                 }
                                 if (showDetail) {
+                                    val detailBg = if (showSplit) paneColors.surfaceContainerLowest else paneColors.surface
                                     val detailModifier = if (showSplit) {
                                         Modifier.weight(1f).fillMaxHeight()
+                                            .background(detailBg)
                                             .clipToBounds()
                                             .testTag(if (aggregate) "vault-detail-pane" else "password-detail-pane")
                                     } else {
-                                        Modifier.weight(1f).fillMaxHeight().clipToBounds()
+                                        Modifier.weight(1f).fillMaxHeight().background(detailBg).clipToBounds()
                                     }
                                     androidx.compose.foundation.layout.Column(detailModifier) {
                                         if (showSplit && state.returnToUnifiedVault) UnifiedVaultReturnAction(!state.editorSaveBusy, ::returnToAggregate)

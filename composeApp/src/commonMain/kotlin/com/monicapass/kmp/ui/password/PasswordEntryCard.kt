@@ -47,6 +47,7 @@ import com.monicapass.kmp.ui.icons.resolveEntryIcon
 import com.monicapass.kmp.ui.desktop.desktopItemClickable
 import com.monicapass.kmp.ui.desktop.isDesktopUi
 import com.monicapass.kmp.ui.components.vaultRowColor
+import com.monicapass.kmp.ui.components.vaultRowShape
 import com.monicapass.kmp.ui.components.vaultSelectionMark
 
 @OptIn(ExperimentalFoundationApi::class)
@@ -72,7 +73,7 @@ fun PasswordEntryCard(
     val visibleFields = visiblePasswordCardFields(customization, showAuthenticator)
     val hasSourceIcon = resolveEntryIcon(entry.customIconType, entry.customIconValue, entry.allWebsites.firstOrNull().orEmpty(), entry.title, entry.appPackageName).matched
     val showIcon = shouldShowPasswordPageCardIcon(customization, hasSourceIcon)
-    val shape = RoundedCornerShape(if (expandedGroup) 14.dp else 18.dp)
+    val shape = if (isDesktopUi && !expandedGroup) vaultRowShape(selected) else RoundedCornerShape(if (expandedGroup) 14.dp else 18.dp)
     val hoverSource = remember { MutableInteractionSource() }
     val hovered by hoverSource.collectIsHoveredAsState()
     val colors = MaterialTheme.colorScheme
@@ -91,12 +92,12 @@ fun PasswordEntryCard(
     ) {
         Row(
             modifier = Modifier.fillMaxWidth().then(if (isDesktopUi)
-                Modifier.vaultSelectionMark(selected).padding(start = 16.dp, end = 10.dp, top = 10.dp, bottom = 10.dp)
+                Modifier.vaultSelectionMark(selected).padding(start = 16.dp, end = 10.dp, top = 11.dp, bottom = 11.dp)
                 else Modifier.padding(if (expandedGroup) 10.dp else 20.dp)),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             if (showIcon) {
-                PasswordCardIcon(entry, customization)
+                PasswordCardIcon(entry, customization, selected = isDesktopUi && selected)
                 Spacer(Modifier.width(14.dp))
             }
             Column(
@@ -188,9 +189,12 @@ fun PasswordEntryCard(
 }
 
 @Composable
-internal fun PasswordCardIcon(entry: VaultEntry, customization: UiCustomizationPreferences) {
+internal fun PasswordCardIcon(entry: VaultEntry, customization: UiCustomizationPreferences, selected: Boolean = false) {
+    val colors = MaterialTheme.colorScheme
+    val containerColor = if (isDesktopUi && !selected) colors.surfaceContainerHigh else colors.primaryContainer
+    val contentColor = if (isDesktopUi && !selected) colors.primary else colors.onPrimaryContainer
     Surface(modifier = Modifier.size(40.dp), shape = RoundedCornerShape(12.dp),
-        color = MaterialTheme.colorScheme.primaryContainer, contentColor = MaterialTheme.colorScheme.onPrimaryContainer) {
+        color = containerColor, contentColor = contentColor) {
         Box(contentAlignment = Alignment.Center) {
             EntryIconContent(entry.customIconType, entry.customIconValue, entry.allWebsites.firstOrNull().orEmpty(), entry.title, entry.appPackageName,
                 defaultIcon = when (entry.customIconType) {

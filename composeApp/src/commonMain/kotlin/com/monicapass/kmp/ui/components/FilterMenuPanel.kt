@@ -139,8 +139,9 @@ internal fun FilterMenuPanel(
             val filterLayout = DesktopFilterLayout(presentation, narrowStack)
             Surface(
                 modifier = rememberDesktopEntrance(tag, modal = true),
-                shape = com.monicapass.kmp.ui.desktop.DesktopExpressive.pane,
+                shape = com.monicapass.kmp.ui.desktop.DesktopExpressive.dialog,
                 color = colors.surfaceContainerLow,
+                border = androidx.compose.foundation.BorderStroke(1.dp, colors.outlineVariant.copy(alpha = 0.30f)),
                 shadowElevation = 20.dp,
             ) {
                 Column(
@@ -157,7 +158,7 @@ internal fun FilterMenuPanel(
                     Row(
                         Modifier
                             .fillMaxWidth()
-                            .padding(start = 22.dp, end = 14.dp, top = 16.dp, bottom = 10.dp),
+                            .padding(start = 22.dp, end = 14.dp, top = 18.dp, bottom = 12.dp),
                         verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.spacedBy(6.dp),
                     ) {
@@ -168,8 +169,8 @@ internal fun FilterMenuPanel(
                         ) {
                             Text(
                                 stringResource(if (editing) Res.string.ux_edit_layout else Res.string.filter_title),
-                                style = MaterialTheme.typography.headlineMedium,
-                                color = colors.primary,
+                                style = MaterialTheme.typography.titleLarge,
+                                color = colors.onSurface,
                                 fontWeight = FontWeight.Bold,
                                 maxLines = 1,
                                 overflow = TextOverflow.Ellipsis,
@@ -319,8 +320,8 @@ private fun FilterSections(
                 colors = ToggleButtonDefaults.colors(
                     containerColor = colors.surfaceContainerHigh,
                     contentColor = colors.onSurfaceVariant,
-                    checkedContainerColor = colors.primary,
-                    checkedContentColor = colors.onPrimary,
+                    checkedContainerColor = colors.secondaryContainer,
+                    checkedContentColor = colors.onSecondaryContainer,
                 ),
                 shapes = when (i) {
                     0 -> ButtonGroupDefaults.connectedLeadingButtonShapes()
@@ -364,7 +365,7 @@ private fun FilterSections(
                             Modifier
                                 .size(6.dp)
                                 .clip(CircleShape)
-                                .background(if (active) colors.onPrimary else colors.primary),
+                                .background(colors.primary),
                         )
                     }
                 }

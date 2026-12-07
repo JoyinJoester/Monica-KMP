@@ -138,12 +138,28 @@ internal fun SettingsOverviewItem(
         return
     }
     if (isDesktopUi) {
+        val colors = MaterialTheme.colorScheme
         androidx.compose.material3.NavigationDrawerItem(
             selected = selected,
             onClick = { if (enabled) onClick() },
-            label = { Text(title, style = MaterialTheme.typography.labelLarge) },
-            icon = { Icon(icon, null, Modifier.size(22.dp)) },
-            modifier = Modifier.padding(horizontal = 16.dp, vertical = 2.dp)
+            shape = RoundedCornerShape(14.dp),
+            colors = androidx.compose.material3.NavigationDrawerItemDefaults.colors(
+                selectedContainerColor = colors.secondaryContainer,
+                selectedIconColor = colors.onSecondaryContainer,
+                selectedTextColor = colors.onSecondaryContainer,
+                unselectedContainerColor = androidx.compose.ui.graphics.Color.Transparent,
+                unselectedIconColor = colors.onSurfaceVariant,
+                unselectedTextColor = colors.onSurface,
+            ),
+            label = {
+                Text(
+                    title,
+                    style = MaterialTheme.typography.labelLarge,
+                    fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Medium,
+                )
+            },
+            icon = { Icon(icon, null, Modifier.size(20.dp)) },
+            modifier = Modifier.padding(horizontal = 12.dp, vertical = 1.dp)
                 .then(if (enabled) Modifier else Modifier.semantics { disabled() }),
         )
         return
@@ -223,30 +239,30 @@ internal fun SettingsOverviewItem(
     }
 }
 internal fun settingsPageIcon(page: SettingsPage): ImageVector = when (page) {
-    SettingsPage.SCREENSHOT_PROTECTION -> MonicaIcons.Field.security
-    SettingsPage.THEME -> MonicaIcons.Navigation.settings
-    SettingsPage.COLOR_SCHEME -> MonicaIcons.Field.security
-    SettingsPage.CUSTOM_COLOR -> MonicaIcons.Field.security
+    SettingsPage.SCREENSHOT_PROTECTION -> MonicaIcons.Settings.shield
+    SettingsPage.THEME -> MonicaIcons.Settings.brightnessAuto
+    SettingsPage.COLOR_SCHEME -> MonicaIcons.Settings.palette
+    SettingsPage.CUSTOM_COLOR -> MonicaIcons.Settings.palette
     SettingsPage.LANGUAGE -> MonicaIcons.Field.website
     SettingsPage.NAVIGATION -> MonicaIcons.Navigation.home
-    SettingsPage.PAGE_CUSTOMIZATION -> MonicaIcons.Action.grid
+    SettingsPage.PAGE_CUSTOMIZATION -> MonicaIcons.Settings.tune
     SettingsPage.PASSWORD_LIST_CUSTOMIZATION -> MonicaIcons.Action.list
     SettingsPage.PASSWORD_CARD_CUSTOMIZATION -> MonicaIcons.Action.grid
     SettingsPage.AUTHENTICATOR_CARD_CUSTOMIZATION -> MonicaIcons.Navigation.authenticator
     SettingsPage.PASSWORD_FIELD_CUSTOMIZATION -> MonicaIcons.Action.edit
     SettingsPage.ICON_SETTINGS -> MonicaIcons.Field.key
-    SettingsPage.ABOUT -> MonicaIcons.Field.website
-    SettingsPage.DEVELOPER -> MonicaIcons.Field.security
+    SettingsPage.ABOUT -> MonicaIcons.Settings.info
+    SettingsPage.DEVELOPER -> MonicaIcons.Settings.terminal
     SettingsPage.COMMON_ACCOUNTS -> MonicaIcons.Field.account
     SettingsPage.INTERFACE_SCALE -> MonicaIcons.Action.fullScreen
-    SettingsPage.QUICK_SETUP -> MonicaIcons.Navigation.settings
+    SettingsPage.QUICK_SETUP -> MonicaIcons.Settings.quickSetup
     SettingsPage.CATEGORIES -> MonicaIcons.Action.folder
-    SettingsPage.PERMISSIONS -> MonicaIcons.Field.security
+    SettingsPage.PERMISSIONS -> MonicaIcons.Settings.permissions
     SettingsPage.PASSKEY -> MonicaIcons.Navigation.passkey
     SettingsPage.SECURITY -> MonicaIcons.Navigation.passwords
     SettingsPage.AUTOFILL -> MonicaIcons.Field.key
     SettingsPage.CLI_CENTER -> MonicaIcons.Action.link
-    SettingsPage.DATA -> MonicaIcons.Action.folder
+    SettingsPage.DATA -> MonicaIcons.Settings.storage
     SettingsPage.IMPORT -> MonicaIcons.Action.importFile
     SettingsPage.EXPORT -> MonicaIcons.Action.exportFile
     SettingsPage.TRASH -> MonicaIcons.Action.delete

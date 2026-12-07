@@ -1,6 +1,8 @@
 package com.monicapass.kmp.ui.generator
 
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Modifier
@@ -24,9 +26,10 @@ internal fun DesktopGeneratorPanels(modifier: Modifier = Modifier,
         val available = maxWidth
         val wide = isDesktopMasterDetailWide(available, shellExpanded)
         val split = desktopSplitWidth(requestedWidth?.dp ?: (available * .50f).coerceIn(380.dp, 620.dp), available)
+        val colors = MaterialTheme.colorScheme
         Layout(modifier = Modifier.fillMaxSize(), content = {
-            Box(Modifier.clipToBounds().testTag("desktop_master_list")) { options() }
-            Box(Modifier.clipToBounds().testTag("desktop_master_detail")) { result() }
+            Box(Modifier.background(colors.surface).clipToBounds().testTag("desktop_master_list")) { options() }
+            Box(Modifier.background(if (wide) colors.surfaceContainerLowest else colors.surface).clipToBounds().testTag("desktop_master_detail")) { result() }
             if (wide) DesktopSplitHandle(split, available, { requestedWidth = it.value })
         }) { children, constraints ->
             val width = constraints.maxWidth

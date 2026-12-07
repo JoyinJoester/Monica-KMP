@@ -80,6 +80,7 @@ fun ActionStrip(
 }
 
 /** Docked M3E desktop detail action footer so controls never occlude scrollable detail fields. */
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 internal fun DesktopDetailActionBar(
     actions: List<ActionStripItem>,
@@ -92,19 +93,23 @@ internal fun DesktopDetailActionBar(
         color = colors.surfaceContainerLow,
     ) {
         Column(Modifier.fillMaxWidth()) {
-            HorizontalDivider(thickness = 1.dp, color = colors.outlineVariant.copy(alpha = 0.28f))
-            BoxWithConstraints(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp)) {
+            HorizontalDivider(thickness = 1.dp, color = colors.outlineVariant.copy(alpha = 0.24f))
+            BoxWithConstraints(Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 10.dp)) {
                 val showLabeledPrimary = primaryAction != null && maxWidth >= 320.dp &&
                     LocalDensity.current.fontScale <= 1.3f
                 Row(
                     modifier = Modifier.fillMaxWidth(),
                     verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(4.dp),
+                    horizontalArrangement = Arrangement.spacedBy(6.dp),
                 ) {
                     actions.forEach { action ->
                         if (action != primaryAction || !showLabeledPrimary) {
                             DesktopTooltip(action.contentDescription) {
-                                IconButton(onClick = action.onClick, enabled = action.enabled, modifier = action.modifier) {
+                                IconButton(
+                                    onClick = action.onClick,
+                                    enabled = action.enabled,
+                                    modifier = action.modifier,
+                                ) {
                                     Icon(
                                         imageVector = action.icon,
                                         contentDescription = action.contentDescription,
@@ -126,7 +131,11 @@ internal fun DesktopDetailActionBar(
                                     enabled = primaryAction.enabled,
                                     modifier = primaryAction.modifier.widthIn(max = 260.dp).heightIn(min = 40.dp),
                                     shapes = ButtonDefaults.shapes(),
-                                    contentPadding = PaddingValues(horizontal = 16.dp, vertical = 10.dp),
+                                    colors = ButtonDefaults.filledTonalButtonColors(
+                                        containerColor = colors.primaryContainer,
+                                        contentColor = colors.onPrimaryContainer,
+                                    ),
+                                    contentPadding = PaddingValues(horizontal = 18.dp, vertical = 10.dp),
                                 ) {
                                     Icon(primaryAction.icon, primaryAction.contentDescription, Modifier.size(18.dp))
                                     Spacer(Modifier.width(8.dp))
@@ -146,40 +155,57 @@ internal fun DesktopDetailActionBar(
     }
 }
 
-/** Empty detail placeholder using Material's expressive shape collection. */
+/** Empty detail placeholder using Material's expressive shape collection and calm editorial spacing. */
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 internal fun DesktopEmptyDetailPane(
     icon: ImageVector,
     title: String,
     modifier: Modifier = Modifier,
+    subtitle: String? = null,
 ) {
     val colors = MaterialTheme.colorScheme
     Column(
         modifier = modifier.padding(32.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.spacedBy(18.dp, Alignment.CenterVertically),
+        verticalArrangement = Arrangement.spacedBy(16.dp, Alignment.CenterVertically),
     ) {
-        Surface(
-            modifier = Modifier.size(96.dp),
-            shape = MaterialShapes.Cookie9Sided.toShape(),
-            color = colors.primaryContainer,
-            contentColor = colors.onPrimaryContainer,
-        ) {
-            Box(contentAlignment = Alignment.Center) {
-                Icon(
-                    imageVector = icon,
-                    contentDescription = null,
-                    modifier = Modifier.size(34.dp),
-                    tint = colors.primary,
-                )
+        Box(contentAlignment = Alignment.Center) {
+            Surface(
+                modifier = Modifier.size(104.dp),
+                shape = CircleShape,
+                color = colors.primaryContainer.copy(alpha = 0.24f),
+            ) {}
+            Surface(
+                modifier = Modifier.size(76.dp),
+                shape = MaterialShapes.Cookie9Sided.toShape(),
+                color = colors.primaryContainer,
+                contentColor = colors.onPrimaryContainer,
+            ) {
+                Box(contentAlignment = Alignment.Center) {
+                    Icon(
+                        imageVector = icon,
+                        contentDescription = null,
+                        modifier = Modifier.size(30.dp),
+                        tint = colors.onPrimaryContainer,
+                    )
+                }
             }
         }
         Text(
             text = title,
             style = MaterialTheme.typography.titleLarge,
-            color = colors.onSurfaceVariant,
+            color = colors.onSurface,
             textAlign = TextAlign.Center,
         )
+        if (!subtitle.isNullOrBlank()) {
+            Text(
+                text = subtitle,
+                style = MaterialTheme.typography.bodyMedium,
+                color = colors.onSurfaceVariant,
+                textAlign = TextAlign.Center,
+                modifier = Modifier.widthIn(max = 360.dp),
+            )
+        }
     }
 }

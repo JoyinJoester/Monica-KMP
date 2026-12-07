@@ -141,6 +141,8 @@ import com.monicapass.kmp.ui.components.FilterMenuList
 import com.monicapass.kmp.ui.components.FilterMenuPanel
 import com.monicapass.kmp.ui.components.SecondaryDatabaseMenuItems
 import com.monicapass.kmp.ui.components.SecondaryQuickFilterBar
+import com.monicapass.kmp.ui.desktop.desktopCardBorder
+import com.monicapass.kmp.ui.desktop.desktopHeroContainer
 import com.monicapass.kmp.ui.desktop.isDesktopUi
 import com.monicapass.kmp.ui.icons.MonicaIcons
 import com.monicapass.kmp.ui.icons.EntryIconContent
@@ -1588,16 +1590,27 @@ internal fun AuthenticatorDetailPage(
             verticalArrangement = Arrangement.spacedBy(14.dp),
         ) {
             if (!desktop || embedded) Text(item.title, style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.Bold)
-            Card(
-                modifier = Modifier.fillMaxWidth(),
-                shape = if (desktop) com.monicapass.kmp.ui.desktop.DesktopExpressive.identity else MaterialTheme.shapes.medium,
-                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.primaryContainer),
-            ) {
-                Column(Modifier.fillMaxWidth().padding(22.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                    Text(if (code.isEmpty()) otpUnavailableText(data) else code, style = MaterialTheme.typography.displaySmall, color = MaterialTheme.colorScheme.onPrimaryContainer, fontWeight = FontWeight.Bold)
+            if (desktop) {
+                Column(
+                    Modifier
+                        .fillMaxWidth()
+                        .desktopHeroContainer()
+                        .padding(22.dp),
+                    verticalArrangement = Arrangement.spacedBy(10.dp),
+                ) {
+                    Text(
+                        if (code.isEmpty()) otpUnavailableText(data) else code,
+                        style = MaterialTheme.typography.displaySmall,
+                        color = MaterialTheme.colorScheme.primary,
+                        fontWeight = FontWeight.Bold,
+                    )
                     Row(verticalAlignment = Alignment.CenterVertically) {
-                        Text(if (remaining > 0) stringResource(Res.string.kmp_ui_refresh_in_value_s, remaining) else stringResource(Res.string.kmp_ui_counter_value, data.counter), modifier = Modifier.weight(1f), color = MaterialTheme.colorScheme.onPrimaryContainer)
-                        IconButton(enabled = code.isNotEmpty(), onClick = {
+                        Text(
+                            if (remaining > 0) stringResource(Res.string.kmp_ui_refresh_in_value_s, remaining) else stringResource(Res.string.kmp_ui_counter_value, data.counter),
+                            modifier = Modifier.weight(1f),
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                        FilledTonalIconButton(enabled = code.isNotEmpty(), onClick = {
                             val copiedCode = vaultOtpCodeForCopy(
                                 data = data,
                                 currentSeconds = nowSeconds,
@@ -1605,14 +1618,39 @@ internal fun AuthenticatorDetailPage(
                             )
                             if (copiedCode.isNotEmpty()) scope.launch { clipboard.copySensitive(copiedCode) }
                         }) {
-                            Icon(MonicaIcons.Action.copy, contentDescription = stringResource(Res.string.copy_verification_code), tint = MaterialTheme.colorScheme.onPrimaryContainer)
+                            Icon(MonicaIcons.Action.copy, contentDescription = stringResource(Res.string.copy_verification_code))
+                        }
+                    }
+                }
+            } else {
+                Card(
+                    modifier = Modifier.fillMaxWidth(),
+                    shape = MaterialTheme.shapes.medium,
+                    colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.primaryContainer),
+                ) {
+                    Column(Modifier.fillMaxWidth().padding(22.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                        Text(if (code.isEmpty()) otpUnavailableText(data) else code, style = MaterialTheme.typography.displaySmall, color = MaterialTheme.colorScheme.onPrimaryContainer, fontWeight = FontWeight.Bold)
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            Text(if (remaining > 0) stringResource(Res.string.kmp_ui_refresh_in_value_s, remaining) else stringResource(Res.string.kmp_ui_counter_value, data.counter), modifier = Modifier.weight(1f), color = MaterialTheme.colorScheme.onPrimaryContainer)
+                            IconButton(enabled = code.isNotEmpty(), onClick = {
+                                val copiedCode = vaultOtpCodeForCopy(
+                                    data = data,
+                                    currentSeconds = nowSeconds,
+                                    copyNextCodeWhenExpiring = state.uiCustomizationPreferences.copyNextCodeWhenExpiring,
+                                )
+                                if (copiedCode.isNotEmpty()) scope.launch { clipboard.copySensitive(copiedCode) }
+                            }) {
+                                Icon(MonicaIcons.Action.copy, contentDescription = stringResource(Res.string.copy_verification_code), tint = MaterialTheme.colorScheme.onPrimaryContainer)
+                            }
                         }
                     }
                 }
             }
             Card(
                 modifier = Modifier.fillMaxWidth(),
-                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerHigh),
+                shape = if (desktop) com.monicapass.kmp.ui.desktop.DesktopExpressive.pane else MaterialTheme.shapes.medium,
+                border = if (desktop) com.monicapass.kmp.ui.desktop.desktopCardBorder() else null,
+                colors = CardDefaults.cardColors(containerColor = if (desktop) MaterialTheme.colorScheme.surfaceContainerLow else MaterialTheme.colorScheme.surfaceContainerHigh),
             ) {
                 Column(Modifier.fillMaxWidth().padding(18.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
                     DetailField(stringResource(Res.string.issuer), data.issuer)
@@ -2320,28 +2358,28 @@ private fun PasskeyDetailPage(
 private fun PasskeyHeroCard(passkey: VaultPasskey, onEditRemark: () -> Unit) {
     val desktop = com.monicapass.kmp.ui.desktop.isDesktopUi
     val colors = MaterialTheme.colorScheme
-    Card(
-        modifier = Modifier.fillMaxWidth(),
-        shape = if (desktop) com.monicapass.kmp.ui.desktop.DesktopExpressive.identity else androidx.compose.foundation.shape.RoundedCornerShape(28.dp),
-        colors = CardDefaults.cardColors(containerColor = if (desktop) colors.primaryContainer else colors.surfaceContainerLow),
-        elevation = CardDefaults.cardElevation(defaultElevation = 0.dp),
-    ) {
-        Column(Modifier.fillMaxWidth().padding(18.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+    val heroContent: @Composable () -> Unit = {
+        Column(Modifier.fillMaxWidth().padding(if (desktop) 20.dp else 18.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(14.dp)) {
                 Surface(
-                    modifier = Modifier.size(if (desktop) 56.dp else 52.dp),
+                    modifier = Modifier.size(if (desktop) 54.dp else 52.dp),
                     shape = if (desktop) com.monicapass.kmp.ui.desktop.DesktopExpressive.badge else androidx.compose.foundation.shape.RoundedCornerShape(16.dp),
-                    color = if (desktop) colors.primary else colors.primaryContainer,
-                    contentColor = if (desktop) colors.onPrimary else colors.onPrimaryContainer,
+                    color = colors.primaryContainer,
+                    contentColor = colors.onPrimaryContainer,
                 ) {
                     Box(contentAlignment = Alignment.Center) {
                         Icon(MonicaIcons.Navigation.passkey, contentDescription = null, modifier = Modifier.size(26.dp))
                     }
                 }
                 Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
-                    Text(passkey.displayTitle(), style = if (desktop) MaterialTheme.typography.headlineMedium else MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
-                    Text(passkey.userDisplayName.ifBlank { passkey.userName }, style = MaterialTheme.typography.bodyMedium)
-                    Text(passkey.rpName.ifBlank { passkey.rpId }, style = MaterialTheme.typography.bodySmall, color = if (desktop) colors.onPrimaryContainer else colors.onSurfaceVariant)
+                    Text(
+                        passkey.displayTitle(),
+                        style = if (desktop) MaterialTheme.typography.headlineMedium else MaterialTheme.typography.titleLarge,
+                        fontWeight = FontWeight.Bold,
+                        color = colors.onSurface,
+                    )
+                    Text(passkey.userDisplayName.ifBlank { passkey.userName }, style = MaterialTheme.typography.bodyMedium, color = colors.onSurface)
+                    Text(passkey.rpName.ifBlank { passkey.rpId }, style = MaterialTheme.typography.bodySmall, color = colors.onSurfaceVariant)
                 }
             }
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
@@ -2351,6 +2389,18 @@ private fun PasskeyHeroCard(passkey: VaultPasskey, onEditRemark: () -> Unit) {
                 if (!desktop) TextButton(onClick = onEditRemark) { Text(stringResource(Res.string.passkey_edit_remark)) }
             }
         }
+    }
+    if (desktop) {
+        Box(Modifier.fillMaxWidth().desktopHeroContainer()) {
+            heroContent()
+        }
+    } else {
+        Card(
+            modifier = Modifier.fillMaxWidth(),
+            shape = androidx.compose.foundation.shape.RoundedCornerShape(28.dp),
+            colors = CardDefaults.cardColors(containerColor = colors.surfaceContainerLow),
+            elevation = CardDefaults.cardElevation(defaultElevation = 0.dp),
+        ) { heroContent() }
     }
 }
 
@@ -2384,6 +2434,7 @@ private fun PasskeySectionCard(title: String, icon: androidx.compose.ui.graphics
     Card(
         modifier = Modifier.fillMaxWidth(),
         shape = if (desktop) com.monicapass.kmp.ui.desktop.DesktopExpressive.pane else androidx.compose.foundation.shape.RoundedCornerShape(24.dp),
+        border = if (desktop) com.monicapass.kmp.ui.desktop.desktopCardBorder() else null,
         colors = CardDefaults.cardColors(containerColor = if (desktop) colors.surfaceContainerLow else colors.surfaceContainerHigh),
         elevation = CardDefaults.cardElevation(defaultElevation = 0.dp),
     ) {

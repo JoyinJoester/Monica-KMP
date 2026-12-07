@@ -71,18 +71,26 @@ internal fun MigratedWalletDetail(item: VaultSecureItem, state: VaultAppState, m
         ActionStripItem(MonicaIcons.Action.edit, stringResource(Res.string.migration_wallet_edit), { state.openSecondaryEditor(item.id) }),
         ActionStripItem(MonicaIcons.Action.delete, stringResource(Res.string.migration_wallet_delete), { delete = true }, tint = MaterialTheme.colorScheme.error),
     )
+    val desktop = com.monicapass.kmp.ui.desktop.isDesktopUi
     Scaffold(
         modifier,
+        containerColor = if (desktop) MaterialTheme.colorScheme.surfaceContainerLowest else MaterialTheme.colorScheme.surface,
         topBar = {
-            if (embeddedAccess != null || !com.monicapass.kmp.ui.desktop.LocalDesktopDetailOnly.current) TopAppBar(title = { Text(item.title) }, navigationIcon = {
-                IconButton(
-                    onClick = embeddedAccess?.onBack ?: state::closeSecondaryDetail,
-                    modifier = if (embeddedAccess != null) Modifier.testTag("embedded_wallet_detail_back") else Modifier,
-                ) { Icon(MonicaIcons.Navigation.back, stringResource(Res.string.migration_wallet_back)) }
-            })
+            if (embeddedAccess != null || !com.monicapass.kmp.ui.desktop.LocalDesktopDetailOnly.current) TopAppBar(
+                title = { Text(item.title) },
+                navigationIcon = {
+                    IconButton(
+                        onClick = embeddedAccess?.onBack ?: state::closeSecondaryDetail,
+                        modifier = if (embeddedAccess != null) Modifier.testTag("embedded_wallet_detail_back") else Modifier,
+                    ) { Icon(MonicaIcons.Navigation.back, stringResource(Res.string.migration_wallet_back)) }
+                },
+                colors = TopAppBarDefaults.topAppBarColors(
+                    containerColor = if (desktop) MaterialTheme.colorScheme.surfaceContainerLowest else MaterialTheme.colorScheme.surface,
+                ),
+            )
         },
         bottomBar = {
-            if (embeddedAccess == null && com.monicapass.kmp.ui.desktop.isDesktopUi) {
+            if (embeddedAccess == null && desktop) {
                 com.monicapass.kmp.ui.components.DesktopDetailActionBar(
                     actions = walletActions,
                     primaryAction = walletActions[1],
@@ -90,15 +98,19 @@ internal fun MigratedWalletDetail(item: VaultSecureItem, state: VaultAppState, m
             }
         },
         floatingActionButton = {
-            if (embeddedAccess == null && !com.monicapass.kmp.ui.desktop.isDesktopUi) ActionStrip(
+            if (embeddedAccess == null && !desktop) ActionStrip(
                 walletActions,
                 containerColor = MaterialTheme.colorScheme.tertiaryContainer,
                 contentColor = MaterialTheme.colorScheme.onTertiaryContainer,
             )
         },
     ) { padding ->
-        Column(Modifier.fillMaxSize().padding(padding).verticalScroll(rememberScrollState()).padding(12.dp)
-            .then(if (embeddedAccess != null) Modifier.testTag("embedded_wallet_detail_list") else Modifier), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        Column(
+            Modifier.fillMaxSize().padding(padding).verticalScroll(rememberScrollState())
+                .padding(horizontal = if (desktop) 24.dp else 12.dp, vertical = if (desktop) 20.dp else 12.dp)
+                .then(if (embeddedAccess != null) Modifier.testTag("embedded_wallet_detail_list") else Modifier),
+            verticalArrangement = Arrangement.spacedBy(16.dp),
+        ) {
             Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
                 WalletStackFace(item, state, Modifier.widthIn(max = 520.dp).fillMaxWidth().aspectRatio(85.6f / 53.98f)
                     .then(if (embeddedAccess == null) Modifier.clickable { customizeFace = true } else Modifier), elevation = 0.dp, readAttachment = read)
@@ -233,6 +245,7 @@ private fun WalletDetailGroup(title: String, spacing: androidx.compose.ui.unit.D
     Surface(
         shape = if (desktop) com.monicapass.kmp.ui.desktop.DesktopExpressive.pane else RoundedCornerShape(24.dp),
         color = colors.surfaceContainerLow,
+        border = if (desktop) com.monicapass.kmp.ui.desktop.desktopCardBorder() else null,
     ) {
         Column(Modifier.fillMaxWidth().padding(if (desktop) 18.dp else 16.dp), verticalArrangement = Arrangement.spacedBy(spacing)) {
             Text(

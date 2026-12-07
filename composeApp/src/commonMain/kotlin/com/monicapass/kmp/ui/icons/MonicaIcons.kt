@@ -9,13 +9,19 @@ import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.automirrored.filled.ArrowForward
 import androidx.compose.material.icons.automirrored.filled.FormatListBulleted
 import androidx.compose.material.icons.automirrored.filled.ViewList
+import androidx.compose.material.icons.filled.AdminPanelSettings
+import androidx.compose.material.icons.filled.Animation
 import androidx.compose.material.icons.filled.Archive
+import androidx.compose.material.icons.filled.AutoFixHigh
 import androidx.compose.material.icons.filled.Badge
+import androidx.compose.material.icons.filled.BrightnessAuto
 import androidx.compose.material.icons.filled.Clear
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.CloudOff
 import androidx.compose.material.icons.filled.ContentCopy
+import androidx.compose.material.icons.filled.Contrast
 import androidx.compose.material.icons.filled.CreditCard
+import androidx.compose.material.icons.filled.DarkMode
 import androidx.compose.material.icons.filled.Dashboard
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.Description
@@ -31,17 +37,25 @@ import androidx.compose.material.icons.filled.Folder
 import androidx.compose.material.icons.filled.History
 import androidx.compose.material.icons.filled.HealthAndSafety
 import androidx.compose.material.icons.filled.Home
+import androidx.compose.material.icons.filled.Info
 import androidx.compose.material.icons.filled.Key
 import androidx.compose.material.icons.filled.Language
+import androidx.compose.material.icons.filled.LightMode
 import androidx.compose.material.icons.filled.Link
 import androidx.compose.material.icons.filled.LinkOff
 import androidx.compose.material.icons.filled.Lock
+import androidx.compose.material.icons.filled.Menu
+import androidx.compose.material.icons.automirrored.filled.MenuOpen
 import androidx.compose.material.icons.filled.MoreVert
+import androidx.compose.material.icons.filled.Palette
 import androidx.compose.material.icons.filled.Person
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.filled.Security
 import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material.icons.filled.Shield
+import androidx.compose.material.icons.filled.Storage
+import androidx.compose.material.icons.filled.Terminal
+import androidx.compose.material.icons.filled.Tune
 import androidx.compose.material.icons.filled.Visibility
 import androidx.compose.material.icons.filled.VisibilityOff
 import androidx.compose.material.icons.filled.Unarchive
@@ -126,6 +140,24 @@ object MonicaIcons {
         val refresh: ImageVector = Icons.Default.Refresh
         val link: ImageVector = Icons.Default.Link
         val linkOff: ImageVector = Icons.Default.LinkOff
+        val menu: ImageVector = Icons.Default.Menu
+        val menuOpen: ImageVector = Icons.AutoMirrored.Filled.MenuOpen
+    }
+
+    object Settings {
+        val brightnessAuto: ImageVector = Icons.Default.BrightnessAuto
+        val lightMode: ImageVector = Icons.Default.LightMode
+        val darkMode: ImageVector = Icons.Default.DarkMode
+        val contrast: ImageVector = Icons.Default.Contrast
+        val animation: ImageVector = Icons.Default.Animation
+        val palette: ImageVector = Icons.Default.Palette
+        val tune: ImageVector = Icons.Default.Tune
+        val info: ImageVector = Icons.Default.Info
+        val terminal: ImageVector = Icons.Default.Terminal
+        val storage: ImageVector = Icons.Default.Storage
+        val quickSetup: ImageVector = Icons.Default.AutoFixHigh
+        val permissions: ImageVector = Icons.Default.AdminPanelSettings
+        val shield: ImageVector = Icons.Default.Shield
     }
 
     object Field {

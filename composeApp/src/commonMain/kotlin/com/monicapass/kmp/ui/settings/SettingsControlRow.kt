@@ -72,6 +72,7 @@ internal fun SettingsControlRow(icon: ImageVector, title: String, subtitle: Stri
         Modifier.fillMaxWidth().hoverable(source, enabled = enabled),
         shape = connectedFieldShape(RoundedCornerShape(if (isDesktopUi) 20.dp else 24.dp)),
         color = container,
+        border = if (isDesktopUi) com.monicapass.kmp.ui.desktop.desktopCardBorder() else null,
     ) {
         val rowModifier = modifier.fillMaxWidth().rowMarker(source, enabled).then(action)
             .padding(horizontal = 14.dp, vertical = if (isDesktopUi) 12.dp else 16.dp)

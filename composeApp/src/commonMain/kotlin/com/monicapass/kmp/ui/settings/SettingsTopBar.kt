@@ -33,9 +33,9 @@ internal fun DesktopSettingsOverviewBar(
         Column {
             Text(
                 stringResource(Res.string.settings),
-                Modifier.padding(start = 20.dp, top = 18.dp, bottom = 8.dp),
-                style = MaterialTheme.typography.displaySmall,
-                color = colors.primary,
+                Modifier.padding(start = 20.dp, top = 16.dp, bottom = 6.dp),
+                style = MaterialTheme.typography.headlineMedium,
+                color = colors.onSurface,
                 fontWeight = FontWeight.Bold,
             )
             Row(
@@ -98,6 +98,8 @@ internal fun SettingsTopBar(
             if (busy) CircularProgressIndicator(Modifier.padding(16.dp).size(22.dp), strokeWidth = 2.dp)
         },
         windowInsets = WindowInsets(0),
-        colors = TopAppBarDefaults.topAppBarColors(containerColor = MaterialTheme.colorScheme.surface),
+        colors = TopAppBarDefaults.topAppBarColors(
+            containerColor = if (com.monicapass.kmp.ui.desktop.isDesktopUi) MaterialTheme.colorScheme.surfaceContainerLowest else MaterialTheme.colorScheme.surface,
+        ),
     )
 }

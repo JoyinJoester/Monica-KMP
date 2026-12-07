@@ -10,6 +10,8 @@ import com.monicapass.kmp.exchange.*
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.graphics.toPixelMap
+import androidx.compose.ui.input.key.Key
+import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.*
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
@@ -18,12 +20,14 @@ import com.monicapass.kmp.send.*
 import com.monicapass.kmp.ui.platform.*
 import com.monicapass.kmp.ui.secondary.*
 import com.monicapass.kmp.ui.settings.SettingsScreen
+import com.monicapass.kmp.ui.generator.GeneratorMode
 import com.monicapass.kmp.vault.VaultCreateResult
 import kotlinx.coroutines.runBlocking
 import org.junit.Test
 import java.awt.image.BufferedImage
 import java.io.File
 import javax.imageio.ImageIO
+import org.jetbrains.compose.resources.getString
 import kotlin.test.*
 
 @OptIn(ExperimentalTestApi::class)
@@ -35,6 +39,24 @@ class DesktopUtilityPagesInteractionTest {
         val optionsBounds = onNodeWithTag("desktop_master_list").fetchSemanticsNode().boundsInRoot
         assertTrue(resultBounds.left >= optionsBounds.right)
         capture("generator-wide")
+        // Verify keyboard 1-step integer stepping on dense-range (>12 steps) sliders
+        val lengthBefore = state.generatorPreferences.length
+        val lengthSlider = onAllNodes(SemanticsMatcher.keyIsDefined(SemanticsProperties.ProgressBarRangeInfo))[0]
+        lengthSlider.requestFocus()
+        lengthSlider.performKeyInput { pressKey(Key.DirectionRight) }
+        waitUntil(timeoutMillis = 5_000) { state.generatorPreferences.length == lengthBefore + 1 }
+        lengthSlider.performKeyInput { pressKey(Key.DirectionLeft) }
+        waitUntil(timeoutMillis = 5_000) { state.generatorPreferences.length == lengthBefore }
+        onNodeWithContentDescription("Switch generator type").performClick()
+        val phraseLabel = runBlocking { getString(GeneratorMode.PASSPHRASE.label) }
+        onNode(hasText(phraseLabel) and hasAnyAncestor(isPopup())).performClick()
+        val wordsBefore = state.generatorPreferences.wordCount
+        val wordsSlider = onAllNodes(SemanticsMatcher.keyIsDefined(SemanticsProperties.ProgressBarRangeInfo))[0]
+        wordsSlider.requestFocus()
+        wordsSlider.performKeyInput { pressKey(Key.DirectionRight) }
+        waitUntil(timeoutMillis = 5_000) { state.generatorPreferences.wordCount == wordsBefore + 1 }
+        wordsSlider.performKeyInput { pressKey(Key.DirectionLeft) }
+        waitUntil(timeoutMillis = 5_000) { state.generatorPreferences.wordCount == wordsBefore }
         onNodeWithContentDescription("Switch generator type").performClick()
         onNode(hasText("GPG key") and hasAnyAncestor(isPopup())).performClick()
         onNodeWithTag("gpg_name").performScrollTo().performTextReplacement("Synthetic draft identity")

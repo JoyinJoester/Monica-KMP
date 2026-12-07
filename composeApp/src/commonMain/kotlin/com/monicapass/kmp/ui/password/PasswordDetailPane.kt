@@ -3,6 +3,8 @@ package com.monicapass.kmp.ui.password
 import androidx.compose.foundation.background
 import androidx.compose.ui.draw.clip
 import com.monicapass.kmp.ui.desktop.DesktopExpressive
+import com.monicapass.kmp.ui.desktop.desktopCardBorder
+import com.monicapass.kmp.ui.desktop.desktopHeroContainer
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
@@ -214,7 +216,7 @@ internal fun PasswordDetailPane(
     )
     Scaffold(
         modifier = modifier,
-        containerColor = MaterialTheme.colorScheme.surface,
+        containerColor = if (isDesktopUi) MaterialTheme.colorScheme.surfaceContainerLowest else MaterialTheme.colorScheme.surface,
         topBar = {
             if (!isDesktopUi || onBack != null) TopAppBar(
                 title = {
@@ -228,7 +230,7 @@ internal fun PasswordDetailPane(
                     }
                 },
                 colors = TopAppBarDefaults.topAppBarColors(
-                    containerColor = MaterialTheme.colorScheme.surface,
+                    containerColor = if (isDesktopUi) MaterialTheme.colorScheme.surfaceContainerLowest else MaterialTheme.colorScheme.surface,
                 ),
             )
         },
@@ -243,7 +245,12 @@ internal fun PasswordDetailPane(
     ) { padding ->
         LazyColumn(
             modifier = Modifier.fillMaxSize().padding(padding).testTag("password_detail_list"),
-            contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 8.dp, bottom = if (isDesktopUi) 16.dp else 104.dp),
+            contentPadding = PaddingValues(
+                start = if (isDesktopUi) 24.dp else 16.dp,
+                end = if (isDesktopUi) 24.dp else 16.dp,
+                top = if (isDesktopUi) 20.dp else 8.dp,
+                bottom = if (isDesktopUi) 24.dp else 104.dp,
+            ),
             verticalArrangement = Arrangement.spacedBy(16.dp),
         ) {
             item("header") {
@@ -490,16 +497,16 @@ private fun HeaderSection(
     val colors = MaterialTheme.colorScheme
     Row(
         modifier = Modifier.fillMaxWidth()
-            .then(if (isDesktopUi && showTitle) Modifier.clip(DesktopExpressive.identity).background(colors.primaryContainer).padding(20.dp) else Modifier.padding(vertical = 8.dp)),
-        horizontalArrangement = Arrangement.spacedBy(14.dp),
+            .then(if (isDesktopUi && showTitle) Modifier.desktopHeroContainer().padding(20.dp) else Modifier.padding(vertical = 8.dp)),
+        horizontalArrangement = Arrangement.spacedBy(16.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         if (isDesktopUi && showTitle) {
             Surface(
-                modifier = Modifier.size(56.dp),
+                modifier = Modifier.size(54.dp),
                 shape = DesktopExpressive.badge,
-                color = colors.primary,
-                contentColor = colors.onPrimary,
+                color = colors.primaryContainer,
+                contentColor = colors.onPrimaryContainer,
             ) {
                 Box(contentAlignment = Alignment.Center) {
                     com.monicapass.kmp.ui.icons.EntryIconContent(
@@ -526,7 +533,7 @@ private fun HeaderSection(
         ) {
             if (showTitle) Text(
                 text = entry.title,
-                color = if (isDesktopUi) colors.onPrimaryContainer else colors.onSurface,
+                color = colors.onSurface,
                 style = if (isDesktopUi) MaterialTheme.typography.headlineMedium else MaterialTheme.typography.headlineSmall,
                 fontWeight = FontWeight.Bold,
             )
@@ -570,6 +577,7 @@ private fun DetailCard(
     val container = if (warning) colors.errorContainer.copy(alpha = 0.34f) else colors.surfaceContainerLow
     val accent = if (warning) colors.error else colors.primary
     val border = if (warning) BorderStroke(1.dp, colors.error.copy(alpha = 0.28f))
+        else if (isDesktopUi) desktopCardBorder()
         else null
 
     Card(

@@ -196,27 +196,37 @@ private fun WorkspaceStatusStrip(
     onLock: () -> Unit,
 ) {
     val colors = MaterialTheme.colorScheme
-    Column(Modifier.fillMaxWidth().background(colors.surfaceContainerLow).testTag("workspace-status-wide")) {
-        HorizontalDivider(thickness = 1.dp, color = colors.outlineVariant.copy(alpha = .28f))
+    Column(Modifier.fillMaxWidth().background(colors.surfaceContainer).testTag("workspace-status-wide")) {
+        HorizontalDivider(thickness = 1.dp, color = colors.outlineVariant.copy(alpha = .24f))
         Row(
-            Modifier.fillMaxWidth().height(rowHeight).padding(start = 16.dp, end = 8.dp),
+            Modifier.fillMaxWidth().height(rowHeight).padding(start = 14.dp, end = 8.dp),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(6.dp),
         ) {
             Box(Modifier.weight(1f)) {
                 DesktopTooltip(location.path) {
-                    Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.semantics { contentDescription = location.path }) {
-                        Text(
-                            location.vault,
-                            Modifier.widthIn(max = 180.dp).testTag("workspace-vault-name"),
-                            color = colors.onSurface,
-                            style = MaterialTheme.typography.labelMedium,
-                            fontWeight = FontWeight.SemiBold,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis,
-                        )
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(4.dp),
+                        modifier = Modifier.semantics { contentDescription = location.path },
+                    ) {
+                        Surface(
+                            shape = androidx.compose.foundation.shape.CircleShape,
+                            color = colors.surfaceContainerHigh,
+                            contentColor = colors.onSurface,
+                        ) {
+                            Text(
+                                location.vault,
+                                Modifier.widthIn(max = 180.dp).padding(horizontal = 9.dp, vertical = 2.dp).testTag("workspace-vault-name"),
+                                color = colors.onSurface,
+                                style = MaterialTheme.typography.labelSmall,
+                                fontWeight = FontWeight.SemiBold,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis,
+                            )
+                        }
                         if (location.segments.isNotEmpty()) Text(
-                            " › " + location.segments.joinToString(" › "),
+                            "› " + location.segments.joinToString(" › "),
                             Modifier.weight(1f, fill = false).testTag("workspace-location"),
                             color = colors.onSurfaceVariant,
                             style = MaterialTheme.typography.bodySmall,

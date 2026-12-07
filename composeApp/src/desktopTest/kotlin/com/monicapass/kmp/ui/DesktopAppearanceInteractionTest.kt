@@ -91,7 +91,11 @@ class DesktopAppearanceInteractionTest {
         onNodeWithText("Enter your master password").assertExists()
         val expected = if (appearance.oledPureBlackEnabled && appearance.themeMode == VaultThemeMode.DARK) Color.Black
             else monicaPalette(appearance.themeMode == VaultThemeMode.DARK, appearance.colorScheme, appearance.customColorSeeds).surface
-        assertEquals(expected.toArgb(), onRoot().captureToImage().toPixelMap()[2, 2].toArgb())
+        // The top corners now contain the decorative radial wash. Sample the
+        // uncovered bottom corners to keep checking the actual cached palette.
+        val pixels = onRoot().captureToImage().toPixelMap()
+        assertEquals(expected.toArgb(), pixels[2, pixels.height - 3].toArgb())
+        assertEquals(expected.toArgb(), pixels[pixels.width - 3, pixels.height - 3].toArgb())
     }
 
     private fun launch(fixture: Fixture, body: ComposeUiTest.(() -> VaultAppState) -> Unit) {

@@ -1,9 +1,11 @@
 package com.monicapass.kmp.ui.desktop
 
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.ScrollState
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.grid.LazyGridState
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
@@ -79,10 +81,11 @@ fun DesktopMasterDetail(modifier: Modifier = Modifier, list: @Composable (Modifi
         val splitWidth = desktopSplitWidth(requestedWidth?.dp ?: initialWidth, viewportWidth)
         val showList = showSplit || !hasDetail
         val showDetail = showSplit || hasDetail
-        Row(Modifier.fillMaxSize()) {
+        val colors = MaterialTheme.colorScheme
+        Row(Modifier.fillMaxSize().background(colors.surface)) {
             if (showList) {
                 val listPaneModifier = if (showSplit) Modifier.width(splitWidth).fillMaxHeight() else Modifier.fillMaxSize()
-                Box(listPaneModifier.clipToBounds().testTag("desktop_master_list")) {
+                Box(listPaneModifier.background(colors.surface).clipToBounds().testTag("desktop_master_list")) {
                     // In a split view the list stays mounted after selection, so the first
                     // release can open details immediately and the second can still edit.
                     CompositionLocalProvider(LocalDesktopImmediateClickSequence provides clickSequence.takeIf { showSplit }) {
@@ -94,7 +97,8 @@ fun DesktopMasterDetail(modifier: Modifier = Modifier, list: @Composable (Modifi
                 DesktopSplitHandle(splitWidth, viewportWidth, { requestedWidth = it.value })
             }
             if (showDetail) {
-                Box(Modifier.weight(1f).fillMaxHeight().clipToBounds().testTag("desktop_master_detail")) {
+                val detailBg = if (showSplit) colors.surfaceContainerLowest else colors.surface
+                Box(Modifier.weight(1f).fillMaxHeight().background(detailBg).clipToBounds().testTag("desktop_master_detail")) {
                     if (hasDetail) detailContent(Modifier.fillMaxSize())
                     else currentEmptyDetail?.invoke(Modifier.fillMaxSize())
                 }

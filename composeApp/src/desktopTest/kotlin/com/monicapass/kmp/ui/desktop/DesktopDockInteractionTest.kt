@@ -300,6 +300,117 @@ class DesktopDockInteractionTest {
         cold(fixture, state)
     }
 
+    @Test fun expandableRailPreservesStateAcrossBreakpointsAndDestinations() {
+        MigrationInteractionFixture().use { fixture ->
+            runBlocking {
+                assertIs<VaultCreateResult.Success>(fixture.service.create(MASTER))
+                fixture.service.saveUiPreferences(VaultUiPreferences(defaultsVersion = 2, quickSetupCompleted = true,
+                    language = "en", reduceAnimations = false,
+                    destinationOrder = listOf("PASSWORDS", "AUTHENTICATOR", "WALLET", "SETTINGS"),
+                    navigationDestinationOrder = listOf("PASSWORDS", "AUTHENTICATOR", "WALLET", "NOTES", "GENERATOR", "STEAM")))
+                fixture.service.lock()
+            }
+            runDesktopComposeUiTest(width = 1280, height = 900) {
+                lateinit var state: VaultAppState
+                val hostWidth = mutableStateOf(1240.dp)
+                setContent {
+                    state = fixture.rememberState()
+                    LaunchedEffect(state.isInitialized) { if (state.isInitialized) state.unlock(MASTER) }
+                    CompositionLocalProvider(LocalAppResumed provides true, LocalDensity provides Density(1f, 1f)) {
+                        MonicaResourceProvider(VaultLanguage.ENGLISH) {
+                            MonicaTheme(themeMode = VaultThemeMode.DARK) {
+                                Box(Modifier.fillMaxSize(), contentAlignment = androidx.compose.ui.Alignment.TopStart) {
+                                    Surface(Modifier.width(hostWidth.value).fillMaxHeight().testTag("dock_test_root")) {
+                                        if (state.isUnlocked) PasswordVaultScreen(state)
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+                waitUntil(timeoutMillis = 15_000) { state.isUnlocked }
+                waitForIdle()
+
+                // 1. Toggle expand/collapse at 1240dp
+                val collapsedWidth = onNodeWithTag("desktop_dock").fetchSemanticsNode().boundsInRoot.width
+                assertEquals(80f, collapsedWidth, 2f)
+                onNodeWithTag("dock_expand_toggle").assertIsDisplayed().performClick()
+                waitForIdle()
+                val expandedWidth = onNodeWithTag("desktop_dock").fetchSemanticsNode().boundsInRoot.width
+                assertEquals(208f, expandedWidth, 2f)
+                assertTrue(onNodeWithTag("password-detail-pane").fetchSemanticsNode().boundsInRoot.width >= 370f)
+                capture("expandable-rail-1240")
+
+                // 2. Preserve search text & input state across rail collapse/expand
+                onNodeWithContentDescription("Search").performClick()
+                waitForIdle()
+                onNodeWithTag("topbar-search-input").assertIsDisplayed().assertIsFocused().performTextInput("rail-query")
+                waitForIdle()
+                onNodeWithTag("dock_expand_toggle").performClick()
+                waitForIdle()
+                assertEquals("rail-query", state.searchQuery)
+                onNodeWithTag("topbar-search-input").assertIsDisplayed().assertTextContains("rail-query")
+                onNodeWithTag("dock_expand_toggle").performClick()
+                waitForIdle()
+                assertEquals("rail-query", state.searchQuery)
+                onNodeWithTag("topbar-search-input").assertIsDisplayed().assertTextContains("rail-query")
+                onNodeWithContentDescription("Close search").performClick()
+                waitForIdle()
+
+                // 3. Preserve edit draft + first-frame layout & detail min width across 1120dp and 900dp breakpoints
+                onNodeWithContentDescription("Add Password").performClick()
+                val titleField = hasText("Title *") and hasSetTextAction()
+                waitUntil(timeoutMillis = 15_000) { onAllNodes(titleField).fetchSemanticsNodes().isNotEmpty() }
+                onNode(titleField).performTextInput("Draft-Across-Resize")
+                waitForIdle()
+
+                val advancing = mainClock.autoAdvance
+                mainClock.autoAdvance = false
+                try {
+                    hostWidth.value = 1080.dp
+                    mainClock.advanceTimeByFrame()
+                    val dockAt1080 = onNodeWithTag("desktop_dock").fetchSemanticsNode().boundsInRoot.width
+                    val detailAt1080 = onNodeWithTag("password-detail-pane").fetchSemanticsNode().boundsInRoot.width
+                    assertEquals(80f, dockAt1080, 2f, "Dock must snap to collapsed width on frame 1 below 1120dp")
+                    assertTrue(detailAt1080 >= 370f, "Detail width $detailAt1080 must stay >= 370dp at 1080dp")
+
+                    hostWidth.value = 900.dp
+                    mainClock.advanceTimeByFrame()
+                    val dockAt900 = onNodeWithTag("desktop_dock").fetchSemanticsNode().boundsInRoot.width
+                    val detailAt900 = onNodeWithTag("password-detail-pane").fetchSemanticsNode().boundsInRoot.width
+                    assertEquals(80f, dockAt900, 2f, "Dock must stay collapsed on frame 1 at 900dp")
+                    assertTrue(detailAt900 >= 370f, "Detail width $detailAt900 must stay >= 370dp at 900dp")
+
+                    hostWidth.value = 840.dp
+                    mainClock.advanceTimeByFrame()
+                    assertEquals(0, onAllNodesWithTag("desktop_dock").fetchSemanticsNodes().size)
+                } finally {
+                    mainClock.autoAdvance = advancing
+                }
+                hostWidth.value = 1240.dp
+                waitForIdle()
+                onNode(titleField).assertIsDisplayed().assertTextContains("Draft-Across-Resize")
+
+                // 4. Close editor and verify Settings + other pages work while rail is expanded
+                onNodeWithContentDescription("Back").performClick()
+                waitForIdle()
+                onNodeWithTag("dock_settings").performClick()
+                waitForIdle()
+                assertEquals(VaultDestination.SETTINGS, state.currentDestination)
+                assertEquals(208f, onNodeWithTag("desktop_dock").fetchSemanticsNode().boundsInRoot.width, 2f)
+                val appearanceLabel = runBlocking { getString(SettingsPage.THEME.label) }
+                onNode(hasText(appearanceLabel) and hasClickAction()).performClick()
+                waitForIdle()
+                onNodeWithText("Dark").assertIsDisplayed()
+
+                onNodeWithTag("dock_item_WALLET").performClick()
+                waitForIdle()
+                assertEquals(VaultDestination.WALLET, state.currentDestination)
+                assertEquals(208f, onNodeWithTag("desktop_dock").fetchSemanticsNode().boundsInRoot.width, 2f)
+            }
+        }
+    }
+
     @Test fun largeFontScrollKeepsSettingsFixedAndHiddenItemCanBeRestoredFromMenu() = withDock(fontScale = 1.5f, height = 650) { state, _, _ ->
         edit()
         val fixed = onNodeWithTag("dock_settings").fetchSemanticsNode().boundsInRoot

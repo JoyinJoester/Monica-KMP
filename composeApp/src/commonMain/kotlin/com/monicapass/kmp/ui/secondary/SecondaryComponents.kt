@@ -10,7 +10,9 @@ import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.toShape
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.Icon
@@ -120,8 +122,42 @@ internal fun SecondaryCategoryAction(
     }
 }
 
+@OptIn(androidx.compose.material3.ExperimentalMaterial3ExpressiveApi::class)
 @Composable
-internal fun SecondaryEmptyState(text: String) {
+internal fun SecondaryEmptyState(
+    text: String,
+    icon: androidx.compose.ui.graphics.vector.ImageVector? = null,
+) {
+    val colors = MaterialTheme.colorScheme
+    if (com.monicapass.kmp.ui.desktop.isDesktopUi) {
+        Column(
+            modifier = Modifier.fillMaxWidth().padding(top = 64.dp, bottom = 32.dp, start = 24.dp, end = 24.dp),
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.spacedBy(14.dp),
+        ) {
+            androidx.compose.material3.Surface(
+                modifier = Modifier.size(64.dp),
+                shape = androidx.compose.material3.MaterialShapes.Cookie9Sided.toShape(),
+                color = colors.surfaceContainerHigh,
+                contentColor = colors.primary,
+            ) {
+                Box(contentAlignment = Alignment.Center) {
+                    Icon(
+                        imageVector = icon ?: MonicaIcons.Field.document,
+                        contentDescription = null,
+                        modifier = Modifier.size(26.dp),
+                    )
+                }
+            }
+            Text(
+                text = text,
+                style = MaterialTheme.typography.titleMedium,
+                color = colors.onSurfaceVariant,
+                textAlign = TextAlign.Center,
+            )
+        }
+        return
+    }
     Box(
         modifier = Modifier.fillMaxWidth().padding(top = 40.dp, bottom = 24.dp),
         contentAlignment = Alignment.Center,
@@ -129,7 +165,7 @@ internal fun SecondaryEmptyState(text: String) {
         Text(
             text = text,
             style = MaterialTheme.typography.bodyMedium,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            color = colors.onSurfaceVariant,
             textAlign = TextAlign.Center,
         )
     }

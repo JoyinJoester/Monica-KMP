@@ -43,5 +43,21 @@ internal fun MonicaSlider(
                 SliderDefaults.Thumb(interactionSource, colors = colors, enabled = enabled)
             }
         },
+        track = { sliderState ->
+            if (steps > 12) {
+                SliderDefaults.Track(
+                    sliderState = sliderState,
+                    colors = colors,
+                    enabled = enabled,
+                    drawTick = { _, _ -> },
+                )
+            } else {
+                SliderDefaults.Track(
+                    sliderState = sliderState,
+                    colors = colors,
+                    enabled = enabled,
+                )
+            }
+        },
     )
 }

@@ -175,6 +175,7 @@ private fun SettingsScreenContent(
         }
         Scaffold(
             modifier = paneModifier.fillMaxSize().then(if (page == null) Modifier else pageMotion),
+            containerColor = if (isDesktopUi && page != null && wideLayout) MaterialTheme.colorScheme.surfaceContainerLowest else MaterialTheme.colorScheme.surface,
             contentWindowInsets = androidx.compose.foundation.layout.WindowInsets(0),
             topBar = {
                 if (isDesktopUi && page == null) {

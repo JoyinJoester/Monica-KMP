@@ -148,9 +148,14 @@ fun ExpressiveTopBar(
     }
 
     if (isDesktopUi) {
+        val colors = MaterialTheme.colorScheme
         TopAppBar(
             modifier = modifier,
             windowInsets = WindowInsets(0),
+            colors = TopAppBarDefaults.topAppBarColors(
+                containerColor = colors.surface,
+                titleContentColor = colors.onSurface,
+            ),
             title = {
                 if (searchExpanded) {
                     TextField(
@@ -160,44 +165,86 @@ fun ExpressiveTopBar(
                             if (value.text != searchQuery) onSearchQueryChange(value.text)
                         },
                         singleLine = true,
-                        placeholder = { Text(resolvedSearchHint, maxLines = 1, overflow = TextOverflow.Ellipsis) },
-                        modifier = Modifier.fillMaxWidth().focusRequester(focusRequester).testTag("topbar-search-input"),
+                        placeholder = {
+                            Text(
+                                resolvedSearchHint,
+                                style = MaterialTheme.typography.bodyMedium,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis,
+                            )
+                        },
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(end = 8.dp)
+                            .focusRequester(focusRequester)
+                            .testTag("topbar-search-input"),
                         interactionSource = searchInteractionSource,
-                        shape = MaterialTheme.shapes.extraLarge,
+                        shape = CircleShape,
                         keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
                         keyboardActions = KeyboardActions(onSearch = { onSearchSubmit?.invoke() }),
+                        leadingIcon = {
+                            Icon(
+                                Icons.Default.Search,
+                                contentDescription = null,
+                                modifier = Modifier.size(18.dp),
+                                tint = colors.onSurfaceVariant,
+                            )
+                        },
                         trailingIcon = {
-                            Row {
+                            Row(verticalAlignment = Alignment.CenterVertically) {
                                 if (onSearchSubmit != null) IconButton(onSearchSubmit, Modifier.testTag("topbar-search-submit")) {
-                                    Icon(Icons.Default.Search, searchSubmitLabel ?: stringResource(Res.string.search))
+                                    Icon(Icons.Default.Search, searchSubmitLabel ?: stringResource(Res.string.search), Modifier.size(18.dp))
                                 }
                                 if (searchQuery.isNotEmpty()) IconButton({ onSearchQueryChange("") }) {
-                                    Icon(Icons.Default.Clear, stringResource(Res.string.clear_search))
+                                    Icon(Icons.Default.Clear, stringResource(Res.string.clear_search), Modifier.size(18.dp))
                                 }
                                 IconButton(::closeSearch) {
-                                    Icon(Icons.Default.ArrowForward, stringResource(Res.string.topbar_close_search))
+                                    Icon(Icons.Default.ArrowForward, stringResource(Res.string.topbar_close_search), Modifier.size(18.dp))
                                 }
                             }
                         },
                         colors = TextFieldDefaults.colors(
-                            focusedContainerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
-                            unfocusedContainerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
+                            focusedContainerColor = colors.surfaceContainerHigh,
+                            unfocusedContainerColor = colors.surfaceContainerHigh,
                             focusedIndicatorColor = Color.Transparent,
                             unfocusedIndicatorColor = Color.Transparent,
                         ),
                     )
                     LaunchedEffect(shortcutFocusRequest) { focusRequester.requestFocus() }
-                } else Text(title, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                } else {
+                    Text(
+                        text = title,
+                        style = MaterialTheme.typography.headlineSmall,
+                        fontWeight = FontWeight.Bold,
+                        color = colors.onSurface,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                }
             },
             navigationIcon = { navigationIcon?.invoke() },
             actions = {
-                if (!searchExpanded) Row(
-                    Modifier.testTag("topbar-action-pill").onGloballyPositioned {
-                        onActionPillBoundsChanged?.invoke(it.boundsInWindow())
-                    },
-                    verticalAlignment = Alignment.CenterVertically,
-                    content = actions,
-                )
+                if (!searchExpanded) {
+                    Surface(
+                        modifier = Modifier
+                            .padding(end = 10.dp)
+                            .testTag("topbar-action-pill")
+                            .onGloballyPositioned {
+                                onActionPillBoundsChanged?.invoke(it.boundsInWindow())
+                            },
+                        shape = CircleShape,
+                        color = colors.surfaceContainerHigh,
+                        contentColor = colors.onSurfaceVariant,
+                        border = androidx.compose.foundation.BorderStroke(1.dp, colors.outlineVariant.copy(alpha = 0.22f)),
+                    ) {
+                        Row(
+                            modifier = Modifier.padding(horizontal = 4.dp, vertical = 2.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(2.dp),
+                            content = actions,
+                        )
+                    }
+                }
             },
         )
         return

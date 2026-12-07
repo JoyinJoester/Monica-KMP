@@ -278,18 +278,18 @@ class WorkspaceStatusInteractionTest {
                 waitUntil(timeoutMillis = 20_000) { app.providers.keepassWorkspace != null && !app.providers.busy }
                 runOnIdle { app.providers.show(); app.providers.selectedGroup = child }
                 onNodeWithTag("workspace-vault-name", useUnmergedTree = true).assertTextEquals(file.name).assertHasNoClickAction()
-                onNodeWithTag("workspace-location", useUnmergedTree = true).assertTextEquals(" › Projects › Private folder")
+                onNodeWithTag("workspace-location", useUnmergedTree = true).assertTextEquals("› Projects › Private folder")
                 onNode(hasText("Private folder") and hasClickAction()).performClick()
                 onNodeWithText("Projects").performClick()
                 assertEquals(parent, app.providers.selectedGroup)
-                onNodeWithTag("workspace-location", useUnmergedTree = true).assertTextEquals(" › Projects")
+                onNodeWithTag("workspace-location", useUnmergedTree = true).assertTextEquals("› Projects")
                 capture("native-keepass")
                 onNode(hasText("Projects") and hasClickAction()).performClick()
                 onNodeWithText("All items").performClick()
                 assertNull(app.providers.selectedGroup)
-                onNodeWithTag("workspace-location", useUnmergedTree = true).assertIsDisplayed().assertTextEquals(" › All items")
+                onNodeWithTag("workspace-location", useUnmergedTree = true).assertIsDisplayed().assertTextEquals("› All items")
                 runOnIdle { app.providers.trash = true }
-                onNodeWithTag("workspace-location", useUnmergedTree = true).assertTextEquals(" › Recycle bin")
+                onNodeWithTag("workspace-location", useUnmergedTree = true).assertTextEquals("› Recycle bin")
                 assertContentEquals(original, file.readBytes())
             }
         } finally {
@@ -320,11 +320,11 @@ class WorkspaceStatusInteractionTest {
                 waitUntil { !state.busy }
                 path += name
                 onNodeWithTag("workspace-location", useUnmergedTree = true).assertIsDisplayed()
-                    .assertTextEquals(" › " + path.joinToString(" › "))
+                    .assertTextEquals("› " + path.joinToString(" › "))
             }
             capture("native-mdbx-path")
             runOnIdle { state.root() }
-            onNodeWithTag("workspace-location", useUnmergedTree = true).assertTextEquals(" › All items")
+            onNodeWithTag("workspace-location", useUnmergedTree = true).assertTextEquals("› All items")
             runOnIdle { app.lock() }
             onNodeWithTag("workspace-location", useUnmergedTree = true).assertDoesNotExist()
         }
@@ -344,10 +344,10 @@ class WorkspaceStatusInteractionTest {
         withUi(bitwardenService = service) { app, _ ->
             runOnIdle { app.providers.show(); app.providers.loginBitwarden(account.vaultUrl, account.email, "synthetic") }
             waitUntil { app.providers.bitwardenView != null && !app.providers.busy }
-            onNodeWithTag("workspace-location", useUnmergedTree = true).assertTextEquals(" › All items")
+            onNodeWithTag("workspace-location", useUnmergedTree = true).assertTextEquals("› All items")
             onNode(hasText("All items") and hasClickAction()).performClick()
             onNodeWithText("Work accounts").performClick()
-            onNodeWithTag("workspace-location", useUnmergedTree = true).assertIsDisplayed().assertTextEquals(" › Work accounts")
+            onNodeWithTag("workspace-location", useUnmergedTree = true).assertIsDisplayed().assertTextEquals("› Work accounts")
             capture("bitwarden-folder-path")
         }
     }
@@ -363,14 +363,14 @@ class WorkspaceStatusInteractionTest {
                 waitUntil { state.accounts.isNotEmpty() && !state.busy }
                 runOnIdle { state.browse(state.accounts.single()) }
                 waitUntil { state.path.size == 1 && !state.busy }
-                onNodeWithTag("workspace-location", useUnmergedTree = true).assertTextEquals(" › Root")
+                onNodeWithTag("workspace-location", useUnmergedTree = true).assertTextEquals("› Root")
                 onNodeWithTag("cloud-file-folder").performMouseInput { doubleClick() }
                 waitUntil { state.path.size == 2 && !state.busy }
-                onNodeWithTag("workspace-location", useUnmergedTree = true).assertIsDisplayed().assertTextEquals(" › Root › Folder")
+                onNodeWithTag("workspace-location", useUnmergedTree = true).assertIsDisplayed().assertTextEquals("› Root › Folder")
                 capture("cloud-folder-path")
                 onNodeWithTag("cloud-back").performClick()
                 waitUntil { state.path.size == 1 && !state.busy }
-                onNodeWithTag("workspace-location", useUnmergedTree = true).assertTextEquals(" › Root")
+                onNodeWithTag("workspace-location", useUnmergedTree = true).assertTextEquals("› Root")
             }
         } finally { fixture.vault.close() } // Keep this run's synthetic fixture directory with the evidence.
     }
@@ -431,7 +431,7 @@ class WorkspaceStatusInteractionTest {
         capture("editor-path")
         runOnIdle { app.isAddDialogOpen = false; app.desktopWorkspace.resetEditors(); app.select(null); app.selectDestination(VaultDestination.NOTES) }
         onNodeWithTag("workspace-location", useUnmergedTree = true).assertTextContains("Notes", substring = true)
-        onNodeWithTag("workspace-location", useUnmergedTree = true).assertTextEquals(" › Notes")
+        onNodeWithTag("workspace-location", useUnmergedTree = true).assertTextEquals("› Notes")
         runOnIdle { app.lock() }
         onNodeWithTag("workspace-location", useUnmergedTree = true).assertDoesNotExist()
     }

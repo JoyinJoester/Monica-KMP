@@ -3,9 +3,14 @@ package com.monicapass.kmp.ui.navigation
 import com.monicapass.kmp.ui.components.MonicaDropdownMenu
 import com.monicapass.kmp.ui.components.MonicaDropdownMenuItem
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.FloatingActionButton
+import androidx.compose.material3.FloatingActionButtonDefaults
 import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
+import androidx.compose.ui.unit.dp
+import com.monicapass.kmp.ui.desktop.isDesktopUi
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -32,7 +37,14 @@ internal fun PasswordAddButton(
     val useExpandableMenu = addButtonConfig.useExpandableMenu
 
     Box(modifier) {
-        FloatingActionButton(onClick = { if (useExpandableMenu) expanded = true else onAddPassword() }) {
+        val colors = MaterialTheme.colorScheme
+        FloatingActionButton(
+            onClick = { if (useExpandableMenu) expanded = true else onAddPassword() },
+            shape = if (isDesktopUi) RoundedCornerShape(18.dp) else FloatingActionButtonDefaults.shape,
+            containerColor = if (isDesktopUi) colors.primaryContainer else FloatingActionButtonDefaults.containerColor,
+            contentColor = if (isDesktopUi) colors.onPrimaryContainer else MaterialTheme.colorScheme.onPrimaryContainer,
+            elevation = if (isDesktopUi) FloatingActionButtonDefaults.elevation(defaultElevation = 3.dp, hoveredElevation = 5.dp) else FloatingActionButtonDefaults.elevation(),
+        ) {
             Icon(MonicaIcons.Action.add, contentDescription = stringResource(if (useExpandableMenu) Res.string.add else Res.string.add_password))
         }
         MonicaDropdownMenu(expanded = expanded, onDismissRequest = { expanded = false }) {
