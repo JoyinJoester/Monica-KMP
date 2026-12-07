@@ -300,7 +300,7 @@ class DesktopDockInteractionTest {
         cold(fixture, state)
     }
 
-    @Test fun expandableRailPreservesStateAcrossBreakpointsAndDestinations() {
+    @Test fun fixedRailKeepsItemsCenteredAndStateAcrossResizes() {
         MigrationInteractionFixture().use { fixture ->
             runBlocking {
                 assertIs<VaultCreateResult.Success>(fixture.service.create(MASTER))
@@ -331,33 +331,42 @@ class DesktopDockInteractionTest {
                 waitUntil(timeoutMillis = 15_000) { state.isUnlocked }
                 waitForIdle()
 
-                // 1. Toggle expand/collapse at 1240dp
-                val collapsedWidth = onNodeWithTag("desktop_dock").fetchSemanticsNode().boundsInRoot.width
-                assertEquals(80f, collapsedWidth, 2f)
-                onNodeWithTag("dock_expand_toggle").assertIsDisplayed().performClick()
-                waitForIdle()
-                val expandedWidth = onNodeWithTag("desktop_dock").fetchSemanticsNode().boundsInRoot.width
-                assertEquals(208f, expandedWidth, 2f)
+                // A fixed rail must center the actual icon and label, including Settings.
+                fun assertFixedRail() {
+                    val rail = onNodeWithTag("desktop_dock").fetchSemanticsNode().boundsInRoot
+                    assertEquals(80f, rail.width, 1f)
+                    onNodeWithTag("dock_expand_toggle").assertDoesNotExist()
+                    val inRail = hasAnyAncestor(hasTestTag("desktop_dock"))
+                    for ((label, shortLabel) in listOf(
+                        "Passwords" to "Pwd", "Authenticator" to "Auth", "Card Wallet" to "Card", "Settings" to "Set",
+                    )) {
+                        val icon = onNode(hasContentDescription(label) and inRail, useUnmergedTree = true)
+                            .fetchSemanticsNode().boundsInRoot
+                        val text = onNode(hasText(shortLabel) and inRail, useUnmergedTree = true)
+                            .fetchSemanticsNode().boundsInRoot
+                        assertEquals(rail.center.x, icon.center.x, 1f, "$label icon must align to the rail center")
+                        assertEquals(rail.center.x, text.center.x, 1f, "$label text must align to the rail center")
+                    }
+                }
+                assertFixedRail()
                 assertTrue(onNodeWithTag("password-detail-pane").fetchSemanticsNode().boundsInRoot.width >= 370f)
-                capture("expandable-rail-1240")
+                capture("fixed-rail-1240")
 
-                // 2. Preserve search text & input state across rail collapse/expand
+                // Search state remains mounted while the viewport changes.
                 onNodeWithContentDescription("Search").performClick()
                 waitForIdle()
                 onNodeWithTag("topbar-search-input").assertIsDisplayed().assertIsFocused().performTextInput("rail-query")
-                waitForIdle()
-                onNodeWithTag("dock_expand_toggle").performClick()
-                waitForIdle()
-                assertEquals("rail-query", state.searchQuery)
-                onNodeWithTag("topbar-search-input").assertIsDisplayed().assertTextContains("rail-query")
-                onNodeWithTag("dock_expand_toggle").performClick()
-                waitForIdle()
-                assertEquals("rail-query", state.searchQuery)
-                onNodeWithTag("topbar-search-input").assertIsDisplayed().assertTextContains("rail-query")
+                for (width in listOf(1080.dp, 1240.dp)) {
+                    runOnIdle { hostWidth.value = width }
+                    waitForIdle()
+                    assertFixedRail()
+                    assertEquals("rail-query", state.searchQuery)
+                    onNodeWithTag("topbar-search-input").assertIsDisplayed().assertIsFocused().assertTextContains("rail-query")
+                }
                 onNodeWithContentDescription("Close search").performClick()
                 waitForIdle()
 
-                // 3. Preserve edit draft + first-frame layout & detail min width across 1120dp and 900dp breakpoints
+                // Preserve drafts and first-frame split layout across desktop/compact sizes.
                 onNodeWithContentDescription("Add Password").performClick()
                 val titleField = hasText("Title *") and hasSetTextAction()
                 waitUntil(timeoutMillis = 15_000) { onAllNodes(titleField).fetchSemanticsNodes().isNotEmpty() }
@@ -371,14 +380,14 @@ class DesktopDockInteractionTest {
                     mainClock.advanceTimeByFrame()
                     val dockAt1080 = onNodeWithTag("desktop_dock").fetchSemanticsNode().boundsInRoot.width
                     val detailAt1080 = onNodeWithTag("password-detail-pane").fetchSemanticsNode().boundsInRoot.width
-                    assertEquals(80f, dockAt1080, 2f, "Dock must snap to collapsed width on frame 1 below 1120dp")
+                    assertEquals(80f, dockAt1080, 2f, "Dock must retain its fixed width on frame 1 at 1080dp")
                     assertTrue(detailAt1080 >= 370f, "Detail width $detailAt1080 must stay >= 370dp at 1080dp")
 
                     hostWidth.value = 900.dp
                     mainClock.advanceTimeByFrame()
                     val dockAt900 = onNodeWithTag("desktop_dock").fetchSemanticsNode().boundsInRoot.width
                     val detailAt900 = onNodeWithTag("password-detail-pane").fetchSemanticsNode().boundsInRoot.width
-                    assertEquals(80f, dockAt900, 2f, "Dock must stay collapsed on frame 1 at 900dp")
+                    assertEquals(80f, dockAt900, 2f, "Dock must retain its fixed width on frame 1 at 900dp")
                     assertTrue(detailAt900 >= 370f, "Detail width $detailAt900 must stay >= 370dp at 900dp")
 
                     hostWidth.value = 840.dp
@@ -391,13 +400,13 @@ class DesktopDockInteractionTest {
                 waitForIdle()
                 onNode(titleField).assertIsDisplayed().assertTextContains("Draft-Across-Resize")
 
-                // 4. Close editor and verify Settings + other pages work while rail is expanded
+                // Settings and other destinations retain the same fixed rail.
                 onNodeWithContentDescription("Back").performClick()
                 waitForIdle()
                 onNodeWithTag("dock_settings").performClick()
                 waitForIdle()
                 assertEquals(VaultDestination.SETTINGS, state.currentDestination)
-                assertEquals(208f, onNodeWithTag("desktop_dock").fetchSemanticsNode().boundsInRoot.width, 2f)
+                assertFixedRail()
                 val appearanceLabel = runBlocking { getString(SettingsPage.THEME.label) }
                 onNode(hasText(appearanceLabel) and hasClickAction()).performClick()
                 waitForIdle()
@@ -406,7 +415,7 @@ class DesktopDockInteractionTest {
                 onNodeWithTag("dock_item_WALLET").performClick()
                 waitForIdle()
                 assertEquals(VaultDestination.WALLET, state.currentDestination)
-                assertEquals(208f, onNodeWithTag("desktop_dock").fetchSemanticsNode().boundsInRoot.width, 2f)
+                assertFixedRail()
             }
         }
     }

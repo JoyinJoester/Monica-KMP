@@ -1,0 +1,11 @@
+# Fixed desktop rail and Google Sans Flex — 2026-12-07
+
+The desktop navigation rail is fixed at 80dp. The expansion control, expanded width state and width animation are removed. Navigation destinations, the top decorative marker and the anchored Settings control share one horizontal center. Official NavigationRailItem replaces the wide expandable rail item, whose padding was unsuitable for this narrow host. Ordering, drag editing, visibility, tooltips, keyboard actions and stable pane composition remain.
+
+Google Sans Flex was already bundled and applied by platformTypography to the standard desktop Material text roles. Its unmodified TTF hash matches SOURCE.md and it is included with its OFL license in the application JAR. Chinese glyphs fall back to system fonts; monospaced credential/code views retain their existing font. No font download or redundant font copy was introduced.
+
+The former expansion test now verifies fixed width, absent expansion controls, actual icon/label center positions, search focus/content across resizing and draft retention across desktop/compact sizes. Runtime font family and variable axes are checked by the existing offline font test. All 61 tests passed in one invocation: Dock 15, resize stability 4, status paths 27, desktop M3E integration 8, and overlay/font 7. Windows createDistributable succeeded in the same run (353.921 seconds). Exact source SHA256 values match the tested inputs. Actual light, dark and 1.5x text screenshots were inspected; both navigation icon and label positions pass 1px center-alignment assertions. The new fixed-rail test also verifies no expand control, search focus/content retention and draft retention across 1240/1080/900/840dp widths. This is synthetic Windows verification, not macOS/Linux runtime validation.
+
+Builds and temporary outputs use D: and reuse the previous distribution directory. Recent evidence and sole artifacts remain protected. No obsolete APK/mapping was generated. Historical storage-budget findings from the immediately preceding task remain recorded without retrying rejected deletion.
+
+Local evidence: `D:/MonicaEvidence/20261207-kmp-fixed-dock-font/`. The current Windows distribution is incrementally updated in `D:/MonicaEvidence/20261207-kmp-claude-free-design/distribution/main/app/Monica KMP/`; no additional application instance was launched.

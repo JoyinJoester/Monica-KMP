@@ -288,7 +288,6 @@ fun PasswordVaultScreen(state: VaultAppState) {
     val listMotion = com.monicapass.kmp.ui.desktop.rememberDesktopEntrance(navigationDestination, !state.reduceAnimations)
     var listWidth by androidx.compose.runtime.saveable.rememberSaveable { androidx.compose.runtime.mutableFloatStateOf(420f) }
     var aggregateListWidth by androidx.compose.runtime.saveable.rememberSaveable { androidx.compose.runtime.mutableFloatStateOf(420f) }
-    var desktopRailExpanded by androidx.compose.runtime.saveable.rememberSaveable { mutableStateOf(false) }
     // Measure viewport constraints synchronously so shell chrome (DesktopDock vs bottom bar)
     // and nested master-detail panes switch in the exact same frame, while keeping secondary,
     // list and editor subtrees in stable composition slots so resize never tears down or
@@ -332,15 +331,11 @@ fun PasswordVaultScreen(state: VaultAppState) {
             androidx.compose.foundation.layout.Column(Modifier.fillMaxSize()) {
                 if (state.returnToUnifiedVault && !expanded) UnifiedVaultReturnAction(!state.editorSaveBusy, ::returnToAggregate)
                 Row(Modifier.weight(1f).fillMaxWidth()) {
-                    val allowExpandedRail = viewportWidth >= 1120.dp
-                    val effectiveRailExpanded = desktopRailExpanded && allowExpandedRail
                     if (expanded && !hideNavigation) {
                         if (com.monicapass.kmp.ui.desktop.isDesktopUi) com.monicapass.kmp.ui.navigation.DesktopDock(
                             state = state,
                             current = navigationDestination,
                             onSelect = ::navigate,
-                            railExpanded = effectiveRailExpanded,
-                            onToggleRailExpanded = if (allowExpandedRail) ({ desktopRailExpanded = !desktopRailExpanded }) else null,
                         ) else ExpandedVaultNavigation(
                             current = navigationDestination,
                             destinations = state.visibleDestinations,
