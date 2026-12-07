@@ -85,40 +85,19 @@ internal fun SettingsTopBar(
     title: String,
     busy: Boolean,
     onBack: () -> Unit,
+    showBack: Boolean = true,
 ) {
-    val desktop = com.monicapass.kmp.ui.desktop.isDesktopUi
-    val colors = MaterialTheme.colorScheme
-    val backLabel = stringResource(Res.string.back)
-    Surface(color = if (desktop) colors.surfaceContainerLow else colors.surface, tonalElevation = 0.dp) {
-        Column {
-            Row(
-                Modifier
-                    .fillMaxWidth()
-                    .heightIn(min = if (desktop) 64.dp else 88.dp)
-                    .padding(horizontal = if (desktop) 16.dp else 12.dp, vertical = if (desktop) 10.dp else 12.dp),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
-            ) {
-                DesktopTooltip(backLabel) {
-                    IconButton(onClick = onBack) {
-                        Icon(MonicaIcons.Navigation.back, backLabel)
-                    }
-                }
-                Text(
-                    text = title,
-                    modifier = Modifier.weight(1f),
-                    style = MaterialTheme.typography.headlineMedium,
-                    color = if (desktop) colors.primary else colors.onSurface,
-                    fontWeight = FontWeight.Bold,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                )
-                if (busy) {
-                    Surface(shape = CircleShape, color = colors.surfaceContainerHigh) {
-                        CircularProgressIndicator(Modifier.padding(horizontal = 14.dp, vertical = 10.dp).size(22.dp), strokeWidth = 2.dp)
-                    }
-                }
+    TopAppBar(
+        title = { Text(title, maxLines = 1, overflow = TextOverflow.Ellipsis) },
+        navigationIcon = {
+            if (showBack) IconButton(onClick = onBack) {
+                Icon(MonicaIcons.Navigation.back, stringResource(Res.string.back))
             }
-        }
-    }
+        },
+        actions = {
+            if (busy) CircularProgressIndicator(Modifier.padding(16.dp).size(22.dp), strokeWidth = 2.dp)
+        },
+        windowInsets = WindowInsets(0),
+        colors = TopAppBarDefaults.topAppBarColors(containerColor = MaterialTheme.colorScheme.surface),
+    )
 }

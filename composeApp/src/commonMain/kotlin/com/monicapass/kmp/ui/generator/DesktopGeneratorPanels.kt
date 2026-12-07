@@ -23,7 +23,7 @@ internal fun DesktopGeneratorPanels(modifier: Modifier = Modifier,
     BoxWithConstraints(modifier.fillMaxSize()) {
         val available = maxWidth
         val wide = isDesktopMasterDetailWide(available, shellExpanded)
-        val split = desktopSplitWidth(requestedWidth?.dp ?: (available * .40f).coerceIn(340.dp, 520.dp), available)
+        val split = desktopSplitWidth(requestedWidth?.dp ?: (available * .50f).coerceIn(380.dp, 620.dp), available)
         Layout(modifier = Modifier.fillMaxSize(), content = {
             Box(Modifier.clipToBounds().testTag("desktop_master_list")) { options() }
             Box(Modifier.clipToBounds().testTag("desktop_master_detail")) { result() }

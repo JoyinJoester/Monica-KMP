@@ -359,7 +359,7 @@ internal fun PasswordFilterMenu(
                                     }
                                 }
                             } else if (desktop) {
-                                FilterGroupCard(stringResource(Res.string.category_selection_menu_quick_filters)) {
+                                FilterGroupCard {
                                     FlowRow(
                                         Modifier.fillMaxWidth(),
                                         horizontalArrangement = Arrangement.spacedBy(8.dp),

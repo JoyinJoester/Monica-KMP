@@ -129,7 +129,7 @@ private fun SettingsScreenContent(
         leaveSettingsConnections {
             state.desktopWorkspace.resetEditors()
             showSecurityDetails = false
-            if (page == SettingsPage.SCREENSHOT_PROTECTION) {
+            if (page == SettingsPage.SCREENSHOT_PROTECTION && !isDesktopUi) {
                 // Legacy page requests locate the overview control without changing its value.
                 selectedPage = null
                 settingsPageHistory = emptyList()
@@ -192,6 +192,7 @@ private fun SettingsScreenContent(
                         title = page?.let { stringResource(it.label) } ?: stringResource(Res.string.settings),
                         busy = state.exchangeBusy,
                         onBack = ::navigateBackInSettings,
+                        showBack = !wideLayout || settingsPageHistory.isNotEmpty(),
                     )
                 }
             },
@@ -266,6 +267,7 @@ private fun SettingsScreenContent(
 
                 if (page == SettingsPage.INTERFACE_SCALE && isDesktopUi) SettingsInterfaceScalePage(state)
                 if (page == SettingsPage.THEME) SettingsThemeContent(state)
+                if (page == SettingsPage.SCREENSHOT_PROTECTION && isDesktopUi) SettingsScreenshotProtectionContent(state)
 
                 if (page == SettingsPage.CATEGORIES) {
                     Row(
@@ -616,6 +618,7 @@ private fun SettingsScreenContent(
         settingsContent(paneModifier, selectedPage)
     }
     DesktopMasterDetail(
+        preferredListWidth = 340.dp,
         list = { settingsContent(it, null) },
         detail = detailContent.takeIf {
             state.settingsConnectionsOpen || selectedPage != null ||

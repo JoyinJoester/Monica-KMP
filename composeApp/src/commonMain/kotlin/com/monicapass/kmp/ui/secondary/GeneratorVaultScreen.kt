@@ -153,11 +153,14 @@ fun GeneratorVaultScreen(state: VaultAppState, modifier: Modifier = Modifier) {
     }
     val wordList = remember { monicaPassphraseWords.map(String::lowercase).toSet() }
     Scaffold(modifier = modifier.fillMaxSize(), contentWindowInsets = WindowInsets(0), topBar = {
-        Row(Modifier.fillMaxWidth().heightIn(min = 88.dp).padding(horizontal = 24.dp, vertical = 16.dp), verticalAlignment = Alignment.CenterVertically) {
-            Text(stringResource(Res.string.generator_title), Modifier.weight(1f), style = MaterialTheme.typography.headlineLarge, fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis)
-            IconButton(onClick = { showHistory = true }) { Icon(MonicaIcons.Action.history, stringResource(Res.string.history)) }
-            com.monicapass.kmp.ui.navigation.StandaloneSettingsMenu(state)
-        }
+        TopAppBar(
+            title = { Text(stringResource(Res.string.generator_title)) },
+            actions = {
+                IconButton(onClick = { showHistory = true }) { Icon(MonicaIcons.Action.history, stringResource(Res.string.history)) }
+                com.monicapass.kmp.ui.navigation.StandaloneSettingsMenu(state)
+            },
+            windowInsets = WindowInsets(0),
+        )
     }, floatingActionButton = {
         if (!isDesktopUi) {
         val rotation by animateFloatAsState(if (regenerateAnimation) 360f else 0f,

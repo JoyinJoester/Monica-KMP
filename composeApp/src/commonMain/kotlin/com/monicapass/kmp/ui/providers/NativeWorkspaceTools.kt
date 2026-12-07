@@ -2,6 +2,8 @@ package com.monicapass.kmp.ui.providers
 
 import com.monicapass.kmp.ui.desktop.DesktopExpressive
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.background
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsHoveredAsState
@@ -29,44 +31,39 @@ import com.monicapass.kmp.ui.components.rowMarker
 import com.monicapass.kmp.ui.components.vaultRowColor
 import com.monicapass.kmp.ui.components.vaultSelectionMark
 import com.monicapass.kmp.ui.desktop.DesktopTooltip
+import com.monicapass.kmp.ui.desktop.desktopHorizontalWheel
 import com.monicapass.kmp.ui.desktop.desktopItemClickable
 import com.monicapass.kmp.ui.desktop.isDesktopUi
 import com.monicapass.kmp.ui.icons.MonicaIcons
 import monica_kmp.composeapp.generated.resources.clear_search
 import org.jetbrains.compose.resources.stringResource
 
-/**
- * Sleek M3E desktop contextual toolbar strip for source/database operations.
- * Replaces the old padded card-with-TextButtons block while keeping every action directly visible.
- */
-@OptIn(ExperimentalLayoutApi::class)
+private val LocalNativeToolbar = compositionLocalOf { false }
+
+/** Database maintenance actions share the official toolbar; record actions remain with the list. */
 @Composable
 internal fun NativeWorkspaceTools(title: String, content: @Composable () -> Unit) {
-    val colors = MaterialTheme.colorScheme
     if (!isDesktopUi) {
-        FlowRow(
-            modifier = Modifier.fillMaxWidth().padding(horizontal = 4.dp, vertical = 2.dp),
-            horizontalArrangement = Arrangement.spacedBy(6.dp),
-            verticalArrangement = Arrangement.spacedBy(4.dp),
-        ) { content() }
+        FlowRow(Modifier.fillMaxWidth().padding(horizontal = 4.dp, vertical = 2.dp),
+            horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) { content() }
         return
     }
-    Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp)
-        .clip(DesktopExpressive.pane).background(colors.surfaceContainerLow)) {
-        FlowRow(
-            modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 10.dp),
-            horizontalArrangement = Arrangement.spacedBy(6.dp),
-            verticalArrangement = Arrangement.spacedBy(6.dp),
-            itemVerticalAlignment = Alignment.CenterVertically,
+    Box(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 4.dp)) {
+        val scroll = rememberScrollState()
+        HorizontalFloatingToolbar(
+            expanded = true,
+            expandedShadowElevation = 0.dp,
+            collapsedShadowElevation = 0.dp,
+            modifier = Modifier.fillMaxWidth().testTag("native-workspace-tools"),
+            leadingContent = {
+                Text(title, style = MaterialTheme.typography.labelMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(horizontal = 12.dp))
+            },
         ) {
-            Text(
-                text = title,
-                style = MaterialTheme.typography.labelMedium,
-                fontWeight = FontWeight.SemiBold,
-                color = colors.primary,
-                modifier = Modifier.padding(end = 6.dp),
-            )
-            content()
+            Row(Modifier.desktopHorizontalWheel(scroll).horizontalScroll(scroll), verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                CompositionLocalProvider(LocalNativeToolbar provides true) { content() }
+            }
         }
     }
 }
@@ -84,6 +81,16 @@ internal fun NativeToolChip(
     enabled: Boolean = true,
     emphasized: Boolean = false,
 ) {
+    if (LocalNativeToolbar.current && !emphasized) {
+        TextButton(onClick, modifier, enabled = enabled) {
+            if (icon != null) {
+                Icon(icon, null, Modifier.size(18.dp))
+                Spacer(Modifier.width(ButtonDefaults.IconSpacing))
+            }
+            Text(label)
+        }
+        return
+    }
     val colors = MaterialTheme.colorScheme
     if (emphasized) {
         Button(
@@ -139,6 +146,24 @@ internal fun NativeWorkspaceHeaderBar(
     navigationIcon: @Composable () -> Unit,
     actions: (@Composable RowScope.() -> Unit)? = null,
 ) {
+    if (isDesktopUi) {
+        TopAppBar(
+            windowInsets = WindowInsets(0),
+            navigationIcon = navigationIcon,
+            title = {
+                Column {
+                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        Text(title, Modifier.weight(1f, fill = false), maxLines = 1, overflow = TextOverflow.Ellipsis)
+                        if (!badge.isNullOrBlank()) NativeBadgePill(badge)
+                    }
+                    if (!subtitle.isNullOrBlank()) Text(subtitle, style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                }
+            },
+            actions = { actions?.invoke(this) },
+        )
+        return
+    }
     val colors = MaterialTheme.colorScheme
     Surface(color = if (isDesktopUi) colors.surfaceContainerLow else colors.surface) {
         Column(Modifier.fillMaxWidth()) {

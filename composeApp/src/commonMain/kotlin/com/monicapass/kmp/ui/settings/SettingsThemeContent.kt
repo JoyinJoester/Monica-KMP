@@ -39,7 +39,7 @@ internal fun SettingsThemeContent(state: VaultAppState) {
         checked = state.oledPureBlackEnabled, onCheckedChange = state::updateOledPureBlackEnabled)
     }, {
     SettingsDetailItem(icon = MonicaIcons.Action.sync, title = stringResource(Res.string.reduce_animations),
-        subtitle = stringResource(Res.string.reduce_animations_description), onClick = { state.updateReduceAnimations(!state.reduceAnimations) },
+        subtitle = stringResource(if (com.monicapass.kmp.ui.desktop.isDesktopUi) Res.string.desktop_reduce_motion_description else Res.string.reduce_animations_description), onClick = { state.updateReduceAnimations(!state.reduceAnimations) },
         checked = state.reduceAnimations, onCheckedChange = state::updateReduceAnimations)
     })
 

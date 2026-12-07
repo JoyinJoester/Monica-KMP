@@ -51,6 +51,25 @@ class DesktopUtilityPagesInteractionTest {
         assertTrue(state.generatorHistory.none { it.mode == "GPG_KEY" })
     }
 
+    @Test fun advancedGeneratorRulesRemainAppliedWhenCollapsedAndAfterResize() = withPage(VaultDestination.GENERATOR) { state, width, _ ->
+        waitUntil(timeoutMillis = 15_000) { onAllNodesWithTag("generator_result").fetchSemanticsNodes().isNotEmpty() }
+        onNodeWithText("Exclude Similar Characters (0,O,l,I)").assertDoesNotExist()
+        onNodeWithTag("generator-advanced-options").performScrollTo().performClick()
+        val option = onNodeWithText("Exclude Similar Characters (0,O,l,I)")
+        val before = state.generatorPreferences.excludeSimilar
+        option.performScrollTo().performClick()
+        waitUntil { state.generatorPreferences.excludeSimilar != before }
+        onNodeWithTag("generator-advanced-options").performScrollTo().performClick()
+        option.assertDoesNotExist()
+        runOnIdle { width.value = 700.dp }
+        assertEquals(!before, state.generatorPreferences.excludeSimilar)
+        runOnIdle { width.value = 1200.dp }
+        onNodeWithTag("generator-advanced-options").performScrollTo().performClick()
+        option.performScrollTo().assertIsDisplayed()
+        assertEquals(!before, state.generatorPreferences.excludeSimilar)
+        capture("generator-advanced")
+    }
+
     @Test fun settingsDirectoryRemainsBesideSelectedAndNestedPages() = withPage(VaultDestination.SETTINGS) { state, width, _ ->
         panes()
         onNode(hasText("Appearance") and hasClickAction() and hasAnyAncestor(hasTestTag("desktop_master_list"))).performScrollTo().performClick()
@@ -155,6 +174,12 @@ class DesktopUtilityPagesInteractionTest {
                 panes()
                 if (destination == VaultDestination.GENERATOR) waitUntil(timeoutMillis = 15_000) {
                     onAllNodesWithTag("generator_result").fetchSemanticsNodes().isNotEmpty()
+                }
+                if (destination == VaultDestination.GENERATOR) {
+                    val value = onNodeWithTag("generator-result-value", useUnmergedTree = true).getUnclippedBoundsInRoot()
+                    val viewport = onNodeWithTag("generator-result-viewport", useUnmergedTree = true).getUnclippedBoundsInRoot()
+                    assertTrue(value.bottom - value.top <= viewport.bottom - viewport.top,
+                        "A 20-character password must remain fully visible at large font scale")
                 }
                 capture("${destination.name.lowercase()}-zh-large")
             }

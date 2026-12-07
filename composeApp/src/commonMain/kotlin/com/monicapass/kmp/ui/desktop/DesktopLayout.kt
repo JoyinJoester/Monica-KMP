@@ -56,7 +56,8 @@ internal fun isDesktopMasterDetailWide(availableWidth: Dp, shellExpanded: Boolea
 /** Keep the desktop list usable while a detail is open; compact/mobile navigation stays sequential. */
 @Composable
 fun DesktopMasterDetail(modifier: Modifier = Modifier, list: @Composable (Modifier) -> Unit,
-    detail: (@Composable (Modifier) -> Unit)?, emptyDetail: (@Composable (Modifier) -> Unit)? = null) {
+    detail: (@Composable (Modifier) -> Unit)?, emptyDetail: (@Composable (Modifier) -> Unit)? = null,
+    preferredListWidth: Dp? = null) {
     val currentList by rememberUpdatedState(list)
     val currentDetail by rememberUpdatedState(detail)
     val currentEmptyDetail by rememberUpdatedState(emptyDetail)
@@ -74,7 +75,7 @@ fun DesktopMasterDetail(modifier: Modifier = Modifier, list: @Composable (Modifi
     BoxWithConstraints(modifier.fillMaxSize()) {
         val viewportWidth = maxWidth
         val showSplit = !detailOnly && hasRightPane && isDesktopMasterDetailWide(viewportWidth, shellExpanded)
-        val initialWidth = (viewportWidth * .40f).coerceIn(340.dp, 520.dp)
+        val initialWidth = preferredListWidth ?: (viewportWidth * .40f).coerceIn(340.dp, 520.dp)
         val splitWidth = desktopSplitWidth(requestedWidth?.dp ?: initialWidth, viewportWidth)
         val showList = showSplit || !hasDetail
         val showDetail = showSplit || hasDetail

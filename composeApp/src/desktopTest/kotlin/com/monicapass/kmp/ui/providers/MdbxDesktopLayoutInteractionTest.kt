@@ -12,6 +12,7 @@ import androidx.compose.ui.platform.WindowInfo
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.test.*
 import androidx.compose.ui.unit.Density
+import androidx.compose.ui.unit.dp
 import com.monicapass.kmp.exchange.DesktopExchangeFileGateway
 import com.monicapass.kmp.presentation.MdbxWorkspaceState
 import com.monicapass.kmp.presentation.VaultLanguage
@@ -65,6 +66,9 @@ class MdbxDesktopLayoutInteractionTest {
                     }
                 }
                 waitUntil(timeoutMillis = 20_000) { state?.unlocked == true && !state!!.busy }
+                val tools = onNodeWithTag("native-workspace-tools").assertIsDisplayed().getUnclippedBoundsInRoot()
+                assertTrue(tools.bottom - tools.top <= 96.dp, "Database maintenance must remain a single compact toolbar at large text sizes")
+                onNodeWithTag("mdbx-complete-backup").performScrollTo().assertIsDisplayed()
                 runOnIdle { state!!.saveFolder("Work") {} }
                 waitUntil(timeoutMillis = 20_000) { state!!.folders.size == 1 && !state!!.busy }
                 runOnIdle { state!!.select(state!!.folders.single()) }

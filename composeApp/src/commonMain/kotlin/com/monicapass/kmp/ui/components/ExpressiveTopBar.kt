@@ -147,6 +147,62 @@ fun ExpressiveTopBar(
         }
     }
 
+    if (isDesktopUi) {
+        TopAppBar(
+            modifier = modifier,
+            windowInsets = WindowInsets(0),
+            title = {
+                if (searchExpanded) {
+                    TextField(
+                        value = searchFieldValue,
+                        onValueChange = { value ->
+                            searchFieldValueState = value
+                            if (value.text != searchQuery) onSearchQueryChange(value.text)
+                        },
+                        singleLine = true,
+                        placeholder = { Text(resolvedSearchHint, maxLines = 1, overflow = TextOverflow.Ellipsis) },
+                        modifier = Modifier.fillMaxWidth().focusRequester(focusRequester).testTag("topbar-search-input"),
+                        interactionSource = searchInteractionSource,
+                        shape = MaterialTheme.shapes.extraLarge,
+                        keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
+                        keyboardActions = KeyboardActions(onSearch = { onSearchSubmit?.invoke() }),
+                        trailingIcon = {
+                            Row {
+                                if (onSearchSubmit != null) IconButton(onSearchSubmit, Modifier.testTag("topbar-search-submit")) {
+                                    Icon(Icons.Default.Search, searchSubmitLabel ?: stringResource(Res.string.search))
+                                }
+                                if (searchQuery.isNotEmpty()) IconButton({ onSearchQueryChange("") }) {
+                                    Icon(Icons.Default.Clear, stringResource(Res.string.clear_search))
+                                }
+                                IconButton(::closeSearch) {
+                                    Icon(Icons.Default.ArrowForward, stringResource(Res.string.topbar_close_search))
+                                }
+                            }
+                        },
+                        colors = TextFieldDefaults.colors(
+                            focusedContainerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
+                            unfocusedContainerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
+                            focusedIndicatorColor = Color.Transparent,
+                            unfocusedIndicatorColor = Color.Transparent,
+                        ),
+                    )
+                    LaunchedEffect(shortcutFocusRequest) { focusRequester.requestFocus() }
+                } else Text(title, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            },
+            navigationIcon = { navigationIcon?.invoke() },
+            actions = {
+                if (!searchExpanded) Row(
+                    Modifier.testTag("topbar-action-pill").onGloballyPositioned {
+                        onActionPillBoundsChanged?.invoke(it.boundsInWindow())
+                    },
+                    verticalAlignment = Alignment.CenterVertically,
+                    content = actions,
+                )
+            },
+        )
+        return
+    }
+
     val isLongTitle = title.length > 10
     val titleStyle = when {
         title.length > 18 -> MaterialTheme.typography.bodyLarge

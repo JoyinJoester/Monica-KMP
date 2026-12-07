@@ -29,6 +29,8 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.disabled
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.font.FontWeight
@@ -103,7 +105,7 @@ internal fun SettingsOverview(
                     onClick = { onSelect(page) },
                     enabled = enabled,
                     selected = page == selected,
-                    checked = state.screenshotProtectionEnabled.takeIf { page == SettingsPage.SCREENSHOT_PROTECTION },
+                    checked = state.screenshotProtectionEnabled.takeIf { page == SettingsPage.SCREENSHOT_PROTECTION && !isDesktopUi },
                     onCheckedChange = state::updateScreenshotProtectionEnabled,
                 )
             }
@@ -133,6 +135,17 @@ internal fun SettingsOverviewItem(
                 SettingsControlRow(icon, title, subtitle, enabled = enabled, checked = checked, onCheckedChange = onCheckedChange)
             }
         }
+        return
+    }
+    if (isDesktopUi) {
+        androidx.compose.material3.NavigationDrawerItem(
+            selected = selected,
+            onClick = { if (enabled) onClick() },
+            label = { Text(title, style = MaterialTheme.typography.labelLarge) },
+            icon = { Icon(icon, null, Modifier.size(22.dp)) },
+            modifier = Modifier.padding(horizontal = 16.dp, vertical = 2.dp)
+                .then(if (enabled) Modifier else Modifier.semantics { disabled() }),
+        )
         return
     }
     val colors = MaterialTheme.colorScheme

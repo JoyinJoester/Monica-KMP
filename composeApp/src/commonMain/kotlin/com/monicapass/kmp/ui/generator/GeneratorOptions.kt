@@ -41,6 +41,7 @@ internal fun GeneratorOptions(form: GeneratorForm, busy: Boolean, reduceAnimatio
                 GeneratorCheckbox(stringResource(Res.string.include_lowercase), lowercase) { lowercase = it }
                 GeneratorCheckbox(stringResource(Res.string.include_numbers), digits) { digits = it }
                 GeneratorCheckbox(stringResource(Res.string.include_symbols), symbols) { symbols = it; if (!it) symbolsMin = 0 }
+                GeneratorAdvancedOptions {
                 var expanded by remember { mutableStateOf(false) }
                 ElevatedCard(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 6.dp), colors = CardDefaults.elevatedCardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow)) {
                     Column(Modifier.padding(12.dp)) {
@@ -91,6 +92,8 @@ internal fun GeneratorOptions(form: GeneratorForm, busy: Boolean, reduceAnimatio
                 GeneratorIntegerSlider(stringResource(Res.string.min_lowercase, lowercaseMin), lowercaseMin, { lowercaseMin = it }, 0..10, enabled = lowercase)
                 GeneratorIntegerSlider(stringResource(Res.string.min_numbers, digitsMin), digitsMin, { digitsMin = it }, 0..10, enabled = digits)
                 GeneratorIntegerSlider(stringResource(Res.string.min_symbols, symbolsMin), symbolsMin, { symbolsMin = it }, 0..10, enabled = symbols)
+                }
+
             }
             GeneratorMode.WORD_PASSWORD -> {
                 GeneratorIntegerSlider(stringResource(Res.string.length_label, wordLength), wordLength, { wordLength = it }, 4..128)
@@ -161,5 +164,23 @@ private fun <T> GeneratorDropdown(label: String, value: String, options: List<Pa
             trailingIcon = { ExposedDropdownMenuDefaults.TrailingIcon(expanded) }, modifier = Modifier.fillMaxWidth().menuAnchor(ExposedDropdownMenuAnchorType.PrimaryNotEditable, enabled = enabled))
         MonicaExposedDropdownMenu(expanded, { expanded = false }) { options.forEach { (id, title) -> MonicaDropdownMenuItem(text = { Text(title) }, onClick = { expanded = false; select(id) },
             selected = value == title) } }
+    }
+}
+
+/** Keep the everyday length/character controls visible; detailed rules retain their live form state. */
+@Composable
+private fun GeneratorAdvancedOptions(content: @Composable () -> Unit) {
+    if (!com.monicapass.kmp.ui.desktop.isDesktopUi) {
+        content()
+        return
+    }
+    var expanded by androidx.compose.runtime.saveable.rememberSaveable { mutableStateOf(false) }
+    Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        HorizontalDivider()
+        TextButton(onClick = { expanded = !expanded }, modifier = Modifier.fillMaxWidth().testTag("generator-advanced-options")) {
+            Text(stringResource(Res.string.advanced_options), Modifier.weight(1f))
+            Icon(if (expanded) MonicaIcons.Action.expandLess else MonicaIcons.Action.expandMore, null)
+        }
+        if (expanded) content()
     }
 }

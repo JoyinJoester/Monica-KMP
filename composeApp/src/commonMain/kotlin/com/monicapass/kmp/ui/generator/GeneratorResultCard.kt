@@ -9,7 +9,6 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.shape.RoundedCornerShape
 import com.monicapass.kmp.ui.desktop.isDesktopUi
-import com.monicapass.kmp.ui.desktop.DesktopExpressive
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.*
 import androidx.compose.material3.*
@@ -19,6 +18,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.*
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
@@ -95,7 +95,8 @@ internal fun GeneratorMigratedResultCard(
     val cardPadding = (if (isDesktopUi) 28.dp else 20.dp) - (if (isDesktopUi) 18.dp else 10.dp) * progress
     val headerIconSize = 24.dp - 6.dp * progress
     val headerSpacing = 16.dp - 8.dp * progress
-    val resultMaxHeight = 120.dp - 92.dp * progress
+    val resultMaxHeight = (120.dp - 92.dp * progress) *
+        if (isDesktopUi && !compactMode) LocalDensity.current.fontScale.coerceAtLeast(1f) else 1f
     val infoSpacing = 12.dp - 6.dp * progress
     val infoIconSize = 16.dp - 2.dp * progress
     val cardElevation = if (isDesktopUi) 0.dp else 4.dp * (1f - progress)
@@ -156,7 +157,7 @@ internal fun GeneratorMigratedResultCard(
         elevation = CardDefaults.elevatedCardElevation(
             defaultElevation = cardElevation
         ),
-        shape = if (isDesktopUi && !compactMode) DesktopExpressive.identity else MaterialTheme.shapes.large,
+        shape = if (isDesktopUi && !compactMode) MaterialTheme.shapes.extraLarge else MaterialTheme.shapes.large,
         colors = CardDefaults.elevatedCardColors(
             containerColor = cardContainerColor
         )
@@ -245,6 +246,7 @@ internal fun GeneratorMigratedResultCard(
                     Box(
                         modifier = Modifier
                             .fillMaxWidth()
+                            .testTag("generator-result-viewport")
                             .heightIn(max = resultMaxHeight)
                             .then(
                                 if (isCompact) {
@@ -257,6 +259,7 @@ internal fun GeneratorMigratedResultCard(
                         androidx.compose.runtime.key(result) {
                             Text(
                                 text = colorizeGeneratorValue(result),
+                                modifier = Modifier.testTag("generator-result-value"),
                                 style = resultTextStyle,
                                 fontWeight = FontWeight.Medium,
                                 maxLines = if (isCompact) 1 else Int.MAX_VALUE,

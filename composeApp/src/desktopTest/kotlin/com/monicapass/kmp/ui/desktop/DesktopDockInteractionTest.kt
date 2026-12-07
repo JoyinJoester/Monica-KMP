@@ -136,7 +136,8 @@ class DesktopDockInteractionTest {
 
         search.performMouseInput { click() }
         search.performTextInput("screenshot")
-        onNode(hasText("Screenshot Protection") and isToggleable() and inList).assertIsDisplayed().assertIsOn()
+        onNode(hasText("Screenshot Protection") and hasClickAction() and inList).assertIsDisplayed()
+        onAllNodes(isToggleable() and inList).assertCountEquals(0)
         last.assertDoesNotExist()
         shield.performMouseInput { click() }
         onNodeWithTag("security_analysis_back").assertIsDisplayed().performMouseInput { click() }

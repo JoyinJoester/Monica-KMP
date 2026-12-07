@@ -130,16 +130,17 @@ class SettingsOwnershipInteractionTest {
         capture("security-zh")
     }
 
-    @Test fun screenshotSearchShowsOneDirectToggleAndOnlyExplicitChangesPersist() = withUi { app, storage, _ ->
+    @Test fun screenshotSearchNavigatesWithoutWritingAndOnlyDetailTogglePersists() = withUi { app, storage, _ ->
         val original = runBlocking { storage.read()!!.copyOf() }
         onNode(hasSetTextAction() and inList).performTextInput("screenshot")
         onAllNodes(hasText("Screenshot Protection") and hasClickAction() and inList).assertCountEquals(1)
         onNode(hasText("Master Password & Locking") and inList).assertDoesNotExist()
         onNode(hasText("Screenshot Protection") and inDetail).assertDoesNotExist()
-        onAllNodes(isToggleable() and inList).assertCountEquals(1)
-        val toggle = onNode(hasText("Screenshot Protection") and isToggleable() and inList)
+        onAllNodes(isToggleable() and inList).assertCountEquals(0)
+        onNode(hasText("Screenshot Protection") and hasClickAction() and inList).performClick()
+        val toggle = onNode(hasText("Screenshot Protection") and isToggleable() and inDetail)
         toggle.assertIsOn()
-        assertFalse(app.settingsDetailVisible)
+        assertTrue(app.settingsDetailVisible)
         assertContentEquals(original, runBlocking { storage.read() })
         capture("capture-en")
         toggle.performClick().assertIsOff()
@@ -152,13 +153,13 @@ class SettingsOwnershipInteractionTest {
             }
         } finally { cold.close() }
         assertFalse(app.screenshotProtectionEnabled)
-        assertFalse(app.settingsDetailVisible)
+        assertTrue(app.settingsDetailVisible)
         onNode(hasSetTextAction() and inList).assertTextContains("screenshot")
         // Clicking the visible switch area must use the same single row action.
         toggle.performTouchInput { click(Offset(width - 42f, height / 2f)) }.assertIsOn()
         assertTrue(app.screenshotProtectionEnabled)
-        assertFalse(app.settingsDetailVisible)
-        onNode(hasText("Enabled - Protecting sensitive information") and inList).assertIsDisplayed()
+        assertTrue(app.settingsDetailVisible)
+        onNode(hasText("Enabled - Protecting sensitive information") and inDetail).assertIsDisplayed()
     }
 
     @Test fun capabilityPageAndAutofillHaveSeparateContentsAndRetainEveryUniqueCapability() = withUi { _, _, _ ->
@@ -177,23 +178,22 @@ class SettingsOwnershipInteractionTest {
         onNode(hasText("QR scanner") and inDetail).assertDoesNotExist()
     }
 
-    @Test fun compactLargeTextLegacyRequestLocatesTheOverviewToggleWithoutChangingIt() = withUi(width = 390, fontScale = 1.5f) { app, storage, width ->
+    @Test fun compactLargeTextCaptureRouteRetainsDetailAcrossResizeWithoutChangingProtection() = withUi(width = 390, fontScale = 1.5f) { app, storage, width ->
         val original = runBlocking { storage.read()!!.copyOf() }
         runOnIdle { app.openSettingsPage("SCREENSHOT_PROTECTION") }
-        await(isToggleable() and inList)
-        onNodeWithTag("desktop_master_list").assertIsDisplayed()
-        onNode(isToggleable() and inList).assertIsDisplayed().assertIsOn()
+        await(isToggleable() and inDetail)
+        onNodeWithTag("desktop_master_list").assertDoesNotExist()
+        onNode(isToggleable() and inDetail).assertIsDisplayed().assertIsOn()
         assertContentEquals(original, runBlocking { storage.read() })
-        assertFalse(app.settingsDetailVisible)
+        assertTrue(app.settingsDetailVisible)
         capture("capture-compact-large")
-        onNode(isToggleable() and inList).performClick().assertIsOff()
+        onNode(isToggleable() and inDetail).performClick().assertIsOff()
         runOnIdle { width.value = 1180 }
-        onNode(isToggleable() and inList).assertIsOff()
-        onNode(hasSetTextAction() and inList).assertTextContains("Screenshot Protection")
-        assertFalse(app.settingsDetailVisible)
-        onNode(hasSetTextAction() and inList).performTextClearance()
+        onNode(isToggleable() and inDetail).assertIsOff()
+        onAllNodes(isToggleable() and inList).assertCountEquals(0)
+        assertTrue(app.settingsDetailVisible)
         runOnIdle { width.value = 390; app.updateLanguage(VaultLanguage.CHINESE) }
-        onNode(hasText("防截屏保护") and isToggleable() and inList).performScrollTo().assertIsDisplayed().assertIsOff()
+        onNode(hasText("防截屏保护") and isToggleable() and inDetail).performScrollTo().assertIsDisplayed().assertIsOff()
         capture("capture-compact-large-zh")
     }
 

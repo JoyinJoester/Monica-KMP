@@ -223,38 +223,17 @@ private fun DockDestination(item: DestinationItem, current: VaultDestination, sh
     val press by interactions.collectIsPressedAsState()
     val iconScale = com.monicapass.kmp.ui.desktop.desktopFeedback(
         if (!enabled) 1f else if (press) .92f else if (hover) 1.08f else 1f)
-    val motion = desktopMotionEnabled()
-    val corner by animateDpAsState(
-        targetValue = if (selected) 12.dp else 24.dp,
-        animationSpec = if (motion) MaterialTheme.motionScheme.fastEffectsSpec() else snap(),
-        label = "dock_selection_corner",
-    )
     DesktopTooltip(label, beside = true) {
-        NavigationRailItem(
+        WideNavigationRailItem(
+            railExpanded = false,
             modifier = modifier.width(76.dp).heightIn(min = 64.dp * fontScale)
                 .alpha(if (shown) 1f else .55f),
             selected = selected,
             enabled = enabled,
             interactionSource = interactions,
             onClick = onClick,
-            colors = NavigationRailItemDefaults.colors(
-                selectedIconColor = colors.onPrimary,
-                selectedTextColor = colors.primary,
-                indicatorColor = Color.Transparent,
-                unselectedIconColor = colors.onSurfaceVariant,
-                unselectedTextColor = colors.onSurfaceVariant,
-            ),
             icon = {
-                Surface(
-                    modifier = Modifier.size(width = 56.dp, height = 36.dp),
-                    shape = RoundedCornerShape(topStart = 24.dp, topEnd = corner, bottomEnd = 24.dp, bottomStart = corner),
-                    color = if (selected) colors.primary else Color.Transparent,
-                    contentColor = if (selected) colors.onPrimary else colors.onSurfaceVariant,
-                ) {
-                    Box(contentAlignment = Alignment.Center) {
-                        Icon(item.icon, label, Modifier.size(24.dp).graphicsLayer { scaleX = iconScale.value; scaleY = scaleX })
-                    }
-                }
+                Icon(item.icon, label, Modifier.size(24.dp).graphicsLayer { scaleX = iconScale.value; scaleY = scaleX })
             },
             label = {
                 Text(
@@ -268,7 +247,6 @@ private fun DockDestination(item: DestinationItem, current: VaultDestination, sh
                     overflow = TextOverflow.Ellipsis,
                 )
             },
-            alwaysShowLabel = true,
         )
     }
 }

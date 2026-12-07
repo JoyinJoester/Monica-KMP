@@ -1,22 +1,11 @@
 package com.monicapass.kmp.ui.components
 
-import androidx.compose.animation.animateColorAsState
-import androidx.compose.animation.core.animateDpAsState
-import androidx.compose.animation.core.snap
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
-import androidx.compose.foundation.clickable
-import androidx.compose.foundation.hoverable
-import androidx.compose.foundation.interaction.MutableInteractionSource
-import androidx.compose.foundation.interaction.collectIsFocusedAsState
-import androidx.compose.foundation.interaction.collectIsHoveredAsState
-import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
@@ -26,14 +15,9 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.FocusDirection
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
-import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.SolidColor
-import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.input.key.*
-import androidx.compose.ui.input.InputMode
-import androidx.compose.ui.platform.LocalInputModeManager
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.LocalLayoutDirection
@@ -55,7 +39,6 @@ import androidx.compose.ui.window.PopupProperties
 import com.monicapass.kmp.ui.TrackDesktopModal
 import com.monicapass.kmp.ui.desktop.DesktopContentScrollbar
 import com.monicapass.kmp.ui.desktop.DesktopTooltip
-import com.monicapass.kmp.ui.desktop.desktopMotionEnabled
 import com.monicapass.kmp.ui.desktop.isDesktopUi
 import com.monicapass.kmp.ui.desktop.rememberDesktopEntrance
 import com.monicapass.kmp.ui.icons.MonicaIcons
@@ -261,56 +244,16 @@ internal fun FilterActionIconButton(
     size: Dp = 38.dp,
     tonal: Boolean = true,
 ) {
-    val interactions = remember { MutableInteractionSource() }
-    val hovered by interactions.collectIsHoveredAsState()
-    val focused by interactions.collectIsFocusedAsState()
-    val pressed by interactions.collectIsPressedAsState()
-    val colors = MaterialTheme.colorScheme
-    val motion = desktopMotionEnabled()
-    val targetBg = when {
-        active && (hovered || pressed) -> lerp(colors.primaryContainer, colors.primary, 0.12f)
-        active -> colors.primaryContainer
-        pressed -> colors.surfaceContainerHighest
-        hovered || focused -> colors.surfaceContainerHighest
-        tonal -> colors.surfaceContainerHigh
-        else -> Color.Transparent
-    }
-    val animatedBg by animateColorAsState(
-        targetBg,
-        animationSpec = if (motion) MaterialTheme.motionScheme.fastEffectsSpec() else snap(),
-        label = "FilterActionIconBg",
-    )
-    val bg = if (motion) animatedBg else targetBg
-    val tint = when {
-        !enabled -> colors.onSurface.copy(alpha = 0.38f)
-        active -> colors.onPrimaryContainer
-        hovered || focused -> colors.onSurface
-        else -> colors.onSurfaceVariant
-    }
+    val buttonModifier = Modifier.size(size).testTag(tag).semantics { selected = active }
     DesktopTooltip(label) {
-        Box(
-            contentAlignment = Alignment.Center,
-            modifier = Modifier
-                .size(size)
-                .clip(CircleShape)
-                .background(bg)
-                .then(if (focused && LocalInputModeManager.current.inputMode == InputMode.Keyboard) Modifier.border(1.5.dp, colors.primary.copy(alpha = 0.82f), CircleShape) else Modifier)
-                .hoverable(interactions, enabled = enabled)
-                .clickable(
-                    interactionSource = interactions,
-                    indication = null,
-                    enabled = enabled,
-                    role = Role.Button,
-                    onClickLabel = label,
-                    onClick = onClick,
-                )
-                .testTag(tag)
-                .semantics {
-                    contentDescription = label
-                    if (active) selected = true
-                },
-        ) {
-            Icon(icon, null, Modifier.size(18.dp), tint = tint)
+        if (tonal) {
+            FilledTonalIconButton(onClick, buttonModifier, enabled = enabled) {
+                Icon(icon, label, Modifier.size(18.dp))
+            }
+        } else {
+            IconButton(onClick, buttonModifier, enabled = enabled) {
+                Icon(icon, label, Modifier.size(18.dp))
+            }
         }
     }
 }
@@ -323,78 +266,26 @@ private fun FilterSearch(
     tag: String,
     modifier: Modifier = Modifier,
 ) {
-    val label = stringResource(Res.string.search)
     val colors = MaterialTheme.colorScheme
-    val interactions = remember { MutableInteractionSource() }
-    val hovered by interactions.collectIsHoveredAsState()
-    var focused by remember { mutableStateOf(false) }
-    val motion = desktopMotionEnabled()
-    val targetBg = if (focused || hovered) colors.surfaceContainerHighest else colors.surfaceContainerHigh
-    val animatedBg by animateColorAsState(
-        targetBg,
-        animationSpec = if (motion) MaterialTheme.motionScheme.fastEffectsSpec() else snap(),
-        label = "FilterSearchBg",
-    )
-    val bg = if (motion) animatedBg else targetBg
-    BasicTextField(
-        query,
-        change,
+    TextField(
+        value = query,
+        onValueChange = change,
+        modifier = modifier.focusRequester(focus).testTag(tag),
         singleLine = true,
-        textStyle = MaterialTheme.typography.bodyMedium.copy(color = colors.onSurface),
-        cursorBrush = SolidColor(colors.primary),
-        modifier = modifier
-            .hoverable(interactions)
-            .focusRequester(focus)
-            .onFocusChanged { focused = it.isFocused }
-            .testTag(tag)
-            .semantics { contentDescription = label },
-        decorationBox = { field ->
-            Row(
-                Modifier
-                    .fillMaxWidth()
-                    .clip(CircleShape)
-                    .background(bg)
-                    .then(
-                        if (focused && LocalInputModeManager.current.inputMode == InputMode.Keyboard) Modifier.border(1.5.dp, colors.primary.copy(alpha = 0.72f), CircleShape)
-                        else Modifier,
-                    )
-                    .heightIn(min = 38.dp)
-                    .padding(start = 12.dp, end = 6.dp),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
-            ) {
-                Icon(
-                    MonicaIcons.Action.search,
-                    null,
-                    Modifier.size(16.dp),
-                    tint = if (focused) colors.primary else colors.onSurfaceVariant,
-                )
-                Box(Modifier.weight(1f)) {
-                    if (query.isEmpty()) {
-                        Text(
-                            label,
-                            color = colors.onSurfaceVariant,
-                            style = MaterialTheme.typography.bodyMedium,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis,
-                        )
-                    }
-                    field()
-                }
-                if (query.isNotEmpty()) {
-                    IconButton({ change(""); focus.requestFocus() }, Modifier.size(28.dp).testTag("$tag-clear")) {
-                        Icon(
-                            MonicaIcons.Action.clear,
-                            stringResource(Res.string.clear_search),
-                            Modifier.size(15.dp),
-                            tint = colors.onSurfaceVariant,
-                        )
-                    }
-                } else {
-                    Spacer(Modifier.width(4.dp))
-                }
+        shape = MaterialTheme.shapes.extraLarge,
+        placeholder = { Text(stringResource(Res.string.search)) },
+        leadingIcon = { Icon(MonicaIcons.Action.search, null) },
+        trailingIcon = if (query.isEmpty()) null else ({
+            IconButton({ change(""); focus.requestFocus() }, Modifier.testTag("$tag-clear")) {
+                Icon(MonicaIcons.Action.clear, stringResource(Res.string.clear_search))
             }
-        },
+        }),
+        colors = TextFieldDefaults.colors(
+            focusedContainerColor = colors.surfaceContainerHigh,
+            unfocusedContainerColor = colors.surfaceContainerHigh,
+            focusedIndicatorColor = Color.Transparent,
+            unfocusedIndicatorColor = Color.Transparent,
+        ),
     )
 }
 
@@ -491,26 +382,15 @@ internal fun FilterGroupCard(
     modifier: Modifier = Modifier,
     content: @Composable ColumnScope.() -> Unit,
 ) {
-    val colors = MaterialTheme.colorScheme
-    Surface(
-        modifier = modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(24.dp),
-        color = colors.surfaceContainerLowest,
+    Column(
+        modifier = modifier.fillMaxWidth().padding(vertical = 4.dp),
+        verticalArrangement = Arrangement.spacedBy(8.dp),
     ) {
-        Column(
-            modifier = Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 12.dp),
-            verticalArrangement = Arrangement.spacedBy(10.dp),
-        ) {
-            if (title != null) {
-                Text(
-                    text = title,
-                    style = MaterialTheme.typography.labelMedium,
-                    fontWeight = FontWeight.SemiBold,
-                    color = colors.onSurfaceVariant,
-                )
-            }
-            content()
+        if (title != null) {
+            Text(title, style = MaterialTheme.typography.titleSmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
+        content()
     }
 }
 
@@ -567,149 +447,43 @@ internal fun DesktopFilterOption(
     trailingContent: (@Composable () -> Unit)? = null,
 ) {
     val focusManager = LocalFocusManager.current
-    val colors = MaterialTheme.colorScheme
-    val interactions = remember { MutableInteractionSource() }
-    val hovered by interactions.collectIsHoveredAsState()
-    val focused by interactions.collectIsFocusedAsState()
-    val pressed by interactions.collectIsPressedAsState()
-    val motion = desktopMotionEnabled()
     val isChip = layout.presentation == DesktopFilterPresentation.CHIP
-
-    val targetBg = when {
-        !enabled -> colors.surfaceContainerLow.copy(alpha = 0.55f)
-        selected && pressed -> lerp(colors.secondaryContainer, colors.primary, 0.14f)
-        selected && hovered -> lerp(colors.secondaryContainer, colors.primary, 0.08f)
-        selected -> colors.secondaryContainer
-        pressed -> colors.surfaceContainerHighest
-        hovered || focused -> if (isChip) colors.surfaceContainerHighest else colors.surfaceContainerHigh
-        else -> if (isChip) colors.surfaceContainerHigh else colors.surfaceContainerLow
-    }
-    val animatedBg by animateColorAsState(
-        targetBg,
-        animationSpec = if (motion) MaterialTheme.motionScheme.fastEffectsSpec() else snap(),
-        label = "DesktopFilterOptionBg",
-    )
-    val bg = if (motion) animatedBg else targetBg
-
-    val targetCorner = when {
-        !isChip -> 14.dp
-        selected -> 19.dp
-        else -> 12.dp
-    }
-    val animatedCorner by animateDpAsState(
-        targetCorner,
-        animationSpec = if (motion) MaterialTheme.motionScheme.fastSpatialSpec() else snap(),
-        label = "DesktopFilterOptionCorner",
-    )
-    val shape = RoundedCornerShape(if (motion) animatedCorner else targetCorner)
-
-    val contentColor = when {
-        !enabled -> colors.onSurface.copy(alpha = 0.38f)
-        selected -> colors.onSecondaryContainer
-        hovered || focused -> colors.onSurface
-        else -> colors.onSurfaceVariant
-    }
-    val sizeModifier = if (!isChip || layout.narrowStack) {
-        Modifier.fillMaxWidth().heightIn(min = if (isChip) 40.dp else 42.dp)
-    } else {
-        Modifier.heightIn(min = 38.dp)
-    }
-
-    Box(
-        contentAlignment = Alignment.CenterStart,
-        modifier = modifier
-            .then(sizeModifier)
-            .clip(shape)
-            .background(bg)
-            .then(if (focused && LocalInputModeManager.current.inputMode == InputMode.Keyboard) Modifier.border(1.5.dp, colors.primary.copy(alpha = 0.85f), shape) else Modifier)
-            .hoverable(interactions, enabled = enabled)
-            .onPreviewKeyEvent { event ->
-                if (event.type != KeyEventType.KeyDown) false else when (event.key) {
-                    Key.DirectionDown -> focusManager.moveFocus(FocusDirection.Down)
-                    Key.DirectionUp -> focusManager.moveFocus(FocusDirection.Up)
-                    Key.DirectionLeft -> if (isChip && !layout.narrowStack) focusManager.moveFocus(FocusDirection.Left) else false
-                    Key.DirectionRight -> if (isChip && !layout.narrowStack) focusManager.moveFocus(FocusDirection.Right) else false
-                    else -> false
-                }
-            }
-            .clickable(
-                interactionSource = interactions,
-                indication = null,
-                enabled = enabled,
-                role = role,
-                onClick = onClick,
-            )
-            .semantics {
-                this.role = role
-                this.selected = selected
-                if (role == Role.Checkbox) {
-                    toggleableState = if (selected) ToggleableState.On else ToggleableState.Off
-                }
-            },
-    ) {
-        CompositionLocalProvider(LocalContentColor provides contentColor) {
-            if (isChip) {
-                Row(
-                    modifier = Modifier.padding(horizontal = 13.dp, vertical = 7.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(8.dp),
-                ) {
-                    if (leadingIcon != null) {
-                        CompositionLocalProvider(
-                            LocalContentColor provides if (selected) colors.primary else contentColor,
-                        ) {
-                            Box(Modifier.size(17.dp), contentAlignment = Alignment.Center) { leadingIcon() }
-                        }
-                    } else if (selected) {
-                        Icon(MonicaIcons.Action.check, null, Modifier.size(16.dp), tint = colors.primary)
-                    }
-                    Box(
-                        modifier = if (layout.narrowStack) Modifier.weight(1f) else Modifier,
-                        contentAlignment = Alignment.CenterStart,
-                    ) {
-                        ProvideTextStyle(
-                            MaterialTheme.typography.labelLarge.copy(
-                                fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Medium,
-                            ),
-                            label,
-                        )
-                    }
-                    if (leadingIcon != null && selected) {
-                        Icon(MonicaIcons.Action.check, null, Modifier.size(15.dp), tint = colors.primary)
-                    }
-                }
-            } else {
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .vaultSelectionMark(selected)
-                        .padding(start = 14.dp, end = 12.dp, top = 8.dp, bottom = 8.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(10.dp),
-                ) {
-                    if (leadingIcon != null) {
-                        CompositionLocalProvider(
-                            LocalContentColor provides if (selected) colors.primary else contentColor,
-                        ) {
-                            Box(Modifier.size(18.dp), contentAlignment = Alignment.Center) { leadingIcon() }
-                        }
-                    }
-                    Box(Modifier.weight(1f), contentAlignment = Alignment.CenterStart) {
-                        ProvideTextStyle(
-                            MaterialTheme.typography.bodyMedium.copy(
-                                fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Medium,
-                            ),
-                            label,
-                        )
-                    }
-                    trailingContent?.invoke()
-                    if (selected) {
-                        Icon(MonicaIcons.Action.check, null, Modifier.size(18.dp), tint = colors.primary)
-                    }
-                }
+    val colors = MaterialTheme.colorScheme
+    val optionModifier = modifier
+        .then(if (!isChip || layout.narrowStack) Modifier.fillMaxWidth() else Modifier)
+        .heightIn(min = 40.dp)
+        .onPreviewKeyEvent { event ->
+            if (event.type != KeyEventType.KeyDown) false else when (event.key) {
+                Key.DirectionDown -> focusManager.moveFocus(FocusDirection.Down)
+                Key.DirectionUp -> focusManager.moveFocus(FocusDirection.Up)
+                Key.DirectionLeft -> if (isChip && !layout.narrowStack) focusManager.moveFocus(FocusDirection.Left) else false
+                Key.DirectionRight -> if (isChip && !layout.narrowStack) focusManager.moveFocus(FocusDirection.Right) else false
+                else -> false
             }
         }
-    }
+        .semantics {
+            this.role = role
+            this.selected = selected
+            if (role == Role.Checkbox) toggleableState = if (selected) ToggleableState.On else ToggleableState.Off
+        }
+    FilterChip(
+        selected = selected,
+        onClick = onClick,
+        enabled = enabled,
+        modifier = optionModifier,
+        label = {
+            if (!isChip || layout.narrowStack) Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                Box(Modifier.weight(1f)) { label() }
+                trailingContent?.invoke()
+            } else label()
+        },
+        leadingIcon = if (selected) ({ Icon(MonicaIcons.Action.check, null, Modifier.size(FilterChipDefaults.IconSize)) }) else leadingIcon,
+        shape = if (isChip) FilterChipDefaults.shape else MaterialTheme.shapes.medium,
+        border = null,
+        colors = FilterChipDefaults.filterChipColors(
+            containerColor = colors.surfaceContainerHigh,
+        ),
+    )
 }
 
 @Composable
