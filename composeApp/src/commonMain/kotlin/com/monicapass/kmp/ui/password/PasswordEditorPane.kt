@@ -22,11 +22,13 @@ import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.ime
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.CompositionLocalProvider
 import sh.calvin.reorderable.ReorderableItem
 import sh.calvin.reorderable.rememberReorderableLazyListState
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.ExtendedFloatingActionButton
+import androidx.compose.material3.FloatingActionButtonDefaults
 import androidx.compose.material3.SmallFloatingActionButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -321,8 +323,11 @@ fun PasswordEditorPane(
     }
     RegisterDesktopCommand(DesktopCommand.SAVE, canSave || (draft.title.isBlank() && !saveBusy)) { submitPassword() }
     TrackDesktopEditorChanges("password", draft != originalDraft || groups != loadedGroups.getOrDefault(emptyList()) || projectMode != initiallyProject || independentSession != null || separatedUsername != extractSeparatedUsername(entry))
+    val desktop = com.monicapass.kmp.ui.desktop.isDesktopUi
+    val editorBg = if (desktop) MaterialTheme.colorScheme.surfaceContainerLowest else MaterialTheme.colorScheme.surface
     Scaffold(
         modifier = modifier.imePadding(),
+        containerColor = editorBg,
         topBar = {
             PasswordEditorTopBar(
                 editing = entry != null,
@@ -339,13 +344,16 @@ fun PasswordEditorPane(
                 independentSession = IndependentCredentialSession.start(draft.withSeparatedUsername(separatedUsername, preservedInternalFields),
                     loadedRows, groups.firstOrNull()?.note.orEmpty(), attachmentOwner)
             },
-                modifier = Modifier.size(48.dp).testTag("password_independent_add"), containerColor = MaterialTheme.colorScheme.secondaryContainer,
+                modifier = Modifier.size(48.dp).testTag("password_independent_add"),
+                shape = if (desktop) RoundedCornerShape(14.dp) else FloatingActionButtonDefaults.smallShape,
+                containerColor = MaterialTheme.colorScheme.secondaryContainer,
                 contentColor = MaterialTheme.colorScheme.onSecondaryContainer) {
                 Icon(MonicaIcons.Action.add, stringResource(Res.string.migration_password_add_account))
             }
             ExtendedFloatingActionButton(
                 onClick = submitPassword,
                 modifier = Modifier.testTag("password_editor_save").semantics { contentDescription = saveLabel },
+                shape = if (desktop) RoundedCornerShape(18.dp) else FloatingActionButtonDefaults.extendedFabShape,
                 containerColor = if (canSave) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surfaceContainerHigh,
                 contentColor = if (canSave) MaterialTheme.colorScheme.onPrimaryContainer else MaterialTheme.colorScheme.onSurfaceVariant,
                 icon = { Icon(MonicaIcons.Action.save, contentDescription = null) },
@@ -357,7 +365,7 @@ fun PasswordEditorPane(
         LazyColumn(
             modifier = Modifier.fillMaxSize().padding(padding).testTag(if (contentMode) "password_content_editor" else "password_classic_editor"),
             state = listState,
-            contentPadding = PaddingValues(start = 12.dp, end = 12.dp, bottom = 120.dp),
+            contentPadding = PaddingValues(start = if (desktop) 20.dp else 12.dp, end = if (desktop) 20.dp else 12.dp, top = if (desktop) 8.dp else 0.dp, bottom = 120.dp),
             verticalArrangement = Arrangement.spacedBy(if (contentMode) 2.dp else 16.dp),
         ) {
             item("storage") {

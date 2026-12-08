@@ -35,7 +35,7 @@ class DesktopCliSetupInteractionTest {
                         val owner=remember {DesktopCommandOwner(f.runtime){state}}
                         CompositionLocalProvider(LocalCommandOwner provides owner) {
                             MonicaResourceProvider(VaultLanguage.ENGLISH) {
-                                MaterialTheme {Surface {Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(24.dp)) {
+                                MonicaTheme(com.monicapass.kmp.presentation.VaultThemeMode.LIGHT) {Surface {Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(24.dp)) {
                                     DesktopCliSetup(f.payload.resolve("monica-desktop-access"+f.suffix),manager)
                                 }}}
                             }

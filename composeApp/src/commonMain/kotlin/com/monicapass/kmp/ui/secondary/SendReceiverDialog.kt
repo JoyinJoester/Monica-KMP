@@ -50,7 +50,10 @@ internal fun SendReceiverDialog(state: VaultAppState, initialLink: String = "", 
             catch (_: Exception) { failure = true }
         }
     }
-    AlertDialog(onDismissRequest = { handle?.close(); dismiss() }, modifier = Modifier.testTag("send-receiver-dialog"),
+    AlertDialog(
+        onDismissRequest = { handle?.close(); dismiss() },
+        modifier = Modifier.testTag("send-receiver-dialog"),
+        shape = com.monicapass.kmp.ui.desktop.DesktopExpressive.dialog,
         title = { Text(stringResource(Res.string.pc_send_receive)) },
         text = { Column(Modifier.widthIn(min = 320.dp, max = 600.dp).heightIn(max = 600.dp)
             .verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(12.dp)) {

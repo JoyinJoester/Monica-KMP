@@ -91,6 +91,7 @@ internal fun AutomaticBackupPanel(state: AutomaticBackupState, account: WebDavAc
         val k = keep.toIntOrNull()
         AlertDialog(
             onDismissRequest = { editing = false },
+            shape = com.monicapass.kmp.ui.desktop.DesktopExpressive.dialog,
             title = { Text(stringResource(Res.string.providers_auto_title)) },
             text = {
                 Column(Modifier.heightIn(max = 480.dp).verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(12.dp)) {

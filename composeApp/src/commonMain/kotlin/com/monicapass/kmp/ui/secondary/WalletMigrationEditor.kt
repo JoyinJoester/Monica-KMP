@@ -161,34 +161,62 @@ internal fun MigratedWalletDraftEditor(initial: VaultSecureItem, ownerId: String
     com.monicapass.kmp.ui.platform.PlatformBackHandler(editing == null && !adding) { cancelEditor() }
     val list = rememberLazyListState()
     val reorder = rememberReorderableLazyListState(list) { from, to -> move(from.key.toString(), to.key.toString()) }
+    val desktop = isDesktopUi
+    val editorBg = if (desktop) MaterialTheme.colorScheme.surfaceContainerLowest else MaterialTheme.colorScheme.surface
     EditorInteractionGate(busy) {
-    Scaffold(modifier, topBar = {
-        TopAppBar(title = { Text(defaultTitle) }, navigationIcon = { IconButton(onClick = ::cancelEditor) { Icon(MonicaIcons.Navigation.back, stringResource(Res.string.migration_wallet_back)) } },
-            actions = {
-                if (allowTypeChange) Box {
-                    FilledTonalButton(onClick = { typeMenu = true }, contentPadding = PaddingValues(horizontal = 10.dp, vertical = 0.dp), modifier = Modifier.height(32.dp)) {
-                        Icon(MonicaIcons.Navigation.wallet, null, Modifier.size(18.dp)); Spacer(Modifier.width(4.dp))
-                        Text(defaultTitle); Icon(MonicaIcons.Action.expandMore, null, Modifier.size(18.dp))
+    Scaffold(
+        modifier = modifier,
+        containerColor = editorBg,
+        topBar = {
+            TopAppBar(
+                colors = TopAppBarDefaults.topAppBarColors(containerColor = editorBg),
+                title = {
+                    Text(
+                        defaultTitle,
+                        style = if (desktop) MaterialTheme.typography.headlineSmall else MaterialTheme.typography.titleLarge,
+                        fontWeight = if (desktop) FontWeight.Bold else FontWeight.Medium,
+                    )
+                },
+                navigationIcon = { IconButton(onClick = ::cancelEditor) { Icon(MonicaIcons.Navigation.back, stringResource(Res.string.migration_wallet_back)) } },
+                actions = {
+                    if (allowTypeChange) Box {
+                        FilledTonalButton(onClick = { typeMenu = true }, contentPadding = PaddingValues(horizontal = 12.dp, vertical = 0.dp), modifier = Modifier.height(34.dp)) {
+                            Icon(MonicaIcons.Navigation.wallet, null, Modifier.size(18.dp)); Spacer(Modifier.width(4.dp))
+                            Text(defaultTitle); Icon(MonicaIcons.Action.expandMore, null, Modifier.size(18.dp))
+                        }
+                        MonicaDropdownMenu(typeMenu, { typeMenu = false },
+                            style = MonicaMenuStyle.CHOICE) { MigratedWalletType.entries.filter { it != MigratedWalletType.ALL }.forEach { value ->
+                            MonicaDropdownMenuItem(text = { Text(stringResource(if (value == MigratedWalletType.BANK) Res.string.migration_wallet_bank_card_default_title else value.label)) }, onClick = {
+                                kind = value; if (value.type == VaultSecureItemType.DOCUMENT) doc = doc.copy(walletTemplate = value.template?.name.orEmpty()); typeMenu = false
+                            },
+                                selected = kind == value)
+                        } }
                     }
-                    MonicaDropdownMenu(typeMenu, { typeMenu = false },
-                        style = MonicaMenuStyle.CHOICE) { MigratedWalletType.entries.filter { it != MigratedWalletType.ALL }.forEach { value ->
-                        MonicaDropdownMenuItem(text = { Text(stringResource(if (value == MigratedWalletType.BANK) Res.string.migration_wallet_bank_card_default_title else value.label)) }, onClick = {
-                            kind = value; if (value.type == VaultSecureItemType.DOCUMENT) doc = doc.copy(walletTemplate = value.template?.name.orEmpty()); typeMenu = false
-                        },
-                            selected = kind == value)
-                    } }
-                }
-                if (showItemMetadata || embeddedContent) IconButton(onClick = { favorite = !favorite }) { Icon(if (favorite) MonicaIcons.Action.favorite else MonicaIcons.Action.favoriteBorder, stringResource(Res.string.migration_wallet_favorite)) }
-            })
-    }, floatingActionButton = { FloatingActionButton(onClick = ::save, containerColor = if (canSave && !attachmentBusy) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surfaceVariant) { Icon(MonicaIcons.Action.check, stringResource(confirmLabel)) } }) { padding ->
-        LazyColumn(Modifier.fillMaxSize().padding(padding), state = list, contentPadding = PaddingValues(12.dp, 12.dp, 12.dp, 96.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                    if (showItemMetadata || embeddedContent) IconButton(onClick = { favorite = !favorite }) { Icon(if (favorite) MonicaIcons.Action.favorite else MonicaIcons.Action.favoriteBorder, stringResource(Res.string.migration_wallet_favorite)) }
+                },
+            )
+        },
+        floatingActionButton = {
+            FloatingActionButton(
+                onClick = ::save,
+                shape = if (desktop) RoundedCornerShape(18.dp) else FloatingActionButtonDefaults.shape,
+                containerColor = if (canSave && !attachmentBusy) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surfaceVariant,
+            ) { Icon(MonicaIcons.Action.check, stringResource(confirmLabel)) }
+        },
+    ) { padding ->
+        LazyColumn(
+            Modifier.fillMaxSize().padding(padding),
+            state = list,
+            contentPadding = PaddingValues(if (desktop) 20.dp else 12.dp, 12.dp, if (desktop) 20.dp else 12.dp, 96.dp),
+            verticalArrangement = Arrangement.spacedBy(2.dp),
+        ) {
             item("primary") {
                 Column(Modifier.padding(bottom = 12.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
                     if (showItemMetadata) WalletMigrationStorage(state, category, { category = it })
                     embeddedCopyContent?.invoke()
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
-                        Surface(shape = RoundedCornerShape(20.dp), color = MaterialTheme.colorScheme.secondaryContainer) {
-                            Box(Modifier.size(56.dp), contentAlignment = Alignment.Center) { Icon(MonicaIcons.Navigation.wallet, null, tint = MaterialTheme.colorScheme.onSecondaryContainer) }
+                        Surface(shape = RoundedCornerShape(18.dp), color = MaterialTheme.colorScheme.secondaryContainer) {
+                            Box(Modifier.size(54.dp), contentAlignment = Alignment.Center) { Icon(MonicaIcons.Navigation.wallet, null, tint = MaterialTheme.colorScheme.onSecondaryContainer) }
                         }
                         Box(Modifier.weight(1f)) { WalletMigrationInput(WalletMigrationField(if (kind == MigratedWalletType.BANK) Res.string.migration_wallet_card_name else Res.string.migration_wallet_title, title, { title = it })) }
                     }
@@ -199,7 +227,13 @@ internal fun MigratedWalletDraftEditor(initial: VaultSecureItem, ownerId: String
                         Modifier.fillMaxWidth().aspectRatio(WALLET_CARD_ASPECT_RATIO).clip(RoundedCornerShape(24.dp))
                             .testTag("embedded_wallet_card_face").clickable(enabled = !busy) { editing = "face" },
                         elevation = 0.dp, readAttachment = attachmentAccess.read)
-                    else Surface(onClick = { editing = "face" }, modifier = Modifier.fillMaxWidth(), shape = RoundedCornerShape(16.dp), color = MaterialTheme.colorScheme.surfaceContainerLow) {
+                    else Surface(
+                        onClick = { editing = "face" },
+                        modifier = Modifier.fillMaxWidth(),
+                        shape = RoundedCornerShape(18.dp),
+                        border = if (desktop) com.monicapass.kmp.ui.desktop.desktopCardBorder() else null,
+                        color = MaterialTheme.colorScheme.surfaceContainerLow,
+                    ) {
                         Row(Modifier.heightIn(min = 76.dp).padding(16.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(14.dp)) {
                             Icon(Icons.Default.Palette, null, Modifier.size(44.dp).padding(10.dp), tint = MaterialTheme.colorScheme.primary)
                             Text(stringResource(Res.string.migration_wallet_card_face_customize), Modifier.weight(1f), style = MaterialTheme.typography.titleSmall)

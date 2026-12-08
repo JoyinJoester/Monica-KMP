@@ -150,14 +150,28 @@ internal fun SettingsChangeMasterPasswordDialog(state:VaultAppState,onDismiss:()
     var busy by remember{mutableStateOf(false)}
     var error by remember{mutableStateOf<String?>(null)}
     val scope=rememberCoroutineScope()
-    AlertDialog(onDismissRequest={if(!busy)onDismiss()},title={Text(stringResource(Res.string.reset_master_password))},text={
-        Column(Modifier.heightIn(max=420.dp).verticalScroll(rememberScrollState()),verticalArrangement=Arrangement.spacedBy(12.dp)){
-            OutlinedTextField(old,{old=it.filterNot(Char::isISOControl)},enabled=!busy,label={Text(stringResource(Res.string.current_password))},visualTransformation=PasswordVisualTransformation(),singleLine=true)
-            OutlinedTextField(next,{next=it.filterNot(Char::isISOControl)},enabled=!busy,label={Text(stringResource(Res.string.new_password))},visualTransformation=PasswordVisualTransformation(),singleLine=true,
-                supportingText={Text(stringResource(Res.string.password_min_6_digits))})
-            OutlinedTextField(confirmation,{confirmation=it.filterNot(Char::isISOControl)},enabled=!busy,label={Text(stringResource(Res.string.confirm_new_password))},visualTransformation=PasswordVisualTransformation(),singleLine=true,
-                isError=mismatch,supportingText={if(mismatch)Text(stringResource(Res.string.error_passwords_not_match))})
-            error?.let{Text(it,color=MaterialTheme.colorScheme.error)}
-        }
-    },confirmButton={TextButton(onClick={busy=true;scope.launch{try{if(state.changeMasterPasswordConfirmed(old,next,confirmation)){old="";next="";confirmation="";onDismiss()}else error=state.operationError}finally{busy=false}}},enabled=!busy&&old.isNotEmpty()&&next.length>=3&&confirmation==next){Text(stringResource(Res.string.save))}},dismissButton={TextButton(onClick=onDismiss,enabled=!busy){Text(stringResource(Res.string.cancel))}})
+    val fieldShape = RoundedCornerShape(14.dp)
+    AlertDialog(
+        onDismissRequest = { if (!busy) onDismiss() },
+        shape = com.monicapass.kmp.ui.desktop.DesktopExpressive.dialog,
+        title = { Text(stringResource(Res.string.reset_master_password)) },
+        text = {
+            Column(Modifier.heightIn(max = 420.dp).verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                OutlinedTextField(old, { old = it.filterNot(Char::isISOControl) }, enabled = !busy, shape = fieldShape, modifier = Modifier.fillMaxWidth(), label = { Text(stringResource(Res.string.current_password)) }, visualTransformation = PasswordVisualTransformation(), singleLine = true)
+                OutlinedTextField(next, { next = it.filterNot(Char::isISOControl) }, enabled = !busy, shape = fieldShape, modifier = Modifier.fillMaxWidth(), label = { Text(stringResource(Res.string.new_password)) }, visualTransformation = PasswordVisualTransformation(), singleLine = true,
+                    supportingText = { Text(stringResource(Res.string.password_min_6_digits)) })
+                OutlinedTextField(confirmation, { confirmation = it.filterNot(Char::isISOControl) }, enabled = !busy, shape = fieldShape, modifier = Modifier.fillMaxWidth(), label = { Text(stringResource(Res.string.confirm_new_password)) }, visualTransformation = PasswordVisualTransformation(), singleLine = true,
+                    isError = mismatch, supportingText = { if (mismatch) Text(stringResource(Res.string.error_passwords_not_match)) })
+                error?.let { Text(it, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall) }
+            }
+        },
+        confirmButton = {
+            Button(
+                onClick = { busy = true; scope.launch { try { if (state.changeMasterPasswordConfirmed(old, next, confirmation)) { old = ""; next = ""; confirmation = ""; onDismiss() } else error = state.operationError } finally { busy = false } } },
+                enabled = !busy && old.isNotEmpty() && next.length >= 3 && confirmation == next,
+                shape = CircleShape,
+            ) { Text(stringResource(Res.string.save)) }
+        },
+        dismissButton = { TextButton(onClick = onDismiss, enabled = !busy) { Text(stringResource(Res.string.cancel)) } },
+    )
 }

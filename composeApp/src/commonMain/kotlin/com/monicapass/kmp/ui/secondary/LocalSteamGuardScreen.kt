@@ -2,6 +2,7 @@ package com.monicapass.kmp.ui.secondary
 
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
@@ -162,12 +163,33 @@ fun LocalSteamGuardScreen(state: VaultAppState, modifier: Modifier = Modifier, o
 @Composable
 private fun LocalSteamEncryptedImportDialog(state: VaultAppState, onDismiss: () -> Unit) {
     var password by remember { mutableStateOf("") }
-    AlertDialog(onDismissRequest = onDismiss, title = { Text(stringResource(Res.string.migration_auth_encrypted_mafile)) }, text = {
-        Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-            Text(stringResource(Res.string.migration_auth_mafile_help))
-            OutlinedTextField(password, { password = it }, label = { Text(stringResource(Res.string.password)) }, visualTransformation = PasswordVisualTransformation(), singleLine = true)
-        }
-    }, confirmButton = { TextButton(enabled = password.isNotEmpty() && !state.exchangeBusy, onClick = {
-        state.importSteamMaFile(password = password, useManifest = true); password = ""; onDismiss()
-    }) { Text(stringResource(Res.string.steam_add_method_mafile)) } }, dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(Res.string.cancel)) } })
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        shape = com.monicapass.kmp.ui.desktop.DesktopExpressive.dialog,
+        title = { Text(stringResource(Res.string.migration_auth_encrypted_mafile)) },
+        text = {
+            Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                Text(stringResource(Res.string.migration_auth_mafile_help))
+                OutlinedTextField(
+                    password,
+                    { password = it },
+                    label = { Text(stringResource(Res.string.password)) },
+                    visualTransformation = PasswordVisualTransformation(),
+                    singleLine = true,
+                    shape = RoundedCornerShape(14.dp),
+                    modifier = Modifier.fillMaxWidth(),
+                )
+            }
+        },
+        confirmButton = {
+            Button(
+                enabled = password.isNotEmpty() && !state.exchangeBusy,
+                shape = androidx.compose.foundation.shape.CircleShape,
+                onClick = {
+                    state.importSteamMaFile(password = password, useManifest = true); password = ""; onDismiss()
+                },
+            ) { Text(stringResource(Res.string.steam_add_method_mafile)) }
+        },
+        dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(Res.string.cancel)) } },
+    )
 }

@@ -2,12 +2,16 @@ package com.monicapass.kmp.ui.secondary
 
 import com.monicapass.kmp.ui.components.MonicaDropdownMenu
 import com.monicapass.kmp.ui.components.MonicaDropdownMenuItem
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.gestures.detectTransformGestures
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.selection.selectableGroup
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
@@ -20,11 +24,14 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
 import com.monicapass.kmp.domain.*
 import com.monicapass.kmp.platform.decodeImageBitmap
 import com.monicapass.kmp.presentation.VaultAppState
+import com.monicapass.kmp.ui.desktop.desktopCardBorder
 import com.monicapass.kmp.ui.icons.MonicaIcons
 import kotlinx.coroutines.launch
 import monica_kmp.composeapp.generated.resources.*
@@ -145,24 +152,78 @@ internal fun WalletFaceEditor(itemId: String, config: VaultCardFaceConfig?, atta
             cropping = null
         })
     }
+    val colors = MaterialTheme.colorScheme
     if (previewItem != null) WalletStackFace(previewItem.withWalletFace(config, attachments), state,
         Modifier.fillMaxWidth().aspectRatio(WALLET_CARD_ASPECT_RATIO), readAttachment = access.read)
     if (config != null && bitmap != null) {
         if (previewItem == null) Box(Modifier.fillMaxWidth().aspectRatio(85.6f / 53.98f).clip(RoundedCornerShape(percent = 6))) { WalletFaceImage(bitmap, config, Modifier.fillMaxSize()) }
-        Text(stringResource(Res.string.migration_wallet_card_face_crop_hint), style = MaterialTheme.typography.bodySmall)
+        Text(stringResource(Res.string.migration_wallet_card_face_crop_hint), style = MaterialTheme.typography.bodySmall, color = colors.onSurfaceVariant)
         TextButton(onClick = { onConfig(config.copy(cropScale = 1f, cropOffsetX = 0f, cropOffsetY = 0f, crop = null)) }) { Text(stringResource(Res.string.migration_wallet_card_face_crop_reset)) }
     }
-    OutlinedButton(onClick = { scope.launch {
-        val file = currentAccess.pick(true) ?: return@launch
-        cropping = file
-    } }) { Text(stringResource(if (config == null) Res.string.migration_wallet_card_face_choose_image else Res.string.migration_wallet_card_face_replace_image)) }
+    FilledTonalButton(
+        onClick = {
+            scope.launch {
+                val file = currentAccess.pick(true) ?: return@launch
+                cropping = file
+            }
+        },
+        shape = CircleShape,
+    ) { Text(stringResource(if (config == null) Res.string.migration_wallet_card_face_choose_image else Res.string.migration_wallet_card_face_replace_image)) }
     if (config != null) {
-        listOf(VaultCardFaceDisplayMode.ALL to Res.string.migration_wallet_card_face_display_all,
-            VaultCardFaceDisplayMode.CARD_NUMBER_ONLY to Res.string.migration_wallet_card_face_display_number,
-            VaultCardFaceDisplayMode.HIDDEN to Res.string.migration_wallet_card_face_display_hidden).forEach { (mode, label) ->
-            Row(verticalAlignment = Alignment.CenterVertically) { RadioButton(config.displayMode == mode, { onConfig(config.copy(displayMode = mode)) }); Text(stringResource(label)) }
+        Column(Modifier.fillMaxWidth().selectableGroup(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            listOf(
+                VaultCardFaceDisplayMode.ALL to Res.string.migration_wallet_card_face_display_all,
+                VaultCardFaceDisplayMode.CARD_NUMBER_ONLY to Res.string.migration_wallet_card_face_display_number,
+                VaultCardFaceDisplayMode.HIDDEN to Res.string.migration_wallet_card_face_display_hidden,
+            ).forEach { (mode, label) ->
+                val selected = config.displayMode == mode
+                Surface(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .clip(RoundedCornerShape(16.dp))
+                        .selectable(
+                            selected = selected,
+                            role = Role.RadioButton,
+                            onClick = { onConfig(config.copy(displayMode = mode)) },
+                        ),
+                    shape = RoundedCornerShape(16.dp),
+                    color = if (selected) colors.secondaryContainer else colors.surfaceContainerLow,
+                    border = if (selected) BorderStroke(1.5.dp, colors.primary) else desktopCardBorder(),
+                ) {
+                    Row(
+                        Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 10.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(10.dp),
+                    ) {
+                        RadioButton(selected = selected, onClick = null)
+                        Text(
+                            stringResource(label),
+                            style = MaterialTheme.typography.bodyMedium,
+                            fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Normal,
+                            color = if (selected) colors.onSecondaryContainer else colors.onSurface,
+                        )
+                    }
+                }
+            }
         }
-        Row(verticalAlignment = Alignment.CenterVertically) { Checkbox(config.showBrandIcon, { onConfig(config.copy(showBrandIcon = it)) }); Text(stringResource(Res.string.migration_wallet_card_face_show_brand)) }
-        TextButton(onClick = { onConfig(null) }) { Text(stringResource(Res.string.migration_wallet_card_face_remove)) }
+        Surface(
+            modifier = Modifier.fillMaxWidth(),
+            shape = RoundedCornerShape(16.dp),
+            color = colors.surfaceContainerLow,
+            border = desktopCardBorder(),
+        ) {
+            Row(
+                Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 8.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(10.dp),
+            ) {
+                Checkbox(config.showBrandIcon, { onConfig(config.copy(showBrandIcon = it)) })
+                Text(stringResource(Res.string.migration_wallet_card_face_show_brand), style = MaterialTheme.typography.bodyMedium)
+            }
+        }
+        TextButton(
+            onClick = { onConfig(null) },
+            colors = ButtonDefaults.textButtonColors(contentColor = colors.error),
+        ) { Text(stringResource(Res.string.migration_wallet_card_face_remove)) }
     }
 }

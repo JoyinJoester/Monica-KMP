@@ -4,8 +4,10 @@ import com.monicapass.kmp.ui.components.MonicaMenuStyle
 import com.monicapass.kmp.ui.components.MonicaDropdownMenu
 import com.monicapass.kmp.ui.components.MonicaDropdownMenuItem
 import androidx.compose.foundation.ExperimentalFoundationApi
+import androidx.compose.foundation.hoverable
 import androidx.compose.foundation.interaction.DragInteraction
 import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.interaction.collectIsHoveredAsState
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -564,16 +566,29 @@ private fun MigratedNoteCard(item: VaultSecureItem, selected: Boolean, tile: Boo
     contextActions: List<DesktopMenuAction> = emptyList(), focused: Boolean = false) {
     val note = item.note ?: return
     val hasImage = item.imageReferences.isNotEmpty() || item.attachments.any { it.mimeType.startsWith("image/") }
-    val secondary = if (selected) MaterialTheme.colorScheme.onPrimaryContainer.copy(alpha = .72f) else MaterialTheme.colorScheme.onSurfaceVariant
+    val colors = MaterialTheme.colorScheme
+    val active = selected || (isDesktopUi && focused)
+    val secondary = if (active && isDesktopUi) colors.onSecondaryContainer.copy(alpha = .78f)
+        else if (selected) colors.onPrimaryContainer.copy(alpha = .72f)
+        else colors.onSurfaceVariant
     val activation = LocalDesktopNoteActivation.current
+    val interactions = remember { androidx.compose.foundation.interaction.MutableInteractionSource() }
+    val hovered by interactions.collectIsHoveredAsState()
     DesktopItemContextMenu(contextActions) {
     val click = Modifier.desktopItemClickable(onClick = { if (onDoubleClick != null) activation?.arm(item.id); onClick() },
         onDoubleClick = if (activation == null) onDoubleClick else null, onModifiedClick = onModifiedClick)
     // Touch must consume the release after a stationary hold before the tap handler sees it.
     val gestures = if (isDesktopUi) dragModifier.then(click) else click.then(dragModifier)
-    Card(Modifier.fillMaxWidth().then(if (tile) Modifier.height(220.dp) else Modifier).then(gestures),
-        shape = RoundedCornerShape(8.dp), colors = CardDefaults.cardColors(containerColor = if (selected || (isDesktopUi && focused)) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surfaceContainer),
-        elevation = CardDefaults.cardElevation(defaultElevation = 1.dp)) {
+    Card(
+        Modifier.fillMaxWidth().then(if (tile) Modifier.height(220.dp) else Modifier).hoverable(interactions).then(gestures),
+        shape = if (isDesktopUi) RoundedCornerShape(18.dp) else RoundedCornerShape(16.dp),
+        border = if (isDesktopUi) com.monicapass.kmp.ui.desktop.desktopCardBorder() else null,
+        colors = CardDefaults.cardColors(
+            containerColor = if (isDesktopUi) com.monicapass.kmp.ui.components.vaultRowColor(active, hovered)
+            else if (selected) colors.primaryContainer else colors.surfaceContainer,
+        ),
+        elevation = CardDefaults.cardElevation(defaultElevation = if (isDesktopUi) 0.dp else 1.dp),
+    ) {
         Column(Modifier.then(if (tile) Modifier.fillMaxSize() else Modifier.fillMaxWidth()).padding(if (tile) 12.dp else 16.dp)) {
             Row(Modifier.fillMaxWidth().then(if (tile) Modifier.height(42.dp) else Modifier), verticalAlignment = Alignment.CenterVertically) {
                 Box(Modifier.size(if (tile) 34.dp else 36.dp).clip(CircleShape).background(MaterialTheme.colorScheme.primary.copy(alpha = if (selected) .22f else .12f)), contentAlignment = Alignment.Center) {

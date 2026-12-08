@@ -3,11 +3,13 @@ package com.monicapass.kmp.ui.secondary
 import com.monicapass.kmp.ui.components.MonicaDropdownMenu
 import com.monicapass.kmp.ui.components.MonicaDropdownMenuItem
 import androidx.compose.foundation.combinedClickable
+import androidx.compose.foundation.hoverable
 import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.snap
 import androidx.compose.animation.core.spring
 import androidx.compose.foundation.interaction.DragInteraction
 import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.interaction.collectIsHoveredAsState
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListState
@@ -321,24 +323,34 @@ internal fun AuthenticatorMigratedCodeCard(
         if (onFavorite != null) add(DesktopMenuAction(stringResource(if (item.isFavorite) Res.string.remove_from_favorites else Res.string.add_to_favorites), action = onFavorite, group = DesktopMenuGroup.ORGANIZE, icon = com.monicapass.kmp.ui.icons.MonicaIcons.Action.favorite))
         if (onDelete != null) add(DesktopMenuAction(stringResource(Res.string.delete), action = onDelete, icon = com.monicapass.kmp.ui.icons.MonicaIcons.Action.delete, destructive = true))
     }.withDesktopSelectionScope(1)
+    val colors = MaterialTheme.colorScheme
+    val cardInteractions = remember { androidx.compose.foundation.interaction.MutableInteractionSource() }
+    val cardHovered by cardInteractions.collectIsHoveredAsState()
+    val desktopActive = selected || (!desktopTile && isDesktopUi && focused)
     DesktopItemContextMenu(contextActions) {
-    Surface(modifier = modifier.fillMaxWidth().desktopItemClickable(
-        enabled = enabled,
-        onClick = { onActivated(); when { selectionMode -> onSelect(); onOpen != null -> onOpen(); isDesktopUi -> copy(); preferences.authenticatorCardHideCodeByDefault -> revealed = !revealed; else -> copy() } },
-        onDoubleClick = if (!selectionMode && !isDesktopUi) onEdit else null,
-        onModifiedClick = onModifiedClick,
-        // In selection mode the long press belongs to the reorder handle. Even an empty
-        // combinedClickable long-click callback consumes the gesture and cancels dragging.
-        onLongClick = if (selectionMode || (isDesktopUi && onOpen == null)) null else ({
-            if (onOpen != null || preferences.authenticatorCardHideCodeByDefault) copy() else onSelect()
-        }),
-    ), shape = RoundedCornerShape(if (desktopTile) 8.dp else 16.dp),
-        border = if (desktopTile && focused && !selected) androidx.compose.foundation.BorderStroke(1.dp, MaterialTheme.colorScheme.outline) else null,
-        color = when {
-        selected || (!desktopTile && isDesktopUi && focused) -> MaterialTheme.colorScheme.primaryContainer
-        desktopTile -> MaterialTheme.colorScheme.surfaceContainer
-        else -> MaterialTheme.colorScheme.surfaceContainerLow
-    }) {
+    Surface(
+        modifier = modifier.fillMaxWidth().hoverable(cardInteractions).desktopItemClickable(
+            enabled = enabled,
+            onClick = { onActivated(); when { selectionMode -> onSelect(); onOpen != null -> onOpen(); isDesktopUi -> copy(); preferences.authenticatorCardHideCodeByDefault -> revealed = !revealed; else -> copy() } },
+            onDoubleClick = if (!selectionMode && !isDesktopUi) onEdit else null,
+            onModifiedClick = onModifiedClick,
+            // In selection mode the long press belongs to the reorder handle. Even an empty
+            // combinedClickable long-click callback consumes the gesture and cancels dragging.
+            onLongClick = if (selectionMode || (isDesktopUi && onOpen == null)) null else ({
+                if (onOpen != null || preferences.authenticatorCardHideCodeByDefault) copy() else onSelect()
+            }),
+        ),
+        shape = if (isDesktopUi && !desktopTile) com.monicapass.kmp.ui.components.vaultRowShape(desktopActive) else RoundedCornerShape(if (desktopTile) 18.dp else 16.dp),
+        border = when {
+            desktopTile && focused && !selected -> androidx.compose.foundation.BorderStroke(1.5.dp, colors.primary.copy(alpha = 0.7f))
+            isDesktopUi -> com.monicapass.kmp.ui.desktop.desktopCardBorder()
+            else -> null
+        },
+        color = if (isDesktopUi) com.monicapass.kmp.ui.components.vaultRowColor(desktopActive, cardHovered) else when {
+            selected -> colors.primaryContainer
+            else -> colors.surfaceContainerLow
+        },
+    ) {
         Column(Modifier.then(if (desktopTile) Modifier.heightIn(min = 142.dp) else Modifier)
             .padding(if (compact) 12.dp else 16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {

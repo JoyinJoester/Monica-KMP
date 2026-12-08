@@ -1,6 +1,7 @@
 package com.monicapass.kmp.ui.secondary
 
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.*
 import androidx.compose.runtime.Composable
@@ -10,21 +11,30 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import com.monicapass.kmp.ui.desktop.DesktopExpressive
+import com.monicapass.kmp.ui.desktop.desktopCardBorder
+import com.monicapass.kmp.ui.desktop.isDesktopUi
 
 /** Shared visual groups for the note workbench, using the active theme's semantic colors. */
 @Composable
 internal fun NoteToolGroup(content: @Composable ColumnScope.() -> Unit) {
-    Surface(Modifier.fillMaxWidth(), shape = RoundedCornerShape(20.dp), color = MaterialTheme.colorScheme.surfaceContainer) {
-        Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(10.dp), content = content)
+    val desktop = isDesktopUi
+    Surface(
+        Modifier.fillMaxWidth(),
+        shape = if (desktop) DesktopExpressive.pane else RoundedCornerShape(20.dp),
+        color = if (desktop) MaterialTheme.colorScheme.surfaceContainerLow else MaterialTheme.colorScheme.surfaceContainer,
+        border = if (desktop) desktopCardBorder() else null,
+    ) {
+        Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(10.dp), content = content)
     }
 }
 
 @Composable
 internal fun NoteOutlineEntry(text: String, level: Int, index: Int, count: Int, modifier: Modifier = Modifier, onClick: () -> Unit) {
     FilledTonalButton(onClick = onClick, modifier = modifier.fillMaxWidth().heightIn(min = 44.dp),
-        shape = RoundedCornerShape(topStart = if (index == 0) 20.dp else 4.dp, topEnd = if (index == 0) 20.dp else 4.dp,
-            bottomStart = if (index == count - 1) 20.dp else 4.dp, bottomEnd = if (index == count - 1) 20.dp else 4.dp),
-        colors = ButtonDefaults.filledTonalButtonColors(containerColor = MaterialTheme.colorScheme.surfaceContainer,
+        shape = RoundedCornerShape(topStart = if (index == 0) 18.dp else 4.dp, topEnd = if (index == 0) 18.dp else 4.dp,
+            bottomStart = if (index == count - 1) 18.dp else 4.dp, bottomEnd = if (index == count - 1) 18.dp else 4.dp),
+        colors = ButtonDefaults.filledTonalButtonColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow,
             contentColor = MaterialTheme.colorScheme.onSurface), contentPadding = PaddingValues(horizontal = 12.dp, vertical = 10.dp)) {
         Text("H$level", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.primary)
         Text(text, Modifier.weight(1f).padding(start = 10.dp + ((level - 1) * 6).dp),
@@ -34,7 +44,7 @@ internal fun NoteOutlineEntry(text: String, level: Int, index: Int, count: Int, 
 
 @Composable
 internal fun NoteStatusBadge(text: String, modifier: Modifier = Modifier, emphasized: Boolean = false) {
-    Surface(modifier, shape = RoundedCornerShape(16.dp),
+    Surface(modifier, shape = CircleShape,
         color = if (emphasized) MaterialTheme.colorScheme.secondaryContainer else MaterialTheme.colorScheme.surfaceContainerHigh,
         contentColor = if (emphasized) MaterialTheme.colorScheme.onSecondaryContainer else MaterialTheme.colorScheme.onSurfaceVariant) {
         Text(text, Modifier.padding(horizontal = 10.dp, vertical = 5.dp), style = MaterialTheme.typography.labelSmall)

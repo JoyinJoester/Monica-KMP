@@ -321,6 +321,9 @@ class DesktopNoteWorkspaceInteractionTest {
         waitUntil(timeoutMillis = 20_000) { onAllNodesWithTag("desktop_note_workspace").fetchSemanticsNodes().isEmpty() }
         onNodeWithText("private single draft").assertDoesNotExist()
         assertEquals(0, f.state.desktopWorkspace.retainedValueCount)
+        // Lock removes the UI immediately, then saves the encrypted draft on the fixture's
+        // single storage worker. Queue a read through that worker before inspecting raw bytes.
+        assertTrue(runBlocking { f.fixture.service.hasVault() })
         assertFalse(f.fixture.vaultFile.readBytes().toString(Charsets.ISO_8859_1).contains("private single draft"))
         var persisted = emptySet<String>()
         waitUntil(timeoutMillis = 20_000) {

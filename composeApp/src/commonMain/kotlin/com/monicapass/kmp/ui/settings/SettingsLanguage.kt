@@ -1,9 +1,15 @@
 package com.monicapass.kmp.ui.settings
 
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.selection.selectableGroup
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.ui.platform.testTag
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -11,15 +17,23 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.width
 import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.RadioButton
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.monicapass.kmp.presentation.VaultLanguage
+import com.monicapass.kmp.ui.desktop.DesktopExpressive
+import com.monicapass.kmp.ui.desktop.desktopCardBorder
+import com.monicapass.kmp.ui.desktop.isDesktopUi
+import com.monicapass.kmp.ui.icons.MonicaIcons
 import monica_kmp.composeapp.generated.resources.Res
 import monica_kmp.composeapp.generated.resources.*
 import org.jetbrains.compose.resources.stringResource
@@ -32,9 +46,13 @@ internal fun LanguageSelectionDialog(
 ) {
     AlertDialog(
         onDismissRequest = onDismiss,
+        shape = DesktopExpressive.dialog,
         title = { Text(stringResource(Res.string.language)) },
         text = {
-            LazyColumn(Modifier.fillMaxWidth().heightIn(max = 440.dp).testTag("language_options")) {
+            LazyColumn(
+                Modifier.fillMaxWidth().heightIn(max = 440.dp).testTag("language_options"),
+                verticalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
                 items(VaultLanguage.entries, key = { it.name }) { language ->
                     LanguageOptionRow(
                         language = language,
@@ -57,13 +75,16 @@ internal fun LanguageSettingsContent(
     currentLanguage: VaultLanguage,
     onLanguageSelected: (VaultLanguage) -> Unit,
 ) {
-    Text(stringResource(Res.string.language), style = MaterialTheme.typography.titleMedium)
-    VaultLanguage.entries.forEach { language ->
-        LanguageOptionRow(
-            language = language,
-            selected = language == currentLanguage,
-            onClick = { onLanguageSelected(language) },
-        )
+    SettingsSectionCard(title = stringResource(Res.string.language)) {
+        Column(Modifier.selectableGroup(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            VaultLanguage.entries.forEach { language ->
+                LanguageOptionRow(
+                    language = language,
+                    selected = language == currentLanguage,
+                    onClick = { onLanguageSelected(language) },
+                )
+            }
+        }
     }
 }
 
@@ -73,21 +94,46 @@ internal fun LanguageOptionRow(
     selected: Boolean,
     onClick: () -> Unit,
 ) {
-    Row(
-        modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp).testTag("language_option_${language.name}"),
-        verticalAlignment = Alignment.CenterVertically,
+    val colors = MaterialTheme.colorScheme
+    val desktop = isDesktopUi
+    Surface(
+        modifier = Modifier
+            .fillMaxWidth()
+            .heightIn(min = 52.dp)
+            .testTag("language_option_${language.name}"),
+        shape = RoundedCornerShape(16.dp),
+        color = when {
+            selected -> colors.secondaryContainer
+            desktop -> colors.surfaceContainerLowest
+            else -> colors.surfaceContainerLow
+        },
+        border = when {
+            selected -> BorderStroke(1.5.dp, colors.primary.copy(alpha = 0.55f))
+            desktop -> desktopCardBorder()
+            else -> null
+        },
     ) {
-        RadioButton(
-            selected = selected,
-            onClick = onClick,
-        )
-        Spacer(Modifier.width(8.dp))
-        TextButton(
-            onClick = onClick,
-            modifier = Modifier.weight(1f).heightIn(min = 48.dp),
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .selectable(selected = selected, role = Role.RadioButton, onClick = onClick)
+                .padding(horizontal = 14.dp, vertical = 10.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(12.dp),
         ) {
-            Row(Modifier.fillMaxWidth()) {
-                Text(languageDisplayName(language))
+            RadioButton(
+                selected = selected,
+                onClick = null,
+            )
+            Text(
+                languageDisplayName(language),
+                modifier = Modifier.weight(1f),
+                style = MaterialTheme.typography.bodyLarge,
+                fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Normal,
+                color = if (selected) colors.onSecondaryContainer else colors.onSurface,
+            )
+            if (selected) {
+                Icon(MonicaIcons.Action.check, contentDescription = null, tint = colors.primary)
             }
         }
     }

@@ -1,6 +1,5 @@
 package com.monicapass.kmp.ui
 
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.*
@@ -33,6 +32,7 @@ class MigrationAuthenticatorEditorInteractionTest {
             await(hasTestTag("item_editor_title"))
             onNodeWithTag("item_editor_title").performTextInput("Compatibility fixture")
             onNodeWithTag("item_editor_secret").performTextInput(RFC_SECRET)
+            onRoot().capturePageDesign("authenticator-editor")
             onNodeWithTag("item_editor_otp_settings").performClick()
             onNodeWithTag("editor_advanced_open").performClick()
             val editor = onNodeWithTag("authenticator_editor_list")
@@ -46,6 +46,7 @@ class MigrationAuthenticatorEditorInteractionTest {
             onNodeWithTag("otp_type_YANDEX").performClick()
             editor.performScrollToNode(hasTestTag("otp_digits"))
             onNodeWithTag("otp_digits").performTextReplacement("10")
+            onRoot().capturePageDesign("authenticator-advanced")
             onNodeWithContentDescription("Save").performClick()
             waitUntil(timeoutMillis = 30_000) { state.secureItems.size == 1 && !state.isSecondaryEditorOpen }
         }
@@ -220,7 +221,9 @@ class MigrationAuthenticatorEditorInteractionTest {
             val state = fixture.rememberState()
             publish(state)
             LaunchedEffect(state.isInitialized) { if (state.isInitialized) state.unlock(PASSWORD) }
-            MaterialTheme { if (state.isUnlocked) AuthenticatorVaultScreen(state) }
+            MonicaTheme(com.monicapass.kmp.presentation.VaultThemeMode.LIGHT) {
+                if (state.isUnlocked) AuthenticatorVaultScreen(state)
+            }
         }
     }
 

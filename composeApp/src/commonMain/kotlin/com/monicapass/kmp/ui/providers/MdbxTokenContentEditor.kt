@@ -76,7 +76,9 @@ internal fun MdbxTokenContentEditor(state: MdbxWorkspaceState, original: MdbxDet
     sources?.let { choices ->
         val capturedSlot = remember(choices) { MdbxTokenContent.fields(currentMetadata).filter { it.title ==
             EmbeddedWalletContent.fieldName(if (copyKind == VaultSecureItemType.BANK_CARD) EmbeddedWalletContent.Kind.BANK_CARD else EmbeddedWalletContent.Kind.NOTE) } }
-        AlertDialog(onDismissRequest = { if (!copying) { sources = null; copyKind = null } },
+        AlertDialog(
+            onDismissRequest = { if (!copying) { sources = null; copyKind = null } },
+            shape = com.monicapass.kmp.ui.desktop.DesktopExpressive.dialog,
             title = { Text(stringResource(if (copyKind == VaultSecureItemType.BANK_CARD) Res.string.embedded_wallet_copy_card else Res.string.embedded_wallet_copy_note)) },
             text = { Column(Modifier.heightIn(max = 460.dp).verticalScroll(rememberScrollState())) {
                 Text(stringResource(Res.string.migration_password_content_same_item))
@@ -141,13 +143,18 @@ internal fun MdbxTokenWalletEditor(state: MdbxWorkspaceState, original: MdbxDeta
             } catch (cancelled: CancellationException) { chosen?.clear(); throw cancelled }
             catch (_: Exception) { chosen?.clear(); failed = true; null }
         }, preparePhoto = { null }, confirmPhoto = { _, _, _, _ -> null }) }
-    if (failed) AlertDialog(onDismissRequest = { failed = false },
+    if (failed) AlertDialog(
+        onDismissRequest = { failed = false },
+        shape = com.monicapass.kmp.ui.desktop.DesktopExpressive.dialog,
         modifier = Modifier.testTag("mdbx-content-image-error"),
         title = { Text(stringResource(Res.string.migration_content_block_save_error)) },
-        confirmButton = { TextButton(onClick = { failed = false }) { Text(stringResource(Res.string.back)) } })
+        confirmButton = { TextButton(onClick = { failed = false }) { Text(stringResource(Res.string.back)) } },
+    )
     FullScreenDialog(onDismissRequest = onDismiss) {
         val projection = adapter.getOrNull()
-        if (projection == null) AlertDialog(onDismissRequest = onDismiss,
+        if (projection == null) AlertDialog(
+            onDismissRequest = onDismiss,
+            shape = com.monicapass.kmp.ui.desktop.DesktopExpressive.dialog,
             title = { Text(stringResource(Res.string.migration_content_block_unavailable)) },
             text = { Text(stringResource(Res.string.migration_content_block_preserved)) },
             confirmButton = { TextButton(onClick = onDismiss) { Text(stringResource(Res.string.back)) } })

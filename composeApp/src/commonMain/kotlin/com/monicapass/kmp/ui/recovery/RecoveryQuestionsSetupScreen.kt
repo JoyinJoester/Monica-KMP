@@ -14,6 +14,7 @@ import kotlinx.coroutines.launch
 import monica_kmp.composeapp.generated.resources.*
 import org.jetbrains.compose.resources.stringResource
 
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 fun RecoveryQuestionsSetupScreen(state: VaultAppState, onBack: () -> Unit, modifier: Modifier = Modifier) {
     val initial = remember { state.recoveryQuestions }
@@ -62,7 +63,7 @@ fun RecoveryQuestionsSetupScreen(state: VaultAppState, onBack: () -> Unit, modif
                     } finally { busy = false }
                 }
             }
-        }, enabled = !busy && first != null && second != null && answerFirst.isNotBlank() && answerSecond.isNotBlank(), modifier = Modifier.fillMaxWidth(), shape = RoundedCornerShape(24.dp)) {
+        }, enabled = !busy && first != null && second != null && answerFirst.isNotBlank() && answerSecond.isNotBlank(), modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp), shapes = ButtonDefaults.shapes()) {
             if (busy) CircularProgressIndicator(Modifier.size(16.dp), strokeWidth = 2.dp) else Icon(Icons.Default.Check, null)
             Spacer(Modifier.width(8.dp)); Text(stringResource(if (initial != null) Res.string.update_questions else Res.string.save_questions))
         }

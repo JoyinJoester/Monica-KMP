@@ -177,17 +177,23 @@ internal fun IndependentCredentialEditor(
     CompositionLocalProvider(LocalPasswordEmbeddedEditorContext provides walletEditorContext,
         LocalPasswordWalletCopyActions provides walletActions, LocalPasswordReduceAnimations provides reduceAnimations,
         LocalPasswordContentFiles provides PasswordContentFiles(onImportContentText, onExportContentText)) {
-        Scaffold(modifier = modifier.imePadding(), floatingActionButtonPosition = FabPosition.Center, topBar = {
-            PasswordEditorTopBar(initial.baseline.isNotEmpty(), VaultEntry.LOGIN_TYPE_PASSWORD, {}, session.common.isFavorite,
-                { updateDraft(null) { it.copy(isFavorite = !it.isFavorite) } }, back, allowLoginTypeChange = false)
-        }, floatingActionButton = {
-            IndependentCredentialBar(selected = selected?.let { id -> session.accounts.indexOfFirst { it.id == id } },
-                credentialCount = session.accounts.size,
-                busy = saveBusy, canSave = prepared.isSuccess && pendingOwners.isEmpty(), onPicker = { picker = true },
-                onAdd = ::addAccount, onSave = {
-                    if (!saveBusy && pendingOwners.isEmpty()) prepared.onSuccess { onSave(it, session.baseline) }.onFailure { saveError = true }
-                })
-        }) { padding ->
+        Scaffold(
+            modifier = modifier.imePadding(),
+            containerColor = if (isDesktopUi) MaterialTheme.colorScheme.surfaceContainerLowest else MaterialTheme.colorScheme.surface,
+            floatingActionButtonPosition = FabPosition.Center,
+            topBar = {
+                PasswordEditorTopBar(initial.baseline.isNotEmpty(), VaultEntry.LOGIN_TYPE_PASSWORD, {}, session.common.isFavorite,
+                    { updateDraft(null) { it.copy(isFavorite = !it.isFavorite) } }, back, allowLoginTypeChange = false)
+            },
+            floatingActionButton = {
+                IndependentCredentialBar(selected = selected?.let { id -> session.accounts.indexOfFirst { it.id == id } },
+                    credentialCount = session.accounts.size,
+                    busy = saveBusy, canSave = prepared.isSuccess && pendingOwners.isEmpty(), onPicker = { picker = true },
+                    onAdd = ::addAccount, onSave = {
+                        if (!saveBusy && pendingOwners.isEmpty()) prepared.onSuccess { onSave(it, session.baseline) }.onFailure { saveError = true }
+                    })
+            },
+        ) { padding ->
             key(selected) {
                 val listState = rememberLazyListState()
                 val usernameFocus = remember { FocusRequester() }
@@ -211,8 +217,16 @@ internal fun IndependentCredentialEditor(
                     }
                 }
                 val reorder = rememberReorderableLazyListState(listState) { from, to -> move(from.key.toString(), to.key.toString()) }
-                LazyColumn(Modifier.fillMaxSize().padding(padding).testTag("independent_editor"), state = listState,
-                    contentPadding = PaddingValues(start = 12.dp, end = 12.dp, bottom = 120.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                Box(Modifier.fillMaxSize().padding(padding), contentAlignment = Alignment.TopCenter) {
+                LazyColumn(
+                    Modifier.fillMaxHeight()
+                        .then(if (isDesktopUi) Modifier.widthIn(max = 760.dp) else Modifier)
+                        .fillMaxWidth()
+                        .testTag("independent_editor"),
+                    state = listState,
+                    contentPadding = PaddingValues(start = if (isDesktopUi) 20.dp else 12.dp, top = if (isDesktopUi) 12.dp else 0.dp, end = if (isDesktopUi) 20.dp else 12.dp, bottom = 120.dp),
+                    verticalArrangement = Arrangement.spacedBy(2.dp),
+                ) {
                     if (account == null) item("storage") {
                         PasswordEditorStorageCard(draft.category, { value -> updateDraft(null) { it.copy(category = value, categoryId = categories.firstOrNull { it.name == value }?.id) } }, categories)
                     }
@@ -272,6 +286,7 @@ internal fun IndependentCredentialEditor(
                     item("add") { Row(Modifier.fillMaxWidth().padding(vertical = 4.dp), horizontalArrangement = Arrangement.End) {
                         PasswordAddContentButton(modifier = Modifier) { contentMenu = true }
                     } }
+                }
                 }
             }
         }

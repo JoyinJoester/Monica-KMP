@@ -98,15 +98,30 @@ internal fun SendEditDialog(state: VaultAppState, item: BitwardenSendItem, inlin
             }) { Text(stringResource(Res.string.save)) } }
     val cancelButton: @Composable () -> Unit = { TextButton(onClick = requestLeave, enabled = !state.bitwardenSendBusy) { Text(stringResource(Res.string.cancel)) } }
     if (inline) {
-        Scaffold(modifier = modifier.testTag("send-edit-dialog"), contentWindowInsets = WindowInsets(0),
-            topBar = { TopAppBar(title = { Text(stringResource(Res.string.pc_send_edit)) }, navigationIcon = {
-                IconButton(onClick = requestLeave, enabled = !state.bitwardenSendBusy) {
-                    Icon(MonicaIcons.Navigation.back, stringResource(Res.string.back))
+        val colors = MaterialTheme.colorScheme
+        Scaffold(
+            modifier = modifier.testTag("send-edit-dialog"),
+            containerColor = colors.surfaceContainerLowest,
+            contentWindowInsets = WindowInsets(0),
+            topBar = {
+                TopAppBar(
+                    colors = TopAppBarDefaults.topAppBarColors(containerColor = colors.surfaceContainerLowest),
+                    title = { Text(stringResource(Res.string.pc_send_edit), style = MaterialTheme.typography.headlineSmall, fontWeight = androidx.compose.ui.text.font.FontWeight.Bold) },
+                    navigationIcon = {
+                        IconButton(onClick = requestLeave, enabled = !state.bitwardenSendBusy) {
+                            Icon(MonicaIcons.Navigation.back, stringResource(Res.string.back))
+                        }
+                    },
+                )
+            },
+            bottomBar = {
+                Surface(color = colors.surfaceContainerLow) {
+                    Column {
+                        HorizontalDivider(color = colors.outlineVariant.copy(alpha = 0.28f))
+                        Row(Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 14.dp), horizontalArrangement = Arrangement.spacedBy(12.dp, Alignment.End)) { cancelButton(); saveButton() }
+                    }
                 }
-            }) },
-            bottomBar = { Surface(color = MaterialTheme.colorScheme.surfaceContainerLow) {
-                Row(Modifier.fillMaxWidth().padding(16.dp), horizontalArrangement = Arrangement.spacedBy(12.dp, Alignment.End)) { cancelButton(); saveButton() }
-            } },
+            },
         ) { padding ->
             Box(Modifier.fillMaxSize().padding(padding), contentAlignment = Alignment.TopCenter) {
                 fields(Modifier.widthIn(max = 760.dp).fillMaxWidth().fillMaxHeight().padding(16.dp))

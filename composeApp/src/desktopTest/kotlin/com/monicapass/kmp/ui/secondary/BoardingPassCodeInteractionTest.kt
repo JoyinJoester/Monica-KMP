@@ -12,6 +12,7 @@ import com.monicapass.kmp.domain.*
 import com.monicapass.kmp.platform.decodeBarcodeImage
 import com.monicapass.kmp.ui.MonicaResourceProvider
 import com.monicapass.kmp.ui.MonicaTheme
+import com.monicapass.kmp.ui.capturePageDesign
 import com.monicapass.kmp.presentation.VaultLanguage
 import com.monicapass.kmp.presentation.VaultThemeMode
 import kotlinx.coroutines.CompletableDeferred
@@ -135,6 +136,7 @@ class BoardingPassCodeInteractionTest {
         onNodeWithTag("wallet_pass_show_code").assertTextContains("View membership code").assertTextContains("QR code or barcode · Tap to show").performClick()
         waitUntil(timeoutMillis = 15_000) { onAllNodesWithTag("field_barcode_preview_QR_CODE").fetchSemanticsNodes().isNotEmpty() }
         onNodeWithTag("field_barcode_format_CODE_128").assertExists()
+        onNode(isDialog()).capturePageDesign("wallet-membership-code")
     }
 
     private fun ComposeUiTest.setPage(fontScale: Float = 1f, content: @Composable () -> Unit) = setContent {

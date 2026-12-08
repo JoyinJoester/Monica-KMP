@@ -21,6 +21,9 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.unit.dp
+import com.monicapass.kmp.ui.desktop.DesktopExpressive
+import com.monicapass.kmp.ui.desktop.desktopCardBorder
+import com.monicapass.kmp.ui.desktop.isDesktopUi
 import com.monicapass.kmp.ui.platform.FullScreenDialog
 import com.monicapass.kmp.ui.icons.MonicaIcons
 import com.monicapass.kmp.platform.keys.parsePasswordGpgKey
@@ -189,26 +192,61 @@ internal fun PasswordContentBlockEditor(
     val block = stored.block
     val title = block?.title?.ifBlank { passwordContentKindLabel(block.kind) }
         ?: stringResource(Res.string.migration_content_block_unavailable)
-    if (showCard) Card(onClick = { if (block != null) { draft = block; editing = true } },
-        shape = RoundedCornerShape(24.dp), modifier = Modifier.fillMaxWidth().testTag("block_card_${stored.token}"),
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainer)) {
-        Row(Modifier.padding(horizontal = 16.dp, vertical = 12.dp), verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-            Icon(if (block?.kind == PasswordContentBlocks.Kind.QR_CODE) MonicaIcons.Action.scan else MonicaIcons.Field.key, null)
+    val desktop = isDesktopUi
+    val colors = MaterialTheme.colorScheme
+    if (showCard) Card(
+        onClick = { if (block != null) { draft = block; editing = true } },
+        shape = if (desktop) DesktopExpressive.pane else RoundedCornerShape(24.dp),
+        border = if (desktop) desktopCardBorder() else null,
+        elevation = CardDefaults.cardElevation(defaultElevation = 0.dp),
+        modifier = Modifier.fillMaxWidth().testTag("block_card_${stored.token}"),
+        colors = CardDefaults.cardColors(containerColor = if (desktop) colors.surfaceContainerLow else colors.surfaceContainer),
+    ) {
+        Row(
+            Modifier.padding(horizontal = 16.dp, vertical = 12.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(12.dp),
+        ) {
+            if (desktop) {
+                Surface(
+                    modifier = Modifier.size(36.dp),
+                    shape = RoundedCornerShape(11.dp),
+                    color = colors.secondaryContainer,
+                    contentColor = colors.onSecondaryContainer,
+                ) {
+                    Box(contentAlignment = Alignment.Center) {
+                        Icon(if (block?.kind == PasswordContentBlocks.Kind.QR_CODE) MonicaIcons.Action.scan else MonicaIcons.Field.key, null, modifier = Modifier.size(18.dp))
+                    }
+                }
+            } else {
+                Icon(if (block?.kind == PasswordContentBlocks.Kind.QR_CODE) MonicaIcons.Action.scan else MonicaIcons.Field.key, null)
+            }
             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                 Text(title, style = MaterialTheme.typography.bodyLarge)
-                Text(if (block != null) passwordContentKindLabel(block.kind) else stringResource(Res.string.migration_content_block_preserved),
-                    style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                Text(
+                    if (block != null) passwordContentKindLabel(block.kind) else stringResource(Res.string.migration_content_block_preserved),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = colors.onSurfaceVariant,
+                )
             }
             if (block != null) Box {
                 IconButton(onClick = { menu = true }) { Icon(MonicaIcons.Action.more, stringResource(Res.string.more_options)) }
-                MonicaDropdownMenu(menu, onDismissRequest = { menu = false },
-                    style = MonicaMenuStyle.EDITOR) {
-                    MonicaDropdownMenuItem(text = { Text(stringResource(Res.string.edit)) }, onClick = { menu = false; draft = block; editing = true },
-                        leadingIcon = { androidx.compose.material3.Icon(com.monicapass.kmp.ui.icons.MonicaIcons.Action.edit, null) })
-                    MonicaDropdownMenuItem(text = { Text(stringResource(Res.string.delete)) }, onClick = { menu = false; removing = true },
+                MonicaDropdownMenu(
+                    menu,
+                    onDismissRequest = { menu = false },
+                    style = MonicaMenuStyle.EDITOR,
+                ) {
+                    MonicaDropdownMenuItem(
+                        text = { Text(stringResource(Res.string.edit)) },
+                        onClick = { menu = false; draft = block; editing = true },
+                        leadingIcon = { androidx.compose.material3.Icon(com.monicapass.kmp.ui.icons.MonicaIcons.Action.edit, null) },
+                    )
+                    MonicaDropdownMenuItem(
+                        text = { Text(stringResource(Res.string.delete)) },
+                        onClick = { menu = false; removing = true },
                         destructive = true,
-                        leadingIcon = { androidx.compose.material3.Icon(com.monicapass.kmp.ui.icons.MonicaIcons.Action.delete, null) })
+                        leadingIcon = { androidx.compose.material3.Icon(com.monicapass.kmp.ui.icons.MonicaIcons.Action.delete, null) },
+                    )
                 }
             }
         }
@@ -217,34 +255,63 @@ internal fun PasswordContentBlockEditor(
         stringResource(Res.string.migration_password_content_remove), stringResource(Res.string.delete),
         { removing = false }, { removing = false; onDelete() })
     if (editing && draft != null) FullScreenDialog(onDismissRequest = { editing = false; draft = null; onEditorDismiss() }) {
-        Scaffold(Modifier.fillMaxSize().imePadding().testTag("content_block_editor"), topBar = {
-            TopAppBar(title = { Text(block?.let { passwordContentKindLabel(it.kind) } ?: title) }, navigationIcon = {
-                IconButton(onClick = { editing = false; draft = null; onEditorDismiss() }) { Icon(MonicaIcons.Navigation.back, stringResource(Res.string.back)) }
-            })
-        }, floatingActionButton = {
-            FloatingActionButton(onClick = {
-                val pending = draft
-                if (!saving && pending != null) {
-                    validationErrors = true
-                    if (passwordContentBlockValid(pending)) scope.launch {
-                        saving = true
-                        try {
-                            validatePasswordContentBlock(pending)
-                            if (editing && draft == pending) { onChange(pending); editing = false; draft = null }
-                        } catch (cancelled: CancellationException) { throw cancelled }
-                        catch (_: Exception) { saveFailure = true }
-                        finally { saving = false }
-                    } else saveFailure = pending.kind != PasswordContentBlocks.Kind.API_KEY
+        val canvasColor = if (desktop) colors.surfaceContainerLowest else colors.surface
+        Scaffold(
+            Modifier.fillMaxSize().imePadding().testTag("content_block_editor"),
+            containerColor = canvasColor,
+            topBar = {
+                TopAppBar(
+                    colors = TopAppBarDefaults.topAppBarColors(containerColor = canvasColor),
+                    title = {
+                        Text(
+                            block?.let { passwordContentKindLabel(it.kind) } ?: title,
+                            style = if (desktop) MaterialTheme.typography.headlineSmall else MaterialTheme.typography.titleLarge,
+                            fontWeight = if (desktop) androidx.compose.ui.text.font.FontWeight.SemiBold else androidx.compose.ui.text.font.FontWeight.Normal,
+                        )
+                    },
+                    navigationIcon = {
+                        IconButton(onClick = { editing = false; draft = null; onEditorDismiss() }) { Icon(MonicaIcons.Navigation.back, stringResource(Res.string.back)) }
+                    },
+                )
+            },
+            floatingActionButton = {
+                FloatingActionButton(
+                    onClick = {
+                        val pending = draft
+                        if (!saving && pending != null) {
+                            validationErrors = true
+                            if (passwordContentBlockValid(pending)) scope.launch {
+                                saving = true
+                                try {
+                                    validatePasswordContentBlock(pending)
+                                    if (editing && draft == pending) { onChange(pending); editing = false; draft = null }
+                                } catch (cancelled: CancellationException) { throw cancelled }
+                                catch (_: Exception) { saveFailure = true }
+                                finally { saving = false }
+                            } else saveFailure = pending.kind != PasswordContentBlocks.Kind.API_KEY
+                        }
+                    },
+                    shape = if (desktop) RoundedCornerShape(18.dp) else FloatingActionButtonDefaults.shape,
+                    modifier = Modifier.testTag("block_save"),
+                ) {
+                    if (saving) CircularProgressIndicator(Modifier.size(24.dp)) else Icon(MonicaIcons.Action.check, stringResource(Res.string.save))
                 }
-            }, modifier = Modifier.testTag("block_save")) {
-                if (saving) CircularProgressIndicator(Modifier.size(24.dp)) else Icon(MonicaIcons.Action.check, stringResource(Res.string.save))
-            }
-        }) { padding ->
-            Column(Modifier.fillMaxSize().padding(padding).consumeWindowInsets(padding).verticalScroll(rememberScrollState())
-                .padding(horizontal = 12.dp).padding(top = 8.dp, bottom = 96.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
-                PasswordContentBlockEditorFields(PasswordContentBlocks.Stored(stored.token, draft),
-                    onChange = { draft = it; saveFailure = false }, showValidationErrors = validationErrors)
-                if (saveFailure) Text(stringResource(Res.string.migration_content_block_save_error), color = MaterialTheme.colorScheme.error)
+            },
+        ) { padding ->
+            Box(Modifier.fillMaxSize().padding(padding).consumeWindowInsets(padding), contentAlignment = Alignment.TopCenter) {
+                Column(
+                    Modifier.fillMaxHeight()
+                        .then(if (desktop) Modifier.widthIn(max = 720.dp) else Modifier)
+                        .fillMaxWidth()
+                        .verticalScroll(rememberScrollState())
+                        .padding(horizontal = if (desktop) 20.dp else 12.dp)
+                        .padding(top = if (desktop) 12.dp else 8.dp, bottom = 96.dp),
+                    verticalArrangement = Arrangement.spacedBy(16.dp),
+                ) {
+                    PasswordContentBlockEditorFields(PasswordContentBlocks.Stored(stored.token, draft),
+                        onChange = { draft = it; saveFailure = false }, showValidationErrors = validationErrors)
+                    if (saveFailure) Text(stringResource(Res.string.migration_content_block_save_error), color = colors.error)
+                }
             }
         }
     }

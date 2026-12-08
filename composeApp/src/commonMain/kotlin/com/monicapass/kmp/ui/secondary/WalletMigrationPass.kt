@@ -77,15 +77,42 @@ internal fun WalletPassCode(data: VaultDocumentData, onAddCode: (() -> Unit)? = 
         onClick = { if (missing) onAddCode?.invoke() else open = true })
     if (open && travel && code != null) BoardingPassCodePage(code) { open = false }
     else if (open && !travel) Dialog(onDismissRequest = { open = false }, properties = DialogProperties(usePlatformDefaultWidth = false)) {
-        Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.surface) {
-            Column(Modifier.fillMaxSize().safeDrawingPadding().padding(horizontal = 20.dp, vertical = 18.dp), verticalArrangement = Arrangement.spacedBy(22.dp)) {
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    IconButton(onClick = { open = false }) { Icon(MonicaIcons.Action.clear, stringResource(Res.string.migration_wallet_close)) }
-                    Text(stringResource(Res.string.migration_wallet_field_action_show_barcode), style = MaterialTheme.typography.titleLarge)
+        val desktop = com.monicapass.kmp.ui.desktop.isDesktopUi
+        val colors = MaterialTheme.colorScheme
+        if (desktop) {
+            Surface(
+                Modifier.widthIn(max = 560.dp).fillMaxWidth(0.92f).heightIn(max = 680.dp),
+                shape = com.monicapass.kmp.ui.desktop.DesktopExpressive.dialog,
+                color = colors.surfaceContainerLow,
+                border = com.monicapass.kmp.ui.desktop.desktopCardBorder(),
+            ) {
+                Column(Modifier.fillMaxWidth().padding(horizontal = 24.dp, vertical = 20.dp), verticalArrangement = Arrangement.spacedBy(18.dp)) {
+                    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        Text(
+                            stringResource(Res.string.migration_wallet_field_action_show_barcode),
+                            Modifier.weight(1f),
+                            style = MaterialTheme.typography.titleLarge,
+                            fontWeight = androidx.compose.ui.text.font.FontWeight.SemiBold,
+                        )
+                        IconButton(onClick = { open = false }) { Icon(MonicaIcons.Action.clear, stringResource(Res.string.migration_wallet_close)) }
+                    }
+                    Column(Modifier.weight(1f, fill = false).verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(18.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+                        Text(stringResource(Res.string.migration_wallet_wallet_pass_number), style = MaterialTheme.typography.titleMedium, color = colors.onSurfaceVariant)
+                        SensitiveBarcodePreview(data.documentNumber, stringResource(Res.string.wallet_pass_show_code))
+                    }
                 }
-                Column(Modifier.weight(1f).verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(22.dp)) {
-                    Text(stringResource(Res.string.migration_wallet_wallet_pass_number), style = MaterialTheme.typography.titleMedium)
-                    SensitiveBarcodePreview(data.documentNumber, stringResource(Res.string.wallet_pass_show_code))
+            }
+        } else {
+            Surface(Modifier.fillMaxSize(), color = colors.surface) {
+                Column(Modifier.fillMaxSize().safeDrawingPadding().padding(horizontal = 20.dp, vertical = 18.dp), verticalArrangement = Arrangement.spacedBy(22.dp)) {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        IconButton(onClick = { open = false }) { Icon(MonicaIcons.Action.clear, stringResource(Res.string.migration_wallet_close)) }
+                        Text(stringResource(Res.string.migration_wallet_field_action_show_barcode), style = MaterialTheme.typography.titleLarge)
+                    }
+                    Column(Modifier.weight(1f).verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(22.dp)) {
+                        Text(stringResource(Res.string.migration_wallet_wallet_pass_number), style = MaterialTheme.typography.titleMedium)
+                        SensitiveBarcodePreview(data.documentNumber, stringResource(Res.string.wallet_pass_show_code))
+                    }
                 }
             }
         }

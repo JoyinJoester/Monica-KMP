@@ -19,6 +19,7 @@ import com.monicapass.kmp.presentation.VaultLanguage
 import com.monicapass.kmp.presentation.VaultThemeMode
 import com.monicapass.kmp.ui.MonicaResourceProvider
 import com.monicapass.kmp.ui.MonicaTheme
+import com.monicapass.kmp.ui.capturePageDesign
 import com.monicapass.kmp.ui.platform.LocalSensitiveClipboard
 import kotlinx.coroutines.CompletableDeferred
 import java.awt.datatransfer.Clipboard
@@ -44,6 +45,7 @@ class SensitiveDetailInteractionTest {
             onNodeWithText("Show as QR / barcode").performClick()
             awaitTag("field_barcode_preview_QR_CODE")
             assertEquals(value, decodedPreview("field_barcode_preview_QR_CODE"))
+            onNode(isDialog()).capturePageDesign("sensitive-qr-narrow")
             onNodeWithTag("field_barcode_format_CODE_128").performClick()
             awaitTag("field_barcode_error")
             onNodeWithText("This barcode needs more screen width. Rotate your device or use a QR code.").assertIsDisplayed()
@@ -118,6 +120,7 @@ class SensitiveDetailInteractionTest {
         onNodeWithTag("sensitive_field_value").performClick()
         onNodeWithText("Show in large text").performClick()
         awaitTag("sensitive_large_text")
+        onNode(isDialog()).capturePageDesign("sensitive-large-text")
         onNodeWithTag("sensitive_large_text").performMouseInput { doubleClick(center) }
         onNodeWithTag("sensitive_large_text").performKeyInput { withKeyDown(Key.CtrlLeft) { pressKey(Key.C) } }
     }

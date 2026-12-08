@@ -126,7 +126,9 @@ class DesktopDockInteractionTest {
         val searchBounds = search.assertIsDisplayed().fetchSemanticsNode().boundsInRoot
         assertTrue(titleBounds.bottom <= searchBounds.top, "The page title must leave the search field unobstructed")
         val shieldBounds = shield.assertIsDisplayed().fetchSemanticsNode().boundsInRoot
-        assertTrue(searchBounds.right <= shieldBounds.left && shieldBounds.center.y in searchBounds.top..searchBounds.bottom)
+        assertTrue(shieldBounds.bottom <= searchBounds.top, "Security belongs to the pinned app bar above search")
+        assertTrue(titleBounds.right <= shieldBounds.left && shieldBounds.center.y in titleBounds.top..titleBounds.bottom,
+            "The trailing security action must align with the title")
         capture("settings-toolbar-$width")
         last.performScrollTo().assertIsDisplayed()
         first.assertIsNotDisplayed()

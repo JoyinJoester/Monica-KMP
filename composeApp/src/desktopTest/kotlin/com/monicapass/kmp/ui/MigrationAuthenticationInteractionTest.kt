@@ -70,6 +70,7 @@ class MigrationAuthenticationInteractionTest {
                 await(hasText("Forgot Password?"))
                 onNodeWithText("Forgot Password?").performClick()
                 await(hasText("Verify Answers"))
+                captureRecovery("verify-answers")
                 answer(0).performTextInput("wrong answer")
                 answer(1).performTextInput(SECOND_ANSWER)
                 button("Verify Answers").performScrollTo().performClick()
@@ -81,6 +82,7 @@ class MigrationAuthenticationInteractionTest {
                 button("Verify Answers").performScrollTo().performClick()
                 await(hasText("New Password") and hasSetTextAction())
                 field("Current Password").assertDoesNotExist()
+                captureRecovery("reset-password")
                 field("New Password").performTextInput(NEW_PASSWORD)
                 field("Confirm New Password").performTextInput("different-new-password")
                 button("Reset Password").performClick()
@@ -200,6 +202,16 @@ class MigrationAuthenticationInteractionTest {
     private fun ComposeUiTest.field(label: String) = onNode(hasSetTextAction() and hasText(label))
     private fun ComposeUiTest.button(label: String) = onNode(hasClickAction() and hasText(label))
     private fun ComposeUiTest.answer(index: Int) = onAllNodes(hasSetTextAction() and hasText("Your Answer"))[index]
+
+    private fun ComposeUiTest.captureRecovery(name: String) {
+        val root = System.getProperty("monica.kmp.uiEvidenceDir") ?: return
+        val file = java.io.File(root, "recovery/$name.png").apply { parentFile.mkdirs() }
+        val bitmap = onRoot().captureToImage()
+        val pixels = IntArray(bitmap.width * bitmap.height).also { bitmap.readPixels(it) }
+        val image = java.awt.image.BufferedImage(bitmap.width, bitmap.height, java.awt.image.BufferedImage.TYPE_INT_ARGB)
+        image.setRGB(0, 0, bitmap.width, bitmap.height, pixels, 0, bitmap.width)
+        check(javax.imageio.ImageIO.write(image, "png", file))
+    }
 
     private companion object {
         const val OLD_PASSWORD = "Migration-Old-Synthetic-2026!"

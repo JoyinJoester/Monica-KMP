@@ -88,9 +88,14 @@ internal fun SteamConfirmationsContent(state: VaultAppState, selectedItemId: Str
                 group = DesktopMenuGroup.SELECTION, enabled = enabled && !isSelected && selectedRows.size < 100,
                 action = { if (current(row)) { selected = selectedRows.toSet() + row; anchor = row.id; selectionMode = true } }),
         )) {
-        Card(Modifier.fillMaxWidth(), shape = RoundedCornerShape(12.dp),
-            colors = CardDefaults.cardColors(containerColor = if (isSelected) MaterialTheme.colorScheme.primaryContainer
-                else MaterialTheme.colorScheme.surfaceContainerLow)) {
+        val colors = MaterialTheme.colorScheme
+        Card(
+            Modifier.fillMaxWidth(),
+            shape = RoundedCornerShape(16.dp),
+            border = if (isSelected) androidx.compose.foundation.BorderStroke(1.5.dp, colors.primary) else if (isDesktopUi) desktopCardBorder() else null,
+            elevation = CardDefaults.cardElevation(defaultElevation = 0.dp),
+            colors = CardDefaults.cardColors(containerColor = if (isSelected) colors.secondaryContainer else colors.surfaceContainerLow),
+        ) {
             Row(Modifier.fillMaxWidth().testTag("steam_confirmation_row_${row.id}").semantics { this.selected = isSelected }
                 .then(if (isDesktopUi) Modifier.rowMarker(interactions, enabled) else Modifier)
                 .desktopItemClickable(desktopInteractionSource = interactions, enabled = enabled, onClick = { if (current(row)) { if (selectionMode) toggle() else detail = row } },

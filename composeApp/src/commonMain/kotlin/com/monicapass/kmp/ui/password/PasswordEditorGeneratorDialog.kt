@@ -26,6 +26,7 @@ internal fun PasswordGeneratorDialog(
 ) {
     AlertDialog(
         onDismissRequest = onDismiss,
+        shape = com.monicapass.kmp.ui.desktop.DesktopExpressive.dialog,
         title = { Text(stringResource(Res.string.generate_password)) },
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {

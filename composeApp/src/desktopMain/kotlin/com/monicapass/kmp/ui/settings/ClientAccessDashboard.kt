@@ -19,6 +19,7 @@ import com.monicapass.kmp.platform.*
 import com.monicapass.kmp.providers.*
 import com.monicapass.kmp.ui.components.MonicaDropdownMenuItem
 import com.monicapass.kmp.ui.components.MonicaDropdownMenu
+import com.monicapass.kmp.ui.desktop.DesktopExpressive
 import kotlinx.coroutines.*
 import kotlinx.serialization.json.*
 import monica_kmp.composeapp.generated.resources.*
@@ -159,52 +160,90 @@ private fun ClientAccessForm(manager:DesktopClientAccess,dismiss:()->Unit,done:(
     val valid=source?.current()==true && entry!=null && field!=null && DesktopCredentialGateway.grantName.matches(name) &&
         minutes.toIntOrNull() in 1..1440 && rpm.toIntOrNull() in 1..600 && calls.toIntOrNull() in 0..100000 &&
         endpoint.startsWith("https://") && (model || serviceApi || DesktopProxyManager.validRepo(repo,kind))
-    AlertDialog(onDismissRequest={if(!busy)dismiss()},title={Text(stringResource(Res.string.ca_add))},text={
-        Column(Modifier.fillMaxWidth().heightIn(max=560.dp).verticalScroll(rememberScrollState()),verticalArrangement=Arrangement.spacedBy(10.dp)) {
-            Text(stringResource(Res.string.ca_selection_help))
-            Choice(stringResource(Res.string.ca_source),source?.id,sources.map { it.id to it.name },!busy) { id ->
-                val selected=sources.single { it.id==id };source=selected;entry=null;field=null;fields=emptyList()
-                action { entries=selected.entries() }
+    val fieldShape = RoundedCornerShape(14.dp)
+    AlertDialog(
+        onDismissRequest = { if (!busy) dismiss() },
+        shape = DesktopExpressive.dialog,
+        title = { Text(stringResource(Res.string.ca_add)) },
+        text = {
+            Column(Modifier.fillMaxWidth().heightIn(max = 560.dp).verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                Text(stringResource(Res.string.ca_selection_help), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                Choice(stringResource(Res.string.ca_source), source?.id, sources.map { it.id to it.name }, !busy) { id ->
+                    val selected = sources.single { it.id == id }; source = selected; entry = null; field = null; fields = emptyList()
+                    action { entries = selected.entries() }
+                }
+                Choice(stringResource(Res.string.ca_entry), entry?.id, entries.map { it.id to it.title }, !busy) { id ->
+                    entry = entries.single { it.id == id }; field = null
+                    action { fields = checkNotNull(source).fields(id) }
+                }
+                Choice(stringResource(Res.string.ca_field), field?.id, fields.map { it.id to it.label }, !busy) { id -> field = fields.single { it.id == id } }
+                OutlinedTextField(name, { name = it }, label = { Text(stringResource(Res.string.ca_name)) }, enabled = !busy, singleLine = true, shape = fieldShape, modifier = Modifier.fillMaxWidth())
+                Choice(stringResource(Res.string.ca_service), kind, listOf("openai" to "OpenAI", "anthropic" to "Anthropic", "github" to "GitHub", "gitlab" to "GitLab"), !busy) {
+                    kind = it; write = false; serviceApi = false
+                    endpoint = when (it) { "openai" -> "https://api.openai.com/v1/"; "anthropic" -> "https://api.anthropic.com/"; "github" -> "https://api.github.com/"; else -> "https://gitlab.com/api/v4/" }
+                    approval = if (it in setOf("openai", "anthropic")) "off" else "write"
+                }
+                OutlinedTextField(endpoint, { endpoint = it }, label = { Text(stringResource(Res.string.ca_endpoint)) }, enabled = !busy, singleLine = true, shape = fieldShape, modifier = Modifier.fillMaxWidth())
+                if (!model) {
+                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        Checkbox(serviceApi, { serviceApi = it }, enabled = !busy)
+                        Text(stringResource(Res.string.ca_service_api), style = MaterialTheme.typography.bodyMedium)
+                    }
+                    if (!serviceApi) OutlinedTextField(repo, { repo = it }, label = { Text(stringResource(Res.string.ca_repository)) }, enabled = !busy, singleLine = true, shape = fieldShape, modifier = Modifier.fillMaxWidth())
+                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        Checkbox(write, { write = it }, enabled = !busy)
+                        Text(stringResource(Res.string.ca_write), style = MaterialTheme.typography.bodyMedium)
+                    }
+                }
+                OutlinedTextField(minutes, { minutes = it }, label = { Text(stringResource(Res.string.ca_minutes)) }, enabled = !busy, singleLine = true, shape = fieldShape, modifier = Modifier.fillMaxWidth())
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    OutlinedTextField(rpm, { rpm = it }, label = { Text("RPM") }, enabled = !busy, singleLine = true, shape = fieldShape, modifier = Modifier.weight(1f))
+                    OutlinedTextField(calls, { calls = it }, label = { Text(stringResource(Res.string.ca_calls)) }, enabled = !busy, singleLine = true, shape = fieldShape, modifier = Modifier.weight(1f))
+                }
+                Choice(stringResource(Res.string.ca_approval), approval, listOf("off" to stringResource(Res.string.ca_no_approval), "write" to stringResource(Res.string.ca_write_approval), "all" to stringResource(Res.string.ca_all_approval)), !busy) { approval = it }
+                if (busy) LinearProgressIndicator(Modifier.fillMaxWidth())
+                if (failed) Text(stringResource(Res.string.ca_failed), color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall)
             }
-            Choice(stringResource(Res.string.ca_entry),entry?.id,entries.map { it.id to it.title },!busy) { id ->
-                entry=entries.single { it.id==id };field=null
-                action { fields=checkNotNull(source).fields(id) }
-            }
-            Choice(stringResource(Res.string.ca_field),field?.id,fields.map { it.id to it.label },!busy) { id ->field=fields.single { it.id==id } }
-            OutlinedTextField(name,{name=it},label={Text(stringResource(Res.string.ca_name))},enabled=!busy,singleLine=true)
-            Choice(stringResource(Res.string.ca_service),kind,listOf("openai" to "OpenAI","anthropic" to "Anthropic","github" to "GitHub","gitlab" to "GitLab"),!busy) {
-                kind=it;write=false;serviceApi=false
-                endpoint=when(it) { "openai"->"https://api.openai.com/v1/";"anthropic"->"https://api.anthropic.com/";"github"->"https://api.github.com/";else->"https://gitlab.com/api/v4/" }
-                approval=if(it in setOf("openai","anthropic")) "off" else "write"
-            }
-            OutlinedTextField(endpoint,{endpoint=it},label={Text(stringResource(Res.string.ca_endpoint))},enabled=!busy,singleLine=true)
-            if(!model) {
-                Row { Checkbox(serviceApi,{serviceApi=it},enabled=!busy);Text(stringResource(Res.string.ca_service_api)) }
-                if(!serviceApi) OutlinedTextField(repo,{repo=it},label={Text(stringResource(Res.string.ca_repository))},enabled=!busy,singleLine=true)
-                Row { Checkbox(write,{write=it},enabled=!busy);Text(stringResource(Res.string.ca_write)) }
-            }
-            OutlinedTextField(minutes,{minutes=it},label={Text(stringResource(Res.string.ca_minutes))},enabled=!busy,singleLine=true)
-            Row(horizontalArrangement=Arrangement.spacedBy(8.dp)) {
-                OutlinedTextField(rpm,{rpm=it},label={Text("RPM")},enabled=!busy,singleLine=true,modifier=Modifier.weight(1f))
-                OutlinedTextField(calls,{calls=it},label={Text(stringResource(Res.string.ca_calls))},enabled=!busy,singleLine=true,modifier=Modifier.weight(1f))
-            }
-            Choice(stringResource(Res.string.ca_approval),approval,listOf("off" to stringResource(Res.string.ca_no_approval),"write" to stringResource(Res.string.ca_write_approval),"all" to stringResource(Res.string.ca_all_approval)),!busy) {approval=it}
-            if(busy) LinearProgressIndicator(Modifier.fillMaxWidth())
-            if(failed) Text(stringResource(Res.string.ca_failed),color=MaterialTheme.colorScheme.error)
-        }
-    },confirmButton={ Button({ action {
-        manager.authorize(checkNotNull(source),checkNotNull(entry),checkNotNull(field),ClientAccessRequest(name,if(model) "api-key" else kind,endpoint,if(kind=="anthropic")kind else "openai",
-            if(model||serviceApi) listOf("*") else listOf(repo),
-            if(model) listOf("model_list","model_invoke") else if(serviceApi) listOf("api_read")+(if(write)listOf("api_write")else emptyList()) else listOf("list_issues","get_issue")+(if(write)listOf("create_issue")else emptyList()),
-            minutes.toInt(),rpm.toInt(),calls.toInt(),approval));done()
-    } },enabled=valid && !busy) {Text(stringResource(Res.string.ca_authorize))} },dismissButton={TextButton(dismiss,enabled=!busy){Text(stringResource(Res.string.cancel))}})
+        },
+        confirmButton = {
+            Button(
+                onClick = {
+                    action {
+                        manager.authorize(
+                            checkNotNull(source),
+                            checkNotNull(entry),
+                            checkNotNull(field),
+                            ClientAccessRequest(
+                                name,
+                                if (model) "api-key" else kind,
+                                endpoint,
+                                if (kind == "anthropic") kind else "openai",
+                                if (model || serviceApi) listOf("*") else listOf(repo),
+                                if (model) listOf("model_list", "model_invoke") else if (serviceApi) listOf("api_read") + (if (write) listOf("api_write") else emptyList()) else listOf("list_issues", "get_issue") + (if (write) listOf("create_issue") else emptyList()),
+                                minutes.toInt(),
+                                rpm.toInt(),
+                                calls.toInt(),
+                                approval,
+                            ),
+                        )
+                        done()
+                    }
+                },
+                enabled = valid && !busy,
+                shape = CircleShape,
+            ) { Text(stringResource(Res.string.ca_authorize)) }
+        },
+        dismissButton = { TextButton(dismiss, enabled = !busy) { Text(stringResource(Res.string.cancel)) } },
+    )
 }
 
 @Composable
-private fun Choice(label:String,selected:String?,options:List<Pair<String,String>>,enabled:Boolean,onSelect:(String)->Unit) {
+private fun Choice(label: String, selected: String?, options: List<Pair<String, String>>, enabled: Boolean, onSelect: (String) -> Unit) {
     var open by remember { mutableStateOf(false) }
     Box {
-        OutlinedButton({open=true},enabled=enabled && options.isNotEmpty(),modifier=Modifier.fillMaxWidth()) {Text(label+": "+(options.firstOrNull{it.first==selected}?.second ?: "—"))}
-        MonicaDropdownMenu(open,{open=false}) {options.forEach { (id,title)->MonicaDropdownMenuItem(text={Text(title)},onClick={open=false;onSelect(id)}) }}
+        OutlinedButton({ open = true }, enabled = enabled && options.isNotEmpty(), shape = RoundedCornerShape(14.dp), modifier = Modifier.fillMaxWidth()) {
+            Text(label + ": " + (options.firstOrNull { it.first == selected }?.second ?: "—"))
+        }
+        MonicaDropdownMenu(open, { open = false }) { options.forEach { (id, title) -> MonicaDropdownMenuItem(text = { Text(title) }, onClick = { open = false; onSelect(id) }) } }
     }
 }

@@ -14,8 +14,8 @@ import com.monicapass.kmp.ui.desktop.isDesktopUi
  * page reads live filters and editor state; obsolete credentials are not kept for animation.
  */
 @Composable
-fun rememberCurrentPageMotion(routeKey: Any, enabled: Boolean = true): Modifier {
-    if (isDesktopUi) return com.monicapass.kmp.ui.desktop.rememberDesktopEntrance(routeKey, enabled)
+fun rememberCurrentPageMotion(routeKey: Any, enabled: Boolean = true, direction: Int = 0): Modifier {
+    if (isDesktopUi) return com.monicapass.kmp.ui.desktop.rememberDesktopEntrance(routeKey, enabled, direction = direction)
     var firstComposition by remember { mutableStateOf(true) }
     val state = remember(routeKey, enabled) {
         MutableTransitionState(firstComposition || !enabled).apply { targetState = true }

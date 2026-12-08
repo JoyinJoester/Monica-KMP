@@ -21,7 +21,7 @@ import kotlin.test.*
 
 @OptIn(ExperimentalTestApi::class)
 class AttachmentPreviewInteractionTest {
-    @Test fun realPdfPagesSaveAndExternalOpenUseExactOriginalBytes() = withPreview("manual.pdf", "application/pdf", AttachmentPdfPreviewTest.twoPagePdf()) { f ->
+    @Test fun realPdfPagesSaveAndExternalOpenUseExactOriginalBytes() = withPreview("manual.pdf", "application/pdf", AttachmentPdfPreviewTest.twoPagePdf(), width = 1240) { f ->
         await("attachment_preview_pdf_page")
         onNodeWithTag("attachment_preview_pdf_position").assertTextEquals("1 / 2")
         onNodeWithText("Previous").assertIsNotEnabled()
@@ -31,6 +31,7 @@ class AttachmentPreviewInteractionTest {
         onNodeWithTag("attachment_preview_pdf_position").assertTextEquals("2 / 2")
         onNodeWithText("Next").assertIsNotEnabled()
         assertDominantColor(red = false)
+        onNodeWithTag("attachment_preview").capturePageDesign("attachment-pdf-wide")
         assertEquals(1, f.reads)
         onNodeWithTag("attachment_preview_save").performClick()
         waitUntil { f.saves == 1 }
@@ -45,6 +46,7 @@ class AttachmentPreviewInteractionTest {
         withPreview("note.txt", "text/plain", "first\nsecond\nthird".encodeToByteArray()) { f ->
             await("attachment_preview_text")
             onNodeWithTag("attachment_preview_text").assertTextEquals("first\nsecond\nthird")
+            onNodeWithTag("attachment_preview").capturePageDesign("attachment-text-narrow")
             onNodeWithTag("attachment_preview_close").performClick()
             waitUntil { !f.open }
             assertEquals(1, f.reads)
@@ -54,6 +56,7 @@ class AttachmentPreviewInteractionTest {
             val bitmap = onNodeWithTag("attachment_preview_image").captureToImage()
             val pixels = IntArray(bitmap.width * bitmap.height).also { bitmap.readPixels(it) }
             assertTrue(pixels.count { (it and 0xff0000) > 0x800000 && (it and 0xff) < 32 } > 100)
+            onNodeWithTag("attachment_preview").capturePageDesign("attachment-image-narrow")
             onNodeWithTag("attachment_preview_close").performClick()
             waitUntil { !f.open }
         }
@@ -112,11 +115,11 @@ class AttachmentPreviewInteractionTest {
         assertTrue(count > pixels.size / 10)
     }
 
-    private fun withPreview(name: String, mime: String, bytes: ByteArray, delayed: Boolean = false, externalFailure: Boolean = false,
+    private fun withPreview(name: String, mime: String, bytes: ByteArray, delayed: Boolean = false, externalFailure: Boolean = false, width: Int = 480,
         block: ComposeUiTest.(Fixture) -> Unit) {
         val fixture = Fixture(bytes, delayed, externalFailure)
         val file = VaultAttachment("synthetic-attachment", VaultAttachment.SOURCE_LOCAL, name, mime, bytes.size.toLong(), createdAtEpochMillis = 1, updatedAtEpochMillis = 1)
-        try { runDesktopComposeUiTest(width = 480, height = 960) {
+        try { runDesktopComposeUiTest(width = width, height = 960) {
             setContent { MonicaResourceProvider(VaultLanguage.ENGLISH) { MonicaTheme(VaultThemeMode.LIGHT) {
                 CompositionLocalProvider(LocalExternalAttachmentGateway provides fixture.external) { Surface(Modifier.fillMaxSize()) {
                     val owner = fixture.owner

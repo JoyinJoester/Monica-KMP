@@ -133,12 +133,16 @@ class LocalDesktopComposeAcceptanceTest {
                     awaitNode(hasText("Auto Lock"))
                     onNodeWithText("Auto Lock").assertIsDisplayed()
                     capture(evidence, "07-security-settings", completed)
-                    onNodeWithContentDescription("Back").performClick()
+                    // Wide desktop settings keeps its index visible beside the selected page.
+                    onNodeWithTag("desktop_master_list").assertIsDisplayed()
+                    onNodeWithTag("desktop_master_detail").assertIsDisplayed()
                     awaitNode(hasText("Data Management"))
 
                     onNodeWithText("Bottom Navigation").performScrollTo().performClick()
                     awaitNode(hasTestTag("navigation_settings_list"))
                     onNodeWithTag("navigation_settings_list").performScrollToNode(hasTestTag("navigation_switch_NOTES"))
+                    // The onboarding choice keeps Notes hidden until explicitly enabled.
+                    assertColdRecord(directory, persistedUsername, expectedNotesEnabled = false)
                     onNodeWithTag("navigation_switch_NOTES").assertIsOff().performClick()
                     awaitNode(hasTestTag("navigation_switch_NOTES") and isOn())
                     onNodeWithTag("navigation_switch_NOTES").assertIsOn()

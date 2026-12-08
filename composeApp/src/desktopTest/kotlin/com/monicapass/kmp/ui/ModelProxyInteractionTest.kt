@@ -3,7 +3,6 @@ package com.monicapass.kmp.ui
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
@@ -11,6 +10,7 @@ import androidx.compose.ui.test.*
 import androidx.compose.ui.unit.dp
 import com.monicapass.kmp.platform.*
 import com.monicapass.kmp.presentation.VaultLanguage
+import com.monicapass.kmp.presentation.VaultThemeMode
 import com.monicapass.kmp.exchange.DesktopExchangeFileGateway
 import com.monicapass.kmp.providers.mdbx.*
 import com.monicapass.kmp.ui.settings.ProxyDashboard
@@ -46,7 +46,7 @@ class ModelProxyInteractionTest {
             runDesktopComposeUiTest(width=780,height=820) {
                 setContent {
                     MonicaResourceProvider(VaultLanguage.ENGLISH) {
-                        MaterialTheme { Surface { Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(24.dp)) {
+                        MonicaTheme(VaultThemeMode.DARK) { Surface { Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(24.dp)) {
                             ProxyDashboard(center,ProxyStore.MODELS) { suggested -> if (suggested == null) source else export }
                         } } }
                     }
@@ -59,10 +59,12 @@ class ModelProxyInteractionTest {
                 awaitText("Choose an entry · Writing assistant")
                 onNodeWithTag("proxy-pwd").assertDoesNotExist()
                 onNodeWithTag("proxy-name").performTextInput("writing-client")
+                onNode(isDialog()).capturePageDesign("proxy-grant-form-dark")
                 onNodeWithTag("proxy-submit").performClick()
                 awaitText("Save proxy configuration")
                 onNodeWithText("Save proxy configuration").performScrollTo().performClick()
                 awaitText("Configuration saved")
+                onRoot().capturePageDesign("proxy-active-grant-dark")
                 val content = export.readText()
                 assertFalse(content.contains(upstream) || content.contains(password))
                 assertTrue(Json.parseToJsonElement(content).jsonObject.getValue("api_key").jsonPrimitive.content.startsWith("monica-"))

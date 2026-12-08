@@ -92,9 +92,14 @@ internal fun SteamInventoryContent(state: VaultAppState, selectedItemId: String?
                             group = DesktopMenuGroup.SELECTION, enabled = canWrite && item.marketable && item.tradable && !selectedItem && selectedRows.size < 100,
                             action = { if (current(item, selecting = true)) { selected = selectedRows.toSet() + item; anchor = item.assetId; selectionMode = true } }),
                     )) {
-                    Card(Modifier.fillMaxWidth().testTag("steam_inventory_asset_${item.assetId}").semantics { this.selected = selectedItem }, shape = RoundedCornerShape(20.dp),
-                        colors = CardDefaults.cardColors(containerColor = if (selectedItem) MaterialTheme.colorScheme.primaryContainer
-                            else MaterialTheme.colorScheme.surfaceContainerLow)) {
+                    val colors = MaterialTheme.colorScheme
+                    Card(
+                        Modifier.fillMaxWidth().testTag("steam_inventory_asset_${item.assetId}").semantics { this.selected = selectedItem },
+                        shape = RoundedCornerShape(20.dp),
+                        border = if (selectedItem) androidx.compose.foundation.BorderStroke(1.5.dp, colors.primary) else if (isDesktopUi) desktopCardBorder() else null,
+                        elevation = CardDefaults.cardElevation(defaultElevation = 0.dp),
+                        colors = CardDefaults.cardColors(containerColor = if (selectedItem) colors.secondaryContainer else colors.surfaceContainerLow),
+                    ) {
                         Column(Modifier.fillMaxWidth().then(if (isDesktopUi) Modifier.rowMarker(interactions, enabled) else Modifier)
                             .desktopItemClickable(desktopInteractionSource = interactions, enabled = enabled, onClick = {
                             if (current(item)) { if (selectionMode) toggle() else details = item }
@@ -122,7 +127,9 @@ internal fun SteamInventoryContent(state: VaultAppState, selectedItemId: String?
         onClick = { val first = page.items.first(); selectedItemId?.let { state.loadSteamInventory(it, first.appId, first.contextId, page.lastAssetId) } }) {
         Text(stringResource(Res.string.kmp_steam_load_more_inventory))
     }
-    details?.takeIf { it in rows }?.let { item -> AlertDialog(onDismissRequest = { details = null },
+    details?.takeIf { it in rows }?.let { item -> AlertDialog(
+        onDismissRequest = { details = null },
+        shape = DesktopExpressive.dialog,
         title = { Text(item.name) }, text = { SteamDialogBody(Modifier, maxHeight = 480.dp, verticalArrangement = Arrangement.spacedBy(12.dp)) {
             Text(item.type); Text(item.marketHashName)
             Text(stringResource(Res.string.kmp_steam_inventory_item_status, item.amount,

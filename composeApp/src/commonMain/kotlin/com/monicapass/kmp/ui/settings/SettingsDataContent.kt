@@ -20,8 +20,7 @@ internal fun SettingsDataContent(
     onImportModeChange: (PortableImportMode) -> Unit,
     onPasswordAction: (PasswordAction) -> Unit,
 ) {
-    if (importing) Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-        Text(stringResource(Res.string.local_settings_import_mode), style = MaterialTheme.typography.titleMedium)
+    if (importing) SettingsSectionCard(title = stringResource(Res.string.local_settings_import_mode)) {
         SingleChoiceSegmentedButtonRow(Modifier.fillMaxWidth()) {
             listOf(PortableImportMode.MERGE, PortableImportMode.REPLACE).forEachIndexed { index, mode ->
                 SegmentedButton(

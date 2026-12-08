@@ -88,7 +88,10 @@ internal fun DesktopShortcutDialog(router: DesktopCommandRouter, onDismiss: () -
             else available.getOrNull(index - 1) ?: available.firstOrNull() ?: -1
         if (selected >= 0) scope.launch { listState.animateScrollToItem(selected) }
     }
-    AlertDialog(onDismissRequest = onDismiss, modifier = Modifier.testTag("desktop-shortcuts-dialog"),
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        shape = DesktopExpressive.dialog,
+        modifier = Modifier.testTag("desktop-shortcuts-dialog"),
         title = { Text(stringResource(Res.string.desktop_shortcuts_title)) },
         text = {
             Column(Modifier.widthIn(max = 600.dp).heightIn(max = 620.dp).onPreviewKeyEvent { event ->
@@ -108,7 +111,7 @@ internal fun DesktopShortcutDialog(router: DesktopCommandRouter, onDismiss: () -
                             }
                             else -> false
                         }
-                    }, singleLine = true, shape = MaterialTheme.shapes.extraLarge,
+                    }, shape = androidx.compose.foundation.shape.RoundedCornerShape(14.dp), singleLine = true,
                     label = { Text(stringResource(Res.string.desktop_shortcuts_search)) },
                     leadingIcon = { Icon(MonicaIcons.Action.search, null) })
                 Text(stringResource(Res.string.desktop_shortcuts_scope), style = MaterialTheme.typography.bodySmall)

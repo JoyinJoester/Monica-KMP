@@ -11,6 +11,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.ui.text.input.PasswordVisualTransformation
+import androidx.compose.ui.unit.dp
 import monica_kmp.composeapp.generated.resources.Res
 import monica_kmp.composeapp.generated.resources.*
 import org.jetbrains.compose.resources.stringResource
@@ -30,11 +31,13 @@ internal fun PasswordActionDialog(
     }
     AlertDialog(
         onDismissRequest = onDismiss,
+        shape = com.monicapass.kmp.ui.desktop.DesktopExpressive.dialog,
         title = { Text(title) },
         text = {
             OutlinedTextField(
                 value = password,
                 onValueChange = { password = it },
+                shape = androidx.compose.foundation.shape.RoundedCornerShape(14.dp),
                 label = {
                     Text(
                         stringResource(if (action == PasswordAction.ENABLE_BIOMETRIC) Res.string.master_password

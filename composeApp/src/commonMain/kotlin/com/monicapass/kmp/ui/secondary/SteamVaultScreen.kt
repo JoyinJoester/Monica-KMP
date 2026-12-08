@@ -875,16 +875,20 @@ private fun SteamMarketContent(
 
 @Composable
 internal fun SteamMarketQuoteContent(state: VaultAppState, target: Pair<Int, String>? = null) {
+    val desktop = com.monicapass.kmp.ui.desktop.isDesktopUi
+    val colors = MaterialTheme.colorScheme
     state.steamMarketPrice?.takeIf { target == null || target == state.steamMarketPriceTarget }?.let { price ->
         Card(
             modifier = Modifier.fillMaxWidth(),
-            colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.primaryContainer),
+            shape = if (desktop) com.monicapass.kmp.ui.desktop.DesktopExpressive.pane else RoundedCornerShape(20.dp),
+            border = if (desktop) com.monicapass.kmp.ui.desktop.desktopCardBorder() else null,
+            colors = CardDefaults.cardColors(containerColor = if (desktop) colors.surfaceContainerLow else colors.primaryContainer),
         ) {
-            Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                Text(stringResource(Res.string.kmp_steam_market_quote), style = MaterialTheme.typography.titleMedium)
+            Column(Modifier.fillMaxWidth().padding(18.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                Text(stringResource(Res.string.kmp_steam_market_quote), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold, color = colors.primary)
                 Text("${stringResource(Res.string.steam_market_lowest)}: ${price.lowestPrice ?: "—"}")
                 Text("${stringResource(Res.string.steam_market_median)}: ${price.medianPrice ?: "—"}")
-                Text(stringResource(Res.string.kmp_steam_market_volume, price.volume ?: 0), style = MaterialTheme.typography.bodySmall)
+                Text(stringResource(Res.string.kmp_steam_market_volume, price.volume ?: 0), style = MaterialTheme.typography.bodySmall, color = colors.onSurfaceVariant)
             }
         }
     }
@@ -901,10 +905,12 @@ internal fun SteamMarketQuoteContent(state: VaultAppState, target: Pair<Int, Str
 
 @Composable
 private fun SteamMarketListingCard(listing: SteamMarketListing, enabled: Boolean, selected: Boolean, onSelect: () -> Unit, onCancel: () -> Unit) {
+    val desktop = com.monicapass.kmp.ui.desktop.isDesktopUi
     Card(
         modifier = Modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(20.dp),
-        colors = CardDefaults.cardColors(containerColor = if (selected) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surfaceContainerLow),
+        shape = if (desktop) com.monicapass.kmp.ui.desktop.DesktopExpressive.pane else RoundedCornerShape(20.dp),
+        border = if (desktop) com.monicapass.kmp.ui.desktop.desktopCardBorder() else null,
+        colors = CardDefaults.cardColors(containerColor = if (selected) MaterialTheme.colorScheme.secondaryContainer else MaterialTheme.colorScheme.surfaceContainerLow),
     ) {
         Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
             Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
@@ -939,10 +945,13 @@ internal fun SteamNetworkInfoCard(
     onAction: (() -> Unit)?,
     error: Boolean = false,
 ) {
+    val desktop = com.monicapass.kmp.ui.desktop.isDesktopUi
     Card(
         modifier = Modifier.fillMaxWidth(),
+        shape = if (desktop) com.monicapass.kmp.ui.desktop.DesktopExpressive.pane else RoundedCornerShape(20.dp),
+        border = if (desktop && !error) com.monicapass.kmp.ui.desktop.desktopCardBorder() else null,
         colors = CardDefaults.cardColors(
-            containerColor = if (error) MaterialTheme.colorScheme.errorContainer else MaterialTheme.colorScheme.surfaceContainerHigh,
+            containerColor = if (error) MaterialTheme.colorScheme.errorContainer else MaterialTheme.colorScheme.surfaceContainerLow,
         ),
     ) {
         Column(Modifier.fillMaxWidth().padding(20.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {

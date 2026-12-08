@@ -1,6 +1,7 @@
 package com.monicapass.kmp.ui.secondary
 
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
@@ -13,6 +14,9 @@ import androidx.compose.ui.unit.dp
 import com.monicapass.kmp.presentation.VaultAppState
 import com.monicapass.kmp.steam.SteamAuthorizedDevice
 import com.monicapass.kmp.steam.SteamPendingLogin
+import com.monicapass.kmp.ui.desktop.DesktopExpressive
+import com.monicapass.kmp.ui.desktop.desktopCardBorder
+import com.monicapass.kmp.ui.desktop.isDesktopUi
 import com.monicapass.kmp.ui.icons.MonicaIcons
 import monica_kmp.composeapp.generated.resources.*
 import org.jetbrains.compose.resources.stringResource
@@ -55,8 +59,13 @@ internal fun SteamAccountSecurityContent(state: VaultAppState, itemId: String?, 
         if (state.steamPendingLogins.isEmpty()) Text(stringResource(Res.string.steam_no_pending_logins),
             style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
         state.steamPendingLogins.forEach { login ->
-            Card(shape = RoundedCornerShape(12.dp), colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)) {
-                Row(Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 10.dp), verticalAlignment = Alignment.CenterVertically) {
+            Card(
+                shape = RoundedCornerShape(16.dp),
+                border = if (isDesktopUi) desktopCardBorder() else null,
+                elevation = CardDefaults.cardElevation(defaultElevation = 0.dp),
+                colors = CardDefaults.cardColors(containerColor = if (isDesktopUi) MaterialTheme.colorScheme.surfaceContainerLowest else MaterialTheme.colorScheme.surface),
+            ) {
+                Row(Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 10.dp), verticalAlignment = Alignment.CenterVertically) {
                     Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                         Text(login.deviceName, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold,
                             maxLines = 1, overflow = TextOverflow.Ellipsis)
@@ -70,8 +79,10 @@ internal fun SteamAccountSecurityContent(state: VaultAppState, itemId: String?, 
         }
         OutlinedTextField(qr, { if (it.length <= 2048) qr = it }, label = { Text(stringResource(Res.string.pc_steam_qr_link)) },
             leadingIcon = { Icon(MonicaIcons.Action.scan, null) },
+            shape = RoundedCornerShape(14.dp),
             modifier = Modifier.fillMaxWidth().testTag("steam_approval_qr"), singleLine = true)
-        OutlinedButton(onClick = { itemId?.let { state.inspectSteamLoginQr(it, qr) }; qr = "" }, enabled = canRead && qr.isNotBlank(),
+        FilledTonalButton(onClick = { itemId?.let { state.inspectSteamLoginQr(it, qr) }; qr = "" }, enabled = canRead && qr.isNotBlank(),
+            shape = CircleShape,
             modifier = Modifier.testTag("steam_approval_inspect")) { Text(stringResource(Res.string.pc_steam_inspect_login)) }
     }
     SteamAndroidSectionCard {
@@ -86,8 +97,13 @@ internal fun SteamAccountSecurityContent(state: VaultAppState, itemId: String?, 
         if (state.steamAuthorizedDevices.isEmpty()) Text(stringResource(Res.string.steam_no_authorized_devices),
             style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
         state.steamAuthorizedDevices.forEach { device ->
-            Card(Modifier.fillMaxWidth(), shape = RoundedCornerShape(12.dp),
-                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)) {
+            Card(
+                Modifier.fillMaxWidth(),
+                shape = RoundedCornerShape(16.dp),
+                border = if (isDesktopUi) desktopCardBorder() else null,
+                elevation = CardDefaults.cardElevation(defaultElevation = 0.dp),
+                colors = CardDefaults.cardColors(containerColor = if (isDesktopUi) MaterialTheme.colorScheme.surfaceContainerLowest else MaterialTheme.colorScheme.surface),
+            ) {
                 Column(Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 10.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Text(device.description, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis,
@@ -130,7 +146,10 @@ internal fun SteamAccountSecurityContent(state: VaultAppState, itemId: String?, 
 @Composable
 internal fun SteamLoginRequestDialog(login: SteamPendingLogin, canRespond: Boolean,
     onResponse: (Boolean) -> Unit, onDismiss: () -> Unit) {
-    AlertDialog(onDismissRequest = onDismiss, modifier = Modifier.testTag("steam_login_request_dialog"),
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        shape = DesktopExpressive.dialog,
+        modifier = Modifier.testTag("steam_login_request_dialog"),
         title = { Text(stringResource(Res.string.steam_login_request_title)) },
         text = { SteamDialogBody(verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Text(login.deviceName, fontWeight = FontWeight.SemiBold)
@@ -150,9 +169,14 @@ internal fun SteamLoginRequestDialog(login: SteamPendingLogin, canRespond: Boole
 
 @Composable
 internal fun SteamAndroidSectionCard(content: @Composable ColumnScope.() -> Unit) {
-    Card(Modifier.fillMaxWidth(), shape = RoundedCornerShape(16.dp),
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow)) {
-        Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp), content = content)
+    Card(
+        Modifier.fillMaxWidth(),
+        shape = if (isDesktopUi) DesktopExpressive.pane else RoundedCornerShape(16.dp),
+        border = if (isDesktopUi) desktopCardBorder() else null,
+        elevation = CardDefaults.cardElevation(defaultElevation = 0.dp),
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow),
+    ) {
+        Column(Modifier.fillMaxWidth().padding(18.dp), verticalArrangement = Arrangement.spacedBy(12.dp), content = content)
     }
 }
 

@@ -28,12 +28,18 @@ import org.jetbrains.compose.resources.stringResource
 @Composable
 internal fun LocalSteamIdentityCard(steamId: String, onMessage: (String) -> Unit) {
     val identity = remember(steamId) { localSteamIdentity(steamId) }
+    val desktop = com.monicapass.kmp.ui.desktop.isDesktopUi
+    val colors = MaterialTheme.colorScheme
     if (identity == null) {
-        Card(Modifier.fillMaxWidth().testTag("steam_identity_unavailable"), shape = RoundedCornerShape(16.dp),
-            colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow)) {
-            Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        Card(
+            Modifier.fillMaxWidth().testTag("steam_identity_unavailable"),
+            shape = if (desktop) com.monicapass.kmp.ui.desktop.DesktopExpressive.pane else RoundedCornerShape(16.dp),
+            border = if (desktop) com.monicapass.kmp.ui.desktop.desktopCardBorder() else null,
+            colors = CardDefaults.cardColors(containerColor = colors.surfaceContainerLow),
+        ) {
+            Column(Modifier.padding(18.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 Text(stringResource(Res.string.steam_identity_title), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
-                Text(stringResource(Res.string.local_steam_identity_unavailable), color = MaterialTheme.colorScheme.onSurfaceVariant)
+                Text(stringResource(Res.string.local_steam_identity_unavailable), color = colors.onSurfaceVariant)
             }
         }
         return
@@ -44,20 +50,33 @@ internal fun LocalSteamIdentityCard(steamId: String, onMessage: (String) -> Unit
     val uriHandler = LocalUriHandler.current
     val scope = rememberCoroutineScope()
     val openFailure = stringResource(Res.string.steam_identity_open_failed)
-    Card(onClick = { expanded = true; openFailed = false }, modifier = Modifier.fillMaxWidth().testTag("steam_identity_card"), shape = RoundedCornerShape(16.dp),
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow)) {
-        Row(Modifier.fillMaxWidth().padding(16.dp), horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
-            Icon(MonicaIcons.Field.biometric, null, modifier = Modifier.size(28.dp), tint = MaterialTheme.colorScheme.primary)
-            Column(Modifier.weight(1f)) {
-                Text(stringResource(Res.string.steam_identity_friend_code), style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                Text(identity.accountId, style = MaterialTheme.typography.titleLarge, fontFamily = FontFamily.Monospace, fontWeight = FontWeight.SemiBold)
-                Text(stringResource(Res.string.steam_identity_tap_for_details), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+    Card(
+        onClick = { expanded = true; openFailed = false },
+        modifier = Modifier.fillMaxWidth().testTag("steam_identity_card"),
+        shape = if (desktop) com.monicapass.kmp.ui.desktop.DesktopExpressive.pane else RoundedCornerShape(16.dp),
+        border = if (desktop) com.monicapass.kmp.ui.desktop.desktopCardBorder() else null,
+        colors = CardDefaults.cardColors(containerColor = colors.surfaceContainerLow),
+    ) {
+        Row(Modifier.fillMaxWidth().padding(18.dp), horizontalArrangement = Arrangement.spacedBy(14.dp), verticalAlignment = Alignment.CenterVertically) {
+            Surface(shape = RoundedCornerShape(12.dp), color = colors.primaryContainer, contentColor = colors.onPrimaryContainer) {
+                Box(Modifier.size(40.dp), contentAlignment = Alignment.Center) {
+                    Icon(MonicaIcons.Field.biometric, null, modifier = Modifier.size(22.dp))
+                }
             }
-            Icon(Icons.Default.ChevronRight, null, tint = MaterialTheme.colorScheme.onSurfaceVariant)
+            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                Text(stringResource(Res.string.steam_identity_friend_code), style = MaterialTheme.typography.labelMedium, color = colors.onSurfaceVariant)
+                Text(identity.accountId, style = MaterialTheme.typography.titleLarge, fontFamily = FontFamily.Monospace, fontWeight = FontWeight.SemiBold)
+                Text(stringResource(Res.string.steam_identity_tap_for_details), style = MaterialTheme.typography.bodySmall, color = colors.onSurfaceVariant)
+            }
+            Icon(Icons.Default.ChevronRight, null, tint = colors.onSurfaceVariant)
         }
     }
-    if (expanded) AlertDialog(onDismissRequest = { expanded = false }, modifier = Modifier.testTag("steam_identity_dialog"),
-        icon = { Icon(MonicaIcons.Field.biometric, null) }, title = { Text(stringResource(Res.string.steam_identity_title)) },
+    if (expanded) AlertDialog(
+        onDismissRequest = { expanded = false },
+        modifier = Modifier.testTag("steam_identity_dialog"),
+        shape = com.monicapass.kmp.ui.desktop.DesktopExpressive.dialog,
+        icon = { Icon(MonicaIcons.Field.biometric, null) },
+        title = { Text(stringResource(Res.string.steam_identity_title)) },
         text = {
             SteamDialogBody(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 Text(stringResource(Res.string.steam_identity_subtitle), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)

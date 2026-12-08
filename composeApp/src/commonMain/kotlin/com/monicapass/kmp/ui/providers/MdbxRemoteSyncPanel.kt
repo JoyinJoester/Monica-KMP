@@ -81,6 +81,7 @@ internal fun MdbxRemoteSyncPanel(state: MdbxWorkspaceState, importReady: (SavedM
     val valid = path.length <= 2048 && path == path.trim() && runCatching { WebDavPath(path).name.endsWith(".mdbx", true) }.getOrDefault(false)
     AlertDialog(
         onDismissRequest = { config = false },
+        shape = com.monicapass.kmp.ui.desktop.DesktopExpressive.dialog,
         title = { Text("WebDAV · " + stringResource(Res.string.mdbx_sync_status_label)) },
         text = {
             Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(12.dp)) {

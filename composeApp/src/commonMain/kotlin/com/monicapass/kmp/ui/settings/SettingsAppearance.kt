@@ -41,24 +41,43 @@ internal fun ColorSchemeOptionCard(
     onClick: () -> Unit,
 ) {
     val colors = colorSchemePreview(scheme)
+    val schemeColors = MaterialTheme.colorScheme
+    val desktop = com.monicapass.kmp.ui.desktop.isDesktopUi
     Card(
         onClick = onClick,
         modifier = Modifier.fillMaxWidth(),
+        shape = androidx.compose.foundation.shape.RoundedCornerShape(18.dp),
+        border = when {
+            selected -> androidx.compose.foundation.BorderStroke(1.5.dp, schemeColors.primary.copy(alpha = 0.65f))
+            desktop -> com.monicapass.kmp.ui.desktop.desktopCardBorder()
+            else -> null
+        },
         colors = CardDefaults.cardColors(
-            containerColor = if (selected) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surfaceContainerLow,
+            containerColor = if (selected) schemeColors.secondaryContainer else schemeColors.surfaceContainerLow,
         ),
+        elevation = CardDefaults.cardElevation(defaultElevation = 0.dp),
     ) {
         Row(
-            modifier = Modifier.fillMaxWidth().padding(14.dp),
+            modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 14.dp),
             verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(12.dp),
+            horizontalArrangement = Arrangement.spacedBy(14.dp),
         ) {
             if (customPreview == null) {
-                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                    Text(colorSchemeLabel(scheme), style = MaterialTheme.typography.bodyLarge)
-                    Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Text(
+                        colorSchemeLabel(scheme),
+                        style = MaterialTheme.typography.bodyLarge,
+                        fontWeight = if (selected) androidx.compose.ui.text.font.FontWeight.SemiBold else androidx.compose.ui.text.font.FontWeight.Medium,
+                        color = if (selected) schemeColors.onSecondaryContainer else schemeColors.onSurface,
+                    )
+                    Row(horizontalArrangement = Arrangement.spacedBy(7.dp)) {
                         colors.forEach { color ->
-                            Surface(modifier = Modifier.size(14.dp), shape = CircleShape, color = color) {}
+                            Surface(
+                                modifier = Modifier.size(16.dp),
+                                shape = CircleShape,
+                                color = color,
+                                border = androidx.compose.foundation.BorderStroke(0.5.dp, schemeColors.outlineVariant.copy(alpha = 0.45f)),
+                            ) {}
                         }
                     }
                 }
@@ -67,6 +86,7 @@ internal fun ColorSchemeOptionCard(
                     modifier = Modifier.size(60.dp),
                     shape = MaterialTheme.shapes.large,
                     color = customPreview.surfaceContainerLow,
+                    border = androidx.compose.foundation.BorderStroke(1.dp, customPreview.outlineVariant.copy(alpha = 0.4f)),
                 ) {
                     Column(
                         modifier = Modifier.fillMaxSize().padding(6.dp),
@@ -88,9 +108,14 @@ internal fun ColorSchemeOptionCard(
                         ) {}
                     }
                 }
-                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                    Text(colorSchemeLabel(scheme), style = MaterialTheme.typography.bodyLarge)
-                    Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Text(
+                        colorSchemeLabel(scheme),
+                        style = MaterialTheme.typography.bodyLarge,
+                        fontWeight = if (selected) androidx.compose.ui.text.font.FontWeight.SemiBold else androidx.compose.ui.text.font.FontWeight.Medium,
+                        color = if (selected) schemeColors.onSecondaryContainer else schemeColors.onSurface,
+                    )
+                    Row(horizontalArrangement = Arrangement.spacedBy(7.dp)) {
                         listOf(
                             customColorSeeds.primary,
                             customColorSeeds.secondary,
@@ -98,12 +123,17 @@ internal fun ColorSchemeOptionCard(
                             customColorSeeds.neutral,
                             customColorSeeds.neutralVariant,
                         ).forEach { argb ->
-                            Surface(modifier = Modifier.size(14.dp), shape = CircleShape, color = Color(argb)) {}
+                            Surface(
+                                modifier = Modifier.size(16.dp),
+                                shape = CircleShape,
+                                color = Color(argb),
+                                border = androidx.compose.foundation.BorderStroke(0.5.dp, schemeColors.outlineVariant.copy(alpha = 0.45f)),
+                            ) {}
                         }
                     }
                 }
             }
-            if (selected) Icon(MonicaIcons.Action.check, contentDescription = stringResource(Res.string.local_settings_selected), tint = MaterialTheme.colorScheme.primary)
+            if (selected) Icon(MonicaIcons.Action.check, contentDescription = stringResource(Res.string.local_settings_selected), tint = schemeColors.primary)
         }
     }
 }

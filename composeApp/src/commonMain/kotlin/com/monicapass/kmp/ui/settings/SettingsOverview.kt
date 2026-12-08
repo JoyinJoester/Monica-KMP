@@ -34,6 +34,7 @@ import androidx.compose.ui.semantics.disabled
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.monicapass.kmp.presentation.VaultAppState
 import com.monicapass.kmp.presentation.VaultThemeMode
@@ -87,9 +88,14 @@ internal fun SettingsOverview(
             visibleCount += visiblePages.size
             Text(
                 stringResource(title),
-                style = MaterialTheme.typography.titleSmall,
+                style = if (isDesktopUi) MaterialTheme.typography.labelLarge else MaterialTheme.typography.titleSmall,
                 color = MaterialTheme.colorScheme.primary,
-                modifier = Modifier.padding(top = 16.dp, start = 16.dp, bottom = 8.dp),
+                modifier = Modifier.padding(
+                    top = if (isDesktopUi) 14.dp else 16.dp,
+                    start = if (isDesktopUi) 20.dp else 16.dp,
+                    end = 16.dp,
+                    bottom = if (isDesktopUi) 6.dp else 8.dp,
+                ),
             )
             visiblePages.forEachIndexed { index, page ->
                 SettingsOverviewItem(
@@ -154,8 +160,10 @@ internal fun SettingsOverviewItem(
             label = {
                 Text(
                     title,
-                    style = MaterialTheme.typography.labelLarge,
-                    fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Medium,
+                    style = MaterialTheme.typography.bodyMedium,
+                    fontWeight = if (selected) FontWeight.Medium else FontWeight.Normal,
+                    maxLines = 2,
+                    overflow = TextOverflow.Ellipsis,
                 )
             },
             icon = { Icon(icon, null, Modifier.size(20.dp)) },

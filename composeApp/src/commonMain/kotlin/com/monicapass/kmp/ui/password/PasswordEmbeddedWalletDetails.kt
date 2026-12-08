@@ -175,9 +175,19 @@ private fun PasswordEmbeddedDetails(entry: VaultEntry, state: VaultAppState?, no
                 }
             }
             models.filter { it.first.kind == EmbeddedWalletContent.Kind.NOTE }.forEach { (_, result) -> result.getOrNull()?.let { model ->
-                ListItem(headlineContent = { Text(model.item.title, maxLines = 2, overflow = TextOverflow.Ellipsis) },
-                    supportingContent = { Text(stringResource(Res.string.embedded_wallet_independent_assets, model.snapshot.assets.size)) },
-                    leadingContent = { Icon(MonicaIcons.Field.notes, null) }, modifier = Modifier.testTag("password_embedded_note_preview").rowAction { selected = model })
+                Surface(
+                    shape = androidx.compose.foundation.shape.RoundedCornerShape(18.dp),
+                    color = MaterialTheme.colorScheme.surfaceContainerLow,
+                    border = if (com.monicapass.kmp.ui.desktop.isDesktopUi) com.monicapass.kmp.ui.desktop.desktopCardBorder() else null,
+                    modifier = Modifier.fillMaxWidth().testTag("password_embedded_note_preview").rowAction { selected = model },
+                ) {
+                    ListItem(
+                        headlineContent = { Text(model.item.title, maxLines = 2, overflow = TextOverflow.Ellipsis) },
+                        supportingContent = { Text(stringResource(Res.string.embedded_wallet_independent_assets, model.snapshot.assets.size)) },
+                        leadingContent = { Icon(MonicaIcons.Field.notes, null) },
+                        colors = ListItemDefaults.colors(containerColor = androidx.compose.ui.graphics.Color.Transparent),
+                    )
+                }
             } }
             if (preserved) PasswordDetailSurface(stringResource(Res.string.migration_content_block_unavailable)) {
                 Text(stringResource(Res.string.migration_content_block_preserved))

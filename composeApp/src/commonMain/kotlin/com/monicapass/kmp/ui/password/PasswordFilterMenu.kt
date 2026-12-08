@@ -548,6 +548,7 @@ internal fun CategoryEditDialog(state: VaultAppState, request: CategoryEdit, onD
         (request.category == null || path != request.category.name && !path.startsWith(request.category.name + "/"))
     AlertDialog(
         onDismissRequest = onDismiss,
+        shape = com.monicapass.kmp.ui.desktop.DesktopExpressive.dialog,
         title = {
             Text(
                 stringResource(
@@ -563,23 +564,31 @@ internal fun CategoryEditDialog(state: VaultAppState, request: CategoryEdit, onD
                     OutlinedTextField(
                         name,
                         { name = it },
+                        singleLine = true,
+                        shape = androidx.compose.foundation.shape.RoundedCornerShape(14.dp),
                         label = { Text(stringResource(Res.string.category_name)) },
-                        modifier = Modifier.testTag("filter_category_name"),
+                        modifier = Modifier.fillMaxWidth().testTag("filter_category_name"),
                     )
-                    Text(stringResource(Res.string.kmp_filter_category_path), style = MaterialTheme.typography.bodySmall)
+                    Text(stringResource(Res.string.kmp_filter_category_path), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                     if (request.category != null) {
                         TextButton(
                             onClick = { delete = true },
+                            colors = ButtonDefaults.textButtonColors(contentColor = MaterialTheme.colorScheme.error),
                             modifier = Modifier.testTag("filter_category_delete"),
                         ) { Text(stringResource(Res.string.delete)) }
                     }
                 }
-                if (changed || state.operationError != null) Text(stringResource(Res.string.kmp_filter_source_changed))
+                if (changed || state.operationError != null) Text(stringResource(Res.string.kmp_filter_source_changed), color = MaterialTheme.colorScheme.error)
             }
         },
         confirmButton = {
-            TextButton(
+            Button(
                 enabled = !changed && (delete || valid),
+                shape = androidx.compose.foundation.shape.CircleShape,
+                colors = if (delete) ButtonDefaults.buttonColors(
+                    containerColor = MaterialTheme.colorScheme.error,
+                    contentColor = MaterialTheme.colorScheme.onError,
+                ) else ButtonDefaults.buttonColors(),
                 onClick = {
                     if (request.category == null) state.createPasswordCategory(request.expected, path, onDismiss)
                     else state.changePasswordCategory(request.expected, request.category.id, if (delete) null else path, onDismiss)

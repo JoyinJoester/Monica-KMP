@@ -56,16 +56,27 @@ internal fun MonicaNativeRecordPane(
     val mdbx = provider.mdbx
     val busy = provider.busy || mdbx.busy
     val close = { if (!busy) app.desktopWorkspace.requestLeave(app::closeNativeRecord) }
-    Column(modifier.fillMaxSize().testTag("monica-native-record")) {
+    val colors = MaterialTheme.colorScheme
+    Surface(modifier.fillMaxSize().testTag("monica-native-record"), color = colors.surfaceContainerLowest) {
+    Column(Modifier.fillMaxSize()) {
         val name = provider.sourceTiles().firstOrNull { it.key == record.sourceKey }?.name ?: provider.activeName
-        Row(Modifier.fillMaxWidth().padding(horizontal = 12.dp), horizontalArrangement = Arrangement.SpaceBetween) {
+        Row(
+            Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp),
+            horizontalArrangement = Arrangement.SpaceBetween,
+            verticalAlignment = androidx.compose.ui.Alignment.CenterVertically,
+        ) {
             TextButton(close, enabled = !busy, modifier = Modifier.testTag("monica-native-close")) {
                 Icon(MonicaIcons.Navigation.back, null)
                 Spacer(Modifier.width(8.dp))
                 Text(stringResource(Res.string.back))
             }
-            Text(name, modifier = Modifier.padding(vertical = 14.dp), style = MaterialTheme.typography.labelLarge)
+            if (name.isNotBlank()) {
+                Surface(shape = androidx.compose.foundation.shape.CircleShape, color = colors.secondaryContainer, contentColor = colors.onSecondaryContainer) {
+                    Text(name, modifier = Modifier.padding(horizontal = 12.dp, vertical = 5.dp), style = MaterialTheme.typography.labelMedium)
+                }
+            }
         }
+        HorizontalDivider(color = colors.outlineVariant.copy(alpha = 0.24f))
         if (busy) LinearProgressIndicator(Modifier.fillMaxWidth())
         Box(Modifier.weight(1f).fillMaxWidth()) {
             key(record) {
@@ -73,6 +84,7 @@ internal fun MonicaNativeRecordPane(
                 else MonicaProviderRecord(app, record)
             }
         }
+    }
     }
 }
 
@@ -188,6 +200,7 @@ private fun MonicaMdbxRecord(app: VaultAppState, record: VaultAppState.NativeRec
     }
     if (moving) AlertDialog(
         onDismissRequest = { if (!state.busy) moving = false },
+        shape = com.monicapass.kmp.ui.desktop.DesktopExpressive.dialog,
         title = { Text(stringResource(Res.string.providers_move)) },
         text = {
             LazyColumn(Modifier.heightIn(max = 360.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
@@ -207,6 +220,7 @@ private fun MonicaMdbxRecord(app: VaultAppState, record: VaultAppState.NativeRec
     )
     if (deleting) AlertDialog(
         onDismissRequest = { if (!state.busy) deleting = false },
+        shape = com.monicapass.kmp.ui.desktop.DesktopExpressive.dialog,
         title = { Text(stringResource(Res.string.providers_trash)) },
         text = { Text(stringResource(Res.string.mdbx_pc_change_review, detail.item.title)) },
         dismissButton = { TextButton(onClick = { deleting = false }, enabled = !state.busy) { Text(stringResource(Res.string.cancel)) } },

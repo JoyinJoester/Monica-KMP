@@ -85,15 +85,20 @@ internal fun NoteCustomFieldEditor(fields: List<VaultSecureField>, onChange: (Li
         Icon(MonicaIcons.Action.add, null); Spacer(Modifier.width(8.dp)); Text(stringResource(Res.string.migration_notes_custom_field_add))
     }
     editing?.let { field ->
-        AlertDialog(onDismissRequest = { editing = null }, title = { Text(stringResource(Res.string.migration_notes_custom_field_title)) },
-            text = { Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                OutlinedTextField(field.label, { editing = field.copy(label = it) }, label = { Text(stringResource(Res.string.migration_notes_custom_field_name)) }, singleLine = true)
+        val fieldShape = androidx.compose.foundation.shape.RoundedCornerShape(14.dp)
+        AlertDialog(
+            onDismissRequest = { editing = null },
+            shape = com.monicapass.kmp.ui.desktop.DesktopExpressive.dialog,
+            title = { Text(stringResource(Res.string.migration_notes_custom_field_title)) },
+            text = { Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                OutlinedTextField(field.label, { editing = field.copy(label = it) }, label = { Text(stringResource(Res.string.migration_notes_custom_field_name)) }, singleLine = true, shape = fieldShape, modifier = Modifier.fillMaxWidth())
                 if (field.type == VaultSecureFieldType.BOOLEAN) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Checkbox(field.value.equals("true", true), { editing = field.copy(value = it.toString()) })
                         Text(stringResource(Res.string.migration_notes_custom_field_value))
                     }
                 } else OutlinedTextField(field.value, { editing = field.copy(value = it) }, label = { Text(stringResource(Res.string.migration_notes_custom_field_value)) },
+                    shape = fieldShape, modifier = Modifier.fillMaxWidth(),
                     visualTransformation = if (field.type == VaultSecureFieldType.HIDDEN) PasswordVisualTransformation() else VisualTransformation.None)
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Checkbox(field.type == VaultSecureFieldType.HIDDEN, { editing = field.copy(type = if (it) VaultSecureFieldType.HIDDEN else VaultSecureFieldType.TEXT) })

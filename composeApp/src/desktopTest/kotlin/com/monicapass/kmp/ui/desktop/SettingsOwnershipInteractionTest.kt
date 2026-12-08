@@ -85,8 +85,12 @@ class SettingsOwnershipInteractionTest {
         onNodeWithTag("interface-scale-reset").performClick().assertIsNotEnabled()
         assertEquals(100, app.interfaceScalePercent)
         onNode(hasContentDescription("Back") and inDetail).performClick()
-        onNode(hasText("English") and inDetail).assertIsDisplayed()
+        // Clicking a different item in the pinned index is a sibling selection, not a nested page.
+        waitUntil { !app.settingsDetailVisible }
         onNodeWithTag("interface-scale-controls").assertDoesNotExist()
+        onNodeWithTag("desktop_master_list").assertIsDisplayed()
+        openOverview("Language")
+        onNode(hasText("English") and inDetail).assertIsDisplayed()
     }
 
     @Test fun scaleSearchRouteRemainsInlineAcrossNarrowLayoutLargeTextAndLock() = withUi(fontScale = 1.5f) { app, _, width ->

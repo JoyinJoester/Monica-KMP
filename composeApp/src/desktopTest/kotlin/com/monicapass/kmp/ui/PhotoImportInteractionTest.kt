@@ -14,6 +14,8 @@ import com.monicapass.kmp.exchange.*
 import com.monicapass.kmp.platform.PhotoImportProcessorTest
 import com.monicapass.kmp.platform.PhotoCaptureGateway
 import com.monicapass.kmp.presentation.*
+import com.monicapass.kmp.ui.desktop.DesktopCommandHost
+import com.monicapass.kmp.ui.platform.LocalDesktopWorkspace
 import com.monicapass.kmp.ui.secondary.*
 import com.monicapass.kmp.vault.*
 import kotlinx.coroutines.Dispatchers
@@ -119,8 +121,16 @@ class PhotoImportInteractionTest {
         awaitTag("photo_source_gallery"); onNodeWithTag("photo_source_gallery").performClick()
         confirmPhoto()
         waitUntil(timeoutMillis = 15_000) { onAllNodes(hasSetTextAction() and hasText("monica-image://", substring = true)).fetchSemanticsNodes().isNotEmpty() }
-        onNodeWithContentDescription("Back to notes").performClick()
-        waitUntil(timeoutMillis = 15_000) { !f.state.isSecondaryEditorOpen }
+        // In the compact desktop layout the attachment tool is still modal after the photo dialog closes.
+        // Close that tool explicitly before using the note workspace's Back action.
+        onNodeWithTag("note_tools_panel").assertIsDisplayed()
+        onNodeWithTag("desktop-modal-close").assertIsEnabled().performClick()
+        onNodeWithTag("note_tools_panel").assertDoesNotExist()
+        onNodeWithContentDescription("Back to notes").assertIsDisplayed().assertIsEnabled().performMouseInput { click() }
+        waitUntil(conditionDescription = "leave the note after saving its photo draft", timeoutMillis = 15_000) {
+            onAllNodesWithTag("desktop_note_workspace").fetchSemanticsNodes().isEmpty() || f.state.operationError != null
+        }
+        assertFalse(f.state.isSecondaryEditorOpen, "Back must finish persisting the note draft: ${f.state.operationError}")
         val cold = f.cold()
         assertEquals("ABCD", cold.first.single().note?.content)
         assertTrue(cold.first.single().attachments.isEmpty())
@@ -140,6 +150,7 @@ class PhotoImportInteractionTest {
         awaitTag("photo_import_dialog")
         onNodeWithTag("photo_quality").performScrollTo().assertIsDisplayed()
         onNodeWithTag("photo_import_confirm").assertIsDisplayed()
+        onNodeWithTag("photo_import_dialog").capturePageDesign("photo-import-large-text")
         runOnIdle { f.state.lock() }
         waitUntil { !f.state.isUnlocked }
         waitForIdle()
@@ -240,10 +251,20 @@ class PhotoImportInteractionTest {
                 setContent {
                     val scope = rememberCoroutineScope()
                     val app = remember { VaultAppState(service, scope, System::currentTimeMillis, fileGateway = gallery, photoCaptureGateway = camera) }; state = app
-                    LaunchedEffect(app) { app.initialize(); app.unlock(MASTER) }
+                    LaunchedEffect(app) {
+                        app.desktopWorkspace.enabled = note
+                        app.initialize()
+                        app.unlock(MASTER)
+                    }
                     MonicaResourceProvider(VaultLanguage.ENGLISH) { MonicaTheme(VaultThemeMode.LIGHT) {
                         CompositionLocalProvider(LocalDensity provides Density(LocalDensity.current.density, fontScale)) {
-                            Surface(Modifier.fillMaxSize()) { if (app.isUnlocked) { if (note) NoteVaultScreen(app) else WalletVaultScreen(app) } }
+                            if (note) {
+                                CompositionLocalProvider(LocalDesktopWorkspace provides app.desktopWorkspace) {
+                                    DesktopCommandHost(enabled = app.isUnlocked) {
+                                        Surface(Modifier.fillMaxSize()) { if (app.isUnlocked) NoteVaultScreen(app) }
+                                    }
+                                }
+                            } else Surface(Modifier.fillMaxSize()) { if (app.isUnlocked) WalletVaultScreen(app) }
                         }
                     } }
                 }

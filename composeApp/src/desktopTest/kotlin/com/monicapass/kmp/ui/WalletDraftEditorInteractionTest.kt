@@ -70,6 +70,7 @@ class WalletDraftEditorInteractionTest {
 
     @Test fun cardFaceCropAndFileAttachmentUseInjectedAccessUnderParentOwner() = withEditor { f ->
         section("Customize card face")
+        onNode(isDialog()).capturePageDesign("wallet-card-face")
         onNodeWithText("Choose image").performScrollTo().performClick()
         awaitTag("photo_crop")
         onNodeWithTag("photo_crop_apply").performClick()

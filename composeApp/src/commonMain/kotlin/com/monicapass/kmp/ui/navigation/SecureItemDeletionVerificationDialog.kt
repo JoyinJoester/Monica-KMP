@@ -1,12 +1,19 @@
 package com.monicapass.kmp.ui.navigation
 
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
+import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
+import androidx.compose.ui.unit.dp
 import com.monicapass.kmp.presentation.VaultAppState
+import com.monicapass.kmp.ui.desktop.DesktopExpressive
 import monica_kmp.composeapp.generated.resources.*
 import org.jetbrains.compose.resources.stringResource
 
@@ -14,26 +21,41 @@ import org.jetbrains.compose.resources.stringResource
 internal fun SecureItemDeletionVerificationDialog(state: VaultAppState, ids: Set<String>) {
     var password by remember(ids) { mutableStateOf("") }
     val biometricReason = stringResource(Res.string.biometric_login_subtitle)
+    val colors = MaterialTheme.colorScheme
     AlertDialog(
         onDismissRequest = state::dismissSecureItemsDeletion,
+        shape = DesktopExpressive.dialog,
         title = { Text(stringResource(Res.string.biometric_login_subtitle)) },
         text = {
-            Column {
-                OutlinedTextField(password, { password = it },
+            Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                OutlinedTextField(
+                    password,
+                    { password = it },
+                    modifier = Modifier.fillMaxWidth(),
+                    shape = RoundedCornerShape(14.dp),
                     label = { Text(stringResource(Res.string.master_password)) },
-                    singleLine = true, visualTransformation = PasswordVisualTransformation(),
+                    singleLine = true,
+                    visualTransformation = PasswordVisualTransformation(),
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password),
-                    enabled = !state.deletionVerificationBusy)
-                if (state.biometricEnabled && state.biometricAvailable) TextButton(
-                    onClick = { state.confirmSecureItemsDeletion("", true, biometricReason) },
                     enabled = !state.deletionVerificationBusy,
-                ) { Text(stringResource(Res.string.biometric_title)) }
+                )
+                if (state.biometricEnabled && state.biometricAvailable) {
+                    FilledTonalButton(
+                        onClick = { state.confirmSecureItemsDeletion("", true, biometricReason) },
+                        enabled = !state.deletionVerificationBusy,
+                        shape = CircleShape,
+                    ) { Text(stringResource(Res.string.biometric_title)) }
+                }
             }
         },
-        confirmButton = { TextButton(
-            onClick = { state.confirmSecureItemsDeletion(password) },
-            enabled = password.isNotEmpty() && !state.deletionVerificationBusy,
-        ) { Text(stringResource(Res.string.delete)) } },
+        confirmButton = {
+            Button(
+                onClick = { state.confirmSecureItemsDeletion(password) },
+                enabled = password.isNotEmpty() && !state.deletionVerificationBusy,
+                shape = CircleShape,
+                colors = ButtonDefaults.buttonColors(containerColor = colors.error, contentColor = colors.onError),
+            ) { Text(stringResource(Res.string.delete)) }
+        },
         dismissButton = { TextButton(onClick = state::dismissSecureItemsDeletion) { Text(stringResource(Res.string.cancel)) } },
     )
 }

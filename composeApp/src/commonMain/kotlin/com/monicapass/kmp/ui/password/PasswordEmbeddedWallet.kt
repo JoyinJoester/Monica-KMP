@@ -89,9 +89,14 @@ internal fun PasswordEmbeddedWalletSection(draft: PasswordEntryDraft, kind: Embe
                 }
                 PasswordEmbeddedCopyAction(kind, Modifier)
             }
-            if (snapshot != null) Card(onClick = { if (editorContext?.busy != true) editing = snapshot },
-                modifier = Modifier.fillMaxWidth().testTag("embedded_wallet_preview_NOTE"), shape = RoundedCornerShape(24.dp),
-                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainer)) {
+            if (snapshot != null) Card(
+                onClick = { if (editorContext?.busy != true) editing = snapshot },
+                modifier = Modifier.fillMaxWidth().testTag("embedded_wallet_preview_NOTE"),
+                shape = if (com.monicapass.kmp.ui.desktop.isDesktopUi) com.monicapass.kmp.ui.desktop.DesktopExpressive.pane else RoundedCornerShape(24.dp),
+                border = if (com.monicapass.kmp.ui.desktop.isDesktopUi) com.monicapass.kmp.ui.desktop.desktopCardBorder() else null,
+                elevation = CardDefaults.cardElevation(defaultElevation = 0.dp),
+                colors = CardDefaults.cardColors(containerColor = if (com.monicapass.kmp.ui.desktop.isDesktopUi) MaterialTheme.colorScheme.surfaceContainerLow else MaterialTheme.colorScheme.surfaceContainer),
+            ) {
                 Row(Modifier.fillMaxWidth().padding(16.dp), verticalAlignment = androidx.compose.ui.Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                     Icon(MonicaIcons.Field.notes, null)
@@ -103,9 +108,14 @@ internal fun PasswordEmbeddedWalletSection(draft: PasswordEntryDraft, kind: Embe
                 }
             }
         } else {
-        Card(onClick = { if (editorContext?.busy != true) editing = snapshot ?: defaultPasswordWallet(draft, kind, label) },
+        Card(
+            onClick = { if (editorContext?.busy != true) editing = snapshot ?: defaultPasswordWallet(draft, kind, label) },
             modifier = Modifier.testTag("embedded_wallet_edit_${kind.name}"),
-            shape = RoundedCornerShape(24.dp), colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainer)) {
+            shape = if (com.monicapass.kmp.ui.desktop.isDesktopUi) com.monicapass.kmp.ui.desktop.DesktopExpressive.pane else RoundedCornerShape(24.dp),
+            border = if (com.monicapass.kmp.ui.desktop.isDesktopUi) com.monicapass.kmp.ui.desktop.desktopCardBorder() else null,
+            elevation = CardDefaults.cardElevation(defaultElevation = 0.dp),
+            colors = CardDefaults.cardColors(containerColor = if (com.monicapass.kmp.ui.desktop.isDesktopUi) MaterialTheme.colorScheme.surfaceContainerLow else MaterialTheme.colorScheme.surfaceContainer),
+        ) {
             Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 Text(snapshot?.title?.ifBlank { label } ?: label, style = MaterialTheme.typography.titleSmall)
                 Text(stringResource(if (snapshot == null) Res.string.add else Res.string.edit), color = MaterialTheme.colorScheme.primary)
@@ -138,13 +148,38 @@ private fun PasswordEmbeddedWalletDialog(snapshot: EmbeddedWalletContent.Snapsho
             EmbeddedWalletContent.Kind.NOTE -> embeddedJson.decodeFromJsonElement<VaultNoteData>(data)
         }
     } }
+    val desktop = com.monicapass.kmp.ui.desktop.isDesktopUi
+    val canvasColor = if (desktop) MaterialTheme.colorScheme.surfaceContainerLowest else MaterialTheme.colorScheme.surface
     FullScreenDialog(onDismissRequest = onDismiss) {
-        Scaffold(modifier = Modifier.fillMaxSize(), topBar = {
-            TopAppBar(title = { Text(embeddedWalletLabel(snapshot.kind)) }, navigationIcon = {
-                IconButton(onClick = onDismiss) { Icon(MonicaIcons.Navigation.back, stringResource(Res.string.back)) }
-            }, actions = { TextButton(enabled = decoded.isSuccess, onClick = { onSave(snapshot.edited(title, notes, data)) }) { Text(stringResource(Res.string.save)) } })
-        }) { padding -> Column(Modifier.fillMaxSize().padding(padding).consumeWindowInsets(padding).imePadding()
-            .verticalScroll(rememberScrollState()).padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        Scaffold(
+            modifier = Modifier.fillMaxSize(),
+            containerColor = canvasColor,
+            topBar = {
+                TopAppBar(
+                    colors = TopAppBarDefaults.topAppBarColors(containerColor = canvasColor),
+                    title = {
+                        Text(
+                            embeddedWalletLabel(snapshot.kind),
+                            style = if (desktop) MaterialTheme.typography.headlineSmall else MaterialTheme.typography.titleLarge,
+                            fontWeight = if (desktop) androidx.compose.ui.text.font.FontWeight.SemiBold else androidx.compose.ui.text.font.FontWeight.Normal,
+                        )
+                    },
+                    navigationIcon = {
+                        IconButton(onClick = onDismiss) { Icon(MonicaIcons.Navigation.back, stringResource(Res.string.back)) }
+                    },
+                    actions = { TextButton(enabled = decoded.isSuccess, onClick = { onSave(snapshot.edited(title, notes, data)) }) { Text(stringResource(Res.string.save)) } },
+                )
+            },
+        ) { padding ->
+            Box(Modifier.fillMaxSize().padding(padding).consumeWindowInsets(padding).imePadding(), contentAlignment = androidx.compose.ui.Alignment.TopCenter) {
+                Column(
+                    Modifier.fillMaxHeight()
+                        .then(if (desktop) Modifier.widthIn(max = 720.dp) else Modifier)
+                        .fillMaxWidth()
+                        .verticalScroll(rememberScrollState())
+                        .padding(if (desktop) 20.dp else 16.dp),
+                    verticalArrangement = Arrangement.spacedBy(12.dp),
+                ) {
             PasswordCredentialField(title, { title = it }, stringResource(Res.string.title))
             when (val value = decoded.getOrNull()) {
                 is VaultBankCardData -> {
@@ -167,7 +202,9 @@ private fun PasswordEmbeddedWalletDialog(snapshot: EmbeddedWalletContent.Snapsho
             }
             if (snapshot.kind != EmbeddedWalletContent.Kind.NOTE) PasswordCredentialField(notes, { notes = it }, stringResource(Res.string.notes), minLines = 3)
             snapshot.assets.forEach { asset -> Text(asset.displayName, style = MaterialTheme.typography.bodySmall) }
-        } }
+        }
+        }
+        }
     }
 }
 

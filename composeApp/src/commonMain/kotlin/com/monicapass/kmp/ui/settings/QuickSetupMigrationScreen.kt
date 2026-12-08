@@ -12,6 +12,7 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.*
@@ -20,6 +21,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.saveable.rememberSaveableStateHolder
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
@@ -30,6 +32,9 @@ import com.monicapass.kmp.presentation.VaultDestination
 import com.monicapass.kmp.presentation.NewConnection
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.testTag
+import com.monicapass.kmp.ui.desktop.DesktopExpressive
+import com.monicapass.kmp.ui.desktop.desktopCardBorder
+import com.monicapass.kmp.ui.desktop.isDesktopUi
 import com.monicapass.kmp.ui.icons.MonicaIcons
 import com.monicapass.kmp.ui.platform.PlatformBackHandler
 import com.monicapass.kmp.ui.secondary.AuthenticatorExpandableContent
@@ -56,7 +61,7 @@ private enum class LocalSetupPreset(val label:StringResource,val description:Str
 }
 
 /** First-run actions share the same editor, connections and preferences as the main application. */
-@OptIn(ExperimentalMaterial3Api::class)
+@OptIn(ExperimentalMaterial3Api::class, ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 fun QuickSetupMigrationScreen(state:VaultAppState,onFinish:()->Unit={}) {
     var stepIndex by rememberSaveable{mutableIntStateOf(0)}
@@ -96,24 +101,104 @@ fun QuickSetupMigrationScreen(state:VaultAppState,onFinish:()->Unit={}) {
         com.monicapass.kmp.ui.recovery.MasterPasswordResetScreen(state, { showMasterPassword = false }, com.monicapass.kmp.ui.navigation.rememberCurrentPageMotion("reset", !state.reduceAnimations))
         return
     }
-    Scaffold(topBar={Column(Modifier.statusBarsPadding().padding(horizontal=12.dp)){
-        Row(Modifier.fillMaxWidth(),verticalAlignment=Alignment.CenterVertically){Text(stringResource(Res.string.qs_step_counter,stepIndex+1,7),Modifier.weight(1f).padding(start=4.dp),style=MaterialTheme.typography.labelLarge,color=MaterialTheme.colorScheme.onSurfaceVariant)
-            TextButton(onClick=::finish,enabled=!saving&&!dragging){Text(stringResource(Res.string.qs_skip))}}
-        LinearProgressIndicator(progress={(stepIndex+1f)/7},modifier=Modifier.fillMaxWidth().height(4.dp))
-    }},bottomBar={Surface(tonalElevation=3.dp){Row(Modifier.fillMaxWidth().navigationBarsPadding().padding(12.dp),horizontalArrangement=Arrangement.spacedBy(12.dp),verticalAlignment=Alignment.CenterVertically){
-        if(stepIndex>0)OutlinedButton(onClick={stepIndex--},enabled=!saving&&!dragging){Text(stringResource(Res.string.back))}
-        Button(onClick=::next,enabled=!saving&&!dragging,modifier=Modifier.weight(1f)){if(saving)CircularProgressIndicator(Modifier.size(20.dp),strokeWidth=2.dp)else Text(stringResource(when{step==SetupStep.WELCOME->Res.string.kmp_ui_customize;step==SetupStep.PRESET&&pending!=null->Res.string.qs_use_preset;step==SetupStep.READY->Res.string.qs_enter_monica;else->Res.string.qs_next}))}
-    }}}){padding->
-        AnimatedContent(targetState=step,label="quick_setup_step",modifier=Modifier.fillMaxSize().padding(padding),transitionSpec={
-            if(state.reduceAnimations)EnterTransition.None togetherWith ExitTransition.None else {
-                val direction=if(targetState.ordinal>initialState.ordinal)1 else -1
-                (slideInHorizontally(tween(220)){it*direction/8}+fadeIn(tween(180))) togetherWith
-                    (slideOutHorizontally(tween(180)){-it*direction/8}+fadeOut(tween(140)))
+    val desktop = isDesktopUi
+    val colors = MaterialTheme.colorScheme
+    Scaffold(
+        containerColor = if (desktop) colors.surfaceContainerLowest else colors.surface,
+        topBar = {
+            Box(Modifier.fillMaxWidth().statusBarsPadding(), contentAlignment = Alignment.Center) {
+                Column(
+                    Modifier.then(if (desktop) Modifier.widthIn(max = 680.dp) else Modifier)
+                        .fillMaxWidth()
+                        .padding(horizontal = if (desktop) 24.dp else 12.dp, vertical = if (desktop) 12.dp else 4.dp),
+                    verticalArrangement = Arrangement.spacedBy(8.dp),
+                ) {
+                    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                        Surface(
+                            shape = CircleShape,
+                            color = colors.surfaceContainerHigh,
+                            contentColor = colors.onSurfaceVariant,
+                        ) {
+                            Text(
+                                stringResource(Res.string.qs_step_counter, stepIndex + 1, 7),
+                                Modifier.padding(horizontal = 12.dp, vertical = 4.dp),
+                                style = MaterialTheme.typography.labelMedium,
+                                fontWeight = FontWeight.SemiBold,
+                            )
+                        }
+                        Spacer(Modifier.weight(1f))
+                        TextButton(onClick = ::finish, enabled = !saving && !dragging) {
+                            Text(stringResource(Res.string.qs_skip))
+                        }
+                    }
+                    LinearProgressIndicator(
+                        progress = { (stepIndex + 1f) / 7 },
+                        modifier = Modifier.fillMaxWidth().height(6.dp).clip(CircleShape),
+                        trackColor = colors.surfaceContainerHigh,
+                    )
+                }
             }
-        }){target->holder.SaveableStateProvider(target.name){
-            if(target==SetupStep.BOTTOM_NAV)SetupDockStep(state,!saving,{dragging=it})
-            else Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal=12.dp,vertical=20.dp),verticalArrangement=Arrangement.spacedBy(16.dp)){
-                if(target!=SetupStep.WELCOME){Text(stringResource(target.title),style=MaterialTheme.typography.headlineLarge,fontWeight=FontWeight.Bold);Text(stringResource(target.subtitle),style=MaterialTheme.typography.bodyLarge,color=MaterialTheme.colorScheme.onSurfaceVariant)}
+        },
+        bottomBar = {
+            Surface(color = if (desktop) colors.surfaceContainerLow else colors.surface, tonalElevation = if (desktop) 0.dp else 3.dp) {
+                Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
+                    if (desktop) HorizontalDivider(color = colors.outlineVariant.copy(alpha = 0.25f))
+                    Row(
+                        Modifier.then(if (desktop) Modifier.widthIn(max = 680.dp) else Modifier)
+                            .fillMaxWidth()
+                            .navigationBarsPadding()
+                            .padding(horizontal = if (desktop) 24.dp else 12.dp, vertical = 12.dp),
+                        horizontalArrangement = Arrangement.spacedBy(12.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        if (stepIndex > 0) OutlinedButton(
+                            onClick = { stepIndex-- },
+                            enabled = !saving && !dragging,
+                            shapes = ButtonDefaults.shapes(),
+                            modifier = Modifier.heightIn(min = 44.dp),
+                        ) { Text(stringResource(Res.string.back)) }
+                        Button(
+                            onClick = ::next,
+                            enabled = !saving && !dragging,
+                            shapes = ButtonDefaults.shapes(),
+                            modifier = Modifier.weight(1f).heightIn(min = 46.dp),
+                        ) {
+                            if (saving) CircularProgressIndicator(Modifier.size(20.dp), strokeWidth = 2.dp)
+                            else Text(stringResource(when {
+                                step == SetupStep.WELCOME -> Res.string.kmp_ui_customize
+                                step == SetupStep.PRESET && pending != null -> Res.string.qs_use_preset
+                                step == SetupStep.READY -> Res.string.qs_enter_monica
+                                else -> Res.string.qs_next
+                            }))
+                        }
+                    }
+                }
+            }
+        },
+    ) { padding ->
+        AnimatedContent(targetState = step, label = "quick_setup_step", modifier = Modifier.fillMaxSize().padding(padding), transitionSpec = {
+            if (state.reduceAnimations) EnterTransition.None togetherWith ExitTransition.None else {
+                val direction = if (targetState.ordinal > initialState.ordinal) 1 else -1
+                (slideInHorizontally(tween(220)) { it * direction / 8 } + fadeIn(tween(180))) togetherWith
+                    (slideOutHorizontally(tween(180)) { -it * direction / 8 } + fadeOut(tween(140)))
+            }
+        }) { target ->
+            holder.SaveableStateProvider(target.name) {
+                if (target == SetupStep.BOTTOM_NAV) Box(Modifier.fillMaxSize(), contentAlignment = Alignment.TopCenter) {
+                    Box(Modifier.then(if (desktop) Modifier.widthIn(max = 680.dp) else Modifier).fillMaxSize()) {
+                        SetupDockStep(state, !saving, { dragging = it })
+                    }
+                } else Box(Modifier.fillMaxSize().verticalScroll(rememberScrollState()), contentAlignment = Alignment.TopCenter) {
+                    Column(
+                        Modifier.then(if (desktop) Modifier.widthIn(max = 680.dp) else Modifier)
+                            .fillMaxWidth()
+                            .padding(horizontal = if (desktop) 24.dp else 12.dp, vertical = 20.dp),
+                        verticalArrangement = Arrangement.spacedBy(16.dp),
+                    ) {
+                        if (target != SetupStep.WELCOME) {
+                            Text(stringResource(target.title), style = if (desktop) MaterialTheme.typography.headlineMedium else MaterialTheme.typography.headlineLarge, fontWeight = FontWeight.Bold)
+                            Text(stringResource(target.subtitle), style = MaterialTheme.typography.bodyLarge, color = colors.onSurfaceVariant)
+                        }
                 when(target){
                     SetupStep.WELCOME->{
                         Text(stringResource(Res.string.qs_choose_task), style = MaterialTheme.typography.headlineLarge, fontWeight = FontWeight.Bold)
@@ -177,6 +262,7 @@ fun QuickSetupMigrationScreen(state:VaultAppState,onFinish:()->Unit={}) {
                     }
                     SetupStep.BOTTOM_NAV->Unit
                 }
+                }
             }
         }}
     }
@@ -198,21 +284,57 @@ fun QuickSetupMigrationScreen(state:VaultAppState,onFinish:()->Unit={}) {
 
 @Composable
 private fun SetupRoute(label: StringResource, icon: ImageVector, tag: String, enabled: Boolean, onClick: () -> Unit) {
-    Surface(onClick = onClick, enabled = enabled, modifier = Modifier.fillMaxWidth().testTag("setup-$tag"),
-        shape = RoundedCornerShape(16.dp), color = MaterialTheme.colorScheme.surfaceContainer) {
-        Row(Modifier.heightIn(min = 56.dp).padding(horizontal = 16.dp, vertical = 12.dp),
-            verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-            Icon(icon, null)
-            Text(stringResource(label), Modifier.weight(1f), style = MaterialTheme.typography.titleMedium)
-            Icon(MonicaIcons.Navigation.forward, null)
+    val desktop = isDesktopUi
+    val colors = MaterialTheme.colorScheme
+    Surface(
+        onClick = onClick,
+        enabled = enabled,
+        modifier = Modifier.fillMaxWidth().testTag("setup-$tag"),
+        shape = RoundedCornerShape(if (desktop) 18.dp else 16.dp),
+        color = if (desktop) colors.surfaceContainerLow else colors.surfaceContainer,
+        border = if (desktop) desktopCardBorder() else null,
+    ) {
+        Row(
+            Modifier.heightIn(min = 58.dp).padding(horizontal = 16.dp, vertical = 12.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(14.dp),
+        ) {
+            if (desktop) {
+                Surface(
+                    modifier = Modifier.size(36.dp),
+                    shape = RoundedCornerShape(10.dp),
+                    color = colors.primaryContainer,
+                    contentColor = colors.onPrimaryContainer,
+                ) {
+                    Box(contentAlignment = Alignment.Center) { Icon(icon, null, Modifier.size(19.dp)) }
+                }
+            } else {
+                Icon(icon, null)
+            }
+            Text(stringResource(label), Modifier.weight(1f), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Medium)
+            Icon(MonicaIcons.Navigation.forward, null, tint = colors.onSurfaceVariant)
         }
     }
 }
 
 @Composable
-private fun SetupAction(title:String,subtitle:String,action:String,onClick:()->Unit){Card(onClick=onClick,shape=RoundedCornerShape(24.dp),colors=CardDefaults.cardColors(containerColor=MaterialTheme.colorScheme.surfaceContainerLow)){
-    Row(Modifier.fillMaxWidth().padding(16.dp),verticalAlignment=Alignment.CenterVertically,horizontalArrangement=Arrangement.spacedBy(12.dp)){Column(Modifier.weight(1f)){Text(title,style=MaterialTheme.typography.titleMedium);Text(subtitle,style=MaterialTheme.typography.bodyMedium,color=MaterialTheme.colorScheme.onSurfaceVariant)};TextButton(onClick=onClick){Text(action)}}
-}}
+private fun SetupAction(title:String,subtitle:String,action:String,onClick:()->Unit){
+    val desktop = isDesktopUi
+    Card(
+        onClick = onClick,
+        shape = if (desktop) DesktopExpressive.pane else RoundedCornerShape(24.dp),
+        border = if (desktop) desktopCardBorder() else null,
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow),
+    ){
+        Row(Modifier.fillMaxWidth().padding(16.dp),verticalAlignment=Alignment.CenterVertically,horizontalArrangement=Arrangement.spacedBy(12.dp)){
+            Column(Modifier.weight(1f)){
+                Text(title,style=MaterialTheme.typography.titleMedium,fontWeight=FontWeight.SemiBold)
+                Text(subtitle,style=MaterialTheme.typography.bodyMedium,color=MaterialTheme.colorScheme.onSurfaceVariant)
+            }
+            FilledTonalButton(onClick=onClick){Text(action)}
+        }
+    }
+}
 
 @Composable
 private fun SetupDockPreview(destinations:List<VaultDestination>){NavigationBar{(destinations.filterNot{it==VaultDestination.SETTINGS}+VaultDestination.SETTINGS).forEachIndexed{index,destination->NavigationBarItem(selected=index==0,onClick={},icon={Icon(settingsDestinationIcon(destination),null)},label={Text(destinationLabel(destination),maxLines=1)})}}}
@@ -220,10 +342,15 @@ private fun SetupDockPreview(destinations:List<VaultDestination>){NavigationBar{
 @Composable
 private fun SetupExpandable(title:String,reduce:Boolean,content:@Composable ColumnScope.() -> Unit){
     var expanded by rememberSaveable{mutableStateOf(false)}
+    val desktop = isDesktopUi
     val interactions = remember { MutableInteractionSource() }
     val rotation by animateFloatAsState(if(expanded)180f else 0f,animationSpec=if(reduce)snap()else spring(dampingRatio=Spring.DampingRatioNoBouncy,stiffness=Spring.StiffnessMediumLow))
-    Surface(shape=RoundedCornerShape(24.dp),color=MaterialTheme.colorScheme.surfaceContainerLow){Column{
-        Row(Modifier.fillMaxWidth().clickable(interactionSource = interactions, indication = null, role = Role.Button){expanded=!expanded}.padding(16.dp),verticalAlignment=Alignment.CenterVertically){Text(title,Modifier.weight(1f),style=MaterialTheme.typography.titleMedium);DisclosureIcon(interactions, MonicaIcons.Action.expandMore, Modifier.size(24.dp).graphicsLayer { rotationZ = rotation })}
+    Surface(
+        shape = if (desktop) DesktopExpressive.pane else RoundedCornerShape(24.dp),
+        color = MaterialTheme.colorScheme.surfaceContainerLow,
+        border = if (desktop) desktopCardBorder() else null,
+    ){Column{
+        Row(Modifier.fillMaxWidth().clickable(interactionSource = interactions, indication = null, role = Role.Button){expanded=!expanded}.padding(16.dp),verticalAlignment=Alignment.CenterVertically){Text(title,Modifier.weight(1f),style=MaterialTheme.typography.titleMedium,fontWeight=FontWeight.SemiBold);DisclosureIcon(interactions, MonicaIcons.Action.expandMore, Modifier.size(24.dp).graphicsLayer { rotationZ = rotation })}
         AuthenticatorExpandableContent(expanded, reduce) { Column(Modifier.padding(12.dp),verticalArrangement=Arrangement.spacedBy(12.dp)){content()} }
     }}
 }

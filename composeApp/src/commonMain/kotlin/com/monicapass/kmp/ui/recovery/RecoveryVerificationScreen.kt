@@ -14,6 +14,7 @@ import kotlinx.coroutines.launch
 import monica_kmp.composeapp.generated.resources.*
 import org.jetbrains.compose.resources.stringResource
 
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 internal fun RecoveryVerificationScreen(state: VaultAppState, onBack: () -> Unit, onVerified: (String, String) -> Unit, modifier: Modifier = Modifier) {
     val questions = state.recoveryQuestions ?: return
@@ -47,10 +48,10 @@ internal fun RecoveryVerificationScreen(state: VaultAppState, onBack: () -> Unit
                     } else { attempts++; failed = true }
                 } finally { busy = false }
             }
-        }, enabled = !busy && first.isNotBlank() && second.isNotBlank() && attempts < 3, modifier = Modifier.fillMaxWidth(), shape = RoundedCornerShape(24.dp)) {
+        }, enabled = !busy && first.isNotBlank() && second.isNotBlank() && attempts < 3, modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp), shapes = ButtonDefaults.shapes()) {
             if (busy) CircularProgressIndicator(Modifier.size(16.dp), strokeWidth = 2.dp) else Icon(Icons.Default.LockReset, null)
             Spacer(Modifier.width(8.dp)); Text(stringResource(Res.string.verify_answers))
         }
-        if (attempts >= 3) OutlinedButton(onClick = onBack, modifier = Modifier.fillMaxWidth(), shape = RoundedCornerShape(24.dp)) { Text(stringResource(Res.string.back_to_login)) }
+        if (attempts >= 3) OutlinedButton(onClick = onBack, modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp), shapes = ButtonDefaults.shapes()) { Text(stringResource(Res.string.back_to_login)) }
     }
 }

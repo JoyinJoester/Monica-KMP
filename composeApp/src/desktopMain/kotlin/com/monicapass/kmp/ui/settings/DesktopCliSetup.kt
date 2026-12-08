@@ -9,6 +9,7 @@ import androidx.compose.foundation.text.selection.SelectionContainer
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontFamily
@@ -18,7 +19,9 @@ import androidx.compose.ui.unit.dp
 import com.monicapass.kmp.platform.*
 import com.monicapass.kmp.exchange.DesktopExchangeFileGateway
 import com.monicapass.kmp.exchange.ExchangeFileType
+import com.monicapass.kmp.ui.desktop.DesktopExpressive
 import com.monicapass.kmp.ui.desktop.LocalDesktopToolOwner
+import com.monicapass.kmp.ui.desktop.desktopCardBorder
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.launch
 import kotlinx.serialization.json.*
@@ -160,49 +163,104 @@ internal fun DesktopCliSetup(binary: File, installation: DesktopCliInstallation?
     }
 }
 
+@OptIn(ExperimentalLayoutApi::class, ExperimentalMaterial3ExpressiveApi::class)
 @Composable
-private fun CliMigrationDialog(preview: LegacyPreview,busy: Boolean,failed: Boolean,picker: DesktopExchangeFileGateway?,
-    dismiss: () -> Unit, submit: (JsonObject,Boolean) -> Unit) {
-    val passwords=remember { mutableStateMapOf<String,String>() }
-    val keys=remember { mutableStateMapOf<String,File>() }
+private fun CliMigrationDialog(
+    preview: LegacyPreview,
+    busy: Boolean,
+    failed: Boolean,
+    picker: DesktopExchangeFileGateway?,
+    dismiss: () -> Unit,
+    submit: (JsonObject, Boolean) -> Unit,
+) {
+    val passwords = remember { mutableStateMapOf<String, String>() }
+    val keys = remember { mutableStateMapOf<String, File>() }
     var remove by remember { mutableStateOf(false) }
-    val scope=rememberCoroutineScope()
+    val scope = rememberCoroutineScope()
+    val colors = MaterialTheme.colorScheme
     DisposableEffect(Unit) { onDispose { passwords.clear(); keys.clear() } }
-    AlertDialog(onDismissRequest=dismiss,title={ Text(stringResource(Res.string.cs_review)) },text={
-        Column(Modifier.fillMaxWidth().heightIn(max=520.dp).verticalScroll(rememberScrollState()),verticalArrangement=Arrangement.spacedBy(12.dp)) {
-            Text(stringResource(Res.string.cs_migration_help))
-            Text(stringResource(Res.string.cs_renew,preview.grants))
-            if(preview.running) Text(stringResource(Res.string.cs_running),color=MaterialTheme.colorScheme.error)
-            if(failed) Text(stringResource(Res.string.cs_failed),color=MaterialTheme.colorScheme.error,modifier=Modifier.testTag("cli-migration-error"))
-            preview.databases.forEach { database ->
-                Text(database.name,style=MaterialTheme.typography.titleSmall)
-                SelectionContainer { Text(database.path.absolutePath,style=MaterialTheme.typography.bodySmall) }
-                OutlinedTextField(passwords[database.id].orEmpty(),{ passwords[database.id]=it },
-                    label={ Text(stringResource(Res.string.cs_password)) },visualTransformation=PasswordVisualTransformation(),
-                    enabled=!busy,singleLine=true,modifier=Modifier.fillMaxWidth().testTag("cli-migration-password-${database.id}"))
-                Row {
-                    TextButton({ scope.launch {
-                        picker?.chooseFile(false,null,emptyList())?.let { keys[database.id]=it }
-                    } },enabled=!busy && picker!=null) { Text(keys[database.id]?.name ?: stringResource(Res.string.cs_keyfile)) }
-                    if(keys.containsKey(database.id)) TextButton({ keys.remove(database.id) },enabled=!busy) { Text(stringResource(Res.string.cs_clear_key)) }
+    AlertDialog(
+        onDismissRequest = dismiss,
+        shape = DesktopExpressive.dialog,
+        title = { Text(stringResource(Res.string.cs_review)) },
+        text = {
+            Column(Modifier.fillMaxWidth().heightIn(max = 520.dp).verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                Text(stringResource(Res.string.cs_migration_help), style = MaterialTheme.typography.bodyMedium, color = colors.onSurfaceVariant)
+                Text(stringResource(Res.string.cs_renew, preview.grants), style = MaterialTheme.typography.bodyMedium)
+                if (preview.running) Text(stringResource(Res.string.cs_running), color = colors.error, style = MaterialTheme.typography.bodySmall)
+                if (failed) Text(stringResource(Res.string.cs_failed), color = colors.error, style = MaterialTheme.typography.bodySmall, modifier = Modifier.testTag("cli-migration-error"))
+                preview.databases.forEach { database ->
+                    Surface(
+                        modifier = Modifier.fillMaxWidth(),
+                        shape = RoundedCornerShape(16.dp),
+                        color = colors.surfaceContainerLow,
+                        border = desktopCardBorder(),
+                    ) {
+                        Column(Modifier.fillMaxWidth().padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                            Text(database.name, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold)
+                            SelectionContainer {
+                                Text(
+                                    database.path.absolutePath,
+                                    style = MaterialTheme.typography.bodySmall.copy(fontFamily = FontFamily.Monospace),
+                                    color = colors.onSurfaceVariant,
+                                )
+                            }
+                            OutlinedTextField(
+                                passwords[database.id].orEmpty(),
+                                { passwords[database.id] = it },
+                                label = { Text(stringResource(Res.string.cs_password)) },
+                                visualTransformation = PasswordVisualTransformation(),
+                                enabled = !busy,
+                                singleLine = true,
+                                shape = RoundedCornerShape(14.dp),
+                                modifier = Modifier.fillMaxWidth().testTag("cli-migration-password-${database.id}"),
+                            )
+                            FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                                FilledTonalButton(
+                                    onClick = {
+                                        scope.launch {
+                                            picker?.chooseFile(false, null, emptyList())?.let { keys[database.id] = it }
+                                        }
+                                    },
+                                    enabled = !busy && picker != null,
+                                    shapes = ButtonDefaults.shapes(),
+                                ) { Text(keys[database.id]?.name ?: stringResource(Res.string.cs_keyfile)) }
+                                if (keys.containsKey(database.id)) {
+                                    TextButton({ keys.remove(database.id) }, enabled = !busy) { Text(stringResource(Res.string.cs_clear_key)) }
+                                }
+                            }
+                        }
+                    }
                 }
-            }
-            if(preview.source.directory!=null) {
-                Row {
-                    Checkbox(remove,{ remove=it },enabled=!busy,modifier=Modifier.testTag("cli-migration-retire"))
-                    Text(stringResource(Res.string.cs_remove),modifier=Modifier.weight(1f))
+                if (preview.source.directory != null) {
+                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        Checkbox(remove, { remove = it }, enabled = !busy, modifier = Modifier.testTag("cli-migration-retire"))
+                        Text(stringResource(Res.string.cs_remove), style = MaterialTheme.typography.bodyMedium, modifier = Modifier.weight(1f))
+                    }
                 }
+                if (busy) LinearProgressIndicator(Modifier.fillMaxWidth())
             }
-            if(busy) LinearProgressIndicator(Modifier.fillMaxWidth())
-        }
-    },confirmButton={
-        Button({
-            val input=buildJsonObject { preview.databases.forEach { db -> putJsonObject(db.id) {
-                put("password",passwords[db.id].orEmpty()); keys[db.id]?.let { put("key_file",it.absolutePath) }
-            } } }
-            submit(input,remove)
-        },enabled=!busy && !preview.running && preview.databases.all { !passwords[it.id].isNullOrBlank() },modifier=Modifier.testTag("cli-migrate")) {
-            Text(stringResource(Res.string.cs_migrate))
-        }
-    },dismissButton={ TextButton(dismiss,enabled=!busy) { Text(stringResource(Res.string.cancel)) } })
+        },
+        confirmButton = {
+            Button(
+                onClick = {
+                    val input = buildJsonObject {
+                        preview.databases.forEach { db ->
+                            putJsonObject(db.id) {
+                                put("password", passwords[db.id].orEmpty())
+                                keys[db.id]?.let { put("key_file", it.absolutePath) }
+                            }
+                        }
+                    }
+                    submit(input, remove)
+                },
+                enabled = !busy && !preview.running && preview.databases.all { !passwords[it.id].isNullOrBlank() },
+                shapes = ButtonDefaults.shapes(),
+                modifier = Modifier.testTag("cli-migrate"),
+            ) {
+                Text(stringResource(Res.string.cs_migrate))
+            }
+        },
+        dismissButton = { TextButton(dismiss, enabled = !busy) { Text(stringResource(Res.string.cancel)) } },
+    )
 }

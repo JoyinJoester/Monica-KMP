@@ -31,6 +31,7 @@ internal fun BitwardenClosedLoginDialog(state: ProviderWorkspaceState, saved: Sa
         var url by remember { mutableStateOf("") }
         AlertDialog(
             onDismissRequest = { if (!state.busy) close() },
+            shape = com.monicapass.kmp.ui.desktop.DesktopExpressive.dialog,
             title = { Text(stringResource(Res.string.bw_outbox_login)) },
             text = {
                 Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(10.dp)) {

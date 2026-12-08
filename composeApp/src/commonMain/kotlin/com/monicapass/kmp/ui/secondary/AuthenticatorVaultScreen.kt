@@ -67,6 +67,7 @@ import androidx.compose.material3.FilterChip
 import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.FilledTonalIconButton
 import androidx.compose.material3.FloatingActionButton
+import androidx.compose.material3.FloatingActionButtonDefaults
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -83,6 +84,7 @@ import androidx.compose.material3.TabRow
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
+import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.material3.VerticalDivider
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -2573,11 +2575,21 @@ internal fun AuthenticatorEditor(
     com.monicapass.kmp.ui.desktop.RegisterDesktopCommand(com.monicapass.kmp.ui.desktop.DesktopCommand.SAVE, draft.canSave && !state.editorSaveBusy) { save() }
     com.monicapass.kmp.ui.platform.PlatformBackHandler(!showIconPicker && !showAppPicker && !showPasswordPicker && !showImportUri && !showAddContent && !state.editorSaveBusy) { guardedBack() }
 
+    val desktop = com.monicapass.kmp.ui.desktop.isDesktopUi
+    val editorCanvas = if (desktop) MaterialTheme.colorScheme.surfaceContainerLowest else MaterialTheme.colorScheme.surface
     Scaffold(
         modifier = modifier,
+        containerColor = editorCanvas,
         topBar = {
             TopAppBar(
-                title = { Text(stringResource(if (item == null) Res.string.add_totp_title else Res.string.edit_totp_title)) },
+                colors = TopAppBarDefaults.topAppBarColors(containerColor = editorCanvas),
+                title = {
+                    Text(
+                        stringResource(if (item == null) Res.string.add_totp_title else Res.string.edit_totp_title),
+                        style = if (desktop) MaterialTheme.typography.headlineSmall else MaterialTheme.typography.titleLarge,
+                        fontWeight = if (desktop) FontWeight.SemiBold else FontWeight.Normal,
+                    )
+                },
                 navigationIcon = {
                     IconButton(onClick = guardedBack) {
                         Icon(MonicaIcons.Navigation.back, contentDescription = stringResource(Res.string.back))
@@ -2597,6 +2609,7 @@ internal fun AuthenticatorEditor(
         floatingActionButton = {
             FloatingActionButton(
                 onClick = ::save,
+                shape = if (desktop) RoundedCornerShape(18.dp) else FloatingActionButtonDefaults.shape,
                 containerColor = if (draft.canSave && !state.editorSaveBusy) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surfaceVariant,
                 contentColor = if (draft.canSave && !state.editorSaveBusy) MaterialTheme.colorScheme.onPrimaryContainer else MaterialTheme.colorScheme.onSurfaceVariant,
             ) {
@@ -2605,10 +2618,14 @@ internal fun AuthenticatorEditor(
             }
         },
     ) { padding ->
+        Box(Modifier.fillMaxSize().padding(padding), contentAlignment = Alignment.TopCenter) {
         LazyColumn(
-            modifier = Modifier.fillMaxSize().padding(padding).testTag("authenticator_editor_list"),
+            modifier = Modifier.fillMaxHeight()
+                .then(if (desktop) Modifier.widthIn(max = 720.dp) else Modifier)
+                .fillMaxWidth()
+                .testTag("authenticator_editor_list"),
             state = editorListState,
-            contentPadding = PaddingValues(start = 12.dp, top = 8.dp, end = 12.dp, bottom = 112.dp),
+            contentPadding = PaddingValues(start = if (desktop) 20.dp else 12.dp, top = if (desktop) 12.dp else 8.dp, end = if (desktop) 20.dp else 12.dp, bottom = 112.dp),
             verticalArrangement = Arrangement.spacedBy(16.dp),
         ) {
             item {
@@ -2840,6 +2857,7 @@ internal fun AuthenticatorEditor(
                 }
             }
         }
+        }
     }
 
     if (showAddContent) AuthenticatorAddContentSheet(showNotes, showAssociation, showAdvanced,
@@ -2883,6 +2901,7 @@ internal fun AuthenticatorEditor(
     if (showImportUri) {
         AlertDialog(
             onDismissRequest = { showImportUri = false },
+            shape = com.monicapass.kmp.ui.desktop.DesktopExpressive.dialog,
             title = { Text(stringResource(Res.string.totp_import_uri_dialog_title)) },
             text = {
                 Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {

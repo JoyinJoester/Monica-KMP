@@ -122,28 +122,62 @@ internal fun SensitiveDetailField(label: String, value: String, hidden: Boolean 
             }
         }
     }
-    if (large) AlertDialog(modifier = Modifier.testTag("sensitive_field_large"), onDismissRequest = { large = false }, title = { Text(label) },
+    if (large) AlertDialog(
+        modifier = Modifier.testTag("sensitive_field_large"),
+        shape = com.monicapass.kmp.ui.desktop.DesktopExpressive.dialog,
+        onDismissRequest = { large = false },
+        title = { Text(label) },
         text = { SensitiveSelectionContainer { Text(copyValue, Modifier.fillMaxWidth().heightIn(max = 520.dp).verticalScroll(rememberScrollState()).testTag("sensitive_large_text"),
             style = MaterialTheme.typography.displaySmall.copy(fontFamily = FontFamily.Monospace, fontWeight = FontWeight.Bold), textAlign = TextAlign.Center) } },
         confirmButton = { TextButton(onClick = { large = false }) { Text(stringResource(Res.string.migration_wallet_close)) } },
-        dismissButton = { if (copyable) TextButton(onClick = copy) { Text(stringResource(Res.string.migration_wallet_copy)) } })
+        dismissButton = { if (copyable) TextButton(onClick = copy) { Text(stringResource(Res.string.migration_wallet_copy)) } },
+    )
     if (barcode) SensitiveFieldBarcodePage(label, copyValue) { barcode = false }
 }
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun SensitiveFieldBarcodePage(label: String, value: String, onDismiss: () -> Unit) {
+    val desktop = com.monicapass.kmp.ui.desktop.isDesktopUi
+    val colors = MaterialTheme.colorScheme
     Dialog(onDismissRequest = onDismiss, properties = DialogProperties(usePlatformDefaultWidth = false)) {
-        Surface(Modifier.fillMaxSize().testTag("sensitive_field_barcode"), color = MaterialTheme.colorScheme.surface) {
-            Column(Modifier.fillMaxSize().padding(horizontal = 20.dp, vertical = 18.dp), verticalArrangement = Arrangement.spacedBy(22.dp)) {
-                Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                    IconButton(onClick = onDismiss) { Icon(MonicaIcons.Action.clear, stringResource(Res.string.migration_wallet_close)) }
-                    Text(stringResource(Res.string.migration_wallet_field_action_show_barcode), Modifier.weight(1f), style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
+        if (desktop) {
+            Surface(
+                Modifier
+                    .widthIn(max = 560.dp)
+                    .fillMaxWidth(0.92f)
+                    .heightIn(max = 680.dp)
+                    .testTag("sensitive_field_barcode"),
+                shape = com.monicapass.kmp.ui.desktop.DesktopExpressive.dialog,
+                color = colors.surfaceContainerLow,
+                border = com.monicapass.kmp.ui.desktop.desktopCardBorder(),
+            ) {
+                Column(Modifier.fillMaxWidth().padding(horizontal = 24.dp, vertical = 20.dp), verticalArrangement = Arrangement.spacedBy(18.dp)) {
+                    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        Text(stringResource(Res.string.migration_wallet_field_action_show_barcode), Modifier.weight(1f), style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.SemiBold)
+                        IconButton(onClick = onDismiss) { Icon(MonicaIcons.Action.clear, stringResource(Res.string.migration_wallet_close)) }
+                    }
+                    Column(Modifier.weight(1f, fill = false).verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(18.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+                        Text(label, Modifier.fillMaxWidth(), style = MaterialTheme.typography.titleMedium, color = colors.onSurfaceVariant, textAlign = TextAlign.Center)
+                        SensitiveBarcodePreview(value, label)
+                    }
+                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
+                        FilledTonalButton(onClick = onDismiss, shape = androidx.compose.foundation.shape.CircleShape) { Text(stringResource(Res.string.migration_wallet_close)) }
+                    }
                 }
-                Column(Modifier.weight(1f).verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(22.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-                    Text(label, Modifier.fillMaxWidth(), style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.onSurfaceVariant, textAlign = TextAlign.Center)
-                    SensitiveBarcodePreview(value, label)
-                    TextButton(onClick = onDismiss, Modifier.align(Alignment.End)) { Text(stringResource(Res.string.migration_wallet_close)) }
+            }
+        } else {
+            Surface(Modifier.fillMaxSize().testTag("sensitive_field_barcode"), color = colors.surface) {
+                Column(Modifier.fillMaxSize().padding(horizontal = 20.dp, vertical = 18.dp), verticalArrangement = Arrangement.spacedBy(22.dp)) {
+                    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                        IconButton(onClick = onDismiss) { Icon(MonicaIcons.Action.clear, stringResource(Res.string.migration_wallet_close)) }
+                        Text(stringResource(Res.string.migration_wallet_field_action_show_barcode), Modifier.weight(1f), style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
+                    }
+                    Column(Modifier.weight(1f).verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(22.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+                        Text(label, Modifier.fillMaxWidth(), style = MaterialTheme.typography.titleMedium, color = colors.onSurfaceVariant, textAlign = TextAlign.Center)
+                        SensitiveBarcodePreview(value, label)
+                        TextButton(onClick = onDismiss, Modifier.align(Alignment.End)) { Text(stringResource(Res.string.migration_wallet_close)) }
+                    }
                 }
             }
         }

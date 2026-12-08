@@ -22,23 +22,40 @@ internal fun rememberDesktopEntrance(
     routeKey: Any,
     enabled: Boolean = true,
     modal: Boolean = false,
+    direction: Int = 0,
 ): Modifier {
     if (!isDesktopUi) return Modifier
     val motion = desktopMotionEnabled() && enabled
-    val entranceSpec = if (modal) MaterialTheme.motionScheme.defaultSpatialSpec<Float>() else MaterialTheme.motionScheme.fastSpatialSpec<Float>()
+    val spatialSpec = if (modal) MaterialTheme.motionScheme.defaultSpatialSpec<Float>() else MaterialTheme.motionScheme.fastSpatialSpec<Float>()
+    val effectsSpec = MaterialTheme.motionScheme.fastEffectsSpec<Float>()
     var firstComposition by remember { mutableStateOf(true) }
-    val progress = remember(routeKey) { Animatable(if (motion && (modal || !firstComposition)) 0f else 1f) }
+    val shouldAnimate = motion && (modal || !firstComposition)
+    val spatialProgress = remember(routeKey) { Animatable(if (shouldAnimate) 0f else 1f) }
+    val effectsProgress = if (!modal && direction != 0) {
+        remember(routeKey) { Animatable(if (shouldAnimate) 0f else 1f) }
+    } else null
     SideEffect { firstComposition = false }
-    LaunchedEffect(progress, motion) {
-        if (motion) progress.animateTo(1f, entranceSpec)
-        else progress.snapTo(1f)
+    LaunchedEffect(spatialProgress, motion) {
+        if (motion) spatialProgress.animateTo(1f, spatialSpec)
+        else spatialProgress.snapTo(1f)
     }
+    if (effectsProgress != null) LaunchedEffect(effectsProgress, motion) {
+        if (motion) effectsProgress.animateTo(1f, effectsSpec)
+        else effectsProgress.snapTo(1f)
+    }
+    val slideSign = if (direction < 0) -1f else 1f
     return Modifier.graphicsLayer {
-        val remaining = if (motion) 1f - progress.value else 0f
-        translationY = (if (modal) 10.dp else 7.dp).toPx() * remaining
-        // Pages stay fully opaque to avoid a flash on every selection. Only modal surfaces scale.
-        scaleX = if (modal) 1f - .025f * remaining else 1f
-        scaleY = scaleX
+        val spatialRemaining = if (motion) 1f - spatialProgress.value else 0f
+        if (modal) {
+            translationY = 10.dp.toPx() * spatialRemaining
+            scaleX = 1f - .025f * spatialRemaining
+            scaleY = scaleX
+        } else if (effectsProgress != null) {
+            translationX = 10.dp.toPx() * slideSign * spatialRemaining
+            alpha = if (motion) (0.76f + 0.24f * effectsProgress.value).coerceIn(0f, 1f) else 1f
+        } else {
+            translationY = 7.dp.toPx() * spatialRemaining
+        }
     }
 }
 

@@ -86,19 +86,36 @@ internal fun BottomNavigationSettingsScreen(state: VaultAppState, onBack: () -> 
             if (fromIndex >= 0 && toIndex >= 0) localOrder = localOrder.toMutableList().apply { add(toIndex, removeAt(fromIndex)) }
         }
     }
-    Scaffold(modifier.fillMaxSize(), topBar = {
-        TopAppBar(title = { Text(stringResource(Res.string.bottom_nav_settings)) }, navigationIcon = {
-            IconButton(onClick = ::back, enabled = !saving) { Icon(MonicaIcons.Navigation.back, stringResource(Res.string.back)) }
-        })
-    }) { padding ->
-        Column(Modifier.fillMaxSize().padding(padding)) {
+    val desktop = com.monicapass.kmp.ui.desktop.isDesktopUi
+    val bg = if (desktop) MaterialTheme.colorScheme.surfaceContainerLowest else MaterialTheme.colorScheme.surface
+    Scaffold(
+        modifier = modifier.fillMaxSize(),
+        containerColor = bg,
+        topBar = {
+            TopAppBar(
+                colors = TopAppBarDefaults.topAppBarColors(containerColor = bg),
+                title = {
+                    Text(
+                        stringResource(Res.string.bottom_nav_settings),
+                        style = if (desktop) MaterialTheme.typography.headlineSmall else MaterialTheme.typography.titleLarge,
+                        fontWeight = if (desktop) androidx.compose.ui.text.font.FontWeight.Bold else androidx.compose.ui.text.font.FontWeight.Medium,
+                    )
+                },
+                navigationIcon = {
+                    IconButton(onClick = ::back, enabled = !saving) { Icon(MonicaIcons.Navigation.back, stringResource(Res.string.back)) }
+                },
+            )
+        },
+    ) { padding ->
+        Box(Modifier.fillMaxSize().padding(padding), contentAlignment = Alignment.TopCenter) {
+        Column(Modifier.then(if (desktop) Modifier.widthIn(max = 760.dp) else Modifier).fillMaxSize()) {
             Text(stringResource(Res.string.bottom_nav_reorder_hint), style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 16.dp))
+                color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.fillMaxWidth().padding(horizontal = if (desktop) 24.dp else 20.dp, vertical = 14.dp))
             if (saving) LinearProgressIndicator(Modifier.fillMaxWidth())
             error?.let { Text(it, Modifier.padding(horizontal = 20.dp, vertical = 8.dp), color = MaterialTheme.colorScheme.error) }
             LazyColumn(state = list, modifier = Modifier.weight(1f).fillMaxWidth().testTag("navigation_settings_list"),
                 userScrollEnabled = !reorder.isAnyItemDragging,
-                contentPadding = PaddingValues(horizontal = 16.dp, vertical = 8.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                contentPadding = PaddingValues(horizontal = if (desktop) 24.dp else 16.dp, vertical = 8.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 items(localOrder, key = { it.name }) { destination ->
                     ReorderableItem(reorder, key = destination.name, enabled = !saving) { isDragging ->
                         val elevation by animateDpAsState(if (isDragging) 8.dp else 0.dp,
@@ -136,6 +153,7 @@ internal fun BottomNavigationSettingsScreen(state: VaultAppState, onBack: () -> 
                 }
             }
         }
+        }
     }
 }
 
@@ -143,17 +161,34 @@ internal fun BottomNavigationSettingsScreen(state: VaultAppState, onBack: () -> 
 internal fun BottomNavigationConfigRow(icon: ImageVector, title: String, subtitle: String, checked: Boolean,
     switchEnabled: Boolean, onCheckedChange: (Boolean) -> Unit, showDragHandle: Boolean = true,
     dragHandleModifier: Modifier = Modifier, modifier: Modifier = Modifier, switchModifier: Modifier = Modifier) {
-    Card(Modifier.fillMaxWidth().then(modifier), colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = .35f))) {
-        Row(Modifier.fillMaxWidth().padding(16.dp), verticalAlignment = Alignment.CenterVertically) {
-            Icon(icon, null, Modifier.size(24.dp), tint = MaterialTheme.colorScheme.primary)
-            Spacer(Modifier.width(16.dp))
-            Column(Modifier.weight(1f)) {
-                Text(title, style = MaterialTheme.typography.bodyLarge)
-                Text(subtitle, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+    val desktop = com.monicapass.kmp.ui.desktop.isDesktopUi
+    val colors = MaterialTheme.colorScheme
+    Card(
+        Modifier.fillMaxWidth().then(modifier),
+        shape = androidx.compose.foundation.shape.RoundedCornerShape(18.dp),
+        border = if (desktop) com.monicapass.kmp.ui.desktop.desktopCardBorder() else null,
+        colors = CardDefaults.cardColors(containerColor = if (desktop) colors.surfaceContainerLow else colors.surfaceVariant.copy(alpha = .35f)),
+        elevation = CardDefaults.cardElevation(defaultElevation = 0.dp),
+    ) {
+        Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 14.dp), verticalAlignment = Alignment.CenterVertically) {
+            Surface(
+                modifier = Modifier.size(38.dp),
+                shape = androidx.compose.foundation.shape.RoundedCornerShape(12.dp),
+                color = if (checked) colors.primaryContainer else colors.surfaceContainerHigh,
+                contentColor = if (checked) colors.onPrimaryContainer else colors.onSurfaceVariant,
+            ) {
+                Box(contentAlignment = Alignment.Center) {
+                    Icon(icon, null, Modifier.size(20.dp))
+                }
+            }
+            Spacer(Modifier.width(14.dp))
+            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                Text(title, style = MaterialTheme.typography.bodyLarge, fontWeight = androidx.compose.ui.text.font.FontWeight.Medium)
+                Text(subtitle, style = MaterialTheme.typography.bodySmall, color = colors.onSurfaceVariant)
             }
             if (showDragHandle) {
                 Box(Modifier.size(36.dp).then(dragHandleModifier), contentAlignment = Alignment.Center) {
-                    Icon(Icons.Default.DragIndicator, null, tint = MaterialTheme.colorScheme.onSurfaceVariant)
+                    Icon(Icons.Default.DragIndicator, null, tint = colors.onSurfaceVariant)
                 }
                 Spacer(Modifier.width(8.dp))
             }

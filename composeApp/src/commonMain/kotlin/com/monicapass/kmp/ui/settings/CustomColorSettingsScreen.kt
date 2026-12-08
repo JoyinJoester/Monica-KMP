@@ -17,6 +17,7 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -151,11 +152,21 @@ fun CustomColorSettingsScreen(
         pickerInitialArgb = currentSeed(target)
     }
 
+    val desktop = com.monicapass.kmp.ui.desktop.isDesktopUi
+    val bg = if (desktop) MaterialTheme.colorScheme.surfaceContainerLowest else MaterialTheme.colorScheme.surface
     Scaffold(
         modifier = modifier.fillMaxSize(),
+        containerColor = bg,
         topBar = {
             TopAppBar(
-                title = { Text(stringResource(Res.string.custom_color_scheme)) },
+                colors = androidx.compose.material3.TopAppBarDefaults.topAppBarColors(containerColor = bg),
+                title = {
+                    Text(
+                        stringResource(Res.string.custom_color_scheme),
+                        style = if (desktop) MaterialTheme.typography.headlineSmall else MaterialTheme.typography.titleLarge,
+                        fontWeight = if (desktop) androidx.compose.ui.text.font.FontWeight.Bold else androidx.compose.ui.text.font.FontWeight.Medium,
+                    )
+                },
                 navigationIcon = {
                     IconButton(onClick = onNavigateBack) {
                         Icon(MonicaIcons.Navigation.back, contentDescription = stringResource(Res.string.developer_settings_back))
@@ -169,21 +180,24 @@ fun CustomColorSettingsScreen(
             )
         },
     ) { paddingValues ->
+        Box(Modifier.fillMaxSize().padding(paddingValues), contentAlignment = Alignment.TopCenter) {
         Column(
             modifier = Modifier
+                .then(if (desktop) Modifier.widthIn(max = 760.dp) else Modifier)
                 .fillMaxSize()
-                .padding(paddingValues)
-                .padding(horizontal = 16.dp)
+                .padding(horizontal = if (desktop) 24.dp else 16.dp)
                 .verticalScroll(rememberScrollState()),
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
             Spacer(Modifier.height(4.dp))
             Card(
+                shape = if (desktop) com.monicapass.kmp.ui.desktop.DesktopExpressive.pane else RoundedCornerShape(20.dp),
+                border = if (desktop) com.monicapass.kmp.ui.desktop.desktopCardBorder() else null,
                 colors = CardDefaults.cardColors(
                     containerColor = MaterialTheme.colorScheme.surfaceContainerLow,
                 ),
             ) {
-                Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Column(Modifier.padding(18.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     Text(
                         stringResource(Res.string.kmp_ui_set_the_primary_color_secondary_color_tertiary_color_neutral_color_and_neut),
                         style = MaterialTheme.typography.bodyMedium,
@@ -204,9 +218,10 @@ fun CustomColorSettingsScreen(
             ) {
                 BUILT_IN_PRESETS.forEach { preset ->
                     Surface(
-                        modifier = Modifier.width(132.dp).rowAction { draft = preset.colors },
+                        modifier = Modifier.width(136.dp).rowAction { draft = preset.colors },
                         shape = RoundedCornerShape(16.dp),
-                        color = MaterialTheme.colorScheme.surfaceContainer,
+                        border = if (desktop) com.monicapass.kmp.ui.desktop.desktopCardBorder() else null,
+                        color = MaterialTheme.colorScheme.surfaceContainerLow,
                     ) {
                         Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                             Text(preset.name, style = MaterialTheme.typography.labelMedium)
@@ -233,10 +248,11 @@ fun CustomColorSettingsScreen(
 
             Button(
                 onClick = { state.updateCustomColorSeeds(draft) },
-                modifier = Modifier.fillMaxWidth().padding(top = 8.dp, bottom = 20.dp),
+                modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp).padding(top = 8.dp, bottom = 20.dp),
             ) {
                 Text(stringResource(Res.string.apply_custom_colors))
             }
+        }
         }
     }
 
@@ -427,6 +443,7 @@ private fun ColorPickerDialog(
 
     AlertDialog(
         onDismissRequest = onCancel,
+        shape = com.monicapass.kmp.ui.desktop.DesktopExpressive.dialog,
         title = { Text(stringResource(Res.string.select_color)) },
         text = {
             Column(

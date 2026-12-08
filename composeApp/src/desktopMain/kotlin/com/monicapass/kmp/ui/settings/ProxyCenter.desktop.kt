@@ -3,19 +3,26 @@ package com.monicapass.kmp.ui.settings
 import com.monicapass.kmp.ui.components.MonicaDropdownMenuItem
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalClipboardManager
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.AnnotatedString
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.unit.dp
 import com.monicapass.kmp.exchange.DesktopExchangeFileGateway
 import com.monicapass.kmp.exchange.ExchangeFileType
 import com.monicapass.kmp.platform.*
+import com.monicapass.kmp.ui.desktop.DesktopExpressive
 import com.monicapass.kmp.ui.desktop.LocalDesktopToolOwner
+import com.monicapass.kmp.ui.desktop.desktopCardBorder
+import com.monicapass.kmp.ui.desktop.desktopHeroContainer
 import com.monicapass.kmp.ui.icons.MonicaIcons
 import kotlinx.coroutines.*
 import monica_kmp.composeapp.generated.resources.*
@@ -123,29 +130,52 @@ internal fun ProxyDashboard(manager: DesktopProxyManager, store: ProxyStore, cho
     }
     val ready = status != null && !busy
     val running = status?.running == true
-    Surface(shape = MaterialTheme.shapes.extraLarge, color = MaterialTheme.colorScheme.secondaryContainer) {
-        Column(Modifier.fillMaxWidth().padding(18.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                Icon(MonicaIcons.Field.security, null)
+    val colors = MaterialTheme.colorScheme
+    Surface(
+        modifier = Modifier.fillMaxWidth(),
+        shape = DesktopExpressive.pane,
+        color = colors.surfaceContainerLow,
+        border = desktopCardBorder(),
+    ) {
+        Column(
+            Modifier.fillMaxWidth().desktopHeroContainer(DesktopExpressive.pane).padding(18.dp),
+            verticalArrangement = Arrangement.spacedBy(10.dp),
+        ) {
+            Row(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
+                Surface(
+                    modifier = Modifier.size(40.dp),
+                    shape = RoundedCornerShape(12.dp),
+                    color = if (running) colors.primaryContainer else colors.surfaceContainerHigh,
+                    contentColor = if (running) colors.onPrimaryContainer else colors.onSurfaceVariant,
+                ) {
+                    Box(contentAlignment = Alignment.Center) {
+                        Icon(MonicaIcons.Field.security, null, modifier = Modifier.size(20.dp))
+                    }
+                }
                 val label = stringResource(when {
                     status == null && error -> Res.string.px_unknown
                     status == null -> Res.string.px_checking
                     running -> Res.string.px_on
                     else -> Res.string.px_off
                 })
-                Text(listOfNotNull(label, manager.servingGrant(store)).joinToString(" · "), style = MaterialTheme.typography.titleLarge)
+                Text(
+                    listOfNotNull(label, manager.servingGrant(store)).joinToString(" · "),
+                    style = MaterialTheme.typography.titleLarge,
+                    fontWeight = FontWeight.SemiBold,
+                    modifier = Modifier.weight(1f),
+                )
             }
-            Text(stringResource(if (model) Res.string.px_scope_model else Res.string.px_scope_issue))
-            FlowRow(horizontalArrangement=Arrangement.spacedBy(8.dp)) {
-                if (running && manager.running(store)) Button({ runAction { manager.stop(ticket, store) } },enabled=ready) { Text(stringResource(Res.string.px_stop)) }
-                if (!running && !model) Button({ form = Form.ADD },enabled=ready) { Text(stringResource(Res.string.px_new)) }
+            Text(stringResource(if (model) Res.string.px_scope_model else Res.string.px_scope_issue), style = MaterialTheme.typography.bodyMedium, color = colors.onSurfaceVariant)
+            FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                if (running && manager.running(store)) Button({ runAction { manager.stop(ticket, store) } }, enabled = ready, shape = CircleShape) { Text(stringResource(Res.string.px_stop)) }
+                if (!running && !model) Button({ form = Form.ADD }, enabled = ready, shape = CircleShape) { Text(stringResource(Res.string.px_new)) }
                 if (!running && model) Button({
                     if (status?.initialized == true) { file = null; form = Form.READ }
                     else runAction(null) {
                         file = pick?.invoke(null)
                         if (file != null) form = Form.READ
                     }
-                },enabled=ready && (status?.initialized == true || pick != null)) {
+                }, enabled = ready && (status?.initialized == true || pick != null), shape = CircleShape) {
                     Text(stringResource(if (status?.initialized == true) Res.string.px_load else Res.string.px_import))
                 }
                 if (model && !running && status?.initialized == true && status?.connections?.isEmpty() == true && status?.grants?.isEmpty() == true) {
@@ -153,37 +183,54 @@ internal fun ProxyDashboard(manager: DesktopProxyManager, store: ProxyStore, cho
                         Text(stringResource(Res.string.px_change_file))
                     }
                 }
-                TextButton({ runAction(null) {} },enabled=!busy) { Text(stringResource(Res.string.refresh)) }
+                TextButton({ runAction(null) {} }, enabled = !busy) { Text(stringResource(Res.string.refresh)) }
             }
         }
     }
     if (busy) LinearProgressIndicator(Modifier.fillMaxWidth())
-    message?.let { Text(stringResource(it),color=if(error) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.primary) }
+    message?.let { Text(stringResource(it), color = if (error) colors.error else colors.primary, style = MaterialTheme.typography.bodySmall) }
     if (status?.connections?.isNotEmpty() == true && !running) {
-        OutlinedButton({ form = Form.GRANT }, enabled=ready) { Text(stringResource(Res.string.px_newgrant)) }
+        OutlinedButton({ form = Form.GRANT }, enabled = ready, shape = CircleShape) { Text(stringResource(Res.string.px_newgrant)) }
     }
-    Text(stringResource(Res.string.px_clients),style=MaterialTheme.typography.titleMedium)
-    if (status?.grants?.isEmpty() == true) Text(stringResource(Res.string.px_empty),color=MaterialTheme.colorScheme.onSurfaceVariant)
+    Text(stringResource(Res.string.px_clients), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
+    if (status?.grants?.isEmpty() == true) Text(stringResource(Res.string.px_empty), color = colors.onSurfaceVariant, style = MaterialTheme.typography.bodyMedium)
     status?.grants?.forEach { grant ->
         val active = !grant.spent && now < grant.expires
-        Surface(shape=MaterialTheme.shapes.large,color=MaterialTheme.colorScheme.surfaceContainer) {
-            Column(Modifier.fillMaxWidth().padding(16.dp),verticalArrangement=Arrangement.spacedBy(6.dp)) {
-                Text(grant.name,style=MaterialTheme.typography.titleMedium)
-                Text(if(model) grant.connection else grant.connection + " · " + grant.scope)
-                val end = Instant.ofEpochSecond(grant.expires).atZone(ZoneId.systemDefault()).format(DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm"))
-                Text(if(active) stringResource(Res.string.px_until,end) else stringResource(Res.string.px_inactive))
-                if(grant.limit > 0) Text(stringResource(Res.string.px_calls,grant.used,grant.limit))
-                FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                    if (!running) FilledTonalButton({ selected=grant.name; form=Form.START },enabled=ready && active && !otherRunning) { Text(stringResource(Res.string.px_start)) }
-                    TextButton({
-                        if(model) runAction(null) {
-                            val dest=pick?.invoke(grant.name+".json")
-                            if(dest!=null) { manager.export(ticket,grant.name,dest); message=Res.string.px_saved }
-                        } else runAction(Res.string.px_copied) { clip.setText(AnnotatedString(manager.preview(ticket,grant.name))) }
-                    },enabled=ready && active && (!model || pick!=null)) { Text(stringResource(if(model) Res.string.px_save else Res.string.px_copy)) }
-                    TextButton({ selected=grant.name; form=Form.REVOKE },enabled=ready) { Text(stringResource(Res.string.px_revoke)) }
+        Surface(
+            modifier = Modifier.fillMaxWidth(),
+            shape = DesktopExpressive.pane,
+            color = colors.surfaceContainerLow,
+            border = desktopCardBorder(),
+        ) {
+            Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+                    Text(grant.name, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold, modifier = Modifier.weight(1f))
+                    val end = Instant.ofEpochSecond(grant.expires).atZone(ZoneId.systemDefault()).format(DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm"))
+                    Surface(
+                        shape = CircleShape,
+                        color = if (active) colors.secondaryContainer else colors.surfaceContainerHigh,
+                        contentColor = if (active) colors.onSecondaryContainer else colors.onSurfaceVariant,
+                    ) {
+                        Text(
+                            if (active) stringResource(Res.string.px_until, end) else stringResource(Res.string.px_inactive),
+                            style = MaterialTheme.typography.labelMedium,
+                            modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp),
+                        )
+                    }
                 }
-                if(model) Text(stringResource(Res.string.px_file_note),style=MaterialTheme.typography.bodySmall)
+                Text(if (model) grant.connection else grant.connection + " · " + grant.scope, style = MaterialTheme.typography.bodyMedium, color = colors.onSurfaceVariant)
+                if (grant.limit > 0) Text(stringResource(Res.string.px_calls, grant.used, grant.limit), style = MaterialTheme.typography.bodySmall, color = colors.onSurfaceVariant)
+                FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                    if (!running) FilledTonalButton({ selected = grant.name; form = Form.START }, enabled = ready && active && !otherRunning, shape = CircleShape) { Text(stringResource(Res.string.px_start)) }
+                    TextButton({
+                        if (model) runAction(null) {
+                            val dest = pick?.invoke(grant.name + ".json")
+                            if (dest != null) { manager.export(ticket, grant.name, dest); message = Res.string.px_saved }
+                        } else runAction(Res.string.px_copied) { clip.setText(AnnotatedString(manager.preview(ticket, grant.name))) }
+                    }, enabled = ready && active && (!model || pick != null)) { Text(stringResource(if (model) Res.string.px_save else Res.string.px_copy)) }
+                    TextButton({ selected = grant.name; form = Form.REVOKE }, enabled = ready, colors = ButtonDefaults.textButtonColors(contentColor = colors.error)) { Text(stringResource(Res.string.px_revoke)) }
+                }
+                if (model) Text(stringResource(Res.string.px_file_note), style = MaterialTheme.typography.bodySmall, color = colors.onSurfaceVariant)
             }
         }
     }
@@ -233,7 +280,11 @@ private fun ProxyForm(mode:Form, model:Boolean, status:ProxyStatus, selected:Str
         (mode!=Form.ADD || token.isNotBlank() && DesktopProxyManager.validRepo(repo,provider)) &&
         (mode!=Form.GRANT || connection.isNotBlank() && (model || DesktopProxyManager.validRepo(repo,"gitlab"))) &&
         (mode!=Form.BIND || entry.isNotBlank())
-    AlertDialog(onDismissRequest=dismiss,title={ Text(stringResource(mode.label)) },text={
+    AlertDialog(
+        onDismissRequest = dismiss,
+        shape = DesktopExpressive.dialog,
+        title = { Text(stringResource(mode.label)) },
+        text = {
         Column(Modifier.fillMaxWidth().heightIn(max=500.dp).verticalScroll(rememberScrollState()),verticalArrangement=Arrangement.spacedBy(10.dp)) {
             if(mode==Form.REVOKE || mode==Form.START) Text(selected,style=MaterialTheme.typography.titleMedium)
             Text(stringResource(when(mode) {
@@ -259,13 +310,13 @@ private fun ProxyForm(mode:Form, model:Boolean, status:ProxyStatus, selected:Str
         }
     },confirmButton={ Button({
         submit(FormInput(name,provider,repo,pwd,token,connection,entry,protocol));pwd="";token="";confirm=""
-    },enabled=ready,modifier=Modifier.testTag("proxy-submit")) { Text(stringResource(if(mode==Form.ADD || mode==Form.GRANT) Res.string.px_apply else mode.label)) } },
+    },enabled=ready,shape=CircleShape,modifier=Modifier.testTag("proxy-submit")) { Text(stringResource(if(mode==Form.ADD || mode==Form.GRANT) Res.string.px_apply else mode.label)) } },
         dismissButton={ TextButton(dismiss) {Text(stringResource(Res.string.providers_cancel))} })
 }
 
 @Composable
 private fun ProxyText(label:StringResource,value:String,tag:String,secret:Boolean=false,change:(String)->Unit) {
-    OutlinedTextField(value,change,Modifier.fillMaxWidth().testTag("proxy-"+tag),singleLine=true,label={Text(stringResource(label))},
+    OutlinedTextField(value,change,Modifier.fillMaxWidth().testTag("proxy-"+tag),singleLine=true,shape=RoundedCornerShape(14.dp),label={Text(stringResource(label))},
         visualTransformation=if(secret) PasswordVisualTransformation() else androidx.compose.ui.text.input.VisualTransformation.None)
 }
 
@@ -273,7 +324,7 @@ private fun ProxyText(label:StringResource,value:String,tag:String,secret:Boolea
 private fun ProxyChoice(label:StringResource, options:List<Pair<String,String>>, value:String, select:(String)->Unit) {
     var open by remember { mutableStateOf(false) }
     Box {
-        OutlinedButton({open=true},enabled=options.isNotEmpty()) {
+        OutlinedButton({open=true},enabled=options.isNotEmpty(),shape=RoundedCornerShape(14.dp),modifier=Modifier.fillMaxWidth()) {
             Text(stringResource(label)+" · "+(options.firstOrNull { it.first==value }?.second ?: "—"))
         }
         DropdownMenu(open,{open=false}) { options.forEach { (id,text) ->

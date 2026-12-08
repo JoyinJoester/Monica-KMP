@@ -49,11 +49,18 @@ internal fun PhotoImportDialog(selection: PhotoImportSelection, cropFirst: Boole
         catch (_: Exception) { failed = true }
     }
     fun dismiss() { if (!busy) { if (cropFirst) confirming = false else onDismiss() } }
-    AlertDialog(onDismissRequest = ::dismiss, modifier = Modifier.testTag("photo_import_dialog"),
+    AlertDialog(
+        onDismissRequest = ::dismiss,
+        shape = com.monicapass.kmp.ui.desktop.DesktopExpressive.dialog,
+        modifier = Modifier.testTag("photo_import_dialog"),
         title = { Text(stringResource(Res.string.photo_import_dialog_title)) },
         text = {
             Column(Modifier.fillMaxWidth().verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                Surface(shape = RoundedCornerShape(16.dp), tonalElevation = 2.dp) {
+                Surface(
+                    shape = RoundedCornerShape(18.dp),
+                    color = MaterialTheme.colorScheme.surfaceContainerLow,
+                    border = if (com.monicapass.kmp.ui.desktop.isDesktopUi) com.monicapass.kmp.ui.desktop.desktopCardBorder() else null,
+                ) {
                     val region = crop
                     if (region == null) Image(photo.preview, stringResource(Res.string.view_image),
                         Modifier.fillMaxWidth().heightIn(min = 180.dp, max = 260.dp), contentScale = ContentScale.Fit)
@@ -64,22 +71,30 @@ internal fun PhotoImportDialog(selection: PhotoImportSelection, cropFirst: Boole
                 Text(stringResource(Res.string.photo_import_dialog_quality, quality), modifier = Modifier.testTag("photo_quality_label"))
                 Slider(quality.toFloat(), { quality = ((it / 5).roundToInt() * 5).coerceIn(40, 100) },
                     enabled = !busy, valueRange = 40f..100f, steps = 11, modifier = Modifier.testTag("photo_quality"))
-                Text(stringResource(Res.string.photo_import_dialog_hint), style = MaterialTheme.typography.bodySmall)
+                Text(stringResource(Res.string.photo_import_dialog_hint), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 if (failed) Text(stringResource(Res.string.photo_save_failed), color = MaterialTheme.colorScheme.error, modifier = Modifier.testTag("photo_import_error"))
             }
         },
-        confirmButton = { TextButton(onClick = {
-            if (!busy) { busy = true; failed = false; scope.launch {
-                try { if (!onConfirm(quality, crop)) failed = true }
-                catch (cancelled: CancellationException) { throw cancelled }
-                catch (_: Exception) { failed = true }
-                finally { busy = false }
-            } }
-        }, enabled = !busy && estimated != null, modifier = Modifier.testTag("photo_import_confirm")) {
-            if (busy) CircularProgressIndicator(Modifier.size(18.dp), strokeWidth = 2.dp)
-            else Text(stringResource(Res.string.photo_import_dialog_confirm))
-        } },
-        dismissButton = { TextButton(::dismiss, enabled = !busy, modifier = Modifier.testTag("photo_import_cancel")) { Text(stringResource(Res.string.cancel)) } })
+        confirmButton = {
+            Button(
+                onClick = {
+                    if (!busy) { busy = true; failed = false; scope.launch {
+                        try { if (!onConfirm(quality, crop)) failed = true }
+                        catch (cancelled: CancellationException) { throw cancelled }
+                        catch (_: Exception) { failed = true }
+                        finally { busy = false }
+                    } }
+                },
+                enabled = !busy && estimated != null,
+                shape = androidx.compose.foundation.shape.CircleShape,
+                modifier = Modifier.testTag("photo_import_confirm"),
+            ) {
+                if (busy) CircularProgressIndicator(Modifier.size(18.dp), strokeWidth = 2.dp, color = MaterialTheme.colorScheme.onPrimary)
+                else Text(stringResource(Res.string.photo_import_dialog_confirm))
+            }
+        },
+        dismissButton = { TextButton(::dismiss, enabled = !busy, modifier = Modifier.testTag("photo_import_cancel")) { Text(stringResource(Res.string.cancel)) } },
+    )
 }
 
 internal fun photoSize(bytes: Long): String = if (bytes < 1024) "$bytes B" else if (bytes < 1024 * 1024) "${(bytes + 512) / 1024} KB" else "${((bytes * 10 / (1024 * 1024)).toDouble() / 10)} MB"

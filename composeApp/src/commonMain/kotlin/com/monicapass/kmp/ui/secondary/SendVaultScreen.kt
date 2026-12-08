@@ -866,19 +866,28 @@ private fun SendCreateScreen(
         }
     }
 
+    val desktop = isDesktopUi
+    val editorBg = if (desktop) MaterialTheme.colorScheme.surfaceContainerLowest else MaterialTheme.colorScheme.surface
     Scaffold(
         modifier = modifier,
+        containerColor = editorBg,
         topBar = {
             TopAppBar(
-                title = { Text(stringResource(Res.string.send_create_title)) },
+                title = {
+                    Text(
+                        stringResource(Res.string.send_create_title),
+                        style = if (desktop) MaterialTheme.typography.headlineSmall else MaterialTheme.typography.titleLarge,
+                        fontWeight = if (desktop) FontWeight.Bold else FontWeight.Medium,
+                    )
+                },
                 navigationIcon = {
                     IconButton(onClick = requestLeave, enabled = !state.bitwardenSendBusy) {
                         Icon(MonicaIcons.Navigation.back, contentDescription = stringResource(Res.string.back))
                     }
                 },
                 colors = TopAppBarDefaults.topAppBarColors(
-                    containerColor = androidx.compose.ui.graphics.Color.Transparent,
-                    scrolledContainerColor = androidx.compose.ui.graphics.Color.Transparent,
+                    containerColor = editorBg,
+                    scrolledContainerColor = editorBg,
                 ),
             )
         },

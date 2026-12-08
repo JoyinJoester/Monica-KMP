@@ -24,6 +24,9 @@ import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import com.monicapass.kmp.domain.VaultAttachment
 import com.monicapass.kmp.platform.*
+import com.monicapass.kmp.ui.desktop.DesktopExpressive
+import com.monicapass.kmp.ui.desktop.desktopCardBorder
+import com.monicapass.kmp.ui.desktop.isDesktopUi
 import com.monicapass.kmp.ui.platform.LocalExternalAttachmentGateway
 import kotlinx.coroutines.*
 import monica_kmp.composeapp.generated.resources.*
@@ -131,13 +134,44 @@ internal fun AttachmentPreviewDialog(
 
         // Subscribe before Dialog creates its separate composition and pass the current value across.
         val displayedPreview = preview
+        val desktop = isDesktopUi
+        val colors = MaterialTheme.colorScheme
         Dialog(onDismissRequest = onDismiss, properties = DialogProperties(usePlatformDefaultWidth = false)) {
-            Surface(Modifier.fillMaxWidth(.95f).fillMaxHeight(.85f).testTag("attachment_preview"),
-                shape = MaterialTheme.shapes.extraLarge, tonalElevation = 6.dp) {
+            Surface(
+                Modifier
+                    .then(if (desktop) Modifier.widthIn(max = 980.dp) else Modifier)
+                    .fillMaxWidth(if (desktop) .90f else .95f)
+                    .fillMaxHeight(.85f)
+                    .testTag("attachment_preview"),
+                shape = if (desktop) DesktopExpressive.dialog else MaterialTheme.shapes.extraLarge,
+                color = if (desktop) colors.surfaceContainerLowest else colors.surface,
+                border = if (desktop) desktopCardBorder() else null,
+                tonalElevation = if (desktop) 0.dp else 6.dp,
+            ) {
                 Column(Modifier.fillMaxSize()) {
-                    Row(Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
-                        Text(file.fileName, Modifier.weight(1f), style = MaterialTheme.typography.titleSmall,
-                            maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    Row(
+                        Modifier.fillMaxWidth().padding(horizontal = if (desktop) 18.dp else 12.dp, vertical = if (desktop) 12.dp else 8.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    ) {
+                        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                            Text(
+                                file.fileName,
+                                style = if (desktop) MaterialTheme.typography.titleMedium else MaterialTheme.typography.titleSmall,
+                                fontWeight = if (desktop) androidx.compose.ui.text.font.FontWeight.SemiBold else androidx.compose.ui.text.font.FontWeight.Normal,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis,
+                            )
+                            if (desktop && file.mimeType.isNotBlank()) {
+                                Text(
+                                    file.mimeType,
+                                    style = MaterialTheme.typography.labelSmall,
+                                    color = colors.onSurfaceVariant,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis,
+                                )
+                            }
+                        }
                         if (onSave != null) IconButton(enabled = !actionBusy, onClick = {
                             if (current()) scope.launch {
                                 actionBusy = true; actionFailed = false
@@ -156,17 +190,17 @@ internal fun AttachmentPreviewDialog(
                             Icon(Icons.Default.Close, stringResource(Res.string.close))
                         }
                     }
-                    HorizontalDivider()
+                    HorizontalDivider(color = colors.outlineVariant.copy(alpha = 0.24f))
                     if (actionBusy) LinearProgressIndicator(Modifier.fillMaxWidth())
-                    if (actionFailed) Text(stringResource(Res.string.attachment_error_io), Modifier.padding(12.dp), color = MaterialTheme.colorScheme.error)
+                    if (actionFailed) Text(stringResource(Res.string.attachment_error_io), Modifier.padding(12.dp), color = colors.error)
                     Box(Modifier.weight(1f).fillMaxWidth(), contentAlignment = Alignment.Center) {
                         when (val value = displayedPreview) {
                             AttachmentPreview.Loading -> CircularProgressIndicator()
-                            is AttachmentPreview.Picture -> Image(value.bitmap, file.fileName, Modifier.fillMaxSize().testTag("attachment_preview_image"), contentScale = ContentScale.Fit)
-                            is AttachmentPreview.Text -> Box(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.surfaceVariant)
-                                .verticalScroll(rememberScrollState()).horizontalScroll(rememberScrollState()).padding(16.dp)) {
+                            is AttachmentPreview.Picture -> Image(value.bitmap, file.fileName, Modifier.fillMaxSize().padding(if (desktop) 12.dp else 0.dp).testTag("attachment_preview_image"), contentScale = ContentScale.Fit)
+                            is AttachmentPreview.Text -> Box(Modifier.fillMaxSize().background(if (desktop) colors.surfaceContainerLow else colors.surfaceVariant)
+                                .verticalScroll(rememberScrollState()).horizontalScroll(rememberScrollState()).padding(18.dp)) {
                                 Text(value.value, Modifier.testTag("attachment_preview_text"),
-                                    style = MaterialTheme.typography.bodySmall.copy(fontFamily = FontFamily.Monospace), color = MaterialTheme.colorScheme.onSurfaceVariant)
+                                    style = MaterialTheme.typography.bodySmall.copy(fontFamily = FontFamily.Monospace), color = colors.onSurface)
                             }
                             is AttachmentPreview.Pdf -> PdfPreviewContent(value.document, current)
                             is AttachmentPreview.Failed -> Text(if (value.limit == null) stringResource(Res.string.attachment_error_io)

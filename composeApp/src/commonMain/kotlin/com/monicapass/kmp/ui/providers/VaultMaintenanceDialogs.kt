@@ -44,7 +44,10 @@ internal fun VaultMaintenanceDialogs(state: ProviderWorkspaceState) {
         recovery != null -> recovery.rows.map { MaintenanceChoice(it.key, it.title, if (it.available) Res.string.kmp_recovery_available else Res.string.kmp_recovery_changed, it.available) }
         else -> emptyList()
     }
-    AlertDialog(onDismissRequest = state::clearMaintenance, modifier = Modifier.testTag("maintenance-dialog"),
+    AlertDialog(
+        onDismissRequest = state::clearMaintenance,
+        modifier = Modifier.testTag("maintenance-dialog"),
+        shape = com.monicapass.kmp.ui.desktop.DesktopExpressive.dialog,
         title = { Text(stringResource(title)) },
         text = {
             Column(Modifier.fillMaxWidth().heightIn(max = 510.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {

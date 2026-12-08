@@ -38,12 +38,18 @@ internal fun LocalSteamBindingDialog(state: VaultAppState, item: VaultSecureItem
         Column(Modifier.fillMaxWidth().heightIn(max = 600.dp).padding(horizontal = 20.dp).padding(bottom = 20.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
             Text(stringResource(Res.string.select_password_to_bind), style = MaterialTheme.typography.titleLarge)
             OutlinedTextField(query, { query = it }, enabled = !busy, singleLine = true,
+                shape = RoundedCornerShape(14.dp),
                 label = { Text(stringResource(Res.string.search_passwords_hint)) }, modifier = Modifier.fillMaxWidth().testTag("steam_binding_search"))
             val filtered = entries.filter { it.title.contains(query.trim(), true) || it.username.contains(query.trim(), true) || it.website.contains(query.trim(), true) }
             if (filtered.isEmpty()) Text(stringResource(if (entries.isEmpty()) Res.string.no_passwords_saved else Res.string.no_passwords_found))
+            val colors = MaterialTheme.colorScheme
             SteamDialogList(Modifier.weight(1f, fill = false)) {
                 itemsIndexed(filtered, key = { _, entry -> entry.id }) { index, entry ->
-                    Surface(shape = steamSelectionShape(index, filtered.size), color = if (entry.id == selectedId) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surfaceContainer,
+                    val isSelected = entry.id == selectedId
+                    Surface(
+                        shape = steamSelectionShape(index, filtered.size),
+                        color = if (isSelected) colors.secondaryContainer else colors.surfaceContainerLow,
+                        border = if (isSelected) androidx.compose.foundation.BorderStroke(1.5.dp, colors.primary) else com.monicapass.kmp.ui.desktop.desktopCardBorder(),
                         modifier = Modifier.fillMaxWidth().testTag("steam_binding_option_${entry.id}").rowAction(enabled = !busy) {
                             selectedId = entry.id; busy = true; failed = false
                             scope.launch {

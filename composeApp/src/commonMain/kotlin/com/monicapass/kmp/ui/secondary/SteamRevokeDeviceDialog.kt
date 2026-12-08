@@ -24,24 +24,41 @@ internal fun SteamRevokeDeviceDialog(state: VaultAppState, itemId: String, devic
     val current = state.isUnlocked && state.steamForeground && state.desktopSessionVersion == generation &&
         state.steamNetworkItemId == itemId && state.steamSession(itemId) == session && device in state.steamAuthorizedDevices && !device.isCurrent
     LaunchedEffect(current) { if (!current) { steamPassword = ""; masterPassword = ""; dismiss() } }
-    AlertDialog(onDismissRequest = dismiss, modifier = Modifier.testTag("steam_revoke_review"),
-        title = { Text(stringResource(Res.string.steam_authorized_devices_label)) }, text = {
+    val fieldShape = androidx.compose.foundation.shape.RoundedCornerShape(14.dp)
+    AlertDialog(
+        onDismissRequest = dismiss,
+        shape = com.monicapass.kmp.ui.desktop.DesktopExpressive.dialog,
+        modifier = Modifier.testTag("steam_revoke_review"),
+        title = { Text(stringResource(Res.string.steam_authorized_devices_label)) },
+        text = {
             SteamDialogBody(Modifier, maxHeight = 480.dp, verticalArrangement = Arrangement.spacedBy(12.dp)) {
                 Text(device.description, style = MaterialTheme.typography.titleMedium)
                 SteamDeviceDetails(device)
                 Text(stringResource(Res.string.steam_authorized_device_revoke_password_warning), color = MaterialTheme.colorScheme.onSurfaceVariant)
                 OutlinedTextField(account, { account = it }, label = { Text(stringResource(Res.string.steam_login_account_label)) },
-                    singleLine = true, modifier = Modifier.fillMaxWidth().testTag("steam_revoke_account"))
+                    singleLine = true, shape = fieldShape, modifier = Modifier.fillMaxWidth().testTag("steam_revoke_account"))
                 OutlinedTextField(steamPassword, { steamPassword = it }, label = { Text(stringResource(Res.string.steam_login_password_label)) },
-                    visualTransformation = PasswordVisualTransformation(), singleLine = true, modifier = Modifier.fillMaxWidth().testTag("steam_revoke_password"))
+                    visualTransformation = PasswordVisualTransformation(), singleLine = true, shape = fieldShape, modifier = Modifier.fillMaxWidth().testTag("steam_revoke_password"))
                 OutlinedTextField(masterPassword, { masterPassword = it }, label = { Text(stringResource(Res.string.master_password)) },
-                    visualTransformation = PasswordVisualTransformation(), singleLine = true, modifier = Modifier.fillMaxWidth().testTag("steam_revoke_master"))
+                    visualTransformation = PasswordVisualTransformation(), singleLine = true, shape = fieldShape, modifier = Modifier.fillMaxWidth().testTag("steam_revoke_master"))
             }
-        }, confirmButton = { TextButton(enabled = current && !state.steamNetworkBusy && state.pendingSteamAction(itemId) == null &&
-            account.isNotBlank() && steamPassword.isNotBlank() && masterPassword.isNotEmpty(), modifier = Modifier.testTag("steam_revoke_submit"),
-            colors = ButtonDefaults.textButtonColors(contentColor = MaterialTheme.colorScheme.error), onClick = {
-                state.revokeSteamDevice(itemId, device, account, steamPassword, masterPassword)
-                steamPassword = ""; masterPassword = ""; dismiss()
-            }) { Text(stringResource(Res.string.remove)) } },
-        dismissButton = { TextButton(onClick = dismiss) { Text(stringResource(Res.string.cancel)) } })
+        },
+        confirmButton = {
+            Button(
+                enabled = current && !state.steamNetworkBusy && state.pendingSteamAction(itemId) == null &&
+                    account.isNotBlank() && steamPassword.isNotBlank() && masterPassword.isNotEmpty(),
+                shape = androidx.compose.foundation.shape.CircleShape,
+                modifier = Modifier.testTag("steam_revoke_submit"),
+                colors = ButtonDefaults.buttonColors(
+                    containerColor = MaterialTheme.colorScheme.error,
+                    contentColor = MaterialTheme.colorScheme.onError,
+                ),
+                onClick = {
+                    state.revokeSteamDevice(itemId, device, account, steamPassword, masterPassword)
+                    steamPassword = ""; masterPassword = ""; dismiss()
+                },
+            ) { Text(stringResource(Res.string.remove)) }
+        },
+        dismissButton = { TextButton(onClick = dismiss) { Text(stringResource(Res.string.cancel)) } },
+    )
 }

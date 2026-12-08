@@ -7,32 +7,45 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import com.monicapass.kmp.ui.desktop.DesktopMasterDetail
 import com.monicapass.kmp.ui.desktop.isDesktopUi
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.ScrollState
 import androidx.compose.foundation.isSystemInDarkTheme
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
+import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.ListItem
+import androidx.compose.material3.ListItemDefaults
+import androidx.compose.material3.MaterialShapes
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
+import androidx.compose.material3.toShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.setValue
@@ -43,6 +56,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.platform.LocalUriHandler
 import com.monicapass.kmp.exchange.PortableImportMode
@@ -101,6 +115,7 @@ private fun SettingsScreenContent(
     var showEmptyTrashConfirm by remember { mutableStateOf(false) }
     var newCategoryName by remember { mutableStateOf("") }
     var passwordAction by remember { mutableStateOf<PasswordAction?>(null) }
+    var transitionDirection by remember { mutableStateOf(1) }
     val uriHandler = LocalUriHandler.current
     val canSearchSettings = (selectedPage == null || wideLayout) && !showSecurityDetails && !showChangePassword && !showRecoveryQuestions
     com.monicapass.kmp.ui.desktop.RegisterDesktopCommand(com.monicapass.kmp.ui.desktop.DesktopCommand.SEARCH, canSearchSettings) { settingsSearchFocus.requestFocus() }
@@ -114,9 +129,12 @@ private fun SettingsScreenContent(
         }
     }
 
-    fun showSecurityAnalysis() = leaveSettingsConnections { showSecurityDetails = true }
+    fun showSecurityAnalysis() = leaveSettingsConnections {
+        transitionDirection = 1
+        showSecurityDetails = true
+    }
 
-    fun navigateToSettingsPage(page: SettingsPage) {
+    fun navigateToSettingsPage(page: SettingsPage, fromOverview: Boolean = false) {
         if (isDesktopUi && page == SettingsPage.CATEGORIES) return
         // The password/recovery forms own their busy state and explicit back action.
         if (showChangePassword || showRecoveryQuestions) return
@@ -128,6 +146,7 @@ private fun SettingsScreenContent(
         if (page == selectedPage && !showSecurityDetails && !state.settingsConnectionsOpen) return
         leaveSettingsConnections {
             state.desktopWorkspace.resetEditors()
+            transitionDirection = 1
             showSecurityDetails = false
             if (page == SettingsPage.SCREENSHOT_PROTECTION && !isDesktopUi) {
                 // Legacy page requests locate the overview control without changing its value.
@@ -135,14 +154,19 @@ private fun SettingsScreenContent(
                 settingsPageHistory = emptyList()
                 settingsQuery = screenshotProtectionLabel
             } else {
-                val parent = selectedPage ?: SettingsPage.DATA.takeIf { page == SettingsPage.IMPORT || page == SettingsPage.EXPORT }
-                if (parent != null && parent != page) settingsPageHistory = settingsPageHistory + parent
+                if (fromOverview && wideLayout) {
+                    settingsPageHistory = emptyList()
+                } else {
+                    val parent = selectedPage ?: SettingsPage.DATA.takeIf { page == SettingsPage.IMPORT || page == SettingsPage.EXPORT }
+                    if (parent != null && parent != page) settingsPageHistory = settingsPageHistory + parent
+                }
                 selectedPage = page
             }
         }
     }
 
     fun navigateBackInSettings() {
+        transitionDirection = -1
         if (selectedPage == null && state.shouldAutoHideBottomNavigation) {
             state.selectDestination(state.visibleDestinations.first { it != VaultDestination.SETTINGS })
             return
@@ -158,7 +182,10 @@ private fun SettingsScreenContent(
         state.clearRequestedSettingsPage()
     }
     val pageMotion = com.monicapass.kmp.ui.navigation.rememberCurrentPageMotion(
-        if (showSecurityDetails) "SECURITY_ANALYSIS" else if (showRecoveryQuestions) "RECOVERY_QUESTIONS" else if (showChangePassword) "RESET_PASSWORD" else selectedPage?.name ?: "OVERVIEW", !state.reduceAnimations)
+        routeKey = if (showSecurityDetails) "SECURITY_ANALYSIS" else if (showRecoveryQuestions) "RECOVERY_QUESTIONS" else if (showChangePassword) "RESET_PASSWORD" else selectedPage?.name ?: "OVERVIEW",
+        enabled = !state.reduceAnimations,
+        direction = transitionDirection,
+    )
     androidx.compose.runtime.DisposableEffect(selectedPage, showRecoveryQuestions, showChangePassword, showSecurityDetails) {
         state.updateSettingsDetailVisibility(selectedPage != null || showRecoveryQuestions || showChangePassword || showSecurityDetails)
         onDispose { state.updateSettingsDetailVisibility(false) }
@@ -173,8 +200,12 @@ private fun SettingsScreenContent(
         val currentSettingsScrollState = remember(page) {
             settingsScrollStates.getOrPut(page) { ScrollState(initial = 0) }
         }
+        val deletedEntries = if (page == SettingsPage.TRASH) state.entries.filter { it.isDeleted } else emptyList()
+        val deletedSecureItems = if (page == SettingsPage.TRASH) state.secureItems.filter { it.isDeleted } else emptyList()
+        val trashHasItems = deletedEntries.isNotEmpty() || deletedSecureItems.isNotEmpty()
+        val applyPaneMotion = page != null || !wideLayout
         Scaffold(
-            modifier = paneModifier.fillMaxSize().then(if (page == null) Modifier else pageMotion),
+            modifier = paneModifier.fillMaxSize().then(if (applyPaneMotion) pageMotion else Modifier),
             containerColor = if (isDesktopUi && page != null && wideLayout) MaterialTheme.colorScheme.surfaceContainerLowest else MaterialTheme.colorScheme.surface,
             contentWindowInsets = androidx.compose.foundation.layout.WindowInsets(0),
             topBar = {
@@ -193,11 +224,45 @@ private fun SettingsScreenContent(
                         title = page?.let { stringResource(it.label) } ?: stringResource(Res.string.settings),
                         busy = state.exchangeBusy,
                         onBack = ::navigateBackInSettings,
-                        showBack = !wideLayout || settingsPageHistory.isNotEmpty(),
+                        showBack = page != null || !wideLayout || settingsPageHistory.isNotEmpty(),
+                        actions = {
+                            if (page == SettingsPage.TRASH && trashHasItems) {
+                                TextButton(
+                                    onClick = { showEmptyTrashConfirm = true },
+                                    colors = ButtonDefaults.textButtonColors(
+                                        contentColor = MaterialTheme.colorScheme.error,
+                                    ),
+                                ) {
+                                    Icon(MonicaIcons.Action.delete, contentDescription = null, modifier = Modifier.size(18.dp))
+                                    Spacer(Modifier.width(6.dp))
+                                    Text(stringResource(Res.string.timeline_empty_action), maxLines = 1, softWrap = false)
+                                }
+                            }
+                        },
                     )
                 }
             },
         ) { paddingValues ->
+            if (page == SettingsPage.TRASH && !trashHasItems) {
+                BoxWithConstraints(Modifier.fillMaxSize().padding(paddingValues)) {
+                    val viewportHeight = maxHeight
+                    Column(
+                        modifier = Modifier.fillMaxSize().verticalScroll(currentSettingsScrollState),
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                    ) {
+                        Box(
+                            modifier = Modifier.fillMaxWidth().heightIn(min = viewportHeight),
+                            contentAlignment = Alignment.Center,
+                        ) {
+                            SecondarySettingsEmpty(
+                                text = stringResource(Res.string.timeline_trash_empty_title),
+                                icon = MonicaIcons.Action.delete,
+                                subtitle = stringResource(Res.string.timeline_trash_empty_hint),
+                            )
+                        }
+                    }
+                }
+            } else {
             Column(
                 modifier = Modifier.fillMaxSize().padding(paddingValues).verticalScroll(currentSettingsScrollState),
                 horizontalAlignment = Alignment.CenterHorizontally,
@@ -254,13 +319,13 @@ private fun SettingsScreenContent(
                             SettingsPage.ICON_SETTINGS -> SettingsPage.PAGE_CUSTOMIZATION
                             else -> selectedPage
                         },
-                        onSelect = { page ->
-                            if (page == SettingsPage.QUICK_SETUP) {
+                        onSelect = { targetPage ->
+                            if (targetPage == SettingsPage.QUICK_SETUP) {
                                 state.openQuickSetup()
-                            } else if (page == SettingsPage.LANGUAGE && !wideLayout) {
+                            } else if (targetPage == SettingsPage.LANGUAGE && !wideLayout) {
                                 showLanguageDialog = true
                             } else {
-                                navigateToSettingsPage(page)
+                                navigateToSettingsPage(targetPage, fromOverview = true)
                             }
                         },
                     )
@@ -271,21 +336,23 @@ private fun SettingsScreenContent(
                 if (page == SettingsPage.SCREENSHOT_PROTECTION && isDesktopUi) SettingsScreenshotProtectionContent(state)
 
                 if (page == SettingsPage.CATEGORIES) {
+                    val colors = MaterialTheme.colorScheme
                     Row(
                         modifier = Modifier.fillMaxWidth(),
                         horizontalArrangement = Arrangement.SpaceBetween,
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
-                        Column {
+                        Column(Modifier.weight(1f).padding(end = 12.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
                             Text(stringResource(Res.string.settings_page_categories), style = MaterialTheme.typography.titleMedium)
                             Text(
                                 stringResource(Res.string.kmp_ui_deleting_a_category_does_not_delete_the_item_it_just_moves_the_associated_i),
                                 style = MaterialTheme.typography.bodySmall,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                color = colors.onSurfaceVariant,
                             )
                         }
                         Button(onClick = { newCategoryName = ""; showCategoryDialog = true }) {
                             Icon(MonicaIcons.Action.add, contentDescription = null)
+                            Spacer(Modifier.width(6.dp))
                             Text(stringResource(Res.string.add_category))
                         }
                     }
@@ -293,18 +360,35 @@ private fun SettingsScreenContent(
                         SecondarySettingsEmpty(stringResource(Res.string.kmp_ui_no_custom_categories))
                     } else {
                         state.categoryRecords.forEach { category ->
-                            Row(
+                            Surface(
                                 modifier = Modifier.fillMaxWidth(),
-                                verticalAlignment = Alignment.CenterVertically,
+                                shape = androidx.compose.foundation.shape.RoundedCornerShape(18.dp),
+                                color = colors.surfaceContainerLow,
+                                border = if (isDesktopUi) com.monicapass.kmp.ui.desktop.desktopCardBorder() else null,
                             ) {
-                                Icon(MonicaIcons.Action.folder, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
-                                Text(category.name, modifier = Modifier.weight(1f).padding(start = 12.dp))
-                                TextButton(onClick = { state.deleteCategory(category.id) }) {
-                                    Icon(MonicaIcons.Action.delete, contentDescription = null)
-                                    Text(stringResource(Res.string.attachment_delete), color = MaterialTheme.colorScheme.error)
+                                Row(
+                                    modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 12.dp),
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    horizontalArrangement = Arrangement.spacedBy(12.dp),
+                                ) {
+                                    Surface(
+                                        modifier = Modifier.size(36.dp),
+                                        shape = androidx.compose.foundation.shape.RoundedCornerShape(11.dp),
+                                        color = colors.primaryContainer,
+                                        contentColor = colors.onPrimaryContainer,
+                                    ) {
+                                        Box(contentAlignment = Alignment.Center) {
+                                            Icon(MonicaIcons.Action.folder, contentDescription = null, modifier = Modifier.size(18.dp))
+                                        }
+                                    }
+                                    Text(category.name, modifier = Modifier.weight(1f), style = MaterialTheme.typography.bodyLarge)
+                                    TextButton(onClick = { state.deleteCategory(category.id) }) {
+                                        Icon(MonicaIcons.Action.delete, contentDescription = null, tint = colors.error)
+                                        Spacer(Modifier.width(4.dp))
+                                        Text(stringResource(Res.string.attachment_delete), color = colors.error)
+                                    }
                                 }
                             }
-                            HorizontalDivider()
                         }
                     }
                 }
@@ -331,32 +415,14 @@ private fun SettingsScreenContent(
                 }
 
                 if (page == SettingsPage.TRASH) {
-                    val deletedEntries = state.entries.filter { it.isDeleted }
-                    val deletedSecureItems = state.secureItems.filter { it.isDeleted }
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.SpaceBetween,
-                        verticalAlignment = Alignment.CenterVertically,
-                    ) {
-                        Column {
-                            Text(stringResource(Res.string.timeline_trash_title), style = MaterialTheme.typography.titleMedium)
-                            Text(
-                                stringResource(Res.string.kmp_ui_total_value_items_restoration_preserves_the_original_categories_and_fields, deletedEntries.size + deletedSecureItems.size),
-                                style = MaterialTheme.typography.bodySmall,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            )
-                        }
-                        TextButton(
-                            onClick = { showEmptyTrashConfirm = true },
-                            enabled = deletedEntries.isNotEmpty() || deletedSecureItems.isNotEmpty(),
-                        ) {
-                            Icon(MonicaIcons.Action.delete, contentDescription = null)
-                            Text(stringResource(Res.string.timeline_empty_action), color = MaterialTheme.colorScheme.error)
-                        }
-                    }
-                    if (deletedEntries.isEmpty() && deletedSecureItems.isEmpty()) {
-                        SecondarySettingsEmpty(stringResource(Res.string.timeline_trash_empty_title))
-                    }
+                    Text(
+                        stringResource(
+                            Res.string.kmp_ui_total_value_items_restoration_preserves_the_original_categories_and_fields,
+                            deletedEntries.size + deletedSecureItems.size,
+                        ),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
                     deletedEntries.groupBy { it.localPasswordProjectIdentity() }.forEach { (identity, members) ->
                         androidx.compose.runtime.key(identity) {
                             com.monicapass.kmp.ui.password.DeletedPasswordProject(state, members) { entry ->
@@ -378,9 +444,9 @@ private fun SettingsScreenContent(
                 if (page == SettingsPage.SECURITY) {
                   SettingsControlGroup({
                       SettingsDetailItem(icon = MonicaIcons.Field.key, title = stringResource(Res.string.reset_master_password),
-                      subtitle = stringResource(Res.string.reset_password_description), onClick = { showChangePassword = true })}, {
+                      subtitle = stringResource(Res.string.reset_password_description), onClick = { transitionDirection = 1; showChangePassword = true })}, {
                       SettingsDetailItem(icon = MonicaIcons.Field.security, title = stringResource(Res.string.security_questions),
-                      subtitle = stringResource(if (state.recoveryQuestions != null) Res.string.qs_security_questions_set else Res.string.security_questions_description), onClick = { showRecoveryQuestions = true })}, {
+                      subtitle = stringResource(if (state.recoveryQuestions != null) Res.string.qs_security_questions_set else Res.string.security_questions_description), onClick = { transitionDirection = 1; showRecoveryQuestions = true })}, {
                       SettingsDetailItem(
                       icon = MonicaIcons.Field.biometric,
                       title = stringResource(if (state.usesWindowsHello) Res.string.windows_hello_title else Res.string.settings_biometric_title),
@@ -479,69 +545,10 @@ private fun SettingsScreenContent(
                 if (page == SettingsPage.ICON_SETTINGS) IconSettingsContent(state)
 
                 if (page == SettingsPage.ABOUT) {
-                    SettingsSectionCard("Monica KMP", stringResource(Res.string.kmp_ui_cross_platform_vault_based_on_monica_for_android)) {
-                        SettingsAboutRow(stringResource(Res.string.local_settings_platform), stringResource(Res.string.local_settings_platform_value))
-                        SettingsAboutRow(stringResource(Res.string.version), stringResource(Res.string.kmp_ui_development_build))
-                        SettingsAboutRow(stringResource(Res.string.kmp_ui_data_protection), stringResource(Res.string.kmp_ui_local_encrypted_vault_sensitive_clipboard_supports_scheduled_clearing))
-                        SettingsAboutRow(stringResource(Res.string.kmp_ui_color_engine), "MaterialKolor / Material Color Utilities（MIT）")
-                        SettingsAboutRow(stringResource(Res.string.kmp_ui_source_item), "github.com/Monica-Pass/Monica")
-                    }
-                    SettingsSectionCard(stringResource(Res.string.kmp_ui_open_source_and_licensing)) {
-                        Text(stringResource(Res.string.kmp_ui_the_kmp_version_follows_the_data_model_and_interaction_baseline_of_the_orig), style = MaterialTheme.typography.bodyMedium)
-                    }
-                    SettingsSectionCard(
-                        title = stringResource(Res.string.update_check_title),
-                        subtitle = stringResource(Res.string.update_check_subtitle),
-                    ) {
-                        Row(
-                            modifier = Modifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.spacedBy(10.dp),
-                            verticalAlignment = Alignment.CenterVertically,
-                        ) {
-                            Button(
-                                onClick = state::checkForUpdates,
-                                enabled = state.updateDeliveryAvailable &&
-                                    state.updateCheckStatus != VaultAppState.UpdateCheckStatus.CHECKING,
-                            ) {
-                                if (state.updateCheckStatus == VaultAppState.UpdateCheckStatus.CHECKING) {
-                                    CircularProgressIndicator(modifier = Modifier.size(18.dp), strokeWidth = 2.dp)
-                                } else {
-                                    Text(stringResource(Res.string.update_check_title))
-                                }
-                            }
-                            state.updateRelease?.let { release ->
-                                TextButton(onClick = { runCatching { uriHandler.openUri(release.releaseUrl) } }) {
-                                    Text(stringResource(Res.string.update_check_open_release))
-                                }
-                            }
-                        }
-                        when (state.updateCheckStatus) {
-                            VaultAppState.UpdateCheckStatus.CHECKING ->
-                                Text(stringResource(Res.string.update_check_checking), style = MaterialTheme.typography.bodySmall)
-                            VaultAppState.UpdateCheckStatus.AVAILABLE -> {
-                                val release = state.updateRelease
-                                Text(stringResource(Res.string.update_check_update_available_title), style = MaterialTheme.typography.titleSmall)
-                                Text(stringResource(Res.string.update_check_current_version, release?.currentVersion.orEmpty()), style = MaterialTheme.typography.bodySmall)
-                                Text(stringResource(Res.string.update_check_latest_version, release?.latestVersion.orEmpty()), style = MaterialTheme.typography.bodySmall)
-                                release?.releaseNotes?.let { notes ->
-                                    Text(notes, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                                }
-                            }
-                            VaultAppState.UpdateCheckStatus.UP_TO_DATE ->
-                                Text(stringResource(Res.string.update_check_no_update_message), style = MaterialTheme.typography.bodySmall)
-                            VaultAppState.UpdateCheckStatus.CHANNEL_UNAVAILABLE ->
-                                Text(stringResource(Res.string.kmp_update_channel_unavailable), style = MaterialTheme.typography.bodySmall)
-                            VaultAppState.UpdateCheckStatus.PLATFORM_UNAVAILABLE ->
-                                Text(stringResource(Res.string.kmp_update_platform_unavailable), style = MaterialTheme.typography.bodySmall)
-                            VaultAppState.UpdateCheckStatus.FAILED ->
-                                Text(
-                                    stringResource(Res.string.update_check_failed_message, state.updateCheckError.orEmpty()),
-                                    style = MaterialTheme.typography.bodySmall,
-                                    color = MaterialTheme.colorScheme.error,
-                                )
-                            VaultAppState.UpdateCheckStatus.IDLE -> Unit
-                        }
-                    }
+                    SettingsAboutContent(
+                        state = state,
+                        onOpenUrl = { url -> runCatching { uriHandler.openUri(url) } },
+                    )
                 }
 
                 if (page == SettingsPage.DEVELOPER) {
@@ -561,7 +568,8 @@ private fun SettingsScreenContent(
                     )
                 }
             }
-        }
+            }
+            }
         }
 
     }
@@ -574,7 +582,7 @@ private fun SettingsScreenContent(
         if (showSecurityDetails) {
             SecurityAnalysisScreen(
                 report = state.passwordSecurityReport,
-                onBack = { showSecurityDetails = false },
+                onBack = { transitionDirection = -1; showSecurityDetails = false },
                 onOpenEntry = { id ->
                     state.select(id)
                     state.selectDestination(VaultDestination.PASSWORDS)
@@ -594,11 +602,11 @@ private fun SettingsScreenContent(
             return@detail
         }
         if (showRecoveryQuestions) {
-            com.monicapass.kmp.ui.recovery.RecoveryQuestionsSetupScreen(state, { showRecoveryQuestions = false }, paneModifier.then(pageMotion))
+            com.monicapass.kmp.ui.recovery.RecoveryQuestionsSetupScreen(state, { transitionDirection = -1; showRecoveryQuestions = false }, paneModifier.then(pageMotion))
             return@detail
         }
         if (showChangePassword) {
-            com.monicapass.kmp.ui.recovery.MasterPasswordResetScreen(state, { showChangePassword = false }, paneModifier.then(pageMotion))
+            com.monicapass.kmp.ui.recovery.MasterPasswordResetScreen(state, { transitionDirection = -1; showChangePassword = false }, paneModifier.then(pageMotion))
             return@detail
         }
         if (selectedPage == SettingsPage.COMMON_ACCOUNTS) {
@@ -611,7 +619,7 @@ private fun SettingsScreenContent(
             CustomColorSettingsScreen(
                 state = state,
                 onNavigateBack = { navigateBackInSettings() },
-                modifier = paneModifier,
+                modifier = paneModifier.then(pageMotion),
             )
             return@detail
         }
@@ -629,7 +637,7 @@ private fun SettingsScreenContent(
             com.monicapass.kmp.ui.components.DesktopEmptyDetailPane(
                 icon = MonicaIcons.Navigation.settings,
                 title = stringResource(Res.string.desktop_settings_select_hint),
-                modifier = paneModifier,
+                modifier = paneModifier.then(pageMotion),
             )
         },
     )
@@ -649,6 +657,7 @@ private fun SettingsScreenContent(
     if (showAutoLockDialog) {
         AlertDialog(
             onDismissRequest = { showAutoLockDialog = false },
+            shape = com.monicapass.kmp.ui.desktop.DesktopExpressive.dialog,
             title = { Text(stringResource(Res.string.settings_auto_lock_title)) },
             text = {
                 Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
@@ -675,6 +684,7 @@ private fun SettingsScreenContent(
     if (showClipboardDialog) {
         AlertDialog(
             onDismissRequest = { showClipboardDialog = false },
+            shape = com.monicapass.kmp.ui.desktop.DesktopExpressive.dialog,
             title = { Text(stringResource(Res.string.clipboard_auto_clear_title)) },
             text = {
                 Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
@@ -718,11 +728,13 @@ private fun SettingsScreenContent(
     if (showCategoryDialog) {
         AlertDialog(
             onDismissRequest = { showCategoryDialog = false },
+            shape = com.monicapass.kmp.ui.desktop.DesktopExpressive.dialog,
             title = { Text(stringResource(Res.string.add_category)) },
             text = {
                 OutlinedTextField(
                     value = newCategoryName,
                     onValueChange = { newCategoryName = it },
+                    shape = androidx.compose.foundation.shape.RoundedCornerShape(14.dp),
                     label = { Text(stringResource(Res.string.category_name)) },
                     singleLine = true,
                 )
@@ -743,6 +755,7 @@ private fun SettingsScreenContent(
     trashTarget?.let { target ->
         AlertDialog(
             onDismissRequest = { trashTarget = null },
+            shape = com.monicapass.kmp.ui.desktop.DesktopExpressive.dialog,
             title = { Text(stringResource(Res.string.timeline_permanent_delete_title)) },
             text = { Text(stringResource(Res.string.kmp_ui_permanently_delete_value_this_action_cannot_be_undone, target.title)) },
             confirmButton = {
@@ -759,6 +772,7 @@ private fun SettingsScreenContent(
     if (showEmptyTrashConfirm) {
         AlertDialog(
             onDismissRequest = { showEmptyTrashConfirm = false },
+            shape = com.monicapass.kmp.ui.desktop.DesktopExpressive.dialog,
             title = { Text(stringResource(Res.string.timeline_empty_trash_title)) },
             text = { Text(stringResource(Res.string.kmp_ui_permanently_delete_all_passwords_authenticators_notes_and_wallet_items_in_t)) },
             confirmButton = {
@@ -774,6 +788,7 @@ private fun SettingsScreenContent(
     state.migrationPreview?.let { preview ->
         AlertDialog(
             onDismissRequest = state::cancelMonicaAndroidMigration,
+            shape = com.monicapass.kmp.ui.desktop.DesktopExpressive.dialog,
             title = { Text(stringResource(Res.string.kmp_ui_confirm_migration)) },
             text = {
                 Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -805,6 +820,7 @@ private fun SettingsScreenContent(
     if (resultMessage != null) {
         AlertDialog(
             onDismissRequest = state::clearExchangeResult,
+            shape = com.monicapass.kmp.ui.desktop.DesktopExpressive.dialog,
             title = { Text(if (state.exchangeError == null) stringResource(Res.string.pc_send_completed) else stringResource(Res.string.kmp_ui_operation_failed)) },
             text = { Text(resultMessage) },
             confirmButton = {
@@ -812,4 +828,238 @@ private fun SettingsScreenContent(
             },
         )
     }
+}
+
+@OptIn(ExperimentalMaterial3ExpressiveApi::class, ExperimentalLayoutApi::class)
+@Composable
+private fun SettingsAboutContent(
+    state: VaultAppState,
+    onOpenUrl: (String) -> Unit,
+) {
+    val colors = MaterialTheme.colorScheme
+    val repoUrl = "https://github.com/Monica-Pass/Monica"
+    Surface(
+        modifier = Modifier.fillMaxWidth(),
+        shape = RoundedCornerShape(24.dp),
+        color = colors.surfaceContainerLow,
+    ) {
+        Column(
+            modifier = Modifier.fillMaxWidth().padding(20.dp),
+            verticalArrangement = Arrangement.spacedBy(14.dp),
+        ) {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(16.dp),
+            ) {
+                Surface(
+                    modifier = Modifier.size(48.dp),
+                    shape = MaterialShapes.Cookie9Sided.toShape(),
+                    color = colors.primaryContainer,
+                    contentColor = colors.onPrimaryContainer,
+                ) {
+                    Box(contentAlignment = Alignment.Center) {
+                        Icon(MonicaIcons.Field.security, contentDescription = null, modifier = Modifier.size(24.dp))
+                    }
+                }
+                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                    Text("Monica KMP", style = MaterialTheme.typography.headlineSmall, color = colors.onSurface)
+                    Text(
+                        stringResource(Res.string.kmp_ui_cross_platform_vault_based_on_monica_for_android),
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = colors.onSurfaceVariant,
+                    )
+                }
+            }
+            HorizontalDivider(color = colors.outlineVariant.copy(alpha = 0.28f))
+            FlowRow(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                verticalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+                FilledTonalButton(
+                    onClick = state::checkForUpdates,
+                    enabled = state.updateDeliveryAvailable &&
+                        state.updateCheckStatus != VaultAppState.UpdateCheckStatus.CHECKING,
+                    shapes = ButtonDefaults.shapes(),
+                ) {
+                    if (state.updateCheckStatus == VaultAppState.UpdateCheckStatus.CHECKING) {
+                        CircularProgressIndicator(modifier = Modifier.size(18.dp), strokeWidth = 2.dp)
+                    } else {
+                        Text(stringResource(Res.string.update_check_title), maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    }
+                }
+                TextButton(onClick = { onOpenUrl(repoUrl) }) {
+                    Icon(MonicaIcons.Action.code, contentDescription = null, modifier = Modifier.size(18.dp))
+                    Spacer(Modifier.width(6.dp))
+                    Text(stringResource(Res.string.version_info_github_label), maxLines = 1, softWrap = false)
+                }
+                state.updateRelease?.let { release ->
+                    TextButton(onClick = { onOpenUrl(release.releaseUrl) }) {
+                        Text(stringResource(Res.string.update_check_open_release), maxLines = 1, softWrap = false)
+                    }
+                }
+            }
+            when (state.updateCheckStatus) {
+                VaultAppState.UpdateCheckStatus.IDLE -> Text(
+                    stringResource(Res.string.update_check_subtitle),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = colors.onSurfaceVariant,
+                )
+                VaultAppState.UpdateCheckStatus.CHECKING -> Text(
+                    stringResource(Res.string.update_check_checking),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = colors.onSurfaceVariant,
+                )
+                VaultAppState.UpdateCheckStatus.AVAILABLE -> {
+                    val release = state.updateRelease
+                    Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                        Text(stringResource(Res.string.update_check_update_available_title), style = MaterialTheme.typography.titleSmall, color = colors.primary)
+                        Text(stringResource(Res.string.update_check_current_version, release?.currentVersion.orEmpty()), style = MaterialTheme.typography.bodySmall, color = colors.onSurfaceVariant)
+                        Text(stringResource(Res.string.update_check_latest_version, release?.latestVersion.orEmpty()), style = MaterialTheme.typography.bodySmall, color = colors.onSurfaceVariant)
+                        release?.releaseNotes?.let { notes ->
+                            Text(notes, style = MaterialTheme.typography.bodySmall, color = colors.onSurfaceVariant)
+                        }
+                    }
+                }
+                VaultAppState.UpdateCheckStatus.UP_TO_DATE -> Text(
+                    stringResource(Res.string.update_check_no_update_message),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = colors.onSurfaceVariant,
+                )
+                VaultAppState.UpdateCheckStatus.CHANNEL_UNAVAILABLE -> Text(
+                    stringResource(Res.string.kmp_update_channel_unavailable),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = colors.onSurfaceVariant,
+                )
+                VaultAppState.UpdateCheckStatus.PLATFORM_UNAVAILABLE -> Text(
+                    stringResource(Res.string.kmp_update_platform_unavailable),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = colors.onSurfaceVariant,
+                )
+                VaultAppState.UpdateCheckStatus.FAILED -> Text(
+                    stringResource(Res.string.update_check_failed_message, state.updateCheckError.orEmpty()),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = colors.error,
+                )
+            }
+        }
+    }
+
+    val details = listOf(
+        Triple(
+            stringResource(Res.string.version),
+            "v${com.monicapass.kmp.KmpBuildInfo.VERSION_NAME} · ${stringResource(Res.string.kmp_ui_development_build)}",
+            null as (() -> Unit)?,
+        ),
+        Triple(
+            stringResource(Res.string.local_settings_platform),
+            stringResource(Res.string.local_settings_platform_value),
+            null,
+        ),
+        Triple(
+            stringResource(Res.string.kmp_ui_data_protection),
+            stringResource(Res.string.kmp_ui_local_encrypted_vault_sensitive_clipboard_supports_scheduled_clearing),
+            null,
+        ),
+        Triple(
+            stringResource(Res.string.kmp_ui_color_engine),
+            "MaterialKolor / Material Color Utilities (MIT)",
+            null,
+        ),
+        Triple(
+            stringResource(Res.string.kmp_ui_source_item),
+            "github.com/Monica-Pass/Monica",
+            { onOpenUrl(repoUrl) },
+        ),
+    )
+
+    Column(
+        modifier = Modifier.fillMaxWidth(),
+        verticalArrangement = Arrangement.spacedBy(2.dp),
+    ) {
+        details.forEachIndexed { index, (label, value, onClick) ->
+            val shape = RoundedCornerShape(
+                topStart = if (index == 0) 24.dp else 4.dp,
+                topEnd = if (index == 0) 24.dp else 4.dp,
+                bottomStart = if (index == details.lastIndex) 24.dp else 4.dp,
+                bottomEnd = if (index == details.lastIndex) 24.dp else 4.dp,
+            )
+            if (onClick != null) {
+                Surface(
+                    onClick = onClick,
+                    modifier = Modifier.fillMaxWidth(),
+                    shape = shape,
+                    color = colors.surfaceContainerLow,
+                ) {
+                    AboutDetailListItem(label = label, value = value, clickable = true)
+                }
+            } else {
+                Surface(
+                    modifier = Modifier.fillMaxWidth(),
+                    shape = shape,
+                    color = colors.surfaceContainerLow,
+                ) {
+                    AboutDetailListItem(label = label, value = value, clickable = false)
+                }
+            }
+        }
+    }
+
+    Column(
+        modifier = Modifier.fillMaxWidth().padding(horizontal = 4.dp, vertical = 4.dp),
+        verticalArrangement = Arrangement.spacedBy(6.dp),
+    ) {
+        Text(
+            stringResource(Res.string.kmp_ui_open_source_and_licensing),
+            style = MaterialTheme.typography.labelLarge,
+            color = colors.primary,
+        )
+        Text(
+            stringResource(Res.string.kmp_ui_the_kmp_version_follows_the_data_model_and_interaction_baseline_of_the_orig),
+            style = MaterialTheme.typography.bodySmall,
+            color = colors.onSurfaceVariant,
+        )
+        Text(
+            stringResource(Res.string.version_info_simple_icons_note),
+            style = MaterialTheme.typography.bodySmall,
+            color = colors.onSurfaceVariant,
+        )
+    }
+}
+
+@Composable
+private fun AboutDetailListItem(
+    label: String,
+    value: String,
+    clickable: Boolean,
+) {
+    val colors = MaterialTheme.colorScheme
+    ListItem(
+        overlineContent = {
+            Text(
+                text = label,
+                style = MaterialTheme.typography.labelMedium,
+                color = colors.onSurfaceVariant,
+            )
+        },
+        headlineContent = {
+            Text(
+                text = value,
+                style = MaterialTheme.typography.bodyMedium,
+                color = colors.onSurface,
+            )
+        },
+        trailingContent = if (clickable) {
+            {
+                Icon(
+                    imageVector = MonicaIcons.Action.link,
+                    contentDescription = null,
+                    modifier = Modifier.size(18.dp),
+                    tint = colors.onSurfaceVariant,
+                )
+            }
+        } else null,
+        colors = ListItemDefaults.colors(containerColor = Color.Transparent),
+    )
 }

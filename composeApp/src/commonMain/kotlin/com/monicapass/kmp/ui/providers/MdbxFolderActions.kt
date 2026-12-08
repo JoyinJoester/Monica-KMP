@@ -65,6 +65,7 @@ internal fun MdbxFolderReviewDialog(state: MdbxWorkspaceState, review: MdbxWorks
     var parent by remember(review) { mutableStateOf(review.folder.parentId?.takeIf { id -> review.options.any { it.id == id } }) }
     AlertDialog(
         onDismissRequest = state::dismissFolderReview,
+        shape = com.monicapass.kmp.ui.desktop.DesktopExpressive.dialog,
         title = { Text(stringResource(folderLabel(review.action))) },
         text = {
             Column(Modifier.heightIn(max = 500.dp).verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(12.dp)) {

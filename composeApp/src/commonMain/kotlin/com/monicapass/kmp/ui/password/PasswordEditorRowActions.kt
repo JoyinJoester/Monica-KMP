@@ -183,24 +183,39 @@ private fun PasswordOtpParametersDialog(value: String, onDismiss: () -> Unit, on
     var counter by remember { mutableStateOf(original?.counter?.toString().orEmpty()) }
     val supported = original?.otpType in setOf(VaultOtpType.TOTP, VaultOtpType.HOTP)
     val valid = supported && (period.toIntOrNull() ?: 0) in 5..300 && (digits.toIntOrNull() ?: 0) in 6..8 && (counter.toLongOrNull() ?: -1) >= 0
-    AlertDialog(onDismissRequest = onDismiss, title = { Text(stringResource(Res.string.advanced_options)) }, text = {
-        Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-            if (!supported) Text(stringResource(Res.string.migration_content_block_preserved))
-            else data?.let { current ->
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    listOf(VaultOtpType.TOTP, VaultOtpType.HOTP).forEach { type -> FilterChip(current.otpType == type,
-                        onClick = { data = current.copy(otpType = type) }, label = { Text(type.name) }) }
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        shape = com.monicapass.kmp.ui.desktop.DesktopExpressive.dialog,
+        title = { Text(stringResource(Res.string.advanced_options)) },
+        text = {
+            Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                if (!supported) Text(stringResource(Res.string.migration_content_block_preserved))
+                else data?.let { current ->
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        listOf(VaultOtpType.TOTP, VaultOtpType.HOTP).forEach { type ->
+                            FilterChip(current.otpType == type, shape = androidx.compose.foundation.shape.CircleShape, onClick = { data = current.copy(otpType = type) }, label = { Text(type.name) })
+                        }
+                    }
+                    Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                        listOf("SHA1", "SHA256", "SHA512").forEach { algorithm ->
+                            FilterChip(current.algorithm == algorithm, shape = androidx.compose.foundation.shape.CircleShape, onClick = { data = current.copy(algorithm = algorithm) }, label = { Text(algorithm) })
+                        }
+                    }
+                    PasswordCredentialField(digits, { digits = it }, stringResource(Res.string.code_digits))
+                    if (current.otpType == VaultOtpType.HOTP) PasswordCredentialField(counter, { counter = it }, stringResource(Res.string.initial_counter))
+                    else PasswordCredentialField(period, { period = it }, stringResource(Res.string.time_period_seconds))
                 }
-                Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-                    listOf("SHA1", "SHA256", "SHA512").forEach { algorithm -> FilterChip(current.algorithm == algorithm,
-                        onClick = { data = current.copy(algorithm = algorithm) }, label = { Text(algorithm) }) }
-                }
-                PasswordCredentialField(digits, { digits = it }, stringResource(Res.string.code_digits))
-                if (current.otpType == VaultOtpType.HOTP) PasswordCredentialField(counter, { counter = it }, stringResource(Res.string.initial_counter))
-                else PasswordCredentialField(period, { period = it }, stringResource(Res.string.time_period_seconds))
             }
-        }
-    }, confirmButton = { TextButton(enabled = valid, onClick = {
-        data?.let { onSave(buildOtpAuthUri(it.copy(period = period.toInt(), digits = digits.toInt(), counter = counter.toLong()))) }
-    }) { Text(stringResource(Res.string.save)) } }, dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(Res.string.cancel)) } })
+        },
+        confirmButton = {
+            Button(
+                enabled = valid,
+                shape = androidx.compose.foundation.shape.CircleShape,
+                onClick = {
+                    data?.let { onSave(buildOtpAuthUri(it.copy(period = period.toInt(), digits = digits.toInt(), counter = counter.toLong()))) }
+                },
+            ) { Text(stringResource(Res.string.save)) }
+        },
+        dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(Res.string.cancel)) } },
+    )
 }

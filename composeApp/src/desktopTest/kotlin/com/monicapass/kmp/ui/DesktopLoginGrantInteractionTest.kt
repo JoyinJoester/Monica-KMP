@@ -5,6 +5,7 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.test.*
 import com.monicapass.kmp.platform.*
 import com.monicapass.kmp.presentation.VaultLanguage
+import com.monicapass.kmp.presentation.VaultThemeMode
 import com.monicapass.kmp.ui.settings.DesktopSourceSettings
 import java.io.File
 import org.junit.Test
@@ -25,7 +26,9 @@ class DesktopLoginGrantInteractionTest {
                     DisposableEffect(bridge) { onDispose { bridge.close() } }
                     CompositionLocalProvider(LocalLoginBridge provides bridge) {
                         MonicaResourceProvider(VaultLanguage.ENGLISH) {
+                          MonicaTheme(VaultThemeMode.LIGHT) {
                             Column { DesktopSourceSettings(File(f.directory,"monica-desktop-access.exe")) }
+                          }
                         }
                     }
                 }
@@ -33,6 +36,7 @@ class DesktopLoginGrantInteractionTest {
                 onNodeWithText("Allow title search (AI)").performClick()
                 val read = runOnIdle { assertNotNull(bridge.grant).also { assertFalse(it.manage); assertTrue(it.file.isFile) } }
                 onNodeWithText("mcpServers",substring = true).assertExists()
+                onRoot().capturePageDesign("desktop-source-read-grant")
                 onNodeWithText("Allow opening and renaming").performClick()
                 runOnIdle {
                     val edit = assertNotNull(bridge.grant)

@@ -48,10 +48,39 @@ internal fun CommonAccountTemplatesScreen(state: VaultAppState, onBack: () -> Un
     val templates = state.commonAccountTemplates.filter { filter == null || it.type == filter }
     val clipboard = LocalSensitiveClipboard.current
     val scope = rememberCoroutineScope()
-    Scaffold(modifier = modifier, containerColor = MaterialTheme.colorScheme.surfaceContainerLowest,
-        topBar = { TopAppBar(title = { Text(stringResource(Res.string.common_account_templates_title)) }, navigationIcon = { IconButton(onClick = onBack) { Icon(MonicaIcons.Navigation.back, stringResource(Res.string.back)) } }) },
-        floatingActionButton = { ExtendedFloatingActionButton(onClick = { editing = null; showEditor = true }, icon = { Icon(MonicaIcons.Action.add, null) }, text = { Text(stringResource(Res.string.common_account_template_add)) }) }) { padding ->
-        LazyColumn(Modifier.fillMaxSize().padding(padding), contentPadding = PaddingValues(16.dp,10.dp,16.dp,104.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
+    val desktop = com.monicapass.kmp.ui.desktop.isDesktopUi
+    val colors = MaterialTheme.colorScheme
+    Scaffold(
+        modifier = modifier,
+        containerColor = colors.surfaceContainerLowest,
+        topBar = {
+            TopAppBar(
+                colors = TopAppBarDefaults.topAppBarColors(containerColor = colors.surfaceContainerLowest),
+                title = {
+                    Text(
+                        stringResource(Res.string.common_account_templates_title),
+                        style = if (desktop) MaterialTheme.typography.headlineSmall else MaterialTheme.typography.titleLarge,
+                        fontWeight = if (desktop) androidx.compose.ui.text.font.FontWeight.Bold else androidx.compose.ui.text.font.FontWeight.Medium,
+                    )
+                },
+                navigationIcon = { IconButton(onClick = onBack) { Icon(MonicaIcons.Navigation.back, stringResource(Res.string.back)) } },
+            )
+        },
+        floatingActionButton = {
+            ExtendedFloatingActionButton(
+                onClick = { editing = null; showEditor = true },
+                shape = if (desktop) RoundedCornerShape(18.dp) else FloatingActionButtonDefaults.extendedFabShape,
+                icon = { Icon(MonicaIcons.Action.add, null) },
+                text = { Text(stringResource(Res.string.common_account_template_add)) },
+            )
+        },
+    ) { padding ->
+        Box(Modifier.fillMaxSize().padding(padding), contentAlignment = Alignment.TopCenter) {
+        LazyColumn(
+            Modifier.then(if (desktop) Modifier.widthIn(max = 760.dp) else Modifier).fillMaxSize(),
+            contentPadding = PaddingValues(if (desktop) 24.dp else 16.dp, 12.dp, if (desktop) 24.dp else 16.dp, 104.dp),
+            verticalArrangement = Arrangement.spacedBy(14.dp),
+        ) {
             item("address") {
                 SettingsSectionCard(stringResource(Res.string.common_account_billing_address_title), stringResource(Res.string.common_account_billing_address_desc)) {
                     Text(state.commonBillingAddress?.let { listOf(it.fullName,it.streetAddress,it.apartment,it.city,it.stateProvince,it.postalCode,it.country,it.phone,it.email).filter(String::isNotBlank).joinToString("\n") } ?: stringResource(Res.string.billing_address_empty))
@@ -63,11 +92,11 @@ internal fun CommonAccountTemplatesScreen(state: VaultAppState, onBack: () -> Un
             }
             item("filters") {
                 Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    FilterChip(filter == null, { filter = null }, label = { Text(stringResource(Res.string.filter_all)) })
-                    templateTypes.forEach { type -> FilterChip(filter == type, { filter = type }, label = { Text(templateTypeLabel(type)) }) }
+                    FilterChip(filter == null, { filter = null }, shape = androidx.compose.foundation.shape.CircleShape, label = { Text(stringResource(Res.string.filter_all)) })
+                    templateTypes.forEach { type -> FilterChip(filter == type, { filter = type }, shape = androidx.compose.foundation.shape.CircleShape, label = { Text(templateTypeLabel(type)) }) }
                 }
             }
-            item("count") { Text(stringResource(Res.string.common_account_templates_count,templates.size), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant) }
+            item("count") { Text(stringResource(Res.string.common_account_templates_count,templates.size), style = MaterialTheme.typography.bodySmall, color = colors.onSurfaceVariant) }
             if (state.commonAccountTemplates.isEmpty()) item("empty") {
                 SettingsSectionCard(stringResource(Res.string.common_account_templates_empty_title),stringResource(Res.string.common_account_templates_empty_desc)) {
                     Button(onClick = { editing = null; showEditor = true }) { Text(stringResource(Res.string.common_account_template_add)) }
@@ -75,10 +104,15 @@ internal fun CommonAccountTemplatesScreen(state: VaultAppState, onBack: () -> Un
             } else if (templates.isEmpty()) item("no-results") { Text(stringResource(Res.string.no_results)) }
             items(templates,key = { it.id }) { template ->
                 var reveal by remember(template.id) { mutableStateOf(false) }
-                Card(onClick = { editing = template; showEditor = true }, shape = RoundedCornerShape(20.dp), colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow)) {
-                    Column(Modifier.fillMaxWidth().padding(16.dp),verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Card(
+                    onClick = { editing = template; showEditor = true },
+                    shape = if (desktop) com.monicapass.kmp.ui.desktop.DesktopExpressive.pane else RoundedCornerShape(20.dp),
+                    border = if (desktop) com.monicapass.kmp.ui.desktop.desktopCardBorder() else null,
+                    colors = CardDefaults.cardColors(containerColor = colors.surfaceContainerLow),
+                ) {
+                    Column(Modifier.fillMaxWidth().padding(18.dp),verticalArrangement = Arrangement.spacedBy(8.dp)) {
                         Row(verticalAlignment = Alignment.CenterVertically) {
-                            Text(templateTypeLabel(template.type),Modifier.weight(1f),style = MaterialTheme.typography.titleSmall)
+                            Text(templateTypeLabel(template.type),Modifier.weight(1f),style = MaterialTheme.typography.titleSmall, color = colors.primary)
                             IconButton(onClick = { editing = template; showEditor = true }) { Icon(MonicaIcons.Action.edit,stringResource(Res.string.edit)) }
                             IconButton(onClick = { deleting = template }) { Icon(MonicaIcons.Action.delete,stringResource(Res.string.delete)) }
                         }
@@ -90,6 +124,7 @@ internal fun CommonAccountTemplatesScreen(state: VaultAppState, onBack: () -> Un
                     }
                 }
             }
+        }
         }
     }
     if (showEditor) {

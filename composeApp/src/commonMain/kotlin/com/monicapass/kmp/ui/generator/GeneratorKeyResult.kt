@@ -11,8 +11,13 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontFamily
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import com.monicapass.kmp.ui.desktop.DesktopExpressive
+import com.monicapass.kmp.ui.desktop.desktopCardBorder
+import com.monicapass.kmp.ui.desktop.desktopHeroContainer
+import com.monicapass.kmp.ui.desktop.isDesktopUi
 import com.monicapass.kmp.ui.icons.MonicaIcons
 import monica_kmp.composeapp.generated.resources.*
 import org.jetbrains.compose.resources.stringResource
@@ -20,15 +25,54 @@ import org.jetbrains.compose.resources.stringResource
 @Composable
 internal fun GeneratorSshResult(key: Map<String, String>, onCopy: (String) -> Unit, modifier: Modifier = Modifier) {
     var menu by remember(key) { mutableStateOf(false) }
+    val desktop = isDesktopUi
+    val colors = MaterialTheme.colorScheme
     Box(modifier) {
-        ElevatedCard(onClick = { menu = true }, modifier = Modifier.fillMaxWidth().testTag("ssh_result")) {
-            Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                    Text(stringResource(Res.string.generator_ssh_key), Modifier.weight(1f), style = MaterialTheme.typography.titleMedium)
-                    IconButton(onClick = { menu = true }) { Icon(MonicaIcons.Action.more, stringResource(Res.string.more_options)) }
+        if (desktop) {
+            Surface(
+                onClick = { menu = true },
+                modifier = Modifier.fillMaxWidth().testTag("ssh_result"),
+                shape = DesktopExpressive.pane,
+                color = colors.surfaceContainerLow,
+                border = desktopCardBorder(),
+            ) {
+                Column(
+                    Modifier.fillMaxWidth().desktopHeroContainer(DesktopExpressive.pane).padding(20.dp),
+                    verticalArrangement = Arrangement.spacedBy(12.dp),
+                ) {
+                    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                        Surface(shape = RoundedCornerShape(12.dp), color = colors.primaryContainer, contentColor = colors.onPrimaryContainer) {
+                            Box(Modifier.size(38.dp), contentAlignment = Alignment.Center) { Icon(MonicaIcons.Field.key, null, Modifier.size(19.dp)) }
+                        }
+                        Column(Modifier.weight(1f)) {
+                            Text(stringResource(Res.string.generator_ssh_key), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
+                            Text(key["algorithm"].orEmpty(), style = MaterialTheme.typography.bodySmall, color = colors.onSurfaceVariant)
+                        }
+                        IconButton(onClick = { menu = true }) { Icon(MonicaIcons.Action.more, stringResource(Res.string.more_options)) }
+                    }
+                    Surface(shape = RoundedCornerShape(14.dp), color = colors.surfaceContainerLowest, border = desktopCardBorder()) {
+                        SelectionContainer {
+                            Text(
+                                key["fingerprintSha256"].orEmpty(),
+                                Modifier.fillMaxWidth().padding(14.dp),
+                                fontFamily = FontFamily.Monospace,
+                                style = MaterialTheme.typography.titleMedium,
+                                fontWeight = FontWeight.SemiBold,
+                            )
+                        }
+                    }
                 }
-                Text(key["fingerprintSha256"].orEmpty(), fontFamily = FontFamily.Monospace, style = MaterialTheme.typography.titleLarge)
-                Text(key["algorithm"].orEmpty(), style = MaterialTheme.typography.bodyMedium)
+            }
+        } else {
+            ElevatedCard(onClick = { menu = true }, modifier = Modifier.fillMaxWidth().testTag("ssh_result")) {
+                Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                        Text(stringResource(Res.string.generator_ssh_key), Modifier.weight(1f), style = MaterialTheme.typography.titleMedium)
+                        IconButton(onClick = { menu = true }) { Icon(MonicaIcons.Action.more, stringResource(Res.string.more_options)) }
+                    }
+                    Text(key["fingerprintSha256"].orEmpty(), fontFamily = FontFamily.Monospace, style = MaterialTheme.typography.titleLarge)
+                    Text(key["algorithm"].orEmpty(), style = MaterialTheme.typography.bodyMedium)
+                }
             }
         }
         MonicaDropdownMenu(menu, { menu = false }, Modifier.widthIn(max = 360.dp)) {
@@ -48,14 +92,43 @@ internal fun GeneratorSshResult(key: Map<String, String>, onCopy: (String) -> Un
 internal fun GeneratorGpgResult(key: Map<String, String>, onCopy: (String) -> Unit, onExport: (String) -> Unit, onCreateEntry: () -> Unit, modifier: Modifier = Modifier) {
     var menu by remember(key) { mutableStateOf(false) }
     var visible by remember(key) { mutableStateOf(false) }
+    val desktop = isDesktopUi
+    val colors = MaterialTheme.colorScheme
     Box(modifier) {
-        Card(onClick = { menu = true }, shape = RoundedCornerShape(16.dp), colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainer), modifier = Modifier.fillMaxWidth().testTag("gpg_result")) {
-            Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Text(key["userId"].orEmpty(), Modifier.weight(1f), style = MaterialTheme.typography.titleMedium)
+        Card(
+            onClick = { menu = true },
+            shape = if (desktop) DesktopExpressive.pane else RoundedCornerShape(16.dp),
+            border = if (desktop) desktopCardBorder() else null,
+            colors = CardDefaults.cardColors(containerColor = if (desktop) colors.surfaceContainerLow else colors.surfaceContainer),
+            modifier = Modifier.fillMaxWidth().testTag("gpg_result"),
+        ) {
+            Column(
+                Modifier.fillMaxWidth().then(if (desktop) Modifier.desktopHeroContainer(DesktopExpressive.pane).padding(20.dp) else Modifier.padding(16.dp)),
+                verticalArrangement = Arrangement.spacedBy(12.dp),
+            ) {
+                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                    if (desktop) {
+                        Surface(shape = RoundedCornerShape(12.dp), color = colors.secondaryContainer, contentColor = colors.onSecondaryContainer) {
+                            Box(Modifier.size(38.dp), contentAlignment = Alignment.Center) { Icon(MonicaIcons.Field.key, null, Modifier.size(19.dp)) }
+                        }
+                    }
+                    Text(key["userId"].orEmpty(), Modifier.weight(1f), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
                     IconButton(onClick = { menu = true }) { Icon(MonicaIcons.Action.more, stringResource(Res.string.more_options)) }
                 }
-                SelectionContainer { Text(key["fingerprint"].orEmpty().chunked(4).joinToString(" "), fontFamily = FontFamily.Monospace, style = MaterialTheme.typography.titleMedium) }
+                if (desktop) {
+                    Surface(shape = RoundedCornerShape(14.dp), color = colors.surfaceContainerLowest, border = desktopCardBorder()) {
+                        SelectionContainer {
+                            Text(
+                                key["fingerprint"].orEmpty().chunked(4).joinToString(" "),
+                                Modifier.fillMaxWidth().padding(14.dp),
+                                fontFamily = FontFamily.Monospace,
+                                style = MaterialTheme.typography.titleMedium,
+                            )
+                        }
+                    }
+                } else {
+                    SelectionContainer { Text(key["fingerprint"].orEmpty().chunked(4).joinToString(" "), fontFamily = FontFamily.Monospace, style = MaterialTheme.typography.titleMedium) }
+                }
                 if (visible) SelectionContainer { Text(key["privateKey"].orEmpty(), fontFamily = FontFamily.Monospace, style = MaterialTheme.typography.bodySmall) }
             }
         }

@@ -56,7 +56,9 @@ internal fun BitwardenAccountSecurityDialog(state: ProviderWorkspaceState, kind:
     DisposableEffect(Unit) { onDispose { clear() } }
     LaunchedEffect(state.busy, state.writeFrozen) { if (!state.busy && state.writeFrozen) { clear(); onDismiss() } }
     val policy = remember { VaultPasswordEnterPolicy() }
-    AlertDialog(onDismissRequest = ::dismiss,
+    AlertDialog(
+        onDismissRequest = ::dismiss,
+        shape = com.monicapass.kmp.ui.desktop.DesktopExpressive.dialog,
         title = { Text(stringResource(when (kind) {
             BitwardenAccountSecurityKind.PASSWORD -> Res.string.providers_account_password
             BitwardenAccountSecurityKind.KDF -> Res.string.providers_account_kdf
@@ -64,9 +66,9 @@ internal fun BitwardenAccountSecurityDialog(state: ProviderWorkspaceState, kind:
         })) },
         text = { Column(Modifier.heightIn(max = 520.dp).verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(12.dp)) {
             BitwardenSensitiveFocusEffect(::dismiss)
-            Text(state.bitwardenView?.account?.email.orEmpty())
-            Text(state.bitwardenView?.account?.vaultUrl.orEmpty(), style = MaterialTheme.typography.bodySmall)
-            Text(stringResource(Res.string.providers_account_recovery_note))
+            Text(state.bitwardenView?.account?.email.orEmpty(), style = MaterialTheme.typography.titleSmall)
+            Text(state.bitwardenView?.account?.vaultUrl.orEmpty(), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            Text(stringResource(Res.string.providers_account_recovery_note), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
             if (kind == BitwardenAccountSecurityKind.DELETE) Text(stringResource(Res.string.providers_account_delete_note), color = MaterialTheme.colorScheme.error)
             MasterPasswordInput(current, { value, _ -> current = value }, stringResource(Res.string.providers_bitwarden_master_password), !state.busy,
                 currentVisible, { currentVisible = !currentVisible }, ::submit, policy, Modifier.testTag("provider-account-current-password"))
@@ -75,27 +77,35 @@ internal fun BitwardenAccountSecurityDialog(state: ProviderWorkspaceState, kind:
                     nextVisible, { nextVisible = !nextVisible }, ::submit, policy, Modifier.testTag("provider-account-new-password"))
                 MasterPasswordInput(confirmation, { value, _ -> confirmation = value }, stringResource(Res.string.providers_account_confirm_password), !state.busy,
                     confirmationVisible, { confirmationVisible = !confirmationVisible }, ::submit, policy, Modifier.testTag("provider-account-confirm-password"))
-                Text(stringResource(Res.string.providers_account_password_strength), style = MaterialTheme.typography.bodySmall)
+                Text(stringResource(Res.string.providers_account_password_strength), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
             if (kind == BitwardenAccountSecurityKind.KDF) {
-                Text(stringResource(Res.string.providers_account_algorithm))
-                Row { RadioButton(type == 0, { type = 0; iterations = "600000" }, enabled = !state.busy); Text("PBKDF2-SHA256") }
-                Row { RadioButton(type == 1, { type = 1; iterations = "3" }, enabled = !state.busy); Text("Argon2id") }
-                OutlinedTextField(iterations, { value -> iterations = value.take(7).filter(Char::isDigit) }, Modifier.fillMaxWidth(), singleLine = true, enabled = !state.busy, label = { Text(stringResource(Res.string.providers_account_iterations)) })
+                Text(stringResource(Res.string.providers_account_algorithm), style = MaterialTheme.typography.titleSmall)
+                Row(verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) { RadioButton(type == 0, { type = 0; iterations = "600000" }, enabled = !state.busy); Text("PBKDF2-SHA256") }
+                Row(verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) { RadioButton(type == 1, { type = 1; iterations = "3" }, enabled = !state.busy); Text("Argon2id") }
+                OutlinedTextField(iterations, { value -> iterations = value.take(7).filter(Char::isDigit) }, Modifier.fillMaxWidth(), shape = androidx.compose.foundation.shape.RoundedCornerShape(14.dp), singleLine = true, enabled = !state.busy, label = { Text(stringResource(Res.string.providers_account_iterations)) })
                 if (type == 1) {
-                    OutlinedTextField(memory, { value -> memory = value.take(3).filter(Char::isDigit) }, Modifier.fillMaxWidth(), singleLine = true, enabled = !state.busy, label = { Text(stringResource(Res.string.providers_account_memory)) })
-                    OutlinedTextField(parallelism, { value -> parallelism = value.take(2).filter(Char::isDigit) }, Modifier.fillMaxWidth(), singleLine = true, enabled = !state.busy, label = { Text(stringResource(Res.string.providers_account_parallelism)) })
+                    OutlinedTextField(memory, { value -> memory = value.take(3).filter(Char::isDigit) }, Modifier.fillMaxWidth(), shape = androidx.compose.foundation.shape.RoundedCornerShape(14.dp), singleLine = true, enabled = !state.busy, label = { Text(stringResource(Res.string.providers_account_memory)) })
+                    OutlinedTextField(parallelism, { value -> parallelism = value.take(2).filter(Char::isDigit) }, Modifier.fillMaxWidth(), shape = androidx.compose.foundation.shape.RoundedCornerShape(14.dp), singleLine = true, enabled = !state.busy, label = { Text(stringResource(Res.string.providers_account_parallelism)) })
                 }
             }
-            if (kind == BitwardenAccountSecurityKind.DELETE) OutlinedTextField(typedEmail, { typedEmail = it }, Modifier.fillMaxWidth().testTag("provider-account-delete-email"), singleLine = true, enabled = !state.busy,
+            if (kind == BitwardenAccountSecurityKind.DELETE) OutlinedTextField(typedEmail, { typedEmail = it }, Modifier.fillMaxWidth().testTag("provider-account-delete-email"), shape = androidx.compose.foundation.shape.RoundedCornerShape(14.dp), singleLine = true, enabled = !state.busy,
                 label = { Text(stringResource(Res.string.providers_account_delete_identity)) })
-            Row {
+            Row(verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
                 Checkbox(reviewed, { reviewed = it }, enabled = !state.busy, modifier = Modifier.testTag("provider-account-reviewed"))
-                Text(stringResource(Res.string.providers_account_review), Modifier.weight(1f))
+                Text(stringResource(Res.string.providers_account_review), Modifier.weight(1f), style = MaterialTheme.typography.bodySmall)
             }
             if (state.busy) LinearProgressIndicator(Modifier.fillMaxWidth())
             if (state.problem != null) Text(stringResource(Res.string.providers_error_failed), color = MaterialTheme.colorScheme.error)
         } },
-        confirmButton = { TextButton(onClick = ::submit, enabled = permitted, modifier = Modifier.testTag("provider-account-submit")) { Text(stringResource(Res.string.confirm)) } },
-        dismissButton = { TextButton(onClick = ::dismiss, modifier = Modifier.testTag("provider-account-cancel")) { Text(stringResource(Res.string.providers_cancel)) } })
+        confirmButton = {
+            Button(
+                onClick = ::submit,
+                enabled = permitted,
+                colors = if (kind == BitwardenAccountSecurityKind.DELETE) ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.error, contentColor = MaterialTheme.colorScheme.onError) else ButtonDefaults.buttonColors(),
+                modifier = Modifier.testTag("provider-account-submit"),
+            ) { Text(stringResource(Res.string.confirm)) }
+        },
+        dismissButton = { TextButton(onClick = ::dismiss, modifier = Modifier.testTag("provider-account-cancel")) { Text(stringResource(Res.string.providers_cancel)) } },
+    )
 }

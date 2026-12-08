@@ -118,12 +118,21 @@ internal fun DesktopNoteWorkspace(state: VaultAppState, modifier: Modifier = Mod
                 }
             }
             Row(Modifier.weight(1f).fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                Surface(Modifier.weight(1f).fillMaxHeight(), shape = RoundedCornerShape(24.dp), color = MaterialTheme.colorScheme.surfaceContainerLow) {
+                Surface(
+                    Modifier.weight(1f).fillMaxHeight(),
+                    shape = RoundedCornerShape(24.dp),
+                    color = MaterialTheme.colorScheme.surfaceContainerLow,
+                    border = com.monicapass.kmp.ui.desktop.desktopCardBorder(),
+                ) {
                     DesktopNoteDocumentPane(document, tools, state, ::closed, { document.closeRequested = false })
                 }
                 if (showPanel && sidePanelFits) {
-                    Surface(Modifier.width(toolWidth).fillMaxHeight().testTag("note_tools_panel"),
-                        shape = RoundedCornerShape(24.dp), color = MaterialTheme.colorScheme.surfaceContainerLow) {
+                    Surface(
+                        Modifier.width(toolWidth).fillMaxHeight().testTag("note_tools_panel"),
+                        shape = RoundedCornerShape(24.dp),
+                        color = MaterialTheme.colorScheme.surfaceContainerLow,
+                        border = com.monicapass.kmp.ui.desktop.desktopCardBorder(),
+                    ) {
                     Column {
                         Row(Modifier.fillMaxWidth().heightIn(min = 64.dp).padding(horizontal = 16.dp), verticalAlignment = Alignment.CenterVertically) {
                             Text(desktopNoteToolLabel(checkNotNull(tools.selected)), style = MaterialTheme.typography.titleMedium, modifier = Modifier.weight(1f).testTag("note_tools_title"))
