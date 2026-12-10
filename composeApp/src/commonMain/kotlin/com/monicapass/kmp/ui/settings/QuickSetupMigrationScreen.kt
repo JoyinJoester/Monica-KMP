@@ -32,7 +32,13 @@ import com.monicapass.kmp.presentation.VaultDestination
 import com.monicapass.kmp.presentation.NewConnection
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.testTag
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.selection.selectableGroup
+import androidx.compose.ui.platform.LocalDensity
+import com.monicapass.kmp.ui.desktop.DesktopContentScrollbar
 import com.monicapass.kmp.ui.desktop.DesktopExpressive
+import com.monicapass.kmp.ui.desktop.DesktopListScrollbar
 import com.monicapass.kmp.ui.desktop.desktopCardBorder
 import com.monicapass.kmp.ui.desktop.isDesktopUi
 import com.monicapass.kmp.ui.icons.MonicaIcons
@@ -188,7 +194,10 @@ fun QuickSetupMigrationScreen(state:VaultAppState,onFinish:()->Unit={}) {
                     Box(Modifier.then(if (desktop) Modifier.widthIn(max = 680.dp) else Modifier).fillMaxSize()) {
                         SetupDockStep(state, !saving, { dragging = it })
                     }
-                } else Box(Modifier.fillMaxSize().verticalScroll(rememberScrollState()), contentAlignment = Alignment.TopCenter) {
+                } else {
+                    val stepScroll = rememberScrollState()
+                    Box(Modifier.fillMaxSize(), contentAlignment = Alignment.TopCenter) {
+                    Box(Modifier.fillMaxSize().verticalScroll(stepScroll), contentAlignment = Alignment.TopCenter) {
                     Column(
                         Modifier.then(if (desktop) Modifier.widthIn(max = 680.dp) else Modifier)
                             .fillMaxWidth()
@@ -228,9 +237,30 @@ fun QuickSetupMigrationScreen(state:VaultAppState,onFinish:()->Unit={}) {
                     }
                     SetupStep.PRESET->{
                         SettingsSectionCard(stringResource(Res.string.qs_bottom_preview)){SetupDockPreview(pending?.pages?:state.visibleDestinations)}
-                        (LocalSetupPreset.entries.toList()+listOf(null)).forEach{preset->Card(onClick={pendingName=preset?.name},enabled=!saving,colors=CardDefaults.cardColors(containerColor=if(preset==pending)MaterialTheme.colorScheme.secondaryContainer else MaterialTheme.colorScheme.surfaceContainerLow)){
-                            Row(Modifier.fillMaxWidth().heightIn(min=88.dp).padding(16.dp),verticalAlignment=Alignment.CenterVertically){Column(Modifier.weight(1f),verticalArrangement=Arrangement.spacedBy(4.dp)){Text(stringResource(preset?.label?:Res.string.qs_keep_layout),style=MaterialTheme.typography.titleMedium);Text(stringResource(preset?.description?:Res.string.qs_keep_layout_desc),style=MaterialTheme.typography.bodyMedium)};RadioButton(preset==pending,null)}}}
-                        Text(stringResource(Res.string.qs_presets_hint),style=MaterialTheme.typography.bodySmall)
+                        Column(Modifier.selectableGroup(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                            (LocalSetupPreset.entries.toList() + listOf(null)).forEach { preset ->
+                                val selected = preset == pending
+                                Card(
+                                    modifier = Modifier.fillMaxWidth().selectable(selected = selected, enabled = !saving, role = Role.RadioButton, onClick = { pendingName = preset?.name }),
+                                    shape = RoundedCornerShape(18.dp),
+                                    border = when {
+                                        selected -> BorderStroke(1.5.dp, colors.primary.copy(alpha = 0.6f))
+                                        desktop -> desktopCardBorder()
+                                        else -> null
+                                    },
+                                    colors = CardDefaults.cardColors(containerColor = if (selected) colors.secondaryContainer else colors.surfaceContainerLow),
+                                ) {
+                                    Row(Modifier.fillMaxWidth().heightIn(min = 84.dp).padding(16.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                                        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                                            Text(stringResource(preset?.label ?: Res.string.qs_keep_layout), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
+                                            Text(stringResource(preset?.description ?: Res.string.qs_keep_layout_desc), style = MaterialTheme.typography.bodyMedium, color = colors.onSurfaceVariant)
+                                        }
+                                        RadioButton(selected, null)
+                                    }
+                                }
+                            }
+                        }
+                        Text(stringResource(Res.string.qs_presets_hint),style=MaterialTheme.typography.bodySmall, color = colors.onSurfaceVariant)
                     }
                     SetupStep.CUSTOMIZE->{
                         if(VaultDestination.PASSWORDS in state.visibleDestinations){
@@ -261,6 +291,11 @@ fun QuickSetupMigrationScreen(state:VaultAppState,onFinish:()->Unit={}) {
                         SetupAction(stringResource(Res.string.qs_step_data_import_title),stringResource(Res.string.qs_data_optional),stringResource(Res.string.qs_go_import)){stepIndex=SetupStep.DATA_IMPORT.ordinal}
                     }
                     SetupStep.BOTTOM_NAV->Unit
+                }
+                }
+                }
+                if (desktop) {
+                    DesktopContentScrollbar(stepScroll, Modifier.align(Alignment.CenterEnd).fillMaxHeight())
                 }
                 }
             }
@@ -317,21 +352,37 @@ private fun SetupRoute(label: StringResource, icon: ImageVector, tag: String, en
     }
 }
 
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 private fun SetupAction(title:String,subtitle:String,action:String,onClick:()->Unit){
     val desktop = isDesktopUi
+    val fontScale = LocalDensity.current.fontScale
     Card(
         onClick = onClick,
         shape = if (desktop) DesktopExpressive.pane else RoundedCornerShape(24.dp),
         border = if (desktop) desktopCardBorder() else null,
         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow),
     ){
-        Row(Modifier.fillMaxWidth().padding(16.dp),verticalAlignment=Alignment.CenterVertically,horizontalArrangement=Arrangement.spacedBy(12.dp)){
-            Column(Modifier.weight(1f)){
-                Text(title,style=MaterialTheme.typography.titleMedium,fontWeight=FontWeight.SemiBold)
-                Text(subtitle,style=MaterialTheme.typography.bodyMedium,color=MaterialTheme.colorScheme.onSurfaceVariant)
+        BoxWithConstraints(Modifier.fillMaxWidth().padding(16.dp)) {
+            if (fontScale > 1.25f || maxWidth < 400.dp) {
+                Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                    Text(title, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
+                    Text(subtitle, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    FilledTonalButton(onClick = onClick, shapes = ButtonDefaults.shapes()) {
+                        Text(action, maxLines = 1, softWrap = false)
+                    }
+                }
+            } else {
+                Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                    Column(Modifier.weight(1f)) {
+                        Text(title, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
+                        Text(subtitle, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    }
+                    FilledTonalButton(onClick = onClick, shapes = ButtonDefaults.shapes()) {
+                        Text(action, maxLines = 1, softWrap = false)
+                    }
+                }
             }
-            FilledTonalButton(onClick=onClick){Text(action)}
         }
     }
 }
@@ -384,13 +435,35 @@ private fun SetupDockStep(state:VaultAppState,enabled:Boolean,onDragging:(Boolea
         Text(stringResource(Res.string.qs_step_bottom_nav_title),style=MaterialTheme.typography.headlineLarge,fontWeight=FontWeight.Bold)
         Text(stringResource(Res.string.qs_dock_subtitle))
         SetupDockPreview(shown)
-        LazyColumn(state=lazyState,verticalArrangement=Arrangement.spacedBy(3.dp)){
-            items(order,key={it.name}){destination->ReorderableItem(reorder,destination.name,enabled=enabled&&!saving){
-                Surface(shape=RoundedCornerShape(16.dp),color=MaterialTheme.colorScheme.surfaceContainerLow){Row(Modifier.fillMaxWidth().then(if (enabled&&!saving) Modifier.longPressDraggableHandle() else Modifier).padding(12.dp),verticalAlignment=Alignment.CenterVertically){
-                    Icon(settingsDestinationIcon(destination),null);Spacer(Modifier.width(12.dp));Text(destinationLabel(destination),Modifier.weight(1f))
-                    Switch(destination in shown,{checked->val updated=if(checked)shown+destination else shown-destination;if(updated.isNotEmpty())persist(updated)},enabled=enabled&&!saving&&(destination !in shown||shown.size>1))
-                }}
-            }}
+        Box(Modifier.weight(1f).fillMaxWidth()) {
+            LazyColumn(state = lazyState, modifier = Modifier.fillMaxSize(), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                items(order, key = { it.name }) { destination ->
+                    ReorderableItem(reorder, destination.name, enabled = enabled && !saving) {
+                        Surface(
+                            shape = RoundedCornerShape(16.dp),
+                            color = MaterialTheme.colorScheme.surfaceContainerLow,
+                            border = if (isDesktopUi) desktopCardBorder() else null,
+                        ) {
+                            Row(
+                                Modifier.fillMaxWidth().then(if (enabled && !saving) Modifier.longPressDraggableHandle() else Modifier).padding(12.dp),
+                                verticalAlignment = Alignment.CenterVertically,
+                            ) {
+                                Icon(settingsDestinationIcon(destination), null, tint = MaterialTheme.colorScheme.primary)
+                                Spacer(Modifier.width(12.dp))
+                                Text(destinationLabel(destination), Modifier.weight(1f), style = MaterialTheme.typography.bodyLarge)
+                                Switch(
+                                    destination in shown,
+                                    { checked -> val updated = if (checked) shown + destination else shown - destination; if (updated.isNotEmpty()) persist(updated) },
+                                    enabled = enabled && !saving && (destination !in shown || shown.size > 1),
+                                )
+                            }
+                        }
+                    }
+                }
+            }
+            if (isDesktopUi) {
+                DesktopListScrollbar(lazyState, Modifier.align(Alignment.CenterEnd).fillMaxHeight())
+            }
         }
     }
 }

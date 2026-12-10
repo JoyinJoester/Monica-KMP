@@ -10,6 +10,8 @@ import androidx.compose.foundation.lazy.grid.*
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
@@ -21,6 +23,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.text.input.VisualTransformation
@@ -67,6 +70,8 @@ fun MdbxWorkspaceScreen(
             !matches -> LaunchedEffect(target) { providers.consumeCreateLogin() }
             folder == null -> AlertDialog(
                 onDismissRequest = providers::consumeCreateLogin,
+                shape = DesktopExpressive.dialog,
+                containerColor = if (isDesktopUi) MaterialTheme.colorScheme.surfaceContainerHigh else AlertDialogDefaults.containerColor,
                 title = { Text(stringResource(Res.string.v2_select_folder)) },
                 text = {
                     LazyColumn(verticalArrangement = Arrangement.spacedBy(4.dp)) {
@@ -608,6 +613,8 @@ fun MdbxWorkspaceScreen(
         var name by remember { mutableStateOf("") }
         AlertDialog(
             onDismissRequest = { if (!state.busy) createFolder = false },
+            shape = DesktopExpressive.dialog,
+            containerColor = if (isDesktopUi) MaterialTheme.colorScheme.surfaceContainerHigh else AlertDialogDefaults.containerColor,
             title = { Text(stringResource(Res.string.providers_new_folder)) },
             text = {
                 OutlinedTextField(
@@ -633,30 +640,38 @@ fun MdbxWorkspaceScreen(
     state.linkedReview?.let { MdbxLinkedEntriesDialog(state, it) }
     state.localSteamSources?.let { sources ->
         var selected by remember(sources) { mutableStateOf<com.monicapass.kmp.domain.VaultSecureItem?>(null) }
+        val colors = MaterialTheme.colorScheme
         AlertDialog(
             onDismissRequest = { if (!state.busy) state.closeSteamCopy() },
+            shape = DesktopExpressive.dialog,
+            containerColor = if (isDesktopUi) colors.surfaceContainerHigh else AlertDialogDefaults.containerColor,
             title = { Text(stringResource(Res.string.mdbx_pc_copy_steam_in)) },
             text = {
                 Column(Modifier.widthIn(max = 560.dp).heightIn(max = 560.dp).verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(12.dp)) {
                     state.folder?.title?.takeIf { it.isNotBlank() }?.let {
                         NativeBadgePill(label = it, icon = MonicaIcons.Action.folder)
                     }
-                    Text(stringResource(Res.string.mdbx_pc_copy_scope), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    Text(stringResource(Res.string.mdbx_pc_copy_scope), style = MaterialTheme.typography.bodyMedium, color = colors.onSurfaceVariant)
                     state.problem?.let { MdbxError(it) }
-                    if (sources.isEmpty()) Text(stringResource(Res.string.mdbx_pc_no_steam), color = MaterialTheme.colorScheme.onSurfaceVariant)
-                    sources.forEach { source ->
-                        Surface(
-                            onClick = { selected = source },
-                            enabled = !state.busy,
-                            shape = RoundedCornerShape(16.dp),
-                            color = if (selected == source) MaterialTheme.colorScheme.secondaryContainer else MaterialTheme.colorScheme.surfaceContainerLow,
-                            modifier = Modifier.fillMaxWidth().testTag("mdbx-copy-source-${source.id}"),
-                        ) {
-                            Row(Modifier.padding(horizontal = 14.dp, vertical = 10.dp), verticalAlignment = Alignment.CenterVertically) {
-                                RadioButton(selected == source, onClick = null)
-                                Column(Modifier.padding(start = 12.dp)) {
-                                    Text(source.title, style = MaterialTheme.typography.titleSmall)
-                                    Text(source.authenticator?.accountName.orEmpty(), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    if (sources.isEmpty()) Text(stringResource(Res.string.mdbx_pc_no_steam), color = colors.onSurfaceVariant)
+                    Column(Modifier.fillMaxWidth().selectableGroup(), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                        sources.forEach { source ->
+                            val isSelected = selected == source
+                            Surface(
+                                shape = RoundedCornerShape(16.dp),
+                                color = if (isSelected) colors.secondaryContainer else colors.surfaceContainerLow,
+                                border = if (isDesktopUi) desktopCardBorder() else null,
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .testTag("mdbx-copy-source-${source.id}")
+                                    .selectable(selected = isSelected, enabled = !state.busy, role = Role.RadioButton) { selected = source },
+                            ) {
+                                Row(Modifier.padding(horizontal = 14.dp, vertical = 10.dp), verticalAlignment = Alignment.CenterVertically) {
+                                    RadioButton(isSelected, onClick = null, enabled = !state.busy)
+                                    Column(Modifier.padding(start = 12.dp)) {
+                                        Text(source.title, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold)
+                                        Text(source.authenticator?.accountName.orEmpty(), style = MaterialTheme.typography.bodySmall, color = colors.onSurfaceVariant)
+                                    }
                                 }
                             }
                         }
@@ -681,6 +696,8 @@ fun MdbxWorkspaceScreen(
     deletion?.let { item ->
         AlertDialog(
             onDismissRequest = { if (!state.busy) deletion = null },
+            shape = DesktopExpressive.dialog,
+            containerColor = if (isDesktopUi) MaterialTheme.colorScheme.surfaceContainerHigh else AlertDialogDefaults.containerColor,
             title = { Text(stringResource(if (state.trash) Res.string.providers_restore else Res.string.delete)) },
             text = { Text(stringResource(Res.string.mdbx_pc_change_review, item.title)) },
             dismissButton = { TextButton(onClick = { deletion = null }, enabled = !state.busy) { Text(stringResource(Res.string.providers_cancel)) } },
@@ -720,12 +737,16 @@ private fun MdbxDatabaseHub(
         ) {
             state.problem?.let { MdbxError(it) }
 
-            // Expressive Hero Card with connected Open / Create desktop actions (replaces full-width bottom slabs)
+            // Expressive Hero Card with connected Open / Create desktop actions
+            val heroModifier = if (isDesktopUi) {
+                Modifier.fillMaxWidth().desktopHeroContainer(DesktopExpressive.identity)
+            } else {
+                Modifier.fillMaxWidth()
+            }
             Surface(
-                modifier = Modifier.fillMaxWidth(),
-                shape = RoundedCornerShape(28.dp),
-                color = colors.surfaceContainerLow,
-                border = if (isDesktopUi) BorderStroke(1.dp, colors.outlineVariant.copy(alpha = 0.24f)) else null,
+                modifier = heroModifier,
+                shape = if (isDesktopUi) DesktopExpressive.identity else RoundedCornerShape(28.dp),
+                color = if (isDesktopUi) androidx.compose.ui.graphics.Color.Transparent else colors.surfaceContainerLow,
             ) {
                 Column(
                     modifier = Modifier.fillMaxWidth().padding(if (isDesktopUi) 24.dp else 18.dp),
@@ -1122,6 +1143,8 @@ private fun MdbxHistoryDialog(state: MdbxWorkspaceState, commits: List<MdbxCommi
     val colors = MaterialTheme.colorScheme
     AlertDialog(
         onDismissRequest = state::closeHistory,
+        shape = DesktopExpressive.dialog,
+        containerColor = if (isDesktopUi) colors.surfaceContainerHigh else AlertDialogDefaults.containerColor,
         title = {
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                 Icon(MonicaIcons.Action.history, contentDescription = null, tint = colors.primary)
@@ -1216,6 +1239,8 @@ internal fun MdbxConnectDialog(state: MdbxWorkspaceState, value: SavedMdbxConnec
     val colors = MaterialTheme.colorScheme
     AlertDialog(
         onDismissRequest = { if (!state.busy) onDismiss() },
+        shape = DesktopExpressive.dialog,
+        containerColor = if (isDesktopUi) colors.surfaceContainerHigh else AlertDialogDefaults.containerColor,
         title = {
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                 Surface(
@@ -1338,35 +1363,40 @@ internal fun MdbxError(problem: MdbxProblem) {
 
 @Composable
 internal fun MdbxLinkedEntriesDialog(state: MdbxWorkspaceState, review: MdbxWorkspaceState.LinkedReview, onOpen: (MdbxItem) -> Unit = { state.openLinked(review, it) }) {
-        AlertDialog(
-            onDismissRequest = state::closeLinkedReview,
-            title = { Text(review.owner.item.title) },
-            text = {
-                Column(Modifier.heightIn(max = 420.dp).verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                    if (review.rows.isEmpty()) Text(stringResource(Res.string.no_results), color = MaterialTheme.colorScheme.onSurfaceVariant)
-                    for (row in review.rows) {
-                        NativeSelectableRow(
-                            title = row.title,
-                            subtitle = stringResource(if (row.type == "note") Res.string.notes else Res.string.authenticator),
-                            icon = if (row.type == "note") MonicaIcons.Navigation.notes else MonicaIcons.Navigation.authenticator,
-                            selected = false,
-                            enabled = !state.busy,
-                            onClick = { onOpen(row) },
-                            modifier = Modifier.testTag("mdbx-linked-" + row.id),
-                        )
-                    }
-                    state.problem?.let { MdbxError(it) }
+    AlertDialog(
+        onDismissRequest = state::closeLinkedReview,
+        shape = DesktopExpressive.dialog,
+        containerColor = if (isDesktopUi) MaterialTheme.colorScheme.surfaceContainerHigh else AlertDialogDefaults.containerColor,
+        title = { Text(review.owner.item.title) },
+        text = {
+            Column(Modifier.heightIn(max = 420.dp).verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                if (review.rows.isEmpty()) Text(stringResource(Res.string.no_results), color = MaterialTheme.colorScheme.onSurfaceVariant)
+                for (row in review.rows) {
+                    NativeSelectableRow(
+                        title = row.title,
+                        subtitle = stringResource(if (row.type == "note") Res.string.notes else Res.string.authenticator),
+                        icon = if (row.type == "note") MonicaIcons.Navigation.notes else MonicaIcons.Navigation.authenticator,
+                        selected = false,
+                        enabled = !state.busy,
+                        onClick = { onOpen(row) },
+                        modifier = Modifier.testTag("mdbx-linked-" + row.id),
+                    )
                 }
-            },
-            confirmButton = { TextButton(state::closeLinkedReview) { Text(stringResource(Res.string.providers_close)) } },
-        )
+                state.problem?.let { MdbxError(it) }
+            }
+        },
+        confirmButton = { TextButton(state::closeLinkedReview) { Text(stringResource(Res.string.providers_close)) } },
+    )
 }
 
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 internal fun MdbxCopySteamOutDialog(state: MdbxWorkspaceState, source: MdbxDetail, onDismiss: () -> Unit) {
-        AlertDialog(
-            onDismissRequest = { if (!state.busy) onDismiss() },
-            title = { Text(stringResource(Res.string.mdbx_pc_copy_steam_out)) },
+    AlertDialog(
+        onDismissRequest = { if (!state.busy) onDismiss() },
+        shape = DesktopExpressive.dialog,
+        containerColor = if (isDesktopUi) MaterialTheme.colorScheme.surfaceContainerHigh else AlertDialogDefaults.containerColor,
+        title = { Text(stringResource(Res.string.mdbx_pc_copy_steam_out)) },
             text = {
                 Column(Modifier.widthIn(max = 560.dp).heightIn(max = 520.dp).verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(12.dp)) {
                     Text(source.item.title, style = MaterialTheme.typography.titleMedium)

@@ -25,7 +25,7 @@ import monica_kmp.composeapp.generated.resources.*
 import org.jetbrains.compose.resources.stringResource
 
 /** Local Steam management uses the same encrypted records and original shared OTP card. */
-@OptIn(ExperimentalMaterial3Api::class)
+@OptIn(ExperimentalMaterial3Api::class, ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 fun LocalSteamGuardScreen(state: VaultAppState, modifier: Modifier = Modifier, onOnline: (() -> Unit)? = null) {
     // Keep only list coordinates and UI filters alive while the current detail/editor is shown.
@@ -135,23 +135,39 @@ fun LocalSteamGuardScreen(state: VaultAppState, modifier: Modifier = Modifier, o
             onMove = { showMove = true }, onDelete = { showDelete = true }, modifier = Modifier.align(Alignment.BottomStart).padding(16.dp))
         }
     }
-    if (showAdd) AlertDialog(onDismissRequest = { showAdd = false }, title = { Text(stringResource(Res.string.steam_add_account_title)) }, text = {
-        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            if (state.steamAuthenticationAvailable) {
-                if (state.steamEnrollments.isNotEmpty() || state.steamEnrollmentUnsaved != null) OutlinedButton(
-                    onClick = { showAdd = false; resumeEnrollment = true; onboarding = SteamAuthenticationMode.CREDENTIALS },
-                    modifier = Modifier.fillMaxWidth().testTag("steam_resume_enrollment")) { Text(stringResource(Res.string.pc_steam_enroll_resume)) }
-                OutlinedButton(onClick = { showAdd = false; resumeEnrollment = false; state.cancelSteamAuthentication(); onboarding = SteamAuthenticationMode.CREDENTIALS },
-                    modifier = Modifier.fillMaxWidth().testTag("steam_choose_login")) { Text(stringResource(Res.string.steam_add_method_login)) }
-                OutlinedButton(onClick = { showAdd = false; resumeEnrollment = false; state.cancelSteamAuthentication(); onboarding = SteamAuthenticationMode.QR
-                    state.beginSteamNewAccountLogin("", "", qr = true)
-                }, Modifier.fillMaxWidth()) { Text(stringResource(Res.string.steam_add_method_qr_login)) }
+    if (showAdd) AlertDialog(
+        onDismissRequest = { showAdd = false },
+        shape = com.monicapass.kmp.ui.desktop.DesktopExpressive.dialog,
+        icon = { Icon(MonicaIcons.Navigation.steam, null) },
+        title = { Text(stringResource(Res.string.steam_add_account_title), fontWeight = androidx.compose.ui.text.font.FontWeight.SemiBold) },
+        text = {
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                if (state.steamAuthenticationAvailable) {
+                    if (state.steamEnrollments.isNotEmpty() || state.steamEnrollmentUnsaved != null) Button(
+                        onClick = { showAdd = false; resumeEnrollment = true; onboarding = SteamAuthenticationMode.CREDENTIALS },
+                        shapes = ButtonDefaults.shapes(),
+                        modifier = Modifier.fillMaxWidth().testTag("steam_resume_enrollment"),
+                    ) { Text(stringResource(Res.string.pc_steam_enroll_resume)) }
+                    FilledTonalButton(
+                        onClick = { showAdd = false; resumeEnrollment = false; state.cancelSteamAuthentication(); onboarding = SteamAuthenticationMode.CREDENTIALS },
+                        shapes = ButtonDefaults.shapes(),
+                        modifier = Modifier.fillMaxWidth().testTag("steam_choose_login"),
+                    ) { Text(stringResource(Res.string.steam_add_method_login)) }
+                    FilledTonalButton(
+                        onClick = { showAdd = false; resumeEnrollment = false; state.cancelSteamAuthentication(); onboarding = SteamAuthenticationMode.QR
+                            state.beginSteamNewAccountLogin("", "", qr = true)
+                        },
+                        shapes = ButtonDefaults.shapes(),
+                        modifier = Modifier.fillMaxWidth(),
+                    ) { Text(stringResource(Res.string.steam_add_method_qr_login)) }
+                }
+                OutlinedButton(onClick = { showAdd = false; state.importSteamMaFile() }, shapes = ButtonDefaults.shapes(), modifier = Modifier.fillMaxWidth()) { Text(stringResource(Res.string.steam_add_method_mafile)) }
+                OutlinedButton(onClick = { showAdd = false; showEncryptedImport = true }, shapes = ButtonDefaults.shapes(), modifier = Modifier.fillMaxWidth()) { Text(stringResource(Res.string.migration_auth_encrypted_mafile)) }
+                OutlinedButton(onClick = { showAdd = false; showKeyOnly = true }, shapes = ButtonDefaults.shapes(), modifier = Modifier.fillMaxWidth().testTag("steam_choose_key_only")) { Text(stringResource(Res.string.steam_add_method_key_only)) }
             }
-            OutlinedButton(onClick = { showAdd = false; state.importSteamMaFile() }, Modifier.fillMaxWidth()) { Text(stringResource(Res.string.steam_add_method_mafile)) }
-            OutlinedButton(onClick = { showAdd = false; showEncryptedImport = true }, Modifier.fillMaxWidth()) { Text(stringResource(Res.string.migration_auth_encrypted_mafile)) }
-            OutlinedButton(onClick = { showAdd = false; showKeyOnly = true }, Modifier.fillMaxWidth().testTag("steam_choose_key_only")) { Text(stringResource(Res.string.steam_add_method_key_only)) }
-        }
-    }, confirmButton = { TextButton(onClick = { showAdd = false }) { Text(stringResource(Res.string.cancel)) } })
+        },
+        confirmButton = { TextButton(onClick = { showAdd = false }) { Text(stringResource(Res.string.cancel)) } },
+    )
     onboarding?.let { mode -> SteamOnboardingDialog(state, mode, resumeEnrollment) { state.cancelSteamAuthentication(); onboarding = null } }
     if (showKeyOnly) LocalSteamKeyOnlyDialog(state) { showKeyOnly = false }
     if (showEncryptedImport) LocalSteamEncryptedImportDialog(state) { showEncryptedImport = false }

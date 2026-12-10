@@ -21,6 +21,7 @@ import com.monicapass.kmp.ui.components.MonicaDropdownMenu
 import com.monicapass.kmp.ui.components.MonicaDropdownMenuItem
 import com.monicapass.kmp.ui.components.MonicaMenuStyle
 import com.monicapass.kmp.ui.desktop.DesktopContentScrollbar
+import com.monicapass.kmp.ui.desktop.DesktopExpressive
 import com.monicapass.kmp.ui.desktop.DesktopTooltip
 import com.monicapass.kmp.ui.desktop.isDesktopUi
 import com.monicapass.kmp.ui.icons.MonicaIcons
@@ -393,6 +394,8 @@ internal fun MdbxObjectEditor(state: MdbxWorkspaceState, original: MdbxDetail?, 
     if (discard) {
         AlertDialog(
             onDismissRequest = { discard = false },
+            shape = DesktopExpressive.dialog,
+            containerColor = if (isDesktopUi) colors.surfaceContainerHigh else AlertDialogDefaults.containerColor,
             title = { Text(stringResource(Res.string.desktop_discard_title)) },
             text = { Text(stringResource(Res.string.desktop_discard_message)) },
             dismissButton = {

@@ -73,7 +73,7 @@ internal fun MigratedWalletList(state: VaultAppState, modifier: Modifier = Modif
 
 internal enum class WalletCategoryFilter { ALL, STARRED, UNCATEGORIZED, CATEGORY }
 
-@OptIn(ExperimentalMaterial3Api::class, androidx.compose.foundation.ExperimentalFoundationApi::class, ExperimentalLayoutApi::class)
+@OptIn(ExperimentalMaterial3Api::class, ExperimentalMaterial3ExpressiveApi::class, androidx.compose.foundation.ExperimentalFoundationApi::class, ExperimentalLayoutApi::class)
 @Composable
 private fun MigratedWalletListContent(state: VaultAppState, modifier: Modifier = Modifier) {
     var type by rememberSaveable { mutableStateOf(MigratedWalletType.ALL) }
@@ -604,20 +604,71 @@ private fun MigratedWalletListContent(state: VaultAppState, modifier: Modifier =
         }
         }
     }
-    if (deleteIds.isNotEmpty()) AlertDialog(onDismissRequest = { deleteIds = emptySet() }, title = { Text(stringResource(Res.string.migration_wallet_delete)) },
+    if (deleteIds.isNotEmpty()) AlertDialog(
+        onDismissRequest = { deleteIds = emptySet() },
+        shape = DesktopExpressive.dialog,
+        title = { Text(stringResource(Res.string.migration_wallet_delete), fontWeight = androidx.compose.ui.text.font.FontWeight.SemiBold) },
         text = { Text(stringResource(Res.string.migration_wallet_delete_card_message)) },
-        confirmButton = { TextButton(onClick = { state.requestSecureItemsDeletion(deleteIds.intersect(visibleIds)); deleteIds = emptySet(); selected = emptySet() }) { Text(stringResource(Res.string.migration_wallet_delete), color = MaterialTheme.colorScheme.error) } },
-        dismissButton = { TextButton(onClick = { deleteIds = emptySet() }) { Text(stringResource(Res.string.migration_wallet_cancel)) } })
-    if (moveOpen) AlertDialog(onDismissRequest = { moveOpen = false }, title = { Text(stringResource(Res.string.migration_wallet_move_to_category)) },
-        text = { Column {
-            TextButton(onClick = { state.moveSecureItemsToCategory(selected, null); selected = emptySet(); moveOpen = false }) { Text(stringResource(Res.string.migration_wallet_filter_uncategorized)) }
-            state.categoryRecords.forEach { value -> TextButton(onClick = { state.moveSecureItemsToCategory(selected, value.id); selected = emptySet(); moveOpen = false }) { Text(value.name) } }
-        } }, confirmButton = { TextButton(onClick = { moveOpen = false }) { Text(stringResource(Res.string.migration_wallet_cancel)) } })
-    if (addToStack) AlertDialog(onDismissRequest = { addToStack = false }, title = { Text(stringResource(Res.string.migration_wallet_wallet_stack_create)) },
-        text = { Column {
-            if (selected.size >= 2) TextButton(onClick = { val ids = visible.filter { it.id in selected }.map { it.id }; state.saveWalletStack(VaultWalletStack(state.createItemId(), ids, ids.first())); selected = emptySet(); addToStack = false }) { Text(stringResource(Res.string.migration_wallet_wallet_stack_create)) }
-            stacks.forEach { stack -> TextButton(onClick = { state.saveWalletStack(stack.copy(memberIds = (stack.memberIds + selected).distinct())); selected = emptySet(); addToStack = false }) { Text(stringResource(Res.string.migration_wallet_wallet_stack_add_to_existing) + " · " + all.first { it.id == stack.coverId }.title) } }
-        } }, confirmButton = { TextButton(onClick = { addToStack = false }) { Text(stringResource(Res.string.migration_wallet_cancel)) } })
+        confirmButton = {
+            Button(
+                onClick = { state.requestSecureItemsDeletion(deleteIds.intersect(visibleIds)); deleteIds = emptySet(); selected = emptySet() },
+                shapes = ButtonDefaults.shapes(),
+                colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.error, contentColor = MaterialTheme.colorScheme.onError),
+            ) { Text(stringResource(Res.string.migration_wallet_delete)) }
+        },
+        dismissButton = { TextButton(onClick = { deleteIds = emptySet() }) { Text(stringResource(Res.string.migration_wallet_cancel)) } },
+    )
+    if (moveOpen) AlertDialog(
+        onDismissRequest = { moveOpen = false },
+        shape = DesktopExpressive.dialog,
+        title = { Text(stringResource(Res.string.migration_wallet_move_to_category), fontWeight = androidx.compose.ui.text.font.FontWeight.SemiBold) },
+        text = {
+            Column(Modifier.heightIn(max = 360.dp).verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                Surface(
+                    onClick = { state.moveSecureItemsToCategory(selected, null); selected = emptySet(); moveOpen = false },
+                    shape = RoundedCornerShape(14.dp),
+                    color = MaterialTheme.colorScheme.surfaceContainerLow,
+                    border = if (isDesktopUi) desktopCardBorder() else null,
+                    modifier = Modifier.fillMaxWidth(),
+                ) { Text(stringResource(Res.string.migration_wallet_filter_uncategorized), Modifier.padding(horizontal = 14.dp, vertical = 12.dp)) }
+                state.categoryRecords.forEach { value ->
+                    Surface(
+                        onClick = { state.moveSecureItemsToCategory(selected, value.id); selected = emptySet(); moveOpen = false },
+                        shape = RoundedCornerShape(14.dp),
+                        color = MaterialTheme.colorScheme.surfaceContainerLow,
+                        border = if (isDesktopUi) desktopCardBorder() else null,
+                        modifier = Modifier.fillMaxWidth(),
+                    ) { Text(value.name, Modifier.padding(horizontal = 14.dp, vertical = 12.dp)) }
+                }
+            }
+        },
+        confirmButton = { TextButton(onClick = { moveOpen = false }) { Text(stringResource(Res.string.migration_wallet_cancel)) } },
+    )
+    if (addToStack) AlertDialog(
+        onDismissRequest = { addToStack = false },
+        shape = DesktopExpressive.dialog,
+        title = { Text(stringResource(Res.string.migration_wallet_wallet_stack_create), fontWeight = androidx.compose.ui.text.font.FontWeight.SemiBold) },
+        text = {
+            Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                if (selected.size >= 2) Surface(
+                    onClick = { val ids = visible.filter { it.id in selected }.map { it.id }; state.saveWalletStack(VaultWalletStack(state.createItemId(), ids, ids.first())); selected = emptySet(); addToStack = false },
+                    shape = RoundedCornerShape(14.dp),
+                    color = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.7f),
+                    modifier = Modifier.fillMaxWidth(),
+                ) { Text(stringResource(Res.string.migration_wallet_wallet_stack_create), Modifier.padding(horizontal = 14.dp, vertical = 12.dp), color = MaterialTheme.colorScheme.onPrimaryContainer) }
+                stacks.forEach { stack ->
+                    Surface(
+                        onClick = { state.saveWalletStack(stack.copy(memberIds = (stack.memberIds + selected).distinct())); selected = emptySet(); addToStack = false },
+                        shape = RoundedCornerShape(14.dp),
+                        color = MaterialTheme.colorScheme.surfaceContainerLow,
+                        border = if (isDesktopUi) desktopCardBorder() else null,
+                        modifier = Modifier.fillMaxWidth(),
+                    ) { Text(stringResource(Res.string.migration_wallet_wallet_stack_add_to_existing) + " · " + all.first { it.id == stack.coverId }.title, Modifier.padding(horizontal = 14.dp, vertical = 12.dp)) }
+                }
+            }
+        },
+        confirmButton = { TextButton(onClick = { addToStack = false }) { Text(stringResource(Res.string.migration_wallet_cancel)) } },
+    )
     stackDialog?.let { stack -> WalletStackManagement(stack, all, onDismiss = { stackDialog = null }, onSave = { state.saveWalletStack(it); stackDialog = null }, onDissolve = { state.dissolveWalletStack(stack.id); stackDialog = null }) }
     stacks.firstOrNull { it.id == browseStack }?.let { stack ->
         val cards = stack.memberIds.mapNotNull { id -> all.firstOrNull { it.id == id } }.filter { it.id in visibleIds }
@@ -632,19 +683,43 @@ private fun MigratedWalletListContent(state: VaultAppState, modifier: Modifier =
     }
 }
 
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 private fun WalletStackManagement(stack: VaultWalletStack, items: List<VaultSecureItem>, onDismiss: () -> Unit, onSave: (VaultWalletStack) -> Unit, onDissolve: () -> Unit) {
     var members by remember(stack) { mutableStateOf(stack.memberIds) }
-    AlertDialog(onDismissRequest = onDismiss, title = { Text(stringResource(Res.string.migration_wallet_wallet_stack_manage)) },
-        text = { Column(Modifier.heightIn(max = 460.dp).verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-            Text(stringResource(Res.string.migration_wallet_wallet_stack_manage_hint), style = MaterialTheme.typography.bodySmall)
-            members.forEachIndexed { index, id -> Row(verticalAlignment = Alignment.CenterVertically) {
-                Text(items.firstOrNull { it.id == id }?.title.orEmpty(), Modifier.weight(1f))
-                IconButton(enabled = index > 0, onClick = { members = members.toMutableList().apply { add(index - 1, removeAt(index)) } }) { Icon(MonicaIcons.Action.expandLess, stringResource(Res.string.migration_wallet_move_up)) }
-                IconButton(enabled = index < members.lastIndex, onClick = { members = members.toMutableList().apply { add(index + 1, removeAt(index)) } }) { Icon(MonicaIcons.Action.expandMore, stringResource(Res.string.migration_wallet_move_down)) }
-                IconButton(onClick = { members = members - id }) { Icon(MonicaIcons.Action.clear, stringResource(Res.string.migration_wallet_wallet_stack_remove_card)) }
-            } }
-            TextButton(onClick = onDissolve) { Text(stringResource(Res.string.migration_wallet_wallet_stack_dissolve)) }
-        } }, confirmButton = { TextButton(onClick = { if (members.size < 2) onDissolve() else onSave(stack.copy(memberIds = members, coverId = members.first())) }) { Text(stringResource(Res.string.migration_wallet_save)) } },
-        dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(Res.string.migration_wallet_cancel)) } })
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        shape = DesktopExpressive.dialog,
+        title = { Text(stringResource(Res.string.migration_wallet_wallet_stack_manage), fontWeight = androidx.compose.ui.text.font.FontWeight.SemiBold) },
+        text = {
+            Column(Modifier.heightIn(max = 460.dp).verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                Text(stringResource(Res.string.migration_wallet_wallet_stack_manage_hint), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                members.forEachIndexed { index, id ->
+                    Surface(
+                        shape = RoundedCornerShape(14.dp),
+                        color = MaterialTheme.colorScheme.surfaceContainerLow,
+                        border = if (isDesktopUi) desktopCardBorder() else null,
+                        modifier = Modifier.fillMaxWidth(),
+                    ) {
+                        Row(Modifier.fillMaxWidth().padding(start = 12.dp, end = 4.dp, top = 4.dp, bottom = 4.dp), verticalAlignment = Alignment.CenterVertically) {
+                            Text(items.firstOrNull { it.id == id }?.title.orEmpty(), Modifier.weight(1f), style = MaterialTheme.typography.bodyMedium)
+                            IconButton(enabled = index > 0, onClick = { members = members.toMutableList().apply { add(index - 1, removeAt(index)) } }) { Icon(MonicaIcons.Action.expandLess, stringResource(Res.string.migration_wallet_move_up)) }
+                            IconButton(enabled = index < members.lastIndex, onClick = { members = members.toMutableList().apply { add(index + 1, removeAt(index)) } }) { Icon(MonicaIcons.Action.expandMore, stringResource(Res.string.migration_wallet_move_down)) }
+                            IconButton(onClick = { members = members - id }) { Icon(MonicaIcons.Action.clear, stringResource(Res.string.migration_wallet_wallet_stack_remove_card)) }
+                        }
+                    }
+                }
+                TextButton(onClick = onDissolve, colors = ButtonDefaults.textButtonColors(contentColor = MaterialTheme.colorScheme.error)) {
+                    Text(stringResource(Res.string.migration_wallet_wallet_stack_dissolve))
+                }
+            }
+        },
+        confirmButton = {
+            Button(
+                onClick = { if (members.size < 2) onDissolve() else onSave(stack.copy(memberIds = members, coverId = members.first())) },
+                shapes = ButtonDefaults.shapes(),
+            ) { Text(stringResource(Res.string.migration_wallet_save)) }
+        },
+        dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(Res.string.migration_wallet_cancel)) } },
+    )
 }

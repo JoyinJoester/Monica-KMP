@@ -1,6 +1,7 @@
 package com.monicapass.kmp.platform.globalfill
 
 import com.monicapass.kmp.ui.components.rowAction
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.gestures.detectDragGestures
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.input.pointer.pointerInput
@@ -8,10 +9,12 @@ import androidx.compose.ui.input.pointer.pointerHoverIcon
 import androidx.compose.ui.input.pointer.PointerIcon
 import com.monicapass.kmp.platform.DesktopFillPlacement
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Close
 import androidx.compose.material.icons.outlined.PictureInPictureAlt
@@ -25,13 +28,20 @@ import androidx.compose.ui.input.key.KeyEventType
 import androidx.compose.ui.input.key.key
 import androidx.compose.ui.input.key.type
 import androidx.compose.ui.input.key.onPreviewKeyEvent
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.monicapass.kmp.domain.*
 import com.monicapass.kmp.platform.GlobalFillShortcut
+import com.monicapass.kmp.ui.desktop.DesktopExpressive
+import com.monicapass.kmp.ui.desktop.DesktopListScrollbar
+import com.monicapass.kmp.ui.desktop.DesktopTooltip
+import com.monicapass.kmp.ui.desktop.desktopCardBorder
+import com.monicapass.kmp.ui.icons.MonicaIcons
 import monica_kmp.composeapp.generated.resources.*
 import org.jetbrains.compose.resources.stringResource
 
@@ -69,7 +79,7 @@ fun globalFillOtpData(entry: VaultEntry, secureItems: List<VaultSecureItem>): Va
     return candidates.distinct().singleOrNull()?.takeIf { it.otpType != VaultOtpType.HOTP }
 }
 
-@OptIn(ExperimentalMaterial3Api::class)
+@OptIn(ExperimentalMaterial3Api::class, ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 fun GlobalFillPicker(
     unlocked: Boolean,
@@ -98,6 +108,7 @@ fun GlobalFillPicker(
     var shortcutDraft by remember(currentShortcut) { mutableStateOf(currentShortcut) }
     var shortcutInvalid by remember { mutableStateOf(false) }
     val searchFocus = remember { FocusRequester() }
+    val listState = rememberLazyListState()
     LaunchedEffect(unlocked, settings) { if (unlocked && !settings) runCatching { searchFocus.requestFocus() } }
     LaunchedEffect(unlocked) { if (!unlocked) { selectedId = null; query = ""; allowKeyboard = false } }
     LaunchedEffect(accounts.map { it.id }) { if (accounts.none { it.id == selectedId }) selectedId = null }
@@ -106,22 +117,46 @@ fun GlobalFillPicker(
     }
     val selected = if (unlocked) accounts.firstOrNull { it.id == selectedId } else null
     val canFocused = unlocked && targetName != null && (supportsFocusedValue || (supportsKeyboard && allowKeyboard))
-    Surface(modifier.fillMaxSize().testTag("global_fill_picker").onPreviewKeyEvent {
-        if (it.key == Key.Escape && it.type == KeyEventType.KeyDown) { onDismiss(); true } else false
-    }, shape = MaterialTheme.shapes.extraLarge,
-        color = MaterialTheme.colorScheme.surfaceContainer, tonalElevation = 6.dp) {
+    val colors = MaterialTheme.colorScheme
+    val fontScale = LocalDensity.current.fontScale
+    Surface(
+        modifier.fillMaxSize().testTag("global_fill_picker").onPreviewKeyEvent {
+            if (it.key == Key.Escape && it.type == KeyEventType.KeyDown) { onDismiss(); true } else false
+        },
+        shape = DesktopExpressive.dialog,
+        color = colors.surfaceContainerHigh,
+        border = desktopCardBorder(),
+        tonalElevation = 0.dp,
+    ) {
         BoxWithConstraints(Modifier.fillMaxSize()) {
         // Keep the list virtualized with a finite viewport while allowing the surrounding
         // consent/actions to scroll when the monitor or increased text scale limits height.
         val accountListHeight = (maxHeight - if (selected != null) 520.dp else 240.dp).coerceAtLeast(120.dp)
         Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp),
             verticalArrangement = Arrangement.spacedBy(10.dp)) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Text(stringResource(Res.string.global_fill_title), style = MaterialTheme.typography.titleLarge, modifier = Modifier.weight(1f)
-                    .testTag("global_fill_drag_handle").then(if (placement == DesktopFillPlacement.FLOATING) Modifier
-                        .pointerHoverIcon(PointerIcon.Hand).pointerInput(placement) {
-                            detectDragGestures { change, amount -> change.consume(); currentDrag(amount) }
-                        } else Modifier))
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                Surface(
+                    modifier = Modifier.size(32.dp),
+                    shape = MaterialShapes.Cookie9Sided.toShape(),
+                    color = colors.primaryContainer,
+                    contentColor = colors.onPrimaryContainer,
+                ) {
+                    Box(contentAlignment = Alignment.Center) {
+                        Icon(MonicaIcons.Field.security, contentDescription = null, modifier = Modifier.size(16.dp))
+                    }
+                }
+                Text(
+                    stringResource(Res.string.global_fill_title),
+                    style = MaterialTheme.typography.titleLarge,
+                    fontWeight = FontWeight.SemiBold,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier.weight(1f)
+                        .testTag("global_fill_drag_handle").then(if (placement == DesktopFillPlacement.FLOATING) Modifier
+                            .pointerHoverIcon(PointerIcon.Hand).pointerInput(placement) {
+                                detectDragGestures { change, amount -> change.consume(); currentDrag(amount) }
+                            } else Modifier),
+                )
                 val floating = placement == DesktopFillPlacement.FLOATING
                 val placementAction = stringResource(if (floating) Res.string.global_fill_fixed else Res.string.global_fill_floating)
                 TooltipBox(positionProvider = TooltipDefaults.rememberPlainTooltipPositionProvider(),
@@ -129,70 +164,179 @@ fun GlobalFillPicker(
                     IconToggleButton(checked = floating,
                         onCheckedChange = { onPlacementChange(if (it) DesktopFillPlacement.FLOATING else DesktopFillPlacement.FIXED) },
                         colors = IconButtonDefaults.iconToggleButtonColors(
-                            checkedContainerColor = MaterialTheme.colorScheme.secondaryContainer,
-                            checkedContentColor = MaterialTheme.colorScheme.onSecondaryContainer),
+                            checkedContainerColor = colors.secondaryContainer,
+                            checkedContentColor = colors.onSecondaryContainer),
                         modifier = Modifier.testTag("global_fill_placement_toggle")) {
                         Icon(Icons.Outlined.PictureInPictureAlt, placementAction)
                     }
                 }
-                IconButton(onClick = { settings = !settings }, modifier = Modifier.testTag("global_fill_settings")) {
-                    Icon(Icons.Outlined.Settings, stringResource(Res.string.settings))
+                DesktopTooltip(stringResource(Res.string.settings)) {
+                    IconButton(onClick = { settings = !settings }, modifier = Modifier.testTag("global_fill_settings")) {
+                        Icon(Icons.Outlined.Settings, stringResource(Res.string.settings))
+                    }
                 }
-                IconButton(onClick = onDismiss) { Icon(Icons.Outlined.Close, stringResource(Res.string.global_fill_close)) }
+                DesktopTooltip(stringResource(Res.string.global_fill_close)) {
+                    IconButton(onClick = onDismiss) { Icon(Icons.Outlined.Close, stringResource(Res.string.global_fill_close)) }
+                }
             }
             if (settings) {
-                OutlinedTextField(shortcutDraft, { shortcutDraft = it.take(80); shortcutInvalid = false },
-                    label = { Text(stringResource(Res.string.global_fill_shortcut)) }, singleLine = true,
-                    modifier = Modifier.fillMaxWidth().testTag("global_fill_shortcut_input"), enabled = !shortcutBusy)
-                Text(stringResource(Res.string.global_fill_shortcut_hint), style = MaterialTheme.typography.bodySmall)
-                if (shortcutInvalid) Text(stringResource(Res.string.global_fill_shortcut_invalid), color = MaterialTheme.colorScheme.error)
-                Button(onClick = {
-                    val validated = GlobalFillShortcut.parse(shortcutDraft)
-                    shortcutInvalid = validated == null
-                    if (validated != null) onShortcut(validated.canonicalLabel)
-                }, enabled = !shortcutBusy, modifier = Modifier.testTag("global_fill_shortcut_apply")) { Text(stringResource(Res.string.global_fill_apply)) }
+                OutlinedTextField(
+                    shortcutDraft,
+                    { shortcutDraft = it.take(80); shortcutInvalid = false },
+                    label = { Text(stringResource(Res.string.global_fill_shortcut)) },
+                    singleLine = true,
+                    shape = RoundedCornerShape(16.dp),
+                    modifier = Modifier.fillMaxWidth().testTag("global_fill_shortcut_input"),
+                    enabled = !shortcutBusy,
+                )
+                Text(stringResource(Res.string.global_fill_shortcut_hint), style = MaterialTheme.typography.bodySmall, color = colors.onSurfaceVariant)
+                if (shortcutInvalid) Text(stringResource(Res.string.global_fill_shortcut_invalid), color = colors.error, style = MaterialTheme.typography.bodySmall)
+                Button(
+                    onClick = {
+                        val validated = GlobalFillShortcut.parse(shortcutDraft)
+                        shortcutInvalid = validated == null
+                        if (validated != null) onShortcut(validated.canonicalLabel)
+                    },
+                    enabled = !shortcutBusy,
+                    shapes = ButtonDefaults.shapes(),
+                    modifier = Modifier.testTag("global_fill_shortcut_apply"),
+                ) { Text(stringResource(Res.string.global_fill_apply)) }
             }
-            if (message != GlobalFillMessage.NONE) Text(globalFillMessageText(message), style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.error, modifier = Modifier.testTag("global_fill_status"))
+            if (message != GlobalFillMessage.NONE) {
+                Surface(
+                    modifier = Modifier.fillMaxWidth(),
+                    shape = RoundedCornerShape(14.dp),
+                    color = colors.errorContainer.copy(alpha = 0.72f),
+                    contentColor = colors.onErrorContainer,
+                ) {
+                    Text(
+                        globalFillMessageText(message),
+                        style = MaterialTheme.typography.bodySmall,
+                        modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp).testTag("global_fill_status"),
+                    )
+                }
+            }
             if (!settings && !unlocked) {
-                Text(stringResource(Res.string.global_fill_locked))
-                Button(onClick = onUnlock, modifier = Modifier.testTag("global_fill_unlock")) { Text(stringResource(Res.string.global_fill_unlock)) }
+                Surface(
+                    modifier = Modifier.fillMaxWidth(),
+                    shape = RoundedCornerShape(18.dp),
+                    color = colors.surfaceContainerLow,
+                    border = desktopCardBorder(),
+                ) {
+                    Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                        Text(stringResource(Res.string.global_fill_locked), style = MaterialTheme.typography.bodyMedium)
+                        Button(
+                            onClick = onUnlock,
+                            shapes = ButtonDefaults.shapes(),
+                            modifier = Modifier.testTag("global_fill_unlock"),
+                        ) { Text(stringResource(Res.string.global_fill_unlock)) }
+                    }
+                }
             } else if (!settings) {
-                Text(if (targetName == null) stringResource(Res.string.global_fill_no_target) else
-                    stringResource(Res.string.global_fill_target, targetName.take(64)), style = MaterialTheme.typography.bodySmall)
-                OutlinedTextField(query, { query = it.take(256) }, label = { Text(stringResource(Res.string.global_fill_search)) },
-                    singleLine = true, modifier = Modifier.fillMaxWidth().focusRequester(searchFocus).testTag("global_fill_search"))
-                LazyColumn(Modifier.height(accountListHeight).fillMaxWidth().testTag("global_fill_accounts"), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                    items(visible, key = { it.id }) { account ->
-                        Surface(Modifier.fillMaxWidth().testTag("global_fill_account_${account.id}").rowAction { selectedId = account.id },
-                            shape = MaterialTheme.shapes.medium,
-                            color = if (selectedId == account.id) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surfaceContainerHigh) {
-                            Column(Modifier.padding(12.dp)) {
-                                Text(account.title.ifBlank { stringResource(Res.string.global_fill_unnamed) }, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                                if (account.website.isNotBlank()) Text(account.website, style = MaterialTheme.typography.bodySmall, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                Text(
+                    if (targetName == null) stringResource(Res.string.global_fill_no_target)
+                    else stringResource(Res.string.global_fill_target, targetName.take(64)),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = colors.onSurfaceVariant,
+                )
+                OutlinedTextField(
+                    query,
+                    { query = it.take(256) },
+                    label = { Text(stringResource(Res.string.global_fill_search)) },
+                    leadingIcon = { Icon(MonicaIcons.Action.search, contentDescription = null, modifier = Modifier.size(18.dp)) },
+                    singleLine = true,
+                    shape = RoundedCornerShape(16.dp),
+                    modifier = Modifier.fillMaxWidth().focusRequester(searchFocus).testTag("global_fill_search"),
+                )
+                Box(Modifier.height(accountListHeight).fillMaxWidth()) {
+                    LazyColumn(
+                        state = listState,
+                        modifier = Modifier.fillMaxSize().testTag("global_fill_accounts"),
+                        verticalArrangement = Arrangement.spacedBy(6.dp),
+                    ) {
+                        items(visible, key = { it.id }) { account ->
+                            val isSelected = selectedId == account.id
+                            Surface(
+                                Modifier.fillMaxWidth().testTag("global_fill_account_${account.id}").rowAction { selectedId = account.id },
+                                shape = RoundedCornerShape(if (isSelected) 18.dp else 14.dp),
+                                color = if (isSelected) colors.secondaryContainer else colors.surfaceContainerLow,
+                                border = if (isSelected) BorderStroke(1.5.dp, colors.primary.copy(alpha = 0.55f)) else desktopCardBorder(),
+                            ) {
+                                Column(Modifier.padding(horizontal = 14.dp, vertical = 10.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                                    Text(
+                                        account.title.ifBlank { stringResource(Res.string.global_fill_unnamed) },
+                                        style = MaterialTheme.typography.bodyLarge,
+                                        fontWeight = if (isSelected) FontWeight.SemiBold else FontWeight.Medium,
+                                        color = if (isSelected) colors.onSecondaryContainer else colors.onSurface,
+                                        maxLines = 1,
+                                        overflow = TextOverflow.Ellipsis,
+                                    )
+                                    if (account.website.isNotBlank()) {
+                                        Text(
+                                            account.website,
+                                            style = MaterialTheme.typography.bodySmall,
+                                            color = if (isSelected) colors.onSecondaryContainer.copy(alpha = 0.78f) else colors.onSurfaceVariant,
+                                            maxLines = 1,
+                                            overflow = TextOverflow.Ellipsis,
+                                        )
+                                    }
+                                }
                             }
                         }
                     }
+                    DesktopListScrollbar(listState, Modifier.align(Alignment.CenterEnd).fillMaxHeight())
                 }
                 if (selected != null) {
-                    Text(stringResource(Res.string.global_fill_choose_field), style = MaterialTheme.typography.labelLarge)
+                    Text(stringResource(Res.string.global_fill_choose_field), style = MaterialTheme.typography.labelLarge, color = colors.primary)
                     if (supportsKeyboard) Row(verticalAlignment = Alignment.CenterVertically) {
                         Checkbox(allowKeyboard, { allowKeyboard = it }, Modifier.testTag("global_fill_allow_keyboard"))
                         Text(stringResource(Res.string.global_fill_keyboard_permission), style = MaterialTheme.typography.bodySmall)
                     }
-                    Button(onClick = { onFill(selected.id, GlobalFillField.LOGIN, false) },
+                    Button(
+                        onClick = { onFill(selected.id, GlobalFillField.LOGIN, false) },
                         enabled = targetName != null && supportsLogin && selected.hasUsername && selected.hasPassword,
-                        modifier = Modifier.fillMaxWidth().testTag("global_fill_login")) { Text(stringResource(Res.string.global_fill_login)) }
-                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        OutlinedButton(onClick = { onFill(selected.id, GlobalFillField.USERNAME, allowKeyboard) },
-                            enabled = canFocused && selected.hasUsername, modifier = Modifier.weight(1f).testTag("global_fill_username")) { Text(stringResource(Res.string.global_fill_username)) }
-                        OutlinedButton(onClick = { onFill(selected.id, GlobalFillField.PASSWORD, allowKeyboard) },
-                            enabled = canFocused && selected.hasPassword, modifier = Modifier.weight(1f).testTag("global_fill_password")) { Text(stringResource(Res.string.global_fill_password)) }
+                        shapes = ButtonDefaults.shapes(),
+                        modifier = Modifier.fillMaxWidth().testTag("global_fill_login"),
+                    ) { Text(stringResource(Res.string.global_fill_login)) }
+                    if (fontScale > 1.25f) {
+                        Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                            OutlinedButton(
+                                onClick = { onFill(selected.id, GlobalFillField.USERNAME, allowKeyboard) },
+                                enabled = canFocused && selected.hasUsername,
+                                shapes = ButtonDefaults.shapes(),
+                                modifier = Modifier.fillMaxWidth().testTag("global_fill_username"),
+                            ) { Text(stringResource(Res.string.global_fill_username)) }
+                            OutlinedButton(
+                                onClick = { onFill(selected.id, GlobalFillField.PASSWORD, allowKeyboard) },
+                                enabled = canFocused && selected.hasPassword,
+                                shapes = ButtonDefaults.shapes(),
+                                modifier = Modifier.fillMaxWidth().testTag("global_fill_password"),
+                            ) { Text(stringResource(Res.string.global_fill_password)) }
+                        }
+                    } else {
+                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            OutlinedButton(
+                                onClick = { onFill(selected.id, GlobalFillField.USERNAME, allowKeyboard) },
+                                enabled = canFocused && selected.hasUsername,
+                                shapes = ButtonDefaults.shapes(),
+                                modifier = Modifier.weight(1f).testTag("global_fill_username"),
+                            ) { Text(stringResource(Res.string.global_fill_username), maxLines = 1, overflow = TextOverflow.Ellipsis) }
+                            OutlinedButton(
+                                onClick = { onFill(selected.id, GlobalFillField.PASSWORD, allowKeyboard) },
+                                enabled = canFocused && selected.hasPassword,
+                                shapes = ButtonDefaults.shapes(),
+                                modifier = Modifier.weight(1f).testTag("global_fill_password"),
+                            ) { Text(stringResource(Res.string.global_fill_password), maxLines = 1, overflow = TextOverflow.Ellipsis) }
+                        }
                     }
-                    OutlinedButton(onClick = { onFill(selected.id, GlobalFillField.OTP, allowKeyboard) }, enabled = canFocused && selected.hasOtp,
-                        modifier = Modifier.fillMaxWidth().testTag("global_fill_otp")) { Text(stringResource(Res.string.global_fill_otp)) }
+                    OutlinedButton(
+                        onClick = { onFill(selected.id, GlobalFillField.OTP, allowKeyboard) },
+                        enabled = canFocused && selected.hasOtp,
+                        shapes = ButtonDefaults.shapes(),
+                        modifier = Modifier.fillMaxWidth().testTag("global_fill_otp"),
+                    ) { Text(stringResource(Res.string.global_fill_otp)) }
                 }
-                Text(stringResource(Res.string.global_fill_no_submit), style = MaterialTheme.typography.bodySmall)
+                Text(stringResource(Res.string.global_fill_no_submit), style = MaterialTheme.typography.bodySmall, color = colors.onSurfaceVariant)
             }
         }
         }

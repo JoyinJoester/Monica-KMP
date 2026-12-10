@@ -71,7 +71,7 @@ internal fun IndependentCredentialBar(selected: Int?, credentialCount: Int, busy
 }
 
 /** Android's grouped credential sheet, with the existing independent draft guards retained. */
-@OptIn(ExperimentalMaterial3Api::class)
+@OptIn(ExperimentalMaterial3Api::class, ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 internal fun IndependentCredentialPicker(accounts: List<IndependentCredentialDraft>, selected: String?,
     onSelect: (String?) -> Unit, onRemove: (String) -> Unit, onAdd: () -> Unit, onDismiss: () -> Unit) {
@@ -123,7 +123,8 @@ internal fun IndependentCredentialPicker(accounts: List<IndependentCredentialDra
                     }
                 }
                 Button(onClick = { closeThen(onAdd) }, enabled = !closing,
-                    modifier = Modifier.fillMaxWidth().padding(bottom = 12.dp).heightIn(min = 56.dp).testTag("independent_picker_add"),
+                    shapes = ButtonDefaults.shapes(),
+                    modifier = Modifier.fillMaxWidth().padding(bottom = 12.dp).heightIn(min = 52.dp).testTag("independent_picker_add"),
                     contentPadding = PaddingValues(horizontal = 20.dp, vertical = 14.dp)) {
                     Icon(Icons.Rounded.Add, null, Modifier.size(20.dp)); Spacer(Modifier.width(10.dp))
                     Text(stringResource(Res.string.independent_add), Modifier.weight(1f, fill = false), style = MaterialTheme.typography.labelLarge)
@@ -134,13 +135,27 @@ internal fun IndependentCredentialPicker(accounts: List<IndependentCredentialDra
     if (removing && removable) {
         val label = stringResource(Res.string.independent_account_number, currentIndex + 1)
         val name = selectedAccount?.draft?.username?.trim().orEmpty()
-        AlertDialog(onDismissRequest = { removing = false }, shape = RoundedCornerShape(28.dp),
-            modifier = Modifier.testTag("password_credential_remove_confirmation"), icon = { Icon(Icons.Rounded.DeleteOutline, null) },
+        AlertDialog(
+            onDismissRequest = { removing = false },
+            shape = com.monicapass.kmp.ui.desktop.DesktopExpressive.dialog,
+            modifier = Modifier.testTag("password_credential_remove_confirmation"),
+            icon = { Icon(Icons.Rounded.DeleteOutline, null, tint = MaterialTheme.colorScheme.error) },
             title = { Text(stringResource(Res.string.delete)) },
             text = { Text(stringResource(Res.string.delete_password_message, if (name.isEmpty()) label else "$label · $name")) },
-            confirmButton = { TextButton(onClick = { removing = false; closeThen { selected?.let(onRemove) } },
-                colors = ButtonDefaults.textButtonColors(contentColor = MaterialTheme.colorScheme.error)) { Text(stringResource(Res.string.delete)) } },
-            dismissButton = { TextButton(onClick = { removing = false }) { Text(stringResource(Res.string.cancel)) } })
+            confirmButton = {
+                if (com.monicapass.kmp.ui.desktop.isDesktopUi) {
+                    Button(
+                        onClick = { removing = false; closeThen { selected?.let(onRemove) } },
+                        shapes = ButtonDefaults.shapes(),
+                        colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.error, contentColor = MaterialTheme.colorScheme.onError),
+                    ) { Text(stringResource(Res.string.delete)) }
+                } else {
+                    TextButton(onClick = { removing = false; closeThen { selected?.let(onRemove) } },
+                        colors = ButtonDefaults.textButtonColors(contentColor = MaterialTheme.colorScheme.error)) { Text(stringResource(Res.string.delete)) }
+                }
+            },
+            dismissButton = { TextButton(onClick = { removing = false }) { Text(stringResource(Res.string.cancel)) } },
+        )
     }
 }
 

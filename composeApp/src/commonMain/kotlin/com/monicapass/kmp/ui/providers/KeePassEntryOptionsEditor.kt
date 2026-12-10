@@ -12,6 +12,8 @@ import com.monicapass.kmp.providers.keepass.*
 import com.monicapass.kmp.ui.components.MonicaDropdownMenu
 import com.monicapass.kmp.ui.components.MonicaDropdownMenuItem
 import com.monicapass.kmp.ui.components.MonicaMenuStyle
+import com.monicapass.kmp.ui.desktop.desktopCardBorder
+import com.monicapass.kmp.ui.desktop.isDesktopUi
 import com.monicapass.kmp.ui.icons.MonicaIcons
 import monica_kmp.composeapp.generated.resources.*
 import org.jetbrains.compose.resources.stringResource
@@ -66,14 +68,26 @@ internal fun KeePassEntryOptionsEditor(
             Text(stringResource(Res.string.keepass_native_auto_type_tokens_hint), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
             EntryOptionSwitch(stringResource(Res.string.keepass_native_auto_type_clipboard), a.useClipboard) { update(a.copy(useClipboard = it)) }
             a.rules.forEachIndexed { i, rule ->
-                EntryOptionText(stringResource(Res.string.keepass_native_auto_type_window), rule.window) { text ->
-                    update(a.copy(rules = a.rules.mapIndexed { j, r -> if (i == j) r.copy(window = text) else r }))
-                }
-                EntryOptionText(stringResource(Res.string.keepass_native_auto_type_sequence), rule.sequence) { text ->
-                    update(a.copy(rules = a.rules.mapIndexed { j, r -> if (i == j) r.copy(sequence = text) else r }))
-                }
-                TextButton(onClick = { update(a.copy(rules = a.rules.filterIndexed { j, _ -> i != j })) }) {
-                    Text(stringResource(Res.string.keepass_native_auto_type_remove_rule), color = MaterialTheme.colorScheme.error)
+                Surface(
+                    modifier = Modifier.fillMaxWidth(),
+                    shape = RoundedCornerShape(14.dp),
+                    color = MaterialTheme.colorScheme.surfaceContainerLow,
+                    border = if (isDesktopUi) desktopCardBorder() else null,
+                ) {
+                    Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                        EntryOptionText(stringResource(Res.string.keepass_native_auto_type_window), rule.window) { text ->
+                            update(a.copy(rules = a.rules.mapIndexed { j, r -> if (i == j) r.copy(window = text) else r }))
+                        }
+                        EntryOptionText(stringResource(Res.string.keepass_native_auto_type_sequence), rule.sequence) { text ->
+                            update(a.copy(rules = a.rules.mapIndexed { j, r -> if (i == j) r.copy(sequence = text) else r }))
+                        }
+                        TextButton(
+                            onClick = { update(a.copy(rules = a.rules.filterIndexed { j, _ -> i != j })) },
+                            colors = ButtonDefaults.textButtonColors(contentColor = MaterialTheme.colorScheme.error),
+                        ) {
+                            Text(stringResource(Res.string.keepass_native_auto_type_remove_rule))
+                        }
+                    }
                 }
             }
             TextButton(onClick = { update(a.copy(rules = a.rules + NativeKeePassWindowRule("", ""))) }) {

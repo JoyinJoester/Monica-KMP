@@ -1,6 +1,11 @@
 package com.monicapass.kmp.ui.settings
 
+import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.snap
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.hoverable
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.interaction.collectIsHoveredAsState
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.layout.Arrangement
@@ -17,6 +22,8 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.width
 import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.AlertDialogDefaults
+import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.RadioButton
@@ -24,14 +31,18 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.monicapass.kmp.presentation.VaultLanguage
 import com.monicapass.kmp.ui.desktop.DesktopExpressive
 import com.monicapass.kmp.ui.desktop.desktopCardBorder
+import com.monicapass.kmp.ui.desktop.desktopMotionEnabled
 import com.monicapass.kmp.ui.desktop.isDesktopUi
 import com.monicapass.kmp.ui.icons.MonicaIcons
 import monica_kmp.composeapp.generated.resources.Res
@@ -44,14 +55,16 @@ internal fun LanguageSelectionDialog(
     onLanguageSelected: (VaultLanguage) -> Unit,
     onDismiss: () -> Unit,
 ) {
+    val colors = MaterialTheme.colorScheme
     AlertDialog(
         onDismissRequest = onDismiss,
         shape = DesktopExpressive.dialog,
+        containerColor = if (isDesktopUi) colors.surfaceContainerHigh else AlertDialogDefaults.containerColor,
         title = { Text(stringResource(Res.string.language)) },
         text = {
             LazyColumn(
-                Modifier.fillMaxWidth().heightIn(max = 440.dp).testTag("language_options"),
-                verticalArrangement = Arrangement.spacedBy(8.dp),
+                Modifier.fillMaxWidth().heightIn(max = 440.dp).selectableGroup().testTag("language_options"),
+                verticalArrangement = Arrangement.spacedBy(6.dp),
             ) {
                 items(VaultLanguage.entries, key = { it.name }) { language ->
                     LanguageOptionRow(
@@ -75,38 +88,63 @@ internal fun LanguageSettingsContent(
     currentLanguage: VaultLanguage,
     onLanguageSelected: (VaultLanguage) -> Unit,
 ) {
+    val entries = VaultLanguage.entries
     SettingsSectionCard(title = stringResource(Res.string.language)) {
-        Column(Modifier.selectableGroup(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            VaultLanguage.entries.forEach { language ->
+        Column(Modifier.selectableGroup(), verticalArrangement = Arrangement.spacedBy(if (isDesktopUi) 2.dp else 8.dp)) {
+            entries.forEachIndexed { index, language ->
+                val shape = if (isDesktopUi) {
+                    RoundedCornerShape(
+                        topStart = if (index == 0) 18.dp else 4.dp,
+                        topEnd = if (index == 0) 18.dp else 4.dp,
+                        bottomStart = if (index == entries.lastIndex) 18.dp else 4.dp,
+                        bottomEnd = if (index == entries.lastIndex) 18.dp else 4.dp,
+                    )
+                } else {
+                    RoundedCornerShape(16.dp)
+                }
                 LanguageOptionRow(
                     language = language,
                     selected = language == currentLanguage,
                     onClick = { onLanguageSelected(language) },
+                    shape = shape,
                 )
             }
         }
     }
 }
 
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 internal fun LanguageOptionRow(
     language: VaultLanguage,
     selected: Boolean,
     onClick: () -> Unit,
+    shape: Shape = RoundedCornerShape(16.dp),
 ) {
     val colors = MaterialTheme.colorScheme
     val desktop = isDesktopUi
+    val interactionSource = remember { MutableInteractionSource() }
+    val hovered by interactionSource.collectIsHoveredAsState()
+    val motion = desktopMotionEnabled()
+    val targetColor = when {
+        selected -> colors.secondaryContainer
+        desktop && hovered -> colors.surfaceContainerHigh
+        desktop -> colors.surfaceContainerLowest
+        else -> colors.surfaceContainerLow
+    }
+    val animatedColor by animateColorAsState(
+        targetValue = targetColor,
+        animationSpec = if (motion) MaterialTheme.motionScheme.fastEffectsSpec() else snap(),
+        label = "language_row_bg",
+    )
     Surface(
         modifier = Modifier
             .fillMaxWidth()
             .heightIn(min = 52.dp)
+            .hoverable(interactionSource)
             .testTag("language_option_${language.name}"),
-        shape = RoundedCornerShape(16.dp),
-        color = when {
-            selected -> colors.secondaryContainer
-            desktop -> colors.surfaceContainerLowest
-            else -> colors.surfaceContainerLow
-        },
+        shape = shape,
+        color = if (motion) animatedColor else targetColor,
         border = when {
             selected -> BorderStroke(1.5.dp, colors.primary.copy(alpha = 0.55f))
             desktop -> desktopCardBorder()

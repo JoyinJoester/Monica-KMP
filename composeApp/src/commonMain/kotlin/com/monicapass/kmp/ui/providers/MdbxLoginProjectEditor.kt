@@ -15,7 +15,9 @@ import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.unit.dp
 import com.monicapass.kmp.presentation.MdbxWorkspaceState
 import com.monicapass.kmp.providers.mdbx.*
+import com.monicapass.kmp.ui.desktop.DesktopExpressive
 import com.monicapass.kmp.ui.desktop.DesktopListScrollbar
+import com.monicapass.kmp.ui.desktop.DesktopTooltip
 import com.monicapass.kmp.ui.desktop.isDesktopUi
 import com.monicapass.kmp.ui.icons.MonicaIcons
 import com.monicapass.kmp.ui.platform.PlatformBackHandler
@@ -44,8 +46,10 @@ internal fun MdbxLoginProjectEditor(state: MdbxWorkspaceState, review: MdbxWorks
                 badge = "MDBX",
                 icon = MonicaIcons.Field.key,
                 navigationIcon = {
-                    IconButton(::leave, enabled = !state.busy) {
-                        Icon(MonicaIcons.Navigation.back, stringResource(Res.string.back))
+                    DesktopTooltip(stringResource(Res.string.back)) {
+                        IconButton(::leave, enabled = !state.busy) {
+                            Icon(MonicaIcons.Navigation.back, stringResource(Res.string.back))
+                        }
                     }
                 },
             )
@@ -136,6 +140,8 @@ internal fun MdbxLoginProjectEditor(state: MdbxWorkspaceState, review: MdbxWorks
     if (discard) {
         AlertDialog(
             onDismissRequest = { discard = false },
+            shape = DesktopExpressive.dialog,
+            containerColor = if (isDesktopUi) colors.surfaceContainerHigh else AlertDialogDefaults.containerColor,
             title = { Text(stringResource(Res.string.desktop_discard_title)) },
             dismissButton = { TextButton({ discard = false }) { Text(stringResource(Res.string.providers_cancel)) } },
             confirmButton = {

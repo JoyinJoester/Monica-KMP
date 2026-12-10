@@ -1,6 +1,8 @@
 package com.monicapass.kmp.ui.settings
 
+import com.monicapass.kmp.ui.components.MonicaDropdownMenu
 import com.monicapass.kmp.ui.components.MonicaDropdownMenuItem
+import com.monicapass.kmp.ui.components.MonicaMenuStyle
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
@@ -10,11 +12,14 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalClipboardManager
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.PasswordVisualTransformation
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.monicapass.kmp.exchange.DesktopExchangeFileGateway
 import com.monicapass.kmp.exchange.ExchangeFileType
@@ -41,7 +46,7 @@ private enum class Form(val label: StringResource) {
     READ(Res.string.px_load), START(Res.string.px_start), REVOKE(Res.string.px_revoke)
 }
 
-@OptIn(ExperimentalLayoutApi::class)
+@OptIn(ExperimentalLayoutApi::class, ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 internal actual fun DesktopGatewaySettings() {
     val manager = LocalProxyManager.current
@@ -53,16 +58,52 @@ internal actual fun DesktopGatewaySettings() {
     TextButton({ legacy=!legacy }) { Text(stringResource(Res.string.ca_legacy)) }
     if(!legacy) return
     var tab by remember { mutableStateOf(CenterTab.ISSUES) }
-    FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        CenterTab.entries.forEach { t ->
-            com.monicapass.kmp.ui.components.ExpressiveFilterChip(
-                selected = tab == t,
-                onClick = { tab = t },
-                label = { Text(stringResource(t.label)) },
-            )
+    val colors = MaterialTheme.colorScheme
+    val fontScale = LocalDensity.current.fontScale
+    BoxWithConstraints(Modifier.fillMaxWidth()) {
+        val tabs = CenterTab.entries
+        if (fontScale > 1.3f || maxWidth < 420.dp) {
+            FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                tabs.forEach { t ->
+                    ToggleButton(
+                        checked = tab == t,
+                        onCheckedChange = { if (it) tab = t },
+                        colors = ToggleButtonDefaults.colors(
+                            containerColor = colors.surfaceContainerHigh,
+                            contentColor = colors.onSurfaceVariant,
+                            checkedContainerColor = colors.secondaryContainer,
+                            checkedContentColor = colors.onSecondaryContainer,
+                        ),
+                    ) { Text(stringResource(t.label), maxLines = 1, softWrap = false) }
+                }
+            }
+        } else {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(ButtonGroupDefaults.ConnectedSpaceBetween),
+            ) {
+                tabs.forEachIndexed { index, t ->
+                    ToggleButton(
+                        checked = tab == t,
+                        onCheckedChange = { if (it) tab = t },
+                        modifier = Modifier.weight(1f).heightIn(min = 42.dp),
+                        shapes = when (index) {
+                            0 -> ButtonGroupDefaults.connectedLeadingButtonShapes()
+                            tabs.lastIndex -> ButtonGroupDefaults.connectedTrailingButtonShapes()
+                            else -> ButtonGroupDefaults.connectedMiddleButtonShapes()
+                        },
+                        colors = ToggleButtonDefaults.colors(
+                            containerColor = colors.surfaceContainerHigh,
+                            contentColor = colors.onSurfaceVariant,
+                            checkedContainerColor = colors.secondaryContainer,
+                            checkedContentColor = colors.onSecondaryContainer,
+                        ),
+                    ) { Text(stringResource(t.label), maxLines = 1, overflow = TextOverflow.Ellipsis) }
+                }
+            }
         }
     }
-    Text(stringResource(Res.string.access_session_help), style = MaterialTheme.typography.bodySmall)
+    Text(stringResource(Res.string.access_session_help), style = MaterialTheme.typography.bodySmall, color = colors.onSurfaceVariant)
     when (tab) {
         CenterTab.VAULT -> SettingsSectionCard(stringResource(Res.string.px_read_title),stringResource(Res.string.desktop_source_help)) {
             DesktopSourceSettings(binary)
@@ -74,7 +115,7 @@ internal actual fun DesktopGatewaySettings() {
 
 }
 
-@OptIn(ExperimentalLayoutApi::class)
+@OptIn(ExperimentalLayoutApi::class, ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 internal fun ProxyDashboard(manager: DesktopProxyManager, store: ProxyStore, choose: (suspend (String?) -> File?)? = null) {
     val ticket = remember(manager) { manager.ticket() }
@@ -132,13 +173,12 @@ internal fun ProxyDashboard(manager: DesktopProxyManager, store: ProxyStore, cho
     val running = status?.running == true
     val colors = MaterialTheme.colorScheme
     Surface(
-        modifier = Modifier.fillMaxWidth(),
+        modifier = Modifier.fillMaxWidth().desktopHeroContainer(DesktopExpressive.pane),
         shape = DesktopExpressive.pane,
-        color = colors.surfaceContainerLow,
-        border = desktopCardBorder(),
+        color = Color.Transparent,
     ) {
         Column(
-            Modifier.fillMaxWidth().desktopHeroContainer(DesktopExpressive.pane).padding(18.dp),
+            Modifier.fillMaxWidth().padding(18.dp),
             verticalArrangement = Arrangement.spacedBy(10.dp),
         ) {
             Row(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -167,15 +207,15 @@ internal fun ProxyDashboard(manager: DesktopProxyManager, store: ProxyStore, cho
             }
             Text(stringResource(if (model) Res.string.px_scope_model else Res.string.px_scope_issue), style = MaterialTheme.typography.bodyMedium, color = colors.onSurfaceVariant)
             FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                if (running && manager.running(store)) Button({ runAction { manager.stop(ticket, store) } }, enabled = ready, shape = CircleShape) { Text(stringResource(Res.string.px_stop)) }
-                if (!running && !model) Button({ form = Form.ADD }, enabled = ready, shape = CircleShape) { Text(stringResource(Res.string.px_new)) }
+                if (running && manager.running(store)) Button({ runAction { manager.stop(ticket, store) } }, enabled = ready, shapes = ButtonDefaults.shapes()) { Text(stringResource(Res.string.px_stop)) }
+                if (!running && !model) Button({ form = Form.ADD }, enabled = ready, shapes = ButtonDefaults.shapes()) { Text(stringResource(Res.string.px_new)) }
                 if (!running && model) Button({
                     if (status?.initialized == true) { file = null; form = Form.READ }
                     else runAction(null) {
                         file = pick?.invoke(null)
                         if (file != null) form = Form.READ
                     }
-                }, enabled = ready && (status?.initialized == true || pick != null), shape = CircleShape) {
+                }, enabled = ready && (status?.initialized == true || pick != null), shapes = ButtonDefaults.shapes()) {
                     Text(stringResource(if (status?.initialized == true) Res.string.px_load else Res.string.px_import))
                 }
                 if (model && !running && status?.initialized == true && status?.connections?.isEmpty() == true && status?.grants?.isEmpty() == true) {
@@ -190,7 +230,7 @@ internal fun ProxyDashboard(manager: DesktopProxyManager, store: ProxyStore, cho
     if (busy) LinearProgressIndicator(Modifier.fillMaxWidth())
     message?.let { Text(stringResource(it), color = if (error) colors.error else colors.primary, style = MaterialTheme.typography.bodySmall) }
     if (status?.connections?.isNotEmpty() == true && !running) {
-        OutlinedButton({ form = Form.GRANT }, enabled = ready, shape = CircleShape) { Text(stringResource(Res.string.px_newgrant)) }
+        OutlinedButton({ form = Form.GRANT }, enabled = ready, shapes = ButtonDefaults.shapes()) { Text(stringResource(Res.string.px_newgrant)) }
     }
     Text(stringResource(Res.string.px_clients), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
     if (status?.grants?.isEmpty() == true) Text(stringResource(Res.string.px_empty), color = colors.onSurfaceVariant, style = MaterialTheme.typography.bodyMedium)
@@ -221,7 +261,7 @@ internal fun ProxyDashboard(manager: DesktopProxyManager, store: ProxyStore, cho
                 Text(if (model) grant.connection else grant.connection + " · " + grant.scope, style = MaterialTheme.typography.bodyMedium, color = colors.onSurfaceVariant)
                 if (grant.limit > 0) Text(stringResource(Res.string.px_calls, grant.used, grant.limit), style = MaterialTheme.typography.bodySmall, color = colors.onSurfaceVariant)
                 FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                    if (!running) FilledTonalButton({ selected = grant.name; form = Form.START }, enabled = ready && active && !otherRunning, shape = CircleShape) { Text(stringResource(Res.string.px_start)) }
+                    if (!running) FilledTonalButton({ selected = grant.name; form = Form.START }, enabled = ready && active && !otherRunning, shapes = ButtonDefaults.shapes()) { Text(stringResource(Res.string.px_start)) }
                     TextButton({
                         if (model) runAction(null) {
                             val dest = pick?.invoke(grant.name + ".json")
@@ -265,6 +305,7 @@ internal fun ProxyDashboard(manager: DesktopProxyManager, store: ProxyStore, cho
 private class FormInput(val name:String,val provider:String,val repo:String,val password:String,val token:String,
     val connection:String,val entry:String,val protocol:String)
 
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 private fun ProxyForm(mode:Form, model:Boolean, status:ProxyStatus, selected:String, file:File?, keys:List<ProxyEntry>,
     dismiss:()->Unit, submit:(FormInput)->Unit) {
@@ -280,9 +321,11 @@ private fun ProxyForm(mode:Form, model:Boolean, status:ProxyStatus, selected:Str
         (mode!=Form.ADD || token.isNotBlank() && DesktopProxyManager.validRepo(repo,provider)) &&
         (mode!=Form.GRANT || connection.isNotBlank() && (model || DesktopProxyManager.validRepo(repo,"gitlab"))) &&
         (mode!=Form.BIND || entry.isNotBlank())
+    val colors = MaterialTheme.colorScheme
     AlertDialog(
         onDismissRequest = dismiss,
         shape = DesktopExpressive.dialog,
+        containerColor = colors.surfaceContainerHigh,
         title = { Text(stringResource(mode.label)) },
         text = {
         Column(Modifier.fillMaxWidth().heightIn(max=500.dp).verticalScroll(rememberScrollState()),verticalArrangement=Arrangement.spacedBy(10.dp)) {
@@ -310,13 +353,13 @@ private fun ProxyForm(mode:Form, model:Boolean, status:ProxyStatus, selected:Str
         }
     },confirmButton={ Button({
         submit(FormInput(name,provider,repo,pwd,token,connection,entry,protocol));pwd="";token="";confirm=""
-    },enabled=ready,shape=CircleShape,modifier=Modifier.testTag("proxy-submit")) { Text(stringResource(if(mode==Form.ADD || mode==Form.GRANT) Res.string.px_apply else mode.label)) } },
+    },enabled=ready,shapes=ButtonDefaults.shapes(),colors=if(mode==Form.REVOKE) ButtonDefaults.buttonColors(containerColor=colors.error,contentColor=colors.onError) else ButtonDefaults.buttonColors(),modifier=Modifier.testTag("proxy-submit")) { Text(stringResource(if(mode==Form.ADD || mode==Form.GRANT) Res.string.px_apply else mode.label)) } },
         dismissButton={ TextButton(dismiss) {Text(stringResource(Res.string.providers_cancel))} })
 }
 
 @Composable
 private fun ProxyText(label:StringResource,value:String,tag:String,secret:Boolean=false,change:(String)->Unit) {
-    OutlinedTextField(value,change,Modifier.fillMaxWidth().testTag("proxy-"+tag),singleLine=true,shape=RoundedCornerShape(14.dp),label={Text(stringResource(label))},
+    OutlinedTextField(value,change,Modifier.fillMaxWidth().testTag("proxy-"+tag),singleLine=true,shape=RoundedCornerShape(16.dp),label={Text(stringResource(label))},
         visualTransformation=if(secret) PasswordVisualTransformation() else androidx.compose.ui.text.input.VisualTransformation.None)
 }
 
@@ -324,11 +367,11 @@ private fun ProxyText(label:StringResource,value:String,tag:String,secret:Boolea
 private fun ProxyChoice(label:StringResource, options:List<Pair<String,String>>, value:String, select:(String)->Unit) {
     var open by remember { mutableStateOf(false) }
     Box {
-        OutlinedButton({open=true},enabled=options.isNotEmpty(),shape=RoundedCornerShape(14.dp),modifier=Modifier.fillMaxWidth()) {
+        OutlinedButton({open=true},enabled=options.isNotEmpty(),shape=RoundedCornerShape(16.dp),modifier=Modifier.fillMaxWidth()) {
             Text(stringResource(label)+" · "+(options.firstOrNull { it.first==value }?.second ?: "—"))
         }
-        DropdownMenu(open,{open=false}) { options.forEach { (id,text) ->
-            MonicaDropdownMenuItem(text={Text(text)},onClick={select(id);open=false})
+        MonicaDropdownMenu(open,{open=false}, style = MonicaMenuStyle.CHOICE) { options.forEach { (id,text) ->
+            MonicaDropdownMenuItem(text={Text(text)},selected = id == value,onClick={select(id);open=false})
         } }
     }
 }

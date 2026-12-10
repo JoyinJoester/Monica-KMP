@@ -39,6 +39,7 @@ internal fun NativeCatalogPane(state: ProviderWorkspaceState, page: NativeItemPa
     NativeSourceTiles(state)
     val current = rows.filter { it.first.current() }
     if (current.size > 6 || query.isNotEmpty()) OutlinedTextField(query, { query = it.take(256) }, singleLine = true,
+        shape = if (com.monicapass.kmp.ui.desktop.isDesktopUi) com.monicapass.kmp.ui.desktop.DesktopExpressive.field else OutlinedTextFieldDefaults.shape,
         label = { Text(stringResource(Res.string.providers_search)) }, modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp))
     if (current.isNotEmpty()) {
         val filtered = current.filter { (source,item) -> source.name.contains(query,true) || item.title.contains(query,true) }
@@ -63,6 +64,7 @@ internal fun NativeCatalogPane(state: ProviderWorkspaceState, page: NativeItemPa
 }
 
 /** Desktop native-catalog rows positioned inside a page list, filtered by quick-filter database & search. */
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 internal fun NativeCatalogItemsSection(
     state: VaultAppState,
@@ -107,17 +109,19 @@ internal fun NativeCatalogItemsSection(
             modifier = modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 6.dp),
             shape = RoundedCornerShape(16.dp),
             color = MaterialTheme.colorScheme.surfaceContainerLow,
+            border = com.monicapass.kmp.ui.desktop.desktopCardBorder(),
         ) {
             Row(
                 Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 10.dp),
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(12.dp),
             ) {
-                Icon(MonicaIcons.Navigation.passwords, null, Modifier.size(18.dp), tint = MaterialTheme.colorScheme.onSurfaceVariant)
+                Icon(MonicaIcons.Navigation.passwords, null, Modifier.size(18.dp), tint = MaterialTheme.colorScheme.primary)
                 Text(lockedSelected.name, Modifier.weight(1f), maxLines = 1, overflow = TextOverflow.Ellipsis, style = MaterialTheme.typography.bodyMedium)
                 FilledTonalButton(
                     onClick = { requestOpenProviderSource(state, lockedSelected) },
                     enabled = !provider.busy,
+                    shapes = ButtonDefaults.shapes(),
                     modifier = Modifier.testTag("native-catalog-unlock-" + page.name),
                 ) { Text(stringResource(Res.string.unlock)) }
             }
@@ -129,6 +133,7 @@ internal fun NativeCatalogItemsSection(
             modifier = modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 4.dp),
             shape = RoundedCornerShape(16.dp),
             color = MaterialTheme.colorScheme.surfaceContainerLow,
+            border = com.monicapass.kmp.ui.desktop.desktopCardBorder(),
         ) {
             LazyColumn(Modifier.fillMaxWidth().heightIn(max = 172.dp).testTag("native-catalog-" + page.name)) {
                 items(filtered, key = { (source, item) -> source.key.length.toString() + ":" + source.key + item.id }) { (source, item) ->

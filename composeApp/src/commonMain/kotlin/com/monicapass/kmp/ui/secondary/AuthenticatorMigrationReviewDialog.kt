@@ -28,6 +28,7 @@ import monica_kmp.composeapp.generated.resources.*
 import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.stringResource
 
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 internal fun AuthenticatorMigrationDialogs(state: VaultAppState) {
     state.pendingAuthenticatorMigration?.let { plan ->
@@ -37,12 +38,14 @@ internal fun AuthenticatorMigrationDialogs(state: VaultAppState) {
         val regular = plan.items.filter { it.id !in plan.duplicateIds && plan.existingIds[it.id].orEmpty().isEmpty() }
         val allRegularSelected = regular.isNotEmpty() && regular.all { it.id in selected }
         val busy = state.authenticatorMigrationBusy
+        val desktop = com.monicapass.kmp.ui.desktop.isDesktopUi
         Dialog(onDismissRequest = state::dismissAuthenticatorMigration,
             properties = DialogProperties(usePlatformDefaultWidth = false, dismissOnBackPress = !busy, dismissOnClickOutside = !busy)) {
             Surface(Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 24.dp).widthIn(max = 600.dp)
                 .heightIn(max = 720.dp).testTag("auth_migration_review"),
-                shape = RoundedCornerShape(28.dp), color = MaterialTheme.colorScheme.surfaceContainerHigh,
-                tonalElevation = 6.dp, shadowElevation = 10.dp) {
+                shape = com.monicapass.kmp.ui.desktop.DesktopExpressive.dialog, color = MaterialTheme.colorScheme.surfaceContainerHigh,
+                border = if (desktop) com.monicapass.kmp.ui.desktop.desktopCardBorder() else null,
+                tonalElevation = if (desktop) 0.dp else 6.dp, shadowElevation = if (desktop) 4.dp else 10.dp) {
                 Column(Modifier.padding(top = 24.dp, bottom = 16.dp)) {
                     Column(Modifier.padding(horizontal = 24.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                         Text(stringResource(Res.string.totp_migration_review_title), style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.SemiBold)
@@ -103,6 +106,7 @@ internal fun AuthenticatorMigrationDialogs(state: VaultAppState) {
                         }
                         Spacer(Modifier.width(8.dp))
                         Button(enabled = selected.isNotEmpty() && !busy, onClick = { state.confirmAuthenticatorMigration(selected) },
+                            shapes = ButtonDefaults.shapes(),
                             modifier = Modifier.testTag("auth_migration_import")) {
                             if (busy) { CircularProgressIndicator(Modifier.size(18.dp), strokeWidth = 2.dp, color = MaterialTheme.colorScheme.onPrimary); Spacer(Modifier.width(8.dp)) }
                             Text(stringResource(Res.string.totp_migration_import_selected, selected.size))
@@ -116,13 +120,14 @@ internal fun AuthenticatorMigrationDialogs(state: VaultAppState) {
     val imported = state.authenticatorMigrationImportedCount
     val filled = state.passwordAuthenticatorMigrationCount
     if (failure != null || imported != null || filled != null) AlertDialog(onDismissRequest = state::dismissAuthenticatorMigrationMessage,
+        shape = com.monicapass.kmp.ui.desktop.DesktopExpressive.dialog,
         modifier = Modifier.testTag("auth_migration_result"), title = { Text(stringResource(Res.string.totp_migration_review_title)) },
         text = { Text(when {
             failure != null -> stringResource(migrationFailureResource(failure))
             filled != null -> stringResource(Res.string.qr_migration_multiple_fill_first, filled)
             else -> stringResource(Res.string.google_migration_imported, imported ?: 0)
         }) },
-        confirmButton = { TextButton(onClick = state::dismissAuthenticatorMigrationMessage) { Text(stringResource(Res.string.ok)) } })
+        confirmButton = { Button(onClick = state::dismissAuthenticatorMigrationMessage, shapes = ButtonDefaults.shapes()) { Text(stringResource(Res.string.ok)) } })
 }
 
 private fun migrationFailureResource(reason: AuthenticatorMigrationFailure): StringResource = when (reason) {

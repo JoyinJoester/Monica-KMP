@@ -149,7 +149,8 @@ class NoteDetailInteractionTest {
     @Test fun standaloneTaskTogglesColdPersistAndEditStillOpensTheOriginalNote() = withDetail(standalone = true) { f ->
         val state = assertNotNull(f.state)
         val original = state.secureItems.single()
-        onNode(isToggleable()).performScrollTo().performClick()
+        val task = onNode(isToggleable() and hasAnyAncestor(hasTestTag("note_preview_canvas")))
+        task.performScrollTo().performClick()
         waitUntil(timeoutMillis = 15_000) { state.secureItems.single().note!!.content.contains("[x] Task") && !state.editorSaveBusy }
         f.cold { vault ->
             val saved = vault.getSecureItems().single()
@@ -161,7 +162,7 @@ class NoteDetailInteractionTest {
             assertEquals(original.isFavorite, saved.isFavorite)
             assertTrue(vault.getNoteDrafts().single().item.id == "independent-draft")
         }
-        onNode(isToggleable()).performClick()
+        task.performClick()
         waitUntil(timeoutMillis = 15_000) { state.secureItems.single().note!!.content == original.note!!.content && !state.editorSaveBusy }
         f.cold { assertEquals(original.note, it.getSecureItems().single().note) }
         onNodeWithTag("note_start_editing").performClick()

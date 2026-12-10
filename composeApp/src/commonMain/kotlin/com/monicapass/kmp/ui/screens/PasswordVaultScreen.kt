@@ -105,22 +105,87 @@ fun PasswordVaultScreen(state: VaultAppState) {
         val targets = state.providers.sourceTiles().filter { tile ->
             if (sourceKey != null) tile.key == sourceKey else tile.kind.name == state.selectedPasswordSource.name
         }
-        AlertDialog(onDismissRequest = { choosingTarget = false }, title = { Text(stringResource(Res.string.ux_new_location)) },
-            text = { androidx.compose.foundation.layout.Column {
-                for (tile in targets) TextButton(onClick = {
-                    choosingTarget = false
-                    if (isDesktopUi) state.startNativePassword(tile, state.passwordFolderFilter?.id)
-                    else state.providers.startLoginIn(tile, state.passwordFolderFilter?.id)
-                }, enabled = !state.providers.busy) {
-                    Text(if (state.providers.canCreateLoginIn(tile)) tile.name else stringResource(Res.string.ux_open_for_create, tile.name))
+        val dialogColors = MaterialTheme.colorScheme
+        AlertDialog(
+            onDismissRequest = { choosingTarget = false },
+            shape = com.monicapass.kmp.ui.desktop.DesktopExpressive.dialog,
+            title = { Text(stringResource(Res.string.ux_new_location)) },
+            text = {
+                androidx.compose.foundation.layout.Column(
+                    verticalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(8.dp),
+                ) {
+                    for (tile in targets) {
+                        val targetLabel = if (state.providers.canCreateLoginIn(tile)) tile.name else stringResource(Res.string.ux_open_for_create, tile.name)
+                        if (isDesktopUi) {
+                            Surface(
+                                onClick = {
+                                    choosingTarget = false
+                                    state.startNativePassword(tile, state.passwordFolderFilter?.id)
+                                },
+                                enabled = !state.providers.busy,
+                                shape = androidx.compose.foundation.shape.RoundedCornerShape(14.dp),
+                                color = dialogColors.surfaceContainerHigh,
+                                modifier = Modifier.fillMaxWidth(),
+                            ) {
+                                Row(
+                                    modifier = Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 12.dp),
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    horizontalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(12.dp),
+                                ) {
+                                    Icon(
+                                        if (tile.open) com.monicapass.kmp.ui.icons.MonicaIcons.Action.folder else com.monicapass.kmp.ui.icons.MonicaIcons.Navigation.passwords,
+                                        contentDescription = null,
+                                        tint = dialogColors.primary,
+                                    )
+                                    Text(targetLabel, style = MaterialTheme.typography.bodyLarge)
+                                }
+                            }
+                        } else {
+                            TextButton(onClick = {
+                                choosingTarget = false
+                                state.providers.startLoginIn(tile, state.passwordFolderFilter?.id)
+                            }, enabled = !state.providers.busy) {
+                                Text(targetLabel)
+                            }
+                        }
+                    }
+                    if (isDesktopUi) {
+                        Surface(
+                            onClick = {
+                                choosingTarget = false
+                                state.clearFilters()
+                                state.searchQuery = ""
+                                startEditor(null)
+                            },
+                            shape = androidx.compose.foundation.shape.RoundedCornerShape(14.dp),
+                            color = dialogColors.surfaceContainerHigh,
+                            modifier = Modifier.fillMaxWidth(),
+                        ) {
+                            Row(
+                                modifier = Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 12.dp),
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(12.dp),
+                            ) {
+                                Icon(
+                                    com.monicapass.kmp.ui.icons.MonicaIcons.Field.source,
+                                    contentDescription = null,
+                                    tint = dialogColors.primary,
+                                )
+                                Text(stringResource(Res.string.ux_local_vault), style = MaterialTheme.typography.bodyLarge)
+                            }
+                        }
+                    } else {
+                        TextButton(onClick = {
+                            choosingTarget = false
+                            state.clearFilters()
+                            state.searchQuery = ""
+                            startEditor(null)
+                        }) { Text(stringResource(Res.string.ux_local_vault)) }
+                    }
                 }
-                TextButton(onClick = {
-                    choosingTarget = false
-                    state.clearFilters()
-                    state.searchQuery = ""
-                    startEditor(null)
-                }) { Text(stringResource(Res.string.ux_local_vault)) }
-            } }, confirmButton = { TextButton({ choosingTarget = false }) { Text(stringResource(Res.string.cancel)) } })
+            },
+            confirmButton = { TextButton({ choosingTarget = false }) { Text(stringResource(Res.string.cancel)) } },
+        )
     }
 
     androidx.compose.runtime.LaunchedEffect(state.newLocalLoginRequested, currentDestination) {

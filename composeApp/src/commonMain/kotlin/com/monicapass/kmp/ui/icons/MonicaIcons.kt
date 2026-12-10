@@ -4,6 +4,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.Send
 import androidx.compose.material.icons.automirrored.filled.Login
 import androidx.compose.material.icons.filled.Add
+import androidx.compose.material.icons.filled.Warning
 import androidx.compose.material.icons.filled.AutoAwesome
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.automirrored.filled.ArrowForward
@@ -161,6 +162,7 @@ object MonicaIcons {
     }
 
     object Field {
+        val warning: ImageVector = Icons.Default.Warning
         val account: ImageVector = Icons.Default.Person
         val document: ImageVector = Icons.Default.Description
         val identityDocument: ImageVector = Icons.Default.Badge

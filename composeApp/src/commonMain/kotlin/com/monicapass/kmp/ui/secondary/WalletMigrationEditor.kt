@@ -10,7 +10,11 @@ import com.monicapass.kmp.ui.platform.LocalDesktopWorkspace
 import com.monicapass.kmp.ui.platform.TrackDesktopEditorChanges
 import com.monicapass.kmp.ui.platform.rememberDesktopLeave
 import com.monicapass.kmp.ui.desktop.DesktopCommand
+import com.monicapass.kmp.ui.desktop.DesktopContentScrollbar
+import com.monicapass.kmp.ui.desktop.DesktopExpressive
+import com.monicapass.kmp.ui.desktop.DesktopListScrollbar
 import com.monicapass.kmp.ui.desktop.RegisterDesktopCommand
+import com.monicapass.kmp.ui.desktop.desktopCardBorder
 import com.monicapass.kmp.ui.desktop.isDesktopUi
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.clickable
@@ -76,7 +80,7 @@ internal fun MigratedWalletEditor(item: VaultSecureItem?, state: VaultAppState, 
 }
 
 /** Edits one in-memory wallet draft. Its caller alone commits it and owns attachment cleanup. */
-@OptIn(ExperimentalMaterial3Api::class)
+@OptIn(ExperimentalMaterial3Api::class, ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 internal fun MigratedWalletDraftEditor(initial: VaultSecureItem, ownerId: String, state: VaultAppState,
     attachmentAccess: WalletEditorAttachmentAccess, onConfirm: (VaultSecureItem) -> Unit, onCancel: () -> Unit,
@@ -162,52 +166,93 @@ internal fun MigratedWalletDraftEditor(initial: VaultSecureItem, ownerId: String
     val list = rememberLazyListState()
     val reorder = rememberReorderableLazyListState(list) { from, to -> move(from.key.toString(), to.key.toString()) }
     val desktop = isDesktopUi
-    val editorBg = if (desktop) MaterialTheme.colorScheme.surfaceContainerLowest else MaterialTheme.colorScheme.surface
+    val colors = MaterialTheme.colorScheme
+    val editorBg = if (desktop) colors.surfaceContainerLowest else colors.surface
     EditorInteractionGate(busy) {
     Scaffold(
         modifier = modifier,
         containerColor = editorBg,
         topBar = {
-            TopAppBar(
-                colors = TopAppBarDefaults.topAppBarColors(containerColor = editorBg),
-                title = {
-                    Text(
-                        defaultTitle,
-                        style = if (desktop) MaterialTheme.typography.headlineSmall else MaterialTheme.typography.titleLarge,
-                        fontWeight = if (desktop) FontWeight.Bold else FontWeight.Medium,
-                    )
-                },
-                navigationIcon = { IconButton(onClick = ::cancelEditor) { Icon(MonicaIcons.Navigation.back, stringResource(Res.string.migration_wallet_back)) } },
-                actions = {
-                    if (allowTypeChange) Box {
-                        FilledTonalButton(onClick = { typeMenu = true }, contentPadding = PaddingValues(horizontal = 12.dp, vertical = 0.dp), modifier = Modifier.height(34.dp)) {
-                            Icon(MonicaIcons.Navigation.wallet, null, Modifier.size(18.dp)); Spacer(Modifier.width(4.dp))
-                            Text(defaultTitle); Icon(MonicaIcons.Action.expandMore, null, Modifier.size(18.dp))
+            Column(Modifier.fillMaxWidth()) {
+                TopAppBar(
+                    colors = TopAppBarDefaults.topAppBarColors(containerColor = editorBg),
+                    title = {
+                        Text(
+                            defaultTitle,
+                            style = if (desktop) MaterialTheme.typography.headlineSmall else MaterialTheme.typography.titleLarge,
+                            fontWeight = if (desktop) FontWeight.SemiBold else FontWeight.Medium,
+                        )
+                    },
+                    navigationIcon = { IconButton(onClick = ::cancelEditor) { Icon(MonicaIcons.Navigation.back, stringResource(Res.string.migration_wallet_back)) } },
+                    actions = {
+                        if (allowTypeChange) Box {
+                            FilledTonalButton(
+                                onClick = { typeMenu = true },
+                                shapes = ButtonDefaults.shapes(),
+                                contentPadding = PaddingValues(horizontal = 12.dp, vertical = 0.dp),
+                                modifier = Modifier.height(36.dp),
+                            ) {
+                                Icon(MonicaIcons.Navigation.wallet, null, Modifier.size(18.dp)); Spacer(Modifier.width(4.dp))
+                                Text(defaultTitle); Icon(MonicaIcons.Action.expandMore, null, Modifier.size(18.dp))
+                            }
+                            MonicaDropdownMenu(typeMenu, { typeMenu = false },
+                                style = MonicaMenuStyle.CHOICE) { MigratedWalletType.entries.filter { it != MigratedWalletType.ALL }.forEach { value ->
+                                MonicaDropdownMenuItem(text = { Text(stringResource(if (value == MigratedWalletType.BANK) Res.string.migration_wallet_bank_card_default_title else value.label)) }, onClick = {
+                                    kind = value; if (value.type == VaultSecureItemType.DOCUMENT) doc = doc.copy(walletTemplate = value.template?.name.orEmpty()); typeMenu = false
+                                },
+                                    selected = kind == value)
+                            } }
                         }
-                        MonicaDropdownMenu(typeMenu, { typeMenu = false },
-                            style = MonicaMenuStyle.CHOICE) { MigratedWalletType.entries.filter { it != MigratedWalletType.ALL }.forEach { value ->
-                            MonicaDropdownMenuItem(text = { Text(stringResource(if (value == MigratedWalletType.BANK) Res.string.migration_wallet_bank_card_default_title else value.label)) }, onClick = {
-                                kind = value; if (value.type == VaultSecureItemType.DOCUMENT) doc = doc.copy(walletTemplate = value.template?.name.orEmpty()); typeMenu = false
-                            },
-                                selected = kind == value)
-                        } }
+                        if (showItemMetadata || embeddedContent) IconButton(onClick = { favorite = !favorite }) { Icon(if (favorite) MonicaIcons.Action.favorite else MonicaIcons.Action.favoriteBorder, stringResource(Res.string.migration_wallet_favorite)) }
+                    },
+                )
+                if (desktop) HorizontalDivider(thickness = 1.dp, color = colors.outlineVariant.copy(alpha = 0.24f))
+            }
+        },
+        bottomBar = {
+            if (desktop) {
+                Surface(color = colors.surfaceContainerLow) {
+                    Column(Modifier.fillMaxWidth()) {
+                        HorizontalDivider(thickness = 1.dp, color = colors.outlineVariant.copy(alpha = 0.24f))
+                        Row(
+                            Modifier.fillMaxWidth().padding(horizontal = 24.dp, vertical = 14.dp),
+                            horizontalArrangement = Arrangement.spacedBy(12.dp, Alignment.End),
+                            verticalAlignment = Alignment.CenterVertically,
+                        ) {
+                            TextButton(onClick = ::cancelEditor, enabled = !busy) {
+                                Text(stringResource(Res.string.migration_wallet_cancel))
+                            }
+                            Button(
+                                onClick = ::save,
+                                enabled = canSave && !busy && !attachmentBusy,
+                                shapes = ButtonDefaults.shapes(),
+                                contentPadding = PaddingValues(horizontal = 20.dp, vertical = 10.dp),
+                            ) {
+                                Icon(MonicaIcons.Action.check, stringResource(confirmLabel), Modifier.size(18.dp))
+                                Spacer(Modifier.width(8.dp))
+                                Text(stringResource(confirmLabel))
+                            }
+                        }
                     }
-                    if (showItemMetadata || embeddedContent) IconButton(onClick = { favorite = !favorite }) { Icon(if (favorite) MonicaIcons.Action.favorite else MonicaIcons.Action.favoriteBorder, stringResource(Res.string.migration_wallet_favorite)) }
-                },
-            )
+                }
+            }
         },
         floatingActionButton = {
-            FloatingActionButton(
-                onClick = ::save,
-                shape = if (desktop) RoundedCornerShape(18.dp) else FloatingActionButtonDefaults.shape,
-                containerColor = if (canSave && !attachmentBusy) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surfaceVariant,
-            ) { Icon(MonicaIcons.Action.check, stringResource(confirmLabel)) }
+            if (!desktop) {
+                FloatingActionButton(
+                    onClick = ::save,
+                    shape = FloatingActionButtonDefaults.shape,
+                    containerColor = if (canSave && !attachmentBusy) colors.primaryContainer else colors.surfaceVariant,
+                ) { Icon(MonicaIcons.Action.check, stringResource(confirmLabel)) }
+            }
         },
     ) { padding ->
+        Box(Modifier.fillMaxSize().padding(padding)) {
+        Box(Modifier.fillMaxSize(), contentAlignment = Alignment.TopCenter) {
         LazyColumn(
-            Modifier.fillMaxSize().padding(padding),
+            Modifier.fillMaxHeight().then(if (desktop) Modifier.widthIn(max = 760.dp) else Modifier).fillMaxWidth(),
             state = list,
-            contentPadding = PaddingValues(if (desktop) 20.dp else 12.dp, 12.dp, if (desktop) 20.dp else 12.dp, 96.dp),
+            contentPadding = PaddingValues(if (desktop) 24.dp else 12.dp, if (desktop) 18.dp else 12.dp, if (desktop) 24.dp else 12.dp, if (desktop) 28.dp else 96.dp),
             verticalArrangement = Arrangement.spacedBy(2.dp),
         ) {
             item("primary") {
@@ -286,47 +331,127 @@ internal fun MigratedWalletDraftEditor(initial: VaultSecureItem, ownerId: String
                     }
                 }
             }
-            item("add") { FilledTonalButton(onClick = { adding = true }, Modifier.fillMaxWidth().padding(top = 20.dp)) { Icon(MonicaIcons.Action.add, null); Spacer(Modifier.width(8.dp)); Text(stringResource(Res.string.migration_wallet_password_content_add)) } }
+            item("add") {
+                FilledTonalButton(
+                    onClick = { adding = true },
+                    shapes = ButtonDefaults.shapes(),
+                    modifier = Modifier.fillMaxWidth().padding(top = 18.dp),
+                ) { Icon(MonicaIcons.Action.add, null); Spacer(Modifier.width(8.dp)); Text(stringResource(Res.string.migration_wallet_password_content_add)) }
+            }
+        }
+        }
+        if (desktop) DesktopListScrollbar(list, Modifier.align(Alignment.CenterEnd).fillMaxHeight())
         }
     }
     }
     if (adding) AdaptiveModalPanel(onDismissRequest = { adding = false }) {
-        Column(Modifier.padding(16.dp).verticalScroll(rememberScrollState())) {
-            sections.filterNot { it.key in available }.forEach { section -> TextButton(onClick = { added = added + section.key; editing = section.key; adding = false }) { Text(stringResource(section.title)) } }
-            if ("custom" in available) TextButton(onClick = { editing = "custom"; adding = false }) { Text(stringResource(Res.string.migration_wallet_custom_field_add)) }
+        Column(Modifier.padding(if (desktop) 20.dp else 16.dp).verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(if (desktop) 6.dp else 0.dp)) {
+            if (desktop) {
+                Text(
+                    stringResource(Res.string.migration_wallet_password_content_add),
+                    style = MaterialTheme.typography.titleLarge,
+                    fontWeight = FontWeight.SemiBold,
+                    modifier = Modifier.padding(bottom = 8.dp),
+                )
+            }
+            sections.filterNot { it.key in available }.forEach { section ->
+                if (desktop) {
+                    Surface(
+                        onClick = { added = added + section.key; editing = section.key; adding = false },
+                        shape = RoundedCornerShape(14.dp),
+                        color = colors.surfaceContainerLow,
+                        border = desktopCardBorder(),
+                        modifier = Modifier.fillMaxWidth(),
+                    ) {
+                        Row(Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 12.dp), verticalAlignment = Alignment.CenterVertically) {
+                            Text(stringResource(section.title), style = MaterialTheme.typography.bodyLarge, modifier = Modifier.weight(1f))
+                            Icon(Icons.Default.ChevronRight, null, tint = colors.onSurfaceVariant)
+                        }
+                    }
+                } else {
+                    TextButton(onClick = { added = added + section.key; editing = section.key; adding = false }) { Text(stringResource(section.title)) }
+                }
+            }
+            if ("custom" in available) {
+                if (desktop) {
+                    Surface(
+                        onClick = { editing = "custom"; adding = false },
+                        shape = RoundedCornerShape(14.dp),
+                        color = colors.surfaceContainerLow,
+                        border = desktopCardBorder(),
+                        modifier = Modifier.fillMaxWidth(),
+                    ) {
+                        Row(Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 12.dp), verticalAlignment = Alignment.CenterVertically) {
+                            Text(stringResource(Res.string.migration_wallet_custom_field_add), style = MaterialTheme.typography.bodyLarge, modifier = Modifier.weight(1f))
+                            Icon(Icons.Default.ChevronRight, null, tint = colors.onSurfaceVariant)
+                        }
+                    }
+                } else {
+                    TextButton(onClick = { editing = "custom"; adding = false }) { Text(stringResource(Res.string.migration_wallet_custom_field_add)) }
+                }
+            }
         }
     }
     editing?.let { key ->
         var faceDraft by remember(key) { mutableStateOf(face) }
         var faceAttachments by remember(key) { mutableStateOf(attachments) }
         val section = sections.firstOrNull { it.key == key }
+        val childScroll = rememberScrollState()
         Dialog(onDismissRequest = { editing = null }, properties = DialogProperties(usePlatformDefaultWidth = false)) {
-            Scaffold(Modifier.fillMaxSize().then(rememberCurrentPageMotion(key)), topBar = {
-                TopAppBar(title = { Text(stringResource(section?.title ?: Res.string.migration_wallet_card_face_customize)) },
-                    navigationIcon = { IconButton(onClick = { editing = null }) { Icon(MonicaIcons.Navigation.back, stringResource(Res.string.migration_wallet_back)) } },
-                    actions = { IconButton(onClick = { if (key == "face") { setFace(faceDraft); attachments = faceAttachments }; editing = null }) { Icon(MonicaIcons.Action.check, stringResource(Res.string.migration_wallet_confirm)) } })
-            }) { padding ->
-                Column(Modifier.fillMaxSize().padding(padding).imePadding().verticalScroll(rememberScrollState()).padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    when (key) {
-                        "face" -> WalletFaceEditor(ownerId, faceDraft, faceAttachments, state, { faceDraft = it }, { faceAttachments = it },
-                            VaultSecureItem(id, kind.type ?: VaultSecureItemType.BANK_CARD, title.ifBlank { defaultTitle },
-                                bankCard = if (kind.type == VaultSecureItemType.BANK_CARD) bank else null,
-                                document = if (kind.type == VaultSecureItemType.DOCUMENT) doc else null,
-                                billingAddress = if (kind.type == VaultSecureItemType.BILLING_ADDRESS) address else null), attachmentAccess)
-                        "billing" -> WalletBillingEditor(bank.billingAddress, state.commonBillingAddress, { bank = bank.copy(billingAddress = it) })
-                        "custom" -> NoteCustomFieldEditor(custom, ::setCustom)
-                        "notes" -> WalletMigrationInput(WalletMigrationField(Res.string.migration_wallet_notes, notes, { notes = it }), singleLine = false)
-                        "photos" -> WalletPhotoPicker(ownerId, attachments, state, kind.type == VaultSecureItemType.BANK_CARD,
-                            doc.documentType, onChange = { attachments = it }, access = attachmentAccess)
-                        "attachments" -> {
-                            NoteFileAttachments(attachments.filterNot { it.mimeType.startsWith("image/") },
-                                onExport = attachmentAccess.onExport,
-                                exportableIds = attachmentAccess.exportableIds,
-                                onRemove = { attachmentId -> attachments = attachments.filterNot { it.id == attachmentId } },
-                                onAdd = { scope.launch { attachmentAccess.pick(false)?.let { attachments = attachments + it } } })
-                        }
-                        else -> section?.fields?.forEach { WalletMigrationInput(it) }
+            Scaffold(
+                Modifier.fillMaxSize().then(rememberCurrentPageMotion(key)),
+                containerColor = if (desktop) colors.surfaceContainerLowest else colors.surface,
+                topBar = {
+                    Column(Modifier.fillMaxWidth()) {
+                        TopAppBar(
+                            colors = TopAppBarDefaults.topAppBarColors(containerColor = if (desktop) colors.surfaceContainerLowest else colors.surface),
+                            title = {
+                                Text(
+                                    stringResource(section?.title ?: Res.string.migration_wallet_card_face_customize),
+                                    style = if (desktop) MaterialTheme.typography.headlineSmall else MaterialTheme.typography.titleLarge,
+                                    fontWeight = if (desktop) FontWeight.SemiBold else FontWeight.Normal,
+                                )
+                            },
+                            navigationIcon = { IconButton(onClick = { editing = null }) { Icon(MonicaIcons.Navigation.back, stringResource(Res.string.migration_wallet_back)) } },
+                            actions = { IconButton(onClick = { if (key == "face") { setFace(faceDraft); attachments = faceAttachments }; editing = null }) { Icon(MonicaIcons.Action.check, stringResource(Res.string.migration_wallet_confirm)) } },
+                        )
+                        if (desktop) HorizontalDivider(thickness = 1.dp, color = colors.outlineVariant.copy(alpha = 0.24f))
                     }
+                },
+            ) { padding ->
+                Box(Modifier.fillMaxSize().padding(padding)) {
+                    Column(
+                        Modifier.fillMaxSize().imePadding().verticalScroll(childScroll)
+                            .padding(horizontal = if (desktop) 24.dp else 12.dp, vertical = if (desktop) 20.dp else 12.dp),
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                    ) {
+                        Column(
+                            Modifier.then(if (desktop) Modifier.widthIn(max = 720.dp) else Modifier).fillMaxWidth(),
+                            verticalArrangement = Arrangement.spacedBy(10.dp),
+                        ) {
+                            when (key) {
+                                "face" -> WalletFaceEditor(ownerId, faceDraft, faceAttachments, state, { faceDraft = it }, { faceAttachments = it },
+                                    VaultSecureItem(id, kind.type ?: VaultSecureItemType.BANK_CARD, title.ifBlank { defaultTitle },
+                                        bankCard = if (kind.type == VaultSecureItemType.BANK_CARD) bank else null,
+                                        document = if (kind.type == VaultSecureItemType.DOCUMENT) doc else null,
+                                        billingAddress = if (kind.type == VaultSecureItemType.BILLING_ADDRESS) address else null), attachmentAccess)
+                                "billing" -> WalletBillingEditor(bank.billingAddress, state.commonBillingAddress, { bank = bank.copy(billingAddress = it) })
+                                "custom" -> NoteCustomFieldEditor(custom, ::setCustom)
+                                "notes" -> WalletMigrationInput(WalletMigrationField(Res.string.migration_wallet_notes, notes, { notes = it }), singleLine = false)
+                                "photos" -> WalletPhotoPicker(ownerId, attachments, state, kind.type == VaultSecureItemType.BANK_CARD,
+                                    doc.documentType, onChange = { attachments = it }, access = attachmentAccess)
+                                "attachments" -> {
+                                    NoteFileAttachments(attachments.filterNot { it.mimeType.startsWith("image/") },
+                                        onExport = attachmentAccess.onExport,
+                                        exportableIds = attachmentAccess.exportableIds,
+                                        onRemove = { attachmentId -> attachments = attachments.filterNot { it.id == attachmentId } },
+                                        onAdd = { scope.launch { attachmentAccess.pick(false)?.let { attachments = attachments + it } } })
+                                }
+                                else -> section?.fields?.forEach { WalletMigrationInput(it) }
+                            }
+                        }
+                    }
+                    if (desktop) DesktopContentScrollbar(childScroll, Modifier.align(Alignment.CenterEnd).fillMaxHeight())
                 }
             }
         }
@@ -336,25 +461,49 @@ internal fun MigratedWalletDraftEditor(initial: VaultSecureItem, ownerId: String
 @Composable
 private fun WalletMigrationStorage(state: VaultAppState, category: String?, onCategory: (String?) -> Unit) {
     var expanded by remember { mutableStateOf(false) }
-    Surface(onClick = { expanded = !expanded }, shape = RoundedCornerShape(20.dp), color = MaterialTheme.colorScheme.secondaryContainer, tonalElevation = 2.dp) {
+    val desktop = isDesktopUi
+    val colors = MaterialTheme.colorScheme
+    Surface(
+        onClick = { expanded = !expanded },
+        shape = if (desktop) DesktopExpressive.pane else RoundedCornerShape(20.dp),
+        color = if (desktop) colors.surfaceContainerLow else colors.secondaryContainer,
+        border = if (desktop) desktopCardBorder() else null,
+        tonalElevation = if (desktop) 0.dp else 2.dp,
+    ) {
         Row(Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 12.dp), horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
-            Surface(shape = RoundedCornerShape(14.dp), color = MaterialTheme.colorScheme.secondary) {
-                Icon(MonicaIcons.Navigation.authenticator, null, Modifier.size(40.dp).padding(10.dp), tint = MaterialTheme.colorScheme.onSecondary)
+            Surface(
+                shape = RoundedCornerShape(12.dp),
+                color = if (desktop) colors.primaryContainer else colors.secondary,
+            ) {
+                Icon(
+                    MonicaIcons.Navigation.authenticator,
+                    null,
+                    Modifier.size(40.dp).padding(10.dp),
+                    tint = if (desktop) colors.onPrimaryContainer else colors.onSecondary,
+                )
             }
             Column(Modifier.weight(1f)) {
-                Text(stringResource(Res.string.migration_wallet_storage_location), style = MaterialTheme.typography.titleSmall,
-                    fontWeight = FontWeight.SemiBold, color = MaterialTheme.colorScheme.onSecondaryContainer)
-                Text("Monica · " + (state.categoryRecords.firstOrNull { it.id == category }?.name ?: stringResource(Res.string.migration_wallet_filter_uncategorized)),
-                    style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSecondaryContainer.copy(alpha = 0.78f),
-                    maxLines = 2, overflow = TextOverflow.Ellipsis)
+                Text(
+                    stringResource(Res.string.migration_wallet_storage_location),
+                    style = MaterialTheme.typography.titleSmall,
+                    fontWeight = FontWeight.SemiBold,
+                    color = if (desktop) colors.onSurface else colors.onSecondaryContainer,
+                )
+                Text(
+                    "Monica · " + (state.categoryRecords.firstOrNull { it.id == category }?.name ?: stringResource(Res.string.migration_wallet_filter_uncategorized)),
+                    style = MaterialTheme.typography.labelMedium,
+                    color = if (desktop) colors.onSurfaceVariant else colors.onSecondaryContainer.copy(alpha = 0.78f),
+                    maxLines = 2,
+                    overflow = TextOverflow.Ellipsis,
+                )
             }
-            Icon(Icons.Default.UnfoldMore, null, tint = MaterialTheme.colorScheme.onSecondaryContainer)
+            Icon(Icons.Default.UnfoldMore, null, tint = if (desktop) colors.onSurfaceVariant else colors.onSecondaryContainer)
             MonicaDropdownMenu(expanded, { expanded = false },
                 style = MonicaMenuStyle.CHOICE) {
                 MonicaDropdownMenuItem(text = { Text(stringResource(Res.string.migration_wallet_filter_uncategorized)) }, onClick = { onCategory(null); expanded = false }, selected = category == null,
-                    leadingIcon = { androidx.compose.material3.Icon(com.monicapass.kmp.ui.icons.MonicaIcons.Action.folder, null) })
+                    leadingIcon = { Icon(MonicaIcons.Action.folder, null) })
                 state.categoryRecords.forEach { value -> MonicaDropdownMenuItem(text = { Text(value.name) }, onClick = { onCategory(value.id); expanded = false }, selected = category == value.id,
-                    leadingIcon = { androidx.compose.material3.Icon(com.monicapass.kmp.ui.icons.MonicaIcons.Action.folder, null) }) }
+                    leadingIcon = { Icon(MonicaIcons.Action.folder, null) }) }
             }
         }
     }

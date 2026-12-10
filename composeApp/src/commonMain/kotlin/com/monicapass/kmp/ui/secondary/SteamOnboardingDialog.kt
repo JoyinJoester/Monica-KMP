@@ -16,6 +16,7 @@ import monica_kmp.composeapp.generated.resources.*
 import org.jetbrains.compose.resources.stringResource
 
 /** Android login/verification dialog geometry; only bounded desktop width differs. */
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 internal fun SteamOnboardingDialog(state: VaultAppState, mode: SteamAuthenticationMode, resume: Boolean = false, onDismiss: () -> Unit) {
     DisposableEffect(state) { onDispose { state.cancelSteamAuthentication() } }
@@ -39,9 +40,11 @@ internal fun SteamOnboardingDialog(state: VaultAppState, mode: SteamAuthenticati
     var code by remember(pending?.id, pending?.stage) { mutableStateOf("") }
     var exportReview by remember { mutableStateOf(false) }
     val stage = pending?.stage
+    val desktop = com.monicapass.kmp.ui.desktop.isDesktopUi
+    val fieldShape = RoundedCornerShape(14.dp)
     AlertDialog(onDismissRequest = onDismiss, modifier = Modifier.widthIn(max = 560.dp).testTag("steam_enrollment_dialog"),
-        shape = RoundedCornerShape(28.dp), containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
-        title = { Text(stringResource(Res.string.pc_steam_enroll_title)) },
+        shape = com.monicapass.kmp.ui.desktop.DesktopExpressive.dialog, containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
+        title = { Text(stringResource(Res.string.pc_steam_enroll_title), fontWeight = androidx.compose.ui.text.font.FontWeight.SemiBold) },
         text = {
             SteamDialogBody(Modifier.fillMaxWidth(), maxHeight = 520.dp, verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 if (resume && state.steamEnrollments.size > 1) state.steamEnrollments.forEach { record ->
@@ -50,10 +53,14 @@ internal fun SteamOnboardingDialog(state: VaultAppState, mode: SteamAuthenticati
                 }
                 val account = pending?.session ?: session
                 account?.let {
-                    Surface(shape = RoundedCornerShape(12.dp), color = MaterialTheme.colorScheme.surfaceContainerLow) {
-                        Column(Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 10.dp)) {
-                            Text(it.accountName, style = MaterialTheme.typography.titleSmall)
-                            Text(it.steamId, style = MaterialTheme.typography.bodySmall)
+                    Surface(
+                        shape = RoundedCornerShape(14.dp),
+                        color = MaterialTheme.colorScheme.surfaceContainerLow,
+                        border = if (desktop) com.monicapass.kmp.ui.desktop.desktopCardBorder() else null,
+                    ) {
+                        Column(Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 10.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                            Text(it.accountName, style = MaterialTheme.typography.titleSmall, fontWeight = androidx.compose.ui.text.font.FontWeight.SemiBold)
+                            Text(it.steamId, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                         }
                     }
                 }
@@ -72,15 +79,16 @@ internal fun SteamOnboardingDialog(state: VaultAppState, mode: SteamAuthenticati
                 if (stage == SteamEnrollmentStage.AWAITING_CODE && !exportReview && unsaved == null) {
                     Text(stringResource(if (pending.confirmationType == 3) Res.string.pc_steam_enroll_email else Res.string.pc_steam_enroll_sms))
                     if (pending.hint.isNotBlank()) Text(pending.hint, style = MaterialTheme.typography.bodySmall)
-                    OutlinedTextField(code, { code = it }, enabled = !state.steamAuthBusy, singleLine = true,
+                    OutlinedTextField(code, { code = it }, enabled = !state.steamAuthBusy, singleLine = true, shape = fieldShape,
                         label = { Text(stringResource(Res.string.steam_code_label)) }, modifier = Modifier.fillMaxWidth().testTag("steam_enrollment_code"))
                 }
                 if (unsaved != null || exportReview || session != null || stage in setOf(SteamEnrollmentStage.AWAITING_CODE, SteamEnrollmentStage.CONFIRMED)) {
-                    OutlinedTextField(password, { password = it }, enabled = !state.steamAuthBusy, singleLine = true,
+                    OutlinedTextField(password, { password = it }, enabled = !state.steamAuthBusy, singleLine = true, shape = fieldShape,
                         visualTransformation = PasswordVisualTransformation(), label = { Text(stringResource(Res.string.master_password)) },
                         modifier = Modifier.fillMaxWidth().testTag("steam_enrollment_password"))
                 }
                 if (pending?.payload?.isNotBlank() == true && !exportReview && unsaved == null) OutlinedButton(enabled = !state.steamAuthBusy,
+                    shapes = ButtonDefaults.shapes(),
                     onClick = { exportReview = true; password = "" }, modifier = Modifier.fillMaxWidth()) {
                     Text(stringResource(Res.string.pc_steam_enroll_export))
                 }
@@ -91,7 +99,9 @@ internal fun SteamOnboardingDialog(state: VaultAppState, mode: SteamAuthenticati
         },
         confirmButton = {
             val allowed = unsaved != null || exportReview || session != null || stage in setOf(SteamEnrollmentStage.AWAITING_CODE, SteamEnrollmentStage.CONFIRMED)
-            if (allowed) TextButton(modifier = Modifier.testTag("steam_enrollment_submit"),
+            if (allowed) Button(
+                modifier = Modifier.testTag("steam_enrollment_submit"),
+                shapes = ButtonDefaults.shapes(),
                 enabled = !state.steamAuthBusy && password.isNotBlank() && (unsaved != null || exportReview || stage != SteamEnrollmentStage.AWAITING_CODE || code.isNotBlank()),
                 onClick = {
                     val secret = password; password = ""
@@ -101,13 +111,14 @@ internal fun SteamOnboardingDialog(state: VaultAppState, mode: SteamAuthenticati
                         pending != null -> { state.finalizeSteamAuthenticator(pending, code, secret); code = "" }
                         session != null -> state.requestSteamAuthenticator(session, secret)
                     }
-                }) { Text(stringResource(when {
-                    unsaved != null -> Res.string.save
-                    exportReview -> Res.string.pc_steam_enroll_export
-                    stage == SteamEnrollmentStage.AWAITING_CODE -> Res.string.pc_steam_enroll_activate
-                    stage == SteamEnrollmentStage.CONFIRMED -> Res.string.save
-                    else -> Res.string.pc_steam_enroll_request
-                })) }
+                },
+            ) { Text(stringResource(when {
+                unsaved != null -> Res.string.save
+                exportReview -> Res.string.pc_steam_enroll_export
+                stage == SteamEnrollmentStage.AWAITING_CODE -> Res.string.pc_steam_enroll_activate
+                stage == SteamEnrollmentStage.CONFIRMED -> Res.string.save
+                else -> Res.string.pc_steam_enroll_request
+            })) }
         },
         dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(Res.string.close)) } })
 }

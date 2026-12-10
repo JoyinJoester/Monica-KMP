@@ -44,6 +44,7 @@ internal fun SecondarySearchField(state: VaultAppState) {
         value = state.searchQuery,
         onValueChange = { state.searchQuery = it },
         modifier = Modifier.fillMaxWidth(),
+        shape = if (com.monicapass.kmp.ui.desktop.isDesktopUi) androidx.compose.foundation.shape.RoundedCornerShape(14.dp) else androidx.compose.material3.OutlinedTextFieldDefaults.shape,
         label = { Text(stringResource(Res.string.search)) },
         singleLine = true,
     )
@@ -182,6 +183,7 @@ internal fun SecondaryTextField(
         value = value,
         onValueChange = onValueChange,
         modifier = Modifier.fillMaxWidth(),
+        shape = if (com.monicapass.kmp.ui.desktop.isDesktopUi) androidx.compose.foundation.shape.RoundedCornerShape(14.dp) else androidx.compose.material3.OutlinedTextFieldDefaults.shape,
         label = { Text(label) },
         singleLine = minLines == 1,
         minLines = minLines,
@@ -195,20 +197,22 @@ internal fun SecondaryEditorSection(
     subtitle: String? = null,
     content: @Composable () -> Unit,
 ) {
+    val desktop = com.monicapass.kmp.ui.desktop.isDesktopUi
     Card(
         modifier = Modifier.fillMaxWidth(),
-        shape = MaterialTheme.shapes.large,
+        shape = if (desktop) com.monicapass.kmp.ui.desktop.DesktopExpressive.pane else MaterialTheme.shapes.large,
+        border = if (desktop) com.monicapass.kmp.ui.desktop.desktopCardBorder() else null,
         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow),
-        elevation = CardDefaults.cardElevation(defaultElevation = 1.dp),
+        elevation = CardDefaults.cardElevation(defaultElevation = if (desktop) 0.dp else 1.dp),
     ) {
         Column(
-            modifier = Modifier.fillMaxWidth().padding(16.dp),
-            verticalArrangement = Arrangement.spacedBy(10.dp),
+            modifier = Modifier.fillMaxWidth().padding(if (desktop) 20.dp else 16.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
             Text(
                 title,
                 style = MaterialTheme.typography.titleMedium,
-                fontWeight = FontWeight.Bold,
+                fontWeight = FontWeight.SemiBold,
                 color = MaterialTheme.colorScheme.primary,
             )
             subtitle?.let {

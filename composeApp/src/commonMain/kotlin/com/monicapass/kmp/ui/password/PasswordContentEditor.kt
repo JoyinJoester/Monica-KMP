@@ -34,9 +34,15 @@ import org.jetbrains.compose.resources.stringResource
 
 internal enum class PasswordContentSection { NOTES, AUTHENTICATOR, CONTACT, ADDRESS, PAYMENT, DOCUMENT, CUSTOM_FIELDS, ATTACHMENTS, BOUND_NOTE }
 
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 internal fun PasswordAddContentButton(modifier: Modifier = Modifier.fillMaxWidth(), onClick: () -> Unit) {
-    FilledTonalButton(onClick = onClick, modifier = modifier.testTag("password_content_add")) {
+    val desktop = isDesktopUi
+    FilledTonalButton(
+        onClick = onClick,
+        shapes = ButtonDefaults.shapes(),
+        modifier = modifier.then(if (desktop) Modifier.heightIn(min = 44.dp) else Modifier).testTag("password_content_add"),
+    ) {
         Icon(MonicaIcons.Action.add, null, Modifier.size(20.dp))
         Text(stringResource(Res.string.migration_password_content_add), Modifier.padding(start = 8.dp))
     }
@@ -53,38 +59,61 @@ internal fun PasswordContentMenu(
         PasswordContentSection.ADDRESS, PasswordContentSection.CUSTOM_FIELDS, PasswordContentSection.ATTACHMENTS),
     includeBlocks: Boolean = true,
 ) {
+    val desktop = isDesktopUi
+    val colors = MaterialTheme.colorScheme
     AdaptiveModalPanel(onDismissRequest = onDismiss, sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)) {
         Column(Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).navigationBarsPadding()
-            .padding(horizontal = 12.dp).padding(bottom = 24.dp)) {
-            Text(stringResource(Res.string.migration_password_content_add), style = MaterialTheme.typography.headlineSmall,
-                modifier = Modifier.padding(horizontal = 8.dp, vertical = 12.dp))
-            Text(stringResource(Res.string.migration_password_content_same_item), style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(horizontal = 8.dp).padding(bottom = 16.dp))
-            if (onAddCredential != null) Surface(onClick = { onDismiss(); onAddCredential() }, shape = RoundedCornerShape(24.dp),
-                color = MaterialTheme.colorScheme.surfaceContainerHigh, modifier = Modifier.fillMaxWidth().padding(bottom = 12.dp).testTag("add_project_credential")) {
-                ListItem(headlineContent = { Text(stringResource(Res.string.migration_project_credential)) },
-                    leadingContent = { Icon(MonicaIcons.Field.account, null) }, trailingContent = { Icon(MonicaIcons.Action.add, null) },
-                    colors = ListItemDefaults.colors(containerColor = MaterialTheme.colorScheme.surfaceContainerHigh))
+            .padding(horizontal = if (desktop) 20.dp else 12.dp).padding(bottom = 24.dp)) {
+            Text(
+                stringResource(Res.string.migration_password_content_add),
+                style = MaterialTheme.typography.headlineSmall,
+                fontWeight = if (desktop) androidx.compose.ui.text.font.FontWeight.Bold else null,
+                modifier = Modifier.padding(horizontal = 4.dp, vertical = 10.dp),
+            )
+            Text(
+                stringResource(Res.string.migration_password_content_same_item),
+                style = MaterialTheme.typography.bodyMedium,
+                color = colors.onSurfaceVariant,
+                modifier = Modifier.padding(horizontal = 4.dp).padding(bottom = 16.dp),
+            )
+            if (onAddCredential != null) Surface(
+                onClick = { onDismiss(); onAddCredential() },
+                shape = RoundedCornerShape(if (desktop) 16.dp else 24.dp),
+                border = if (desktop) desktopCardBorder() else null,
+                color = colors.surfaceContainerHigh,
+                modifier = Modifier.fillMaxWidth().padding(bottom = 12.dp).testTag("add_project_credential"),
+            ) {
+                ListItem(
+                    headlineContent = { Text(stringResource(Res.string.migration_project_credential), fontWeight = if (desktop) androidx.compose.ui.text.font.FontWeight.SemiBold else null) },
+                    leadingContent = { Icon(MonicaIcons.Field.account, null, tint = colors.primary) },
+                    trailingContent = { Icon(MonicaIcons.Action.add, null) },
+                    colors = ListItemDefaults.colors(containerColor = colors.surfaceContainerHigh),
+                )
             }
             var more by remember { mutableStateOf(false) }
             val kinds = listOf(PasswordContentBlocks.Kind.API_KEY, PasswordContentBlocks.Kind.API_TOKEN,
                 PasswordContentBlocks.Kind.SSH_KEY, PasswordContentBlocks.Kind.QR_CODE) + if (more) listOf(PasswordContentBlocks.Kind.GPG_KEY) else emptyList()
-            if (includeBlocks) kinds.forEachIndexed { index, kind -> Surface(onClick = { onDismiss(); onAddBlock(kind) },
-                shape = passwordContentGroupShape(index, kinds.size), color = MaterialTheme.colorScheme.surfaceContainerHigh,
-                modifier = Modifier.fillMaxWidth().padding(bottom = 2.dp).testTag("block_add_${kind.name}")) {
-                ListItem(headlineContent = { Text(passwordContentKindLabel(kind)) },
-                    leadingContent = { Icon(if (kind == PasswordContentBlocks.Kind.QR_CODE) MonicaIcons.Action.scan else MonicaIcons.Field.key, null) },
+            if (includeBlocks) kinds.forEachIndexed { index, kind -> Surface(
+                onClick = { onDismiss(); onAddBlock(kind) },
+                shape = passwordContentGroupShape(index, kinds.size),
+                color = colors.surfaceContainerHigh,
+                modifier = Modifier.fillMaxWidth().padding(bottom = 2.dp).testTag("block_add_${kind.name}"),
+            ) {
+                ListItem(
+                    headlineContent = { Text(passwordContentKindLabel(kind)) },
+                    leadingContent = { Icon(if (kind == PasswordContentBlocks.Kind.QR_CODE) MonicaIcons.Action.scan else MonicaIcons.Field.key, null, tint = colors.primary) },
                     trailingContent = { Icon(MonicaIcons.Action.add, null) },
-                    colors = ListItemDefaults.colors(containerColor = MaterialTheme.colorScheme.surfaceContainerHigh))
+                    colors = ListItemDefaults.colors(containerColor = colors.surfaceContainerHigh),
+                )
             } }
             if (includeBlocks && !more) TextButton(onClick = { more = true }) { Text(stringResource(Res.string.migration_content_block_more)) }
             Spacer(Modifier.height(12.dp))
             sections.forEachIndexed { index, section -> ListItem(
-                headlineContent = { Text(passwordContentSectionLabel(section)) },
+                headlineContent = { Text(passwordContentSectionLabel(section), fontWeight = if (desktop) androidx.compose.ui.text.font.FontWeight.Medium else null) },
                 supportingContent = { Text(passwordContentSectionDescription(section)) },
-                leadingContent = { Icon(passwordContentSectionIcon(section), null, tint = MaterialTheme.colorScheme.primary) },
+                leadingContent = { Icon(passwordContentSectionIcon(section), null, tint = colors.primary) },
                 trailingContent = { Icon(MonicaIcons.Action.add, null) },
-                colors = ListItemDefaults.colors(containerColor = MaterialTheme.colorScheme.surfaceContainerHigh),
+                colors = ListItemDefaults.colors(containerColor = colors.surfaceContainerHigh),
                 modifier = Modifier.fillMaxWidth().padding(bottom = 2.dp).clip(passwordContentGroupShape(index, sections.size))
                     .testTag("password_content_choose_${section.name}").rowAction(role = Role.Button) { onDismiss(); onAddSection(section) },
             ) }
@@ -92,10 +121,13 @@ internal fun PasswordContentMenu(
     }
 }
 
-internal fun passwordContentGroupShape(index: Int, count: Int) = RoundedCornerShape(
-    topStart = if (index == 0) 24.dp else 4.dp, topEnd = if (index == 0) 24.dp else 4.dp,
-    bottomStart = if (index == count - 1) 24.dp else 4.dp, bottomEnd = if (index == count - 1) 24.dp else 4.dp,
-)
+internal fun passwordContentGroupShape(index: Int, count: Int): RoundedCornerShape {
+    val outer = if (isDesktopUi) 16.dp else 24.dp
+    return RoundedCornerShape(
+        topStart = if (index == 0) outer else 4.dp, topEnd = if (index == 0) outer else 4.dp,
+        bottomStart = if (index == count - 1) outer else 4.dp, bottomEnd = if (index == count - 1) outer else 4.dp,
+    )
+}
 
 internal fun passwordContentSectionIcon(section: PasswordContentSection): ImageVector = when (section) {
     PasswordContentSection.NOTES, PasswordContentSection.BOUND_NOTE -> MonicaIcons.Field.notes

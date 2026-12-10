@@ -8,6 +8,11 @@ import androidx.compose.ui.test.*
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.dp
 import com.monicapass.kmp.App
+import com.monicapass.kmp.domain.VaultEntry
+import com.monicapass.kmp.domain.VaultNoteData
+import com.monicapass.kmp.domain.VaultSecureItem
+import com.monicapass.kmp.domain.VaultSecureItemType
+import com.monicapass.kmp.ui.capturePageDesign
 import com.monicapass.kmp.domain.VaultUiPreferences
 import com.monicapass.kmp.exchange.UnavailableExchangeFileGateway
 import com.monicapass.kmp.presentation.*
@@ -28,6 +33,87 @@ import kotlin.test.*
 class DesktopSettingsPageCoverageTest {
     @Test fun everySettingsPageKeepsItsRouteAndPreferencesAcrossResize() = pages(false, 1f)
     @Test fun everySettingsPageSupportsDarkLargeTextWithoutChangingPreferences() = pages(true, 1.5f)
+
+    @Test
+    fun populatedRecycleBinRestoresProjectAndRequiresConfirmationBeforeClearing() {
+        val previousLocale = java.util.Locale.getDefault()
+        val service = SecureVaultService(MemoryVaultStorage(), JvmVaultCrypto(10_000))
+        val entries = listOf(
+            VaultEntry("recycle-a", "Archive accounts", "work account", "test-a", passwordGroupId = "recycle-project"),
+            VaultEntry("recycle-b", "Archive accounts", "personal account", "test-b", passwordGroupId = "recycle-project"),
+        )
+        val note = VaultSecureItem("recycle-note", VaultSecureItemType.NOTE, "Travel note", note = VaultNoteData("Synthetic note"))
+        try {
+            runBlocking {
+                assertEquals(VaultCreateResult.Success, service.create(MASTER))
+                entries.forEach { service.saveEntry(it, 100); service.softDelete(it.id, 200) }
+                service.saveSecureItem(note, 100)
+                service.softDeleteSecureItem(note.id, 200)
+                service.saveUiPreferences(VaultUiPreferences(defaultsVersion = 4, language = "en",
+                    quickSetupCompleted = true, reduceAnimations = true, themeMode = "DARK"))
+                service.lock()
+            }
+            runDesktopComposeUiTest(width = 1120, height = 900) {
+                var app: VaultAppState? = null
+                setContent {
+                    CompositionLocalProvider(LocalDensity provides Density(LocalDensity.current.density, 1.5f)) {
+                        App(service, UnavailableExchangeFileGateway, UnavailableRemoteTransportFactory,
+                            System::currentTimeMillis, desktopWorkspaceEnabled = true, onStateReady = { app = it })
+                    }
+                }
+                waitUntil(timeoutMillis = 20_000) { app?.isInitialized == true }
+                val state = checkNotNull(app)
+                runOnIdle { state.unlock(MASTER) }
+                waitUntil(timeoutMillis = 20_000) { state.isUnlocked && !state.isBusy }
+                val detail = hasAnyAncestor(hasTestTag("desktop_master_detail"))
+                val dialog = hasAnyAncestor(isDialog())
+                fun action(text: String, scope: SemanticsMatcher = detail) = onNode(scope and hasText(text) and hasClickAction())
+                fun label(resource: org.jetbrains.compose.resources.StringResource) = runBlocking { getString(resource) }
+                fun deletedNote() = runBlocking { service.getSecureItems().singleOrNull { it.id == note.id }?.isDeleted == true }
+
+                onNodeWithTag("dock_settings").assertIsDisplayed().performMouseInput { click() }
+                onNode(hasAnyAncestor(hasTestTag("desktop_master_list")) and hasText(label(SettingsPage.TRASH.label)) and hasClickAction())
+                    .performScrollTo().performClick()
+                onNode(detail and hasText(note.title)).performScrollTo().assertIsDisplayed()
+                capture("01-populated", "trash-flow")
+                action(label(Res.string.expand)).performScrollTo().performClick()
+                entries.forEach { onNode(detail and hasText(it.username)).performScrollTo().assertIsDisplayed() }
+                capture("02-project-members", "trash-flow")
+
+                val restore = runBlocking { getString(Res.string.ux_restore_project, entries.size) }
+                action(restore).performScrollTo().performClick()
+                waitUntil(timeoutMillis = 15_000) {
+                    !state.exchangeBusy && runBlocking { service.getAll().let { it.size == entries.size && it.none { row -> row.isDeleted } } }
+                }
+                val restored = runBlocking { service.getAll().associate { it.id to it.password } }
+                assertEquals(entries.associate { it.id to it.password }, restored)
+                assertTrue(deletedNote())
+
+                val cancel = label(Res.string.attachment_move_dialog_cancel)
+                val delete = label(Res.string.timeline_permanent_delete_title)
+                action(delete).performScrollTo().performClick()
+                action(delete, dialog).assertIsDisplayed()
+                onNode(isDialog()).capturePageDesign("trash-flow/03-permanent-delete")
+                action(cancel, dialog).performClick()
+                assertTrue(deletedNote())
+
+                val empty = label(Res.string.timeline_empty_action)
+                action(empty).assertIsDisplayed().performClick()
+                action(empty, dialog).assertIsDisplayed()
+                onNode(isDialog()).capturePageDesign("trash-flow/04-confirm-empty")
+                assertTrue(deletedNote())
+                action(cancel, dialog).performClick()
+                assertTrue(deletedNote())
+                action(empty).performClick()
+                action(empty, dialog).performClick()
+                waitUntil(timeoutMillis = 15_000) { !state.exchangeBusy && !deletedNote() }
+                assertTrue(runBlocking { service.getSecureItems().none { it.id == note.id } })
+                onNode(detail and hasText(label(Res.string.timeline_trash_empty_title))).assertIsDisplayed()
+                action(empty).assertDoesNotExist()
+                capture("05-empty-after-confirmation", "trash-flow")
+            }
+        } finally { service.close(); java.util.Locale.setDefault(previousLocale) }
+    }
 
     private fun pages(dark: Boolean, scale: Float) {
         val previousLocale = java.util.Locale.getDefault()
@@ -98,7 +184,7 @@ class DesktopSettingsPageCoverageTest {
         val trash = runBlocking { getString(SettingsPage.TRASH.label) }
         fun item(label: String) = onNode(inIndex and hasText(label) and hasClickAction())
         capture("01-index-$suffix", "settings-flow")
-        item(about).performScrollTo().assertIsDisplayed().performMouseInput { click() }
+        item(about).performScrollTo().assertIsDisplayed().assertTextEquals(about).performMouseInput { click() }
         onNode(inDetail and hasText(about)).assertIsDisplayed()
         capture("02-about-$suffix", "settings-flow")
 

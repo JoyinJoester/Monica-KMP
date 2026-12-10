@@ -19,6 +19,7 @@ import monica_kmp.composeapp.generated.resources.*
 import org.jetbrains.compose.resources.stringResource
 import kotlinx.coroutines.delay
 
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 internal fun ProtectedSteamOnlineDialogs(state: VaultAppState) {
     val review = state.protectedSteamOnlineReview ?: return
@@ -50,24 +51,36 @@ internal fun ProtectedSteamOnlineDialogs(state: VaultAppState) {
             state.providers.problem?.let { problem -> Text(stringResource(if (problem == ProviderProblem.AUTHENTICATION)
                 Res.string.providers_error_auth else Res.string.providers_error_failed), color = MaterialTheme.colorScheme.error) }
         } },
-        confirmButton = { TextButton(onClick = ::submit,
-            enabled = !state.protectedSteamOnlineBusy && input.text.isNotBlank() && input.composition == null,
-            modifier = Modifier.testTag("steam_protected_online_confirm")) { Text(stringResource(Res.string.pc_steam_online_read_open)) } },
+        confirmButton = {
+            Button(
+                onClick = ::submit,
+                enabled = !state.protectedSteamOnlineBusy && input.text.isNotBlank() && input.composition == null,
+                shapes = ButtonDefaults.shapes(),
+                modifier = Modifier.testTag("steam_protected_online_confirm"),
+            ) { Text(stringResource(Res.string.pc_steam_online_read_open)) }
+        },
         dismissButton = { TextButton(onClick = state::cancelProtectedSteamOnline,
             modifier = Modifier.testTag("steam_protected_online_cancel")) { Text(stringResource(Res.string.cancel)) } })
 }
 
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 internal fun ProtectedSteamOnlineAccess(state: VaultAppState, nowEpochMillis: Long, modifier: Modifier = Modifier) {
     val source = state.steamNativeSource ?: return
     val expires = source.expiresAtEpochMillis ?: return
-    Surface(modifier.fillMaxWidth(), color = MaterialTheme.colorScheme.surfaceContainerHigh, shape = RoundedCornerShape(24.dp)) {
-        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+    val desktop = com.monicapass.kmp.ui.desktop.isDesktopUi
+    Surface(
+        modifier.fillMaxWidth(),
+        color = MaterialTheme.colorScheme.surfaceContainerLow,
+        shape = if (desktop) com.monicapass.kmp.ui.desktop.DesktopExpressive.pane else RoundedCornerShape(24.dp),
+        border = if (desktop) com.monicapass.kmp.ui.desktop.desktopCardBorder() else null,
+    ) {
+        Column(Modifier.padding(18.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Text(stringResource(Res.string.pc_steam_online_read_remaining,
                 ((expires - nowEpochMillis).coerceAtLeast(0) + 999) / 1000),
-                modifier = Modifier.testTag("steam_protected_online_remaining"), style = MaterialTheme.typography.labelLarge)
-            Text(stringResource(Res.string.pc_steam_online_write_password))
-            OutlinedButton(onClick = state::clearSteamNativeSource, modifier = Modifier.testTag("steam_protected_online_end")) {
+                modifier = Modifier.testTag("steam_protected_online_remaining"), style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.primary)
+            Text(stringResource(Res.string.pc_steam_online_write_password), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            OutlinedButton(onClick = state::clearSteamNativeSource, shapes = ButtonDefaults.shapes(), modifier = Modifier.testTag("steam_protected_online_end")) {
                 Text(stringResource(Res.string.pc_steam_online_read_end))
             }
         }

@@ -10,6 +10,8 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -24,10 +26,13 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.AlertDialogDefaults
 import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -40,6 +45,10 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
+import com.monicapass.kmp.ui.desktop.DesktopContentScrollbar
+import com.monicapass.kmp.ui.desktop.DesktopExpressive
+import com.monicapass.kmp.ui.desktop.desktopCardBorder
+import com.monicapass.kmp.ui.desktop.isDesktopUi
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -109,7 +118,7 @@ private val QUICK_SWATCHES = listOf(
     0xFF8E24AAL,
 )
 
-@OptIn(ExperimentalMaterial3Api::class)
+@OptIn(ExperimentalMaterial3Api::class, ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 fun CustomColorSettingsScreen(
     state: VaultAppState,
@@ -152,32 +161,48 @@ fun CustomColorSettingsScreen(
         pickerInitialArgb = currentSeed(target)
     }
 
-    val desktop = com.monicapass.kmp.ui.desktop.isDesktopUi
-    val bg = if (desktop) MaterialTheme.colorScheme.surfaceContainerLowest else MaterialTheme.colorScheme.surface
+    val desktop = isDesktopUi
+    val bg = MaterialTheme.colorScheme.surface
+    val scrollState = rememberScrollState()
     Scaffold(
         modifier = modifier.fillMaxSize(),
         containerColor = bg,
+        contentWindowInsets = WindowInsets(0),
         topBar = {
-            TopAppBar(
-                colors = androidx.compose.material3.TopAppBarDefaults.topAppBarColors(containerColor = bg),
-                title = {
-                    Text(
-                        stringResource(Res.string.custom_color_scheme),
-                        style = if (desktop) MaterialTheme.typography.headlineSmall else MaterialTheme.typography.titleLarge,
-                        fontWeight = if (desktop) androidx.compose.ui.text.font.FontWeight.Bold else androidx.compose.ui.text.font.FontWeight.Medium,
-                    )
-                },
-                navigationIcon = {
-                    IconButton(onClick = onNavigateBack) {
-                        Icon(MonicaIcons.Navigation.back, contentDescription = stringResource(Res.string.developer_settings_back))
-                    }
-                },
-                actions = {
-                    TextButton(onClick = { draft = CustomColorSeeds() }) {
-                        Text(stringResource(Res.string.generator_custom_symbols_reset))
-                    }
-                },
-            )
+            if (desktop) {
+                DesktopSettingsDetailTopBar(
+                    title = stringResource(Res.string.custom_color_scheme),
+                    busy = false,
+                    onBack = onNavigateBack,
+                    showBack = true,
+                    actions = {
+                        TextButton(onClick = { draft = CustomColorSeeds() }) {
+                            Text(stringResource(Res.string.generator_custom_symbols_reset), maxLines = 1, softWrap = false)
+                        }
+                    },
+                )
+            } else {
+                TopAppBar(
+                    colors = androidx.compose.material3.TopAppBarDefaults.topAppBarColors(containerColor = bg),
+                    title = {
+                        Text(
+                            stringResource(Res.string.custom_color_scheme),
+                            style = MaterialTheme.typography.titleLarge,
+                            fontWeight = androidx.compose.ui.text.font.FontWeight.Medium,
+                        )
+                    },
+                    navigationIcon = {
+                        IconButton(onClick = onNavigateBack) {
+                            Icon(MonicaIcons.Navigation.back, contentDescription = stringResource(Res.string.developer_settings_back))
+                        }
+                    },
+                    actions = {
+                        TextButton(onClick = { draft = CustomColorSeeds() }) {
+                            Text(stringResource(Res.string.generator_custom_symbols_reset))
+                        }
+                    },
+                )
+            }
         },
     ) { paddingValues ->
         Box(Modifier.fillMaxSize().padding(paddingValues), contentAlignment = Alignment.TopCenter) {
@@ -186,13 +211,13 @@ fun CustomColorSettingsScreen(
                 .then(if (desktop) Modifier.widthIn(max = 760.dp) else Modifier)
                 .fillMaxSize()
                 .padding(horizontal = if (desktop) 24.dp else 16.dp)
-                .verticalScroll(rememberScrollState()),
+                .verticalScroll(scrollState),
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
             Spacer(Modifier.height(4.dp))
             Card(
-                shape = if (desktop) com.monicapass.kmp.ui.desktop.DesktopExpressive.pane else RoundedCornerShape(20.dp),
-                border = if (desktop) com.monicapass.kmp.ui.desktop.desktopCardBorder() else null,
+                shape = if (desktop) DesktopExpressive.pane else RoundedCornerShape(20.dp),
+                border = if (desktop) desktopCardBorder() else null,
                 colors = CardDefaults.cardColors(
                     containerColor = MaterialTheme.colorScheme.surfaceContainerLow,
                 ),
@@ -220,7 +245,7 @@ fun CustomColorSettingsScreen(
                     Surface(
                         modifier = Modifier.width(136.dp).rowAction { draft = preset.colors },
                         shape = RoundedCornerShape(16.dp),
-                        border = if (desktop) com.monicapass.kmp.ui.desktop.desktopCardBorder() else null,
+                        border = if (desktop) desktopCardBorder() else null,
                         color = MaterialTheme.colorScheme.surfaceContainerLow,
                     ) {
                         Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -248,10 +273,17 @@ fun CustomColorSettingsScreen(
 
             Button(
                 onClick = { state.updateCustomColorSeeds(draft) },
+                shapes = ButtonDefaults.shapes(),
                 modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp).padding(top = 8.dp, bottom = 20.dp),
             ) {
                 Text(stringResource(Res.string.apply_custom_colors))
             }
+        }
+        if (desktop) {
+            DesktopContentScrollbar(
+                state = scrollState,
+                modifier = Modifier.align(Alignment.CenterEnd).fillMaxHeight(),
+            )
         }
         }
     }
@@ -276,6 +308,7 @@ fun CustomColorSettingsScreen(
     }
 }
 
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 private fun SeedColorCard(
     label: String,
@@ -284,6 +317,8 @@ private fun SeedColorCard(
 ) {
     Card(
         modifier = Modifier.fillMaxWidth().rowAction(onClick = onClick),
+        shape = RoundedCornerShape(18.dp),
+        border = if (isDesktopUi) desktopCardBorder() else null,
         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow),
     ) {
         Row(
@@ -300,7 +335,9 @@ private fun SeedColorCard(
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
             }
-            FilledTonalButton(onClick = onClick) { Text(stringResource(Res.string.dedup_engine_select_short)) }
+            FilledTonalButton(onClick = onClick, shapes = ButtonDefaults.shapes()) {
+                Text(stringResource(Res.string.dedup_engine_select_short))
+            }
         }
     }
 }
@@ -408,6 +445,7 @@ private fun PreviewLabel(
     }
 }
 
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 private fun ColorPickerDialog(
     initialArgb: Long,
@@ -443,7 +481,8 @@ private fun ColorPickerDialog(
 
     AlertDialog(
         onDismissRequest = onCancel,
-        shape = com.monicapass.kmp.ui.desktop.DesktopExpressive.dialog,
+        shape = DesktopExpressive.dialog,
+        containerColor = if (isDesktopUi) MaterialTheme.colorScheme.surfaceContainerHigh else AlertDialogDefaults.containerColor,
         title = { Text(stringResource(Res.string.select_color)) },
         text = {
             Column(
@@ -485,6 +524,7 @@ private fun ColorPickerDialog(
                         }
                     },
                     singleLine = true,
+                    shape = RoundedCornerShape(16.dp),
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Ascii),
                     isError = hexError,
                     modifier = Modifier.fillMaxWidth(),
@@ -523,10 +563,12 @@ private fun ColorPickerDialog(
             }
         },
         confirmButton = {
-            TextButton(onClick = { onColorSelected(currentArgb()) }) { Text(stringResource(Res.string.save)) }
+            Button(onClick = { onColorSelected(currentArgb()) }, shapes = ButtonDefaults.shapes()) {
+                Text(stringResource(Res.string.save))
+            }
         },
         dismissButton = {
-            OutlinedButton(onClick = onCancel) { Text(stringResource(Res.string.attachment_move_dialog_cancel)) }
+            TextButton(onClick = onCancel) { Text(stringResource(Res.string.attachment_move_dialog_cancel)) }
         },
     )
 }

@@ -2,9 +2,10 @@ package com.monicapass.kmp.ui.navigation
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
@@ -14,9 +15,11 @@ import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.unit.dp
 import com.monicapass.kmp.presentation.VaultAppState
 import com.monicapass.kmp.ui.desktop.DesktopExpressive
+import com.monicapass.kmp.ui.icons.MonicaIcons
 import monica_kmp.composeapp.generated.resources.*
 import org.jetbrains.compose.resources.stringResource
 
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 internal fun SecureItemDeletionVerificationDialog(state: VaultAppState, ids: Set<String>) {
     var password by remember(ids) { mutableStateOf("") }
@@ -25,6 +28,7 @@ internal fun SecureItemDeletionVerificationDialog(state: VaultAppState, ids: Set
     AlertDialog(
         onDismissRequest = state::dismissSecureItemsDeletion,
         shape = DesktopExpressive.dialog,
+        icon = { Icon(MonicaIcons.Field.security, contentDescription = null, tint = colors.error) },
         title = { Text(stringResource(Res.string.biometric_login_subtitle)) },
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
@@ -32,7 +36,7 @@ internal fun SecureItemDeletionVerificationDialog(state: VaultAppState, ids: Set
                     password,
                     { password = it },
                     modifier = Modifier.fillMaxWidth(),
-                    shape = RoundedCornerShape(14.dp),
+                    shape = DesktopExpressive.field,
                     label = { Text(stringResource(Res.string.master_password)) },
                     singleLine = true,
                     visualTransformation = PasswordVisualTransformation(),
@@ -43,8 +47,13 @@ internal fun SecureItemDeletionVerificationDialog(state: VaultAppState, ids: Set
                     FilledTonalButton(
                         onClick = { state.confirmSecureItemsDeletion("", true, biometricReason) },
                         enabled = !state.deletionVerificationBusy,
-                        shape = CircleShape,
-                    ) { Text(stringResource(Res.string.biometric_title)) }
+                        shapes = ButtonDefaults.shapes(),
+                        modifier = Modifier.fillMaxWidth(),
+                    ) {
+                        Icon(MonicaIcons.Field.security, contentDescription = null, modifier = Modifier.size(18.dp))
+                        Spacer(Modifier.width(8.dp))
+                        Text(stringResource(Res.string.biometric_title))
+                    }
                 }
             }
         },
@@ -52,7 +61,7 @@ internal fun SecureItemDeletionVerificationDialog(state: VaultAppState, ids: Set
             Button(
                 onClick = { state.confirmSecureItemsDeletion(password) },
                 enabled = password.isNotEmpty() && !state.deletionVerificationBusy,
-                shape = CircleShape,
+                shapes = ButtonDefaults.shapes(),
                 colors = ButtonDefaults.buttonColors(containerColor = colors.error, contentColor = colors.onError),
             ) { Text(stringResource(Res.string.delete)) }
         },

@@ -36,11 +36,16 @@ import org.jetbrains.compose.resources.stringResource
 @Composable
 internal fun PasswordEditorSecretActions(visible: Boolean, onVisibility: () -> Unit, onGenerate: () -> Unit) {
     var menu by remember { mutableStateOf(false) }
+    val visLabel = stringResource(if (visible) Res.string.hide_password else Res.string.show_password)
+    val moreLabel = stringResource(Res.string.more_options)
     Row {
-        IconButton(onClick = onVisibility) { Icon(if (visible) MonicaIcons.Action.visibilityOff else MonicaIcons.Action.visibility,
-            stringResource(if (visible) Res.string.hide_password else Res.string.show_password)) }
+        com.monicapass.kmp.ui.desktop.DesktopTooltip(visLabel) {
+            IconButton(onClick = onVisibility) { Icon(if (visible) MonicaIcons.Action.visibilityOff else MonicaIcons.Action.visibility, visLabel) }
+        }
         Box {
-            IconButton(onClick = { menu = true }) { Icon(MonicaIcons.Action.more, stringResource(Res.string.more_options)) }
+            com.monicapass.kmp.ui.desktop.DesktopTooltip(moreLabel) {
+                IconButton(onClick = { menu = true }) { Icon(MonicaIcons.Action.more, moreLabel) }
+            }
             MonicaDropdownMenu(menu, onDismissRequest = { menu = false },
                 style = MonicaMenuStyle.EDITOR) {
                 MonicaDropdownMenuItem(text = { Text(stringResource(Res.string.generate_password)) },
@@ -50,7 +55,7 @@ internal fun PasswordEditorSecretActions(visible: Boolean, onVisibility: () -> U
     }
 }
 
-@OptIn(ExperimentalMaterial3Api::class)
+@OptIn(ExperimentalMaterial3Api::class, ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 internal fun PasswordUsernameActions(value: String, templates: List<VaultCommonAccountTemplate>, onGenerate: () -> String, onChange: (String) -> Unit) {
     var open by remember { mutableStateOf(false) }
@@ -58,54 +63,86 @@ internal fun PasswordUsernameActions(value: String, templates: List<VaultCommonA
     val clipboard = LocalSensitiveClipboard.current
     val scope = rememberCoroutineScope()
     fun accept() { if (generated.isNotBlank()) { onChange(generated); open = false } }
+    val desktop = isDesktopUi
     val picker: @Composable () -> Unit = {
         val focus = remember { FocusRequester() }
-        if (isDesktopUi) LaunchedEffect(Unit) { focus.requestFocus() }
-        Column(Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(if (isDesktopUi) 16.dp else 24.dp),
+        if (desktop) LaunchedEffect(Unit) { focus.requestFocus() }
+        Column(Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(if (desktop) 18.dp else 24.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp)) {
             Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                Text(stringResource(Res.string.username), Modifier.weight(1f), style = MaterialTheme.typography.titleLarge)
-                if (isDesktopUi) IconButton({ open = false }, Modifier.size(32.dp).testTag("username-picker-close")) {
+                Text(
+                    stringResource(Res.string.username),
+                    Modifier.weight(1f),
+                    style = if (desktop) MaterialTheme.typography.titleMedium else MaterialTheme.typography.titleLarge,
+                    fontWeight = if (desktop) androidx.compose.ui.text.font.FontWeight.Bold else null,
+                )
+                if (desktop) IconButton({ open = false }, Modifier.size(32.dp).testTag("username-picker-close")) {
                     Icon(MonicaIcons.Action.clear, stringResource(Res.string.close), Modifier.size(16.dp))
                 }
             }
             PasswordCredentialField(generated, { generated = it }, stringResource(Res.string.username),
+                shape = if (desktop) com.monicapass.kmp.ui.desktop.DesktopExpressive.field else RoundedCornerShape(28.dp),
                 modifier = Modifier.fillMaxWidth().testTag("username-picker-value").focusRequester(focus)
                     .onPreviewKeyEvent { event ->
-                        if (isDesktopUi && event.key == Key.Enter && event.type == KeyEventType.KeyUp) { accept(); true } else false
+                        if (desktop && event.key == Key.Enter && event.type == KeyEventType.KeyUp) { accept(); true } else false
                     })
-            Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                TextButton(onClick = { generated = onGenerate() }, modifier = Modifier.testTag("username-picker-generate")) {
-                    Icon(Icons.Default.AutoAwesome, null); Text(stringResource(Res.string.generator))
-                }
-                Button(onClick = ::accept, enabled = generated.isNotBlank(), modifier = Modifier.testTag("username-picker-confirm")) {
-                    Text(stringResource(Res.string.confirm))
+            Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                if (desktop) {
+                    FilledTonalButton(onClick = { generated = onGenerate() }, shapes = ButtonDefaults.shapes(), modifier = Modifier.testTag("username-picker-generate")) {
+                        Icon(Icons.Default.AutoAwesome, null, Modifier.size(18.dp)); Spacer(Modifier.width(6.dp)); Text(stringResource(Res.string.generator))
+                    }
+                    Button(onClick = ::accept, enabled = generated.isNotBlank(), shapes = ButtonDefaults.shapes(), modifier = Modifier.testTag("username-picker-confirm")) {
+                        Text(stringResource(Res.string.confirm))
+                    }
+                } else {
+                    TextButton(onClick = { generated = onGenerate() }, modifier = Modifier.testTag("username-picker-generate")) {
+                        Icon(Icons.Default.AutoAwesome, null); Text(stringResource(Res.string.generator))
+                    }
+                    Button(onClick = ::accept, enabled = generated.isNotBlank(), modifier = Modifier.testTag("username-picker-confirm")) {
+                        Text(stringResource(Res.string.confirm))
+                    }
                 }
             }
             templates.filter { it.type in setOf("ACCOUNT", "NAME", "EMAIL", "PHONE") }.forEach { template ->
-                ListItem(headlineContent = { Text(template.content) }, modifier = Modifier.rowAction { onChange(template.content); open = false })
+                if (desktop) {
+                    Surface(
+                        onClick = { onChange(template.content); open = false },
+                        shape = RoundedCornerShape(12.dp),
+                        color = MaterialTheme.colorScheme.surfaceContainerHigh,
+                        modifier = Modifier.fillMaxWidth(),
+                    ) {
+                        Text(template.content, Modifier.padding(horizontal = 12.dp, vertical = 10.dp), style = MaterialTheme.typography.bodyMedium)
+                    }
+                } else {
+                    ListItem(headlineContent = { Text(template.content) }, modifier = Modifier.rowAction { onChange(template.content); open = false })
+                }
             }
         }
     }
     Row {
         Box {
-            IconButton(onClick = { generated = onGenerate(); open = true }, modifier = Modifier.testTag("username-picker-anchor")) {
-                Icon(Icons.Default.AutoAwesome, stringResource(Res.string.username), Modifier.size(20.dp), tint = MaterialTheme.colorScheme.primary)
+            com.monicapass.kmp.ui.desktop.DesktopTooltip(stringResource(Res.string.generator)) {
+                IconButton(onClick = { generated = onGenerate(); open = true }, modifier = Modifier.testTag("username-picker-anchor")) {
+                    Icon(Icons.Default.AutoAwesome, stringResource(Res.string.username), Modifier.size(20.dp), tint = MaterialTheme.colorScheme.primary)
+                }
             }
-            if (open && isDesktopUi) Popup(popupPositionProvider = FilterMenuPosition, onDismissRequest = { open = false },
+            if (open && desktop) Popup(popupPositionProvider = FilterMenuPosition, onDismissRequest = { open = false },
                 properties = PopupProperties(focusable = true)) {
                 Surface(Modifier.width(360.dp).heightIn(max = 440.dp).testTag("username-picker"),
-                    shape = RoundedCornerShape(12.dp), color = MaterialTheme.colorScheme.surfaceContainer,
-                    shadowElevation = 8.dp, border = androidx.compose.foundation.BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = .45f))) {
+                    shape = com.monicapass.kmp.ui.desktop.DesktopExpressive.pane,
+                    color = MaterialTheme.colorScheme.surfaceContainer,
+                    shadowElevation = 8.dp, border = com.monicapass.kmp.ui.desktop.desktopCardBorder()) {
                     picker()
                 }
             }
         }
-        if (value.isNotBlank()) IconButton(onClick = { scope.launch { clipboard.copySensitive(value) } }) {
-            Icon(MonicaIcons.Action.copy, stringResource(Res.string.copy), Modifier.size(20.dp))
+        if (value.isNotBlank()) com.monicapass.kmp.ui.desktop.DesktopTooltip(stringResource(Res.string.copy)) {
+            IconButton(onClick = { scope.launch { clipboard.copySensitive(value) } }) {
+                Icon(MonicaIcons.Action.copy, stringResource(Res.string.copy), Modifier.size(20.dp))
+            }
         }
     }
-    if (open && !isDesktopUi) AdaptiveModalPanel(onDismissRequest = { open = false },
+    if (open && !desktop) AdaptiveModalPanel(onDismissRequest = { open = false },
         sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)) { picker() }
 
 }
@@ -114,13 +151,14 @@ internal fun PasswordUsernameActions(value: String, templates: List<VaultCommonA
 internal fun PasswordUrlRows(draft: PasswordEntryDraft, onChange: (PasswordEntryDraft) -> Unit, contentMode: Boolean, onBindApp: () -> Unit) {
     val rows = listOf(draft.website) + draft.websites
     fun update(values: List<String>) { onChange(draft.copy(website = values.firstOrNull().orEmpty(), websites = values.drop(1))) }
-    Column(verticalArrangement = Arrangement.spacedBy(if (contentMode) 2.dp else 10.dp)) {
+    val desktop = isDesktopUi
+    Column(verticalArrangement = Arrangement.spacedBy(if (desktop) 6.dp else if (contentMode) 2.dp else 10.dp)) {
         rows.forEachIndexed { index, value -> key(index) {
             var menu by remember { mutableStateOf(false) }
             PasswordCredentialField(value, { input -> update(rows.toMutableList().also { it[index] = input }) },
                 stringResource(Res.string.website_url) + if (rows.size > 1) " ${index + 1}" else "",
                 modifier = Modifier.fillMaxWidth().testTag("url_row_$index"), icon = MonicaIcons.Field.website,
-                shape = if (contentMode) passwordContentGroupShape(index, rows.size) else RoundedCornerShape(12.dp),
+                shape = if (contentMode) passwordContentGroupShape(index, rows.size) else RoundedCornerShape(if (desktop) 14.dp else 12.dp),
                 trailing = { Box {
                     IconButton(onClick = { menu = true }, modifier = Modifier.testTag("url_actions_$index")) { Icon(MonicaIcons.Action.more, stringResource(Res.string.more_options)) }
                     MonicaDropdownMenu(menu, onDismissRequest = { menu = false },
@@ -142,11 +180,30 @@ internal fun PasswordUrlRows(draft: PasswordEntryDraft, onChange: (PasswordEntry
                 } })
         } }
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            TextButton(onClick = { update(rows + "") }, modifier = Modifier.weight(1f).testTag("url_add"), contentPadding = PaddingValues(horizontal = 10.dp, vertical = 8.dp)) {
-                Icon(MonicaIcons.Action.add, null, Modifier.size(20.dp)); Spacer(Modifier.width(4.dp)); Text(stringResource(Res.string.add_url), maxLines = 1)
-            }
-            TextButton(onClick = onBindApp, modifier = Modifier.weight(1f), contentPadding = PaddingValues(horizontal = 10.dp, vertical = 8.dp)) {
-                Icon(MonicaIcons.Action.grid, null, Modifier.size(20.dp)); Spacer(Modifier.width(4.dp)); Text(stringResource(Res.string.bind_app), maxLines = 1)
+            if (desktop) {
+                OutlinedButton(
+                    onClick = { update(rows + "") },
+                    shape = RoundedCornerShape(14.dp),
+                    modifier = Modifier.weight(1f).heightIn(min = 40.dp).testTag("url_add"),
+                    contentPadding = PaddingValues(horizontal = 12.dp, vertical = 8.dp),
+                ) {
+                    Icon(MonicaIcons.Action.add, null, Modifier.size(18.dp)); Spacer(Modifier.width(6.dp)); Text(stringResource(Res.string.add_url), maxLines = 1)
+                }
+                OutlinedButton(
+                    onClick = onBindApp,
+                    shape = RoundedCornerShape(14.dp),
+                    modifier = Modifier.weight(1f).heightIn(min = 40.dp),
+                    contentPadding = PaddingValues(horizontal = 12.dp, vertical = 8.dp),
+                ) {
+                    Icon(MonicaIcons.Action.grid, null, Modifier.size(18.dp)); Spacer(Modifier.width(6.dp)); Text(stringResource(Res.string.bind_app), maxLines = 1)
+                }
+            } else {
+                TextButton(onClick = { update(rows + "") }, modifier = Modifier.weight(1f).testTag("url_add"), contentPadding = PaddingValues(horizontal = 10.dp, vertical = 8.dp)) {
+                    Icon(MonicaIcons.Action.add, null, Modifier.size(20.dp)); Spacer(Modifier.width(4.dp)); Text(stringResource(Res.string.add_url), maxLines = 1)
+                }
+                TextButton(onClick = onBindApp, modifier = Modifier.weight(1f), contentPadding = PaddingValues(horizontal = 10.dp, vertical = 8.dp)) {
+                    Icon(MonicaIcons.Action.grid, null, Modifier.size(20.dp)); Spacer(Modifier.width(4.dp)); Text(stringResource(Res.string.bind_app), maxLines = 1)
+                }
             }
         }
     }
@@ -158,9 +215,13 @@ internal fun PasswordEditorOtpField(value: String, onChange: (String) -> Unit, o
     var advanced by remember { mutableStateOf(false) }
     PasswordCredentialField(value, onChange, stringResource(Res.string.authenticator_key_optional), icon = Icons.Default.VpnKey,
         shape = RoundedCornerShape(4.dp), trailing = { Row {
-            IconButton(onClick = { onScan?.invoke(onChange) }, enabled = onScan != null) { Icon(MonicaIcons.Action.scan, stringResource(Res.string.scan_qr_code)) }
+            com.monicapass.kmp.ui.desktop.DesktopTooltip(stringResource(Res.string.scan_qr_code)) {
+                IconButton(onClick = { onScan?.invoke(onChange) }, enabled = onScan != null) { Icon(MonicaIcons.Action.scan, stringResource(Res.string.scan_qr_code)) }
+            }
             Box {
-                IconButton(onClick = { menu = true }) { Icon(MonicaIcons.Action.more, stringResource(Res.string.more_options)) }
+                com.monicapass.kmp.ui.desktop.DesktopTooltip(stringResource(Res.string.more_options)) {
+                    IconButton(onClick = { menu = true }) { Icon(MonicaIcons.Action.more, stringResource(Res.string.more_options)) }
+                }
                 MonicaDropdownMenu(menu, onDismissRequest = { menu = false },
                     style = MonicaMenuStyle.EDITOR) {
                     MonicaDropdownMenuItem(text = { Text(stringResource(Res.string.advanced_options)) }, onClick = { menu = false; advanced = true },
@@ -171,6 +232,7 @@ internal fun PasswordEditorOtpField(value: String, onChange: (String) -> Unit, o
     if (advanced) PasswordOtpParametersDialog(value, onDismiss = { advanced = false }, onSave = { onChange(it); advanced = false })
 }
 
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 private fun PasswordOtpParametersDialog(value: String, onDismiss: () -> Unit, onSave: (String) -> Unit) {
     val original = remember(value) { runCatching {
@@ -183,6 +245,7 @@ private fun PasswordOtpParametersDialog(value: String, onDismiss: () -> Unit, on
     var counter by remember { mutableStateOf(original?.counter?.toString().orEmpty()) }
     val supported = original?.otpType in setOf(VaultOtpType.TOTP, VaultOtpType.HOTP)
     val valid = supported && (period.toIntOrNull() ?: 0) in 5..300 && (digits.toIntOrNull() ?: 0) in 6..8 && (counter.toLongOrNull() ?: -1) >= 0
+    val fieldShape = if (isDesktopUi) com.monicapass.kmp.ui.desktop.DesktopExpressive.field else RoundedCornerShape(28.dp)
     AlertDialog(
         onDismissRequest = onDismiss,
         shape = com.monicapass.kmp.ui.desktop.DesktopExpressive.dialog,
@@ -201,16 +264,16 @@ private fun PasswordOtpParametersDialog(value: String, onDismiss: () -> Unit, on
                             FilterChip(current.algorithm == algorithm, shape = androidx.compose.foundation.shape.CircleShape, onClick = { data = current.copy(algorithm = algorithm) }, label = { Text(algorithm) })
                         }
                     }
-                    PasswordCredentialField(digits, { digits = it }, stringResource(Res.string.code_digits))
-                    if (current.otpType == VaultOtpType.HOTP) PasswordCredentialField(counter, { counter = it }, stringResource(Res.string.initial_counter))
-                    else PasswordCredentialField(period, { period = it }, stringResource(Res.string.time_period_seconds))
+                    PasswordCredentialField(digits, { digits = it }, stringResource(Res.string.code_digits), shape = fieldShape)
+                    if (current.otpType == VaultOtpType.HOTP) PasswordCredentialField(counter, { counter = it }, stringResource(Res.string.initial_counter), shape = fieldShape)
+                    else PasswordCredentialField(period, { period = it }, stringResource(Res.string.time_period_seconds), shape = fieldShape)
                 }
             }
         },
         confirmButton = {
             Button(
                 enabled = valid,
-                shape = androidx.compose.foundation.shape.CircleShape,
+                shapes = ButtonDefaults.shapes(),
                 onClick = {
                     data?.let { onSave(buildOtpAuthUri(it.copy(period = period.toInt(), digits = digits.toInt(), counter = counter.toLong()))) }
                 },

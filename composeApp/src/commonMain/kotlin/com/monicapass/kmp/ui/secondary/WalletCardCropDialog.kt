@@ -51,7 +51,7 @@ internal fun DrawScope.drawWalletCrop(bitmap: ImageBitmap, region: VaultCardCrop
     }) { drawImage(bitmap) }
 }
 
-@OptIn(ExperimentalMaterial3Api::class)
+@OptIn(ExperimentalMaterial3Api::class, ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 internal fun WalletCardCropDialog(source: ImageBitmap, onDismiss: () -> Unit, onSkip: (() -> Unit)? = null,
     onApply: (VaultCardCropGeometry) -> Unit) {
@@ -59,21 +59,49 @@ internal fun WalletCardCropDialog(source: ImageBitmap, onDismiss: () -> Unit, on
     var viewport by remember { mutableStateOf(IntSize.Zero) }
     val current by rememberUpdatedState(region)
     val frameWidth = minOf(viewport.width * .9f, viewport.height * .8f * WALLET_CARD_ASPECT_RATIO)
+    val desktop = com.monicapass.kmp.ui.desktop.isDesktopUi
+    val colors = MaterialTheme.colorScheme
     Dialog(onDismiss, properties = DialogProperties(usePlatformDefaultWidth = false)) {
-        Scaffold(modifier = Modifier.testTag("photo_crop"), topBar = { TopAppBar(title = { Text(stringResource(if (onSkip == null) Res.string.migration_wallet_card_face_crop_title else Res.string.photo_crop_title)) },
-            navigationIcon = { IconButton(onDismiss) { Icon(MonicaIcons.Action.clear, stringResource(Res.string.migration_wallet_cancel)) } }) },
-            bottomBar = { Surface(color = MaterialTheme.colorScheme.surfaceContainerLow) {
-                Column(Modifier.fillMaxWidth().padding(12.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-                        FilledTonalIconButton(onClick = { region = region.rotated(source.width, source.height, false) }) { Icon(Icons.Default.RotateLeft, stringResource(Res.string.migration_wallet_card_face_rotate_left)) }
-                        FilledTonalIconButton(onClick = { region = region.rotated(source.width, source.height, true) }) { Icon(Icons.Default.RotateRight, stringResource(Res.string.migration_wallet_card_face_rotate_right)) }
-                        FilledTonalIconToggleButton(region.flipHorizontal, { region = region.flipped(source.width, source.height, true) }) { Icon(Icons.Default.Flip, stringResource(Res.string.migration_wallet_card_face_flip_horizontal)) }
-                        FilledTonalIconToggleButton(region.flipVertical, { region = region.flipped(source.width, source.height, false) }) { Icon(Icons.Default.Flip, stringResource(Res.string.migration_wallet_card_face_flip_vertical), Modifier.rotate(90f)) }
-                        FilledTonalIconButton(onClick = { region = VaultCardCropGeometry.centered(source.width, source.height) }) { Icon(Icons.Default.RestartAlt, stringResource(Res.string.migration_wallet_card_face_crop_reset)) }
+        Scaffold(modifier = Modifier.testTag("photo_crop"), topBar = {
+            Column(Modifier.fillMaxWidth()) {
+                TopAppBar(
+                    colors = TopAppBarDefaults.topAppBarColors(containerColor = if (desktop) colors.surfaceContainerLow else colors.surface),
+                    title = {
+                        Text(
+                            stringResource(if (onSkip == null) Res.string.migration_wallet_card_face_crop_title else Res.string.photo_crop_title),
+                            style = if (desktop) MaterialTheme.typography.headlineSmall else MaterialTheme.typography.titleLarge,
+                            fontWeight = if (desktop) androidx.compose.ui.text.font.FontWeight.SemiBold else androidx.compose.ui.text.font.FontWeight.Normal,
+                        )
+                    },
+                    navigationIcon = { IconButton(onDismiss) { Icon(MonicaIcons.Action.clear, stringResource(Res.string.migration_wallet_cancel)) } },
+                )
+                if (desktop) HorizontalDivider(thickness = 1.dp, color = colors.outlineVariant.copy(alpha = 0.24f))
+            }
+        },
+            bottomBar = { Surface(color = colors.surfaceContainerLow) {
+                Column(Modifier.fillMaxWidth()) {
+                    if (desktop) HorizontalDivider(thickness = 1.dp, color = colors.outlineVariant.copy(alpha = 0.24f))
+                    Column(Modifier.fillMaxWidth().padding(horizontal = if (desktop) 24.dp else 12.dp, vertical = if (desktop) 14.dp else 12.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                        Column(Modifier.then(if (desktop) Modifier.widthIn(max = 720.dp) else Modifier).fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                            Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                                FilledTonalIconButton(onClick = { region = region.rotated(source.width, source.height, false) }) { Icon(Icons.Default.RotateLeft, stringResource(Res.string.migration_wallet_card_face_rotate_left)) }
+                                FilledTonalIconButton(onClick = { region = region.rotated(source.width, source.height, true) }) { Icon(Icons.Default.RotateRight, stringResource(Res.string.migration_wallet_card_face_rotate_right)) }
+                                FilledTonalIconToggleButton(region.flipHorizontal, { region = region.flipped(source.width, source.height, true) }) { Icon(Icons.Default.Flip, stringResource(Res.string.migration_wallet_card_face_flip_horizontal)) }
+                                FilledTonalIconToggleButton(region.flipVertical, { region = region.flipped(source.width, source.height, false) }) { Icon(Icons.Default.Flip, stringResource(Res.string.migration_wallet_card_face_flip_vertical), Modifier.rotate(90f)) }
+                                FilledTonalIconButton(onClick = { region = VaultCardCropGeometry.centered(source.width, source.height) }) { Icon(Icons.Default.RestartAlt, stringResource(Res.string.migration_wallet_card_face_crop_reset)) }
+                            }
+                            Text(stringResource(Res.string.migration_wallet_card_face_crop_rotation_hint), style = MaterialTheme.typography.bodySmall, color = colors.onSurfaceVariant)
+                            if (desktop) {
+                                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp, Alignment.End)) {
+                                    if (onSkip != null) FilledTonalButton(onClick = onSkip, shapes = ButtonDefaults.shapes(), modifier = Modifier.testTag("photo_crop_skip")) { Text(stringResource(Res.string.photo_crop_skip)) }
+                                    Button(onClick = { onApply(region) }, enabled = frameWidth > 0f, shapes = ButtonDefaults.shapes(), modifier = Modifier.heightIn(min = 44.dp).testTag("photo_crop_apply")) { Text(stringResource(if (onSkip == null) Res.string.migration_wallet_card_face_crop_apply else Res.string.photo_crop_continue)) }
+                                }
+                            } else {
+                                if (onSkip != null) FilledTonalButton(onClick = onSkip, modifier = Modifier.fillMaxWidth().testTag("photo_crop_skip")) { Text(stringResource(Res.string.photo_crop_skip)) }
+                                Button(onClick = { onApply(region) }, enabled = frameWidth > 0f, modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp).testTag("photo_crop_apply")) { Text(stringResource(if (onSkip == null) Res.string.migration_wallet_card_face_crop_apply else Res.string.photo_crop_continue)) }
+                            }
+                        }
                     }
-                    Text(stringResource(Res.string.migration_wallet_card_face_crop_rotation_hint), style = MaterialTheme.typography.bodySmall)
-                    if (onSkip != null) FilledTonalButton(onClick = onSkip, modifier = Modifier.fillMaxWidth().testTag("photo_crop_skip")) { Text(stringResource(Res.string.photo_crop_skip)) }
-                    Button(onClick = { onApply(region) }, enabled = frameWidth > 0f, modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp).testTag("photo_crop_apply")) { Text(stringResource(if (onSkip == null) Res.string.migration_wallet_card_face_crop_apply else Res.string.photo_crop_continue)) }
                 }
             } }) { padding ->
             Canvas(Modifier.fillMaxSize().padding(padding).clipToBounds().onSizeChanged { viewport = it }

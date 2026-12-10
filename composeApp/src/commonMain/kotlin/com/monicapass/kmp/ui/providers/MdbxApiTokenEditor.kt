@@ -20,7 +20,9 @@ import com.monicapass.kmp.presentation.VaultAppState
 import com.monicapass.kmp.providers.mdbx.*
 import com.monicapass.kmp.ui.components.ConnectedFieldGroup
 import com.monicapass.kmp.ui.desktop.DesktopContentScrollbar
+import com.monicapass.kmp.ui.desktop.DesktopExpressive
 import com.monicapass.kmp.ui.desktop.DesktopTooltip
+import com.monicapass.kmp.ui.desktop.desktopCardBorder
 import com.monicapass.kmp.ui.desktop.isDesktopUi
 import com.monicapass.kmp.ui.icons.MonicaIcons
 import com.monicapass.kmp.ui.password.*
@@ -272,7 +274,11 @@ internal fun MdbxApiTokenEditor(state: MdbxWorkspaceState, original: MdbxDetail?
                         ) {
                             val managedAssets = MdbxTokenContent.managedAssetNames(metadata)
                             original?.attachments.orEmpty().filterNot { it.id in removed || it.name in managedAssets }.forEach { attachment ->
-                                Surface(shape = RoundedCornerShape(14.dp), color = colors.surfaceContainer) {
+                                Surface(
+                                    shape = RoundedCornerShape(14.dp),
+                                    color = colors.surfaceContainer,
+                                    border = if (isDesktopUi) desktopCardBorder() else null,
+                                ) {
                                     Row(Modifier.fillMaxWidth().padding(start = 14.dp, end = 6.dp, top = 8.dp, bottom = 8.dp), verticalAlignment = Alignment.CenterVertically) {
                                         Text(attachment.name, Modifier.weight(1f), style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.Medium, maxLines = 1, overflow = TextOverflow.Ellipsis)
                                         IconButton(
@@ -285,7 +291,11 @@ internal fun MdbxApiTokenEditor(state: MdbxWorkspaceState, original: MdbxDetail?
                                 }
                             }
                             uploads.filterNot { it.name in managedAssets }.forEach { upload ->
-                                Surface(shape = RoundedCornerShape(14.dp), color = colors.surfaceContainer) {
+                                Surface(
+                                    shape = RoundedCornerShape(14.dp),
+                                    color = colors.surfaceContainer,
+                                    border = if (isDesktopUi) desktopCardBorder() else null,
+                                ) {
                                     Row(Modifier.fillMaxWidth().padding(start = 14.dp, end = 6.dp, top = 8.dp, bottom = 8.dp), verticalAlignment = Alignment.CenterVertically) {
                                         Text(upload.name, Modifier.weight(1f), style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.Medium, maxLines = 1, overflow = TextOverflow.Ellipsis)
                                         IconButton(onClick = { uploads = uploads - upload; upload.clear() }, enabled = !state.busy) {
@@ -334,6 +344,8 @@ internal fun MdbxApiTokenEditor(state: MdbxWorkspaceState, original: MdbxDetail?
         var json by remember { mutableStateOf("") }
         AlertDialog(
             onDismissRequest = { import = false },
+            shape = DesktopExpressive.dialog,
+            containerColor = if (isDesktopUi) colors.surfaceContainerHigh else AlertDialogDefaults.containerColor,
             title = { Text(stringResource(Res.string.mdbx_pc_token_import)) },
             text = {
                 OutlinedTextField(
@@ -356,6 +368,8 @@ internal fun MdbxApiTokenEditor(state: MdbxWorkspaceState, original: MdbxDetail?
     if (discard) {
         AlertDialog(
             onDismissRequest = { discard = false },
+            shape = DesktopExpressive.dialog,
+            containerColor = if (isDesktopUi) colors.surfaceContainerHigh else AlertDialogDefaults.containerColor,
             title = { Text(stringResource(Res.string.mdbx_pc_token_discard)) },
             dismissButton = { TextButton(onClick = { discard = false }) { Text(stringResource(Res.string.providers_cancel)) } },
             confirmButton = {

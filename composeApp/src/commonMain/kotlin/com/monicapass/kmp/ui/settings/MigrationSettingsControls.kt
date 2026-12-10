@@ -23,6 +23,9 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.unit.dp
 import com.monicapass.kmp.presentation.VaultAppState
+import com.monicapass.kmp.ui.desktop.DesktopExpressive
+import com.monicapass.kmp.ui.desktop.desktopHeroContainer
+import com.monicapass.kmp.ui.desktop.isDesktopUi
 import com.monicapass.kmp.ui.icons.MonicaIcons
 import monica_kmp.composeapp.generated.resources.*
 import org.jetbrains.compose.resources.stringResource
@@ -58,6 +61,7 @@ internal fun SettingsInterfaceScaleSheet(state: VaultAppState, onDismiss: () -> 
     }
 }
 
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 private fun SettingsInterfaceScaleControls(state: VaultAppState, density: Density, onDismiss: (() -> Unit)? = null) {
     val inline = onDismiss == null
@@ -81,9 +85,16 @@ private fun SettingsInterfaceScaleControls(state: VaultAppState, density: Densit
         }
         Spacer(Modifier.height(if (inline) 16.dp else 24.dp))
         Surface(
-            color = if (inline) colors.surfaceContainerLow else colors.primaryContainer,
-            shape = RoundedCornerShape(24.dp),
-            border = if (inline) BorderStroke(1.dp, colors.outlineVariant.copy(alpha = 0.28f)) else null,
+            modifier = Modifier
+                .fillMaxWidth()
+                .then(if (inline && isDesktopUi) Modifier.desktopHeroContainer(DesktopExpressive.identity) else Modifier),
+            color = when {
+                inline && isDesktopUi -> androidx.compose.ui.graphics.Color.Transparent
+                inline -> colors.surfaceContainerLow
+                else -> colors.primaryContainer
+            },
+            shape = if (inline && isDesktopUi) DesktopExpressive.identity else RoundedCornerShape(24.dp),
+            border = if (inline && !isDesktopUi) BorderStroke(1.dp, colors.outlineVariant.copy(alpha = 0.28f)) else null,
         ) {
             Column(
                 Modifier.fillMaxWidth().padding(20.dp),
@@ -133,7 +144,7 @@ private fun SettingsInterfaceScaleControls(state: VaultAppState, density: Densit
         FilledTonalButton(
             onClick = { draft = 100; state.updateInterfaceScalePercent(100) },
             enabled = draft != 100,
-            shape = CircleShape,
+            shapes = ButtonDefaults.shapes(),
             modifier = Modifier.align(Alignment.End).testTag("interface-scale-reset"),
         ) {
             Icon(MonicaIcons.Action.refresh, null, modifier = Modifier.size(18.dp))
@@ -143,6 +154,7 @@ private fun SettingsInterfaceScaleControls(state: VaultAppState, density: Densit
     }
 }
 
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 internal fun SettingsChangeMasterPasswordDialog(state:VaultAppState,onDismiss:()->Unit) {
     var old by remember{mutableStateOf("")};var next by remember{mutableStateOf("")};var confirmation by remember{mutableStateOf("")}
@@ -150,10 +162,11 @@ internal fun SettingsChangeMasterPasswordDialog(state:VaultAppState,onDismiss:()
     var busy by remember{mutableStateOf(false)}
     var error by remember{mutableStateOf<String?>(null)}
     val scope=rememberCoroutineScope()
-    val fieldShape = RoundedCornerShape(14.dp)
+    val fieldShape = RoundedCornerShape(16.dp)
     AlertDialog(
         onDismissRequest = { if (!busy) onDismiss() },
-        shape = com.monicapass.kmp.ui.desktop.DesktopExpressive.dialog,
+        shape = DesktopExpressive.dialog,
+        containerColor = if (isDesktopUi) MaterialTheme.colorScheme.surfaceContainerHigh else AlertDialogDefaults.containerColor,
         title = { Text(stringResource(Res.string.reset_master_password)) },
         text = {
             Column(Modifier.heightIn(max = 420.dp).verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(12.dp)) {
@@ -169,7 +182,7 @@ internal fun SettingsChangeMasterPasswordDialog(state:VaultAppState,onDismiss:()
             Button(
                 onClick = { busy = true; scope.launch { try { if (state.changeMasterPasswordConfirmed(old, next, confirmation)) { old = ""; next = ""; confirmation = ""; onDismiss() } else error = state.operationError } finally { busy = false } } },
                 enabled = !busy && old.isNotEmpty() && next.length >= 3 && confirmation == next,
-                shape = CircleShape,
+                shapes = ButtonDefaults.shapes(),
             ) { Text(stringResource(Res.string.save)) }
         },
         dismissButton = { TextButton(onClick = onDismiss, enabled = !busy) { Text(stringResource(Res.string.cancel)) } },

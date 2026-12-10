@@ -20,8 +20,10 @@ import androidx.compose.ui.unit.dp
 import com.monicapass.kmp.presentation.MdbxWorkspaceState
 import com.monicapass.kmp.providers.mdbx.*
 import com.monicapass.kmp.ui.components.DesktopEmptyDetailPane
+import com.monicapass.kmp.ui.desktop.DesktopExpressive
 import com.monicapass.kmp.ui.desktop.DesktopListScrollbar
 import com.monicapass.kmp.ui.desktop.DesktopTooltip
+import com.monicapass.kmp.ui.desktop.desktopMotionEnabled
 import com.monicapass.kmp.ui.desktop.isDesktopUi
 import com.monicapass.kmp.ui.icons.MonicaIcons
 import monica_kmp.composeapp.generated.resources.*
@@ -188,6 +190,8 @@ internal fun MdbxSnapshotsScreen(state: MdbxWorkspaceState, reduceAnimations: Bo
         var name by remember { mutableStateOf("") }
         AlertDialog(
             onDismissRequest = { if (!state.busy) create = false },
+            shape = DesktopExpressive.dialog,
+            containerColor = if (isDesktopUi) colors.surfaceContainerHigh else AlertDialogDefaults.containerColor,
             title = { Text(stringResource(Res.string.mdbx_pc_snapshot_new)) },
             text = {
                 Column(Modifier.heightIn(max = 460.dp).verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(12.dp)) {
@@ -212,6 +216,8 @@ internal fun MdbxSnapshotsScreen(state: MdbxWorkspaceState, reduceAnimations: Bo
     confirm?.let { (snapshot, action) ->
         AlertDialog(
             onDismissRequest = { if (!state.busy) confirm = null },
+            shape = DesktopExpressive.dialog,
+            containerColor = if (isDesktopUi) colors.surfaceContainerHigh else AlertDialogDefaults.containerColor,
             title = { Text(stringResource(if (action == MdbxSnapshotAction.RESTORE) Res.string.mdbx_pc_snapshot_restore else Res.string.delete)) },
             text = {
                 Column(Modifier.heightIn(max = 460.dp).verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(10.dp)) {
@@ -258,7 +264,7 @@ private fun SnapshotPane(nodes: List<MdbxSnapshotNode>, current: Boolean, modifi
                 fontWeight = FontWeight.SemiBold,
                 color = colors.primary,
             )
-            Box(Modifier.fillMaxWidth().then(if (reduceAnimations) Modifier else Modifier.animateContentSize())) {
+            Box(Modifier.fillMaxWidth().then(if (reduceAnimations || !desktopMotionEnabled()) Modifier else Modifier.animateContentSize())) {
                 if (folder != null) {
                     TextButton(
                         onClick = { folder = folders.parent(folder!!)?.id },

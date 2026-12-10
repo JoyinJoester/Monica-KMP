@@ -64,9 +64,12 @@ class AndroidMenuSecurityInteractionTest {
                 fun verifyEdge(indices: List<Int>) {
                     assertTrue(indices.isNotEmpty())
                     assertTrue(indices.all { val x = it % idle.width
-                        if (rightToLeft) x >= idle.width * 0.94 else x < idle.width * 0.06 })
+                        if (rightToLeft) x >= idle.width * 0.94 else x < idle.width * 0.06 },
+                        "$tag marker extends past the leading edge (rtl=$rightToLeft, changed=${indices.size})")
                 }
                 row.performMouseInput { moveTo(center) }
+                mainClock.advanceTimeBy(400)
+                waitForIdle()
                 val hoveredPixels = pixels(row.captureToImage())
                 val hovered = baseline.indices.filter { baseline[it] != hoveredPixels[it] }
                 if (tag == "disabled-option") {
@@ -74,6 +77,8 @@ class AndroidMenuSecurityInteractionTest {
                 } else {
                     if (tag == "setting") assertTrue(hovered.isNotEmpty()) else verifyEdge(hovered)
                     row.performSemanticsAction(SemanticsActions.RequestFocus)
+                    mainClock.advanceTimeBy(400)
+                    waitForIdle()
                     row.assertIsFocused()
                     val focused = changes()
                     // Desktop settings deliberately tint the whole row on hover.
@@ -233,7 +238,7 @@ class AndroidMenuSecurityInteractionTest {
         onNodeWithTag("security_analysis_back").performClick()
         val after = onNodeWithTag("security_issue_INSECURE_WEBSITE").fetchSemanticsNode().boundsInRoot.top
         assertTrue(kotlin.math.abs(before-after) < 2f)
-        save(onRoot().captureToImage(), "security-dark-large-scrolled")
+        save(onNode(isRoot() and hasAnyDescendant(hasTestTag("security_issue_INSECURE_WEBSITE"))).captureToImage(), "security-dark-large-scrolled")
     }
 
     @Test fun settingsAnalysisReturnsToOriginalPageAndOpensExactPasswordWithoutChangingVaultBytes() {

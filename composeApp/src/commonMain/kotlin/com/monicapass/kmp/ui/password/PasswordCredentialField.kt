@@ -38,11 +38,13 @@ internal fun PasswordCredentialField(
     readOnly: Boolean = false,
     singleLine: Boolean = minLines == 1,
 ) {
+    val desktop = com.monicapass.kmp.ui.desktop.isDesktopUi
+    val colors = MaterialTheme.colorScheme
     TextField(
         value = value,
         onValueChange = onValueChange,
         modifier = modifier,
-        textStyle = if (com.monicapass.kmp.ui.desktop.isDesktopUi) MaterialTheme.typography.bodyLarge else TextStyle.Default,
+        textStyle = if (desktop) MaterialTheme.typography.bodyLarge else TextStyle.Default,
         label = { Text(label) },
         leadingIcon = icon?.let { image -> { Icon(image, null) } },
         trailingIcon = trailing,
@@ -55,8 +57,8 @@ internal fun PasswordCredentialField(
         maxLines = maxLines,
         shape = connectedFieldShape(shape),
         colors = TextFieldDefaults.colors(
-            focusedContainerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
-            unfocusedContainerColor = MaterialTheme.colorScheme.surfaceContainer,
+            focusedContainerColor = colors.surfaceContainerHigh,
+            unfocusedContainerColor = if (desktop) colors.surfaceContainerLow else colors.surfaceContainer,
             focusedIndicatorColor = Color.Transparent,
             unfocusedIndicatorColor = Color.Transparent,
             disabledIndicatorColor = Color.Transparent,

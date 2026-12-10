@@ -15,7 +15,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.material3.FilledTonalButton
+import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.MaterialShapes
@@ -126,16 +126,12 @@ internal fun DesktopDetailActionBar(
                             contentAlignment = Alignment.CenterEnd,
                         ) {
                             DesktopTooltip(primaryAction.contentDescription) {
-                                FilledTonalButton(
+                                Button(
                                     onClick = primaryAction.onClick,
                                     enabled = primaryAction.enabled,
                                     modifier = primaryAction.modifier.widthIn(max = 260.dp).heightIn(min = 40.dp),
                                     shapes = ButtonDefaults.shapes(),
-                                    colors = ButtonDefaults.filledTonalButtonColors(
-                                        containerColor = colors.primaryContainer,
-                                        contentColor = colors.onPrimaryContainer,
-                                    ),
-                                    contentPadding = PaddingValues(horizontal = 18.dp, vertical = 10.dp),
+                                    contentPadding = PaddingValues(horizontal = 20.dp, vertical = 10.dp),
                                 ) {
                                     Icon(primaryAction.icon, primaryAction.contentDescription, Modifier.size(18.dp))
                                     Spacer(Modifier.width(8.dp))

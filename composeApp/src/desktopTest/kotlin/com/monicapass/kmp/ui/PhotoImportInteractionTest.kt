@@ -221,7 +221,7 @@ class PhotoImportInteractionTest {
         waitUntil(timeoutMillis = 15_000) { onAllNodesWithTag("photo_import_dialog").fetchSemanticsNodes().isEmpty() }
     }
     private fun SemanticsNodeInteraction.isEnabled(): Boolean = runCatching { assertIsEnabled(); true }.getOrDefault(false)
-    private fun ComposeUiTest.awaitTag(tag: String) = waitUntil(timeoutMillis = 15_000) { onAllNodesWithTag(tag).fetchSemanticsNodes().isNotEmpty() }
+    private fun ComposeUiTest.awaitTag(tag: String) = waitUntil(conditionDescription = tag, timeoutMillis = 15_000) { onAllNodesWithTag(tag).fetchSemanticsNodes().isNotEmpty() }
     private fun ComposeUiTest.childBack() { onNode(hasContentDescription("Back") and hasAnyAncestor(isDialog())).performClick(); waitForIdle() }
 
     private fun withPage(note: Boolean = false, front: Boolean = false, fontScale: Float = 1f, cameraAvailable: Boolean = false, corrupt: Boolean = false,

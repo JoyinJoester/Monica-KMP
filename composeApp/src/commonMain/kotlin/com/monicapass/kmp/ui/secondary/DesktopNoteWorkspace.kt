@@ -63,7 +63,7 @@ internal fun RegisterDesktopNoteTools(content: @Composable (DesktopNoteTool) -> 
 
 /** A full-page workspace for one note; source and preview may share its document. */
 @Composable
-@OptIn(ExperimentalMaterial3Api::class)
+@OptIn(ExperimentalMaterial3Api::class, ExperimentalMaterial3ExpressiveApi::class)
 internal fun DesktopNoteWorkspace(state: VaultAppState, modifier: Modifier = Modifier) {
     val document = remember { DesktopNoteDocument("primary", state.secondaryEditorItemId ?: state.secondaryDetailItemId, state.isSecondaryEditorOpen) }
     val embedded = LocalDesktopDetailOnly.current
@@ -93,25 +93,57 @@ internal fun DesktopNoteWorkspace(state: VaultAppState, modifier: Modifier = Mod
         val toolWidth = 264.dp * fontScale
         val sidePanelFits = maxWidth >= toolWidth + 480.dp
         val showPanel = tools.selected != null && (sidePanelFits || tools.explicitlyOpened)
-        Column(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.surfaceContainer).padding(12.dp),
+        val colors = MaterialTheme.colorScheme
+        Column(Modifier.fillMaxSize().background(colors.surfaceContainer).padding(12.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp)) {
-            Row(Modifier.fillMaxWidth().heightIn(min = 40.dp),
-                verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            Row(Modifier.fillMaxWidth().heightIn(min = 42.dp),
+                verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                 if (!embedded) {
-                    NoteToolIcon(MonicaIcons.Navigation.back, stringResource(Res.string.desktop_note_back), !state.editorSaveBusy) { requestClose() }
+                    NoteToolIcon(MonicaIcons.Navigation.back, stringResource(Res.string.desktop_note_back), !state.editorSaveBusy, size = 36.dp) { requestClose() }
                 }
-                Text(stringResource(Res.string.nav_notes), style = MaterialTheme.typography.titleMedium, modifier = Modifier.weight(1f))
-                Surface(shape = RoundedCornerShape(24.dp), color = MaterialTheme.colorScheme.surfaceContainerHigh) {
-                    Row(Modifier.padding(4.dp), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-                        DesktopNoteView.entries.forEach { view ->
-                            NoteToolIcon(when (view) {
-                                DesktopNoteView.SOURCE -> MonicaIcons.Action.code
-                                DesktopNoteView.READ -> MonicaIcons.Action.visibility
-                                DesktopNoteView.COMPARE -> MonicaIcons.Action.grid
-                            }, desktopNoteViewLabel(view), selected = document.view == view,
-                                tag = "note_${document.key}_${view.name}", size = 36.dp, showLabel = wide) {
-                                document.view = view
-                                if (view != DesktopNoteView.READ) document.editing = true
+                Text(
+                    stringResource(Res.string.nav_notes),
+                    style = MaterialTheme.typography.titleLarge,
+                    fontWeight = androidx.compose.ui.text.font.FontWeight.SemiBold,
+                    modifier = Modifier.weight(1f),
+                )
+                val views = DesktopNoteView.entries
+                Row(horizontalArrangement = Arrangement.spacedBy(ButtonGroupDefaults.ConnectedSpaceBetween)) {
+                    views.forEachIndexed { index, view ->
+                        val selectedView = document.view == view
+                        val label = desktopNoteViewLabel(view)
+                        val icon = when (view) {
+                            DesktopNoteView.SOURCE -> MonicaIcons.Action.code
+                            DesktopNoteView.READ -> MonicaIcons.Action.visibility
+                            DesktopNoteView.COMPARE -> MonicaIcons.Action.grid
+                        }
+                        val shapes = when (index) {
+                            0 -> ButtonGroupDefaults.connectedLeadingButtonShapes()
+                            views.lastIndex -> ButtonGroupDefaults.connectedTrailingButtonShapes()
+                            else -> ButtonGroupDefaults.connectedMiddleButtonShapes()
+                        }
+                        DesktopTooltip(label) {
+                            ToggleButton(
+                                checked = selectedView,
+                                onCheckedChange = {
+                                    document.view = view
+                                    if (view != DesktopNoteView.READ) document.editing = true
+                                },
+                                shapes = shapes,
+                                colors = ToggleButtonDefaults.colors(
+                                    containerColor = colors.surfaceContainerHigh,
+                                    contentColor = colors.onSurfaceVariant,
+                                    checkedContainerColor = colors.secondaryContainer,
+                                    checkedContentColor = colors.onSecondaryContainer,
+                                ),
+                                contentPadding = PaddingValues(horizontal = if (wide) 14.dp else 10.dp, vertical = 6.dp),
+                                modifier = Modifier.heightIn(min = 38.dp).testTag("note_${document.key}_${view.name}"),
+                            ) {
+                                Icon(icon, if (wide) null else label, Modifier.size(18.dp))
+                                if (wide) {
+                                    Spacer(Modifier.width(6.dp))
+                                    Text(label, style = MaterialTheme.typography.labelLarge, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                                }
                             }
                         }
                     }
@@ -120,41 +152,56 @@ internal fun DesktopNoteWorkspace(state: VaultAppState, modifier: Modifier = Mod
             Row(Modifier.weight(1f).fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                 Surface(
                     Modifier.weight(1f).fillMaxHeight(),
-                    shape = RoundedCornerShape(24.dp),
-                    color = MaterialTheme.colorScheme.surfaceContainerLow,
-                    border = com.monicapass.kmp.ui.desktop.desktopCardBorder(),
+                    shape = DesktopExpressive.identity,
+                    color = colors.surfaceContainerLow,
+                    border = desktopCardBorder(),
                 ) {
                     DesktopNoteDocumentPane(document, tools, state, ::closed, { document.closeRequested = false })
                 }
                 if (showPanel && sidePanelFits) {
                     Surface(
                         Modifier.width(toolWidth).fillMaxHeight().testTag("note_tools_panel"),
-                        shape = RoundedCornerShape(24.dp),
-                        color = MaterialTheme.colorScheme.surfaceContainerLow,
-                        border = com.monicapass.kmp.ui.desktop.desktopCardBorder(),
+                        shape = DesktopExpressive.identity,
+                        color = colors.surfaceContainerLow,
+                        border = desktopCardBorder(),
                     ) {
                     Column {
-                        Row(Modifier.fillMaxWidth().heightIn(min = 64.dp).padding(horizontal = 16.dp), verticalAlignment = Alignment.CenterVertically) {
-                            Text(desktopNoteToolLabel(checkNotNull(tools.selected)), style = MaterialTheme.typography.titleMedium, modifier = Modifier.weight(1f).testTag("note_tools_title"))
+                        Row(Modifier.fillMaxWidth().heightIn(min = 58.dp).padding(horizontal = 16.dp), verticalAlignment = Alignment.CenterVertically) {
+                            Text(
+                                desktopNoteToolLabel(checkNotNull(tools.selected)),
+                                style = MaterialTheme.typography.titleMedium,
+                                fontWeight = androidx.compose.ui.text.font.FontWeight.SemiBold,
+                                modifier = Modifier.weight(1f).testTag("note_tools_title"),
+                            )
                             NoteToolIcon(MonicaIcons.Action.clear, stringResource(Res.string.desktop_note_hide_tools)) { tools.selected = null }
                         }
-                        Box(Modifier.weight(1f).fillMaxWidth()) { tools.panel?.invoke(checkNotNull(tools.selected)) }
+                        HorizontalDivider(thickness = 1.dp, color = colors.outlineVariant.copy(alpha = 0.22f))
+                        Box(Modifier.weight(1f).fillMaxWidth().padding(top = 8.dp)) { tools.panel?.invoke(checkNotNull(tools.selected)) }
                     }
                     }
                 }
-                Column(Modifier.width(48.dp).fillMaxHeight().clip(RoundedCornerShape(24.dp))
-                    .background(MaterialTheme.colorScheme.surfaceContainerHigh).padding(top = 8.dp),
-                    horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                    DesktopNoteTool.entries.forEach { tool ->
-                        NoteToolIcon(when (tool) {
-                            DesktopNoteTool.FORMAT -> MonicaIcons.Action.heading
-                            DesktopNoteTool.OUTLINE -> MonicaIcons.Action.list
-                            DesktopNoteTool.FIND -> MonicaIcons.Action.search
-                            DesktopNoteTool.ATTACHMENTS -> MonicaIcons.Action.image
-                            DesktopNoteTool.PROPERTIES -> MonicaIcons.Navigation.settings
-                        }, desktopNoteToolLabel(tool), selected = showPanel && tools.selected == tool, tag = "note_tool_${tool.name}", size = 40.dp, sideTooltip = true) {
-                            tools.selected = tool.takeUnless { showPanel && tools.selected == tool }
-                            tools.explicitlyOpened = tools.selected != null
+                Surface(
+                    Modifier.width(50.dp).fillMaxHeight(),
+                    shape = DesktopExpressive.identity,
+                    color = colors.surfaceContainerLow,
+                    border = desktopCardBorder(),
+                ) {
+                    Column(
+                        Modifier.fillMaxSize().padding(top = 8.dp),
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                        verticalArrangement = Arrangement.spacedBy(4.dp),
+                    ) {
+                        DesktopNoteTool.entries.forEach { tool ->
+                            NoteToolIcon(when (tool) {
+                                DesktopNoteTool.FORMAT -> MonicaIcons.Action.heading
+                                DesktopNoteTool.OUTLINE -> MonicaIcons.Action.list
+                                DesktopNoteTool.FIND -> MonicaIcons.Action.search
+                                DesktopNoteTool.ATTACHMENTS -> MonicaIcons.Action.image
+                                DesktopNoteTool.PROPERTIES -> MonicaIcons.Navigation.settings
+                            }, desktopNoteToolLabel(tool), selected = showPanel && tools.selected == tool, tag = "note_tool_${tool.name}", size = 40.dp, sideTooltip = true) {
+                                tools.selected = tool.takeUnless { showPanel && tools.selected == tool }
+                                tools.explicitlyOpened = tools.selected != null
+                            }
                         }
                     }
                 }

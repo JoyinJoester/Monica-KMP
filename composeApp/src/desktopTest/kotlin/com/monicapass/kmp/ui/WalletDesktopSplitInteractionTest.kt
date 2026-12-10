@@ -68,7 +68,7 @@ class WalletDesktopSplitInteractionTest {
         onNode(hasText("Split Beta") and hasClickAction()).performMouseInput { click() }
         waitUntil(timeoutMillis = 15_000) { state.desktopWorkspace.leaveConfirmationVisible }
         onNodeWithText("Discard unsaved changes?").assertIsDisplayed()
-        onNodeWithText("Cancel").performClick()
+        onNode(hasText("Cancel") and hasAnyAncestor(isDialog())).performClick()
         field("Card Name").assertTextContains("Unsaved split card")
         assertEquals("alpha", state.secondaryEditorItemId)
         onNode(hasText("Split Beta") and hasClickAction()).performMouseInput { click() }
@@ -106,7 +106,7 @@ class WalletDesktopSplitInteractionTest {
         }
         favorite()
         onNodeWithText("Discard unsaved changes?").assertIsDisplayed()
-        onNodeWithText("Cancel").performClick()
+        onNode(hasText("Cancel") and hasAnyAncestor(isDialog())).performClick()
         field("Card Name").assertTextContains("Unsaved split card")
         assertContentEquals(before, fixture.vaultFile.readBytes())
         favorite()

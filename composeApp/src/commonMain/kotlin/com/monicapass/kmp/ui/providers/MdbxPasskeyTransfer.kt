@@ -13,6 +13,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.monicapass.kmp.domain.VaultPasskey
 import com.monicapass.kmp.presentation.MdbxWorkspaceState
+import com.monicapass.kmp.ui.desktop.DesktopExpressive
 import com.monicapass.kmp.ui.desktop.isDesktopUi
 import com.monicapass.kmp.ui.icons.MonicaIcons
 import monica_kmp.composeapp.generated.resources.*
@@ -25,6 +26,8 @@ internal fun MdbxPasskeyPicker(state: MdbxWorkspaceState, sources: List<VaultPas
     var move by remember { mutableStateOf(false) }
     AlertDialog(
         onDismissRequest = state::dismissPasskeys,
+        shape = DesktopExpressive.dialog,
+        containerColor = if (isDesktopUi) MaterialTheme.colorScheme.surfaceContainerHigh else AlertDialogDefaults.containerColor,
         title = { Text(stringResource(Res.string.passkey)) },
         text = {
             Column(Modifier.heightIn(max = 500.dp).verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(10.dp)) {
@@ -41,7 +44,7 @@ internal fun MdbxPasskeyPicker(state: MdbxWorkspaceState, sources: List<VaultPas
                         label = { Text(listOf(key.displayTitle(), key.rpId, key.userName).distinct().joinToString(" · ")) },
                     )
                 }
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                     FilterChip(!move, { move = false }, enabled = !state.busy, label = { Text(stringResource(Res.string.providers_copy)) })
                     FilterChip(move, { move = true }, enabled = !state.busy, label = { Text(stringResource(Res.string.move)) })
                 }

@@ -1,8 +1,6 @@
 package com.monicapass.kmp.ui
 
 import androidx.compose.runtime.CompositionLocalProvider
-import androidx.compose.ui.graphics.toArgb
-import androidx.compose.ui.graphics.toPixelMap
 import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.SemanticsActions
@@ -16,8 +14,6 @@ import com.monicapass.kmp.ui.providers.ProviderWorkspaceScreen
 import com.monicapass.kmp.ui.secondary.SteamVaultScreen
 import kotlinx.coroutines.*
 import java.io.File
-import java.awt.image.BufferedImage
-import javax.imageio.ImageIO
 import kotlin.test.*
 
 @OptIn(ExperimentalTestApi::class)
@@ -37,11 +33,7 @@ class SteamReplacementHistoryInteractionTest {
                     onNodeWithTag("steam_history_select_${first.id}").performScrollTo().performMouseInput { click() }
                     onNodeWithTag("steam_history_restore").assertIsEnabled()
                     val root = onNode(isRoot() and hasAnyDescendant(hasTestTag("steam_history_review")))
-                    val pixels = root.captureToImage().toPixelMap()
-                    val bitmap = BufferedImage(pixels.width, pixels.height, BufferedImage.TYPE_INT_ARGB)
-                    for (y in 0 until pixels.height) for (x in 0 until pixels.width) bitmap.setRGB(x, y, pixels[x, y].toArgb())
-                    val output = File("C:/Users/joyins/Desktop/Monica-all/Monica-KMP/docs/design/20261119-complete-pc/native/steam-history")
-                    output.mkdirs(); ImageIO.write(bitmap, "png", File(output, "${language.name.lowercase()}-review-large-dark.png"))
+                    root.capturePageDesign("steam-history/${language.name.lowercase()}-review-large-dark")
                     val before = f.server.requests.toList()
                     onNodeWithTag("steam_history_restore").performMouseInput { click(button = MouseButton.Secondary) }
                     runOnIdle { assertEquals(before, f.server.requests) }

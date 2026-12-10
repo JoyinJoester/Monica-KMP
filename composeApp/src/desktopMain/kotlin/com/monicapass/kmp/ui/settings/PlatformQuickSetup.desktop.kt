@@ -1,8 +1,15 @@
 package com.monicapass.kmp.ui.settings
 
+import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.snap
+import androidx.compose.foundation.hoverable
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.interaction.collectIsHoveredAsState
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.focusGroup
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
@@ -11,20 +18,27 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.focus.onFocusChanged
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.monicapass.kmp.presentation.NewConnection
 import com.monicapass.kmp.presentation.VaultAppState
 import com.monicapass.kmp.presentation.VaultDestination
 import com.monicapass.kmp.ui.desktop.DesktopCommand
 import com.monicapass.kmp.ui.desktop.DesktopContentScrollbar
+import com.monicapass.kmp.ui.desktop.DesktopExpressive
 import com.monicapass.kmp.ui.desktop.LocalDesktopShortcutHelp
 import com.monicapass.kmp.ui.desktop.RegisterLabeledDesktopCommand
+import com.monicapass.kmp.ui.desktop.desktopCardBorder
+import com.monicapass.kmp.ui.desktop.desktopHeroContainer
+import com.monicapass.kmp.ui.desktop.desktopMotionEnabled
 import com.monicapass.kmp.ui.icons.MonicaIcons
 import kotlinx.coroutines.launch
 import monica_kmp.composeapp.generated.resources.*
@@ -33,6 +47,7 @@ import org.jetbrains.compose.resources.stringResource
 
 internal actual val quickSetupDescription: StringResource get() = Res.string.desktop_setup_intro
 
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 internal actual fun PlatformQuickSetup(state: VaultAppState) {
     val scope = rememberCoroutineScope()
@@ -67,25 +82,62 @@ internal actual fun PlatformQuickSetup(state: VaultAppState) {
 
     var pageHasFocus by remember { mutableStateOf(false) }
     var initialFocusPending by remember { mutableStateOf(true) }
+    val colors = MaterialTheme.colorScheme
     BoxWithConstraints(Modifier.fillMaxSize().testTag("desktop-setup").onFocusChanged { pageHasFocus = it.hasFocus }
         .focusGroup(), contentAlignment = Alignment.TopCenter) {
         val columns = maxWidth >= 780.dp * LocalDensity.current.fontScale.coerceAtLeast(1f)
         val gutter = if (columns) 32.dp else 16.dp
         val scroll = rememberScrollState()
         Column(Modifier.widthIn(max = 1060.dp).fillMaxWidth().verticalScroll(scroll)
-            .padding(horizontal = gutter, vertical = gutter), verticalArrangement = Arrangement.spacedBy(20.dp)) {
-            Surface(shape = MaterialTheme.shapes.extraLarge, color = MaterialTheme.colorScheme.primaryContainer) {
-                Column(Modifier.fillMaxWidth().padding(gutter), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Text(stringResource(Res.string.desktop_setup_title), Modifier.semantics { heading() },
-                        style = MaterialTheme.typography.headlineMedium)
-                    Text(stringResource(Res.string.desktop_setup_intro), style = MaterialTheme.typography.bodyLarge)
-                    Button(onClick = { leave { state.selectDestination(VaultDestination.PASSWORDS) } }, enabled = ready,
-                        modifier = Modifier.focusRequester(first).testTag("setup-workspace")) {
-                        Text(stringResource(Res.string.desktop_setup_open))
+            .padding(horizontal = gutter, vertical = gutter), verticalArrangement = Arrangement.spacedBy(22.dp)) {
+            Surface(
+                modifier = Modifier.fillMaxWidth().desktopHeroContainer(DesktopExpressive.identity),
+                shape = DesktopExpressive.identity,
+                color = Color.Transparent,
+            ) {
+                Row(
+                    modifier = Modifier.fillMaxWidth().padding(if (columns) 28.dp else 20.dp),
+                    horizontalArrangement = Arrangement.spacedBy(20.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Surface(
+                        modifier = Modifier.size(56.dp),
+                        shape = MaterialShapes.Cookie9Sided.toShape(),
+                        color = colors.primaryContainer,
+                        contentColor = colors.onPrimaryContainer,
+                    ) {
+                        Box(contentAlignment = Alignment.Center) {
+                            Icon(MonicaIcons.Field.security, contentDescription = null, modifier = Modifier.size(26.dp))
+                        }
+                    }
+                    Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                        Text(
+                            stringResource(Res.string.desktop_setup_title),
+                            Modifier.semantics { heading() },
+                            style = MaterialTheme.typography.headlineMedium,
+                            fontWeight = FontWeight.Bold,
+                            color = colors.onSurface,
+                        )
+                        Text(
+                            stringResource(Res.string.desktop_setup_intro),
+                            style = MaterialTheme.typography.bodyLarge,
+                            color = colors.onSurfaceVariant,
+                        )
+                        Spacer(Modifier.height(4.dp))
+                        Button(
+                            onClick = { leave { state.selectDestination(VaultDestination.PASSWORDS) } },
+                            enabled = ready,
+                            shapes = ButtonDefaults.shapes(),
+                            modifier = Modifier.focusRequester(first).testTag("setup-workspace"),
+                        ) {
+                            Icon(MonicaIcons.Navigation.passwords, contentDescription = null, modifier = Modifier.size(18.dp))
+                            Spacer(Modifier.width(8.dp))
+                            Text(stringResource(Res.string.desktop_setup_open))
+                        }
                     }
                 }
             }
-            if (saveFailed) Text(stringResource(Res.string.qs_save_failed), color = MaterialTheme.colorScheme.error)
+            if (saveFailed) Text(stringResource(Res.string.qs_save_failed), color = colors.error, style = MaterialTheme.typography.bodyMedium)
             val vaults: @Composable () -> Unit = {
                 SetupSection(stringResource(Res.string.desktop_setup_vaults), "vaults") {
                     SetupItem(newLabel, MonicaIcons.Field.key, "local", ready, DesktopCommand.NEW.shortcut) { leave(state::requestNewLocalLogin) }
@@ -139,25 +191,84 @@ internal actual fun PlatformQuickSetup(state: VaultAppState) {
 
 @Composable
 private fun SetupSection(label: String, tag: String, content: @Composable ColumnScope.() -> Unit) {
-    Column(Modifier.fillMaxWidth().testTag("setup-section-" + tag), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        Text(label, Modifier.padding(start = 4.dp).semantics { heading() }, style = MaterialTheme.typography.titleLarge)
-        Surface(shape = MaterialTheme.shapes.large, color = MaterialTheme.colorScheme.surfaceContainer) {
-            Column(Modifier.fillMaxWidth(), content = content)
+    val colors = MaterialTheme.colorScheme
+    Column(Modifier.fillMaxWidth().testTag("setup-section-" + tag), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        Text(
+            label,
+            Modifier.padding(start = 4.dp).semantics { heading() },
+            style = MaterialTheme.typography.titleMedium,
+            fontWeight = FontWeight.SemiBold,
+            color = colors.primary,
+        )
+        Surface(
+            shape = DesktopExpressive.pane,
+            color = colors.surfaceContainerLow,
+            border = desktopCardBorder(),
+        ) {
+            Column(Modifier.fillMaxWidth().padding(6.dp), verticalArrangement = Arrangement.spacedBy(2.dp), content = content)
         }
     }
 }
 
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 private fun SetupItem(label: String, icon: ImageVector, tag: String, enabled: Boolean, hint: String? = null, action: () -> Unit) {
-    Surface(onClick = action, enabled = enabled, modifier = Modifier.fillMaxWidth().testTag("setup-" + tag),
-        color = MaterialTheme.colorScheme.surfaceContainer) {
-        Row(Modifier.fillMaxWidth().heightIn(min = 52.dp).padding(horizontal = 16.dp, vertical = 10.dp),
-            horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
-            Icon(icon, null, Modifier.size(20.dp), tint = MaterialTheme.colorScheme.primary)
-            Text(label, Modifier.weight(1f), style = MaterialTheme.typography.bodyLarge)
-            if (hint != null) Text(hint, Modifier.widthIn(max = 102.dp * LocalDensity.current.fontScale.coerceAtLeast(1f)),
-                style = MaterialTheme.typography.labelMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant)
+    val colors = MaterialTheme.colorScheme
+    val interactionSource = remember { MutableInteractionSource() }
+    val hovered by interactionSource.collectIsHoveredAsState()
+    val motion = desktopMotionEnabled()
+    val targetColor = if (hovered && enabled) colors.surfaceContainerHigh else Color.Transparent
+    val animatedColor by animateColorAsState(
+        targetValue = targetColor,
+        animationSpec = if (motion) MaterialTheme.motionScheme.fastEffectsSpec() else snap(),
+        label = "setup_item_bg",
+    )
+    Surface(
+        onClick = action,
+        enabled = enabled,
+        modifier = Modifier.fillMaxWidth().hoverable(interactionSource, enabled = enabled).testTag("setup-" + tag),
+        shape = RoundedCornerShape(14.dp),
+        color = if (motion) animatedColor else targetColor,
+    ) {
+        Row(
+            Modifier.fillMaxWidth().heightIn(min = 52.dp).padding(horizontal = 12.dp, vertical = 10.dp),
+            horizontalArrangement = Arrangement.spacedBy(12.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Surface(
+                modifier = Modifier.size(34.dp),
+                shape = RoundedCornerShape(10.dp),
+                color = colors.primaryContainer.copy(alpha = 0.72f),
+                contentColor = colors.onPrimaryContainer,
+            ) {
+                Box(contentAlignment = Alignment.Center) {
+                    Icon(icon, null, Modifier.size(18.dp))
+                }
+            }
+            Text(
+                label,
+                Modifier.weight(1f),
+                style = MaterialTheme.typography.bodyLarge,
+                fontWeight = FontWeight.Medium,
+                color = colors.onSurface,
+            )
+            if (hint != null) {
+                Surface(
+                    shape = CircleShape,
+                    color = colors.surfaceContainerHigh,
+                    contentColor = colors.onSurfaceVariant,
+                ) {
+                    Text(
+                        hint,
+                        Modifier
+                            .widthIn(max = 112.dp * LocalDensity.current.fontScale.coerceAtLeast(1f))
+                            .padding(horizontal = 10.dp, vertical = 4.dp),
+                        style = MaterialTheme.typography.labelSmall,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                }
+            }
         }
     }
 }

@@ -5,12 +5,15 @@ import androidx.compose.animation.core.*
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
@@ -33,7 +36,7 @@ import kotlinx.coroutines.launch
 import monica_kmp.composeapp.generated.resources.*
 import org.jetbrains.compose.resources.stringResource
 
-@OptIn(ExperimentalMaterial3Api::class, ExperimentalFoundationApi::class)
+@OptIn(ExperimentalMaterial3Api::class, ExperimentalFoundationApi::class, ExperimentalMaterial3ExpressiveApi::class, ExperimentalLayoutApi::class)
 @Composable
 fun GeneratorVaultScreen(state: VaultAppState, modifier: Modifier = Modifier) {
     val form = remember(state) { GeneratorForm(state.generatorPreferences) }
@@ -152,15 +155,78 @@ fun GeneratorVaultScreen(state: VaultAppState, modifier: Modifier = Modifier) {
         scope.launch { state.copyGeneratedValue(mode, value) { clipboard.copySensitive(it) } }
     }
     val wordList = remember { monicaPassphraseWords.map(String::lowercase).toSet() }
+    val colors = MaterialTheme.colorScheme
     Scaffold(modifier = modifier.fillMaxSize(), contentWindowInsets = WindowInsets(0), topBar = {
-        TopAppBar(
-            title = { Text(stringResource(Res.string.generator_title)) },
-            actions = {
-                IconButton(onClick = { showHistory = true }) { Icon(MonicaIcons.Action.history, stringResource(Res.string.history)) }
-                com.monicapass.kmp.ui.navigation.StandaloneSettingsMenu(state)
-            },
-            windowInsets = WindowInsets(0),
-        )
+        if (isDesktopUi) {
+            Column(Modifier.fillMaxWidth()) {
+                TopAppBar(
+                    title = {
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(12.dp),
+                        ) {
+                            Text(
+                                text = stringResource(Res.string.generator_title),
+                                style = MaterialTheme.typography.headlineSmall,
+                                fontWeight = FontWeight.SemiBold,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis,
+                            )
+                        }
+                    },
+                    actions = {
+                        val visibleHistoryCount = state.generatorHistory.count { it.mode !in state.generatorPreferences.historyHiddenModes }
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(6.dp),
+                            modifier = Modifier.padding(end = 8.dp),
+                        ) {
+                            DesktopTooltip(stringResource(Res.string.history)) {
+                                BadgedBox(
+                                    badge = {
+                                        if (visibleHistoryCount > 0) {
+                                            Badge(
+                                                containerColor = colors.secondaryContainer,
+                                                contentColor = colors.onSecondaryContainer,
+                                            ) {
+                                                Text(
+                                                    text = if (visibleHistoryCount > 99) "99+" else visibleHistoryCount.toString(),
+                                                    maxLines = 1,
+                                                    softWrap = false,
+                                                )
+                                            }
+                                        }
+                                    },
+                                ) {
+                                    FilledTonalIconButton(
+                                        onClick = { showHistory = true },
+                                        colors = IconButtonDefaults.filledTonalIconButtonColors(
+                                            containerColor = colors.surfaceContainerHigh,
+                                            contentColor = colors.onSurfaceVariant,
+                                        ),
+                                    ) {
+                                        Icon(MonicaIcons.Action.history, stringResource(Res.string.history))
+                                    }
+                                }
+                            }
+                            com.monicapass.kmp.ui.navigation.StandaloneSettingsMenu(state)
+                        }
+                    },
+                    colors = TopAppBarDefaults.topAppBarColors(containerColor = colors.surface),
+                    windowInsets = WindowInsets(0),
+                )
+                HorizontalDivider(thickness = 1.dp, color = colors.outlineVariant.copy(alpha = 0.24f))
+            }
+        } else {
+            TopAppBar(
+                title = { Text(stringResource(Res.string.generator_title)) },
+                actions = {
+                    IconButton(onClick = { showHistory = true }) { Icon(MonicaIcons.Action.history, stringResource(Res.string.history)) }
+                    com.monicapass.kmp.ui.navigation.StandaloneSettingsMenu(state)
+                },
+                windowInsets = WindowInsets(0),
+            )
+        }
     }, floatingActionButton = {
         if (!isDesktopUi) {
         val rotation by animateFloatAsState(if (regenerateAnimation) 360f else 0f,
@@ -173,20 +239,39 @@ fun GeneratorVaultScreen(state: VaultAppState, modifier: Modifier = Modifier) {
         }
     }) { padding ->
         val optionsContent: @Composable () -> Unit = {
-            ElevatedCard(Modifier.fillMaxWidth(), colors = CardDefaults.elevatedCardColors(containerColor = MaterialTheme.colorScheme.surfaceContainer),
-                elevation = CardDefaults.elevatedCardElevation(defaultElevation = 2.dp)) {
+            if (isDesktopUi) {
                 GeneratorOptions(form, busy, state.reduceAnimations)
+            } else {
+                ElevatedCard(Modifier.fillMaxWidth(), colors = CardDefaults.elevatedCardColors(containerColor = MaterialTheme.colorScheme.surfaceContainer),
+                    elevation = CardDefaults.elevatedCardElevation(defaultElevation = 2.dp)) {
+                    GeneratorOptions(form, busy, state.reduceAnimations)
+                }
             }
         }
         val resultContent: @Composable (Float) -> Unit = { progress ->
             if (form.mode == GeneratorMode.SSH_KEY) {
-                if (busy) ElevatedCard(Modifier.fillMaxWidth().padding(bottom = 20.dp)) {
-                    Row(Modifier.padding(16.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                        CircularProgressIndicator(Modifier.size(24.dp)); Text(stringResource(Res.string.ssh_key_generating))
+                if (busy) Surface(
+                    modifier = Modifier.fillMaxWidth().padding(bottom = 20.dp),
+                    shape = if (isDesktopUi) DesktopExpressive.pane else RoundedCornerShape(16.dp),
+                    color = colors.surfaceContainerLow,
+                    border = if (isDesktopUi) desktopCardBorder() else null,
+                ) {
+                    Row(Modifier.padding(20.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(14.dp)) {
+                        com.monicapass.kmp.ui.components.MonicaLoadingIndicator(Modifier.size(28.dp))
+                        Text(stringResource(Res.string.ssh_key_generating), style = MaterialTheme.typography.titleSmall)
                     }
                 } else sshKey?.let { key -> GeneratorSshResult(key, { value -> scope.launch { clipboard.copySensitive(value) } }, Modifier.padding(bottom = 20.dp)) }
             } else if (form.mode == GeneratorMode.GPG_KEY) {
-                if (busy) LinearProgressIndicator(Modifier.fillMaxWidth().padding(bottom = 12.dp))
+                if (busy) Surface(
+                    modifier = Modifier.fillMaxWidth().padding(bottom = 16.dp),
+                    shape = if (isDesktopUi) DesktopExpressive.pane else RoundedCornerShape(16.dp),
+                    color = colors.surfaceContainerLow,
+                    border = if (isDesktopUi) desktopCardBorder() else null,
+                ) {
+                    Column(Modifier.fillMaxWidth().padding(18.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                        LinearProgressIndicator(Modifier.fillMaxWidth())
+                    }
+                }
                 gpgKey?.let { key -> GeneratorGpgResult(key, onCopy = { value -> scope.launch { clipboard.copySensitive(value) } },
                     onExport = { value -> scope.launch {
                         try { state.exportPasswordContentText("gpg-key.asc", value) }
@@ -197,33 +282,144 @@ fun GeneratorVaultScreen(state: VaultAppState, modifier: Modifier = Modifier) {
                     modifier = Modifier.padding(bottom = 20.dp)) }
             } else if (result.isNotEmpty()) {
                 GeneratorMigratedResultCard(result = result, compactProgress = progress, wordList = wordList, reduceAnimations = state.reduceAnimations,
-                    modifier = Modifier.fillMaxWidth().padding(bottom = 20.dp - 12.dp * progress), onCopy = ::copyResult,
+                    modifier = Modifier.fillMaxWidth().padding(bottom = if (isDesktopUi) 16.dp else 20.dp - 12.dp * progress), onCopy = ::copyResult,
                     onCreateUsername = { draft = PasswordEntryDraft(username = it) }, onCreatePassword = { draft = PasswordEntryDraft(password = it) })
             }
         }
         val selector: @Composable () -> Unit = {
-            Box(Modifier.fillMaxWidth().padding(bottom = 20.dp)) {
+            Box(Modifier.fillMaxWidth().padding(bottom = if (isDesktopUi) 16.dp else 20.dp)) {
                 GeneratorTypeSplitButton(form.mode, menu, { menu = it }, { if (!busy) regenerate(true) },
                     { menu = false; form.mode = it }, reduceAnimations = state.reduceAnimations, generationEnabled = !busy)
             }
         }
         if (isDesktopUi) {
             DesktopGeneratorPanels(Modifier.fillMaxSize().padding(padding), options = {
-                Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 16.dp)) {
-                    optionsContent()
-                    Spacer(Modifier.height(96.dp))
+                val optionsScroll = rememberScrollState()
+                Box(Modifier.fillMaxSize()) {
+                    Column(
+                        Modifier
+                            .fillMaxSize()
+                            .verticalScroll(optionsScroll)
+                            .padding(horizontal = 20.dp, vertical = 18.dp),
+                        verticalArrangement = Arrangement.spacedBy(14.dp),
+                    ) {
+                        optionsContent()
+                        Spacer(Modifier.height(24.dp))
+                    }
+                    DesktopContentScrollbar(optionsScroll, Modifier.align(Alignment.CenterEnd).fillMaxHeight())
                 }
             }, result = {
-                Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-                    Column(Modifier.widthIn(max = 760.dp).fillMaxWidth()) {
-                        selector()
-                        resultContent(0f)
-                        if (error != null) Text(error.orEmpty(), color = MaterialTheme.colorScheme.error, modifier = Modifier.padding(bottom = 12.dp))
-                        if (!busy && result.isEmpty() && (form.mode != GeneratorMode.SSH_KEY || sshKey == null) && (form.mode != GeneratorMode.GPG_KEY || gpgKey == null)) {
-                            Text(stringResource(Res.string.desktop_generator_result_hint), style = MaterialTheme.typography.bodyLarge,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant)
+                val resultScroll = rememberScrollState()
+                Box(Modifier.fillMaxSize()) {
+                    Column(
+                        Modifier
+                            .fillMaxSize()
+                            .verticalScroll(resultScroll)
+                            .padding(horizontal = 28.dp, vertical = 22.dp),
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                    ) {
+                        Column(
+                            Modifier.widthIn(max = 720.dp).fillMaxWidth(),
+                            verticalArrangement = Arrangement.spacedBy(4.dp),
+                        ) {
+                            Row(
+                                modifier = Modifier.fillMaxWidth().padding(bottom = 12.dp),
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.SpaceBetween,
+                            ) {
+                                GeneratorTypeSplitButton(
+                                    form.mode, menu, { menu = it }, { if (!busy) regenerate(true) },
+                                    { menu = false; form.mode = it },
+                                    reduceAnimations = state.reduceAnimations, generationEnabled = !busy,
+                                )
+                            }
+                            resultContent(0f)
+                            if (form.mode !in setOf(GeneratorMode.SSH_KEY, GeneratorMode.GPG_KEY) && result.isNotEmpty()) {
+                                Surface(
+                                    modifier = Modifier.fillMaxWidth(),
+                                    shape = DesktopExpressive.pane,
+                                    color = colors.surfaceContainerLow,
+                                    border = desktopCardBorder(),
+                                ) {
+                                    FlowRow(
+                                        modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 12.dp),
+                                        horizontalArrangement = Arrangement.spacedBy(10.dp),
+                                        verticalArrangement = Arrangement.spacedBy(8.dp),
+                                    ) {
+                                        FilledTonalButton(
+                                            onClick = { draft = PasswordEntryDraft(password = result) },
+                                            shapes = ButtonDefaults.shapes(),
+                                            contentPadding = PaddingValues(horizontal = 14.dp, vertical = 8.dp),
+                                        ) {
+                                            Icon(MonicaIcons.Action.add, null, Modifier.size(16.dp))
+                                            Spacer(Modifier.width(6.dp))
+                                            Text(stringResource(Res.string.generator_create_password))
+                                        }
+                                        OutlinedButton(
+                                            onClick = { draft = PasswordEntryDraft(username = result) },
+                                            shapes = ButtonDefaults.shapes(),
+                                            contentPadding = PaddingValues(horizontal = 14.dp, vertical = 8.dp),
+                                        ) {
+                                            Icon(MonicaIcons.Field.account, null, Modifier.size(16.dp))
+                                            Spacer(Modifier.width(6.dp))
+                                            Text(stringResource(Res.string.generator_create_username))
+                                        }
+                                    }
+                                }
+                            }
+                            if (error != null) {
+                                Surface(
+                                    modifier = Modifier.fillMaxWidth().padding(top = 8.dp),
+                                    shape = RoundedCornerShape(16.dp),
+                                    color = colors.errorContainer,
+                                    contentColor = colors.onErrorContainer,
+                                ) {
+                                    Row(
+                                        modifier = Modifier.fillMaxWidth().padding(14.dp),
+                                        verticalAlignment = Alignment.CenterVertically,
+                                        horizontalArrangement = Arrangement.spacedBy(10.dp),
+                                    ) {
+                                        Icon(MonicaIcons.Settings.info, null, Modifier.size(18.dp))
+                                        Text(error.orEmpty(), style = MaterialTheme.typography.bodyMedium, modifier = Modifier.weight(1f))
+                                    }
+                                }
+                            }
+                            if (!busy && result.isEmpty() && (form.mode != GeneratorMode.SSH_KEY || sshKey == null) && (form.mode != GeneratorMode.GPG_KEY || gpgKey == null)) {
+                                Surface(
+                                    modifier = Modifier.fillMaxWidth().padding(top = 4.dp),
+                                    shape = DesktopExpressive.identity,
+                                    color = colors.surfaceContainerLow,
+                                    border = desktopCardBorder(),
+                                ) {
+                                    Column(
+                                        modifier = Modifier.fillMaxWidth().padding(horizontal = 28.dp, vertical = 36.dp),
+                                        horizontalAlignment = Alignment.CenterHorizontally,
+                                        verticalArrangement = Arrangement.spacedBy(14.dp),
+                                    ) {
+                                        Surface(
+                                            modifier = Modifier.size(64.dp),
+                                            shape = MaterialShapes.Cookie9Sided.toShape(),
+                                            color = colors.primaryContainer,
+                                            contentColor = colors.onPrimaryContainer,
+                                        ) {
+                                            Box(contentAlignment = Alignment.Center) {
+                                                Icon(form.mode.icon, null, Modifier.size(28.dp))
+                                            }
+                                        }
+                                        Text(
+                                            text = stringResource(Res.string.desktop_generator_result_hint),
+                                            style = MaterialTheme.typography.titleMedium,
+                                            color = colors.onSurfaceVariant,
+                                            textAlign = TextAlign.Center,
+                                            modifier = Modifier.widthIn(max = 420.dp),
+                                        )
+                                    }
+                                }
+                            }
+                            Spacer(Modifier.height(24.dp))
                         }
                     }
+                    DesktopContentScrollbar(resultScroll, Modifier.align(Alignment.CenterEnd).fillMaxHeight())
                 }
             })
         } else {

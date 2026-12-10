@@ -45,9 +45,9 @@ fun RecoveryQuestionsSetupScreen(state: VaultAppState, onBack: () -> Unit, modif
     RecoveryPage(title, busy, onBack, modifier) {
         RecoveryHero(title, stringResource(Res.string.security_questions_description), setup = true, editing = initial != null)
         RecoveryQuestionEditor(stringResource(Res.string.security_question_1), first, second, customFirst, answerFirst, !busy,
-            { first = it; if (it != CUSTOM_RECOVERY_QUESTION) customFirst = ""; changed() }, { customFirst = it; changed() }, { answerFirst = it; changed() })
+            { first = it; if (it != CUSTOM_RECOVERY_QUESTION) customFirst = ""; changed() }, { customFirst = it; changed() }, { answerFirst = it; changed() }, stepNumber = 1)
         RecoveryQuestionEditor(stringResource(Res.string.security_question_2), second, first, customSecond, answerSecond, !busy,
-            { second = it; if (it != CUSTOM_RECOVERY_QUESTION) customSecond = ""; changed() }, { customSecond = it; changed() }, { answerSecond = it; changed() })
+            { second = it; if (it != CUSTOM_RECOVERY_QUESTION) customSecond = ""; changed() }, { customSecond = it; changed() }, { answerSecond = it; changed() }, stepNumber = 2)
         if (showValidation && validation != null) RecoveryError(stringResource(validation))
         failure?.let { RecoveryError(it) }
         Button(onClick = {

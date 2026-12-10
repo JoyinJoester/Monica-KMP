@@ -16,6 +16,7 @@ import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.unit.dp
 import com.monicapass.kmp.presentation.ProviderWorkspaceState
 import com.monicapass.kmp.providers.keepass.*
+import com.monicapass.kmp.ui.desktop.DesktopExpressive
 import com.monicapass.kmp.ui.desktop.isDesktopUi
 import com.monicapass.kmp.ui.icons.MonicaIcons
 import monica_kmp.composeapp.generated.resources.*
@@ -40,6 +41,8 @@ internal fun KeePassComparisonAction(state: ProviderWorkspaceState) {
         DisposableEffect(key) { val owned = key; onDispose { owned?.fill(0) } }
         AlertDialog(
             onDismissRequest = { if (!state.busy) state.closeKeePassComparison() },
+            shape = DesktopExpressive.dialog,
+            containerColor = if (isDesktopUi) colors.surfaceContainerHigh else AlertDialogDefaults.containerColor,
             title = { Text(stringResource(Res.string.db_compare_start)) },
             text = {
                 Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(10.dp)) {
@@ -52,7 +55,7 @@ internal fun KeePassComparisonAction(state: ProviderWorkspaceState) {
                         visualTransformation = PasswordVisualTransformation(),
                         label = { Text(stringResource(Res.string.providers_password)) },
                     )
-                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                         FilledTonalButton(onClick = { state.chooseKeyFile { key = it.bytes } }, enabled = !state.busy, shapes = ButtonDefaults.shapes()) {
                             Text(stringResource(if (key == null) Res.string.db_compare_key_file else Res.string.db_compare_key_selected))
                         }
@@ -82,6 +85,8 @@ internal fun KeePassComparisonAction(state: ProviderWorkspaceState) {
         var repeated by remember { mutableStateOf("") }
         AlertDialog(
             onDismissRequest = { if (!state.busy) output = false },
+            shape = DesktopExpressive.dialog,
+            containerColor = if (isDesktopUi) colors.surfaceContainerHigh else AlertDialogDefaults.containerColor,
             title = { Text(stringResource(Res.string.db_compare_output_title)) },
             text = {
                 Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(10.dp)) {
@@ -114,6 +119,8 @@ internal fun KeePassComparisonAction(state: ProviderWorkspaceState) {
     }
     AlertDialog(
         onDismissRequest = { if (!state.busy) state.closeKeePassComparison() },
+        shape = DesktopExpressive.dialog,
+        containerColor = if (isDesktopUi) colors.surfaceContainerHigh else AlertDialogDefaults.containerColor,
         title = { Text(stringResource(Res.string.db_compare_review)) },
         text = {
             Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(8.dp)) {

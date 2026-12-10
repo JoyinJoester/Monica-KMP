@@ -12,6 +12,8 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -32,8 +34,12 @@ import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
+import androidx.compose.material3.FilledTonalButton
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -113,7 +119,7 @@ fun SteamVaultScreen(state: VaultAppState, modifier: Modifier = Modifier, onLoca
     SteamReplacementRecoveryDialogs(state.providers, state::refreshSteamNativeAccounts)
 }
 
-@OptIn(ExperimentalMaterial3Api::class)
+@OptIn(ExperimentalMaterial3Api::class, ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 private fun SteamVaultContent(state: VaultAppState, modifier: Modifier, onLocal: () -> Unit, wide: Boolean) {
     DisposableEffect(state) { onDispose { state.leaveSteamSources() } }
@@ -443,13 +449,16 @@ private fun SteamVaultContent(state: VaultAppState, modifier: Modifier, onLocal:
                 val data = item.authenticator ?: return@items
                 val interactions = remember { MutableInteractionSource() }
                 val code = generateVaultOtp(data, nowSeconds)
+                val desktop = isDesktopUi
                 Card(
-                    modifier = Modifier.fillMaxWidth().rowMarker(interactions).combinedClickable(interactionSource = interactions, indication = null,
+                    modifier = Modifier.widthIn(max = 840.dp).fillMaxWidth().rowMarker(interactions).combinedClickable(interactionSource = interactions, indication = null,
                         onClick = { selectedId = item.id },
                         onLongClick = { scope.launch { clipboard.copySensitive(code) } },
                     ),
-                    shape = MaterialTheme.shapes.medium,
-                    elevation = CardDefaults.cardElevation(defaultElevation = 2.dp),
+                    shape = if (desktop) DesktopExpressive.pane else MaterialTheme.shapes.medium,
+                    border = if (desktop) desktopCardBorder() else null,
+                    colors = CardDefaults.cardColors(containerColor = if (desktop) MaterialTheme.colorScheme.surfaceContainerLow else MaterialTheme.colorScheme.surfaceContainer),
+                    elevation = CardDefaults.cardElevation(defaultElevation = if (desktop) 0.dp else 2.dp),
                 ) {
                     Column(Modifier.fillMaxWidth().padding(16.dp)) {
                         Row(verticalAlignment = Alignment.CenterVertically) {
@@ -535,13 +544,18 @@ private fun SteamVaultContent(state: VaultAppState, modifier: Modifier, onLocal:
     itemToDelete?.let { item ->
         AlertDialog(
             onDismissRequest = { itemToDelete = null },
-            title = { Text(stringResource(Res.string.steam_delete_account_title)) },
+            shape = DesktopExpressive.dialog,
+            title = { Text(stringResource(Res.string.steam_delete_account_title), fontWeight = FontWeight.SemiBold) },
             text = { Text(stringResource(Res.string.kmp_steam_delete_warning, item.title)) },
             confirmButton = {
-                TextButton(onClick = {
-                    state.deleteSecureItem(item.id)
-                    itemToDelete = null
-                }) { Text(stringResource(Res.string.delete), color = MaterialTheme.colorScheme.error) }
+                Button(
+                    onClick = {
+                        state.deleteSecureItem(item.id)
+                        itemToDelete = null
+                    },
+                    shapes = ButtonDefaults.shapes(),
+                    colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.error, contentColor = MaterialTheme.colorScheme.onError),
+                ) { Text(stringResource(Res.string.delete)) }
             },
             dismissButton = { TextButton(onClick = { itemToDelete = null }) { Text(stringResource(Res.string.cancel)) } },
         )
@@ -550,20 +564,23 @@ private fun SteamVaultContent(state: VaultAppState, modifier: Modifier, onLocal:
     if (showAddMethodDialog) {
         AlertDialog(
             onDismissRequest = { if (!state.exchangeBusy) showAddMethodDialog = false },
+            shape = DesktopExpressive.dialog,
             icon = { Icon(MonicaIcons.Navigation.steam, contentDescription = null) },
-            title = { Text(stringResource(Res.string.steam_add_account_title)) },
+            title = { Text(stringResource(Res.string.steam_add_account_title), fontWeight = FontWeight.SemiBold) },
             text = {
                 Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                    Text(stringResource(Res.string.kmp_steam_add_account_description))
+                    Text(stringResource(Res.string.kmp_steam_add_account_description), color = MaterialTheme.colorScheme.onSurfaceVariant)
                     Button(
                         onClick = {
                             showAddMethodDialog = false
                             state.importSteamMaFile()
                         },
                         enabled = !state.exchangeBusy,
+                        shapes = ButtonDefaults.shapes(),
                         modifier = Modifier.fillMaxWidth(),
                     ) {
                         Icon(MonicaIcons.Action.importFile, contentDescription = null)
+                        Spacer(Modifier.width(8.dp))
                         Text(stringResource(Res.string.steam_add_method_mafile))
                     }
                     OutlinedButton(
@@ -572,12 +589,14 @@ private fun SteamVaultContent(state: VaultAppState, modifier: Modifier, onLocal:
                             state.openSecondaryEditor(null)
                         },
                         enabled = !state.exchangeBusy,
+                        shapes = ButtonDefaults.shapes(),
                         modifier = Modifier.fillMaxWidth(),
                     ) {
                         Icon(MonicaIcons.Action.edit, contentDescription = null)
+                        Spacer(Modifier.width(8.dp))
                         Text(stringResource(Res.string.kmp_steam_manual_add))
                     }
-                    if (state.exchangeBusy) CircularProgressIndicator(modifier = Modifier.align(Alignment.CenterHorizontally))
+                    if (state.exchangeBusy) com.monicapass.kmp.ui.components.MonicaLoadingIndicator(modifier = Modifier.align(Alignment.CenterHorizontally))
                 }
             },
             confirmButton = {},
@@ -593,19 +612,23 @@ private fun SteamVaultContent(state: VaultAppState, modifier: Modifier, onLocal:
     if (exchangeResult != null) {
         AlertDialog(
             onDismissRequest = state::clearExchangeResult,
+            shape = DesktopExpressive.dialog,
             title = {
-                Text(stringResource(if (state.exchangeError == null) Res.string.import_data_success else Res.string.steam_import_failed))
+                Text(stringResource(if (state.exchangeError == null) Res.string.import_data_success else Res.string.steam_import_failed), fontWeight = FontWeight.SemiBold)
             },
             text = { Text(exchangeResult) },
-            confirmButton = { TextButton(onClick = state::clearExchangeResult) { Text(stringResource(Res.string.ok)) } },
+            confirmButton = { Button(onClick = state::clearExchangeResult, shapes = ButtonDefaults.shapes()) { Text(stringResource(Res.string.ok)) } },
         )
     }
 }
 
+@OptIn(ExperimentalMaterial3ExpressiveApi::class, ExperimentalLayoutApi::class)
 @Composable
 private fun SteamNativeSourceCard(state: VaultAppState, source: com.monicapass.kmp.steam.NativeSteamSource,
     current: Boolean, accounts: List<com.monicapass.kmp.steam.SteamOnlineAccount>, selectedId: String?, busy: Boolean,
     failed: Boolean, reloading: Boolean, modifier: Modifier = Modifier, compact: Boolean = false) {
+    val desktop = isDesktopUi
+    val colors = MaterialTheme.colorScheme
     var authenticationMode by remember { mutableStateOf<SteamAuthenticationMode?>(null) }
     var authenticationId by remember { mutableStateOf<String?>(null) }
     var completeIdentity by remember { mutableStateOf(false) }
@@ -615,17 +638,21 @@ private fun SteamNativeSourceCard(state: VaultAppState, source: com.monicapass.k
         item = null, mode = authenticationMode!!, nowSeconds = System.currentTimeMillis() / 1000, state = state,
         nativeItemId = authenticationId, completeNativeIdentity = completeIdentity, onDismiss = { state.cancelSteamAuthentication(); authenticationMode = null; authenticationId = null })
     if (compact) {
-        Surface(modifier.testTag("steam_native_source_card"), shape = RoundedCornerShape(16.dp),
-            color = MaterialTheme.colorScheme.surfaceContainerLow) {
-            Row(Modifier.padding(12.dp), verticalAlignment = Alignment.CenterVertically) {
+        Surface(
+            modifier.testTag("steam_native_source_card"),
+            shape = if (desktop) DesktopExpressive.pane else RoundedCornerShape(16.dp),
+            border = if (desktop) desktopCardBorder() else null,
+            color = colors.surfaceContainerLow,
+        ) {
+            Row(Modifier.padding(14.dp), verticalAlignment = Alignment.CenterVertically) {
                 Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                    Text(source.name, style = MaterialTheme.typography.titleSmall)
+                    Text(source.name, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold)
                     Text(stringResource(if (reloading) Res.string.pc_steam_native_checking else if (!current) Res.string.pc_steam_native_stale else if (bitwarden && source.requiresSessionReview) Res.string.pc_steam_session_source_ready
                         else if (bitwarden) Res.string.pc_steam_bitwarden_readonly else Res.string.kmp_steam_guard_read_only),
                         modifier = if (reloading) Modifier.testTag("steam_native_checking") else Modifier,
-                        style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        style = MaterialTheme.typography.bodySmall, color = colors.onSurfaceVariant)
                     if (failed) Text(stringResource(Res.string.pc_steam_failed),
-                        style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.error)
+                        style = MaterialTheme.typography.bodySmall, color = colors.error)
                 }
                 DesktopTooltip(stringResource(Res.string.pc_steam_native_reload)) { IconButton(onClick = state::refreshSteamNativeAccounts, enabled = !busy,
                     modifier = Modifier.testTag("steam_native_reload")) {
@@ -636,51 +663,80 @@ private fun SteamNativeSourceCard(state: VaultAppState, source: com.monicapass.k
         }
         return
     }
-    Card(modifier.testTag("steam_native_source_card"), shape = RoundedCornerShape(16.dp),
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow)) {
-        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-            Text(source.name, style = MaterialTheme.typography.titleMedium)
+    Card(
+        modifier.testTag("steam_native_source_card"),
+        shape = if (desktop) DesktopExpressive.pane else RoundedCornerShape(16.dp),
+        border = if (desktop) desktopCardBorder() else null,
+        colors = CardDefaults.cardColors(containerColor = colors.surfaceContainerLow),
+    ) {
+        Column(Modifier.padding(18.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                Text(source.name, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold, modifier = Modifier.weight(1f))
+                FilledTonalButton(
+                    onClick = state::refreshSteamNativeAccounts,
+                    enabled = !busy,
+                    shapes = ButtonDefaults.shapes(),
+                    modifier = Modifier.testTag("steam_native_reload"),
+                ) {
+                    if (reloading) {
+                        CircularProgressIndicator(Modifier.size(16.dp), strokeWidth = 2.dp)
+                        Spacer(Modifier.width(8.dp))
+                    }
+                    Text(stringResource(if (reloading) Res.string.pc_steam_native_checking else Res.string.pc_steam_native_reload),
+                        modifier = if (reloading) Modifier.testTag("steam_native_checking") else Modifier)
+                }
+            }
             Text(stringResource(if (!current) Res.string.pc_steam_native_stale else if (bitwarden) Res.string.pc_steam_bitwarden_scope else Res.string.pc_steam_native_scope),
-                color = MaterialTheme.colorScheme.onSurfaceVariant)
+                style = MaterialTheme.typography.bodySmall, color = colors.onSurfaceVariant)
             if (bitwarden && current) Text(stringResource(if (source.requiresSessionReview) Res.string.pc_steam_session_source_ready else Res.string.pc_steam_bitwarden_readonly),
                 modifier = Modifier.testTag("steam_bitwarden_source_scope"), style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant)
-            if (failed) Text(stringResource(Res.string.pc_steam_failed),
-                color = MaterialTheme.colorScheme.error)
-            if (!compact) accounts.forEach { account ->
-                TextButton(onClick = { state.selectSteamNetworkItem(account.id) },
-                    modifier = Modifier.fillMaxWidth().testTag("steam_native_account_${account.id.substringAfterLast(':')}")) {
-                    Text(account.title, Modifier.weight(1f))
-                    if (account.id == selectedId) Icon(MonicaIcons.Action.check, stringResource(Res.string.steam_selected_account_marker))
+                color = colors.onSurfaceVariant)
+            if (failed) Text(stringResource(Res.string.pc_steam_failed), color = colors.error)
+            if (!compact && accounts.isNotEmpty()) Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                accounts.forEach { account ->
+                    val isSelected = account.id == selectedId
+                    Surface(
+                        onClick = { state.selectSteamNetworkItem(account.id) },
+                        shape = RoundedCornerShape(14.dp),
+                        color = if (isSelected) colors.secondaryContainer else colors.surfaceContainerLowest,
+                        border = if (isSelected) androidx.compose.foundation.BorderStroke(1.5.dp, colors.primary) else desktopCardBorder(),
+                        modifier = Modifier.fillMaxWidth().testTag("steam_native_account_${account.id.substringAfterLast(':')}"),
+                    ) {
+                        Row(Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 10.dp), verticalAlignment = Alignment.CenterVertically) {
+                            Text(account.title, style = MaterialTheme.typography.bodyMedium, fontWeight = if (isSelected) FontWeight.SemiBold else FontWeight.Normal, modifier = Modifier.weight(1f))
+                            if (isSelected) Icon(MonicaIcons.Action.check, stringResource(Res.string.steam_selected_account_marker), tint = colors.primary)
+                        }
+                    }
                 }
-            }
-            TextButton(onClick = state::refreshSteamNativeAccounts, enabled = !busy,
-                modifier = Modifier.testTag("steam_native_reload")) {
-                if (reloading) {
-                    CircularProgressIndicator(Modifier.size(16.dp), strokeWidth = 2.dp)
-                    Spacer(Modifier.width(8.dp))
-                }
-                Text(stringResource(if (reloading) Res.string.pc_steam_native_checking else Res.string.pc_steam_native_reload),
-                    modifier = if (reloading) Modifier.testTag("steam_native_checking") else Modifier)
             }
             if (selectedId != null && current && !compact && (!bitwarden || source.requiresSessionReview)) {
-                TextButton(onClick = { state.refreshSteamSession(selectedId) },
-                    enabled = !busy && state.canRefreshNativeSteamSession(selectedId),
-                    modifier = Modifier.testTag("steam_native_refresh_session")) { Text(stringResource(Res.string.pc_steam_native_refresh_session)) }
-                if (state.canCompleteNativeSteamIdentity(selectedId)) TextButton(
-                    onClick = { authenticationId = selectedId; completeIdentity = true; authenticationMode = SteamAuthenticationMode.CREDENTIALS },
-                    enabled = !state.steamNetworkBusy && !state.steamAuthBusy, modifier = Modifier.testTag("steam_native_complete_identity")) {
-                    Text(stringResource(Res.string.steam_steamid_completion_login_button))
-                }
-                TextButton(onClick = { authenticationId = selectedId; completeIdentity = false; authenticationMode = SteamAuthenticationMode.CREDENTIALS },
-                    enabled = !busy && state.canUpdateNativeSteamSession(selectedId),
-                    modifier = Modifier.testTag("steam_native_login")) { Text(stringResource(Res.string.steam_add_method_login)) }
-                TextButton(onClick = { authenticationId = selectedId; completeIdentity = false; authenticationMode = SteamAuthenticationMode.QR; state.beginSteamQrLogin(selectedId) },
-                    enabled = !busy && state.canUpdateNativeSteamSession(selectedId)) {
-                    Text(stringResource(Res.string.steam_add_method_qr_login))
+                FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    FilledTonalButton(
+                        onClick = { state.refreshSteamSession(selectedId) },
+                        enabled = !busy && state.canRefreshNativeSteamSession(selectedId),
+                        shapes = ButtonDefaults.shapes(),
+                        modifier = Modifier.testTag("steam_native_refresh_session"),
+                    ) { Text(stringResource(Res.string.pc_steam_native_refresh_session)) }
+                    if (state.canCompleteNativeSteamIdentity(selectedId)) Button(
+                        onClick = { authenticationId = selectedId; completeIdentity = true; authenticationMode = SteamAuthenticationMode.CREDENTIALS },
+                        enabled = !state.steamNetworkBusy && !state.steamAuthBusy,
+                        shapes = ButtonDefaults.shapes(),
+                        modifier = Modifier.testTag("steam_native_complete_identity"),
+                    ) { Text(stringResource(Res.string.steam_steamid_completion_login_button)) }
+                    OutlinedButton(
+                        onClick = { authenticationId = selectedId; completeIdentity = false; authenticationMode = SteamAuthenticationMode.CREDENTIALS },
+                        enabled = !busy && state.canUpdateNativeSteamSession(selectedId),
+                        shapes = ButtonDefaults.shapes(),
+                        modifier = Modifier.testTag("steam_native_login"),
+                    ) { Text(stringResource(Res.string.steam_add_method_login)) }
+                    OutlinedButton(
+                        onClick = { authenticationId = selectedId; completeIdentity = false; authenticationMode = SteamAuthenticationMode.QR; state.beginSteamQrLogin(selectedId) },
+                        enabled = !busy && state.canUpdateNativeSteamSession(selectedId),
+                        shapes = ButtonDefaults.shapes(),
+                    ) { Text(stringResource(Res.string.steam_add_method_qr_login)) }
                 }
                 if (!state.canUpdateNativeSteamSession(selectedId) && !state.canCompleteNativeSteamIdentity(selectedId)) Text(stringResource(Res.string.pc_steam_native_readonly),
-                    style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    style = MaterialTheme.typography.bodySmall, color = colors.onSurfaceVariant)
             }
         }
     }
@@ -720,27 +776,39 @@ private fun SteamNetworkSection(
         }
         val selected = sessionItems.firstOrNull { it.id == selectedItemId }
         selected?.let { account ->
-            Card(Modifier.fillMaxWidth(), shape = RoundedCornerShape(12.dp),
-                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow)) {
-                Row(Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 10.dp), verticalAlignment = Alignment.CenterVertically) {
-                    Surface(Modifier.size(36.dp), shape = CircleShape, color = MaterialTheme.colorScheme.surfaceContainerHighest) {
-                        Icon(MonicaIcons.Field.security, null, modifier = Modifier.padding(8.dp), tint = MaterialTheme.colorScheme.onSurfaceVariant)
+            val desktop = isDesktopUi
+            val colors = MaterialTheme.colorScheme
+            Card(
+                Modifier.fillMaxWidth(),
+                shape = if (desktop) DesktopExpressive.pane else RoundedCornerShape(12.dp),
+                border = if (desktop) desktopCardBorder() else null,
+                colors = CardDefaults.cardColors(containerColor = colors.surfaceContainerLow),
+            ) {
+                Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 12.dp), verticalAlignment = Alignment.CenterVertically) {
+                    Surface(Modifier.size(38.dp), shape = RoundedCornerShape(12.dp), color = colors.primaryContainer, contentColor = colors.onPrimaryContainer) {
+                        Box(contentAlignment = Alignment.Center) { Icon(MonicaIcons.Field.security, null, modifier = Modifier.size(20.dp)) }
                     }
                     Spacer(Modifier.width(12.dp))
                     Column(Modifier.weight(1f)) {
                         Text(stringResource(Res.string.steam_current_confirmation_account), style = MaterialTheme.typography.labelMedium,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant)
+                            color = colors.onSurfaceVariant)
                         Text(account.title, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold)
                     }
-                    Text(stringResource(Res.string.steam_status_ready), style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.primary)
+                    Surface(shape = CircleShape, color = colors.secondaryContainer, contentColor = colors.onSecondaryContainer) {
+                        Text(stringResource(Res.string.steam_status_ready), style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.SemiBold, modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp))
+                    }
                 }
             }
         }
         if (pending != null) {
-            Text(stringResource(Res.string.pc_steam_pending, pending.title), color = MaterialTheme.colorScheme.error)
-            TextButton(onClick = { reviewPending = true }, enabled = !state.steamNetworkBusy && pending.id in state.steamReviewReady,
-                modifier = Modifier.testTag("steam_pending_review")) { Text(stringResource(Res.string.pc_steam_review)) }
-            if (pending.id !in state.steamReviewReady) Text(stringResource(Res.string.pc_steam_refresh_review))
+            Surface(shape = DesktopExpressive.pane, color = MaterialTheme.colorScheme.errorContainer, modifier = Modifier.fillMaxWidth()) {
+                Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                    Text(stringResource(Res.string.pc_steam_pending, pending.title), color = MaterialTheme.colorScheme.onErrorContainer, fontWeight = FontWeight.SemiBold)
+                    if (pending.id !in state.steamReviewReady) Text(stringResource(Res.string.pc_steam_refresh_review), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onErrorContainer)
+                    TextButton(onClick = { reviewPending = true }, enabled = !state.steamNetworkBusy && pending.id in state.steamReviewReady,
+                        modifier = Modifier.testTag("steam_pending_review")) { Text(stringResource(Res.string.pc_steam_review)) }
+                }
+            }
         }
         if (state.steamNetworkError != null) {
             SteamNetworkInfoCard(
@@ -964,7 +1032,7 @@ internal fun SteamNetworkInfoCard(
     }
 }
 
-@OptIn(ExperimentalMaterial3Api::class)
+@OptIn(ExperimentalMaterial3Api::class, ExperimentalMaterial3ExpressiveApi::class, ExperimentalLayoutApi::class)
 @Composable
 private fun SteamGuardDetailPage(
     item: VaultSecureItem,
@@ -974,6 +1042,9 @@ private fun SteamGuardDetailPage(
     onDelete: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
+    val desktop = isDesktopUi
+    val colors = MaterialTheme.colorScheme
+    val detailScroll = rememberScrollState()
     val data = item.authenticator ?: return
     var sensitiveVisible by remember(item.id) { mutableStateOf(false) }
     var authenticationMode by remember(item.id) { mutableStateOf<SteamAuthenticationMode?>(null) }
@@ -985,56 +1056,102 @@ private fun SteamGuardDetailPage(
     }
     Scaffold(
         modifier = modifier.fillMaxSize(),
+        containerColor = if (desktop) colors.surfaceContainerLowest else colors.surface,
         topBar = {
-            androidx.compose.material3.TopAppBar(
-                title = { Text(item.title, maxLines = 1) },
-                navigationIcon = {
-                    IconButton(onClick = onBack) { Icon(MonicaIcons.Navigation.back, contentDescription = stringResource(Res.string.back)) }
-                },
-                actions = {
-                    IconButton(onClick = { state.toggleSecureItemFavorite(item.id) }) {
-                        Icon(
-                            if (item.isFavorite) MonicaIcons.Action.favorite else MonicaIcons.Action.favoriteBorder,
-                            contentDescription = stringResource(Res.string.favorite),
+            Column(Modifier.fillMaxWidth()) {
+                androidx.compose.material3.TopAppBar(
+                    colors = androidx.compose.material3.TopAppBarDefaults.topAppBarColors(
+                        containerColor = if (desktop) colors.surfaceContainerLowest else colors.surface,
+                    ),
+                    title = {
+                        Text(
+                            item.title,
+                            style = if (desktop) MaterialTheme.typography.headlineSmall else MaterialTheme.typography.titleLarge,
+                            fontWeight = if (desktop) FontWeight.SemiBold else FontWeight.Normal,
+                            maxLines = 1,
                         )
-                    }
-                    IconButton(onClick = {
-                        state.openSecondaryEditor(item.id)
-                    }) { Icon(MonicaIcons.Action.edit, contentDescription = stringResource(Res.string.edit)) }
-                    IconButton(onClick = onDelete) {
-                        Icon(MonicaIcons.Action.delete, contentDescription = stringResource(Res.string.kmp_move_to_trash))
-                    }
-                },
-            )
+                    },
+                    navigationIcon = {
+                        IconButton(onClick = onBack) { Icon(MonicaIcons.Navigation.back, contentDescription = stringResource(Res.string.back)) }
+                    },
+                    actions = {
+                        IconButton(onClick = { state.toggleSecureItemFavorite(item.id) }) {
+                            Icon(
+                                if (item.isFavorite) MonicaIcons.Action.favorite else MonicaIcons.Action.favoriteBorder,
+                                contentDescription = stringResource(Res.string.favorite),
+                            )
+                        }
+                        IconButton(onClick = {
+                            state.openSecondaryEditor(item.id)
+                        }) { Icon(MonicaIcons.Action.edit, contentDescription = stringResource(Res.string.edit)) }
+                        IconButton(onClick = onDelete) {
+                            Icon(MonicaIcons.Action.delete, contentDescription = stringResource(Res.string.kmp_move_to_trash))
+                        }
+                    },
+                )
+                if (desktop) HorizontalDivider(thickness = 1.dp, color = colors.outlineVariant.copy(alpha = 0.24f))
+            }
         },
     ) { padding ->
+        Box(Modifier.fillMaxSize().padding(padding)) {
         Column(
-            modifier = Modifier.fillMaxSize().padding(padding).verticalScroll(rememberScrollState())
-                .padding(horizontal = 20.dp, vertical = 16.dp),
-            verticalArrangement = Arrangement.spacedBy(14.dp),
+            modifier = Modifier.fillMaxSize().verticalScroll(detailScroll)
+                .padding(horizontal = if (desktop) 24.dp else 20.dp, vertical = if (desktop) 20.dp else 16.dp),
+            horizontalAlignment = Alignment.CenterHorizontally,
         ) {
-            Text("Steam Guard", style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.primary)
-            Card(
+        Column(
+            Modifier.then(if (desktop) Modifier.widthIn(max = 840.dp) else Modifier).fillMaxWidth(),
+            verticalArrangement = Arrangement.spacedBy(16.dp),
+        ) {
+            Surface(
                 modifier = Modifier.fillMaxWidth(),
-                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.primaryContainer),
+                shape = if (desktop) DesktopExpressive.identity else RoundedCornerShape(20.dp),
+                color = if (desktop) colors.surfaceContainerLow else colors.primaryContainer,
+                border = if (desktop) desktopCardBorder() else null,
             ) {
-                Row(Modifier.fillMaxWidth().padding(22.dp), verticalAlignment = Alignment.CenterVertically) {
-                    Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(5.dp)) {
-                        Text(formatSteamCode(code), style = MaterialTheme.typography.displaySmall, fontFamily = FontFamily.Monospace, fontWeight = FontWeight.ExtraBold)
-                        Text(
-                            stringResource(Res.string.steam_seconds_remaining, vaultOtpRemainingSeconds(data, nowSeconds)),
-                            color = MaterialTheme.colorScheme.onPrimaryContainer,
-                        )
+                Column(
+                    Modifier.fillMaxWidth().then(if (desktop) Modifier.desktopHeroContainer(DesktopExpressive.identity) else Modifier)
+                        .padding(if (desktop) 24.dp else 22.dp),
+                    verticalArrangement = Arrangement.spacedBy(12.dp),
+                ) {
+                    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween) {
+                        Text("Steam Guard", style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.SemiBold, color = colors.primary)
+                        Surface(shape = CircleShape, color = colors.secondaryContainer) {
+                            Text(
+                                stringResource(Res.string.steam_seconds_remaining, vaultOtpRemainingSeconds(data, nowSeconds)),
+                                style = MaterialTheme.typography.labelMedium,
+                                color = colors.onSecondaryContainer,
+                                modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp),
+                            )
+                        }
                     }
-                    IconButton(onClick = { scope.launch { clipboard.copySensitive(code) } }) {
-                        Icon(MonicaIcons.Action.copy, contentDescription = stringResource(Res.string.copy_verification_code))
+                    Surface(
+                        shape = RoundedCornerShape(16.dp),
+                        color = if (desktop) colors.surfaceContainerLowest else colors.primaryContainer,
+                        border = if (desktop) desktopCardBorder() else null,
+                        modifier = Modifier.fillMaxWidth(),
+                    ) {
+                        Row(Modifier.fillMaxWidth().padding(horizontal = 18.dp, vertical = 14.dp), verticalAlignment = Alignment.CenterVertically) {
+                            Text(
+                                formatSteamCode(code),
+                                style = MaterialTheme.typography.displaySmall,
+                                fontFamily = FontFamily.Monospace,
+                                fontWeight = FontWeight.ExtraBold,
+                                color = if (desktop) colors.primary else colors.onPrimaryContainer,
+                                modifier = Modifier.weight(1f),
+                            )
+                            IconButton(onClick = { scope.launch { clipboard.copySensitive(code) } }) {
+                                Icon(MonicaIcons.Action.copy, contentDescription = stringResource(Res.string.copy_verification_code))
+                            }
+                        }
                     }
                 }
             }
             Card(
                 modifier = Modifier.fillMaxWidth(),
-                shape = RoundedCornerShape(12.dp),
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow),
+                shape = if (desktop) DesktopExpressive.pane else RoundedCornerShape(12.dp),
+                border = if (desktop) desktopCardBorder() else null,
+                colors = CardDefaults.cardColors(containerColor = colors.surfaceContainerLow),
             ) {
                 Column(Modifier.fillMaxWidth().padding(18.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
                     SteamDetailRow(stringResource(Res.string.import_type_steam_device_id_label), data.steamDeviceId, clipboard, scope)
@@ -1050,27 +1167,31 @@ private fun SteamGuardDetailPage(
                     SteamDetailRow(stringResource(Res.string.kmp_steam_session_id), if (sensitiveVisible) data.steamSessionId else data.steamSessionId.takeIf(String::isNotBlank)?.let { "••••••••" }.orEmpty(), clipboard, scope, allowCopy = sensitiveVisible)
                 }
             }
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                TextButton(onClick = { sensitiveVisible = !sensitiveVisible }) {
-                    Icon(if (sensitiveVisible) MonicaIcons.Action.visibilityOff else MonicaIcons.Action.visibility, contentDescription = null)
+            FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                FilledTonalButton(onClick = { sensitiveVisible = !sensitiveVisible }, shapes = ButtonDefaults.shapes()) {
+                    Icon(if (sensitiveVisible) MonicaIcons.Action.visibilityOff else MonicaIcons.Action.visibility, contentDescription = null, modifier = Modifier.size(18.dp))
+                    Spacer(Modifier.width(8.dp))
                     Text(
                         stringResource(
                             if (sensitiveVisible) Res.string.timeline_hide_sensitive_values else Res.string.timeline_show_sensitive_values,
                         ),
                     )
                 }
-                OutlinedButton(onClick = { scope.launch { clipboard.copySensitive(code) } }) {
-                    Icon(MonicaIcons.Action.copy, contentDescription = null)
+                OutlinedButton(onClick = { scope.launch { clipboard.copySensitive(code) } }, shapes = ButtonDefaults.shapes()) {
+                    Icon(MonicaIcons.Action.copy, contentDescription = null, modifier = Modifier.size(18.dp))
+                    Spacer(Modifier.width(8.dp))
                     Text(stringResource(Res.string.copy_verification_code))
                 }
-            }
-            if (data.steamRefreshToken.isNotBlank() && state.steamAuthenticationAvailable) {
-                OutlinedButton(enabled = !state.steamAuthBusy && !state.steamNetworkBusy,
-                    onClick = { state.refreshSteamSession(item.id) }, modifier = Modifier.testTag("steam_session_refresh")) {
-                    Text(stringResource(Res.string.pc_steam_refresh_session))
+                if (data.steamRefreshToken.isNotBlank() && state.steamAuthenticationAvailable) {
+                    OutlinedButton(enabled = !state.steamAuthBusy && !state.steamNetworkBusy,
+                        shapes = ButtonDefaults.shapes(),
+                        onClick = { state.refreshSteamSession(item.id) }, modifier = Modifier.testTag("steam_session_refresh")) {
+                        Text(stringResource(Res.string.pc_steam_refresh_session))
+                    }
                 }
-                if (state.steamAuthTargetItemId == item.id && state.steamAuthError != null)
-                    Text(stringResource(Res.string.pc_steam_refresh_session_failed), color = MaterialTheme.colorScheme.error)
+            }
+            if (data.steamRefreshToken.isNotBlank() && state.steamAuthenticationAvailable && state.steamAuthTargetItemId == item.id && state.steamAuthError != null) {
+                Text(stringResource(Res.string.pc_steam_refresh_session_failed), color = colors.error)
             }
             SteamSessionBindingCard(
                 sessionReady = state.steamSession(item.id)?.hasCommunitySession == true,
@@ -1085,6 +1206,9 @@ private fun SteamGuardDetailPage(
                     state.beginSteamQrLogin(item.id)
                 },
             )
+        }
+        }
+        if (desktop) DesktopContentScrollbar(detailScroll, Modifier.align(Alignment.CenterEnd).fillMaxHeight())
         }
     }
     authenticationMode?.let { mode ->
@@ -1101,6 +1225,7 @@ private fun SteamGuardDetailPage(
     }
 }
 
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 private fun SteamSessionBindingCard(
     sessionReady: Boolean,
@@ -1108,12 +1233,15 @@ private fun SteamSessionBindingCard(
     onCredentialLogin: () -> Unit,
     onQrLogin: () -> Unit,
 ) {
+    val desktop = isDesktopUi
     Card(
         modifier = Modifier.fillMaxWidth(),
+        shape = if (desktop) DesktopExpressive.pane else RoundedCornerShape(16.dp),
+        border = if (desktop) desktopCardBorder() else null,
         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow),
     ) {
         Column(
-            modifier = Modifier.fillMaxWidth().padding(16.dp),
+            modifier = Modifier.fillMaxWidth().padding(18.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
             Text(
@@ -1133,12 +1261,12 @@ private fun SteamSessionBindingCard(
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
             if (authenticationAvailable) {
-                Button(onClick = onCredentialLogin, modifier = Modifier.fillMaxWidth()) {
+                Button(onClick = onCredentialLogin, shapes = ButtonDefaults.shapes(), modifier = Modifier.fillMaxWidth()) {
                     Icon(MonicaIcons.Navigation.steam, contentDescription = null)
                     Spacer(Modifier.width(8.dp))
                     Text(stringResource(Res.string.steam_add_method_login))
                 }
-                OutlinedButton(onClick = onQrLogin, modifier = Modifier.fillMaxWidth()) {
+                OutlinedButton(onClick = onQrLogin, shapes = ButtonDefaults.shapes(), modifier = Modifier.fillMaxWidth()) {
                     Icon(MonicaIcons.Action.scan, contentDescription = null)
                     Spacer(Modifier.width(8.dp))
                     Text(stringResource(Res.string.steam_add_method_qr_login))
@@ -1554,15 +1682,21 @@ private fun SteamDetailRow(
     }
 }
 
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 private fun SteamDeleteDialog(item: VaultSecureItem, state: VaultAppState, onDismiss: () -> Unit) {
     AlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text(stringResource(Res.string.steam_delete_account_title)) },
+        shape = DesktopExpressive.dialog,
+        title = { Text(stringResource(Res.string.steam_delete_account_title), fontWeight = FontWeight.SemiBold) },
         text = { Text(stringResource(Res.string.kmp_steam_delete_warning, item.title)) },
         confirmButton = {
-            TextButton(onClick = { state.deleteSecureItem(item.id); onDismiss() }) {
-                Text(stringResource(Res.string.delete), color = MaterialTheme.colorScheme.error)
+            Button(
+                onClick = { state.deleteSecureItem(item.id); onDismiss() },
+                shapes = ButtonDefaults.shapes(),
+                colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.error, contentColor = MaterialTheme.colorScheme.onError),
+            ) {
+                Text(stringResource(Res.string.delete))
             }
         },
         dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(Res.string.cancel)) } },

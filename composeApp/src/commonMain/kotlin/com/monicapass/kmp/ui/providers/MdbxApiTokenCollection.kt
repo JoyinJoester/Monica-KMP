@@ -10,6 +10,8 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.*
@@ -20,6 +22,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.key.*
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -28,7 +31,10 @@ import com.monicapass.kmp.providers.mdbx.*
 import com.monicapass.kmp.ui.components.rowMarker
 import com.monicapass.kmp.ui.components.vaultRowColor
 import com.monicapass.kmp.ui.components.vaultSelectionMark
+import com.monicapass.kmp.ui.desktop.DesktopExpressive
 import com.monicapass.kmp.ui.desktop.DesktopListScrollbar
+import com.monicapass.kmp.ui.desktop.desktopCardBorder
+import com.monicapass.kmp.ui.desktop.desktopMotionEnabled
 import com.monicapass.kmp.ui.desktop.isDesktopUi
 import com.monicapass.kmp.ui.icons.MonicaIcons
 import monica_kmp.composeapp.generated.resources.*
@@ -78,7 +84,7 @@ internal fun MdbxApiTokenCollection(state: MdbxWorkspaceState, modifier: Modifie
                     contentColor = colors.onSurface,
                 ),
                 modifier = Modifier
-                    .then(if (reduceAnimations) Modifier else Modifier.animateContentSize())
+                    .then(if (reduceAnimations || !desktopMotionEnabled()) Modifier else Modifier.animateContentSize())
                     .testTag("mdbx-token-folder-filter"),
             ) {
                 Icon(MonicaIcons.Action.folder, null, modifier = Modifier.size(16.dp), tint = colors.primary)
@@ -200,6 +206,8 @@ internal fun MdbxApiTokenCollection(state: MdbxWorkspaceState, modifier: Modifie
     }
     if (filters) AlertDialog(
         onDismissRequest = { filters = false },
+        shape = DesktopExpressive.dialog,
+        containerColor = if (isDesktopUi) colors.surfaceContainerHigh else AlertDialogDefaults.containerColor,
         title = { Text(stringResource(Res.string.providers_folder)) },
         confirmButton = { TextButton(onClick = { filters = false }) { Text(stringResource(Res.string.providers_close)) } },
         text = {
@@ -231,6 +239,8 @@ internal fun MdbxApiTokenCollection(state: MdbxWorkspaceState, modifier: Modifie
         var destination by remember(review) { mutableStateOf<MdbxFolder?>(null) }
         AlertDialog(
             onDismissRequest = state::dismissTokenReview,
+            shape = DesktopExpressive.dialog,
+            containerColor = if (isDesktopUi) colors.surfaceContainerHigh else AlertDialogDefaults.containerColor,
             title = { Text(stringResource(if (review.moving) Res.string.move else if (review.restore) Res.string.providers_restore else Res.string.delete)) },
             text = {
                 Column(Modifier.widthIn(max = 560.dp).heightIn(max = 480.dp).verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(10.dp)) {
@@ -238,17 +248,22 @@ internal fun MdbxApiTokenCollection(state: MdbxWorkspaceState, modifier: Modifie
                     review.targets.forEach { Text("• ${it.title}", style = MaterialTheme.typography.titleSmall) }
                     if (review.moving) {
                         Text(stringResource(Res.string.mdbx_token_move_scope), style = MaterialTheme.typography.bodySmall, color = colors.onSurfaceVariant)
-                        state.folders.filter { folder -> review.targets.any { it.folderId != folder.id } }.forEach { folder ->
-                            Surface(
-                                onClick = { destination = folder },
-                                enabled = !state.busy,
-                                shape = RoundedCornerShape(14.dp),
-                                color = if (destination == folder) colors.secondaryContainer else colors.surfaceContainerLow,
-                                modifier = Modifier.fillMaxWidth().testTag("mdbx-token-move-target-${folder.id}"),
-                            ) {
-                                Row(Modifier.padding(horizontal = 14.dp, vertical = 10.dp), verticalAlignment = Alignment.CenterVertically) {
-                                    RadioButton(destination == folder, null)
-                                    Text(MdbxFolderIndex(state.folders).ancestors(folder.id).joinToString(" / ") { it.title }, Modifier.padding(start = 12.dp))
+                        Column(Modifier.fillMaxWidth().selectableGroup(), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                            state.folders.filter { folder -> review.targets.any { it.folderId != folder.id } }.forEach { folder ->
+                                val isSelected = destination == folder
+                                Surface(
+                                    shape = RoundedCornerShape(14.dp),
+                                    color = if (isSelected) colors.secondaryContainer else colors.surfaceContainerLow,
+                                    border = if (isDesktopUi) desktopCardBorder() else null,
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .testTag("mdbx-token-move-target-${folder.id}")
+                                        .selectable(selected = isSelected, enabled = !state.busy, role = Role.RadioButton) { destination = folder },
+                                ) {
+                                    Row(Modifier.padding(horizontal = 14.dp, vertical = 10.dp), verticalAlignment = Alignment.CenterVertically) {
+                                        RadioButton(isSelected, null, enabled = !state.busy)
+                                        Text(MdbxFolderIndex(state.folders).ancestors(folder.id).joinToString(" / ") { it.title }, Modifier.padding(start = 12.dp))
+                                    }
                                 }
                             }
                         }
@@ -258,10 +273,12 @@ internal fun MdbxApiTokenCollection(state: MdbxWorkspaceState, modifier: Modifie
             },
             dismissButton = { TextButton(state::dismissTokenReview, enabled = !state.busy) { Text(stringResource(Res.string.providers_cancel)) } },
             confirmButton = {
+                val destructive = !review.moving && !review.restore
                 Button(
                     onClick = { if (review.moving) destination?.let { state.confirmTokenMove(review, it) } else state.confirmTokenDeletion(review) },
                     enabled = !state.busy && state.tokenReviewCurrent(review) && (!review.moving || destination != null),
                     shapes = ButtonDefaults.shapes(),
+                    colors = if (destructive) ButtonDefaults.buttonColors(containerColor = colors.error, contentColor = colors.onError) else ButtonDefaults.buttonColors(),
                     modifier = Modifier.testTag("mdbx-token-review-confirm"),
                 ) { Text(stringResource(if (review.moving) Res.string.move else if (review.restore) Res.string.providers_restore else Res.string.delete)) }
             },

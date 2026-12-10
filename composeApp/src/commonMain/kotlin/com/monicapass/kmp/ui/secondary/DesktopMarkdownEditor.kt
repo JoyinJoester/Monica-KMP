@@ -31,6 +31,7 @@ import com.monicapass.kmp.ui.icons.MonicaIcons
 import monica_kmp.composeapp.generated.resources.*
 import org.jetbrains.compose.resources.stringResource
 
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 internal fun DesktopMarkdownEditor(draft: NoteEditorDraftState, imageBitmaps: Map<String, ImageBitmap>, modifier: Modifier,
     canSave: Boolean, busy: Boolean, dirty: Boolean, onSave: () -> Unit, onImage: () -> Unit, onFile: () -> Unit,
@@ -86,15 +87,18 @@ internal fun DesktopMarkdownEditor(draft: NoteEditorDraftState, imageBitmaps: Ma
                     Text(stringResource(Res.string.desktop_note_format_hint), style = MaterialTheme.typography.bodySmall)
                     // The enum orders headings, emphasis, code/link, lists and block structures.
                     DesktopMarkdownInsert.entries.chunked(3).forEach { group ->
-                        Surface(shape = androidx.compose.foundation.shape.RoundedCornerShape(18.dp),
-                            color = MaterialTheme.colorScheme.surfaceContainer) {
-                            Column(Modifier.padding(4.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                        Surface(
+                            shape = RoundedCornerShape(18.dp),
+                            color = MaterialTheme.colorScheme.surfaceContainerLowest,
+                            border = desktopCardBorder(),
+                        ) {
+                            Column(Modifier.padding(5.dp), verticalArrangement = Arrangement.spacedBy(3.dp)) {
                                 group.chunked(2).forEach { actions ->
-                                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(2.dp)) {
+                                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(3.dp)) {
                                         actions.forEach { action ->
                                             FilledTonalButton(onClick = { insert(action) }, enabled = !busy && draft.contentField.composition == null,
-                                                modifier = Modifier.weight(1f).heightIn(min = 32.dp).testTag("note_format_${action.name}"),
-                                                contentPadding = PaddingValues(horizontal = 4.dp, vertical = 4.dp),
+                                                modifier = Modifier.weight(1f).heightIn(min = 34.dp).testTag("note_format_${action.name}"),
+                                                contentPadding = PaddingValues(horizontal = 6.dp, vertical = 4.dp),
                                                 shape = RoundedCornerShape(12.dp), colors = ButtonDefaults.filledTonalButtonColors(
                                                     containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
                                                     contentColor = MaterialTheme.colorScheme.onSurface)) {
@@ -106,9 +110,9 @@ internal fun DesktopMarkdownEditor(draft: NoteEditorDraftState, imageBitmaps: Ma
                             }
                         }
                     }
-                    Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-                        FilledTonalButton(onClick = { history.undo(draft.contentField)?.let { draft.contentField = it } }, modifier = Modifier.weight(1f), enabled = history.canUndo) { Text(stringResource(Res.string.desktop_note_undo)) }
-                        FilledTonalButton(onClick = { history.redo(draft.contentField)?.let { draft.contentField = it } }, modifier = Modifier.weight(1f), enabled = history.canRedo) { Text(stringResource(Res.string.desktop_note_redo)) }
+                    Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                        FilledTonalButton(onClick = { history.undo(draft.contentField)?.let { draft.contentField = it } }, shapes = ButtonDefaults.shapes(), modifier = Modifier.weight(1f), enabled = history.canUndo) { Text(stringResource(Res.string.desktop_note_undo)) }
+                        FilledTonalButton(onClick = { history.redo(draft.contentField)?.let { draft.contentField = it } }, shapes = ButtonDefaults.shapes(), modifier = Modifier.weight(1f), enabled = history.canRedo) { Text(stringResource(Res.string.desktop_note_redo)) }
                     }
                 }
                 DesktopNoteTool.OUTLINE -> {
@@ -216,8 +220,13 @@ internal fun DesktopMarkdownEditor(draft: NoteEditorDraftState, imageBitmaps: Ma
                 tag = "note_compare_orientation") { horizontal = !horizontal }
             Spacer(Modifier.width(12.dp))
             com.monicapass.kmp.ui.desktop.DesktopTooltip(stringResource(Res.string.desktop_note_save_shortcut)) {
-                Button(onClick = onSave, enabled = canSave, modifier = Modifier.heightIn(min = 40.dp).testTag("note_save_${pane?.document?.key ?: "embedded"}"),
-                    contentPadding = PaddingValues(horizontal = 16.dp, vertical = 8.dp)) {
+                Button(
+                    onClick = onSave,
+                    enabled = canSave,
+                    shapes = ButtonDefaults.shapes(),
+                    modifier = Modifier.heightIn(min = 40.dp).testTag("note_save_${pane?.document?.key ?: "embedded"}"),
+                    contentPadding = PaddingValues(horizontal = 16.dp, vertical = 8.dp),
+                ) {
                     Icon(MonicaIcons.Action.save, null, Modifier.size(18.dp)); Spacer(Modifier.width(8.dp))
                     Text(stringResource(if (busy) Res.string.desktop_note_saving else Res.string.migration_notes_save))
                 }
@@ -231,12 +240,22 @@ internal fun DesktopMarkdownEditor(draft: NoteEditorDraftState, imageBitmaps: Ma
                 val currentPreviewImage by rememberUpdatedState(onPreviewImage)
                 val currentPreviewJump by rememberUpdatedState(previewJump)
                 val source = remember(draft) { movableContentOf {
-                    Surface(Modifier.fillMaxSize(), shape = RoundedCornerShape(20.dp), color = MaterialTheme.colorScheme.surface) {
+                    Surface(
+                        Modifier.fillMaxSize(),
+                        shape = DesktopExpressive.pane,
+                        color = MaterialTheme.colorScheme.surfaceContainerLowest,
+                        border = desktopCardBorder(),
+                    ) {
                     DesktopNoteSource(currentDraft.contentField, { currentUpdate(it) }, sourceFocus, { sourceFocused = it })
                     }
                 } }
                 val preview = remember(draft) { movableContentOf {
-                    Surface(Modifier.fillMaxSize(), shape = RoundedCornerShape(20.dp), color = MaterialTheme.colorScheme.surface) {
+                    Surface(
+                        Modifier.fillMaxSize(),
+                        shape = DesktopExpressive.pane,
+                        color = MaterialTheme.colorScheme.surfaceContainerLowest,
+                        border = desktopCardBorder(),
+                    ) {
                     DesktopNoteRenderedPage(currentDraft.contentField.text, currentImages, { currentPreviewImage(it) }, currentPreviewJump,
                         onTaskToggle = { index, checked -> toggleNoteTaskLine(currentDraft.contentField.text, index, checked)?.let {
                             currentUpdate(currentDraft.contentField.copy(text = it))
@@ -358,8 +377,9 @@ internal fun DesktopNoteRenderedPage(source: String, images: Map<String, ImageBi
             }
         }
         DesktopContentScrollbar(scroll, Modifier.align(Alignment.CenterEnd).fillMaxHeight())
-        if (showProgress && pending) CircularProgressIndicator(Modifier.align(Alignment.TopEnd).padding(12.dp).size(16.dp)
-            .testTag("note_preview_preparing"), strokeWidth = 2.dp)
+        if (showProgress && pending) com.monicapass.kmp.ui.components.MonicaLoadingIndicator(
+            Modifier.align(Alignment.TopEnd).padding(12.dp).size(20.dp).testTag("note_preview_preparing"),
+        )
     }
 }
 

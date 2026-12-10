@@ -34,21 +34,48 @@ internal fun PasswordEditorAppPicker(
         }
     }
     LaunchedEffect(Unit) { search() }
+    val desktop = com.monicapass.kmp.ui.desktop.isDesktopUi
+    val colors = MaterialTheme.colorScheme
     AlertDialog(
         onDismissRequest = onDismiss,
+        shape = com.monicapass.kmp.ui.desktop.DesktopExpressive.dialog,
         title = { Text(stringResource(Res.string.select_app)) },
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    OutlinedTextField(query, { query = it }, label = { Text(stringResource(Res.string.search)) }, singleLine = true, modifier = Modifier.weight(1f))
+                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                    OutlinedTextField(
+                        query,
+                        { query = it },
+                        label = { Text(stringResource(Res.string.search)) },
+                        singleLine = true,
+                        shape = if (desktop) com.monicapass.kmp.ui.desktop.DesktopExpressive.field else OutlinedTextFieldDefaults.shape,
+                        modifier = Modifier.weight(1f),
+                    )
                     IconButton(onClick = ::search, enabled = !busy) { Icon(MonicaIcons.Action.search, stringResource(Res.string.search)) }
                 }
-                LazyColumn(Modifier.fillMaxWidth().heightIn(max = 320.dp)) {
+                LazyColumn(
+                    Modifier.fillMaxWidth().heightIn(max = 320.dp),
+                    verticalArrangement = Arrangement.spacedBy(if (desktop) 6.dp else 0.dp),
+                ) {
                     items(apps, key = DiscoveredApp::packageName) { app ->
-                        TextButton(onClick = { onSelected(app) }, modifier = Modifier.fillMaxWidth()) {
-                            Column(Modifier.fillMaxWidth()) {
-                                Text(app.label, fontWeight = FontWeight.SemiBold)
-                                Text(app.packageName, style = MaterialTheme.typography.bodySmall)
+                        if (desktop) {
+                            Surface(
+                                onClick = { onSelected(app) },
+                                shape = androidx.compose.foundation.shape.RoundedCornerShape(12.dp),
+                                color = colors.surfaceContainerHigh,
+                                modifier = Modifier.fillMaxWidth(),
+                            ) {
+                                Column(Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 10.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                                    Text(app.label, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold)
+                                    Text(app.packageName, style = MaterialTheme.typography.bodySmall, color = colors.onSurfaceVariant)
+                                }
+                            }
+                        } else {
+                            TextButton(onClick = { onSelected(app) }, modifier = Modifier.fillMaxWidth()) {
+                                Column(Modifier.fillMaxWidth()) {
+                                    Text(app.label, fontWeight = FontWeight.SemiBold)
+                                    Text(app.packageName, style = MaterialTheme.typography.bodySmall)
+                                }
                             }
                         }
                     }

@@ -170,11 +170,23 @@ internal fun WalletListCard(
         WalletCustomFaceCard(item, state, selected, onClick, onLongClick, onFavorite, onDelete, onDoubleClick, onModifiedClick, modifier)
         return
     }
+    val desktop = isDesktopUi
+    val isActiveDetail = desktop && !selectionMode && state?.secondaryDetailItemId == item.id
+    val highlighted = selected || isActiveDetail
     val bankCard = item.bankCard
     val document = item.document
     val cardBrand = bankCard?.let { walletCardBrand(it, item.title) }
-    val containerColor = if (selected) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surfaceContainer
-    val contentColor = if (selected) MaterialTheme.colorScheme.onPrimaryContainer else MaterialTheme.colorScheme.onSurface
+    val containerColor = when {
+        selected -> MaterialTheme.colorScheme.primaryContainer
+        isActiveDetail -> MaterialTheme.colorScheme.secondaryContainer.copy(alpha = 0.72f)
+        desktop -> MaterialTheme.colorScheme.surfaceContainerLow
+        else -> MaterialTheme.colorScheme.surfaceContainer
+    }
+    val contentColor = when {
+        selected -> MaterialTheme.colorScheme.onPrimaryContainer
+        isActiveDetail -> MaterialTheme.colorScheme.onSecondaryContainer
+        else -> MaterialTheme.colorScheme.onSurface
+    }
     var menuExpanded by remember(item.id) { mutableStateOf(false) }
     @Composable
     fun WalletCardActions(typeIcon: ImageVector) {
@@ -222,9 +234,17 @@ internal fun WalletListCard(
             onLongClick = onLongClick,
             onDoubleClick = onDoubleClick, onModifiedClick = onModifiedClick,
         ),
-        shape = if (bankCard != null) androidx.compose.foundation.shape.RoundedCornerShape(percent = 6) else androidx.compose.foundation.shape.RoundedCornerShape(8.dp),
+        shape = when {
+            desktop -> DesktopExpressive.pane
+            bankCard != null -> androidx.compose.foundation.shape.RoundedCornerShape(percent = 6)
+            else -> androidx.compose.foundation.shape.RoundedCornerShape(8.dp)
+        },
         colors = CardDefaults.cardColors(containerColor = containerColor),
-        elevation = CardDefaults.cardElevation(defaultElevation = if (selected) 4.dp else 2.dp),
+        border = if (desktop) {
+            if (highlighted) androidx.compose.foundation.BorderStroke(1.5.dp, MaterialTheme.colorScheme.primary.copy(alpha = 0.55f))
+            else desktopCardBorder()
+        } else null,
+        elevation = CardDefaults.cardElevation(defaultElevation = if (desktop) 0.dp else if (selected) 4.dp else 2.dp),
     ) {
         if (bankCard != null) {
             Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {

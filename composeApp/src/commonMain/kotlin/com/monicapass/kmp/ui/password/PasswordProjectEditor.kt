@@ -35,10 +35,12 @@ internal fun PasswordProjectCredentialEditor(
     var removedPassword by remember(group.id) { mutableStateOf<String?>(null) }
     var generatorTarget by remember(group.id) { mutableStateOf<String?>(null) }
     var generatorPolicy by remember { mutableStateOf(PasswordGeneratorPolicy()) }
-    Column(Modifier.fillMaxWidth().padding(top = 12.dp, bottom = 12.dp).testTag("credential_group_${group.id}"),
+    val desktop = com.monicapass.kmp.ui.desktop.isDesktopUi
+    val outerCorner = if (desktop) 16.dp else 24.dp
+    Column(Modifier.fillMaxWidth().padding(top = if (desktop) 4.dp else 12.dp, bottom = if (desktop) 4.dp else 12.dp).testTag("credential_group_${group.id}"),
         verticalArrangement = Arrangement.spacedBy(2.dp)) {
-        if (!primary) Surface(shape = RoundedCornerShape(topStart = 24.dp, topEnd = 24.dp, bottomStart = 4.dp, bottomEnd = 4.dp),
-            color = MaterialTheme.colorScheme.surfaceContainer) {
+        if (!primary) Surface(shape = RoundedCornerShape(topStart = outerCorner, topEnd = outerCorner, bottomStart = 4.dp, bottomEnd = 4.dp),
+            color = if (desktop) MaterialTheme.colorScheme.surfaceContainerLow else MaterialTheme.colorScheme.surfaceContainer) {
             Row(Modifier.fillMaxWidth().padding(start = 16.dp), verticalAlignment = Alignment.CenterVertically) {
                 Icon(MonicaIcons.Field.account, null, tint = MaterialTheme.colorScheme.primary)
                 Text(group.label.ifBlank { stringResource(Res.string.migration_project_credential) },
@@ -61,7 +63,7 @@ internal fun PasswordProjectCredentialEditor(
         if (options) PasswordCredentialField(group.label, { onChange(group.copy(label = it)) },
             stringResource(Res.string.migration_project_credential_label), shape = RoundedCornerShape(4.dp))
         PasswordCredentialField(group.username, { onChange(group.copy(username = it)) }, stringResource(Res.string.username),
-            Modifier.fillMaxWidth().testTag("credential_username_${group.id}"), icon = MonicaIcons.Field.account, shape = if (primary) RoundedCornerShape(topStart = 24.dp, topEnd = 24.dp, bottomStart = 4.dp, bottomEnd = 4.dp) else RoundedCornerShape(4.dp))
+            Modifier.fillMaxWidth().testTag("credential_username_${group.id}"), icon = MonicaIcons.Field.account, shape = if (primary) RoundedCornerShape(topStart = outerCorner, topEnd = outerCorner, bottomStart = 4.dp, bottomEnd = 4.dp) else RoundedCornerShape(4.dp))
         group.passwords.forEachIndexed { index, password -> key(password.id) {
             var visible by remember(password.id) { mutableStateOf(false) }
             PasswordCredentialField(password.value, { value -> onChange(group.copy(passwords = group.passwords.map {
@@ -102,12 +104,23 @@ internal fun PasswordProjectCredentialEditor(
             } })
         PasswordCredentialField(group.note, { onChange(group.copy(note = it)) }, stringResource(Res.string.migration_credential_note),
             Modifier.fillMaxWidth().testTag("credential_note_${group.id}"), icon = Icons.Default.Notes, minLines = 2,
-            shape = RoundedCornerShape(topStart = 4.dp, topEnd = 4.dp, bottomStart = 24.dp, bottomEnd = 24.dp))
+            shape = RoundedCornerShape(topStart = 4.dp, topEnd = 4.dp, bottomStart = outerCorner, bottomEnd = outerCorner))
         Spacer(Modifier.height(6.dp))
-        TextButton(onClick = { onChange(group.copy(passwords = group.passwords + ProjectCredentialGroup.Password())) },
-            modifier = Modifier.fillMaxWidth().testTag("credential_add_password_${group.id}")) {
-            Icon(MonicaIcons.Action.add, null)
-            Text(stringResource(Res.string.migration_password_add_password), Modifier.padding(start = 8.dp))
+        if (desktop) {
+            OutlinedButton(
+                onClick = { onChange(group.copy(passwords = group.passwords + ProjectCredentialGroup.Password())) },
+                shape = RoundedCornerShape(14.dp),
+                modifier = Modifier.fillMaxWidth().heightIn(min = 40.dp).testTag("credential_add_password_${group.id}"),
+            ) {
+                Icon(MonicaIcons.Action.add, null, Modifier.size(18.dp))
+                Text(stringResource(Res.string.migration_password_add_password), Modifier.padding(start = 8.dp))
+            }
+        } else {
+            TextButton(onClick = { onChange(group.copy(passwords = group.passwords + ProjectCredentialGroup.Password())) },
+                modifier = Modifier.fillMaxWidth().testTag("credential_add_password_${group.id}")) {
+                Icon(MonicaIcons.Action.add, null)
+                Text(stringResource(Res.string.migration_password_add_password), Modifier.padding(start = 8.dp))
+            }
         }
     }
     if (confirmRemoval || removedPassword != null) PasswordDestructiveDialog(

@@ -61,8 +61,13 @@ internal fun AttachmentCarousel(
             Row(Modifier.fillMaxWidth().padding(horizontal = 4.dp), verticalAlignment = Alignment.CenterVertically) {
                 Text(stringResource(Res.string.attachments_section_title, activeAttachments.size), Modifier.weight(1f),
                     style = MaterialTheme.typography.titleSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                Text("${current + 1} / ${activeAttachments.size}", Modifier.testTag("attachment_carousel_position"),
-                    style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                Surface(
+                    shape = androidx.compose.foundation.shape.CircleShape,
+                    color = MaterialTheme.colorScheme.surfaceContainerHigh,
+                ) {
+                    Text("${current + 1} / ${activeAttachments.size}", Modifier.padding(horizontal = 10.dp, vertical = 3.dp).testTag("attachment_carousel_position"),
+                        style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                }
             }
             HorizontalMultiBrowseCarousel(
                 state = state, preferredItemWidth = 260.dp,
@@ -99,7 +104,7 @@ internal fun AttachmentCarousel(
                         if (downloading || failed || pending) Surface(Modifier.align(Alignment.BottomEnd).padding(16.dp),
                             shape = RoundedCornerShape(16.dp), color = MaterialTheme.colorScheme.secondaryContainer) {
                             Box(Modifier.size(48.dp), contentAlignment = Alignment.Center) {
-                                if (downloading) CircularProgressIndicator(Modifier.size(24.dp), strokeWidth = 2.dp)
+                                if (downloading) com.monicapass.kmp.ui.components.MonicaLoadingIndicator(Modifier.size(26.dp))
                                 else Icon(if (failed) Icons.Default.Refresh else Icons.Default.CloudDownload, null)
                             }
                         }

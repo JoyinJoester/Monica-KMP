@@ -19,9 +19,12 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.AlertDialogDefaults
 import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -514,6 +517,7 @@ internal fun AuthenticatorCardCustomizationContent(state: VaultAppState) {
     )
 }
 
+@OptIn(androidx.compose.foundation.layout.ExperimentalLayoutApi::class, ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 internal fun PasswordFieldCustomizationContent(state: VaultAppState) {
     val preferences = state.uiCustomizationPreferences
@@ -587,26 +591,29 @@ internal fun PasswordFieldCustomizationContent(state: VaultAppState) {
         })
     }
 
-    Row(
+    androidx.compose.foundation.layout.FlowRow(
         modifier = Modifier.fillMaxWidth(),
         horizontalArrangement = Arrangement.spacedBy(8.dp),
+        verticalArrangement = Arrangement.spacedBy(8.dp),
     ) {
         OutlinedButton(
             onClick = { showResetConfirmation = true },
-            modifier = Modifier.weight(1f).heightIn(min = 48.dp),
+            shapes = ButtonDefaults.shapes(),
+            modifier = Modifier.heightIn(min = 44.dp),
         ) {
-            Icon(MonicaIcons.Action.refresh, contentDescription = null)
+            Icon(MonicaIcons.Action.refresh, contentDescription = null, modifier = Modifier.size(18.dp))
             Spacer(Modifier.width(8.dp))
-            Text(stringResource(Res.string.kmp_ui_reset_field_card))
+            Text(stringResource(Res.string.kmp_ui_reset_field_card), maxLines = 1, softWrap = false)
         }
         OutlinedButton(
             onClick = { showClearConfirmation = true },
             enabled = preferences.presetCustomFields.isNotEmpty(),
-            modifier = Modifier.weight(1f).heightIn(min = 48.dp),
+            shapes = ButtonDefaults.shapes(),
+            modifier = Modifier.heightIn(min = 44.dp),
         ) {
-            Icon(MonicaIcons.Action.delete, contentDescription = null)
+            Icon(MonicaIcons.Action.delete, contentDescription = null, modifier = Modifier.size(18.dp))
             Spacer(Modifier.width(8.dp))
-            Text(stringResource(Res.string.kmp_ui_clear_preset))
+            Text(stringResource(Res.string.kmp_ui_clear_preset), maxLines = 1, softWrap = false)
         }
     }
 
@@ -638,6 +645,7 @@ internal fun PasswordFieldCustomizationContent(state: VaultAppState) {
                 editingPreset = null
                 showPresetEditor = true
             },
+            shapes = ButtonDefaults.shapes(),
             modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp),
         ) {
             Icon(MonicaIcons.Action.add, contentDescription = null)
@@ -1366,16 +1374,28 @@ private fun PresetFieldCard(
     onEdit: () -> Unit,
     onDelete: () -> Unit,
 ) {
+    val colors = MaterialTheme.colorScheme
     Card(
         modifier = Modifier.fillMaxWidth(),
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.36f)),
+        shape = RoundedCornerShape(18.dp),
+        border = if (isDesktopUi) desktopCardBorder() else null,
+        colors = CardDefaults.cardColors(containerColor = if (isDesktopUi) colors.surfaceContainerLowest else colors.surfaceVariant.copy(alpha = 0.36f)),
     ) {
         Column(
-            modifier = Modifier.fillMaxWidth().padding(12.dp),
+            modifier = Modifier.fillMaxWidth().padding(14.dp),
             verticalArrangement = Arrangement.spacedBy(8.dp),
         ) {
             Row(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
-                Icon(MonicaIcons.Field.key, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
+                Surface(
+                    modifier = Modifier.size(36.dp),
+                    shape = RoundedCornerShape(11.dp),
+                    color = colors.primaryContainer,
+                    contentColor = colors.onPrimaryContainer,
+                ) {
+                    Box(contentAlignment = Alignment.Center) {
+                        Icon(MonicaIcons.Field.key, contentDescription = null, modifier = Modifier.size(18.dp))
+                    }
+                }
                 Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
                     Text(preset.fieldName, style = MaterialTheme.typography.bodyLarge, fontWeight = FontWeight.SemiBold)
                     Text(
@@ -1385,7 +1405,7 @@ private fun PresetFieldCard(
                             if (preset.isRequired) add(stringResource(Res.string.custom_field_required))
                         }.joinToString(" · "),
                         style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        color = colors.onSurfaceVariant,
                     )
                     if (preset.defaultValue.isNotBlank() || preset.placeholder.isNotBlank()) {
                         Text(
@@ -1394,30 +1414,35 @@ private fun PresetFieldCard(
                                 preset.placeholder.takeIf(String::isNotBlank)?.let { stringResource(Res.string.kmp_ui_tip_value, it) },
                             ).joinToString(" · "),
                             style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            color = colors.onSurfaceVariant,
                             maxLines = 2,
                             overflow = TextOverflow.Ellipsis,
                         )
                     }
                 }
             }
-            HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+            HorizontalDivider(color = colors.outlineVariant.copy(alpha = 0.28f))
             Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
-                TextButton(onClick = onEdit, modifier = Modifier.heightIn(min = 48.dp)) {
-                    Icon(MonicaIcons.Action.edit, contentDescription = null)
-                    Spacer(Modifier.width(8.dp))
+                TextButton(onClick = onEdit, modifier = Modifier.heightIn(min = 42.dp)) {
+                    Icon(MonicaIcons.Action.edit, contentDescription = null, modifier = Modifier.size(18.dp))
+                    Spacer(Modifier.width(6.dp))
                     Text(stringResource(Res.string.timeline_op_update))
                 }
-                TextButton(onClick = onDelete, modifier = Modifier.heightIn(min = 48.dp)) {
-                    Icon(MonicaIcons.Action.delete, contentDescription = null, tint = MaterialTheme.colorScheme.error)
-                    Spacer(Modifier.width(8.dp))
-                    Text(stringResource(Res.string.attachment_delete), color = MaterialTheme.colorScheme.error)
+                TextButton(
+                    onClick = onDelete,
+                    modifier = Modifier.heightIn(min = 42.dp),
+                    colors = ButtonDefaults.textButtonColors(contentColor = colors.error),
+                ) {
+                    Icon(MonicaIcons.Action.delete, contentDescription = null, modifier = Modifier.size(18.dp))
+                    Spacer(Modifier.width(6.dp))
+                    Text(stringResource(Res.string.attachment_delete))
                 }
             }
         }
     }
 }
 
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 private fun PresetFieldEditorDialog(
     preset: PresetCustomFieldPreference?,
@@ -1434,6 +1459,8 @@ private fun PresetFieldEditorDialog(
 
     AlertDialog(
         onDismissRequest = onDismiss,
+        shape = DesktopExpressive.dialog,
+        containerColor = if (isDesktopUi) MaterialTheme.colorScheme.surfaceContainerHigh else AlertDialogDefaults.containerColor,
         title = { Text(if (preset == null) stringResource(Res.string.password_field_customization_add_preset_title) else stringResource(Res.string.password_field_customization_edit_preset_title)) },
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -1441,6 +1468,7 @@ private fun PresetFieldEditorDialog(
                     value = fieldName,
                     onValueChange = { fieldName = it },
                     modifier = Modifier.fillMaxWidth(),
+                    shape = RoundedCornerShape(16.dp),
                     label = { Text(stringResource(Res.string.kmp_ui_field_name_required)) },
                     singleLine = true,
                     supportingText = if (fieldName.isBlank()) ({ Text(stringResource(Res.string.kmp_ui_please_enter_a_recognizable_field_name)) }) else null,
@@ -1448,6 +1476,7 @@ private fun PresetFieldEditorDialog(
                 Box(Modifier.fillMaxWidth()) {
                     OutlinedButton(
                         onClick = { typeMenuExpanded = true },
+                        shapes = ButtonDefaults.shapes(),
                         modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp),
                     ) {
                         Text(stringResource(Res.string.kmp_ui_field_type_value, presetFieldTypeLabel(fieldType)), modifier = Modifier.weight(1f))
@@ -1479,6 +1508,7 @@ private fun PresetFieldEditorDialog(
                     value = defaultValue,
                     onValueChange = { defaultValue = it },
                     modifier = Modifier.fillMaxWidth(),
+                    shape = RoundedCornerShape(16.dp),
                     label = { Text(stringResource(Res.string.kmp_ui_default_value)) },
                     singleLine = true,
                 )
@@ -1486,6 +1516,7 @@ private fun PresetFieldEditorDialog(
                     value = placeholder,
                     onValueChange = { placeholder = it },
                     modifier = Modifier.fillMaxWidth(),
+                    shape = RoundedCornerShape(16.dp),
                     label = { Text(stringResource(Res.string.kmp_ui_input_prompt)) },
                     singleLine = true,
                 )
@@ -1507,6 +1538,7 @@ private fun PresetFieldEditorDialog(
                     )
                 },
                 enabled = fieldName.isNotBlank(),
+                shapes = ButtonDefaults.shapes(),
             ) {
                 Text(stringResource(Res.string.save))
             }
@@ -1539,6 +1571,7 @@ private fun DialogSwitchRow(
     }
 }
 
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 private fun ConfirmationDialog(
     title: String,
@@ -1548,13 +1581,24 @@ private fun ConfirmationDialog(
     onConfirm: () -> Unit,
     destructive: Boolean = false,
 ) {
+    val colors = MaterialTheme.colorScheme
     AlertDialog(
         onDismissRequest = onDismiss,
+        shape = DesktopExpressive.dialog,
+        containerColor = if (isDesktopUi) colors.surfaceContainerHigh else AlertDialogDefaults.containerColor,
         title = { Text(title) },
         text = { Text(detail) },
         confirmButton = {
-            TextButton(onClick = onConfirm) {
-                Text(confirmLabel, color = if (destructive) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.primary)
+            Button(
+                onClick = onConfirm,
+                shapes = ButtonDefaults.shapes(),
+                colors = if (destructive) {
+                    ButtonDefaults.buttonColors(containerColor = colors.error, contentColor = colors.onError)
+                } else {
+                    ButtonDefaults.buttonColors()
+                },
+            ) {
+                Text(confirmLabel)
             }
         },
         dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(Res.string.attachment_move_dialog_cancel)) } },

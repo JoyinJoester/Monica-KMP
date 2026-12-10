@@ -1,6 +1,13 @@
 package com.monicapass.kmp.ui.settings
 
+import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.snap
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.hoverable
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.interaction.collectIsHoveredAsState
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -11,8 +18,10 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -20,18 +29,26 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.monicapass.kmp.domain.CustomColorSeeds
 import com.monicapass.kmp.presentation.VaultDestination
 import com.monicapass.kmp.presentation.VaultColorScheme
+import com.monicapass.kmp.ui.desktop.DesktopTooltip
+import com.monicapass.kmp.ui.desktop.desktopCardBorder
+import com.monicapass.kmp.ui.desktop.desktopMotionEnabled
+import com.monicapass.kmp.ui.desktop.isDesktopUi
 import com.monicapass.kmp.ui.icons.MonicaIcons
 import monica_kmp.composeapp.generated.resources.*
 import org.jetbrains.compose.resources.stringResource
 
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 internal fun ColorSchemeOptionCard(
     scheme: VaultColorScheme,
@@ -42,18 +59,31 @@ internal fun ColorSchemeOptionCard(
 ) {
     val colors = colorSchemePreview(scheme)
     val schemeColors = MaterialTheme.colorScheme
-    val desktop = com.monicapass.kmp.ui.desktop.isDesktopUi
+    val desktop = isDesktopUi
+    val interactionSource = remember { MutableInteractionSource() }
+    val hovered by interactionSource.collectIsHoveredAsState()
+    val motion = desktopMotionEnabled()
+    val targetBg = when {
+        selected -> schemeColors.secondaryContainer
+        desktop && hovered -> schemeColors.surfaceContainerHigh
+        else -> schemeColors.surfaceContainerLow
+    }
+    val animatedBg by animateColorAsState(
+        targetValue = targetBg,
+        animationSpec = if (motion) MaterialTheme.motionScheme.fastEffectsSpec() else snap(),
+        label = "color_scheme_card_bg",
+    )
     Card(
         onClick = onClick,
-        modifier = Modifier.fillMaxWidth(),
-        shape = androidx.compose.foundation.shape.RoundedCornerShape(18.dp),
+        modifier = Modifier.fillMaxWidth().hoverable(interactionSource),
+        shape = RoundedCornerShape(18.dp),
         border = when {
-            selected -> androidx.compose.foundation.BorderStroke(1.5.dp, schemeColors.primary.copy(alpha = 0.65f))
-            desktop -> com.monicapass.kmp.ui.desktop.desktopCardBorder()
+            selected -> BorderStroke(1.5.dp, schemeColors.primary.copy(alpha = 0.65f))
+            desktop -> desktopCardBorder()
             else -> null
         },
         colors = CardDefaults.cardColors(
-            containerColor = if (selected) schemeColors.secondaryContainer else schemeColors.surfaceContainerLow,
+            containerColor = if (motion) animatedBg else targetBg,
         ),
         elevation = CardDefaults.cardElevation(defaultElevation = 0.dp),
     ) {
@@ -193,35 +223,51 @@ internal fun NavigationPreferenceRow(
     onMoveUp: () -> Unit,
     onMoveDown: () -> Unit,
 ) {
+    val colors = MaterialTheme.colorScheme
     Card(
-        modifier = Modifier.fillMaxWidth().padding(vertical = 4.dp),
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.3f)),
+        modifier = Modifier.fillMaxWidth().padding(vertical = 3.dp),
+        shape = RoundedCornerShape(18.dp),
+        border = if (isDesktopUi) desktopCardBorder() else null,
+        colors = CardDefaults.cardColors(containerColor = colors.surfaceContainerLow),
+        elevation = CardDefaults.cardElevation(defaultElevation = 0.dp),
     ) {
         Row(
-            modifier = Modifier.fillMaxWidth().padding(12.dp),
+            modifier = Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 10.dp),
             verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(12.dp),
         ) {
-            Icon(
-                settingsDestinationIcon(destination),
-                contentDescription = null,
-                tint = MaterialTheme.colorScheme.primary,
-                modifier = Modifier.size(24.dp),
-            )
-            Spacer(Modifier.width(12.dp))
+            Surface(
+                modifier = Modifier.size(36.dp),
+                shape = RoundedCornerShape(11.dp),
+                color = if (enabled) colors.primaryContainer else colors.surfaceContainerHigh,
+                contentColor = if (enabled) colors.onPrimaryContainer else colors.onSurfaceVariant,
+            ) {
+                Box(contentAlignment = Alignment.Center) {
+                    Icon(
+                        settingsDestinationIcon(destination),
+                        contentDescription = null,
+                        modifier = Modifier.size(18.dp),
+                    )
+                }
+            }
             Column(Modifier.weight(1f)) {
-                Text(label)
-                Text(destination.name, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                Text(label, style = MaterialTheme.typography.bodyLarge, fontWeight = FontWeight.Medium)
+                Text(destination.name, style = MaterialTheme.typography.labelSmall, color = colors.onSurfaceVariant)
             }
             Switch(
                 checked = enabled,
                 onCheckedChange = onCheckedChange,
                 enabled = enabled || destination != VaultDestination.SETTINGS,
             )
-            IconButton(onClick = onMoveUp, enabled = enabled && canMoveUp) {
-                Icon(MonicaIcons.Action.expandLess, contentDescription = stringResource(Res.string.move_up))
+            DesktopTooltip(stringResource(Res.string.move_up)) {
+                IconButton(onClick = onMoveUp, enabled = enabled && canMoveUp) {
+                    Icon(MonicaIcons.Action.expandLess, contentDescription = stringResource(Res.string.move_up))
+                }
             }
-            IconButton(onClick = onMoveDown, enabled = enabled && canMoveDown) {
-                Icon(MonicaIcons.Action.expandMore, contentDescription = stringResource(Res.string.move_down))
+            DesktopTooltip(stringResource(Res.string.move_down)) {
+                IconButton(onClick = onMoveDown, enabled = enabled && canMoveDown) {
+                    Icon(MonicaIcons.Action.expandMore, contentDescription = stringResource(Res.string.move_down))
+                }
             }
         }
     }

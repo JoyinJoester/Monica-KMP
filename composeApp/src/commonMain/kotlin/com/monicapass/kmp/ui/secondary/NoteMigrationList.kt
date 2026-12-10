@@ -443,16 +443,45 @@ internal fun MigratedNoteList(state: VaultAppState, modifier: Modifier = Modifie
         }
         }
     }
-    if (confirmDelete) AlertDialog(onDismissRequest = { confirmDelete = false },
-        title = { Text(stringResource(Res.string.migration_notes_delete)) },
+    if (confirmDelete) AlertDialog(
+        onDismissRequest = { confirmDelete = false },
+        shape = DesktopExpressive.dialog,
+        title = { Text(stringResource(Res.string.migration_notes_delete), fontWeight = FontWeight.SemiBold) },
         text = { Text(stringResource(Res.string.migration_notes_notes_delete_selected_confirm, selected.size)) },
-        confirmButton = { TextButton(onClick = { state.requestSecureItemsDeletion(selected); confirmDelete = false; selected = emptySet() }) { Text(stringResource(Res.string.migration_notes_delete), color = MaterialTheme.colorScheme.error) } },
-        dismissButton = { TextButton(onClick = { confirmDelete = false }) { Text(stringResource(Res.string.migration_notes_cancel)) } })
-    if (moveOpen) AlertDialog(onDismissRequest = { moveOpen = false }, title = { Text(stringResource(Res.string.migration_notes_move_to_category)) },
-        text = { Column {
-            TextButton(onClick = { state.moveSecureItemsToCategory(selected, null); selected = emptySet(); moveOpen = false }) { Text(stringResource(Res.string.migration_notes_filter_uncategorized)) }
-            state.categoryRecords.forEach { category -> TextButton(onClick = { state.moveSecureItemsToCategory(selected, category.id); selected = emptySet(); moveOpen = false }) { Text(category.name) } }
-        } }, confirmButton = { TextButton(onClick = { moveOpen = false }) { Text(stringResource(Res.string.migration_notes_cancel)) } })
+        confirmButton = {
+            Button(
+                onClick = { state.requestSecureItemsDeletion(selected); confirmDelete = false; selected = emptySet() },
+                colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.error, contentColor = MaterialTheme.colorScheme.onError),
+            ) { Text(stringResource(Res.string.migration_notes_delete)) }
+        },
+        dismissButton = { TextButton(onClick = { confirmDelete = false }) { Text(stringResource(Res.string.migration_notes_cancel)) } },
+    )
+    if (moveOpen) AlertDialog(
+        onDismissRequest = { moveOpen = false },
+        shape = DesktopExpressive.dialog,
+        title = { Text(stringResource(Res.string.migration_notes_move_to_category), fontWeight = FontWeight.SemiBold) },
+        text = {
+            Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                Surface(
+                    onClick = { state.moveSecureItemsToCategory(selected, null); selected = emptySet(); moveOpen = false },
+                    shape = RoundedCornerShape(14.dp),
+                    color = MaterialTheme.colorScheme.surfaceContainerLow,
+                    border = if (isDesktopUi) desktopCardBorder() else null,
+                    modifier = Modifier.fillMaxWidth(),
+                ) { Text(stringResource(Res.string.migration_notes_filter_uncategorized), Modifier.padding(horizontal = 14.dp, vertical = 12.dp)) }
+                state.categoryRecords.forEach { category ->
+                    Surface(
+                        onClick = { state.moveSecureItemsToCategory(selected, category.id); selected = emptySet(); moveOpen = false },
+                        shape = RoundedCornerShape(14.dp),
+                        color = MaterialTheme.colorScheme.surfaceContainerLow,
+                        border = if (isDesktopUi) desktopCardBorder() else null,
+                        modifier = Modifier.fillMaxWidth(),
+                    ) { Text(category.name, Modifier.padding(horizontal = 14.dp, vertical = 12.dp)) }
+                }
+            }
+        },
+        confirmButton = { TextButton(onClick = { moveOpen = false }) { Text(stringResource(Res.string.migration_notes_cancel)) } },
+    )
     }
 }
 
@@ -581,8 +610,11 @@ private fun MigratedNoteCard(item: VaultSecureItem, selected: Boolean, tile: Boo
     val gestures = if (isDesktopUi) dragModifier.then(click) else click.then(dragModifier)
     Card(
         Modifier.fillMaxWidth().then(if (tile) Modifier.height(220.dp) else Modifier).hoverable(interactions).then(gestures),
-        shape = if (isDesktopUi) RoundedCornerShape(18.dp) else RoundedCornerShape(16.dp),
-        border = if (isDesktopUi) com.monicapass.kmp.ui.desktop.desktopCardBorder() else null,
+        shape = if (isDesktopUi) DesktopExpressive.pane else RoundedCornerShape(16.dp),
+        border = if (isDesktopUi) {
+            if (active) androidx.compose.foundation.BorderStroke(1.5.dp, colors.primary.copy(alpha = 0.55f))
+            else desktopCardBorder()
+        } else null,
         colors = CardDefaults.cardColors(
             containerColor = if (isDesktopUi) com.monicapass.kmp.ui.components.vaultRowColor(active, hovered)
             else if (selected) colors.primaryContainer else colors.surfaceContainer,

@@ -16,6 +16,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Checkbox
 import androidx.compose.material3.LinearProgressIndicator
@@ -31,6 +32,8 @@ import androidx.compose.runtime.remember
 import androidx.compose.foundation.layout.height
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -44,6 +47,8 @@ import com.monicapass.kmp.domain.UiCustomizationPreferences
 import com.monicapass.kmp.ui.icons.MonicaIcons
 import com.monicapass.kmp.ui.icons.EntryIconContent
 import com.monicapass.kmp.ui.icons.resolveEntryIcon
+import com.monicapass.kmp.ui.desktop.DesktopTooltip
+import com.monicapass.kmp.ui.desktop.desktopCardBorder
 import com.monicapass.kmp.ui.desktop.desktopItemClickable
 import com.monicapass.kmp.ui.desktop.isDesktopUi
 import com.monicapass.kmp.ui.components.vaultRowColor
@@ -73,7 +78,8 @@ fun PasswordEntryCard(
     val visibleFields = visiblePasswordCardFields(customization, showAuthenticator)
     val hasSourceIcon = resolveEntryIcon(entry.customIconType, entry.customIconValue, entry.allWebsites.firstOrNull().orEmpty(), entry.title, entry.appPackageName).matched
     val showIcon = shouldShowPasswordPageCardIcon(customization, hasSourceIcon)
-    val shape = if (isDesktopUi && !expandedGroup) vaultRowShape(selected) else RoundedCornerShape(if (expandedGroup) 14.dp else 18.dp)
+    val desktop = isDesktopUi
+    val shape = if (desktop && !expandedGroup) vaultRowShape(selected) else RoundedCornerShape(if (expandedGroup) 14.dp else 18.dp)
     val hoverSource = remember { MutableInteractionSource() }
     val hovered by hoverSource.collectIsHoveredAsState()
     val colors = MaterialTheme.colorScheme
@@ -81,48 +87,53 @@ fun PasswordEntryCard(
         modifier = modifier.fillMaxWidth().hoverable(hoverSource).desktopItemClickable(onClick = onClick, onLongClick = onLongClick,
             onDoubleClick = onDoubleClick, onModifiedClick = onModifiedClick),
         shape = shape,
+        border = if (desktop && !selected && !expandedGroup) desktopCardBorder() else null,
         colors = CardDefaults.cardColors(
-            containerColor = if (isDesktopUi) vaultRowColor(selected, hovered) else if (selected) {
+            containerColor = if (desktop) vaultRowColor(selected, hovered) else if (selected) {
                 colors.primaryContainer
             } else {
                 colors.surfaceContainer
             },
         ),
-        elevation = if (isDesktopUi) CardDefaults.cardElevation(0.dp) else CardDefaults.cardElevation(defaultElevation = 3.dp, pressedElevation = 6.dp),
+        elevation = if (desktop) CardDefaults.cardElevation(0.dp) else CardDefaults.cardElevation(defaultElevation = 3.dp, pressedElevation = 6.dp),
     ) {
         Row(
-            modifier = Modifier.fillMaxWidth().then(if (isDesktopUi)
-                Modifier.vaultSelectionMark(selected).padding(start = 16.dp, end = 10.dp, top = 11.dp, bottom = 11.dp)
+            modifier = Modifier.fillMaxWidth().then(if (desktop)
+                Modifier.vaultSelectionMark(selected).padding(start = 14.dp, end = 8.dp, top = 10.dp, bottom = 10.dp)
                 else Modifier.padding(if (expandedGroup) 10.dp else 20.dp)),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             if (showIcon) {
-                PasswordCardIcon(entry, customization, selected = isDesktopUi && selected)
-                Spacer(Modifier.width(14.dp))
+                PasswordCardIcon(entry, customization, selected = desktop && selected)
+                Spacer(Modifier.width(if (desktop) 12.dp else 14.dp))
             }
             Column(
                 modifier = Modifier.weight(1f),
-                verticalArrangement = Arrangement.spacedBy(if (isDesktopUi) 3.dp else 8.dp),
+                verticalArrangement = Arrangement.spacedBy(if (desktop) 3.dp else 8.dp),
             ) {
-                Row(verticalAlignment = Alignment.CenterVertically) {
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(6.dp),
+                ) {
                     Text(
                         text = entry.title.ifBlank { stringResource(Res.string.kmp_ui_unnamed) },
                         modifier = Modifier.weight(1f),
-                        style = if (isDesktopUi) MaterialTheme.typography.titleMedium else MaterialTheme.typography.titleLarge,
-                        fontWeight = FontWeight.Bold,
+                        style = if (desktop) MaterialTheme.typography.titleSmall else MaterialTheme.typography.titleLarge,
+                        fontWeight = if (desktop && !selected) FontWeight.SemiBold else FontWeight.Bold,
+                        color = if (desktop && selected) colors.onSecondaryContainer else colors.onSurface,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
                     )
                     if (stackCount > 1) {
                         Surface(
-                            shape = RoundedCornerShape(10.dp),
-                            color = MaterialTheme.colorScheme.secondaryContainer,
-                            contentColor = MaterialTheme.colorScheme.onSecondaryContainer,
+                            shape = if (desktop) CircleShape else RoundedCornerShape(10.dp),
+                            color = if (desktop && selected) colors.primary else colors.secondaryContainer,
+                            contentColor = if (desktop && selected) colors.onPrimary else colors.onSecondaryContainer,
                         ) {
                             Text(
                                 text = stackCount.toString(),
                                 modifier = Modifier.padding(horizontal = 8.dp, vertical = 2.dp),
-                                style = MaterialTheme.typography.labelMedium,
+                                style = MaterialTheme.typography.labelSmall,
                                 fontWeight = FontWeight.Bold,
                             )
                         }
@@ -133,46 +144,67 @@ fun PasswordEntryCard(
                         UiCustomizationPreferences.PASSWORD_FIELD_USERNAME -> PasswordCardField(
                             icon = MonicaIcons.Field.account,
                             value = maskCardNumbersInPasswordPreview(entry.username),
+                            selected = desktop && selected,
                         )
                         UiCustomizationPreferences.PASSWORD_FIELD_WEBSITE -> PasswordCardField(
-                            icon = MonicaIcons.Field.website, value = entry.allWebsites.firstOrNull().orEmpty(),
+                            icon = MonicaIcons.Field.website,
+                            value = entry.allWebsites.firstOrNull().orEmpty(),
+                            selected = desktop && selected,
                         )
-                        "APP_NAME" -> PasswordCardField(MonicaIcons.Action.grid, entry.appName.ifBlank { entry.appPackageName })
-                        "NOTE_PREVIEW" -> PasswordCardField(MonicaIcons.Field.notes, maskPasswordNotePreview(entry.notes))
-                        "UPDATED_AT" -> PasswordCardField(MonicaIcons.Action.history, passwordTimestampLabel(entry.updatedAtEpochMillis, dateOnly = true))
+                        "APP_NAME" -> PasswordCardField(MonicaIcons.Action.grid, entry.appName.ifBlank { entry.appPackageName }, selected = desktop && selected)
+                        "NOTE_PREVIEW" -> PasswordCardField(MonicaIcons.Field.notes, maskPasswordNotePreview(entry.notes), selected = desktop && selected)
+                        "UPDATED_AT" -> PasswordCardField(MonicaIcons.Action.history, passwordTimestampLabel(entry.updatedAtEpochMillis, dateOnly = true), selected = desktop && selected)
                     }
                 }
                 if (showAuthenticator) {
                     Row(
-                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        horizontalArrangement = Arrangement.spacedBy(6.dp),
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
                         Icon(
                             MonicaIcons.Field.security,
                             contentDescription = null,
-                            modifier = Modifier.size(18.dp),
-                            tint = MaterialTheme.colorScheme.primary,
+                            modifier = Modifier.size(if (desktop) 14.dp else 18.dp),
+                            tint = colors.primary,
                         )
                         Text(
                             text = formatCardAuthenticatorCode(checkNotNull(authenticatorCode)),
-                            style = MaterialTheme.typography.titleMedium,
+                            style = if (desktop) MaterialTheme.typography.labelLarge else MaterialTheme.typography.titleMedium,
+                            fontFamily = if (desktop) FontFamily.Monospace else null,
                             fontWeight = FontWeight.Bold,
-                            color = MaterialTheme.colorScheme.primary,
+                            color = colors.primary,
                         )
                     }
                 }
             }
-            if (onToggleGroupCover != null && !selectionMode) IconButton(onClick = onToggleGroupCover, modifier = Modifier.size(36.dp)) {
-                Icon(if (entry.isGroupCover) MonicaIcons.Action.check else MonicaIcons.Action.image,
-                    stringResource(Res.string.migration_password_set_cover), tint = MaterialTheme.colorScheme.tertiary)
+            if (onToggleGroupCover != null && !selectionMode) {
+                val coverLabel = stringResource(Res.string.migration_password_set_cover)
+                DesktopTooltip(coverLabel) {
+                    IconButton(onClick = onToggleGroupCover, modifier = Modifier.size(36.dp)) {
+                        Icon(if (entry.isGroupCover) MonicaIcons.Action.check else MonicaIcons.Action.image,
+                            coverLabel, tint = colors.tertiary, modifier = Modifier.size(18.dp))
+                    }
+                }
             }
             if (selectionMode) Checkbox(checked = selected, onCheckedChange = { onClick() })
-            else IconButton(onClick = onToggleFavorite, modifier = Modifier.size(48.dp)) {
-                Icon(
-                    imageVector = if (entry.isFavorite) MonicaIcons.Action.favorite else MonicaIcons.Action.favoriteBorder,
-                    contentDescription = stringResource(if (entry.isFavorite) Res.string.remove_from_favorites else Res.string.add_to_favorites),
-                    tint = if (entry.isFavorite) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
-                )
+            else {
+                val favLabel = stringResource(if (entry.isFavorite) Res.string.remove_from_favorites else Res.string.add_to_favorites)
+                val favTint = when {
+                    entry.isFavorite -> colors.primary
+                    desktop && (hovered || selected) -> colors.onSurfaceVariant.copy(alpha = 0.85f)
+                    desktop -> colors.onSurfaceVariant.copy(alpha = 0.42f)
+                    else -> colors.onSurfaceVariant
+                }
+                DesktopTooltip(favLabel) {
+                    IconButton(onClick = onToggleFavorite, modifier = Modifier.size(if (desktop) 38.dp else 48.dp)) {
+                        Icon(
+                            imageVector = if (entry.isFavorite) MonicaIcons.Action.favorite else MonicaIcons.Action.favoriteBorder,
+                            contentDescription = favLabel,
+                            modifier = Modifier.size(if (desktop) 18.dp else 22.dp),
+                            tint = favTint,
+                        )
+                    }
+                }
             }
         }
         if (showAuthenticator) {
@@ -180,8 +212,8 @@ fun PasswordEntryCard(
             if (otp != null && otp.otpType != VaultOtpType.HOTP) {
                 LinearProgressIndicator(
                     progress = { vaultOtpRemainingSeconds(otp, nowSeconds).toFloat() / otp.period.coerceAtLeast(1) },
-                    modifier = Modifier.fillMaxWidth().height(4.dp),
-                    trackColor = MaterialTheme.colorScheme.primary.copy(alpha = 0.1f),
+                    modifier = Modifier.fillMaxWidth().height(if (desktop) 3.dp else 4.dp).clip(CircleShape),
+                    trackColor = colors.primary.copy(alpha = 0.12f),
                 )
             }
         }
@@ -191,9 +223,10 @@ fun PasswordEntryCard(
 @Composable
 internal fun PasswordCardIcon(entry: VaultEntry, customization: UiCustomizationPreferences, selected: Boolean = false) {
     val colors = MaterialTheme.colorScheme
-    val containerColor = if (isDesktopUi && !selected) colors.surfaceContainerHigh else colors.primaryContainer
-    val contentColor = if (isDesktopUi && !selected) colors.primary else colors.onPrimaryContainer
-    Surface(modifier = Modifier.size(40.dp), shape = RoundedCornerShape(12.dp),
+    val desktop = isDesktopUi
+    val containerColor = if (desktop && !selected) colors.surfaceContainerHigh else colors.primaryContainer
+    val contentColor = if (desktop && !selected) colors.primary else colors.onPrimaryContainer
+    Surface(modifier = Modifier.size(if (desktop) 38.dp else 40.dp), shape = RoundedCornerShape(12.dp),
         color = containerColor, contentColor = contentColor) {
         Box(contentAlignment = Alignment.Center) {
             EntryIconContent(entry.customIconType, entry.customIconValue, entry.allWebsites.firstOrNull().orEmpty(), entry.title, entry.appPackageName,
@@ -203,25 +236,28 @@ internal fun PasswordCardIcon(entry: VaultEntry, customization: UiCustomizationP
                     VaultEntry.ICON_TYPE_SIMPLE -> MonicaIcons.Navigation.passwords
                     else -> MonicaIcons.Field.key
                 },
-                size = 26.dp, initialWhenUnmatched = customization.unmatchedIconHandlingStrategy == UiCustomizationPreferences.UNMATCHED_INITIAL)
+                size = if (desktop) 22.dp else 26.dp, initialWhenUnmatched = customization.unmatchedIconHandlingStrategy == UiCustomizationPreferences.UNMATCHED_INITIAL)
         }
     }
 }
 
 @Composable
-private fun PasswordCardField(icon: androidx.compose.ui.graphics.vector.ImageVector, value: String) {
+private fun PasswordCardField(icon: androidx.compose.ui.graphics.vector.ImageVector, value: String, selected: Boolean = false) {
     if (value.isBlank()) return
-    Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+    val desktop = isDesktopUi
+    val colors = MaterialTheme.colorScheme
+    val subColor = if (selected) colors.onSecondaryContainer.copy(alpha = 0.80f) else colors.onSurfaceVariant
+    Row(horizontalArrangement = Arrangement.spacedBy(if (desktop) 6.dp else 8.dp), verticalAlignment = Alignment.CenterVertically) {
         Icon(
             icon,
             contentDescription = null,
-            modifier = Modifier.size(18.dp),
-            tint = MaterialTheme.colorScheme.primary.copy(alpha = 0.8f),
+            modifier = Modifier.size(if (desktop) 14.dp else 18.dp),
+            tint = if (desktop) subColor.copy(alpha = 0.78f) else colors.primary.copy(alpha = 0.8f),
         )
         Text(
             text = value,
-            style = if (isDesktopUi) MaterialTheme.typography.bodySmall else MaterialTheme.typography.bodyLarge,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            style = if (desktop) MaterialTheme.typography.bodySmall else MaterialTheme.typography.bodyLarge,
+            color = subColor,
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
         )

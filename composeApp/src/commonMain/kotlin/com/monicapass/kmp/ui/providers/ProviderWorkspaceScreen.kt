@@ -1,14 +1,21 @@
 package com.monicapass.kmp.ui.providers
 
+import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.snap
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.hoverable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsHoveredAsState
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.*
@@ -19,15 +26,19 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.text.input.TextFieldValue
 import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.monicapass.kmp.presentation.*
 import com.monicapass.kmp.providers.*
@@ -37,6 +48,7 @@ import com.monicapass.kmp.providers.webdav.*
 import com.monicapass.kmp.ui.components.*
 import com.monicapass.kmp.ui.desktop.*
 import com.monicapass.kmp.ui.icons.MonicaIcons
+import com.monicapass.kmp.ui.navigation.rememberCurrentPageMotion
 import com.monicapass.kmp.ui.platform.*
 import com.monicapass.kmp.ui.screens.MasterPasswordInput
 import com.monicapass.kmp.ui.screens.VaultPasswordEnterPolicy
@@ -44,6 +56,7 @@ import kotlinx.coroutines.launch
 import monica_kmp.composeapp.generated.resources.*
 import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.stringResource
+import java.net.URI
 
 internal data class ConnectionDialog(val mode: String, val local: SavedKeePassConnection? = null, val remotePath: WebDavPath? = null, val webDav: SavedWebDavConnection? = null)
 
@@ -195,55 +208,92 @@ fun ProviderWorkspaceScreen(app: VaultAppState, modifier: Modifier = Modifier, i
     }
     val headerTitle = if (state.page != ProviderPage.CONNECTIONS && state.activeName.isNotEmpty()) state.activeName else title
     val headerSubtitle = if (state.page != ProviderPage.CONNECTIONS && state.activeName.isNotEmpty()) title else null
+    val webDavFlow = isDesktopUi && (state.page == ProviderPage.WEBDAV ||
+        (state.page == ProviderPage.CONNECTIONS && state.settingsConnections == SettingsConnections.WEBDAV))
+    var previousPage by remember { mutableStateOf(state.page) }
+    val pageDirection = remember(state.page) {
+        when {
+            previousPage == ProviderPage.CONNECTIONS && state.page != ProviderPage.CONNECTIONS -> 1
+            previousPage != ProviderPage.CONNECTIONS && state.page == ProviderPage.CONNECTIONS -> -1
+            else -> 0
+        }
+    }
+    SideEffect { previousPage = state.page }
+    val webDavMotion = if (webDavFlow) {
+        rememberCurrentPageMotion(
+            routeKey = state.page to state.activeKey,
+            enabled = !app.reduceAnimations,
+            direction = pageDirection,
+        )
+    } else Modifier
     val colors = MaterialTheme.colorScheme
+    val backLabel = stringResource(if (state.settingsConnections == null) Res.string.providers_back_local else Res.string.back)
+    val onHeaderBack: () -> Unit = {
+        leave {
+            if (state.page == ProviderPage.WEBDAV) state.home() else closeWorkspace()
+        }
+    }
+    val headerNavigation: @Composable () -> Unit = {
+        DesktopTooltip(backLabel) {
+            IconButton(onClick = onHeaderBack, enabled = !state.busy) {
+                Icon(MonicaIcons.Navigation.back, backLabel)
+            }
+        }
+    }
+    val headerActions: @Composable RowScope.() -> Unit = {
+        if (state.maintenanceAvailable) {
+            DesktopTooltip(stringResource(Res.string.kmp_maintenance_title)) {
+                IconButton(
+                    onClick = { leave { state.openMaintenance() } },
+                    enabled = !state.busy && noDialog,
+                    modifier = Modifier.testTag("maintenance-open"),
+                ) { Icon(MonicaIcons.Action.history, stringResource(Res.string.kmp_maintenance_title), modifier = Modifier.size(20.dp)) }
+            }
+        }
+        DesktopTooltip(stringResource(Res.string.providers_search_all)) {
+            IconButton(
+                onClick = { leave { state.searchConnectedVaults() } },
+                enabled = !state.busy && noDialog,
+                modifier = Modifier.testTag("provider-search-open"),
+            ) { Icon(MonicaIcons.Action.search, stringResource(Res.string.providers_search_all), modifier = Modifier.size(20.dp)) }
+        }
+        if (state.page != ProviderPage.CONNECTIONS) {
+            DesktopTooltip(title) {
+                IconButton(onClick = { leave { state.home() } }, enabled = !state.busy) {
+                    Icon(MonicaIcons.Action.folder, title, modifier = Modifier.size(20.dp))
+                }
+            }
+        }
+        DesktopTooltip(stringResource(Res.string.providers_lock)) {
+            IconButton(onClick = app::lock) {
+                Icon(MonicaIcons.Navigation.passwords, stringResource(Res.string.providers_lock), modifier = Modifier.size(20.dp))
+            }
+        }
+    }
 
     Scaffold(
         modifier = modifier.testTag("provider-workspace"),
         containerColor = colors.surface,
         topBar = {
-            NativeWorkspaceHeaderBar(
-                title = headerTitle,
-                subtitle = headerSubtitle,
-                badge = providerBadge,
-                icon = providerIcon,
-                navigationIcon = {
-                    DesktopTooltip(stringResource(if (state.settingsConnections == null) Res.string.providers_back_local else Res.string.back)) {
-                        IconButton(onClick = { leave { closeWorkspace() } }, enabled = !state.busy) {
-                            Icon(MonicaIcons.Navigation.back, stringResource(if (state.settingsConnections == null) Res.string.providers_back_local else Res.string.back))
-                        }
-                    }
-                },
-                actions = {
-                    if (state.maintenanceAvailable) {
-                        DesktopTooltip(stringResource(Res.string.kmp_maintenance_title)) {
-                            IconButton(
-                                onClick = { leave { state.openMaintenance() } },
-                                enabled = !state.busy && noDialog,
-                                modifier = Modifier.testTag("maintenance-open"),
-                            ) { Icon(MonicaIcons.Action.history, stringResource(Res.string.kmp_maintenance_title), modifier = Modifier.size(20.dp)) }
-                        }
-                    }
-                    DesktopTooltip(stringResource(Res.string.providers_search_all)) {
-                        IconButton(
-                            onClick = { leave { state.searchConnectedVaults() } },
-                            enabled = !state.busy && noDialog,
-                            modifier = Modifier.testTag("provider-search-open"),
-                        ) { Icon(MonicaIcons.Action.search, stringResource(Res.string.providers_search_all), modifier = Modifier.size(20.dp)) }
-                    }
-                    if (state.page != ProviderPage.CONNECTIONS) {
-                        DesktopTooltip(title) {
-                            IconButton(onClick = { leave { state.home() } }, enabled = !state.busy) {
-                                Icon(MonicaIcons.Action.folder, title, modifier = Modifier.size(20.dp))
-                            }
-                        }
-                    }
-                    DesktopTooltip(stringResource(Res.string.providers_lock)) {
-                        IconButton(onClick = app::lock) {
-                            Icon(MonicaIcons.Navigation.passwords, stringResource(Res.string.providers_lock), modifier = Modifier.size(20.dp))
-                        }
-                    }
-                },
-            )
+            if (webDavFlow) {
+                val hostLabel = if (state.page == ProviderPage.WEBDAV) formatWebDavHost(state.activeWebDavAccount?.endpoint) else null
+                val webDavSubtitle = listOfNotNull(headerSubtitle, hostLabel).joinToString(" · ").ifBlank { null }
+                WebDavDesktopHeaderBar(
+                    title = headerTitle,
+                    subtitle = webDavSubtitle,
+                    navigationIcon = headerNavigation,
+                    actions = headerActions,
+                )
+            } else {
+                NativeWorkspaceHeaderBar(
+                    title = headerTitle,
+                    subtitle = headerSubtitle,
+                    badge = providerBadge,
+                    icon = providerIcon,
+                    navigationIcon = headerNavigation,
+                    actions = headerActions,
+                )
+            }
         },
     ) { padding ->
         Column(Modifier.padding(padding).fillMaxSize()) {
@@ -406,13 +456,17 @@ fun ProviderWorkspaceScreen(app: VaultAppState, modifier: Modifier = Modifier, i
             }
 
             when (state.page) {
-                ProviderPage.CONNECTIONS -> ConnectionsPane(state, { connectionDialog = it }, Modifier.weight(1f))
-                ProviderPage.WEBDAV -> WebDavPane(
-                    state = state,
-                    onOpen = { connectionDialog = ConnectionDialog("remote-open", remotePath = it) },
-                    onCreate = { connectionDialog = ConnectionDialog("remote-create", remotePath = state.directory) },
-                    modifier = Modifier.weight(1f),
-                )
+                ProviderPage.CONNECTIONS -> key(state.page, state.settingsConnections) {
+                    ConnectionsPane(state, { connectionDialog = it }, Modifier.weight(1f).then(webDavMotion))
+                }
+                ProviderPage.WEBDAV -> key(state.page, state.activeKey) {
+                    WebDavPane(
+                        state = state,
+                        onOpen = { connectionDialog = ConnectionDialog("remote-open", remotePath = it) },
+                        onCreate = { connectionDialog = ConnectionDialog("remote-create", remotePath = state.directory) },
+                        modifier = Modifier.weight(1f).then(webDavMotion),
+                    )
+                }
                 ProviderPage.KEEPASS, ProviderPage.BITWARDEN -> {
                     BoxWithConstraints(Modifier.weight(1f).fillMaxWidth()) {
                         val viewportWidth = maxWidth
@@ -691,6 +745,10 @@ private data class ProviderCatalogItem(
 @Composable
 private fun ConnectionsPane(state: ProviderWorkspaceState, open: (ConnectionDialog) -> Unit, modifier: Modifier) {
     val section = state.settingsConnections
+    if (isDesktopUi && section == SettingsConnections.WEBDAV) {
+        WebDavConnectionsDesktopPane(state = state, open = open, modifier = modifier)
+        return
+    }
     val all = section == null || section == SettingsConnections.ALL
     val keepass = all || section == SettingsConnections.KEEPASS
     val bitwarden = all || section == SettingsConnections.BITWARDEN
@@ -1859,6 +1917,7 @@ private fun NameDialog(title: StringResource, busy: Boolean, onDismiss: () -> Un
     var value by remember { mutableStateOf("") }
     AlertDialog(
         onDismissRequest = { if (!busy) onDismiss() },
+        shape = if (isDesktopUi) DesktopExpressive.dialog else AlertDialogDefaults.shape,
         title = { Text(stringResource(title)) },
         text = { ProviderInput(value, { value = it }, stringResource(Res.string.providers_name)) },
         confirmButton = {
@@ -1883,101 +1942,112 @@ private fun WebDavPane(state: ProviderWorkspaceState, onOpen: (WebDavPath) -> Un
     PlatformBackHandler(state.directory != WebDavPath.Root && nameAction == null && rename == null && restore == null) {
         if (!state.busy) state.browse(state.directory.parent)
     }
-    val colors = MaterialTheme.colorScheme
-    val listState = rememberLazyListState()
 
-    Box(modifier.fillMaxSize(), contentAlignment = Alignment.TopCenter) {
-        Column(
-            modifier = Modifier.widthIn(max = 980.dp).fillMaxSize().padding(horizontal = if (isDesktopUi) 28.dp else 16.dp, vertical = 18.dp),
-            verticalArrangement = Arrangement.spacedBy(14.dp),
-        ) {
-            if (state.automaticBackups.available) {
-                AutomaticBackupPanel(state.automaticBackups, state.activeWebDavAccount, state.directory, !state.busy && !state.writeFrozen)
-            }
-            Surface(
-                shape = RoundedCornerShape(18.dp),
-                color = colors.surfaceContainerLow,
-                border = if (isDesktopUi) BorderStroke(1.dp, colors.outlineVariant.copy(alpha = 0.24f)) else null,
+    if (isDesktopUi) {
+        WebDavDesktopWorkspace(
+            state = state,
+            onOpenKeePass = onOpen,
+            onUploadBackup = { nameAction = "backup" },
+            onNewFolder = { nameAction = "folder" },
+            onCreateKeePass = onCreate,
+            onPublishSync = { publishSync = true },
+            onRename = { rename = it },
+            onRestore = { restore = it },
+            modifier = modifier,
+        )
+    } else {
+        val colors = MaterialTheme.colorScheme
+        val listState = rememberLazyListState()
+        Box(modifier.fillMaxSize(), contentAlignment = Alignment.TopCenter) {
+            Column(
+                modifier = Modifier.widthIn(max = 980.dp).fillMaxSize().padding(horizontal = 16.dp, vertical = 18.dp),
+                verticalArrangement = Arrangement.spacedBy(14.dp),
             ) {
-                Row(
-                    modifier = Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 6.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(6.dp),
+                if (state.automaticBackups.available) {
+                    AutomaticBackupPanel(state.automaticBackups, state.activeWebDavAccount, state.directory, !state.busy && !state.writeFrozen)
+                }
+                Surface(
+                    shape = RoundedCornerShape(18.dp),
+                    color = colors.surfaceContainerLow,
                 ) {
-                    DesktopTooltip(stringResource(Res.string.providers_parent)) {
-                        IconButton(onClick = { state.browse(state.directory.parent) }, enabled = !state.busy && state.directory != WebDavPath.Root) {
-                            Icon(MonicaIcons.Navigation.back, stringResource(Res.string.providers_parent), modifier = Modifier.size(18.dp))
+                    Row(
+                        modifier = Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 6.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(6.dp),
+                    ) {
+                        DesktopTooltip(stringResource(Res.string.providers_parent)) {
+                            IconButton(onClick = { state.browse(state.directory.parent) }, enabled = !state.busy && state.directory != WebDavPath.Root) {
+                                Icon(MonicaIcons.Navigation.back, stringResource(Res.string.providers_parent), modifier = Modifier.size(18.dp))
+                            }
                         }
-                    }
-                    Icon(MonicaIcons.Action.folder, contentDescription = null, modifier = Modifier.size(18.dp), tint = colors.primary)
-                    Text(
-                        "/" + state.directory.value,
-                        modifier = Modifier.weight(1f),
-                        style = MaterialTheme.typography.titleMedium,
-                        fontWeight = FontWeight.Medium,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
-                    )
-                    DesktopTooltip(stringResource(Res.string.providers_reload)) {
-                        IconButton(onClick = { state.browse(state.directory) }, enabled = !state.busy) {
-                            Icon(MonicaIcons.Action.refresh, stringResource(Res.string.providers_reload), modifier = Modifier.size(18.dp))
-                        }
-                    }
-                }
-            }
-            FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                FilledTonalButton(onClick = { nameAction = "folder" }, enabled = !state.busy && !state.writeFrozen, shapes = ButtonDefaults.shapes()) {
-                    Icon(MonicaIcons.Action.add, contentDescription = null, modifier = Modifier.size(18.dp))
-                    Spacer(Modifier.width(6.dp))
-                    Text(stringResource(Res.string.providers_new_folder))
-                }
-                FilledTonalButton(onClick = onCreate, enabled = !state.busy && !state.writeFrozen, shapes = ButtonDefaults.shapes()) {
-                    Text(stringResource(Res.string.providers_create_keepass))
-                }
-                OutlinedButton(onClick = { nameAction = "backup" }, enabled = !state.busy && !state.writeFrozen, shapes = ButtonDefaults.shapes()) {
-                    Text(stringResource(Res.string.providers_backup))
-                }
-                if (state.maintenanceAvailable) {
-                    OutlinedButton(onClick = { publishSync = true }, enabled = !state.busy && !state.writeFrozen, shapes = ButtonDefaults.shapes(),
-                        modifier = Modifier.testTag("sync-publish")) {
-                        Text(stringResource(Res.string.kmp_sync_publish))
-                    }
-                }
-            }
-            Box(Modifier.weight(1f).fillMaxWidth()) {
-                LazyColumn(
-                    state = listState,
-                    modifier = Modifier.fillMaxSize().padding(end = if (isDesktopUi) 10.dp else 0.dp),
-                    contentPadding = PaddingValues(bottom = 16.dp),
-                    verticalArrangement = Arrangement.spacedBy(6.dp),
-                ) {
-                    items(state.webDavEntries, key = { it.path.value }) { entry ->
-                        val actions = (if (entry.name.endsWith(".mkv-sync") && state.maintenanceAvailable) listOf(DesktopMenuAction(stringResource(Res.string.kmp_sync_review), MonicaIcons.Action.history,
-                            enabled = !state.busy && !state.writeFrozen) { state.previewSync(entry) }) else emptyList()) + if (entry.directory) emptyList() else listOf(
-                            DesktopMenuAction(stringResource(Res.string.providers_download), MonicaIcons.Action.importFile, enabled = !state.busy) { state.downloadRemote(entry) },
-                            DesktopMenuAction(stringResource(Res.string.providers_rename), MonicaIcons.Action.edit, enabled = !state.busy && !state.writeFrozen) { rename = entry }) +
-                            if (entry.name.endsWith(".mkv-backup")) listOf(DesktopMenuAction(stringResource(Res.string.providers_restore_backup), MonicaIcons.Action.history,
-                                enabled = !state.busy && !state.automaticBackups.busy && state.automaticBackups.config.pending == null && state.connections.pendingWrites.isEmpty()) { restore = entry }) else emptyList()
-                        ProviderRow(
-                            title = entry.name,
-                            detail = if (entry.directory) stringResource(Res.string.providers_folder) else entry.sizeBytes?.let { "$it B" }.orEmpty(),
-                            icon = if (entry.directory) MonicaIcons.Action.folder else if (entry.name.endsWith(".kdbx", true)) MonicaIcons.Field.key else MonicaIcons.Field.document,
-                            actions = actions,
-                            onOpen = {
-                                if (!state.busy) if (entry.directory) state.browse(entry.path) else if (entry.name.endsWith(".mkv-sync")) state.previewSync(entry)
-                                else if (entry.name.endsWith(".kdbx", true)) onOpen(entry.path) else state.downloadRemote(entry)
-                            },
+                        Icon(MonicaIcons.Action.folder, contentDescription = null, modifier = Modifier.size(18.dp), tint = colors.primary)
+                        Text(
+                            "/" + state.directory.value,
+                            modifier = Modifier.weight(1f),
+                            style = MaterialTheme.typography.titleMedium,
+                            fontWeight = FontWeight.Medium,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
                         )
+                        DesktopTooltip(stringResource(Res.string.providers_reload)) {
+                            IconButton(onClick = { state.browse(state.directory) }, enabled = !state.busy) {
+                                Icon(MonicaIcons.Action.refresh, stringResource(Res.string.providers_reload), modifier = Modifier.size(18.dp))
+                            }
+                        }
                     }
                 }
-                if (isDesktopUi) {
-                    DesktopListScrollbar(listState, Modifier.align(Alignment.CenterEnd).fillMaxHeight())
+                FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                    FilledTonalButton(onClick = { nameAction = "folder" }, enabled = !state.busy && !state.writeFrozen, shapes = ButtonDefaults.shapes()) {
+                        Icon(MonicaIcons.Action.add, contentDescription = null, modifier = Modifier.size(18.dp))
+                        Spacer(Modifier.width(6.dp))
+                        Text(stringResource(Res.string.providers_new_folder))
+                    }
+                    FilledTonalButton(onClick = onCreate, enabled = !state.busy && !state.writeFrozen, shapes = ButtonDefaults.shapes()) {
+                        Text(stringResource(Res.string.providers_create_keepass))
+                    }
+                    OutlinedButton(onClick = { nameAction = "backup" }, enabled = !state.busy && !state.writeFrozen, shapes = ButtonDefaults.shapes()) {
+                        Text(stringResource(Res.string.providers_backup))
+                    }
+                    if (state.maintenanceAvailable) {
+                        OutlinedButton(onClick = { publishSync = true }, enabled = !state.busy && !state.writeFrozen, shapes = ButtonDefaults.shapes(),
+                            modifier = Modifier.testTag("sync-publish")) {
+                            Text(stringResource(Res.string.kmp_sync_publish))
+                        }
+                    }
+                }
+                Box(Modifier.weight(1f).fillMaxWidth()) {
+                    LazyColumn(
+                        state = listState,
+                        modifier = Modifier.fillMaxSize(),
+                        contentPadding = PaddingValues(bottom = 16.dp),
+                        verticalArrangement = Arrangement.spacedBy(6.dp),
+                    ) {
+                        items(state.webDavEntries, key = { it.path.value }) { entry ->
+                            val actions = (if (entry.name.endsWith(".mkv-sync") && state.maintenanceAvailable) listOf(DesktopMenuAction(stringResource(Res.string.kmp_sync_review), MonicaIcons.Action.history,
+                                enabled = !state.busy && !state.writeFrozen) { state.previewSync(entry) }) else emptyList()) + if (entry.directory) emptyList() else listOf(
+                                DesktopMenuAction(stringResource(Res.string.providers_download), MonicaIcons.Action.importFile, enabled = !state.busy) { state.downloadRemote(entry) },
+                                DesktopMenuAction(stringResource(Res.string.providers_rename), MonicaIcons.Action.edit, enabled = !state.busy && !state.writeFrozen) { rename = entry }) +
+                                if (entry.name.endsWith(".mkv-backup")) listOf(DesktopMenuAction(stringResource(Res.string.providers_restore_backup), MonicaIcons.Action.history,
+                                    enabled = !state.busy && !state.automaticBackups.busy && state.automaticBackups.config.pending == null && state.connections.pendingWrites.isEmpty()) { restore = entry }) else emptyList()
+                            ProviderRow(
+                                title = entry.name,
+                                detail = if (entry.directory) stringResource(Res.string.providers_folder) else entry.sizeBytes?.let { "$it B" }.orEmpty(),
+                                icon = if (entry.directory) MonicaIcons.Action.folder else if (entry.name.endsWith(".kdbx", true)) MonicaIcons.Field.key else MonicaIcons.Field.document,
+                                actions = actions,
+                                onOpen = {
+                                    if (!state.busy) if (entry.directory) state.browse(entry.path) else if (entry.name.endsWith(".mkv-sync")) state.previewSync(entry)
+                                    else if (entry.name.endsWith(".kdbx", true)) onOpen(entry.path) else state.downloadRemote(entry)
+                                },
+                            )
+                        }
+                    }
                 }
             }
         }
     }
     if (publishSync) AlertDialog(
         onDismissRequest = { publishSync = false },
+        shape = if (isDesktopUi) DesktopExpressive.dialog else AlertDialogDefaults.shape,
         title = { Text(stringResource(Res.string.kmp_sync_publish)) },
         text = { Text(stringResource(Res.string.kmp_sync_publish_scope)) },
         confirmButton = {
@@ -2001,6 +2071,7 @@ private fun WebDavPane(state: ProviderWorkspaceState, onOpen: (WebDavPath) -> Un
         var password by remember { mutableStateOf("") }
         AlertDialog(
             onDismissRequest = { if (!state.busy) restore = null },
+            shape = if (isDesktopUi) DesktopExpressive.dialog else AlertDialogDefaults.shape,
             title = { Text(stringResource(Res.string.providers_restore_backup)) },
             text = {
                 Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
@@ -2017,6 +2088,1106 @@ private fun WebDavPane(state: ProviderWorkspaceState, onOpen: (WebDavPath) -> Un
             dismissButton = { TextButton(onClick = { restore = null }, enabled = !state.busy) { Text(stringResource(Res.string.providers_cancel)) } },
         )
     }
+}
+
+@Composable
+private fun WebDavDesktopHeaderBar(
+    title: String,
+    subtitle: String?,
+    navigationIcon: @Composable () -> Unit,
+    actions: @Composable RowScope.() -> Unit,
+) {
+    val colors = MaterialTheme.colorScheme
+    val fontScale = LocalDensity.current.fontScale
+    Surface(color = colors.surface) {
+        BoxWithConstraints(Modifier.fillMaxWidth()) {
+            val twoTier = maxWidth < 680.dp || fontScale > 1.25f
+            Column(Modifier.fillMaxWidth()) {
+                if (twoTier) {
+                    Row(
+                        modifier = Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 6.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        navigationIcon()
+                        Spacer(Modifier.weight(1f))
+                        Surface(
+                            shape = CircleShape,
+                            color = colors.surfaceContainerLow,
+                            contentColor = colors.onSurface,
+                            border = desktopCardBorder(),
+                        ) {
+                            Row(
+                                modifier = Modifier.padding(horizontal = 4.dp, vertical = 2.dp),
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(2.dp),
+                                content = actions,
+                            )
+                        }
+                    }
+                    Column(
+                        modifier = Modifier.fillMaxWidth().padding(start = 18.dp, end = 18.dp, top = 2.dp, bottom = 12.dp),
+                        verticalArrangement = Arrangement.spacedBy(2.dp),
+                    ) {
+                        Text(
+                            text = title,
+                            style = MaterialTheme.typography.headlineSmall,
+                            fontWeight = FontWeight.Bold,
+                            color = colors.onSurface,
+                            maxLines = 2,
+                            overflow = TextOverflow.Ellipsis,
+                        )
+                        if (!subtitle.isNullOrBlank()) {
+                            Text(
+                                text = subtitle,
+                                style = MaterialTheme.typography.bodySmall,
+                                color = colors.onSurfaceVariant,
+                                maxLines = 2,
+                                overflow = TextOverflow.Ellipsis,
+                            )
+                        }
+                    }
+                } else {
+                    Row(
+                        modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 10.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(10.dp),
+                    ) {
+                        navigationIcon()
+                        Column(
+                            modifier = Modifier.weight(1f),
+                            verticalArrangement = Arrangement.spacedBy(2.dp),
+                        ) {
+                            Text(
+                                text = title,
+                                style = MaterialTheme.typography.headlineSmall,
+                                fontWeight = FontWeight.Bold,
+                                color = colors.onSurface,
+                                maxLines = 2,
+                                overflow = TextOverflow.Ellipsis,
+                            )
+                            if (!subtitle.isNullOrBlank()) {
+                                Text(
+                                    text = subtitle,
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = colors.onSurfaceVariant,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis,
+                                )
+                            }
+                        }
+                        Surface(
+                            shape = CircleShape,
+                            color = colors.surfaceContainerLow,
+                            contentColor = colors.onSurface,
+                            border = desktopCardBorder(),
+                        ) {
+                            Row(
+                                modifier = Modifier.padding(horizontal = 4.dp, vertical = 2.dp),
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(2.dp),
+                                content = actions,
+                            )
+                        }
+                    }
+                }
+                HorizontalDivider(thickness = 1.dp, color = colors.outlineVariant.copy(alpha = 0.22f))
+            }
+        }
+    }
+}
+
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
+@Composable
+private fun WebDavConnectionsDesktopPane(
+    state: ProviderWorkspaceState,
+    open: (ConnectionDialog) -> Unit,
+    modifier: Modifier,
+) {
+    val colors = MaterialTheme.colorScheme
+    val fontScale = LocalDensity.current.fontScale
+    val saved = state.connections.webDav
+    val listState = rememberLazyListState()
+
+    BoxWithConstraints(modifier.fillMaxSize(), contentAlignment = Alignment.TopCenter) {
+        val compact = maxWidth < 600.dp || fontScale > 1.25f
+        val horizontalPadding = if (compact) 16.dp else 28.dp
+        Box(Modifier.fillMaxSize(), contentAlignment = Alignment.TopCenter) {
+            LazyColumn(
+                state = listState,
+                modifier = Modifier.widthIn(max = 920.dp).fillMaxSize().padding(end = 10.dp),
+                contentPadding = PaddingValues(horizontal = horizontalPadding, vertical = 20.dp),
+                verticalArrangement = Arrangement.spacedBy(2.dp),
+            ) {
+                if (saved.isEmpty()) {
+                    item("webdav-empty-hero") {
+                        Surface(
+                            shape = DesktopExpressive.identity,
+                            color = colors.surfaceContainerLow,
+                            modifier = Modifier.fillMaxWidth().padding(bottom = 14.dp),
+                        ) {
+                            Column(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .desktopHeroContainer(DesktopExpressive.identity)
+                                    .padding(if (compact) 20.dp else 26.dp),
+                                verticalArrangement = Arrangement.spacedBy(16.dp),
+                            ) {
+                                Row(
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    horizontalArrangement = Arrangement.spacedBy(16.dp),
+                                ) {
+                                    Surface(
+                                        shape = MaterialShapes.Cookie9Sided.toShape(),
+                                        color = colors.primaryContainer,
+                                        contentColor = colors.onPrimaryContainer,
+                                        modifier = Modifier.size(54.dp),
+                                    ) {
+                                        Box(contentAlignment = Alignment.Center) {
+                                            Icon(MonicaIcons.Field.website, contentDescription = null, modifier = Modifier.size(26.dp))
+                                        }
+                                    }
+                                    Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                                        Text(
+                                            text = stringResource(Res.string.webdav_backup),
+                                            style = MaterialTheme.typography.titleLarge,
+                                            fontWeight = FontWeight.SemiBold,
+                                            color = colors.onSurface,
+                                        )
+                                        Text(
+                                            text = stringResource(Res.string.providers_webdav_intro),
+                                            style = MaterialTheme.typography.bodyMedium,
+                                            color = colors.onSurfaceVariant,
+                                        )
+                                    }
+                                }
+                                Button(
+                                    onClick = { open(ConnectionDialog("webdav")) },
+                                    enabled = !state.busy,
+                                    shapes = ButtonDefaults.shapes(),
+                                ) {
+                                    Icon(MonicaIcons.Action.add, contentDescription = null, modifier = Modifier.size(18.dp))
+                                    Spacer(Modifier.width(8.dp))
+                                    Text("WebDAV")
+                                }
+                            }
+                        }
+                    }
+                } else {
+                    item("webdav-connections-header") {
+                        val addButton: @Composable () -> Unit = {
+                            Button(
+                                onClick = { open(ConnectionDialog("webdav")) },
+                                enabled = !state.busy,
+                                shapes = ButtonDefaults.shapes(),
+                            ) {
+                                Icon(MonicaIcons.Action.add, contentDescription = null, modifier = Modifier.size(18.dp))
+                                Spacer(Modifier.width(6.dp))
+                                Text("WebDAV")
+                            }
+                        }
+                        Column(
+                            modifier = Modifier.fillMaxWidth().padding(bottom = 14.dp),
+                            verticalArrangement = Arrangement.spacedBy(10.dp),
+                        ) {
+                            if (compact) {
+                                Row(
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                                ) {
+                                    Text(
+                                        text = stringResource(Res.string.providers_saved),
+                                        style = MaterialTheme.typography.titleMedium,
+                                        fontWeight = FontWeight.SemiBold,
+                                    )
+                                    NativeBadgePill(
+                                        label = saved.size.toString(),
+                                        containerColor = colors.surfaceContainerHigh,
+                                        contentColor = colors.onSurfaceVariant,
+                                    )
+                                }
+                                Text(
+                                    text = stringResource(Res.string.providers_webdav_intro),
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = colors.onSurfaceVariant,
+                                )
+                                addButton()
+                            } else {
+                                Row(
+                                    modifier = Modifier.fillMaxWidth(),
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    horizontalArrangement = Arrangement.spacedBy(14.dp),
+                                ) {
+                                    Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
+                                        Row(
+                                            verticalAlignment = Alignment.CenterVertically,
+                                            horizontalArrangement = Arrangement.spacedBy(8.dp),
+                                        ) {
+                                            Text(
+                                                text = stringResource(Res.string.providers_saved),
+                                                style = MaterialTheme.typography.titleMedium,
+                                                fontWeight = FontWeight.SemiBold,
+                                            )
+                                            NativeBadgePill(
+                                                label = saved.size.toString(),
+                                                containerColor = colors.surfaceContainerHigh,
+                                                contentColor = colors.onSurfaceVariant,
+                                            )
+                                        }
+                                        Text(
+                                            text = stringResource(Res.string.providers_webdav_intro),
+                                            style = MaterialTheme.typography.bodySmall,
+                                            color = colors.onSurfaceVariant,
+                                        )
+                                    }
+                                    addButton()
+                                }
+                            }
+                        }
+                    }
+                    itemsIndexed(saved, key = { _, value -> "dav:${value.id}" }) { index, value ->
+                        val connectionKey = "webdav:${value.id}"
+                        val menuActions = listOf(
+                            DesktopMenuAction(
+                                label = stringResource(Res.string.providers_open),
+                                icon = MonicaIcons.Navigation.forward,
+                                shortcut = DesktopMenuShortcut.OPEN,
+                                enabled = !state.busy,
+                            ) { state.openWebDav(value) },
+                            DesktopMenuAction(
+                                label = stringResource(Res.string.providers_edit_connection),
+                                icon = MonicaIcons.Action.edit,
+                                enabled = !state.busy,
+                            ) { open(ConnectionDialog("webdav", webDav = value)) },
+                            DesktopMenuAction(
+                                label = stringResource(Res.string.providers_forget),
+                                icon = MonicaIcons.Action.linkOff,
+                                destructive = true,
+                                enabled = !state.busy && connectionKey !in state.connections.pendingWrites,
+                            ) { state.forget(connectionKey) },
+                        )
+                        WebDavSavedConnectionItem(
+                            connection = value,
+                            shape = webDavSegmentedShape(index, saved.size),
+                            enabled = !state.busy,
+                            actions = menuActions,
+                            onOpen = { if (!state.busy) state.openWebDav(value) },
+                        )
+                    }
+                }
+                item("webdav-cache-note") {
+                    Row(
+                        modifier = Modifier.fillMaxWidth().padding(top = 14.dp, start = 4.dp, end = 4.dp),
+                        verticalAlignment = Alignment.Top,
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    ) {
+                        Icon(
+                            imageVector = MonicaIcons.Field.security,
+                            contentDescription = null,
+                            modifier = Modifier.padding(top = 2.dp).size(15.dp),
+                            tint = colors.onSurfaceVariant,
+                        )
+                        Text(
+                            text = stringResource(Res.string.providers_cache_note),
+                            style = MaterialTheme.typography.bodySmall,
+                            color = colors.onSurfaceVariant,
+                        )
+                    }
+                }
+            }
+            DesktopListScrollbar(listState, Modifier.align(Alignment.CenterEnd).fillMaxHeight())
+        }
+    }
+}
+
+@Composable
+private fun WebDavSavedConnectionItem(
+    connection: SavedWebDavConnection,
+    shape: Shape,
+    enabled: Boolean,
+    actions: List<DesktopMenuAction>,
+    onOpen: () -> Unit,
+) {
+    val colors = MaterialTheme.colorScheme
+    val interactions = remember { MutableInteractionSource() }
+    val hovered by interactions.collectIsHoveredAsState()
+    val motion = desktopMotionEnabled()
+    val targetContainer = if (hovered && enabled) colors.surfaceContainerHigh else colors.surfaceContainerLow
+    val animatedContainer by animateColorAsState(
+        targetValue = targetContainer,
+        animationSpec = if (motion) MaterialTheme.motionScheme.fastEffectsSpec() else snap(),
+        label = "webdav_saved_connection_container",
+    )
+    val containerColor = if (motion) animatedContainer else targetContainer
+    var menuOpen by remember { mutableStateOf(false) }
+
+    DesktopItemContextMenu(actions) {
+        Surface(
+            modifier = Modifier.fillMaxWidth(),
+            shape = shape,
+            color = containerColor,
+            border = desktopCardBorder(),
+        ) {
+            ListItem(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .hoverable(interactions, enabled = enabled)
+                    .rowMarker(interactions, enabled = enabled)
+                    .desktopItemClickable(
+                        onClick = onOpen,
+                        onDoubleClick = onOpen,
+                        enabled = enabled,
+                        desktopInteractionSource = interactions,
+                    ),
+                colors = ListItemDefaults.colors(containerColor = Color.Transparent),
+                leadingContent = {
+                    Surface(
+                        modifier = Modifier.size(40.dp),
+                        shape = RoundedCornerShape(12.dp),
+                        color = colors.secondaryContainer,
+                        contentColor = colors.onSecondaryContainer,
+                    ) {
+                        Box(contentAlignment = Alignment.Center) {
+                            Icon(MonicaIcons.Field.website, contentDescription = null, modifier = Modifier.size(20.dp))
+                        }
+                    }
+                },
+                headlineContent = {
+                    Text(
+                        text = connection.name,
+                        style = MaterialTheme.typography.titleMedium,
+                        fontWeight = FontWeight.SemiBold,
+                        maxLines = 2,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                },
+                supportingContent = {
+                    val endpoint = formatWebDavEndpoint(connection.account)
+                    if (endpoint.isNotBlank()) {
+                        Text(
+                            text = endpoint,
+                            style = MaterialTheme.typography.bodySmall,
+                            color = colors.onSurfaceVariant,
+                            maxLines = 2,
+                            overflow = TextOverflow.Ellipsis,
+                        )
+                    }
+                },
+                trailingContent = {
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(2.dp),
+                    ) {
+                        Box {
+                            IconButton(onClick = { menuOpen = true }) {
+                                Icon(MonicaIcons.Action.more, stringResource(Res.string.providers_actions), modifier = Modifier.size(18.dp))
+                            }
+                            MonicaDropdownMenu(menuOpen, { menuOpen = false }) {
+                                actions.forEach { action ->
+                                    MonicaDropdownMenuItem(
+                                        text = { Text(action.label) },
+                                        enabled = action.available,
+                                        destructive = action.destructive,
+                                        leadingIcon = action.icon?.let { vector -> { Icon(vector, null) } },
+                                        onClick = { menuOpen = false; action.action() },
+                                    )
+                                }
+                            }
+                        }
+                        Icon(
+                            imageVector = MonicaIcons.Navigation.forward,
+                            contentDescription = null,
+                            modifier = Modifier.size(18.dp),
+                            tint = colors.onSurfaceVariant,
+                        )
+                    }
+                },
+            )
+        }
+    }
+}
+
+@OptIn(ExperimentalLayoutApi::class, ExperimentalMaterial3ExpressiveApi::class)
+@Composable
+private fun WebDavDesktopWorkspace(
+    state: ProviderWorkspaceState,
+    onOpenKeePass: (WebDavPath) -> Unit,
+    onUploadBackup: () -> Unit,
+    onNewFolder: () -> Unit,
+    onCreateKeePass: () -> Unit,
+    onPublishSync: () -> Unit,
+    onRename: (WebDavEntry) -> Unit,
+    onRestore: (WebDavEntry) -> Unit,
+    modifier: Modifier,
+) {
+    val colors = MaterialTheme.colorScheme
+    val fontScale = LocalDensity.current.fontScale
+    val sortedEntries = remember(state.webDavEntries) {
+        state.webDavEntries.sortedWith(compareByDescending<WebDavEntry> { it.directory }.thenBy { it.name.lowercase() })
+    }
+    val listState = rememberLazyListState()
+
+    BoxWithConstraints(modifier.fillMaxSize(), contentAlignment = Alignment.TopCenter) {
+        val wide = maxWidth >= 780.dp && fontScale <= 1.25f
+        if (wide) {
+            Row(
+                modifier = Modifier
+                    .widthIn(max = 1140.dp)
+                    .fillMaxSize()
+                    .padding(horizontal = 24.dp, vertical = 18.dp),
+                horizontalArrangement = Arrangement.spacedBy(20.dp),
+            ) {
+                Column(
+                    modifier = Modifier.weight(1f).fillMaxHeight(),
+                    verticalArrangement = Arrangement.spacedBy(14.dp),
+                ) {
+                    WebDavActionBar(
+                        state = state,
+                        onUploadBackup = onUploadBackup,
+                        onNewFolder = onNewFolder,
+                        onCreateKeePass = onCreateKeePass,
+                        onPublishSync = onPublishSync,
+                    )
+                    Surface(
+                        modifier = Modifier.weight(1f).fillMaxWidth(),
+                        shape = DesktopExpressive.pane,
+                        color = colors.surfaceContainerLow,
+                        border = desktopCardBorder(),
+                    ) {
+                        Column(Modifier.fillMaxSize()) {
+                            Surface(color = colors.surfaceContainer) {
+                                WebDavBreadcrumbHeader(state = state, entryCount = sortedEntries.size)
+                            }
+                            HorizontalDivider(thickness = 1.dp, color = colors.outlineVariant.copy(alpha = 0.22f))
+                            Box(Modifier.weight(1f).fillMaxWidth()) {
+                                if (sortedEntries.isEmpty() && !state.busy) {
+                                    WebDavEmptyDirectoryContent(Modifier.fillMaxSize())
+                                } else {
+                                    LazyColumn(
+                                        state = listState,
+                                        modifier = Modifier.fillMaxSize().padding(end = 10.dp),
+                                        contentPadding = PaddingValues(vertical = 4.dp),
+                                    ) {
+                                        itemsIndexed(sortedEntries, key = { _, entry -> entry.path.value }) { index, entry ->
+                                            WebDavEntryListItem(
+                                                state = state,
+                                                entry = entry,
+                                                wideRow = true,
+                                                onOpenKeePass = onOpenKeePass,
+                                                onRename = onRename,
+                                                onRestore = onRestore,
+                                            )
+                                            if (index < sortedEntries.lastIndex) {
+                                                HorizontalDivider(
+                                                    modifier = Modifier.padding(start = 66.dp, end = 16.dp),
+                                                    thickness = 1.dp,
+                                                    color = colors.outlineVariant.copy(alpha = 0.16f),
+                                                )
+                                            }
+                                        }
+                                    }
+                                    DesktopListScrollbar(listState, Modifier.align(Alignment.CenterEnd).fillMaxHeight())
+                                }
+                            }
+                        }
+                    }
+                }
+                val inspectorScroll = rememberScrollState()
+                Column(
+                    modifier = Modifier
+                        .width(316.dp)
+                        .fillMaxHeight()
+                        .verticalScroll(inspectorScroll),
+                    verticalArrangement = Arrangement.spacedBy(14.dp),
+                ) {
+                    if (state.automaticBackups.available) {
+                        AutomaticBackupPanel(
+                            state = state.automaticBackups,
+                            account = state.activeWebDavAccount,
+                            directory = state.directory,
+                            canConfigure = !state.busy && !state.writeFrozen,
+                        )
+                    }
+                    state.activeWebDavAccount?.let { account ->
+                        WebDavConnectionContextCard(account = account, directory = state.directory)
+                    }
+                }
+            }
+        } else {
+            Box(Modifier.fillMaxSize(), contentAlignment = Alignment.TopCenter) {
+                LazyColumn(
+                    state = listState,
+                    modifier = Modifier.widthIn(max = 760.dp).fillMaxSize().padding(end = 10.dp),
+                    contentPadding = PaddingValues(horizontal = 16.dp, vertical = 14.dp),
+                    verticalArrangement = Arrangement.spacedBy(2.dp),
+                ) {
+                    item("webdav-actions") {
+                        Box(Modifier.fillMaxWidth().padding(bottom = 10.dp)) {
+                            WebDavActionBar(
+                                state = state,
+                                onUploadBackup = onUploadBackup,
+                                onNewFolder = onNewFolder,
+                                onCreateKeePass = onCreateKeePass,
+                                onPublishSync = onPublishSync,
+                            )
+                        }
+                    }
+                    if (state.automaticBackups.available) {
+                        item("webdav-auto-backup") {
+                            Box(Modifier.fillMaxWidth().padding(bottom = 10.dp)) {
+                                AutomaticBackupPanel(
+                                    state = state.automaticBackups,
+                                    account = state.activeWebDavAccount,
+                                    directory = state.directory,
+                                    canConfigure = !state.busy && !state.writeFrozen,
+                                )
+                            }
+                        }
+                    }
+                    item("webdav-path-header") {
+                        val headerShape = if (sortedEntries.isEmpty() && state.busy) {
+                            RoundedCornerShape(20.dp)
+                        } else {
+                            RoundedCornerShape(topStart = 20.dp, topEnd = 20.dp, bottomStart = 4.dp, bottomEnd = 4.dp)
+                        }
+                        Surface(
+                            modifier = Modifier.fillMaxWidth(),
+                            shape = headerShape,
+                            color = colors.surfaceContainer,
+                            border = desktopCardBorder(),
+                        ) {
+                            WebDavBreadcrumbHeader(state = state, entryCount = sortedEntries.size)
+                        }
+                    }
+                    if (sortedEntries.isEmpty() && !state.busy) {
+                        item("webdav-empty") {
+                            Surface(
+                                modifier = Modifier.fillMaxWidth(),
+                                shape = RoundedCornerShape(topStart = 4.dp, topEnd = 4.dp, bottomStart = 20.dp, bottomEnd = 20.dp),
+                                color = colors.surfaceContainerLow,
+                                border = desktopCardBorder(),
+                            ) {
+                                WebDavEmptyDirectoryContent(Modifier.fillMaxWidth().padding(vertical = 28.dp))
+                            }
+                        }
+                    } else {
+                        itemsIndexed(sortedEntries, key = { _, entry -> entry.path.value }) { index, entry ->
+                            val rowShape = RoundedCornerShape(
+                                topStart = 4.dp,
+                                topEnd = 4.dp,
+                                bottomStart = if (index == sortedEntries.lastIndex) 20.dp else 4.dp,
+                                bottomEnd = if (index == sortedEntries.lastIndex) 20.dp else 4.dp,
+                            )
+                            WebDavEntryListItem(
+                                state = state,
+                                entry = entry,
+                                wideRow = false,
+                                shape = rowShape,
+                                border = desktopCardBorder(),
+                                onOpenKeePass = onOpenKeePass,
+                                onRename = onRename,
+                                onRestore = onRestore,
+                            )
+                        }
+                    }
+                }
+                DesktopListScrollbar(listState, Modifier.align(Alignment.CenterEnd).fillMaxHeight())
+            }
+        }
+    }
+}
+
+@OptIn(ExperimentalLayoutApi::class, ExperimentalMaterial3ExpressiveApi::class)
+@Composable
+private fun WebDavActionBar(
+    state: ProviderWorkspaceState,
+    onUploadBackup: () -> Unit,
+    onNewFolder: () -> Unit,
+    onCreateKeePass: () -> Unit,
+    onPublishSync: () -> Unit,
+) {
+    val writable = !state.busy && !state.writeFrozen
+    FlowRow(
+        modifier = Modifier.fillMaxWidth(),
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+        verticalArrangement = Arrangement.spacedBy(8.dp),
+    ) {
+        Button(
+            onClick = onUploadBackup,
+            enabled = writable,
+            shapes = ButtonDefaults.shapes(),
+        ) {
+            Icon(MonicaIcons.Action.exportFile, contentDescription = null, modifier = Modifier.size(18.dp))
+            Spacer(Modifier.width(8.dp))
+            Text(stringResource(Res.string.providers_backup))
+        }
+        FilledTonalButton(
+            onClick = onNewFolder,
+            enabled = writable,
+            shapes = ButtonDefaults.shapes(),
+        ) {
+            Icon(MonicaIcons.Action.add, contentDescription = null, modifier = Modifier.size(18.dp))
+            Spacer(Modifier.width(6.dp))
+            Text(stringResource(Res.string.providers_new_folder))
+        }
+        OutlinedButton(
+            onClick = onCreateKeePass,
+            enabled = writable,
+            shapes = ButtonDefaults.shapes(),
+        ) {
+            Icon(MonicaIcons.Field.key, contentDescription = null, modifier = Modifier.size(16.dp))
+            Spacer(Modifier.width(6.dp))
+            Text(stringResource(Res.string.providers_create_keepass))
+        }
+        if (state.maintenanceAvailable) {
+            OutlinedButton(
+                onClick = onPublishSync,
+                enabled = writable,
+                shapes = ButtonDefaults.shapes(),
+                modifier = Modifier.testTag("sync-publish"),
+            ) {
+                Icon(MonicaIcons.Action.sync, contentDescription = null, modifier = Modifier.size(16.dp))
+                Spacer(Modifier.width(6.dp))
+                Text(stringResource(Res.string.kmp_sync_publish))
+            }
+        }
+    }
+}
+
+@Composable
+private fun WebDavBreadcrumbHeader(state: ProviderWorkspaceState, entryCount: Int) {
+    val colors = MaterialTheme.colorScheme
+    val segments = remember(state.directory) {
+        state.directory.value.split('/').filter(String::isNotEmpty)
+    }
+    val breadcrumbScroll = rememberScrollState()
+    Row(
+        modifier = Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 6.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(4.dp),
+    ) {
+        DesktopTooltip(stringResource(Res.string.providers_parent)) {
+            IconButton(
+                onClick = { state.browse(state.directory.parent) },
+                enabled = !state.busy && state.directory != WebDavPath.Root,
+            ) {
+                Icon(MonicaIcons.Navigation.back, stringResource(Res.string.providers_parent), modifier = Modifier.size(18.dp))
+            }
+        }
+        Row(
+            modifier = Modifier
+                .weight(1f)
+                .desktopHorizontalWheel(breadcrumbScroll)
+                .horizontalScroll(breadcrumbScroll),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(4.dp),
+        ) {
+            val rootClickable = !state.busy && segments.isNotEmpty()
+            Surface(
+                shape = RoundedCornerShape(10.dp),
+                color = if (segments.isEmpty()) colors.secondaryContainer.copy(alpha = 0.65f) else Color.Transparent,
+                modifier = Modifier
+                    .clip(RoundedCornerShape(10.dp))
+                    .then(
+                        if (rootClickable) Modifier.clickable(role = Role.Button) { state.browse(WebDavPath.Root) }
+                        else Modifier
+                    ),
+            ) {
+                Row(
+                    modifier = Modifier.padding(horizontal = 8.dp, vertical = 5.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(6.dp),
+                ) {
+                    Icon(
+                        imageVector = MonicaIcons.Action.folder,
+                        contentDescription = null,
+                        modifier = Modifier.size(16.dp),
+                        tint = colors.primary,
+                    )
+                    Text(
+                        text = "/",
+                        style = MaterialTheme.typography.titleSmall,
+                        fontFamily = FontFamily.Monospace,
+                        fontWeight = if (segments.isEmpty()) FontWeight.SemiBold else FontWeight.Medium,
+                        color = if (segments.isEmpty()) colors.onSecondaryContainer else colors.onSurfaceVariant,
+                    )
+                }
+            }
+            segments.forEachIndexed { index, segment ->
+                if (index > 0) {
+                    Text(
+                        text = "/",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = colors.onSurfaceVariant.copy(alpha = 0.65f),
+                    )
+                }
+                val isCurrent = index == segments.lastIndex
+                val target = WebDavPath(segments.take(index + 1).joinToString("/"))
+                Surface(
+                    shape = RoundedCornerShape(10.dp),
+                    color = if (isCurrent) colors.secondaryContainer.copy(alpha = 0.65f) else Color.Transparent,
+                    modifier = Modifier
+                        .clip(RoundedCornerShape(10.dp))
+                        .then(
+                            if (!isCurrent && !state.busy) Modifier.clickable(role = Role.Button) { state.browse(target) }
+                            else Modifier
+                        ),
+                ) {
+                    Text(
+                        text = segment,
+                        style = MaterialTheme.typography.titleSmall,
+                        fontWeight = if (isCurrent) FontWeight.SemiBold else FontWeight.Normal,
+                        color = if (isCurrent) colors.onSecondaryContainer else colors.onSurfaceVariant,
+                        maxLines = 1,
+                        modifier = Modifier.padding(horizontal = 8.dp, vertical = 5.dp),
+                    )
+                }
+            }
+        }
+        if (entryCount > 0) {
+            NativeBadgePill(
+                label = entryCount.toString(),
+                containerColor = colors.surfaceContainerHigh,
+                contentColor = colors.onSurfaceVariant,
+            )
+        }
+        DesktopTooltip(stringResource(Res.string.providers_reload)) {
+            IconButton(onClick = { state.browse(state.directory) }, enabled = !state.busy) {
+                Icon(MonicaIcons.Action.refresh, stringResource(Res.string.providers_reload), modifier = Modifier.size(18.dp))
+            }
+        }
+    }
+}
+
+@Composable
+private fun WebDavEntryListItem(
+    state: ProviderWorkspaceState,
+    entry: WebDavEntry,
+    wideRow: Boolean,
+    onOpenKeePass: (WebDavPath) -> Unit,
+    onRename: (WebDavEntry) -> Unit,
+    onRestore: (WebDavEntry) -> Unit,
+    shape: Shape? = null,
+    border: BorderStroke? = null,
+) {
+    val colors = MaterialTheme.colorScheme
+    val interactions = remember { MutableInteractionSource() }
+    val hovered by interactions.collectIsHoveredAsState()
+    val motion = desktopMotionEnabled()
+    val restingContainer = if (shape != null) colors.surfaceContainerLow else Color.Transparent
+    val targetContainer = if (hovered && !state.busy) colors.surfaceContainerHigh else restingContainer
+    val animatedContainer by animateColorAsState(
+        targetValue = targetContainer,
+        animationSpec = if (motion) MaterialTheme.motionScheme.fastEffectsSpec() else snap(),
+        label = "webdav_entry_row_container",
+    )
+    val containerColor = if (motion) animatedContainer else targetContainer
+
+    val isBackup = !entry.directory && entry.name.endsWith(".mkv-backup")
+    val isSync = !entry.directory && entry.name.endsWith(".mkv-sync")
+    val isKeePass = !entry.directory && entry.name.endsWith(".kdbx", ignoreCase = true)
+    val restoreEnabled = !state.busy && !state.automaticBackups.busy &&
+        state.automaticBackups.config.pending == null && state.connections.pendingWrites.isEmpty()
+
+    val actions = (if (isSync && state.maintenanceAvailable) listOf(
+        DesktopMenuAction(
+            label = stringResource(Res.string.kmp_sync_review),
+            icon = MonicaIcons.Action.history,
+            enabled = !state.busy && !state.writeFrozen,
+        ) { state.previewSync(entry) },
+    ) else emptyList()) + if (entry.directory) emptyList() else listOf(
+        DesktopMenuAction(
+            label = stringResource(Res.string.providers_download),
+            icon = MonicaIcons.Action.importFile,
+            enabled = !state.busy,
+        ) { state.downloadRemote(entry) },
+        DesktopMenuAction(
+            label = stringResource(Res.string.providers_rename),
+            icon = MonicaIcons.Action.edit,
+            enabled = !state.busy && !state.writeFrozen,
+        ) { onRename(entry) },
+    ) + if (isBackup) listOf(
+        DesktopMenuAction(
+            label = stringResource(Res.string.providers_restore_backup),
+            icon = MonicaIcons.Action.history,
+            enabled = restoreEnabled,
+        ) { onRestore(entry) },
+    ) else emptyList()
+
+    val onActivate: () -> Unit = {
+        if (!state.busy) {
+            if (entry.directory) state.browse(entry.path)
+            else if (isSync) state.previewSync(entry)
+            else if (isKeePass) onOpenKeePass(entry.path)
+            else state.downloadRemote(entry)
+        }
+    }
+
+    val iconVector = when {
+        entry.directory -> MonicaIcons.Action.folder
+        isBackup -> MonicaIcons.Field.security
+        isKeePass -> MonicaIcons.Field.key
+        isSync -> MonicaIcons.Action.sync
+        else -> MonicaIcons.Field.document
+    }
+    val iconContainer = when {
+        entry.directory -> colors.primaryContainer
+        isBackup || isSync -> colors.secondaryContainer
+        isKeePass -> colors.tertiaryContainer
+        else -> colors.surfaceContainerHigh
+    }
+    val iconTint = when {
+        entry.directory -> colors.onPrimaryContainer
+        isBackup || isSync -> colors.onSecondaryContainer
+        isKeePass -> colors.onTertiaryContainer
+        else -> colors.onSurfaceVariant
+    }
+    val detailText = if (entry.directory) stringResource(Res.string.providers_folder) else formatWebDavSize(entry.sizeBytes)
+    var menuOpen by remember { mutableStateOf(false) }
+
+    val rowShape = shape ?: RoundedCornerShape(0.dp)
+    DesktopItemContextMenu(actions) {
+        Surface(
+            modifier = Modifier.fillMaxWidth(),
+            shape = rowShape,
+            color = containerColor,
+            border = border,
+        ) {
+            ListItem(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .hoverable(interactions, enabled = !state.busy)
+                    .rowMarker(interactions, enabled = !state.busy)
+                    .desktopItemClickable(
+                        onClick = onActivate,
+                        onDoubleClick = onActivate,
+                        enabled = !state.busy,
+                        desktopInteractionSource = interactions,
+                    ),
+                colors = ListItemDefaults.colors(containerColor = Color.Transparent),
+                leadingContent = {
+                    Surface(
+                        modifier = Modifier.size(38.dp),
+                        shape = RoundedCornerShape(12.dp),
+                        color = iconContainer,
+                        contentColor = iconTint,
+                    ) {
+                        Box(contentAlignment = Alignment.Center) {
+                            Icon(iconVector, contentDescription = null, modifier = Modifier.size(20.dp))
+                        }
+                    }
+                },
+                headlineContent = {
+                    Text(
+                        text = entry.name,
+                        style = MaterialTheme.typography.bodyLarge,
+                        fontWeight = if (entry.directory || isBackup) FontWeight.Medium else FontWeight.Normal,
+                        color = colors.onSurface,
+                        maxLines = 2,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                },
+                supportingContent = if (detailText.isNotEmpty()) {
+                    {
+                        Text(
+                            text = detailText,
+                            style = MaterialTheme.typography.bodySmall,
+                            color = colors.onSurfaceVariant,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                        )
+                    }
+                } else null,
+                trailingContent = {
+                    if (actions.isNotEmpty()) {
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(2.dp),
+                        ) {
+                            if (wideRow && isBackup) {
+                                DesktopTooltip(stringResource(Res.string.providers_restore_backup)) {
+                                    IconButton(
+                                        onClick = { onRestore(entry) },
+                                        enabled = restoreEnabled,
+                                    ) {
+                                        Icon(
+                                            imageVector = MonicaIcons.Action.history,
+                                            contentDescription = stringResource(Res.string.providers_restore_backup),
+                                            modifier = Modifier.size(18.dp),
+                                        )
+                                    }
+                                }
+                            }
+                            Box {
+                                IconButton(onClick = { menuOpen = true }) {
+                                    Icon(
+                                        imageVector = MonicaIcons.Action.more,
+                                        contentDescription = stringResource(Res.string.providers_actions),
+                                        modifier = Modifier.size(18.dp),
+                                    )
+                                }
+                                MonicaDropdownMenu(menuOpen, { menuOpen = false }) {
+                                    actions.forEach { action ->
+                                        MonicaDropdownMenuItem(
+                                            text = { Text(action.label) },
+                                            enabled = action.available,
+                                            destructive = action.destructive,
+                                            leadingIcon = action.icon?.let { vector -> { Icon(vector, null) } },
+                                            onClick = { menuOpen = false; action.action() },
+                                        )
+                                    }
+                                }
+                            }
+                        }
+                    } else {
+                        Icon(
+                            imageVector = MonicaIcons.Navigation.forward,
+                            contentDescription = null,
+                            modifier = Modifier.size(18.dp),
+                            tint = colors.onSurfaceVariant,
+                        )
+                    }
+                },
+            )
+        }
+    }
+}
+
+@Composable
+private fun WebDavEmptyDirectoryContent(modifier: Modifier = Modifier) {
+    val colors = MaterialTheme.colorScheme
+    Column(
+        modifier = modifier.padding(horizontal = 24.dp, vertical = 20.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.spacedBy(10.dp, Alignment.CenterVertically),
+    ) {
+        Surface(
+            modifier = Modifier.size(48.dp),
+            shape = RoundedCornerShape(14.dp),
+            color = colors.surfaceContainerHigh,
+            contentColor = colors.onSurfaceVariant,
+        ) {
+            Box(contentAlignment = Alignment.Center) {
+                Icon(MonicaIcons.Action.folder, contentDescription = null, modifier = Modifier.size(22.dp))
+            }
+        }
+        Text(
+            text = stringResource(Res.string.webdav_no_backups),
+            style = MaterialTheme.typography.bodyMedium,
+            color = colors.onSurfaceVariant,
+        )
+    }
+}
+
+@Composable
+private fun WebDavConnectionContextCard(account: WebDavAccount, directory: WebDavPath) {
+    val colors = MaterialTheme.colorScheme
+    Surface(
+        modifier = Modifier.fillMaxWidth(),
+        shape = DesktopExpressive.pane,
+        color = colors.surfaceContainerLow,
+        border = desktopCardBorder(),
+    ) {
+        Column(
+            modifier = Modifier.fillMaxWidth().padding(16.dp),
+            verticalArrangement = Arrangement.spacedBy(10.dp),
+        ) {
+            Text(
+                text = stringResource(Res.string.webdav_config),
+                style = MaterialTheme.typography.labelLarge,
+                fontWeight = FontWeight.SemiBold,
+                color = colors.primary,
+            )
+            displayWebDavUri(account.endpoint)?.let { endpoint ->
+                WebDavContextRow(
+                    icon = MonicaIcons.Field.website,
+                    label = stringResource(Res.string.providers_server),
+                    value = endpoint.toString(),
+                )
+            }
+            if (account.username.isNotBlank()) {
+                WebDavContextRow(
+                    icon = MonicaIcons.Field.account,
+                    label = stringResource(Res.string.providers_account),
+                    value = account.username,
+                )
+            }
+            WebDavContextRow(
+                icon = MonicaIcons.Action.folder,
+                label = stringResource(Res.string.providers_folder),
+                value = "/" + directory.value,
+                monospace = true,
+            )
+        }
+    }
+}
+
+@Composable
+private fun WebDavContextRow(icon: ImageVector, label: String, value: String, monospace: Boolean = false) {
+    val colors = MaterialTheme.colorScheme
+    Row(
+        modifier = Modifier.fillMaxWidth(),
+        verticalAlignment = Alignment.Top,
+        horizontalArrangement = Arrangement.spacedBy(10.dp),
+    ) {
+        Icon(
+            imageVector = icon,
+            contentDescription = null,
+            modifier = Modifier.padding(top = 2.dp).size(16.dp),
+            tint = colors.onSurfaceVariant,
+        )
+        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(1.dp)) {
+            Text(
+                text = label,
+                style = MaterialTheme.typography.labelSmall,
+                color = colors.onSurfaceVariant,
+            )
+            Text(
+                text = value,
+                style = if (monospace) MaterialTheme.typography.bodySmall.copy(fontFamily = FontFamily.Monospace) else MaterialTheme.typography.bodySmall,
+                color = colors.onSurface,
+                maxLines = 2,
+                overflow = TextOverflow.Ellipsis,
+            )
+        }
+    }
+}
+
+private fun webDavSegmentedShape(index: Int, count: Int, outer: Dp = 20.dp, inner: Dp = 4.dp): Shape =
+    RoundedCornerShape(
+        topStart = if (index == 0) outer else inner,
+        topEnd = if (index == 0) outer else inner,
+        bottomStart = if (index == count - 1) outer else inner,
+        bottomEnd = if (index == count - 1) outer else inner,
+    )
+
+// Older or externally restored connection metadata may not have passed the current
+// client's validation. The read-only summary must never show URL credentials or tokens.
+private fun displayWebDavUri(endpoint: String?): URI? = endpoint?.let { value ->
+    runCatching { URI(value.trim()) }.getOrNull()?.takeIf { uri ->
+        (uri.scheme.equals("https", ignoreCase = true) || uri.scheme.equals("http", ignoreCase = true)) &&
+            uri.rawAuthority?.takeIf { it.isNotBlank() && '@' !in it } != null &&
+            uri.rawUserInfo == null && uri.rawQuery == null && uri.rawFragment == null
+    }
+}
+
+private fun formatWebDavHost(endpoint: String?): String? = displayWebDavUri(endpoint)?.rawAuthority
+
+private fun formatWebDavEndpoint(account: WebDavAccount): String =
+    listOfNotNull(displayWebDavUri(account.endpoint)?.toString()?.trimEnd('/'), account.username.trim().takeIf { it.isNotEmpty() })
+        .joinToString(" · ")
+
+private fun formatWebDavSize(bytes: Long?): String {
+    if (bytes == null || bytes < 0L) return ""
+    val kib = 1024L
+    val mib = kib * 1024
+    val gib = mib * 1024
+    if (bytes < kib) return "$bytes B"
+    val (unit, suffix) = when {
+        bytes >= gib -> gib to "GB"
+        bytes >= mib -> mib to "MB"
+        else -> kib to "KB"
+    }
+    return "${bytes / unit}.${bytes % unit * 10 / unit} $suffix"
 }
 
 private fun validRemoteName(value: String) = value.isNotBlank() && value !in setOf(".", "..") && value.none { it == '/' || it == '\\' || it.code < 32 || it.code == 127 }
@@ -2054,6 +3225,7 @@ internal fun ConnectionEditor(state: ProviderWorkspaceState, dialog: ConnectionD
     }
     AlertDialog(
         onDismissRequest = { if (!state.busy || reauth) onDismiss() },
+        shape = if (isDesktopUi && dialog.mode == "webdav") DesktopExpressive.dialog else AlertDialogDefaults.shape,
         title = { Text(if (kp) "KeePass" else if (dialog.mode == "webdav") "WebDAV" else "Bitwarden / Vaultwarden") },
         text = {
             Column(Modifier.heightIn(max = 520.dp).verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(12.dp)) {

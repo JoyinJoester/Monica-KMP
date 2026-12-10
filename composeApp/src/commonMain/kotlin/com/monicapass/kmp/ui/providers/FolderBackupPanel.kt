@@ -2,25 +2,37 @@ package com.monicapass.kmp.ui.providers
 
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.unit.dp
 import com.monicapass.kmp.presentation.FolderBackupState
 import com.monicapass.kmp.providers.backup.*
+import com.monicapass.kmp.ui.desktop.DesktopExpressive
+import com.monicapass.kmp.ui.desktop.desktopCardBorder
+import com.monicapass.kmp.ui.desktop.isDesktopUi
 import monica_kmp.composeapp.generated.resources.*
 import org.jetbrains.compose.resources.stringResource
 
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 internal fun FolderBackupPanel(state: FolderBackupState) {
     var open by remember { mutableStateOf(false) }
-    OutlinedButton(onClick = { open = true }, modifier = Modifier.testTag("folder-backup-open")) { Text(stringResource(Res.string.kmp_folder_backups)) }
+    OutlinedButton(
+        onClick = { open = true },
+        shapes = ButtonDefaults.shapes(),
+        modifier = Modifier.testTag("folder-backup-open"),
+    ) { Text(stringResource(Res.string.kmp_folder_backups)) }
     if (open) FolderBackupDialog(state) { open = false }
 }
 
+@OptIn(ExperimentalLayoutApi::class, ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 internal fun FolderBackupDialog(state: FolderBackupState, onDismiss: () -> Unit) {
     val cfg = state.config
@@ -34,9 +46,11 @@ internal fun FolderBackupDialog(state: FolderBackupState, onDismiss: () -> Unit)
     var onChange by remember(editing) { mutableStateOf(cfg.onChange) }
     fun close() { if (!state.busy) { state.clearSelection(); onDismiss() } }
     val colors = MaterialTheme.colorScheme
+    val fieldShape = RoundedCornerShape(16.dp)
     AlertDialog(
         onDismissRequest = ::close,
-        shape = com.monicapass.kmp.ui.desktop.DesktopExpressive.dialog,
+        shape = DesktopExpressive.dialog,
+        containerColor = if (isDesktopUi) colors.surfaceContainerHigh else AlertDialogDefaults.containerColor,
         title = { Text(stringResource(Res.string.kmp_folder_backups)) },
         text = { Column(Modifier.fillMaxWidth().heightIn(max = 480.dp).verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(10.dp)) {
             val status = when {
@@ -51,12 +65,12 @@ internal fun FolderBackupDialog(state: FolderBackupState, onDismiss: () -> Unit)
             }
             Surface(
                 modifier = Modifier.fillMaxWidth(),
-                shape = androidx.compose.foundation.shape.RoundedCornerShape(16.dp),
+                shape = RoundedCornerShape(16.dp),
                 color = colors.surfaceContainerLow,
-                border = com.monicapass.kmp.ui.desktop.desktopCardBorder(),
+                border = if (isDesktopUi) desktopCardBorder() else null,
             ) {
                 Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                    Text(stringResource(status), style = MaterialTheme.typography.titleSmall, color = colors.primary)
+                    Text(stringResource(status), style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold, color = colors.primary)
                     (state.destination ?: cfg.target)?.let {
                         Text(it.label, style = MaterialTheme.typography.bodySmall, color = colors.onSurfaceVariant)
                     }
@@ -68,43 +82,43 @@ internal fun FolderBackupDialog(state: FolderBackupState, onDismiss: () -> Unit)
             when {
                 abandon -> Text(stringResource(Res.string.kmp_folder_leave))
                 version != null -> {
-                    Text(version!!.name, style = MaterialTheme.typography.titleSmall)
+                    Text(version!!.name, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold)
                     Text(stringResource(Res.string.providers_restore_warning), style = MaterialTheme.typography.bodySmall, color = colors.onSurfaceVariant)
-                    state.review?.let { Text(stringResource(Res.string.kmp_folder_preview, it.records)) }
-                    OutlinedTextField(password, { password = it }, Modifier.fillMaxWidth(), shape = androidx.compose.foundation.shape.RoundedCornerShape(14.dp),
+                    state.review?.let { Text(stringResource(Res.string.kmp_folder_preview, it.records), color = colors.primary, style = MaterialTheme.typography.bodyMedium) }
+                    OutlinedTextField(password, { password = it }, Modifier.fillMaxWidth(), shape = fieldShape,
                         label = { Text(stringResource(Res.string.zip_backup_password_label)) },
                         singleLine = true, visualTransformation = PasswordVisualTransformation(), enabled = state.review == null)
                 }
                 editing -> {
                     Text(stringResource(Res.string.zip_backup_password_desc), style = MaterialTheme.typography.bodySmall, color = colors.onSurfaceVariant)
-                    FilledTonalButton(onClick = state::choose, enabled = !state.busy) { Text(stringResource(Res.string.folder_select_folder)) }
-                    OutlinedTextField(password, { password = it }, Modifier.fillMaxWidth(), shape = androidx.compose.foundation.shape.RoundedCornerShape(14.dp),
+                    FilledTonalButton(onClick = state::choose, enabled = !state.busy, shapes = ButtonDefaults.shapes()) { Text(stringResource(Res.string.folder_select_folder)) }
+                    OutlinedTextField(password, { password = it }, Modifier.fillMaxWidth(), shape = fieldShape,
                         label = { Text(stringResource(Res.string.zip_backup_password_label)) },
                         singleLine = true, visualTransformation = PasswordVisualTransformation())
-                    OutlinedTextField(confirmation, { confirmation = it }, Modifier.fillMaxWidth(), shape = androidx.compose.foundation.shape.RoundedCornerShape(14.dp),
+                    OutlinedTextField(confirmation, { confirmation = it }, Modifier.fillMaxWidth(), shape = fieldShape,
                         label = { Text(stringResource(Res.string.zip_backup_password_confirm_label)) },
                         singleLine = true, visualTransformation = PasswordVisualTransformation())
-                    OutlinedTextField(hours, { hours = it.take(3) }, Modifier.fillMaxWidth(), shape = androidx.compose.foundation.shape.RoundedCornerShape(14.dp),
+                    OutlinedTextField(hours, { hours = it.take(3) }, Modifier.fillMaxWidth(), shape = fieldShape,
                         label = { Text(stringResource(Res.string.providers_auto_hours)) }, singleLine = true)
-                    OutlinedTextField(keep, { keep = it.take(2) }, Modifier.fillMaxWidth(), shape = androidx.compose.foundation.shape.RoundedCornerShape(14.dp),
+                    OutlinedTextField(keep, { keep = it.take(2) }, Modifier.fillMaxWidth(), shape = fieldShape,
                         label = { Text(stringResource(Res.string.providers_auto_keep)) }, singleLine = true)
-                    Row(verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) { Checkbox(onChange, { onChange = it }); Text(stringResource(Res.string.kmp_folder_after_change)) }
+                    Row(verticalAlignment = Alignment.CenterVertically) { Checkbox(onChange, { onChange = it }); Text(stringResource(Res.string.kmp_folder_after_change)) }
                 }
                 else -> {
-                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        FilledTonalButton(onClick = { editing = true }, enabled = !state.busy && cfg.pending == null) { Text(stringResource(Res.string.providers_auto_settings)) }
-                        if (cfg.enabled || cfg.pending != null) OutlinedButton(onClick = { state.tick(true) }, enabled = !state.busy) { Text(stringResource(Res.string.providers_auto_now)) }
+                    FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                        FilledTonalButton(onClick = { editing = true }, enabled = !state.busy && cfg.pending == null, shapes = ButtonDefaults.shapes()) { Text(stringResource(Res.string.providers_auto_settings)) }
+                        if (cfg.enabled || cfg.pending != null) OutlinedButton(onClick = { state.tick(true) }, enabled = !state.busy, shapes = ButtonDefaults.shapes()) { Text(stringResource(Res.string.providers_auto_now)) }
                     }
-                    if (cfg.enabled) TextButton(onClick = state::disable, enabled = !state.busy) { Text(stringResource(Res.string.providers_auto_stop), color = colors.error) }
+                    if (cfg.enabled) TextButton(onClick = state::disable, enabled = !state.busy, colors = ButtonDefaults.textButtonColors(contentColor = colors.error)) { Text(stringResource(Res.string.providers_auto_stop)) }
                     if (cfg.status == BackupStatus.REVIEW && cfg.pending != null) TextButton(onClick = { abandon = true }) { Text(stringResource(Res.string.providers_auto_review)) }
                     cfg.versions.asReversed().forEach { item ->
                         Surface(
                             onClick = { state.clearSelection(); version = item },
                             enabled = !state.busy && cfg.pending == null,
                             modifier = Modifier.fillMaxWidth(),
-                            shape = androidx.compose.foundation.shape.RoundedCornerShape(14.dp),
+                            shape = RoundedCornerShape(14.dp),
                             color = colors.surfaceContainerLow,
-                            border = com.monicapass.kmp.ui.desktop.desktopCardBorder(),
+                            border = if (isDesktopUi) desktopCardBorder() else null,
                         ) {
                             Text(item.name, Modifier.padding(horizontal = 14.dp, vertical = 12.dp), style = MaterialTheme.typography.bodyMedium)
                         }
@@ -113,13 +127,24 @@ internal fun FolderBackupDialog(state: FolderBackupState, onDismiss: () -> Unit)
             }
         } }, confirmButton = {
             when {
-                abandon -> TextButton(onClick = { state.leaveUnverified(); abandon = false }, enabled = !state.busy) { Text(stringResource(Res.string.confirm)) }
-                version != null -> TextButton(onClick = {
-                    state.review?.let { state.restore(it, password) } ?: state.preview(version!!, password)
-                }, enabled = password.isNotBlank() && !state.busy) { Text(stringResource(if (state.review == null) Res.string.details else Res.string.providers_restore)) }
-                editing -> TextButton(onClick = { state.configure(password, hours.toInt(), keep.toInt(), onChange); editing = false },
+                abandon -> Button(
+                    onClick = { state.leaveUnverified(); abandon = false },
+                    enabled = !state.busy,
+                    shapes = ButtonDefaults.shapes(),
+                    colors = ButtonDefaults.buttonColors(containerColor = colors.error, contentColor = colors.onError),
+                ) { Text(stringResource(Res.string.confirm)) }
+                version != null -> Button(
+                    onClick = { state.review?.let { state.restore(it, password) } ?: state.preview(version!!, password) },
+                    enabled = password.isNotBlank() && !state.busy,
+                    shapes = ButtonDefaults.shapes(),
+                    colors = if (state.review != null) ButtonDefaults.buttonColors(containerColor = colors.error, contentColor = colors.onError) else ButtonDefaults.buttonColors(),
+                ) { Text(stringResource(if (state.review == null) Res.string.details else Res.string.providers_restore)) }
+                editing -> Button(
+                    onClick = { state.configure(password, hours.toInt(), keep.toInt(), onChange); editing = false },
                     enabled = !state.busy && (state.destination ?: cfg.target) != null && password.length >= 8 && password == confirmation &&
-                        hours.toIntOrNull() in 1..168 && keep.toIntOrNull() in 1..30) { Text(stringResource(Res.string.providers_save)) }
+                        hours.toIntOrNull() in 1..168 && keep.toIntOrNull() in 1..30,
+                    shapes = ButtonDefaults.shapes(),
+                ) { Text(stringResource(Res.string.providers_save)) }
                 else -> TextButton(onClick = ::close) { Text(stringResource(Res.string.close)) }
             }
         }, dismissButton = { if (version != null || editing || abandon) TextButton(onClick = {

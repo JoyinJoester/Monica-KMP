@@ -19,6 +19,7 @@ import com.monicapass.kmp.platform.*
 import com.monicapass.kmp.providers.*
 import com.monicapass.kmp.ui.components.MonicaDropdownMenuItem
 import com.monicapass.kmp.ui.components.MonicaDropdownMenu
+import com.monicapass.kmp.ui.components.MonicaMenuStyle
 import com.monicapass.kmp.ui.desktop.DesktopExpressive
 import kotlinx.coroutines.*
 import kotlinx.serialization.json.*
@@ -26,7 +27,7 @@ import monica_kmp.composeapp.generated.resources.*
 import org.jetbrains.compose.resources.stringResource
 import java.io.File
 
-@OptIn(ExperimentalLayoutApi::class)
+@OptIn(ExperimentalLayoutApi::class, ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 internal fun ClientAccessDashboard() {
     val manager=LocalClientAccess.current ?: return
@@ -37,7 +38,7 @@ internal fun ClientAccessDashboard() {
     val scope=rememberCoroutineScope()
     val colors = MaterialTheme.colorScheme
     SettingsSectionCard(stringResource(Res.string.ca_title),stringResource(Res.string.ca_help)) {
-        Button({ adding=true;failed=false }, shape = CircleShape) { Text(stringResource(Res.string.ca_add)) }
+        Button({ adding=true;failed=false }, shapes = ButtonDefaults.shapes()) { Text(stringResource(Res.string.ca_add)) }
         if(failed) Text(stringResource(Res.string.ca_failed),color=colors.error,style=MaterialTheme.typography.bodySmall)
         if(copied) Text(stringResource(Res.string.px_copied),color=colors.primary,style=MaterialTheme.typography.bodySmall)
         if(manager.sessions.isEmpty()) Text(stringResource(Res.string.ca_empty),color=colors.onSurfaceVariant,style=MaterialTheme.typography.bodyMedium)
@@ -49,12 +50,12 @@ internal fun ClientAccessDashboard() {
                 border = BorderStroke(1.dp, if (active) colors.primary.copy(alpha = 0.28f) else colors.outlineVariant.copy(alpha = 0.24f)),
             ) {
                 Column(Modifier.fillMaxWidth().padding(16.dp),verticalArrangement=Arrangement.spacedBy(10.dp)) {
-                    Row(
+                    FlowRow(
                         Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.SpaceBetween,
-                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        verticalArrangement = Arrangement.spacedBy(6.dp),
                     ) {
-                        Text(session.name,style=MaterialTheme.typography.titleMedium,fontWeight=FontWeight.SemiBold,modifier=Modifier.weight(1f))
+                        Text(session.name, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
                         Surface(
                             shape = CircleShape,
                             color = if (active) colors.primaryContainer else colors.surfaceContainerHighest,
@@ -79,9 +80,9 @@ internal fun ClientAccessDashboard() {
                             color = colors.onSurfaceVariant,
                         )
                     }
-                    FlowRow(horizontalArrangement=Arrangement.spacedBy(8.dp)) {
+                    FlowRow(horizontalArrangement=Arrangement.spacedBy(8.dp), verticalArrangement=Arrangement.spacedBy(6.dp)) {
                         if(active) {
-                            FilledTonalButton({ session.stop() }, shape = CircleShape) { Text(stringResource(Res.string.px_stop)) }
+                            FilledTonalButton({ session.stop() }, shapes = ButtonDefaults.shapes()) { Text(stringResource(Res.string.px_stop)) }
                             OutlinedButton({ scope.launch {
                                 try {
                                     val config=withContext(Dispatchers.IO) {
@@ -101,7 +102,7 @@ internal fun ClientAccessDashboard() {
                                     }
                                     check(!session.stopped && session.grant.live());clipboard.setText(AnnotatedString(config));copied=true
                                 } catch(e:CancellationException) { throw e } catch(_:Exception) { failed=true }
-                            } }, shape = CircleShape) { Text(stringResource(Res.string.px_copy)) }
+                            } }, shapes = ButtonDefaults.shapes()) { Text(stringResource(Res.string.px_copy)) }
                         }
                     }
                     session.approvals.forEach { request ->
@@ -117,8 +118,8 @@ internal fun ClientAccessDashboard() {
                                     style = MaterialTheme.typography.labelLarge,
                                 )
                                 Text(request.getValue("preview").jsonPrimitive.content, style = MaterialTheme.typography.bodySmall)
-                                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                                    Button({ session.decide(request.getValue("id").jsonPrimitive.long,true) }, shape = CircleShape) { Text(stringResource(Res.string.ca_allow_once)) }
+                                FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                                    Button({ session.decide(request.getValue("id").jsonPrimitive.long,true) }, shapes = ButtonDefaults.shapes()) { Text(stringResource(Res.string.ca_allow_once)) }
                                     TextButton({ session.decide(request.getValue("id").jsonPrimitive.long,false) }) { Text(stringResource(Res.string.ca_deny)) }
                                 }
                             }
@@ -131,6 +132,7 @@ internal fun ClientAccessDashboard() {
     if(adding) ClientAccessForm(manager,{ adding=false },{ adding=false })
 }
 
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 private fun ClientAccessForm(manager:DesktopClientAccess,dismiss:()->Unit,done:()->Unit) {
     val sources=remember(manager) { manager.sources() }
@@ -160,10 +162,11 @@ private fun ClientAccessForm(manager:DesktopClientAccess,dismiss:()->Unit,done:(
     val valid=source?.current()==true && entry!=null && field!=null && DesktopCredentialGateway.grantName.matches(name) &&
         minutes.toIntOrNull() in 1..1440 && rpm.toIntOrNull() in 1..600 && calls.toIntOrNull() in 0..100000 &&
         endpoint.startsWith("https://") && (model || serviceApi || DesktopProxyManager.validRepo(repo,kind))
-    val fieldShape = RoundedCornerShape(14.dp)
+    val fieldShape = RoundedCornerShape(16.dp)
     AlertDialog(
         onDismissRequest = { if (!busy) dismiss() },
         shape = DesktopExpressive.dialog,
+        containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
         title = { Text(stringResource(Res.string.ca_add)) },
         text = {
             Column(Modifier.fillMaxWidth().heightIn(max = 560.dp).verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(10.dp)) {
@@ -230,7 +233,7 @@ private fun ClientAccessForm(manager:DesktopClientAccess,dismiss:()->Unit,done:(
                     }
                 },
                 enabled = valid && !busy,
-                shape = CircleShape,
+                shapes = ButtonDefaults.shapes(),
             ) { Text(stringResource(Res.string.ca_authorize)) }
         },
         dismissButton = { TextButton(dismiss, enabled = !busy) { Text(stringResource(Res.string.cancel)) } },
@@ -241,9 +244,13 @@ private fun ClientAccessForm(manager:DesktopClientAccess,dismiss:()->Unit,done:(
 private fun Choice(label: String, selected: String?, options: List<Pair<String, String>>, enabled: Boolean, onSelect: (String) -> Unit) {
     var open by remember { mutableStateOf(false) }
     Box {
-        OutlinedButton({ open = true }, enabled = enabled && options.isNotEmpty(), shape = RoundedCornerShape(14.dp), modifier = Modifier.fillMaxWidth()) {
+        OutlinedButton({ open = true }, enabled = enabled && options.isNotEmpty(), shape = RoundedCornerShape(16.dp), modifier = Modifier.fillMaxWidth()) {
             Text(label + ": " + (options.firstOrNull { it.first == selected }?.second ?: "—"))
         }
-        MonicaDropdownMenu(open, { open = false }) { options.forEach { (id, title) -> MonicaDropdownMenuItem(text = { Text(title) }, onClick = { open = false; onSelect(id) }) } }
+        MonicaDropdownMenu(open, { open = false }, style = MonicaMenuStyle.CHOICE) {
+            options.forEach { (id, title) ->
+                MonicaDropdownMenuItem(text = { Text(title) }, selected = id == selected, onClick = { open = false; onSelect(id) })
+            }
+        }
     }
 }

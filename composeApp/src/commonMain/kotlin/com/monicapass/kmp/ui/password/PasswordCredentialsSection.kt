@@ -83,27 +83,46 @@ internal fun PasswordCredentialsSection(
             }
         }
     }
-    Column(Modifier.fillMaxWidth().padding(vertical = if (contentMode) 12.dp else 0.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-        Text(
-            stringResource(Res.string.section_credentials),
-            style = MaterialTheme.typography.labelLarge,
-            color = MaterialTheme.colorScheme.primary,
-            modifier = Modifier.padding(start = 12.dp),
-        )
-        Column(verticalArrangement = Arrangement.spacedBy(if (contentMode) 2.dp else 12.dp)) {
-        if (showCommonFields) {
-        Row(Modifier.fillMaxWidth().padding(bottom = if (contentMode) 8.dp else 0.dp), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
-            FilledTonalIconButton(
-                onClick = { iconPickerOpen = true },
-                enabled = !faviconBusy,
-                modifier = Modifier.size(56.dp).testTag("password_editor_icon"),
-            ) {
-                EntryIconContent(draft.customIconType, draft.customIconValue, draft.website, draft.title, draft.appPackageName,
-                    defaultIcon = MonicaIcons.Action.image, contentDescription = stringResource(Res.string.custom_icon_button))
-            }
-            PasswordCredentialField(draft.title, { onChange(draft.copy(title = it)) }, stringResource(Res.string.title_required), Modifier.weight(1f).then(titleFocus?.let { Modifier.focusRequester(it) } ?: Modifier), shape = RoundedCornerShape(if (contentMode) 24.dp else 12.dp))
+    val desktop = com.monicapass.kmp.ui.desktop.isDesktopUi
+    val outerCorner = if (desktop) 16.dp else 24.dp
+    Column(Modifier.fillMaxWidth().padding(vertical = if (contentMode && !desktop) 12.dp else 0.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        if (desktop) {
+            com.monicapass.kmp.ui.desktop.DesktopSectionHeader(
+                stringResource(Res.string.section_credentials),
+                modifier = Modifier.padding(horizontal = 4.dp),
+            )
+        } else {
+            Text(
+                stringResource(Res.string.section_credentials),
+                style = MaterialTheme.typography.labelLarge,
+                color = MaterialTheme.colorScheme.primary,
+                modifier = Modifier.padding(start = 12.dp),
+            )
         }
-        if (titleError) Text(stringResource(Res.string.error_title_required), color = MaterialTheme.colorScheme.error)
+        Column(verticalArrangement = Arrangement.spacedBy(if (desktop) 8.dp else if (contentMode) 2.dp else 12.dp)) {
+        if (showCommonFields) {
+        Row(Modifier.fillMaxWidth().padding(bottom = if (contentMode && !desktop) 8.dp else 0.dp), horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.CenterVertically) {
+            com.monicapass.kmp.ui.desktop.DesktopTooltip(stringResource(Res.string.custom_icon_button)) {
+                FilledTonalIconButton(
+                    onClick = { iconPickerOpen = true },
+                    enabled = !faviconBusy,
+                    shape = if (desktop) RoundedCornerShape(14.dp) else IconButtonDefaults.filledShape,
+                    modifier = Modifier.size(56.dp).testTag("password_editor_icon"),
+                ) {
+                    EntryIconContent(draft.customIconType, draft.customIconValue, draft.website, draft.title, draft.appPackageName,
+                        defaultIcon = MonicaIcons.Action.image, contentDescription = stringResource(Res.string.custom_icon_button))
+                }
+            }
+            PasswordCredentialField(
+                draft.title,
+                { onChange(draft.copy(title = it)) },
+                stringResource(Res.string.title_required),
+                Modifier.weight(1f).then(titleFocus?.let { Modifier.focusRequester(it) } ?: Modifier),
+                shape = RoundedCornerShape(if (desktop) 14.dp else if (contentMode) 24.dp else 12.dp),
+                isError = titleError,
+            )
+        }
+        if (titleError) Text(stringResource(Res.string.error_title_required), color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall, modifier = Modifier.padding(start = 4.dp))
         PasswordUrlRows(draft, onChange, contentMode, onBindApp = {
             appFieldsVisible = true
             if (appDiscoveryAvailable) appPickerOpen = true
@@ -116,7 +135,7 @@ internal fun PasswordCredentialsSection(
                     stringResource(if (separateUsernameAccountEnabled) Res.string.account_name else Res.string.username),
                     modifier = usernameModifier,
                     icon = MonicaIcons.Field.account,
-                    shape = RoundedCornerShape(topStart = 24.dp, topEnd = 24.dp, bottomStart = 4.dp, bottomEnd = 4.dp),
+                    shape = RoundedCornerShape(topStart = outerCorner, topEnd = outerCorner, bottomStart = 4.dp, bottomEnd = 4.dp),
                     trailing = { PasswordUsernameActions(draft.username, commonAccountTemplates,
                         onGenerate = { onGeneratePassword(PasswordGeneratorPolicy(length = 12, includeUppercase = false, includeLowercase = true, includeDigits = true, includeSymbols = false)) },
                         onChange = { onChange(draft.copy(username = it)) }) },
@@ -142,19 +161,30 @@ internal fun PasswordCredentialsSection(
             if (contentMode && draft.loginType == VaultEntry.LOGIN_TYPE_PASSWORD) PasswordCredentialField(
                 credentialNote, onCredentialNoteChange, stringResource(Res.string.migration_credential_note),
                 icon = Icons.Default.Notes, minLines = 2,
-                shape = RoundedCornerShape(topStart = 4.dp, topEnd = 4.dp, bottomStart = 24.dp, bottomEnd = 24.dp))
+                shape = RoundedCornerShape(topStart = 4.dp, topEnd = 4.dp, bottomStart = outerCorner, bottomEnd = outerCorner))
             if (showNotes) {
                 PasswordCredentialField(
                     draft.notes, { onChange(draft.copy(notes = it)) }, stringResource(Res.string.notes),
                     icon = MonicaIcons.Field.notes, minLines = 2,
-                    shape = RoundedCornerShape(topStart = 4.dp, topEnd = 4.dp, bottomStart = 24.dp, bottomEnd = 24.dp),
+                    shape = RoundedCornerShape(topStart = 4.dp, topEnd = 4.dp, bottomStart = outerCorner, bottomEnd = outerCorner),
                 )
             }
         }
         if (showCredentialFields && draft.loginType == VaultEntry.LOGIN_TYPE_PASSWORD && onAddPassword != null) {
-            TextButton(onClick = onAddPassword, modifier = Modifier.fillMaxWidth()) {
-                Icon(MonicaIcons.Action.add, null)
-                Text(stringResource(Res.string.migration_password_add_password), Modifier.padding(start = 8.dp))
+            if (desktop) {
+                OutlinedButton(
+                    onClick = onAddPassword,
+                    shape = RoundedCornerShape(14.dp),
+                    modifier = Modifier.fillMaxWidth().heightIn(min = 42.dp),
+                ) {
+                    Icon(MonicaIcons.Action.add, null, Modifier.size(18.dp))
+                    Text(stringResource(Res.string.migration_password_add_password), Modifier.padding(start = 8.dp))
+                }
+            } else {
+                TextButton(onClick = onAddPassword, modifier = Modifier.fillMaxWidth()) {
+                    Icon(MonicaIcons.Action.add, null)
+                    Text(stringResource(Res.string.migration_password_add_password), Modifier.padding(start = 8.dp))
+                }
             }
         }
         if (showCommonFields && (appFieldsVisible || draft.linkedApps.isNotEmpty())) {

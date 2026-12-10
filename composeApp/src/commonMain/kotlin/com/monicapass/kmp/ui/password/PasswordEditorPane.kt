@@ -4,14 +4,25 @@ import com.monicapass.kmp.ui.platform.rememberDesktopEditorValue
 import com.monicapass.kmp.ui.platform.LocalDesktopWorkspace
 import com.monicapass.kmp.ui.platform.TrackDesktopEditorChanges
 import com.monicapass.kmp.ui.platform.rememberDesktopLeave
+import com.monicapass.kmp.ui.desktop.DesktopBannerTone
 import com.monicapass.kmp.ui.desktop.DesktopCommand
+import com.monicapass.kmp.ui.desktop.DesktopExpressive
+import com.monicapass.kmp.ui.desktop.DesktopInlineBanner
+import com.monicapass.kmp.ui.desktop.DesktopListScrollbar
 import com.monicapass.kmp.ui.desktop.RegisterDesktopCommand
 import com.monicapass.kmp.ui.desktop.DesktopEditorReorderableContent
+import com.monicapass.kmp.ui.desktop.desktopHairlineColor
 import com.monicapass.kmp.ui.desktop.isDesktopUi
 import kotlinx.coroutines.flow.first
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
@@ -27,12 +38,18 @@ import androidx.compose.runtime.CompositionLocalProvider
 import sh.calvin.reorderable.ReorderableItem
 import sh.calvin.reorderable.rememberReorderableLazyListState
 import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.ExtendedFloatingActionButton
+import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.FloatingActionButtonDefaults
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.SmallFloatingActionButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -78,7 +95,7 @@ import com.monicapass.kmp.ui.icons.MonicaIcons
 import monica_kmp.composeapp.generated.resources.*
 import org.jetbrains.compose.resources.stringResource
 
-@OptIn(ExperimentalUuidApi::class)
+@OptIn(ExperimentalUuidApi::class, ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 fun PasswordEditorPane(
     entry: VaultEntry?,
@@ -325,6 +342,7 @@ fun PasswordEditorPane(
     TrackDesktopEditorChanges("password", draft != originalDraft || groups != loadedGroups.getOrDefault(emptyList()) || projectMode != initiallyProject || independentSession != null || separatedUsername != extractSeparatedUsername(entry))
     val desktop = com.monicapass.kmp.ui.desktop.isDesktopUi
     val editorBg = if (desktop) MaterialTheme.colorScheme.surfaceContainerLowest else MaterialTheme.colorScheme.surface
+    val railModifier = if (desktop) Modifier.widthIn(max = DesktopExpressive.maxEditorWidth).fillMaxWidth() else Modifier.fillMaxWidth()
     Scaffold(
         modifier = modifier.imePadding(),
         containerColor = editorBg,
@@ -338,107 +356,182 @@ fun PasswordEditorPane(
                 onBack = guardedBack,
             )
         },
-        floatingActionButton = {
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
-            if (canAddIndependent) SmallFloatingActionButton(onClick = {
-                independentSession = IndependentCredentialSession.start(draft.withSeparatedUsername(separatedUsername, preservedInternalFields),
-                    loadedRows, groups.firstOrNull()?.note.orEmpty(), attachmentOwner)
-            },
-                modifier = Modifier.size(48.dp).testTag("password_independent_add"),
-                shape = if (desktop) RoundedCornerShape(14.dp) else FloatingActionButtonDefaults.smallShape,
-                containerColor = MaterialTheme.colorScheme.secondaryContainer,
-                contentColor = MaterialTheme.colorScheme.onSecondaryContainer) {
-                Icon(MonicaIcons.Action.add, stringResource(Res.string.migration_password_add_account))
+        bottomBar = {
+            if (desktop) {
+                val colors = MaterialTheme.colorScheme
+                Surface(color = colors.surfaceContainerLow, modifier = Modifier.fillMaxWidth()) {
+                    Column(Modifier.fillMaxWidth()) {
+                        HorizontalDivider(color = desktopHairlineColor())
+                        Box(Modifier.fillMaxWidth().padding(horizontal = 24.dp, vertical = 12.dp), contentAlignment = Alignment.Center) {
+                            Row(
+                                modifier = Modifier.widthIn(max = DesktopExpressive.maxEditorWidth).fillMaxWidth(),
+                                horizontalArrangement = Arrangement.spacedBy(12.dp),
+                                verticalAlignment = Alignment.CenterVertically,
+                            ) {
+                                if (canAddIndependent) {
+                                    FilledTonalButton(
+                                        onClick = {
+                                            independentSession = IndependentCredentialSession.start(
+                                                draft.withSeparatedUsername(separatedUsername, preservedInternalFields),
+                                                loadedRows, groups.firstOrNull()?.note.orEmpty(), attachmentOwner,
+                                            )
+                                        },
+                                        modifier = Modifier.heightIn(min = 44.dp).testTag("password_independent_add"),
+                                        shapes = ButtonDefaults.shapes(),
+                                    ) {
+                                        Icon(MonicaIcons.Action.add, null, Modifier.size(18.dp))
+                                        Spacer(Modifier.width(8.dp))
+                                        Text(stringResource(Res.string.migration_password_add_account))
+                                    }
+                                }
+                                Spacer(Modifier.weight(1f))
+                                Button(
+                                    onClick = submitPassword,
+                                    modifier = Modifier.heightIn(min = 44.dp).testTag("password_editor_save").semantics { contentDescription = saveLabel },
+                                    shapes = ButtonDefaults.shapes(),
+                                    colors = if (canSave) ButtonDefaults.buttonColors() else ButtonDefaults.buttonColors(
+                                        containerColor = colors.surfaceContainerHigh,
+                                        contentColor = colors.onSurfaceVariant,
+                                    ),
+                                ) {
+                                    Icon(MonicaIcons.Action.save, contentDescription = null, modifier = Modifier.size(18.dp))
+                                    Spacer(Modifier.width(8.dp))
+                                    Text(stringResource(Res.string.save))
+                                }
+                            }
+                        }
+                    }
+                }
             }
-            ExtendedFloatingActionButton(
-                onClick = submitPassword,
-                modifier = Modifier.testTag("password_editor_save").semantics { contentDescription = saveLabel },
-                shape = if (desktop) RoundedCornerShape(18.dp) else FloatingActionButtonDefaults.extendedFabShape,
-                containerColor = if (canSave) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surfaceContainerHigh,
-                contentColor = if (canSave) MaterialTheme.colorScheme.onPrimaryContainer else MaterialTheme.colorScheme.onSurfaceVariant,
-                icon = { Icon(MonicaIcons.Action.save, contentDescription = null) },
-                text = { Text(stringResource(Res.string.save)) },
-            )
+        },
+        floatingActionButton = {
+            if (!desktop) {
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+                    if (canAddIndependent) SmallFloatingActionButton(onClick = {
+                        independentSession = IndependentCredentialSession.start(draft.withSeparatedUsername(separatedUsername, preservedInternalFields),
+                            loadedRows, groups.firstOrNull()?.note.orEmpty(), attachmentOwner)
+                    },
+                        modifier = Modifier.size(48.dp).testTag("password_independent_add"),
+                        shape = FloatingActionButtonDefaults.smallShape,
+                        containerColor = MaterialTheme.colorScheme.secondaryContainer,
+                        contentColor = MaterialTheme.colorScheme.onSecondaryContainer) {
+                        Icon(MonicaIcons.Action.add, stringResource(Res.string.migration_password_add_account))
+                    }
+                    ExtendedFloatingActionButton(
+                        onClick = submitPassword,
+                        modifier = Modifier.testTag("password_editor_save").semantics { contentDescription = saveLabel },
+                        shape = FloatingActionButtonDefaults.extendedFabShape,
+                        containerColor = if (canSave) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surfaceContainerHigh,
+                        contentColor = if (canSave) MaterialTheme.colorScheme.onPrimaryContainer else MaterialTheme.colorScheme.onSurfaceVariant,
+                        icon = { Icon(MonicaIcons.Action.save, contentDescription = null) },
+                        text = { Text(stringResource(Res.string.save)) },
+                    )
+                }
             }
         },
     ) { padding ->
+        Box(Modifier.fillMaxSize().padding(padding)) {
         LazyColumn(
-            modifier = Modifier.fillMaxSize().padding(padding).testTag(if (contentMode) "password_content_editor" else "password_classic_editor"),
+            modifier = Modifier.fillMaxSize().testTag(if (contentMode) "password_content_editor" else "password_classic_editor"),
             state = listState,
-            contentPadding = PaddingValues(start = if (desktop) 20.dp else 12.dp, end = if (desktop) 20.dp else 12.dp, top = if (desktop) 8.dp else 0.dp, bottom = 120.dp),
-            verticalArrangement = Arrangement.spacedBy(if (contentMode) 2.dp else 16.dp),
+            horizontalAlignment = if (desktop) Alignment.CenterHorizontally else Alignment.Start,
+            contentPadding = PaddingValues(
+                start = if (desktop) 28.dp else 12.dp,
+                end = if (desktop) 34.dp else 12.dp,
+                top = if (desktop) 20.dp else 0.dp,
+                bottom = if (desktop) 32.dp else 120.dp,
+            ),
+            verticalArrangement = Arrangement.spacedBy(if (desktop) 12.dp else if (contentMode) 2.dp else 16.dp),
         ) {
             item("storage") {
-                PasswordEditorStorageCard(draft.category, { draft = draft.copy(category = it,
-                    categoryId = categories.firstOrNull { category -> category.name == it }?.id) }, categories)
+                Box(railModifier) {
+                    PasswordEditorStorageCard(draft.category, { draft = draft.copy(category = it,
+                        categoryId = categories.firstOrNull { category -> category.name == it }?.id) }, categories)
+                }
             }
             item("credentials") {
-                PasswordCredentialsSection(
-                    draft = draft,
-                    titleFocus = titleFocus, titleError = titleError && draft.title.isBlank(),
-                    onChange = { draft = it; if (it.title.isNotBlank()) titleError = false },
-                    onGeneratePassword = onGeneratePassword,
-                    appDiscoveryAvailable = appDiscoveryAvailable,
-                    faviconDiscoveryAvailable = faviconDiscoveryAvailable,
-                    onDiscoverApps = onDiscoverApps,
-                    onDiscoverFavicon = onDiscoverFavicon,
-                    separateUsernameAccountEnabled = customization.separateUsernameAccountEnabled,
-                    separatedUsername = separatedUsername,
-                    onSeparatedUsernameChange = { separatedUsername = it },
-                    showSecurityVerification = showSecurityVerification,
-                    showNotes = showCategoryAndNotes && !contentMode,
-                    showCredentialFields = !projectMode,
-                    relatedEntries = relatedEntries,
-                    contentMode = contentMode,
-                    credentialNote = groups.firstOrNull()?.note.orEmpty(),
-                    onCredentialNoteChange = { note ->
-                        val primary = groups.firstOrNull() ?: ProjectCredentialGroup.Group()
-                        groups = listOf(primary.copy(username = draft.username, otp = draft.authenticatorKey, note = note,
-                            passwords = listOf(primary.passwords.first().copy(value = draft.password)))) + groups.drop(1)
-                    },
-                    commonAccountTemplates = commonAccountTemplates,
-                    onScanOtp = onScanOtp,
+                Box(railModifier) {
+                    PasswordCredentialsSection(
+                        draft = draft,
+                        titleFocus = titleFocus, titleError = titleError && draft.title.isBlank(),
+                        onChange = { draft = it; if (it.title.isNotBlank()) titleError = false },
+                        onGeneratePassword = onGeneratePassword,
+                        appDiscoveryAvailable = appDiscoveryAvailable,
+                        faviconDiscoveryAvailable = faviconDiscoveryAvailable,
+                        onDiscoverApps = onDiscoverApps,
+                        onDiscoverFavicon = onDiscoverFavicon,
+                        separateUsernameAccountEnabled = customization.separateUsernameAccountEnabled,
+                        separatedUsername = separatedUsername,
+                        onSeparatedUsernameChange = { separatedUsername = it },
+                        showSecurityVerification = showSecurityVerification,
+                        showNotes = showCategoryAndNotes && !contentMode,
+                        showCredentialFields = !projectMode,
+                        relatedEntries = relatedEntries,
+                        contentMode = contentMode,
+                        credentialNote = groups.firstOrNull()?.note.orEmpty(),
+                        onCredentialNoteChange = { note ->
+                            val primary = groups.firstOrNull() ?: ProjectCredentialGroup.Group()
+                            groups = listOf(primary.copy(username = draft.username, otp = draft.authenticatorKey, note = note,
+                                passwords = listOf(primary.passwords.first().copy(value = draft.password)))) + groups.drop(1)
+                        },
+                        commonAccountTemplates = commonAccountTemplates,
+                        onScanOtp = onScanOtp,
 
-                    onAddPassword = if (onSaveProject != null && loadedGroups.isSuccess) ({
-                        val primary = groups.firstOrNull() ?: ProjectCredentialGroup.Group()
-                        groups = listOf(primary.copy(username = draft.username, otp = draft.authenticatorKey,
-                            passwords = listOf(primary.passwords.first().copy(value = draft.password)) + ProjectCredentialGroup.Password()))
-                        projectMode = true
-                    }) else null,
-                )
+                        onAddPassword = if (onSaveProject != null && loadedGroups.isSuccess) ({
+                            val primary = groups.firstOrNull() ?: ProjectCredentialGroup.Group()
+                            groups = listOf(primary.copy(username = draft.username, otp = draft.authenticatorKey,
+                                passwords = listOf(primary.passwords.first().copy(value = draft.password)) + ProjectCredentialGroup.Password()))
+                            projectMode = true
+                        }) else null,
+                    )
+                }
             }
             if (commonAccountTemplates.isNotEmpty() || commonBillingAddress != null) item("common-accounts") {
-                PasswordCommonAccountPicker(commonAccountTemplates, commonBillingAddress,
-                    onSelect = { template ->
-                        draft = when (template.type) {
-                            "EMAIL" -> draft.copy(email = template.content)
-                            "PHONE" -> draft.copy(phone = template.content)
-                            "ACCOUNT", "NAME" -> draft.copy(username = template.content)
-                            "PASSWORD" -> draft.copy(password = template.content)
-                            else -> draft
-                        }
-                        if (projectMode && groups.isNotEmpty() && template.type in setOf("ACCOUNT", "NAME", "PASSWORD")) {
-                            val primary = groups.first()
-                            groups = listOf(if (template.type == "PASSWORD") primary.copy(passwords = primary.passwords.mapIndexed { index, password ->
-                                if (index == 0) password.copy(value = template.content) else password
-                            }) else primary.copy(username = template.content)) + groups.drop(1)
-                        }
-                    }, onBillingAddress = { address -> draft = draft.copy(addressLine = address.streetAddress,
-                        city = address.city, state = address.stateProvince, zipCode = address.postalCode, country = address.country,
-                        email = address.email.ifBlank { draft.email }, phone = address.phone.ifBlank { draft.phone }) })
+                Box(railModifier) {
+                    PasswordCommonAccountPicker(commonAccountTemplates, commonBillingAddress,
+                        onSelect = { template ->
+                            draft = when (template.type) {
+                                "EMAIL" -> draft.copy(email = template.content)
+                                "PHONE" -> draft.copy(phone = template.content)
+                                "ACCOUNT", "NAME" -> draft.copy(username = template.content)
+                                "PASSWORD" -> draft.copy(password = template.content)
+                                else -> draft
+                            }
+                            if (projectMode && groups.isNotEmpty() && template.type in setOf("ACCOUNT", "NAME", "PASSWORD")) {
+                                val primary = groups.first()
+                                groups = listOf(if (template.type == "PASSWORD") primary.copy(passwords = primary.passwords.mapIndexed { index, password ->
+                                    if (index == 0) password.copy(value = template.content) else password
+                                }) else primary.copy(username = template.content)) + groups.drop(1)
+                            }
+                        }, onBillingAddress = { address -> draft = draft.copy(addressLine = address.streetAddress,
+                            city = address.city, state = address.stateProvince, zipCode = address.postalCode, country = address.country,
+                            email = address.email.ifBlank { draft.email }, phone = address.phone.ifBlank { draft.phone }) })
+                }
             }
             if (loadedGroups.isFailure) item("project-unreadable") {
-                Text(stringResource(Res.string.migration_project_credential_unreadable), color = MaterialTheme.colorScheme.error)
+                Box(railModifier) {
+                    if (desktop) {
+                        DesktopInlineBanner(MonicaIcons.Field.warning, stringResource(Res.string.migration_project_credential_unreadable), tone = DesktopBannerTone.ERROR)
+                    } else {
+                        Text(stringResource(Res.string.migration_project_credential_unreadable), color = MaterialTheme.colorScheme.error)
+                    }
+                }
             }
-            if (contentMode) item("add-content") { PasswordAddContentButton { contentMenu = true } }
+            if (contentMode) item("add-content") { Box(railModifier) { PasswordAddContentButton { contentMenu = true } } }
             if (saveError) item("project-save-error") {
-                Text(stringResource(Res.string.migration_password_save_conflict), color = MaterialTheme.colorScheme.error)
+                Box(railModifier) {
+                    if (desktop) {
+                        DesktopInlineBanner(MonicaIcons.Field.warning, stringResource(Res.string.migration_password_save_conflict), tone = DesktopBannerTone.ERROR)
+                    } else {
+                        Text(stringResource(Res.string.migration_password_save_conflict), color = MaterialTheme.colorScheme.error)
+                    }
+                }
             }
             orderedTokens.forEach { token -> item(token) {
                 ReorderableItem(reorder, token, animateItemModifier = if (reduceAnimations) Modifier else Modifier.animateItem()) { dragging ->
                     val reorderEnabled = contentMode && token != primaryCredentialToken && !saveBusy && !copyingWallet && !editingWallet && !addingAttachment
                     val dragModifier = if (contentMode && !isDesktopUi) Modifier.longPressDraggableHandle(enabled = reorderEnabled) else Modifier
-                    DesktopEditorReorderableContent(Modifier.fillMaxWidth().then(dragModifier).passwordContentSizeMotion()
+                    DesktopEditorReorderableContent(railModifier.then(dragModifier).passwordContentSizeMotion()
                         .testTag("password_editor_content_$token"),
                         handleModifier = if (isDesktopUi && contentMode && token != primaryCredentialToken)
                             Modifier.testTag("password_editor_drag_$token").draggableHandle(enabled = reorderEnabled) else null) {
@@ -481,56 +574,76 @@ fun PasswordEditorPane(
                 }
             } }
             if (!contentMode && (draft.boundNoteId != null || PasswordContentSection.BOUND_NOTE in addedSections)) item("bound-note") {
-                PasswordBoundNoteSection(draft.boundNoteId, availableNotes, onOpen = null, onBind = { draft = draft.copy(boundNoteId = it) })
+                Box(railModifier) {
+                    PasswordBoundNoteSection(draft.boundNoteId, availableNotes, onOpen = null, onBind = { draft = draft.copy(boundNoteId = it) })
+                }
             }
             if (!contentMode && (draft.attachments.isNotEmpty() || PasswordContentSection.ATTACHMENTS in addedSections)) item("attachments") {
-                PasswordOptionalEditorSection(PasswordContentSection.ATTACHMENTS, draft, { draft = it }, availableNotes, createId,
-                    addingAttachment, onAddAttachment = {
-                        if (!addingAttachment) editorScope.launch {
-                            addingAttachment = true
-                            try { onPrepareAttachment(attachmentOwner)?.let { attachment ->
-                                draft = currentDraft.copy(attachments = currentDraft.attachments + attachment, attachmentDraftOwnerId = attachmentOwner)
-                            } } finally { addingAttachment = false }
-                        }
-                    }, onLoadAttachmentPreview = { id -> onLoadAttachmentPreview(attachmentOwner, id) })
+                Box(railModifier) {
+                    PasswordOptionalEditorSection(PasswordContentSection.ATTACHMENTS, draft, { draft = it }, availableNotes, createId,
+                        addingAttachment, onAddAttachment = {
+                            if (!addingAttachment) editorScope.launch {
+                                addingAttachment = true
+                                try { onPrepareAttachment(attachmentOwner)?.let { attachment ->
+                                    draft = currentDraft.copy(attachments = currentDraft.attachments + attachment, attachmentDraftOwnerId = attachmentOwner)
+                                } } finally { addingAttachment = false }
+                            }
+                        }, onLoadAttachmentPreview = { id -> onLoadAttachmentPreview(attachmentOwner, id) })
+                }
             }
             if (missingRequiredFields.isNotEmpty()) {
                 item("required-warning") {
-                    Text(
-                        stringResource(Res.string.kmp_editor_required_fields, missingRequiredFields.joinToString(", ")),
-                        color = MaterialTheme.colorScheme.error,
-                        modifier = Modifier.padding(horizontal = 12.dp),
-                    )
+                    Box(railModifier) {
+                        if (desktop) {
+                            DesktopInlineBanner(
+                                MonicaIcons.Field.warning,
+                                stringResource(Res.string.kmp_editor_required_fields, missingRequiredFields.joinToString(", ")),
+                                tone = DesktopBannerTone.ERROR,
+                            )
+                        } else {
+                            Text(
+                                stringResource(Res.string.kmp_editor_required_fields, missingRequiredFields.joinToString(", ")),
+                                color = MaterialTheme.colorScheme.error,
+                                modifier = Modifier.padding(horizontal = 12.dp),
+                            )
+                        }
+                    }
                 }
             }
             if (!contentMode) item("advanced-toggle") {
-                TextButton(onClick = { advancedExpanded = !advancedExpanded }, modifier = Modifier.fillMaxWidth()) {
-                    Icon(if (advancedExpanded) MonicaIcons.Action.expandLess else MonicaIcons.Action.expandMore, null)
-                    Text(stringResource(Res.string.advanced_options), modifier = Modifier.padding(start = 8.dp))
+                Box(railModifier) {
+                    TextButton(onClick = { advancedExpanded = !advancedExpanded }, modifier = Modifier.fillMaxWidth()) {
+                        Icon(if (advancedExpanded) MonicaIcons.Action.expandLess else MonicaIcons.Action.expandMore, null)
+                        Text(stringResource(Res.string.advanced_options), modifier = Modifier.padding(start = 8.dp))
+                    }
                 }
             }
             if (!contentMode && (advancedExpanded || addedSections.any { it in setOf(PasswordContentSection.CONTACT, PasswordContentSection.ADDRESS, PasswordContentSection.PAYMENT, PasswordContentSection.CUSTOM_FIELDS) })) {
                 if (showPersonalInfo || showAddressInfo) {
                     item("personal") {
-                        PersonalEditorSection(draft, { draft = it }, showPersonalInfo, showAddressInfo)
+                        Box(railModifier) { PersonalEditorSection(draft, { draft = it }, showPersonalInfo, showAddressInfo) }
                     }
                 }
                 if (showPaymentInfo) {
-                    item("payment") { PaymentEditorSection(draft, { draft = it }) }
+                    item("payment") { Box(railModifier) { PaymentEditorSection(draft, { draft = it }) } }
                 }
                 item("custom") {
-                    CustomFieldsEditorSection(
-                        fields = editablePasswordCustomFields(draft.customFields),
-                        onChange = { draft = draft.copy(customFields = replaceEditablePasswordCustomFields(draft.customFields, it)) },
-                        onAdd = {
-                            val field = VaultCustomField(
-                                id = createId(), title = "", value = "", sortOrder = draft.customFields.size,
-                            )
-                            draft = draft.copy(customFields = draft.customFields + field)
-                        },
-                    )
+                    Box(railModifier) {
+                        CustomFieldsEditorSection(
+                            fields = editablePasswordCustomFields(draft.customFields),
+                            onChange = { draft = draft.copy(customFields = replaceEditablePasswordCustomFields(draft.customFields, it)) },
+                            onAdd = {
+                                val field = VaultCustomField(
+                                    id = createId(), title = "", value = "", sortOrder = draft.customFields.size,
+                                )
+                                draft = draft.copy(customFields = draft.customFields + field)
+                            },
+                        )
+                    }
                 }
             }
+        }
+        DesktopListScrollbar(listState, Modifier.align(Alignment.CenterEnd).fillMaxHeight())
         }
     }
     if (contentMenu) PasswordContentMenu(

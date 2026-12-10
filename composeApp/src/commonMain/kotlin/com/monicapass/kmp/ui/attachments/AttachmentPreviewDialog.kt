@@ -24,6 +24,8 @@ import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import com.monicapass.kmp.domain.VaultAttachment
 import com.monicapass.kmp.platform.*
+import com.monicapass.kmp.ui.components.MonicaLoadingIndicator
+import com.monicapass.kmp.ui.desktop.DesktopContentScrollbar
 import com.monicapass.kmp.ui.desktop.DesktopExpressive
 import com.monicapass.kmp.ui.desktop.desktopCardBorder
 import com.monicapass.kmp.ui.desktop.isDesktopUi
@@ -195,12 +197,17 @@ internal fun AttachmentPreviewDialog(
                     if (actionFailed) Text(stringResource(Res.string.attachment_error_io), Modifier.padding(12.dp), color = colors.error)
                     Box(Modifier.weight(1f).fillMaxWidth(), contentAlignment = Alignment.Center) {
                         when (val value = displayedPreview) {
-                            AttachmentPreview.Loading -> CircularProgressIndicator()
+                            AttachmentPreview.Loading -> MonicaLoadingIndicator()
                             is AttachmentPreview.Picture -> Image(value.bitmap, file.fileName, Modifier.fillMaxSize().padding(if (desktop) 12.dp else 0.dp).testTag("attachment_preview_image"), contentScale = ContentScale.Fit)
-                            is AttachmentPreview.Text -> Box(Modifier.fillMaxSize().background(if (desktop) colors.surfaceContainerLow else colors.surfaceVariant)
-                                .verticalScroll(rememberScrollState()).horizontalScroll(rememberScrollState()).padding(18.dp)) {
-                                Text(value.value, Modifier.testTag("attachment_preview_text"),
-                                    style = MaterialTheme.typography.bodySmall.copy(fontFamily = FontFamily.Monospace), color = colors.onSurface)
+                            is AttachmentPreview.Text -> {
+                                val textScroll = rememberScrollState()
+                                Box(Modifier.fillMaxSize().background(if (desktop) colors.surfaceContainerLow else colors.surfaceVariant)) {
+                                    Box(Modifier.fillMaxSize().verticalScroll(textScroll).horizontalScroll(rememberScrollState()).padding(18.dp)) {
+                                        Text(value.value, Modifier.testTag("attachment_preview_text"),
+                                            style = MaterialTheme.typography.bodySmall.copy(fontFamily = FontFamily.Monospace), color = colors.onSurface)
+                                    }
+                                    if (desktop) DesktopContentScrollbar(textScroll, Modifier.align(Alignment.CenterEnd).fillMaxHeight())
+                                }
                             }
                             is AttachmentPreview.Pdf -> PdfPreviewContent(value.document, current)
                             is AttachmentPreview.Failed -> Text(if (value.limit == null) stringResource(Res.string.attachment_error_io)
@@ -217,8 +224,10 @@ internal fun AttachmentPreviewDialog(
     }
 }
 
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 private fun PdfPreviewContent(document: AttachmentPdfDocument, isCurrent: () -> Boolean) {
+    val desktop = isDesktopUi
     var page by remember(document) { mutableIntStateOf(0) }
     var bitmap by remember(document, page) { mutableStateOf<ImageBitmap?>(null) }
     var failed by remember(document, page) { mutableStateOf(false) }
@@ -235,13 +244,24 @@ private fun PdfPreviewContent(document: AttachmentPdfDocument, isCurrent: () -> 
         Box(Modifier.weight(1f).fillMaxWidth(), contentAlignment = Alignment.Center) {
             if (failed) Text(stringResource(Res.string.attachment_error_io), color = MaterialTheme.colorScheme.error)
             else bitmap?.let { Image(it, null, Modifier.fillMaxSize().testTag("attachment_preview_pdf_page"), contentScale = ContentScale.Fit) }
-                ?: CircularProgressIndicator()
+                ?: MonicaLoadingIndicator()
         }
-        if (document.pageCount > 1) Row(Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 8.dp),
-            horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
-            TextButton(onClick = { if (page > 0) page-- }, enabled = page > 0) { Text(stringResource(Res.string.previous)) }
-            Text("${page + 1} / ${document.pageCount}", Modifier.testTag("attachment_preview_pdf_position"), style = MaterialTheme.typography.bodySmall)
-            TextButton(onClick = { if (page + 1 < document.pageCount) page++ }, enabled = page + 1 < document.pageCount) { Text(stringResource(Res.string.next)) }
+        if (document.pageCount > 1) {
+            if (desktop) HorizontalDivider(thickness = 1.dp, color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.24f))
+            Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 10.dp),
+                horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
+                if (desktop) {
+                    FilledTonalButton(onClick = { if (page > 0) page-- }, enabled = page > 0, shapes = ButtonDefaults.shapes()) { Text(stringResource(Res.string.previous)) }
+                    Surface(shape = androidx.compose.foundation.shape.CircleShape, color = MaterialTheme.colorScheme.surfaceContainerHigh) {
+                        Text("${page + 1} / ${document.pageCount}", Modifier.padding(horizontal = 12.dp, vertical = 4.dp).testTag("attachment_preview_pdf_position"), style = MaterialTheme.typography.labelMedium)
+                    }
+                    FilledTonalButton(onClick = { if (page + 1 < document.pageCount) page++ }, enabled = page + 1 < document.pageCount, shapes = ButtonDefaults.shapes()) { Text(stringResource(Res.string.next)) }
+                } else {
+                    TextButton(onClick = { if (page > 0) page-- }, enabled = page > 0) { Text(stringResource(Res.string.previous)) }
+                    Text("${page + 1} / ${document.pageCount}", Modifier.testTag("attachment_preview_pdf_position"), style = MaterialTheme.typography.bodySmall)
+                    TextButton(onClick = { if (page + 1 < document.pageCount) page++ }, enabled = page + 1 < document.pageCount) { Text(stringResource(Res.string.next)) }
+                }
+            }
         }
     }
 }

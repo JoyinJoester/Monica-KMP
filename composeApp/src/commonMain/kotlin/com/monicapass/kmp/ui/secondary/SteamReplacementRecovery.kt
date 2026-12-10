@@ -45,6 +45,7 @@ internal fun SteamReplacementRecoveryEntries(state: ProviderWorkspaceState, modi
     }
 }
 
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 internal fun SteamReplacementRecoveryDialogs(state: ProviderWorkspaceState, onVerified: () -> Unit = {}) {
     val review = state.steamReplacementRecoveryReview
@@ -98,8 +99,14 @@ internal fun SteamReplacementRecoveryDialogs(state: ProviderWorkspaceState, onVe
                 }
             }
         } },
-        confirmButton = { TextButton(onClick = { reconcile(false) }, enabled = !state.busy && !review.view.account.requiresReauthentication,
-            modifier = Modifier.testTag("steam_session_recovery_reconcile")) { Text(stringResource(Res.string.pc_steam_recovery_reconcile)) } },
+        confirmButton = {
+            Button(
+                onClick = { reconcile(false) },
+                enabled = !state.busy && !review.view.account.requiresReauthentication,
+                shapes = ButtonDefaults.shapes(),
+                modifier = Modifier.testTag("steam_session_recovery_reconcile"),
+            ) { Text(stringResource(Res.string.pc_steam_recovery_reconcile)) }
+        },
         dismissButton = { TextButton(onClick = state::cancelSteamReplacementRecovery,
             modifier = Modifier.testTag("steam_session_recovery_close")) {
             Text(stringResource(if (state.steamReplacementRecoveryBusy) Res.string.pc_steam_session_keep_progress else Res.string.close))

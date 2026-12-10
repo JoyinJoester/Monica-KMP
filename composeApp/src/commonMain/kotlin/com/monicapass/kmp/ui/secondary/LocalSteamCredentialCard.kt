@@ -16,28 +16,38 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.IntSize
 import com.monicapass.kmp.domain.*
+import com.monicapass.kmp.ui.desktop.DesktopExpressive
+import com.monicapass.kmp.ui.desktop.desktopCardBorder
+import com.monicapass.kmp.ui.desktop.isDesktopUi
 import com.monicapass.kmp.ui.icons.MonicaIcons
 import com.monicapass.kmp.ui.platform.LocalSensitiveClipboard
 import kotlinx.coroutines.launch
 import monica_kmp.composeapp.generated.resources.*
 import org.jetbrains.compose.resources.stringResource
 
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 internal fun LocalSteamCredentialCard(item: VaultSecureItem, bound: VaultEntry?, generation: Long,
     reduceMotion: Boolean, onEditRemark: () -> Unit, onBind: () -> Unit,
     onClear: suspend () -> Boolean, onMessage: (String) -> Unit) {
     val data = item.authenticator ?: return
+    val desktop = isDesktopUi
+    val colors = MaterialTheme.colorScheme
     key(item.id, generation) {
         var clearing by remember { mutableStateOf(false) }
         var failed by remember { mutableStateOf(false) }
         val scope = rememberCoroutineScope()
-        Card(Modifier.fillMaxWidth().testTag("steam_credentials"), shape = RoundedCornerShape(16.dp),
-            colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow)) {
-            Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
+        Card(
+            Modifier.fillMaxWidth().testTag("steam_credentials"),
+            shape = if (desktop) DesktopExpressive.pane else RoundedCornerShape(16.dp),
+            border = if (desktop) desktopCardBorder() else null,
+            colors = CardDefaults.cardColors(containerColor = colors.surfaceContainerLow),
+        ) {
+            Column(Modifier.fillMaxWidth().padding(if (desktop) 20.dp else 16.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
                 Text(stringResource(Res.string.steam_credentials_label), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
                 Row(Modifier.fillMaxWidth().testTag("steam_remark_row"), verticalAlignment = Alignment.CenterVertically) {
                     Column(Modifier.weight(1f)) {
-                        Text(stringResource(Res.string.steam_remark_label), style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        Text(stringResource(Res.string.steam_remark_label), style = MaterialTheme.typography.labelMedium, color = colors.onSurfaceVariant)
                         Text(localSteamRemark(item).ifBlank { stringResource(Res.string.steam_empty_field) },
                             style = MaterialTheme.typography.bodyLarge, maxLines = 2, overflow = TextOverflow.Ellipsis,
                             modifier = Modifier.testTag("steam_remark_value"))
@@ -48,9 +58,10 @@ internal fun LocalSteamCredentialCard(item: VaultSecureItem, bound: VaultEntry?,
                 }
                 LocalSteamDetailValue("account", stringResource(Res.string.steam_account_label), localSteamAccountLabel(item), onMessage = onMessage)
                 LocalSteamDetailValue("device", stringResource(Res.string.steam_device_label), data.steamDeviceId, onMessage = onMessage)
-                Text(stringResource(Res.string.bind_password), style = MaterialTheme.typography.labelLarge, modifier = Modifier.testTag("steam_binding_label"))
+                if (desktop) HorizontalDivider(thickness = 1.dp, color = colors.outlineVariant.copy(alpha = 0.28f))
+                Text(stringResource(Res.string.bind_password), style = MaterialTheme.typography.labelLarge, color = colors.primary, modifier = Modifier.testTag("steam_binding_label"))
                 Text(bound?.title ?: stringResource(Res.string.steam_revoke_credential_not_set),
-                    color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.testTag("steam_binding_title"))
+                    color = colors.onSurfaceVariant, modifier = Modifier.testTag("steam_binding_title"))
                 bound?.let {
                     LocalSteamDetailValue("username", stringResource(Res.string.steam_login_account_label), it.username, onMessage = onMessage)
                     key(it.id, it.password) {
@@ -58,9 +69,14 @@ internal fun LocalSteamCredentialCard(item: VaultSecureItem, bound: VaultEntry?,
                             reduceMotion = reduceMotion, copiedMessage = stringResource(Res.string.steam_login_password_copied), onMessage = onMessage)
                     }
                 }
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.testTag("steam_binding_actions")) {
-                    OutlinedButton(onClick = onBind, enabled = !clearing, modifier = Modifier.testTag("steam_bind_password")) {
-                        Icon(MonicaIcons.Field.key, null); Spacer(Modifier.width(8.dp))
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically, modifier = Modifier.testTag("steam_binding_actions")) {
+                    FilledTonalButton(
+                        onClick = onBind,
+                        enabled = !clearing,
+                        shapes = ButtonDefaults.shapes(),
+                        modifier = Modifier.testTag("steam_bind_password"),
+                    ) {
+                        Icon(MonicaIcons.Field.key, null, Modifier.size(18.dp)); Spacer(Modifier.width(8.dp))
                         Text(stringResource(if (bound == null) Res.string.steam_revoke_credential_set else Res.string.steam_revoke_credential_change))
                     }
                     if (data.boundPasswordId != null) TextButton(enabled = !clearing, modifier = Modifier.testTag("steam_unbind_password"), onClick = {
@@ -68,7 +84,8 @@ internal fun LocalSteamCredentialCard(item: VaultSecureItem, bound: VaultEntry?,
                         scope.launch { try { failed = !onClear() } finally { clearing = false } }
                     }) { Text(stringResource(Res.string.steam_revoke_credential_clear)) }
                 }
-                if (failed) Text(stringResource(Res.string.save_failed), color = MaterialTheme.colorScheme.error, modifier = Modifier.testTag("steam_unbind_error"))
+                if (failed) Text(stringResource(Res.string.save_failed), color = colors.error, modifier = Modifier.testTag("steam_unbind_error"))
+                if (desktop) HorizontalDivider(thickness = 1.dp, color = colors.outlineVariant.copy(alpha = 0.28f))
                 LocalSteamDetailValue("recovery", stringResource(Res.string.steam_revocation_code_label), data.steamRevocationCode, sensitive = true,
                     reduceMotion = reduceMotion, copiedMessage = stringResource(Res.string.steam_revocation_code_copied), onMessage = onMessage)
             }

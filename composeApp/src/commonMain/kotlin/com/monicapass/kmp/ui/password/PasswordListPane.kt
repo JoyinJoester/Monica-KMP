@@ -23,14 +23,24 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.foundation.hoverable
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.interaction.collectIsHoveredAsState
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
+import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.MaterialShapes
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
+import androidx.compose.material3.toShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -75,6 +85,7 @@ import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import com.monicapass.kmp.ui.desktop.*
 
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 fun PasswordListPane(
     state: VaultAppState,
@@ -292,29 +303,75 @@ fun PasswordListPane(
         }
         val nativeRows = nativePasswordRows(state, nativeIndex).takeIf { showPasswordEntries }.orEmpty()
         val totalItemCount = nativeRows.size + (if (showPasswordEntries) entryGroups.sumOf { it.entries.size } else 0) + supplementalItems.size
+        val hasActiveFilters = state.passwordFilterOptions.quick.isNotEmpty() || state.passwordCredentialTypes.isNotEmpty() ||
+            state.selectedPasswordSourceKey != null || state.selectedPasswordSource != PasswordSourceFilter.ALL ||
+            state.passwordFolderFilter != null || state.selectedCategory != null || aggregateTypeFilter != null
+        val desktop = isDesktopUi
+        val colors = MaterialTheme.colorScheme
         if (totalItemCount == 0) {
-            Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                    Icon(
-                        MonicaIcons.Action.search,
-                        contentDescription = null,
-                        tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
-                    Spacer(Modifier.height(12.dp))
+            Box(Modifier.fillMaxSize().padding(horizontal = 24.dp), contentAlignment = Alignment.Center) {
+                Column(
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                    verticalArrangement = Arrangement.spacedBy(12.dp),
+                ) {
                     val includeNative = showPasswordEntries && state.selectedPasswordSourceKey != "local" &&
                         state.selectedPasswordSource != com.monicapass.kmp.presentation.PasswordSourceFilter.LOCAL
                     val failed = includeNative && nativeIndex.hasFailureFor(state)
+                    if (desktop) {
+                        Surface(
+                            modifier = Modifier.size(64.dp),
+                            shape = MaterialShapes.Cookie9Sided.toShape(),
+                            color = if (failed) colors.errorContainer else colors.surfaceContainerHigh,
+                            contentColor = if (failed) colors.onErrorContainer else colors.onSurfaceVariant,
+                        ) {
+                            Box(contentAlignment = Alignment.Center) {
+                                Icon(
+                                    if (failed) MonicaIcons.Field.warning else MonicaIcons.Action.search,
+                                    contentDescription = null,
+                                    modifier = Modifier.size(28.dp),
+                                )
+                            }
+                        }
+                    } else {
+                        Icon(
+                            MonicaIcons.Action.search,
+                            contentDescription = null,
+                            tint = colors.onSurfaceVariant,
+                        )
+                    }
                     Text(
                         text = stringResource(when {
                             includeNative && nativeIndex.loading -> Res.string.loading
                             failed -> Res.string.kmp_filter_source_changed
                             else -> Res.string.no_results
                         }),
-                        style = MaterialTheme.typography.bodyLarge,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        style = if (desktop) MaterialTheme.typography.titleMedium else MaterialTheme.typography.bodyLarge,
+                        color = colors.onSurfaceVariant,
                     )
-                    if (failed) TextButton(onClick = { indexRetry++ }) {
-                        Text(stringResource(Res.string.local_retry))
+                    if (failed) {
+                        if (desktop) {
+                            FilledTonalButton(onClick = { indexRetry++ }, shapes = ButtonDefaults.shapes()) {
+                                Icon(MonicaIcons.Action.refresh, null, Modifier.size(18.dp))
+                                Spacer(Modifier.width(8.dp))
+                                Text(stringResource(Res.string.local_retry))
+                            }
+                        } else {
+                            TextButton(onClick = { indexRetry++ }) {
+                                Text(stringResource(Res.string.local_retry))
+                            }
+                        }
+                    } else if (desktop && hasActiveFilters) {
+                        FilledTonalButton(
+                            onClick = {
+                                state.clearFilters()
+                                aggregateTypeFilter = null
+                            },
+                            shapes = ButtonDefaults.shapes(),
+                        ) {
+                            Icon(MonicaIcons.Action.clear, null, Modifier.size(16.dp))
+                            Spacer(Modifier.width(6.dp))
+                            Text(stringResource(Res.string.local_clear_filters))
+                        }
                     }
                 }
             }
@@ -335,28 +392,105 @@ fun PasswordListPane(
                         onToggleSelection = { modifySelection(it, true, false) },
                         onRangeSelection = { anchor, id -> if (selectionAnchor == null) selectionAnchor = anchor; modifySelection(id, false, true) }),
                 state = listState,
-                contentPadding = PaddingValues(start = 16.dp, end = if (isDesktopUi) 28.dp else 16.dp, top = 8.dp, bottom = 104.dp),
-                verticalArrangement = Arrangement.spacedBy(12.dp),
+                contentPadding = PaddingValues(start = 16.dp, end = if (desktop) 26.dp else 16.dp, top = if (desktop) 4.dp else 8.dp, bottom = 104.dp),
+                verticalArrangement = Arrangement.spacedBy(if (desktop) 8.dp else 12.dp),
             ) {
                 items(nativeRows.size, key = { i -> val row = nativeRows[i]; listOf(row.source.kind.name,row.source.id,row.summary.id).joinToString(prefix = "native:", separator = "") { "${it.length}:$it" } }) { i ->
                     val row = nativeRows[i]
-                    androidx.compose.material3.ListItem(headlineContent = { Text(row.summary.title) },
-                        supportingContent = { Text(listOf(row.source.name, row.summary.username).filter { it.isNotBlank() }.joinToString(" · ")) },
-                        modifier = Modifier.rowAction {
-                            if (isDesktopUi) state.desktopWorkspace.requestLeave {
-                                state.isAddDialogOpen = false
-                                state.desktopWorkspace.resetEditors()
-                                state.openNativePassword(row.source, row.summary.id)
-                            } else state.providers.openNativeLogin(row.source, row.summary.id, fromPasswordList = true)
-                        })
+                    val openNative = {
+                        if (desktop) state.desktopWorkspace.requestLeave {
+                            state.isAddDialogOpen = false
+                            state.desktopWorkspace.resetEditors()
+                            state.openNativePassword(row.source, row.summary.id)
+                        } else state.providers.openNativeLogin(row.source, row.summary.id, fromPasswordList = true)
+                    }
+                    if (desktop) {
+                        val hoverSource = remember { MutableInteractionSource() }
+                        val hovered by hoverSource.collectIsHoveredAsState()
+                        Surface(
+                            shape = com.monicapass.kmp.ui.components.vaultRowShape(false),
+                            color = com.monicapass.kmp.ui.components.vaultRowColor(false, hovered),
+                            border = desktopCardBorder(),
+                            modifier = Modifier.fillMaxWidth().hoverable(hoverSource).rowAction(onClick = openNative),
+                        ) {
+                            Row(
+                                modifier = Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 10.dp),
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(12.dp),
+                            ) {
+                                Surface(
+                                    modifier = Modifier.size(38.dp),
+                                    shape = RoundedCornerShape(12.dp),
+                                    color = colors.surfaceContainerHigh,
+                                    contentColor = colors.primary,
+                                ) {
+                                    Box(contentAlignment = Alignment.Center) {
+                                        Icon(MonicaIcons.Field.source, contentDescription = null, modifier = Modifier.size(20.dp))
+                                    }
+                                }
+                                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
+                                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                                        Text(
+                                            row.summary.title.ifBlank { stringResource(Res.string.kmp_ui_unnamed) },
+                                            modifier = Modifier.weight(1f, fill = false),
+                                            style = MaterialTheme.typography.titleSmall,
+                                            fontWeight = FontWeight.SemiBold,
+                                            maxLines = 1,
+                                            overflow = TextOverflow.Ellipsis,
+                                        )
+                                        DesktopMetaPill(row.source.name)
+                                    }
+                                    if (row.summary.username.isNotBlank()) {
+                                        Text(
+                                            row.summary.username,
+                                            style = MaterialTheme.typography.bodySmall,
+                                            color = colors.onSurfaceVariant,
+                                            maxLines = 1,
+                                            overflow = TextOverflow.Ellipsis,
+                                        )
+                                    }
+                                }
+                            }
+                        }
+                    } else {
+                        androidx.compose.material3.ListItem(headlineContent = { Text(row.summary.title) },
+                            supportingContent = { Text(listOf(row.source.name, row.summary.username).filter { it.isNotBlank() }.joinToString(" · ")) },
+                            modifier = Modifier.rowAction(onClick = openNative))
+                    }
                 }
                 item("count") {
-                    Text(
-                        text = stringResource(Res.string.local_item_count, totalItemCount),
-                        style = MaterialTheme.typography.labelLarge,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        fontWeight = FontWeight.Medium,
-                    )
+                    Row(
+                        modifier = Modifier.fillMaxWidth().padding(horizontal = if (desktop) 4.dp else 0.dp, vertical = if (desktop) 2.dp else 0.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                    ) {
+                        Text(
+                            text = stringResource(Res.string.local_item_count, totalItemCount),
+                            style = if (desktop) MaterialTheme.typography.labelMedium else MaterialTheme.typography.labelLarge,
+                            color = colors.onSurfaceVariant,
+                            fontWeight = FontWeight.Medium,
+                        )
+                        if (desktop && hasActiveFilters) {
+                            Surface(
+                                onClick = {
+                                    state.clearFilters()
+                                    aggregateTypeFilter = null
+                                },
+                                shape = CircleShape,
+                                color = colors.secondaryContainer.copy(alpha = 0.7f),
+                                contentColor = colors.onSecondaryContainer,
+                            ) {
+                                Row(
+                                    modifier = Modifier.padding(horizontal = 10.dp, vertical = 3.dp),
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    horizontalArrangement = Arrangement.spacedBy(4.dp),
+                                ) {
+                                    Icon(MonicaIcons.Action.clear, null, Modifier.size(13.dp))
+                                    Text(stringResource(Res.string.local_clear_filters), style = MaterialTheme.typography.labelSmall, fontWeight = FontWeight.SemiBold)
+                                }
+                            }
+                        }
+                    }
                 }
                 if (showPasswordEntries) items(entryGroups, key = PasswordEntryGroup::key) { group ->
                     val expanded = customization.stackCardMode ==
@@ -417,11 +551,17 @@ fun PasswordListPane(
         },
     )
     if (contextMoveIds.isNotEmpty()) androidx.compose.material3.AlertDialog(
-        onDismissRequest = { contextMoveIds = emptySet() }, title = { Text(stringResource(Res.string.move_to_category)) },
-        text = { Column {
-            TextButton(onClick = { state.moveEntriesToCategory(contextMoveIds.intersect(visibleProjectIds), null); contextMoveIds = emptySet() }) { Text(stringResource(Res.string.category_none)) }
+        onDismissRequest = { contextMoveIds = emptySet() },
+        shape = DesktopExpressive.dialog,
+        title = { Text(stringResource(Res.string.move_to_category)) },
+        text = { Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+            CategoryChoiceItem(stringResource(Res.string.category_none)) {
+                state.moveEntriesToCategory(contextMoveIds.intersect(visibleProjectIds), null); contextMoveIds = emptySet()
+            }
             state.categoryRecords.sortedBy { it.sortOrder }.forEach { category ->
-                TextButton(onClick = { state.moveEntriesToCategory(contextMoveIds.intersect(visibleProjectIds), category.id); contextMoveIds = emptySet() }) { Text(category.name) }
+                CategoryChoiceItem(category.name) {
+                    state.moveEntriesToCategory(contextMoveIds.intersect(visibleProjectIds), category.id); contextMoveIds = emptySet()
+                }
             }
         } }, confirmButton = {}, dismissButton = { TextButton(onClick = { contextMoveIds = emptySet() }) { Text(stringResource(Res.string.cancel)) } },
     )
@@ -636,49 +776,63 @@ private fun PasswordSupplementalCard(
     ).mapNotNull { field -> item.passwordCardFieldValue(field)?.let { field to it } }
     val hasSourceIcon = item.hasSourceIcon()
     val showIcon = shouldShowPasswordPageCardIcon(customization, hasSourceIcon)
+    val desktop = isDesktopUi
+    val colors = MaterialTheme.colorScheme
+    val hoverSource = remember { MutableInteractionSource() }
+    val hovered by hoverSource.collectIsHoveredAsState()
     Card(
-        modifier = Modifier.fillMaxWidth().rowAction(onClick = onClick),
-        shape = RoundedCornerShape(16.dp),
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainer),
-        elevation = CardDefaults.cardElevation(defaultElevation = 2.dp),
+        modifier = Modifier.fillMaxWidth().hoverable(hoverSource).rowAction(onClick = onClick),
+        shape = if (desktop) com.monicapass.kmp.ui.components.vaultRowShape(false) else RoundedCornerShape(16.dp),
+        border = if (desktop) desktopCardBorder() else null,
+        colors = CardDefaults.cardColors(
+            containerColor = if (desktop) com.monicapass.kmp.ui.components.vaultRowColor(false, hovered) else colors.surfaceContainer,
+        ),
+        elevation = CardDefaults.cardElevation(defaultElevation = if (desktop) 0.dp else 2.dp),
     ) {
         Row(
-            modifier = Modifier.fillMaxWidth().padding(16.dp),
+            modifier = Modifier.fillMaxWidth().padding(horizontal = if (desktop) 14.dp else 16.dp, vertical = if (desktop) 10.dp else 16.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             if (showIcon) {
-                Box(Modifier.size(36.dp), contentAlignment = Alignment.Center) {
-                    if (!hasSourceIcon &&
-                        customization.unmatchedIconHandlingStrategy == UiCustomizationPreferences.UNMATCHED_INITIAL
-                    ) {
-                        Text(
-                            text = item.iconInitial(),
-                            style = MaterialTheme.typography.titleMedium,
-                            fontWeight = FontWeight.Bold,
-                            color = MaterialTheme.colorScheme.primary,
-                        )
-                    } else {
-                        Icon(
-                            imageVector = item.typeIcon(),
-                            contentDescription = null,
-                            tint = MaterialTheme.colorScheme.primary,
-                            modifier = Modifier.size(36.dp),
-                        )
+                Surface(
+                    modifier = Modifier.size(if (desktop) 38.dp else 36.dp),
+                    shape = RoundedCornerShape(12.dp),
+                    color = if (desktop) colors.surfaceContainerHigh else androidx.compose.ui.graphics.Color.Transparent,
+                    contentColor = colors.primary,
+                ) {
+                    Box(contentAlignment = Alignment.Center) {
+                        if (!hasSourceIcon &&
+                            customization.unmatchedIconHandlingStrategy == UiCustomizationPreferences.UNMATCHED_INITIAL
+                        ) {
+                            Text(
+                                text = item.iconInitial(),
+                                style = MaterialTheme.typography.titleMedium,
+                                fontWeight = FontWeight.Bold,
+                                color = colors.primary,
+                            )
+                        } else {
+                            Icon(
+                                imageVector = item.typeIcon(),
+                                contentDescription = null,
+                                tint = colors.primary,
+                                modifier = Modifier.size(if (desktop) 20.dp else 36.dp),
+                            )
+                        }
                     }
                 }
                 Spacer(Modifier.width(12.dp))
             }
-            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(if (desktop) 3.dp else 4.dp)) {
                 Text(
                     item.title,
-                    style = MaterialTheme.typography.titleMedium,
-                    fontWeight = FontWeight.Bold,
+                    style = if (desktop) MaterialTheme.typography.titleSmall else MaterialTheme.typography.titleMedium,
+                    fontWeight = if (desktop) FontWeight.SemiBold else FontWeight.Bold,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
                 )
                 displayValues.forEach { (field, value) ->
                     Row(
-                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        horizontalArrangement = Arrangement.spacedBy(6.dp),
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
                         Icon(
@@ -688,13 +842,13 @@ private fun PasswordSupplementalCard(
                                 MonicaIcons.Field.website
                             },
                             contentDescription = null,
-                            modifier = Modifier.size(16.dp),
-                            tint = MaterialTheme.colorScheme.primary.copy(alpha = 0.8f),
+                            modifier = Modifier.size(if (desktop) 14.dp else 16.dp),
+                            tint = if (desktop) colors.onSurfaceVariant.copy(alpha = 0.78f) else colors.primary.copy(alpha = 0.8f),
                         )
                         Text(
                             text = value,
                             style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            color = colors.onSurfaceVariant,
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis,
                         )

@@ -515,15 +515,18 @@ class DesktopDockInteractionTest {
         }
     }
 
-    private fun compactEvidenceDirectory() = File("C:/Users/joyins/Desktop/Monica-all/Monica-KMP/docs/design/20261124-compact-menus/compose")
+    private fun evidenceDirectory(name: String): File? =
+        System.getProperty("monica.kmp.uiEvidenceDir")?.let { File(it, name) }
+
+    private fun compactEvidenceDirectory() = evidenceDirectory("compact-menus")
 
     private fun ComposeUiTest.capture(name: String, node: SemanticsNodeInteraction = root(),
-        directory: File = File(System.getProperty("monica.kmp.uiEvidenceDir"), "dock-editor-20261123")) {
+        directory: File? = evidenceDirectory("dock")) {
+        val dir = directory?.apply { mkdirs() } ?: return
         val bitmap = node.captureToImage()
         val pixels = IntArray(bitmap.width * bitmap.height); bitmap.readPixels(pixels)
         val image = BufferedImage(bitmap.width, bitmap.height, BufferedImage.TYPE_INT_ARGB)
         image.setRGB(0, 0, bitmap.width, bitmap.height, pixels, 0, bitmap.width)
-        val dir = directory.apply { mkdirs() }
         ImageIO.write(image, "png", File(dir, "$name.png"))
         File(dir, "$name.txt").writeText(node.printToString())
     }

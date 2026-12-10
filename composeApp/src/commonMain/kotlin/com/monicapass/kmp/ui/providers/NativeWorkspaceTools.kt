@@ -22,6 +22,7 @@ import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
@@ -183,52 +184,57 @@ internal fun NativeWorkspaceHeaderBar(
 ) {
     if (isDesktopUi) {
         val colors = MaterialTheme.colorScheme
-        TopAppBar(
-            windowInsets = WindowInsets(0),
-            colors = TopAppBarDefaults.topAppBarColors(containerColor = colors.surface),
-            navigationIcon = navigationIcon,
-            title = {
-                Column {
-                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        Text(
-                            title,
-                            Modifier.weight(1f, fill = false),
-                            style = MaterialTheme.typography.headlineSmall,
-                            fontWeight = FontWeight.Bold,
-                            color = colors.onSurface,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis,
-                        )
-                        if (!badge.isNullOrBlank()) NativeBadgePill(badge)
-                    }
-                    if (!subtitle.isNullOrBlank()) Text(
-                        subtitle,
-                        style = MaterialTheme.typography.bodySmall,
-                        color = colors.onSurfaceVariant,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
-                    )
-                }
-            },
-            actions = {
-                if (actions != null) {
-                    Surface(
-                        modifier = Modifier.padding(end = 10.dp),
-                        shape = CircleShape,
-                        color = colors.surfaceContainerHigh,
-                        contentColor = colors.onSurface,
-                        border = BorderStroke(1.dp, colors.outlineVariant.copy(alpha = 0.28f)),
-                    ) {
-                        Row(
-                            modifier = Modifier.padding(horizontal = 4.dp, vertical = 2.dp),
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(2.dp),
-                            content = actions,
-                        )
-                    }
-                }
-            },
-        )
+        Surface(color = colors.surface) {
+            Column {
+                TopAppBar(
+                    windowInsets = WindowInsets(0),
+                    colors = TopAppBarDefaults.topAppBarColors(containerColor = colors.surface),
+                    navigationIcon = navigationIcon,
+                    title = {
+                        Column {
+                            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                Text(
+                                    title,
+                                    Modifier.weight(1f, fill = false),
+                                    style = MaterialTheme.typography.headlineSmall,
+                                    fontWeight = FontWeight.Bold,
+                                    color = colors.onSurface,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis,
+                                )
+                                if (!badge.isNullOrBlank()) NativeBadgePill(badge)
+                            }
+                            if (!subtitle.isNullOrBlank()) Text(
+                                subtitle,
+                                style = MaterialTheme.typography.bodySmall,
+                                color = colors.onSurfaceVariant,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis,
+                            )
+                        }
+                    },
+                    actions = {
+                        if (actions != null) {
+                            Surface(
+                                modifier = Modifier.padding(end = 10.dp),
+                                shape = CircleShape,
+                                color = colors.surfaceContainerHigh,
+                                contentColor = colors.onSurface,
+                                border = BorderStroke(1.dp, colors.outlineVariant.copy(alpha = 0.28f)),
+                            ) {
+                                Row(
+                                    modifier = Modifier.padding(horizontal = 4.dp, vertical = 2.dp),
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    horizontalArrangement = Arrangement.spacedBy(2.dp),
+                                    content = actions,
+                                )
+                            }
+                        }
+                    },
+                )
+                HorizontalDivider(color = colors.outlineVariant.copy(alpha = 0.22f))
+            }
+        }
         return
     }
     val colors = MaterialTheme.colorScheme
@@ -746,42 +752,64 @@ internal fun NativeDetailActionBar(
     secondaryActions: @Composable FlowRowScope.() -> Unit = {},
 ) {
     val colors = MaterialTheme.colorScheme
+    val fontScale = LocalDensity.current.fontScale
     Surface(
         modifier = modifier.fillMaxWidth(),
         color = colors.surfaceContainerLow,
     ) {
         Column(Modifier.fillMaxWidth()) {
             HorizontalDivider(color = colors.outlineVariant.copy(alpha = 0.26f))
-            Row(
-                modifier = Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 10.dp),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(12.dp),
-            ) {
-                FlowRow(
-                    modifier = Modifier.weight(1f),
-                    horizontalArrangement = Arrangement.spacedBy(6.dp),
-                    verticalArrangement = Arrangement.spacedBy(6.dp),
-                ) {
-                    secondaryActions()
-                }
-                if (primaryLabel != null && onPrimary != null) {
-                    val primaryMod = if (primaryTag != null) Modifier.testTag(primaryTag) else Modifier
-                    FilledTonalButton(
-                        onClick = onPrimary,
-                        enabled = primaryEnabled,
-                        modifier = primaryMod.heightIn(min = 40.dp),
-                        shapes = ButtonDefaults.shapes(),
-                        colors = ButtonDefaults.filledTonalButtonColors(
-                            containerColor = colors.primaryContainer,
-                            contentColor = colors.onPrimaryContainer,
-                        ),
-                        contentPadding = PaddingValues(horizontal = 18.dp, vertical = 10.dp),
-                    ) {
-                        if (primaryIcon != null) {
-                            Icon(primaryIcon, contentDescription = null, modifier = Modifier.size(18.dp))
-                            Spacer(Modifier.width(8.dp))
+            BoxWithConstraints(Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 10.dp)) {
+                val stacked = fontScale > 1.25f || maxWidth < 400.dp
+                val primaryButton: @Composable () -> Unit = {
+                    if (primaryLabel != null && onPrimary != null) {
+                        val primaryMod = if (primaryTag != null) Modifier.testTag(primaryTag) else Modifier
+                        FilledTonalButton(
+                            onClick = onPrimary,
+                            enabled = primaryEnabled,
+                            modifier = primaryMod.heightIn(min = 40.dp),
+                            shapes = ButtonDefaults.shapes(),
+                            colors = ButtonDefaults.filledTonalButtonColors(
+                                containerColor = colors.primaryContainer,
+                                contentColor = colors.onPrimaryContainer,
+                            ),
+                            contentPadding = PaddingValues(horizontal = 18.dp, vertical = 10.dp),
+                        ) {
+                            if (primaryIcon != null) {
+                                Icon(primaryIcon, contentDescription = null, modifier = Modifier.size(18.dp))
+                                Spacer(Modifier.width(8.dp))
+                            }
+                            Text(primaryLabel, maxLines = 1, overflow = TextOverflow.Ellipsis)
                         }
-                        Text(primaryLabel, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    }
+                }
+                if (stacked) {
+                    Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                        FlowRow(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.spacedBy(6.dp),
+                            verticalArrangement = Arrangement.spacedBy(6.dp),
+                        ) {
+                            secondaryActions()
+                        }
+                        if (primaryLabel != null && onPrimary != null) {
+                            Box(Modifier.align(Alignment.End)) { primaryButton() }
+                        }
+                    }
+                } else {
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(12.dp),
+                    ) {
+                        FlowRow(
+                            modifier = Modifier.weight(1f),
+                            horizontalArrangement = Arrangement.spacedBy(6.dp),
+                            verticalArrangement = Arrangement.spacedBy(6.dp),
+                        ) {
+                            secondaryActions()
+                        }
+                        primaryButton()
                     }
                 }
             }

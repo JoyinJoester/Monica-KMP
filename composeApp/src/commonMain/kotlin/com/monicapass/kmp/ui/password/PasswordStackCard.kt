@@ -67,6 +67,8 @@ internal fun PasswordStackCard(
         }
     }
     if (entries.size <= 1 || alwaysExpanded) { Box(modifier) { cards(true) }; return }
+    val desktop = isDesktopUi
+    val colors = MaterialTheme.colorScheme
     Box(modifier.fillMaxWidth()) {
         for (i in (entries.size.coerceAtMost(3) - 1) downTo 1) Card(
             modifier = Modifier.fillMaxWidth().padding(top = (i * 4).dp).graphicsLayer {
@@ -74,8 +76,12 @@ internal fun PasswordStackCard(
                 alpha = (0.7f - i * 0.2f) * stackAlpha
                 translationY = (i * 4).dp.toPx() * (1f - stackAlpha)
                 compositingStrategy = CompositingStrategy.ModulateAlpha
-            }, shape = RoundedCornerShape(14.dp), elevation = CardDefaults.cardElevation(defaultElevation = (i * 1.5f).dp),
-        ) { Box(Modifier.height(76.dp)) }
+            },
+            shape = RoundedCornerShape(14.dp),
+            border = if (desktop) desktopCardBorder() else null,
+            colors = CardDefaults.cardColors(containerColor = if (desktop) colors.surfaceContainerHigh else colors.surfaceContainer),
+            elevation = CardDefaults.cardElevation(defaultElevation = if (desktop) 0.dp else (i * 1.5f).dp),
+        ) { Box(Modifier.height(if (desktop) 64.dp else 76.dp)) }
         Card(
             modifier = Modifier.fillMaxWidth().then(if (expanded) Modifier.pointerInput(expanded) {
                 detectDragGesturesAfterLongPress(
@@ -85,8 +91,10 @@ internal fun PasswordStackCard(
                     onDragCancel = { swipeOffset = 0f },
                 )
             } else Modifier).graphicsLayer { translationY = if (expanded) swipeOffset * 0.5f else 0f },
-            shape = RoundedCornerShape(shape), elevation = CardDefaults.cardElevation(defaultElevation = elevation),
-            colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainer),
+            shape = RoundedCornerShape(shape),
+            border = if (desktop && expanded) desktopCardBorder() else null,
+            elevation = CardDefaults.cardElevation(defaultElevation = if (desktop) 0.dp else elevation),
+            colors = CardDefaults.cardColors(containerColor = colors.surfaceContainer),
         ) {
             AnimatedContent(targetState = expanded, transitionSpec = {
                 (fadeIn(tween(if (reduceAnimations) 0 else 180)) togetherWith fadeOut(tween(if (reduceAnimations) 0 else 140)))

@@ -19,13 +19,20 @@ class WindowsLocalUsabilityInteractionTest {
         await(hasText("Search settings…") and hasSetTextAction())
         val original = fixture.vaultFile.readBytes()
         onNode(hasText("Search settings…") and hasSetTextAction()).performTextInput("screenshot")
-        onNode(hasText("Screenshot Protection") and isToggleable()).assertIsDisplayed().assertIsOn()
-        await(hasText("Enabled - Protecting sensitive information"))
-        assertTrue(state.screenshotProtectionEnabled)
-        assertContentEquals(original, fixture.vaultFile.readBytes())
-        onNode(hasText("screenshot") and hasSetTextAction()).assertIsDisplayed()
+        val result = onNode(hasText("Screenshot Protection") and hasClickAction() and !isToggleable())
+        result.assertIsDisplayed()
         assertFalse(state.settingsDetailVisible)
         assertTrue(state.screenshotProtectionEnabled)
+        assertContentEquals(original, fixture.vaultFile.readBytes())
+        result.performClick()
+        await(hasText("Enabled - Protecting sensitive information"))
+        onNode(hasText("Screenshot Protection") and isToggleable()).assertIsDisplayed().assertIsOn()
+        assertTrue(state.settingsDetailVisible)
+        assertTrue(state.screenshotProtectionEnabled)
+        onNode(hasContentDescription("Back") and hasAnyAncestor(hasTestTag("desktop_master_detail"))).performClick()
+        assertFalse(state.settingsDetailVisible)
+        onNode(hasText("screenshot") and hasSetTextAction()).assertIsDisplayed()
+        assertContentEquals(original, fixture.vaultFile.readBytes())
     }
 
     @Test fun hiddenPasswordSelectionCannotBeFavoritedAndVisibleSelectionStillWorks() = withUi(
@@ -189,7 +196,7 @@ class WindowsLocalUsabilityInteractionTest {
         }
     }
     private fun UiScope.runOnIdle(action: () -> Unit) = test.runOnIdle(action)
-    private fun UiScope.await(matcher: SemanticsMatcher) = test.waitUntil(timeoutMillis = 15_000) { test.onAllNodes(matcher).fetchSemanticsNodes().isNotEmpty() }
+    private fun UiScope.await(matcher: SemanticsMatcher) = test.waitUntil(conditionDescription = matcher.description, timeoutMillis = 15_000) { test.onAllNodes(matcher).fetchSemanticsNodes().isNotEmpty() }
     private fun UiScope.onNode(matcher: SemanticsMatcher) = test.onNode(matcher)
     private fun UiScope.onNodeWithText(value: String) = test.onNodeWithText(value)
     private fun UiScope.onNodeWithContentDescription(value: String) = test.onNodeWithContentDescription(value)

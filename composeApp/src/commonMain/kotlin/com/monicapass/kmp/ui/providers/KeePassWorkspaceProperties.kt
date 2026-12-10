@@ -10,6 +10,8 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.unit.dp
 import com.monicapass.kmp.presentation.ProviderWorkspaceState
 import com.monicapass.kmp.providers.keepass.*
+import com.monicapass.kmp.ui.desktop.DesktopExpressive
+import com.monicapass.kmp.ui.desktop.isDesktopUi
 import com.monicapass.kmp.ui.icons.MonicaIcons
 import monica_kmp.composeapp.generated.resources.*
 import org.jetbrains.compose.resources.stringResource
@@ -40,8 +42,11 @@ internal fun KeePassWorkspaceProperties(state: ProviderWorkspaceState) {
         var options by remember { mutableStateOf(group.options) }
         var tags by remember { mutableStateOf(options.tags.joinToString("; ")) }
         val oldTags = group.options.tags.joinToString("; ")
+        val colors = MaterialTheme.colorScheme
         AlertDialog(
             onDismissRequest = { if (!state.busy) folder = false },
+            shape = DesktopExpressive.dialog,
+            containerColor = if (isDesktopUi) colors.surfaceContainerHigh else AlertDialogDefaults.containerColor,
             title = { Text(stringResource(Res.string.keepass_native_group_properties)) },
             text = {
                 Column(Modifier.fillMaxWidth().heightIn(max = 480.dp).verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(10.dp)) {
@@ -89,8 +94,11 @@ internal fun KeePassWorkspaceProperties(state: ProviderWorkspaceState) {
         var count by remember { mutableStateOf(before.historyMaxItems.toString()) }
         var size by remember { mutableStateOf(before.historyMaxBytes.toString()) }
         val maxCount = count.toIntOrNull()?.takeIf { it >= -1 }; val maxSize = size.toIntOrNull()?.takeIf { it >= -1 }
+        val colors = MaterialTheme.colorScheme
         AlertDialog(
             onDismissRequest = { if (!state.busy) db = false },
+            shape = DesktopExpressive.dialog,
+            containerColor = if (isDesktopUi) colors.surfaceContainerHigh else AlertDialogDefaults.containerColor,
             title = { Text(stringResource(Res.string.keepass_native_metadata)) },
             text = {
                 Column(Modifier.heightIn(max = 480.dp).verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(10.dp)) {

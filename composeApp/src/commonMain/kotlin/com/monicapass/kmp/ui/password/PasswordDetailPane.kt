@@ -1,9 +1,18 @@
 package com.monicapass.kmp.ui.password
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.ui.draw.clip
 import com.monicapass.kmp.ui.desktop.DesktopExpressive
+import com.monicapass.kmp.ui.desktop.DesktopListScrollbar
+import com.monicapass.kmp.ui.desktop.DesktopMetaPill
 import com.monicapass.kmp.ui.desktop.desktopCardBorder
+import com.monicapass.kmp.ui.desktop.desktopHairlineColor
 import com.monicapass.kmp.ui.desktop.desktopHeroContainer
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Arrangement
@@ -102,7 +111,7 @@ internal fun rememberPasswordDetailSecurityIssues(state: VaultAppState, entryId:
     return byEntryId[entryId].orEmpty()
 }
 
-@OptIn(ExperimentalMaterial3Api::class)
+@OptIn(ExperimentalMaterial3Api::class, ExperimentalMaterial3ExpressiveApi::class, ExperimentalLayoutApi::class)
 @Composable
 internal fun PasswordDetailPane(
     entry: VaultEntry?,
@@ -243,26 +252,35 @@ internal fun PasswordDetailPane(
             )
         },
     ) { padding ->
+        val detailListState = rememberLazyListState()
+        val desktop = isDesktopUi
+        val railModifier = if (desktop) Modifier.widthIn(max = DesktopExpressive.maxDetailWidth).fillMaxWidth() else Modifier.fillMaxWidth()
+        Box(Modifier.fillMaxSize().padding(padding)) {
         LazyColumn(
-            modifier = Modifier.fillMaxSize().padding(padding).testTag("password_detail_list"),
+            state = detailListState,
+            modifier = Modifier.fillMaxSize().testTag("password_detail_list"),
+            horizontalAlignment = if (desktop) Alignment.CenterHorizontally else Alignment.Start,
             contentPadding = PaddingValues(
-                start = if (isDesktopUi) 24.dp else 16.dp,
-                end = if (isDesktopUi) 24.dp else 16.dp,
-                top = if (isDesktopUi) 20.dp else 8.dp,
-                bottom = if (isDesktopUi) 24.dp else 104.dp,
+                start = if (desktop) 28.dp else 16.dp,
+                end = if (desktop) 34.dp else 16.dp,
+                top = if (desktop) 22.dp else 8.dp,
+                bottom = if (desktop) 32.dp else 104.dp,
             ),
-            verticalArrangement = Arrangement.spacedBy(16.dp),
+            verticalArrangement = Arrangement.spacedBy(if (desktop) 14.dp else 16.dp),
         ) {
             item("header") {
-                HeaderSection(
-                    entry = contentOwner,
-                    categoryLabel = categoryLabel,
-                    showTitle = !isDesktopUi || onBack == null,
-                    customization = embeddedWalletState?.uiCustomizationPreferences ?: com.monicapass.kmp.domain.UiCustomizationPreferences(),
-                )
+                Box(railModifier) {
+                    HeaderSection(
+                        entry = contentOwner,
+                        categoryLabel = categoryLabel,
+                        sourceLabel = ownershipLabel(contentOwner.resolveOwnership()),
+                        showTitle = !desktop || onBack == null,
+                        customization = embeddedWalletState?.uiCustomizationPreferences ?: com.monicapass.kmp.domain.UiCustomizationPreferences(),
+                    )
+                }
             }
             item("credentials") {
-                Box(Modifier.fillMaxWidth().testTag("password_detail_primary_credential")) {
+                Box(railModifier.testTag("password_detail_primary_credential")) {
                     if (barcodeDetail) PasswordBarcodeDetail(contentOwner)
                     else if (templateDetail) PasswordTemplateDetail(contentOwner)
                     else if (contentPlan.unreadableCredentialRows.isNotEmpty()) {
@@ -274,56 +292,65 @@ internal fun PasswordDetailPane(
             }
             if (securityIssues.isNotEmpty()) {
                 item("security-analysis") {
-                    DetailCard(
-                        icon = MonicaIcons.Field.security,
-                        title = stringResource(Res.string.security_analysis),
-                        value = securityIssues.map { issue ->
-                            when (issue) {
-                                PasswordSecurityIssue.WEAK -> stringResource(Res.string.kmp_ui_password_is_weak)
-                                PasswordSecurityIssue.REUSED -> stringResource(Res.string.kmp_ui_password_reused)
-                                PasswordSecurityIssue.STALE -> stringResource(Res.string.kmp_security_stale)
-                                PasswordSecurityIssue.INSECURE_WEBSITE -> stringResource(Res.string.kmp_ui_contains_an_unsafe_website)
-                            }
-                        }.joinToString(" · "),
-                        warning = true,
-                    )
+                    val issueLabels = securityIssues.map { issue ->
+                        when (issue) {
+                            PasswordSecurityIssue.WEAK -> stringResource(Res.string.kmp_ui_password_is_weak)
+                            PasswordSecurityIssue.REUSED -> stringResource(Res.string.kmp_ui_password_reused)
+                            PasswordSecurityIssue.STALE -> stringResource(Res.string.kmp_security_stale)
+                            PasswordSecurityIssue.INSECURE_WEBSITE -> stringResource(Res.string.kmp_ui_contains_an_unsafe_website)
+                        }
+                    }
+                    Box(railModifier) {
+                        if (desktop) {
+                            PasswordSecurityIssuesCard(issueLabels)
+                        } else {
+                            DetailCard(
+                                icon = MonicaIcons.Field.security,
+                                title = stringResource(Res.string.security_analysis),
+                                value = issueLabels.joinToString(" · "),
+                                warning = true,
+                            )
+                        }
+                    }
                 }
             }
             if (!contentScope.ownerResolved) item("unresolved-content-owner") {
-                Text(stringResource(Res.string.migration_content_block_preserved), Modifier.testTag("password_content_owner_unresolved"))
+                Box(railModifier) {
+                    Text(stringResource(Res.string.migration_content_block_preserved), Modifier.testTag("password_content_owner_unresolved"))
+                }
             }
             if (contentOwner.allWebsites.isNotEmpty()) {
-                item("website") { PasswordWebsiteSection(contentOwner.allWebsites) }
+                item("website") { Box(railModifier) { PasswordWebsiteSection(contentOwner.allWebsites) } }
             }
             if (contentOwner.linkedApps.isNotEmpty() || contentOwner.ssoRefEntryId != null) {
-                item("relationships") { PasswordRelationshipsSection(contentOwner, relatedEntries, onOpenRelatedEntry) }
+                item("relationships") { Box(railModifier) { PasswordRelationshipsSection(contentOwner, relatedEntries, onOpenRelatedEntry) } }
             }
             contentPlan.tokens.forEach { token ->
                 val group = contentPlan.additionalGroups[token]
                 val stored = contentPlan.blocks[token]
                 when {
                     group != null -> item(token) {
-                        Box(Modifier.fillMaxWidth().testTag("password_detail_section_$token")) {
+                        Box(railModifier.testTag("password_detail_section_$token")) {
                             PasswordProjectCredentialDetail(group, separateUsernameAccountEnabled, separatedUsername)
                         }
                     }
                     stored != null -> item(token) {
-                        Box(Modifier.fillMaxWidth().testTag("password_detail_section_$token")) {
+                        Box(railModifier.testTag("password_detail_section_$token")) {
                             PasswordContentBlockDetail(stored, contentOwner)
                         }
                     }
                     token == contentPlan.firstWalletToken -> item("embedded-wallet") {
-                        Box(Modifier.fillMaxWidth().testTag("password_detail_section_$token")) {
+                        Box(railModifier.testTag("password_detail_section_$token")) {
                             PasswordEmbeddedWalletDetails(contentOwner, embeddedWalletState, contentScope)
                         }
                     }
                     token == "AUTHENTICATOR" && contentOwner.authenticatorKey.isNotBlank() -> item("authenticator") {
-                        Box(Modifier.fillMaxWidth().testTag("password_detail_section_$token")) {
+                        Box(railModifier.testTag("password_detail_section_$token")) {
                             PasswordDetailSurface { PasswordDetailField(stringResource(Res.string.authenticator_key_optional), contentOwner.authenticatorKey, protected = true) }
                         }
                     }
                     token == "CUSTOM_FIELDS" && displayCustomFields.isNotEmpty() -> item("custom-fields") {
-                        Column(Modifier.fillMaxWidth().testTag("password_detail_section_$token"), verticalArrangement = Arrangement.spacedBy(16.dp)) {
+                        Column(railModifier.testTag("password_detail_section_$token"), verticalArrangement = Arrangement.spacedBy(if (desktop) 12.dp else 16.dp)) {
                             displayCustomFields.forEach { field ->
                                 androidx.compose.runtime.key(field.id) {
                                     PasswordDetailSurface { PasswordDetailField(field.title, field.value, protected = field.isProtected) }
@@ -332,7 +359,7 @@ internal fun PasswordDetailPane(
                         }
                     }
                     token == "ATTACHMENTS" -> item("attachments") {
-                        Box(Modifier.fillMaxWidth().testTag("password_detail_section_$token")) {
+                        Box(railModifier.testTag("password_detail_section_$token")) {
                             AttachmentCarousel(contentOwner.attachments.filterNot { it.isDeleted || it.id in passwordEmbeddedPreviewAssetIds(contentOwner) },
                                 ownerKey = attachmentAccess ?: contentScope, unlocked = embeddedWalletState?.isUnlocked == true,
                                 readThumbnail = { attachmentAccess?.read(it.id) }, isCurrent = { attachmentAccess?.isCurrent == true },
@@ -340,7 +367,7 @@ internal fun PasswordDetailPane(
                         }
                     }
                     token == "NOTES" -> item("notes-content") {
-                        Column(Modifier.fillMaxWidth().testTag("password_detail_section_$token"), verticalArrangement = Arrangement.spacedBy(16.dp)) {
+                        Column(railModifier.testTag("password_detail_section_$token"), verticalArrangement = Arrangement.spacedBy(if (desktop) 12.dp else 16.dp)) {
                             if (hasPasswordWalletSection(contentOwner, EmbeddedWalletContent.Kind.NOTE)) {
                                 Box(Modifier.fillMaxWidth().testTag("password_detail_embedded_note")) {
                                     PasswordEmbeddedNoteDetails(contentOwner, embeddedWalletState, contentScope)
@@ -363,81 +390,115 @@ internal fun PasswordDetailPane(
                 contentOwner.appPackageName.isNotBlank() || contentOwner.appName.isNotBlank()
             ) {
                 item("login-metadata") {
-                    DetailCard(
-                        icon = MonicaIcons.Field.security,
-                        title = stringResource(Res.string.login_type_label),
-                        value = listOf(
-                            contentOwner.loginType,
-                            contentOwner.ssoProvider,
-                            contentOwner.appName,
-                            contentOwner.appPackageName,
-                        ).filter(String::isNotBlank).joinToString(" · "),
-                    )
+                    Box(railModifier) {
+                        DetailCard(
+                            icon = MonicaIcons.Field.security,
+                            title = stringResource(Res.string.login_type_label),
+                            value = listOf(
+                                contentOwner.loginType,
+                                contentOwner.ssoProvider,
+                                contentOwner.appName,
+                                contentOwner.appPackageName,
+                            ).filter(String::isNotBlank).joinToString(" · "),
+                        )
+                    }
                 }
             }
             if (contentOwner.email.isNotBlank() || contentOwner.phone.isNotBlank()) {
                 item("personal") {
-                    DetailCard(
-                        icon = MonicaIcons.Field.account,
-                        title = stringResource(Res.string.personal_info),
-                        value = listOf(contentOwner.email, contentOwner.phone)
-                            .filter(String::isNotBlank)
-                            .joinToString("\n"),
-                    )
+                    Box(railModifier) {
+                        DetailCard(
+                            icon = MonicaIcons.Field.account,
+                            title = stringResource(Res.string.personal_info),
+                            value = listOf(contentOwner.email, contentOwner.phone)
+                                .filter(String::isNotBlank)
+                                .joinToString("\n"),
+                        )
+                    }
                 }
             }
             if (!(embeddedWalletState != null && hasPasswordWalletSection(contentOwner, EmbeddedWalletContent.Kind.ADDRESS)) && listOf(contentOwner.addressLine, contentOwner.city, contentOwner.state, contentOwner.zipCode, contentOwner.country)
                     .any(String::isNotBlank)
             ) {
                 item("address") {
-                    DetailCard(
-                        icon = MonicaIcons.Field.notes,
-                        title = stringResource(Res.string.field_address),
-                        value = listOf(
-                            contentOwner.addressLine,
-                            contentOwner.city,
-                            contentOwner.state,
-                            contentOwner.zipCode,
-                            contentOwner.country,
-                        ).filter(String::isNotBlank).joinToString(" · "),
-                    )
+                    Box(railModifier) {
+                        DetailCard(
+                            icon = MonicaIcons.Field.notes,
+                            title = stringResource(Res.string.field_address),
+                            value = listOf(
+                                contentOwner.addressLine,
+                                contentOwner.city,
+                                contentOwner.state,
+                                contentOwner.zipCode,
+                                contentOwner.country,
+                            ).filter(String::isNotBlank).joinToString(" · "),
+                        )
+                    }
                 }
             }
             if (!(embeddedWalletState != null && hasPasswordWalletSection(contentOwner, EmbeddedWalletContent.Kind.BANK_CARD)) && listOf(contentOwner.creditCardNumber, contentOwner.creditCardHolder, contentOwner.creditCardExpiry, contentOwner.creditCardCVV).any(String::isNotBlank)) {
                 item("payment") {
-                    PasswordDetailSurface(stringResource(Res.string.payment_info)) {
-                        if (contentOwner.creditCardHolder.isNotBlank()) PasswordDetailField(stringResource(Res.string.card_holder), contentOwner.creditCardHolder)
-                        if (contentOwner.creditCardNumber.isNotBlank()) PasswordDetailField(stringResource(Res.string.card_number), contentOwner.creditCardNumber, protected = true)
-                        if (contentOwner.creditCardExpiry.isNotBlank()) PasswordDetailField(stringResource(Res.string.expiry_date), contentOwner.creditCardExpiry)
-                        if (contentOwner.creditCardCVV.isNotBlank()) PasswordDetailField(stringResource(Res.string.cvv), contentOwner.creditCardCVV, protected = true)
+                    Box(railModifier) {
+                        PasswordDetailSurface(stringResource(Res.string.payment_info)) {
+                            if (contentOwner.creditCardHolder.isNotBlank()) PasswordDetailField(stringResource(Res.string.card_holder), contentOwner.creditCardHolder)
+                            if (contentOwner.creditCardNumber.isNotBlank()) PasswordDetailField(stringResource(Res.string.card_number), contentOwner.creditCardNumber, protected = true)
+                            if (contentOwner.creditCardExpiry.isNotBlank()) PasswordDetailField(stringResource(Res.string.expiry_date), contentOwner.creditCardExpiry)
+                            if (contentOwner.creditCardCVV.isNotBlank()) PasswordDetailField(stringResource(Res.string.cvv), contentOwner.creditCardCVV, protected = true)
+                        }
                     }
                 }
             }
             if (entry.passwordHistory.isNotEmpty()) {
                 item("history") {
-                    PasswordHistorySection(entry.passwordHistory, onDeletePasswordHistory, onClearPasswordHistory)
+                    Box(railModifier) {
+                        PasswordHistorySection(entry.passwordHistory, onDeletePasswordHistory, onClearPasswordHistory)
+                    }
                 }
             }
             item("source") {
-                DetailCard(
-                    icon = MonicaIcons.Field.source,
-                    title = stringResource(Res.string.migration_notes_storage_location),
-                    value = "${ownershipLabel(contentOwner.resolveOwnership())} · $categoryLabel" + "\n" +
-                        stringResource(Res.string.migration_password_created, passwordTimestampLabel(contentOwner.createdAtEpochMillis)) + "\n" +
-                        stringResource(Res.string.migration_password_modified, passwordTimestampLabel(contentOwner.updatedAtEpochMillis)),
-                )
+                val sourceLabel = ownershipLabel(contentOwner.resolveOwnership())
+                val createdLabel = stringResource(Res.string.migration_password_created, passwordTimestampLabel(contentOwner.createdAtEpochMillis))
+                val modifiedLabel = stringResource(Res.string.migration_password_modified, passwordTimestampLabel(contentOwner.updatedAtEpochMillis))
+                Box(railModifier) {
+                    if (desktop) {
+                        PasswordStorageMetadataCard(
+                            sourceLabel = sourceLabel,
+                            createdLabel = createdLabel,
+                            modifiedLabel = modifiedLabel,
+                        )
+                    } else {
+                        DetailCard(
+                            icon = MonicaIcons.Field.source,
+                            title = stringResource(Res.string.migration_notes_storage_location),
+                            value = "$sourceLabel · $categoryLabel\n$createdLabel\n$modifiedLabel",
+                        )
+                    }
+                }
             }
+        }
+        DesktopListScrollbar(detailListState, Modifier.align(Alignment.CenterEnd).fillMaxHeight())
         }
     }
 
     if (showArchiveConfirmation) {
         AlertDialog(
             onDismissRequest = { showArchiveConfirmation = false },
+            shape = DesktopExpressive.dialog,
+            icon = if (isDesktopUi) ({ Icon(MonicaIcons.Action.archive, null, tint = MaterialTheme.colorScheme.primary) }) else null,
             title = { Text(stringResource(Res.string.archive_password_confirmation_title)) },
             text = { Text(stringResource(Res.string.archive_password_confirmation_message)) },
-            confirmButton = { TextButton(onClick = { showArchiveConfirmation = false; onToggleArchive() }) {
-                Text(stringResource(Res.string.archive_page_title))
-            } },
+            confirmButton = {
+                if (isDesktopUi) {
+                    Button(
+                        onClick = { showArchiveConfirmation = false; onToggleArchive() },
+                        shapes = ButtonDefaults.shapes(),
+                    ) { Text(stringResource(Res.string.archive_page_title)) }
+                } else {
+                    TextButton(onClick = { showArchiveConfirmation = false; onToggleArchive() }) {
+                        Text(stringResource(Res.string.archive_page_title))
+                    }
+                }
+            },
             dismissButton = { TextButton(onClick = { showArchiveConfirmation = false }) { Text(stringResource(Res.string.cancel)) } },
         )
     }
@@ -445,16 +506,32 @@ internal fun PasswordDetailPane(
     if (showDeleteConfirmation) {
         AlertDialog(
             onDismissRequest = { showDeleteConfirmation = false },
+            shape = DesktopExpressive.dialog,
+            icon = if (isDesktopUi) ({ Icon(MonicaIcons.Action.delete, null, tint = MaterialTheme.colorScheme.error) }) else null,
             title = { Text(stringResource(Res.string.kmp_move_to_trash)) },
             text = { Text(stringResource(Res.string.kmp_ui_move_value_to_the_trash, entry.title)) },
             confirmButton = {
-                TextButton(
-                    onClick = {
-                        showDeleteConfirmation = false
-                        onDelete()
-                    },
-                ) {
-                    Text(stringResource(Res.string.kmp_move_to_trash), color = MaterialTheme.colorScheme.error)
+                if (isDesktopUi) {
+                    Button(
+                        onClick = {
+                            showDeleteConfirmation = false
+                            onDelete()
+                        },
+                        shapes = ButtonDefaults.shapes(),
+                        colors = ButtonDefaults.buttonColors(
+                            containerColor = MaterialTheme.colorScheme.error,
+                            contentColor = MaterialTheme.colorScheme.onError,
+                        ),
+                    ) { Text(stringResource(Res.string.kmp_move_to_trash)) }
+                } else {
+                    TextButton(
+                        onClick = {
+                            showDeleteConfirmation = false
+                            onDelete()
+                        },
+                    ) {
+                        Text(stringResource(Res.string.kmp_move_to_trash), color = MaterialTheme.colorScheme.error)
+                    }
                 }
             },
             dismissButton = {
@@ -491,6 +568,7 @@ private fun PasswordDetailToolbar(actions: List<ActionStripItem>, edit: ActionSt
 private fun HeaderSection(
     entry: VaultEntry,
     categoryLabel: String,
+    sourceLabel: String = "",
     showTitle: Boolean,
     customization: com.monicapass.kmp.domain.UiCustomizationPreferences = com.monicapass.kmp.domain.UiCustomizationPreferences(),
 ) {
@@ -503,7 +581,7 @@ private fun HeaderSection(
     ) {
         if (isDesktopUi && showTitle) {
             Surface(
-                modifier = Modifier.size(54.dp),
+                modifier = Modifier.size(56.dp),
                 shape = DesktopExpressive.badge,
                 color = colors.primaryContainer,
                 contentColor = colors.onPrimaryContainer,
@@ -521,7 +599,7 @@ private fun HeaderSection(
                             VaultEntry.ICON_TYPE_SIMPLE -> MonicaIcons.Navigation.passwords
                             else -> MonicaIcons.Field.key
                         },
-                        size = 26.dp,
+                        size = 28.dp,
                         initialWhenUnmatched = customization.unmatchedIconHandlingStrategy == com.monicapass.kmp.domain.UiCustomizationPreferences.UNMATCHED_INITIAL,
                     )
                 }
@@ -529,7 +607,7 @@ private fun HeaderSection(
         }
         Column(
             modifier = Modifier.weight(1f),
-            verticalArrangement = Arrangement.spacedBy(6.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp),
         ) {
             if (showTitle) Text(
                 text = entry.title,
@@ -541,9 +619,113 @@ private fun HeaderSection(
                 horizontalArrangement = Arrangement.spacedBy(6.dp),
                 verticalArrangement = Arrangement.spacedBy(4.dp),
             ) {
+                if (isDesktopUi && sourceLabel.isNotBlank()) {
+                    HeaderBadge(sourceLabel, colors.primaryContainer.copy(alpha = 0.72f), colors.onPrimaryContainer)
+                }
                 HeaderBadge(categoryLabel, colors.surfaceContainerHigh, colors.onSurfaceVariant)
                 if (entry.hasAuthenticator) HeaderBadge("2FA", colors.secondaryContainer, colors.onSecondaryContainer)
                 if (entry.isArchived) HeaderBadge(stringResource(Res.string.kmp_ui_archived).trim(' ', '·'), colors.tertiaryContainer, colors.onTertiaryContainer)
+            }
+        }
+    }
+}
+
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun PasswordSecurityIssuesCard(issues: List<String>) {
+    val colors = MaterialTheme.colorScheme
+    Card(
+        modifier = Modifier.fillMaxWidth(),
+        shape = DesktopExpressive.pane,
+        border = BorderStroke(1.dp, colors.error.copy(alpha = 0.28f)),
+        colors = CardDefaults.cardColors(containerColor = colors.errorContainer.copy(alpha = 0.30f)),
+        elevation = CardDefaults.cardElevation(defaultElevation = 0.dp),
+    ) {
+        Column(
+            modifier = Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 16.dp),
+            verticalArrangement = Arrangement.spacedBy(10.dp),
+        ) {
+            Row(
+                horizontalArrangement = Arrangement.spacedBy(10.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Icon(MonicaIcons.Field.warning, contentDescription = null, modifier = Modifier.size(18.dp), tint = colors.error)
+                Text(
+                    text = stringResource(Res.string.security_analysis),
+                    style = MaterialTheme.typography.titleSmall,
+                    fontWeight = FontWeight.SemiBold,
+                    color = colors.error,
+                )
+            }
+            FlowRow(
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                verticalArrangement = Arrangement.spacedBy(6.dp),
+            ) {
+                issues.forEach { label ->
+                    DesktopMetaPill(
+                        label = label,
+                        containerColor = colors.errorContainer,
+                        contentColor = colors.onErrorContainer,
+                    )
+                }
+            }
+        }
+    }
+}
+
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun PasswordStorageMetadataCard(
+    sourceLabel: String,
+    createdLabel: String,
+    modifiedLabel: String,
+) {
+    val colors = MaterialTheme.colorScheme
+    Card(
+        modifier = Modifier.fillMaxWidth(),
+        shape = DesktopExpressive.pane,
+        border = desktopCardBorder(),
+        colors = CardDefaults.cardColors(containerColor = colors.surfaceContainerLow),
+        elevation = CardDefaults.cardElevation(defaultElevation = 0.dp),
+    ) {
+        Column(
+            modifier = Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 16.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp),
+        ) {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(10.dp),
+            ) {
+                Icon(MonicaIcons.Field.source, contentDescription = null, modifier = Modifier.size(18.dp), tint = colors.primary)
+                Text(
+                    text = stringResource(Res.string.migration_notes_storage_location),
+                    modifier = Modifier.weight(1f),
+                    style = MaterialTheme.typography.titleSmall,
+                    fontWeight = FontWeight.SemiBold,
+                    color = colors.primary,
+                )
+                FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                    DesktopMetaPill(sourceLabel, containerColor = colors.primaryContainer.copy(alpha = 0.65f), contentColor = colors.onPrimaryContainer)
+                }
+            }
+            HorizontalDivider(color = desktopHairlineColor())
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(16.dp),
+            ) {
+                Text(
+                    text = createdLabel,
+                    modifier = Modifier.weight(1f),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = colors.onSurfaceVariant,
+                )
+                Text(
+                    text = modifiedLabel,
+                    modifier = Modifier.weight(1f),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = colors.onSurfaceVariant,
+                )
             }
         }
     }

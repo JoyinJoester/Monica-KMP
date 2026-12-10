@@ -16,6 +16,9 @@ import com.monicapass.kmp.presentation.ProviderWorkspaceState
 import com.monicapass.kmp.providers.SavedBitwardenConnection
 import com.monicapass.kmp.providers.providerIdentity
 import com.monicapass.kmp.providers.bitwarden.*
+import com.monicapass.kmp.ui.desktop.DesktopExpressive
+import com.monicapass.kmp.ui.desktop.desktopCardBorder
+import com.monicapass.kmp.ui.desktop.isDesktopUi
 import com.monicapass.kmp.ui.icons.MonicaIcons
 import monica_kmp.composeapp.generated.resources.*
 import org.jetbrains.compose.resources.stringResource
@@ -31,7 +34,8 @@ internal fun BitwardenClosedLoginDialog(state: ProviderWorkspaceState, saved: Sa
         var url by remember { mutableStateOf("") }
         AlertDialog(
             onDismissRequest = { if (!state.busy) close() },
-            shape = com.monicapass.kmp.ui.desktop.DesktopExpressive.dialog,
+            shape = DesktopExpressive.dialog,
+            containerColor = if (isDesktopUi) MaterialTheme.colorScheme.surfaceContainerHigh else AlertDialogDefaults.containerColor,
             title = { Text(stringResource(Res.string.bw_outbox_login)) },
             text = {
                 Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(10.dp)) {
@@ -77,25 +81,32 @@ internal fun BitwardenOutboxPanel(state: ProviderWorkspaceState) {
         emphasized = pending.isNotEmpty(),
         modifier = Modifier.testTag("bw-outbox-review"),
     )
+    val colors = MaterialTheme.colorScheme
     if (review) AlertDialog(
         onDismissRequest = { review = false },
+        shape = DesktopExpressive.dialog,
+        containerColor = if (isDesktopUi) colors.surfaceContainerHigh else AlertDialogDefaults.containerColor,
         title = { Text(label) },
         text = {
             Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                Text(account.email + " · " + account.vaultUrl, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                Text(account.email + " · " + account.vaultUrl, style = MaterialTheme.typography.bodyMedium, color = colors.onSurfaceVariant)
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Text(stringResource(Res.string.bw_outbox_auto), Modifier.weight(1f))
                     Switch(checked = id !in state.connections.bitwardenManualUpload, onCheckedChange = state::autoUploadBitwarden, enabled = !state.busy)
                 }
                 if (pending.any { it.requiresPasswordLogin } || account.requiresReauthentication) {
-                    Text(stringResource(Res.string.bw_outbox_auth_note), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    Text(stringResource(Res.string.bw_outbox_auth_note), style = MaterialTheme.typography.bodySmall, color = colors.onSurfaceVariant)
                 }
                 pending.forEach { item ->
-                    Surface(shape = RoundedCornerShape(14.dp), color = MaterialTheme.colorScheme.surfaceContainerLow) {
+                    Surface(
+                        shape = RoundedCornerShape(14.dp),
+                        color = colors.surfaceContainerLow,
+                        border = if (isDesktopUi) desktopCardBorder() else null,
+                    ) {
                         Row(Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
                             Text(item.draft.name, Modifier.weight(1f), fontWeight = FontWeight.Medium)
-                            if (item.wirePatch == null) TextButton(onClick = { discard = item }, enabled = !state.busy) { Text(stringResource(Res.string.delete)) }
-                            else Text(stringResource(Res.string.providers_error_uncertain), Modifier.weight(1f), color = MaterialTheme.colorScheme.error)
+                            if (item.wirePatch == null) TextButton(onClick = { discard = item }, enabled = !state.busy, colors = ButtonDefaults.textButtonColors(contentColor = colors.error)) { Text(stringResource(Res.string.delete)) }
+                            else Text(stringResource(Res.string.providers_error_uncertain), Modifier.weight(1f), color = colors.error)
                         }
                     }
                 }
@@ -113,6 +124,8 @@ internal fun BitwardenOutboxPanel(state: ProviderWorkspaceState) {
     discard?.let { item ->
         AlertDialog(
             onDismissRequest = { discard = null },
+            shape = DesktopExpressive.dialog,
+            containerColor = if (isDesktopUi) colors.surfaceContainerHigh else AlertDialogDefaults.containerColor,
             title = { Text(stringResource(Res.string.delete)) },
             text = { Text(item.draft.name) },
             confirmButton = {
@@ -120,7 +133,7 @@ internal fun BitwardenOutboxPanel(state: ProviderWorkspaceState) {
                     onClick = { state.discardUnsentBitwarden(item.operationId); discard = null },
                     enabled = !state.busy,
                     shapes = ButtonDefaults.shapes(),
-                    colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.error, contentColor = MaterialTheme.colorScheme.onError),
+                    colors = ButtonDefaults.buttonColors(containerColor = colors.error, contentColor = colors.onError),
                 ) { Text(stringResource(Res.string.confirm)) }
             },
             dismissButton = { TextButton(onClick = { discard = null }) { Text(stringResource(Res.string.providers_cancel)) } },

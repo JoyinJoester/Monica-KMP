@@ -1,9 +1,10 @@
 package com.monicapass.kmp.ui.settings
 
 import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.snap
-import com.monicapass.kmp.ui.desktop.desktopMotionEnabled
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.hoverable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsHoveredAsState
@@ -13,39 +14,51 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
+import androidx.compose.material.icons.filled.Colorize
+import androidx.compose.material.icons.filled.ViewWeek
+import androidx.compose.material3.Badge
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.ChevronRight
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
-import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.semantics.disabled
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.selected as semanticsSelected
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import com.monicapass.kmp.KmpBuildInfo
 import com.monicapass.kmp.presentation.VaultAppState
-import com.monicapass.kmp.presentation.VaultThemeMode
-import com.monicapass.kmp.ui.desktop.isDesktopUi
 import com.monicapass.kmp.ui.components.ConnectedFieldEdges
 import com.monicapass.kmp.ui.components.LocalConnectedFieldEdges
+import com.monicapass.kmp.ui.components.rowMarker
+import com.monicapass.kmp.ui.desktop.desktopCardBorder
+import com.monicapass.kmp.ui.desktop.desktopMotionEnabled
+import com.monicapass.kmp.ui.desktop.isDesktopUi
 import com.monicapass.kmp.ui.icons.MonicaIcons
 import monica_kmp.composeapp.generated.resources.Res
 import monica_kmp.composeapp.generated.resources.*
 import org.jetbrains.compose.resources.stringResource
-import androidx.compose.foundation.shape.RoundedCornerShape
 
 @Composable
 internal fun SettingsOverview(
@@ -54,74 +67,137 @@ internal fun SettingsOverview(
     onSelect: (SettingsPage) -> Unit,
     enabled: Boolean = true,
     selected: SettingsPage? = null,
+    wideLayout: Boolean = isDesktopUi,
 ) {
-    Column {
-    val groups = listOf(
-        Res.string.settings_group_security to listOfNotNull(
-            SettingsPage.SECURITY,
-            SettingsPage.SCREENSHOT_PROTECTION,
-            SettingsPage.PERMISSIONS,
-            SettingsPage.PASSKEY.takeUnless { isDesktopUi },
-            SettingsPage.CLI_CENTER.takeIf { isDesktopUi },
-        ),
-        Res.string.settings_group_data to listOfNotNull(
-            SettingsPage.QUICK_SETUP.takeIf { isDesktopUi },
-            SettingsPage.DATA,
-            SettingsPage.AUTOFILL,
-            SettingsPage.CATEGORIES.takeUnless { isDesktopUi },
-            SettingsPage.COMMON_ACCOUNTS,
-            SettingsPage.TRASH,
-        ),
-        Res.string.settings_group_appearance to listOf(SettingsPage.THEME, SettingsPage.COLOR_SCHEME, SettingsPage.INTERFACE_SCALE, SettingsPage.LANGUAGE, SettingsPage.NAVIGATION, SettingsPage.PAGE_CUSTOMIZATION),
-        Res.string.settings_group_about to listOf(SettingsPage.ABOUT),
-        Res.string.settings_group_developer to listOfNotNull(SettingsPage.QUICK_SETUP.takeUnless { isDesktopUi }, SettingsPage.DEVELOPER),
-    )
-    val normalized = query.trim()
-    var visibleCount = 0
-    groups.forEach { (title, pages) ->
-        val visiblePages = pages.filter { page ->
-            normalized.isBlank() || stringResource(page.label).contains(normalized, ignoreCase = true) ||
-                settingsPageDescription(page, state).contains(normalized, ignoreCase = true) ||
-                settingsPageSearchKeywords(page).contains(normalized, ignoreCase = true)
-        }
-        if (visiblePages.isNotEmpty()) {
-            visibleCount += visiblePages.size
-            Text(
-                stringResource(title),
-                style = if (isDesktopUi) MaterialTheme.typography.labelLarge else MaterialTheme.typography.titleSmall,
-                color = MaterialTheme.colorScheme.primary,
-                modifier = Modifier.padding(
-                    top = if (isDesktopUi) 14.dp else 16.dp,
-                    start = if (isDesktopUi) 20.dp else 16.dp,
-                    end = 16.dp,
-                    bottom = if (isDesktopUi) 6.dp else 8.dp,
-                ),
-            )
-            visiblePages.forEachIndexed { index, page ->
-                SettingsOverviewItem(
-                    index = index,
-                    count = visiblePages.size,
-                    icon = settingsPageIcon(page),
-                    title = stringResource(page.label),
-                    subtitle = if (page == SettingsPage.LANGUAGE) {
-                        languageDisplayName(state.language)
-                    } else {
-                        settingsPageDescription(page, state)
-                    },
-                    onClick = { onSelect(page) },
-                    enabled = enabled,
-                    selected = page == selected,
-                    checked = state.screenshotProtectionEnabled.takeIf { page == SettingsPage.SCREENSHOT_PROTECTION && !isDesktopUi },
-                    onCheckedChange = state::updateScreenshotProtectionEnabled,
+    val trashCount = state.entries.count { it.isDeleted } + state.secureItems.count { it.isDeleted }
+    val colors = MaterialTheme.colorScheme
+    Column(modifier = Modifier.fillMaxWidth()) {
+        val groups = listOf(
+            Res.string.settings_group_security to listOfNotNull(
+                SettingsPage.SECURITY,
+                SettingsPage.SCREENSHOT_PROTECTION,
+                SettingsPage.PERMISSIONS,
+                SettingsPage.PASSKEY.takeUnless { isDesktopUi },
+                SettingsPage.CLI_CENTER.takeIf { isDesktopUi },
+            ),
+            Res.string.settings_group_data to listOfNotNull(
+                SettingsPage.DATA,
+                SettingsPage.AUTOFILL,
+                SettingsPage.CATEGORIES.takeUnless { isDesktopUi },
+                SettingsPage.COMMON_ACCOUNTS,
+                SettingsPage.TRASH,
+                SettingsPage.QUICK_SETUP.takeIf { isDesktopUi },
+            ),
+            Res.string.settings_group_appearance to listOf(
+                SettingsPage.THEME,
+                SettingsPage.COLOR_SCHEME,
+                SettingsPage.INTERFACE_SCALE,
+                SettingsPage.LANGUAGE,
+                SettingsPage.NAVIGATION,
+                SettingsPage.PAGE_CUSTOMIZATION,
+            ),
+            Res.string.settings_group_about to listOf(SettingsPage.ABOUT),
+            Res.string.settings_group_developer to listOfNotNull(
+                SettingsPage.QUICK_SETUP.takeUnless { isDesktopUi },
+                SettingsPage.DEVELOPER,
+            ),
+        )
+        val normalized = query.trim()
+        var visibleCount = 0
+        var visibleGroupIndex = 0
+        groups.forEach { (title, pages) ->
+            val visiblePages = pages.filter { page ->
+                normalized.isBlank() || stringResource(page.label).contains(normalized, ignoreCase = true) ||
+                    settingsPageDescription(page, state).contains(normalized, ignoreCase = true) ||
+                    settingsPageSearchKeywords(page).contains(normalized, ignoreCase = true)
+            }
+            if (visiblePages.isNotEmpty()) {
+                val isFirstGroup = visibleGroupIndex == 0
+                visibleGroupIndex++
+                visibleCount += visiblePages.size
+                Text(
+                    stringResource(title),
+                    style = MaterialTheme.typography.titleSmall,
+                    fontWeight = if (isDesktopUi) FontWeight.SemiBold else FontWeight.Medium,
+                    color = colors.primary,
+                    modifier = Modifier
+                        .padding(
+                            top = if (isDesktopUi) (if (isFirstGroup) 8.dp else 18.dp) else 16.dp,
+                            start = if (isDesktopUi) (if (wideLayout) 16.dp else 20.dp) else 16.dp,
+                            end = 16.dp,
+                            bottom = 8.dp,
+                        )
+                        .semantics { heading() },
                 )
+                if (isDesktopUi) {
+                    Column(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(horizontal = if (wideLayout) 12.dp else 16.dp),
+                        verticalArrangement = Arrangement.spacedBy(2.dp),
+                    ) {
+                        visiblePages.forEachIndexed { index, page ->
+                            val isSelected = page == selected
+                            val screenshotWarning =
+                                page == SettingsPage.SCREENSHOT_PROTECTION && !state.screenshotProtectionEnabled
+                            val warningTint = if (isSelected) {
+                                colors.error
+                            } else {
+                                lerp(colors.onSurfaceVariant, colors.error, 0.8f)
+                            }
+                            SettingsOverviewItem(
+                                index = index,
+                                count = visiblePages.size,
+                                icon = settingsPageIcon(page),
+                                title = stringResource(page.label),
+                                subtitle = settingsPageDescription(page, state),
+                                onClick = { onSelect(page) },
+                                enabled = enabled,
+                                selected = isSelected,
+                                checked = null,
+                                onCheckedChange = state::updateScreenshotProtectionEnabled,
+                                badgeText = if (page == SettingsPage.TRASH && trashCount > 0) trashCount.toString() else null,
+                                compactDirectory = true,
+                                iconTint = warningTint.takeIf { screenshotWarning },
+                            )
+                        }
+                    }
+                } else {
+                    visiblePages.forEachIndexed { index, page ->
+                        SettingsOverviewItem(
+                            index = index,
+                            count = visiblePages.size,
+                            icon = settingsPageIcon(page),
+                            title = stringResource(page.label),
+                            subtitle = settingsPageDescription(page, state),
+                            onClick = { onSelect(page) },
+                            enabled = enabled,
+                            selected = page == selected,
+                            checked = state.screenshotProtectionEnabled.takeIf { page == SettingsPage.SCREENSHOT_PROTECTION },
+                            onCheckedChange = state::updateScreenshotProtectionEnabled,
+                        )
+                    }
+                }
             }
         }
-    }
-    if (visibleCount == 0) {
-        SecondarySettingsEmpty(stringResource(Res.string.settings_no_match))
-    }
+        if (visibleCount == 0) {
+            SecondarySettingsEmpty(
+                text = stringResource(Res.string.settings_no_match),
+                icon = MonicaIcons.Action.search,
+                subtitle = stringResource(Res.string.settings_search_empty_hint),
+                modifier = Modifier.padding(
+                    horizontal = if (isDesktopUi) (if (wideLayout) 12.dp else 16.dp) else 0.dp,
+                    vertical = if (isDesktopUi) 12.dp else 0.dp,
+                ),
+            )
+        }
+        if (isDesktopUi) {
+            Spacer(Modifier.height(20.dp))
+        }
     }
 }
+
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 internal fun SettingsOverviewItem(
     index: Int,
@@ -134,6 +210,10 @@ internal fun SettingsOverviewItem(
     selected: Boolean = false,
     checked: Boolean? = null,
     onCheckedChange: (Boolean) -> Unit = {},
+    badgeText: String? = null,
+    compactDirectory: Boolean = false,
+    iconTint: Color? = null,
+    subtitleColor: Color? = null,
 ) {
     if (checked != null) {
         Box(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 1.dp)) {
@@ -145,31 +225,141 @@ internal fun SettingsOverviewItem(
     }
     if (isDesktopUi) {
         val colors = MaterialTheme.colorScheme
-        androidx.compose.material3.NavigationDrawerItem(
-            selected = selected,
-            onClick = { if (enabled) onClick() },
-            shape = RoundedCornerShape(14.dp),
-            colors = androidx.compose.material3.NavigationDrawerItemDefaults.colors(
-                selectedContainerColor = colors.secondaryContainer,
-                selectedIconColor = colors.onSecondaryContainer,
-                selectedTextColor = colors.onSecondaryContainer,
-                unselectedContainerColor = androidx.compose.ui.graphics.Color.Transparent,
-                unselectedIconColor = colors.onSurfaceVariant,
-                unselectedTextColor = colors.onSurface,
-            ),
-            label = {
-                Text(
-                    title,
-                    style = MaterialTheme.typography.bodyMedium,
-                    fontWeight = if (selected) FontWeight.Medium else FontWeight.Normal,
-                    maxLines = 2,
-                    overflow = TextOverflow.Ellipsis,
-                )
-            },
-            icon = { Icon(icon, null, Modifier.size(20.dp)) },
-            modifier = Modifier.padding(horizontal = 12.dp, vertical = 1.dp)
-                .then(if (enabled) Modifier else Modifier.semantics { disabled() }),
+        val interactionSource = remember { MutableInteractionSource() }
+        val hovered by interactionSource.collectIsHoveredAsState()
+        val motion = desktopMotionEnabled()
+        val targetContainer = when {
+            selected -> colors.secondaryContainer
+            hovered && enabled -> colors.surfaceContainerHigh
+            else -> colors.surfaceContainer
+        }
+        val animatedContainer by animateColorAsState(
+            targetValue = targetContainer,
+            animationSpec = if (motion) MaterialTheme.motionScheme.fastEffectsSpec() else snap(),
+            label = "desktop_settings_index_container",
         )
+        val containerColor = if (motion) animatedContainer else targetContainer
+        val targetInnerRadius = if (selected) 14.dp else 4.dp
+        val animatedInnerRadius by animateDpAsState(
+            targetValue = targetInnerRadius,
+            animationSpec = if (motion) MaterialTheme.motionScheme.fastEffectsSpec() else snap(),
+            label = "desktop_settings_index_radius",
+        )
+        val innerRadius = if (motion) animatedInnerRadius else targetInnerRadius
+        val outerRadius = 22.dp
+        val shape = RoundedCornerShape(
+            topStart = if (index == 0) outerRadius else innerRadius,
+            topEnd = if (index == 0) outerRadius else innerRadius,
+            bottomStart = if (index == count - 1) outerRadius else innerRadius,
+            bottomEnd = if (index == count - 1) outerRadius else innerRadius,
+        )
+        val targetIconColor = when {
+            !enabled -> colors.onSurface.copy(alpha = 0.38f)
+            iconTint != null -> iconTint
+            selected -> colors.onSecondaryContainer
+            else -> colors.primary
+        }
+        val animatedIconColor by animateColorAsState(
+            targetValue = targetIconColor,
+            animationSpec = if (motion) MaterialTheme.motionScheme.fastEffectsSpec() else snap(),
+            label = "desktop_settings_index_icon",
+        )
+        val resolvedIconColor = if (motion) animatedIconColor else targetIconColor
+        val titleColor = when {
+            !enabled -> colors.onSurface.copy(alpha = 0.38f)
+            selected -> colors.onSecondaryContainer
+            else -> colors.onSurface
+        }
+        val targetSubtitleColor = when {
+            !enabled -> colors.onSurfaceVariant.copy(alpha = 0.38f)
+            subtitleColor != null -> subtitleColor
+            selected -> colors.onSecondaryContainer.copy(alpha = 0.82f)
+            else -> colors.onSurfaceVariant
+        }
+        val animatedSubtitleColor by animateColorAsState(
+            targetValue = targetSubtitleColor,
+            animationSpec = if (motion) MaterialTheme.motionScheme.fastEffectsSpec() else snap(),
+            label = "desktop_settings_index_subtitle",
+        )
+        val resolvedSubtitleColor = if (motion) animatedSubtitleColor else targetSubtitleColor
+        val border = if (selected) {
+            BorderStroke(1.dp, colors.primary.copy(alpha = 0.28f))
+        } else {
+            desktopCardBorder()
+        }
+        Surface(
+            shape = shape,
+            color = containerColor,
+            border = border,
+            modifier = Modifier.fillMaxWidth(),
+        ) {
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .heightIn(min = if (compactDirectory) 44.dp else 60.dp)
+                    .hoverable(interactionSource, enabled = enabled)
+                    .rowMarker(interactionSource, enabled = enabled)
+                    .clickable(
+                        interactionSource = interactionSource,
+                        indication = null,
+                        enabled = enabled,
+                        role = Role.Button,
+                        onClick = onClick,
+                    )
+                    .semantics { if (selected) semanticsSelected = true }
+                    .padding(
+                        horizontal = 14.dp,
+                        vertical = if (compactDirectory) 10.dp else 12.dp,
+                    ),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(12.dp),
+            ) {
+                Icon(
+                    imageVector = icon,
+                    contentDescription = null,
+                    modifier = Modifier.size(22.dp),
+                    tint = resolvedIconColor,
+                )
+                Column(
+                    modifier = Modifier.weight(1f),
+                    verticalArrangement = Arrangement.spacedBy(2.dp),
+                ) {
+                    Text(
+                        text = title,
+                        style = if (compactDirectory) MaterialTheme.typography.bodyMedium else MaterialTheme.typography.bodyLarge,
+                        fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Medium,
+                        color = titleColor,
+                        maxLines = 2,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                    if (!compactDirectory && subtitle.isNotBlank()) {
+                        Text(
+                            text = subtitle,
+                            style = MaterialTheme.typography.bodySmall,
+                            color = resolvedSubtitleColor,
+                            maxLines = 2,
+                            overflow = TextOverflow.Ellipsis,
+                        )
+                    }
+                }
+                if (!badgeText.isNullOrBlank()) {
+                    Badge(
+                        containerColor = if (selected) colors.primary else colors.surfaceContainerHighest,
+                        contentColor = if (selected) colors.onPrimary else colors.onSurfaceVariant,
+                    ) {
+                        Text(badgeText, maxLines = 1, softWrap = false)
+                    }
+                }
+                if (!compactDirectory) {
+                    Icon(
+                        imageVector = Icons.AutoMirrored.Filled.KeyboardArrowRight,
+                        contentDescription = null,
+                        tint = if (selected) colors.onSecondaryContainer else colors.onSurfaceVariant,
+                        modifier = Modifier.size(18.dp),
+                    )
+                }
+            }
+        }
         return
     }
     val colors = MaterialTheme.colorScheme
@@ -195,10 +385,11 @@ internal fun SettingsOverviewItem(
     }
     val badgeIcon = when {
         selected -> colors.onPrimary
+        iconTint != null -> iconTint
         else -> colors.primary
     }
     val titleColor = if (selected) colors.onPrimaryContainer else colors.onSurface
-    val subtitleColor = if (selected) colors.onPrimaryContainer.copy(alpha = 0.78f) else colors.onSurfaceVariant
+    val resolvedSubtitleColor = subtitleColor ?: if (selected) colors.onPrimaryContainer.copy(alpha = 0.78f) else colors.onSurfaceVariant
     val chevronColor = if (selected) colors.onPrimaryContainer else colors.onSurfaceVariant
 
     Card(
@@ -240,19 +431,19 @@ internal fun SettingsOverviewItem(
                     color = titleColor,
                     fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Medium,
                 )
-                Text(subtitle, style = MaterialTheme.typography.bodySmall, color = subtitleColor)
+                Text(subtitle, style = MaterialTheme.typography.bodySmall, color = resolvedSubtitleColor)
             }
-            Icon(Icons.Default.ChevronRight, contentDescription = null, tint = chevronColor, modifier = Modifier.size(20.dp))
+            Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, contentDescription = null, tint = chevronColor, modifier = Modifier.size(20.dp))
         }
     }
 }
 internal fun settingsPageIcon(page: SettingsPage): ImageVector = when (page) {
-    SettingsPage.SCREENSHOT_PROTECTION -> MonicaIcons.Settings.shield
-    SettingsPage.THEME -> MonicaIcons.Settings.brightnessAuto
-    SettingsPage.COLOR_SCHEME -> MonicaIcons.Settings.palette
+    SettingsPage.SCREENSHOT_PROTECTION -> MonicaIcons.Field.security
+    SettingsPage.THEME -> MonicaIcons.Settings.palette
+    SettingsPage.COLOR_SCHEME -> Icons.Default.Colorize
     SettingsPage.CUSTOM_COLOR -> MonicaIcons.Settings.palette
     SettingsPage.LANGUAGE -> MonicaIcons.Field.website
-    SettingsPage.NAVIGATION -> MonicaIcons.Navigation.home
+    SettingsPage.NAVIGATION -> Icons.Default.ViewWeek
     SettingsPage.PAGE_CUSTOMIZATION -> MonicaIcons.Settings.tune
     SettingsPage.PASSWORD_LIST_CUSTOMIZATION -> MonicaIcons.Action.list
     SettingsPage.PASSWORD_CARD_CUSTOMIZATION -> MonicaIcons.Action.grid
@@ -260,9 +451,9 @@ internal fun settingsPageIcon(page: SettingsPage): ImageVector = when (page) {
     SettingsPage.PASSWORD_FIELD_CUSTOMIZATION -> MonicaIcons.Action.edit
     SettingsPage.ICON_SETTINGS -> MonicaIcons.Field.key
     SettingsPage.ABOUT -> MonicaIcons.Settings.info
-    SettingsPage.DEVELOPER -> MonicaIcons.Settings.terminal
+    SettingsPage.DEVELOPER -> MonicaIcons.Action.code
     SettingsPage.COMMON_ACCOUNTS -> MonicaIcons.Field.account
-    SettingsPage.INTERFACE_SCALE -> MonicaIcons.Action.fullScreen
+    SettingsPage.INTERFACE_SCALE -> MonicaIcons.Settings.tune
     SettingsPage.QUICK_SETUP -> MonicaIcons.Settings.quickSetup
     SettingsPage.CATEGORIES -> MonicaIcons.Action.folder
     SettingsPage.PERMISSIONS -> MonicaIcons.Settings.permissions
@@ -270,7 +461,7 @@ internal fun settingsPageIcon(page: SettingsPage): ImageVector = when (page) {
     SettingsPage.SECURITY -> MonicaIcons.Navigation.passwords
     SettingsPage.AUTOFILL -> MonicaIcons.Field.key
     SettingsPage.CLI_CENTER -> MonicaIcons.Action.link
-    SettingsPage.DATA -> MonicaIcons.Settings.storage
+    SettingsPage.DATA -> MonicaIcons.Action.sync
     SettingsPage.IMPORT -> MonicaIcons.Action.importFile
     SettingsPage.EXPORT -> MonicaIcons.Action.exportFile
     SettingsPage.TRASH -> MonicaIcons.Action.delete
@@ -278,10 +469,14 @@ internal fun settingsPageIcon(page: SettingsPage): ImageVector = when (page) {
 @Composable
 internal fun settingsPageDescription(page: SettingsPage, state: VaultAppState): String = when (page) {
     SettingsPage.SCREENSHOT_PROTECTION -> stringResource(if (state.screenshotProtectionEnabled) Res.string.screenshot_protection_enabled else Res.string.screenshot_protection_disabled)
-    SettingsPage.THEME -> themeModeLabel(state.themeMode)
+    SettingsPage.THEME -> if (state.oledPureBlackEnabled) {
+        "${themeModeLabel(state.themeMode)} · ${stringResource(Res.string.oled_pure_black)}"
+    } else {
+        themeModeLabel(state.themeMode)
+    }
     SettingsPage.COLOR_SCHEME -> colorSchemeLabel(state.colorScheme)
     SettingsPage.CUSTOM_COLOR -> stringResource(Res.string.local_settings_custom_color_summary)
-    SettingsPage.LANGUAGE -> state.language.preferenceValue
+    SettingsPage.LANGUAGE -> languageDisplayName(state.language)
     SettingsPage.NAVIGATION -> stringResource(Res.string.local_settings_navigation_summary)
     SettingsPage.PAGE_CUSTOMIZATION -> stringResource(Res.string.local_settings_customization_summary)
     SettingsPage.PASSWORD_LIST_CUSTOMIZATION -> stringResource(Res.string.kmp_ui_choose_the_filters_and_category_shortcuts_above_the_password_list)
@@ -289,7 +484,7 @@ internal fun settingsPageDescription(page: SettingsPage, state: VaultAppState): 
     SettingsPage.AUTHENTICATOR_CARD_CUSTOMIZATION -> stringResource(Res.string.local_settings_authenticator_card_summary)
     SettingsPage.PASSWORD_FIELD_CUSTOMIZATION -> stringResource(Res.string.local_settings_password_field_summary)
     SettingsPage.ICON_SETTINGS -> stringResource(Res.string.local_settings_icon_summary)
-    SettingsPage.ABOUT -> stringResource(Res.string.local_settings_about_summary)
+    SettingsPage.ABOUT -> "v${KmpBuildInfo.VERSION_NAME} · ${stringResource(Res.string.local_settings_about_summary)}"
     SettingsPage.DEVELOPER -> stringResource(Res.string.local_settings_diagnostics_summary)
     SettingsPage.COMMON_ACCOUNTS -> stringResource(Res.string.common_account_templates_description)
     SettingsPage.INTERFACE_SCALE -> "${state.interfaceScalePercent}%"

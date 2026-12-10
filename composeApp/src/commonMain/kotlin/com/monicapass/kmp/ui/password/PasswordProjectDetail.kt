@@ -1,21 +1,31 @@
 package com.monicapass.kmp.ui.password
 
 import com.monicapass.kmp.ui.AdaptiveModalPanel
-
 import com.monicapass.kmp.ui.components.rowAction
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalUriHandler
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.monicapass.kmp.domain.*
 import com.monicapass.kmp.platform.decodeImageBitmap
 import com.monicapass.kmp.platform.renderQrCodePng
+import com.monicapass.kmp.ui.desktop.DesktopExpressive
+import com.monicapass.kmp.ui.desktop.DesktopMetaPill
+import com.monicapass.kmp.ui.desktop.DesktopTooltip
+import com.monicapass.kmp.ui.desktop.desktopCardBorder
+import com.monicapass.kmp.ui.desktop.desktopHairlineColor
+import com.monicapass.kmp.ui.desktop.isDesktopUi
 import com.monicapass.kmp.ui.icons.MonicaIcons
 import kotlinx.coroutines.delay
 import monica_kmp.composeapp.generated.resources.*
@@ -26,22 +36,41 @@ internal fun PasswordProjectCredentialDetail(
     group: ProjectCredentialGroup.Group, separateUsernameAccountEnabled: Boolean,
     separatedUsername: String,
 ) {
+    val desktop = isDesktopUi
+    val dividerColor = desktopHairlineColor()
     PasswordDetailSurface(group.label.ifBlank { stringResource(Res.string.migration_project_credential) }) {
-        if (group.username.isNotBlank()) PasswordDetailField(
-            stringResource(if (separateUsernameAccountEnabled) Res.string.account_name else Res.string.username), group.username,
-        )
+        var rendered = 0
+        @Composable
+        fun fieldSeparator() {
+            if (desktop && rendered > 0) HorizontalDivider(color = dividerColor)
+            rendered++
+        }
+        if (group.username.isNotBlank()) {
+            fieldSeparator()
+            PasswordDetailField(
+                stringResource(if (separateUsernameAccountEnabled) Res.string.account_name else Res.string.username), group.username,
+            )
+        }
         if (separateUsernameAccountEnabled && separatedUsername.isNotBlank()) {
+            fieldSeparator()
             PasswordDetailField(stringResource(Res.string.username), separatedUsername)
         }
         group.passwords.forEachIndexed { index, password ->
+            fieldSeparator()
             PasswordDetailField(
                 if (group.passwords.size == 1) stringResource(Res.string.password)
                 else stringResource(Res.string.migration_project_credential_password_number, index + 1),
                 password.value, protected = true,
             )
         }
-        if (group.otp.isNotBlank()) PasswordOtpDetail(group.otp)
-        if (group.note.isNotBlank()) PasswordDetailField(stringResource(Res.string.notes), group.note)
+        if (group.otp.isNotBlank()) {
+            fieldSeparator()
+            PasswordOtpDetail(group.otp)
+        }
+        if (group.note.isNotBlank()) {
+            fieldSeparator()
+            PasswordDetailField(stringResource(Res.string.notes), group.note)
+        }
     }
 }
 
@@ -80,10 +109,26 @@ internal fun PasswordOtpDetail(secret: String) {
         PasswordDetailField(stringResource(Res.string.authenticator), result)
         if (data != null && data.otpType != VaultOtpType.HOTP) {
             val remaining = vaultOtpRemainingSeconds(data, seconds)
-            LinearProgressIndicator(
-                progress = { remaining.toFloat() / data.period.coerceAtLeast(1) },
-                modifier = Modifier.fillMaxWidth().height(4.dp),
-            )
+            val progress = remaining.toFloat() / data.period.coerceAtLeast(1)
+            if (isDesktopUi) {
+                Row(
+                    modifier = Modifier.fillMaxWidth().padding(horizontal = 8.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(10.dp),
+                ) {
+                    LinearProgressIndicator(
+                        progress = { progress },
+                        modifier = Modifier.weight(1f).height(4.dp).clip(CircleShape),
+                        trackColor = MaterialTheme.colorScheme.primary.copy(alpha = 0.14f),
+                    )
+                    DesktopMetaPill("${remaining}s")
+                }
+            } else {
+                LinearProgressIndicator(
+                    progress = { progress },
+                    modifier = Modifier.fillMaxWidth().height(4.dp),
+                )
+            }
         }
     }
 }
@@ -91,13 +136,27 @@ internal fun PasswordOtpDetail(secret: String) {
 @Composable
 internal fun PasswordWebsiteSection(websites: List<String>) {
     val uriHandler = LocalUriHandler.current
+    val desktop = isDesktopUi
+    val dividerColor = desktopHairlineColor()
     PasswordDetailSurface(stringResource(Res.string.website_url)) {
-        websites.forEach { website ->
+        websites.forEachIndexed { index, website ->
+            if (desktop && index > 0) HorizontalDivider(color = dividerColor)
             val uri = normalizedPasswordWebsite(website)
             Row(verticalAlignment = Alignment.CenterVertically) {
-                Column(Modifier.weight(1f)) { PasswordDetailField(stringResource(Res.string.website_url), website) }
-                if (uri != null) IconButton(onClick = { runCatching { uriHandler.openUri(uri) } }) {
-                    Icon(MonicaIcons.Navigation.forward, stringResource(Res.string.open_link))
+                Column(Modifier.weight(1f)) {
+                    PasswordDetailField(
+                        label = stringResource(Res.string.website_url),
+                        value = website,
+                        showLabel = !desktop || websites.size > 1,
+                    )
+                }
+                if (uri != null) {
+                    val openLabel = stringResource(Res.string.open_link)
+                    DesktopTooltip(openLabel) {
+                        IconButton(onClick = { runCatching { uriHandler.openUri(uri) } }) {
+                            Icon(MonicaIcons.Navigation.forward, openLabel)
+                        }
+                    }
                 }
             }
         }
@@ -129,7 +188,7 @@ internal fun PasswordRelationshipsSection(entry: VaultEntry, relatedEntries: Lis
     }
 }
 
-@OptIn(ExperimentalMaterial3Api::class)
+@OptIn(ExperimentalMaterial3Api::class, ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 internal fun PasswordBoundNoteSection(
     noteId: String?, availableNotes: List<VaultSecureItem>, onOpen: ((String) -> Unit)?, onBind: (String?) -> Unit,
@@ -138,34 +197,100 @@ internal fun PasswordBoundNoteSection(
     var pickerOpen by remember { mutableStateOf(false) }
     val notes = availableNotes.filter { it.itemType == VaultSecureItemType.NOTE && !it.isDeleted }
     val note = notes.firstOrNull { it.id == noteId }
-    if (com.monicapass.kmp.ui.desktop.isDesktopUi && noteId == null) {
-        TextButton(onClick = { pickerOpen = true }, enabled = canBind) {
-            Icon(MonicaIcons.Action.link, null, Modifier.size(18.dp))
-            Spacer(Modifier.width(8.dp))
-            Text(stringResource(Res.string.bind_note))
+    val desktop = isDesktopUi
+    val colors = MaterialTheme.colorScheme
+    if (desktop && noteId == null) {
+        Surface(
+            modifier = Modifier.fillMaxWidth(),
+            shape = DesktopExpressive.pane,
+            color = colors.surfaceContainerLow,
+            border = desktopCardBorder(),
+        ) {
+            Row(
+                modifier = Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 14.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(12.dp),
+            ) {
+                Icon(MonicaIcons.Field.notes, contentDescription = null, modifier = Modifier.size(18.dp), tint = colors.onSurfaceVariant)
+                Text(
+                    text = stringResource(Res.string.migration_password_no_linked_note),
+                    modifier = Modifier.weight(1f),
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = colors.onSurfaceVariant,
+                )
+                FilledTonalButton(
+                    onClick = { pickerOpen = true },
+                    enabled = canBind,
+                    shapes = ButtonDefaults.shapes(),
+                ) {
+                    Icon(MonicaIcons.Action.link, null, Modifier.size(18.dp))
+                    Spacer(Modifier.width(8.dp))
+                    Text(stringResource(Res.string.bind_note))
+                }
+            }
         }
     } else PasswordDetailSurface(stringResource(Res.string.migration_password_bind_note)) {
         if (note != null) {
-            Text(note.title, style = MaterialTheme.typography.titleSmall)
-            Text(note.note?.content.orEmpty().take(600), style = MaterialTheme.typography.bodyMedium)
-            if (onOpen != null) TextButton(onClick = { onOpen(note.id) }) { Text(stringResource(Res.string.open_bound_note)) }
-        } else Text(stringResource(if (noteId != null) Res.string.bound_note_missing_message else Res.string.migration_password_no_linked_note), color = MaterialTheme.colorScheme.onSurfaceVariant)
-        Row {
+            Text(note.title, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold)
+            Text(note.note?.content.orEmpty().take(600), style = MaterialTheme.typography.bodyMedium, color = colors.onSurfaceVariant)
+            if (onOpen != null) {
+                if (desktop) {
+                    FilledTonalButton(onClick = { onOpen(note.id) }, shapes = ButtonDefaults.shapes()) {
+                        Text(stringResource(Res.string.open_bound_note))
+                    }
+                } else {
+                    TextButton(onClick = { onOpen(note.id) }) { Text(stringResource(Res.string.open_bound_note)) }
+                }
+            }
+        } else Text(stringResource(if (noteId != null) Res.string.bound_note_missing_message else Res.string.migration_password_no_linked_note), color = colors.onSurfaceVariant)
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             TextButton(onClick = { pickerOpen = true }, enabled = canBind) { Text(stringResource(Res.string.bind_note)) }
             if (noteId != null) TextButton(onClick = { onBind(null) }, enabled = canBind) { Text(stringResource(Res.string.migration_password_unlink)) }
         }
     }
     if (pickerOpen) AdaptiveModalPanel(onDismissRequest = { pickerOpen = false }, sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)) {
         Column(Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(24.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            Text(stringResource(Res.string.migration_password_bind_note), style = MaterialTheme.typography.titleLarge)
-            notes.forEach { available -> ListItem(
-                headlineContent = { Text(available.title) },
-                supportingContent = { Text(available.note?.content.orEmpty().take(100), maxLines = 2) },
-                trailingContent = { if (available.id == noteId) Icon(MonicaIcons.Action.check, null) },
-                modifier = Modifier.rowAction { onBind(available.id); pickerOpen = false },
-            ) }
-            if (notes.isEmpty()) Text(stringResource(Res.string.no_results))
-            Spacer(Modifier.height(24.dp))
+            Text(
+                stringResource(Res.string.migration_password_bind_note),
+                style = MaterialTheme.typography.titleLarge,
+                fontWeight = if (desktop) FontWeight.Bold else FontWeight.Normal,
+            )
+            notes.forEach { available ->
+                if (desktop) {
+                    val selected = available.id == noteId
+                    Surface(
+                        onClick = { onBind(available.id); pickerOpen = false },
+                        shape = RoundedCornerShape(14.dp),
+                        color = if (selected) colors.secondaryContainer else colors.surfaceContainerHigh,
+                        modifier = Modifier.fillMaxWidth(),
+                    ) {
+                        Row(
+                            modifier = Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 12.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(12.dp),
+                        ) {
+                            Icon(MonicaIcons.Field.notes, null, modifier = Modifier.size(18.dp), tint = if (selected) colors.onSecondaryContainer else colors.primary)
+                            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                                Text(available.title, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold)
+                                val preview = available.note?.content.orEmpty().take(100)
+                                if (preview.isNotBlank()) {
+                                    Text(preview, style = MaterialTheme.typography.bodySmall, color = colors.onSurfaceVariant, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                                }
+                            }
+                            if (selected) Icon(MonicaIcons.Action.check, null, tint = colors.onSecondaryContainer)
+                        }
+                    }
+                } else {
+                    ListItem(
+                        headlineContent = { Text(available.title) },
+                        supportingContent = { Text(available.note?.content.orEmpty().take(100), maxLines = 2) },
+                        trailingContent = { if (available.id == noteId) Icon(MonicaIcons.Action.check, null) },
+                        modifier = Modifier.rowAction { onBind(available.id); pickerOpen = false },
+                    )
+                }
+            }
+            if (notes.isEmpty()) Text(stringResource(Res.string.no_results), color = colors.onSurfaceVariant)
+            Spacer(Modifier.height(16.dp))
         }
     }
 }
@@ -211,20 +336,65 @@ internal val secretContentKeys = setOf("key", "token", "privateKeyOpenSsh", "pri
 internal fun PasswordContentBlockDetail(stored: PasswordContentBlocks.Stored, entry: VaultEntry) {
     var open by remember(stored.token, entry.id) { mutableStateOf(false) }
     val block = stored.block
-    Card(onClick = { open = true }, modifier = Modifier.fillMaxWidth(),
-        shape = androidx.compose.foundation.shape.RoundedCornerShape(24.dp),
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow)) {
-        ListItem(
-            headlineContent = { Text(block?.title?.ifBlank { passwordContentKindLabel(block.kind) }
-                ?: stringResource(Res.string.migration_content_block_unavailable)) },
-            supportingContent = { Text(if (block != null) passwordContentKindLabel(block.kind) else stringResource(Res.string.migration_content_block_preserved)) },
-            leadingContent = { Icon(if (block?.kind == PasswordContentBlocks.Kind.QR_CODE) MonicaIcons.Action.scan else MonicaIcons.Field.key, null) },
-            trailingContent = { Icon(MonicaIcons.Navigation.forward, null) },
-            colors = ListItemDefaults.colors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow),
-        )
+    val desktop = isDesktopUi
+    val colors = MaterialTheme.colorScheme
+    Card(
+        onClick = { open = true },
+        modifier = Modifier.fillMaxWidth(),
+        shape = if (desktop) DesktopExpressive.pane else RoundedCornerShape(24.dp),
+        border = if (desktop) desktopCardBorder() else null,
+        colors = CardDefaults.cardColors(containerColor = colors.surfaceContainerLow),
+        elevation = CardDefaults.cardElevation(defaultElevation = 0.dp),
+    ) {
+        if (desktop) {
+            Row(
+                modifier = Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 14.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(14.dp),
+            ) {
+                Surface(
+                    modifier = Modifier.size(38.dp),
+                    shape = RoundedCornerShape(12.dp),
+                    color = colors.primaryContainer,
+                    contentColor = colors.onPrimaryContainer,
+                ) {
+                    Box(contentAlignment = Alignment.Center) {
+                        Icon(
+                            if (block?.kind == PasswordContentBlocks.Kind.QR_CODE) MonicaIcons.Action.scan else MonicaIcons.Field.key,
+                            contentDescription = null,
+                            modifier = Modifier.size(20.dp),
+                        )
+                    }
+                }
+                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                    Text(
+                        block?.title?.ifBlank { passwordContentKindLabel(block.kind) }
+                            ?: stringResource(Res.string.migration_content_block_unavailable),
+                        style = MaterialTheme.typography.titleSmall,
+                        fontWeight = FontWeight.SemiBold,
+                    )
+                    Text(
+                        if (block != null) passwordContentKindLabel(block.kind)
+                        else stringResource(Res.string.migration_content_block_preserved),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = colors.onSurfaceVariant,
+                    )
+                }
+                Icon(MonicaIcons.Navigation.forward, contentDescription = null, tint = colors.onSurfaceVariant)
+            }
+        } else {
+            ListItem(
+                headlineContent = { Text(block?.title?.ifBlank { passwordContentKindLabel(block.kind) }
+                    ?: stringResource(Res.string.migration_content_block_unavailable)) },
+                supportingContent = { Text(if (block != null) passwordContentKindLabel(block.kind) else stringResource(Res.string.migration_content_block_preserved)) },
+                leadingContent = { Icon(if (block?.kind == PasswordContentBlocks.Kind.QR_CODE) MonicaIcons.Action.scan else MonicaIcons.Field.key, null) },
+                trailingContent = { Icon(MonicaIcons.Navigation.forward, null) },
+                colors = ListItemDefaults.colors(containerColor = colors.surfaceContainerLow),
+            )
+        }
     }
     if (open) AdaptiveModalPanel(onDismissRequest = { open = false }, sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)) {
-        Column(Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).navigationBarsPadding().padding(12.dp).padding(bottom = 24.dp)) {
+        Column(Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).navigationBarsPadding().padding(16.dp).padding(bottom = 24.dp)) {
             PasswordContentBlockDetailBody(stored, entry)
         }
     }

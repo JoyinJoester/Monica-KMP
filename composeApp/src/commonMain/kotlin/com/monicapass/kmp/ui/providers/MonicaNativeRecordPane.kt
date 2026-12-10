@@ -3,10 +3,13 @@ package com.monicapass.kmp.ui.providers
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.monicapass.kmp.domain.VaultAttachment
 import com.monicapass.kmp.presentation.VaultAppState
@@ -17,7 +20,10 @@ import com.monicapass.kmp.providers.mdbx.MdbxFolderIndex
 import com.monicapass.kmp.providers.mdbx.knownSchema
 import com.monicapass.kmp.ui.attachments.AttachmentPreviewDialog
 import com.monicapass.kmp.ui.desktop.DesktopCommand
+import com.monicapass.kmp.ui.desktop.DesktopExpressive
+import com.monicapass.kmp.ui.desktop.DesktopTooltip
 import com.monicapass.kmp.ui.desktop.RegisterDesktopCommand
+import com.monicapass.kmp.ui.desktop.isDesktopUi
 import com.monicapass.kmp.ui.icons.MonicaIcons
 import monica_kmp.composeapp.generated.resources.*
 import org.jetbrains.compose.resources.stringResource
@@ -62,17 +68,26 @@ internal fun MonicaNativeRecordPane(
         val name = provider.sourceTiles().firstOrNull { it.key == record.sourceKey }?.name ?: provider.activeName
         Row(
             Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp),
-            horizontalArrangement = Arrangement.SpaceBetween,
-            verticalAlignment = androidx.compose.ui.Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(12.dp),
+            verticalAlignment = Alignment.CenterVertically,
         ) {
-            TextButton(close, enabled = !busy, modifier = Modifier.testTag("monica-native-close")) {
-                Icon(MonicaIcons.Navigation.back, null)
-                Spacer(Modifier.width(8.dp))
-                Text(stringResource(Res.string.back))
+            DesktopTooltip(stringResource(Res.string.back)) {
+                TextButton(close, enabled = !busy, modifier = Modifier.testTag("monica-native-close")) {
+                    Icon(MonicaIcons.Navigation.back, null)
+                    Spacer(Modifier.width(8.dp))
+                    Text(stringResource(Res.string.back), maxLines = 1, softWrap = false)
+                }
             }
+            Spacer(Modifier.weight(1f))
             if (name.isNotBlank()) {
-                Surface(shape = androidx.compose.foundation.shape.CircleShape, color = colors.secondaryContainer, contentColor = colors.onSecondaryContainer) {
-                    Text(name, modifier = Modifier.padding(horizontal = 12.dp, vertical = 5.dp), style = MaterialTheme.typography.labelMedium)
+                Surface(shape = CircleShape, color = colors.secondaryContainer, contentColor = colors.onSecondaryContainer) {
+                    Text(
+                        name,
+                        modifier = Modifier.padding(horizontal = 12.dp, vertical = 5.dp),
+                        style = MaterialTheme.typography.labelMedium,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                    )
                 }
             }
         }
@@ -143,6 +158,7 @@ private fun MonicaProviderRecord(app: VaultAppState, record: VaultAppState.Nativ
     com.monicapass.kmp.ui.secondary.ProtectedSteamOnlineDialogs(app)
 }
 
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 private fun MonicaMdbxRecord(app: VaultAppState, record: VaultAppState.NativeRecord) {
     val state = app.providers.mdbx
@@ -198,9 +214,11 @@ private fun MonicaMdbxRecord(app: VaultAppState, record: VaultAppState.NativeRec
             onMoveRecord = if (canManage) ({ moving = true }) else null,
             onTrashRecord = if (canManage) ({ deleting = true }) else null)
     }
+    val colors = MaterialTheme.colorScheme
     if (moving) AlertDialog(
         onDismissRequest = { if (!state.busy) moving = false },
-        shape = com.monicapass.kmp.ui.desktop.DesktopExpressive.dialog,
+        shape = DesktopExpressive.dialog,
+        containerColor = if (isDesktopUi) colors.surfaceContainerHigh else AlertDialogDefaults.containerColor,
         title = { Text(stringResource(Res.string.providers_move)) },
         text = {
             LazyColumn(Modifier.heightIn(max = 360.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
@@ -220,12 +238,18 @@ private fun MonicaMdbxRecord(app: VaultAppState, record: VaultAppState.NativeRec
     )
     if (deleting) AlertDialog(
         onDismissRequest = { if (!state.busy) deleting = false },
-        shape = com.monicapass.kmp.ui.desktop.DesktopExpressive.dialog,
+        shape = DesktopExpressive.dialog,
+        containerColor = if (isDesktopUi) colors.surfaceContainerHigh else AlertDialogDefaults.containerColor,
         title = { Text(stringResource(Res.string.providers_trash)) },
         text = { Text(stringResource(Res.string.mdbx_pc_change_review, detail.item.title)) },
         dismissButton = { TextButton(onClick = { deleting = false }, enabled = !state.busy) { Text(stringResource(Res.string.cancel)) } },
         confirmButton = {
-            Button(onClick = { state.manageSelectedRecord(detail, null, finish) }, enabled = !state.busy) {
+            Button(
+                onClick = { state.manageSelectedRecord(detail, null, finish) },
+                enabled = !state.busy,
+                shapes = ButtonDefaults.shapes(),
+                colors = ButtonDefaults.buttonColors(containerColor = colors.error, contentColor = colors.onError),
+            ) {
                 Text(stringResource(Res.string.providers_trash))
             }
         },

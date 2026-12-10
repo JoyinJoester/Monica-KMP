@@ -25,6 +25,7 @@ import com.monicapass.kmp.ui.desktop.*
 import monica_kmp.composeapp.generated.resources.*
 import org.jetbrains.compose.resources.stringResource
 
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 internal fun SteamConfirmationsContent(state: VaultAppState, selectedItemId: String?, onRefresh: () -> Unit,
     onRespond: (List<SteamConfirmation>, Boolean) -> Unit) {
@@ -64,10 +65,10 @@ internal fun SteamConfirmationsContent(state: VaultAppState, selectedItemId: Str
         onStart = { selectionMode = true })
     if (selectedRows.isNotEmpty()) {
         FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            Button(enabled = enabled, modifier = Modifier.testTag("steam_batch_allow"), onClick = {
+            Button(enabled = enabled, shapes = ButtonDefaults.shapes(), modifier = Modifier.testTag("steam_batch_allow"), onClick = {
                 onRespond(selectedRows.toList(), true); selected = emptySet(); selectionMode = false
             }) { Text(stringResource(Res.string.steam_approve)) }
-            OutlinedButton(enabled = enabled, modifier = Modifier.testTag("steam_batch_reject"), onClick = {
+            OutlinedButton(enabled = enabled, shapes = ButtonDefaults.shapes(), modifier = Modifier.testTag("steam_batch_reject"), onClick = {
                 onRespond(selectedRows.toList(), false); selected = emptySet(); selectionMode = false
             }) { Text(stringResource(Res.string.steam_reject)) }
         }
@@ -118,15 +119,21 @@ internal fun SteamConfirmationsContent(state: VaultAppState, selectedItemId: Str
         }
     } }
     detail?.takeIf { it in rows && state.steamForeground }?.let { row ->
-        AlertDialog(onDismissRequest = { detail = null }, shape = RoundedCornerShape(28.dp),
+        AlertDialog(onDismissRequest = { detail = null }, shape = DesktopExpressive.dialog,
             containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
-            title = { Text(stringResource(Res.string.steam_confirmation_action_title)) },
+            title = { Text(stringResource(Res.string.steam_confirmation_action_title), fontWeight = FontWeight.SemiBold) },
             text = { SteamDialogBody(Modifier, maxHeight = 440.dp, verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                Text(row.headline, style = MaterialTheme.typography.titleMedium); Text(row.summary); Text("#${row.id}")
+                Surface(shape = RoundedCornerShape(16.dp), color = MaterialTheme.colorScheme.surfaceContainerLow, border = if (isDesktopUi) desktopCardBorder() else null, modifier = Modifier.fillMaxWidth()) {
+                    Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                        Text(row.headline, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
+                        Text(row.summary, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        Text("#${row.id}", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    }
+                }
             } },
             confirmButton = { FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                TextButton(enabled = enabled, onClick = { detail = null; onRespond(listOf(row), false) }) { Text(stringResource(Res.string.steam_reject)) }
-                TextButton(enabled = enabled, onClick = { detail = null; onRespond(listOf(row), true) },
+                OutlinedButton(enabled = enabled, shapes = ButtonDefaults.shapes(), onClick = { detail = null; onRespond(listOf(row), false) }) { Text(stringResource(Res.string.steam_reject)) }
+                Button(enabled = enabled, shapes = ButtonDefaults.shapes(), onClick = { detail = null; onRespond(listOf(row), true) },
                     modifier = Modifier.testTag("steam_confirmation_allow_${row.id}")) { Text(stringResource(Res.string.steam_approve)) }
             } },
             dismissButton = { TextButton(onClick = { detail = null }) { Text(stringResource(Res.string.cancel)) } })

@@ -1,7 +1,13 @@
 package com.monicapass.kmp.ui.settings
 
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.AlertDialogDefaults
 import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -10,12 +16,16 @@ import androidx.compose.runtime.setValue
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.unit.dp
+import com.monicapass.kmp.ui.desktop.DesktopExpressive
+import com.monicapass.kmp.ui.desktop.isDesktopUi
 import monica_kmp.composeapp.generated.resources.Res
 import monica_kmp.composeapp.generated.resources.*
 import org.jetbrains.compose.resources.stringResource
 
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 internal fun PasswordActionDialog(
     action: PasswordAction,
@@ -31,13 +41,15 @@ internal fun PasswordActionDialog(
     }
     AlertDialog(
         onDismissRequest = onDismiss,
-        shape = com.monicapass.kmp.ui.desktop.DesktopExpressive.dialog,
+        shape = DesktopExpressive.dialog,
+        containerColor = if (isDesktopUi) MaterialTheme.colorScheme.surfaceContainerHigh else AlertDialogDefaults.containerColor,
         title = { Text(title) },
         text = {
             OutlinedTextField(
                 value = password,
                 onValueChange = { password = it },
-                shape = androidx.compose.foundation.shape.RoundedCornerShape(14.dp),
+                modifier = Modifier.fillMaxWidth(),
+                shape = RoundedCornerShape(16.dp),
                 label = {
                     Text(
                         stringResource(if (action == PasswordAction.ENABLE_BIOMETRIC) Res.string.master_password
@@ -52,6 +64,7 @@ internal fun PasswordActionDialog(
             Button(
                 onClick = { onConfirm(password) },
                 enabled = password.isNotBlank() || action == PasswordAction.IMPORT_MONICA_MIGRATION,
+                shapes = ButtonDefaults.shapes(),
             ) {
                 Text(stringResource(Res.string.continue_action))
             }

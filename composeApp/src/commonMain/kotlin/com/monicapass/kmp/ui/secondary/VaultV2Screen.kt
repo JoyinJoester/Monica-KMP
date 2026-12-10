@@ -63,6 +63,7 @@ internal fun UnifiedVaultKind.icon() = when (this) {
     else -> MonicaIcons.Field.document
 }
 
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 internal fun VaultV2Screen(state: VaultAppState, modifier: Modifier = Modifier,
     listState: LazyListState = rememberLazyListState(), onOpen: ((UnifiedVaultItem) -> Unit)? = null) {
@@ -219,18 +220,32 @@ internal fun VaultV2Screen(state: VaultAppState, modifier: Modifier = Modifier,
             }
             if (loading || grouping) item("loading") { LinearProgressIndicator(Modifier.fillMaxWidth()) }
             if (failed) item("retry") {
-                Column {
-                    Text(stringResource(Res.string.kmp_filter_source_changed))
-                    TextButton({ refresh++ }) { Text(stringResource(Res.string.local_retry)) }
+                Surface(
+                    shape = com.monicapass.kmp.ui.desktop.DesktopExpressive.pane,
+                    color = MaterialTheme.colorScheme.errorContainer,
+                    modifier = Modifier.fillMaxWidth().padding(vertical = 4.dp),
+                ) {
+                    Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 12.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                        Text(stringResource(Res.string.kmp_filter_source_changed), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onErrorContainer, modifier = Modifier.weight(1f))
+                        FilledTonalButton(onClick = { refresh++ }, shapes = ButtonDefaults.shapes()) { Text(stringResource(Res.string.local_retry)) }
+                    }
                 }
             }
             if (sections.isEmpty() && !loading && !grouping && !failed) item("empty") { SecondaryEmptyState(stringResource(Res.string.kmp_ui_no_matching_vault_item)) }
             sections.forEach { (section, rows) ->
                 item("header:$section") {
-                    Row(Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 5.dp),
+                    Row(Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 6.dp),
                         verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                        Text(section, style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                        HorizontalDivider(Modifier.weight(1f), color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = .5f))
+                        Surface(shape = androidx.compose.foundation.shape.CircleShape, color = MaterialTheme.colorScheme.surfaceContainerHigh) {
+                            Text(
+                                section,
+                                style = MaterialTheme.typography.labelMedium,
+                                fontWeight = androidx.compose.ui.text.font.FontWeight.SemiBold,
+                                color = MaterialTheme.colorScheme.primary,
+                                modifier = Modifier.padding(horizontal = 10.dp, vertical = 2.dp),
+                            )
+                        }
+                        HorizontalDivider(Modifier.weight(1f), color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = .4f))
                     }
                 }
                 itemsIndexed(rows, key = { _, row -> row.key }) { index, row ->

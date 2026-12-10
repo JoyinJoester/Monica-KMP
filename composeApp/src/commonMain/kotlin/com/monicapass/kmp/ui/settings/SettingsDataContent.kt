@@ -1,17 +1,19 @@
 package com.monicapass.kmp.ui.settings
 
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.*
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import com.monicapass.kmp.exchange.PortableImportMode
 import com.monicapass.kmp.presentation.VaultAppState
+import com.monicapass.kmp.ui.desktop.isDesktopUi
 import monica_kmp.composeapp.generated.resources.*
 import org.jetbrains.compose.resources.stringResource
 
 /** File operations on the import and export pages. */
-@OptIn(ExperimentalMaterial3Api::class)
+@OptIn(ExperimentalMaterial3Api::class, ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 internal fun SettingsDataContent(
     importing: Boolean,
@@ -20,21 +22,45 @@ internal fun SettingsDataContent(
     onImportModeChange: (PortableImportMode) -> Unit,
     onPasswordAction: (PasswordAction) -> Unit,
 ) {
+    val colors = MaterialTheme.colorScheme
     if (importing) SettingsSectionCard(title = stringResource(Res.string.local_settings_import_mode)) {
+        val desktop = isDesktopUi
+        val modes = listOf(PortableImportMode.MERGE, PortableImportMode.REPLACE)
         SingleChoiceSegmentedButtonRow(Modifier.fillMaxWidth()) {
-            listOf(PortableImportMode.MERGE, PortableImportMode.REPLACE).forEachIndexed { index, mode ->
+            modes.forEachIndexed { index, mode ->
+                val replace = mode == PortableImportMode.REPLACE
                 SegmentedButton(
                     selected = importMode == mode,
                     onClick = { onImportModeChange(mode) },
-                    shape = SegmentedButtonDefaults.itemShape(index, 2),
+                    shape = SegmentedButtonDefaults.itemShape(index, modes.size),
                     enabled = !state.exchangeBusy,
+                    colors = if (desktop) SegmentedButtonDefaults.colors(
+                        activeContainerColor = if (replace) colors.errorContainer else colors.secondaryContainer,
+                        activeContentColor = if (replace) colors.onErrorContainer else colors.onSecondaryContainer,
+                        inactiveContainerColor = colors.surfaceContainerHigh,
+                        inactiveContentColor = colors.onSurfaceVariant,
+                    ) else SegmentedButtonDefaults.colors(),
                 ) {
-                    Text(stringResource(if (mode == PortableImportMode.MERGE) Res.string.local_settings_merge else Res.string.local_settings_replace))
+                    Text(stringResource(if (replace) Res.string.local_settings_replace else Res.string.local_settings_merge))
                 }
             }
         }
+        if (desktop && importMode == PortableImportMode.REPLACE) {
+            Surface(
+                modifier = Modifier.fillMaxWidth(),
+                shape = RoundedCornerShape(14.dp),
+                color = colors.errorContainer.copy(alpha = 0.72f),
+                contentColor = colors.onErrorContainer,
+            ) {
+                Text(
+                    text = stringResource(Res.string.local_settings_replace_warning),
+                    style = MaterialTheme.typography.bodySmall,
+                    modifier = Modifier.padding(horizontal = 14.dp, vertical = 10.dp),
+                )
+            }
+        }
     }
-    val replaceWarning = if (importing && importMode == PortableImportMode.REPLACE)
+    val replaceWarning = if (!isDesktopUi && importing && importMode == PortableImportMode.REPLACE)
         "\n" + stringResource(Res.string.local_settings_replace_warning) else ""
     ExchangeSection(
         importing = importing,
@@ -46,8 +72,14 @@ internal fun SettingsDataContent(
         onImport = { onPasswordAction(PasswordAction.IMPORT_MONICA_MIGRATION) },
         onExport = { onPasswordAction(PasswordAction.EXPORT_ANDROID_V2) },
     )
-    if (!importing) TextButton(onClick = { onPasswordAction(PasswordAction.EXPORT_ANDROID_V1) }, enabled = !state.exchangeBusy) {
-        Text(stringResource(Res.string.android_backup_legacy_export))
+    if (!importing) {
+        OutlinedButton(
+            onClick = { onPasswordAction(PasswordAction.EXPORT_ANDROID_V1) },
+            enabled = !state.exchangeBusy,
+            shapes = ButtonDefaults.shapes(),
+        ) {
+            Text(stringResource(Res.string.android_backup_legacy_export))
+        }
     }
     ExchangeSection(
         importing = importing,
@@ -65,7 +97,7 @@ internal fun SettingsDataContent(
         onImport = { state.importPasswordCsv(importMode) },
         onExport = state::exportPasswordCsv,
     )
-    HorizontalDivider()
+    HorizontalDivider(color = colors.outlineVariant.copy(alpha = 0.24f))
     ExchangeSection(
         importing = importing,
         title = stringResource(if (importing) Res.string.ux_restore_title else Res.string.local_settings_encrypted_backup),

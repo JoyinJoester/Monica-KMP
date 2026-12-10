@@ -11,6 +11,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.monicapass.kmp.presentation.MdbxWorkspaceState
 import com.monicapass.kmp.providers.mdbx.MdbxPendingOperation
+import com.monicapass.kmp.ui.desktop.DesktopExpressive
 import com.monicapass.kmp.ui.desktop.isDesktopUi
 import com.monicapass.kmp.ui.icons.MonicaIcons
 import monica_kmp.composeapp.generated.resources.*
@@ -26,6 +27,8 @@ internal fun MdbxRecoveryOperations(state: MdbxWorkspaceState) {
     newActionReview?.let { reviewed ->
         AlertDialog(
             onDismissRequest = { newActionReview = null },
+            shape = DesktopExpressive.dialog,
+            containerColor = if (isDesktopUi) colors.surfaceContainerHigh else AlertDialogDefaults.containerColor,
             title = { Text(stringResource(Res.string.mdbx_operation_new_action)) },
             text = { Text(stringResource(Res.string.mdbx_operation_duplicate_warning)) },
             confirmButton = {

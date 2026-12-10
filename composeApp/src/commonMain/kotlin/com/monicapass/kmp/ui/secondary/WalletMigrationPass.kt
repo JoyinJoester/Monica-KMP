@@ -15,12 +15,16 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import com.monicapass.kmp.domain.*
 import com.monicapass.kmp.presentation.VaultAppState
 import com.monicapass.kmp.ui.components.SensitiveBarcodePreview
+import com.monicapass.kmp.ui.desktop.DesktopExpressive
+import com.monicapass.kmp.ui.desktop.desktopHeroContainer
+import com.monicapass.kmp.ui.desktop.isDesktopUi
 import com.monicapass.kmp.ui.icons.MonicaIcons
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.launch
@@ -150,10 +154,38 @@ internal fun BoardingPassScanButton(hasCode: Boolean, onRemove: () -> Unit,
 @Composable
 private fun WalletCodeAction(title: String, supporting: String, icon: ImageVector, modifier: Modifier = Modifier,
     enabled: Boolean = true, onClick: () -> Unit) {
+    val desktop = isDesktopUi
+    val colors = MaterialTheme.colorScheme
+    if (desktop) {
+        Surface(
+            onClick = onClick,
+            enabled = enabled,
+            modifier = modifier.fillMaxWidth(),
+            shape = DesktopExpressive.pane,
+            color = colors.surfaceContainerLow,
+        ) {
+            Row(
+                Modifier.fillMaxWidth().desktopHeroContainer(DesktopExpressive.pane)
+                    .padding(16.dp).heightIn(min = 52.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(14.dp),
+            ) {
+                Surface(shape = RoundedCornerShape(14.dp), color = colors.primaryContainer, contentColor = colors.onPrimaryContainer) {
+                    Box(Modifier.size(46.dp), contentAlignment = Alignment.Center) { Icon(icon, null, Modifier.size(24.dp)) }
+                }
+                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                    Text(title, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold, color = colors.onSurface)
+                    Text(supporting, style = MaterialTheme.typography.bodySmall, color = colors.onSurfaceVariant)
+                }
+                Icon(Icons.AutoMirrored.Filled.ArrowForward, null, Modifier.size(20.dp), tint = colors.primary)
+            }
+        }
+        return
+    }
     Surface(onClick = onClick, enabled = enabled, modifier = modifier.fillMaxWidth(), shape = RoundedCornerShape(28.dp),
-        color = MaterialTheme.colorScheme.primaryContainer, contentColor = MaterialTheme.colorScheme.onPrimaryContainer) {
+        color = colors.primaryContainer, contentColor = colors.onPrimaryContainer) {
         Row(Modifier.padding(16.dp).heightIn(min = 56.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(16.dp)) {
-            Surface(shape = RoundedCornerShape(18.dp), color = MaterialTheme.colorScheme.primary, contentColor = MaterialTheme.colorScheme.onPrimary) {
+            Surface(shape = RoundedCornerShape(18.dp), color = colors.primary, contentColor = colors.onPrimary) {
                 Box(Modifier.size(52.dp), contentAlignment = Alignment.Center) { Icon(icon, null, Modifier.size(28.dp)) }
             }
             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {

@@ -182,15 +182,32 @@ internal fun LocalSteamMoveSheet(state: VaultAppState, selectedIds: Set<String>,
         }
     }
     AdaptiveModalPanel(onDismissRequest = { if (!busy) onDismiss() }, modifier = Modifier.testTag("steam_move_sheet")) {
+        val desktop = isDesktopUi
         Column(Modifier.fillMaxWidth().heightIn(max = 480.dp).verticalScroll(rememberScrollState()).padding(20.dp),
             verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            Text(stringResource(Res.string.move_to_category), style = MaterialTheme.typography.titleLarge)
+            Text(stringResource(Res.string.move_to_category), style = MaterialTheme.typography.titleLarge, fontWeight = androidx.compose.ui.text.font.FontWeight.SemiBold)
             if (failed) Text(stringResource(Res.string.save_failed), color = MaterialTheme.colorScheme.error, modifier = Modifier.testTag("steam_move_error"))
-            TextButton(onClick = { move(null) }, enabled = !busy, modifier = Modifier.fillMaxWidth().testTag("steam_move_uncategorized")) {
-                Text(stringResource(Res.string.password_list_quick_filter_uncategorized))
+            Surface(
+                onClick = { move(null) },
+                enabled = !busy,
+                shape = RoundedCornerShape(14.dp),
+                color = MaterialTheme.colorScheme.surfaceContainerLow,
+                border = if (desktop) com.monicapass.kmp.ui.desktop.desktopCardBorder() else null,
+                modifier = Modifier.fillMaxWidth().testTag("steam_move_uncategorized"),
+            ) {
+                Text(stringResource(Res.string.password_list_quick_filter_uncategorized), Modifier.padding(horizontal = 14.dp, vertical = 12.dp))
             }
             categories.forEach { category ->
-                TextButton(onClick = { move(category) }, enabled = !busy, modifier = Modifier.fillMaxWidth().testTag("steam_move_${category.id}")) { Text(category.name) }
+                Surface(
+                    onClick = { move(category) },
+                    enabled = !busy,
+                    shape = RoundedCornerShape(14.dp),
+                    color = MaterialTheme.colorScheme.surfaceContainerLow,
+                    border = if (desktop) com.monicapass.kmp.ui.desktop.desktopCardBorder() else null,
+                    modifier = Modifier.fillMaxWidth().testTag("steam_move_${category.id}"),
+                ) {
+                    Text(category.name, Modifier.padding(horizontal = 14.dp, vertical = 12.dp))
+                }
             }
             TextButton(onClick = onDismiss, enabled = !busy, modifier = Modifier.align(Alignment.End).testTag("steam_move_cancel")) { Text(stringResource(Res.string.cancel)) }
         }

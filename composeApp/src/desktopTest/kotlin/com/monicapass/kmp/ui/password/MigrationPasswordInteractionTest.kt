@@ -804,7 +804,7 @@ class MigrationPasswordInteractionTest {
         await(hasTestTag("content_block_editor"))
     }
 
-    private fun ComposeUiTest.await(matcher: SemanticsMatcher) = waitUntil(timeoutMillis = 30_000) { onAllNodes(matcher).fetchSemanticsNodes().isNotEmpty() }
+    private fun ComposeUiTest.await(matcher: SemanticsMatcher) = waitUntil(conditionDescription = matcher.description, timeoutMillis = 30_000) { onAllNodes(matcher).fetchSemanticsNodes().isNotEmpty() }
     private fun ComposeUiTest.field(label: String) = onNode(hasText(label) and hasSetTextAction())
     private fun ComposeUiTest.editorList() = onNode(hasTestTag("password_content_editor") or hasTestTag("password_classic_editor") or hasTestTag("independent_editor"))
     private fun ComposeUiTest.scrollToField(label: String): SemanticsNodeInteraction {
@@ -827,19 +827,14 @@ class MigrationPasswordInteractionTest {
                 service.lock()
             }
             runDesktopComposeUiTest(width = 1180, height = 800) {
-                try {
-                    setContent { App(vaultService = service, fileGateway = fileGateway,
-                        remoteTransportFactory = UnavailableRemoteTransportFactory, nowEpochMillis = System::currentTimeMillis,
-                        sensitiveClipboard = fixture.clipboard, lifecycleLock = fixture.lifecycle, screenCaptureProtection = {}) }
-                    await(hasText("Unlock"))
-                    field("Master Password").performTextInput(MASTER)
-                    onNodeWithText("Unlock").performClick()
-                    await(hasContentDescription("Add Password"))
-                    body(fixture)
-                } catch (failure: Throwable) {
-                    runCatching { capture(fixture, "failure") }
-                    throw failure
-                }
+                setContent { App(vaultService = service, fileGateway = fileGateway,
+                    remoteTransportFactory = UnavailableRemoteTransportFactory, nowEpochMillis = System::currentTimeMillis,
+                    sensitiveClipboard = fixture.clipboard, lifecycleLock = fixture.lifecycle, screenCaptureProtection = {}) }
+                await(hasText("Unlock"))
+                field("Master Password").performTextInput(MASTER)
+                onNodeWithText("Unlock").performClick()
+                await(hasContentDescription("Add Password"))
+                body(fixture)
             }
         } finally {
             service.close()

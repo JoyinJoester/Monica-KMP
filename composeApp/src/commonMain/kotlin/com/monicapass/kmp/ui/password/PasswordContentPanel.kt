@@ -27,7 +27,7 @@ import org.jetbrains.compose.resources.stringResource
 internal val LocalPasswordReduceAnimations = staticCompositionLocalOf { false }
 
 /** Android EntryContentPanel: changes belong to the parent draft, both Back and Confirm close. */
-@OptIn(ExperimentalMaterial3Api::class)
+@OptIn(ExperimentalMaterial3Api::class, ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 internal fun PasswordContentPanel(
     section: PasswordContentSection, summary: String, onRemove: (() -> Unit)? = null,
@@ -48,18 +48,47 @@ internal fun PasswordContentPanel(
     val up = stringResource(Res.string.move_up)
     val down = stringResource(Res.string.move_down)
     val title = passwordContentSectionLabel(section)
-    Card(onClick = { open = true }, modifier = Modifier.fillMaxWidth().testTag("content_panel_${section.name}").semantics {
-        customActions = buildList {
-            onMoveUp?.let { add(CustomAccessibilityAction(up) { it(); true }) }
-            onMoveDown?.let { add(CustomAccessibilityAction(down) { it(); true }) }
-        }
-    }, shape = RoundedCornerShape(24.dp), colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainer)) {
-        Row(Modifier.padding(horizontal = 16.dp, vertical = 12.dp), verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(14.dp)) {
-            Icon(if (section == PasswordContentSection.ATTACHMENTS) MonicaIcons.Action.image else MonicaIcons.Field.notes, null, tint = MaterialTheme.colorScheme.primary)
-            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                Text(title, style = MaterialTheme.typography.bodyLarge)
-                Text(summary.ifBlank { title }, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 2)
+    val desktop = com.monicapass.kmp.ui.desktop.isDesktopUi
+    val colors = MaterialTheme.colorScheme
+    Card(
+        onClick = { open = true },
+        modifier = Modifier.fillMaxWidth().testTag("content_panel_${section.name}").semantics {
+            customActions = buildList {
+                onMoveUp?.let { add(CustomAccessibilityAction(up) { it(); true }) }
+                onMoveDown?.let { add(CustomAccessibilityAction(down) { it(); true }) }
+            }
+        },
+        shape = if (desktop) com.monicapass.kmp.ui.desktop.DesktopExpressive.pane else RoundedCornerShape(24.dp),
+        border = if (desktop) com.monicapass.kmp.ui.desktop.desktopCardBorder() else null,
+        elevation = CardDefaults.cardElevation(defaultElevation = 0.dp),
+        colors = CardDefaults.cardColors(containerColor = if (desktop) colors.surfaceContainerLow else colors.surfaceContainer),
+    ) {
+        Row(
+            Modifier.padding(horizontal = 16.dp, vertical = 12.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(12.dp),
+        ) {
+            if (desktop) {
+                Surface(
+                    modifier = Modifier.size(36.dp),
+                    shape = RoundedCornerShape(11.dp),
+                    color = colors.primaryContainer,
+                    contentColor = colors.onPrimaryContainer,
+                ) {
+                    Box(contentAlignment = Alignment.Center) {
+                        Icon(passwordContentSectionIcon(section), null, modifier = Modifier.size(18.dp))
+                    }
+                }
+            } else {
+                Icon(if (section == PasswordContentSection.ATTACHMENTS) MonicaIcons.Action.image else MonicaIcons.Field.notes, null, tint = colors.primary)
+            }
+            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
+                Text(
+                    title,
+                    style = if (desktop) MaterialTheme.typography.titleSmall else MaterialTheme.typography.bodyLarge,
+                    fontWeight = if (desktop) androidx.compose.ui.text.font.FontWeight.SemiBold else null,
+                )
+                Text(summary.ifBlank { title }, style = MaterialTheme.typography.bodySmall, color = colors.onSurfaceVariant, maxLines = 2)
             }
             Box {
                 IconButton(onClick = { menu = true }, modifier = Modifier.testTag("content_actions_${section.name}")) { Icon(MonicaIcons.Action.more, stringResource(Res.string.more_options)) }
@@ -82,14 +111,52 @@ internal fun PasswordContentPanel(
         stringResource(Res.string.delete), { remove = false }, { remove = false; onRemove?.invoke() })
     if (open && editorContent != null) editorContent { open = false }
     else if (open) FullScreenDialog(onDismissRequest = { open = false }) {
-        Scaffold(modifier = Modifier.fillMaxSize().testTag("content_detail_${section.name}"), topBar = {
-            TopAppBar(title = { Text(title) }, navigationIcon = {
-                IconButton(onClick = { open = false }, modifier = Modifier.testTag("content_detail_back")) { Icon(MonicaIcons.Navigation.back, stringResource(Res.string.back)) }
-            }, actions = { TextButton(onClick = { open = false }) { Text(stringResource(Res.string.confirm)) } })
-        }) { padding ->
-            Column(Modifier.fillMaxSize().padding(padding).consumeWindowInsets(padding).imePadding()
-                .verticalScroll(rememberScrollState()).testTag("content_detail_scroll").padding(16.dp),
-                verticalArrangement = Arrangement.spacedBy(16.dp), content = content)
+        val canvasColor = if (desktop) colors.surfaceContainerLowest else colors.surface
+        Scaffold(
+            modifier = Modifier.fillMaxSize().testTag("content_detail_${section.name}"),
+            containerColor = canvasColor,
+            topBar = {
+                Column {
+                    TopAppBar(
+                        colors = TopAppBarDefaults.topAppBarColors(containerColor = canvasColor),
+                        title = {
+                            Text(
+                                title,
+                                style = if (desktop) MaterialTheme.typography.headlineSmall else MaterialTheme.typography.titleLarge,
+                                fontWeight = if (desktop) androidx.compose.ui.text.font.FontWeight.Bold else null,
+                            )
+                        },
+                        navigationIcon = {
+                            IconButton(onClick = { open = false }, modifier = Modifier.testTag("content_detail_back")) { Icon(MonicaIcons.Navigation.back, stringResource(Res.string.back)) }
+                        },
+                        actions = {
+                            if (desktop) {
+                                Button(
+                                    onClick = { open = false },
+                                    shapes = ButtonDefaults.shapes(),
+                                    modifier = Modifier.padding(end = 12.dp),
+                                ) { Text(stringResource(Res.string.confirm)) }
+                            } else {
+                                TextButton(onClick = { open = false }) { Text(stringResource(Res.string.confirm)) }
+                            }
+                        },
+                    )
+                    if (desktop) HorizontalDivider(color = com.monicapass.kmp.ui.desktop.desktopHairlineColor())
+                }
+            },
+        ) { padding ->
+            Box(Modifier.fillMaxSize().padding(padding).consumeWindowInsets(padding).imePadding(), contentAlignment = Alignment.TopCenter) {
+                Column(
+                    Modifier
+                        .then(if (desktop) Modifier.widthIn(max = 720.dp) else Modifier)
+                        .fillMaxSize()
+                        .verticalScroll(rememberScrollState())
+                        .testTag("content_detail_scroll")
+                        .padding(horizontal = if (desktop) 24.dp else 16.dp, vertical = 18.dp),
+                    verticalArrangement = Arrangement.spacedBy(16.dp),
+                    content = content,
+                )
+            }
         }
     }
 }

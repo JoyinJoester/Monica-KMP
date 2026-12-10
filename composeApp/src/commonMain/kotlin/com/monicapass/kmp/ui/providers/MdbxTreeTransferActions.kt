@@ -12,6 +12,8 @@ import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.unit.dp
 import com.monicapass.kmp.presentation.MdbxWorkspaceState
 import com.monicapass.kmp.providers.mdbx.*
+import com.monicapass.kmp.ui.desktop.DesktopExpressive
+import com.monicapass.kmp.ui.desktop.isDesktopUi
 import com.monicapass.kmp.ui.icons.MonicaIcons
 import monica_kmp.composeapp.generated.resources.*
 import org.jetbrains.compose.resources.stringResource
@@ -31,9 +33,12 @@ internal fun MdbxTreeTransferActions(state: MdbxWorkspaceState) {
         enabled = !state.busy && options.isNotEmpty() && (pending == null || pending.source == state.connection?.location),
         modifier = Modifier.testTag("mdbx-tree-open"),
     )
+    val colors = MaterialTheme.colorScheme
     if (review != null) {
         AlertDialog(
             onDismissRequest = { state.closeTreeReview(); open = false },
+            shape = DesktopExpressive.dialog,
+            containerColor = if (isDesktopUi) colors.surfaceContainerHigh else AlertDialogDefaults.containerColor,
             title = { Text(stringResource(if (review.move) Res.string.move_folder_title else Res.string.providers_copy)) },
             text = {
                 Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -66,6 +71,8 @@ internal fun MdbxTreeTransferActions(state: MdbxWorkspaceState) {
         var move by remember(pending) { mutableStateOf(pending?.move ?: false) }
         AlertDialog(
             onDismissRequest = { if (!state.busy) open = false },
+            shape = DesktopExpressive.dialog,
+            containerColor = if (isDesktopUi) colors.surfaceContainerHigh else AlertDialogDefaults.containerColor,
             title = { Text(stringResource(Res.string.move_folder_destination_hint)) },
             text = {
                 Column(Modifier.heightIn(max = 500.dp).verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(10.dp)) {
@@ -86,7 +93,7 @@ internal fun MdbxTreeTransferActions(state: MdbxWorkspaceState) {
                         Text(stringResource(if (key == null) Res.string.providers_key_file else Res.string.mdbx_pc_key_selected))
                     }
                     if (pending == null) {
-                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                             FilterChip(!move, { move = false }, enabled = !state.busy, label = { Text(stringResource(Res.string.providers_copy)) })
                             FilterChip(move, { move = true }, enabled = !state.busy, label = { Text(stringResource(Res.string.move)) })
                         }

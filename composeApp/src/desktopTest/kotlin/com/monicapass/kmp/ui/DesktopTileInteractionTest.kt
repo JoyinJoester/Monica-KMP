@@ -34,9 +34,13 @@ class DesktopTileInteractionTest {
         val b = card(false, "b")
         fun fill(node: SemanticsNodeInteraction) = node.captureToImage().toPixelMap().let { it[it.width - 12, it.height - 12] }
         val original = fill(a)
+        a.performMouseInput { moveTo(center) }
+        val hovering = fill(a)
         a.performMouseInput { click() }
         onNodeWithText("Verification code copied").assertIsDisplayed()
         assertEquals(1, f.copies.size)
+        assertEquals(hovering, fill(a), "Copy feedback does not change the existing hover color")
+        onRoot().performMouseInput { moveTo(Offset(4f, 4f)) }
         assertEquals(original, fill(a))
         onNodeWithTag("authenticator_selection_count").assertDoesNotExist()
         capture("authenticator-copy-feedback")
@@ -49,6 +53,7 @@ class DesktopTileInteractionTest {
         onNodeWithTag("authenticator_select_b").assertIsOn()
         assertEquals(1, f.copies.size)
         onNodeWithTag("authenticator_selection_exit").performClick()
+        onRoot().performMouseInput { moveTo(Offset(4f, 4f)) }
         assertEquals(original, fill(a))
         assertEquals(original, fill(b))
     }

@@ -33,6 +33,7 @@ internal fun SteamReplacementHistoryEntries(state: ProviderWorkspaceState, modif
     }
 }
 
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 internal fun SteamReplacementHistoryDialogs(state: ProviderWorkspaceState, onVerified: () -> Unit = {}) {
     var sawBusy by remember(state) { mutableStateOf(false) }
@@ -94,9 +95,14 @@ internal fun SteamReplacementHistoryDialogs(state: ProviderWorkspaceState, onVer
             if (state.problem != null) Text(stringResource(Res.string.pc_steam_history_failed), color = MaterialTheme.colorScheme.error,
                 modifier = Modifier.testTag("steam_history_failed"))
         } },
-        confirmButton = { if (review != null) TextButton(onClick = {
-            if (review.requiresPassword) passwordVisible = true else state.restoreSteamReplacementHistory(review)
-        }, enabled = review.canRestore && !state.busy, modifier = Modifier.testTag("steam_history_restore")) {
+        confirmButton = { if (review != null) Button(
+            onClick = {
+                if (review.requiresPassword) passwordVisible = true else state.restoreSteamReplacementHistory(review)
+            },
+            enabled = review.canRestore && !state.busy,
+            shapes = ButtonDefaults.shapes(),
+            modifier = Modifier.testTag("steam_history_restore"),
+        ) {
             Text(stringResource(Res.string.pc_steam_history_confirm))
         } },
         dismissButton = { TextButton(onClick = {

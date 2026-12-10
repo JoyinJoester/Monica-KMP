@@ -12,6 +12,9 @@ import androidx.compose.ui.unit.dp
 import com.monicapass.kmp.domain.*
 import com.monicapass.kmp.presentation.*
 import com.monicapass.kmp.providers.mdbx.*
+import com.monicapass.kmp.ui.desktop.DesktopExpressive
+import com.monicapass.kmp.ui.desktop.desktopCardBorder
+import com.monicapass.kmp.ui.desktop.isDesktopUi
 import com.monicapass.kmp.ui.password.*
 import com.monicapass.kmp.ui.platform.FullScreenDialog
 import com.monicapass.kmp.ui.secondary.*
@@ -48,6 +51,7 @@ internal fun MdbxTokenContentEditor(state: MdbxWorkspaceState, original: MdbxDet
         val snapshot = (read as? EmbeddedWalletContent.ReadResult.Available)?.snapshot
         Card(onClick = { if (snapshot != null && app != null) wallet = snapshot }, enabled = snapshot != null && app != null && !state.busy,
             shape = RoundedCornerShape(24.dp), modifier = Modifier.fillMaxWidth().testTag("mdbx-content-wallet-${field.id}"),
+            border = if (isDesktopUi) desktopCardBorder() else null,
             colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainer)) {
             ListItem(headlineContent = { Text(snapshot?.title ?: stringResource(Res.string.migration_content_block_unavailable)) },
                 supportingContent = { Text(if (snapshot != null) embeddedWalletLabel(snapshot.kind) else stringResource(Res.string.migration_content_block_preserved)) },
@@ -76,27 +80,40 @@ internal fun MdbxTokenContentEditor(state: MdbxWorkspaceState, original: MdbxDet
     sources?.let { choices ->
         val capturedSlot = remember(choices) { MdbxTokenContent.fields(currentMetadata).filter { it.title ==
             EmbeddedWalletContent.fieldName(if (copyKind == VaultSecureItemType.BANK_CARD) EmbeddedWalletContent.Kind.BANK_CARD else EmbeddedWalletContent.Kind.NOTE) } }
+        val colors = MaterialTheme.colorScheme
         AlertDialog(
             onDismissRequest = { if (!copying) { sources = null; copyKind = null } },
-            shape = com.monicapass.kmp.ui.desktop.DesktopExpressive.dialog,
+            shape = DesktopExpressive.dialog,
+            containerColor = if (isDesktopUi) colors.surfaceContainerHigh else AlertDialogDefaults.containerColor,
             title = { Text(stringResource(if (copyKind == VaultSecureItemType.BANK_CARD) Res.string.embedded_wallet_copy_card else Res.string.embedded_wallet_copy_note)) },
-            text = { Column(Modifier.heightIn(max = 460.dp).verticalScroll(rememberScrollState())) {
-                Text(stringResource(Res.string.migration_password_content_same_item))
-                choices.forEach { source -> TextButton(onClick = {
-                    if (!copying) { copying = true; scope.launch {
-                        var copied: List<MdbxUpload> = emptyList()
-                        try {
-                            val prepared = state.copyContentWallet(source); copied = prepared.second
-                            val snapshot = (EmbeddedWalletContent.read(prepared.first) as EmbeddedWalletContent.ReadResult.Available).snapshot
-                            val current = MdbxTokenContent.fields(currentMetadata)
-                            require(current.filter { it.title == EmbeddedWalletContent.fieldName(snapshot.kind) } == capturedSlot)
-                            val next = MdbxTokenContent.withFields(currentMetadata, EmbeddedWalletContent.put(current, snapshot))
-                            onInstall(next, copied); copied = emptyList(); sources = null; copyKind = null
-                        } catch (cancelled: CancellationException) { throw cancelled }
-                        catch (_: Exception) { failed = true }
-                        finally { copied.forEach(MdbxUpload::clear); copying = false }
-                    } }
-                }, enabled = !copying, modifier = Modifier.fillMaxWidth().testTag("mdbx-content-copy-${source.id}")) { Text(source.title) } }
+            text = { Column(Modifier.heightIn(max = 460.dp).verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Text(stringResource(Res.string.migration_password_content_same_item), style = MaterialTheme.typography.bodySmall, color = colors.onSurfaceVariant)
+                choices.forEach { source ->
+                    Surface(
+                        onClick = {
+                            if (!copying) { copying = true; scope.launch {
+                                var copied: List<MdbxUpload> = emptyList()
+                                try {
+                                    val prepared = state.copyContentWallet(source); copied = prepared.second
+                                    val snapshot = (EmbeddedWalletContent.read(prepared.first) as EmbeddedWalletContent.ReadResult.Available).snapshot
+                                    val current = MdbxTokenContent.fields(currentMetadata)
+                                    require(current.filter { it.title == EmbeddedWalletContent.fieldName(snapshot.kind) } == capturedSlot)
+                                    val next = MdbxTokenContent.withFields(currentMetadata, EmbeddedWalletContent.put(current, snapshot))
+                                    onInstall(next, copied); copied = emptyList(); sources = null; copyKind = null
+                                } catch (cancelled: CancellationException) { throw cancelled }
+                                catch (_: Exception) { failed = true }
+                                finally { copied.forEach(MdbxUpload::clear); copying = false }
+                            } }
+                        },
+                        enabled = !copying,
+                        shape = RoundedCornerShape(14.dp),
+                        color = colors.surfaceContainerLow,
+                        border = if (isDesktopUi) desktopCardBorder() else null,
+                        modifier = Modifier.fillMaxWidth().testTag("mdbx-content-copy-${source.id}"),
+                    ) {
+                        Text(source.title, modifier = Modifier.padding(horizontal = 14.dp, vertical = 12.dp), style = MaterialTheme.typography.bodyMedium)
+                    }
+                }
             } }, confirmButton = { TextButton(onClick = { sources = null; copyKind = null }, enabled = !copying) { Text(stringResource(Res.string.back)) } })
     }
     wallet?.let { snapshot ->
@@ -145,7 +162,8 @@ internal fun MdbxTokenWalletEditor(state: MdbxWorkspaceState, original: MdbxDeta
         }, preparePhoto = { null }, confirmPhoto = { _, _, _, _ -> null }) }
     if (failed) AlertDialog(
         onDismissRequest = { failed = false },
-        shape = com.monicapass.kmp.ui.desktop.DesktopExpressive.dialog,
+        shape = DesktopExpressive.dialog,
+        containerColor = if (isDesktopUi) MaterialTheme.colorScheme.surfaceContainerHigh else AlertDialogDefaults.containerColor,
         modifier = Modifier.testTag("mdbx-content-image-error"),
         title = { Text(stringResource(Res.string.migration_content_block_save_error)) },
         confirmButton = { TextButton(onClick = { failed = false }) { Text(stringResource(Res.string.back)) } },
@@ -154,7 +172,8 @@ internal fun MdbxTokenWalletEditor(state: MdbxWorkspaceState, original: MdbxDeta
         val projection = adapter.getOrNull()
         if (projection == null) AlertDialog(
             onDismissRequest = onDismiss,
-            shape = com.monicapass.kmp.ui.desktop.DesktopExpressive.dialog,
+            shape = DesktopExpressive.dialog,
+            containerColor = if (isDesktopUi) MaterialTheme.colorScheme.surfaceContainerHigh else AlertDialogDefaults.containerColor,
             title = { Text(stringResource(Res.string.migration_content_block_unavailable)) },
             text = { Text(stringResource(Res.string.migration_content_block_preserved)) },
             confirmButton = { TextButton(onClick = onDismiss) { Text(stringResource(Res.string.back)) } })

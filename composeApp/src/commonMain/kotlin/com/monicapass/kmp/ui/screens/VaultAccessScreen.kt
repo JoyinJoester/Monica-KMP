@@ -1,15 +1,19 @@
 package com.monicapass.kmp.ui.screens
 
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.ErrorOutline
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
@@ -20,7 +24,10 @@ import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.TextFieldValue
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import com.monicapass.kmp.ui.desktop.DesktopBannerTone
+import com.monicapass.kmp.ui.desktop.DesktopInlineBanner
 import com.monicapass.kmp.ui.desktop.desktopCardBorder
+import com.monicapass.kmp.ui.desktop.desktopHairlineColor
 import com.monicapass.kmp.ui.icons.MonicaIcons
 import com.monicapass.kmp.ui.platform.PlatformBackHandler
 import monica_kmp.composeapp.generated.resources.*
@@ -96,13 +103,20 @@ fun VaultAccessScreen(
     val colors = MaterialTheme.colorScheme
     val ambientBackdrop = if (desktop) {
         Modifier.drawBehind {
-            val radius = maxOf(size.width, size.height) * 0.65f
+            val radius = maxOf(size.width, size.height) * 0.68f
             if (radius > 0f) {
                 drawRect(
                     brush = Brush.radialGradient(
-                        colors = listOf(colors.primaryContainer.copy(alpha = 0.22f), Color.Transparent),
-                        center = Offset(size.width * 0.5f, size.height * 0.22f),
+                        colors = listOf(colors.primaryContainer.copy(alpha = 0.24f), Color.Transparent),
+                        center = Offset(size.width * 0.42f, size.height * 0.18f),
                         radius = radius,
+                    ),
+                )
+                drawRect(
+                    brush = Brush.radialGradient(
+                        colors = listOf(colors.tertiaryContainer.copy(alpha = 0.14f), Color.Transparent),
+                        center = Offset(size.width * 0.72f, size.height * 0.82f),
+                        radius = size.minDimension * 0.28f,
                     ),
                 )
             }
@@ -121,23 +135,35 @@ fun VaultAccessScreen(
                         modifier = Modifier
                             .widthIn(max = 460.dp)
                             .fillMaxWidth()
-                            .padding(if (compactDesktopHeight) 20.dp else 32.dp)
+                            .padding(
+                                horizontal = if (compactDesktopHeight) 20.dp else 36.dp,
+                                vertical = if (compactDesktopHeight) 18.dp else 36.dp,
+                            )
                             .testTag("vault_access_form"),
                         horizontalAlignment = Alignment.CenterHorizontally,
                         verticalArrangement = Arrangement.Center,
                     ) {
                         if (!compactDesktopHeight) {
-                            Surface(
-                                modifier = Modifier.size(if (desktop) 68.dp else 64.dp),
-                                shape = if (desktop) MaterialShapes.Cookie9Sided.toShape() else RoundedCornerShape(22.dp),
-                                color = colors.primaryContainer,
-                                contentColor = colors.onPrimaryContainer,
-                            ) {
-                                Box(contentAlignment = Alignment.Center) {
-                                    Icon(MonicaIcons.Field.security, contentDescription = null, modifier = Modifier.size(30.dp))
+                            Box(contentAlignment = Alignment.Center) {
+                                if (desktop) {
+                                    Surface(
+                                        modifier = Modifier.size(96.dp),
+                                        shape = CircleShape,
+                                        color = colors.primaryContainer.copy(alpha = 0.26f),
+                                    ) {}
+                                }
+                                Surface(
+                                    modifier = Modifier.size(if (desktop) 72.dp else 64.dp),
+                                    shape = if (desktop) MaterialShapes.Cookie9Sided.toShape() else RoundedCornerShape(22.dp),
+                                    color = colors.primaryContainer,
+                                    contentColor = colors.onPrimaryContainer,
+                                ) {
+                                    Box(contentAlignment = Alignment.Center) {
+                                        Icon(MonicaIcons.Field.security, contentDescription = null, modifier = Modifier.size(30.dp))
+                                    }
                                 }
                             }
-                            Spacer(Modifier.height(if (desktop) 16.dp else 18.dp))
+                            Spacer(Modifier.height(if (desktop) 18.dp else 18.dp))
                         }
                         Text(
                             stringResource(Res.string.app_name),
@@ -155,16 +181,55 @@ fun VaultAccessScreen(
                             textAlign = TextAlign.Center,
                             modifier = Modifier.padding(
                                 top = 8.dp,
-                                bottom = if (desktopUnlock) 0.dp else 12.dp,
+                                bottom = if (desktopUnlock) 0.dp else 8.dp,
                             ),
                         )
-                        if (!vaultExists && !confirming) Text(
-                            tooShort,
-                            style = MaterialTheme.typography.bodySmall,
-                            color = colors.onSurfaceVariant,
-                            textAlign = TextAlign.Center,
-                        )
-                        Spacer(Modifier.height(if (compactDesktopHeight) 16.dp else 24.dp))
+                        if (!vaultExists && !confirming) {
+                            if (desktop && !compactDesktopHeight) {
+                                Surface(
+                                    shape = CircleShape,
+                                    color = colors.surfaceContainerHigh,
+                                    contentColor = colors.onSurfaceVariant,
+                                ) {
+                                    Text(
+                                        tooShort,
+                                        style = MaterialTheme.typography.labelMedium,
+                                        textAlign = TextAlign.Center,
+                                        modifier = Modifier.padding(horizontal = 12.dp, vertical = 5.dp),
+                                    )
+                                }
+                            } else {
+                                Text(
+                                    tooShort,
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = colors.onSurfaceVariant,
+                                    textAlign = TextAlign.Center,
+                                )
+                            }
+                        }
+                        if (desktop && !vaultExists && !compactDesktopHeight) {
+                            Spacer(Modifier.height(14.dp))
+                            Row(
+                                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                                verticalAlignment = Alignment.CenterVertically,
+                            ) {
+                                Box(
+                                    Modifier
+                                        .width(if (!confirming) 28.dp else 10.dp)
+                                        .height(6.dp)
+                                        .clip(CircleShape)
+                                        .background(if (!confirming) colors.primary else colors.primary.copy(alpha = 0.35f)),
+                                )
+                                Box(
+                                    Modifier
+                                        .width(if (confirming) 28.dp else 10.dp)
+                                        .height(6.dp)
+                                        .clip(CircleShape)
+                                        .background(if (confirming) colors.primary else colors.outlineVariant.copy(alpha = 0.55f)),
+                                )
+                            }
+                        }
+                        Spacer(Modifier.height(if (compactDesktopHeight) 14.dp else 24.dp))
                         MasterPasswordInput(
                             value = input,
                             onValueChange = { updated, unsupportedInput ->
@@ -184,20 +249,29 @@ fun VaultAccessScreen(
                             imeAction = if (!vaultExists && !confirming) ImeAction.Next else ImeAction.Done,
                             borderless = desktopUnlock,
                         )
-                        (localError ?: errorMessage)?.let {
-                            Text(
-                                it,
-                                modifier = Modifier.fillMaxWidth().padding(top = 8.dp),
-                                color = colors.error,
-                                style = MaterialTheme.typography.bodySmall,
-                            )
+                        (localError ?: errorMessage)?.let { message ->
+                            if (desktop && !compactDesktopHeight) {
+                                Spacer(Modifier.height(12.dp))
+                                DesktopInlineBanner(
+                                    icon = Icons.Default.ErrorOutline,
+                                    message = message,
+                                    tone = DesktopBannerTone.ERROR,
+                                )
+                            } else {
+                                Text(
+                                    message,
+                                    modifier = Modifier.fillMaxWidth().padding(top = 8.dp),
+                                    color = colors.error,
+                                    style = MaterialTheme.typography.bodySmall,
+                                )
+                            }
                         }
-                        Spacer(Modifier.height(20.dp))
+                        Spacer(Modifier.height(if (compactDesktopHeight) 14.dp else 20.dp))
                         Button(
                             onClick = ::submit,
                             enabled = canSubmit,
                             shapes = ButtonDefaults.shapes(),
-                            modifier = Modifier.fillMaxWidth().heightIn(min = 50.dp).testTag("vault_access_submit"),
+                            modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp).testTag("vault_access_submit"),
                         ) {
                             if (isBusy) CircularProgressIndicator(Modifier.size(20.dp), strokeWidth = 2.dp, color = colors.onPrimary)
                             else Text(stringResource(when {
@@ -205,6 +279,17 @@ fun VaultAccessScreen(
                                 confirming -> Res.string.confirm
                                 else -> Res.string.set_up_password
                             }))
+                        }
+                        if (desktop && !vaultExists && confirming) {
+                            Spacer(Modifier.height(8.dp))
+                            TextButton(
+                                onClick = { confirming = false; confirmationValue = TextFieldValue(); localError = null },
+                                enabled = !isBusy,
+                            ) {
+                                Icon(MonicaIcons.Navigation.back, contentDescription = null, modifier = Modifier.size(16.dp))
+                                Spacer(Modifier.width(6.dp))
+                                Text(stringResource(Res.string.back))
+                            }
                         }
                         if (vaultExists && biometricAvailable) {
                             Spacer(Modifier.height(10.dp))
@@ -220,7 +305,13 @@ fun VaultAccessScreen(
                             }
                         }
                         if (vaultExists && onForgotPassword != null) {
-                            Spacer(Modifier.height(12.dp))
+                            if (desktop && !compactDesktopHeight) {
+                                Spacer(Modifier.height(16.dp))
+                                HorizontalDivider(color = desktopHairlineColor())
+                                Spacer(Modifier.height(8.dp))
+                            } else {
+                                Spacer(Modifier.height(10.dp))
+                            }
                             TextButton(
                                 onClick = onForgotPassword,
                                 enabled = !isBusy,

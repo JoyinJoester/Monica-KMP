@@ -109,6 +109,60 @@ internal fun DesktopSettingsOverviewBar(
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
+internal fun DesktopSettingsDetailTopBar(
+    title: String,
+    busy: Boolean,
+    onBack: () -> Unit,
+    showBack: Boolean = true,
+    actions: @Composable RowScope.() -> Unit = {},
+) {
+    val colors = MaterialTheme.colorScheme
+    Surface(color = colors.surface) {
+        Column {
+            TopAppBar(
+                title = {
+                    Text(
+                        text = title,
+                        style = MaterialTheme.typography.titleLarge,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                },
+                navigationIcon = {
+                    if (showBack) {
+                        DesktopTooltip(stringResource(Res.string.back)) {
+                            IconButton(onClick = onBack) {
+                                Icon(MonicaIcons.Navigation.back, stringResource(Res.string.back))
+                            }
+                        }
+                    }
+                },
+                actions = {
+                    actions()
+                    if (busy) {
+                        CircularProgressIndicator(
+                            modifier = Modifier.padding(horizontal = 12.dp).size(20.dp),
+                            strokeWidth = 2.dp,
+                        )
+                    }
+                },
+                windowInsets = WindowInsets(0),
+                colors = TopAppBarDefaults.topAppBarColors(
+                    containerColor = colors.surface,
+                    titleContentColor = colors.onSurface,
+                ),
+            )
+            if (busy) {
+                LinearProgressIndicator(Modifier.fillMaxWidth())
+            } else {
+                HorizontalDivider(color = colors.outlineVariant.copy(alpha = 0.22f))
+            }
+        }
+    }
+}
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
 internal fun SettingsTopBar(
     title: String,
     busy: Boolean,

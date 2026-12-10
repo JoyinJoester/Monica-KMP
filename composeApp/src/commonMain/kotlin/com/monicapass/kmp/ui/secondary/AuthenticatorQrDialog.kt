@@ -34,12 +34,14 @@ import monica_kmp.composeapp.generated.resources.*
 import org.jetbrains.compose.resources.stringResource
 
 /** Original in-place QR presentation. The file picker opens only for an explicit Save action. */
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 internal fun AuthenticatorQrDialog(item: VaultSecureItem, onDismiss: () -> Unit, onSave: () -> Unit) {
     val data = item.authenticator ?: return
     if (!supportsOtpAuthExport(data)) return
     val desktop = isDesktopUi
     val colors = MaterialTheme.colorScheme
+    val subtitle = listOf(data.issuer, data.accountName).filter(String::isNotBlank).distinct().joinToString(" · ")
     Dialog(onDismissRequest = onDismiss) {
         // The modal owns the QR generation and cancels it when the modal leaves composition.
         var bitmap by remember(item) { mutableStateOf<ImageBitmap?>(null) }
@@ -62,6 +64,10 @@ internal fun AuthenticatorQrDialog(item: VaultSecureItem, onDismiss: () -> Unit,
         ) {
             Column(Modifier.verticalScroll(rememberScrollState()).padding(24.dp), horizontalAlignment = Alignment.CenterHorizontally) {
                 Text(item.title, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.SemiBold, textAlign = TextAlign.Center)
+                if (subtitle.isNotBlank() && subtitle != item.title) {
+                    Spacer(Modifier.height(4.dp))
+                    Text(subtitle, style = MaterialTheme.typography.bodySmall, color = colors.onSurfaceVariant, textAlign = TextAlign.Center)
+                }
                 Spacer(Modifier.height(20.dp))
                 Box(
                     Modifier
@@ -80,7 +86,7 @@ internal fun AuthenticatorQrDialog(item: VaultSecureItem, onDismiss: () -> Unit,
                 Spacer(Modifier.height(22.dp))
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp, Alignment.End)) {
                     TextButton(onClick = onDismiss) { Icon(MonicaIcons.Action.clear, null, Modifier.size(18.dp)); Spacer(Modifier.width(6.dp)); Text(stringResource(Res.string.close)) }
-                    Button(onClick = onSave, enabled = bitmap != null, shape = CircleShape) { Icon(MonicaIcons.Action.save, null, Modifier.size(18.dp)); Spacer(Modifier.width(6.dp)); Text(stringResource(Res.string.save)) }
+                    Button(onClick = onSave, enabled = bitmap != null, shapes = ButtonDefaults.shapes()) { Icon(MonicaIcons.Action.save, null, Modifier.size(18.dp)); Spacer(Modifier.width(6.dp)); Text(stringResource(Res.string.save)) }
                 }
             }
         }

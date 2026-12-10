@@ -23,8 +23,13 @@ internal fun PasswordAttachmentEditor(
     onRemove: (String) -> Unit, onLoadPreview: suspend (String) -> ByteArray?,
 ) {
     var pendingRemoval by remember { mutableStateOf<VaultAttachment?>(null) }
+    val desktop = com.monicapass.kmp.ui.desktop.isDesktopUi
+    val colors = MaterialTheme.colorScheme
     PasswordDetailSurface(stringResource(Res.string.attachment_section_title), actions = {
-        IconButton(onClick = onAdd, enabled = !adding, modifier = Modifier.testTag("password_attachment_add")) { Icon(MonicaIcons.Action.add, stringResource(Res.string.add)) }
+        val addLabel = stringResource(Res.string.add)
+        com.monicapass.kmp.ui.desktop.DesktopTooltip(addLabel) {
+            IconButton(onClick = onAdd, enabled = !adding, modifier = Modifier.testTag("password_attachment_add")) { Icon(MonicaIcons.Action.add, addLabel) }
+        }
     }) {
         if (adding) LinearProgressIndicator(Modifier.fillMaxWidth())
         attachments.filterNot(VaultAttachment::isDeleted).forEach { attachment -> key(attachment.id) {
@@ -35,16 +40,39 @@ internal fun PasswordAttachmentEditor(
                 try { bitmap = withContext(Dispatchers.Default) { decodeImageBitmap(bytes) } }
                 finally { bytes.fill(0) }
             }
-            Row(Modifier.fillMaxWidth().testTag("password_attachment_editor_${attachment.id}"), verticalAlignment = Alignment.CenterVertically) {
-                bitmap?.let { Image(it, attachment.fileName, Modifier.size(64.dp).padding(end = 12.dp)) }
-                Column(Modifier.weight(1f)) {
-                    Text(attachment.fileName, style = MaterialTheme.typography.bodyLarge)
-                    Text("${attachment.sizeBytes} B", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            val rowContent: @Composable () -> Unit = {
+                Row(
+                    Modifier.fillMaxWidth()
+                        .then(if (desktop) Modifier.padding(horizontal = 14.dp, vertical = 10.dp) else Modifier)
+                        .testTag("password_attachment_editor_${attachment.id}"),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(12.dp),
+                ) {
+                    bitmap?.let { Image(it, attachment.fileName, Modifier.size(if (desktop) 52.dp else 64.dp)) }
+                    Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                        Text(attachment.fileName, style = MaterialTheme.typography.bodyLarge)
+                        Text("${attachment.sizeBytes} B", style = MaterialTheme.typography.bodySmall, color = colors.onSurfaceVariant)
+                    }
+                    val delLabel = stringResource(Res.string.delete)
+                    com.monicapass.kmp.ui.desktop.DesktopTooltip(delLabel) {
+                        IconButton(onClick = { pendingRemoval = attachment }, modifier = Modifier.testTag("password_attachment_delete_${attachment.id}")) {
+                            Icon(MonicaIcons.Action.delete, delLabel, tint = colors.error)
+                        }
+                    }
                 }
-                IconButton(onClick = { pendingRemoval = attachment }, modifier = Modifier.testTag("password_attachment_delete_${attachment.id}")) { Icon(MonicaIcons.Action.delete, stringResource(Res.string.delete)) }
+            }
+            if (desktop) {
+                Surface(
+                    shape = androidx.compose.foundation.shape.RoundedCornerShape(14.dp),
+                    color = colors.surfaceContainer,
+                    border = com.monicapass.kmp.ui.desktop.desktopCardBorder(),
+                    modifier = Modifier.fillMaxWidth(),
+                ) { rowContent() }
+            } else {
+                rowContent()
             }
         } }
-        if (attachments.none { !it.isDeleted }) Text(stringResource(Res.string.migration_password_no_attachments), color = MaterialTheme.colorScheme.onSurfaceVariant)
+        if (attachments.none { !it.isDeleted }) Text(stringResource(Res.string.migration_password_no_attachments), color = colors.onSurfaceVariant)
     }
     pendingRemoval?.let { attachment -> PasswordDestructiveDialog(
         stringResource(Res.string.delete), stringResource(Res.string.migration_password_attachment_draft_remove),

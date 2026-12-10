@@ -60,10 +60,17 @@ internal fun MasterPasswordInput(
         }
     }, enabled = enabled, placeholder = { Text(label) }, shape = RoundedCornerShape(28.dp), colors = fieldColors,
         singleLine = true, visualTransformation = if (visible) VisualTransformation.None else PasswordVisualTransformation(),
-        trailingIcon = { IconButton(onClick = onToggleVisibility, enabled = enabled) {
-            Icon(if (visible) MonicaIcons.Action.visibility else MonicaIcons.Action.visibilityOff,
-                stringResource(if (visible) Res.string.hide_password else Res.string.show_password))
-        } },
+        trailingIcon = {
+            val toggleLabel = stringResource(if (visible) Res.string.hide_password else Res.string.show_password)
+            com.monicapass.kmp.ui.desktop.DesktopTooltip(toggleLabel) {
+                IconButton(onClick = onToggleVisibility, enabled = enabled) {
+                    Icon(
+                        if (visible) MonicaIcons.Action.visibility else MonicaIcons.Action.visibilityOff,
+                        toggleLabel,
+                    )
+                }
+            }
+        },
         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Text, capitalization = KeyboardCapitalization.None,
             autoCorrectEnabled = false, imeAction = imeAction),
         keyboardActions = KeyboardActions(onNext = { if (enterPolicy.allowsImeAction(value)) onSubmit() },

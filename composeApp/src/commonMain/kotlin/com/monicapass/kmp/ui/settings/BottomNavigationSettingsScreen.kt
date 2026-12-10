@@ -24,6 +24,8 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import com.monicapass.kmp.presentation.VaultAppState
 import com.monicapass.kmp.presentation.VaultDestination
+import com.monicapass.kmp.ui.desktop.DesktopListScrollbar
+import com.monicapass.kmp.ui.desktop.isDesktopUi
 import com.monicapass.kmp.ui.icons.MonicaIcons
 import com.monicapass.kmp.ui.platform.LocalAppResumed
 import com.monicapass.kmp.ui.platform.PlatformBackHandler
@@ -86,32 +88,42 @@ internal fun BottomNavigationSettingsScreen(state: VaultAppState, onBack: () -> 
             if (fromIndex >= 0 && toIndex >= 0) localOrder = localOrder.toMutableList().apply { add(toIndex, removeAt(fromIndex)) }
         }
     }
-    val desktop = com.monicapass.kmp.ui.desktop.isDesktopUi
-    val bg = if (desktop) MaterialTheme.colorScheme.surfaceContainerLowest else MaterialTheme.colorScheme.surface
+    val desktop = isDesktopUi
+    val bg = MaterialTheme.colorScheme.surface
     Scaffold(
         modifier = modifier.fillMaxSize(),
         containerColor = bg,
+        contentWindowInsets = WindowInsets(0),
         topBar = {
-            TopAppBar(
-                colors = TopAppBarDefaults.topAppBarColors(containerColor = bg),
-                title = {
-                    Text(
-                        stringResource(Res.string.bottom_nav_settings),
-                        style = if (desktop) MaterialTheme.typography.headlineSmall else MaterialTheme.typography.titleLarge,
-                        fontWeight = if (desktop) androidx.compose.ui.text.font.FontWeight.Bold else androidx.compose.ui.text.font.FontWeight.Medium,
-                    )
-                },
-                navigationIcon = {
-                    IconButton(onClick = ::back, enabled = !saving) { Icon(MonicaIcons.Navigation.back, stringResource(Res.string.back)) }
-                },
-            )
+            if (desktop) {
+                DesktopSettingsDetailTopBar(
+                    title = stringResource(Res.string.bottom_nav_settings),
+                    busy = saving,
+                    onBack = ::back,
+                    showBack = true,
+                )
+            } else {
+                TopAppBar(
+                    colors = TopAppBarDefaults.topAppBarColors(containerColor = bg),
+                    title = {
+                        Text(
+                            stringResource(Res.string.bottom_nav_settings),
+                            style = MaterialTheme.typography.titleLarge,
+                            fontWeight = androidx.compose.ui.text.font.FontWeight.Medium,
+                        )
+                    },
+                    navigationIcon = {
+                        IconButton(onClick = ::back, enabled = !saving) { Icon(MonicaIcons.Navigation.back, stringResource(Res.string.back)) }
+                    },
+                )
+            }
         },
     ) { padding ->
         Box(Modifier.fillMaxSize().padding(padding), contentAlignment = Alignment.TopCenter) {
         Column(Modifier.then(if (desktop) Modifier.widthIn(max = 760.dp) else Modifier).fillMaxSize()) {
             Text(stringResource(Res.string.bottom_nav_reorder_hint), style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.fillMaxWidth().padding(horizontal = if (desktop) 24.dp else 20.dp, vertical = 14.dp))
-            if (saving) LinearProgressIndicator(Modifier.fillMaxWidth())
+            if (saving && !desktop) LinearProgressIndicator(Modifier.fillMaxWidth())
             error?.let { Text(it, Modifier.padding(horizontal = 20.dp, vertical = 8.dp), color = MaterialTheme.colorScheme.error) }
             LazyColumn(state = list, modifier = Modifier.weight(1f).fillMaxWidth().testTag("navigation_settings_list"),
                 userScrollEnabled = !reorder.isAnyItemDragging,
@@ -152,6 +164,12 @@ internal fun BottomNavigationSettingsScreen(state: VaultAppState, onBack: () -> 
                         switchModifier = Modifier.testTag("navigation_auto_hide"))
                 }
             }
+        }
+        if (desktop) {
+            DesktopListScrollbar(
+                state = list,
+                modifier = Modifier.align(Alignment.CenterEnd).fillMaxHeight(),
+            )
         }
         }
     }

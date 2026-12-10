@@ -167,6 +167,7 @@ class FirstStepsInteractionTest {
         val settingsSearch = onNode(hasSetTextAction() and overview)
         settingsSearch.performTextInput("KeePass")
         onNode(hasText("Database & Backup") and overview).performScrollTo().performClick()
+        capture("database-hub-wide")
         fun row(name: String) = onNode(hasText(name) and hasClickAction() and detail)
         val workspace = hasAnyAncestor(hasTestTag("provider-workspace"))
         val back = onNode(hasContentDescription("Back") and workspace)

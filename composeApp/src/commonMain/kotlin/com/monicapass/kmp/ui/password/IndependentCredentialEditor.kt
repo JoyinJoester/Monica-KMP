@@ -246,9 +246,21 @@ internal fun IndependentCredentialEditor(
                             showCommonFields = account == null,
                             usernameModifier = Modifier.fillMaxWidth().focusRequester(usernameFocus).bringIntoViewRequester(usernameBringIntoView))
                     }
-                    if (saveError) item("error") { Text(stringResource(Res.string.migration_password_save_conflict), color = MaterialTheme.colorScheme.error) }
+                    if (saveError) item("error") {
+                        if (isDesktopUi) com.monicapass.kmp.ui.desktop.DesktopInlineBanner(
+                            com.monicapass.kmp.ui.icons.MonicaIcons.Field.warning,
+                            stringResource(Res.string.migration_password_save_conflict),
+                            tone = com.monicapass.kmp.ui.desktop.DesktopBannerTone.ERROR,
+                        ) else Text(stringResource(Res.string.migration_password_save_conflict), color = MaterialTheme.colorScheme.error)
+                    }
                     val required = missingRequiredCustomFieldNames(session.common.customFields + session.accounts.flatMap { it.draft.customFields })
-                    if (required.isNotEmpty()) item("required") { Text(stringResource(Res.string.kmp_editor_required_fields, required.joinToString(", ")), color = MaterialTheme.colorScheme.error) }
+                    if (required.isNotEmpty()) item("required") {
+                        if (isDesktopUi) com.monicapass.kmp.ui.desktop.DesktopInlineBanner(
+                            com.monicapass.kmp.ui.icons.MonicaIcons.Field.warning,
+                            stringResource(Res.string.kmp_editor_required_fields, required.joinToString(", ")),
+                            tone = com.monicapass.kmp.ui.desktop.DesktopBannerTone.ERROR,
+                        ) else Text(stringResource(Res.string.kmp_editor_required_fields, required.joinToString(", ")), color = MaterialTheme.colorScheme.error)
+                    }
                     tokens.forEach { token -> item(token) {
                         ReorderableItem(reorder, token, animateItemModifier = if (reduceAnimations) Modifier else Modifier.animateItem()) { _ ->
                             val reorderEnabled = !saveBusy && pendingOwners.isEmpty()
@@ -287,6 +299,7 @@ internal fun IndependentCredentialEditor(
                         PasswordAddContentButton(modifier = Modifier) { contentMenu = true }
                     } }
                 }
+                com.monicapass.kmp.ui.desktop.DesktopListScrollbar(listState, Modifier.align(Alignment.CenterEnd).fillMaxHeight())
                 }
             }
         }

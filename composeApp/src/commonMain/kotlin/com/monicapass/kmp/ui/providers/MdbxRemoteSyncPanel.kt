@@ -13,6 +13,9 @@ import androidx.compose.ui.unit.dp
 import com.monicapass.kmp.presentation.MdbxWorkspaceState
 import com.monicapass.kmp.providers.mdbx.SavedMdbxConnection
 import com.monicapass.kmp.providers.webdav.WebDavPath
+import com.monicapass.kmp.ui.desktop.DesktopExpressive
+import com.monicapass.kmp.ui.desktop.desktopCardBorder
+import com.monicapass.kmp.ui.desktop.isDesktopUi
 import com.monicapass.kmp.ui.icons.MonicaIcons
 import monica_kmp.composeapp.generated.resources.*
 import org.jetbrains.compose.resources.stringResource
@@ -81,7 +84,8 @@ internal fun MdbxRemoteSyncPanel(state: MdbxWorkspaceState, importReady: (SavedM
     val valid = path.length <= 2048 && path == path.trim() && runCatching { WebDavPath(path).name.endsWith(".mdbx", true) }.getOrDefault(false)
     AlertDialog(
         onDismissRequest = { config = false },
-        shape = com.monicapass.kmp.ui.desktop.DesktopExpressive.dialog,
+        shape = DesktopExpressive.dialog,
+        containerColor = if (isDesktopUi) colors.surfaceContainerHigh else AlertDialogDefaults.containerColor,
         title = { Text("WebDAV · " + stringResource(Res.string.mdbx_sync_status_label)) },
         text = {
             Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(12.dp)) {
@@ -108,7 +112,11 @@ internal fun MdbxRemoteSyncPanel(state: MdbxWorkspaceState, importReady: (SavedM
                         placeholder = { Text("vault/main.mdbx") },
                         modifier = Modifier.fillMaxWidth().testTag("mdbx-remote-path"),
                     )
-                    Surface(shape = RoundedCornerShape(14.dp), color = colors.surfaceContainerLow) {
+                    Surface(
+                        shape = RoundedCornerShape(14.dp),
+                        color = colors.surfaceContainerLow,
+                        border = if (isDesktopUi) desktopCardBorder() else null,
+                    ) {
                         Row(Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
                             Text(stringResource(Res.string.mdbx_remote_auto), Modifier.weight(1f), style = MaterialTheme.typography.bodyMedium)
                             Switch(auto, { auto = it })

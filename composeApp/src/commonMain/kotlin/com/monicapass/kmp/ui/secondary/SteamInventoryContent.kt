@@ -24,6 +24,7 @@ import com.monicapass.kmp.ui.desktop.*
 import monica_kmp.composeapp.generated.resources.*
 import org.jetbrains.compose.resources.stringResource
 
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 internal fun SteamInventoryContent(state: VaultAppState, selectedItemId: String?, onRefresh: () -> Unit, onSell: (List<SteamInventoryItem>) -> Unit) {
     val session = selectedItemId?.let(state::steamSession)
@@ -67,7 +68,7 @@ internal fun SteamInventoryContent(state: VaultAppState, selectedItemId: String?
         SteamSelectionBar(selectedRows.size, canWrite, selectionMode,
             onSelectAll = { selected = selectableRows.take(100).toSet(); anchor = selectableRows.firstOrNull()?.assetId; selectionMode = true },
             onClear = { selected = emptySet(); selectionMode = false; anchor = null }, onStart = { selectionMode = true })
-        if (selectedRows.isNotEmpty()) Button(enabled = canWrite, modifier = Modifier.testTag("steam_inventory_batch_sell"),
+        if (selectedRows.isNotEmpty()) Button(enabled = canWrite, shapes = ButtonDefaults.shapes(), modifier = Modifier.testTag("steam_inventory_batch_sell"),
             onClick = { onSell(selectedRows.toList()); selected = emptySet(); selectionMode = false }) { Text(stringResource(Res.string.steam_market_batch_title)) }
     }
     if (page != null && rows.isEmpty()) Text(stringResource(Res.string.steam_inventory_empty), color = MaterialTheme.colorScheme.onSurfaceVariant)
@@ -136,11 +137,11 @@ internal fun SteamInventoryContent(state: VaultAppState, selectedItemId: String?
                 stringResource(if (item.marketable) Res.string.kmp_steam_marketable else Res.string.steam_inventory_not_marketable),
                 if (item.tradable) stringResource(Res.string.kmp_steam_tradable) else ""))
             if (item.marketable && item.marketHashName.isNotBlank()) FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                OutlinedButton(enabled = enabled, onClick = { state.loadSteamMarketPrice(item.appId, item.marketHashName) }) { Text(stringResource(Res.string.kmp_steam_view_quote)) }
+                OutlinedButton(enabled = enabled, shapes = ButtonDefaults.shapes(), onClick = { state.loadSteamMarketPrice(item.appId, item.marketHashName) }) { Text(stringResource(Res.string.kmp_steam_view_quote)) }
                 TextButton(enabled = enabled, onClick = { selectedItemId?.let { state.loadSteamMarketHistory(it, item.appId, item.marketHashName) } }) { Text(stringResource(Res.string.history)) }
             }
             SteamMarketQuoteContent(state, item.appId to item.marketHashName)
-        } }, confirmButton = { TextButton(enabled = canWrite && item.marketable && item.tradable, onClick = { details = null; onSell(listOf(item)) }) {
+        } }, confirmButton = { Button(enabled = canWrite && item.marketable && item.tradable, shapes = ButtonDefaults.shapes(), onClick = { details = null; onSell(listOf(item)) }) {
             Text(stringResource(Res.string.steam_market_list_for_sale))
         } }, dismissButton = { TextButton(onClick = { details = null }) { Text(stringResource(Res.string.cancel)) } }) }
 }

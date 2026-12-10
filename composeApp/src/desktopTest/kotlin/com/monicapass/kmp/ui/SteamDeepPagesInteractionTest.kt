@@ -16,9 +16,6 @@ import com.monicapass.kmp.steam.*
 import com.monicapass.kmp.ui.secondary.*
 import com.monicapass.kmp.vault.*
 import kotlinx.coroutines.runBlocking
-import java.awt.image.BufferedImage
-import java.io.File
-import javax.imageio.ImageIO
 import kotlin.test.*
 
 /** Production dialogs, actual pointer input, synthetic vault and Steam responses only. */
@@ -192,12 +189,7 @@ class SteamDeepPagesInteractionTest {
         } }
 
     private fun ComposeUiTest.capture(name: String) {
-        val bitmap = onNode(isDialog()).captureToImage()
-        val pixels = IntArray(bitmap.width * bitmap.height); bitmap.readPixels(pixels)
-        val image = BufferedImage(bitmap.width, bitmap.height, BufferedImage.TYPE_INT_ARGB)
-        image.setRGB(0, 0, bitmap.width, bitmap.height, pixels, 0, bitmap.width)
-        val dir = File("C:/Users/joyins/Desktop/Monica-all/Monica-KMP/docs/design/20261124-steam-deep-pages/compose").also { it.mkdirs() }
-        ImageIO.write(image, "png", File(dir, "$name.png"))
+        onNode(isDialog()).capturePageDesign("steam-deep/$name")
     }
 
     private companion object {

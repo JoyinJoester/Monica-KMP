@@ -5,8 +5,10 @@ import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.focus.FocusRequester
@@ -15,6 +17,8 @@ import androidx.compose.ui.input.key.*
 import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontFamily
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.monicapass.kmp.ui.icons.MonicaIcons
 import kotlinx.coroutines.launch
@@ -88,49 +92,134 @@ internal fun DesktopShortcutDialog(router: DesktopCommandRouter, onDismiss: () -
             else available.getOrNull(index - 1) ?: available.firstOrNull() ?: -1
         if (selected >= 0) scope.launch { listState.animateScrollToItem(selected) }
     }
+    val colors = MaterialTheme.colorScheme
     AlertDialog(
         onDismissRequest = onDismiss,
         shape = DesktopExpressive.dialog,
+        containerColor = colors.surfaceContainerLow,
         modifier = Modifier.testTag("desktop-shortcuts-dialog"),
-        title = { Text(stringResource(Res.string.desktop_shortcuts_title)) },
+        title = {
+            Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                Text(
+                    stringResource(Res.string.desktop_shortcuts_title),
+                    style = MaterialTheme.typography.titleLarge,
+                    fontWeight = FontWeight.Bold,
+                )
+                Text(
+                    stringResource(Res.string.desktop_shortcuts_scope),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = colors.onSurfaceVariant,
+                )
+            }
+        },
         text = {
-            Column(Modifier.widthIn(max = 600.dp).heightIn(max = 620.dp).onPreviewKeyEvent { event ->
+            Column(Modifier.widthIn(min = 420.dp, max = 600.dp).heightIn(max = 560.dp).onPreviewKeyEvent { event ->
                 if (event.type == KeyEventType.KeyDown && event.key == Key.L && event.isCtrlPressed &&
                     !event.isAltPressed && !event.isMetaPressed && !event.isShiftPressed && router.isAvailable(DesktopCommand.LOCK)) {
                     onExecute(DesktopCommand.LOCK); true
                 } else false
-            }, verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                OutlinedTextField(query, { query = it }, Modifier.fillMaxWidth().testTag("desktop-shortcuts-search").focusRequester(focus)
-                    .onPreviewKeyEvent { event ->
-                        if (event.type != KeyEventType.KeyDown || event.isCtrlPressed || event.isAltPressed || event.isMetaPressed || event.isShiftPressed) false
-                        else when (event.key) {
-                            Key.DirectionDown -> { move(true); true }
-                            Key.DirectionUp -> { move(false); true }
-                            Key.Enter, Key.NumPadEnter -> {
-                                entries.getOrNull(selected)?.first?.takeIf(router::isAvailable)?.let(onExecute); true
+            }, verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                OutlinedTextField(
+                    query,
+                    { query = it },
+                    Modifier.fillMaxWidth().testTag("desktop-shortcuts-search").focusRequester(focus)
+                        .onPreviewKeyEvent { event ->
+                            if (event.type != KeyEventType.KeyDown || event.isCtrlPressed || event.isAltPressed || event.isMetaPressed || event.isShiftPressed) false
+                            else when (event.key) {
+                                Key.DirectionDown -> { move(true); true }
+                                Key.DirectionUp -> { move(false); true }
+                                Key.Enter, Key.NumPadEnter -> {
+                                    entries.getOrNull(selected)?.first?.takeIf(router::isAvailable)?.let(onExecute); true
+                                }
+                                else -> false
                             }
-                            else -> false
-                        }
-                    }, shape = androidx.compose.foundation.shape.RoundedCornerShape(14.dp), singleLine = true,
+                        },
+                    shape = DesktopExpressive.field,
+                    singleLine = true,
                     label = { Text(stringResource(Res.string.desktop_shortcuts_search)) },
-                    leadingIcon = { Icon(MonicaIcons.Action.search, null) })
-                Text(stringResource(Res.string.desktop_shortcuts_scope), style = MaterialTheme.typography.bodySmall)
-                if (entries.isEmpty()) Text(stringResource(Res.string.desktop_shortcuts_empty))
-                LazyColumn(Modifier.weight(1f, fill = false).fillMaxWidth().testTag("desktop-shortcuts-actions"), state = listState) {
-                    items(entries, key = { it.first }) { (command, label) ->
-                        val enabled = router.isAvailable(command)
-                        ListItem(headlineContent = { Text(label) },
-                            supportingContent = if (!enabled) ({ Text(stringResource(Res.string.desktop_shortcuts_unavailable)) }) else null,
-                            trailingContent = { Text(command.shortcut, fontFamily = FontFamily.Monospace, style = MaterialTheme.typography.labelMedium) },
-                            colors = ListItemDefaults.colors(containerColor = if (entries.getOrNull(selected)?.first == command)
-                                MaterialTheme.colorScheme.secondaryContainer else MaterialTheme.colorScheme.surfaceContainerHigh),
-                            modifier = Modifier.testTag("desktop-shortcut-${command.name}").alpha(if (enabled) 1f else 0.55f)
-                                .rowAction(enabled = enabled) { onExecute(command) })
+                    leadingIcon = { Icon(MonicaIcons.Action.search, null) },
+                    trailingIcon = if (query.isNotEmpty()) ({
+                        IconButton(onClick = { query = "" }) {
+                            Icon(MonicaIcons.Action.clear, stringResource(Res.string.clear_search), Modifier.size(18.dp))
+                        }
+                    }) else null,
+                )
+                if (entries.isEmpty()) {
+                    Box(Modifier.fillMaxWidth().padding(vertical = 20.dp), contentAlignment = Alignment.Center) {
+                        Text(stringResource(Res.string.desktop_shortcuts_empty), color = colors.onSurfaceVariant)
+                    }
+                } else {
+                    Box(Modifier.weight(1f, fill = false).fillMaxWidth()) {
+                        LazyColumn(
+                            Modifier.fillMaxWidth().padding(end = 10.dp).testTag("desktop-shortcuts-actions"),
+                            state = listState,
+                            verticalArrangement = Arrangement.spacedBy(4.dp),
+                        ) {
+                            items(entries, key = { it.first }) { (command, label) ->
+                                val enabled = router.isAvailable(command)
+                                val isActive = entries.getOrNull(selected)?.first == command
+                                Surface(
+                                    shape = RoundedCornerShape(12.dp),
+                                    color = if (isActive) colors.secondaryContainer else colors.surfaceContainer,
+                                    contentColor = if (isActive) colors.onSecondaryContainer else colors.onSurface,
+                                    modifier = Modifier.fillMaxWidth()
+                                        .testTag("desktop-shortcut-${command.name}")
+                                        .alpha(if (enabled) 1f else 0.50f)
+                                        .rowAction(enabled = enabled) { onExecute(command) },
+                                ) {
+                                    Row(
+                                        modifier = Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 10.dp),
+                                        verticalAlignment = Alignment.CenterVertically,
+                                        horizontalArrangement = Arrangement.spacedBy(12.dp),
+                                    ) {
+                                        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                                            Text(
+                                                label,
+                                                style = MaterialTheme.typography.bodyMedium,
+                                                fontWeight = if (isActive) FontWeight.SemiBold else FontWeight.Medium,
+                                                maxLines = 1,
+                                                overflow = TextOverflow.Ellipsis,
+                                            )
+                                            if (!enabled) {
+                                                Text(
+                                                    stringResource(Res.string.desktop_shortcuts_unavailable),
+                                                    style = MaterialTheme.typography.labelSmall,
+                                                    color = colors.onSurfaceVariant,
+                                                )
+                                            }
+                                        }
+                                        if (command.shortcut.isNotBlank()) {
+                                            Surface(
+                                                shape = RoundedCornerShape(8.dp),
+                                                color = if (isActive) colors.surfaceContainerLowest.copy(alpha = 0.85f) else colors.surfaceContainerLowest,
+                                                border = desktopCardBorder(),
+                                            ) {
+                                                Text(
+                                                    command.shortcut,
+                                                    modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp),
+                                                    fontFamily = FontFamily.Monospace,
+                                                    style = MaterialTheme.typography.labelSmall,
+                                                    fontWeight = FontWeight.Medium,
+                                                    color = colors.onSurfaceVariant,
+                                                )
+                                            }
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                        DesktopListScrollbar(listState, Modifier.align(Alignment.CenterEnd).fillMaxHeight())
                     }
                 }
-                Text(stringResource(Res.string.desktop_shortcuts_native), style = MaterialTheme.typography.bodySmall)
+                HorizontalDivider(color = desktopHairlineColor())
+                Text(
+                    stringResource(Res.string.desktop_shortcuts_native),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = colors.onSurfaceVariant,
+                )
             }
         },
-        confirmButton = { TextButton(onClick = onDismiss) { Text(stringResource(Res.string.providers_close)) } })
+        confirmButton = { TextButton(onClick = onDismiss) { Text(stringResource(Res.string.providers_close)) } },
+    )
     LaunchedEffect(Unit) { focus.requestFocus() }
 }

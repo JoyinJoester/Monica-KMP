@@ -25,7 +25,7 @@ internal fun DesktopGeneratorPanels(modifier: Modifier = Modifier,
     BoxWithConstraints(modifier.fillMaxSize()) {
         val available = maxWidth
         val wide = isDesktopMasterDetailWide(available, shellExpanded)
-        val split = desktopSplitWidth(requestedWidth?.dp ?: (available * .50f).coerceIn(380.dp, 620.dp), available)
+        val split = desktopSplitWidth(requestedWidth?.dp ?: (available * .46f).coerceIn(360.dp, 540.dp), available)
         val colors = MaterialTheme.colorScheme
         Layout(modifier = Modifier.fillMaxSize(), content = {
             Box(Modifier.background(colors.surface).clipToBounds().testTag("desktop_master_list")) { options() }
@@ -44,8 +44,8 @@ internal fun DesktopGeneratorPanels(modifier: Modifier = Modifier,
                     list.placeRelative(0, 0); handle.placeRelative(listWidth, 0); detail.placeRelative(listWidth + handleWidth, 0)
                 }
             } else {
-                val resultHeight = 320.dp.roundToPx().coerceAtMost(height / 3)
-                val list = children[0].measure(Constraints.fixed(width, height - resultHeight))
+                val resultHeight = 360.dp.roundToPx().coerceAtMost((height * 0.44f).toInt().coerceAtLeast(200))
+                val list = children[0].measure(Constraints.fixed(width, (height - resultHeight).coerceAtLeast(0)))
                 val detail = children[1].measure(Constraints.fixed(width, resultHeight))
                 layout(width, height) { detail.placeRelative(0, 0); list.placeRelative(0, resultHeight) }
             }

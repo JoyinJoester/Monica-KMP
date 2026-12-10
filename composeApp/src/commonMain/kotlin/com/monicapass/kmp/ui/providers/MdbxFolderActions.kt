@@ -13,6 +13,9 @@ import com.monicapass.kmp.presentation.MdbxWorkspaceState
 import com.monicapass.kmp.providers.mdbx.*
 import com.monicapass.kmp.ui.components.MonicaDropdownMenu
 import com.monicapass.kmp.ui.components.MonicaDropdownMenuItem
+import com.monicapass.kmp.ui.desktop.DesktopExpressive
+import com.monicapass.kmp.ui.desktop.DesktopTooltip
+import com.monicapass.kmp.ui.desktop.isDesktopUi
 import com.monicapass.kmp.ui.icons.MonicaIcons
 import monica_kmp.composeapp.generated.resources.*
 import org.jetbrains.compose.resources.stringResource
@@ -35,12 +38,14 @@ private fun folderIcon(action: MdbxFolderAction) = when (action) {
 internal fun MdbxFolderActions(state: MdbxWorkspaceState, folder: MdbxFolder) {
     var menu by remember(folder) { mutableStateOf(false) }
     Box {
-        IconButton(
-            onClick = { menu = true },
-            enabled = state.canWrite && !state.busy,
-            modifier = Modifier.testTag("mdbx-folder-menu-" + folder.id),
-        ) {
-            Icon(MonicaIcons.Action.more, stringResource(Res.string.field_action_more))
+        DesktopTooltip(stringResource(Res.string.field_action_more)) {
+            IconButton(
+                onClick = { menu = true },
+                enabled = state.canWrite && !state.busy,
+                modifier = Modifier.testTag("mdbx-folder-menu-" + folder.id),
+            ) {
+                Icon(MonicaIcons.Action.more, stringResource(Res.string.field_action_more))
+            }
         }
         MonicaDropdownMenu(menu, { menu = false }) {
             val actions = if (folder.deleted) listOf(MdbxFolderAction.RESTORE)
@@ -63,9 +68,11 @@ internal fun MdbxFolderActions(state: MdbxWorkspaceState, folder: MdbxFolder) {
 internal fun MdbxFolderReviewDialog(state: MdbxWorkspaceState, review: MdbxWorkspaceState.FolderReview) {
     var name by remember(review) { mutableStateOf(review.folder.title) }
     var parent by remember(review) { mutableStateOf(review.folder.parentId?.takeIf { id -> review.options.any { it.id == id } }) }
+    val colors = MaterialTheme.colorScheme
     AlertDialog(
         onDismissRequest = state::dismissFolderReview,
-        shape = com.monicapass.kmp.ui.desktop.DesktopExpressive.dialog,
+        shape = DesktopExpressive.dialog,
+        containerColor = if (isDesktopUi) colors.surfaceContainerHigh else AlertDialogDefaults.containerColor,
         title = { Text(stringResource(folderLabel(review.action))) },
         text = {
             Column(Modifier.heightIn(max = 500.dp).verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(12.dp)) {
@@ -106,6 +113,9 @@ internal fun MdbxFolderReviewDialog(state: MdbxWorkspaceState, review: MdbxWorks
                     (review.action != MdbxFolderAction.SAVE || name.isNotBlank() && name.length <= 512) &&
                     (review.action != MdbxFolderAction.MOVE || review.folder.parentId != parent),
                 shapes = ButtonDefaults.shapes(),
+                colors = if (review.action == MdbxFolderAction.TRASH) {
+                    ButtonDefaults.buttonColors(containerColor = colors.error, contentColor = colors.onError)
+                } else ButtonDefaults.buttonColors(),
                 modifier = Modifier.testTag("mdbx-folder-confirm-" + review.action.name),
             ) { Text(stringResource(folderLabel(review.action))) }
         },

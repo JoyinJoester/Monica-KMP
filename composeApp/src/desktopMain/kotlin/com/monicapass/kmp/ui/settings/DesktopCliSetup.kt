@@ -29,7 +29,7 @@ import monica_kmp.composeapp.generated.resources.*
 import org.jetbrains.compose.resources.stringResource
 import java.io.File
 
-@OptIn(ExperimentalLayoutApi::class)
+@OptIn(ExperimentalLayoutApi::class, ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 internal fun DesktopCliSetup(binary: File, installation: DesktopCliInstallation? = null) {
     val owner = LocalCommandOwner.current ?: return
@@ -96,7 +96,7 @@ internal fun DesktopCliSetup(binary: File, installation: DesktopCliInstallation?
                                 registrationFailed = false
                                 complete = true
                             }
-                        }, enabled=!busy, shape = CircleShape, modifier=Modifier.testTag("cli-register-imported")) { Text(stringResource(Res.string.cs_register)) }
+                        }, enabled=!busy, shapes = ButtonDefaults.shapes(), modifier=Modifier.testTag("cli-register-imported")) { Text(stringResource(Res.string.cs_register)) }
                     }
                 }
             }
@@ -139,7 +139,7 @@ internal fun DesktopCliSetup(binary: File, installation: DesktopCliInstallation?
             OutlinedButton({ operation {
                 val file=picker?.chooseFile(false,null,listOf(ExchangeFileType("CLI / JSON",listOf("exe","json"))))
                 if(file!=null) { val selected=manager.selected(file); preview=manager.preview(selected) }
-            } },enabled=!busy && picker!=null, shape = CircleShape) { Text(stringResource(Res.string.cs_choose)) }
+            } },enabled=!busy && picker!=null, shapes = ButtonDefaults.shapes()) { Text(stringResource(Res.string.cs_choose)) }
             if (installations?.isNotEmpty() == true) TextButton({ skipped=!skipped },enabled=!busy) { Text(stringResource(if(skipped) Res.string.cs_show else Res.string.cs_skip)) }
             TextButton({ operation { installations=manager.discover(); installed=manager.installed(); skipped=false } },enabled=!busy,modifier=Modifier.testTag("cli-refresh")) { Text(stringResource(Res.string.refresh)) }
         }
@@ -182,6 +182,7 @@ private fun CliMigrationDialog(
     AlertDialog(
         onDismissRequest = dismiss,
         shape = DesktopExpressive.dialog,
+        containerColor = colors.surfaceContainerHigh,
         title = { Text(stringResource(Res.string.cs_review)) },
         text = {
             Column(Modifier.fillMaxWidth().heightIn(max = 520.dp).verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(12.dp)) {

@@ -18,6 +18,7 @@ import com.monicapass.kmp.providers.bitwarden.BitwardenSteamReplacementPhase
 import monica_kmp.composeapp.generated.resources.*
 import org.jetbrains.compose.resources.stringResource
 
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 internal fun NativeSteamSessionDialogs(state: VaultAppState) {
     val review = state.steamNativeSessionReview
@@ -55,9 +56,14 @@ internal fun NativeSteamSessionDialogs(state: VaultAppState) {
                         !state.steamAuthBusy, reveal, { reveal = !reveal }, ::submit, policy, Modifier.testTag("steam_session_password"))
                 }
             } },
-            confirmButton = { TextButton(onClick = ::submit, enabled = !state.steamAuthBusy &&
-                (!review.requiresPassword || input.text.isNotBlank() && input.composition == null),
-                modifier = Modifier.testTag("steam_session_confirm")) { Text(stringResource(Res.string.pc_steam_session_confirm)) } },
+            confirmButton = {
+                Button(
+                    onClick = ::submit,
+                    enabled = !state.steamAuthBusy && (!review.requiresPassword || input.text.isNotBlank() && input.composition == null),
+                    shapes = ButtonDefaults.shapes(),
+                    modifier = Modifier.testTag("steam_session_confirm"),
+                ) { Text(stringResource(Res.string.pc_steam_session_confirm)) }
+            },
             dismissButton = { TextButton(onClick = state::cancelSteamAuthentication, modifier = Modifier.testTag("steam_session_cancel")) {
                 Text(stringResource(Res.string.cancel)) } })
     } else if (state.steamNativeSessionWritePending) {

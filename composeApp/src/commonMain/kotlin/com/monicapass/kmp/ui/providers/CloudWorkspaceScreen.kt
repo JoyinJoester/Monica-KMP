@@ -301,6 +301,8 @@ fun CloudWorkspaceScreen(state: CloudWorkspaceState, modifier: Modifier = Modifi
     state.forgettingLibrary?.let { value ->
         AlertDialog(
             onDismissRequest = state::closeForgetLibrary,
+            shape = DesktopExpressive.dialog,
+            containerColor = if (isDesktopUi) colors.surfaceContainerHigh else AlertDialogDefaults.containerColor,
             title = { Text(value.name) },
             text = { Text(stringResource(Res.string.cloud_forget_library_note)) },
             confirmButton = {
@@ -319,6 +321,8 @@ fun CloudWorkspaceScreen(state: CloudWorkspaceState, modifier: Modifier = Modifi
     details?.let { file ->
         AlertDialog(
             onDismissRequest = { details = null },
+            shape = DesktopExpressive.dialog,
+            containerColor = if (isDesktopUi) colors.surfaceContainerHigh else AlertDialogDefaults.containerColor,
             title = { Text(stringResource(Res.string.cloud_details)) },
             text = {
                 Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(6.dp)) {
@@ -335,6 +339,8 @@ fun CloudWorkspaceScreen(state: CloudWorkspaceState, modifier: Modifier = Modifi
     disconnecting?.let { account ->
         AlertDialog(
             onDismissRequest = { disconnecting = null },
+            shape = DesktopExpressive.dialog,
+            containerColor = if (isDesktopUi) colors.surfaceContainerHigh else AlertDialogDefaults.containerColor,
             title = { Text(stringResource(Res.string.cloud_disconnect)) },
             text = { Text(stringResource(Res.string.cloud_disconnect_note)) },
             confirmButton = {
@@ -351,6 +357,8 @@ fun CloudWorkspaceScreen(state: CloudWorkspaceState, modifier: Modifier = Modifi
     state.folderReview?.let { review ->
         AlertDialog(
             onDismissRequest = state::closeFolderReview,
+            shape = DesktopExpressive.dialog,
+            containerColor = if (isDesktopUi) colors.surfaceContainerHigh else AlertDialogDefaults.containerColor,
             title = { Text(stringResource(Res.string.cloud_inspect)) },
             text = {
                 Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -376,7 +384,7 @@ fun CloudWorkspaceScreen(state: CloudWorkspaceState, modifier: Modifier = Modifi
     }
 }
 
-@OptIn(ExperimentalMaterial3ExpressiveApi::class)
+@OptIn(ExperimentalMaterial3ExpressiveApi::class, ExperimentalLayoutApi::class)
 @Composable
 private fun CloudAccounts(state: CloudWorkspaceState, modifier: Modifier, onDisconnect: (CloudAccountView) -> Unit) {
     val list = rememberLazyListState()
@@ -421,9 +429,9 @@ private fun CloudAccounts(state: CloudWorkspaceState, modifier: Modifier, onDisc
                                     Text(account.email, style = MaterialTheme.typography.bodySmall, maxLines = 2, overflow = TextOverflow.Ellipsis)
                                 }
                             }
-                            Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                            FlowRow(horizontalArrangement = Arrangement.spacedBy(4.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
                                 TextButton(onClick = { state.signIn(provider, account) }, enabled = !state.busy && state.configured(provider)) { Text(stringResource(Res.string.cloud_reauthorize)) }
-                                TextButton(onClick = { onDisconnect(account) }, enabled = !state.busy) { Text(stringResource(Res.string.cloud_disconnect)) }
+                                TextButton(onClick = { onDisconnect(account) }, enabled = !state.busy, colors = ButtonDefaults.textButtonColors(contentColor = colors.error)) { Text(stringResource(Res.string.cloud_disconnect)) }
                             }
                         }
                     }
@@ -456,9 +464,9 @@ private fun CloudAccounts(state: CloudWorkspaceState, modifier: Modifier, onDisc
                                     }
                                 }
                                 if (library.description.isNotBlank()) Text(library.description, style = MaterialTheme.typography.bodySmall, color = colors.onSurfaceVariant, maxLines = 2, overflow = TextOverflow.Ellipsis)
-                                Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                                FlowRow(horizontalArrangement = Arrangement.spacedBy(4.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
                                     TextButton(onClick = { state.openSaved(library, forceCredentials = true) }, enabled = !state.busy) { Text(stringResource(Res.string.providers_edit_connection)) }
-                                    TextButton(onClick = { state.askForgetLibrary(library) }, enabled = !state.busy) { Text(stringResource(Res.string.providers_forget)) }
+                                    TextButton(onClick = { state.askForgetLibrary(library) }, enabled = !state.busy, colors = ButtonDefaults.textButtonColors(contentColor = colors.error)) { Text(stringResource(Res.string.providers_forget)) }
                                 }
                             }
                         }
@@ -506,6 +514,8 @@ private fun CloudNameDialog(state: CloudWorkspaceState, dismiss: () -> Unit) {
     var name by remember { mutableStateOf("") }
     AlertDialog(
         onDismissRequest = dismiss,
+        shape = DesktopExpressive.dialog,
+        containerColor = if (isDesktopUi) MaterialTheme.colorScheme.surfaceContainerHigh else AlertDialogDefaults.containerColor,
         title = { Text(stringResource(Res.string.providers_new_folder)) },
         text = {
             OutlinedTextField(
@@ -554,6 +564,8 @@ private fun CloudOpenDialog(state: CloudWorkspaceState, file: CloudFileMetadata,
     }
     AlertDialog(
         onDismissRequest = { state.cancel(); dismiss() },
+        shape = DesktopExpressive.dialog,
+        containerColor = if (isDesktopUi) MaterialTheme.colorScheme.surfaceContainerHigh else AlertDialogDefaults.containerColor,
         title = { Text(file.name, maxLines = 2, overflow = TextOverflow.Ellipsis) },
         text = {
             Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(12.dp)) {

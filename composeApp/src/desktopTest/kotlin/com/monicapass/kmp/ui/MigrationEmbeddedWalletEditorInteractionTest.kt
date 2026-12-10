@@ -50,7 +50,7 @@ class MigrationEmbeddedWalletEditorInteractionTest {
         onNodeWithText("Add custom field").performClick()
         field("Field name").performTextInput("PIN hint")
         field("Field value").performTextInput("Synthetic secret")
-        onNodeWithText("Save").performClick()
+        onNode(hasText("Save") and hasAnyAncestor(isDialog())).performClick()
         topAction("Back")
         addFile("child.txt")
         topAction("Confirm")

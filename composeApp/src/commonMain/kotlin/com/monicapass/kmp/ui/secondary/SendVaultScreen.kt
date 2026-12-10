@@ -19,12 +19,14 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -37,17 +39,22 @@ import androidx.compose.foundation.layout.widthIn
 import com.monicapass.kmp.ui.desktop.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.ButtonGroupDefaults
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
+import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.FloatingActionButton
 import androidx.compose.material3.HorizontalDivider
@@ -62,8 +69,15 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
+import androidx.compose.material3.ToggleButton
+import androidx.compose.material3.ToggleButtonDefaults
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.text.style.TextAlign
+import com.monicapass.kmp.ui.components.ActionStripItem
+import com.monicapass.kmp.ui.components.DesktopDetailActionBar
+import com.monicapass.kmp.ui.components.DesktopEmptyDetailPane
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -112,7 +126,7 @@ private enum class BitwardenSendCreateType {
     FILE,
 }
 
-@OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
+@OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class, ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 fun SendVaultScreen(state: VaultAppState, modifier: Modifier = Modifier) {
     var selectedSendId by remember { mutableStateOf<String?>(null) }
@@ -347,49 +361,56 @@ fun SendVaultScreen(state: VaultAppState, modifier: Modifier = Modifier) {
                         },
                     )
                 } else {
-                    LazyColumn(
-                        modifier = Modifier.fillMaxWidth().weight(1f),
-                        contentPadding = PaddingValues(start = 16.dp, top = 4.dp, end = 16.dp, bottom = 96.dp),
-                        verticalArrangement = Arrangement.spacedBy(10.dp),
-                    ) {
-                        item(key = "account") {
-                            SendConnectedAccountCard(
-                                email = connection.email,
-                                serverUrl = connection.vaultUrl,
-                                premium = connection.premium,
-                                lastSyncAtEpochMillis = state.bitwardenSendPreferences.lastSyncAtEpochMillis,
-                            )
-                        }
-                        if (!isDesktopUi) {
-                        item(key = "hero") {
-                            SendHeroCard(
-                                sendCount = sends.size,
-                                textCount = sends.count(BitwardenSendItem::isTextType),
-                                fileCount = sends.count(BitwardenSendItem::isFileType),
-                            )
-                        }
-                        }
-                        when {
-                            sends.isEmpty() -> item(key = "empty") {
-                                SendEmptyStateCard(
-                                    title = stringResource(Res.string.send_empty_none_title),
-                                    message = stringResource(Res.string.send_empty_none_message),
+                    val sendListState = rememberLazyListState()
+                    Box(Modifier.fillMaxWidth().weight(1f)) {
+                        LazyColumn(
+                            state = sendListState,
+                            modifier = Modifier.fillMaxSize(),
+                            contentPadding = PaddingValues(start = 16.dp, top = 4.dp, end = 16.dp, bottom = 96.dp),
+                            verticalArrangement = Arrangement.spacedBy(10.dp),
+                        ) {
+                            item(key = "account") {
+                                SendConnectedAccountCard(
+                                    email = connection.email,
+                                    serverUrl = connection.vaultUrl,
+                                    premium = connection.premium,
+                                    lastSyncAtEpochMillis = state.bitwardenSendPreferences.lastSyncAtEpochMillis,
                                 )
                             }
-                            filteredSends.isEmpty() -> item(key = "no-match") {
-                                SendEmptyStateCard(
-                                    title = stringResource(Res.string.send_empty_no_match_title),
-                                    message = stringResource(Res.string.send_empty_no_match_message),
+                            if (!isDesktopUi) {
+                            item(key = "hero") {
+                                SendHeroCard(
+                                    sendCount = sends.size,
+                                    textCount = sends.count(BitwardenSendItem::isTextType),
+                                    fileCount = sends.count(BitwardenSendItem::isFileType),
                                 )
                             }
-                            else -> items(filteredSends, key = BitwardenSendItem::id) { send ->
-                                if (isDesktopUi) SendDesktopListRow(send,
-                                    selected = selectedSendId == send.id || editingSend?.id == send.id,
-                                    editable = !state.bitwardenSendBusy && !state.bitwardenSendWriteFrozen,
-                                    onOpen = { if (editingSend == null && !showCreateScreen && selectedSendId == send.id) Unit else navigateSend { selectedSendId = send.id } },
-                                    onEdit = { editSend(send) }, onDelete = { navigateSend { deletingSend = send } })
-                                else sendCard(send)
                             }
+                            when {
+                                sends.isEmpty() -> item(key = "empty") {
+                                    SendEmptyStateCard(
+                                        title = stringResource(Res.string.send_empty_none_title),
+                                        message = stringResource(Res.string.send_empty_none_message),
+                                    )
+                                }
+                                filteredSends.isEmpty() -> item(key = "no-match") {
+                                    SendEmptyStateCard(
+                                        title = stringResource(Res.string.send_empty_no_match_title),
+                                        message = stringResource(Res.string.send_empty_no_match_message),
+                                    )
+                                }
+                                else -> items(filteredSends, key = BitwardenSendItem::id) { send ->
+                                    if (isDesktopUi) SendDesktopListRow(send,
+                                        selected = selectedSendId == send.id || editingSend?.id == send.id,
+                                        editable = !state.bitwardenSendBusy && !state.bitwardenSendWriteFrozen,
+                                        onOpen = { if (editingSend == null && !showCreateScreen && selectedSendId == send.id) Unit else navigateSend { selectedSendId = send.id } },
+                                        onEdit = { editSend(send) }, onDelete = { navigateSend { deletingSend = send } })
+                                    else sendCard(send)
+                                }
+                            }
+                        }
+                        if (isDesktopUi) {
+                            DesktopListScrollbar(sendListState, Modifier.align(Alignment.CenterEnd).fillMaxHeight())
                         }
                     }
                 }
@@ -404,26 +425,145 @@ fun SendVaultScreen(state: VaultAppState, modifier: Modifier = Modifier) {
             SendEditDialog(state, editItem, onDismiss = { editingSend = null }, inline = true, modifier = paneModifier)
         }
         isDesktopUi && selectedSend != null -> { paneModifier ->
-            Scaffold(modifier = paneModifier, contentWindowInsets = androidx.compose.foundation.layout.WindowInsets(0), topBar = {
-                TopAppBar(title = { Text(selectedSend.name, maxLines = 1, overflow = TextOverflow.Ellipsis) }, navigationIcon = {
-                    IconButton(onClick = { selectedSendId = null }) { Icon(MonicaIcons.Navigation.back, stringResource(Res.string.back)) }
-                })
-            }) { padding ->
-                Column(Modifier.fillMaxSize().padding(padding).verticalScroll(rememberScrollState()).padding(16.dp),
-                    horizontalAlignment = Alignment.CenterHorizontally) {
-                    Box(Modifier.widthIn(max = 760.dp).fillMaxWidth()) { sendCard(selectedSend) }
+            val colors = MaterialTheme.colorScheme
+            val mutable = !state.bitwardenSendBusy && !state.bitwardenSendWriteFrozen
+            val deleteLabel = stringResource(Res.string.delete)
+            val editLabel = stringResource(Res.string.pc_send_edit)
+            val detailScroll = rememberScrollState()
+            Scaffold(
+                modifier = paneModifier,
+                containerColor = colors.surfaceContainerLowest,
+                contentWindowInsets = androidx.compose.foundation.layout.WindowInsets(0),
+                topBar = {
+                    Column(Modifier.fillMaxWidth()) {
+                        TopAppBar(
+                            colors = TopAppBarDefaults.topAppBarColors(
+                                containerColor = colors.surfaceContainerLowest,
+                                scrolledContainerColor = colors.surfaceContainerLowest,
+                            ),
+                            title = {
+                                Text(
+                                    selectedSend.name,
+                                    style = MaterialTheme.typography.headlineSmall,
+                                    fontWeight = FontWeight.SemiBold,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis,
+                                )
+                            },
+                            navigationIcon = {
+                                IconButton(onClick = { selectedSendId = null }) {
+                                    Icon(MonicaIcons.Navigation.back, stringResource(Res.string.back))
+                                }
+                            },
+                        )
+                        HorizontalDivider(thickness = 1.dp, color = colors.outlineVariant.copy(alpha = 0.24f))
+                    }
+                },
+                bottomBar = {
+                    val editAction = ActionStripItem(
+                        icon = MonicaIcons.Action.edit,
+                        contentDescription = editLabel,
+                        onClick = { editSend(selectedSend) },
+                        enabled = mutable && selectedSend.encryptedJson.isNotBlank(),
+                        modifier = Modifier.testTag("send-edit-${selectedSend.id}"),
+                    )
+                    DesktopDetailActionBar(
+                        actions = listOf(
+                            ActionStripItem(
+                                icon = MonicaIcons.Action.delete,
+                                contentDescription = deleteLabel,
+                                onClick = { navigateSend { deletingSend = selectedSend } },
+                                tint = colors.error,
+                                enabled = mutable,
+                            ),
+                            editAction,
+                        ),
+                        primaryAction = editAction,
+                    )
+                },
+            ) { padding ->
+                Box(Modifier.fillMaxSize().padding(padding)) {
+                    Column(
+                        Modifier
+                            .fillMaxSize()
+                            .verticalScroll(detailScroll)
+                            .padding(horizontal = 24.dp, vertical = 20.dp),
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                    ) {
+                        Column(
+                            Modifier.widthIn(max = 760.dp).fillMaxWidth(),
+                            verticalArrangement = Arrangement.spacedBy(16.dp),
+                        ) {
+                            DesktopSendDetailView(
+                                send = selectedSend,
+                                accountEmail = connection?.email.orEmpty(),
+                                serverUrl = connection?.vaultUrl.orEmpty(),
+                                onCopyLink = {
+                                    clipboardScope.launch {
+                                        runCatching { clipboard.copySensitive(selectedSend.shareUrl) }
+                                            .onSuccess {
+                                                localError = null
+                                                localNotice = linkCopiedMessage
+                                            }
+                                            .onFailure { failure ->
+                                                localError = failure.message ?: clipboardFailureMessage
+                                            }
+                                    }
+                                },
+                                onOpenLink = {
+                                    runCatching { uriHandler.openUri(selectedSend.shareUrl) }
+                                        .onFailure { failure ->
+                                            localError = failure.message ?: openLinkFailureMessage
+                                        }
+                                },
+                            )
+                        }
+                    }
+                    DesktopContentScrollbar(detailScroll, Modifier.align(Alignment.CenterEnd).fillMaxHeight())
                 }
             }
         }
         else -> null
     }
     DesktopMasterDetail(modifier, listContent, detailContent, emptyDetail = if (isDesktopUi) { paneModifier ->
-        Column(paneModifier.verticalScroll(rememberScrollState()).padding(24.dp), horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.spacedBy(16.dp)) {
-            Column(Modifier.widthIn(max = 760.dp).fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(16.dp)) {
-                if (connection != null) SendHeroCard(sends.size, sends.count(BitwardenSendItem::isTextType), sends.count(BitwardenSendItem::isFileType))
-                Text(stringResource(if (connection == null) Res.string.send_empty_no_connection_message else Res.string.desktop_send_select_hint),
-                    style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        val colors = MaterialTheme.colorScheme
+        if (connection == null) {
+            Box(paneModifier, contentAlignment = Alignment.Center) {
+                DesktopEmptyDetailPane(
+                    icon = MonicaIcons.Navigation.send,
+                    title = stringResource(Res.string.send_empty_no_connection_title),
+                    subtitle = stringResource(Res.string.send_empty_no_connection_message),
+                )
+            }
+        } else {
+            val emptyScroll = rememberScrollState()
+            Box(paneModifier) {
+                Column(
+                    Modifier
+                        .fillMaxSize()
+                        .verticalScroll(emptyScroll)
+                        .padding(horizontal = 28.dp, vertical = 28.dp),
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                    verticalArrangement = Arrangement.spacedBy(20.dp),
+                ) {
+                    Column(
+                        Modifier.widthIn(max = 720.dp).fillMaxWidth(),
+                        verticalArrangement = Arrangement.spacedBy(20.dp),
+                    ) {
+                        SendHeroCard(
+                            sends.size,
+                            sends.count(BitwardenSendItem::isTextType),
+                            sends.count(BitwardenSendItem::isFileType),
+                        )
+                        DesktopEmptyDetailPane(
+                            icon = MonicaIcons.Navigation.send,
+                            title = stringResource(Res.string.send_screen_title),
+                            subtitle = stringResource(Res.string.desktop_send_select_hint),
+                            modifier = Modifier.fillMaxWidth(),
+                        )
+                    }
+                }
+                DesktopContentScrollbar(emptyScroll, Modifier.align(Alignment.CenterEnd).fillMaxHeight())
             }
         }
     } else null)
@@ -432,13 +572,21 @@ fun SendVaultScreen(state: VaultAppState, modifier: Modifier = Modifier) {
         SendReceiverDialog(state, initialLink = link) { receivingLink = null }
     }
     if (!isDesktopUi) editingSend?.let { SendEditDialog(state, it, onDismiss = { editingSend = null }) }
-    if (reviewingSubmission) AlertDialog(onDismissRequest = { reviewingSubmission = false },
+    if (reviewingSubmission) AlertDialog(
+        onDismissRequest = { reviewingSubmission = false },
+        shape = DesktopExpressive.dialog,
         title = { Text(stringResource(Res.string.pc_send_review_confirm)) },
         text = { Text(stringResource(Res.string.pc_send_review_warning)) },
-        confirmButton = { TextButton(onClick = { state.acknowledgeReviewedSendSubmission(); reviewingSubmission = false },
-            enabled = state.bitwardenSendReviewReady && !state.bitwardenSendBusy,
-            modifier = Modifier.testTag("send-review-confirm")) { Text(stringResource(Res.string.confirm)) } },
-        dismissButton = { TextButton(onClick = { reviewingSubmission = false }) { Text(stringResource(Res.string.cancel)) } })
+        confirmButton = {
+            Button(
+                onClick = { state.acknowledgeReviewedSendSubmission(); reviewingSubmission = false },
+                enabled = state.bitwardenSendReviewReady && !state.bitwardenSendBusy,
+                shapes = ButtonDefaults.shapes(),
+                modifier = Modifier.testTag("send-review-confirm"),
+            ) { Text(stringResource(Res.string.confirm)) }
+        },
+        dismissButton = { TextButton(onClick = { reviewingSubmission = false }) { Text(stringResource(Res.string.cancel)) } },
+    )
 
     if (showConnectionDialog) {
         BitwardenSendConnectionDialog(
@@ -453,6 +601,7 @@ fun SendVaultScreen(state: VaultAppState, modifier: Modifier = Modifier) {
     if (showDisconnectDialog) {
         AlertDialog(
             onDismissRequest = { showDisconnectDialog = false },
+            shape = DesktopExpressive.dialog,
             title = { Text(stringResource(Res.string.kmp_send_disconnect_title)) },
             text = { Text(stringResource(Res.string.kmp_send_disconnect_message)) },
             confirmButton = {
@@ -461,7 +610,11 @@ fun SendVaultScreen(state: VaultAppState, modifier: Modifier = Modifier) {
                         state.disconnectBitwardenSend()
                         showDisconnectDialog = false
                     },
-                    colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.error),
+                    shapes = ButtonDefaults.shapes(),
+                    colors = ButtonDefaults.buttonColors(
+                        containerColor = MaterialTheme.colorScheme.error,
+                        contentColor = MaterialTheme.colorScheme.onError,
+                    ),
                 ) {
                     Text(stringResource(Res.string.kmp_send_disconnect))
                 }
@@ -477,6 +630,7 @@ fun SendVaultScreen(state: VaultAppState, modifier: Modifier = Modifier) {
     deletingSend?.let { send ->
         AlertDialog(
             onDismissRequest = { deletingSend = null },
+            shape = DesktopExpressive.dialog,
             title = { Text(stringResource(Res.string.send_delete_title)) },
             text = { Text(stringResource(Res.string.send_delete_message, send.name)) },
             confirmButton = {
@@ -485,7 +639,11 @@ fun SendVaultScreen(state: VaultAppState, modifier: Modifier = Modifier) {
                         state.deleteBitwardenSend(send.id)
                         deletingSend = null
                     },
-                    colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.error),
+                    shapes = ButtonDefaults.shapes(),
+                    colors = ButtonDefaults.buttonColors(
+                        containerColor = MaterialTheme.colorScheme.error,
+                        contentColor = MaterialTheme.colorScheme.onError,
+                    ),
                 ) {
                     Text(stringResource(Res.string.delete))
                 }
@@ -545,6 +703,7 @@ private fun BitwardenSendConnectionDialog(
 
     AlertDialog(
         onDismissRequest = onDismiss,
+        shape = DesktopExpressive.dialog,
         icon = {
             Icon(MonicaIcons.Navigation.send, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
         },
@@ -808,7 +967,7 @@ private fun BitwardenSendConnectionDialog(
     )
 }
 
-@OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
+@OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class, ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 private fun SendCreateScreen(
     state: VaultAppState,
@@ -854,6 +1013,39 @@ private fun SendCreateScreen(
         selectedFile = null
         onNavigateBack()
     }
+    fun submitSend() {
+        if (!canSave) return
+        submitRequested = true
+        when (sendType) {
+            BitwardenSendCreateType.TEXT -> state.createBitwardenTextSend(
+                BitwardenTextSendDraft(
+                    name = title.trim(),
+                    text = text,
+                    notes = notes.trim(),
+                    password = password,
+                    maxAccessCount = parsedMaxAccessCount,
+                    validDays = parsedValidDays ?: 7,
+                    hideEmail = hideEmail,
+                    hideText = hideText,
+                ),
+            )
+            BitwardenSendCreateType.FILE -> {
+                val file = selectedFile ?: return
+                state.createBitwardenFileSend(
+                    BitwardenFileSendDraft(
+                        name = title.trim(),
+                        fileName = file.displayName,
+                        fileBytes = file.bytes,
+                        notes = notes.trim(),
+                        password = password,
+                        maxAccessCount = parsedMaxAccessCount,
+                        validDays = parsedValidDays ?: 7,
+                        hideEmail = hideEmail,
+                    ),
+                )
+            }
+        }
+    }
 
     LaunchedEffect(state.bitwardenSendMessage, state.bitwardenSendError, state.bitwardenSendBusy) {
         if (!submitRequested || state.bitwardenSendBusy) return@LaunchedEffect
@@ -867,250 +1059,517 @@ private fun SendCreateScreen(
     }
 
     val desktop = isDesktopUi
-    val editorBg = if (desktop) MaterialTheme.colorScheme.surfaceContainerLowest else MaterialTheme.colorScheme.surface
+    val colors = MaterialTheme.colorScheme
+    val editorBg = if (desktop) colors.surfaceContainerLowest else colors.surface
+    val createScroll = rememberScrollState()
     Scaffold(
         modifier = modifier,
         containerColor = editorBg,
+        contentWindowInsets = androidx.compose.foundation.layout.WindowInsets(0),
         topBar = {
-            TopAppBar(
-                title = {
-                    Text(
-                        stringResource(Res.string.send_create_title),
-                        style = if (desktop) MaterialTheme.typography.headlineSmall else MaterialTheme.typography.titleLarge,
-                        fontWeight = if (desktop) FontWeight.Bold else FontWeight.Medium,
-                    )
-                },
-                navigationIcon = {
-                    IconButton(onClick = requestLeave, enabled = !state.bitwardenSendBusy) {
-                        Icon(MonicaIcons.Navigation.back, contentDescription = stringResource(Res.string.back))
-                    }
-                },
-                colors = TopAppBarDefaults.topAppBarColors(
-                    containerColor = editorBg,
-                    scrolledContainerColor = editorBg,
-                ),
-            )
-        },
-        floatingActionButton = {
-            FloatingActionButton(
-                onClick = {
-                    if (!canSave) return@FloatingActionButton
-                    submitRequested = true
-                    when (sendType) {
-                        BitwardenSendCreateType.TEXT -> state.createBitwardenTextSend(
-                            BitwardenTextSendDraft(
-                                name = title.trim(),
-                                text = text,
-                                notes = notes.trim(),
-                                password = password,
-                                maxAccessCount = parsedMaxAccessCount,
-                                validDays = parsedValidDays ?: 7,
-                                hideEmail = hideEmail,
-                                hideText = hideText,
-                            ),
+            Column(Modifier.fillMaxWidth()) {
+                TopAppBar(
+                    title = {
+                        Text(
+                            stringResource(Res.string.send_create_title),
+                            style = if (desktop) MaterialTheme.typography.headlineSmall else MaterialTheme.typography.titleLarge,
+                            fontWeight = if (desktop) FontWeight.SemiBold else FontWeight.Medium,
                         )
-                        BitwardenSendCreateType.FILE -> {
-                            val file = selectedFile ?: return@FloatingActionButton
-                            state.createBitwardenFileSend(
-                                BitwardenFileSendDraft(
-                                    name = title.trim(),
-                                    fileName = file.displayName,
-                                    fileBytes = file.bytes,
-                                    notes = notes.trim(),
-                                    password = password,
-                                    maxAccessCount = parsedMaxAccessCount,
-                                    validDays = parsedValidDays ?: 7,
-                                    hideEmail = hideEmail,
-                                ),
-                            )
+                    },
+                    navigationIcon = {
+                        IconButton(onClick = requestLeave, enabled = !state.bitwardenSendBusy) {
+                            Icon(MonicaIcons.Navigation.back, contentDescription = stringResource(Res.string.back))
+                        }
+                    },
+                    colors = TopAppBarDefaults.topAppBarColors(
+                        containerColor = editorBg,
+                        scrolledContainerColor = editorBg,
+                    ),
+                )
+                if (desktop) {
+                    HorizontalDivider(thickness = 1.dp, color = colors.outlineVariant.copy(alpha = 0.24f))
+                }
+            }
+        },
+        bottomBar = {
+            if (desktop) {
+                Surface(color = colors.surfaceContainerLow) {
+                    Column(Modifier.fillMaxWidth()) {
+                        HorizontalDivider(thickness = 1.dp, color = colors.outlineVariant.copy(alpha = 0.24f))
+                        Row(
+                            Modifier.fillMaxWidth().padding(horizontal = 24.dp, vertical = 14.dp),
+                            horizontalArrangement = Arrangement.spacedBy(12.dp, Alignment.End),
+                            verticalAlignment = Alignment.CenterVertically,
+                        ) {
+                            TextButton(
+                                onClick = requestLeave,
+                                enabled = !state.bitwardenSendBusy,
+                            ) {
+                                Text(stringResource(Res.string.cancel))
+                            }
+                            Button(
+                                onClick = ::submitSend,
+                                enabled = canSave,
+                                shapes = ButtonDefaults.shapes(),
+                                contentPadding = PaddingValues(horizontal = 20.dp, vertical = 10.dp),
+                            ) {
+                                if (state.bitwardenSendBusy) {
+                                    CircularProgressIndicator(modifier = Modifier.size(18.dp), strokeWidth = 2.dp)
+                                } else {
+                                    Icon(MonicaIcons.Action.check, contentDescription = stringResource(Res.string.save), modifier = Modifier.size(18.dp))
+                                }
+                                Spacer(Modifier.width(8.dp))
+                                Text(stringResource(Res.string.save))
+                            }
                         }
                     }
-                },
-                containerColor = if (canSave) {
-                    MaterialTheme.colorScheme.primaryContainer
-                } else {
-                    MaterialTheme.colorScheme.surfaceVariant
-                },
-                contentColor = if (canSave) {
-                    MaterialTheme.colorScheme.onPrimaryContainer
-                } else {
-                    MaterialTheme.colorScheme.onSurfaceVariant
-                },
-            ) {
-                if (state.bitwardenSendBusy) {
-                    CircularProgressIndicator(modifier = Modifier.size(22.dp), strokeWidth = 2.dp)
-                } else {
-                    Icon(MonicaIcons.Action.check, contentDescription = stringResource(Res.string.save))
+                }
+            }
+        },
+        floatingActionButton = {
+            if (!desktop) {
+                FloatingActionButton(
+                    onClick = ::submitSend,
+                    containerColor = if (canSave) {
+                        colors.primaryContainer
+                    } else {
+                        colors.surfaceVariant
+                    },
+                    contentColor = if (canSave) {
+                        colors.onPrimaryContainer
+                    } else {
+                        colors.onSurfaceVariant
+                    },
+                ) {
+                    if (state.bitwardenSendBusy) {
+                        CircularProgressIndicator(modifier = Modifier.size(22.dp), strokeWidth = 2.dp)
+                    } else {
+                        Icon(MonicaIcons.Action.check, contentDescription = stringResource(Res.string.save))
+                    }
                 }
             }
         },
     ) { padding ->
-        Column(
-            modifier = Modifier.fillMaxSize().padding(padding).imePadding().verticalScroll(rememberScrollState())
-                .padding(horizontal = 16.dp),
-            verticalArrangement = Arrangement.spacedBy(16.dp),
-        ) {
-            if (submitRequested || state.bitwardenSendBusy) {
-                SendStateBanner(stringResource(Res.string.kmp_send_create_in_progress))
-            }
-            state.bitwardenSendError?.let { SendStateBanner(stringResource(Res.string.pc_send_failed), error = true, onDismiss = state::clearBitwardenSendResult) }
-
-            SendFormSectionCard(title = stringResource(Res.string.send_account_section_title)) {
-                if (connection == null) {
-                    SendStateBanner(stringResource(Res.string.send_account_locked_hint), error = true)
-                } else {
-                    SendAccountChoiceRow(connection.email, connection.vaultUrl)
-                }
-            }
-
-            SendFormSectionCard(title = stringResource(Res.string.send_type_section_title)) {
-                FlowRow(
-                    horizontalArrangement = Arrangement.spacedBy(8.dp),
-                    verticalArrangement = Arrangement.spacedBy(8.dp),
-                ) {
-                    FilterChip(
-                        selected = sendType == BitwardenSendCreateType.TEXT,
-                        onClick = { sendType = BitwardenSendCreateType.TEXT },
-                        label = { Text(stringResource(Res.string.send_type_text)) },
-                        leadingIcon = if (sendType == BitwardenSendCreateType.TEXT) {
-                            {
-                            Icon(MonicaIcons.Action.check, contentDescription = null, modifier = Modifier.size(18.dp))
-                            }
-                        } else null,
-                    )
-                    FilterChip(
-                        selected = sendType == BitwardenSendCreateType.FILE,
-                        enabled = connection?.premium == true,
-                        onClick = { sendType = BitwardenSendCreateType.FILE },
-                        label = { Text(stringResource(Res.string.send_type_file)) },
-                        leadingIcon = if (sendType == BitwardenSendCreateType.FILE) {
-                            { Icon(MonicaIcons.Action.check, contentDescription = null, modifier = Modifier.size(18.dp)) }
-                        } else null,
-                    )
-                }
-                if (connection?.premium != true) {
-                    SendStateBanner(stringResource(Res.string.send_file_premium_required_hint))
-                }
-            }
-
-            SendFormSectionCard(
-                title = stringResource(
-                    if (sendType == BitwardenSendCreateType.FILE) Res.string.send_file_send_heading
-                    else Res.string.send_text_send_heading,
-                ),
+        Box(Modifier.fillMaxSize().padding(padding)) {
+            Column(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .imePadding()
+                    .verticalScroll(createScroll)
+                    .padding(horizontal = if (desktop) 24.dp else 16.dp, vertical = if (desktop) 20.dp else 12.dp),
+                horizontalAlignment = Alignment.CenterHorizontally,
             ) {
-                OutlinedTextField(
-                    value = title,
-                    onValueChange = { title = it },
-                    modifier = Modifier.fillMaxWidth(),
-                    label = { Text(stringResource(Res.string.title)) },
-                    singleLine = true,
-                    shape = RoundedCornerShape(12.dp),
-                )
-                if (sendType == BitwardenSendCreateType.TEXT) {
-                    OutlinedTextField(
-                        value = text,
-                        onValueChange = { text = it },
-                        modifier = Modifier.fillMaxWidth().height(130.dp),
-                        label = { Text(stringResource(Res.string.send_content_label)) },
-                        shape = RoundedCornerShape(12.dp),
-                    )
-                } else {
-                    OutlinedButton(
-                        onClick = {
-                            if (selectingFile) return@OutlinedButton
-                            selectingFile = true
-                            fileSelectionError = null
-                            pickerScope.launch {
-                                runCatching { state.chooseBitwardenSendFile() }
-                                    .onSuccess { file ->
-                                        if (file != null) {
-                                            selectedFile?.bytes?.fill(0)
-                                            selectedFile = file
-                                            if (title.isBlank()) title = file.displayName
-                                        }
-                                    }
-                                    .onFailure { failure ->
-                                        fileSelectionError = failure.message ?: "File selection failed"
-                                    }
-                                selectingFile = false
-                            }
-                        },
-                        enabled = connection?.premium == true && !selectingFile && !state.bitwardenSendBusy,
-                        modifier = Modifier.fillMaxWidth(),
-                    ) {
-                        if (selectingFile) {
-                            CircularProgressIndicator(modifier = Modifier.size(18.dp), strokeWidth = 2.dp)
+                Column(
+                    modifier = Modifier.then(if (desktop) Modifier.widthIn(max = 760.dp) else Modifier).fillMaxWidth(),
+                    verticalArrangement = Arrangement.spacedBy(16.dp),
+                ) {
+                    if (submitRequested || state.bitwardenSendBusy) {
+                        SendStateBanner(stringResource(Res.string.kmp_send_create_in_progress))
+                    }
+                    state.bitwardenSendError?.let { SendStateBanner(stringResource(Res.string.pc_send_failed), error = true, onDismiss = state::clearBitwardenSendResult) }
+
+                    SendFormSectionCard(title = stringResource(Res.string.send_account_section_title)) {
+                        if (connection == null) {
+                            SendStateBanner(stringResource(Res.string.send_account_locked_hint), error = true)
                         } else {
-                            Text(selectedFile?.displayName ?: stringResource(Res.string.send_select_file))
+                            SendAccountChoiceRow(connection.email, connection.vaultUrl)
                         }
                     }
-                    selectedFile?.let { file ->
-                        Text(
-                            stringResource(
-                                Res.string.send_selected_file_meta,
-                                file.displayName,
-                                formatBitwardenFileSize(file.bytes.size.toLong()),
-                            ),
-                            style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+
+                    SendFormSectionCard(title = stringResource(Res.string.send_type_section_title)) {
+                        if (desktop) {
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                horizontalArrangement = Arrangement.spacedBy(ButtonGroupDefaults.ConnectedSpaceBetween),
+                            ) {
+                                ToggleButton(
+                                    checked = sendType == BitwardenSendCreateType.TEXT,
+                                    onCheckedChange = { sendType = BitwardenSendCreateType.TEXT },
+                                    shapes = ButtonGroupDefaults.connectedLeadingButtonShapes(),
+                                    colors = ToggleButtonDefaults.colors(
+                                        containerColor = colors.surfaceContainerHigh,
+                                        contentColor = colors.onSurfaceVariant,
+                                        checkedContainerColor = colors.secondaryContainer,
+                                        checkedContentColor = colors.onSecondaryContainer,
+                                    ),
+                                    modifier = Modifier.weight(1f),
+                                ) {
+                                    if (sendType == BitwardenSendCreateType.TEXT) {
+                                        Icon(MonicaIcons.Action.check, contentDescription = null, modifier = Modifier.size(16.dp))
+                                        Spacer(Modifier.width(6.dp))
+                                    }
+                                    Text(stringResource(Res.string.send_type_text))
+                                }
+                                ToggleButton(
+                                    checked = sendType == BitwardenSendCreateType.FILE,
+                                    enabled = connection?.premium == true,
+                                    onCheckedChange = { sendType = BitwardenSendCreateType.FILE },
+                                    shapes = ButtonGroupDefaults.connectedTrailingButtonShapes(),
+                                    colors = ToggleButtonDefaults.colors(
+                                        containerColor = colors.surfaceContainerHigh,
+                                        contentColor = colors.onSurfaceVariant,
+                                        checkedContainerColor = colors.secondaryContainer,
+                                        checkedContentColor = colors.onSecondaryContainer,
+                                    ),
+                                    modifier = Modifier.weight(1f),
+                                ) {
+                                    if (sendType == BitwardenSendCreateType.FILE) {
+                                        Icon(MonicaIcons.Action.check, contentDescription = null, modifier = Modifier.size(16.dp))
+                                        Spacer(Modifier.width(6.dp))
+                                    }
+                                    Text(stringResource(Res.string.send_type_file))
+                                }
+                            }
+                        } else {
+                            FlowRow(
+                                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                                verticalArrangement = Arrangement.spacedBy(8.dp),
+                            ) {
+                                FilterChip(
+                                    selected = sendType == BitwardenSendCreateType.TEXT,
+                                    onClick = { sendType = BitwardenSendCreateType.TEXT },
+                                    label = { Text(stringResource(Res.string.send_type_text)) },
+                                    leadingIcon = if (sendType == BitwardenSendCreateType.TEXT) {
+                                        { Icon(MonicaIcons.Action.check, contentDescription = null, modifier = Modifier.size(18.dp)) }
+                                    } else null,
+                                )
+                                FilterChip(
+                                    selected = sendType == BitwardenSendCreateType.FILE,
+                                    enabled = connection?.premium == true,
+                                    onClick = { sendType = BitwardenSendCreateType.FILE },
+                                    label = { Text(stringResource(Res.string.send_type_file)) },
+                                    leadingIcon = if (sendType == BitwardenSendCreateType.FILE) {
+                                        { Icon(MonicaIcons.Action.check, contentDescription = null, modifier = Modifier.size(18.dp)) }
+                                    } else null,
+                                )
+                            }
+                        }
+                        if (connection?.premium != true) {
+                            SendStateBanner(stringResource(Res.string.send_file_premium_required_hint))
+                        }
+                    }
+
+                    SendFormSectionCard(
+                        title = stringResource(
+                            if (sendType == BitwardenSendCreateType.FILE) Res.string.send_file_send_heading
+                            else Res.string.send_text_send_heading,
+                        ),
+                    ) {
+                        val fieldShape = RoundedCornerShape(if (desktop) 14.dp else 12.dp)
+                        OutlinedTextField(
+                            value = title,
+                            onValueChange = { title = it },
+                            modifier = Modifier.fillMaxWidth(),
+                            label = { Text(stringResource(Res.string.title)) },
+                            singleLine = true,
+                            shape = fieldShape,
+                        )
+                        if (sendType == BitwardenSendCreateType.TEXT) {
+                            OutlinedTextField(
+                                value = text,
+                                onValueChange = { text = it },
+                                modifier = Modifier.fillMaxWidth().heightIn(min = 130.dp),
+                                label = { Text(stringResource(Res.string.send_content_label)) },
+                                shape = fieldShape,
+                            )
+                        } else {
+                            FilledTonalButton(
+                                onClick = {
+                                    if (selectingFile) return@FilledTonalButton
+                                    selectingFile = true
+                                    fileSelectionError = null
+                                    pickerScope.launch {
+                                        runCatching { state.chooseBitwardenSendFile() }
+                                            .onSuccess { file ->
+                                                if (file != null) {
+                                                    selectedFile?.bytes?.fill(0)
+                                                    selectedFile = file
+                                                    if (title.isBlank()) title = file.displayName
+                                                }
+                                            }
+                                            .onFailure { failure ->
+                                                fileSelectionError = failure.message ?: "File selection failed"
+                                            }
+                                        selectingFile = false
+                                    }
+                                },
+                                enabled = connection?.premium == true && !selectingFile && !state.bitwardenSendBusy,
+                                shapes = ButtonDefaults.shapes(),
+                                modifier = Modifier.fillMaxWidth(),
+                            ) {
+                                if (selectingFile) {
+                                    CircularProgressIndicator(modifier = Modifier.size(18.dp), strokeWidth = 2.dp)
+                                } else {
+                                    Icon(MonicaIcons.Field.document, contentDescription = null, modifier = Modifier.size(18.dp))
+                                    Spacer(Modifier.width(8.dp))
+                                    Text(selectedFile?.displayName ?: stringResource(Res.string.send_select_file))
+                                }
+                            }
+                            selectedFile?.let { file ->
+                                Surface(
+                                    modifier = Modifier.fillMaxWidth(),
+                                    shape = RoundedCornerShape(12.dp),
+                                    color = colors.surfaceContainer,
+                                ) {
+                                    Text(
+                                        stringResource(
+                                            Res.string.send_selected_file_meta,
+                                            file.displayName,
+                                            formatBitwardenFileSize(file.bytes.size.toLong()),
+                                        ),
+                                        style = MaterialTheme.typography.bodySmall,
+                                        color = colors.onSurfaceVariant,
+                                        modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp),
+                                    )
+                                }
+                            }
+                            fileSelectionError?.let { SendStateBanner(it, error = true, onDismiss = { fileSelectionError = null }) }
+                        }
+                        OutlinedTextField(
+                            value = notes,
+                            onValueChange = { notes = it },
+                            modifier = Modifier.fillMaxWidth(),
+                            label = { Text(stringResource(Res.string.notes_optional)) },
+                            shape = fieldShape,
                         )
                     }
-                    fileSelectionError?.let { SendStateBanner(it, error = true, onDismiss = { fileSelectionError = null }) }
-                }
-                OutlinedTextField(
-                    value = notes,
-                    onValueChange = { notes = it },
-                    modifier = Modifier.fillMaxWidth(),
-                    label = { Text(stringResource(Res.string.notes_optional)) },
-                    shape = RoundedCornerShape(12.dp),
-                )
-            }
 
-            SendFormSectionCard(title = stringResource(Res.string.send_options_section_title)) {
-                OutlinedTextField(
-                    value = password,
-                    onValueChange = { password = it },
-                    modifier = Modifier.fillMaxWidth(),
-                    label = { Text(stringResource(Res.string.send_access_password_optional)) },
-                    visualTransformation = PasswordVisualTransformation(),
-                    singleLine = true,
-                    shape = RoundedCornerShape(12.dp),
-                )
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    OutlinedTextField(
-                        value = maxAccessCount,
-                        onValueChange = { maxAccessCount = it.filter(Char::isDigit) },
-                        modifier = Modifier.weight(1f),
-                        label = { Text(stringResource(Res.string.send_max_access_count)) },
-                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
-                        singleLine = true,
-                        shape = RoundedCornerShape(12.dp),
-                    )
-                    OutlinedTextField(
-                        value = validDays,
-                        onValueChange = { validDays = it.filter(Char::isDigit) },
-                        modifier = Modifier.weight(1f),
-                        label = { Text(stringResource(Res.string.send_valid_days)) },
-                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
-                        singleLine = true,
-                        shape = RoundedCornerShape(12.dp),
-                    )
+                    SendFormSectionCard(title = stringResource(Res.string.send_options_section_title)) {
+                        val fieldShape = RoundedCornerShape(if (desktop) 14.dp else 12.dp)
+                        OutlinedTextField(
+                            value = password,
+                            onValueChange = { password = it },
+                            modifier = Modifier.fillMaxWidth(),
+                            label = { Text(stringResource(Res.string.send_access_password_optional)) },
+                            visualTransformation = PasswordVisualTransformation(),
+                            singleLine = true,
+                            shape = fieldShape,
+                        )
+                        BoxWithConstraints(Modifier.fillMaxWidth()) {
+                            val stackNumeric = maxWidth < 420.dp || LocalDensity.current.fontScale > 1.3f
+                            if (stackNumeric) {
+                                Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                                    OutlinedTextField(
+                                        value = maxAccessCount,
+                                        onValueChange = { maxAccessCount = it.filter(Char::isDigit) },
+                                        modifier = Modifier.fillMaxWidth(),
+                                        label = { Text(stringResource(Res.string.send_max_access_count)) },
+                                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+                                        singleLine = true,
+                                        shape = fieldShape,
+                                    )
+                                    OutlinedTextField(
+                                        value = validDays,
+                                        onValueChange = { validDays = it.filter(Char::isDigit) },
+                                        modifier = Modifier.fillMaxWidth(),
+                                        label = { Text(stringResource(Res.string.send_valid_days)) },
+                                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+                                        singleLine = true,
+                                        shape = fieldShape,
+                                    )
+                                }
+                            } else {
+                                Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                                    OutlinedTextField(
+                                        value = maxAccessCount,
+                                        onValueChange = { maxAccessCount = it.filter(Char::isDigit) },
+                                        modifier = Modifier.weight(1f),
+                                        label = { Text(stringResource(Res.string.send_max_access_count)) },
+                                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+                                        singleLine = true,
+                                        shape = fieldShape,
+                                    )
+                                    OutlinedTextField(
+                                        value = validDays,
+                                        onValueChange = { validDays = it.filter(Char::isDigit) },
+                                        modifier = Modifier.weight(1f),
+                                        label = { Text(stringResource(Res.string.send_valid_days)) },
+                                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+                                        singleLine = true,
+                                        shape = fieldShape,
+                                    )
+                                }
+                            }
+                        }
+                        if (desktop) HorizontalDivider(color = colors.outlineVariant.copy(alpha = 0.22f))
+                        SendSwitchRow(
+                            title = stringResource(Res.string.send_hide_email),
+                            description = stringResource(Res.string.send_hide_email_desc),
+                            checked = hideEmail,
+                            onCheckedChange = { hideEmail = it },
+                        )
+                        if (desktop) HorizontalDivider(color = colors.outlineVariant.copy(alpha = 0.22f))
+                        SendSwitchRow(
+                            title = stringResource(Res.string.send_hide_text),
+                            description = stringResource(Res.string.send_hide_text_desc),
+                            checked = hideText,
+                            onCheckedChange = { hideText = it },
+                        )
+                    }
+                    Spacer(Modifier.height(if (desktop) 20.dp else 76.dp))
                 }
-                SendSwitchRow(
-                    title = stringResource(Res.string.send_hide_email),
-                    description = stringResource(Res.string.send_hide_email_desc),
-                    checked = hideEmail,
-                    onCheckedChange = { hideEmail = it },
-                )
-                SendSwitchRow(
-                    title = stringResource(Res.string.send_hide_text),
-                    description = stringResource(Res.string.send_hide_text_desc),
-                    checked = hideText,
-                    onCheckedChange = { hideText = it },
-                )
             }
-            Spacer(Modifier.height(76.dp))
+            if (desktop) {
+                DesktopContentScrollbar(createScroll, Modifier.align(Alignment.CenterEnd).fillMaxHeight())
+            }
+        }
+    }
+}
+
+@OptIn(ExperimentalLayoutApi::class, ExperimentalMaterial3ExpressiveApi::class)
+@Composable
+private fun DesktopSendDetailView(
+    send: BitwardenSendItem,
+    accountEmail: String,
+    serverUrl: String,
+    onCopyLink: () -> Unit,
+    onOpenLink: () -> Unit,
+) {
+    val colors = MaterialTheme.colorScheme
+    Column(modifier = Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(16.dp)) {
+        Surface(
+            modifier = Modifier.fillMaxWidth(),
+            shape = DesktopExpressive.identity,
+            color = colors.surfaceContainerLow,
+        ) {
+            Column(
+                modifier = Modifier.fillMaxWidth().desktopHeroContainer(DesktopExpressive.identity).padding(22.dp),
+                verticalArrangement = Arrangement.spacedBy(16.dp),
+            ) {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(14.dp),
+                ) {
+                    Surface(
+                        modifier = Modifier.size(48.dp),
+                        shape = DesktopExpressive.badge,
+                        color = colors.primaryContainer,
+                        contentColor = colors.onPrimaryContainer,
+                    ) {
+                        Box(contentAlignment = Alignment.Center) {
+                            Icon(
+                                if (send.isTextType) MonicaIcons.Navigation.send else MonicaIcons.Field.document,
+                                contentDescription = null,
+                                modifier = Modifier.size(24.dp),
+                            )
+                        }
+                    }
+                    Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                        Text(
+                            text = send.name,
+                            style = MaterialTheme.typography.titleLarge,
+                            fontWeight = FontWeight.SemiBold,
+                            color = colors.onSurface,
+                        )
+                        Text(
+                            text = stringResource(if (send.isTextType) Res.string.send_type_text else Res.string.send_type_file) +
+                                if (accountEmail.isNotBlank()) " · $accountEmail" else "",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = colors.onSurfaceVariant,
+                            maxLines = 2,
+                            overflow = TextOverflow.Ellipsis,
+                        )
+                        if (serverUrl.isNotBlank()) {
+                            Text(
+                                text = serverUrl,
+                                style = MaterialTheme.typography.labelSmall,
+                                color = colors.onSurfaceVariant,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis,
+                            )
+                        }
+                    }
+                }
+                FlowRow(
+                    horizontalArrangement = Arrangement.spacedBy(6.dp),
+                    verticalArrangement = Arrangement.spacedBy(6.dp),
+                ) {
+                    if (send.hasPassword) SendMetaTag(MonicaIcons.Field.key, stringResource(Res.string.send_tag_password_protected))
+                    if (send.isTextHidden) SendMetaTag(MonicaIcons.Action.visibilityOff, stringResource(Res.string.send_tag_hidden_content))
+                    if (send.disabled) SendMetaTag(MonicaIcons.Field.security, stringResource(Res.string.send_tag_disabled))
+                    SendMetaTag(MonicaIcons.Action.refresh, stringResource(Res.string.send_tag_access_count, send.accessCount))
+                    send.maxAccessCount?.let { SendMetaTag(MonicaIcons.Navigation.send, stringResource(Res.string.send_tag_limit, it)) }
+                    send.expirationAtEpochMillis?.let { SendMetaTag(MonicaIcons.Action.history, stringResource(Res.string.send_tag_expire, formatEpochDate(it))) }
+                    if (send.isFileType && send.fileSize.isNotBlank()) SendMetaTag(MonicaIcons.Field.document, send.fileSize)
+                }
+                FlowRow(
+                    horizontalArrangement = Arrangement.spacedBy(10.dp),
+                    verticalArrangement = Arrangement.spacedBy(8.dp),
+                ) {
+                    Button(
+                        onClick = onCopyLink,
+                        shapes = ButtonDefaults.shapes(),
+                        contentPadding = PaddingValues(horizontal = 18.dp, vertical = 10.dp),
+                    ) {
+                        Icon(MonicaIcons.Action.copy, contentDescription = null, modifier = Modifier.size(18.dp))
+                        Spacer(Modifier.width(8.dp))
+                        Text(stringResource(Res.string.send_copy_link))
+                    }
+                    FilledTonalButton(
+                        onClick = onOpenLink,
+                        shapes = ButtonDefaults.shapes(),
+                        contentPadding = PaddingValues(horizontal = 18.dp, vertical = 10.dp),
+                    ) {
+                        Icon(MonicaIcons.Action.link, contentDescription = null, modifier = Modifier.size(18.dp))
+                        Spacer(Modifier.width(8.dp))
+                        Text(stringResource(Res.string.open_link))
+                    }
+                }
+            }
+        }
+        val body = when {
+            send.isTextType && send.textContent.isNotBlank() -> send.textContent
+            send.isFileType -> send.fileName.ifBlank { stringResource(Res.string.send_file_fallback_name) }
+            else -> ""
+        }
+        if (body.isNotBlank() || send.notes.isNotBlank()) {
+            Surface(
+                modifier = Modifier.fillMaxWidth(),
+                shape = DesktopExpressive.pane,
+                color = colors.surfaceContainerLow,
+                border = desktopCardBorder(),
+            ) {
+                Column(
+                    modifier = Modifier.fillMaxWidth().padding(20.dp),
+                    verticalArrangement = Arrangement.spacedBy(12.dp),
+                ) {
+                    Text(
+                        text = stringResource(if (send.isFileType) Res.string.send_file_send_heading else Res.string.send_content_label),
+                        style = MaterialTheme.typography.labelLarge,
+                        fontWeight = FontWeight.SemiBold,
+                        color = colors.primary,
+                    )
+                    if (body.isNotBlank()) {
+                        Surface(
+                            modifier = Modifier.fillMaxWidth(),
+                            shape = RoundedCornerShape(14.dp),
+                            color = colors.surfaceContainerLowest,
+                            border = desktopCardBorder(),
+                        ) {
+                            Text(
+                                text = body,
+                                style = MaterialTheme.typography.bodyMedium,
+                                color = colors.onSurface,
+                                modifier = Modifier.fillMaxWidth().padding(14.dp),
+                            )
+                        }
+                    }
+                    if (send.notes.isNotBlank() && send.notes != body) {
+                        HorizontalDivider(color = colors.outlineVariant.copy(alpha = 0.22f))
+                        Text(
+                            text = stringResource(Res.string.notes),
+                            style = MaterialTheme.typography.labelMedium,
+                            color = colors.onSurfaceVariant,
+                        )
+                        Text(
+                            text = send.notes,
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = colors.onSurfaceVariant,
+                        )
+                    }
+                }
+            }
         }
     }
 }
@@ -1122,28 +1581,44 @@ private fun SendConnectedAccountCard(
     premium: Boolean,
     lastSyncAtEpochMillis: Long,
 ) {
+    val desktop = isDesktopUi
+    val colors = MaterialTheme.colorScheme
     Card(
         modifier = Modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(20.dp),
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerHigh),
+        shape = if (desktop) DesktopExpressive.pane else RoundedCornerShape(20.dp),
+        border = if (desktop) desktopCardBorder() else null,
+        colors = CardDefaults.cardColors(containerColor = if (desktop) colors.surfaceContainerLow else colors.surfaceContainerHigh),
     ) {
         Row(
-            modifier = Modifier.fillMaxWidth().padding(16.dp),
+            modifier = Modifier.fillMaxWidth().padding(if (desktop) 14.dp else 16.dp),
             verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(14.dp),
+            horizontalArrangement = Arrangement.spacedBy(12.dp),
         ) {
-            Icon(
-                MonicaIcons.Field.account,
-                contentDescription = null,
-                modifier = Modifier.size(30.dp),
-                tint = MaterialTheme.colorScheme.primary,
-            )
+            if (desktop) {
+                Surface(
+                    modifier = Modifier.size(36.dp),
+                    shape = RoundedCornerShape(11.dp),
+                    color = colors.primaryContainer,
+                    contentColor = colors.onPrimaryContainer,
+                ) {
+                    Box(contentAlignment = Alignment.Center) {
+                        Icon(MonicaIcons.Field.account, contentDescription = null, modifier = Modifier.size(18.dp))
+                    }
+                }
+            } else {
+                Icon(
+                    MonicaIcons.Field.account,
+                    contentDescription = null,
+                    modifier = Modifier.size(30.dp),
+                    tint = colors.primary,
+                )
+            }
             Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                Text(email, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
+                Text(email, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
                 Text(
                     serverUrl,
                     style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    color = colors.onSurfaceVariant,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
                 )
@@ -1153,20 +1628,20 @@ private fun SendConnectedAccountCard(
                     } else {
                         stringResource(Res.string.kmp_send_never_synced)
                     },
-                    style = MaterialTheme.typography.labelMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    style = MaterialTheme.typography.labelSmall,
+                    color = colors.onSurfaceVariant,
                 )
             }
             if (premium) {
                 Surface(
-                    shape = RoundedCornerShape(999.dp),
-                    color = MaterialTheme.colorScheme.tertiaryContainer,
+                    shape = CircleShape,
+                    color = colors.tertiaryContainer,
                 ) {
                     Text(
                         stringResource(Res.string.kmp_send_premium),
-                        modifier = Modifier.padding(horizontal = 9.dp, vertical = 4.dp),
+                        modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp),
                         style = MaterialTheme.typography.labelMedium,
-                        color = MaterialTheme.colorScheme.onTertiaryContainer,
+                        color = colors.onTertiaryContainer,
                     )
                 }
             }
@@ -1177,10 +1652,62 @@ private fun SendConnectedAccountCard(
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun SendHeroCard(sendCount: Int, textCount: Int, fileCount: Int) {
+    val desktop = isDesktopUi
+    val colors = MaterialTheme.colorScheme
+    if (desktop) {
+        Surface(
+            shape = DesktopExpressive.identity,
+            color = colors.surfaceContainerLow,
+            modifier = Modifier.fillMaxWidth(),
+        ) {
+            Column(
+                modifier = Modifier.fillMaxWidth().desktopHeroContainer(DesktopExpressive.identity).padding(22.dp),
+                verticalArrangement = Arrangement.spacedBy(12.dp),
+            ) {
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(12.dp),
+                ) {
+                    Surface(
+                        modifier = Modifier.size(40.dp),
+                        shape = RoundedCornerShape(12.dp),
+                        color = colors.primaryContainer,
+                        contentColor = colors.onPrimaryContainer,
+                    ) {
+                        Box(contentAlignment = Alignment.Center) {
+                            Icon(MonicaIcons.Navigation.send, contentDescription = null, modifier = Modifier.size(20.dp))
+                        }
+                    }
+                    Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                        Text(
+                            stringResource(Res.string.send_secure_share_title),
+                            style = MaterialTheme.typography.titleMedium,
+                            fontWeight = FontWeight.SemiBold,
+                            color = colors.onSurface,
+                        )
+                        Text(
+                            stringResource(Res.string.send_secure_share_desc),
+                            style = MaterialTheme.typography.bodySmall,
+                            color = colors.onSurfaceVariant,
+                        )
+                    }
+                }
+                FlowRow(
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    verticalArrangement = Arrangement.spacedBy(8.dp),
+                ) {
+                    SendHeroChip(stringResource(Res.string.send_chip_total, sendCount))
+                    SendHeroChip(stringResource(Res.string.send_chip_text, textCount))
+                    SendHeroChip(stringResource(Res.string.send_chip_file, fileCount))
+                }
+            }
+        }
+        return
+    }
     val gradient = Brush.linearGradient(
         colors = listOf(
-            MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.9f),
-            MaterialTheme.colorScheme.tertiaryContainer.copy(alpha = 0.7f),
+            colors.primaryContainer.copy(alpha = 0.9f),
+            colors.tertiaryContainer.copy(alpha = 0.7f),
         ),
     )
     Surface(
@@ -1196,7 +1723,7 @@ private fun SendHeroCard(sendCount: Int, textCount: Int, fileCount: Int) {
                 Icon(
                     MonicaIcons.Navigation.send,
                     contentDescription = null,
-                    tint = MaterialTheme.colorScheme.onPrimaryContainer,
+                    tint = colors.onPrimaryContainer,
                 )
                 Spacer(Modifier.width(8.dp))
                 Text(
@@ -1208,7 +1735,7 @@ private fun SendHeroCard(sendCount: Int, textCount: Int, fileCount: Int) {
             Text(
                 stringResource(Res.string.send_secure_share_desc),
                 style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onPrimaryContainer,
+                color = colors.onPrimaryContainer,
             )
             FlowRow(
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
@@ -1224,11 +1751,18 @@ private fun SendHeroCard(sendCount: Int, textCount: Int, fileCount: Int) {
 
 @Composable
 private fun SendHeroChip(label: String) {
-    Surface(shape = RoundedCornerShape(999.dp), color = MaterialTheme.colorScheme.surface.copy(alpha = 0.45f)) {
+    val desktop = isDesktopUi
+    val colors = MaterialTheme.colorScheme
+    Surface(
+        shape = CircleShape,
+        color = if (desktop) colors.surfaceContainerLowest else colors.surface.copy(alpha = 0.45f),
+        border = if (desktop) desktopCardBorder() else null,
+    ) {
         Text(
             label,
             modifier = Modifier.padding(horizontal = 12.dp, vertical = 5.dp),
             style = MaterialTheme.typography.labelLarge,
+            color = colors.onSurface,
         )
     }
 }
@@ -1427,20 +1961,23 @@ private fun SendMetaTag(icon: ImageVector, label: String) {
 
 @Composable
 private fun SendFormSectionCard(title: String, content: @Composable () -> Unit) {
+    val desktop = isDesktopUi
+    val colors = MaterialTheme.colorScheme
     Card(
         modifier = Modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(20.dp),
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerHigh),
+        shape = if (desktop) DesktopExpressive.pane else RoundedCornerShape(20.dp),
+        border = if (desktop) desktopCardBorder() else null,
+        colors = CardDefaults.cardColors(containerColor = if (desktop) colors.surfaceContainerLow else colors.surfaceContainerHigh),
     ) {
         Column(
-            modifier = Modifier.fillMaxWidth().padding(16.dp),
+            modifier = Modifier.fillMaxWidth().padding(if (desktop) 18.dp else 16.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
             Text(
                 title,
-                style = MaterialTheme.typography.titleMedium,
-                fontWeight = FontWeight.Bold,
-                color = MaterialTheme.colorScheme.primary,
+                style = if (desktop) MaterialTheme.typography.labelLarge else MaterialTheme.typography.titleMedium,
+                fontWeight = if (desktop) FontWeight.SemiBold else FontWeight.Bold,
+                color = colors.primary,
             )
             content()
         }
@@ -1449,24 +1986,39 @@ private fun SendFormSectionCard(title: String, content: @Composable () -> Unit) 
 
 @Composable
 private fun SendAccountChoiceRow(email: String, serverUrl: String) {
+    val desktop = isDesktopUi
+    val colors = MaterialTheme.colorScheme
     Surface(
         modifier = Modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(16.dp),
-        color = MaterialTheme.colorScheme.primaryContainer,
-        contentColor = MaterialTheme.colorScheme.onPrimaryContainer,
-        border = BorderStroke(1.dp, MaterialTheme.colorScheme.primary),
+        shape = RoundedCornerShape(if (desktop) 14.dp else 16.dp),
+        color = if (desktop) colors.surfaceContainer else colors.primaryContainer,
+        contentColor = if (desktop) colors.onSurface else colors.onPrimaryContainer,
+        border = if (desktop) desktopCardBorder() else BorderStroke(1.dp, colors.primary),
     ) {
         Row(
             modifier = Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 12.dp),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(12.dp),
         ) {
-            Icon(MonicaIcons.Field.key, contentDescription = null)
+            if (desktop) {
+                Surface(
+                    modifier = Modifier.size(34.dp),
+                    shape = RoundedCornerShape(10.dp),
+                    color = colors.primaryContainer,
+                    contentColor = colors.onPrimaryContainer,
+                ) {
+                    Box(contentAlignment = Alignment.Center) {
+                        Icon(MonicaIcons.Field.key, contentDescription = null, modifier = Modifier.size(18.dp))
+                    }
+                }
+            } else {
+                Icon(MonicaIcons.Field.key, contentDescription = null)
+            }
             Column(modifier = Modifier.weight(1f)) {
                 Text(email, style = MaterialTheme.typography.bodyLarge, fontWeight = FontWeight.SemiBold)
-                Text(serverUrl, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                Text(serverUrl, style = MaterialTheme.typography.bodySmall, color = colors.onSurfaceVariant)
             }
-            Icon(MonicaIcons.Action.check, contentDescription = null)
+            Icon(MonicaIcons.Action.check, contentDescription = null, tint = colors.primary)
         }
     }
 }
