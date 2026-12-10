@@ -3,7 +3,6 @@ package com.monicapass.kmp.ui.settings
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.snap
-import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.hoverable
 import androidx.compose.foundation.interaction.MutableInteractionSource
@@ -52,7 +51,6 @@ import com.monicapass.kmp.presentation.VaultAppState
 import com.monicapass.kmp.ui.components.ConnectedFieldEdges
 import com.monicapass.kmp.ui.components.LocalConnectedFieldEdges
 import com.monicapass.kmp.ui.components.rowMarker
-import com.monicapass.kmp.ui.desktop.desktopCardBorder
 import com.monicapass.kmp.ui.desktop.desktopMotionEnabled
 import com.monicapass.kmp.ui.desktop.isDesktopUi
 import com.monicapass.kmp.ui.icons.MonicaIcons
@@ -282,15 +280,9 @@ internal fun SettingsOverviewItem(
             label = "desktop_settings_index_subtitle",
         )
         val resolvedSubtitleColor = if (motion) animatedSubtitleColor else targetSubtitleColor
-        val border = if (selected) {
-            BorderStroke(1.dp, colors.primary.copy(alpha = 0.28f))
-        } else {
-            desktopCardBorder()
-        }
         Surface(
             shape = shape,
             color = containerColor,
-            border = border,
             modifier = Modifier.fillMaxWidth(),
         ) {
             Row(
