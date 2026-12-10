@@ -60,7 +60,8 @@ data class VaultAuthenticatorData(
             VaultOtpType.MOTP,
             VaultOtpType.STEAM,
             -> secret.trim()
-            else -> secret.filterNot { it.isWhitespace() || it == '-' }.uppercase()
+            // Keep an entered value editable even if it consists entirely of separators.
+            else -> secret.filterNot { it.isWhitespace() || it == '-' }.uppercase().ifEmpty { secret.trim() }
         },
         issuer = issuer.trim(),
         accountName = accountName.trim(),

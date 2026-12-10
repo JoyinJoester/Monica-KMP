@@ -486,11 +486,6 @@ private fun AuthenticatorStorageCard(
 @Composable
 private fun AuthenticatorInlinePreview(data: VaultAuthenticatorData, nowSeconds: Long) {
     val code = generateVaultOtp(data, nowSeconds)
-    val badge = if (data.otpType == VaultOtpType.HOTP) {
-        data.counter.toString()
-    } else {
-        vaultOtpRemainingSeconds(data, nowSeconds).toString()
-    }
     Row(
         modifier = Modifier.fillMaxWidth(),
         horizontalArrangement = Arrangement.spacedBy(8.dp),
@@ -511,26 +506,21 @@ private fun AuthenticatorInlinePreview(data: VaultAuthenticatorData, nowSeconds:
                 color = MaterialTheme.colorScheme.onSecondaryContainer,
             )
         }
-        Surface(
-            modifier = Modifier.size(64.dp),
-            shape = CircleShape,
-            color = if (data.otpType == VaultOtpType.HOTP) {
-                MaterialTheme.colorScheme.tertiaryContainer
-            } else {
-                MaterialTheme.colorScheme.primaryContainer
-            },
-        ) {
-            Box(contentAlignment = Alignment.Center) {
-                Text(
-                    badge,
-                    style = MaterialTheme.typography.titleMedium,
-                    fontWeight = FontWeight.Bold,
-                    color = if (data.otpType == VaultOtpType.HOTP) {
-                        MaterialTheme.colorScheme.onTertiaryContainer
-                    } else {
-                        MaterialTheme.colorScheme.onPrimaryContainer
-                    },
-                )
+        if (code.isNotEmpty()) {
+            val isHotp = data.otpType == VaultOtpType.HOTP
+            Surface(
+                modifier = Modifier.size(64.dp),
+                shape = CircleShape,
+                color = if (isHotp) MaterialTheme.colorScheme.tertiaryContainer else MaterialTheme.colorScheme.primaryContainer,
+            ) {
+                Box(contentAlignment = Alignment.Center) {
+                    Text(
+                        if (isHotp) data.counter.toString() else vaultOtpRemainingSeconds(data, nowSeconds).toString(),
+                        style = MaterialTheme.typography.titleMedium,
+                        fontWeight = FontWeight.Bold,
+                        color = if (isHotp) MaterialTheme.colorScheme.onTertiaryContainer else MaterialTheme.colorScheme.onPrimaryContainer,
+                    )
+                }
             }
         }
     }
@@ -884,13 +874,6 @@ internal data class AuthenticatorEditorDraft(
     fun credentialValidationMessage(): String? {
         if (otpType == VaultOtpType.YANDEX && (!yandexAndroidTotp || pin.isNotBlank())) return OTP_UNSUPPORTED_ERROR
         if (resolvedSecret.isBlank()) return "请输入验证器密钥"
-        val normalizedBase32 = resolvedSecret
-            .removePrefix("steam://")
-            .filterNot { it.isWhitespace() || it == '-' }
-            .uppercase()
-        if (otpType in BASE32_TYPES && normalizedBase32.any { it !in 'A'..'Z' && it !in '2'..'7' && it != '=' }) {
-            return "密钥不是有效的 Base32 内容"
-        }
         if (otpType == VaultOtpType.MOTP && (pin.length != 4 || pin.any { !it.isDigit() })) {
             return "mOTP PIN 必须是 4 位数字"
         }
@@ -906,7 +889,10 @@ internal data class AuthenticatorEditorDraft(
             if (parsedDigits == null || parsedDigits !in com.monicapass.kmp.domain.numericOtpDigits) return "otp:digits"
         }
         if (algorithm.uppercase() !in SUPPORTED_ALGORITHMS) return "请选择受支持的算法"
-        if (evaluateVaultOtp(buildAuthenticatorData(VaultAuthenticatorData("")), 0).code == null) return OTP_INVALID_ERROR
+        // Android allows saving a numeric OTP secret even when the preview cannot derive a code.
+        if (otpType !in BASE32_EDITOR_TYPES &&
+            evaluateVaultOtp(buildAuthenticatorData(VaultAuthenticatorData("")), 0).code == null
+        ) return OTP_INVALID_ERROR
         return null
     }
 
@@ -1007,7 +993,6 @@ internal data class AuthenticatorEditorDraft(
     }
 
     companion object {
-        private val BASE32_TYPES = setOf(VaultOtpType.TOTP, VaultOtpType.HOTP, VaultOtpType.YANDEX)
         private val SUPPORTED_ALGORITHMS = setOf("SHA1", "SHA256", "SHA512")
 
         fun from(item: VaultSecureItem?, initialOtpType: VaultOtpType?): AuthenticatorEditorDraft {

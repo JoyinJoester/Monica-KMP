@@ -5,6 +5,7 @@ import com.monicapass.kmp.domain.VaultEntry
 import com.monicapass.kmp.domain.VaultOtpType
 import com.monicapass.kmp.domain.VaultSecureItem
 import com.monicapass.kmp.domain.VaultSecureItemType
+import com.monicapass.kmp.domain.generateVaultOtp
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
@@ -91,7 +92,7 @@ class AuthenticatorEditorDraftTest {
     }
 
     @Test
-    fun draftValidationRejectsInvalidSecretsAndOtpParameters() {
+    fun draftValidationRequiresNameAndSecretAndRejectsInvalidOtpParameters() {
         val valid = AuthenticatorEditorDraft.from(null, null).copy(
             title = "OTP",
             secret = "JBSWY3DPEHPK3PXP",
@@ -100,7 +101,7 @@ class AuthenticatorEditorDraftTest {
         assertNull(valid.saveValidationMessage())
 
         assertFalse(valid.copy(title = "").canSave)
-        assertEquals("密钥不是有效的 Base32 内容", valid.copy(secret = "INVALID-0189").credentialValidationMessage())
+        assertEquals("请输入验证器密钥", valid.copy(secret = "  ").credentialValidationMessage())
         assertEquals("otp:period", valid.copy(period = "0").credentialValidationMessage())
         for (digits in listOf(4, 6, 9, 10)) {
             val draft = valid.copy(digits = digits.toString(), period = "301")
@@ -133,9 +134,11 @@ class AuthenticatorEditorDraftTest {
         assertEquals(30, saved.authenticator?.period)
     }
     @Test
-    fun unsupportedAndTruncatedSecretsCannotBeSavedAsWorkingCodes() {
-        val draft = AuthenticatorEditorDraft.from(null, null).copy(title = "OTP", secret = "A")
-        assertFalse(draft.canSave)
+    fun undecodableNumericSecretCanBeKeptWhileUnsupportedTypesStayBlocked() {
+        val draft = AuthenticatorEditorDraft.from(null, null).copy(title = "OTP", secret = " --- ")
+        val saved = requireNotNull(draft.toItem(null, { "synthetic" }).authenticator)
+        assertEquals("---", saved.secret)
+        assertEquals("", generateVaultOtp(saved, 59))
         assertFalse(draft.copy(otpType = VaultOtpType.YANDEX, secret = "JBSWY3DPEHPK3PXP").canSave)
         assertFalse(draft.copy(otpType = VaultOtpType.STEAM, steamSharedSecretBase64 = "c2VjcmV0").canSave)
     }

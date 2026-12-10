@@ -62,6 +62,31 @@ class MigrationAuthenticatorEditorInteractionTest {
     }
 
     @Test
+    fun manualNumericSecretAcceptedOnAndroidSavesWithoutChangingItsCode() = MigrationInteractionFixture().use { fixture ->
+        seed(fixture)
+        val secret = "1023408956"
+        lateinit var state: VaultAppState
+        runDesktopComposeUiTest(width = 860, height = 900) {
+            content(fixture) { state = it }
+            await(hasContentDescription("Add Authenticator"))
+            onNodeWithContentDescription("Add Authenticator").performClick()
+            await(hasTestTag("item_editor_title"))
+            onNodeWithTag("item_editor_title").performTextInput("Numeric secret")
+            onNodeWithTag("item_editor_secret").performTextInput(secret)
+            onNodeWithTag("item_editor_secret").assertTextContains(secret)
+            onNodeWithContentDescription("Save").assertIsEnabled().performClick()
+            waitUntil(timeoutMillis = 30_000) { state.secureItems.size == 1 && !state.isSecondaryEditorOpen }
+        }
+        val cold = fixture.newService()
+        try { runBlocking {
+            assertIs<VaultOpenResult.Success>(cold.unlock(PASSWORD))
+            val data = requireNotNull(cold.getSecureItems().single().authenticator)
+            assertEquals(secret, data.secret)
+            assertEquals("313546", generateVaultOtp(data, 59))
+        } } finally { cold.close() }
+    }
+
+    @Test
     fun titleOnlyEditPreservesExistingFiveDigitTotpParametersAndCode() =
         checkFiveDigitTitleEdit(VaultOtpType.TOTP, expectedCode = "87082")
 

@@ -149,15 +149,25 @@ class VaultOtpGeneratorTest {
     }
 
     @Test
+    fun numericOtpMatchesAndroidForMixedDigitsAndPartialBase32Bytes() {
+        // Android uses the complete bytes D6 F9 DF from the valid symbols 23456.
+        for (type in listOf(VaultOtpType.TOTP, VaultOtpType.HOTP, VaultOtpType.YANDEX)) {
+            val data = VaultAuthenticatorData("1023408956", otpType = type, counter = 1, yandexAndroidTotp = true)
+            assertEquals("313546", generateVaultOtp(data, 59), type.name)
+        }
+    }
+
+    @Test
     fun invalidCredentialsNeverProducePlausibleOrCopyableCodes() {
         val invalid = listOf(
             VaultAuthenticatorData("!"),
             VaultAuthenticatorData("A"),
-            VaultAuthenticatorData("MZ"), // Non-zero trailing Base32 bits.
+            VaultAuthenticatorData("01989"),
             VaultAuthenticatorData(rfcSecret, algorithm = "UNKNOWN"),
             VaultAuthenticatorData(rfcSecret, period = 0),
             VaultAuthenticatorData(rfcSecret, otpType = VaultOtpType.HOTP, counter = -1),
             VaultAuthenticatorData("steam://c2VjcmV0", otpType = VaultOtpType.STEAM),
+            VaultAuthenticatorData(rfcSecret + "1", otpType = VaultOtpType.STEAM),
             VaultAuthenticatorData("0123456789abcdef", otpType = VaultOtpType.MOTP, pin = "abc1"),
         )
         invalid.forEach { data ->

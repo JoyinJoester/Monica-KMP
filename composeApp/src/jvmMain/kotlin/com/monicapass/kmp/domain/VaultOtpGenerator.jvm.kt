@@ -46,7 +46,8 @@ private object JvmVaultOtpGenerator {
     }
 
     private fun numericCode(data: VaultAuthenticatorData, counter: Long): String {
-        val hmac = hmac(decodeBase32(data.secret), counter, data.algorithm)
+        // Match Monica Android's numeric OTP decoder: skip unknown symbols and use complete bytes.
+        val hmac = hmac(decodeBase32(data.secret, strict = false), counter, data.algorithm)
         val offset = hmac.last().toInt() and 0x0f
         val binary = ((hmac[offset].toInt() and 0x7f) shl 24) or
             ((hmac[offset + 1].toInt() and 0xff) shl 16) or
@@ -100,19 +101,23 @@ private object JvmVaultOtpGenerator {
         }
     }
 
-    private fun decodeBase32(value: String): ByteArray {
+    private fun decodeBase32(value: String, strict: Boolean = true): ByteArray {
         val padded = value.filterNot { it.isWhitespace() || it == '-' }.uppercase()
-        val clean = padded.trimEnd('=')
-        require('=' !in clean)
-        require(clean.length % 8 in setOf(0, 2, 4, 5, 7))
-        if (padded.length != clean.length) require(padded.length % 8 == 0 && padded.length - clean.length < 8)
-        require(clean.isNotEmpty())
+        val clean = if (strict) padded.trimEnd('=') else padded
+        if (strict) {
+            require('=' !in clean)
+            require(clean.length % 8 in setOf(0, 2, 4, 5, 7))
+            if (padded.length != clean.length) require(padded.length % 8 == 0 && padded.length - clean.length < 8)
+        }
         val output = ArrayList<Byte>((clean.length * 5) / 8)
         var buffer = 0
         var bits = 0
-        clean.forEach { character ->
+        for (character in clean) {
             val decoded = BASE32_ALPHABET.indexOf(character)
-            require(decoded >= 0) { "Invalid Base32 character" }
+            if (decoded < 0) {
+                require(!strict) { "Invalid Base32 character" }
+                continue
+            }
             buffer = (buffer shl 5) or decoded
             bits += 5
             if (bits >= 8) {
@@ -121,7 +126,7 @@ private object JvmVaultOtpGenerator {
                 buffer = buffer and ((1 shl bits) - 1)
             }
         }
-        require(buffer == 0 && output.isNotEmpty())
+        require(output.isNotEmpty() && (!strict || buffer == 0))
         return output.toByteArray()
     }
 
