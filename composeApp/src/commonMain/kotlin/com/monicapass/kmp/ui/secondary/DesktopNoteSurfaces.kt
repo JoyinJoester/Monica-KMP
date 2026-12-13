@@ -30,8 +30,7 @@ internal fun NoteToolGroup(content: @Composable ColumnScope.() -> Unit) {
 @Composable
 internal fun NoteOutlineEntry(text: String, level: Int, index: Int, count: Int, modifier: Modifier = Modifier, onClick: () -> Unit) {
     FilledTonalButton(onClick = onClick, modifier = modifier.fillMaxWidth().heightIn(min = 44.dp),
-        shape = RoundedCornerShape(topStart = if (index == 0) 18.dp else 4.dp, topEnd = if (index == 0) 18.dp else 4.dp,
-            bottomStart = if (index == count - 1) 18.dp else 4.dp, bottomEnd = if (index == count - 1) 18.dp else 4.dp),
+        shape = com.monicapass.kmp.ui.components.connectedRowShape(index == 0, index == count - 1),
         colors = ButtonDefaults.filledTonalButtonColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow,
             contentColor = MaterialTheme.colorScheme.onSurface), contentPadding = PaddingValues(horizontal = 12.dp, vertical = 10.dp)) {
         Text("H$level", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.primary)
@@ -56,9 +55,8 @@ internal fun NoteDocumentFooter(status: String, cursor: String, characters: Stri
     BoxWithConstraints(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 6.dp)) {
         if (maxWidth < 640.dp * fontScale) {
             Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                    NoteStatusBadge(status, statusModifier, emphasized)
-                    Spacer(Modifier.weight(1f))
+                Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween) {
+                    NoteStatusBadge(status, statusModifier.weight(1f, fill = false), emphasized)
                     Text(characters, style = MaterialTheme.typography.labelSmall, maxLines = 1, overflow = TextOverflow.Ellipsis)
                 }
                 Text(cursor, style = MaterialTheme.typography.labelSmall, maxLines = 1, overflow = TextOverflow.Ellipsis)

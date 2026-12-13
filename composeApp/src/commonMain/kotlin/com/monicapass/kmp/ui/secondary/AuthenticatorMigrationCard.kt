@@ -36,6 +36,7 @@ import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import com.monicapass.kmp.domain.*
 import com.monicapass.kmp.presentation.VaultAppState
 import com.monicapass.kmp.ui.icons.MonicaIcons
@@ -385,9 +386,14 @@ internal fun AuthenticatorMigratedCodeCard(
                 }
             }
             Row(verticalAlignment = Alignment.CenterVertically) {
-                Text(if (code.isEmpty()) otpUnavailableText(data) else if (revealed) formatAuthenticatorCode(code) else maskAuthenticatorCode(code),
-                    modifier = Modifier.weight(1f), maxLines = 1, softWrap = false,
+                val displayCode = if (code.isEmpty()) otpUnavailableText(data) else if (revealed) formatAuthenticatorCode(code) else maskAuthenticatorCode(code)
+                Text(displayCode,
+                    modifier = Modifier.weight(1f), maxLines = if (code.isEmpty()) 3 else 1, softWrap = code.isEmpty(),
+                    autoSize = if (desktopTile && code.isNotEmpty()) androidx.compose.foundation.text.TextAutoSize.StepBased(
+                        minFontSize = 12.sp, maxFontSize = MaterialTheme.typography.headlineMedium.fontSize, stepSize = 1.sp,
+                    ) else null,
                     style = when {
+                        code.isEmpty() -> MaterialTheme.typography.bodyMedium
                         desktopTile && code.length <= 8 -> MaterialTheme.typography.headlineMedium
                         compact -> MaterialTheme.typography.headlineSmall
                         else -> MaterialTheme.typography.headlineLarge
@@ -401,7 +407,7 @@ internal fun AuthenticatorMigratedCodeCard(
             }
             if (data.otpType == VaultOtpType.HOTP && onNext != null) {
                 if (!compact) Text(stringResource(Res.string.counter_value, data.counter), style = MaterialTheme.typography.bodySmall)
-                OutlinedButton(onClick = onNext, enabled = enabled && code.isNotEmpty() && data.counter < Long.MAX_VALUE, contentPadding = PaddingValues(8.dp)) { Text(stringResource(Res.string.generate_next), maxLines = 1) }
+                FilledTonalButton(onClick = onNext, enabled = enabled && code.isNotEmpty() && data.counter < Long.MAX_VALUE, contentPadding = PaddingValues(8.dp)) { Text(stringResource(Res.string.generate_next), maxLines = 1) }
             } else if (code.isNotEmpty() && !(preferences.validatorUnifiedProgressBar == UiCustomizationPreferences.UNIFIED_PROGRESS_ENABLED && vaultOtpPeriodSeconds(data) in setOf(30, 60))) {
                 AuthenticatorProgressRow(data, progressMillis, preferences, timeOffsetSeconds)
             }

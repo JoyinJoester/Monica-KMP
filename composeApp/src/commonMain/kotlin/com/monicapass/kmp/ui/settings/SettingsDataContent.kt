@@ -5,6 +5,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.*
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
 import com.monicapass.kmp.exchange.PortableImportMode
 import com.monicapass.kmp.presentation.VaultAppState
@@ -39,6 +40,10 @@ internal fun SettingsDataContent(
                         activeContentColor = if (replace) colors.onErrorContainer else colors.onSecondaryContainer,
                         inactiveContainerColor = colors.surfaceContainerHigh,
                         inactiveContentColor = colors.onSurfaceVariant,
+                        activeBorderColor = Color.Transparent,
+                        inactiveBorderColor = Color.Transparent,
+                        disabledActiveBorderColor = Color.Transparent,
+                        disabledInactiveBorderColor = Color.Transparent,
                     ) else SegmentedButtonDefaults.colors(),
                 ) {
                     Text(stringResource(if (replace) Res.string.local_settings_replace else Res.string.local_settings_merge))
@@ -71,14 +76,15 @@ internal fun SettingsDataContent(
         busy = state.exchangeBusy,
         onImport = { onPasswordAction(PasswordAction.IMPORT_MONICA_MIGRATION) },
         onExport = { onPasswordAction(PasswordAction.EXPORT_ANDROID_V2) },
-    )
-    if (!importing) {
-        OutlinedButton(
-            onClick = { onPasswordAction(PasswordAction.EXPORT_ANDROID_V1) },
-            enabled = !state.exchangeBusy,
-            shapes = ButtonDefaults.shapes(),
-        ) {
-            Text(stringResource(Res.string.android_backup_legacy_export))
+    ) {
+        if (!importing) {
+            TextButton(
+                onClick = { onPasswordAction(PasswordAction.EXPORT_ANDROID_V1) },
+                enabled = !state.exchangeBusy,
+                shapes = ButtonDefaults.shapes(),
+            ) {
+                Text(stringResource(Res.string.android_backup_legacy_export))
+            }
         }
     }
     ExchangeSection(

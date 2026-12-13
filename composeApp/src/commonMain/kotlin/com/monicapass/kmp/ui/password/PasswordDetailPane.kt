@@ -254,15 +254,16 @@ internal fun PasswordDetailPane(
         val detailListState = rememberLazyListState()
         val desktop = isDesktopUi
         val railModifier = if (desktop) Modifier.widthIn(max = DesktopExpressive.maxDetailWidth).fillMaxWidth() else Modifier.fillMaxWidth()
-        Box(Modifier.fillMaxSize().padding(padding)) {
+        androidx.compose.foundation.layout.BoxWithConstraints(Modifier.fillMaxSize().padding(padding)) {
+        val inset = if (maxWidth < 520.dp) 12.dp else 24.dp
         LazyColumn(
             state = detailListState,
             modifier = Modifier.fillMaxSize().testTag("password_detail_list"),
             horizontalAlignment = if (desktop) Alignment.CenterHorizontally else Alignment.Start,
             contentPadding = PaddingValues(
-                start = if (desktop) 28.dp else 16.dp,
-                end = if (desktop) 34.dp else 16.dp,
-                top = if (desktop) 22.dp else 8.dp,
+                start = if (desktop) inset else 16.dp,
+                end = if (desktop) inset + 6.dp else 16.dp,
+                top = if (desktop) 12.dp else 8.dp,
                 bottom = if (desktop) 32.dp else 104.dp,
             ),
             verticalArrangement = Arrangement.spacedBy(if (desktop) 14.dp else 16.dp),
@@ -574,7 +575,7 @@ private fun HeaderSection(
     val colors = MaterialTheme.colorScheme
     Row(
         modifier = Modifier.fillMaxWidth()
-            .then(if (isDesktopUi && showTitle) Modifier.desktopHeroContainer().padding(20.dp) else Modifier.padding(vertical = 8.dp)),
+            .then(if (isDesktopUi && showTitle) Modifier.desktopHeroContainer().padding(16.dp) else Modifier.padding(vertical = 8.dp)),
         horizontalArrangement = Arrangement.spacedBy(16.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
@@ -611,7 +612,7 @@ private fun HeaderSection(
             if (showTitle) Text(
                 text = entry.title,
                 color = colors.onSurface,
-                style = if (isDesktopUi) MaterialTheme.typography.headlineMedium else MaterialTheme.typography.headlineSmall,
+                style = if (isDesktopUi) MaterialTheme.typography.titleLarge else MaterialTheme.typography.headlineSmall,
                 fontWeight = FontWeight.Bold,
             )
             FlowRow(

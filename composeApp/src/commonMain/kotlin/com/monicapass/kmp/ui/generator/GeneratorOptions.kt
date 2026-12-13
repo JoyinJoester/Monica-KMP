@@ -147,8 +147,8 @@ internal fun GeneratorOptions(form: GeneratorForm, busy: Boolean, reduceAnimatio
                                 if (symbolExclusionMode) {
                                     Text(stringResource(Res.string.generator_symbols_exclude_hint), style = MaterialTheme.typography.bodySmall, color = colors.onSurfaceVariant)
                                     FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                                        OutlinedButton(onClick = { excludedSymbols = "" }, enabled = symbols, shapes = ButtonDefaults.shapes()) { Text(stringResource(Res.string.generator_custom_symbols_reset)) }
-                                        OutlinedButton(onClick = { excludedSymbols = "&!" }, enabled = symbols, shapes = ButtonDefaults.shapes()) { Text(stringResource(Res.string.generator_exclude_amp_bang)) }
+                                        FilledTonalButton(onClick = { excludedSymbols = "" }, enabled = symbols, shapes = ButtonDefaults.shapes()) { Text(stringResource(Res.string.generator_custom_symbols_reset)) }
+                                        FilledTonalButton(onClick = { excludedSymbols = "&!" }, enabled = symbols, shapes = ButtonDefaults.shapes()) { Text(stringResource(Res.string.generator_exclude_amp_bang)) }
                                     }
                                     FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                                         GeneratorForm.DEFAULT_SYMBOLS.forEach { symbol ->

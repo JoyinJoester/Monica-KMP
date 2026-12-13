@@ -134,6 +134,22 @@ class SettingsOwnershipInteractionTest {
         capture("security-zh")
     }
 
+    @Test fun transferShortcutsReturnToHomeWithoutStartingAnExchange() = withUi { app, storage, _ ->
+        val original = runBlocking { storage.read()!!.copyOf() }
+        fun label(resource: org.jetbrains.compose.resources.StringResource) = runBlocking { getString(resource) }
+        for ((action, destination) in listOf(
+            Res.string.import_data to Res.string.local_settings_import_mode,
+            Res.string.export_data to Res.string.android_backup_legacy_export,
+        )) {
+            onNode(hasText(label(action)) and hasClickAction() and inDetail).performScrollTo().performClick()
+            onNode(hasText(label(destination)) and inDetail).performScrollTo().assertIsDisplayed()
+            onNode(hasContentDescription(label(Res.string.back)) and inDetail).performClick()
+            onNode(hasText(label(Res.string.quick_actions_title)) and inDetail).assertExists()
+            assertFalse(app.exchangeBusy)
+            assertContentEquals(original, runBlocking { storage.read() })
+        }
+    }
+
     @Test fun directorySwitchChangesProtectionOnceAndOnePasswordSearchOpensImport() = withUi { app, _, _ ->
         val toggle = onNode(hasContentDescription("Screenshot Protection") and isToggleable() and inList)
         toggle.assertIsOn().performClick().assertIsOff()

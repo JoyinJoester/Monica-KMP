@@ -79,7 +79,7 @@ internal fun GeneratorSshResult(key: Map<String, String>, onCopy: (String) -> Un
                             }
                         }
                         if (fingerprint.isNotBlank()) {
-                            OutlinedButton(
+                            FilledTonalButton(
                                 onClick = { onCopy(fingerprint) },
                                 shapes = ButtonDefaults.shapes(),
                                 contentPadding = PaddingValues(horizontal = 14.dp, vertical = 8.dp),
@@ -88,7 +88,7 @@ internal fun GeneratorSshResult(key: Map<String, String>, onCopy: (String) -> Un
                             }
                         }
                         if (privateKey.isNotBlank()) {
-                            OutlinedButton(
+                            FilledTonalButton(
                                 onClick = { onCopy(privateKey) },
                                 shapes = ButtonDefaults.shapes(),
                                 contentPadding = PaddingValues(horizontal = 14.dp, vertical = 8.dp),
@@ -199,7 +199,7 @@ internal fun GeneratorGpgResult(key: Map<String, String>, onCopy: (String) -> Un
                                 Text(stringResource(Res.string.gpg_copy_public))
                             }
                         }
-                        OutlinedButton(
+                        FilledTonalButton(
                             onClick = { visible = !visible },
                             shapes = ButtonDefaults.shapes(),
                             contentPadding = PaddingValues(horizontal = 14.dp, vertical = 8.dp),

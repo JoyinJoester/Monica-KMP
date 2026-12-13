@@ -75,9 +75,9 @@ internal fun ColorSchemeOptionCard(
     Card(
         onClick = onClick,
         modifier = Modifier.fillMaxWidth().hoverable(interactionSource),
-        shape = RoundedCornerShape(18.dp),
+        shape = if (desktop) com.monicapass.kmp.ui.components.connectedRowShape(scheme == VaultColorScheme.entries.first(), scheme == VaultColorScheme.entries.last()) else RoundedCornerShape(18.dp),
         border = when {
-            selected -> BorderStroke(1.5.dp, schemeColors.primary.copy(alpha = 0.65f))
+            selected && !desktop -> BorderStroke(1.5.dp, schemeColors.primary.copy(alpha = 0.65f))
             else -> null
         },
         colors = CardDefaults.cardColors(

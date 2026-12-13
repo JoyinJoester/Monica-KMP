@@ -440,15 +440,16 @@ fun PasswordEditorPane(
             }
         },
     ) { padding ->
-        Box(Modifier.fillMaxSize().padding(padding)) {
+        androidx.compose.foundation.layout.BoxWithConstraints(Modifier.fillMaxSize().padding(padding)) {
+        val inset = if (maxWidth < 520.dp) 12.dp else 24.dp
         LazyColumn(
             modifier = Modifier.fillMaxSize().testTag(if (contentMode) "password_content_editor" else "password_classic_editor"),
             state = listState,
             horizontalAlignment = if (desktop) Alignment.CenterHorizontally else Alignment.Start,
             contentPadding = PaddingValues(
-                start = if (desktop) 28.dp else 12.dp,
-                end = if (desktop) 34.dp else 12.dp,
-                top = if (desktop) 20.dp else 0.dp,
+                start = if (desktop) inset else 12.dp,
+                end = if (desktop) inset + 6.dp else 12.dp,
+                top = if (desktop) 12.dp else 0.dp,
                 bottom = if (desktop) 32.dp else 120.dp,
             ),
             verticalArrangement = Arrangement.spacedBy(if (desktop) 12.dp else if (contentMode) 2.dp else 16.dp),

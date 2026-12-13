@@ -2397,7 +2397,7 @@ private fun PasskeyDetailPage(
                         .then(if (desktop) Modifier.widthIn(max = 880.dp) else Modifier)
                         .fillMaxWidth()
                         .padding(horizontal = if (desktop) 24.dp else 16.dp, vertical = if (desktop) 20.dp else 16.dp),
-                    verticalArrangement = Arrangement.spacedBy(if (desktop) 16.dp else 16.dp),
+                    verticalArrangement = Arrangement.spacedBy(if (desktop) 12.dp else 16.dp),
                 ) {
                     PasskeyHeroCard(passkey = passkey, onEditRemark = {
                         remarkInput = passkey.notes
@@ -2420,7 +2420,7 @@ private fun PasskeyDetailPage(
                     }
                     if (desktop) {
                         BoxWithConstraints(Modifier.fillMaxWidth()) {
-                            val twoColumn = maxWidth >= 600.dp && LocalDensity.current.fontScale <= 1.25f
+                            val twoColumn = maxWidth >= 600.dp * LocalDensity.current.fontScale.coerceAtLeast(1f)
                             if (twoColumn) {
                                 Row(
                                     modifier = Modifier.fillMaxWidth(),

@@ -119,7 +119,7 @@ fun PasswordEntryCard(
                         style = if (desktop) MaterialTheme.typography.titleSmall else MaterialTheme.typography.titleLarge,
                         fontWeight = if (desktop && !selected) FontWeight.SemiBold else FontWeight.Bold,
                         color = if (desktop && selected) colors.onSecondaryContainer else colors.onSurface,
-                        maxLines = 1,
+                        maxLines = if (desktop && androidx.compose.ui.platform.LocalDensity.current.fontScale > 1.2f) 2 else 1,
                         overflow = TextOverflow.Ellipsis,
                     )
                     if (stackCount > 1) {

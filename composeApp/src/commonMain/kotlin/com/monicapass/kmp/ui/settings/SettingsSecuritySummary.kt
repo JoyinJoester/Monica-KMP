@@ -1,6 +1,8 @@
 package com.monicapass.kmp.ui.settings
 
 import androidx.compose.foundation.layout.*
+import com.monicapass.kmp.ui.desktop.isDesktopUi
+import com.monicapass.kmp.ui.icons.MonicaIcons
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
@@ -20,13 +22,13 @@ import org.jetbrains.compose.resources.stringResource
 /** The Android overview starts with this summary, without a separate Settings title bar. */
 @Composable
 internal fun SettingsSecuritySummary(onOpen: () -> Unit, enabled: Boolean = true) {
-    val allowSubtitleWrap = LocalDensity.current.fontScale > 1f
+    val allowSubtitleWrap = isDesktopUi || LocalDensity.current.fontScale > 1f
     Card(
         onClick = onOpen,
         enabled = enabled,
-        modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 12.dp),
+        modifier = if (isDesktopUi) Modifier.fillMaxWidth() else Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 12.dp),
         shape = RoundedCornerShape(28.dp),
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerHigh),
+        colors = CardDefaults.cardColors(containerColor = if (isDesktopUi) MaterialTheme.colorScheme.secondaryContainer else MaterialTheme.colorScheme.surfaceContainerHigh),
     ) {
         Row(
             Modifier.fillMaxWidth().heightIn(min = 88.dp).padding(horizontal = 20.dp, vertical = 16.dp),
@@ -48,7 +50,7 @@ internal fun SettingsSecuritySummary(onOpen: () -> Unit, enabled: Boolean = true
                     overflow = TextOverflow.Ellipsis,
                 )
             }
-            Icon(Icons.Default.KeyboardArrowDown, null, Modifier.size(28.dp), tint = MaterialTheme.colorScheme.primary)
+            Icon(if (isDesktopUi) MonicaIcons.Navigation.forward else Icons.Default.KeyboardArrowDown, null, Modifier.size(if (isDesktopUi) 24.dp else 28.dp), tint = MaterialTheme.colorScheme.primary)
         }
     }
 }

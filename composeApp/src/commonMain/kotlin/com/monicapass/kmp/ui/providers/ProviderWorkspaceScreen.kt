@@ -1,5 +1,6 @@
 package com.monicapass.kmp.ui.providers
 
+import androidx.compose.animation.animateContentSize
 import com.monicapass.kmp.ui.components.connectedRowShape
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.snap
@@ -2581,24 +2582,24 @@ private fun WebDavDesktopWorkspace(
                     }
                 }
                 val inspectorScroll = rememberScrollState()
-                Column(
-                    modifier = Modifier
-                        .width(316.dp)
-                        .fillMaxHeight()
-                        .verticalScroll(inspectorScroll),
-                    verticalArrangement = Arrangement.spacedBy(14.dp),
-                ) {
-                    if (state.automaticBackups.available) {
-                        AutomaticBackupPanel(
-                            state = state.automaticBackups,
-                            account = state.activeWebDavAccount,
-                            directory = state.directory,
-                            canConfigure = !state.busy && !state.writeFrozen,
-                        )
+                Box(Modifier.width(316.dp).fillMaxHeight()) {
+                    Column(
+                        modifier = Modifier.fillMaxSize().padding(end = 10.dp).verticalScroll(inspectorScroll),
+                        verticalArrangement = Arrangement.spacedBy(14.dp),
+                    ) {
+                        if (state.automaticBackups.available) {
+                            AutomaticBackupPanel(
+                                state = state.automaticBackups,
+                                account = state.activeWebDavAccount,
+                                directory = state.directory,
+                                canConfigure = !state.busy && !state.writeFrozen,
+                            )
+                        }
+                        state.activeWebDavAccount?.let { account ->
+                            WebDavConnectionContextCard(account = account, directory = state.directory)
+                        }
                     }
-                    state.activeWebDavAccount?.let { account ->
-                        WebDavConnectionContextCard(account = account, directory = state.directory)
-                    }
+                    DesktopContentScrollbar(inspectorScroll, Modifier.align(Alignment.CenterEnd).fillMaxHeight())
                 }
             }
         } else {
@@ -2693,7 +2694,7 @@ private fun WebDavActionBar(
 ) {
     val writable = !state.busy && !state.writeFrozen
     FlowRow(
-        modifier = Modifier.fillMaxWidth(),
+        modifier = Modifier.fillMaxWidth().then(if (desktopMotionEnabled()) Modifier.animateContentSize(MaterialTheme.motionScheme.fastSpatialSpec()) else Modifier),
         horizontalArrangement = Arrangement.spacedBy(8.dp),
         verticalArrangement = Arrangement.spacedBy(8.dp),
     ) {
@@ -2715,7 +2716,7 @@ private fun WebDavActionBar(
             Spacer(Modifier.width(6.dp))
             Text(stringResource(Res.string.providers_new_folder))
         }
-        OutlinedButton(
+        FilledTonalButton(
             onClick = onCreateKeePass,
             enabled = writable,
             shapes = ButtonDefaults.shapes(),
@@ -2725,7 +2726,7 @@ private fun WebDavActionBar(
             Text(stringResource(Res.string.providers_create_keepass))
         }
         if (state.maintenanceAvailable) {
-            OutlinedButton(
+            FilledTonalButton(
                 onClick = onPublishSync,
                 enabled = writable,
                 shapes = ButtonDefaults.shapes(),
@@ -2746,6 +2747,11 @@ private fun WebDavBreadcrumbHeader(state: ProviderWorkspaceState, entryCount: In
         state.directory.value.split('/').filter(String::isNotEmpty)
     }
     val breadcrumbScroll = rememberScrollState()
+    // Follow a new directory after layout, without overriding manual scrolling on recomposition.
+    LaunchedEffect(state.directory, breadcrumbScroll.maxValue) {
+        val end = breadcrumbScroll.maxValue
+        if (end != Int.MAX_VALUE) breadcrumbScroll.scrollTo(end)
+    }
     Row(
         modifier = Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 6.dp),
         verticalAlignment = Alignment.CenterVertically,

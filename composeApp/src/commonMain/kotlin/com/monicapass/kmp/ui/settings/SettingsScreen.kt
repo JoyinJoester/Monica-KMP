@@ -58,7 +58,6 @@ import androidx.compose.material3.ListItem
 import androidx.compose.material3.ListItemDefaults
 import androidx.compose.material3.MaterialShapes
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.RadioButton
@@ -240,7 +239,7 @@ private fun SettingsScreenContent(
         val applyPaneMotion = page != null || !wideLayout
         Scaffold(
             modifier = paneModifier.fillMaxSize().then(if (applyPaneMotion) pageMotion else Modifier),
-            containerColor = MaterialTheme.colorScheme.surface,
+            containerColor = if (isDesktopUi && page != null) MaterialTheme.colorScheme.surfaceContainerLowest else MaterialTheme.colorScheme.surface,
             contentWindowInsets = WindowInsets(0),
             topBar = {
                 if (isDesktopUi && page == null) {
@@ -307,7 +306,7 @@ private fun SettingsScreenContent(
             ) {
             Column(
                 modifier = Modifier
-                    .then(if (page != null && isDesktopUi) Modifier.widthIn(max = 760.dp) else Modifier)
+                    .then(if (page != null && isDesktopUi) Modifier.widthIn(max = DesktopExpressive.maxDetailWidth) else Modifier)
                     .fillMaxWidth()
                     .padding(
                         horizontal = when {
@@ -317,7 +316,7 @@ private fun SettingsScreenContent(
                         },
                         vertical = when {
                             page == null -> 0.dp
-                            isDesktopUi -> 20.dp
+                            isDesktopUi -> 12.dp
                             else -> 16.dp
                         },
                     ),
@@ -549,7 +548,7 @@ private fun SettingsScreenContent(
                       onClick = { showClipboardDialog = true },
                   )
                   })
-                  OutlinedButton(
+                  FilledTonalButton(
                       onClick = state::lock,
                       enabled = !state.exchangeBusy,
                       shapes = ButtonDefaults.shapes(),
@@ -562,7 +561,7 @@ private fun SettingsScreenContent(
                 }
 
                 if (page == SettingsPage.COLOR_SCHEME) {
-                    Text(stringResource(Res.string.color_scheme), style = MaterialTheme.typography.titleMedium)
+                    if (!isDesktopUi) Text(stringResource(Res.string.color_scheme), style = MaterialTheme.typography.titleMedium)
                     Text(
                         stringResource(Res.string.kmp_ui_the_selection_is_applied_immediately_and_stored_encrypted_in_the_current_va),
                         style = MaterialTheme.typography.bodySmall,
@@ -577,20 +576,22 @@ private fun SettingsScreenContent(
                     val customPreview = remember(state.customColorSeeds, previewDarkTheme) {
                         generateCustomMaterialColorScheme(previewDarkTheme, state.customColorSeeds)
                     }
-                    VaultColorScheme.entries.forEach { scheme ->
-                        ColorSchemeOptionCard(
-                            scheme = scheme,
-                            selected = state.colorScheme == scheme,
-                            customColorSeeds = state.customColorSeeds,
-                            customPreview = customPreview.takeIf { scheme == VaultColorScheme.CUSTOM },
-                            onClick = {
-                                if (scheme == VaultColorScheme.CUSTOM) {
-                                    navigateToSettingsPage(SettingsPage.CUSTOM_COLOR)
-                                } else {
-                                    state.updateColorScheme(scheme)
-                                }
-                            },
-                        )
+                    Column(verticalArrangement = Arrangement.spacedBy(if (isDesktopUi) 2.dp else 12.dp)) {
+                        VaultColorScheme.entries.forEach { scheme ->
+                            ColorSchemeOptionCard(
+                                scheme = scheme,
+                                selected = state.colorScheme == scheme,
+                                customColorSeeds = state.customColorSeeds,
+                                customPreview = customPreview.takeIf { scheme == VaultColorScheme.CUSTOM },
+                                onClick = {
+                                    if (scheme == VaultColorScheme.CUSTOM) {
+                                        navigateToSettingsPage(SettingsPage.CUSTOM_COLOR)
+                                    } else {
+                                        state.updateColorScheme(scheme)
+                                    }
+                                },
+                            )
+                        }
                     }
                 }
 
@@ -1433,7 +1434,7 @@ private fun DesktopSettingsShortcuts(
     modifier: Modifier = Modifier,
 ) {
     Column(modifier.fillMaxSize().verticalScroll(rememberScrollState()), horizontalAlignment = Alignment.CenterHorizontally) {
-        Column(Modifier.widthIn(max = 760.dp).fillMaxWidth().padding(24.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
+        Column(Modifier.widthIn(max = DesktopExpressive.maxDetailWidth).fillMaxWidth().padding(24.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
             Text(stringResource(Res.string.quick_actions_title), style = MaterialTheme.typography.titleLarge,
                 modifier = Modifier.semantics { heading() })
             SettingsSecuritySummary(onOpen = onSecurityAnalysis, enabled = !state.exchangeBusy)
@@ -1444,6 +1445,15 @@ private fun DesktopSettingsShortcuts(
                     stringResource(Res.string.sync_backup_description), { onOpen(SettingsPage.DATA) }, enabled = !state.exchangeBusy)
                 SettingsOverviewItem(2, 3, settingsPageIcon(SettingsPage.NAVIGATION), stringResource(Res.string.desktop_drag_reorder),
                     stringResource(Res.string.qs_dock_subtitle), { onOpen(SettingsPage.NAVIGATION) }, enabled = !state.exchangeBusy)
+            }
+            Text(stringResource(Res.string.settings_data_management),
+                style = MaterialTheme.typography.titleSmall, color = MaterialTheme.colorScheme.primary,
+                modifier = Modifier.padding(start = 14.dp, top = 6.dp).semantics { heading() })
+            Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                SettingsOverviewItem(0, 2, MonicaIcons.Action.importFile, stringResource(Res.string.import_data),
+                    stringResource(Res.string.local_settings_password_csv) + " · 1Password", { onOpen(SettingsPage.IMPORT) }, enabled = !state.exchangeBusy)
+                SettingsOverviewItem(1, 2, MonicaIcons.Action.exportFile, stringResource(Res.string.export_data),
+                    stringResource(Res.string.local_settings_encrypted_backup), { onOpen(SettingsPage.EXPORT) }, enabled = !state.exchangeBusy)
             }
         }
     }

@@ -131,39 +131,25 @@ internal fun MigratedWalletDetail(item: VaultSecureItem, state: VaultAppState, m
             Modifier.then(if (desktop) Modifier.widthIn(max = 840.dp) else Modifier).fillMaxWidth(),
             verticalArrangement = Arrangement.spacedBy(16.dp),
         ) {
-            if (desktop) {
-                Surface(
-                    modifier = Modifier.fillMaxWidth(),
-                    shape = DesktopExpressive.identity,
-                    color = colors.surfaceContainerLow,
-                ) {
-                    Column(
-                        Modifier.fillMaxWidth().padding(horizontal = 24.dp, vertical = 22.dp),
-                        horizontalAlignment = Alignment.CenterHorizontally,
-                        verticalArrangement = Arrangement.spacedBy(10.dp),
-                    ) {
-                        WalletStackFace(item, state, Modifier.widthIn(max = 480.dp).fillMaxWidth().aspectRatio(85.6f / 53.98f)
-                            .then(if (embeddedAccess == null) Modifier.clickable { customizeFace = true } else Modifier), elevation = 0.dp, readAttachment = read)
-                        if (embeddedAccess == null) Text(
-                            stringResource(Res.string.migration_wallet_card_face_preview_hint),
-                            style = MaterialTheme.typography.bodySmall,
-                            color = colors.onSurfaceVariant,
-                        )
-                    }
-                }
-            } else {
-                Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
-                    WalletStackFace(item, state, Modifier.widthIn(max = 520.dp).fillMaxWidth().aspectRatio(85.6f / 53.98f)
-                        .then(if (embeddedAccess == null) Modifier.clickable { customizeFace = true } else Modifier), elevation = 0.dp, readAttachment = read)
-                    if (embeddedAccess == null) Text(stringResource(Res.string.migration_wallet_card_face_preview_hint), Modifier.padding(top = 8.dp), style = MaterialTheme.typography.bodySmall, color = colors.onSurfaceVariant)
-                }
+            Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
+                WalletStackFace(item, state, Modifier.widthIn(max = if (desktop) 440.dp else 520.dp).fillMaxWidth().aspectRatio(85.6f / 53.98f)
+                    .then(if (embeddedAccess == null) Modifier.clickable { customizeFace = true } else Modifier), elevation = 0.dp, readAttachment = read)
+                if (embeddedAccess == null) Text(stringResource(Res.string.migration_wallet_card_face_preview_hint), Modifier.padding(top = 8.dp), style = MaterialTheme.typography.bodySmall, color = colors.onSurfaceVariant)
             }
             item.bankCard?.let { bank ->
                 WalletDetailGroup(stringResource(Res.string.card_details), spacing = 16.dp) {
                     WalletMigrationCopyField(stringResource(Res.string.migration_wallet_card_number), bank.cardNumber.chunked(4).joinToString(" "), copyValue = bank.cardNumber)
-                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(16.dp)) {
-                        Box(Modifier.weight(1f)) { WalletMigrationCopyField(stringResource(Res.string.expiry_date), "${bank.expiryMonth}/${bank.expiryYear}") }
-                        Box(Modifier.weight(1f)) { WalletMigrationCopyField(stringResource(Res.string.migration_wallet_cvv), bank.cvv, hidden = true) }
+                    BoxWithConstraints(Modifier.fillMaxWidth()) {
+                        val expiry: @Composable () -> Unit = { WalletMigrationCopyField(stringResource(Res.string.expiry_date), "${bank.expiryMonth}/${bank.expiryYear}") }
+                        val cvv: @Composable () -> Unit = { WalletMigrationCopyField(stringResource(Res.string.migration_wallet_cvv), bank.cvv, hidden = true) }
+                        if (desktop && maxWidth < 400.dp * androidx.compose.ui.platform.LocalDensity.current.fontScale) {
+                            Column(verticalArrangement = Arrangement.spacedBy(12.dp)) { expiry(); cvv() }
+                        } else {
+                            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(16.dp)) {
+                                Box(Modifier.weight(1f)) { expiry() }
+                                Box(Modifier.weight(1f)) { cvv() }
+                            }
+                        }
                     }
                     WalletMigrationCopyField(stringResource(Res.string.card_holder), bank.cardholderName)
                     if (bank.bankName.isNotBlank()) WalletMigrationCopyField(stringResource(Res.string.migration_wallet_bank_name), bank.bankName)

@@ -12,7 +12,6 @@ import androidx.compose.foundation.border
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import com.monicapass.kmp.ui.desktop.DesktopExpressive
-import com.monicapass.kmp.ui.desktop.desktopHeroContainer
 import com.monicapass.kmp.ui.desktop.isDesktopUi
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.*
@@ -101,13 +100,13 @@ internal fun GeneratorMigratedResultCard(
     val headerIconSize = 24.dp - 6.dp * progress
     val headerSpacing = 16.dp - 8.dp * progress
     val resultMaxHeight = (120.dp - 92.dp * progress) *
-        if (isDesktopUi && !compactMode) LocalDensity.current.fontScale.coerceAtLeast(1f) else 1f
+        if (isDesktopUi) LocalDensity.current.fontScale.coerceAtLeast(1f) else 1f
     val infoSpacing = 12.dp - 6.dp * progress
     val infoIconSize = 16.dp - 2.dp * progress
     val cardElevation = if (isDesktopUi) 0.dp else 4.dp * (1f - progress)
     val cardContainerColor = if (isDesktopUi) {
         androidx.compose.ui.graphics.lerp(
-            colorScheme.surfaceContainerLow,
+            colorScheme.surfaceContainer,
             colorScheme.surfaceContainerHigh,
             progress
         )
@@ -160,6 +159,7 @@ internal fun GeneratorMigratedResultCard(
         )
     }
     val resultTextScrollState = rememberScrollState()
+    LaunchedEffect(result) { resultTextScrollState.scrollTo(0) }
 
     Box {
     Card(
@@ -181,7 +181,6 @@ internal fun GeneratorMigratedResultCard(
         Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .then(if (isDesktopUi && !isCompact) Modifier.desktopHeroContainer(DesktopExpressive.identity) else Modifier)
                 .padding(cardPadding)
         ) {
                 Row(

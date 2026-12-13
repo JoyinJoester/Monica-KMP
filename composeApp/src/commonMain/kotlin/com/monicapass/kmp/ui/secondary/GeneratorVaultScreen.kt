@@ -352,7 +352,7 @@ fun GeneratorVaultScreen(state: VaultAppState, modifier: Modifier = Modifier) {
                                             Spacer(Modifier.width(6.dp))
                                             Text(stringResource(Res.string.generator_create_password))
                                         }
-                                        OutlinedButton(
+                                        FilledTonalButton(
                                             onClick = { draft = PasswordEntryDraft(username = result) },
                                             shapes = ButtonDefaults.shapes(),
                                             contentPadding = PaddingValues(horizontal = 14.dp, vertical = 8.dp),

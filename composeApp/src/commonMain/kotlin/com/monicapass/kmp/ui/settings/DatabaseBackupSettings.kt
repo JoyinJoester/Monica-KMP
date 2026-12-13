@@ -7,14 +7,11 @@ import androidx.compose.foundation.hoverable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsHoveredAsState
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Icon
 import androidx.compose.material3.ListItem
 import androidx.compose.material3.ListItemDefaults
@@ -22,7 +19,6 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.*
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
@@ -35,6 +31,7 @@ import androidx.compose.ui.unit.dp
 import com.monicapass.kmp.presentation.NewConnection
 import com.monicapass.kmp.presentation.SettingsConnections
 import com.monicapass.kmp.presentation.VaultAppState
+import com.monicapass.kmp.ui.components.connectedRowShape
 import com.monicapass.kmp.ui.components.rowMarker
 import com.monicapass.kmp.ui.desktop.desktopMotionEnabled
 import com.monicapass.kmp.ui.desktop.isDesktopUi
@@ -88,7 +85,7 @@ internal fun DatabaseBackupSettings(state: VaultAppState, navigate: (SettingsPag
             MonicaIcons.Action.sync, ready, badge = webDavBadge, emphasized = true) { open(SettingsConnections.WEBDAV) } else null,
     ))
     val formats = "Monica · ZIP · JSON · CSV"
-    DatabaseGroup(Res.string.sync_backup_import_export_low_freq, listOf(
+    DatabaseGroup(if (isDesktopUi) Res.string.settings_data_management else Res.string.sync_backup_import_export_low_freq, listOf(
         DatabaseRow(Res.string.export_data, formats, MonicaIcons.Action.exportFile) { navigate(SettingsPage.EXPORT) },
         DatabaseRow(Res.string.import_data, formats, MonicaIcons.Action.importFile) { navigate(SettingsPage.IMPORT) },
     ))
@@ -136,29 +133,20 @@ private fun DesktopDatabaseBackupRow(index: Int, count: Int, row: DatabaseRow) {
     val interactions = remember { MutableInteractionSource() }
     val hovered by interactions.collectIsHoveredAsState()
     val motion = desktopMotionEnabled()
-    val targetContainer = if (hovered && row.enabled) colors.surfaceContainerHigh else colors.surfaceContainerLow
+    val targetContainer = when {
+        hovered && row.enabled -> colors.surfaceContainerHigh
+        row.emphasized && row.enabled -> colors.secondaryContainer.copy(alpha = 0.5f)
+        else -> colors.surfaceContainerLow
+    }
     val animatedContainer by animateColorAsState(
         targetValue = targetContainer,
         animationSpec = if (motion) MaterialTheme.motionScheme.fastEffectsSpec() else snap(),
         label = "database_backup_row_container",
     )
     val containerColor = if (motion) animatedContainer else targetContainer
-    val outer = 20.dp
-    val inner = 4.dp
-    val shape = RoundedCornerShape(
-        topStart = if (index == 0) outer else inner,
-        topEnd = if (index == 0) outer else inner,
-        bottomStart = if (index == count - 1) outer else inner,
-        bottomEnd = if (index == count - 1) outer else inner,
-    )
-    val iconContainer = when {
-        !row.enabled -> colors.surfaceContainerHigh
-        row.emphasized -> colors.primaryContainer
-        else -> colors.surfaceContainerHigh
-    }
+    val shape = connectedRowShape(index == 0, index == count - 1)
     val iconTint = when {
         !row.enabled -> colors.onSurfaceVariant.copy(alpha = 0.5f)
-        row.emphasized -> colors.onPrimaryContainer
         else -> colors.primary
     }
 
@@ -181,16 +169,7 @@ private fun DesktopDatabaseBackupRow(index: Int, count: Int, row: DatabaseRow) {
                 ),
             colors = ListItemDefaults.colors(containerColor = Color.Transparent),
             leadingContent = {
-                Surface(
-                    modifier = Modifier.size(38.dp),
-                    shape = RoundedCornerShape(12.dp),
-                    color = iconContainer,
-                    contentColor = iconTint,
-                ) {
-                    Box(contentAlignment = Alignment.Center) {
-                        Icon(row.icon, contentDescription = null, modifier = Modifier.size(20.dp))
-                    }
-                }
+                Icon(row.icon, contentDescription = null, modifier = Modifier.size(22.dp), tint = iconTint)
             },
             headlineContent = {
                 Text(
@@ -203,42 +182,22 @@ private fun DesktopDatabaseBackupRow(index: Int, count: Int, row: DatabaseRow) {
                 )
             },
             supportingContent = {
-                Text(
-                    text = row.detail,
-                    style = MaterialTheme.typography.bodySmall,
-                    color = colors.onSurfaceVariant,
-                    maxLines = 2,
-                    overflow = TextOverflow.Ellipsis,
-                )
-            },
-            trailingContent = {
-                Row(
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(8.dp),
-                ) {
-                    if (!row.badge.isNullOrBlank()) {
-                        Surface(
-                            shape = CircleShape,
-                            color = if (row.emphasized) colors.secondaryContainer else colors.surfaceContainerHigh,
-                            contentColor = if (row.emphasized) colors.onSecondaryContainer else colors.onSurfaceVariant,
-                        ) {
-                            Text(
-                                text = row.badge,
-                                style = MaterialTheme.typography.labelMedium,
-                                fontWeight = FontWeight.Medium,
-                                maxLines = 1,
-                                overflow = TextOverflow.Ellipsis,
-                                modifier = Modifier.padding(horizontal = 10.dp, vertical = 3.dp),
-                            )
+                FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(3.dp)) {
+                    Text(row.detail, style = MaterialTheme.typography.bodySmall, color = colors.onSurfaceVariant)
+                    row.badge?.takeIf { it.isNotBlank() }?.let { badge ->
+                        Surface(shape = MaterialTheme.shapes.small, color = colors.secondaryContainer) {
+                            Text(badge, Modifier.padding(horizontal = 6.dp, vertical = 1.dp), style = MaterialTheme.typography.labelSmall)
                         }
                     }
-                    Icon(
-                        imageVector = MonicaIcons.Navigation.forward,
-                        contentDescription = null,
-                        modifier = Modifier.size(18.dp),
-                        tint = colors.onSurfaceVariant,
-                    )
                 }
+            },
+            trailingContent = {
+                Icon(
+                    imageVector = MonicaIcons.Navigation.forward,
+                    contentDescription = null,
+                    modifier = Modifier.size(18.dp),
+                    tint = colors.onSurfaceVariant,
+                )
             },
         )
     }

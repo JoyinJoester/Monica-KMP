@@ -25,6 +25,54 @@ import kotlin.test.*
 
 @OptIn(ExperimentalTestApi::class)
 class CloudWorkspaceInteractionTest {
+    @Test fun leavingCloudAccountRemovesPathImmediatelyAndCollapsesHeaderWithMotionPreference() {
+        val fixture = CloudWorkspaceFixture()
+        val scope = CoroutineScope(Dispatchers.Default + SupervisorJob())
+        val state = fixture.state(scope)
+        var reduced by mutableStateOf(false)
+        try {
+            runBlocking { fixture.prepare() }
+            state.show()
+            runDesktopComposeUiTest(width = 1100, height = 900) {
+                setContent {
+                    CompositionLocalProvider(LocalAppResumed provides true) {
+                        MonicaTheme(themeMode = VaultThemeMode.LIGHT) { CloudWorkspaceScreen(state, reduceAnimations = reduced) }
+                    }
+                }
+                fun headerHeight() = onNodeWithTag("cloud-browser-header").fetchSemanticsNode().size.height
+                waitUntil(timeoutMillis = 10_000) { !state.busy && state.accounts.isNotEmpty() }
+                waitForIdle()
+                val collapsed = headerHeight()
+                for (reduce in listOf(false, true)) {
+                    runOnIdle { reduced = reduce }
+                    onNodeWithTag("cloud-account-${fixture.account.identity}").performClick()
+                    waitUntil(timeoutMillis = 10_000) { state.path.size == 1 && !state.busy }
+                    waitForIdle()
+                    val expanded = headerHeight()
+                    assertTrue(expanded > collapsed)
+                    mainClock.autoAdvance = false
+                    runOnIdle { state.back() }
+                    mainClock.advanceTimeByFrame()
+                    onNodeWithText(fixture.root.name).assertDoesNotExist()
+                    if (reduce) {
+                        assertEquals(collapsed, headerHeight())
+                    } else {
+                        mainClock.advanceTimeBy(48)
+                        val middle = headerHeight()
+                        assertTrue(middle in (collapsed + 1) until expanded, "Header height $expanded -> $middle -> $collapsed")
+                        mainClock.advanceTimeBy(1000)
+                        assertEquals(collapsed, headerHeight())
+                    }
+                    mainClock.autoAdvance = true
+                }
+            }
+        } finally {
+            state.lock()
+            scope.cancel()
+            runBlocking { fixture.close() }
+        }
+    }
+
     @Test fun reachableCloudRowsSupportSelectionRightClickDoubleClickKeyboardAndLongList() {
         val f = CloudWorkspaceFixture(); val scope = CoroutineScope(Dispatchers.Default + SupervisorJob())
         val app = VaultAppState(f.vault, scope, { 1000 }, backupPayloadStore = f.payloads, cloudGateway = f.gateway)

@@ -614,7 +614,7 @@ internal fun SecondarySettingsEmpty(
     }
 }
 
-@OptIn(androidx.compose.material3.ExperimentalMaterial3ExpressiveApi::class)
+@OptIn(ExperimentalLayoutApi::class, ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 internal fun ExchangeSection(
     importing: Boolean,
@@ -625,6 +625,7 @@ internal fun ExchangeSection(
     onExport: () -> Unit,
     importLabel: String = stringResource(Res.string.import_data_btn),
     exportLabel: String = stringResource(Res.string.export_data_button),
+    secondaryAction: (@Composable () -> Unit)? = null,
 ) {
     val colors = MaterialTheme.colorScheme
     val desktop = isDesktopUi
@@ -634,37 +635,25 @@ internal fun ExchangeSection(
         colors = CardDefaults.cardColors(containerColor = colors.surfaceContainerLow),
         elevation = CardDefaults.cardElevation(defaultElevation = 0.dp),
     ) {
-        Column(Modifier.fillMaxWidth().padding(18.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-            Row(
-                Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(14.dp),
-                verticalAlignment = Alignment.Top,
-            ) {
-                if (desktop) {
-                    Surface(
-                        modifier = Modifier.size(40.dp),
-                        shape = RoundedCornerShape(12.dp),
-                        color = colors.secondaryContainer,
-                        contentColor = colors.onSecondaryContainer,
-                    ) {
-                        Box(contentAlignment = Alignment.Center) {
-                            Icon(if (importing) MonicaIcons.Action.importFile else MonicaIcons.Action.exportFile, contentDescription = null, modifier = Modifier.size(20.dp))
-                        }
-                    }
-                }
-                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
-                    Text(title, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
-                    Text(detail, style = MaterialTheme.typography.bodyMedium, color = colors.onSurfaceVariant)
-                }
+        Column(
+            Modifier.fillMaxWidth().padding(if (desktop) 16.dp else 18.dp),
+            verticalArrangement = Arrangement.spacedBy(if (desktop) 8.dp else 12.dp),
+        ) {
+            Column(verticalArrangement = Arrangement.spacedBy(3.dp)) {
+                Text(title, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
+                Text(detail, style = MaterialTheme.typography.bodyMedium, color = colors.onSurfaceVariant)
             }
-            Button(
-                onClick = if (importing) onImport else onExport,
-                enabled = !busy,
-                shapes = androidx.compose.material3.ButtonDefaults.shapes(),
-            ) {
-                Icon(if (importing) MonicaIcons.Action.importFile else MonicaIcons.Action.exportFile, contentDescription = null)
-                Spacer(Modifier.width(8.dp))
-                Text(if (importing) importLabel else exportLabel)
+            FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                Button(
+                    onClick = if (importing) onImport else onExport,
+                    enabled = !busy,
+                    shapes = ButtonDefaults.shapes(),
+                ) {
+                    Icon(if (importing) MonicaIcons.Action.importFile else MonicaIcons.Action.exportFile, contentDescription = null)
+                    Spacer(Modifier.width(8.dp))
+                    Text(if (importing) importLabel else exportLabel)
+                }
+                secondaryAction?.invoke()
             }
         }
     }

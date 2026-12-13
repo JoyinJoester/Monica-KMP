@@ -73,7 +73,7 @@ internal fun SettingsControlRow(icon: ImageVector, title: String, subtitle: Stri
         color = container,
     ) {
         val rowModifier = modifier.fillMaxWidth().rowMarker(source, enabled).then(action)
-            .padding(horizontal = 14.dp, vertical = if (isDesktopUi) 12.dp else 16.dp)
+            .padding(horizontal = 14.dp, vertical = if (isDesktopUi) 10.dp else 16.dp)
         if (checked == null) {
             Box(rowModifier) {
                 SettingsControlRowContent(
@@ -95,7 +95,8 @@ internal fun SettingsControlRow(icon: ImageVector, title: String, subtitle: Stri
         } else {
             val fontScale = LocalDensity.current.fontScale
             BoxWithConstraints(rowModifier) {
-                val stack = fontScale > 1.3f || maxWidth < 280.dp
+                val stack = if (isDesktopUi) maxWidth < 280.dp * fontScale.coerceAtLeast(1f)
+                    else fontScale > 1.3f || maxWidth < 280.dp
                 SettingsControlRowContent(
                     icon = icon,
                     title = title,
@@ -135,7 +136,7 @@ private fun SettingsControlRowContent(
     val colors = MaterialTheme.colorScheme
     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(14.dp)) {
         Surface(
-            modifier = Modifier.size(38.dp),
+            modifier = Modifier.size(if (isDesktopUi && !isSelected) 22.dp else 38.dp),
             shape = RoundedCornerShape(12.dp),
             color = badgeBg,
             contentColor = badgeTint,

@@ -30,7 +30,7 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Surface
@@ -599,7 +599,7 @@ internal fun PasswordFieldCustomizationContent(state: VaultAppState) {
         horizontalArrangement = Arrangement.spacedBy(8.dp),
         verticalArrangement = Arrangement.spacedBy(8.dp),
     ) {
-        OutlinedButton(
+        FilledTonalButton(
             onClick = { showResetConfirmation = true },
             shapes = ButtonDefaults.shapes(),
             modifier = Modifier.heightIn(min = 44.dp),
@@ -608,7 +608,7 @@ internal fun PasswordFieldCustomizationContent(state: VaultAppState) {
             Spacer(Modifier.width(8.dp))
             Text(stringResource(Res.string.kmp_ui_reset_field_card), maxLines = 1, softWrap = false)
         }
-        OutlinedButton(
+        FilledTonalButton(
             onClick = { showClearConfirmation = true },
             enabled = preferences.presetCustomFields.isNotEmpty(),
             shapes = ButtonDefaults.shapes(),
@@ -1484,7 +1484,7 @@ private fun PresetFieldEditorDialog(
                     supportingText = if (fieldName.isBlank()) ({ Text(stringResource(Res.string.kmp_ui_please_enter_a_recognizable_field_name)) }) else null,
                 )
                 Box(Modifier.fillMaxWidth()) {
-                    OutlinedButton(
+                    FilledTonalButton(
                         onClick = { typeMenuExpanded = true },
                         shapes = ButtonDefaults.shapes(),
                         modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp),

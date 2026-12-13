@@ -65,10 +65,14 @@ internal fun FolderBackupDialog(state: FolderBackupState, onDismiss: () -> Unit)
             Surface(
                 modifier = Modifier.fillMaxWidth(),
                 shape = RoundedCornerShape(16.dp),
-                color = colors.surfaceContainerLow,
+                color = when (status) {
+                    Res.string.providers_auto_failed -> colors.errorContainer
+                    Res.string.providers_auto_review, Res.string.providers_auto_retention -> colors.tertiaryContainer
+                    else -> colors.surfaceContainerLow
+                },
             ) {
                 Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                    Text(stringResource(status), style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold, color = colors.primary)
+                    Text(stringResource(status), style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold, color = LocalContentColor.current)
                     (state.destination ?: cfg.target)?.let {
                         Text(it.label, style = MaterialTheme.typography.bodySmall, color = colors.onSurfaceVariant)
                     }
@@ -105,19 +109,21 @@ internal fun FolderBackupDialog(state: FolderBackupState, onDismiss: () -> Unit)
                 else -> {
                     FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                         FilledTonalButton(onClick = { editing = true }, enabled = !state.busy && cfg.pending == null, shapes = ButtonDefaults.shapes()) { Text(stringResource(Res.string.providers_auto_settings)) }
-                        if (cfg.enabled || cfg.pending != null) OutlinedButton(onClick = { state.tick(true) }, enabled = !state.busy, shapes = ButtonDefaults.shapes()) { Text(stringResource(Res.string.providers_auto_now)) }
+                        if (cfg.enabled || cfg.pending != null) FilledTonalButton(onClick = { state.tick(true) }, enabled = !state.busy, shapes = ButtonDefaults.shapes()) { Text(stringResource(Res.string.providers_auto_now)) }
                     }
                     if (cfg.enabled) TextButton(onClick = state::disable, enabled = !state.busy, colors = ButtonDefaults.textButtonColors(contentColor = colors.error)) { Text(stringResource(Res.string.providers_auto_stop)) }
                     if (cfg.status == BackupStatus.REVIEW && cfg.pending != null) TextButton(onClick = { abandon = true }) { Text(stringResource(Res.string.providers_auto_review)) }
-                    cfg.versions.asReversed().forEach { item ->
-                        Surface(
-                            onClick = { state.clearSelection(); version = item },
-                            enabled = !state.busy && cfg.pending == null,
-                            modifier = Modifier.fillMaxWidth(),
-                            shape = RoundedCornerShape(14.dp),
-                            color = colors.surfaceContainerLow,
-                        ) {
-                            Text(item.name, Modifier.padding(horizontal = 14.dp, vertical = 12.dp), style = MaterialTheme.typography.bodyMedium)
+                    if (cfg.versions.isNotEmpty()) Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                        cfg.versions.asReversed().forEachIndexed { index, item ->
+                            Surface(
+                                onClick = { state.clearSelection(); version = item },
+                                enabled = !state.busy && cfg.pending == null,
+                                modifier = Modifier.fillMaxWidth(),
+                                shape = com.monicapass.kmp.ui.components.connectedRowShape(index == 0, index == cfg.versions.lastIndex),
+                                color = colors.surfaceContainerLow,
+                            ) {
+                                Text(item.name, Modifier.padding(horizontal = 14.dp, vertical = 12.dp), style = MaterialTheme.typography.bodyMedium)
+                            }
                         }
                     }
                 }

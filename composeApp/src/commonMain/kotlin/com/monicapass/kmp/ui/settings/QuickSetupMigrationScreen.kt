@@ -32,7 +32,6 @@ import com.monicapass.kmp.presentation.VaultDestination
 import com.monicapass.kmp.presentation.NewConnection
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.testTag
-import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.ui.platform.LocalDensity
@@ -156,7 +155,7 @@ fun QuickSetupMigrationScreen(state:VaultAppState,onFinish:()->Unit={}) {
                         horizontalArrangement = Arrangement.spacedBy(12.dp),
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
-                        if (stepIndex > 0) OutlinedButton(
+                        if (stepIndex > 0) FilledTonalButton(
                             onClick = { stepIndex-- },
                             enabled = !saving && !dragging,
                             shapes = ButtonDefaults.shapes(),
@@ -242,10 +241,6 @@ fun QuickSetupMigrationScreen(state:VaultAppState,onFinish:()->Unit={}) {
                                 Card(
                                     modifier = Modifier.fillMaxWidth().selectable(selected = selected, enabled = !saving, role = Role.RadioButton, onClick = { pendingName = preset?.name }),
                                     shape = RoundedCornerShape(18.dp),
-                                    border = when {
-                                        selected -> BorderStroke(1.5.dp, colors.primary.copy(alpha = 0.6f))
-                                        else -> null
-                                    },
                                     colors = CardDefaults.cardColors(containerColor = if (selected) colors.secondaryContainer else colors.surfaceContainerLow),
                                 ) {
                                     Row(Modifier.fillMaxWidth().heightIn(min = 84.dp).padding(16.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {

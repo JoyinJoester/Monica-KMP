@@ -117,14 +117,14 @@ internal fun DesktopSettingsDetailTopBar(
     actions: @Composable RowScope.() -> Unit = {},
 ) {
     val colors = MaterialTheme.colorScheme
-    Surface(color = colors.surface) {
+    Surface(color = colors.surfaceContainerLowest) {
         Column {
             TopAppBar(
                 title = {
                     Text(
                         text = title,
                         style = MaterialTheme.typography.titleLarge,
-                        maxLines = 1,
+                        maxLines = 2,
                         overflow = TextOverflow.Ellipsis,
                     )
                 },
@@ -137,18 +137,10 @@ internal fun DesktopSettingsDetailTopBar(
                         }
                     }
                 },
-                actions = {
-                    actions()
-                    if (busy) {
-                        CircularProgressIndicator(
-                            modifier = Modifier.padding(horizontal = 12.dp).size(20.dp),
-                            strokeWidth = 2.dp,
-                        )
-                    }
-                },
+                actions = actions,
                 windowInsets = WindowInsets(0),
                 colors = TopAppBarDefaults.topAppBarColors(
-                    containerColor = colors.surface,
+                    containerColor = colors.surfaceContainerLowest,
                     titleContentColor = colors.onSurface,
                 ),
             )

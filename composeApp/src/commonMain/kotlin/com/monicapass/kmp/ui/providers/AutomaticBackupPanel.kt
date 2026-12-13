@@ -273,7 +273,7 @@ private fun DesktopAutomaticBackupPanel(
                         Text(stringResource(Res.string.providers_auto_settings))
                     }
                     if (config.enabled || config.pending != null) {
-                        OutlinedButton(
+                        FilledTonalButton(
                             onClick = state::runNow,
                             enabled = !state.busy,
                             shapes = ButtonDefaults.shapes(),
