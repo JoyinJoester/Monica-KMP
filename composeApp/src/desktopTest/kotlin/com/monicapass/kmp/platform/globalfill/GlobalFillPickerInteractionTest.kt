@@ -10,12 +10,41 @@ import androidx.compose.ui.unit.Density
 import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.test.*
 import com.monicapass.kmp.domain.VaultEntry
+import com.monicapass.kmp.ui.capturePageDesign
 import org.junit.Test
 import kotlin.test.*
 
 @OptIn(ExperimentalTestApi::class)
 class GlobalFillPickerInteractionTest {
     private val account = GlobalFillAccount("synthetic", "Synthetic account", "example.invalid", true, true, true)
+
+    @Test fun filteringAndArrowNavigationNeverCarryConsentOrSendFields() = runDesktopComposeUiTest(width = 500, height = 820) {
+        var fills = 0
+        val other = account.copy(id = "other", title = "Team calendar", website = "work.invalid")
+        setContent { MaterialTheme {
+            GlobalFillPicker(true, listOf(account, other), "Synthetic target", false, true, true, "Ctrl+Alt+Space",
+                onFill = { _, _, _ -> fills++ }, onUnlock = {}, onShortcut = {}, onDismiss = {})
+        } }
+        val search = onNodeWithTag("global_fill_search")
+        search.performClick().performKeyInput { pressKey(Key.DirectionDown) }
+        onNodeWithTag("global_fill_account_synthetic").assertIsSelected()
+        onNodeWithTag("global_fill_allow_keyboard").performClick().assertIsOn()
+        search.performClick().performKeyInput { pressKey(Key.DirectionDown) }
+        onNodeWithTag("global_fill_account_other").assertIsSelected()
+        onNodeWithTag("global_fill_allow_keyboard").assertIsOff()
+        onNodeWithTag("global_fill_password").assertIsNotEnabled()
+        onRoot().capturePageDesign("quick-fill-selected")
+        search.performTextReplacement("  Synthetic  example ")
+        onNodeWithTag("global_fill_account_synthetic").assertIsDisplayed()
+        onNodeWithTag("global_fill_account_other").assertDoesNotExist()
+        onNodeWithTag("global_fill_login").assertDoesNotExist()
+        search.performTextReplacement("no-match")
+        onNodeWithTag("global_fill_empty").assertIsDisplayed()
+        onNodeWithContentDescription("Clear search").performClick()
+        onNodeWithTag("global_fill_account_other").assertIsNotSelected()
+        onNodeWithTag("global_fill_password").assertDoesNotExist()
+        assertEquals(0, fills)
+    }
 
     @Test fun placementSwitchesEnableOnlyFloatingTitleDraggingWithoutSendingAField() = runDesktopComposeUiTest(width = 440, height = 720) {
         var placement by androidx.compose.runtime.mutableStateOf(com.monicapass.kmp.platform.DesktopFillPlacement.FIXED)

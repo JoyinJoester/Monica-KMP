@@ -6,4 +6,9 @@
     <string name="desktop_ai_connections">Koneksi AI · MCP</string>
     <string name="desktop_ai_scope">AI dapat mencari judul login di brankas yang dipilih. AI tidak dapat membaca kata sandi atau mengedit item. Kunci Monica atau cabut akses untuk berhenti berbagi.</string>
     <string name="ai_requests_left">Sisa permintaan: %1$d</string>
+    <string name="ai_all_titles">Semua judul</string>
+    <string name="ai_prefix_only">Batasi dengan awalan</string>
+    <string name="ai_prefix_label">Awalan judul (peka huruf besar/kecil)</string>
+    <string name="ai_active_prefix">Judul yang diawali “%1$s”</string>
+    <string name="ai_prefix_invalid">Masukkan awalan hingga 128 karakter, tanpa karakter kontrol atau hanya spasi.</string>
 </resources>

@@ -6,4 +6,9 @@
     <string name="desktop_ai_connections">AI 接続 · MCP</string>
     <string name="desktop_ai_scope">AI は選択した保管庫のログイン項目のタイトルを検索できます。パスワードの閲覧や項目の編集はできません。Monica をロックするか、許可を取り消すと共有が終了します。</string>
     <string name="ai_requests_left">残りのリクエスト数：%1$d</string>
+    <string name="ai_all_titles">すべてのタイトル</string>
+    <string name="ai_prefix_only">先頭の文字で制限</string>
+    <string name="ai_prefix_label">タイトルの先頭（大文字と小文字を区別）</string>
+    <string name="ai_active_prefix">「%1$s」で始まるタイトル</string>
+    <string name="ai_prefix_invalid">空白だけの入力や制御文字を避け、128 文字以内で入力してください。</string>
 </resources>

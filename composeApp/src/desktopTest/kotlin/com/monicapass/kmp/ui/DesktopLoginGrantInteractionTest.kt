@@ -41,10 +41,24 @@ class DesktopLoginGrantInteractionTest {
                 onRoot().capturePageDesign("desktop-source-before-grant")
                 onNodeWithTag("ai-duration-1").performClick().assertIsSelected()
                 onNodeWithText("Codex").performClick()
+                onNodeWithTag("ai-all-titles").assertIsSelected()
+                onNodeWithTag("ai-prefix-only").performClick()
+                onNodeWithText("Allow title search (AI)").assertIsNotEnabled()
+                onNodeWithTag("ai-prefix-input").performTextReplacement("   ")
+                onNodeWithText("Allow title search (AI)").assertIsNotEnabled()
+                val prefix = onNodeWithTag("ai-prefix-input")
+                prefix.performTextReplacement("Team/")
+                prefix.performTextReplacement("Team/" + "x".repeat(124))
+                onNodeWithText("Allow title search (AI)").assertIsNotEnabled()
+                prefix.performTextReplacement("Team/")
+                onRoot().capturePageDesign("desktop-source-prefix")
                 runOnIdle { assertNull(bridge.grant) }
                 onNodeWithText("Allow title search (AI)").performClick()
                 val read = runOnIdle { assertNotNull(bridge.grant).also { assertFalse(it.manage); assertTrue(it.file.isFile) } }
                 runOnIdle { assertTrue(read.remainingSeconds() in 1..60L) }
+                onNodeWithTag("ai-active-scope").assertTextContains("Team/", substring = true)
+                onNodeWithTag("ai-prefix-input").assertDoesNotExist()
+                assertEquals("Team/", read.titlePrefix)
                 onNodeWithTag("ai-requests-left").assertTextEquals("Requests left: 128")
                 onNodeWithTag("ai-duration-1").assertDoesNotExist()
                 onNodeWithText("[mcp_servers.monica-desktop]", substring = true).assertExists()
@@ -59,6 +73,7 @@ class DesktopLoginGrantInteractionTest {
                 onNodeWithText("mcpServers", substring = true).assertDoesNotExist()
                 runOnIdle {
                     val edit = assertNotNull(bridge.grant)
+                    assertNull(edit.titlePrefix)
                     assertTrue(edit.manage && edit.file.isFile); assertNotEquals(read.file, edit.file); assertFalse(read.file.exists())
                 }
                 onNodeWithText("Revoke access").performClick()

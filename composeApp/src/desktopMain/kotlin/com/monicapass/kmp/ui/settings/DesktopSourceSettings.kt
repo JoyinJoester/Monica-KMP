@@ -15,6 +15,7 @@ import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.monicapass.kmp.platform.LocalLoginBridge
+import com.monicapass.kmp.platform.isValidTitlePrefix
 import com.monicapass.kmp.platform.DesktopLoginLibrary
 import com.monicapass.kmp.ui.desktop.DesktopExpressive
 import com.monicapass.kmp.ui.icons.MonicaIcons
@@ -39,6 +40,11 @@ internal fun DesktopSourceSettings(binary: File, management: Boolean = false) {
     val clip = LocalClipboardManager.current
     var error by remember(bridge) { mutableStateOf(false) }
     var minutes by remember(bridge, management) { mutableIntStateOf(if (management) 10 else 5) }
+    var restricted by remember(bridge) { mutableStateOf(false) }
+    var prefix by remember(bridge) { mutableStateOf("") }
+    val titlePrefix = if (!management && restricted) prefix else null
+    val validScope = titlePrefix == null || isValidTitlePrefix(titlePrefix)
+    val showPrefixError = !validScope && prefix.isNotEmpty()
     var format by remember(bridge) { mutableStateOf(McpClientFormat.JSON) }
     val colors = MaterialTheme.colorScheme
     Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(10.dp)) {
@@ -52,6 +58,24 @@ internal fun DesktopSourceSettings(binary: File, management: Boolean = false) {
                 }
             }
             McpClientPicker(format) { format = it }
+            FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                FilterChip(selected = !restricted, onClick = { restricted = false }, border = null,
+                    modifier = Modifier.testTag("ai-all-titles"), label = { Text(stringResource(Res.string.ai_all_titles)) })
+                FilterChip(selected = restricted, onClick = { restricted = true }, border = null,
+                    modifier = Modifier.testTag("ai-prefix-only"), label = { Text(stringResource(Res.string.ai_prefix_only)) })
+            }
+            if (restricted) TextField(
+                value = prefix,
+                onValueChange = { prefix = it },
+                isError = showPrefixError,
+                supportingText = if (showPrefixError) ({ Text(stringResource(Res.string.ai_prefix_invalid)) }) else null,
+                label = { Text(stringResource(Res.string.ai_prefix_label)) },
+                singleLine = true,
+                shape = RoundedCornerShape(16.dp),
+                colors = TextFieldDefaults.colors(focusedIndicatorColor = androidx.compose.ui.graphics.Color.Transparent,
+                    unfocusedIndicatorColor = androidx.compose.ui.graphics.Color.Transparent),
+                modifier = Modifier.fillMaxWidth().testTag("ai-prefix-input"),
+            )
         }
         if (activeGrant == null) for (source in sources) {
             Surface(
@@ -87,7 +111,8 @@ internal fun DesktopSourceSettings(binary: File, management: Boolean = false) {
                         )
                     }
                     FilledTonalButton(
-                        onClick = { error = runCatching { bridge.enable(source, management, minutes) }.isFailure },
+                        enabled = validScope,
+                        onClick = { error = runCatching { bridge.enable(source, management, minutes, titlePrefix) }.isFailure },
                         shapes = ButtonDefaults.shapes(),
                     ) { Text(stringResource(if (management) Res.string.desktop_source_manage else Res.string.desktop_source_read)) }
                 }
@@ -145,6 +170,9 @@ internal fun DesktopSourceSettings(binary: File, management: Boolean = false) {
                         }
                     }
                     if (read) {
+                        Text(grant.titlePrefix?.let { stringResource(Res.string.ai_active_prefix, it) }
+                            ?: stringResource(Res.string.ai_all_titles), style = MaterialTheme.typography.bodyMedium,
+                            modifier = Modifier.testTag("ai-active-scope"))
                         Text(stringResource(Res.string.ai_requests_left, requests), style = MaterialTheme.typography.labelMedium,
                             color = colors.onSurfaceVariant, modifier = Modifier.testTag("ai-requests-left"))
                         McpClientPicker(format) { format = it }

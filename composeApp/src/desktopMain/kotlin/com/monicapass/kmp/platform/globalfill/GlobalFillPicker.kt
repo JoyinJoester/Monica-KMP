@@ -1,7 +1,9 @@
 package com.monicapass.kmp.platform.globalfill
 
 import com.monicapass.kmp.ui.components.rowAction
-import androidx.compose.foundation.BorderStroke
+import com.monicapass.kmp.ui.providers.NativeSearchField
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.selected
 import androidx.compose.foundation.gestures.detectDragGestures
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.input.pointer.pointerInput
@@ -31,7 +33,6 @@ import androidx.compose.ui.input.key.onPreviewKeyEvent
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.focus.FocusRequester
-import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -102,7 +103,7 @@ fun GlobalFillPicker(
     val currentDrag by rememberUpdatedState(onDrag)
     var query by remember { mutableStateOf("") }
     var selectedId by remember { mutableStateOf<String?>(null) }
-    var allowKeyboard by remember { mutableStateOf(false) }
+    var allowKeyboard by remember(selectedId, targetName, unlocked, supportsKeyboard) { mutableStateOf(false) }
     var settings by remember { mutableStateOf(false) }
     var shortcutDraft by remember(currentShortcut) { mutableStateOf(currentShortcut) }
     var shortcutInvalid by remember { mutableStateOf(false) }
@@ -110,11 +111,27 @@ fun GlobalFillPicker(
     val listState = rememberLazyListState()
     LaunchedEffect(unlocked, settings) { if (unlocked && !settings) runCatching { searchFocus.requestFocus() } }
     LaunchedEffect(unlocked) { if (!unlocked) { selectedId = null; query = ""; allowKeyboard = false } }
-    LaunchedEffect(accounts.map { it.id }) { if (accounts.none { it.id == selectedId }) selectedId = null }
-    val visible = if (!unlocked) emptyList() else accounts.filter {
-        query.isBlank() || it.title.contains(query, true) || it.website.contains(query, true)
+    val visible = remember(unlocked, accounts, query) {
+        val terms = query.split(Regex("""\s+""")).filter(String::isNotEmpty)
+        if (!unlocked) emptyList() else accounts.filter { account ->
+            terms.all { account.title.contains(it, true) || account.website.contains(it, true) }
+        }
     }
-    val selected = if (unlocked) accounts.firstOrNull { it.id == selectedId } else null
+    val selected = visible.firstOrNull { it.id == selectedId }
+    LaunchedEffect(selectedId, selected, visible) {
+        if (selected == null) selectedId = null
+        else {
+            val index = visible.indexOf(selected)
+            if (listState.layoutInfo.visibleItemsInfo.none { it.index == index && it.offset >= 0 &&
+                    it.offset + it.size <= listState.layoutInfo.viewportEndOffset }) listState.scrollToItem(index)
+        }
+    }
+    fun search(value: String) {
+        query = value.take(256)
+        selectedId = null
+        allowKeyboard = false
+        listState.requestScrollToItem(0)
+    }
     val canFocused = unlocked && targetName != null && (supportsFocusedValue || (supportsKeyboard && allowKeyboard))
     val colors = MaterialTheme.colorScheme
     val fontScale = LocalDensity.current.fontScale
@@ -236,16 +253,28 @@ fun GlobalFillPicker(
                     style = MaterialTheme.typography.bodySmall,
                     color = colors.onSurfaceVariant,
                 )
-                OutlinedTextField(
-                    query,
-                    { query = it.take(256) },
-                    label = { Text(stringResource(Res.string.global_fill_search)) },
-                    leadingIcon = { Icon(MonicaIcons.Action.search, contentDescription = null, modifier = Modifier.size(18.dp)) },
-                    singleLine = true,
-                    shape = RoundedCornerShape(16.dp),
-                    modifier = Modifier.fillMaxWidth().focusRequester(searchFocus).testTag("global_fill_search"),
+                NativeSearchField(
+                    value = query,
+                    onValueChange = ::search,
+                    placeholder = stringResource(Res.string.global_fill_search),
+                    tag = "global_fill_search",
+                    focusRequester = searchFocus,
+                    modifier = Modifier
+                        .onPreviewKeyEvent { event ->
+                            if (event.type != KeyEventType.KeyDown || visible.isEmpty()) return@onPreviewKeyEvent false
+                            val index = visible.indexOfFirst { it.id == selectedId }
+                            val next = when (event.key) {
+                                Key.DirectionDown -> (index + 1).coerceAtMost(visible.lastIndex)
+                                Key.DirectionUp -> if (index < 0) visible.lastIndex else (index - 1).coerceAtLeast(0)
+                                else -> return@onPreviewKeyEvent false
+                            }
+                            selectedId = visible[next].id
+                            true
+                        },
                 )
                 Box(Modifier.height(accountListHeight).fillMaxWidth()) {
+                    if (visible.isEmpty()) Text(stringResource(Res.string.no_results),
+                        modifier = Modifier.align(Alignment.Center).testTag("global_fill_empty"), color = colors.onSurfaceVariant)
                     LazyColumn(
                         state = listState,
                         modifier = Modifier.fillMaxSize().testTag("global_fill_accounts"),
@@ -254,10 +283,9 @@ fun GlobalFillPicker(
                         items(visible, key = { it.id }) { account ->
                             val isSelected = selectedId == account.id
                             Surface(
-                                Modifier.fillMaxWidth().testTag("global_fill_account_${account.id}").rowAction { selectedId = account.id },
+                                Modifier.fillMaxWidth().testTag("global_fill_account_${account.id}").semantics { this.selected = isSelected }.rowAction { selectedId = account.id },
                                 shape = RoundedCornerShape(if (isSelected) 18.dp else 14.dp),
                                 color = if (isSelected) colors.secondaryContainer else colors.surfaceContainerLow,
-                                border = if (isSelected) BorderStroke(1.5.dp, colors.primary.copy(alpha = 0.55f)) else null,
                             ) {
                                 Column(Modifier.padding(horizontal = 14.dp, vertical = 10.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
                                     Text(
@@ -297,13 +325,13 @@ fun GlobalFillPicker(
                     ) { Text(stringResource(Res.string.global_fill_login)) }
                     if (fontScale > 1.25f) {
                         Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                            OutlinedButton(
+                            FilledTonalButton(
                                 onClick = { onFill(selected.id, GlobalFillField.USERNAME, allowKeyboard) },
                                 enabled = canFocused && selected.hasUsername,
                                 shapes = ButtonDefaults.shapes(),
                                 modifier = Modifier.fillMaxWidth().testTag("global_fill_username"),
                             ) { Text(stringResource(Res.string.global_fill_username)) }
-                            OutlinedButton(
+                            FilledTonalButton(
                                 onClick = { onFill(selected.id, GlobalFillField.PASSWORD, allowKeyboard) },
                                 enabled = canFocused && selected.hasPassword,
                                 shapes = ButtonDefaults.shapes(),
@@ -312,13 +340,13 @@ fun GlobalFillPicker(
                         }
                     } else {
                         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                            OutlinedButton(
+                            FilledTonalButton(
                                 onClick = { onFill(selected.id, GlobalFillField.USERNAME, allowKeyboard) },
                                 enabled = canFocused && selected.hasUsername,
                                 shapes = ButtonDefaults.shapes(),
                                 modifier = Modifier.weight(1f).testTag("global_fill_username"),
                             ) { Text(stringResource(Res.string.global_fill_username), maxLines = 1, overflow = TextOverflow.Ellipsis) }
-                            OutlinedButton(
+                            FilledTonalButton(
                                 onClick = { onFill(selected.id, GlobalFillField.PASSWORD, allowKeyboard) },
                                 enabled = canFocused && selected.hasPassword,
                                 shapes = ButtonDefaults.shapes(),
@@ -326,7 +354,7 @@ fun GlobalFillPicker(
                             ) { Text(stringResource(Res.string.global_fill_password), maxLines = 1, overflow = TextOverflow.Ellipsis) }
                         }
                     }
-                    OutlinedButton(
+                    FilledTonalButton(
                         onClick = { onFill(selected.id, GlobalFillField.OTP, allowKeyboard) },
                         enabled = canFocused && selected.hasOtp,
                         shapes = ButtonDefaults.shapes(),

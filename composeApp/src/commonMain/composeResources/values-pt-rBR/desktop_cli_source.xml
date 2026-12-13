@@ -6,4 +6,9 @@
     <string name="desktop_ai_connections">Conexões de IA · MCP</string>
     <string name="desktop_ai_scope">A IA pode pesquisar títulos de login no cofre selecionado. Não pode ler senhas nem editar itens. Bloqueie o Monica ou revogue o acesso para interromper o compartilhamento.</string>
     <string name="ai_requests_left">Solicitações restantes: %1$d</string>
+    <string name="ai_all_titles">Todos os títulos</string>
+    <string name="ai_prefix_only">Limitar por prefixo</string>
+    <string name="ai_prefix_label">Prefixo do título (diferencia maiúsculas)</string>
+    <string name="ai_active_prefix">Títulos que começam com “%1$s”</string>
+    <string name="ai_prefix_invalid">Digite até 128 caracteres, sem caracteres de controle nem apenas espaços.</string>
 </resources>

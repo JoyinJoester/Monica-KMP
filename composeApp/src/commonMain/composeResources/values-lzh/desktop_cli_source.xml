@@ -6,4 +6,9 @@
     <string name="desktop_ai_connections">連接 AI · MCP</string>
     <string name="desktop_ai_scope">授權後，AI 僅可檢索所選庫之登入條目名，不得閱密碼、改條目。鎖定 Monica 或撤權即止。</string>
     <string name="ai_requests_left">尚可請求 %1$d 次</string>
+    <string name="ai_all_titles">諸題</string>
+    <string name="ai_prefix_only">限題首</string>
+    <string name="ai_prefix_label">題首（辨大小寫）</string>
+    <string name="ai_active_prefix">題首為「%1$s」者</string>
+    <string name="ai_prefix_invalid">前綴限一百二十八字，不得皆空白，亦勿用控制字元。</string>
 </resources>

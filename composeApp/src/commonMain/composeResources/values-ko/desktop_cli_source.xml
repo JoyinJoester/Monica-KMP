@@ -6,4 +6,9 @@
     <string name="desktop_ai_connections">AI 연결 · MCP</string>
     <string name="desktop_ai_scope">AI는 선택한 보관함의 로그인 항목 제목만 검색할 수 있습니다. 비밀번호를 읽거나 항목을 수정할 수 없습니다. Monica를 잠그거나 권한을 취소하면 공유가 중지됩니다.</string>
     <string name="ai_requests_left">남은 요청 수: %1$d</string>
+    <string name="ai_all_titles">모든 제목</string>
+    <string name="ai_prefix_only">접두사로 제한</string>
+    <string name="ai_prefix_label">제목 접두사(대소문자 구분)</string>
+    <string name="ai_active_prefix">“%1$s”(으)로 시작하는 제목</string>
+    <string name="ai_prefix_invalid">공백만 입력하거나 제어 문자를 사용하지 말고 128자 이내로 입력하세요.</string>
 </resources>

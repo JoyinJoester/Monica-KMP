@@ -16,9 +16,9 @@ class DesktopLoginChannelTest {
     @Test fun packagedTitleSearchConsumesTheReadOnlyBudget() {
         val dir = Files.createTempDirectory("desktop-read-budget").toFile()
         val source = DesktopLoginLibrary("local", "fixture", { true }, { true },
-            { listOf("1" to "Synthetic account") }, { _, _ -> error("No open") }, { _, _, _, _ -> error("No write") })
+            { listOf("1" to "Synthetic account", "2" to "Private Synthetic account") }, { _, _ -> error("No open") }, { _, _, _, _ -> error("No write") })
         try {
-            DesktopLoginGrant(dir, source, false).use { grant ->
+            DesktopLoginGrant(dir, source, false, titlePrefix = "Synthetic").use { grant ->
                 grant.start()
                 val client = ProcessBuilder(packagedProxyForTest().absolutePath, "--json", "desktop",
                     "--client", grant.file.path, "search", "Synthetic").start()
@@ -33,6 +33,25 @@ class DesktopLoginChannelTest {
                 } finally { if (client.isAlive) client.destroy() }
             }
         } finally { dir.delete() }
+    }
+
+    @Test fun prefixIsEnforcedBeforePagingForBothSearchOperations() = kotlinx.coroutines.runBlocking {
+        val entries = (1..40).map { "other$it" to "Other/Team/$it" } +
+            (1..26).map { "team$it" to "Team/$it" } + ("lower" to "team/27")
+        val source = DesktopLoginLibrary("local", "fixture", { true }, { true }, { entries },
+            { _, _ -> error("No open") }, { _, _, _, _ -> error("No write") })
+        for (operation in listOf("search", "catalogSearch")) {
+            suspend fun page(offset: Int, query: String = "") = source.request(buildJsonObject {
+                put("op", operation); put("offset", offset); put("query", query)
+            }, false, "Team/") { true }
+            val first = page(0)
+            assertEquals(25, first.getValue("nextOffset").jsonPrimitive.int)
+            assertEquals((1..25).map { "Team/$it" }, first.getValue("items").jsonArray.map { it.jsonObject.getValue("title").jsonPrimitive.content })
+            val end = page(25)
+            assertFalse("nextOffset" in end)
+            assertEquals("Team/26", end.getValue("items").jsonArray.single().jsonObject.getValue("title").jsonPrimitive.content)
+            assertTrue(page(0, "Other").getValue("items").jsonArray.isEmpty())
+        }
     }
 
     @Test fun unauthenticatedFramesCannotAccessTheSourceAndExpiryRemovesTheGrant() {

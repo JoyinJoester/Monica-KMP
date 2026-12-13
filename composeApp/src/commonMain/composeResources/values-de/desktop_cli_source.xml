@@ -6,4 +6,9 @@
     <string name="desktop_ai_connections">KI-Verbindungen · MCP</string>
     <string name="desktop_ai_scope">Die KI darf Anmeldetitel im gewählten Tresor suchen. Sie kann keine Passwörter lesen oder Einträge ändern. Zum Beenden Monica sperren oder Zugriff widerrufen.</string>
     <string name="ai_requests_left">Verbleibende Anfragen: %1$d</string>
+    <string name="ai_all_titles">Alle Titel</string>
+    <string name="ai_prefix_only">Nach Präfix einschränken</string>
+    <string name="ai_prefix_label">Titelanfang (Groß-/Kleinschreibung beachten)</string>
+    <string name="ai_active_prefix">Titel mit „%1$s“ am Anfang</string>
+    <string name="ai_prefix_invalid">Gib ein Präfix mit höchstens 128 Zeichen ein. Nur Leerzeichen oder Steuerzeichen sind unzulässig.</string>
 </resources>

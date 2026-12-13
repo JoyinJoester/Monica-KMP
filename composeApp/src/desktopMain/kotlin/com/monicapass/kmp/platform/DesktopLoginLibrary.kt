@@ -5,6 +5,9 @@ import kotlinx.serialization.json.*
 
 internal class DesktopWriteUnconfirmed : Exception()
 
+internal fun isValidTitlePrefix(value: String): Boolean =
+    value.length in 1..128 && value.isNotBlank() && value.none(Char::isISOControl)
+
 /** The grant retains one exact source lease, never a way to select another provider. UI dispatcher only. */
 internal class DesktopLoginLibrary(
     val kind: String, val name: String, val sameSession: () -> Boolean, val current: () -> Boolean,
@@ -17,7 +20,11 @@ internal class DesktopLoginLibrary(
     private data class Selection(val id: String, val title: String, val stamp: String)
     private val handles = linkedMapOf<String,Selection>()
 
-    suspend fun request(req: JsonObject, manage: Boolean, allowed: () -> Boolean): JsonObject {
+    suspend fun request(req: JsonObject, manage: Boolean, allowed: () -> Boolean): JsonObject =
+        request(req, manage, null, allowed)
+
+    suspend fun request(req: JsonObject, manage: Boolean, titlePrefix: String?, allowed: () -> Boolean): JsonObject {
+        if (titlePrefix != null) require(!manage && isValidTitlePrefix(titlePrefix))
         fun live() = allowed() && current()
         check(live())
         val op = req.string("op")
@@ -49,7 +56,8 @@ internal class DesktopLoginLibrary(
                 val q = req.string("query"); require(q.length <= 128 && q.none(Char::isISOControl))
                 val offset = req["offset"]!!.jsonPrimitive.let { require(!it.isString); it.int }.also { require(it in 0..100000) }
                 val matches = list().asSequence().filter { (_,title) ->
-                    title.isNotBlank() && title.length <= 256 && title.none(Char::isISOControl) && title.contains(q,true)
+                    title.isNotBlank() && title.length <= 256 && title.none(Char::isISOControl) &&
+                        (titlePrefix == null || title.startsWith(titlePrefix)) && title.contains(q,true)
                 }.drop(offset).take(26).toList()
                 val items = buildJsonArray {
                     for ((id,title) in matches.take(25)) {

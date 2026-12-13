@@ -29,10 +29,12 @@ internal class DesktopLoginBridge(val directory: File, val state: () -> VaultApp
     var grant by mutableStateOf<DesktopLoginGrant?>(null)
         private set
     fun choices() = state()?.let { DesktopLoginSources.available(it,raise) }.orEmpty()
-    fun enable(source: DesktopLoginLibrary, manage: Boolean, minutes: Int = if (manage) 10 else 5) {
+    fun enable(source: DesktopLoginLibrary, manage: Boolean, minutes: Int = if (manage) 10 else 5, titlePrefix: String? = null) {
         require(minutes == 10 || (!manage && minutes in listOf(1, 5)))
-        close(); check(source.current())
-        grant = DesktopLoginGrant(directory, source, manage, lifetimeNanos = minutes * 60_000_000_000L).also { it.start() }
+        if (titlePrefix != null) require(!manage && isValidTitlePrefix(titlePrefix))
+        check(source.current())
+        close()
+        grant = DesktopLoginGrant(directory, source, manage, lifetimeNanos = minutes * 60_000_000_000L, titlePrefix = titlePrefix).also { it.start() }
     }
     override fun close() { grant?.close(); grant = null }
 }
@@ -42,7 +44,7 @@ internal class DesktopLoginBridge(val directory: File, val state: () -> VaultApp
 internal class DesktopLoginGrant(private val directory: File, val source: DesktopLoginLibrary, val manage: Boolean,
     private val nanoTime: () -> Long = System::nanoTime,
     private val lifetimeNanos: Long = 600_000_000_000L,
-    maxRequests: Int = 128, fileName: String? = null) : AutoCloseable {
+    maxRequests: Int = 128, fileName: String? = null, val titlePrefix: String? = null) : AutoCloseable {
     private val deadline = nanoTime() + lifetimeNanos
     private val closed = AtomicBoolean(false)
     private val random = SecureRandom()
@@ -102,7 +104,7 @@ internal class DesktopLoginGrant(private val directory: File, val source: Deskto
         val response = try {
             val req = Json.parseToJsonElement(bytes.decodeToString(throwOnInvalidSequence = true)).jsonObject
             val value = runBlocking(DesktopCliUiDispatcher) {
-                withTimeout(30_000) { source.request(req,manage,::live) }
+                withTimeout(30_000) { source.request(req, manage, titlePrefix, ::live) }
             }
             buildJsonObject { put("ok",true); put("data",value) }
         } catch (e: Exception) {

@@ -6,4 +6,9 @@
     <string name="desktop_ai_connections">Connessioni IA · MCP</string>
     <string name="desktop_ai_scope">L’IA può cercare i titoli degli accessi nella cassaforte scelta. Non può leggere password o modificare elementi. Blocca Monica o revoca l’accesso per interrompere la condivisione.</string>
     <string name="ai_requests_left">Richieste rimanenti: %1$d</string>
+    <string name="ai_all_titles">Tutti i titoli</string>
+    <string name="ai_prefix_only">Limita per prefisso</string>
+    <string name="ai_prefix_label">Prefisso del titolo (distingue maiuscole e minuscole)</string>
+    <string name="ai_active_prefix">Titoli che iniziano con «%1$s»</string>
+    <string name="ai_prefix_invalid">Inserisci un prefisso di massimo 128 caratteri, senza caratteri di controllo o soli spazi.</string>
 </resources>

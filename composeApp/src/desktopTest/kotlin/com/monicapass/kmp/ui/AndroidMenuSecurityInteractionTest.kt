@@ -200,6 +200,22 @@ class AndroidMenuSecurityInteractionTest {
         assertEquals(1, backs.value)
     }
 
+    @Test fun matchingAReusedTitleKeepsItsWholeGroupAndClearsWhenChangingCategory() = analysisFixture { _, _, _ ->
+        onNodeWithTag("security_issue_REUSED").performScrollTo().performClick()
+        onNodeWithTag("security_search").performTextReplacement(" REUSED ")
+        onNodeWithTag("security_entry_weak2").assertIsDisplayed()
+        onNodeWithTag("security_entry_weak").assertIsDisplayed()
+        onNodeWithTag("security_search").performTextReplacement("absent")
+        onNodeWithTag("security_reuse_group_1").assertDoesNotExist()
+        onNodeWithText("No results found").assertIsDisplayed()
+        onNodeWithTag("security_analysis_back").performClick()
+        onNodeWithTag("security_issue_WEAK").performScrollTo().performClick()
+        onNodeWithTag("security_entry_weak").assertIsDisplayed()
+        onNodeWithTag("security_search").performTextReplacement("reused")
+        onNodeWithTag("security_entry_weak").assertDoesNotExist()
+        onNodeWithTag("security_entry_weak2").assertIsDisplayed()
+    }
+
     @Test fun categoryTracksChangedReportAndZeroCategoryRemainsReachable() = analysisFixture { _, _, report ->
         onNodeWithTag("security_issue_WEAK").performScrollTo().performClick()
         runOnIdle { report.value = analyzePasswordSecurity(listOf(records().last()), NOW) }

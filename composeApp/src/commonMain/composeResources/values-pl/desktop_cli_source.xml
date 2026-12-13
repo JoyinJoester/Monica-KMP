@@ -6,4 +6,9 @@
     <string name="desktop_ai_connections">Połączenia AI · MCP</string>
     <string name="desktop_ai_scope">AI może wyszukiwać tytuły loginów w wybranym sejfie. Nie może czytać haseł ani edytować wpisów. Zablokuj Monica lub cofnij dostęp, aby zakończyć udostępnianie.</string>
     <string name="ai_requests_left">Pozostałe żądania: %1$d</string>
+    <string name="ai_all_titles">Wszystkie tytuły</string>
+    <string name="ai_prefix_only">Ogranicz według prefiksu</string>
+    <string name="ai_prefix_label">Początek tytułu (wielkość liter ma znaczenie)</string>
+    <string name="ai_active_prefix">Tytuły zaczynające się od „%1$s”</string>
+    <string name="ai_prefix_invalid">Wpisz do 128 znaków. Prefiks nie może zawierać znaków sterujących ani składać się z samych spacji.</string>
 </resources>

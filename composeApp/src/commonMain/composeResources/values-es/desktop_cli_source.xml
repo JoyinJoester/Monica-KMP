@@ -6,4 +6,9 @@
     <string name="desktop_ai_connections">Conexiones de IA · MCP</string>
     <string name="desktop_ai_scope">La IA puede buscar títulos de inicio de sesión en la bóveda elegida. No puede leer contraseñas ni editar elementos. Bloquea Monica o revoca el acceso para dejar de compartir.</string>
     <string name="ai_requests_left">Solicitudes restantes: %1$d</string>
+    <string name="ai_all_titles">Todos los títulos</string>
+    <string name="ai_prefix_only">Limitar por prefijo</string>
+    <string name="ai_prefix_label">Prefijo del título (distingue mayúsculas)</string>
+    <string name="ai_active_prefix">Títulos que empiezan por «%1$s»</string>
+    <string name="ai_prefix_invalid">Escribe un prefijo de hasta 128 caracteres, sin caracteres de control ni solo espacios.</string>
 </resources>

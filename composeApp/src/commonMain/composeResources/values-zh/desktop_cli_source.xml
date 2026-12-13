@@ -6,4 +6,9 @@
     <string name="desktop_ai_connections">AI 连接 · MCP</string>
     <string name="desktop_ai_scope">授权后，AI 可搜索所选库的登录项标题，不能读取密码或修改条目。锁定 Monica 或撤销授权即可停止共享。</string>
     <string name="ai_requests_left">剩余 %1$d 次请求</string>
+    <string name="ai_all_titles">全部标题</string>
+    <string name="ai_prefix_only">限定标题前缀</string>
+    <string name="ai_prefix_label">标题前缀（区分大小写）</string>
+    <string name="ai_active_prefix">仅限以“%1$s”开头的标题</string>
+    <string name="ai_prefix_invalid">前缀最多 128 个字符，不能全为空白或包含控制字符。</string>
 </resources>

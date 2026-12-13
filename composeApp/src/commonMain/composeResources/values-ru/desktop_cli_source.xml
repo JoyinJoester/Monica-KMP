@@ -6,4 +6,9 @@
     <string name="desktop_ai_connections">Подключения ИИ · MCP</string>
     <string name="desktop_ai_scope">ИИ может искать названия учётных записей в выбранном хранилище. Чтение паролей и изменение записей недоступны. Чтобы прекратить доступ, заблокируйте Monica или отзовите разрешение.</string>
     <string name="ai_requests_left">Осталось запросов: %1$d</string>
+    <string name="ai_all_titles">Все названия</string>
+    <string name="ai_prefix_only">По префиксу</string>
+    <string name="ai_prefix_label">Начало названия (с учётом регистра)</string>
+    <string name="ai_active_prefix">Названия, начинающиеся с «%1$s»</string>
+    <string name="ai_prefix_invalid">Введите до 128 символов без управляющих знаков. Одни пробелы недопустимы.</string>
 </resources>

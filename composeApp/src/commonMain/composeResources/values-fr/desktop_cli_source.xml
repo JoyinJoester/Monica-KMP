@@ -6,4 +6,9 @@
     <string name="desktop_ai_connections">Connexions IA · MCP</string>
     <string name="desktop_ai_scope">L’IA peut rechercher les titres des identifiants du coffre choisi, sans lire les mots de passe ni modifier les éléments. Verrouillez Monica ou révoquez l’accès pour arrêter le partage.</string>
     <string name="ai_requests_left">Requêtes restantes : %1$d</string>
+    <string name="ai_all_titles">Tous les titres</string>
+    <string name="ai_prefix_only">Limiter par préfixe</string>
+    <string name="ai_prefix_label">Préfixe du titre (sensible à la casse)</string>
+    <string name="ai_active_prefix">Titres commençant par « %1$s »</string>
+    <string name="ai_prefix_invalid">Saisissez un préfixe de 128 caractères maximum, sans caractères de contrôle ni espaces seuls.</string>
 </resources>

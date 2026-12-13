@@ -6,4 +6,9 @@
     <string name="desktop_ai_connections">اتصالات الذكاء الاصطناعي · MCP</string>
     <string name="desktop_ai_scope">يمكن للذكاء الاصطناعي البحث في عناوين تسجيل الدخول في الخزنة المحددة دون قراءة كلمات المرور أو تعديل العناصر. اقفل Monica أو ألغِ الإذن لإيقاف المشاركة.</string>
     <string name="ai_requests_left">الطلبات المتبقية: %1$d</string>
+    <string name="ai_all_titles">كل العناوين</string>
+    <string name="ai_prefix_only">تقييد بالبادئة</string>
+    <string name="ai_prefix_label">بادئة العنوان (حساسة لحالة الأحرف)</string>
+    <string name="ai_active_prefix">العناوين التي تبدأ بـ «%1$s»</string>
+    <string name="ai_prefix_invalid">أدخل بادئة غير فارغة من 128 حرفًا على الأكثر، دون محارف تحكم.</string>
 </resources>

@@ -6,4 +6,9 @@
     <string name="desktop_ai_connections">Yapay zekâ bağlantıları · MCP</string>
     <string name="desktop_ai_scope">Yapay zekâ seçili kasadaki giriş başlıklarını arayabilir. Parolaları okuyamaz veya kayıtları düzenleyemez. Paylaşımı durdurmak için Monica’yı kilitleyin veya erişimi iptal edin.</string>
     <string name="ai_requests_left">Kalan istek: %1$d</string>
+    <string name="ai_all_titles">Tüm başlıklar</string>
+    <string name="ai_prefix_only">Önekle sınırla</string>
+    <string name="ai_prefix_label">Başlık öneki (büyük/küçük harfe duyarlı)</string>
+    <string name="ai_active_prefix">“%1$s” ile başlayan başlıklar</string>
+    <string name="ai_prefix_invalid">En fazla 128 karakter girin. Kontrol karakterleri veya yalnızca boşluk kullanmayın.</string>
 </resources>

@@ -6,4 +6,9 @@
     <string name="desktop_ai_connections">AI 連線 · MCP</string>
     <string name="desktop_ai_scope">授權後，AI 可搜尋所選密碼庫的登入項目標題，無法讀取密碼或修改項目。鎖定 Monica 或撤銷授權即可停止分享。</string>
     <string name="ai_requests_left">剩餘 %1$d 次請求</string>
+    <string name="ai_all_titles">全部標題</string>
+    <string name="ai_prefix_only">限定標題前綴</string>
+    <string name="ai_prefix_label">標題前綴（區分大小寫）</string>
+    <string name="ai_active_prefix">僅限以「%1$s」開頭的標題</string>
+    <string name="ai_prefix_invalid">前綴最多 128 個字元，不能全為空白或包含控制字元。</string>
 </resources>

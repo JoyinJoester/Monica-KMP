@@ -36,6 +36,7 @@ import com.monicapass.kmp.ui.desktop.desktopHeroContainer
 import com.monicapass.kmp.ui.desktop.desktopMotionEnabled
 import com.monicapass.kmp.ui.desktop.isDesktopUi
 import com.monicapass.kmp.ui.icons.MonicaIcons
+import com.monicapass.kmp.ui.providers.NativeSearchField
 import com.monicapass.kmp.ui.platform.PlatformBackHandler
 import monica_kmp.composeapp.generated.resources.*
 import org.jetbrains.compose.resources.stringResource
@@ -56,8 +57,25 @@ internal fun SecurityAnalysisScreen(
     onLock: (() -> Unit)? = null,
 ) {
     var selectedIssue by remember { mutableStateOf<PasswordSecurityIssue?>(null) }
+    var query by remember(selectedIssue) { mutableStateOf("") }
+    val candidates = remember(report, selectedIssue) {
+        report.findings.filter { selectedIssue == null || selectedIssue in it.issues }
+    }
+    val findings = remember(candidates, query, selectedIssue) {
+        val term = query.trim()
+        val hits = candidates.filter { it.title.contains(term, ignoreCase = true) }
+        if (selectedIssue != PasswordSecurityIssue.REUSED || term.isEmpty()) hits else {
+            val groups = hits.mapNotNullTo(mutableSetOf()) { it.reuseGroup }
+            candidates.filter { it.reuseGroup in groups || (it.reuseGroup == null && it in hits) }
+        }
+    }
     val overviewScroll = rememberLazyListState()
     val detailScroll = remember(selectedIssue) { LazyListState() }
+    fun LazyListScope.searchField() {
+        if (candidates.isNotEmpty() || query.isNotEmpty()) item {
+            NativeSearchField(query, { query = it.take(256) }, stringResource(Res.string.search), tag = "security_search")
+        }
+    }
     fun back() { if (selectedIssue != null) selectedIssue = null else onBack() }
     PlatformBackHandler(true, ::back)
     val colors = MaterialTheme.colorScheme
@@ -139,7 +157,6 @@ internal fun SecurityAnalysisScreen(
                         color = colors.surfaceContainerLow,
                     ) {
                         Box {
-                            val findings = report.findings.filter { selectedIssue == null || selectedIssue in it.issues }
                             LazyColumn(state = detailScroll, modifier = Modifier.fillMaxSize().testTag("security_analysis_list"),
                                 contentPadding = PaddingValues(22.dp, 20.dp, 32.dp, 22.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
                                 item {
@@ -159,9 +176,10 @@ internal fun SecurityAnalysisScreen(
                                         )
                                     }
                                 }
+                                searchField()
                                 if (findings.isEmpty()) item {
                                     SecondarySettingsEmpty(
-                                        text = stringResource(Res.string.kmp_security_category_empty),
+                                        text = stringResource(if (query.isBlank()) Res.string.kmp_security_category_empty else Res.string.no_results),
                                         icon = MonicaIcons.Field.security,
                                         emphasized = true,
                                     )
@@ -210,14 +228,14 @@ internal fun SecurityAnalysisScreen(
                     }
                     item { SecurityRiskDistribution(report) }
                 } else {
-                    val findings = report.findings.filter { issue in it.issues }
                     item {
                         Text(issueDescription(issue), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
                         Text(stringResource(Res.string.security_issue_simple_count_subtitle, findings.size), Modifier.padding(top = 8.dp), style = MaterialTheme.typography.labelLarge)
                     }
+                    searchField()
                     if (findings.isEmpty()) item {
                         SecondarySettingsEmpty(
-                            text = stringResource(Res.string.kmp_security_category_empty),
+                            text = stringResource(if (query.isBlank()) Res.string.kmp_security_category_empty else Res.string.no_results),
                             icon = MonicaIcons.Field.security,
                             emphasized = true,
                         )

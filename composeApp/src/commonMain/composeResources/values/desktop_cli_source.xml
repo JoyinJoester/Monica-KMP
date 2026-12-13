@@ -6,4 +6,9 @@
     <string name="desktop_ai_connections">AI connections · MCP</string>
     <string name="desktop_ai_scope">AI can search login titles in one vault. It cannot read passwords or edit items. Lock Monica or revoke access to stop sharing.</string>
     <string name="ai_requests_left">Requests left: %1$d</string>
+    <string name="ai_all_titles">All titles</string>
+    <string name="ai_prefix_only">Limit by prefix</string>
+    <string name="ai_prefix_label">Title prefix (case-sensitive)</string>
+    <string name="ai_active_prefix">Titles starting with “%1$s”</string>
+    <string name="ai_prefix_invalid">Enter up to 128 characters. Avoid blank prefixes and control characters.</string>
 </resources>

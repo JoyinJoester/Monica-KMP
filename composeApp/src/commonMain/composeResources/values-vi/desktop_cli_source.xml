@@ -6,4 +6,9 @@
     <string name="desktop_ai_connections">Kết nối AI · MCP</string>
     <string name="desktop_ai_scope">AI có thể tìm tiêu đề mục đăng nhập trong kho đã chọn. AI không thể đọc mật khẩu hay sửa mục. Khóa Monica hoặc thu hồi quyền để ngừng chia sẻ.</string>
     <string name="ai_requests_left">Số yêu cầu còn lại: %1$d</string>
+    <string name="ai_all_titles">Mọi tiêu đề</string>
+    <string name="ai_prefix_only">Giới hạn theo tiền tố</string>
+    <string name="ai_prefix_label">Tiền tố tiêu đề (phân biệt chữ hoa và chữ thường)</string>
+    <string name="ai_active_prefix">Tiêu đề bắt đầu bằng “%1$s”</string>
+    <string name="ai_prefix_invalid">Nhập tối đa 128 ký tự, không dùng ký tự điều khiển hoặc chỉ dùng khoảng trắng.</string>
 </resources>
