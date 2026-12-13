@@ -3,16 +3,60 @@ package com.monicapass.kmp.ui
 import androidx.compose.foundation.layout.Column
 import androidx.compose.runtime.*
 import androidx.compose.ui.test.*
+import com.monicapass.kmp.domain.VaultEntry
 import com.monicapass.kmp.platform.*
+import com.monicapass.kmp.presentation.VaultAppState
+import com.monicapass.kmp.presentation.VaultDestination
 import com.monicapass.kmp.presentation.VaultLanguage
 import com.monicapass.kmp.presentation.VaultThemeMode
 import com.monicapass.kmp.ui.settings.DesktopSourceSettings
+import com.monicapass.kmp.ui.screens.PasswordVaultScreen
 import java.io.File
+import java.util.concurrent.CompletableFuture
+import kotlinx.coroutines.runBlocking
 import org.junit.Test
 import kotlin.test.*
 
 @OptIn(ExperimentalTestApi::class)
 class DesktopLoginGrantInteractionTest {
+    @Test fun mcpFromSettingsDisplaysOnlyTheSelectedLoginInTheDetailPane() {
+        MigrationInteractionFixture().use { f ->
+            runBlocking {
+                f.service.create("synthetic-ui-master")
+                f.service.upsert(VaultEntry("other-id", "Other Login", "fixture-private-other", "fixture-private-value"))
+                f.service.upsert(VaultEntry("agent-id", "Team/Review Login", "fixture-private-agent", "fixture-private-value"))
+                f.service.lock()
+            }
+            runDesktopComposeUiTest(width = 1280, height = 920) {
+                lateinit var state: VaultAppState
+                setContent {
+                    state = f.rememberState()
+                    LaunchedEffect(state.isInitialized) { if (state.isInitialized) state.unlock("synthetic-ui-master") }
+                    MonicaResourceProvider(VaultLanguage.ENGLISH) {
+                        MonicaTheme(VaultThemeMode.LIGHT) { if (state.isUnlocked) PasswordVaultScreen(state) }
+                    }
+                }
+                waitUntil(timeoutMillis = 20_000) { state.isUnlocked && state.entries.size == 2 }
+                runOnIdle { state.select("other-id"); state.selectDestination(VaultDestination.SETTINGS) }
+                onNodeWithTag("password_detail_list").assertDoesNotExist()
+                DesktopLoginBridge(File(f.directory, "sessions"), { state }, {}).use { bridge ->
+                    val file = runOnIdle {
+                        bridge.enable(bridge.choices().single { it.kind == "local" }, false, titlePrefix = "Team/")
+                        assertNotNull(bridge.grant).file
+                    }
+                    val call = CompletableFuture.runAsync { verifyDesktopMcp(packagedProxyForTest(), file) }
+                    waitUntil(timeoutMillis = 20_000) { call.isDone }
+                    call.join()
+                    val detail = hasAnyAncestor(hasTestTag("password_detail_list"))
+                    onNode(hasText("Team/Review Login") and detail).assertIsDisplayed()
+                    onNode(hasText("Other Login") and detail).assertDoesNotExist()
+                    runOnIdle { assertNull(state.requestedPasswordDetailId) }
+                    onRoot().capturePageDesign("desktop-mcp-open-detail")
+                }
+            }
+        }
+    }
+
     @Test fun selectingReadManagementAndRevokeProducesSeparateScopedSessions() {
         MigrationInteractionFixture().use { f ->
             lateinit var bridge: DesktopLoginBridge
@@ -36,24 +80,24 @@ class DesktopLoginGrantInteractionTest {
                         }
                     }
                 }
-                waitUntil(timeoutMillis = 20000) { onAllNodesWithText("Allow title search (AI)").fetchSemanticsNodes().isNotEmpty() }
+                waitUntil(timeoutMillis = 20000) { onAllNodesWithText("Allow AI to search and open").fetchSemanticsNodes().isNotEmpty() }
                 onNodeWithTag("ai-duration-5").assertIsSelected()
                 onRoot().capturePageDesign("desktop-source-before-grant")
                 onNodeWithTag("ai-duration-1").performClick().assertIsSelected()
                 onNodeWithText("Codex").performClick()
                 onNodeWithTag("ai-all-titles").assertIsSelected()
                 onNodeWithTag("ai-prefix-only").performClick()
-                onNodeWithText("Allow title search (AI)").assertIsNotEnabled()
+                onNodeWithText("Allow AI to search and open").assertIsNotEnabled()
                 onNodeWithTag("ai-prefix-input").performTextReplacement("   ")
-                onNodeWithText("Allow title search (AI)").assertIsNotEnabled()
+                onNodeWithText("Allow AI to search and open").assertIsNotEnabled()
                 val prefix = onNodeWithTag("ai-prefix-input")
                 prefix.performTextReplacement("Team/")
                 prefix.performTextReplacement("Team/" + "x".repeat(124))
-                onNodeWithText("Allow title search (AI)").assertIsNotEnabled()
+                onNodeWithText("Allow AI to search and open").assertIsNotEnabled()
                 prefix.performTextReplacement("Team/")
                 onRoot().capturePageDesign("desktop-source-prefix")
                 runOnIdle { assertNull(bridge.grant) }
-                onNodeWithText("Allow title search (AI)").performClick()
+                onNodeWithText("Allow AI to search and open").performClick()
                 val read = runOnIdle { assertNotNull(bridge.grant).also { assertFalse(it.manage); assertTrue(it.file.isFile) } }
                 runOnIdle { assertTrue(read.remainingSeconds() in 1..60L) }
                 onNodeWithTag("ai-active-scope").assertTextContains("Team/", substring = true)

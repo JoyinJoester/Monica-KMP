@@ -1,10 +1,10 @@
 <resources>
     <string name="desktop_source_help">Wybierz otwarty sejf. Dostęp do zarządzania pozwala klientowi przez 10 minut wyszukiwać tytuły danych logowania, otwierać wpisy i zmieniać ich nazwy. Zmiana źródła wymaga nowej zgody. Aby użyć KeePass lub Bitwarden, otwórz sejf i przejdź bezpośrednio do ustawień.</string>
-    <string name="desktop_source_read">Zezwól AI na wyszukiwanie tytułów</string>
+    <string name="desktop_source_read">Zezwól AI na wyszukiwanie i otwieranie</string>
     <string name="desktop_source_manage">Zezwól na otwieranie i zmianę nazw</string>
     <string name="desktop_source_revoke">Cofnij dostęp</string>
     <string name="desktop_ai_connections">Połączenia AI · MCP</string>
-    <string name="desktop_ai_scope">AI może wyszukiwać tytuły loginów w wybranym sejfie. Nie może czytać haseł ani edytować wpisów. Zablokuj Monica lub cofnij dostęp, aby zakończyć udostępnianie.</string>
+    <string name="desktop_ai_scope">AI może wyszukiwać tytuły logowania w wybranym sejfie i otworzyć wybrany wynik w Monica. Nie może czytać haseł ani edytować wpisów. Zablokuj Monica lub cofnij dostęp, aby zakończyć udostępnianie.</string>
     <string name="ai_requests_left">Pozostałe żądania: %1$d</string>
     <string name="ai_all_titles">Wszystkie tytuły</string>
     <string name="ai_prefix_only">Ogranicz według prefiksu</string>

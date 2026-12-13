@@ -18,13 +18,15 @@ internal class DesktopLoginLibrary(
     private val credential: (suspend (Boolean) -> String?)? = null,
 ) {
     private data class Selection(val id: String, val title: String, val stamp: String)
-    private val handles = linkedMapOf<String,Selection>()
-
-    suspend fun request(req: JsonObject, manage: Boolean, allowed: () -> Boolean): JsonObject =
-        request(req, manage, null, allowed)
-
-    suspend fun request(req: JsonObject, manage: Boolean, titlePrefix: String?, allowed: () -> Boolean): JsonObject {
+    /** Keep selections private to one authorization, even if the same source is granted again. */
+    fun newSession(manage: Boolean, titlePrefix: String?, allowed: () -> Boolean): suspend (JsonObject) -> JsonObject {
         if (titlePrefix != null) require(!manage && isValidTitlePrefix(titlePrefix))
+        val handles = linkedMapOf<String, Selection>()
+        return { req -> request(req, manage, titlePrefix, handles, allowed) }
+    }
+
+    private suspend fun request(req: JsonObject, manage: Boolean, titlePrefix: String?,
+        handles: MutableMap<String, Selection>, allowed: () -> Boolean): JsonObject {
         fun live() = allowed() && current()
         check(live())
         val op = req.string("op")
@@ -47,7 +49,11 @@ internal class DesktopLoginLibrary(
                     put("source",source); put("access",if (manage) "manage" else "read")
                     putJsonObject("protocol") {
                         put("version",1); put("capabilitiesAdvertised",true)
-                        putJsonArray("operations") { (if (manage) listOf("sources","search","open","rename") else listOf("sources","search","catalog","catalogSearch")).forEach { add(it) } }
+                        putJsonArray("operations") {
+                            (if (manage) listOf("sources", "search", "open", "rename")
+                            else listOf("sources", "search", "catalog", "catalogSearch", "catalogOpen"))
+                                .forEach { add(it) }
+                        }
                     }
                 }
             }
@@ -61,10 +67,12 @@ internal class DesktopLoginLibrary(
                 }.drop(offset).take(26).toList()
                 val items = buildJsonArray {
                     for ((id,title) in matches.take(25)) {
-                        val stamp = if (manage) revision(id,title) else ""
-                        val handle = if (manage) UUID.randomUUID().toString().also {
+                        val handle = if (manage || op == "catalogSearch") {
+                            val stamp = revision(id,title)
+                            val key = UUID.randomUUID().toString()
                             if (handles.size >= 256) handles.remove(handles.keys.first())
-                            handles[it] = Selection(id,title,stamp)
+                            handles[key] = Selection(id,title,stamp)
+                            key
                         } else null
                         add(buildJsonObject { put("title",title); if (handle != null) put("handle",handle) })
                     }
@@ -72,12 +80,13 @@ internal class DesktopLoginLibrary(
                 check(live())
                 buildJsonObject { put("source",source); put("items",items); if (matches.size > 25) put("nextOffset",offset+25) }
             }
-            "open", "rename" -> {
-                if (!manage) throw SecurityException()
+            "catalogOpen", "open", "rename" -> {
+                if (op == "catalogOpen" && manage || op != "catalogOpen" && !manage) throw SecurityException()
                 val title = if (op == "rename") {
                     keys("handle","title"); req.string("title").also { require(it.isNotBlank() && it.length <= 256 && it.none(Char::isISOControl) && '{' !in it) }
                 } else { keys("handle"); null }
                 val selected = checkNotNull(handles.remove(req.string("handle")))
+                if (op == "catalogOpen") require(titlePrefix == null || selected.title.startsWith(titlePrefix))
                 check(revision(selected.id,selected.title) == selected.stamp && live())
                 try { act(selected.id,selected.stamp,title,allowed) }
                 catch (e: Exception) {

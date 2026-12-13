@@ -23,7 +23,7 @@ fun main(args: Array<String>) {
         val metadata=request("sources")
         val protocol=metadata.getValue("protocol").jsonObject
         check(protocol["version"]==JsonPrimitive(1) && protocol["capabilitiesAdvertised"]==JsonPrimitive(version=="new-server"))
-        if (version=="new-server") check(protocol["operations"]!!.jsonArray.map { it.jsonPrimitive.content }.toSet()==setOf("sources","search","catalog","catalogSearch"))
+        if (version=="new-server") check(protocol["operations"]!!.jsonArray.map { it.jsonPrimitive.content }.toSet()==setOf("sources","search","catalog","catalogSearch","catalogOpen"))
         val item=request("search","hello").getValue("items").jsonArray.single().jsonObject
         check(item.keys==setOf("title") && item["title"]==JsonPrimitive("hello"))
     }

@@ -39,12 +39,15 @@ class DesktopLoginChannelTest {
         val entries = (1..40).map { "other$it" to "Other/Team/$it" } +
             (1..26).map { "team$it" to "Team/$it" } + ("lower" to "team/27")
         val source = DesktopLoginLibrary("local", "fixture", { true }, { true }, { entries },
-            { _, _ -> error("No open") }, { _, _, _, _ -> error("No write") })
+            { id, title -> entries.single { it.first == id && it.second == title }.second }, { _, _, _, _ -> error("No write") })
+        val request = source.newSession(false, "Team/") { true }
         for (operation in listOf("search", "catalogSearch")) {
-            suspend fun page(offset: Int, query: String = "") = source.request(buildJsonObject {
+            suspend fun page(offset: Int, query: String = "") = request(buildJsonObject {
                 put("op", operation); put("offset", offset); put("query", query)
-            }, false, "Team/") { true }
+            })
             val first = page(0)
+            val fields = if (operation == "search") setOf("title") else setOf("title", "handle")
+            first.getValue("items").jsonArray.forEach { assertEquals(fields, it.jsonObject.keys) }
             assertEquals(25, first.getValue("nextOffset").jsonPrimitive.int)
             assertEquals((1..25).map { "Team/$it" }, first.getValue("items").jsonArray.map { it.jsonObject.getValue("title").jsonPrimitive.content })
             val end = page(25)
@@ -52,6 +55,50 @@ class DesktopLoginChannelTest {
             assertEquals("Team/26", end.getValue("items").jsonArray.single().jsonObject.getValue("title").jsonPrimitive.content)
             assertTrue(page(0, "Other").getValue("items").jsonArray.isEmpty())
         }
+    }
+
+    @Test fun aiCanOpenOnlyAOneUseHandleFromItsScopedSearchWithoutReceivingFields() = kotlinx.coroutines.runBlocking {
+        val opened = mutableListOf<String>()
+        var title = "Team/Shared account"
+        suspend fun rejected(block: suspend () -> Unit) {
+            var didReject = false
+            try { block() } catch (_: Exception) { didReject = true }
+            assertTrue(didReject, "Expected the scoped MCP operation to be rejected")
+        }
+        val source = DesktopLoginLibrary("local", "fixture", { true }, { true },
+            { listOf("allowed" to title, "outside" to "Private account") },
+            { id, expected -> check(expected == title); "$id:$title" },
+            { id, _, title, _ -> check(title == null); opened += id })
+
+        val request = source.newSession(false, "Team/") { true }
+        val page = request(buildJsonObject {
+            put("op", "catalogSearch"); put("query", "account"); put("offset", 0)
+        })
+        val row = page.getValue("items").jsonArray.single().jsonObject
+        assertEquals(setOf("title", "handle"), row.keys)
+        assertEquals("Team/Shared account", row.getValue("title").jsonPrimitive.content)
+        val handle = row.getValue("handle").jsonPrimitive.content
+        assertEquals(36, handle.length)
+
+        fun open(value: String) = buildJsonObject { put("op", "catalogOpen"); put("handle", value) }
+        val renewed = source.newSession(false, "Team/") { true }
+        val management = source.newSession(true, null) { true }
+        rejected { renewed(open(handle)) }
+        rejected { management(buildJsonObject { put("op", "open"); put("handle", handle) }) }
+        rejected { management(open(handle)) }
+        val openedResult = request(open(handle))
+        assertEquals(setOf("status"), openedResult.keys)
+        assertEquals("opened", openedResult.getValue("status").jsonPrimitive.content)
+        assertEquals(listOf("allowed"), opened)
+        rejected { request(open(handle)) }
+        rejected { request(open("unknown")) }
+
+        val staleHandle = request(buildJsonObject {
+            put("op", "catalogSearch"); put("query", "account"); put("offset", 0)
+        }).getValue("items").jsonArray.single().jsonObject.getValue("handle").jsonPrimitive.content
+        title = "Team/Renamed account"
+        rejected { request(open(staleHandle)) }
+        assertEquals(listOf("allowed"), opened)
     }
 
     @Test fun unauthenticatedFramesCannotAccessTheSourceAndExpiryRemovesTheGrant() {

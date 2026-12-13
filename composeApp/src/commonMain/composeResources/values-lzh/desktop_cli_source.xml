@@ -1,10 +1,10 @@
 <resources>
     <string name="desktop_source_help">擇已啟之庫。授管理之權，十分鐘內可索登入項之題、啟項及更名。易庫須更授權。用 KeePass 或 Bitwarden，先啟其庫，徑入設定。</string>
-    <string name="desktop_source_read">許 AI 索題</string>
+    <string name="desktop_source_read">准 AI 檢索並於 Monica 開啟</string>
     <string name="desktop_source_manage">許開啟易名</string>
     <string name="desktop_source_revoke">撤其權</string>
     <string name="desktop_ai_connections">連接 AI · MCP</string>
-    <string name="desktop_ai_scope">授權後，AI 僅可檢索所選庫之登入條目名，不得閱密碼、改條目。鎖定 Monica 或撤權即止。</string>
+    <string name="desktop_ai_scope">AI 可檢索所選庫之登入條目名，並於 Monica 開啟所選結果。不得閱密碼或改條目。鎖定 Monica 或撤權即止。</string>
     <string name="ai_requests_left">尚可請求 %1$d 次</string>
     <string name="ai_all_titles">諸題</string>
     <string name="ai_prefix_only">限題首</string>

@@ -92,6 +92,7 @@ fun main(args: Array<String>) = runBlocking {
     try {
         service.create("synthetic-local-master")
         service.upsert(VaultEntry("local-id","Local Login","fixture-private-user","fixture-private-value"))
+        service.upsert(VaultEntry("agent-id","Team/Review Login","fixture-private-agent","fixture-private-value"))
         val empty = service.getProviderConnections()
         service.saveProviderConnections(empty.copy(bitwarden=listOf(SavedBitwardenConnection(account,
             BitwardenVaultSnapshot(account.accountId,account.vaultUrl,account.email,sync().toString(),1000)))),service.sessionGeneration,empty)
@@ -99,14 +100,21 @@ fun main(args: Array<String>) = runBlocking {
         val loc = grant("local")
         check(cli(loc,"sources")["source"]!!.jsonObject["kind"] == JsonPrimitive("local"))
         cli(loc,"open",row(loc,"Local Login")); check(ui { app.requestedPasswordDetailId } == "local-id")
+        check(raised.get() == 1)
+        ui { app.consumePasswordDetailRequest(); check(app.requestedPasswordDetailId == null) }
         val staleRow = row(loc,"Local Login")
         cli(loc,"rename",row(loc,"Local Login"),"Renamed Local")
         cli(loc,"rename",staleRow,"Not written",ok=false)
-        check(service.getAll().single().let { it.title=="Renamed Local" && it.password=="fixture-private-value" })
+        check(service.getAll().single { it.id == "local-id" }.let { it.title=="Renamed Local" && it.password=="fixture-private-value" })
         println("Local: real CLI search, open, durable rename, stale selection denied")
-        val ro = grant("local",false)
+        val ro = ui {
+            bridge.enable(bridge.choices().single { it.kind == "local" }, false, titlePrefix = "Team/")
+            bridge.grant!!.file
+        }
         cli(ro,"rename","unknown","No",ok=false)
         verifyDesktopMcp(binary,ro)
+        check(ui { app.requestedPasswordDetailId == "agent-id" && app.selectedEntryId == "agent-id" })
+        check(raised.get() == 2)
         ui { app.providers.chooseKeePass(true,"Synthetic","synthetic-kdbx-master") }; settled { !app.providers.busy }
         cli(ro,"search",ok=false)
         val group = ui { app.providers.keepassWorkspace!!.rootGroupId }
@@ -117,6 +125,7 @@ fun main(args: Array<String>) = runBlocking {
         addK("Native Login"); addK("Restricted Login",true)
         val kp = grant("kdbx"); check(cli(kp,"search")["items"]!!.jsonArray.size==1)
         cli(kp,"open",row(kp,"Native Login")); check(ui { app.providers.keepassDetail?.entry?.rawTitle } == "Native Login")
+        check(raised.get() == 3)
         val kid=ui { app.providers.keepassDetail!!.entry.id }
         cli(kp,"rename",row(kp,"Native Login"),"Renamed Native")
         val reopened=JvmNativeKeePassSession(JvmLocalKeePassSource(kfile.path))
@@ -132,7 +141,7 @@ fun main(args: Array<String>) = runBlocking {
         check(puts.get()==1 && remote.get()["opaqueFixture"]==JsonPrimitive(31))
         check(JvmBitwardenCrypto.decryptToString(remote.get()["name"]!!.jsonPrimitive.content,key)=="Renamed Remote")
         check(JvmBitwardenCrypto.decryptToString(remote.get()["login"]!!.jsonObject["password"]!!.jsonPrimitive.content,key)=="fixture-private-value")
-        check(service.getAll().single().title=="Renamed Local" && raised.get()==3)
+        check(service.getAll().single { it.id == "local-id" }.title=="Renamed Local" && raised.get()==4)
         val again=grant("bitwarden"); ui { bridge.close() }; cli(again,"sources",ok=false)
         val last=grant("local"); ui { app.lock() }; cli(last,"search",ok=false)
         println("Bitwarden: protected cipher excluded, one revision-guarded HTTP PUT, encrypted fields preserved; revoke/switch/lock denied")
@@ -141,23 +150,33 @@ fun main(args: Array<String>) = runBlocking {
     }
 }
 
-private fun verifyDesktopMcp(binary: File, grant: File) {
+internal fun verifyDesktopMcp(binary: File, grant: File) {
     val p = ProcessBuilder(binary.path,"desktop","--client",grant.path,"mcp").start()
     try {
         val writer=p.outputStream.bufferedWriter(); val reader=p.inputStream.bufferedReader()
         fun send(msg: String) { writer.write(msg); writer.newLine(); writer.flush() }
-        fun result(): JsonObject = Json.parseToJsonElement(reader.readLine()).jsonObject.getValue("result").jsonObject
+        fun result(): JsonObject {
+            val line = checkNotNull(reader.readLine())
+            check("fixture-private" !in line && "agent-id" !in line)
+            return Json.parseToJsonElement(line).jsonObject.getValue("result").jsonObject
+        }
         send("""{"jsonrpc":"2.0","id":1,"method":"initialize","params":{"protocolVersion":"2025-11-25","capabilities":{},"clientInfo":{"name":"test","version":"1"}}}""")
         check(result()["serverInfo"]!!.jsonObject["name"]==JsonPrimitive("monica-desktop-catalog"))
         send("""{"jsonrpc":"2.0","method":"notifications/initialized"}""")
         send("""{"jsonrpc":"2.0","id":2,"method":"tools/list","params":{}}""")
-        check(result()["tools"]!!.jsonArray.single().jsonObject["name"]==JsonPrimitive("monica_search_login_titles"))
-        send("""{"jsonrpc":"2.0","id":3,"method":"tools/call","params":{"name":"monica_search_login_titles","arguments":{"query":"Renamed"}}}""")
+        val tools=result()["tools"]!!.jsonArray.map { it.jsonObject["name"]!!.jsonPrimitive.content }.toSet()
+        check(tools==setOf("monica_search_login_titles","monica_open_login"))
+        send("""{"jsonrpc":"2.0","id":3,"method":"tools/call","params":{"name":"monica_search_login_titles","arguments":{"query":"Login"}}}""")
         val data=result().getValue("structuredContent").jsonObject
-        check(data["items"]!!.jsonArray.single().jsonObject==buildJsonObject { put("title","Renamed Local") })
-        send("""{"jsonrpc":"2.0","id":4,"method":"tools/call","params":{"name":"rename","arguments":{}}}""")
+        val item=data["items"]!!.jsonArray.single().jsonObject
+        check(item.keys==setOf("title","handle") && item["title"]==JsonPrimitive("Team/Review Login"))
+        send("""{"jsonrpc":"2.0","id":4,"method":"tools/call","params":{"name":"monica_open_login","arguments":{"handle":"${item["handle"]!!.jsonPrimitive.content}"}}}""")
+        check(result().getValue("structuredContent")==buildJsonObject { put("status", "opened") })
+        send("""{"jsonrpc":"2.0","id":5,"method":"tools/call","params":{"name":"monica_open_login","arguments":{"handle":"${item["handle"]!!.jsonPrimitive.content}"}}}""")
+        check(result()["isError"]==JsonPrimitive(true))
+        send("""{"jsonrpc":"2.0","id":6,"method":"tools/call","params":{"name":"rename","arguments":{"title":"Not written"}}}""")
         check(result()["isError"]==JsonPrimitive(true))
         writer.close(); check(p.waitFor(5,TimeUnit.SECONDS))
-        println("MCP: official stdio negotiation, only title search listed, real search and denied write")
+        println("MCP: stdio negotiation, title-only search, one-use Monica open, replay denied")
     } finally { p.destroyForcibly() }
 }

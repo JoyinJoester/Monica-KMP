@@ -1,10 +1,10 @@
 <resources>
     <string name="desktop_source_help">Выберите открытое хранилище. В течение 10 минут клиент с правами управления может искать записи по заголовкам, открывать и переименовывать их. После смены источника требуется новое разрешение. Для KeePass или Bitwarden сначала откройте хранилище и сразу перейдите в настройки.</string>
-    <string name="desktop_source_read">Разрешить ИИ поиск по заголовкам</string>
+    <string name="desktop_source_read">Разрешить ИИ поиск и открытие в Monica</string>
     <string name="desktop_source_manage">Разрешить открывать и переименовывать</string>
     <string name="desktop_source_revoke">Отозвать доступ</string>
     <string name="desktop_ai_connections">Подключения ИИ · MCP</string>
-    <string name="desktop_ai_scope">ИИ может искать названия учётных записей в выбранном хранилище. Чтение паролей и изменение записей недоступны. Чтобы прекратить доступ, заблокируйте Monica или отзовите разрешение.</string>
+    <string name="desktop_ai_scope">ИИ может искать названия учётных записей в выбранном хранилище и открывать выбранный результат в Monica. Чтение паролей и изменение записей недоступны. Чтобы прекратить доступ, заблокируйте Monica или отзовите разрешение.</string>
     <string name="ai_requests_left">Осталось запросов: %1$d</string>
     <string name="ai_all_titles">Все названия</string>
     <string name="ai_prefix_only">По префиксу</string>

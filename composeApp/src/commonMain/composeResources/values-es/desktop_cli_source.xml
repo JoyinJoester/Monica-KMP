@@ -1,10 +1,10 @@
 <resources>
     <string name="desktop_source_help">Elige una bóveda abierta. El permiso de gestión permite buscar títulos de inicio de sesión, abrir los elementos y cambiarles el nombre durante 10 minutos. Cambiar de origen requiere otra autorización. Para KeePass o Bitwarden, ábrelo y ve directamente a Ajustes.</string>
-    <string name="desktop_source_read">Permitir búsquedas de títulos a la IA</string>
+    <string name="desktop_source_read">Permitir a la IA buscar y abrir</string>
     <string name="desktop_source_manage">Permitir abrir y cambiar nombres</string>
     <string name="desktop_source_revoke">Revocar acceso</string>
     <string name="desktop_ai_connections">Conexiones de IA · MCP</string>
-    <string name="desktop_ai_scope">La IA puede buscar títulos de inicio de sesión en la bóveda elegida. No puede leer contraseñas ni editar elementos. Bloquea Monica o revoca el acceso para dejar de compartir.</string>
+    <string name="desktop_ai_scope">La IA puede buscar títulos de inicio de sesión en la bóveda elegida y abrir un resultado seleccionado en Monica. No puede leer contraseñas ni editar elementos. Bloquea Monica o revoca el acceso para dejar de compartir.</string>
     <string name="ai_requests_left">Solicitudes restantes: %1$d</string>
     <string name="ai_all_titles">Todos los títulos</string>
     <string name="ai_prefix_only">Limitar por prefijo</string>

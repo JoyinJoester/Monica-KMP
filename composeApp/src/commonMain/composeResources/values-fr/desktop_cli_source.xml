@@ -1,10 +1,10 @@
 <resources>
     <string name="desktop_source_help">Choisissez un coffre ouvert. Pendant 10 minutes, le client autorisé à gérer les identifiants peut rechercher leurs titres, les ouvrir et les renommer. Changer de source nécessite une nouvelle autorisation. Pour KeePass ou Bitwarden, ouvrez le coffre puis accédez directement aux paramètres.</string>
-    <string name="desktop_source_read">Autoriser la recherche de titres par IA</string>
+    <string name="desktop_source_read">Autoriser la recherche et l’ouverture par l’IA</string>
     <string name="desktop_source_manage">Autoriser l’ouverture et le renommage</string>
     <string name="desktop_source_revoke">Révoquer l’accès</string>
     <string name="desktop_ai_connections">Connexions IA · MCP</string>
-    <string name="desktop_ai_scope">L’IA peut rechercher les titres des identifiants du coffre choisi, sans lire les mots de passe ni modifier les éléments. Verrouillez Monica ou révoquez l’accès pour arrêter le partage.</string>
+    <string name="desktop_ai_scope">L’IA peut rechercher les titres des identifiants du coffre choisi et ouvrir un résultat sélectionné dans Monica. Elle ne peut pas lire les mots de passe ni modifier les éléments. Verrouillez Monica ou révoquez l’accès pour arrêter le partage.</string>
     <string name="ai_requests_left">Requêtes restantes : %1$d</string>
     <string name="ai_all_titles">Tous les titres</string>
     <string name="ai_prefix_only">Limiter par préfixe</string>

@@ -1,10 +1,10 @@
 <resources>
     <string name="desktop_source_help">開いている保管庫を選びます。管理権限を許可すると、クライアントは 10 分間、ログイン項目のタイトルを検索したり、項目を開いたり、名前を変更したりできます。保管庫を切り替えたら再度許可してください。KeePass や Bitwarden を使うには、先に開いてから直接設定に移動してください。</string>
-    <string name="desktop_source_read">AI にタイトル検索を許可</string>
+    <string name="desktop_source_read">AIによる検索とMonicaでの表示を許可</string>
     <string name="desktop_source_manage">開く操作と名前の変更を許可</string>
     <string name="desktop_source_revoke">アクセスを取り消す</string>
     <string name="desktop_ai_connections">AI 接続 · MCP</string>
-    <string name="desktop_ai_scope">AI は選択した保管庫のログイン項目のタイトルを検索できます。パスワードの閲覧や項目の編集はできません。Monica をロックするか、許可を取り消すと共有が終了します。</string>
+    <string name="desktop_ai_scope">AI は選択した保管庫のログイン項目のタイトルを検索し、選択した結果を Monica で開けます。パスワードの閲覧や項目の編集はできません。Monica をロックするか、許可を取り消すと共有が終了します。</string>
     <string name="ai_requests_left">残りのリクエスト数：%1$d</string>
     <string name="ai_all_titles">すべてのタイトル</string>
     <string name="ai_prefix_only">先頭の文字で制限</string>

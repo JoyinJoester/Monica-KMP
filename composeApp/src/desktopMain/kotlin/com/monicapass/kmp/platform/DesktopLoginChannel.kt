@@ -47,6 +47,7 @@ internal class DesktopLoginGrant(private val directory: File, val source: Deskto
     maxRequests: Int = 128, fileName: String? = null, val titlePrefix: String? = null) : AutoCloseable {
     private val deadline = nanoTime() + lifetimeNanos
     private val closed = AtomicBoolean(false)
+    private val request = source.newSession(manage, titlePrefix, ::live)
     private val random = SecureRandom()
     private val key = ByteArray(32).also(random::nextBytes)
     private val server = ServerSocket(0,4,InetAddress.getByName("127.0.0.1"))
@@ -104,7 +105,7 @@ internal class DesktopLoginGrant(private val directory: File, val source: Deskto
         val response = try {
             val req = Json.parseToJsonElement(bytes.decodeToString(throwOnInvalidSequence = true)).jsonObject
             val value = runBlocking(DesktopCliUiDispatcher) {
-                withTimeout(30_000) { source.request(req, manage, titlePrefix, ::live) }
+                withTimeout(30_000) { request(req) }
             }
             buildJsonObject { put("ok",true); put("data",value) }
         } catch (e: Exception) {

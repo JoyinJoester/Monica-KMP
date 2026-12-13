@@ -1,10 +1,10 @@
 <resources>
     <string name="desktop_source_help">選擇已開啟的資料庫。管理授權有效期為 10 分鐘，用戶端可搜尋登入項目標題、開啟及重新命名項目。切換來源後須重新授權。使用 KeePass 或 Bitwarden 前，請先在 Monica 開啟它，再直接前往設定。</string>
-    <string name="desktop_source_read">允許 AI 搜尋標題</string>
+    <string name="desktop_source_read">允許 AI 搜尋並在 Monica 中開啟</string>
     <string name="desktop_source_manage">允許開啟及重新命名</string>
     <string name="desktop_source_revoke">撤銷授權</string>
     <string name="desktop_ai_connections">AI 連接 · MCP</string>
-    <string name="desktop_ai_scope">授權後，AI 可搜尋所選密碼庫的登入項目標題，無法讀取密碼或修改項目。鎖定 Monica 或撤銷授權即可停止分享。</string>
+    <string name="desktop_ai_scope">授權後，AI 可搜尋所選密碼庫的登入項目標題，並在 Monica 中開啟所選結果。AI 無法讀取密碼或修改項目。鎖定 Monica 或撤銷授權即可停止分享。</string>
     <string name="ai_requests_left">剩餘 %1$d 次請求</string>
     <string name="ai_all_titles">全部標題</string>
     <string name="ai_prefix_only">限定標題前綴</string>

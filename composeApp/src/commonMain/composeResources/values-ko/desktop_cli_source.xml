@@ -1,10 +1,10 @@
 <resources>
     <string name="desktop_source_help">열려 있는 보관함을 선택하세요. 관리 권한을 부여하면 클라이언트가 10분간 로그인 항목 제목을 검색하고 항목을 열거나 이름을 바꿀 수 있습니다. 보관함을 바꾸면 다시 허용해야 합니다. KeePass 또는 Bitwarden은 먼저 연 다음 바로 설정으로 이동하세요.</string>
-    <string name="desktop_source_read">AI 제목 검색 허용</string>
+    <string name="desktop_source_read">AI 검색 및 Monica에서 열기 허용</string>
     <string name="desktop_source_manage">열기 및 이름 변경 허용</string>
     <string name="desktop_source_revoke">권한 취소</string>
     <string name="desktop_ai_connections">AI 연결 · MCP</string>
-    <string name="desktop_ai_scope">AI는 선택한 보관함의 로그인 항목 제목만 검색할 수 있습니다. 비밀번호를 읽거나 항목을 수정할 수 없습니다. Monica를 잠그거나 권한을 취소하면 공유가 중지됩니다.</string>
+    <string name="desktop_ai_scope">AI는 선택한 보관함의 로그인 항목 제목을 검색하고 선택한 결과를 Monica에서 열 수 있습니다. 비밀번호를 읽거나 항목을 수정할 수는 없습니다. Monica를 잠그거나 권한을 취소하면 공유가 중지됩니다.</string>
     <string name="ai_requests_left">남은 요청 수: %1$d</string>
     <string name="ai_all_titles">모든 제목</string>
     <string name="ai_prefix_only">접두사로 제한</string>
