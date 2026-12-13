@@ -11,4 +11,16 @@
     <string name="ai_prefix_label">Başlık öneki (büyük/küçük harfe duyarlı)</string>
     <string name="ai_active_prefix">“%1$s” ile başlayan başlıklar</string>
     <string name="ai_prefix_invalid">En fazla 128 karakter girin. Kontrol karakterleri veya yalnızca boşluk kullanmayın.</string>
+    <string name="agent_request">Yerel MCP isteği · %1$s</string>
+    <string name="agent_identity_hint">Kimlik, uygulamayı doğrulamaz. Yalnızca kendi başlattığınız istekleri onaylayın. Süre 25 saniyedir.</string>
+    <string name="agent_share_names">Ortam adını ve değişken adlarını bir kez paylaşın. Değerler paylaşılmaz.</string>
+    <string name="agent_empty">Önce İstemci erişimi bölümünde bir ortam ekleyin.</string>
+    <string name="agent_on_demand">İstek üzerine izin ver</string>
+    <string name="agent_setup">Bir kez yapılandırın. Kilidi açtıktan sonra istekleri Monica içinde onaylayın.</string>
+    <string name="agent_copy">MCP yapılandırmasını kopyala</string>
+    <string name="agent_recent">Son etkinlikler</string>
+    <string name="agent_manual">Geçici yapılandırma</string>
+    <string name="agent_environments">Geliştirme ortamları</string>
+    <string name="agent_env_help">Şifrelenmiş yerel notlar olarak saklanır. Her satıra değer olmadan bir değişken adı girin.</string>
+    <string name="agent_keys">Değişken adları</string>
 </resources>

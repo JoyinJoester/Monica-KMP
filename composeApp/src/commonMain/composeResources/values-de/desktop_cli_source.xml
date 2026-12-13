@@ -11,4 +11,16 @@
     <string name="ai_prefix_label">Titelanfang (Groß-/Kleinschreibung beachten)</string>
     <string name="ai_active_prefix">Titel mit „%1$s“ am Anfang</string>
     <string name="ai_prefix_invalid">Gib ein Präfix mit höchstens 128 Zeichen ein. Nur Leerzeichen oder Steuerzeichen sind unzulässig.</string>
+    <string name="agent_request">Lokale MCP-Anfrage · %1$s</string>
+    <string name="agent_identity_hint">Die ID bestätigt die App-Identität nicht. Nur selbst ausgelöste Anfragen erlauben. Gültig für 25 Sekunden.</string>
+    <string name="agent_share_names">Umgebungsname und Variablennamen einmalig teilen. Werte werden nie geteilt.</string>
+    <string name="agent_empty">Zuerst eine Umgebung im Clientzugriff hinzufügen.</string>
+    <string name="agent_on_demand">Bei Bedarf fragen</string>
+    <string name="agent_setup">Einmal einrichten. Anfragen nach dem Entsperren in Monica bestätigen.</string>
+    <string name="agent_copy">MCP-Konfiguration kopieren</string>
+    <string name="agent_recent">Letzte Aktivitäten</string>
+    <string name="agent_manual">Temporäre Konfiguration</string>
+    <string name="agent_environments">Entwicklungsumgebungen</string>
+    <string name="agent_env_help">Als verschlüsselte lokale Notizen gespeichert. Pro Zeile einen Variablennamen ohne Wert eingeben.</string>
+    <string name="agent_keys">Variablennamen</string>
 </resources>

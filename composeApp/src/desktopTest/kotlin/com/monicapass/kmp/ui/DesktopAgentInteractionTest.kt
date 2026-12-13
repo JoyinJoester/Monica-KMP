@@ -1,0 +1,206 @@
+package com.monicapass.kmp.ui
+
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.runtime.*
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.test.*
+import com.monicapass.kmp.domain.VaultEntry
+import com.monicapass.kmp.domain.VaultNoteData
+import com.monicapass.kmp.platform.*
+import com.monicapass.kmp.presentation.VaultAppState
+import com.monicapass.kmp.presentation.VaultLanguage
+import com.monicapass.kmp.presentation.VaultThemeMode
+import com.monicapass.kmp.ui.settings.AgentCenter
+import com.monicapass.kmp.ui.settings.AgentRequestHost
+import java.io.File
+import java.util.concurrent.CompletableFuture
+import java.util.concurrent.TimeUnit
+import kotlinx.coroutines.runBlocking
+import kotlinx.serialization.json.*
+import org.junit.Test
+import kotlin.test.*
+
+@OptIn(ExperimentalTestApi::class)
+class DesktopAgentInteractionTest {
+    @Test fun onlyDedicatedLocalNameListsQualify() {
+        val env = AgentEnvironment.build(null, "Demo", "API_URL\nAPP_ID\nAPI_URL")
+        assertEquals(listOf("API_URL", "APP_ID"), AgentEnvironment.from(env)?.keys)
+        assertNull(AgentEnvironment.from(env.copy(id = "ordinary")))
+        assertNull(AgentEnvironment.from(env.copy(note = VaultNoteData("OTHER"))))
+        assertNull(AgentEnvironment.from(env.copy(note = env.note!!.copy(content = "API_URL=private"))))
+        assertNull(AgentEnvironment.from(env.copy(isArchived = true)))
+        assertNull(AgentEnvironment.from(env.copy(bitwardenVaultId = 7L)))
+        assertNull(AgentEnvironment.parse("1_invalid"))
+        assertNull(AgentEnvironment.parse("X\n" + "A".repeat(65)))
+    }
+
+    @Test fun stableClientNeedsApprovalAgainAfterRevocationAndUnlock() {
+        MigrationInteractionFixture().use { f ->
+            runBlocking {
+                f.service.create("fixture-master")
+                f.service.upsert(VaultEntry("agent-id", "Team/Login", "fixture-private", "fixture-private"))
+                f.service.upsert(VaultEntry("other-id", "Other/Login", "fixture-private", "fixture-private"))
+                f.service.lock()
+            }
+            DesktopWorkspacePreferences(File(f.directory, "preferences")).use { prefs ->
+                runDesktopComposeUiTest(width = 1000, height = 950) {
+                    lateinit var state: VaultAppState
+                    lateinit var bridge: DesktopLoginBridge
+                    val binary = packagedProxyForTest()
+                    setContent {
+                        state = f.rememberState()
+                        bridge = remember(state) { DesktopLoginBridge(File(f.directory, "sessions"), { state }, {}, prefs) }
+                        LaunchedEffect(state.isInitialized) { if (state.isInitialized) state.unlock("fixture-master") }
+                        DisposableEffect(bridge) {
+                            state.desktopSessionInvalidation = bridge::close
+                            onDispose { state.desktopSessionInvalidation = null; bridge.close() }
+                        }
+                        MonicaResourceProvider(VaultLanguage.ENGLISH) {
+                            MonicaTheme(VaultThemeMode.LIGHT) {
+                                if (state.isUnlocked) {
+                                    Column(Modifier.verticalScroll(rememberScrollState())) { AgentCenter(bridge, binary) }
+                                    AgentRequestHost(bridge)
+                                }
+                            }
+                        }
+                    }
+                    waitUntil(timeoutMillis = 20_000) { state.isUnlocked && state.entries.size == 2 }
+                    val agents = bridge.agents
+                    assertFalse(agents.file.exists())
+                    Client(binary, agents.file).use { client ->
+                        val search = "monica_search_login_titles"
+                        val names = "monica_environment_keys"
+                        val open = "monica_open_login"
+                        fun prompt() = waitUntil(timeoutMillis = 10_000) { agents.pending != null }
+                        fun approveSearch() {
+                            prompt()
+                            onNodeWithTag("agent-approve").assertIsNotEnabled()
+                            onNodeWithTag("agent-source-local").performClick()
+                            onNodeWithTag("agent-limit").performClick()
+                            onNodeWithTag("agent-prefix").performTextReplacement("Team/")
+                            onNodeWithTag("agent-approve").performClick()
+                        }
+                        fun CompletableFuture<JsonObject>.result(): JsonObject {
+                            waitUntil(timeoutMillis = 12_000) { isDone }
+                            return get().also { assertFalse("fixture-private" in it.toString()) }
+                        }
+                        fun CompletableFuture<JsonObject>.denied() = assertEquals(JsonPrimitive(true), result()["isError"])
+                        fun CompletableFuture<JsonObject>.data() = result().getValue("structuredContent").jsonObject
+                        client.call(search).denied()
+                        onNodeWithTag("agent-switch").performClick()
+                        onNodeWithTag("agent-config").assertIsDisplayed()
+                        assertTrue(prefs.agentRequestsEnabled())
+                        assertTrue(agents.file.isFile)
+                        val denied = client.call(search)
+                        prompt()
+                        onNodeWithTag("agent-deny").performClick()
+                        denied.denied()
+                        assertTrue(agents.active.isEmpty())
+                        val first = client.call(search)
+                        approveSearch()
+                        val item = first.data().getValue("items").jsonArray.single().jsonObject
+                        assertEquals(JsonPrimitive("Team/Login"), item["title"])
+                        assertEquals(setOf("title", "handle"), item.keys)
+                        val args = buildJsonObject { put("handle", item.getValue("handle")) }
+                        assertEquals(127, agents.active.single().remaining)
+                        runOnIdle {
+                            DesktopLoginBridge(bridge.directory, { state }, {}).use { other ->
+                                other.agents.setEnabled(true)
+                                assertTrue(other.agents.failed && !other.agents.enabled)
+                            }
+                            bridge.enable(bridge.choices().first(), manage = false)
+                            bridge.revokeManual()
+                            assertTrue(agents.enabled && agents.file.isFile)
+                        }
+                        Client(binary, agents.file).use { second ->
+                            val separate = second.call(search)
+                            prompt()
+                            assertNotEquals(agents.active.single().client, agents.pending?.client)
+                            onNodeWithTag("agent-deny").performClick()
+                            separate.denied()
+                        }
+                        assertEquals(1, client.call(search).data().getValue("items").jsonArray.size)
+                        assertEquals(126, agents.active.single().remaining)
+                        onNodeWithTag("env-add").performScrollTo().performClick()
+                        onNodeWithTag("env-name").performTextReplacement("Demo")
+                        onNodeWithTag("env-keys").performTextReplacement("API_URL=private")
+                        onNodeWithTag("env-save").assertIsNotEnabled()
+                        onNodeWithTag("env-keys").performTextReplacement("API_URL")
+                        onNodeWithTag("env-save").performScrollTo().performClick()
+                        waitUntil(timeoutMillis = 10_000) { agents.environments().size == 1 }
+                        onNodeWithTag("env-edit").performScrollTo().performClick()
+                        onNodeWithTag("env-keys").performTextReplacement("API_URL\nAPP_ID")
+                        onNodeWithTag("env-save").performScrollTo().performClick()
+                        waitUntil(timeoutMillis = 10_000) { agents.environments().singleOrNull()?.keys?.size == 2 }
+                        val share = client.call(names)
+                        prompt()
+                        onNodeWithTag("agent-approve").assertIsNotEnabled()
+                        onNode(hasText("Demo") and hasClickAction()).performClick()
+                        onNodeWithTag("agent-approve").performClick()
+                        assertEquals(Json.parseToJsonElement("""{"environment":"Demo","keys":["API_URL","APP_ID"]}"""), share.data())
+                        val repeat = client.call(names)
+                        prompt()
+                        onNodeWithTag("agent-deny").performClick()
+                        repeat.denied()
+                        onNodeWithTag("agent-switch").performScrollTo()
+                        onRoot().capturePageDesign("agent-center")
+                        onNodeWithTag("agent-revoke").performClick()
+                        client.call(open, args).denied()
+                        val renewed = client.call(search)
+                        approveSearch()
+                        val fresh = renewed.data().getValue("items").jsonArray.single().jsonObject
+                        client.call(open, args).denied()
+                        assertEquals(JsonPrimitive("opened"), client.call(open, buildJsonObject { put("handle", fresh.getValue("handle")) }).data()["status"])
+                        val pending = client.call(names)
+                        prompt()
+                        val stale = assertNotNull(agents.pending)
+                        runOnIdle { state.lock() }
+                        pending.denied()
+                        assertFalse(stale.answer.complete(DesktopAgentConnections.Decision.Login(stale.sources.first(), 5, null)))
+                        assertTrue(agents.active.isEmpty() && agents.recent.isEmpty() && !agents.file.exists())
+                        runOnIdle { state.unlock("fixture-master") }
+                        waitUntil(timeoutMillis = 20_000) { state.isUnlocked && agents.environments().size == 1 }
+                        runOnIdle { agents.restore() }
+                        val again = client.call(search)
+                        approveSearch()
+                        assertEquals(1, again.data()["items"]!!.jsonArray.size)
+                        onNodeWithTag("agent-switch").performClick()
+                        assertFalse(prefs.agentRequestsEnabled())
+                        assertFalse(agents.file.exists())
+                    }
+                }
+            }
+        }
+    }
+
+    private class Client(binary: File, file: File) : AutoCloseable {
+        private val process = ProcessBuilder(binary.path, "desktop", "--client", file.path, "mcp").start()
+        private val writer = process.outputStream.bufferedWriter()
+        private val reader = process.inputStream.bufferedReader()
+        private var id = 2
+        private fun send(line: String) { writer.write(line); writer.newLine(); writer.flush() }
+        private fun read() = Json.parseToJsonElement(checkNotNull(reader.readLine())).jsonObject.getValue("result").jsonObject
+        init {
+            try {
+                CompletableFuture.runAsync {
+                    send("""{"jsonrpc":"2.0","id":1,"method":"initialize","params":{"protocolVersion":"2025-11-25","capabilities":{},"clientInfo":{"name":"test","version":"1"}}}""")
+                    read()
+                    send("""{"jsonrpc":"2.0","method":"notifications/initialized"}""")
+                    send("""{"jsonrpc":"2.0","id":2,"method":"tools/list","params":{}}""")
+                    assertEquals(setOf("monica_environment_keys", "monica_search_login_titles", "monica_open_login"),
+                        read()["tools"]!!.jsonArray.map { it.jsonObject.getValue("name").jsonPrimitive.content }.toSet())
+                }.get(10, TimeUnit.SECONDS)
+            } catch (e: Exception) { close(); throw e }
+        }
+        fun call(tool: String, args: JsonObject = buildJsonObject {}) = CompletableFuture.supplyAsync {
+            send("""{"jsonrpc":"2.0","id":${++id},"method":"tools/call","params":{"name":"$tool","arguments":$args}}""")
+            read()
+        }
+        override fun close() {
+            runCatching { writer.close() }
+            if (!process.waitFor(2, TimeUnit.SECONDS)) process.destroyForcibly()
+        }
+    }
+}

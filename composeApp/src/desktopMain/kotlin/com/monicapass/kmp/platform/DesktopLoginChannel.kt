@@ -25,7 +25,9 @@ internal object DesktopCliUiDispatcher : CoroutineDispatcher() {
 }
 
 internal val LocalLoginBridge = staticCompositionLocalOf<DesktopLoginBridge?> { null }
-internal class DesktopLoginBridge(val directory: File, val state: () -> VaultAppState?, val raise: () -> Unit) : AutoCloseable {
+internal class DesktopLoginBridge(val directory: File, val state: () -> VaultAppState?, val raise: () -> Unit,
+    preferences: DesktopWorkspacePreferences? = null) : AutoCloseable {
+    val agents = DesktopAgentConnections(this, preferences)
     var grant by mutableStateOf<DesktopLoginGrant?>(null)
         private set
     fun choices() = state()?.let { DesktopLoginSources.available(it,raise) }.orEmpty()
@@ -33,21 +35,24 @@ internal class DesktopLoginBridge(val directory: File, val state: () -> VaultApp
         require(minutes == 10 || (!manage && minutes in listOf(1, 5)))
         if (titlePrefix != null) require(!manage && isValidTitlePrefix(titlePrefix))
         check(source.current())
-        close()
+        revokeManual()
         grant = DesktopLoginGrant(directory, source, manage, lifetimeNanos = minutes * 60_000_000_000L, titlePrefix = titlePrefix).also { it.start() }
     }
-    override fun close() { grant?.close(); grant = null }
+    fun revokeManual() { grant?.close(); grant = null }
+    override fun close() { revokeManual(); agents.close() }
 }
 
 /** Binary frames on IPv4 loopback. Each direction authenticates both fresh nonces and its payload.
- * The client authenticates the server before sending even a search term. No listener until granted. */
+ * The client authenticates the server before sending even a search term. The optional request endpoint has no intrinsic vault permissions. */
 internal class DesktopLoginGrant(private val directory: File, val source: DesktopLoginLibrary, val manage: Boolean,
     private val nanoTime: () -> Long = System::nanoTime,
     private val lifetimeNanos: Long = 600_000_000_000L,
-    maxRequests: Int = 128, fileName: String? = null, val titlePrefix: String? = null) : AutoCloseable {
+    maxRequests: Int = 128, fileName: String? = null, val titlePrefix: String? = null,
+    handler: (suspend (JsonObject) -> JsonObject)? = null) : AutoCloseable {
     private val deadline = nanoTime() + lifetimeNanos
     private val closed = AtomicBoolean(false)
-    private val request = source.newSession(manage, titlePrefix, ::live)
+    private val request = handler ?: source.newSession(manage, titlePrefix, ::live)
+    private var created = false
     private val random = SecureRandom()
     private val key = ByteArray(32).also(random::nextBytes)
     private val server = ServerSocket(0,4,InetAddress.getByName("127.0.0.1"))
@@ -67,9 +72,10 @@ internal class DesktopLoginGrant(private val directory: File, val source: Deskto
             try {
                 if (Platform.isWindows()) {
                     val sealed = Crypt32Util.cryptProtectData(wire)
-                    try { Files.write(file.toPath(),sealed,StandardOpenOption.CREATE_NEW) } finally { sealed.fill(0) }
+                    try { Files.write(file.toPath(),sealed,StandardOpenOption.CREATE_NEW); created = true } finally { sealed.fill(0) }
                 } else {
                     Files.createFile(file.toPath(),PosixFilePermissions.asFileAttribute(PosixFilePermissions.fromString("rw-------")))
+                    created = true
                     Files.write(file.toPath(),wire,StandardOpenOption.WRITE,LinkOption.NOFOLLOW_LINKS)
                 }
             } finally { wire.fill(0) }
@@ -118,7 +124,7 @@ internal class DesktopLoginGrant(private val directory: File, val source: Deskto
     override fun close() {
         if (closed.compareAndSet(false,true)) {
             runCatching { server.close() }; runCatching { peer?.close() }; key.fill(0)
-            runCatching { Files.deleteIfExists(file.toPath()) }
+            if (created) runCatching { Files.deleteIfExists(file.toPath()) }
         }
     }
 }

@@ -11,4 +11,16 @@
     <string name="ai_prefix_label">Начало названия (с учётом регистра)</string>
     <string name="ai_active_prefix">Названия, начинающиеся с «%1$s»</string>
     <string name="ai_prefix_invalid">Введите до 128 символов без управляющих знаков. Одни пробелы недопустимы.</string>
+    <string name="agent_request">Локальный запрос MCP · %1$s</string>
+    <string name="agent_identity_hint">Номер не подтверждает подлинность приложения. Одобряйте только свои запросы. Срок действия — 25 секунд.</string>
+    <string name="agent_share_names">Однократно передать имя окружения и имена переменных. Значения не передаются.</string>
+    <string name="agent_empty">Сначала добавьте окружение в разделе доступа клиентов.</string>
+    <string name="agent_on_demand">Запрашивать по мере необходимости</string>
+    <string name="agent_setup">Настройте один раз. Подтверждайте запросы после разблокировки Monica.</string>
+    <string name="agent_copy">Копировать конфигурацию MCP</string>
+    <string name="agent_recent">Недавние действия</string>
+    <string name="agent_manual">Временная конфигурация</string>
+    <string name="agent_environments">Окружения разработки</string>
+    <string name="agent_env_help">Хранятся в зашифрованных локальных заметках. Введите по одному имени переменной в строке без значений.</string>
+    <string name="agent_keys">Имена переменных</string>
 </resources>

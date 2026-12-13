@@ -103,6 +103,7 @@ fun App(
     bitwardenVaultService: com.monicapass.kmp.providers.bitwarden.BitwardenVaultService = com.monicapass.kmp.providers.bitwarden.UnavailableBitwardenVaultService,
     mdbxGateway: com.monicapass.kmp.providers.mdbx.MdbxWorkspaceGateway = com.monicapass.kmp.providers.mdbx.UnavailableMdbxWorkspaceGateway,
     cloudGateway: com.monicapass.kmp.providers.cloud.CloudGateway = com.monicapass.kmp.providers.cloud.UnavailableCloudGateway,
+    desktopRequestHost: @Composable () -> Unit = {},
     folderBackupGateway: com.monicapass.kmp.providers.backup.FolderBackupGateway = com.monicapass.kmp.providers.backup.NoFolderBackupGateway,
 ) {
     val scope = rememberCoroutineScope()
@@ -210,6 +211,7 @@ fun App(
                 SideEffect {
                     onThemeSurfaceChanged(colors.surface.toArgb(), colors.onSurface.toArgb(), colors.surface.luminance() < 0.5f)
                 }
+                if (desktopWorkspaceEnabled && state.isUnlocked && !privacyShieldVisible) desktopRequestHost()
                 if (desktopWorkspaceEnabled) com.monicapass.kmp.ui.settings.DesktopSecurityToolHost(state, appResumed && !privacyShieldVisible)
                 com.monicapass.kmp.ui.desktop.DesktopCommandHost(enabled = state.isUnlocked && appResumed && !privacyShieldVisible) {
                 com.monicapass.kmp.ui.desktop.RegisterDesktopCommand(com.monicapass.kmp.ui.desktop.DesktopCommand.LOCK, state.isUnlocked) { state.lock() }

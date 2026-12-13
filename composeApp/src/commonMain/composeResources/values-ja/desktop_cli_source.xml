@@ -11,4 +11,16 @@
     <string name="ai_prefix_label">タイトルの先頭（大文字と小文字を区別）</string>
     <string name="ai_active_prefix">「%1$s」で始まるタイトル</string>
     <string name="ai_prefix_invalid">空白だけの入力や制御文字を避け、128 文字以内で入力してください。</string>
+    <string name="agent_request">ローカル MCP リクエスト · %1$s</string>
+    <string name="agent_identity_hint">番号ではアプリの身元を確認できません。自分で開始したリクエストのみ承認してください。有効時間は25秒です。</string>
+    <string name="agent_share_names">選択した環境の名前と変数名を今回だけ共有します。値は共有されません。</string>
+    <string name="agent_empty">先にクライアントアクセスで環境を追加してください。</string>
+    <string name="agent_on_demand">リクエスト時に確認</string>
+    <string name="agent_setup">設定は一度だけです。ロック解除後に Monica でリクエストを承認します。</string>
+    <string name="agent_copy">MCP 設定をコピー</string>
+    <string name="agent_recent">最近の操作</string>
+    <string name="agent_manual">一時設定</string>
+    <string name="agent_environments">開発環境</string>
+    <string name="agent_env_help">ローカルの暗号化メモに保存します。値を含めずに変数名を 1 行に 1 つ入力してください。</string>
+    <string name="agent_keys">変数名</string>
 </resources>

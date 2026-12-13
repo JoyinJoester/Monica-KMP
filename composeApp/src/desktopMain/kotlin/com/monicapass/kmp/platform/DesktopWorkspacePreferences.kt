@@ -52,7 +52,7 @@ fun desktopUsableScreens(): List<Rectangle> = GraphicsEnvironment.getLocalGraphi
         bounds.width - insets.left - insets.right, bounds.height - insets.top - insets.bottom)
 }
 
-/** Only geometry, selected directories and appearance are stored; never credential or draft content. */
+/** Only UI preferences, selected directories and the MCP opt-in are stored; never credential or draft content. */
 class DesktopWorkspacePreferences(private val file: File) : AutoCloseable {
     private val lock = Any()
     private val ioLock = Any()
@@ -126,6 +126,9 @@ class DesktopWorkspacePreferences(private val file: File) : AutoCloseable {
             "window.maximized" to bounds.maximized.toString()))
     }
 
+    fun agentRequestsEnabled() = synchronized(lock) { values.getProperty("mcp.requests") == "true" }
+    fun rememberAgentRequests(enabled: Boolean) = update(mapOf("mcp.requests" to enabled.toString()))
+
     fun fillPlacement(): DesktopFillPlacement = synchronized(lock) {
         runCatching { DesktopFillPlacement.valueOf(values.getProperty("fill.placement", "FIXED")) }.getOrDefault(DesktopFillPlacement.FIXED)
     }
@@ -184,7 +187,7 @@ class DesktopWorkspacePreferences(private val file: File) : AutoCloseable {
     private companion object {
         const val MAX_FILE_BYTES = 32 * 1024L
         const val MAX_PATH_CHARS = 4096
-        val ALLOWED_KEYS = setOf("directory.open", "directory.save", "window.x", "window.y", "window.width", "window.height", "window.maximized",
+        val ALLOWED_KEYS = setOf("mcp.requests", "directory.open", "directory.save", "window.x", "window.y", "window.width", "window.height", "window.maximized",
             "appearance.mode", "appearance.palette", "appearance.oled", "appearance.seed.primary", "appearance.seed.secondary",
             "appearance.seed.tertiary", "appearance.seed.neutral", "appearance.seed.neutralVariant", "fill.placement", "fill.x", "fill.y")
     }

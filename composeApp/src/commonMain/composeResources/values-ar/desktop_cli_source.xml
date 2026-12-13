@@ -11,4 +11,16 @@
     <string name="ai_prefix_label">بادئة العنوان (حساسة لحالة الأحرف)</string>
     <string name="ai_active_prefix">العناوين التي تبدأ بـ «%1$s»</string>
     <string name="ai_prefix_invalid">أدخل بادئة غير فارغة من 128 حرفًا على الأكثر، دون محارف تحكم.</string>
+    <string name="agent_request">طلب MCP محلي · %1$s</string>
+    <string name="agent_identity_hint">لا يثبت المعرّف هوية التطبيق. وافق فقط على طلب بدأته بنفسك. تنتهي المهلة بعد 25 ثانية.</string>
+    <string name="agent_share_names">شارك اسم البيئة المحددة وأسماء المتغيرات لمرة واحدة. لا تتم مشاركة القيم.</string>
+    <string name="agent_empty">أضف بيئة أولاً من إعدادات وصول العملاء.</string>
+    <string name="agent_on_demand">طلب الإذن عند الحاجة</string>
+    <string name="agent_setup">اضبط الإعدادات مرة واحدة ووافق على الطلبات في Monica بعد فتح القفل.</string>
+    <string name="agent_copy">نسخ إعدادات MCP</string>
+    <string name="agent_recent">النشاط الأخير</string>
+    <string name="agent_manual">إعدادات مؤقتة</string>
+    <string name="agent_environments">بيئات التطوير</string>
+    <string name="agent_env_help">تُحفظ كملاحظات محلية مشفرة. أدخل اسم متغير واحد في كل سطر دون قيم.</string>
+    <string name="agent_keys">أسماء المتغيرات</string>
 </resources>

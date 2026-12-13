@@ -151,7 +151,7 @@ private fun runDesktopApplication(launchRequest: DesktopLaunchRequest, preferenc
                 onExit = { openMain(); appState?.requestDesktopClose(::exitApplication) ?: exitApplication() })
         }
         val loginBridge = remember(window) {
-            com.monicapass.kmp.platform.DesktopLoginBridge(File(defaultAppDirectory(),"cli-sessions"), { appState }, ::openMain)
+            com.monicapass.kmp.platform.DesktopLoginBridge(File(defaultAppDirectory(),"cli-sessions"), { appState }, ::openMain, preferences)
         }
         val proxy = remember(window) { com.monicapass.kmp.platform.DesktopCredentialGateway.executable()?.let {
             com.monicapass.kmp.platform.DesktopProxyManager(it, File(defaultAppDirectory(), "cli-proxy")) { appState?.isUnlocked == true }
@@ -167,14 +167,24 @@ private fun runDesktopApplication(launchRequest: DesktopLaunchRequest, preferenc
         androidx.compose.runtime.LaunchedEffect(appState?.isUnlocked, appState?.desktopSessionVersion) {
             clientAccess?.close()
             commandOwner.close()
-            if (appState?.isUnlocked == true) runCatching { commandOwner.start() }
+            loginBridge.agents.close()
+            if (appState?.isUnlocked == true) {
+                runCatching { commandOwner.start() }
+                loginBridge.agents.restore()
+            }
         }
         DisposableEffect(proxy) { onDispose { proxy?.invalidate() } }
         DisposableEffect(loginBridge) { onDispose { loginBridge.close() } }
+        androidx.compose.runtime.LaunchedEffect(loginBridge.agents.enabled) {
+            while (loginBridge.agents.enabled) {
+                loginBridge.agents.prune()
+                kotlinx.coroutines.delay(1000)
+            }
+        }
         androidx.compose.runtime.LaunchedEffect(loginBridge.grant) {
             val grant = loginBridge.grant ?: return@LaunchedEffect
             while (grant.live() && grant.source.sameSession()) kotlinx.coroutines.delay(1_000)
-            if (loginBridge.grant === grant) loginBridge.close()
+            if (loginBridge.grant === grant) loginBridge.revokeManual()
         }
         val browserController = remember(window) {
             com.monicapass.kmp.browser.DesktopBrowserCredentials(window, vaultService, { appState }, ::openMain)
@@ -254,6 +264,7 @@ private fun runDesktopApplication(launchRequest: DesktopLaunchRequest, preferenc
             sendReceiverFactory = remember(fileGateway) {
                 com.monicapass.kmp.send.receiver.DesktopSendReceiverFactory(fileGateway, File(defaultAppDirectory(), "send-receiver-staging"))
             },
+            desktopRequestHost = { com.monicapass.kmp.ui.settings.AgentRequestHost(loginBridge) },
             privacyShieldVisible = privacyShieldVisible,
             appResumed = !privacyShieldVisible && !windowState.isMinimized,
             sshKeyGenerator = remember { JvmSshKeyGenerator() },

@@ -11,4 +11,16 @@
     <string name="ai_prefix_label">Początek tytułu (wielkość liter ma znaczenie)</string>
     <string name="ai_active_prefix">Tytuły zaczynające się od „%1$s”</string>
     <string name="ai_prefix_invalid">Wpisz do 128 znaków. Prefiks nie może zawierać znaków sterujących ani składać się z samych spacji.</string>
+    <string name="agent_request">Lokalne żądanie MCP · %1$s</string>
+    <string name="agent_identity_hint">Identyfikator nie potwierdza tożsamości aplikacji. Zatwierdzaj tylko własne żądania. Limit czasu to 25 sekund.</string>
+    <string name="agent_share_names">Udostępnij jednorazowo nazwę środowiska i nazwy zmiennych. Wartości pozostają prywatne.</string>
+    <string name="agent_empty">Najpierw dodaj środowisko w sekcji dostępu klientów.</string>
+    <string name="agent_on_demand">Pytaj przy użyciu</string>
+    <string name="agent_setup">Skonfiguruj raz. Zatwierdzaj żądania po odblokowaniu aplikacji Monica.</string>
+    <string name="agent_copy">Kopiuj konfigurację MCP</string>
+    <string name="agent_recent">Ostatnia aktywność</string>
+    <string name="agent_manual">Konfiguracja tymczasowa</string>
+    <string name="agent_environments">Środowiska programistyczne</string>
+    <string name="agent_env_help">Zapisywane jako zaszyfrowane notatki lokalne. Wpisz po jednej nazwie zmiennej w wierszu, bez wartości.</string>
+    <string name="agent_keys">Nazwy zmiennych</string>
 </resources>

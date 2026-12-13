@@ -11,4 +11,16 @@
     <string name="ai_prefix_label">Tiền tố tiêu đề (phân biệt chữ hoa và chữ thường)</string>
     <string name="ai_active_prefix">Tiêu đề bắt đầu bằng “%1$s”</string>
     <string name="ai_prefix_invalid">Nhập tối đa 128 ký tự, không dùng ký tự điều khiển hoặc chỉ dùng khoảng trắng.</string>
+    <string name="agent_request">Yêu cầu MCP cục bộ · %1$s</string>
+    <string name="agent_identity_hint">Mã này không xác minh danh tính ứng dụng. Chỉ duyệt yêu cầu do bạn khởi tạo. Hết hạn sau 25 giây.</string>
+    <string name="agent_share_names">Chỉ chia sẻ tên môi trường và tên biến đã chọn một lần. Không chia sẻ giá trị.</string>
+    <string name="agent_empty">Trước tiên hãy thêm môi trường trong phần Truy cập máy khách.</string>
+    <string name="agent_on_demand">Cấp quyền khi cần</string>
+    <string name="agent_setup">Chỉ cần cấu hình một lần. Phê duyệt yêu cầu trong Monica sau khi mở khóa.</string>
+    <string name="agent_copy">Sao chép cấu hình MCP</string>
+    <string name="agent_recent">Hoạt động gần đây</string>
+    <string name="agent_manual">Cấu hình tạm thời</string>
+    <string name="agent_environments">Môi trường phát triển</string>
+    <string name="agent_env_help">Được lưu dưới dạng ghi chú cục bộ đã mã hóa. Nhập mỗi dòng một tên biến, không kèm giá trị.</string>
+    <string name="agent_keys">Tên biến</string>
 </resources>

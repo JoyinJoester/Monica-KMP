@@ -11,4 +11,16 @@
     <string name="ai_prefix_label">Title prefix (case-sensitive)</string>
     <string name="ai_active_prefix">Titles starting with “%1$s”</string>
     <string name="ai_prefix_invalid">Enter up to 128 characters. Avoid blank prefixes and control characters.</string>
+    <string name="agent_request">Local MCP request · %1$s</string>
+    <string name="agent_identity_hint">The ID does not verify the app. Only approve a request you initiated. Expires in 25 seconds.</string>
+    <string name="agent_share_names">Share the selected environment name and variable names once. Values are never shared.</string>
+    <string name="agent_empty">Add an environment in Client access first.</string>
+    <string name="agent_on_demand">Ask on demand</string>
+    <string name="agent_setup">Configure once. Approve requests in Monica while unlocked.</string>
+    <string name="agent_copy">Copy MCP configuration</string>
+    <string name="agent_recent">Recent activity</string>
+    <string name="agent_manual">Temporary configuration</string>
+    <string name="agent_environments">Development environments</string>
+    <string name="agent_env_help">Stored as encrypted local notes. Enter one variable name per line, without values.</string>
+    <string name="agent_keys">Variable names</string>
 </resources>

@@ -11,4 +11,16 @@
     <string name="ai_prefix_label">Awalan judul (peka huruf besar/kecil)</string>
     <string name="ai_active_prefix">Judul yang diawali “%1$s”</string>
     <string name="ai_prefix_invalid">Masukkan awalan hingga 128 karakter, tanpa karakter kontrol atau hanya spasi.</string>
+    <string name="agent_request">Permintaan MCP lokal · %1$s</string>
+    <string name="agent_identity_hint">ID tidak memverifikasi identitas aplikasi. Hanya setujui permintaan yang Anda mulai. Berlaku selama 25 detik.</string>
+    <string name="agent_share_names">Bagikan nama lingkungan dan nama variabel yang dipilih satu kali. Nilai tidak dibagikan.</string>
+    <string name="agent_empty">Tambahkan lingkungan di Akses klien terlebih dahulu.</string>
+    <string name="agent_on_demand">Minta izin saat diperlukan</string>
+    <string name="agent_setup">Cukup atur sekali. Setujui permintaan di Monica saat tidak terkunci.</string>
+    <string name="agent_copy">Salin konfigurasi MCP</string>
+    <string name="agent_recent">Aktivitas terbaru</string>
+    <string name="agent_manual">Konfigurasi sementara</string>
+    <string name="agent_environments">Lingkungan pengembangan</string>
+    <string name="agent_env_help">Disimpan sebagai catatan lokal terenkripsi. Masukkan satu nama variabel per baris tanpa nilai.</string>
+    <string name="agent_keys">Nama variabel</string>
 </resources>

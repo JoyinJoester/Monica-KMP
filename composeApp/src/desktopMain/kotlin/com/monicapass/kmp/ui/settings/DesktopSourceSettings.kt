@@ -25,7 +25,7 @@ import monica_kmp.composeapp.generated.resources.*
 import org.jetbrains.compose.resources.stringResource
 
 @Composable
-private fun DesktopLoginLibrary.displayName(): String = when (kind) {
+internal fun DesktopLoginLibrary.displayName(): String = when (kind) {
     "local" -> stringResource(Res.string.ux_local_vault)
     "kdbx" -> "KeePass · $name"
     "bitwarden" -> "Bitwarden · $name"
@@ -128,7 +128,7 @@ internal fun DesktopSourceSettings(binary: File, management: Boolean = false) {
                     requests = grant.remainingRequests()
                     delay(1000)
                 }
-                if (bridge.grant === grant) bridge.close()
+                if (bridge.grant === grant) bridge.revokeManual()
             }
             val path = grant.file.absolutePath
             val read = !grant.manage
@@ -204,7 +204,7 @@ internal fun DesktopSourceSettings(binary: File, management: Boolean = false) {
                             shapes = ButtonDefaults.shapes(),
                         ) { Text(stringResource(if (copied) Res.string.copied_to_clipboard else Res.string.copy)) }
                         TextButton(
-                            onClick = { if (bridge.grant === grant) bridge.close() },
+                            onClick = { if (bridge.grant === grant) bridge.revokeManual() },
                             colors = ButtonDefaults.textButtonColors(contentColor = colors.error),
                         ) { Text(stringResource(Res.string.desktop_source_revoke)) }
                     }

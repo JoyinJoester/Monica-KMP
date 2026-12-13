@@ -11,4 +11,16 @@
     <string name="ai_prefix_label">標題前綴（區分大小寫）</string>
     <string name="ai_active_prefix">僅限以「%1$s」開頭的標題</string>
     <string name="ai_prefix_invalid">前綴最多 128 個字元，不能全為空白或包含控制字元。</string>
+    <string name="agent_request">本機 MCP 要求 · %1$s</string>
+    <string name="agent_identity_hint">編號無法驗證應用程式身分。請只批准你剛發出的要求，25 秒內有效。</string>
+    <string name="agent_share_names">僅此次分享所選環境的名稱和變數名稱，不分享變數值。</string>
+    <string name="agent_empty">請先在「用戶端存取」中新增環境。</string>
+    <string name="agent_on_demand">按需授權</string>
+    <string name="agent_setup">只需設定一次。解鎖後在 Monica 中確認要求。</string>
+    <string name="agent_copy">複製 MCP 設定</string>
+    <string name="agent_recent">最近操作</string>
+    <string name="agent_manual">臨時設定</string>
+    <string name="agent_environments">開發環境</string>
+    <string name="agent_env_help">儲存為本機加密筆記。每行輸入一個變數名稱，不含值。</string>
+    <string name="agent_keys">變數名稱</string>
 </resources>
