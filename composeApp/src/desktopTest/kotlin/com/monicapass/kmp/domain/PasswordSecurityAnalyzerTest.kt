@@ -45,4 +45,20 @@ class PasswordSecurityAnalyzerTest {
         assertTrue(report.findings.any { it.title == "Weak" })
         assertFalse(report.findings.toString().contains("same-secret-value"))
     }
+
+    @Test fun groupsLargestReuseFirstAndDropsResolvedGroupsWithoutRetainingSecrets() {
+        fun row(id: String, value: String) = VaultEntry(id, id, "", value)
+        val entries = listOf(row("a", "first-fixture"), row("b", "second-fixture"), row("c", "first-fixture"),
+            row("d", "second-fixture"), row("e", "second-fixture"), row("f", ""), row("g", ""),
+            row("h", "first-fixture").copy(isArchived = true), row("i", "first-fixture").copy(isDeleted = true))
+        val report = analyzePasswordSecurity(entries, 0)
+        val groups = report.findings.groupBy({ it.reuseGroup }, { it.entryId })
+        assertEquals(listOf("b", "d", "e"), groups[1])
+        assertEquals(listOf("a", "c"), groups[2])
+        assertEquals(listOf("f", "g"), groups[null])
+        assertFalse(report.toString().contains("fixture"))
+        val changed = analyzePasswordSecurity(entries.drop(1), 0)
+        assertEquals(3, changed.reusedCount)
+        assertEquals(null, changed.findings.single { it.entryId == "c" }.reuseGroup)
+    }
 }

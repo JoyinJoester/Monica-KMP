@@ -185,6 +185,10 @@ class AndroidMenuSecurityInteractionTest {
             PasswordSecurityIssue.STALE to listOf("old"), PasswordSecurityIssue.INSECURE_WEBSITE to listOf("old"))
         expected.forEach { (issue, ids) ->
             onNodeWithTag("security_issue_${issue.name}").performScrollTo().performClick()
+            if (issue == PasswordSecurityIssue.REUSED) {
+                onNodeWithTag("security_reuse_group_1").performScrollTo().assertIsDisplayed()
+                save(onRoot().captureToImage(), "security-reuse-groups")
+            }
             ids.forEach { onNodeWithTag("security_entry_$it").performScrollTo().assertIsDisplayed() }
             (listOf("weak","weak2","old","good") - ids.toSet()).forEach { onNodeWithTag("security_entry_$it").assertDoesNotExist() }
             onNodeWithTag("security_entry_${ids.first()}").performClick()

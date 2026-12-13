@@ -1,8 +1,9 @@
 <resources>
-    <string name="desktop_source_help">Choose an open vault. For 10 minutes, a read-only client may search login titles; a management client may also open and rename those logins. Opening another source requires a new grant. To use KeePass or Bitwarden, first open it in Monica, then go directly to Settings.</string>
+    <string name="desktop_source_help">Choose an open vault. Management access lets a client search login titles, open logins and rename them for 10 minutes. Opening another source requires a new grant. To use KeePass or Bitwarden, first open it in Monica, then go directly to Settings.</string>
     <string name="desktop_source_read">Allow title search (AI)</string>
     <string name="desktop_source_manage">Allow opening and renaming</string>
     <string name="desktop_source_revoke">Revoke access</string>
     <string name="desktop_ai_connections">AI connections · MCP</string>
-    <string name="desktop_ai_scope">For 10 minutes, AI can search login titles in one vault. It cannot read passwords or edit items. Lock Monica or revoke access to stop sharing.</string>
+    <string name="desktop_ai_scope">AI can search login titles in one vault. It cannot read passwords or edit items. Lock Monica or revoke access to stop sharing.</string>
+    <string name="ai_requests_left">Requests left: %1$d</string>
 </resources>

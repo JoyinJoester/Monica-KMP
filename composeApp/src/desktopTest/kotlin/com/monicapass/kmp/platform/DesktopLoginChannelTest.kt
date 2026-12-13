@@ -4,6 +4,7 @@ import java.io.DataInputStream
 import java.io.DataOutputStream
 import java.net.Socket
 import java.nio.file.Files
+import java.util.concurrent.TimeUnit
 import java.util.concurrent.atomic.AtomicInteger
 import java.util.concurrent.atomic.AtomicLong
 import kotlinx.serialization.json.*
@@ -12,6 +13,28 @@ import com.sun.jna.platform.win32.Crypt32Util
 import kotlin.test.*
 
 class DesktopLoginChannelTest {
+    @Test fun packagedTitleSearchConsumesTheReadOnlyBudget() {
+        val dir = Files.createTempDirectory("desktop-read-budget").toFile()
+        val source = DesktopLoginLibrary("local", "fixture", { true }, { true },
+            { listOf("1" to "Synthetic account") }, { _, _ -> error("No open") }, { _, _, _, _ -> error("No write") })
+        try {
+            DesktopLoginGrant(dir, source, false).use { grant ->
+                grant.start()
+                val client = ProcessBuilder(packagedProxyForTest().absolutePath, "--json", "desktop",
+                    "--client", grant.file.path, "search", "Synthetic").start()
+                try {
+                    assertTrue(client.waitFor(10, TimeUnit.SECONDS))
+                    assertEquals(0, client.exitValue())
+                    val result = client.inputStream.bufferedReader().use { Json.parseToJsonElement(it.readText()).jsonObject }
+                    val item = result.getValue("data").jsonObject.getValue("items").jsonArray.single().jsonObject
+                    assertEquals(setOf("title"), item.keys)
+                    assertEquals("Synthetic account", item.getValue("title").jsonPrimitive.content)
+                    assertTrue(grant.remainingRequests() in 1..127)
+                } finally { if (client.isAlive) client.destroy() }
+            }
+        } finally { dir.delete() }
+    }
+
     @Test fun unauthenticatedFramesCannotAccessTheSourceAndExpiryRemovesTheGrant() {
         val dir = Files.createTempDirectory("desktop-grant-test").toFile()
         val clock = AtomicLong(10_000)
@@ -34,9 +57,11 @@ class DesktopLoginChannelTest {
                 assertEquals(-1,input.read())
             }
             assertEquals(0,reads.get())
+            assertEquals(128, grant.remainingRequests())
             clock.addAndGet(601_000_000_000L)
             repeat(40) { if (grant.file.exists()) Thread.sleep(50) }
             assertFalse(grant.file.exists())
+            assertEquals(0, grant.remainingRequests())
         } finally { grant.close(); dir.delete() }
     }
 }

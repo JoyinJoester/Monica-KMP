@@ -331,4 +331,6 @@
     <string name="kmp_ui_view_all_value_items">Alle %1$s-Artikel anzeigen</string>
     <string name="kmp_ui_no_account_provided">Kein Konto angegeben</string>
     <string name="kmp_ui_next_code">Nächster Code</string>
+    <string name="vault_search_syntax">Suche · “Wortfolge”  =title:  =vault:</string>
+    <string name="security_reuse_group">Gruppe %1$d · %2$d Konten mit demselben Passwort</string>
 </resources>

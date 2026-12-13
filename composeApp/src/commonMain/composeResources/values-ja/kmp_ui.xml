@@ -331,4 +331,6 @@
     <string name="kmp_ui_view_all_value_items">%1$sのアイテムをすべて見る</string>
     <string name="kmp_ui_no_account_provided">アカウントが指定されていません</string>
     <string name="kmp_ui_next_code">次のコード</string>
+    <string name="vault_search_syntax">検索 · “フレーズ”  =title:  =vault:</string>
+    <string name="security_reuse_group">グループ %1$d · %2$d 件のアカウントが同じパスワードを使用</string>
 </resources>

@@ -1,8 +1,9 @@
 <resources>
-    <string name="desktop_source_help">Wählen Sie einen geöffneten Tresor. Der Lesezugriff erlaubt zehn Minuten lang die Suche nach Anmeldetiteln. Mit Verwaltungszugriff lassen sich Einträge auch öffnen und umbenennen. Ein Quellenwechsel erfordert eine neue Freigabe. Öffnen Sie KeePass oder Bitwarden zuerst und wechseln Sie direkt zu den Einstellungen.</string>
+    <string name="desktop_source_help">Wählen Sie einen geöffneten Tresor. Mit der Verwaltungsfreigabe kann ein Client 10 Minuten lang nach Anmeldetiteln suchen, Einträge öffnen und umbenennen. Ein Quellenwechsel erfordert eine neue Freigabe. Öffnen Sie KeePass oder Bitwarden zuerst und wechseln Sie direkt zu den Einstellungen.</string>
     <string name="desktop_source_read">Titelsuche für KI erlauben</string>
     <string name="desktop_source_manage">Öffnen und Umbenennen erlauben</string>
     <string name="desktop_source_revoke">Zugriff widerrufen</string>
     <string name="desktop_ai_connections">KI-Verbindungen · MCP</string>
-    <string name="desktop_ai_scope">Die KI darf 10 Minuten lang Anmeldetitel im gewählten Tresor suchen. Sie kann keine Passwörter lesen oder Einträge ändern. Zum Beenden Monica sperren oder Zugriff widerrufen.</string>
+    <string name="desktop_ai_scope">Die KI darf Anmeldetitel im gewählten Tresor suchen. Sie kann keine Passwörter lesen oder Einträge ändern. Zum Beenden Monica sperren oder Zugriff widerrufen.</string>
+    <string name="ai_requests_left">Verbleibende Anfragen: %1$d</string>
 </resources>

@@ -11,6 +11,8 @@ data class PasswordSecurityFinding(
     val entryId: String,
     val title: String,
     val issues: Set<PasswordSecurityIssue>,
+    // Report-local ordinal only. Never derive a persistent identifier from a password.
+    val reuseGroup: Int? = null,
 )
 
 data class PasswordSecurityReport(
@@ -32,17 +34,21 @@ fun analyzePasswordSecurity(
     val candidates = entries.filter {
         !it.isDeleted && !it.isArchived && it.loginType == VaultEntry.LOGIN_TYPE_PASSWORD
     }
-    val reusedIds = candidates
+    val reuseGroups = candidates
         .filter { it.password.isNotEmpty() }
         .groupBy(VaultEntry::password)
         .values
         .filter { it.size > 1 }
-        .flatten()
-        .mapTo(mutableSetOf(), VaultEntry::id)
+        .sortedByDescending { it.size }
+        .let { groups ->
+            buildMap<String, Int> {
+                groups.forEachIndexed { index, group -> group.forEach { put(it.id, index + 1) } }
+            }
+        }
     val findings = candidates.mapNotNull { entry ->
         val issues = buildSet {
             if (isWeakPassword(entry.password)) add(PasswordSecurityIssue.WEAK)
-            if (entry.id in reusedIds) add(PasswordSecurityIssue.REUSED)
+            if (entry.id in reuseGroups) add(PasswordSecurityIssue.REUSED)
             if (
                 entry.updatedAtEpochMillis > 0 &&
                 nowEpochMillis - entry.updatedAtEpochMillis >= staleAfterMillis
@@ -52,7 +58,7 @@ fun analyzePasswordSecurity(
             }
         }
         issues.takeIf(Set<PasswordSecurityIssue>::isNotEmpty)?.let {
-            PasswordSecurityFinding(entry.id, entry.title, it)
+            PasswordSecurityFinding(entry.id, entry.title, it, reuseGroups[entry.id])
         }
     }.sortedWith(compareByDescending<PasswordSecurityFinding> { it.issues.size }.thenBy { it.title.lowercase() })
     val atRisk = findings.mapTo(mutableSetOf(), PasswordSecurityFinding::entryId).size

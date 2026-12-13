@@ -331,4 +331,6 @@
     <string name="kmp_ui_view_all_value_items">Tüm %1$s öğelerini görüntüle</string>
     <string name="kmp_ui_no_account_provided">Hesap belirtilmedi</string>
     <string name="kmp_ui_next_code">Sonraki kod</string>
+    <string name="vault_search_syntax">Ara · “ifade”  =title:  =vault:</string>
+    <string name="security_reuse_group">Grup %1$d · %2$d hesap aynı parolayı kullanıyor</string>
 </resources>

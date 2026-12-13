@@ -29,9 +29,10 @@ internal class DesktopLoginBridge(val directory: File, val state: () -> VaultApp
     var grant by mutableStateOf<DesktopLoginGrant?>(null)
         private set
     fun choices() = state()?.let { DesktopLoginSources.available(it,raise) }.orEmpty()
-    fun enable(source: DesktopLoginLibrary, manage: Boolean) {
+    fun enable(source: DesktopLoginLibrary, manage: Boolean, minutes: Int = if (manage) 10 else 5) {
+        require(minutes == 10 || (!manage && minutes in listOf(1, 5)))
         close(); check(source.current())
-        grant = DesktopLoginGrant(directory,source,manage).also { it.start() }
+        grant = DesktopLoginGrant(directory, source, manage, lifetimeNanos = minutes * 60_000_000_000L).also { it.start() }
     }
     override fun close() { grant?.close(); grant = null }
 }
@@ -48,7 +49,8 @@ internal class DesktopLoginGrant(private val directory: File, val source: Deskto
     private val key = ByteArray(32).also(random::nextBytes)
     private val server = ServerSocket(0,4,InetAddress.getByName("127.0.0.1"))
     @Volatile private var peer: Socket? = null
-    private var remaining = maxRequests
+    @Volatile private var remaining = maxRequests
+    fun remainingRequests(): Int = if (live()) remaining else 0
     val file = File(directory, fileName ?: ("desktop-session-" + UUID.randomUUID() + ".json"))
     fun live() = !closed.get() && nanoTime() - deadline < 0
     fun remainingSeconds(): Long = if (closed.get()) 0 else

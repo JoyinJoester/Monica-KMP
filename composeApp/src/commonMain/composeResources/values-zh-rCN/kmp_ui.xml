@@ -1,0 +1,4 @@
+<resources>
+    <string name="vault_search_syntax">搜索 · “短语”  =title:标题  =vault:库名</string>
+    <string name="security_reuse_group">第 %1$d 组 · %2$d 个账号共用密码</string>
+</resources>

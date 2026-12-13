@@ -9,6 +9,7 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalClipboardManager
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
@@ -37,9 +38,22 @@ internal fun DesktopSourceSettings(binary: File, management: Boolean = false) {
     val sources = bridge.choices()
     val clip = LocalClipboardManager.current
     var error by remember(bridge) { mutableStateOf(false) }
+    var minutes by remember(bridge, management) { mutableIntStateOf(if (management) 10 else 5) }
+    var format by remember(bridge) { mutableStateOf(McpClientFormat.JSON) }
     val colors = MaterialTheme.colorScheme
     Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-        for (source in sources) {
+        val activeGrant = bridge.grant?.takeIf { it.manage == management }
+        if (!management && activeGrant == null && sources.isNotEmpty()) {
+            FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                listOf(1 to Res.string.auto_lock_1_minute, 5 to Res.string.auto_lock_5_minutes,
+                    10 to Res.string.auto_lock_10_minutes).forEach { (duration, label) ->
+                    FilterChip(selected = minutes == duration, onClick = { minutes = duration }, border = null,
+                        modifier = Modifier.testTag("ai-duration-$duration"), label = { Text(stringResource(label)) })
+                }
+            }
+            McpClientPicker(format) { format = it }
+        }
+        if (activeGrant == null) for (source in sources) {
             Surface(
                 modifier = Modifier.fillMaxWidth(),
                 shape = DesktopExpressive.pane,
@@ -73,19 +87,20 @@ internal fun DesktopSourceSettings(binary: File, management: Boolean = false) {
                         )
                     }
                     FilledTonalButton(
-                        onClick = { error = runCatching { bridge.enable(source, management) }.isFailure },
+                        onClick = { error = runCatching { bridge.enable(source, management, minutes) }.isFailure },
                         shapes = ButtonDefaults.shapes(),
                     ) { Text(stringResource(if (management) Res.string.desktop_source_manage else Res.string.desktop_source_read)) }
                 }
             }
         }
-        bridge.grant?.takeIf { it.manage == management }?.let { grant ->
-            var format by remember(grant) { mutableStateOf(McpClientFormat.JSON) }
+        activeGrant?.let { grant ->
             var copied by remember(grant, format) { mutableStateOf(false) }
             var seconds by remember(grant) { mutableStateOf(grant.remainingSeconds()) }
+            var requests by remember(grant) { mutableIntStateOf(grant.remainingRequests()) }
             LaunchedEffect(grant) {
-                while (bridge.grant === grant && grant.live()) {
+                while (bridge.grant === grant && grant.live() && grant.source.current()) {
                     seconds = grant.remainingSeconds()
+                    requests = grant.remainingRequests()
                     delay(1000)
                 }
                 if (bridge.grant === grant) bridge.close()
@@ -129,7 +144,11 @@ internal fun DesktopSourceSettings(binary: File, management: Boolean = false) {
                             )
                         }
                     }
-                    if (read) McpClientPicker(format) { format = it }
+                    if (read) {
+                        Text(stringResource(Res.string.ai_requests_left, requests), style = MaterialTheme.typography.labelMedium,
+                            color = colors.onSurfaceVariant, modifier = Modifier.testTag("ai-requests-left"))
+                        McpClientPicker(format) { format = it }
+                    }
                     Surface(
                         modifier = Modifier.fillMaxWidth(),
                         shape = RoundedCornerShape(14.dp),
@@ -157,7 +176,7 @@ internal fun DesktopSourceSettings(binary: File, management: Boolean = false) {
                             shapes = ButtonDefaults.shapes(),
                         ) { Text(stringResource(if (copied) Res.string.copied_to_clipboard else Res.string.copy)) }
                         TextButton(
-                            onClick = bridge::close,
+                            onClick = { if (bridge.grant === grant) bridge.close() },
                             colors = ButtonDefaults.textButtonColors(contentColor = colors.error),
                         ) { Text(stringResource(Res.string.desktop_source_revoke)) }
                     }

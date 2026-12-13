@@ -331,4 +331,6 @@
     <string name="kmp_ui_view_all_value_items">查看全部 %1$s 项</string>
     <string name="kmp_ui_no_account_provided">未填写账户</string>
     <string name="kmp_ui_next_code">下一个验证码</string>
+    <string name="vault_search_syntax">搜索 · “短语”  =title:标题  =vault:库名</string>
+    <string name="security_reuse_group">第 %1$d 组 · %2$d 个账号共用密码</string>
 </resources>

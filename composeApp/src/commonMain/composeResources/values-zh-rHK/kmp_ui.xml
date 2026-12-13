@@ -331,4 +331,6 @@
     <string name="kmp_ui_view_all_value_items">查看所有 %1$s 商品</string>
     <string name="kmp_ui_no_account_provided">未提供帳戶</string>
     <string name="kmp_ui_next_code">下一個驗證碼</string>
+    <string name="vault_search_syntax">搜尋 · “片語”  =title:標題  =vault:庫名</string>
+    <string name="security_reuse_group">第 %1$d 組 · %2$d 個帳號共用密碼</string>
 </resources>

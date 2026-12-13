@@ -331,4 +331,6 @@
     <string name="kmp_ui_view_all_value_items">عرض جميع عناصر %1$s</string>
     <string name="kmp_ui_no_account_provided">لم يتم تقديم أي حساب</string>
     <string name="kmp_ui_next_code">الرمز التالي</string>
+    <string name="vault_search_syntax">بحث · “عبارة”  =title:  =vault:</string>
+    <string name="security_reuse_group">المجموعة %1$d · كلمة مرور مشتركة بين %2$d من الحسابات</string>
 </resources>

@@ -66,4 +66,25 @@ class UnifiedVaultItemsTest {
         assertEquals(listOf("X"), matches.keys.toList())
         assertEquals("西安", matches.getValue("X").single().title)
     }
+
+    @Test fun phrasesSourceAndTitleFiltersDoNotCombineUnrelatedFields() {
+        val entry = VaultEntry("one", "Team Mail", "Alice", "hidden", websites = listOf("https://alternate.invalid"))
+        val local = localUnifiedVaultItems(listOf(entry), emptyList(), emptyList()).single()
+        val other = local.copy(key = "other", id = "two", title = "Team Shared Mail", sourceName = "My Work", source = "work", searchValues = emptyList())
+        val rows = groupUnifiedVaultItemsByInitial(listOf(local, other))
+        fun ids(q: String) = filterUnifiedVaultSections(rows, VaultV2UiPreferences(), q).values.flatten().map { it.id }
+        assertEquals(listOf("one"), ids("“Team Mail” alternate.invalid"))
+        assertEquals(listOf("two"), ids("=vault:\"My Work\" =title:shared alice"))
+        assertTrue(ids("=vault:Work").isEmpty())
+        assertTrue(ids("=title:alice").isEmpty())
+        assertTrue(ids("\"Mail Alice\"").isEmpty())
+        assertEquals(2, ids("team mail").size)
+    }
+
+    @Test fun preparedPinyinIsSearchableWithoutChangingTheDisplayedTitle() {
+        val rows = localUnifiedVaultItems(listOf(VaultEntry("p", "西安", "", "")), emptyList(), emptyList())
+        val keys = mapOf("西安" to unifiedVaultTitleSortKey("西安"))
+        val matches = filterUnifiedVaultSections(groupUnifiedVaultItemsByInitial(rows, keys), VaultV2UiPreferences(), "Xian", preparedKeys = keys)
+        assertEquals("西安", matches.getValue("X").single().title)
+    }
 }

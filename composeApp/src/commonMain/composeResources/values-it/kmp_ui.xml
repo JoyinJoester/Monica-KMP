@@ -331,4 +331,6 @@
     <string name="kmp_ui_view_all_value_items">Visualizza tutti gli articoli %1$s</string>
     <string name="kmp_ui_no_account_provided">Nessun account fornito</string>
     <string name="kmp_ui_next_code">Codice successivo</string>
+    <string name="vault_search_syntax">Cerca · “frase”  =title:  =vault:</string>
+    <string name="security_reuse_group">Gruppo %1$d · %2$d account con la stessa password</string>
 </resources>

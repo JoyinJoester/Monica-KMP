@@ -331,4 +331,6 @@
     <string name="kmp_ui_view_all_value_items">%1$s 품목 전체 보기</string>
     <string name="kmp_ui_no_account_provided">제공된 계정이 없습니다.</string>
     <string name="kmp_ui_next_code">다음 코드</string>
+    <string name="vault_search_syntax">검색 · “구문”  =title:  =vault:</string>
+    <string name="security_reuse_group">그룹 %1$d · 계정 %2$d개가 같은 비밀번호를 사용합니다</string>
 </resources>

@@ -30,7 +30,7 @@ internal fun localUnifiedVaultItems(entries: List<VaultEntry>, secure: List<Vaul
         add(UnifiedVaultItem("password:$identity", first.id, first.title,
             first.username.ifBlank { first.website }, UnifiedVaultKind.PASSWORD, UnifiedVaultTarget.PASSWORD,
             group.any { it.isFavorite }, group.mapNotNull { it.categoryId }.toSet(),
-            group.flatMap { listOf(it.title, it.username, it.website, it.appName) }, members = group.size))
+            group.flatMap { listOf(it.title, it.username, it.appName) + it.allWebsites }, members = group.size))
     }
     secure.filter { !it.isDeleted && !it.isArchived }.forEach { item ->
         val kind = when (item.itemType) {
@@ -84,17 +84,36 @@ internal fun groupUnifiedVaultItemsByInitial(
     }
 }
 
+// A phrase must occur in one field. Plain words can match different fields of the same project.
+private val vaultQueryToken = Regex("""(?:(=vault:|=title:))?(?:"([^"]*)"|“([^”]*)”|(\S+))""", RegexOption.IGNORE_CASE)
+
 internal fun filterUnifiedVaultSections(sections: Map<String, List<UnifiedVaultItem>>, preferences: VaultV2UiPreferences,
-    query: String, source: String? = null): Map<String, List<UnifiedVaultItem>> {
+    query: String, source: String? = null, preparedKeys: Map<String, String> = emptyMap()): Map<String, List<UnifiedVaultItem>> {
     val filter = UnifiedVaultKind.entries.firstOrNull { it.name == preferences.filter } ?: UnifiedVaultKind.ALL
-    val terms = query.trim().split(Regex("\\s+")).filter { it.isNotEmpty() }
+    val terms = vaultQueryToken.findAll(query).mapNotNull { match ->
+        val text = (match.groups[2] ?: match.groups[3] ?: match.groups[4])?.value?.trim().orEmpty()
+        if (text.isEmpty()) null else match.groupValues[1].lowercase() to text
+    }.toList()
+    fun matches(item: UnifiedVaultItem): Boolean {
+        if (terms.isEmpty()) return true
+        val latin = preparedKeys[item.title]
+        return terms.all { (field, term) ->
+            when (field) {
+                "=vault:" -> item.sourceName.equals(term, ignoreCase = true)
+                "=title:" -> item.title.contains(term, ignoreCase = true)
+                else -> item.title.contains(term, true) || item.subtitle.contains(term, true) ||
+                    item.sourceName.contains(term, true) || item.searchValues.any { it.contains(term, true) } ||
+                    (latin != null && (latin.contains(term, true) || latin.replace(" ", "").contains(term, true)))
+            }
+        }
+    }
     return buildMap {
         sections.forEach { (initial, rows) ->
             val matches = rows.filter { item ->
                 (source == null || source == item.source) && (filter == UnifiedVaultKind.ALL || item.kind == filter) &&
                     (!preferences.favoritesOnly || item.favorite) && (!preferences.uncategorizedOnly || item.categoryIds.isEmpty()) &&
                     (preferences.categoryId == null || preferences.categoryId in item.categoryIds) &&
-                    terms.all { term -> (item.searchValues + listOf(item.title, item.subtitle, item.sourceName)).any { it.contains(term, true) } }
+                    matches(item)
             }
             if (matches.isNotEmpty()) put(initial, matches)
         }

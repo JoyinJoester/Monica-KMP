@@ -37,10 +37,16 @@ class DesktopLoginGrantInteractionTest {
                     }
                 }
                 waitUntil(timeoutMillis = 20000) { onAllNodesWithText("Allow title search (AI)").fetchSemanticsNodes().isNotEmpty() }
+                onNodeWithTag("ai-duration-5").assertIsSelected()
+                onRoot().capturePageDesign("desktop-source-before-grant")
+                onNodeWithTag("ai-duration-1").performClick().assertIsSelected()
+                onNodeWithText("Codex").performClick()
+                runOnIdle { assertNull(bridge.grant) }
                 onNodeWithText("Allow title search (AI)").performClick()
                 val read = runOnIdle { assertNotNull(bridge.grant).also { assertFalse(it.manage); assertTrue(it.file.isFile) } }
-                onNodeWithText("mcpServers",substring = true).assertExists()
-                onNodeWithText("Codex").performClick()
+                runOnIdle { assertTrue(read.remainingSeconds() in 1..60L) }
+                onNodeWithTag("ai-requests-left").assertTextEquals("Requests left: 128")
+                onNodeWithTag("ai-duration-1").assertDoesNotExist()
                 onNodeWithText("[mcp_servers.monica-desktop]", substring = true).assertExists()
                 onNodeWithText("mcpServers", substring = true).assertDoesNotExist()
                 onNodeWithText("VS Code").performClick()
@@ -49,7 +55,8 @@ class DesktopLoginGrantInteractionTest {
                 runOnIdle { assertSame(read, bridge.grant) }
                 onRoot().capturePageDesign("desktop-source-read-grant")
                 onNodeWithText("Allow opening and renaming").performClick()
-                onNodeWithText("Codex").assertDoesNotExist()
+                onNodeWithTag("ai-requests-left").assertDoesNotExist()
+                onNodeWithText("mcpServers", substring = true).assertDoesNotExist()
                 runOnIdle {
                     val edit = assertNotNull(bridge.grant)
                     assertTrue(edit.manage && edit.file.isFile); assertNotEquals(read.file, edit.file); assertFalse(read.file.exists())

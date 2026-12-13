@@ -135,8 +135,8 @@ internal fun VaultV2Screen(state: VaultAppState, modifier: Modifier = Modifier,
     val grouped = remember(all, sortKeys) {
         sortKeys?.let { groupUnifiedVaultItemsByInitial(all, it) }.orEmpty()
     }
-    val sections = remember(grouped, preferences, query, selectedSource) {
-        filterUnifiedVaultSections(grouped, preferences, query, selectedSource)
+    val sections = remember(grouped, preferences, query, selectedSource, sortKeys) {
+        filterUnifiedVaultSections(grouped, preferences, query, selectedSource, sortKeys.orEmpty())
     }
     val folders = state.categoryRecords.filter { category -> local.any { category.id in it.categoryIds } }.sortedBy { it.sortOrder }
     val title = state.categoryRecords.firstOrNull { it.id == preferences.categoryId }?.name ?: stringResource(Res.string.nav_v2_vault_short)
@@ -146,7 +146,7 @@ internal fun VaultV2Screen(state: VaultAppState, modifier: Modifier = Modifier,
     }) {
         ExpressiveTopBar(title = title, modifier = Modifier.testTag("vault-toolbar"), searchQuery = state.unifiedVaultQuery,
             onSearchQueryChange = { state.unifiedVaultQuery = it.take(256) }, searchExpanded = searchExpanded,
-            onSearchExpandedChange = { searchExpanded = it }, searchHint = stringResource(Res.string.kmp_ui_search_vault),
+            onSearchExpandedChange = { searchExpanded = it }, searchHint = stringResource(Res.string.vault_search_syntax),
             actions = {
                 Box {
                     val count = listOf(preferences.favoritesOnly, preferences.uncategorizedOnly,

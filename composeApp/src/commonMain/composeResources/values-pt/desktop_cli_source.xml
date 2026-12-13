@@ -1,8 +1,9 @@
 <resources>
-    <string name="desktop_source_help">Escolha um cofre aberto. Durante 10 minutos, o acesso de leitura permite procurar títulos de credenciais; o de gestão também permite abrir e mudar o nome dos registos. Mudar de origem requer nova autorização. Para usar KeePass ou Bitwarden, abra o cofre e vá diretamente às definições.</string>
+    <string name="desktop_source_help">Escolha um cofre aberto. Durante 10 minutos, o cliente com acesso de gestão pode pesquisar títulos de credenciais, abrir registos e mudar os seus nomes. Mudar de origem requer nova autorização. Para usar KeePass ou Bitwarden, abra o cofre e vá diretamente às definições.</string>
     <string name="desktop_source_read">Permitir à IA procurar títulos</string>
     <string name="desktop_source_manage">Permitir abrir e mudar o nome</string>
     <string name="desktop_source_revoke">Revogar acesso</string>
     <string name="desktop_ai_connections">Ligações de IA · MCP</string>
-    <string name="desktop_ai_scope">Durante 10 minutos, a IA pode pesquisar títulos de início de sessão no cofre escolhido. Não pode ler palavras-passe nem editar itens. Bloqueie a Monica ou revogue o acesso para parar a partilha.</string>
+    <string name="desktop_ai_scope">A IA pode pesquisar títulos de início de sessão no cofre escolhido. Não pode ler palavras-passe nem editar itens. Bloqueie a Monica ou revogue o acesso para parar a partilha.</string>
+    <string name="ai_requests_left">Pedidos restantes: %1$d</string>
 </resources>

@@ -7,6 +7,7 @@ import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsHoveredAsState
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.rememberLazyListState
@@ -121,7 +122,7 @@ internal fun SecurityAnalysisScreen(
                                 item { SecurityOverviewHeader(report) }
                                 item {
                                     FilterChip(selected = selectedIssue == null, onClick = { selectedIssue = null },
-                                        label = { Text(stringResource(Res.string.desktop_analysis_all)) }, modifier = Modifier.testTag("security_analysis_all"))
+                                        border = null, label = { Text(stringResource(Res.string.desktop_analysis_all)) }, modifier = Modifier.testTag("security_analysis_all"))
                                 }
                                 items(PasswordSecurityIssue.entries, key = { it.name }) { type ->
                                     SecurityIssueRow(type, report.findings.count { type in it.issues }, selectedIssue == type) { selectedIssue = type }
@@ -165,7 +166,7 @@ internal fun SecurityAnalysisScreen(
                                         emphasized = true,
                                     )
                                 }
-                                items(findings, key = { it.entryId }) { finding -> SecurityDetailEntryRow(finding, onOpenEntry) }
+                                securityRows(findings, selectedIssue, onOpenEntry)
                             }
                             DesktopListScrollbar(detailScroll, Modifier.align(Alignment.CenterEnd).fillMaxHeight())
                         }
@@ -221,7 +222,7 @@ internal fun SecurityAnalysisScreen(
                             emphasized = true,
                         )
                     }
-                    items(findings, key = { it.entryId }) { finding -> SecurityDetailEntryRow(finding, onOpenEntry) }
+                    securityRows(findings, selectedIssue, onOpenEntry)
                 }
             }
             if (desktop) {
@@ -231,6 +232,32 @@ internal fun SecurityAnalysisScreen(
             }
         }
     }
+}
+
+private fun LazyListScope.securityRows(
+    findings: List<PasswordSecurityFinding>,
+    issue: PasswordSecurityIssue?,
+    onOpenEntry: (String) -> Unit,
+) {
+    if (issue != PasswordSecurityIssue.REUSED) {
+        items(findings, key = { it.entryId }) { SecurityDetailEntryRow(it, onOpenEntry) }
+        return
+    }
+    val groups = findings.groupBy { it.reuseGroup }
+    groups.keys.filterNotNull().sorted().forEach { number ->
+        val members = groups.getValue(number)
+        item {
+            Text(
+                stringResource(Res.string.security_reuse_group, number, members.size),
+                modifier = Modifier.padding(top = 6.dp).testTag("security_reuse_group_$number"),
+                style = MaterialTheme.typography.titleSmall,
+                color = MaterialTheme.colorScheme.primary,
+                fontWeight = FontWeight.SemiBold,
+            )
+        }
+        items(members, key = { it.entryId }) { SecurityDetailEntryRow(it, onOpenEntry) }
+    }
+    items(groups[null].orEmpty(), key = { it.entryId }) { SecurityDetailEntryRow(it, onOpenEntry) }
 }
 
 @Composable

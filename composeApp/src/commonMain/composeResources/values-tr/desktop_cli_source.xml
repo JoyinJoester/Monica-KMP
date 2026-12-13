@@ -1,8 +1,9 @@
 <resources>
-    <string name="desktop_source_help">Açık bir kasa seçin. Okuma izniyle 10 dakika boyunca giriş başlıkları aranabilir. Yönetim izniyle kayıtlar ayrıca açılabilir ve yeniden adlandırılabilir. Kaynağı değiştirince yeniden izin gerekir. KeePass veya Bitwarden için önce kasayı açıp doğrudan ayarlara gidin.</string>
+    <string name="desktop_source_help">Açık bir kasa seçin. Yönetim izniyle istemci 10 dakika boyunca giriş başlıklarını arayabilir, kayıtları açabilir ve yeniden adlandırabilir. Kaynağı değiştirince yeniden izin gerekir. KeePass veya Bitwarden için önce kasayı açıp doğrudan ayarlara gidin.</string>
     <string name="desktop_source_read">Yapay zekânın başlık aramasına izin ver</string>
     <string name="desktop_source_manage">Açmaya ve yeniden adlandırmaya izin ver</string>
     <string name="desktop_source_revoke">Erişimi iptal et</string>
     <string name="desktop_ai_connections">Yapay zekâ bağlantıları · MCP</string>
-    <string name="desktop_ai_scope">Yapay zekâ 10 dakika boyunca seçili kasadaki giriş başlıklarını arayabilir. Parolaları okuyamaz veya kayıtları düzenleyemez. Paylaşımı durdurmak için Monica’yı kilitleyin veya erişimi iptal edin.</string>
+    <string name="desktop_ai_scope">Yapay zekâ seçili kasadaki giriş başlıklarını arayabilir. Parolaları okuyamaz veya kayıtları düzenleyemez. Paylaşımı durdurmak için Monica’yı kilitleyin veya erişimi iptal edin.</string>
+    <string name="ai_requests_left">Kalan istek: %1$d</string>
 </resources>

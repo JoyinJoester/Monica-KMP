@@ -1,8 +1,9 @@
 <resources>
-    <string name="desktop_source_help">选择已打开的库。授权有效期为 10 分钟：AI 只读授权可搜索登录项标题，管理授权还可打开和重命名登录项。切换来源后须重新授权。要使用 KeePass 或 Bitwarden，请先在 Monica 打开它，再直接进入设置。</string>
+    <string name="desktop_source_help">选择已打开的库。管理授权有效期为 10 分钟，客户端可搜索登录项标题、打开和重命名登录项。切换来源后须重新授权。要使用 KeePass 或 Bitwarden，请先在 Monica 打开它，再直接进入设置。</string>
     <string name="desktop_source_read">允许 AI 搜索标题</string>
     <string name="desktop_source_manage">允许打开和重命名</string>
     <string name="desktop_source_revoke">撤销授权</string>
     <string name="desktop_ai_connections">AI 连接 · MCP</string>
-    <string name="desktop_ai_scope">授权后，AI 可在 10 分钟内搜索所选库的登录项标题，不能读取密码或修改条目。锁定 Monica 或撤销授权即可停止共享。</string>
+    <string name="desktop_ai_scope">授权后，AI 可搜索所选库的登录项标题，不能读取密码或修改条目。锁定 Monica 或撤销授权即可停止共享。</string>
+    <string name="ai_requests_left">剩余 %1$d 次请求</string>
 </resources>

@@ -331,4 +331,6 @@
     <string name="kmp_ui_view_all_value_items">Xem tất cả các mục %1$s</string>
     <string name="kmp_ui_no_account_provided">Không cung cấp tài khoản</string>
     <string name="kmp_ui_next_code">Mã tiếp theo</string>
+    <string name="vault_search_syntax">Tìm · “cụm từ”  =title:  =vault:</string>
+    <string name="security_reuse_group">Nhóm %1$d · %2$d tài khoản dùng chung mật khẩu</string>
 </resources>
