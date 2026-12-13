@@ -32,7 +32,6 @@ import com.monicapass.kmp.platform.decodeImageBitmap
 import com.monicapass.kmp.platform.isSupportedBoardingPass
 import com.monicapass.kmp.platform.renderBoardingPassBarcodePng
 import com.monicapass.kmp.ui.desktop.DesktopExpressive
-import com.monicapass.kmp.ui.desktop.desktopCardBorder
 import com.monicapass.kmp.ui.desktop.desktopHeroContainer
 import com.monicapass.kmp.ui.desktop.isDesktopUi
 import kotlinx.coroutines.Dispatchers
@@ -111,7 +110,6 @@ internal fun BoardingPassCodeContent(code: VaultBoardingPassBarcode, onDismiss: 
                                 modifier = Modifier.weight(.38f).fillMaxHeight(),
                                 shape = DesktopExpressive.identity,
                                 color = colors.surfaceContainerLow,
-                                border = if (desktop) desktopCardBorder() else null,
                             ) {
                                 Column(
                                     Modifier.fillMaxSize().then(if (desktop) Modifier.desktopHeroContainer(DesktopExpressive.identity) else Modifier)

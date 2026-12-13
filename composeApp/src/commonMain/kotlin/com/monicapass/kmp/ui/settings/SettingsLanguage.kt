@@ -1,5 +1,6 @@
 package com.monicapass.kmp.ui.settings
 
+import com.monicapass.kmp.ui.components.connectedRowShape
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.snap
 import androidx.compose.foundation.BorderStroke
@@ -41,7 +42,6 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.monicapass.kmp.presentation.VaultLanguage
 import com.monicapass.kmp.ui.desktop.DesktopExpressive
-import com.monicapass.kmp.ui.desktop.desktopCardBorder
 import com.monicapass.kmp.ui.desktop.desktopMotionEnabled
 import com.monicapass.kmp.ui.desktop.isDesktopUi
 import com.monicapass.kmp.ui.icons.MonicaIcons
@@ -89,28 +89,19 @@ internal fun LanguageSettingsContent(
     onLanguageSelected: (VaultLanguage) -> Unit,
 ) {
     val entries = VaultLanguage.entries
-    SettingsSectionCard(title = stringResource(Res.string.language)) {
-        Column(Modifier.selectableGroup(), verticalArrangement = Arrangement.spacedBy(if (isDesktopUi) 2.dp else 8.dp)) {
+    val options: @Composable () -> Unit = {
+        Column(Modifier.fillMaxWidth().selectableGroup(), verticalArrangement = Arrangement.spacedBy(if (isDesktopUi) 2.dp else 8.dp)) {
             entries.forEachIndexed { index, language ->
-                val shape = if (isDesktopUi) {
-                    RoundedCornerShape(
-                        topStart = if (index == 0) 18.dp else 4.dp,
-                        topEnd = if (index == 0) 18.dp else 4.dp,
-                        bottomStart = if (index == entries.lastIndex) 18.dp else 4.dp,
-                        bottomEnd = if (index == entries.lastIndex) 18.dp else 4.dp,
-                    )
-                } else {
-                    RoundedCornerShape(16.dp)
-                }
                 LanguageOptionRow(
                     language = language,
                     selected = language == currentLanguage,
                     onClick = { onLanguageSelected(language) },
-                    shape = shape,
+                    shape = if (isDesktopUi) connectedRowShape(index == 0, index == entries.lastIndex) else RoundedCornerShape(16.dp),
                 )
             }
         }
     }
+    if (isDesktopUi) options() else SettingsSectionCard(title = stringResource(Res.string.language), content = options)
 }
 
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
@@ -129,7 +120,6 @@ internal fun LanguageOptionRow(
     val targetColor = when {
         selected -> colors.secondaryContainer
         desktop && hovered -> colors.surfaceContainerHigh
-        desktop -> colors.surfaceContainerLowest
         else -> colors.surfaceContainerLow
     }
     val animatedColor by animateColorAsState(
@@ -146,8 +136,7 @@ internal fun LanguageOptionRow(
         shape = shape,
         color = if (motion) animatedColor else targetColor,
         border = when {
-            selected -> BorderStroke(1.5.dp, colors.primary.copy(alpha = 0.55f))
-            desktop -> desktopCardBorder()
+            selected && !desktop -> BorderStroke(1.5.dp, colors.primary.copy(alpha = 0.55f))
             else -> null
         },
     ) {
@@ -170,7 +159,7 @@ internal fun LanguageOptionRow(
                 fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Normal,
                 color = if (selected) colors.onSecondaryContainer else colors.onSurface,
             )
-            if (selected) {
+            if (selected && !desktop) {
                 Icon(MonicaIcons.Action.check, contentDescription = null, tint = colors.primary)
             }
         }

@@ -192,7 +192,6 @@ internal fun LocalSteamMoveSheet(state: VaultAppState, selectedIds: Set<String>,
                 enabled = !busy,
                 shape = RoundedCornerShape(14.dp),
                 color = MaterialTheme.colorScheme.surfaceContainerLow,
-                border = if (desktop) com.monicapass.kmp.ui.desktop.desktopCardBorder() else null,
                 modifier = Modifier.fillMaxWidth().testTag("steam_move_uncategorized"),
             ) {
                 Text(stringResource(Res.string.password_list_quick_filter_uncategorized), Modifier.padding(horizontal = 14.dp, vertical = 12.dp))
@@ -203,7 +202,6 @@ internal fun LocalSteamMoveSheet(state: VaultAppState, selectedIds: Set<String>,
                     enabled = !busy,
                     shape = RoundedCornerShape(14.dp),
                     color = MaterialTheme.colorScheme.surfaceContainerLow,
-                    border = if (desktop) com.monicapass.kmp.ui.desktop.desktopCardBorder() else null,
                     modifier = Modifier.fillMaxWidth().testTag("steam_move_${category.id}"),
                 ) {
                     Text(category.name, Modifier.padding(horizontal = 14.dp, vertical = 12.dp))

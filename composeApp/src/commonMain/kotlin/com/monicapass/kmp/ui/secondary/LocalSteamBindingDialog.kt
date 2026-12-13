@@ -49,7 +49,7 @@ internal fun LocalSteamBindingDialog(state: VaultAppState, item: VaultSecureItem
                     Surface(
                         shape = steamSelectionShape(index, filtered.size),
                         color = if (isSelected) colors.secondaryContainer else colors.surfaceContainerLow,
-                        border = if (isSelected) androidx.compose.foundation.BorderStroke(1.5.dp, colors.primary) else com.monicapass.kmp.ui.desktop.desktopCardBorder(),
+                        border = if (isSelected) androidx.compose.foundation.BorderStroke(1.5.dp, colors.primary) else null,
                         modifier = Modifier.fillMaxWidth().testTag("steam_binding_option_${entry.id}").rowAction(enabled = !busy) {
                             selectedId = entry.id; busy = true; failed = false
                             scope.launch {

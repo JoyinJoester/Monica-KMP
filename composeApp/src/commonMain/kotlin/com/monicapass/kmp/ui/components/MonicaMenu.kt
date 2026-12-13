@@ -2,7 +2,6 @@ package com.monicapass.kmp.ui.components
 
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.CompositionLocalProvider
-import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.ScrollState
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.*
@@ -44,7 +43,6 @@ fun MonicaDropdownMenu(
         shape = RoundedCornerShape(if (style == MonicaMenuStyle.ACTION) 20.dp else 24.dp),
         containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
         tonalElevation = 0.dp, shadowElevation = if (style == MonicaMenuStyle.ACTION) 10.dp else 6.dp,
-        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = .28f)),
         content = content,
     )
 }
@@ -62,7 +60,6 @@ fun ExposedDropdownMenuBoxScope.MonicaExposedDropdownMenu(
         expanded = expanded, onDismissRequest = onDismissRequest, modifier = modifier,
         shape = RoundedCornerShape(24.dp), containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
         tonalElevation = 0.dp, shadowElevation = 6.dp,
-        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = .28f)),
         content = content,
     )
 }
@@ -120,7 +117,6 @@ fun MonicaMenuSurface(modifier: Modifier = Modifier, content: @Composable Column
         modifier = modifier.widthIn(min = 220.dp, max = 260.dp),
         shape = RoundedCornerShape(20.dp), color = MaterialTheme.colorScheme.surfaceContainerHigh,
         tonalElevation = 0.dp, shadowElevation = 10.dp,
-        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = .28f)),
     ) {
         Column(Modifier.verticalScroll(rememberScrollState()).padding(vertical = 8.dp), content = content)
     }

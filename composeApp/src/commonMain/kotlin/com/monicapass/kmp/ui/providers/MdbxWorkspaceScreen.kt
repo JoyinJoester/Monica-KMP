@@ -1,7 +1,6 @@
 package com.monicapass.kmp.ui.providers
 
 import androidx.compose.animation.animateContentSize
-import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.*
@@ -414,7 +413,6 @@ fun MdbxWorkspaceScreen(
                                                 modifier = Modifier.fillMaxWidth().padding(bottom = 10.dp),
                                                 shape = RoundedCornerShape(14.dp),
                                                 color = MaterialTheme.colorScheme.surfaceContainerLow,
-                                                border = if (isDesktopUi) BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.2f)) else null,
                                             ) {
                                                 FlowRow(
                                                     modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 8.dp),
@@ -660,7 +658,6 @@ fun MdbxWorkspaceScreen(
                             Surface(
                                 shape = RoundedCornerShape(16.dp),
                                 color = if (isSelected) colors.secondaryContainer else colors.surfaceContainerLow,
-                                border = if (isDesktopUi) desktopCardBorder() else null,
                                 modifier = Modifier
                                     .fillMaxWidth()
                                     .testTag("mdbx-copy-source-${source.id}")
@@ -859,7 +856,6 @@ private fun MdbxDatabaseHub(
                                 interactionSource = interactions,
                                 shape = RoundedCornerShape(24.dp),
                                 colors = CardDefaults.cardColors(containerColor = colors.surfaceContainerLow),
-                                border = if (isDesktopUi) BorderStroke(1.dp, colors.outlineVariant.copy(alpha = 0.24f)) else null,
                                 elevation = CardDefaults.cardElevation(defaultElevation = 0.dp),
                                 modifier = Modifier
                                     .fillMaxWidth()
@@ -1161,7 +1157,6 @@ private fun MdbxHistoryDialog(state: MdbxWorkspaceState, commits: List<MdbxCommi
                     Surface(
                         shape = RoundedCornerShape(18.dp),
                         color = colors.surfaceContainerLow,
-                        border = if (isDesktopUi) BorderStroke(1.dp, colors.outlineVariant.copy(alpha = 0.22f)) else null,
                     ) {
                         Row(
                             modifier = Modifier.fillMaxWidth().padding(14.dp),
@@ -1290,7 +1285,6 @@ internal fun MdbxConnectDialog(state: MdbxWorkspaceState, value: SavedMdbxConnec
                 Surface(
                     shape = RoundedCornerShape(16.dp),
                     color = colors.surfaceContainerLow,
-                    border = if (isDesktopUi) BorderStroke(1.dp, colors.outlineVariant.copy(alpha = 0.22f)) else null,
                 ) {
                     Row(
                         modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 6.dp),

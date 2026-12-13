@@ -23,7 +23,7 @@ internal fun NativeSteamIdentityReviewDialog(state: VaultAppState, review: Nativ
         shape = com.monicapass.kmp.ui.desktop.DesktopExpressive.dialog, containerColor = colors.surfaceContainerHigh,
         title = { Text(stringResource(Res.string.steam_steamid_completion_title), fontWeight = androidx.compose.ui.text.font.FontWeight.SemiBold) },
         text = { SteamDialogBody(Modifier, maxHeight = 520.dp, verticalArrangement = Arrangement.spacedBy(12.dp)) {
-            Surface(shape = RoundedCornerShape(16.dp), color = colors.surfaceContainerLow, border = if (desktop) com.monicapass.kmp.ui.desktop.desktopCardBorder() else null, modifier = Modifier.fillMaxWidth()) {
+            Surface(shape = RoundedCornerShape(16.dp), color = colors.surfaceContainerLow, modifier = Modifier.fillMaxWidth()) {
                 Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                     Text(review.sourceName, style = MaterialTheme.typography.labelLarge, color = colors.primary)
                     Text(review.title, style = MaterialTheme.typography.titleMedium, fontWeight = androidx.compose.ui.text.font.FontWeight.SemiBold)

@@ -97,7 +97,7 @@ internal fun SteamInventoryContent(state: VaultAppState, selectedItemId: String?
                     Card(
                         Modifier.fillMaxWidth().testTag("steam_inventory_asset_${item.assetId}").semantics { this.selected = selectedItem },
                         shape = RoundedCornerShape(20.dp),
-                        border = if (selectedItem) androidx.compose.foundation.BorderStroke(1.5.dp, colors.primary) else if (isDesktopUi) desktopCardBorder() else null,
+                        border = if (selectedItem) androidx.compose.foundation.BorderStroke(1.5.dp, colors.primary) else null,
                         elevation = CardDefaults.cardElevation(defaultElevation = 0.dp),
                         colors = CardDefaults.cardColors(containerColor = if (selectedItem) colors.secondaryContainer else colors.surfaceContainerLow),
                     ) {

@@ -2,7 +2,6 @@ package com.monicapass.kmp.ui.settings
 
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.snap
-import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.hoverable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsHoveredAsState
@@ -72,7 +71,6 @@ internal fun SettingsControlRow(icon: ImageVector, title: String, subtitle: Stri
         Modifier.fillMaxWidth().hoverable(source, enabled = enabled),
         shape = connectedFieldShape(RoundedCornerShape(if (isDesktopUi) 20.dp else 24.dp)),
         color = container,
-        border = if (isDesktopUi) com.monicapass.kmp.ui.desktop.desktopCardBorder() else null,
     ) {
         val rowModifier = modifier.fillMaxWidth().rowMarker(source, enabled).then(action)
             .padding(horizontal = 14.dp, vertical = if (isDesktopUi) 12.dp else 16.dp)

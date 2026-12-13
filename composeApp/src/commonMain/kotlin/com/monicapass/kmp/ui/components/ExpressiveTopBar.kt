@@ -191,12 +191,8 @@ fun ExpressiveTopBar(
                             onActionPillBoundsChanged?.invoke(it.boundsInWindow())
                         },
                     shape = CircleShape,
-                    color = colors.surfaceContainerHigh,
-                    contentColor = colors.onSurfaceVariant,
-                    border = androidx.compose.foundation.BorderStroke(
-                        1.dp,
-                        if (searchExpanded) colors.primary.copy(alpha = 0.28f) else colors.outlineVariant.copy(alpha = 0.22f),
-                    ),
+                    color = if (searchExpanded) colors.secondaryContainer else colors.surfaceContainerHigh,
+                    contentColor = if (searchExpanded) colors.onSecondaryContainer else colors.onSurfaceVariant,
                 ) {
                     if (searchExpanded) {
                         Row(

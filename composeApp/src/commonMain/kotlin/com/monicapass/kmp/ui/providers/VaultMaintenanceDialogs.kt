@@ -15,7 +15,6 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.monicapass.kmp.presentation.ProviderWorkspaceState
 import com.monicapass.kmp.ui.desktop.DesktopExpressive
-import com.monicapass.kmp.ui.desktop.desktopCardBorder
 import com.monicapass.kmp.ui.desktop.isDesktopUi
 import com.monicapass.kmp.ui.secondary.formatEpochDate
 import com.monicapass.kmp.vault.*
@@ -80,7 +79,6 @@ internal fun VaultMaintenanceDialogs(state: ProviderWorkspaceState) {
                                 enabled = !state.busy,
                                 shape = RoundedCornerShape(14.dp),
                                 color = colors.surfaceContainerLow,
-                                border = if (isDesktopUi) desktopCardBorder() else null,
                                 modifier = Modifier.fillMaxWidth().testTag("maintenance-recovery-${point.id}"),
                             ) {
                                 Text(
@@ -101,7 +99,6 @@ internal fun VaultMaintenanceDialogs(state: ProviderWorkspaceState) {
                             Surface(
                                 shape = RoundedCornerShape(14.dp),
                                 color = colors.surfaceContainerLow,
-                                border = if (isDesktopUi) desktopCardBorder() else null,
                             ) {
                                 Row(Modifier.fillMaxWidth().padding(10.dp), verticalAlignment = Alignment.CenterVertically) {
                                     Checkbox(row.key in selected, { checked -> selected = if (checked) selected + row.key else selected - row.key },

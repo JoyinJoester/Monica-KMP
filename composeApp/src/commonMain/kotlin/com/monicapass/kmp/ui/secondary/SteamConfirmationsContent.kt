@@ -93,7 +93,7 @@ internal fun SteamConfirmationsContent(state: VaultAppState, selectedItemId: Str
         Card(
             Modifier.fillMaxWidth(),
             shape = RoundedCornerShape(16.dp),
-            border = if (isSelected) androidx.compose.foundation.BorderStroke(1.5.dp, colors.primary) else if (isDesktopUi) desktopCardBorder() else null,
+            border = if (isSelected) androidx.compose.foundation.BorderStroke(1.5.dp, colors.primary) else null,
             elevation = CardDefaults.cardElevation(defaultElevation = 0.dp),
             colors = CardDefaults.cardColors(containerColor = if (isSelected) colors.secondaryContainer else colors.surfaceContainerLow),
         ) {
@@ -123,7 +123,7 @@ internal fun SteamConfirmationsContent(state: VaultAppState, selectedItemId: Str
             containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
             title = { Text(stringResource(Res.string.steam_confirmation_action_title), fontWeight = FontWeight.SemiBold) },
             text = { SteamDialogBody(Modifier, maxHeight = 440.dp, verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                Surface(shape = RoundedCornerShape(16.dp), color = MaterialTheme.colorScheme.surfaceContainerLow, border = if (isDesktopUi) desktopCardBorder() else null, modifier = Modifier.fillMaxWidth()) {
+                Surface(shape = RoundedCornerShape(16.dp), color = MaterialTheme.colorScheme.surfaceContainerLow, modifier = Modifier.fillMaxWidth()) {
                     Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                         Text(row.headline, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
                         Text(row.summary, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)

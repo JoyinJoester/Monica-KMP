@@ -15,7 +15,6 @@ import androidx.compose.ui.unit.dp
 import com.monicapass.kmp.domain.VaultPasswordHistoryEntry
 import com.monicapass.kmp.ui.desktop.DesktopExpressive
 import com.monicapass.kmp.ui.desktop.DesktopTooltip
-import com.monicapass.kmp.ui.desktop.desktopCardBorder
 import com.monicapass.kmp.ui.desktop.isDesktopUi
 import com.monicapass.kmp.ui.icons.MonicaIcons
 import monica_kmp.composeapp.generated.resources.*
@@ -34,7 +33,6 @@ internal fun PasswordDetailSurface(
     Card(
         modifier = modifier.fillMaxWidth(),
         shape = if (desktop) DesktopExpressive.pane else RoundedCornerShape(24.dp),
-        border = if (desktop) desktopCardBorder() else null,
         colors = CardDefaults.cardColors(containerColor = colors.surfaceContainerLow),
         elevation = CardDefaults.cardElevation(defaultElevation = 0.dp),
     ) {
@@ -106,7 +104,6 @@ internal fun PasswordHistorySection(
                     bottomStart = if (index == history.lastIndex) 20.dp else 4.dp,
                     bottomEnd = if (index == history.lastIndex) 20.dp else 4.dp,
                 ),
-                border = if (desktop) desktopCardBorder() else null,
                 color = if (desktop) colors.surfaceContainer else colors.surfaceContainerHighest,
             ) {
                 Column(Modifier.fillMaxWidth().padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {

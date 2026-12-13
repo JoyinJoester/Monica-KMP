@@ -59,7 +59,6 @@ internal fun PhotoImportDialog(selection: PhotoImportSelection, cropFirst: Boole
                 Surface(
                     shape = RoundedCornerShape(18.dp),
                     color = MaterialTheme.colorScheme.surfaceContainerLow,
-                    border = if (com.monicapass.kmp.ui.desktop.isDesktopUi) com.monicapass.kmp.ui.desktop.desktopCardBorder() else null,
                 ) {
                     val region = crop
                     if (region == null) Image(photo.preview, stringResource(Res.string.view_image),

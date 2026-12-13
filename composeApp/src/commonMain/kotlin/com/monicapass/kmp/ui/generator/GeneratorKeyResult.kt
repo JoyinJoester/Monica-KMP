@@ -15,7 +15,6 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.monicapass.kmp.ui.desktop.DesktopExpressive
-import com.monicapass.kmp.ui.desktop.desktopCardBorder
 import com.monicapass.kmp.ui.desktop.desktopHeroContainer
 import com.monicapass.kmp.ui.desktop.isDesktopUi
 import com.monicapass.kmp.ui.icons.MonicaIcons
@@ -35,7 +34,6 @@ internal fun GeneratorSshResult(key: Map<String, String>, onCopy: (String) -> Un
                 modifier = Modifier.fillMaxWidth().testTag("ssh_result"),
                 shape = DesktopExpressive.identity,
                 color = colors.surfaceContainerLow,
-                border = desktopCardBorder(),
             ) {
                 Column(
                     Modifier.fillMaxWidth().desktopHeroContainer(DesktopExpressive.identity).padding(22.dp),
@@ -51,7 +49,7 @@ internal fun GeneratorSshResult(key: Map<String, String>, onCopy: (String) -> Un
                         }
                         IconButton(onClick = { menu = true }) { Icon(MonicaIcons.Action.more, stringResource(Res.string.more_options)) }
                     }
-                    Surface(shape = RoundedCornerShape(16.dp), color = colors.surfaceContainerLowest, border = desktopCardBorder()) {
+                    Surface(shape = RoundedCornerShape(16.dp), color = colors.surfaceContainerLowest) {
                         SelectionContainer {
                             Text(
                                 key["fingerprintSha256"].orEmpty(),
@@ -137,7 +135,6 @@ internal fun GeneratorGpgResult(key: Map<String, String>, onCopy: (String) -> Un
         Card(
             onClick = { menu = true },
             shape = if (desktop) DesktopExpressive.identity else RoundedCornerShape(16.dp),
-            border = if (desktop) desktopCardBorder() else null,
             colors = CardDefaults.cardColors(containerColor = if (desktop) colors.surfaceContainerLow else colors.surfaceContainer),
             modifier = Modifier.fillMaxWidth().testTag("gpg_result"),
         ) {
@@ -155,7 +152,7 @@ internal fun GeneratorGpgResult(key: Map<String, String>, onCopy: (String) -> Un
                     IconButton(onClick = { menu = true }) { Icon(MonicaIcons.Action.more, stringResource(Res.string.more_options)) }
                 }
                 if (desktop) {
-                    Surface(shape = RoundedCornerShape(16.dp), color = colors.surfaceContainerLowest, border = desktopCardBorder()) {
+                    Surface(shape = RoundedCornerShape(16.dp), color = colors.surfaceContainerLowest) {
                         SelectionContainer {
                             Text(
                                 key["fingerprint"].orEmpty().chunked(4).joinToString(" "),
@@ -167,7 +164,7 @@ internal fun GeneratorGpgResult(key: Map<String, String>, onCopy: (String) -> Un
                         }
                     }
                     if (visible) {
-                        Surface(shape = RoundedCornerShape(14.dp), color = colors.surfaceContainerLowest, border = desktopCardBorder()) {
+                        Surface(shape = RoundedCornerShape(14.dp), color = colors.surfaceContainerLowest) {
                             SelectionContainer {
                                 Text(
                                     key["privateKey"].orEmpty(),

@@ -17,7 +17,6 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.IntSize
 import com.monicapass.kmp.domain.*
 import com.monicapass.kmp.ui.desktop.DesktopExpressive
-import com.monicapass.kmp.ui.desktop.desktopCardBorder
 import com.monicapass.kmp.ui.desktop.isDesktopUi
 import com.monicapass.kmp.ui.icons.MonicaIcons
 import com.monicapass.kmp.ui.platform.LocalSensitiveClipboard
@@ -40,7 +39,6 @@ internal fun LocalSteamCredentialCard(item: VaultSecureItem, bound: VaultEntry?,
         Card(
             Modifier.fillMaxWidth().testTag("steam_credentials"),
             shape = if (desktop) DesktopExpressive.pane else RoundedCornerShape(16.dp),
-            border = if (desktop) desktopCardBorder() else null,
             colors = CardDefaults.cardColors(containerColor = colors.surfaceContainerLow),
         ) {
             Column(Modifier.fillMaxWidth().padding(if (desktop) 20.dp else 16.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {

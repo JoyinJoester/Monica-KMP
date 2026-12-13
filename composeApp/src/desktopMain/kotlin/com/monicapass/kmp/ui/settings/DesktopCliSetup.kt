@@ -20,7 +20,6 @@ import com.monicapass.kmp.exchange.DesktopExchangeFileGateway
 import com.monicapass.kmp.exchange.ExchangeFileType
 import com.monicapass.kmp.ui.desktop.DesktopExpressive
 import com.monicapass.kmp.ui.desktop.LocalDesktopToolOwner
-import com.monicapass.kmp.ui.desktop.desktopCardBorder
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.launch
 import kotlinx.serialization.json.*
@@ -192,7 +191,6 @@ private fun CliMigrationDialog(
                         modifier = Modifier.fillMaxWidth(),
                         shape = RoundedCornerShape(16.dp),
                         color = colors.surfaceContainerLow,
-                        border = desktopCardBorder(),
                     ) {
                         Column(Modifier.fillMaxWidth().padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                             Text(database.name, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold)

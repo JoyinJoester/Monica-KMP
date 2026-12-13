@@ -1,6 +1,5 @@
 package com.monicapass.kmp.ui.providers
 
-import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -312,7 +311,6 @@ internal fun MdbxObjectEditor(state: MdbxWorkspaceState, original: MdbxDetail?, 
                             Surface(
                                 shape = RoundedCornerShape(14.dp),
                                 color = colors.surfaceContainer,
-                                border = if (isDesktopUi) BorderStroke(1.dp, colors.outlineVariant.copy(alpha = 0.2f)) else null,
                             ) {
                                 Row(
                                     modifier = Modifier.fillMaxWidth().padding(start = 14.dp, end = 6.dp, top = 8.dp, bottom = 8.dp),
@@ -338,7 +336,6 @@ internal fun MdbxObjectEditor(state: MdbxWorkspaceState, original: MdbxDetail?, 
                             Surface(
                                 shape = RoundedCornerShape(14.dp),
                                 color = colors.surfaceContainer,
-                                border = if (isDesktopUi) BorderStroke(1.dp, colors.outlineVariant.copy(alpha = 0.2f)) else null,
                             ) {
                                 Row(
                                     modifier = Modifier.fillMaxWidth().padding(start = 14.dp, end = 6.dp, top = 8.dp, bottom = 8.dp),

@@ -36,7 +36,6 @@ import com.monicapass.kmp.presentation.NewConnection
 import com.monicapass.kmp.presentation.SettingsConnections
 import com.monicapass.kmp.presentation.VaultAppState
 import com.monicapass.kmp.ui.components.rowMarker
-import com.monicapass.kmp.ui.desktop.desktopCardBorder
 import com.monicapass.kmp.ui.desktop.desktopMotionEnabled
 import com.monicapass.kmp.ui.desktop.isDesktopUi
 import com.monicapass.kmp.ui.icons.MonicaIcons
@@ -167,7 +166,6 @@ private fun DesktopDatabaseBackupRow(index: Int, count: Int, row: DatabaseRow) {
         modifier = Modifier.fillMaxWidth(),
         shape = shape,
         color = containerColor,
-        border = desktopCardBorder(),
     ) {
         ListItem(
             modifier = Modifier

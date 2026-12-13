@@ -18,7 +18,6 @@ import com.monicapass.kmp.presentation.VaultAppState
 import com.monicapass.kmp.ui.desktop.DesktopBannerTone
 import com.monicapass.kmp.ui.desktop.DesktopExpressive
 import com.monicapass.kmp.ui.desktop.DesktopInlineBanner
-import com.monicapass.kmp.ui.desktop.desktopCardBorder
 import com.monicapass.kmp.ui.desktop.desktopHairlineColor
 import com.monicapass.kmp.ui.desktop.isDesktopUi
 import kotlinx.coroutines.launch
@@ -85,7 +84,6 @@ fun MasterPasswordResetScreen(state: VaultAppState, onBack: () -> Unit, modifier
             modifier = Modifier.fillMaxWidth(),
             shape = if (desktop) DesktopExpressive.pane else RoundedCornerShape(20.dp),
             color = if (desktop) MaterialTheme.colorScheme.surfaceContainerLow else MaterialTheme.colorScheme.surface,
-            border = if (desktop) desktopCardBorder() else null,
         ) {
             Column(Modifier.fillMaxWidth().padding(if (desktop) 22.dp else 0.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
                 if (!recovered) {

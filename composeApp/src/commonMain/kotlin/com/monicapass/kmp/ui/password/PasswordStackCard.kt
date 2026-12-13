@@ -78,7 +78,6 @@ internal fun PasswordStackCard(
                 compositingStrategy = CompositingStrategy.ModulateAlpha
             },
             shape = RoundedCornerShape(14.dp),
-            border = if (desktop) desktopCardBorder() else null,
             colors = CardDefaults.cardColors(containerColor = if (desktop) colors.surfaceContainerHigh else colors.surfaceContainer),
             elevation = CardDefaults.cardElevation(defaultElevation = if (desktop) 0.dp else (i * 1.5f).dp),
         ) { Box(Modifier.height(if (desktop) 64.dp else 76.dp)) }
@@ -92,7 +91,6 @@ internal fun PasswordStackCard(
                 )
             } else Modifier).graphicsLayer { translationY = if (expanded) swipeOffset * 0.5f else 0f },
             shape = RoundedCornerShape(shape),
-            border = if (desktop && expanded) desktopCardBorder() else null,
             elevation = CardDefaults.cardElevation(defaultElevation = if (desktop) 0.dp else elevation),
             colors = CardDefaults.cardColors(containerColor = colors.surfaceContainer),
         ) {

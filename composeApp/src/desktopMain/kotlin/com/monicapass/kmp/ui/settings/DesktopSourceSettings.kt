@@ -16,7 +16,6 @@ import androidx.compose.ui.unit.dp
 import com.monicapass.kmp.platform.LocalLoginBridge
 import com.monicapass.kmp.platform.DesktopLoginLibrary
 import com.monicapass.kmp.ui.desktop.DesktopExpressive
-import com.monicapass.kmp.ui.desktop.desktopCardBorder
 import com.monicapass.kmp.ui.icons.MonicaIcons
 import java.io.File
 import kotlinx.coroutines.delay
@@ -103,7 +102,6 @@ internal fun DesktopSourceSettings(binary: File, management: Boolean = false) {
                 modifier = Modifier.fillMaxWidth(),
                 shape = DesktopExpressive.pane,
                 color = colors.surfaceContainerLow,
-                border = desktopCardBorder(),
             ) {
                 Column(
                     Modifier.fillMaxWidth().padding(16.dp),
@@ -136,7 +134,6 @@ internal fun DesktopSourceSettings(binary: File, management: Boolean = false) {
                         modifier = Modifier.fillMaxWidth(),
                         shape = RoundedCornerShape(14.dp),
                         color = colors.surfaceContainerLowest,
-                        border = desktopCardBorder(),
                     ) {
                         SelectionContainer {
                             Text(

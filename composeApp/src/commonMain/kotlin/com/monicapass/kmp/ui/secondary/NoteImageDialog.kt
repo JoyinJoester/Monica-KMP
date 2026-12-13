@@ -50,7 +50,6 @@ internal fun NoteImageDialog(bitmap: ImageBitmap, onDismiss: () -> Unit) {
                     modifier = Modifier.align(Alignment.BottomCenter).padding(bottom = 28.dp),
                     shape = RoundedCornerShape(28.dp),
                     color = MaterialTheme.colorScheme.surfaceContainerHigh.copy(alpha = 0.92f),
-                    border = com.monicapass.kmp.ui.desktop.desktopCardBorder(),
                 ) {
                     Row(Modifier.padding(horizontal = 10.dp, vertical = 6.dp), horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
                         FilledTonalIconButton(onClick = { scale = (scale / 1.25f).coerceAtLeast(0.5f) }) {

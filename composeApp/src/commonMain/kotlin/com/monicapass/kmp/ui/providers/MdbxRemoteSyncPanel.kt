@@ -14,7 +14,6 @@ import com.monicapass.kmp.presentation.MdbxWorkspaceState
 import com.monicapass.kmp.providers.mdbx.SavedMdbxConnection
 import com.monicapass.kmp.providers.webdav.WebDavPath
 import com.monicapass.kmp.ui.desktop.DesktopExpressive
-import com.monicapass.kmp.ui.desktop.desktopCardBorder
 import com.monicapass.kmp.ui.desktop.isDesktopUi
 import com.monicapass.kmp.ui.icons.MonicaIcons
 import monica_kmp.composeapp.generated.resources.*
@@ -115,7 +114,6 @@ internal fun MdbxRemoteSyncPanel(state: MdbxWorkspaceState, importReady: (SavedM
                     Surface(
                         shape = RoundedCornerShape(14.dp),
                         color = colors.surfaceContainerLow,
-                        border = if (isDesktopUi) desktopCardBorder() else null,
                     ) {
                         Row(Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
                             Text(stringResource(Res.string.mdbx_remote_auto), Modifier.weight(1f), style = MaterialTheme.typography.bodyMedium)

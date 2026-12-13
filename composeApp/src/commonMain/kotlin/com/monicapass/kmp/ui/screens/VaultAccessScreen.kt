@@ -1,6 +1,5 @@
 package com.monicapass.kmp.ui.screens
 
-import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
@@ -26,7 +25,6 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import com.monicapass.kmp.ui.desktop.DesktopBannerTone
 import com.monicapass.kmp.ui.desktop.DesktopInlineBanner
-import com.monicapass.kmp.ui.desktop.desktopCardBorder
 import com.monicapass.kmp.ui.desktop.desktopHairlineColor
 import com.monicapass.kmp.ui.icons.MonicaIcons
 import com.monicapass.kmp.ui.platform.PlatformBackHandler
@@ -326,7 +324,6 @@ fun VaultAccessScreen(
                     Surface(
                         shape = RoundedCornerShape(32.dp),
                         color = colors.surfaceContainerLow,
-                        border = desktopCardBorder(),
                         shadowElevation = 2.dp,
                     ) {
                         formContent()

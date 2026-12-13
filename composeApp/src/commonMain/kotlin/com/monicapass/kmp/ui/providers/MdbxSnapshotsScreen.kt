@@ -1,7 +1,6 @@
 package com.monicapass.kmp.ui.providers
 
 import androidx.compose.animation.animateContentSize
-import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
@@ -255,7 +254,6 @@ private fun SnapshotPane(nodes: List<MdbxSnapshotNode>, current: Boolean, modifi
         modifier = modifier.fillMaxHeight(),
         shape = RoundedCornerShape(22.dp),
         color = colors.surfaceContainerLow,
-        border = if (isDesktopUi) BorderStroke(1.dp, colors.outlineVariant.copy(alpha = 0.24f)) else null,
     ) {
         Column(Modifier.fillMaxSize().padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
             Text(

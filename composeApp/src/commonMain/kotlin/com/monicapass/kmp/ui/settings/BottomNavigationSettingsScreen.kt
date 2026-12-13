@@ -186,7 +186,6 @@ internal fun BottomNavigationConfigRow(icon: ImageVector, title: String, subtitl
     Card(
         Modifier.fillMaxWidth().then(modifier),
         shape = androidx.compose.foundation.shape.RoundedCornerShape(18.dp),
-        border = if (desktop) com.monicapass.kmp.ui.desktop.desktopCardBorder() else null,
         colors = CardDefaults.cardColors(containerColor = if (desktop) colors.surfaceContainerLow else colors.surfaceVariant.copy(alpha = .35f)),
         elevation = CardDefaults.cardElevation(defaultElevation = 0.dp),
     ) {

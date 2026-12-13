@@ -154,7 +154,6 @@ internal fun SensitiveDetailField(label: String, value: String, hidden: Boolean 
             Surface(
                 shape = RoundedCornerShape(18.dp),
                 color = colors.surfaceContainerLow,
-                border = if (desktop) com.monicapass.kmp.ui.desktop.desktopCardBorder() else null,
                 modifier = Modifier.fillMaxWidth(),
             ) {
                 SensitiveSelectionContainer {
@@ -196,7 +195,6 @@ private fun SensitiveFieldBarcodePage(label: String, value: String, onDismiss: (
                     .testTag("sensitive_field_barcode"),
                 shape = com.monicapass.kmp.ui.desktop.DesktopExpressive.dialog,
                 color = colors.surfaceContainerLow,
-                border = com.monicapass.kmp.ui.desktop.desktopCardBorder(),
             ) {
                 Column(Modifier.fillMaxWidth().padding(horizontal = 24.dp, vertical = 20.dp), verticalArrangement = Arrangement.spacedBy(18.dp)) {
                     Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {

@@ -628,7 +628,6 @@ private fun MigratedWalletListContent(state: VaultAppState, modifier: Modifier =
                     onClick = { state.moveSecureItemsToCategory(selected, null); selected = emptySet(); moveOpen = false },
                     shape = RoundedCornerShape(14.dp),
                     color = MaterialTheme.colorScheme.surfaceContainerLow,
-                    border = if (isDesktopUi) desktopCardBorder() else null,
                     modifier = Modifier.fillMaxWidth(),
                 ) { Text(stringResource(Res.string.migration_wallet_filter_uncategorized), Modifier.padding(horizontal = 14.dp, vertical = 12.dp)) }
                 state.categoryRecords.forEach { value ->
@@ -636,7 +635,6 @@ private fun MigratedWalletListContent(state: VaultAppState, modifier: Modifier =
                         onClick = { state.moveSecureItemsToCategory(selected, value.id); selected = emptySet(); moveOpen = false },
                         shape = RoundedCornerShape(14.dp),
                         color = MaterialTheme.colorScheme.surfaceContainerLow,
-                        border = if (isDesktopUi) desktopCardBorder() else null,
                         modifier = Modifier.fillMaxWidth(),
                     ) { Text(value.name, Modifier.padding(horizontal = 14.dp, vertical = 12.dp)) }
                 }
@@ -661,7 +659,6 @@ private fun MigratedWalletListContent(state: VaultAppState, modifier: Modifier =
                         onClick = { state.saveWalletStack(stack.copy(memberIds = (stack.memberIds + selected).distinct())); selected = emptySet(); addToStack = false },
                         shape = RoundedCornerShape(14.dp),
                         color = MaterialTheme.colorScheme.surfaceContainerLow,
-                        border = if (isDesktopUi) desktopCardBorder() else null,
                         modifier = Modifier.fillMaxWidth(),
                     ) { Text(stringResource(Res.string.migration_wallet_wallet_stack_add_to_existing) + " · " + all.first { it.id == stack.coverId }.title, Modifier.padding(horizontal = 14.dp, vertical = 12.dp)) }
                 }
@@ -698,7 +695,6 @@ private fun WalletStackManagement(stack: VaultWalletStack, items: List<VaultSecu
                     Surface(
                         shape = RoundedCornerShape(14.dp),
                         color = MaterialTheme.colorScheme.surfaceContainerLow,
-                        border = if (isDesktopUi) desktopCardBorder() else null,
                         modifier = Modifier.fillMaxWidth(),
                     ) {
                         Row(Modifier.fillMaxWidth().padding(start = 12.dp, end = 4.dp, top = 4.dp, bottom = 4.dp), verticalAlignment = Alignment.CenterVertically) {

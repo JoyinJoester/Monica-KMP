@@ -56,8 +56,6 @@ import com.monicapass.kmp.domain.UiCustomizationPreferences
 import com.monicapass.kmp.domain.VaultEntry
 import com.monicapass.kmp.presentation.VaultAppState
 import com.monicapass.kmp.ui.desktop.DesktopExpressive
-import com.monicapass.kmp.ui.desktop.desktopCardBorder
-import com.monicapass.kmp.ui.desktop.desktopHeroContainer
 import com.monicapass.kmp.ui.desktop.isDesktopUi
 import com.monicapass.kmp.ui.icons.MonicaIcons
 import com.monicapass.kmp.ui.password.PasswordEntryCard
@@ -156,7 +154,12 @@ internal fun PasswordListCustomizationContent(state: VaultAppState) {
         if (preferences.passwordListQuickFiltersEnabled) androidx.compose.foundation.layout.FlowRow(
             horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             com.monicapass.kmp.presentation.PasswordFilterOptions.QUICK_FILTERS.forEach { id ->
-                androidx.compose.material3.FilterChip(shape = RoundedCornerShape(50), selected = id in preferences.passwordListQuickFilterItems,
+                val selected = id in preferences.passwordListQuickFilterItems
+                androidx.compose.material3.FilterChip(
+                    shape = RoundedCornerShape(50), selected = selected,
+                    border = null,
+                    colors = androidx.compose.material3.FilterChipDefaults.filterChipColors(containerColor = MaterialTheme.colorScheme.surfaceContainerHigh),
+                    leadingIcon = if (selected) ({ Icon(MonicaIcons.Action.check, null, Modifier.size(16.dp)) }) else null,
                     onClick = { state.updateUiCustomizationPreferences(preferences.copy(passwordListQuickFilterItems =
                         if (id in preferences.passwordListQuickFilterItems) preferences.passwordListQuickFilterItems - id else preferences.passwordListQuickFilterItems + id)) },
                     label = { Text(stringResource(com.monicapass.kmp.ui.password.passwordFilterLabel(id))) })
@@ -988,7 +991,6 @@ private fun CustomizationNavigationCard(
             contentDescription = "$title，$subtitle"
         },
         shape = if (desktop) com.monicapass.kmp.ui.desktop.DesktopExpressive.pane else RoundedCornerShape(20.dp),
-        border = if (desktop) com.monicapass.kmp.ui.desktop.desktopCardBorder() else null,
         colors = CardDefaults.cardColors(containerColor = colors.surfaceContainerLow),
         elevation = CardDefaults.cardElevation(defaultElevation = if (desktop) 0.dp else 1.dp),
     ) {
@@ -1033,23 +1035,37 @@ private fun CustomizationSectionCard(
 ) {
     val desktop = com.monicapass.kmp.ui.desktop.isDesktopUi
     val colors = MaterialTheme.colorScheme
+    if (desktop) {
+        Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Column(Modifier.padding(start = 14.dp, end = 14.dp, top = 6.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                Text(title, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold, color = colors.primary)
+                subtitle?.let { Text(it, style = MaterialTheme.typography.bodySmall, color = colors.onSurfaceVariant) }
+            }
+            if (containerEmphasis) {
+                Surface(shape = DesktopExpressive.pane, color = colors.surfaceContainer) {
+                    Column(Modifier.fillMaxWidth().padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp), content = content)
+                }
+            } else {
+                content()
+            }
+        }
+        return
+    }
     Card(
         modifier = Modifier.fillMaxWidth(),
-        shape = if (desktop) com.monicapass.kmp.ui.desktop.DesktopExpressive.pane else RoundedCornerShape(20.dp),
-        border = if (desktop) com.monicapass.kmp.ui.desktop.desktopCardBorder() else null,
+        shape = RoundedCornerShape(20.dp),
         colors = CardDefaults.cardColors(
-            containerColor = if (containerEmphasis && !desktop) {
+            containerColor = if (containerEmphasis) {
                 colors.primaryContainer.copy(alpha = 0.55f)
             } else {
                 colors.surfaceContainerLow
             },
         ),
-        elevation = CardDefaults.cardElevation(defaultElevation = if (desktop) 0.dp else 1.dp),
+        elevation = CardDefaults.cardElevation(defaultElevation = 1.dp),
     ) {
         Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .then(if (desktop && containerEmphasis) Modifier.desktopHeroContainer(DesktopExpressive.pane) else Modifier)
                 .padding(18.dp),
             verticalArrangement = Arrangement.spacedBy(8.dp),
         ) {
@@ -1057,13 +1073,13 @@ private fun CustomizationSectionCard(
                 title,
                 style = MaterialTheme.typography.titleMedium,
                 fontWeight = FontWeight.SemiBold,
-                color = if (containerEmphasis && !desktop) colors.onPrimaryContainer else colors.primary,
+                color = if (containerEmphasis) colors.onPrimaryContainer else colors.primary,
             )
             subtitle?.let {
                 Text(
                     it,
                     style = MaterialTheme.typography.bodySmall,
-                    color = if (containerEmphasis && !desktop) colors.onPrimaryContainer.copy(alpha = 0.82f) else colors.onSurfaceVariant,
+                    color = if (containerEmphasis) colors.onPrimaryContainer.copy(alpha = 0.82f) else colors.onSurfaceVariant,
                 )
             }
             Spacer(Modifier.height(4.dp))
@@ -1104,7 +1120,6 @@ private fun OrderedVisibilityRow(
     Card(
         modifier = Modifier.fillMaxWidth(),
         shape = RoundedCornerShape(16.dp),
-        border = if (desktop) com.monicapass.kmp.ui.desktop.desktopCardBorder() else null,
         colors = CardDefaults.cardColors(
             containerColor = if (visible) {
                 colors.secondaryContainer.copy(alpha = if (desktop) 0.72f else 0.58f)
@@ -1184,7 +1199,6 @@ private fun SettingsActionRow(
             contentDescription = "$title，$subtitle，$actionLabel"
         },
         shape = RoundedCornerShape(16.dp),
-        border = if (desktop) com.monicapass.kmp.ui.desktop.desktopCardBorder() else null,
         colors = CardDefaults.cardColors(containerColor = if (desktop) colors.surfaceContainerLowest else colors.surfaceVariant.copy(alpha = 0.4f)),
         elevation = CardDefaults.cardElevation(defaultElevation = 0.dp),
     ) {
@@ -1220,7 +1234,6 @@ private fun UnavailableInfoCard(
     Card(
         modifier = Modifier.fillMaxWidth(),
         shape = if (desktop) com.monicapass.kmp.ui.desktop.DesktopExpressive.pane else RoundedCornerShape(18.dp),
-        border = if (desktop) com.monicapass.kmp.ui.desktop.desktopCardBorder() else null,
         colors = CardDefaults.cardColors(containerColor = if (desktop) colors.surfaceContainerLow else colors.surfaceVariant.copy(alpha = 0.3f)),
         elevation = CardDefaults.cardElevation(defaultElevation = 0.dp),
     ) {
@@ -1255,7 +1268,6 @@ private fun UnavailableCapabilityRow(
     Surface(
         modifier = Modifier.fillMaxWidth(),
         shape = RoundedCornerShape(16.dp),
-        border = if (com.monicapass.kmp.ui.desktop.isDesktopUi) com.monicapass.kmp.ui.desktop.desktopCardBorder() else null,
         color = colors.surfaceContainerLowest,
     ) {
         Row(
@@ -1279,7 +1291,6 @@ private fun AuthenticatorSettingsPreview(preferences: UiCustomizationPreferences
     Card(
         modifier = Modifier.fillMaxWidth(),
         shape = if (desktop) com.monicapass.kmp.ui.desktop.DesktopExpressive.pane else RoundedCornerShape(20.dp),
-        border = if (desktop) com.monicapass.kmp.ui.desktop.desktopCardBorder() else null,
         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLowest),
         elevation = CardDefaults.cardElevation(defaultElevation = if (desktop) 0.dp else 2.dp),
     ) {
@@ -1378,7 +1389,6 @@ private fun PresetFieldCard(
     Card(
         modifier = Modifier.fillMaxWidth(),
         shape = RoundedCornerShape(18.dp),
-        border = if (isDesktopUi) desktopCardBorder() else null,
         colors = CardDefaults.cardColors(containerColor = if (isDesktopUi) colors.surfaceContainerLowest else colors.surfaceVariant.copy(alpha = 0.36f)),
     ) {
         Column(

@@ -73,7 +73,6 @@ internal fun ProtectedSteamOnlineAccess(state: VaultAppState, nowEpochMillis: Lo
         modifier.fillMaxWidth(),
         color = MaterialTheme.colorScheme.surfaceContainerLow,
         shape = if (desktop) com.monicapass.kmp.ui.desktop.DesktopExpressive.pane else RoundedCornerShape(24.dp),
-        border = if (desktop) com.monicapass.kmp.ui.desktop.desktopCardBorder() else null,
     ) {
         Column(Modifier.padding(18.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Text(stringResource(Res.string.pc_steam_online_read_remaining,

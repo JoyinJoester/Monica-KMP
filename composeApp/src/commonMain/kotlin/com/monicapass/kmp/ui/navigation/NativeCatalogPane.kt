@@ -109,7 +109,6 @@ internal fun NativeCatalogItemsSection(
             modifier = modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 6.dp),
             shape = RoundedCornerShape(16.dp),
             color = MaterialTheme.colorScheme.surfaceContainerLow,
-            border = com.monicapass.kmp.ui.desktop.desktopCardBorder(),
         ) {
             Row(
                 Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 10.dp),
@@ -133,7 +132,6 @@ internal fun NativeCatalogItemsSection(
             modifier = modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 4.dp),
             shape = RoundedCornerShape(16.dp),
             color = MaterialTheme.colorScheme.surfaceContainerLow,
-            border = com.monicapass.kmp.ui.desktop.desktopCardBorder(),
         ) {
             LazyColumn(Modifier.fillMaxWidth().heightIn(max = 172.dp).testTag("native-catalog-" + page.name)) {
                 items(filtered, key = { (source, item) -> source.key.length.toString() + ":" + source.key + item.id }) { (source, item) ->

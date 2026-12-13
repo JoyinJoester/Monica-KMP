@@ -65,7 +65,6 @@ internal fun PasswordAttachmentEditor(
                 Surface(
                     shape = androidx.compose.foundation.shape.RoundedCornerShape(14.dp),
                     color = colors.surfaceContainer,
-                    border = com.monicapass.kmp.ui.desktop.desktopCardBorder(),
                     modifier = Modifier.fillMaxWidth(),
                 ) { rowContent() }
             } else {

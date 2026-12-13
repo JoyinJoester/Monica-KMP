@@ -17,7 +17,6 @@ import androidx.compose.ui.unit.dp
 import com.monicapass.kmp.domain.VaultSecureItem
 import com.monicapass.kmp.presentation.ProviderWorkspaceState
 import com.monicapass.kmp.ui.desktop.DesktopExpressive
-import com.monicapass.kmp.ui.desktop.desktopCardBorder
 import com.monicapass.kmp.ui.desktop.isDesktopUi
 import monica_kmp.composeapp.generated.resources.*
 import org.jetbrains.compose.resources.stringResource
@@ -53,7 +52,6 @@ internal fun KeePassSteamCopyDialogs(state: ProviderWorkspaceState) {
                             Surface(
                                 shape = RoundedCornerShape(14.dp),
                                 color = if (isSelected) colors.secondaryContainer else colors.surfaceContainerLow,
-                                border = if (isDesktopUi) desktopCardBorder() else null,
                                 modifier = Modifier
                                     .fillMaxWidth()
                                     .testTag("keepass-copy-source-${source.id}")

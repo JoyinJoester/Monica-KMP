@@ -23,7 +23,6 @@ import com.monicapass.kmp.platform.renderQrCodePng
 import com.monicapass.kmp.ui.desktop.DesktopExpressive
 import com.monicapass.kmp.ui.desktop.DesktopMetaPill
 import com.monicapass.kmp.ui.desktop.DesktopTooltip
-import com.monicapass.kmp.ui.desktop.desktopCardBorder
 import com.monicapass.kmp.ui.desktop.desktopHairlineColor
 import com.monicapass.kmp.ui.desktop.isDesktopUi
 import com.monicapass.kmp.ui.icons.MonicaIcons
@@ -204,7 +203,6 @@ internal fun PasswordBoundNoteSection(
             modifier = Modifier.fillMaxWidth(),
             shape = DesktopExpressive.pane,
             color = colors.surfaceContainerLow,
-            border = desktopCardBorder(),
         ) {
             Row(
                 modifier = Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 14.dp),
@@ -342,7 +340,6 @@ internal fun PasswordContentBlockDetail(stored: PasswordContentBlocks.Stored, en
         onClick = { open = true },
         modifier = Modifier.fillMaxWidth(),
         shape = if (desktop) DesktopExpressive.pane else RoundedCornerShape(24.dp),
-        border = if (desktop) desktopCardBorder() else null,
         colors = CardDefaults.cardColors(containerColor = colors.surfaceContainerLow),
         elevation = CardDefaults.cardElevation(defaultElevation = 0.dp),
     ) {

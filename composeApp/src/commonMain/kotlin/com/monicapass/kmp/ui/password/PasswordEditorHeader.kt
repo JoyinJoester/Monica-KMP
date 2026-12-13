@@ -133,7 +133,6 @@ internal fun PasswordEditorStorageCard(category: String, onCategoryChange: (Stri
         Surface(
             shape = if (desktop) com.monicapass.kmp.ui.desktop.DesktopExpressive.pane else RoundedCornerShape(20.dp),
             color = if (desktop) colors.surfaceContainerLow else colors.secondaryContainer,
-            border = if (desktop) com.monicapass.kmp.ui.desktop.desktopCardBorder() else null,
             tonalElevation = if (desktop) 0.dp else 2.dp,
         ) {
             Row(
@@ -174,7 +173,6 @@ internal fun PasswordEditorStorageCard(category: String, onCategoryChange: (Stri
             Surface(
                 shape = if (desktop) com.monicapass.kmp.ui.desktop.DesktopExpressive.pane else RoundedCornerShape(24.dp),
                 color = colors.surfaceContainerLow,
-                border = if (desktop) com.monicapass.kmp.ui.desktop.desktopCardBorder() else null,
             ) {
                 Column(Modifier.fillMaxWidth().padding(if (desktop) 16.dp else 12.dp), verticalArrangement = Arrangement.spacedBy(if (desktop) 6.dp else 0.dp)) {
                     if (desktop) {

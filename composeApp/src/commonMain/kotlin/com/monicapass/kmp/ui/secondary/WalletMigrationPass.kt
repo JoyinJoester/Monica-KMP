@@ -88,7 +88,6 @@ internal fun WalletPassCode(data: VaultDocumentData, onAddCode: (() -> Unit)? = 
                 Modifier.widthIn(max = 560.dp).fillMaxWidth(0.92f).heightIn(max = 680.dp),
                 shape = com.monicapass.kmp.ui.desktop.DesktopExpressive.dialog,
                 color = colors.surfaceContainerLow,
-                border = com.monicapass.kmp.ui.desktop.desktopCardBorder(),
             ) {
                 Column(Modifier.fillMaxWidth().padding(horizontal = 24.dp, vertical = 20.dp), verticalArrangement = Arrangement.spacedBy(18.dp)) {
                     Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {

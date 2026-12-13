@@ -27,7 +27,6 @@ import com.monicapass.kmp.platform.*
 import com.monicapass.kmp.ui.components.MonicaLoadingIndicator
 import com.monicapass.kmp.ui.desktop.DesktopContentScrollbar
 import com.monicapass.kmp.ui.desktop.DesktopExpressive
-import com.monicapass.kmp.ui.desktop.desktopCardBorder
 import com.monicapass.kmp.ui.desktop.isDesktopUi
 import com.monicapass.kmp.ui.platform.LocalExternalAttachmentGateway
 import kotlinx.coroutines.*
@@ -147,7 +146,6 @@ internal fun AttachmentPreviewDialog(
                     .testTag("attachment_preview"),
                 shape = if (desktop) DesktopExpressive.dialog else MaterialTheme.shapes.extraLarge,
                 color = if (desktop) colors.surfaceContainerLowest else colors.surface,
-                border = if (desktop) desktopCardBorder() else null,
                 tonalElevation = if (desktop) 0.dp else 6.dp,
             ) {
                 Column(Modifier.fillMaxSize()) {

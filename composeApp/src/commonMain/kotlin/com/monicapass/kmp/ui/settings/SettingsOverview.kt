@@ -1,5 +1,6 @@
 package com.monicapass.kmp.ui.settings
 
+import com.monicapass.kmp.ui.components.connectedRowShape
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.snap
@@ -253,13 +254,7 @@ internal fun SettingsOverviewItem(
             label = "desktop_settings_index_radius",
         )
         val innerRadius = if (motion) animatedInnerRadius else targetInnerRadius
-        val outerRadius = 22.dp
-        val shape = RoundedCornerShape(
-            topStart = if (index == 0) outerRadius else innerRadius,
-            topEnd = if (index == 0) outerRadius else innerRadius,
-            bottomStart = if (index == count - 1) outerRadius else innerRadius,
-            bottomEnd = if (index == count - 1) outerRadius else innerRadius,
-        )
+        val shape = connectedRowShape(index == 0, index == count - 1, inner = innerRadius)
         val targetIconColor = when {
             !enabled -> colors.onSurface.copy(alpha = 0.38f)
             iconTint != null -> iconTint

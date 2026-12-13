@@ -59,7 +59,6 @@ internal fun PasswordContentPanel(
             }
         },
         shape = if (desktop) com.monicapass.kmp.ui.desktop.DesktopExpressive.pane else RoundedCornerShape(24.dp),
-        border = if (desktop) com.monicapass.kmp.ui.desktop.desktopCardBorder() else null,
         elevation = CardDefaults.cardElevation(defaultElevation = 0.dp),
         colors = CardDefaults.cardColors(containerColor = if (desktop) colors.surfaceContainerLow else colors.surfaceContainer),
     ) {

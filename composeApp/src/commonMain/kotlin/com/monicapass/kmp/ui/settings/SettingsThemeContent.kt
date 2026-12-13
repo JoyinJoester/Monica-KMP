@@ -4,7 +4,6 @@ import androidx.compose.material3.ButtonGroupDefaults
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.Switch
 import androidx.compose.material3.ToggleButton
@@ -17,8 +16,6 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.monicapass.kmp.presentation.VaultAppState
 import com.monicapass.kmp.presentation.VaultThemeMode
-import com.monicapass.kmp.ui.desktop.DesktopExpressive
-import com.monicapass.kmp.ui.desktop.desktopCardBorder
 import com.monicapass.kmp.ui.desktop.isDesktopUi
 import com.monicapass.kmp.ui.icons.MonicaIcons
 import monica_kmp.composeapp.generated.resources.*
@@ -30,77 +27,70 @@ internal fun SettingsThemeContent(state: VaultAppState) {
     Text(stringResource(Res.string.local_settings_theme_detail), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
     if (isDesktopUi) {
         val colors = MaterialTheme.colorScheme
-        Surface(
-            modifier = Modifier.fillMaxWidth(),
-            shape = DesktopExpressive.pane,
-            color = colors.surfaceContainerLow,
-            border = desktopCardBorder(),
-        ) {
-            val fontScale = LocalDensity.current.fontScale
-            BoxWithConstraints(Modifier.fillMaxWidth().padding(14.dp)) {
-                val modes = VaultThemeMode.entries
-                val compact = fontScale > 1.3f || maxWidth < 380.dp
-                if (compact) {
-                    Column(
-                        modifier = Modifier.fillMaxWidth(),
-                        verticalArrangement = Arrangement.spacedBy(6.dp),
-                    ) {
-                        modes.forEach { mode ->
-                            val selected = state.themeMode == mode
-                            val modeIcon = when (mode) {
-                                VaultThemeMode.SYSTEM -> MonicaIcons.Settings.brightnessAuto
-                                VaultThemeMode.LIGHT -> MonicaIcons.Settings.lightMode
-                                VaultThemeMode.DARK -> MonicaIcons.Settings.darkMode
-                            }
-                            ToggleButton(
-                                checked = selected,
-                                onCheckedChange = { if (it) state.updateThemeMode(mode) },
-                                modifier = Modifier.fillMaxWidth().heightIn(min = 44.dp),
-                                colors = ToggleButtonDefaults.colors(
-                                    containerColor = colors.surfaceContainerHigh,
-                                    contentColor = colors.onSurfaceVariant,
-                                    checkedContainerColor = colors.secondaryContainer,
-                                    checkedContentColor = colors.onSecondaryContainer,
-                                ),
-                            ) {
-                                Icon(modeIcon, contentDescription = null, modifier = Modifier.size(18.dp))
-                                Spacer(Modifier.width(8.dp))
-                                Text(themeModeLabel(mode), maxLines = 1, overflow = TextOverflow.Ellipsis)
-                            }
+        val fontScale = LocalDensity.current.fontScale
+        BoxWithConstraints(Modifier.fillMaxWidth()) {
+            val modes = VaultThemeMode.entries
+            val compact = fontScale > 1.3f || maxWidth < 380.dp
+            if (compact) {
+                Column(
+                    modifier = Modifier.fillMaxWidth(),
+                    verticalArrangement = Arrangement.spacedBy(6.dp),
+                ) {
+                    modes.forEach { mode ->
+                        val selected = state.themeMode == mode
+                        val modeIcon = when (mode) {
+                            VaultThemeMode.SYSTEM -> MonicaIcons.Settings.brightnessAuto
+                            VaultThemeMode.LIGHT -> MonicaIcons.Settings.lightMode
+                            VaultThemeMode.DARK -> MonicaIcons.Settings.darkMode
+                        }
+                        ToggleButton(
+                            checked = selected,
+                            onCheckedChange = { if (it) state.updateThemeMode(mode) },
+                            modifier = Modifier.fillMaxWidth().heightIn(min = 44.dp),
+                            colors = ToggleButtonDefaults.colors(
+                                containerColor = colors.surfaceContainerHigh,
+                                contentColor = colors.onSurfaceVariant,
+                                checkedContainerColor = colors.secondaryContainer,
+                                checkedContentColor = colors.onSecondaryContainer,
+                            ),
+                        ) {
+                            Icon(modeIcon, contentDescription = null, modifier = Modifier.size(18.dp))
+                            Spacer(Modifier.width(8.dp))
+                            Text(themeModeLabel(mode), maxLines = 1, overflow = TextOverflow.Ellipsis)
                         }
                     }
-                } else {
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.spacedBy(ButtonGroupDefaults.ConnectedSpaceBetween),
-                    ) {
-                        modes.forEachIndexed { index, mode ->
-                            val selected = state.themeMode == mode
-                            val modeIcon = when (mode) {
-                                VaultThemeMode.SYSTEM -> MonicaIcons.Settings.brightnessAuto
-                                VaultThemeMode.LIGHT -> MonicaIcons.Settings.lightMode
-                                VaultThemeMode.DARK -> MonicaIcons.Settings.darkMode
-                            }
-                            ToggleButton(
-                                checked = selected,
-                                onCheckedChange = { if (it) state.updateThemeMode(mode) },
-                                modifier = Modifier.weight(1f).heightIn(min = 44.dp),
-                                shapes = when (index) {
-                                    0 -> ButtonGroupDefaults.connectedLeadingButtonShapes()
-                                    modes.lastIndex -> ButtonGroupDefaults.connectedTrailingButtonShapes()
-                                    else -> ButtonGroupDefaults.connectedMiddleButtonShapes()
-                                },
-                                colors = ToggleButtonDefaults.colors(
-                                    containerColor = colors.surfaceContainerHigh,
-                                    contentColor = colors.onSurfaceVariant,
-                                    checkedContainerColor = colors.secondaryContainer,
-                                    checkedContentColor = colors.onSecondaryContainer,
-                                ),
-                            ) {
-                                Icon(modeIcon, contentDescription = null, modifier = Modifier.size(18.dp))
-                                Spacer(Modifier.width(8.dp))
-                                Text(themeModeLabel(mode), maxLines = 1, overflow = TextOverflow.Ellipsis)
-                            }
+                }
+            } else {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(ButtonGroupDefaults.ConnectedSpaceBetween),
+                ) {
+                    modes.forEachIndexed { index, mode ->
+                        val selected = state.themeMode == mode
+                        val modeIcon = when (mode) {
+                            VaultThemeMode.SYSTEM -> MonicaIcons.Settings.brightnessAuto
+                            VaultThemeMode.LIGHT -> MonicaIcons.Settings.lightMode
+                            VaultThemeMode.DARK -> MonicaIcons.Settings.darkMode
+                        }
+                        ToggleButton(
+                            checked = selected,
+                            onCheckedChange = { if (it) state.updateThemeMode(mode) },
+                            modifier = Modifier.weight(1f).heightIn(min = 44.dp),
+                            shapes = when (index) {
+                                0 -> ButtonGroupDefaults.connectedLeadingButtonShapes()
+                                modes.lastIndex -> ButtonGroupDefaults.connectedTrailingButtonShapes()
+                                else -> ButtonGroupDefaults.connectedMiddleButtonShapes()
+                            },
+                            colors = ToggleButtonDefaults.colors(
+                                containerColor = colors.surfaceContainerHigh,
+                                contentColor = colors.onSurfaceVariant,
+                                checkedContainerColor = colors.secondaryContainer,
+                                checkedContentColor = colors.onSecondaryContainer,
+                            ),
+                        ) {
+                            Icon(modeIcon, contentDescription = null, modifier = Modifier.size(18.dp))
+                            Spacer(Modifier.width(8.dp))
+                            Text(themeModeLabel(mode), maxLines = 1, overflow = TextOverflow.Ellipsis)
                         }
                     }
                 }

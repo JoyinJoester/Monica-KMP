@@ -22,7 +22,6 @@ import com.monicapass.kmp.ui.desktop.DesktopBannerTone
 import com.monicapass.kmp.ui.desktop.DesktopContentScrollbar
 import com.monicapass.kmp.ui.desktop.DesktopExpressive
 import com.monicapass.kmp.ui.desktop.DesktopInlineBanner
-import com.monicapass.kmp.ui.desktop.desktopCardBorder
 import com.monicapass.kmp.ui.desktop.desktopHairlineColor
 import com.monicapass.kmp.ui.desktop.desktopHeroContainer
 import com.monicapass.kmp.ui.desktop.isDesktopUi
@@ -163,7 +162,6 @@ internal fun RecoveryQuestionCard(title: String, setup: Boolean, stepNumber: Int
         Modifier.fillMaxWidth(),
         shape = if (desktop) DesktopExpressive.pane else RoundedCornerShape(28.dp),
         color = colors.surfaceContainerLow,
-        border = if (desktop) desktopCardBorder() else null,
         tonalElevation = if (desktop) 0.dp else 1.dp,
     ) {
         Column(Modifier.padding(if (desktop) 20.dp else 18.dp), verticalArrangement = Arrangement.spacedBy(if (desktop) 12.dp else 14.dp)) {

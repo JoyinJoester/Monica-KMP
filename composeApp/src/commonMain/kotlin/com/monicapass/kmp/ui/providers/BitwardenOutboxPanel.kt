@@ -17,7 +17,6 @@ import com.monicapass.kmp.providers.SavedBitwardenConnection
 import com.monicapass.kmp.providers.providerIdentity
 import com.monicapass.kmp.providers.bitwarden.*
 import com.monicapass.kmp.ui.desktop.DesktopExpressive
-import com.monicapass.kmp.ui.desktop.desktopCardBorder
 import com.monicapass.kmp.ui.desktop.isDesktopUi
 import com.monicapass.kmp.ui.icons.MonicaIcons
 import monica_kmp.composeapp.generated.resources.*
@@ -101,7 +100,6 @@ internal fun BitwardenOutboxPanel(state: ProviderWorkspaceState) {
                     Surface(
                         shape = RoundedCornerShape(14.dp),
                         color = colors.surfaceContainerLow,
-                        border = if (isDesktopUi) desktopCardBorder() else null,
                     ) {
                         Row(Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
                             Text(item.draft.name, Modifier.weight(1f), fontWeight = FontWeight.Medium)

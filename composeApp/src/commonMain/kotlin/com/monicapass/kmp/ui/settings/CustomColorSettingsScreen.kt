@@ -47,7 +47,6 @@ import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
 import com.monicapass.kmp.ui.desktop.DesktopContentScrollbar
 import com.monicapass.kmp.ui.desktop.DesktopExpressive
-import com.monicapass.kmp.ui.desktop.desktopCardBorder
 import com.monicapass.kmp.ui.desktop.isDesktopUi
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -217,7 +216,6 @@ fun CustomColorSettingsScreen(
             Spacer(Modifier.height(4.dp))
             Card(
                 shape = if (desktop) DesktopExpressive.pane else RoundedCornerShape(20.dp),
-                border = if (desktop) desktopCardBorder() else null,
                 colors = CardDefaults.cardColors(
                     containerColor = MaterialTheme.colorScheme.surfaceContainerLow,
                 ),
@@ -245,7 +243,6 @@ fun CustomColorSettingsScreen(
                     Surface(
                         modifier = Modifier.width(136.dp).rowAction { draft = preset.colors },
                         shape = RoundedCornerShape(16.dp),
-                        border = if (desktop) desktopCardBorder() else null,
                         color = MaterialTheme.colorScheme.surfaceContainerLow,
                     ) {
                         Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -318,7 +315,6 @@ private fun SeedColorCard(
     Card(
         modifier = Modifier.fillMaxWidth().rowAction(onClick = onClick),
         shape = RoundedCornerShape(18.dp),
-        border = if (isDesktopUi) desktopCardBorder() else null,
         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow),
     ) {
         Row(

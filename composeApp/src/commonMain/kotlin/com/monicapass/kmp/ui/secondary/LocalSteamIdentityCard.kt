@@ -34,7 +34,6 @@ internal fun LocalSteamIdentityCard(steamId: String, onMessage: (String) -> Unit
         Card(
             Modifier.fillMaxWidth().testTag("steam_identity_unavailable"),
             shape = if (desktop) com.monicapass.kmp.ui.desktop.DesktopExpressive.pane else RoundedCornerShape(16.dp),
-            border = if (desktop) com.monicapass.kmp.ui.desktop.desktopCardBorder() else null,
             colors = CardDefaults.cardColors(containerColor = colors.surfaceContainerLow),
         ) {
             Column(Modifier.padding(18.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
@@ -54,7 +53,6 @@ internal fun LocalSteamIdentityCard(steamId: String, onMessage: (String) -> Unit
         onClick = { expanded = true; openFailed = false },
         modifier = Modifier.fillMaxWidth().testTag("steam_identity_card"),
         shape = if (desktop) com.monicapass.kmp.ui.desktop.DesktopExpressive.pane else RoundedCornerShape(16.dp),
-        border = if (desktop) com.monicapass.kmp.ui.desktop.desktopCardBorder() else null,
         colors = CardDefaults.cardColors(containerColor = colors.surfaceContainerLow),
     ) {
         Row(Modifier.fillMaxWidth().padding(18.dp), horizontalArrangement = Arrangement.spacedBy(14.dp), verticalAlignment = Alignment.CenterVertically) {

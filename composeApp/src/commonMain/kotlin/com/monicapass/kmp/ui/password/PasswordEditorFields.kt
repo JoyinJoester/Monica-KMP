@@ -22,7 +22,6 @@ import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.unit.dp
 import com.monicapass.kmp.ui.desktop.DesktopExpressive
 import com.monicapass.kmp.ui.desktop.DesktopTooltip
-import com.monicapass.kmp.ui.desktop.desktopCardBorder
 import com.monicapass.kmp.ui.desktop.desktopHairlineColor
 import com.monicapass.kmp.ui.desktop.isDesktopUi
 import com.monicapass.kmp.ui.icons.MonicaIcons
@@ -38,7 +37,6 @@ internal fun EditorSection(title: String, content: @Composable ColumnScope.() ->
             modifier = Modifier.fillMaxWidth(),
             shape = DesktopExpressive.pane,
             color = MaterialTheme.colorScheme.surfaceContainerLow,
-            border = desktopCardBorder(),
         ) {
             Column(Modifier.fillMaxWidth().padding(18.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
                 Text(

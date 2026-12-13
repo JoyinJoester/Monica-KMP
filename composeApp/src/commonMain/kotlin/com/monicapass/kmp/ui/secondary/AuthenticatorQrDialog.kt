@@ -24,7 +24,6 @@ import com.monicapass.kmp.domain.supportsOtpAuthExport
 import com.monicapass.kmp.platform.decodeImageBitmap
 import com.monicapass.kmp.platform.renderQrCodePng
 import com.monicapass.kmp.ui.desktop.DesktopExpressive
-import com.monicapass.kmp.ui.desktop.desktopCardBorder
 import com.monicapass.kmp.ui.desktop.isDesktopUi
 import com.monicapass.kmp.ui.icons.MonicaIcons
 import kotlinx.coroutines.CancellationException
@@ -58,7 +57,6 @@ internal fun AuthenticatorQrDialog(item: VaultSecureItem, onDismiss: () -> Unit,
         Card(
             Modifier.fillMaxWidth().padding(if (desktop) 8.dp else 16.dp),
             shape = if (desktop) DesktopExpressive.dialog else RoundedCornerShape(16.dp),
-            border = if (desktop) desktopCardBorder() else null,
             colors = CardDefaults.cardColors(containerColor = if (desktop) colors.surfaceContainerHigh else colors.surface),
             elevation = CardDefaults.cardElevation(defaultElevation = 0.dp),
         ) {

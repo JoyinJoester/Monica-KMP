@@ -852,14 +852,7 @@ private fun BitwardenSendConnectionDialog(
                                 } else {
                                     MaterialTheme.colorScheme.surfaceContainerHighest
                                 },
-                                border = BorderStroke(
-                                    1.dp,
-                                    if (selectedProvider == provider) {
-                                        MaterialTheme.colorScheme.primary
-                                    } else {
-                                        MaterialTheme.colorScheme.outlineVariant
-                                    },
-                                ),
+                                border = if (selectedProvider == provider) BorderStroke(1.dp, MaterialTheme.colorScheme.primary) else null,
                             ) {
                                 Row(
                                     modifier = Modifier.fillMaxWidth().padding(12.dp),
@@ -1528,7 +1521,6 @@ private fun DesktopSendDetailView(
                 modifier = Modifier.fillMaxWidth(),
                 shape = DesktopExpressive.pane,
                 color = colors.surfaceContainerLow,
-                border = desktopCardBorder(),
             ) {
                 Column(
                     modifier = Modifier.fillMaxWidth().padding(20.dp),
@@ -1545,7 +1537,6 @@ private fun DesktopSendDetailView(
                             modifier = Modifier.fillMaxWidth(),
                             shape = RoundedCornerShape(14.dp),
                             color = colors.surfaceContainerLowest,
-                            border = desktopCardBorder(),
                         ) {
                             Text(
                                 text = body,
@@ -1586,7 +1577,6 @@ private fun SendConnectedAccountCard(
     Card(
         modifier = Modifier.fillMaxWidth(),
         shape = if (desktop) DesktopExpressive.pane else RoundedCornerShape(20.dp),
-        border = if (desktop) desktopCardBorder() else null,
         colors = CardDefaults.cardColors(containerColor = if (desktop) colors.surfaceContainerLow else colors.surfaceContainerHigh),
     ) {
         Row(
@@ -1756,7 +1746,6 @@ private fun SendHeroChip(label: String) {
     Surface(
         shape = CircleShape,
         color = if (desktop) colors.surfaceContainerLowest else colors.surface.copy(alpha = 0.45f),
-        border = if (desktop) desktopCardBorder() else null,
     ) {
         Text(
             label,
@@ -1966,7 +1955,6 @@ private fun SendFormSectionCard(title: String, content: @Composable () -> Unit) 
     Card(
         modifier = Modifier.fillMaxWidth(),
         shape = if (desktop) DesktopExpressive.pane else RoundedCornerShape(20.dp),
-        border = if (desktop) desktopCardBorder() else null,
         colors = CardDefaults.cardColors(containerColor = if (desktop) colors.surfaceContainerLow else colors.surfaceContainerHigh),
     ) {
         Column(
@@ -1993,7 +1981,7 @@ private fun SendAccountChoiceRow(email: String, serverUrl: String) {
         shape = RoundedCornerShape(if (desktop) 14.dp else 16.dp),
         color = if (desktop) colors.surfaceContainer else colors.primaryContainer,
         contentColor = if (desktop) colors.onSurface else colors.onPrimaryContainer,
-        border = if (desktop) desktopCardBorder() else BorderStroke(1.dp, colors.primary),
+        border = if (desktop) null else BorderStroke(1.dp, colors.primary),
     ) {
         Row(
             modifier = Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 12.dp),

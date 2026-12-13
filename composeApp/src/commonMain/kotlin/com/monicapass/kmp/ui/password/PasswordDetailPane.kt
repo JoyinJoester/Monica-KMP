@@ -11,7 +11,6 @@ import androidx.compose.ui.draw.clip
 import com.monicapass.kmp.ui.desktop.DesktopExpressive
 import com.monicapass.kmp.ui.desktop.DesktopListScrollbar
 import com.monicapass.kmp.ui.desktop.DesktopMetaPill
-import com.monicapass.kmp.ui.desktop.desktopCardBorder
 import com.monicapass.kmp.ui.desktop.desktopHairlineColor
 import com.monicapass.kmp.ui.desktop.desktopHeroContainer
 import androidx.compose.foundation.BorderStroke
@@ -684,7 +683,6 @@ private fun PasswordStorageMetadataCard(
     Card(
         modifier = Modifier.fillMaxWidth(),
         shape = DesktopExpressive.pane,
-        border = desktopCardBorder(),
         colors = CardDefaults.cardColors(containerColor = colors.surfaceContainerLow),
         elevation = CardDefaults.cardElevation(defaultElevation = 0.dp),
     ) {
@@ -759,7 +757,6 @@ private fun DetailCard(
     val container = if (warning) colors.errorContainer.copy(alpha = 0.34f) else colors.surfaceContainerLow
     val accent = if (warning) colors.error else colors.primary
     val border = if (warning) BorderStroke(1.dp, colors.error.copy(alpha = 0.28f))
-        else if (isDesktopUi) desktopCardBorder()
         else null
 
     Card(

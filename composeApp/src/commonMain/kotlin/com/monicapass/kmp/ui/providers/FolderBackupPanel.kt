@@ -15,7 +15,6 @@ import androidx.compose.ui.unit.dp
 import com.monicapass.kmp.presentation.FolderBackupState
 import com.monicapass.kmp.providers.backup.*
 import com.monicapass.kmp.ui.desktop.DesktopExpressive
-import com.monicapass.kmp.ui.desktop.desktopCardBorder
 import com.monicapass.kmp.ui.desktop.isDesktopUi
 import monica_kmp.composeapp.generated.resources.*
 import org.jetbrains.compose.resources.stringResource
@@ -67,7 +66,6 @@ internal fun FolderBackupDialog(state: FolderBackupState, onDismiss: () -> Unit)
                 modifier = Modifier.fillMaxWidth(),
                 shape = RoundedCornerShape(16.dp),
                 color = colors.surfaceContainerLow,
-                border = if (isDesktopUi) desktopCardBorder() else null,
             ) {
                 Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                     Text(stringResource(status), style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold, color = colors.primary)
@@ -118,7 +116,6 @@ internal fun FolderBackupDialog(state: FolderBackupState, onDismiss: () -> Unit)
                             modifier = Modifier.fillMaxWidth(),
                             shape = RoundedCornerShape(14.dp),
                             color = colors.surfaceContainerLow,
-                            border = if (isDesktopUi) desktopCardBorder() else null,
                         ) {
                             Text(item.name, Modifier.padding(horizontal = 14.dp, vertical = 12.dp), style = MaterialTheme.typography.bodyMedium)
                         }

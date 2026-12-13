@@ -28,7 +28,6 @@ import com.monicapass.kmp.ui.components.ActionStrip
 import com.monicapass.kmp.ui.components.ActionStripItem
 import com.monicapass.kmp.ui.desktop.DesktopContentScrollbar
 import com.monicapass.kmp.ui.desktop.DesktopExpressive
-import com.monicapass.kmp.ui.desktop.desktopCardBorder
 import com.monicapass.kmp.ui.desktop.isDesktopUi
 import com.monicapass.kmp.ui.icons.MonicaIcons
 import com.monicapass.kmp.ui.platform.LocalSensitiveClipboard
@@ -137,7 +136,6 @@ internal fun MigratedWalletDetail(item: VaultSecureItem, state: VaultAppState, m
                     modifier = Modifier.fillMaxWidth(),
                     shape = DesktopExpressive.identity,
                     color = colors.surfaceContainerLow,
-                    border = desktopCardBorder(),
                 ) {
                     Column(
                         Modifier.fillMaxWidth().padding(horizontal = 24.dp, vertical = 22.dp),
@@ -330,7 +328,6 @@ private fun WalletDetailGroup(title: String, spacing: androidx.compose.ui.unit.D
     Surface(
         shape = if (desktop) com.monicapass.kmp.ui.desktop.DesktopExpressive.pane else RoundedCornerShape(24.dp),
         color = colors.surfaceContainerLow,
-        border = if (desktop) com.monicapass.kmp.ui.desktop.desktopCardBorder() else null,
     ) {
         Column(Modifier.fillMaxWidth().padding(if (desktop) 18.dp else 16.dp), verticalArrangement = Arrangement.spacedBy(spacing)) {
             Text(

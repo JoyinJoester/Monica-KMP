@@ -17,7 +17,6 @@ import com.monicapass.kmp.ui.desktop.DesktopContentScrollbar
 import com.monicapass.kmp.ui.desktop.DesktopExpressive
 import com.monicapass.kmp.ui.desktop.DesktopMasterDetail
 import com.monicapass.kmp.ui.desktop.DesktopTooltip
-import com.monicapass.kmp.ui.desktop.desktopCardBorder
 import com.monicapass.kmp.ui.desktop.desktopHeroContainer
 import com.monicapass.kmp.ui.desktop.desktopMotionEnabled
 import com.monicapass.kmp.ui.desktop.isDesktopUi
@@ -445,7 +444,6 @@ private fun SettingsScreenContent(
                                     modifier = Modifier.fillMaxWidth(),
                                     shape = shape,
                                     color = colors.surfaceContainerLow,
-                                    border = if (isDesktopUi) desktopCardBorder() else null,
                                 ) {
                                     Row(
                                         modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 12.dp),
@@ -1174,7 +1172,6 @@ private fun SettingsAboutContent(
                     modifier = Modifier.fillMaxWidth(),
                     shape = shape,
                     color = colors.surfaceContainerLow,
-                    border = if (desktop) desktopCardBorder() else null,
                 ) {
                     AboutDetailListItem(label = label, value = value, clickable = true)
                 }
@@ -1183,7 +1180,6 @@ private fun SettingsAboutContent(
                     modifier = Modifier.fillMaxWidth(),
                     shape = shape,
                     color = colors.surfaceContainerLow,
-                    border = if (desktop) desktopCardBorder() else null,
                 ) {
                     AboutDetailListItem(label = label, value = value, clickable = false)
                 }
@@ -1283,7 +1279,6 @@ private fun SettingsTrashContent(
         modifier = Modifier.fillMaxWidth(),
         shape = RoundedCornerShape(18.dp),
         color = colors.surfaceContainerLow,
-        border = if (isDesktopUi) desktopCardBorder() else null,
     ) {
         Row(
             modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 14.dp),

@@ -12,7 +12,6 @@ import androidx.compose.foundation.border
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import com.monicapass.kmp.ui.desktop.DesktopExpressive
-import com.monicapass.kmp.ui.desktop.desktopCardBorder
 import com.monicapass.kmp.ui.desktop.desktopHeroContainer
 import com.monicapass.kmp.ui.desktop.isDesktopUi
 import androidx.compose.material.icons.Icons
@@ -171,7 +170,6 @@ internal fun GeneratorMigratedResultCard(
         elevation = CardDefaults.cardElevation(
             defaultElevation = cardElevation
         ),
-        border = if (isDesktopUi) desktopCardBorder() else null,
         shape = if (isDesktopUi && !compactMode) DesktopExpressive.identity else MaterialTheme.shapes.large,
         colors = CardDefaults.cardColors(
             containerColor = cardContainerColor

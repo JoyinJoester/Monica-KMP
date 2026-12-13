@@ -9,7 +9,6 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import com.monicapass.kmp.ui.desktop.DesktopExpressive
-import com.monicapass.kmp.ui.desktop.desktopCardBorder
 import com.monicapass.kmp.ui.desktop.isDesktopUi
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
@@ -75,7 +74,6 @@ internal fun GeneratorHistorySheet(state: VaultAppState, onDismiss: () -> Unit, 
                         val notes = stringResource(Res.string.saved_from_generator_history, date)
                         Card(
                             shape = if (desktop) DesktopExpressive.pane else RoundedCornerShape(16.dp),
-                            border = if (desktop) desktopCardBorder() else null,
                             colors = CardDefaults.cardColors(containerColor = if (desktop) colors.surfaceContainerLow else colors.surfaceVariant.copy(alpha = .5f)),
                         ) {
                             Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
@@ -84,7 +82,6 @@ internal fun GeneratorHistorySheet(state: VaultAppState, onDismiss: () -> Unit, 
                                         modifier = Modifier.fillMaxWidth(),
                                         shape = RoundedCornerShape(12.dp),
                                         color = colors.surfaceContainerLowest,
-                                        border = desktopCardBorder(),
                                     ) {
                                         Row(
                                             modifier = Modifier.fillMaxWidth().padding(start = 12.dp, end = 4.dp, top = 4.dp, bottom = 4.dp),
@@ -191,7 +188,6 @@ internal fun GeneratorHistoryFilter(state: VaultAppState, onDismiss: () -> Unit)
                     modifier = Modifier.fillMaxWidth(),
                     shape = DesktopExpressive.pane,
                     color = colors.surfaceContainerLow,
-                    border = desktopCardBorder(),
                 ) {
                     Column(Modifier.fillMaxWidth()) {
                         val modes = GeneratorMode.entries.filter { it != GeneratorMode.SSH_KEY && it != GeneratorMode.GPG_KEY }

@@ -16,7 +16,6 @@ import androidx.compose.ui.unit.dp
 import com.monicapass.kmp.presentation.VaultAppState
 import com.monicapass.kmp.send.receiver.*
 import com.monicapass.kmp.ui.desktop.DesktopExpressive
-import com.monicapass.kmp.ui.desktop.desktopCardBorder
 import com.monicapass.kmp.ui.icons.MonicaIcons
 import com.monicapass.kmp.ui.platform.LocalSensitiveClipboard
 import kotlinx.coroutines.CancellationException
@@ -123,7 +122,6 @@ internal fun SendReceiverDialog(state: VaultAppState, initialLink: String = "", 
                             modifier = Modifier.fillMaxWidth(),
                             shape = DesktopExpressive.pane,
                             color = colors.surfaceContainerLow,
-                            border = desktopCardBorder(),
                         ) {
                             Column(
                                 modifier = Modifier.fillMaxWidth().padding(14.dp),
@@ -133,7 +131,6 @@ internal fun SendReceiverDialog(state: VaultAppState, initialLink: String = "", 
                                     modifier = Modifier.fillMaxWidth(),
                                     shape = RoundedCornerShape(12.dp),
                                     color = colors.surfaceContainerLowest,
-                                    border = desktopCardBorder(),
                                 ) {
                                     Text(
                                         target.web,
@@ -194,7 +191,6 @@ internal fun SendReceiverDialog(state: VaultAppState, initialLink: String = "", 
                             modifier = Modifier.fillMaxWidth(),
                             shape = DesktopExpressive.pane,
                             color = colors.surfaceContainerLow,
-                            border = desktopCardBorder(),
                         ) {
                             Column(Modifier.fillMaxWidth().padding(14.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                                 OutlinedTextField(
@@ -228,7 +224,6 @@ internal fun SendReceiverDialog(state: VaultAppState, initialLink: String = "", 
                             modifier = Modifier.fillMaxWidth(),
                             shape = DesktopExpressive.pane,
                             color = colors.surfaceContainerLow,
-                            border = desktopCardBorder(),
                         ) {
                             Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
                                 value.title?.let {
@@ -239,7 +234,6 @@ internal fun SendReceiverDialog(state: VaultAppState, initialLink: String = "", 
                                         modifier = Modifier.fillMaxWidth(),
                                         shape = RoundedCornerShape(12.dp),
                                         color = colors.surfaceContainerLowest,
-                                        border = desktopCardBorder(),
                                     ) {
                                         Text(
                                             value.text,
@@ -275,7 +269,6 @@ internal fun SendReceiverDialog(state: VaultAppState, initialLink: String = "", 
                             modifier = Modifier.fillMaxWidth(),
                             shape = DesktopExpressive.pane,
                             color = colors.surfaceContainerLow,
-                            border = desktopCardBorder(),
                         ) {
                             Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
                                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {

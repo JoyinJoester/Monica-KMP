@@ -14,7 +14,6 @@ import com.monicapass.kmp.ui.desktop.DesktopContentScrollbar
 import com.monicapass.kmp.ui.desktop.DesktopExpressive
 import com.monicapass.kmp.ui.desktop.DesktopListScrollbar
 import com.monicapass.kmp.ui.desktop.RegisterDesktopCommand
-import com.monicapass.kmp.ui.desktop.desktopCardBorder
 import com.monicapass.kmp.ui.desktop.isDesktopUi
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.clickable
@@ -276,7 +275,6 @@ internal fun MigratedWalletDraftEditor(initial: VaultSecureItem, ownerId: String
                         onClick = { editing = "face" },
                         modifier = Modifier.fillMaxWidth(),
                         shape = RoundedCornerShape(18.dp),
-                        border = if (desktop) com.monicapass.kmp.ui.desktop.desktopCardBorder() else null,
                         color = MaterialTheme.colorScheme.surfaceContainerLow,
                     ) {
                         Row(Modifier.heightIn(min = 76.dp).padding(16.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(14.dp)) {
@@ -360,7 +358,6 @@ internal fun MigratedWalletDraftEditor(initial: VaultSecureItem, ownerId: String
                         onClick = { added = added + section.key; editing = section.key; adding = false },
                         shape = RoundedCornerShape(14.dp),
                         color = colors.surfaceContainerLow,
-                        border = desktopCardBorder(),
                         modifier = Modifier.fillMaxWidth(),
                     ) {
                         Row(Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 12.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -378,7 +375,6 @@ internal fun MigratedWalletDraftEditor(initial: VaultSecureItem, ownerId: String
                         onClick = { editing = "custom"; adding = false },
                         shape = RoundedCornerShape(14.dp),
                         color = colors.surfaceContainerLow,
-                        border = desktopCardBorder(),
                         modifier = Modifier.fillMaxWidth(),
                     ) {
                         Row(Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 12.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -467,7 +463,6 @@ private fun WalletMigrationStorage(state: VaultAppState, category: String?, onCa
         onClick = { expanded = !expanded },
         shape = if (desktop) DesktopExpressive.pane else RoundedCornerShape(20.dp),
         color = if (desktop) colors.surfaceContainerLow else colors.secondaryContainer,
-        border = if (desktop) desktopCardBorder() else null,
         tonalElevation = if (desktop) 0.dp else 2.dp,
     ) {
         Row(Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 12.dp), horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {

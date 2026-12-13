@@ -31,7 +31,6 @@ import com.monicapass.kmp.domain.PasswordSecurityReport
 import com.monicapass.kmp.ui.desktop.DesktopExpressive
 import com.monicapass.kmp.ui.desktop.DesktopListScrollbar
 import com.monicapass.kmp.ui.desktop.DesktopTooltip
-import com.monicapass.kmp.ui.desktop.desktopCardBorder
 import com.monicapass.kmp.ui.desktop.desktopHeroContainer
 import com.monicapass.kmp.ui.desktop.desktopMotionEnabled
 import com.monicapass.kmp.ui.desktop.isDesktopUi
@@ -115,7 +114,6 @@ internal fun SecurityAnalysisScreen(
                         Modifier.width(336.dp).fillMaxHeight(),
                         shape = DesktopExpressive.pane,
                         color = colors.surfaceContainerLow,
-                        border = desktopCardBorder(),
                     ) {
                         Box {
                             LazyColumn(state = overviewScroll, modifier = Modifier.fillMaxSize().testTag("security_analysis_categories"),
@@ -138,7 +136,6 @@ internal fun SecurityAnalysisScreen(
                         Modifier.weight(1f).fillMaxHeight(),
                         shape = DesktopExpressive.pane,
                         color = colors.surfaceContainerLow,
-                        border = desktopCardBorder(),
                     ) {
                         Box {
                             val findings = report.findings.filter { selectedIssue == null || selectedIssue in it.issues }
@@ -189,7 +186,6 @@ internal fun SecurityAnalysisScreen(
                     item {
                         Card(
                             shape = if (desktop) DesktopExpressive.pane else RoundedCornerShape(20.dp),
-                            border = if (desktop) desktopCardBorder() else null,
                             colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow),
                         ) {
                             Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
@@ -202,7 +198,6 @@ internal fun SecurityAnalysisScreen(
                     item {
                         Card(
                             shape = if (desktop) DesktopExpressive.pane else RoundedCornerShape(20.dp),
-                            border = if (desktop) desktopCardBorder() else null,
                             colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow),
                         ) {
                             Column(Modifier.fillMaxWidth().padding(8.dp)) {
@@ -327,7 +322,6 @@ private fun SecurityIssueRow(issue: PasswordSecurityIssue, count: Int, selected:
 private fun SecurityRiskDistribution(report: PasswordSecurityReport) {
     Card(
         shape = if (isDesktopUi) DesktopExpressive.pane else RoundedCornerShape(20.dp),
-        border = if (isDesktopUi) desktopCardBorder() else null,
         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow),
     ) {
         Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
@@ -360,7 +354,6 @@ private fun SecurityDetailEntryRow(finding: PasswordSecurityFinding, onOpenEntry
     Card(
         onClick = { onOpenEntry(finding.entryId) },
         shape = RoundedCornerShape(if (desktop) 18.dp else 20.dp),
-        border = if (desktop) desktopCardBorder() else null,
         colors = CardDefaults.cardColors(containerColor = if (motion) animatedBg else targetBg),
         modifier = Modifier.fillMaxWidth().hoverable(interactionSource).testTag("security_entry_${finding.entryId}"),
     ) {

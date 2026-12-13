@@ -9,7 +9,6 @@ import androidx.compose.ui.unit.dp
 import com.monicapass.kmp.domain.PasswordEntryDraft
 import com.monicapass.kmp.platform.keys.*
 import com.monicapass.kmp.ui.desktop.DesktopExpressive
-import com.monicapass.kmp.ui.desktop.desktopCardBorder
 import com.monicapass.kmp.ui.desktop.isDesktopUi
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.launch
@@ -73,7 +72,6 @@ internal fun PasswordKeyTools(kind: PasswordContentBlocks.Kind, values: Map<Stri
             modifier = Modifier.fillMaxWidth(),
             shape = DesktopExpressive.pane,
             color = MaterialTheme.colorScheme.surfaceContainerLow,
-            border = if (desktop) desktopCardBorder() else null,
         ) {
             Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 PasswordCredentialField(name, { name = it }, stringResource(Res.string.migration_gpg_name))

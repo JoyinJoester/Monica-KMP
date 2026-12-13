@@ -56,7 +56,6 @@ internal fun SteamOnboardingDialog(state: VaultAppState, mode: SteamAuthenticati
                     Surface(
                         shape = RoundedCornerShape(14.dp),
                         color = MaterialTheme.colorScheme.surfaceContainerLow,
-                        border = if (desktop) com.monicapass.kmp.ui.desktop.desktopCardBorder() else null,
                     ) {
                         Column(Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 10.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
                             Text(it.accountName, style = MaterialTheme.typography.titleSmall, fontWeight = androidx.compose.ui.text.font.FontWeight.SemiBold)

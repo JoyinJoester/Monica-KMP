@@ -31,7 +31,6 @@ import com.monicapass.kmp.ui.desktop.DesktopExpressive
 import com.monicapass.kmp.ui.desktop.DesktopMetaPill
 import com.monicapass.kmp.ui.desktop.DesktopSectionHeader
 import com.monicapass.kmp.ui.desktop.DesktopTooltip
-import com.monicapass.kmp.ui.desktop.desktopCardBorder
 import com.monicapass.kmp.ui.desktop.desktopHairlineColor
 import com.monicapass.kmp.ui.desktop.isDesktopUi
 import com.monicapass.kmp.ui.icons.MonicaIcons
@@ -58,7 +57,6 @@ internal fun PasswordSelectionBar(
         color = if (desktop) colors.secondaryContainer else colors.primaryContainer,
         contentColor = if (desktop) colors.onSecondaryContainer else colors.onPrimaryContainer,
         shape = RoundedCornerShape(if (desktop) 18.dp else 24.dp),
-        border = if (desktop) desktopCardBorder() else null,
         modifier = Modifier.fillMaxWidth().padding(horizontal = if (desktop) 16.dp else 12.dp, vertical = 4.dp),
     ) {
         Column(Modifier.padding(horizontal = 8.dp, vertical = 4.dp)) {
@@ -230,7 +228,6 @@ internal fun PasswordDisplayOptionsSheet(preferences: UiCustomizationPreferences
                     Surface(
                         shape = DesktopExpressive.pane,
                         color = colors.surfaceContainerLowest,
-                        border = desktopCardBorder(),
                         modifier = Modifier.fillMaxWidth(),
                     ) {
                         Column(

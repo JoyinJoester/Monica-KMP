@@ -15,7 +15,6 @@ import com.monicapass.kmp.presentation.VaultAppState
 import com.monicapass.kmp.steam.SteamAuthorizedDevice
 import com.monicapass.kmp.steam.SteamPendingLogin
 import com.monicapass.kmp.ui.desktop.DesktopExpressive
-import com.monicapass.kmp.ui.desktop.desktopCardBorder
 import com.monicapass.kmp.ui.desktop.isDesktopUi
 import com.monicapass.kmp.ui.icons.MonicaIcons
 import monica_kmp.composeapp.generated.resources.*
@@ -61,7 +60,6 @@ internal fun SteamAccountSecurityContent(state: VaultAppState, itemId: String?, 
         state.steamPendingLogins.forEach { login ->
             Card(
                 shape = RoundedCornerShape(16.dp),
-                border = if (isDesktopUi) desktopCardBorder() else null,
                 elevation = CardDefaults.cardElevation(defaultElevation = 0.dp),
                 colors = CardDefaults.cardColors(containerColor = if (isDesktopUi) MaterialTheme.colorScheme.surfaceContainerLowest else MaterialTheme.colorScheme.surface),
             ) {
@@ -100,7 +98,6 @@ internal fun SteamAccountSecurityContent(state: VaultAppState, itemId: String?, 
             Card(
                 Modifier.fillMaxWidth(),
                 shape = RoundedCornerShape(16.dp),
-                border = if (isDesktopUi) desktopCardBorder() else null,
                 elevation = CardDefaults.cardElevation(defaultElevation = 0.dp),
                 colors = CardDefaults.cardColors(containerColor = if (isDesktopUi) MaterialTheme.colorScheme.surfaceContainerLowest else MaterialTheme.colorScheme.surface),
             ) {
@@ -172,7 +169,6 @@ internal fun SteamAndroidSectionCard(content: @Composable ColumnScope.() -> Unit
     Card(
         Modifier.fillMaxWidth(),
         shape = if (isDesktopUi) DesktopExpressive.pane else RoundedCornerShape(16.dp),
-        border = if (isDesktopUi) desktopCardBorder() else null,
         elevation = CardDefaults.cardElevation(defaultElevation = 0.dp),
         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow),
     ) {

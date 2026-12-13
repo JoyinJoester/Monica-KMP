@@ -13,7 +13,6 @@ import com.monicapass.kmp.domain.*
 import com.monicapass.kmp.presentation.*
 import com.monicapass.kmp.providers.mdbx.*
 import com.monicapass.kmp.ui.desktop.DesktopExpressive
-import com.monicapass.kmp.ui.desktop.desktopCardBorder
 import com.monicapass.kmp.ui.desktop.isDesktopUi
 import com.monicapass.kmp.ui.password.*
 import com.monicapass.kmp.ui.platform.FullScreenDialog
@@ -51,7 +50,6 @@ internal fun MdbxTokenContentEditor(state: MdbxWorkspaceState, original: MdbxDet
         val snapshot = (read as? EmbeddedWalletContent.ReadResult.Available)?.snapshot
         Card(onClick = { if (snapshot != null && app != null) wallet = snapshot }, enabled = snapshot != null && app != null && !state.busy,
             shape = RoundedCornerShape(24.dp), modifier = Modifier.fillMaxWidth().testTag("mdbx-content-wallet-${field.id}"),
-            border = if (isDesktopUi) desktopCardBorder() else null,
             colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainer)) {
             ListItem(headlineContent = { Text(snapshot?.title ?: stringResource(Res.string.migration_content_block_unavailable)) },
                 supportingContent = { Text(if (snapshot != null) embeddedWalletLabel(snapshot.kind) else stringResource(Res.string.migration_content_block_preserved)) },
@@ -108,7 +106,6 @@ internal fun MdbxTokenContentEditor(state: MdbxWorkspaceState, original: MdbxDet
                         enabled = !copying,
                         shape = RoundedCornerShape(14.dp),
                         color = colors.surfaceContainerLow,
-                        border = if (isDesktopUi) desktopCardBorder() else null,
                         modifier = Modifier.fillMaxWidth().testTag("mdbx-content-copy-${source.id}"),
                     ) {
                         Text(source.title, modifier = Modifier.padding(horizontal = 14.dp, vertical = 12.dp), style = MaterialTheme.typography.bodyMedium)

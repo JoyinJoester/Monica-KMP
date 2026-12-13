@@ -24,7 +24,6 @@ import com.monicapass.kmp.presentation.VaultAppState
 import com.monicapass.kmp.ui.desktop.DesktopExpressive
 import com.monicapass.kmp.ui.desktop.DesktopListScrollbar
 import com.monicapass.kmp.ui.desktop.DesktopTooltip
-import com.monicapass.kmp.ui.desktop.desktopCardBorder
 import com.monicapass.kmp.ui.desktop.isDesktopUi
 import com.monicapass.kmp.ui.icons.MonicaIcons
 import com.monicapass.kmp.ui.platform.LocalSensitiveClipboard
@@ -142,7 +141,6 @@ internal fun CommonAccountTemplatesScreen(state: VaultAppState, onBack: () -> Un
                 Card(
                     onClick = { editing = template; showEditor = true },
                     shape = if (desktop) DesktopExpressive.pane else RoundedCornerShape(20.dp),
-                    border = if (desktop) desktopCardBorder() else null,
                     colors = CardDefaults.cardColors(containerColor = colors.surfaceContainerLow),
                 ) {
                     Column(Modifier.fillMaxWidth().padding(18.dp),verticalArrangement = Arrangement.spacedBy(8.dp)) {

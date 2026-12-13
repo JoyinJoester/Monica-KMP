@@ -26,7 +26,6 @@ import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.unit.dp
 import com.monicapass.kmp.ui.desktop.DesktopExpressive
-import com.monicapass.kmp.ui.desktop.desktopCardBorder
 import com.monicapass.kmp.ui.desktop.isDesktopUi
 import com.monicapass.kmp.ui.icons.MonicaIcons
 import com.monicapass.kmp.ui.secondary.AuthenticatorExpandableContent
@@ -96,7 +95,6 @@ internal fun GeneratorOptions(form: GeneratorForm, busy: Boolean, reduceAnimatio
                     Modifier.fillMaxWidth().padding(horizontal = if (desktop) 0.dp else 16.dp, vertical = 4.dp),
                     shape = symbolsSurfaceShape,
                     color = if (desktop) colors.surfaceContainer else colors.surfaceContainerLow,
-                    border = if (desktop) desktopCardBorder() else null,
                 ) {
                     Column(Modifier.padding(14.dp)) {
                         Row(verticalAlignment = Alignment.CenterVertically) {
@@ -275,7 +273,6 @@ private fun ColumnScope.GeneratorSectionContainer(desktop: Boolean, content: @Co
         modifier = Modifier.fillMaxWidth(),
         shape = DesktopExpressive.pane,
         color = MaterialTheme.colorScheme.surfaceContainerLow,
-        border = desktopCardBorder(),
     ) {
         Column(
             modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 14.dp),
@@ -324,7 +321,6 @@ private fun GeneratorAdvancedOptions(content: @Composable () -> Unit) {
         modifier = Modifier.fillMaxWidth(),
         shape = DesktopExpressive.pane,
         color = colors.surfaceContainerLow,
-        border = desktopCardBorder(),
     ) {
         Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 10.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
             TextButton(onClick = { expanded = !expanded }, modifier = Modifier.fillMaxWidth().testTag("generator-advanced-options")) {

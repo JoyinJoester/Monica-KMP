@@ -12,7 +12,6 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.monicapass.kmp.ui.desktop.DesktopExpressive
-import com.monicapass.kmp.ui.desktop.desktopCardBorder
 import com.monicapass.kmp.ui.desktop.isDesktopUi
 
 /** Shared visual groups for the note workbench, using the active theme's semantic colors. */
@@ -23,7 +22,6 @@ internal fun NoteToolGroup(content: @Composable ColumnScope.() -> Unit) {
         Modifier.fillMaxWidth(),
         shape = if (desktop) DesktopExpressive.pane else RoundedCornerShape(20.dp),
         color = if (desktop) MaterialTheme.colorScheme.surfaceContainerLow else MaterialTheme.colorScheme.surfaceContainer,
-        border = if (desktop) desktopCardBorder() else null,
     ) {
         Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(10.dp), content = content)
     }

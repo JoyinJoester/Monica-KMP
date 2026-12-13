@@ -254,7 +254,6 @@ fun GeneratorVaultScreen(state: VaultAppState, modifier: Modifier = Modifier) {
                     modifier = Modifier.fillMaxWidth().padding(bottom = 20.dp),
                     shape = if (isDesktopUi) DesktopExpressive.pane else RoundedCornerShape(16.dp),
                     color = colors.surfaceContainerLow,
-                    border = if (isDesktopUi) desktopCardBorder() else null,
                 ) {
                     Row(Modifier.padding(20.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(14.dp)) {
                         com.monicapass.kmp.ui.components.MonicaLoadingIndicator(Modifier.size(28.dp))
@@ -266,7 +265,6 @@ fun GeneratorVaultScreen(state: VaultAppState, modifier: Modifier = Modifier) {
                     modifier = Modifier.fillMaxWidth().padding(bottom = 16.dp),
                     shape = if (isDesktopUi) DesktopExpressive.pane else RoundedCornerShape(16.dp),
                     color = colors.surfaceContainerLow,
-                    border = if (isDesktopUi) desktopCardBorder() else null,
                 ) {
                     Column(Modifier.fillMaxWidth().padding(18.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                         LinearProgressIndicator(Modifier.fillMaxWidth())
@@ -339,7 +337,6 @@ fun GeneratorVaultScreen(state: VaultAppState, modifier: Modifier = Modifier) {
                                     modifier = Modifier.fillMaxWidth(),
                                     shape = DesktopExpressive.pane,
                                     color = colors.surfaceContainerLow,
-                                    border = desktopCardBorder(),
                                 ) {
                                     FlowRow(
                                         modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 12.dp),
@@ -389,7 +386,6 @@ fun GeneratorVaultScreen(state: VaultAppState, modifier: Modifier = Modifier) {
                                     modifier = Modifier.fillMaxWidth().padding(top = 4.dp),
                                     shape = DesktopExpressive.identity,
                                     color = colors.surfaceContainerLow,
-                                    border = desktopCardBorder(),
                                 ) {
                                     Column(
                                         modifier = Modifier.fillMaxWidth().padding(horizontal = 28.dp, vertical = 36.dp),

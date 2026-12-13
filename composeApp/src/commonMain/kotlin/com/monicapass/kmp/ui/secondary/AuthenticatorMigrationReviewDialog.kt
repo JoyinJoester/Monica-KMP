@@ -44,7 +44,6 @@ internal fun AuthenticatorMigrationDialogs(state: VaultAppState) {
             Surface(Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 24.dp).widthIn(max = 600.dp)
                 .heightIn(max = 720.dp).testTag("auth_migration_review"),
                 shape = com.monicapass.kmp.ui.desktop.DesktopExpressive.dialog, color = MaterialTheme.colorScheme.surfaceContainerHigh,
-                border = if (desktop) com.monicapass.kmp.ui.desktop.desktopCardBorder() else null,
                 tonalElevation = if (desktop) 0.dp else 6.dp, shadowElevation = if (desktop) 4.dp else 10.dp) {
                 Column(Modifier.padding(top = 24.dp, bottom = 16.dp)) {
                     Column(Modifier.padding(horizontal = 24.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {

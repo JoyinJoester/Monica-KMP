@@ -1,5 +1,6 @@
 package com.monicapass.kmp.ui.password
 
+import com.monicapass.kmp.ui.components.connectedRowShape
 import com.monicapass.kmp.ui.AdaptiveModalPanel
 
 import com.monicapass.kmp.ui.components.rowAction
@@ -22,7 +23,6 @@ import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.unit.dp
 import com.monicapass.kmp.ui.desktop.DesktopExpressive
-import com.monicapass.kmp.ui.desktop.desktopCardBorder
 import com.monicapass.kmp.ui.desktop.isDesktopUi
 import com.monicapass.kmp.ui.platform.FullScreenDialog
 import com.monicapass.kmp.ui.icons.MonicaIcons
@@ -79,7 +79,6 @@ internal fun PasswordContentMenu(
             if (onAddCredential != null) Surface(
                 onClick = { onDismiss(); onAddCredential() },
                 shape = RoundedCornerShape(if (desktop) 16.dp else 24.dp),
-                border = if (desktop) desktopCardBorder() else null,
                 color = colors.surfaceContainerHigh,
                 modifier = Modifier.fillMaxWidth().padding(bottom = 12.dp).testTag("add_project_credential"),
             ) {
@@ -122,11 +121,7 @@ internal fun PasswordContentMenu(
 }
 
 internal fun passwordContentGroupShape(index: Int, count: Int): RoundedCornerShape {
-    val outer = if (isDesktopUi) 16.dp else 24.dp
-    return RoundedCornerShape(
-        topStart = if (index == 0) outer else 4.dp, topEnd = if (index == 0) outer else 4.dp,
-        bottomStart = if (index == count - 1) outer else 4.dp, bottomEnd = if (index == count - 1) outer else 4.dp,
-    )
+    return connectedRowShape(index == 0, index == count - 1, outer = if (isDesktopUi) 16.dp else 24.dp)
 }
 
 internal fun passwordContentSectionIcon(section: PasswordContentSection): ImageVector = when (section) {
@@ -229,7 +224,6 @@ internal fun PasswordContentBlockEditor(
     if (showCard) Card(
         onClick = { if (block != null) { draft = block; editing = true } },
         shape = if (desktop) DesktopExpressive.pane else RoundedCornerShape(24.dp),
-        border = if (desktop) desktopCardBorder() else null,
         elevation = CardDefaults.cardElevation(defaultElevation = 0.dp),
         modifier = Modifier.fillMaxWidth().testTag("block_card_${stored.token}"),
         colors = CardDefaults.cardColors(containerColor = if (desktop) colors.surfaceContainerLow else colors.surfaceContainer),

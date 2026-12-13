@@ -1,7 +1,6 @@
 package com.monicapass.kmp.ui.providers
 
 import androidx.compose.animation.animateContentSize
-import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsHoveredAsState
@@ -33,7 +32,6 @@ import com.monicapass.kmp.ui.components.vaultRowColor
 import com.monicapass.kmp.ui.components.vaultSelectionMark
 import com.monicapass.kmp.ui.desktop.DesktopExpressive
 import com.monicapass.kmp.ui.desktop.DesktopListScrollbar
-import com.monicapass.kmp.ui.desktop.desktopCardBorder
 import com.monicapass.kmp.ui.desktop.desktopMotionEnabled
 import com.monicapass.kmp.ui.desktop.isDesktopUi
 import com.monicapass.kmp.ui.icons.MonicaIcons
@@ -122,7 +120,6 @@ internal fun MdbxApiTokenCollection(state: MdbxWorkspaceState, modifier: Modifie
                         Surface(
                             shape = RoundedCornerShape(18.dp),
                             color = colors.surfaceContainerLow,
-                            border = if (isDesktopUi) BorderStroke(1.dp, colors.outlineVariant.copy(alpha = 0.24f)) else null,
                             tonalElevation = if (expanded) 2.dp else 4.dp,
                         ) {
                             Column(Modifier.fillMaxWidth().padding(bottom = if (expanded) 6.dp else 0.dp)) {
@@ -178,7 +175,6 @@ internal fun MdbxApiTokenCollection(state: MdbxWorkspaceState, modifier: Modifie
         if (state.tokenSelection.isNotEmpty()) Surface(
             shape = RoundedCornerShape(22.dp),
             color = colors.surfaceContainerHigh,
-            border = if (isDesktopUi) BorderStroke(1.dp, colors.outlineVariant.copy(alpha = 0.28f)) else null,
             tonalElevation = 4.dp,
             modifier = Modifier.fillMaxWidth().padding(bottom = 12.dp).testTag("mdbx-token-selection"),
         ) {
@@ -254,7 +250,6 @@ internal fun MdbxApiTokenCollection(state: MdbxWorkspaceState, modifier: Modifie
                                 Surface(
                                     shape = RoundedCornerShape(14.dp),
                                     color = if (isSelected) colors.secondaryContainer else colors.surfaceContainerLow,
-                                    border = if (isDesktopUi) desktopCardBorder() else null,
                                     modifier = Modifier
                                         .fillMaxWidth()
                                         .testTag("mdbx-token-move-target-${folder.id}")
@@ -296,7 +291,6 @@ private fun MdbxTokenRow(state: MdbxWorkspaceState, item: MdbxItem) {
     Surface(
         shape = RoundedCornerShape(16.dp),
         color = vaultRowColor(selected = active, hovered = hovered),
-        border = if (isDesktopUi && !active) BorderStroke(1.dp, colors.outlineVariant.copy(alpha = 0.18f)) else null,
         modifier = Modifier
             .fillMaxWidth()
             .clip(RoundedCornerShape(16.dp))

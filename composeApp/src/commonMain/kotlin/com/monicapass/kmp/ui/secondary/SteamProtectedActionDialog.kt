@@ -44,7 +44,6 @@ internal fun SteamProtectedActionDialog(state: VaultAppState, review: SteamActio
             Surface(
                 shape = RoundedCornerShape(16.dp),
                 color = colors.surfaceContainerLow,
-                border = if (desktop) com.monicapass.kmp.ui.desktop.desktopCardBorder() else null,
                 modifier = Modifier.fillMaxWidth(),
             ) {
                 Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {

@@ -12,8 +12,6 @@ import com.monicapass.kmp.providers.keepass.*
 import com.monicapass.kmp.ui.components.MonicaDropdownMenu
 import com.monicapass.kmp.ui.components.MonicaDropdownMenuItem
 import com.monicapass.kmp.ui.components.MonicaMenuStyle
-import com.monicapass.kmp.ui.desktop.desktopCardBorder
-import com.monicapass.kmp.ui.desktop.isDesktopUi
 import com.monicapass.kmp.ui.icons.MonicaIcons
 import monica_kmp.composeapp.generated.resources.*
 import org.jetbrains.compose.resources.stringResource
@@ -72,7 +70,6 @@ internal fun KeePassEntryOptionsEditor(
                     modifier = Modifier.fillMaxWidth(),
                     shape = RoundedCornerShape(14.dp),
                     color = MaterialTheme.colorScheme.surfaceContainerLow,
-                    border = if (isDesktopUi) desktopCardBorder() else null,
                 ) {
                     Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                         EntryOptionText(stringResource(Res.string.keepass_native_auto_type_window), rule.window) { text ->

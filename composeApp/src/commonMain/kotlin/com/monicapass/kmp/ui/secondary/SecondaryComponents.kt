@@ -201,7 +201,6 @@ internal fun SecondaryEditorSection(
     Card(
         modifier = Modifier.fillMaxWidth(),
         shape = if (desktop) com.monicapass.kmp.ui.desktop.DesktopExpressive.pane else MaterialTheme.shapes.large,
-        border = if (desktop) com.monicapass.kmp.ui.desktop.desktopCardBorder() else null,
         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow),
         elevation = CardDefaults.cardElevation(defaultElevation = if (desktop) 0.dp else 1.dp),
     ) {

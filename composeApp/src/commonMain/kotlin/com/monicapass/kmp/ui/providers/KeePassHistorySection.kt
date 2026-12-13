@@ -61,10 +61,7 @@ internal fun KeePassHistorySection(
             Surface(
                 shape = RoundedCornerShape(16.dp),
                 color = if (previewing) colors.secondaryContainer.copy(alpha = 0.65f) else colors.surfaceContainer,
-                border = if (isDesktopUi) BorderStroke(
-                    width = if (previewing) 1.5.dp else 1.dp,
-                    color = if (previewing) colors.primary.copy(alpha = 0.55f) else colors.outlineVariant.copy(alpha = 0.2f),
-                ) else null,
+                border = if (isDesktopUi && previewing) BorderStroke(1.5.dp, colors.primary.copy(alpha = 0.55f)) else null,
                 modifier = Modifier.fillMaxWidth(),
             ) {
                 Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {

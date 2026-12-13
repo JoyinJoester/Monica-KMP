@@ -20,7 +20,6 @@ import com.monicapass.kmp.presentation.AutomaticBackupState
 import com.monicapass.kmp.providers.backup.BackupStatus
 import com.monicapass.kmp.providers.webdav.*
 import com.monicapass.kmp.ui.desktop.DesktopExpressive
-import com.monicapass.kmp.ui.desktop.desktopCardBorder
 import com.monicapass.kmp.ui.desktop.isDesktopUi
 import com.monicapass.kmp.ui.icons.MonicaIcons
 import monica_kmp.composeapp.generated.resources.*
@@ -176,7 +175,6 @@ private fun DesktopAutomaticBackupPanel(
         modifier = Modifier.fillMaxWidth().testTag("auto-backup-panel"),
         shape = DesktopExpressive.pane,
         color = colors.surfaceContainerLow,
-        border = desktopCardBorder(),
     ) {
         BoxWithConstraints(Modifier.fillMaxWidth()) {
             val stackStatus = maxWidth < 380.dp || fontScale > 1.25f
@@ -376,7 +374,6 @@ private fun AutomaticBackupEditorDialog(
                     modifier = Modifier.fillMaxWidth(),
                     shape = RoundedCornerShape(14.dp),
                     color = colors.surfaceContainer,
-                    border = desktopCardBorder(),
                 ) {
                     Row(
                         modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 10.dp),
@@ -423,7 +420,6 @@ private fun AutomaticBackupEditorDialog(
                     modifier = Modifier.fillMaxWidth(),
                     shape = RoundedCornerShape(14.dp),
                     color = colors.surfaceContainerLow,
-                    border = desktopCardBorder(),
                 ) {
                     Row(
                         modifier = Modifier.fillMaxWidth().padding(12.dp),

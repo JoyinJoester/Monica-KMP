@@ -55,7 +55,6 @@ import androidx.compose.ui.input.pointer.isShiftPressed
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.input.pointer.pointerHoverIcon
 import androidx.compose.ui.input.pointer.PointerIcon
-import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsFocusedAsState
 import androidx.compose.foundation.layout.*
@@ -158,7 +157,7 @@ internal fun DesktopContextMenuContent(actions: List<DesktopMenuAction>, onDismi
             if (index >= 0) { invoke(index); true } else false
         }
     }, shape = RoundedCornerShape(DesktopMenuDefaults.radius), color = MaterialTheme.colorScheme.surfaceContainerHigh,
-        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = .4f)), shadowElevation = 10.dp) {
+        shadowElevation = 10.dp) {
         Column(Modifier.verticalScroll(rememberScrollState()).padding(DesktopMenuDefaults.padding)) {
             actions.firstOrNull()?.scopeCount?.let { count ->
                 Text(stringResource(if (count > 1) Res.string.desktop_menu_selected_count else Res.string.desktop_menu_current_item, *if (count > 1) arrayOf(count) else emptyArray()),

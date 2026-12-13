@@ -26,7 +26,6 @@ import com.monicapass.kmp.exchange.ExchangeFileType
 import com.monicapass.kmp.platform.*
 import com.monicapass.kmp.ui.desktop.DesktopExpressive
 import com.monicapass.kmp.ui.desktop.LocalDesktopToolOwner
-import com.monicapass.kmp.ui.desktop.desktopCardBorder
 import com.monicapass.kmp.ui.desktop.desktopHeroContainer
 import com.monicapass.kmp.ui.icons.MonicaIcons
 import kotlinx.coroutines.*
@@ -246,7 +245,6 @@ internal fun ProxyDashboard(manager: DesktopProxyManager, store: ProxyStore, cho
             modifier = Modifier.fillMaxWidth(),
             shape = DesktopExpressive.pane,
             color = colors.surfaceContainerLow,
-            border = desktopCardBorder(),
         ) {
             Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {

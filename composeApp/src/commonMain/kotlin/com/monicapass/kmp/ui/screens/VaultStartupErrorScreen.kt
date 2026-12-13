@@ -14,7 +14,6 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
-import com.monicapass.kmp.ui.desktop.desktopCardBorder
 import com.monicapass.kmp.ui.desktop.isDesktopUi
 import com.monicapass.kmp.ui.icons.MonicaIcons
 import monica_kmp.composeapp.generated.resources.*
@@ -100,7 +99,6 @@ fun VaultStartupErrorScreen(onRetry: () -> Unit) {
             Surface(
                 shape = RoundedCornerShape(32.dp),
                 color = colors.surfaceContainerLow,
-                border = desktopCardBorder(),
                 shadowElevation = 2.dp,
             ) { content() }
         } else {

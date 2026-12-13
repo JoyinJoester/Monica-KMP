@@ -154,7 +154,6 @@ internal fun DesktopNoteWorkspace(state: VaultAppState, modifier: Modifier = Mod
                     Modifier.weight(1f).fillMaxHeight(),
                     shape = DesktopExpressive.identity,
                     color = colors.surfaceContainerLow,
-                    border = desktopCardBorder(),
                 ) {
                     DesktopNoteDocumentPane(document, tools, state, ::closed, { document.closeRequested = false })
                 }
@@ -163,7 +162,6 @@ internal fun DesktopNoteWorkspace(state: VaultAppState, modifier: Modifier = Mod
                         Modifier.width(toolWidth).fillMaxHeight().testTag("note_tools_panel"),
                         shape = DesktopExpressive.identity,
                         color = colors.surfaceContainerLow,
-                        border = desktopCardBorder(),
                     ) {
                     Column {
                         Row(Modifier.fillMaxWidth().heightIn(min = 58.dp).padding(horizontal = 16.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -184,7 +182,6 @@ internal fun DesktopNoteWorkspace(state: VaultAppState, modifier: Modifier = Mod
                     Modifier.width(50.dp).fillMaxHeight(),
                     shape = DesktopExpressive.identity,
                     color = colors.surfaceContainerLow,
-                    border = desktopCardBorder(),
                 ) {
                     Column(
                         Modifier.fillMaxSize().padding(top = 8.dp),

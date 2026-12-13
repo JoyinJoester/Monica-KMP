@@ -410,7 +410,6 @@ fun PasswordListPane(
                         Surface(
                             shape = com.monicapass.kmp.ui.components.vaultRowShape(false),
                             color = com.monicapass.kmp.ui.components.vaultRowColor(false, hovered),
-                            border = desktopCardBorder(),
                             modifier = Modifier.fillMaxWidth().hoverable(hoverSource).rowAction(onClick = openNative),
                         ) {
                             Row(
@@ -783,7 +782,6 @@ private fun PasswordSupplementalCard(
     Card(
         modifier = Modifier.fillMaxWidth().hoverable(hoverSource).rowAction(onClick = onClick),
         shape = if (desktop) com.monicapass.kmp.ui.components.vaultRowShape(false) else RoundedCornerShape(16.dp),
-        border = if (desktop) desktopCardBorder() else null,
         colors = CardDefaults.cardColors(
             containerColor = if (desktop) com.monicapass.kmp.ui.components.vaultRowColor(false, hovered) else colors.surfaceContainer,
         ),

@@ -131,7 +131,7 @@ internal fun PasswordUsernameActions(value: String, templates: List<VaultCommonA
                 Surface(Modifier.width(360.dp).heightIn(max = 440.dp).testTag("username-picker"),
                     shape = com.monicapass.kmp.ui.desktop.DesktopExpressive.pane,
                     color = MaterialTheme.colorScheme.surfaceContainer,
-                    shadowElevation = 8.dp, border = com.monicapass.kmp.ui.desktop.desktopCardBorder()) {
+                    shadowElevation = 8.dp) {
                     picker()
                 }
             }

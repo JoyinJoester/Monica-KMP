@@ -58,7 +58,6 @@ internal fun NativeSteamGuardCard(state: VaultAppState, view: NativeSteamGuardVi
         .then(if (desktop) Modifier.rowMarker(interactions, onOpen != null) else Modifier)
         .then(if (onOpen == null) Modifier else Modifier.desktopItemClickable(desktopInteractionSource = interactions, onClick = onOpen)),
         shape = cardShape,
-        border = if (desktop) desktopCardBorder() else null,
         color = MaterialTheme.colorScheme.surfaceContainerLow) {
         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
@@ -174,7 +173,6 @@ internal fun NativeSteamGuardDetail(state: VaultAppState, id: String, nowSeconds
                 if (state.canCompleteNativeSteamIdentity(id)) Surface(
                     Modifier.widthIn(max = 840.dp).fillMaxWidth(),
                     shape = if (desktop) DesktopExpressive.pane else RoundedCornerShape(16.dp),
-                    border = if (desktop) desktopCardBorder() else null,
                     color = colors.surfaceContainerLow,
                 ) {
                     Column(Modifier.padding(18.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
@@ -198,7 +196,6 @@ internal fun NativeSteamGuardDetail(state: VaultAppState, id: String, nowSeconds
                 Surface(
                     Modifier.widthIn(max = 840.dp).fillMaxWidth(),
                     shape = if (desktop) DesktopExpressive.pane else RoundedCornerShape(16.dp),
-                    border = if (desktop) desktopCardBorder() else null,
                     color = colors.surfaceContainerLow,
                 ) {
                     Column(Modifier.padding(18.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {

@@ -153,7 +153,6 @@ import com.monicapass.kmp.ui.components.vaultSelectionMark
 import com.monicapass.kmp.ui.desktop.DesktopContentScrollbar
 import com.monicapass.kmp.ui.desktop.DesktopExpressive
 import com.monicapass.kmp.ui.desktop.DesktopListScrollbar
-import com.monicapass.kmp.ui.desktop.desktopCardBorder
 import com.monicapass.kmp.ui.desktop.desktopHeroContainer
 import com.monicapass.kmp.ui.desktop.isDesktopUi
 import com.monicapass.kmp.ui.icons.MonicaIcons
@@ -692,7 +691,7 @@ internal fun AuthenticatorPasswordPickerDialog(
                             modifier = Modifier.fillMaxWidth().rowAction { onSelect(entry) },
                             shape = RoundedCornerShape(14.dp),
                             color = if (isSelected) colors.secondaryContainer else colors.surfaceContainerLow,
-                            border = if (isSelected) BorderStroke(1.5.dp, colors.primary) else if (desktop) desktopCardBorder() else null,
+                            border = if (isSelected) BorderStroke(1.5.dp, colors.primary) else null,
                         ) {
                             Row(
                                 modifier = Modifier.fillMaxWidth().padding(12.dp),
@@ -1666,7 +1665,6 @@ internal fun AuthenticatorDetailPage(
                                     modifier = Modifier.fillMaxWidth(),
                                     shape = RoundedCornerShape(16.dp),
                                     color = colors.surfaceContainerLowest,
-                                    border = desktopCardBorder(),
                                 ) {
                                     Row(
                                         modifier = Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 16.dp),
@@ -1728,7 +1726,6 @@ internal fun AuthenticatorDetailPage(
                     Card(
                         modifier = Modifier.fillMaxWidth(),
                         shape = if (desktop) DesktopExpressive.pane else MaterialTheme.shapes.medium,
-                        border = if (desktop) desktopCardBorder() else null,
                         colors = CardDefaults.cardColors(containerColor = if (desktop) colors.surfaceContainerLow else colors.surfaceContainerHigh),
                     ) {
                         Column(Modifier.fillMaxWidth().padding(if (desktop) 20.dp else 18.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
@@ -1744,7 +1741,6 @@ internal fun AuthenticatorDetailPage(
                                     modifier = Modifier.fillMaxWidth(),
                                     shape = RoundedCornerShape(14.dp),
                                     color = colors.surfaceContainerLowest,
-                                    border = desktopCardBorder(),
                                 ) {
                                     Row(
                                         modifier = Modifier.fillMaxWidth().padding(start = 14.dp, end = 6.dp, top = 8.dp, bottom = 8.dp),
@@ -1828,7 +1824,6 @@ internal fun AuthenticatorDetailPage(
                                 modifier = Modifier.fillMaxWidth(),
                                 shape = DesktopExpressive.pane,
                                 color = colors.surfaceContainerLow,
-                                border = desktopCardBorder(),
                             ) {
                                 Column(Modifier.fillMaxWidth().padding(20.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                                     Text(stringResource(Res.string.passkey_remark), style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.SemiBold, color = colors.primary)
@@ -2127,7 +2122,6 @@ private fun PasskeyListContent(
                     modifier = Modifier.fillMaxWidth().then(if (desktop) Modifier.hoverable(interactions) else Modifier),
                     shape = if (desktop) vaultRowShape(selected) else MaterialTheme.shapes.large,
                     color = if (desktop) vaultRowColor(selected, hovered) else if (selected) colors.primaryContainer else colors.surfaceContainerLow,
-                    border = if (desktop && !selected) desktopCardBorder() else null,
                 ) {
                     Row(
                         modifier = Modifier.fillMaxWidth()
@@ -2535,7 +2529,7 @@ private fun PasskeyDetailPage(
                             },
                             shape = RoundedCornerShape(14.dp),
                             color = if (isSelected) colors.secondaryContainer else colors.surfaceContainerLow,
-                            border = if (isSelected) BorderStroke(1.5.dp, colors.primary) else if (desktop) desktopCardBorder() else null,
+                            border = if (isSelected) BorderStroke(1.5.dp, colors.primary) else null,
                         ) { Text(stringResource(Res.string.kmp_ui_do_not_link_a_password), modifier = Modifier.padding(14.dp)) }
                     }
                     items(state.entries.filter { !it.isDeleted && !it.isArchived }, key = { "binding:${it.id}" }) { entry ->
@@ -2547,7 +2541,7 @@ private fun PasskeyDetailPage(
                             },
                             shape = RoundedCornerShape(14.dp),
                             color = if (isSelected) colors.secondaryContainer else colors.surfaceContainerLow,
-                            border = if (isSelected) BorderStroke(1.5.dp, colors.primary) else if (desktop) desktopCardBorder() else null,
+                            border = if (isSelected) BorderStroke(1.5.dp, colors.primary) else null,
                         ) {
                             Column(Modifier.fillMaxWidth().padding(14.dp)) {
                                 Text(entry.title, fontWeight = FontWeight.SemiBold)
@@ -2679,7 +2673,6 @@ private fun PasskeySectionCard(
     Card(
         modifier = modifier.fillMaxWidth(),
         shape = if (desktop) DesktopExpressive.pane else RoundedCornerShape(24.dp),
-        border = if (desktop) desktopCardBorder() else null,
         colors = CardDefaults.cardColors(containerColor = if (desktop) colors.surfaceContainerLow else colors.surfaceContainerHigh),
         elevation = CardDefaults.cardElevation(defaultElevation = 0.dp),
     ) {
@@ -2708,7 +2701,6 @@ private fun PasskeyTechnicalWell(label: String, value: String) {
             modifier = Modifier.fillMaxWidth(),
             shape = RoundedCornerShape(12.dp),
             color = colors.surfaceContainerLowest,
-            border = desktopCardBorder(),
         ) {
             Text(
                 text = value,

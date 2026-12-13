@@ -1,6 +1,5 @@
 package com.monicapass.kmp.ui.providers
 
-import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
@@ -148,7 +147,6 @@ internal fun KeePassComparisonAction(state: ProviderWorkspaceState) {
                             modifier = Modifier.fillMaxWidth(),
                             shape = RoundedCornerShape(16.dp),
                             color = colors.surfaceContainerLow,
-                            border = if (isDesktopUi) BorderStroke(1.dp, colors.outlineVariant.copy(alpha = 0.24f)) else null,
                         ) {
                             Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                                 Text(row.title.ifBlank { row.kind }, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold)

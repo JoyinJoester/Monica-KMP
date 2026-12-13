@@ -1,6 +1,5 @@
 package com.monicapass.kmp.ui
 
-import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -48,7 +47,6 @@ internal actual fun AdaptiveModalPanel(
             color = containerColor,
             tonalElevation = tonalElevation,
             shadowElevation = 16.dp,
-            border = BorderStroke(1.dp, colors.outlineVariant.copy(alpha = 0.34f)),
         ) {
             Column(Modifier.testTag("desktop-modal-panel")) {
                 Row(

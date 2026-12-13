@@ -141,7 +141,6 @@ internal fun FilterMenuPanel(
                 modifier = rememberDesktopEntrance(tag, modal = true),
                 shape = com.monicapass.kmp.ui.desktop.DesktopExpressive.dialog,
                 color = colors.surfaceContainerLow,
-                border = androidx.compose.foundation.BorderStroke(1.dp, colors.outlineVariant.copy(alpha = 0.30f)),
                 shadowElevation = 20.dp,
             ) {
                 Column(

@@ -192,7 +192,6 @@ internal fun DesktopShortcutDialog(router: DesktopCommandRouter, onDismiss: () -
                                             Surface(
                                                 shape = RoundedCornerShape(8.dp),
                                                 color = if (isActive) colors.surfaceContainerLowest.copy(alpha = 0.85f) else colors.surfaceContainerLowest,
-                                                border = desktopCardBorder(),
                                             ) {
                                                 Text(
                                                     command.shortcut,

@@ -39,7 +39,6 @@ import androidx.compose.ui.platform.LocalDensity
 import com.monicapass.kmp.ui.desktop.DesktopContentScrollbar
 import com.monicapass.kmp.ui.desktop.DesktopExpressive
 import com.monicapass.kmp.ui.desktop.DesktopListScrollbar
-import com.monicapass.kmp.ui.desktop.desktopCardBorder
 import com.monicapass.kmp.ui.desktop.isDesktopUi
 import com.monicapass.kmp.ui.icons.MonicaIcons
 import com.monicapass.kmp.ui.platform.PlatformBackHandler
@@ -245,7 +244,6 @@ fun QuickSetupMigrationScreen(state:VaultAppState,onFinish:()->Unit={}) {
                                     shape = RoundedCornerShape(18.dp),
                                     border = when {
                                         selected -> BorderStroke(1.5.dp, colors.primary.copy(alpha = 0.6f))
-                                        desktop -> desktopCardBorder()
                                         else -> null
                                     },
                                     colors = CardDefaults.cardColors(containerColor = if (selected) colors.secondaryContainer else colors.surfaceContainerLow),
@@ -327,7 +325,6 @@ private fun SetupRoute(label: StringResource, icon: ImageVector, tag: String, en
         modifier = Modifier.fillMaxWidth().testTag("setup-$tag"),
         shape = RoundedCornerShape(if (desktop) 18.dp else 16.dp),
         color = if (desktop) colors.surfaceContainerLow else colors.surfaceContainer,
-        border = if (desktop) desktopCardBorder() else null,
     ) {
         Row(
             Modifier.heightIn(min = 58.dp).padding(horizontal = 16.dp, vertical = 12.dp),
@@ -360,7 +357,6 @@ private fun SetupAction(title:String,subtitle:String,action:String,onClick:()->U
     Card(
         onClick = onClick,
         shape = if (desktop) DesktopExpressive.pane else RoundedCornerShape(24.dp),
-        border = if (desktop) desktopCardBorder() else null,
         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow),
     ){
         BoxWithConstraints(Modifier.fillMaxWidth().padding(16.dp)) {
@@ -399,7 +395,6 @@ private fun SetupExpandable(title:String,reduce:Boolean,content:@Composable Colu
     Surface(
         shape = if (desktop) DesktopExpressive.pane else RoundedCornerShape(24.dp),
         color = MaterialTheme.colorScheme.surfaceContainerLow,
-        border = if (desktop) desktopCardBorder() else null,
     ){Column{
         Row(Modifier.fillMaxWidth().clickable(interactionSource = interactions, indication = null, role = Role.Button){expanded=!expanded}.padding(16.dp),verticalAlignment=Alignment.CenterVertically){Text(title,Modifier.weight(1f),style=MaterialTheme.typography.titleMedium,fontWeight=FontWeight.SemiBold);DisclosureIcon(interactions, MonicaIcons.Action.expandMore, Modifier.size(24.dp).graphicsLayer { rotationZ = rotation })}
         AuthenticatorExpandableContent(expanded, reduce) { Column(Modifier.padding(12.dp),verticalArrangement=Arrangement.spacedBy(12.dp)){content()} }
@@ -442,7 +437,6 @@ private fun SetupDockStep(state:VaultAppState,enabled:Boolean,onDragging:(Boolea
                         Surface(
                             shape = RoundedCornerShape(16.dp),
                             color = MaterialTheme.colorScheme.surfaceContainerLow,
-                            border = if (isDesktopUi) desktopCardBorder() else null,
                         ) {
                             Row(
                                 Modifier.fillMaxWidth().then(if (enabled && !saving) Modifier.longPressDraggableHandle() else Modifier).padding(12.dp),

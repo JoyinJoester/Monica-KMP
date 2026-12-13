@@ -40,7 +40,6 @@ import com.monicapass.kmp.platform.GlobalFillShortcut
 import com.monicapass.kmp.ui.desktop.DesktopExpressive
 import com.monicapass.kmp.ui.desktop.DesktopListScrollbar
 import com.monicapass.kmp.ui.desktop.DesktopTooltip
-import com.monicapass.kmp.ui.desktop.desktopCardBorder
 import com.monicapass.kmp.ui.icons.MonicaIcons
 import monica_kmp.composeapp.generated.resources.*
 import org.jetbrains.compose.resources.stringResource
@@ -125,7 +124,6 @@ fun GlobalFillPicker(
         },
         shape = DesktopExpressive.dialog,
         color = colors.surfaceContainerHigh,
-        border = desktopCardBorder(),
         tonalElevation = 0.dp,
     ) {
         BoxWithConstraints(Modifier.fillMaxSize()) {
@@ -221,7 +219,6 @@ fun GlobalFillPicker(
                     modifier = Modifier.fillMaxWidth(),
                     shape = RoundedCornerShape(18.dp),
                     color = colors.surfaceContainerLow,
-                    border = desktopCardBorder(),
                 ) {
                     Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                         Text(stringResource(Res.string.global_fill_locked), style = MaterialTheme.typography.bodyMedium)
@@ -260,7 +257,7 @@ fun GlobalFillPicker(
                                 Modifier.fillMaxWidth().testTag("global_fill_account_${account.id}").rowAction { selectedId = account.id },
                                 shape = RoundedCornerShape(if (isSelected) 18.dp else 14.dp),
                                 color = if (isSelected) colors.secondaryContainer else colors.surfaceContainerLow,
-                                border = if (isSelected) BorderStroke(1.5.dp, colors.primary.copy(alpha = 0.55f)) else desktopCardBorder(),
+                                border = if (isSelected) BorderStroke(1.5.dp, colors.primary.copy(alpha = 0.55f)) else null,
                             ) {
                                 Column(Modifier.padding(horizontal = 14.dp, vertical = 10.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
                                     Text(

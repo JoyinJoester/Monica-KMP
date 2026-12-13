@@ -93,7 +93,6 @@ internal fun PasswordEmbeddedWalletSection(draft: PasswordEntryDraft, kind: Embe
                 onClick = { if (editorContext?.busy != true) editing = snapshot },
                 modifier = Modifier.fillMaxWidth().testTag("embedded_wallet_preview_NOTE"),
                 shape = if (com.monicapass.kmp.ui.desktop.isDesktopUi) com.monicapass.kmp.ui.desktop.DesktopExpressive.pane else RoundedCornerShape(24.dp),
-                border = if (com.monicapass.kmp.ui.desktop.isDesktopUi) com.monicapass.kmp.ui.desktop.desktopCardBorder() else null,
                 elevation = CardDefaults.cardElevation(defaultElevation = 0.dp),
                 colors = CardDefaults.cardColors(containerColor = if (com.monicapass.kmp.ui.desktop.isDesktopUi) MaterialTheme.colorScheme.surfaceContainerLow else MaterialTheme.colorScheme.surfaceContainer),
             ) {
@@ -112,7 +111,6 @@ internal fun PasswordEmbeddedWalletSection(draft: PasswordEntryDraft, kind: Embe
             onClick = { if (editorContext?.busy != true) editing = snapshot ?: defaultPasswordWallet(draft, kind, label) },
             modifier = Modifier.testTag("embedded_wallet_edit_${kind.name}"),
             shape = if (com.monicapass.kmp.ui.desktop.isDesktopUi) com.monicapass.kmp.ui.desktop.DesktopExpressive.pane else RoundedCornerShape(24.dp),
-            border = if (com.monicapass.kmp.ui.desktop.isDesktopUi) com.monicapass.kmp.ui.desktop.desktopCardBorder() else null,
             elevation = CardDefaults.cardElevation(defaultElevation = 0.dp),
             colors = CardDefaults.cardColors(containerColor = if (com.monicapass.kmp.ui.desktop.isDesktopUi) MaterialTheme.colorScheme.surfaceContainerLow else MaterialTheme.colorScheme.surfaceContainer),
         ) {

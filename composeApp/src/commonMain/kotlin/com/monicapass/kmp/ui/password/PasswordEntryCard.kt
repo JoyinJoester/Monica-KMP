@@ -48,7 +48,6 @@ import com.monicapass.kmp.ui.icons.MonicaIcons
 import com.monicapass.kmp.ui.icons.EntryIconContent
 import com.monicapass.kmp.ui.icons.resolveEntryIcon
 import com.monicapass.kmp.ui.desktop.DesktopTooltip
-import com.monicapass.kmp.ui.desktop.desktopCardBorder
 import com.monicapass.kmp.ui.desktop.desktopItemClickable
 import com.monicapass.kmp.ui.desktop.isDesktopUi
 import com.monicapass.kmp.ui.components.vaultRowColor
@@ -87,7 +86,6 @@ fun PasswordEntryCard(
         modifier = modifier.fillMaxWidth().hoverable(hoverSource).desktopItemClickable(onClick = onClick, onLongClick = onLongClick,
             onDoubleClick = onDoubleClick, onModifiedClick = onModifiedClick),
         shape = shape,
-        border = if (desktop && !selected && !expandedGroup) desktopCardBorder() else null,
         colors = CardDefaults.cardColors(
             containerColor = if (desktop) vaultRowColor(selected, hovered) else if (selected) {
                 colors.primaryContainer

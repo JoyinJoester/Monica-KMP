@@ -31,7 +31,6 @@ import androidx.compose.ui.unit.dp
 import com.monicapass.kmp.domain.*
 import com.monicapass.kmp.platform.decodeImageBitmap
 import com.monicapass.kmp.presentation.VaultAppState
-import com.monicapass.kmp.ui.desktop.desktopCardBorder
 import com.monicapass.kmp.ui.icons.MonicaIcons
 import kotlinx.coroutines.launch
 import monica_kmp.composeapp.generated.resources.*
@@ -188,7 +187,7 @@ internal fun WalletFaceEditor(itemId: String, config: VaultCardFaceConfig?, atta
                         ),
                     shape = RoundedCornerShape(16.dp),
                     color = if (selected) colors.secondaryContainer else colors.surfaceContainerLow,
-                    border = if (selected) BorderStroke(1.5.dp, colors.primary) else desktopCardBorder(),
+                    border = if (selected) BorderStroke(1.5.dp, colors.primary) else null,
                 ) {
                     Row(
                         Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 10.dp),
@@ -210,7 +209,6 @@ internal fun WalletFaceEditor(itemId: String, config: VaultCardFaceConfig?, atta
             modifier = Modifier.fillMaxWidth(),
             shape = RoundedCornerShape(16.dp),
             color = colors.surfaceContainerLow,
-            border = desktopCardBorder(),
         ) {
             Row(
                 Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 8.dp),

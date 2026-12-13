@@ -1,6 +1,5 @@
 package com.monicapass.kmp.ui.providers
 
-import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -22,7 +21,6 @@ import com.monicapass.kmp.ui.components.ConnectedFieldGroup
 import com.monicapass.kmp.ui.desktop.DesktopContentScrollbar
 import com.monicapass.kmp.ui.desktop.DesktopExpressive
 import com.monicapass.kmp.ui.desktop.DesktopTooltip
-import com.monicapass.kmp.ui.desktop.desktopCardBorder
 import com.monicapass.kmp.ui.desktop.isDesktopUi
 import com.monicapass.kmp.ui.icons.MonicaIcons
 import com.monicapass.kmp.ui.password.*
@@ -203,7 +201,6 @@ internal fun MdbxApiTokenEditor(state: MdbxWorkspaceState, original: MdbxDetail?
                                     Surface(
                                         shape = RoundedCornerShape(18.dp),
                                         color = colors.surfaceContainer,
-                                        border = if (isDesktopUi) BorderStroke(1.dp, colors.outlineVariant.copy(alpha = 0.2f)) else null,
                                     ) {
                                         Column(Modifier.fillMaxWidth().padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                                             OutlinedTextField(
@@ -277,7 +274,6 @@ internal fun MdbxApiTokenEditor(state: MdbxWorkspaceState, original: MdbxDetail?
                                 Surface(
                                     shape = RoundedCornerShape(14.dp),
                                     color = colors.surfaceContainer,
-                                    border = if (isDesktopUi) desktopCardBorder() else null,
                                 ) {
                                     Row(Modifier.fillMaxWidth().padding(start = 14.dp, end = 6.dp, top = 8.dp, bottom = 8.dp), verticalAlignment = Alignment.CenterVertically) {
                                         Text(attachment.name, Modifier.weight(1f), style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.Medium, maxLines = 1, overflow = TextOverflow.Ellipsis)
@@ -294,7 +290,6 @@ internal fun MdbxApiTokenEditor(state: MdbxWorkspaceState, original: MdbxDetail?
                                 Surface(
                                     shape = RoundedCornerShape(14.dp),
                                     color = colors.surfaceContainer,
-                                    border = if (isDesktopUi) desktopCardBorder() else null,
                                 ) {
                                     Row(Modifier.fillMaxWidth().padding(start = 14.dp, end = 6.dp, top = 8.dp, bottom = 8.dp), verticalAlignment = Alignment.CenterVertically) {
                                         Text(upload.name, Modifier.weight(1f), style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.Medium, maxLines = 1, overflow = TextOverflow.Ellipsis)

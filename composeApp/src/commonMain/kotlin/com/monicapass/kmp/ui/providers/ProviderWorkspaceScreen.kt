@@ -1,5 +1,6 @@
 package com.monicapass.kmp.ui.providers
 
+import com.monicapass.kmp.ui.components.connectedRowShape
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.snap
 import androidx.compose.foundation.BorderStroke
@@ -38,7 +39,6 @@ import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.text.input.TextFieldValue
 import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.text.style.TextOverflow
-import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.monicapass.kmp.presentation.*
 import com.monicapass.kmp.providers.*
@@ -787,7 +787,6 @@ private fun ConnectionsPane(state: ProviderWorkspaceState, open: (ConnectionDial
                         Surface(
                             shape = RoundedCornerShape(28.dp),
                             color = colors.surfaceContainerLow,
-                            border = if (isDesktopUi) BorderStroke(1.dp, colors.outlineVariant.copy(alpha = 0.28f)) else null,
                         ) {
                             Row(
                                 modifier = Modifier.fillMaxWidth().padding(if (isDesktopUi) 24.dp else 18.dp),
@@ -881,7 +880,6 @@ private fun ConnectionsPane(state: ProviderWorkspaceState, open: (ConnectionDial
                         Surface(
                             shape = RoundedCornerShape(20.dp),
                             color = colors.surfaceContainerLow,
-                            border = if (isDesktopUi) BorderStroke(1.dp, colors.outlineVariant.copy(alpha = 0.22f)) else null,
                         ) {
                             Row(
                                 modifier = Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 18.dp),
@@ -962,7 +960,6 @@ private fun ProviderCatalogCard(item: ProviderCatalogItem, modifier: Modifier = 
     Surface(
         shape = RoundedCornerShape(22.dp),
         color = if (hovered) colors.surfaceContainerHigh else colors.surfaceContainerLow,
-        border = if (isDesktopUi) BorderStroke(1.dp, colors.outlineVariant.copy(alpha = if (hovered) 0.42f else 0.24f)) else null,
         modifier = modifier
             .clip(RoundedCornerShape(22.dp))
             .rowMarker(interactions, true)
@@ -1030,7 +1027,6 @@ private fun ProviderRow(
         Surface(
             shape = RoundedCornerShape(16.dp),
             color = vaultRowColor(selected = selected, hovered = hovered),
-            border = if (isDesktopUi && !selected) BorderStroke(1.dp, colors.outlineVariant.copy(alpha = 0.2f)) else null,
             modifier = Modifier
                 .fillMaxWidth()
                 .clip(RoundedCornerShape(16.dp))
@@ -1675,7 +1671,6 @@ internal fun ProviderEntryDetail(
                             Surface(
                                 shape = RoundedCornerShape(14.dp),
                                 color = colors.surfaceContainer,
-                                border = if (desktop) BorderStroke(1.dp, colors.outlineVariant.copy(alpha = 0.2f)) else null,
                             ) {
                                 Row(Modifier.fillMaxWidth().padding(start = 14.dp, end = 6.dp, top = 6.dp, bottom = 6.dp), verticalAlignment = Alignment.CenterVertically) {
                                     Icon(MonicaIcons.Field.document, contentDescription = null, modifier = Modifier.size(18.dp), tint = colors.primary)
@@ -1698,7 +1693,6 @@ internal fun ProviderEntryDetail(
                             Surface(
                                 shape = RoundedCornerShape(14.dp),
                                 color = colors.surfaceContainer,
-                                border = if (desktop) BorderStroke(1.dp, colors.outlineVariant.copy(alpha = 0.2f)) else null,
                             ) {
                                 Row(Modifier.fillMaxWidth().padding(start = 14.dp, end = 6.dp, top = 6.dp, bottom = 6.dp), verticalAlignment = Alignment.CenterVertically) {
                                     Icon(MonicaIcons.Field.document, contentDescription = null, modifier = Modifier.size(18.dp), tint = colors.primary)
@@ -1852,7 +1846,6 @@ private fun ProviderValue(name: String, value: String, hidden: Boolean) {
     Surface(
         shape = RoundedCornerShape(16.dp),
         color = colors.surfaceContainer,
-        border = if (isDesktopUi) BorderStroke(1.dp, colors.outlineVariant.copy(alpha = 0.2f)) else null,
     ) {
         Column(Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 10.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
             Text(name, style = MaterialTheme.typography.labelMedium, color = colors.primary, fontWeight = FontWeight.SemiBold)
@@ -2114,7 +2107,6 @@ private fun WebDavDesktopHeaderBar(
                             shape = CircleShape,
                             color = colors.surfaceContainerLow,
                             contentColor = colors.onSurface,
-                            border = desktopCardBorder(),
                         ) {
                             Row(
                                 modifier = Modifier.padding(horizontal = 4.dp, vertical = 2.dp),
@@ -2179,7 +2171,6 @@ private fun WebDavDesktopHeaderBar(
                             shape = CircleShape,
                             color = colors.surfaceContainerLow,
                             contentColor = colors.onSurface,
-                            border = desktopCardBorder(),
                         ) {
                             Row(
                                 modifier = Modifier.padding(horizontal = 4.dp, vertical = 2.dp),
@@ -2367,7 +2358,7 @@ private fun WebDavConnectionsDesktopPane(
                         )
                         WebDavSavedConnectionItem(
                             connection = value,
-                            shape = webDavSegmentedShape(index, saved.size),
+                            shape = connectedRowShape(index == 0, index == saved.lastIndex),
                             enabled = !state.busy,
                             actions = menuActions,
                             onOpen = { if (!state.busy) state.openWebDav(value) },
@@ -2425,7 +2416,6 @@ private fun WebDavSavedConnectionItem(
             modifier = Modifier.fillMaxWidth(),
             shape = shape,
             color = containerColor,
-            border = desktopCardBorder(),
         ) {
             ListItem(
                 modifier = Modifier
@@ -2551,7 +2541,6 @@ private fun WebDavDesktopWorkspace(
                         modifier = Modifier.weight(1f).fillMaxWidth(),
                         shape = DesktopExpressive.pane,
                         color = colors.surfaceContainerLow,
-                        border = desktopCardBorder(),
                     ) {
                         Column(Modifier.fillMaxSize()) {
                             Surface(color = colors.surfaceContainer) {
@@ -2653,7 +2642,6 @@ private fun WebDavDesktopWorkspace(
                             modifier = Modifier.fillMaxWidth(),
                             shape = headerShape,
                             color = colors.surfaceContainer,
-                            border = desktopCardBorder(),
                         ) {
                             WebDavBreadcrumbHeader(state = state, entryCount = sortedEntries.size)
                         }
@@ -2664,7 +2652,6 @@ private fun WebDavDesktopWorkspace(
                                 modifier = Modifier.fillMaxWidth(),
                                 shape = RoundedCornerShape(topStart = 4.dp, topEnd = 4.dp, bottomStart = 20.dp, bottomEnd = 20.dp),
                                 color = colors.surfaceContainerLow,
-                                border = desktopCardBorder(),
                             ) {
                                 WebDavEmptyDirectoryContent(Modifier.fillMaxWidth().padding(vertical = 28.dp))
                             }
@@ -2682,7 +2669,6 @@ private fun WebDavDesktopWorkspace(
                                 entry = entry,
                                 wideRow = false,
                                 shape = rowShape,
-                                border = desktopCardBorder(),
                                 onOpenKeePass = onOpenKeePass,
                                 onRename = onRename,
                                 onRestore = onRestore,
@@ -3085,7 +3071,6 @@ private fun WebDavConnectionContextCard(account: WebDavAccount, directory: WebDa
         modifier = Modifier.fillMaxWidth(),
         shape = DesktopExpressive.pane,
         color = colors.surfaceContainerLow,
-        border = desktopCardBorder(),
     ) {
         Column(
             modifier = Modifier.fillMaxWidth().padding(16.dp),
@@ -3151,14 +3136,6 @@ private fun WebDavContextRow(icon: ImageVector, label: String, value: String, mo
         }
     }
 }
-
-private fun webDavSegmentedShape(index: Int, count: Int, outer: Dp = 20.dp, inner: Dp = 4.dp): Shape =
-    RoundedCornerShape(
-        topStart = if (index == 0) outer else inner,
-        topEnd = if (index == 0) outer else inner,
-        bottomStart = if (index == count - 1) outer else inner,
-        bottomEnd = if (index == count - 1) outer else inner,
-    )
 
 // Older or externally restored connection metadata may not have passed the current
 // client's validation. The read-only summary must never show URL credentials or tokens.

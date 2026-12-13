@@ -1,6 +1,5 @@
 package com.monicapass.kmp.ui.providers
 
-import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.*
@@ -14,7 +13,6 @@ import androidx.compose.ui.unit.dp
 import com.monicapass.kmp.providers.keepass.NativeKeePassField
 import com.monicapass.kmp.ui.components.SensitiveSelectionContainer
 import com.monicapass.kmp.ui.desktop.DesktopTooltip
-import com.monicapass.kmp.ui.desktop.isDesktopUi
 import com.monicapass.kmp.ui.icons.MonicaIcons
 import com.monicapass.kmp.ui.platform.LocalAppResumed
 import com.monicapass.kmp.ui.platform.LocalSensitiveClipboard
@@ -37,7 +35,6 @@ internal fun KeePassNativeFieldValue(field: NativeKeePassField) {
     Surface(
         shape = RoundedCornerShape(16.dp),
         color = colors.surfaceContainer,
-        border = if (isDesktopUi) BorderStroke(1.dp, colors.outlineVariant.copy(alpha = 0.2f)) else null,
         modifier = Modifier.fillMaxWidth().testTag("kp-field-${field.name}"),
     ) {
         Column(Modifier.padding(horizontal = 14.dp, vertical = 10.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {

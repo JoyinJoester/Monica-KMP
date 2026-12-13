@@ -1,12 +1,12 @@
 package com.monicapass.kmp.ui.providers
 
 import androidx.compose.animation.animateContentSize
-import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsHoveredAsState
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.toggleable
@@ -93,14 +93,7 @@ fun CloudWorkspaceScreen(state: CloudWorkspaceState, modifier: Modifier = Modifi
             val wide = maxWidth >= 840.dp
             Row(Modifier.fillMaxSize().padding(horizontal = if (wide) 20.dp else 14.dp, vertical = 14.dp), horizontalArrangement = Arrangement.spacedBy(18.dp)) {
                 if (wide) {
-                    Surface(
-                        shape = RoundedCornerShape(22.dp),
-                        color = colors.surfaceContainerLow,
-                        border = if (isDesktopUi) BorderStroke(1.dp, colors.outlineVariant.copy(alpha = 0.24f)) else null,
-                        modifier = Modifier.width(284.dp).fillMaxHeight(),
-                    ) {
-                        CloudAccounts(state, Modifier.fillMaxSize().padding(horizontal = 12.dp), onDisconnect = { disconnecting = it })
-                    }
+                    CloudAccounts(state, Modifier.width(284.dp).fillMaxHeight(), onDisconnect = { disconnecting = it })
                 }
                 Column(Modifier.weight(1f).fillMaxHeight(), verticalArrangement = Arrangement.spacedBy(12.dp)) {
                     if (!wide && state.activeAccount == null) {
@@ -110,7 +103,6 @@ fun CloudWorkspaceScreen(state: CloudWorkspaceState, modifier: Modifier = Modifi
                             Surface(
                                 shape = RoundedCornerShape(16.dp),
                                 color = colors.surfaceContainerLow,
-                                border = if (isDesktopUi) BorderStroke(1.dp, colors.outlineVariant.copy(alpha = 0.22f)) else null,
                                 modifier = Modifier.fillMaxWidth(),
                             ) {
                                 val breadcrumbModifier = if (reduceAnimations) Modifier else Modifier.animateContentSize()
@@ -190,19 +182,21 @@ fun CloudWorkspaceScreen(state: CloudWorkspaceState, modifier: Modifier = Modifi
                             )
                         } else {
                             val list = rememberLazyListState()
+                            val files = state.displayed
                             Box(Modifier.weight(1f).fillMaxWidth()) {
                                 LazyColumn(
                                     state = list,
                                     modifier = Modifier.fillMaxSize().padding(end = 12.dp).testTag("cloud-files"),
                                     contentPadding = PaddingValues(bottom = 24.dp),
-                                    verticalArrangement = Arrangement.spacedBy(6.dp),
+                                    verticalArrangement = Arrangement.spacedBy(if (isDesktopUi) 2.dp else 6.dp),
                                 ) {
-                                    if (state.displayed.isEmpty() && !state.busy) {
+                                    if (files.isEmpty() && !state.busy) {
                                         item {
                                             Text(stringResource(Res.string.cloud_empty), Modifier.padding(16.dp), color = colors.onSurfaceVariant)
                                         }
                                     }
-                                    items(state.displayed, key = { it.key.identity }) { file ->
+                                    itemsIndexed(files, key = { _, file -> file.key.identity }) { index, file ->
+                                        val rowShape = if (isDesktopUi) connectedRowShape(index == 0, index == files.lastIndex) else RoundedCornerShape(16.dp)
                                         val rowFocus = remember { FocusRequester() }
                                         val interactions = remember { MutableInteractionSource() }
                                         val hovered by interactions.collectIsHoveredAsState()
@@ -215,12 +209,11 @@ fun CloudWorkspaceScreen(state: CloudWorkspaceState, modifier: Modifier = Modifi
                                         )
                                         DesktopItemContextMenu(actions) {
                                             Surface(
-                                                shape = RoundedCornerShape(16.dp),
+                                                shape = rowShape,
                                                 color = vaultRowColor(selected = isSelected, hovered = hovered),
-                                                border = if (isDesktopUi && !isSelected) BorderStroke(1.dp, colors.outlineVariant.copy(alpha = 0.2f)) else null,
                                                 modifier = Modifier
                                                     .fillMaxWidth()
-                                                    .clip(RoundedCornerShape(16.dp))
+                                                    .clip(rowShape)
                                                     .testTag("cloud-file-${file.key.itemId}")
                                                     .focusRequester(rowFocus)
                                                     .semantics { selected = isSelected }
@@ -414,11 +407,11 @@ private fun CloudAccounts(state: CloudWorkspaceState, modifier: Modifier, onDisc
                     val active = state.activeAccount?.identity == account.identity
                     Surface(
                         shape = RoundedCornerShape(16.dp),
-                        color = if (active) colors.secondaryContainer.copy(alpha = 0.65f) else colors.surfaceContainer,
-                        border = if (isDesktopUi) BorderStroke(1.dp, if (active) colors.primary.copy(alpha = 0.45f) else colors.outlineVariant.copy(alpha = 0.2f)) else null,
+                        color = if (active) colors.secondaryContainer else colors.surfaceContainerLow,
+                        modifier = Modifier.semantics { selected = active },
                     ) {
                         Column(Modifier.fillMaxWidth().padding(10.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                            OutlinedButton(
+                            TextButton(
                                 onClick = { state.browse(account) },
                                 enabled = !state.busy,
                                 shapes = ButtonDefaults.shapes(),
@@ -426,7 +419,9 @@ private fun CloudAccounts(state: CloudWorkspaceState, modifier: Modifier, onDisc
                             ) {
                                 Column(Modifier.fillMaxWidth()) {
                                     Text(account.name.ifBlank { account.email }, maxLines = 2, overflow = TextOverflow.Ellipsis, fontWeight = FontWeight.Medium)
-                                    Text(account.email, style = MaterialTheme.typography.bodySmall, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                                    if (account.name.isNotBlank() && account.email.isNotBlank() && account.name != account.email) {
+                                        Text(account.email, style = MaterialTheme.typography.bodySmall, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                                    }
                                 }
                             }
                             FlowRow(horizontalArrangement = Arrangement.spacedBy(4.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
@@ -449,10 +444,9 @@ private fun CloudAccounts(state: CloudWorkspaceState, modifier: Modifier, onDisc
                         Surface(
                             shape = RoundedCornerShape(16.dp),
                             color = colors.surfaceContainer,
-                            border = if (isDesktopUi) BorderStroke(1.dp, colors.outlineVariant.copy(alpha = 0.2f)) else null,
                         ) {
                             Column(Modifier.fillMaxWidth().padding(10.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                                OutlinedButton(
+                                TextButton(
                                     onClick = { state.openSaved(library) },
                                     enabled = !state.busy,
                                     shapes = ButtonDefaults.shapes(),

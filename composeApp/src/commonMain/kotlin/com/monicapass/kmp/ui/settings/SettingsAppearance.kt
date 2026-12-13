@@ -41,7 +41,6 @@ import com.monicapass.kmp.domain.CustomColorSeeds
 import com.monicapass.kmp.presentation.VaultDestination
 import com.monicapass.kmp.presentation.VaultColorScheme
 import com.monicapass.kmp.ui.desktop.DesktopTooltip
-import com.monicapass.kmp.ui.desktop.desktopCardBorder
 import com.monicapass.kmp.ui.desktop.desktopMotionEnabled
 import com.monicapass.kmp.ui.desktop.isDesktopUi
 import com.monicapass.kmp.ui.icons.MonicaIcons
@@ -79,7 +78,6 @@ internal fun ColorSchemeOptionCard(
         shape = RoundedCornerShape(18.dp),
         border = when {
             selected -> BorderStroke(1.5.dp, schemeColors.primary.copy(alpha = 0.65f))
-            desktop -> desktopCardBorder()
             else -> null
         },
         colors = CardDefaults.cardColors(
@@ -116,7 +114,6 @@ internal fun ColorSchemeOptionCard(
                     modifier = Modifier.size(60.dp),
                     shape = MaterialTheme.shapes.large,
                     color = customPreview.surfaceContainerLow,
-                    border = androidx.compose.foundation.BorderStroke(1.dp, customPreview.outlineVariant.copy(alpha = 0.4f)),
                 ) {
                     Column(
                         modifier = Modifier.fillMaxSize().padding(6.dp),
@@ -227,7 +224,6 @@ internal fun NavigationPreferenceRow(
     Card(
         modifier = Modifier.fillMaxWidth().padding(vertical = 3.dp),
         shape = RoundedCornerShape(18.dp),
-        border = if (isDesktopUi) desktopCardBorder() else null,
         colors = CardDefaults.cardColors(containerColor = colors.surfaceContainerLow),
         elevation = CardDefaults.cardElevation(defaultElevation = 0.dp),
     ) {

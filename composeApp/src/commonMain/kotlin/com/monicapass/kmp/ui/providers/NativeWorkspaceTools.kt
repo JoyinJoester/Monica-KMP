@@ -1,9 +1,7 @@
 package com.monicapass.kmp.ui.providers
 
 import com.monicapass.kmp.ui.desktop.DesktopExpressive
-import com.monicapass.kmp.ui.desktop.desktopCardBorder
 import com.monicapass.kmp.ui.desktop.desktopHeroContainer
-import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.background
@@ -59,7 +57,6 @@ internal fun NativeWorkspaceTools(title: String, content: @Composable () -> Unit
             modifier = Modifier.fillMaxWidth().testTag("native-workspace-tools"),
             shape = RoundedCornerShape(16.dp),
             color = colors.surfaceContainerLow,
-            border = desktopCardBorder(),
         ) {
             Row(
                 modifier = Modifier
@@ -220,7 +217,6 @@ internal fun NativeWorkspaceHeaderBar(
                                 shape = CircleShape,
                                 color = colors.surfaceContainerHigh,
                                 contentColor = colors.onSurface,
-                                border = BorderStroke(1.dp, colors.outlineVariant.copy(alpha = 0.28f)),
                             ) {
                                 Row(
                                     modifier = Modifier.padding(horizontal = 4.dp, vertical = 2.dp),
@@ -375,17 +371,11 @@ internal fun NativeStatusBanner(
         NativeBannerTone.WARNING -> colors.onTertiaryContainer
         NativeBannerTone.ERROR -> colors.onErrorContainer
     }
-    val border = when (tone) {
-        NativeBannerTone.ERROR -> BorderStroke(1.dp, colors.error.copy(alpha = 0.28f))
-        NativeBannerTone.WARNING -> BorderStroke(1.dp, colors.tertiary.copy(alpha = 0.28f))
-        else -> null
-    }
     Surface(
         modifier = modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(16.dp),
+        shape = if (isDesktopUi) DesktopExpressive.banner else RoundedCornerShape(16.dp),
         color = container,
         contentColor = content,
-        border = border,
     ) {
         Row(
             modifier = Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 10.dp),
@@ -634,7 +624,6 @@ internal fun NativeDetailSectionCard(
     Card(
         modifier = modifier.fillMaxWidth(),
         shape = shape,
-        border = if (isDesktopUi) desktopCardBorder() else null,
         colors = CardDefaults.cardColors(containerColor = containerColor),
         elevation = CardDefaults.cardElevation(defaultElevation = 0.dp),
     ) {

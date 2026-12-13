@@ -1,9 +1,7 @@
 package com.monicapass.kmp.ui.desktop
 
-import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
@@ -53,9 +51,6 @@ internal fun Modifier.desktopHeroContainer(shape: Shape = DesktopExpressive.iden
     return clip(shape).background(colors.surfaceContainer)
 }
 
-@Composable
-internal fun desktopCardBorder(): BorderStroke? = null
-
 /** Subtle hairline divider color for internal card row separators on desktop. */
 @Composable
 internal fun desktopHairlineColor(): Color =
@@ -74,58 +69,34 @@ internal fun DesktopInlineBanner(
 ) {
     val colors = MaterialTheme.colorScheme
     val container = when (tone) {
-        DesktopBannerTone.INFO -> colors.secondaryContainer.copy(alpha = 0.42f)
-        DesktopBannerTone.WARNING -> colors.tertiaryContainer.copy(alpha = 0.42f)
-        DesktopBannerTone.ERROR -> colors.errorContainer.copy(alpha = 0.48f)
-    }
-    val iconContainer = when (tone) {
-        DesktopBannerTone.INFO -> colors.secondaryContainer
+        DesktopBannerTone.INFO -> colors.surfaceContainerHigh
         DesktopBannerTone.WARNING -> colors.tertiaryContainer
         DesktopBannerTone.ERROR -> colors.errorContainer
     }
-    val iconTint = when (tone) {
-        DesktopBannerTone.INFO -> colors.onSecondaryContainer
-        DesktopBannerTone.WARNING -> colors.onTertiaryContainer
-        DesktopBannerTone.ERROR -> colors.error
-    }
-    val borderColor = when (tone) {
-        DesktopBannerTone.INFO -> colors.outlineVariant.copy(alpha = 0.28f)
-        DesktopBannerTone.WARNING -> colors.tertiary.copy(alpha = 0.26f)
-        DesktopBannerTone.ERROR -> colors.error.copy(alpha = 0.28f)
-    }
     val textColor = when (tone) {
-        DesktopBannerTone.INFO -> colors.onSurface
-        DesktopBannerTone.WARNING -> colors.onSurface
+        DesktopBannerTone.INFO -> colors.onSurfaceVariant
+        DesktopBannerTone.WARNING -> colors.onTertiaryContainer
         DesktopBannerTone.ERROR -> colors.onErrorContainer
     }
     Surface(
         modifier = modifier.fillMaxWidth(),
         shape = DesktopExpressive.banner,
         color = container,
-        border = BorderStroke(1.dp, borderColor),
+        contentColor = textColor,
     ) {
         Row(
             modifier = Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 12.dp),
             horizontalArrangement = Arrangement.spacedBy(12.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            Surface(
-                modifier = Modifier.size(32.dp),
-                shape = RoundedCornerShape(10.dp),
-                color = iconContainer,
-                contentColor = iconTint,
-            ) {
-                Box(contentAlignment = Alignment.Center) {
-                    Icon(icon, contentDescription = null, modifier = Modifier.size(18.dp))
-                }
-            }
+            Icon(icon, contentDescription = null, modifier = Modifier.size(20.dp))
             Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
                 if (!title.isNullOrBlank()) {
                     Text(
                         text = title,
                         style = MaterialTheme.typography.titleSmall,
                         fontWeight = FontWeight.SemiBold,
-                        color = if (tone == DesktopBannerTone.ERROR) colors.error else colors.onSurface,
+                        color = textColor,
                     )
                 }
                 Text(

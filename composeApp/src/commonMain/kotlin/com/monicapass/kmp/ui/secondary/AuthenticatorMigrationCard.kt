@@ -343,7 +343,6 @@ internal fun AuthenticatorMigratedCodeCard(
         shape = if (isDesktopUi && !desktopTile) com.monicapass.kmp.ui.components.vaultRowShape(desktopActive) else RoundedCornerShape(if (desktopTile) 18.dp else 16.dp),
         border = when {
             desktopTile && focused && !selected -> androidx.compose.foundation.BorderStroke(1.5.dp, colors.primary.copy(alpha = 0.7f))
-            isDesktopUi -> com.monicapass.kmp.ui.desktop.desktopCardBorder()
             else -> null
         },
         color = if (isDesktopUi) com.monicapass.kmp.ui.components.vaultRowColor(desktopActive, cardHovered) else when {

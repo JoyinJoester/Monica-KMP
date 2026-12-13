@@ -22,7 +22,6 @@ import com.monicapass.kmp.send.*
 import androidx.compose.ui.Alignment
 import com.monicapass.kmp.ui.desktop.DesktopContentScrollbar
 import com.monicapass.kmp.ui.desktop.DesktopExpressive
-import com.monicapass.kmp.ui.desktop.desktopCardBorder
 import com.monicapass.kmp.ui.desktop.isDesktopUi
 import com.monicapass.kmp.ui.icons.MonicaIcons
 import com.monicapass.kmp.ui.platform.rememberDesktopEditorValue
@@ -88,7 +87,6 @@ internal fun SendEditDialog(state: VaultAppState, item: BitwardenSendItem, inlin
                         modifier = Modifier.fillMaxWidth(),
                         shape = RoundedCornerShape(14.dp),
                         color = colors.surfaceContainerLowest,
-                        border = desktopCardBorder(),
                     ) {
                         Column(Modifier.fillMaxWidth()) {
                             options.forEachIndexed { index, (label, checked) ->
@@ -140,7 +138,7 @@ internal fun SendEditDialog(state: VaultAppState, item: BitwardenSendItem, inlin
                             val rowBorder = when {
                                 selected && isRemove -> BorderStroke(1.5.dp, colors.error)
                                 selected -> BorderStroke(1.5.dp, colors.primary)
-                                else -> desktopCardBorder()
+                                else -> null
                             }
                             Surface(
                                 shape = rowShape,

@@ -178,7 +178,6 @@ private fun PasswordEmbeddedDetails(entry: VaultEntry, state: VaultAppState?, no
                 Surface(
                     shape = androidx.compose.foundation.shape.RoundedCornerShape(18.dp),
                     color = MaterialTheme.colorScheme.surfaceContainerLow,
-                    border = if (com.monicapass.kmp.ui.desktop.isDesktopUi) com.monicapass.kmp.ui.desktop.desktopCardBorder() else null,
                     modifier = Modifier.fillMaxWidth().testTag("password_embedded_note_preview").rowAction { selected = model },
                 ) {
                     ListItem(

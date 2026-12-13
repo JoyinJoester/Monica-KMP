@@ -52,7 +52,6 @@ import androidx.compose.ui.unit.dp
 import com.monicapass.kmp.domain.VaultEntry
 import com.monicapass.kmp.domain.localPasswordProjectIdentity
 import com.monicapass.kmp.ui.desktop.DesktopExpressive
-import com.monicapass.kmp.ui.desktop.desktopCardBorder
 import com.monicapass.kmp.ui.desktop.desktopHeroContainer
 import com.monicapass.kmp.ui.desktop.desktopMotionEnabled
 import com.monicapass.kmp.ui.desktop.isDesktopUi
@@ -125,7 +124,6 @@ internal fun SettingsSectionCard(
     Card(
         modifier = Modifier.fillMaxWidth(),
         shape = if (isDesktopUi) DesktopExpressive.pane else RoundedCornerShape(24.dp),
-        border = if (isDesktopUi) desktopCardBorder() else null,
         colors = CardDefaults.cardColors(containerColor = colors.surfaceContainerLow),
         elevation = CardDefaults.cardElevation(defaultElevation = 0.dp),
     ) {
@@ -250,7 +248,6 @@ internal fun TrashSettingsRow(
             .hoverable(interactionSource, enabled = enabled),
         shape = shape,
         color = containerColor,
-        border = if (isDesktopUi) desktopCardBorder() else null,
     ) {
         BoxWithConstraints(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 14.dp)) {
             val stacked = fontScale > 1.2f || maxWidth < 500.dp
@@ -413,7 +410,6 @@ internal fun TrashProjectRow(
         modifier = Modifier.fillMaxWidth(),
         shape = shape,
         color = colors.surfaceContainerLow,
-        border = if (isDesktopUi) desktopCardBorder() else null,
     ) {
         Column(
             modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 14.dp),
@@ -608,7 +604,6 @@ internal fun SecondarySettingsEmpty(
             modifier = modifier.fillMaxWidth(),
             shape = DesktopExpressive.identity,
             color = colors.surfaceContainerLow,
-            border = desktopCardBorder(),
         ) {
             content()
         }

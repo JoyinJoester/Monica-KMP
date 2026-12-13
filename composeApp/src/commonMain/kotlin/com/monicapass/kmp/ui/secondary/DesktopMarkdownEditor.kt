@@ -90,7 +90,6 @@ internal fun DesktopMarkdownEditor(draft: NoteEditorDraftState, imageBitmaps: Ma
                         Surface(
                             shape = RoundedCornerShape(18.dp),
                             color = MaterialTheme.colorScheme.surfaceContainerLowest,
-                            border = desktopCardBorder(),
                         ) {
                             Column(Modifier.padding(5.dp), verticalArrangement = Arrangement.spacedBy(3.dp)) {
                                 group.chunked(2).forEach { actions ->
@@ -244,7 +243,6 @@ internal fun DesktopMarkdownEditor(draft: NoteEditorDraftState, imageBitmaps: Ma
                         Modifier.fillMaxSize(),
                         shape = DesktopExpressive.pane,
                         color = MaterialTheme.colorScheme.surfaceContainerLowest,
-                        border = desktopCardBorder(),
                     ) {
                     DesktopNoteSource(currentDraft.contentField, { currentUpdate(it) }, sourceFocus, { sourceFocused = it })
                     }
@@ -254,7 +252,6 @@ internal fun DesktopMarkdownEditor(draft: NoteEditorDraftState, imageBitmaps: Ma
                         Modifier.fillMaxSize(),
                         shape = DesktopExpressive.pane,
                         color = MaterialTheme.colorScheme.surfaceContainerLowest,
-                        border = desktopCardBorder(),
                     ) {
                     DesktopNoteRenderedPage(currentDraft.contentField.text, currentImages, { currentPreviewImage(it) }, currentPreviewJump,
                         onTaskToggle = { index, checked -> toggleNoteTaskLine(currentDraft.contentField.text, index, checked)?.let {

@@ -93,7 +93,6 @@ internal fun DesktopNoteReadingContent(item: VaultSecureItem, source: String, im
             Modifier.weight(1f).fillMaxWidth().padding(horizontal = 12.dp).testTag("note_detail_scroll"),
             shape = DesktopExpressive.pane,
             color = MaterialTheme.colorScheme.surfaceContainerLowest,
-            border = desktopCardBorder(),
         ) {
             DesktopNoteRenderedPage(source, images, onImage, search, onTaskToggle, resolveNoteTitle(item.title, item.note?.content.orEmpty()))
         }

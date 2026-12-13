@@ -36,7 +36,6 @@ import com.monicapass.kmp.ui.desktop.DesktopContentScrollbar
 import com.monicapass.kmp.ui.desktop.DesktopExpressive
 import com.monicapass.kmp.ui.desktop.LocalDesktopShortcutHelp
 import com.monicapass.kmp.ui.desktop.RegisterLabeledDesktopCommand
-import com.monicapass.kmp.ui.desktop.desktopCardBorder
 import com.monicapass.kmp.ui.desktop.desktopHeroContainer
 import com.monicapass.kmp.ui.desktop.desktopMotionEnabled
 import com.monicapass.kmp.ui.icons.MonicaIcons
@@ -203,7 +202,6 @@ private fun SetupSection(label: String, tag: String, content: @Composable Column
         Surface(
             shape = DesktopExpressive.pane,
             color = colors.surfaceContainerLow,
-            border = desktopCardBorder(),
         ) {
             Column(Modifier.fillMaxWidth().padding(6.dp), verticalArrangement = Arrangement.spacedBy(2.dp), content = content)
         }

@@ -466,7 +466,6 @@ internal fun MigratedNoteList(state: VaultAppState, modifier: Modifier = Modifie
                     onClick = { state.moveSecureItemsToCategory(selected, null); selected = emptySet(); moveOpen = false },
                     shape = RoundedCornerShape(14.dp),
                     color = MaterialTheme.colorScheme.surfaceContainerLow,
-                    border = if (isDesktopUi) desktopCardBorder() else null,
                     modifier = Modifier.fillMaxWidth(),
                 ) { Text(stringResource(Res.string.migration_notes_filter_uncategorized), Modifier.padding(horizontal = 14.dp, vertical = 12.dp)) }
                 state.categoryRecords.forEach { category ->
@@ -474,7 +473,6 @@ internal fun MigratedNoteList(state: VaultAppState, modifier: Modifier = Modifie
                         onClick = { state.moveSecureItemsToCategory(selected, category.id); selected = emptySet(); moveOpen = false },
                         shape = RoundedCornerShape(14.dp),
                         color = MaterialTheme.colorScheme.surfaceContainerLow,
-                        border = if (isDesktopUi) desktopCardBorder() else null,
                         modifier = Modifier.fillMaxWidth(),
                     ) { Text(category.name, Modifier.padding(horizontal = 14.dp, vertical = 12.dp)) }
                 }
@@ -613,7 +611,7 @@ private fun MigratedNoteCard(item: VaultSecureItem, selected: Boolean, tile: Boo
         shape = if (isDesktopUi) DesktopExpressive.pane else RoundedCornerShape(16.dp),
         border = if (isDesktopUi) {
             if (active) androidx.compose.foundation.BorderStroke(1.5.dp, colors.primary.copy(alpha = 0.55f))
-            else desktopCardBorder()
+            else null
         } else null,
         colors = CardDefaults.cardColors(
             containerColor = if (isDesktopUi) com.monicapass.kmp.ui.components.vaultRowColor(active, hovered)

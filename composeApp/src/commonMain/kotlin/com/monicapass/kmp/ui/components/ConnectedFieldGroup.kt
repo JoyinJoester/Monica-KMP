@@ -1,5 +1,6 @@
 package com.monicapass.kmp.ui.components
 
+import androidx.compose.ui.unit.Dp
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.*
@@ -27,8 +28,12 @@ internal fun ConnectedFieldGroup(vararg fields: @Composable () -> Unit, modifier
 @Composable
 internal fun connectedFieldShape(fallback: Shape): Shape {
     val edges = LocalConnectedFieldEdges.current ?: return fallback
-    return RoundedCornerShape(
-        topStart = if (edges.first) 24.dp else 4.dp, topEnd = if (edges.first) 24.dp else 4.dp,
-        bottomStart = if (edges.last) 24.dp else 4.dp, bottomEnd = if (edges.last) 24.dp else 4.dp,
-    )
+    return connectedRowShape(edges.first, edges.last, outer = 24.dp)
+}
+
+/** A single item has four outer corners. Adjacent rows share a small join. */
+internal fun connectedRowShape(first: Boolean, last: Boolean, outer: Dp = 22.dp, inner: Dp = 4.dp): RoundedCornerShape {
+    val top = if (first) outer else inner
+    val bottom = if (last) outer else inner
+    return RoundedCornerShape(topStart = top, topEnd = top, bottomStart = bottom, bottomEnd = bottom)
 }

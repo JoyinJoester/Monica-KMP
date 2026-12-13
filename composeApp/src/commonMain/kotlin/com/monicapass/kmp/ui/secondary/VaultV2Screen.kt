@@ -1,5 +1,6 @@
 package com.monicapass.kmp.ui.secondary
 
+import com.monicapass.kmp.ui.components.connectedRowShape
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsHoveredAsState
 import androidx.compose.foundation.layout.*
@@ -275,9 +276,8 @@ internal fun VaultV2Screen(state: VaultAppState, modifier: Modifier = Modifier,
     }
 }
 
-private fun unifiedRowShape(index: Int, count: Int) = RoundedCornerShape(
-    topStart = if (index == 0) 18.dp else 4.dp, topEnd = if (index == 0) 18.dp else 4.dp,
-    bottomStart = if (index == count - 1) 18.dp else 4.dp, bottomEnd = if (index == count - 1) 18.dp else 4.dp)
+private fun unifiedRowShape(index: Int, count: Int) =
+    connectedRowShape(index == 0, index == count - 1, outer = if (isDesktopUi) 22.dp else 18.dp)
 
 @Composable
 private fun UnifiedVaultRow(row: UnifiedVaultItem, index: Int, count: Int, state: VaultAppState, open: () -> Unit) {

@@ -456,7 +456,6 @@ private fun SteamVaultContent(state: VaultAppState, modifier: Modifier, onLocal:
                         onLongClick = { scope.launch { clipboard.copySensitive(code) } },
                     ),
                     shape = if (desktop) DesktopExpressive.pane else MaterialTheme.shapes.medium,
-                    border = if (desktop) desktopCardBorder() else null,
                     colors = CardDefaults.cardColors(containerColor = if (desktop) MaterialTheme.colorScheme.surfaceContainerLow else MaterialTheme.colorScheme.surfaceContainer),
                     elevation = CardDefaults.cardElevation(defaultElevation = if (desktop) 0.dp else 2.dp),
                 ) {
@@ -641,7 +640,6 @@ private fun SteamNativeSourceCard(state: VaultAppState, source: com.monicapass.k
         Surface(
             modifier.testTag("steam_native_source_card"),
             shape = if (desktop) DesktopExpressive.pane else RoundedCornerShape(16.dp),
-            border = if (desktop) desktopCardBorder() else null,
             color = colors.surfaceContainerLow,
         ) {
             Row(Modifier.padding(14.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -666,7 +664,6 @@ private fun SteamNativeSourceCard(state: VaultAppState, source: com.monicapass.k
     Card(
         modifier.testTag("steam_native_source_card"),
         shape = if (desktop) DesktopExpressive.pane else RoundedCornerShape(16.dp),
-        border = if (desktop) desktopCardBorder() else null,
         colors = CardDefaults.cardColors(containerColor = colors.surfaceContainerLow),
     ) {
         Column(Modifier.padding(18.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
@@ -699,7 +696,7 @@ private fun SteamNativeSourceCard(state: VaultAppState, source: com.monicapass.k
                         onClick = { state.selectSteamNetworkItem(account.id) },
                         shape = RoundedCornerShape(14.dp),
                         color = if (isSelected) colors.secondaryContainer else colors.surfaceContainerLowest,
-                        border = if (isSelected) androidx.compose.foundation.BorderStroke(1.5.dp, colors.primary) else desktopCardBorder(),
+                        border = if (isSelected) androidx.compose.foundation.BorderStroke(1.5.dp, colors.primary) else null,
                         modifier = Modifier.fillMaxWidth().testTag("steam_native_account_${account.id.substringAfterLast(':')}"),
                     ) {
                         Row(Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 10.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -781,7 +778,6 @@ private fun SteamNetworkSection(
             Card(
                 Modifier.fillMaxWidth(),
                 shape = if (desktop) DesktopExpressive.pane else RoundedCornerShape(12.dp),
-                border = if (desktop) desktopCardBorder() else null,
                 colors = CardDefaults.cardColors(containerColor = colors.surfaceContainerLow),
             ) {
                 Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 12.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -949,7 +945,6 @@ internal fun SteamMarketQuoteContent(state: VaultAppState, target: Pair<Int, Str
         Card(
             modifier = Modifier.fillMaxWidth(),
             shape = if (desktop) com.monicapass.kmp.ui.desktop.DesktopExpressive.pane else RoundedCornerShape(20.dp),
-            border = if (desktop) com.monicapass.kmp.ui.desktop.desktopCardBorder() else null,
             colors = CardDefaults.cardColors(containerColor = if (desktop) colors.surfaceContainerLow else colors.primaryContainer),
         ) {
             Column(Modifier.fillMaxWidth().padding(18.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
@@ -977,7 +972,6 @@ private fun SteamMarketListingCard(listing: SteamMarketListing, enabled: Boolean
     Card(
         modifier = Modifier.fillMaxWidth(),
         shape = if (desktop) com.monicapass.kmp.ui.desktop.DesktopExpressive.pane else RoundedCornerShape(20.dp),
-        border = if (desktop) com.monicapass.kmp.ui.desktop.desktopCardBorder() else null,
         colors = CardDefaults.cardColors(containerColor = if (selected) MaterialTheme.colorScheme.secondaryContainer else MaterialTheme.colorScheme.surfaceContainerLow),
     ) {
         Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
@@ -1017,7 +1011,6 @@ internal fun SteamNetworkInfoCard(
     Card(
         modifier = Modifier.fillMaxWidth(),
         shape = if (desktop) com.monicapass.kmp.ui.desktop.DesktopExpressive.pane else RoundedCornerShape(20.dp),
-        border = if (desktop && !error) com.monicapass.kmp.ui.desktop.desktopCardBorder() else null,
         colors = CardDefaults.cardColors(
             containerColor = if (error) MaterialTheme.colorScheme.errorContainer else MaterialTheme.colorScheme.surfaceContainerLow,
         ),
@@ -1107,7 +1100,6 @@ private fun SteamGuardDetailPage(
                 modifier = Modifier.fillMaxWidth(),
                 shape = if (desktop) DesktopExpressive.identity else RoundedCornerShape(20.dp),
                 color = if (desktop) colors.surfaceContainerLow else colors.primaryContainer,
-                border = if (desktop) desktopCardBorder() else null,
             ) {
                 Column(
                     Modifier.fillMaxWidth().then(if (desktop) Modifier.desktopHeroContainer(DesktopExpressive.identity) else Modifier)
@@ -1128,7 +1120,6 @@ private fun SteamGuardDetailPage(
                     Surface(
                         shape = RoundedCornerShape(16.dp),
                         color = if (desktop) colors.surfaceContainerLowest else colors.primaryContainer,
-                        border = if (desktop) desktopCardBorder() else null,
                         modifier = Modifier.fillMaxWidth(),
                     ) {
                         Row(Modifier.fillMaxWidth().padding(horizontal = 18.dp, vertical = 14.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -1150,7 +1141,6 @@ private fun SteamGuardDetailPage(
             Card(
                 modifier = Modifier.fillMaxWidth(),
                 shape = if (desktop) DesktopExpressive.pane else RoundedCornerShape(12.dp),
-                border = if (desktop) desktopCardBorder() else null,
                 colors = CardDefaults.cardColors(containerColor = colors.surfaceContainerLow),
             ) {
                 Column(Modifier.fillMaxWidth().padding(18.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
@@ -1237,7 +1227,6 @@ private fun SteamSessionBindingCard(
     Card(
         modifier = Modifier.fillMaxWidth(),
         shape = if (desktop) DesktopExpressive.pane else RoundedCornerShape(16.dp),
-        border = if (desktop) desktopCardBorder() else null,
         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow),
     ) {
         Column(
