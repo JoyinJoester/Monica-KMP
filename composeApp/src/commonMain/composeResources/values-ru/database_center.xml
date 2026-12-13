@@ -2,4 +2,8 @@
     <string name="db_reset_default">Сбросить выбор по умолчанию</string>
     <string name="db_forget_note">Будет удалено только сохранённое на этом устройстве подключение. Исходные файлы и данные сервера сохранятся.</string>
     <string name="agent_declined">Отклонено</string>
+    <string name="db_refresh_issue">Не удалось обновить Bitwarden. %1$s</string>
+    <string name="db_upload_issue">Не удалось отправить данные. Проверьте очередь. %1$s</string>
+    <string name="db_invalid_response">Некорректный ответ сервера.</string>
+    <string name="db_retry_refresh">Обновить ещё раз</string>
 </resources>

@@ -35,13 +35,9 @@ internal fun MonicaDatabaseUnlockDialog(app: VaultAppState) {
     val request = provider.passwordSourceRequest ?: return
     key(request.key) {
         when (request.kind) {
-            ProviderSearchKind.KEEPASS -> provider.connections.localKeePass
-                .singleOrNull { "keepass:${it.id}" == request.key }
-                ?.let { connection ->
-                    ConnectionEditor(provider, ConnectionDialog("local-open", local = connection)) {
-                        if (!provider.busy) provider.consumePasswordSource()
-                    }
-                }
+            ProviderSearchKind.KEEPASS -> provider.savedKeePassDialog(request.key)?.let { dialog ->
+                ConnectionEditor(provider, dialog) { if (!provider.busy) provider.consumePasswordSource() }
+            }
             ProviderSearchKind.MDBX -> provider.connections.localMdbx
                 .singleOrNull { "mdbx:${it.location}" == request.key }
                 ?.let { connection ->

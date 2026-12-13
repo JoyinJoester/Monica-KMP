@@ -17,6 +17,7 @@ class BitwardenReliabilityStateTest {
         val cipher = BitwardenVaultCipher("protected", 1, "", "", null, false, 1, emptyMap(), emptyList(), emptyList(), emptyList(), "revision", readOnlyReason = BitwardenVaultReadOnlyReason.PASSWORD_REQUIRED)
         fun view(auth: BitwardenVaultAccount = account, time: Long = 1) = BitwardenVaultView(auth, BitwardenVaultSnapshot(auth.accountId, auth.vaultUrl, auth.email, "synthetic-encrypted-$time", time), listOf(cipher), emptyList())
         var syncCount = 0
+        var syncFailure: BitwardenVaultError? = null
         var syncGate: CompletableDeferred<Unit>? = null
         var requireReauthOnSync = false
         var proofGate: CompletableDeferred<Unit>? = null
@@ -27,6 +28,7 @@ class BitwardenReliabilityStateTest {
         override suspend fun restoreCached(account: BitwardenVaultAccount, snapshot: BitwardenVaultSnapshot) = view(account).copy(snapshot = snapshot)
         override suspend fun sync(account: BitwardenVaultAccount): BitwardenVaultView {
             syncCount++
+            syncFailure?.let { throw BitwardenVaultException(it) }
             if (requireReauthOnSync) throw BitwardenVaultException(BitwardenVaultError.AUTHENTICATION, account.copy(requiresReauthentication = true))
             syncGate?.let { withContext(NonCancellable) { it.await() } }
             return view(account.copy(requiresReconciliation = false), 2)
@@ -72,6 +74,27 @@ class BitwardenReliabilityStateTest {
         advanceTimeBy(1_200); runCurrent(); assertEquals(1, backend.syncCount)
         state.beginBitwardenPageRefresh(inMonica = true)
         advanceTimeBy(1_200); runCurrent(); assertEquals(2, backend.syncCount)
+    } }
+
+    @Test fun refreshRetryRetainsTheCacheAndRespectsPageAndAccountChanges() = runTest { fixture { state, backend, vault ->
+        backend.syncFailure = BitwardenVaultError.NETWORK
+        val original = vault.getProviderConnections().bitwarden.single().snapshot
+        val lease = state.beginBitwardenPageRefresh()
+        advanceTimeBy(1_200); runCurrent()
+        assertEquals(BitwardenSyncIssue(BitwardenSyncStage.REFRESH, BitwardenVaultError.NETWORK), state.syncIssue)
+        assertEquals(original, vault.getProviderConnections().bitwarden.single().snapshot)
+        backend.syncFailure = BitwardenVaultError.INVALID_RESPONSE
+        state.retryBitwardenRefresh(); runCurrent()
+        assertEquals(BitwardenVaultError.INVALID_RESPONSE, state.syncIssue?.cause)
+        backend.syncFailure = null
+        state.retryBitwardenRefresh(); runCurrent()
+        assertNull(state.syncIssue); assertNull(state.problem); assertFalse(state.bitwardenRefreshing)
+        assertEquals(2L, vault.getProviderConnections().bitwarden.single().snapshot.syncedAtEpochMillis)
+        state.endBitwardenPageRefresh(lease)
+        backend.syncFailure = BitwardenVaultError.NETWORK
+        state.syncBitwarden(); runCurrent(); assertTrue(state.syncIssue!!.retryable)
+        state.home(); state.retryBitwardenRefresh(); runCurrent()
+        assertEquals(4, backend.syncCount); assertNull(state.syncIssue)
     } }
 
     @Test fun lateRefreshAfterNavigationCannotReplaceTheEncryptedCacheOrReopenPage() = runTest { fixture { state, backend, vault ->

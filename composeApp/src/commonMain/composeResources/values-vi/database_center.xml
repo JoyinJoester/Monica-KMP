@@ -2,4 +2,8 @@
     <string name="db_reset_default">Bỏ mặc định</string>
     <string name="db_forget_note">Chỉ xóa kết nối đã lưu trên thiết bị này. Các tệp gốc và dữ liệu máy chủ vẫn được giữ lại.</string>
     <string name="agent_declined">Đã từ chối</string>
+    <string name="db_refresh_issue">Không thể làm mới Bitwarden. %1$s</string>
+    <string name="db_upload_issue">Không thể tải lên. Hãy kiểm tra hàng đợi. %1$s</string>
+    <string name="db_invalid_response">Phản hồi máy chủ không hợp lệ.</string>
+    <string name="db_retry_refresh">Làm mới lại</string>
 </resources>

@@ -2,4 +2,8 @@
     <string name="db_reset_default">Usuń ustawienie domyślne</string>
     <string name="db_forget_note">Usunięte zostanie tylko połączenie zapisane na tym urządzeniu. Oryginalne pliki i dane na serwerze pozostaną bez zmian.</string>
     <string name="agent_declined">Odrzucono</string>
+    <string name="db_refresh_issue">Nie udało się odświeżyć Bitwarden. %1$s</string>
+    <string name="db_upload_issue">Wysyłanie nie powiodło się. Sprawdź kolejkę. %1$s</string>
+    <string name="db_invalid_response">Nieprawidłowa odpowiedź serwera.</string>
+    <string name="db_retry_refresh">Odśwież ponownie</string>
 </resources>

@@ -2,4 +2,8 @@
     <string name="db_reset_default">Rimuovi predefinito</string>
     <string name="db_forget_note">Verrà rimossa solo la connessione salvata su questo dispositivo. I file originali e i dati sul server saranno conservati.</string>
     <string name="agent_declined">Rifiutata</string>
+    <string name="db_refresh_issue">Aggiornamento di Bitwarden non riuscito. %1$s</string>
+    <string name="db_upload_issue">Caricamento non riuscito. Controlla la coda. %1$s</string>
+    <string name="db_invalid_response">Risposta del server non valida.</string>
+    <string name="db_retry_refresh">Aggiorna di nuovo</string>
 </resources>

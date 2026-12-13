@@ -3,6 +3,31 @@ package com.monicapass.kmp.providers
 class ProviderConnectionConflictException : IllegalStateException("Provider connections changed")
 class ProviderConnectionPendingWriteException : IllegalStateException("Review the unresolved write first")
 
+internal fun remoteSourceKey(accountId: String, path: String) = "remote:$accountId:$path"
+
+internal fun ProviderConnections.afterRemoteMove(key: String, source: String, destination: String): ProviderConnections {
+    val paths = remoteKeePassFiles[key].orEmpty()
+    if (source !in paths) return this
+    val account = key.removePrefix("webdav:")
+    val previous = remoteSourceKey(account, source)
+    val next = remoteSourceKey(account, destination)
+    val moved = paths.map { if (it == source) destination else it }.distinct()
+    return copy(
+        remoteKeePassFiles = remoteKeePassFiles + (key to moved),
+        defaultLoginSource = if (defaultLoginSource == previous) next else defaultLoginSource,
+        sourceTileOrder = sourceTileOrder.map { if (it == previous) next else it }.distinct(),
+    )
+}
+
+private fun ProviderConnections.validSourceKeys() = buildSet {
+    localKeePass.forEach { add("keepass:${it.id}") }
+    localMdbx.forEach { add("mdbx:${it.location}") }
+    bitwarden.forEach { add("bitwarden:${it.account.providerIdentity()}") }
+    webDav.forEach { saved ->
+        remoteKeePassFiles["webdav:${saved.id}"].orEmpty().forEach { add(remoteSourceKey(saved.id, it)) }
+    }
+}
+
 /** Called under the vault lock. Unchanged fields belong to their current operation owner. */
 internal fun ProviderConnections.applyUpdate(expected: ProviderConnections, value: ProviderConnections): ProviderConnections {
     val next = copy(
@@ -33,11 +58,12 @@ internal fun ProviderConnections.applyUpdate(expected: ProviderConnections, valu
     for (key in next.pendingWrites - pendingWrites) {
         if (isConnectionKey(key) && key !in next.connectionKeys()) throw ProviderConnectionConflictException()
     }
-    val validKeys = next.connectionKeys() + next.localMdbx.map { "mdbx:${it.location}" }
+    val validKeys = next.validSourceKeys()
+    val webDavKeys = next.webDav.map { "webdav:${it.id}" }.toSet()
     return next.copy(
         sourceTileOrder = next.sourceTileOrder.filter { it in validKeys }.distinct(),
         defaultLoginSource = next.defaultLoginSource?.takeIf { it in validKeys },
-        remoteKeePassFiles = next.remoteKeePassFiles.filterKeys { it in validKeys },
+        remoteKeePassFiles = next.remoteKeePassFiles.filterKeys { it in webDavKeys },
     )
 }
 
@@ -53,9 +79,10 @@ internal fun ProviderConnections.withoutConnection(key: String, expected: Provid
     val expectedTarget = expected.target(key)
     if (currentTarget.size != 1 || currentTarget != expectedTarget) throw ProviderConnectionConflictException()
     requireNoPendingWrite(key)
+    val removed = remoteKeePassFiles[key].orEmpty().map { remoteSourceKey(key.removePrefix("webdav:"), it) }.toSet() + key
     return copy(
-        sourceTileOrder = sourceTileOrder - key,
-        defaultLoginSource = defaultLoginSource?.takeUnless { it == key },
+        sourceTileOrder = sourceTileOrder.filterNot { it in removed },
+        defaultLoginSource = defaultLoginSource?.takeUnless { it in removed },
         remoteKeePassFiles = remoteKeePassFiles - key,
         localKeePass = localKeePass.filterNot { "keepass:${it.id}" == key },
         webDav = webDav.filterNot { "webdav:${it.id}" == key },

@@ -2,4 +2,8 @@
     <string name="db_reset_default">Remover padrão</string>
     <string name="db_forget_note">Apenas a conexão salva neste dispositivo será removida. Os arquivos originais e os dados do servidor serão mantidos.</string>
     <string name="agent_declined">Recusado</string>
+    <string name="db_refresh_issue">Falha ao atualizar o Bitwarden. %1$s</string>
+    <string name="db_upload_issue">Falha no envio. Verifique a fila. %1$s</string>
+    <string name="db_invalid_response">Resposta inválida do servidor.</string>
+    <string name="db_retry_refresh">Atualizar de novo</string>
 </resources>

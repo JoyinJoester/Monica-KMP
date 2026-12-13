@@ -2,4 +2,8 @@
     <string name="db_reset_default">Retirer le choix par défaut</string>
     <string name="db_forget_note">Seule la connexion enregistrée sur cet appareil sera supprimée. Les fichiers originaux et les données du serveur seront conservés.</string>
     <string name="agent_declined">Refusée</string>
+    <string name="db_refresh_issue">Échec de l’actualisation de Bitwarden. %1$s</string>
+    <string name="db_upload_issue">Échec de l’envoi. Vérifiez la file d’attente. %1$s</string>
+    <string name="db_invalid_response">Réponse du serveur non valide.</string>
+    <string name="db_retry_refresh">Actualiser à nouveau</string>
 </resources>

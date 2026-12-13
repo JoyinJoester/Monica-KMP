@@ -18,6 +18,10 @@ class BitwardenOutboxTest {
         val sent = mutableListOf<Pair<String, String>>()
         var opened = 0
         var offline = false
+        override suspend fun sync(account: BitwardenVaultAccount): BitwardenVaultView {
+            if (offline) throw BitwardenVaultException(BitwardenVaultError.NETWORK)
+            return view(account)
+        }
         fun view(account: BitwardenVaultAccount) = BitwardenVaultView(account, BitwardenVaultSnapshot(
             account.accountId, account.vaultUrl, account.email, "synthetic encrypted server snapshot", 42), emptyList(), emptyList())
         override suspend fun restoreCached(account: BitwardenVaultAccount, snapshot: BitwardenVaultSnapshot): BitwardenVaultView {
@@ -81,11 +85,22 @@ class BitwardenOutboxTest {
             backend.offline = true
             state.queueBitwardenCipher(identity, BitwardenVaultCipherDraft(name = "Waiting")); state.waitDone()
             assertEquals(ProviderProblem.FAILED, state.problem)
+            assertEquals(BitwardenSyncStage.UPLOAD, state.syncIssue?.stage)
+            assertFalse(state.syncIssue!!.retryable)
             state.home()
             backend.offline = false
             state.showBitwardenQueue(state.connections.bitwarden.single { it.account.providerIdentity() == identity })
             state.waitDone()
             assertEquals("bitwarden:$identity", state.requestedQueue)
+            assertTrue(backend.sent.isEmpty())
+            assertEquals("Waiting", state.connections.bitwardenOutbox.single().draft.name)
+            backend.offline = true
+            state.beginBitwardenPageRefresh()
+            withTimeout(5_000) { while (state.syncIssue == null || state.bitwardenRefreshing) delay(5) }
+            assertTrue(state.syncIssue!!.retryable)
+            backend.offline = false
+            state.retryBitwardenRefresh()
+            withTimeout(5_000) { while (state.syncIssue != null || state.bitwardenRefreshing) delay(5) }
             assertTrue(backend.sent.isEmpty())
             assertEquals("Waiting", state.connections.bitwardenOutbox.single().draft.name)
             state.flushBitwardenQueue(); state.waitDone()

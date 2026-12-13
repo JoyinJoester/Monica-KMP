@@ -2,4 +2,8 @@
     <string name="db_reset_default">Standard aufheben</string>
     <string name="db_forget_note">Nur die gespeicherte Verbindung auf diesem Gerät wird entfernt. Originaldateien und Serverdaten bleiben erhalten.</string>
     <string name="agent_declined">Abgelehnt</string>
+    <string name="db_refresh_issue">Bitwarden konnte nicht aktualisiert werden. %1$s</string>
+    <string name="db_upload_issue">Upload fehlgeschlagen. Warteschlange prüfen. %1$s</string>
+    <string name="db_invalid_response">Ungültige Serverantwort.</string>
+    <string name="db_retry_refresh">Erneut laden</string>
 </resources>

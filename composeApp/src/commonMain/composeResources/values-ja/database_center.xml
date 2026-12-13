@@ -2,4 +2,8 @@
     <string name="db_reset_default">既定を解除</string>
     <string name="db_forget_note">この端末に保存された接続のみ削除します。元のファイルとサーバーのデータは保持されます。</string>
     <string name="agent_declined">拒否しました</string>
+    <string name="db_refresh_issue">Bitwarden を更新できませんでした。%1$s</string>
+    <string name="db_upload_issue">アップロードできませんでした。キューを確認してください。%1$s</string>
+    <string name="db_invalid_response">サーバーの応答が無効です。</string>
+    <string name="db_retry_refresh">再読み込み</string>
 </resources>

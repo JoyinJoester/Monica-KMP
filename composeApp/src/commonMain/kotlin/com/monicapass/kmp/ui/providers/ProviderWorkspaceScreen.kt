@@ -59,7 +59,15 @@ import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.stringResource
 import java.net.URI
 
-internal data class ConnectionDialog(val mode: String, val local: SavedKeePassConnection? = null, val remotePath: WebDavPath? = null, val webDav: SavedWebDavConnection? = null)
+internal data class ConnectionDialog(val mode: String, val local: SavedKeePassConnection? = null, val remotePath: WebDavPath? = null, val webDav: SavedWebDavConnection? = null,
+    val remoteAccountId: String? = null)
+
+internal fun ProviderWorkspaceState.savedKeePassDialog(key: String): ConnectionDialog? {
+    connections.localKeePass.singleOrNull { "keepass:${it.id}" == key }?.let { return ConnectionDialog("local-open", local = it) }
+    return remoteFiles().singleOrNull { it.key == key }?.let {
+        ConnectionDialog("remote-open", remotePath = it.path, remoteAccountId = it.accountId)
+    }
+}
 
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class, ExperimentalMaterial3ExpressiveApi::class)
 @Composable
@@ -105,9 +113,7 @@ fun ProviderWorkspaceScreen(app: VaultAppState, modifier: Modifier = Modifier, i
     LaunchedEffect(state.passwordSourceRequest) {
         state.passwordSourceRequest?.takeIf { it.kind == ProviderSearchKind.KEEPASS }?.let { tile ->
             state.consumePasswordSource()
-            state.connections.localKeePass.singleOrNull { "keepass:${it.id}" == tile.key }?.let {
-                connectionDialog = ConnectionDialog("local-open", local = it)
-            }
+            connectionDialog = state.savedKeePassDialog(tile.key)
         }
     }
     var editing by rememberDesktopEditorValue("provider.editor", workspace?.editorGeneration) { mutableStateOf(false) }
@@ -181,7 +187,7 @@ fun ProviderWorkspaceScreen(app: VaultAppState, modifier: Modifier = Modifier, i
     LaunchedEffect(state.createLoginTarget) {
         val target = state.createLoginTarget ?: return@LaunchedEffect
         state.consumeCreateLogin()
-        if (target == state.activeKey && entryPage && noDialog && !state.busy && !state.writeFrozen) {
+        if (target == state.activeSourceKey && entryPage && noDialog && !state.busy && !state.writeFrozen) {
             leave { state.clearDetail(); editing = true }
         }
     }
@@ -389,24 +395,7 @@ fun ProviderWorkspaceScreen(app: VaultAppState, modifier: Modifier = Modifier, i
                     modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp),
                 )
             }
-            state.problem?.let { error ->
-                val resource = when (error) {
-                    ProviderProblem.AUTHENTICATION -> Res.string.providers_error_auth
-                    ProviderProblem.CONFLICT -> Res.string.providers_error_conflict
-                    ProviderProblem.UNCERTAIN -> Res.string.providers_error_uncertain
-                    ProviderProblem.READ_ONLY -> Res.string.providers_read_only
-                    ProviderProblem.CERTIFICATE -> Res.string.providers_error_certificate
-                    ProviderProblem.UNSUPPORTED -> Res.string.providers_error_unsupported
-                    ProviderProblem.LOCAL_SAVE -> Res.string.providers_error_cache
-                    ProviderProblem.FAILED -> Res.string.providers_error_failed
-                }
-                NativeStatusBanner(
-                    text = stringResource(resource),
-                    tone = NativeBannerTone.ERROR,
-                    icon = MonicaIcons.Field.security,
-                    modifier = Modifier.padding(horizontal = 16.dp, vertical = 6.dp).testTag("provider-error"),
-                )
-            }
+            ProviderIssueBanner(state, allowRetry = !editing && noDialog && focused && resumed)
             if (state.writeFrozen) {
                 NativeStatusBanner(
                     text = stringResource(if (state.bitwardenView?.account?.serverDeleted == true) Res.string.providers_account_deleted_local
@@ -613,8 +602,7 @@ fun ProviderWorkspaceScreen(app: VaultAppState, modifier: Modifier = Modifier, i
     if (state.searchVisible) ConnectedVaultSearch(app, onSource = { source ->
         state.clearSearch()
         when (source.kind) {
-            ProviderSearchKind.KEEPASS -> state.connections.localKeePass.firstOrNull { "keepass:${it.id}" == source.sourceId }
-                ?.let { connectionDialog = ConnectionDialog("local-open", local = it) }
+            ProviderSearchKind.KEEPASS -> connectionDialog = state.savedKeePassDialog(source.sourceId)
             ProviderSearchKind.BITWARDEN -> state.connections.bitwarden.firstOrNull { it.account.providerIdentity() == source.sourceId }
                 ?.let(state::openBitwarden)
             ProviderSearchKind.MDBX -> state.mdbx.show()
@@ -659,6 +647,39 @@ internal fun ProviderMoveEntryDialog(state: ProviderWorkspaceState, onDismiss: (
                 }
             }
         },
+    )
+}
+
+@Composable
+internal fun ProviderIssueBanner(state: ProviderWorkspaceState, allowRetry: Boolean) {
+    val error = state.problem ?: return
+    val issue = state.syncIssue.takeIf { state.page == ProviderPage.BITWARDEN }
+    val reason = when (error) {
+        ProviderProblem.AUTHENTICATION -> if (issue != null) Res.string.providers_bitwarden_reauthenticate else Res.string.providers_error_auth
+        ProviderProblem.CONFLICT -> Res.string.providers_error_conflict
+        ProviderProblem.UNCERTAIN -> Res.string.providers_error_uncertain
+        ProviderProblem.READ_ONLY -> Res.string.providers_read_only
+        ProviderProblem.CERTIFICATE -> Res.string.providers_error_certificate
+        ProviderProblem.UNSUPPORTED -> Res.string.providers_error_unsupported
+        ProviderProblem.LOCAL_SAVE -> Res.string.providers_error_cache
+        ProviderProblem.FAILED -> when (issue?.cause) {
+            BitwardenVaultError.NETWORK -> Res.string.cloud_network
+            BitwardenVaultError.INVALID_RESPONSE -> Res.string.db_invalid_response
+            else -> Res.string.providers_error_failed
+        }
+    }
+    val text = when (issue?.stage) {
+        BitwardenSyncStage.UPLOAD -> stringResource(Res.string.db_upload_issue, stringResource(reason))
+        BitwardenSyncStage.REFRESH -> stringResource(Res.string.db_refresh_issue, stringResource(reason))
+        else -> stringResource(reason)
+    }
+    NativeStatusBanner(
+        text = text, tone = NativeBannerTone.ERROR, icon = MonicaIcons.Field.security,
+        modifier = Modifier.padding(horizontal = 16.dp, vertical = 6.dp).testTag("provider-error"),
+        trailing = if (allowRetry && issue?.retryable == true && error == ProviderProblem.FAILED && state.bitwardenDetailId == null) ({
+            TextButton(onClick = state::retryBitwardenRefresh, enabled = !state.bitwardenRefreshing && !state.busy,
+                modifier = Modifier.testTag("provider-sync-retry")) { Text(stringResource(Res.string.db_retry_refresh)) }
+        }) else null,
     )
 }
 
@@ -805,10 +826,11 @@ private fun ConnectionsPane(state: ProviderWorkspaceState, open: (ConnectionDial
         val key = "webdav:${value.id}"
         for (file in connections.remoteKeePassFiles[key].orEmpty().distinct()) {
             val path = runCatching { WebDavPath(file) }.getOrNull() ?: continue
-            rows += SavedSourceRow("remote:${value.id}:$file", path.name, "${value.name} · /$file", MonicaIcons.Field.key,
+            val fileKey = remoteSourceKey(value.id, file)
+            rows += SavedSourceRow(fileKey, path.name, tiles[fileKey]?.name ?: "${value.name} · /$file", MonicaIcons.Field.key,
                 listOf(DesktopMenuAction(stringResource(Res.string.providers_forget), MonicaIcons.Action.linkOff,
-                    enabled = !state.busy && key !in connections.pendingWrites) { forgetting = "remote:${value.id}:$file" })) {
-                state.reopenRemoteFile(value, path) { open(ConnectionDialog("remote-open", remotePath = path)) }
+                    enabled = !state.busy && key !in connections.pendingWrites) { forgetting = fileKey })) {
+                open(ConnectionDialog("remote-open", remotePath = path, remoteAccountId = value.id))
             }
         }
     }
@@ -853,14 +875,16 @@ private fun ConnectionsPane(state: ProviderWorkspaceState, open: (ConnectionDial
             confirmButton = { TextButton({
                 forgetting = null
                 if (row.key.startsWith("remote:")) {
-                    val target = row.key.removePrefix("remote:")
-                    state.forgetRemoteFile("webdav:${target.substringBefore(':')}", target.substringAfter(':'))
+                    state.remoteFiles().singleOrNull { it.key == row.key }?.let {
+                        state.forgetRemoteFile("webdav:${it.accountId}", it.path.value)
+                    }
                 } else state.forget(row.key)
             }, enabled = !state.busy) { Text(forgetLabel) } },
             dismissButton = { TextButton({ forgetting = null }) { Text(stringResource(Res.string.providers_cancel)) } })
     }
     BoxWithConstraints(modifier.fillMaxSize().padding(horizontal = 12.dp), contentAlignment = Alignment.TopCenter) {
-        val split = isDesktopUi && maxWidth >= 680.dp && chosen != null
+        val split = isDesktopUi && maxWidth >= 680.dp && rows.size > 1
+        val single = isDesktopUi && rows.size == 1 && maxWidth >= 500.dp
         Column(Modifier.widthIn(max = 1120.dp).fillMaxSize(), verticalArrangement = Arrangement.spacedBy(10.dp)) {
             if (all) Text(stringResource(Res.string.providers_intro), Modifier.padding(top = 8.dp),
                 style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
@@ -896,13 +920,16 @@ private fun ConnectionsPane(state: ProviderWorkspaceState, open: (ConnectionDial
                     LazyColumn(state = listState, modifier = Modifier.fillMaxSize().padding(end = if (isDesktopUi) 8.dp else 0.dp),
                         verticalArrangement = Arrangement.spacedBy(3.dp), contentPadding = PaddingValues(bottom = 16.dp)) {
                         itemsIndexed(rows, key = { _, row -> row.key }) { index, row ->
-                            val isSelected = if (split) chosen == row else selected == row.key
-                            ProviderRow(row.title, row.detail, row.icon, selected = isSelected,
+                            val isSelected = if (split) chosen == row else !single && selected == row.key
+                            ProviderRow(row.title, if (split && isSelected) "" else row.detail, row.icon, selected = isSelected,
                                 badge = defaultLabel.takeIf { row.key == connections.defaultLoginSource },
-                                actions = listOf(DesktopMenuAction(openLabel, enabled = !state.busy, action = row.open),
-                                    DesktopMenuAction(detailsLabel) { selected = row.key }) + actions(row),
-                                shape = connectedRowShape(index == 0, index == rows.lastIndex),
+                                actions = listOfNotNull(DesktopMenuAction(openLabel, enabled = !state.busy, action = row.open),
+                                    if (single) null else DesktopMenuAction(detailsLabel) { selected = row.key }) + actions(row),
+                                shape = connectedRowShape(index == 0, index == rows.lastIndex && !single),
                                 onOpen = { if (!state.busy) row.open() })
+                            if (single) SourceActions(row, actions(row), !state.busy,
+                                Modifier.fillMaxWidth().padding(top = 3.dp).clip(connectedRowShape(false, true))
+                                    .background(colors.surfaceContainerLow).padding(horizontal = 12.dp, vertical = 6.dp))
                             if (!split && isSelected) SourceDetails(row, actions(row), !state.busy, Modifier.fillMaxWidth()) { selected = null }
                         }
                     }
@@ -923,12 +950,20 @@ private fun SourceDetails(row: SavedSourceRow, actions: List<DesktopMenuAction>,
         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
             Text(row.title, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
             Text(row.detail, style = MaterialTheme.typography.bodySmall, color = colors.onSurfaceVariant)
-            FilledTonalButton(row.open, enabled = enabled) { Text(stringResource(Res.string.providers_open)) }
-            for (action in actions) TextButton(action.action, enabled = action.enabled) {
-                Text(action.label, color = if (action.destructive && action.enabled) colors.error else Color.Unspecified)
-            }
-            if (close != null) TextButton(close) { Text(stringResource(Res.string.close)) }
+            SourceActions(row, actions, enabled, Modifier.fillMaxWidth(), close)
         }
+    }
+}
+
+@Composable
+private fun SourceActions(row: SavedSourceRow, actions: List<DesktopMenuAction>, enabled: Boolean,
+    modifier: Modifier, close: (() -> Unit)? = null) {
+    FlowRow(modifier, horizontalArrangement = Arrangement.spacedBy(6.dp), itemVerticalAlignment = Alignment.CenterVertically) {
+        FilledTonalButton(row.open, enabled = enabled) { Text(stringResource(Res.string.providers_open)) }
+        for (action in actions) TextButton(action.action, enabled = action.enabled) {
+            Text(action.label, color = if (action.destructive && action.enabled) MaterialTheme.colorScheme.error else Color.Unspecified)
+        }
+        if (close != null) TextButton(close) { Text(stringResource(Res.string.close)) }
     }
 }
 
@@ -3242,7 +3277,7 @@ internal fun ConnectionEditor(state: ProviderWorkspaceState, dialog: ConnectionD
                         dialog.mode.startsWith("local") -> state.chooseKeePass(create, name, password, bytes)
                         dialog.mode.startsWith("remote") -> {
                             val path = if (create) dialog.remotePath!!.child(if (name.endsWith(".kdbx", true)) name else "$name.kdbx") else dialog.remotePath!!
-                            state.openRemoteKeePass(path, password, create, name, bytes)
+                            state.openRemoteKeePass(path, password, create, name, bytes, dialog.remoteAccountId)
                         }
                         dialog.mode == "webdav" -> state.connectWebDav(name, WebDavAccount(server, account, password, allowHttp, dialog.webDav?.account?.trustedCertificateSha256), if (trust) state.certificate?.fingerprintSha256 else null)
                         loginChallenge != null -> state.submitTwoFactor(code, if (provider in loginChallenge.providers) provider else loginChallenge.providers.first())

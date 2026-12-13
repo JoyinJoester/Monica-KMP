@@ -2,4 +2,8 @@
     <string name="db_reset_default">Hapus pilihan default</string>
     <string name="db_forget_note">Hanya koneksi tersimpan di perangkat ini yang dihapus. Berkas asli dan data server tetap ada.</string>
     <string name="agent_declined">Ditolak</string>
+    <string name="db_refresh_issue">Pembaruan Bitwarden gagal. %1$s</string>
+    <string name="db_upload_issue">Gagal mengunggah. Periksa antrean. %1$s</string>
+    <string name="db_invalid_response">Respons server tidak valid.</string>
+    <string name="db_retry_refresh">Muat ulang</string>
 </resources>

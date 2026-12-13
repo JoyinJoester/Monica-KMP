@@ -2,4 +2,8 @@
     <string name="db_reset_default">إلغاء التعيين الافتراضي</string>
     <string name="db_forget_note">ستُزال فقط بيانات الاتصال المحفوظة على هذا الجهاز. ستبقى الملفات الأصلية وبيانات الخادم.</string>
     <string name="agent_declined">مرفوض</string>
+    <string name="db_refresh_issue">تعذر تحديث Bitwarden. %1$s</string>
+    <string name="db_upload_issue">تعذر الرفع. راجع قائمة الانتظار. %1$s</string>
+    <string name="db_invalid_response">استجابة الخادم غير صالحة.</string>
+    <string name="db_retry_refresh">إعادة التحديث</string>
 </resources>

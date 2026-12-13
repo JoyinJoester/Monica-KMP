@@ -2,4 +2,8 @@
     <string name="db_reset_default">取消預設</string>
     <string name="db_forget_note">只移除此裝置上儲存的連線，保留原始檔案和伺服器資料。</string>
     <string name="agent_declined">已拒絕</string>
+    <string name="db_refresh_issue">Bitwarden 重新整理失敗。%1$s</string>
+    <string name="db_upload_issue">上傳失敗，請查看待上傳佇列。%1$s</string>
+    <string name="db_invalid_response">伺服器傳回的資料無效。</string>
+    <string name="db_retry_refresh">重新整理</string>
 </resources>

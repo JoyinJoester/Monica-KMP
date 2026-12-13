@@ -514,6 +514,25 @@ class ProviderWorkspaceInteractionTest {
         }
     }
 
+    @Test fun bitwardenRefreshErrorOffersReadOnlyRetry() {
+        val backend = SyntheticBitwarden().apply { syncError = BitwardenVaultError.NETWORK }
+        Fixture(backend).use { fixture ->
+            val state = fixture.app.providers
+            state.loginBitwarden(backend.account.vaultUrl, backend.account.email, "synthetic"); fixture.settle()
+            state.syncBitwarden(); fixture.settle()
+            assertTrue(state.syncIssue!!.retryable)
+            render(fixture, language = VaultLanguage.CHINESE, windowFocus = mutableStateOf(true)) {
+                awaitTag("provider-sync-retry")
+                onNodeWithText("重试刷新").assertIsDisplayed()
+                save(onRoot().captureToImage(), "bitwarden-sync-issue")
+                runOnIdle { backend.syncError = null }
+                onNodeWithTag("provider-sync-retry").performClick()
+                waitUntil(timeoutMillis = 10_000) { state.syncIssue == null && !state.bitwardenRefreshing }
+                onNodeWithTag("provider-error").assertDoesNotExist()
+            }
+        }
+    }
+
     @Test fun reauthenticationUsesLockedAccountFieldsAndSharedPasswordInput() {
         val backend = SyntheticBitwarden()
         Fixture(backend).use { fixture ->
@@ -577,6 +596,11 @@ class ProviderWorkspaceInteractionTest {
         var savedRevision: String? = null
         var verifications = 0
         var reauthentications = 0
+        var syncError: BitwardenVaultError? = null
+        override suspend fun sync(account: BitwardenVaultAccount): BitwardenVaultView {
+            syncError?.let { throw BitwardenVaultException(it) }
+            return view
+        }
         var allowProtectedEditing = false
         var protectedOperations = 0
         var accountChanges = 0

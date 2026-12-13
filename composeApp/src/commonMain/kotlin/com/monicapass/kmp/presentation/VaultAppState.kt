@@ -2974,7 +2974,7 @@ class VaultAppState(
                 record.sourceKey.startsWith("mdbx:") ->
                     "mdbx:${providers.mdbx.connection?.location}" == record.sourceKey &&
                         providers.mdbx.detail?.item?.id == record.itemId
-                providers.activeKey != record.sourceKey -> false
+                providers.activeSourceKey != record.sourceKey -> false
                 record.sourceKey.startsWith("bitwarden:") -> providers.bitwardenDetail?.id == record.itemId
                 else -> providers.keepassDetail?.entry?.id == record.itemId
             }
@@ -2990,7 +2990,7 @@ class VaultAppState(
                 providers.mdbx.closeLoginProject()
                 providers.mdbx.closeDetail()
             }
-        } else if (providers.activeKey == record.sourceKey) {
+        } else if (providers.activeSourceKey == record.sourceKey) {
             providers.clearDetail()
         }
     }

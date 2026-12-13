@@ -97,12 +97,73 @@ class ProviderWorkspaceStateTest {
             state.openRemoteKeePass(path, "fixture", create = true); state.settle(); assertNull(state.problem)
             val key = state.activeKey
             assertEquals(listOf(path.value), vault.getProviderConnections().remoteKeePassFiles[key])
-            state.home(); var ready = false
-            state.reopenRemoteFile(saved, path) { ready = true }; state.settle()
-            assertTrue(ready); assertEquals(path.parent, state.directory)
-            state.openRemoteKeePass(path, "fixture"); state.settle(); assertNull(state.problem)
+            val first = state.sourceTiles().single()
+            state.setDefaultLoginSource(first.key); state.settle()
+            assertEquals(first.key, vault.getProviderConnections().defaultLoginSource)
+            val other = WebDavPath("personal/one.kdbx")
+            state.openRemoteKeePass(other, "fixture", create = true); state.settle()
+            val current = state.sourceTiles().single { it.open }
+            assertNotEquals(first.key, current.key); assertNotEquals(first.name, current.name)
+            val previous = state.keepassWorkspace
+            var resumed = 0
+            state.openSourceTile(state.sourceTiles().single { it.key == first.key }, inMonica = true) { resumed++ }
+            state.openRemoteKeePass(path, "incorrect", savedId = saved.id); state.settle()
+            assertSame(previous, state.keepassWorkspace); assertEquals(current.key, state.activeSourceKey)
+            assertEquals(0, resumed); assertNotNull(state.problem)
+            state.openRemoteKeePass(path, "fixture", savedId = saved.id); state.settle(); assertNull(state.problem)
+            state.consumePasswordSource(); state.consumePasswordSource()
+            assertEquals(1, resumed); assertEquals(path.parent, state.directory)
+            assertEquals(first.key, state.activeSourceKey); assertEquals(first.key, state.loginSources().single().id)
+            assertEquals(first.key, state.itemCatalogs().single().key)
             state.home(); state.forgetRemoteFile(key, path.value); state.settle()
+            assertNull(vault.getProviderConnections().defaultLoginSource)
+            state.forgetRemoteFile(key, other.value); state.settle()
             assertTrue(vault.getProviderConnections().remoteKeePassFiles.isEmpty()); assertTrue(path in dav.objects)
+        } finally { state.lock(); vault.close() }
+    }
+
+    @Test fun remoteDefaultSurvivesEvictionAndFollowsOnlyVerifiedMoves() = runBlocking {
+        val vault = SecureVaultService(MemoryVaultStorage(), JvmVaultCrypto(10_000))
+        val dav = object : MemoryDav() {
+            override suspend fun move(source: WebDavPath, destination: WebDavPath, expected: WebDavRevision): WebDavWriteResult {
+                if (destination in objects) return WebDavWriteResult.Conflict
+                objects[destination] = objects.remove(source)!!
+                return WebDavWriteResult.Uncertain(WebDavErrorKind.NETWORK)
+            }
+        }
+        val state = ProviderWorkspaceState(vault, this, UnavailableExchangeFileGateway, webDavFactory = { dav })
+        try {
+            vault.create("synthetic-main"); state.hydrate()
+            state.connectWebDav("Synthetic", WebDavAccount("https://example.invalid", "fixture", "fixture")); state.settle()
+            val saved = state.connections.webDav.single()
+            val key = state.activeKey
+            val path = WebDavPath("one.kdbx")
+            state.openRemoteKeePass(path, "fixture", create = true); state.settle()
+            val original = state.sourceTiles().single().key
+            state.home()
+            val before = vault.getProviderConnections()
+            val recent = (1..11).map { "old-$it.kdbx" } + path.value
+            vault.saveProviderConnections(before.copy(remoteKeePassFiles = mapOf(key to recent), defaultLoginSource = original,
+                sourceTileOrder = listOf(original)), vault.sessionGeneration, before)
+            state.hydrate(); state.openWebDav(saved); state.settle()
+            val fresh = WebDavPath("fresh.kdbx")
+            state.openRemoteKeePass(fresh, "fixture", create = true); state.settle()
+            val paths = state.connections.remoteKeePassFiles.getValue(key)
+            assertEquals(12, paths.size); assertTrue(path.value in paths); assertEquals(fresh.value, paths.first())
+            state.home(); state.openWebDav(saved); state.settle()
+            val entry = dav.list(WebDavPath.Root).single { it.path == path }
+            state.moveRemote(entry, fresh); state.settle()
+            assertEquals(ProviderProblem.CONFLICT, state.problem); assertEquals(original, state.connections.defaultLoginSource)
+            val target = WebDavPath("renamed.kdbx")
+            state.moveRemote(entry, target); state.settle()
+            assertTrue(state.writeFrozen); assertEquals(original, state.connections.defaultLoginSource)
+            state.acknowledgeReviewedWrites(); state.settle()
+            val moved = remoteSourceKey(saved.id, target.value)
+            assertFalse(state.writeFrozen); assertEquals(moved, state.connections.defaultLoginSource)
+            assertEquals(listOf(moved), state.connections.sourceTileOrder)
+            state.home(); state.forget(key); state.settle()
+            assertNull(state.connections.defaultLoginSource); assertTrue(state.connections.sourceTileOrder.isEmpty())
+            assertTrue(state.connections.remoteKeePassFiles.isEmpty()); assertTrue(target in dav.objects)
         } finally { state.lock(); vault.close() }
     }
 

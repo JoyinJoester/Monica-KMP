@@ -429,6 +429,9 @@ fun PasswordVaultScreen(state: VaultAppState) {
                 (if (expanded || state.shouldAutoHideBottomNavigation) 24.dp else 36.dp),
         ) {
             androidx.compose.foundation.layout.Column(Modifier.fillMaxSize()) {
+                if (canRefresh && providers.syncIssue != null) {
+                    com.monicapass.kmp.ui.providers.ProviderIssueBanner(providers, allowRetry = true)
+                }
                 if (state.returnToUnifiedVault && !expanded) UnifiedVaultReturnAction(!state.editorSaveBusy, ::returnToAggregate)
                 Row(Modifier.weight(1f).fillMaxWidth()) {
                     if (expanded && !hideNavigation) {

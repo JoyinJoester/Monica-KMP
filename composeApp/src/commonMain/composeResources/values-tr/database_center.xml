@@ -2,4 +2,8 @@
     <string name="db_reset_default">Varsayılanı kaldır</string>
     <string name="db_forget_note">Yalnızca bu cihazdaki kayıtlı bağlantı kaldırılır. Özgün dosyalar ve sunucu verileri korunur.</string>
     <string name="agent_declined">Reddedildi</string>
+    <string name="db_refresh_issue">Bitwarden yenilenemedi. %1$s</string>
+    <string name="db_upload_issue">Yüklenemedi. Kuyruğu kontrol edin. %1$s</string>
+    <string name="db_invalid_response">Sunucu yanıtı geçersiz.</string>
+    <string name="db_retry_refresh">Tekrar yenile</string>
 </resources>

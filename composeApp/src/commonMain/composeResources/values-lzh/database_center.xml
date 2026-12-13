@@ -2,4 +2,8 @@
     <string name="db_reset_default">取消預設</string>
     <string name="db_forget_note">惟除本機所存連線，原檔與伺服器資料皆存。</string>
     <string name="agent_declined">已拒</string>
+    <string name="db_refresh_issue">Bitwarden 更新未成。%1$s</string>
+    <string name="db_upload_issue">上傳未成，請查佇列。%1$s</string>
+    <string name="db_invalid_response">伺服端所答有誤。</string>
+    <string name="db_retry_refresh">再取資料</string>
 </resources>
