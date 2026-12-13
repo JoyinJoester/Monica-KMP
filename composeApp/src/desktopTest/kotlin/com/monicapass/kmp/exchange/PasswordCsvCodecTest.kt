@@ -3,8 +3,36 @@ package com.monicapass.kmp.exchange
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
+import kotlin.test.assertFalse
+import kotlin.test.assertTrue
+import com.monicapass.kmp.ui.password.authenticatorCardCode
 
 class PasswordCsvCodecTest {
+    @Test fun onePasswordImportPreservesMetadataAndUsesOtpParametersWithoutExportingTheSeed() {
+        val uri = "otpauth://totp/Example%3Ademo?secret=JBSWY3DPEHPK3PXP&issuer=Example&algorithm=SHA256&digits=8&period=45"
+        val csv = "\uFEFFTitle,Url,Username,Password,OTPAuth,Favorite,Archived,Tags,Notes\r\n" +
+            "\"Demo, Work\",https://example.com,demo,\"a\"\"b\",$uri,1,true,\"team, blue\",\"one\r\ntwo\""
+        val entry = PasswordCsvCodec.decode(csv.encodeToByteArray()).single().toVaultEntry("example")
+        assertEquals("Demo, Work", entry.title)
+        assertEquals("https://example.com", entry.website)
+        assertEquals("demo", entry.username)
+        assertEquals("a\"b", entry.password)
+        assertEquals("one\r\ntwo", entry.notes)
+        assertEquals("team, blue", entry.customFields.single().value)
+        assertTrue(entry.isFavorite && entry.isArchived && entry.hasAuthenticator)
+        assertEquals(uri, entry.authenticatorKey)
+        assertEquals(8, entry.authenticatorCardCode(33L)?.length)
+        assertEquals(entry.authenticatorCardCode(1L), entry.authenticatorCardCode(33L))
+        val exported = PasswordCsvCodec.encode(listOf(PasswordCsvRecord.fromEntry(entry))).decodeToString()
+        assertFalse(exported.contains("JBSWY3DPEHPK3PXP"))
+    }
+
+    @Test fun malformedOtpAuthAbortsTheImportWithoutEchoingFieldValues() {
+        val csv = "Title,Password,OTPAuth\nValid,example,\nInvalid,private,otpauth://totp/example?issuer=private"
+        val error = assertFailsWith<IllegalArgumentException> { PasswordCsvCodec.decode(csv.encodeToByteArray()) }
+        assertFalse(error.message.orEmpty().contains("private"))
+    }
+
     @Test
     fun rfc4180FixturePreservesQuotesCommasAndMultilineFields() {
         val encoded = checkNotNull(

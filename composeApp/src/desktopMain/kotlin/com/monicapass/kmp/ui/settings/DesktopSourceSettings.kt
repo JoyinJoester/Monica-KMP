@@ -14,36 +14,45 @@ import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.monicapass.kmp.platform.LocalLoginBridge
+import com.monicapass.kmp.platform.DesktopLoginLibrary
 import com.monicapass.kmp.ui.desktop.DesktopExpressive
 import com.monicapass.kmp.ui.desktop.desktopCardBorder
 import com.monicapass.kmp.ui.icons.MonicaIcons
 import java.io.File
-import kotlinx.serialization.json.*
+import kotlinx.coroutines.delay
 import monica_kmp.composeapp.generated.resources.*
 import org.jetbrains.compose.resources.stringResource
 
+@Composable
+private fun DesktopLoginLibrary.displayName(): String = when (kind) {
+    "local" -> stringResource(Res.string.ux_local_vault)
+    "kdbx" -> "KeePass · $name"
+    "bitwarden" -> "Bitwarden · $name"
+    else -> name
+}
+
 @OptIn(ExperimentalLayoutApi::class, ExperimentalMaterial3ExpressiveApi::class)
 @Composable
-internal fun DesktopSourceSettings(binary: File) {
+internal fun DesktopSourceSettings(binary: File, management: Boolean = false) {
     val bridge = LocalLoginBridge.current ?: return
     val sources = bridge.choices()
     val clip = LocalClipboardManager.current
-    var error by remember { mutableStateOf(false) }
+    var error by remember(bridge) { mutableStateOf(false) }
     val colors = MaterialTheme.colorScheme
     Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(10.dp)) {
         for (source in sources) {
             Surface(
                 modifier = Modifier.fillMaxWidth(),
                 shape = DesktopExpressive.pane,
-                color = colors.surfaceContainerLow,
-                border = desktopCardBorder(),
+                color = colors.surfaceContainer,
             ) {
-                Column(
-                    Modifier.fillMaxWidth().padding(16.dp),
-                    verticalArrangement = Arrangement.spacedBy(10.dp),
+                FlowRow(
+                    Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 10.dp),
+                    horizontalArrangement = Arrangement.spacedBy(12.dp),
+                    verticalArrangement = Arrangement.spacedBy(6.dp),
                 ) {
                     Row(
-                        Modifier.fillMaxWidth(),
+                        Modifier.widthIn(min = 156.dp).weight(1f).align(Alignment.CenterVertically),
                         horizontalArrangement = Arrangement.spacedBy(12.dp),
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
@@ -58,35 +67,34 @@ internal fun DesktopSourceSettings(binary: File) {
                             }
                         }
                         Text(
-                            source.kind + " · " + source.name,
+                            source.displayName(),
                             style = MaterialTheme.typography.titleSmall,
                             fontWeight = FontWeight.SemiBold,
                             modifier = Modifier.weight(1f),
                         )
                     }
-                    FlowRow(
-                        horizontalArrangement = Arrangement.spacedBy(8.dp),
-                        verticalArrangement = Arrangement.spacedBy(6.dp),
-                    ) {
-                        FilledTonalButton(
-                            onClick = { error = runCatching { bridge.enable(source, false) }.isFailure },
-                            shapes = ButtonDefaults.shapes(),
-                        ) { Text(stringResource(Res.string.desktop_source_read)) }
-                        OutlinedButton(
-                            onClick = { error = runCatching { bridge.enable(source, true) }.isFailure },
-                            shapes = ButtonDefaults.shapes(),
-                        ) { Text(stringResource(Res.string.desktop_source_manage)) }
-                    }
+                    FilledTonalButton(
+                        onClick = { error = runCatching { bridge.enable(source, management) }.isFailure },
+                        shapes = ButtonDefaults.shapes(),
+                    ) { Text(stringResource(if (management) Res.string.desktop_source_manage else Res.string.desktop_source_read)) }
                 }
             }
         }
-        bridge.grant?.let { grant ->
+        bridge.grant?.takeIf { it.manage == management }?.let { grant ->
+            var format by remember(grant) { mutableStateOf(McpClientFormat.JSON) }
+            var copied by remember(grant, format) { mutableStateOf(false) }
+            var seconds by remember(grant) { mutableStateOf(grant.remainingSeconds()) }
+            LaunchedEffect(grant) {
+                while (bridge.grant === grant && grant.live()) {
+                    seconds = grant.remainingSeconds()
+                    delay(1000)
+                }
+                if (bridge.grant === grant) bridge.close()
+            }
             val path = grant.file.absolutePath
             val read = !grant.manage
             val args = listOf("desktop", "--client", path, if (read) "mcp" else "sources")
-            val example = if (read) buildJsonObject { putJsonObject("mcpServers") { putJsonObject("monica-desktop") {
-                put("command", binary.absolutePath); put("args", JsonArray(args.map(::JsonPrimitive)))
-            } } }.toString() else {
+            val example = if (read) format.render("monica-desktop", binary, args) else {
                 val windows = com.sun.jna.Platform.isWindows()
                 fun quote(s: String) = "'" + s.replace("'", if (windows) "''" else "'\"'\"'") + "'"
                 (if (windows) "& " else "") + (listOf(binary.absolutePath) + args).joinToString(" ", transform = ::quote)
@@ -101,16 +109,15 @@ internal fun DesktopSourceSettings(binary: File) {
                     Modifier.fillMaxWidth().padding(16.dp),
                     verticalArrangement = Arrangement.spacedBy(10.dp),
                 ) {
-                    Row(
+                    FlowRow(
                         Modifier.fillMaxWidth(),
                         horizontalArrangement = Arrangement.spacedBy(8.dp),
-                        verticalAlignment = Alignment.CenterVertically,
+                        verticalArrangement = Arrangement.spacedBy(6.dp),
                     ) {
                         Text(
-                            grant.source.kind + " · " + grant.source.name,
+                            grant.source.displayName(),
                             style = MaterialTheme.typography.titleSmall,
                             fontWeight = FontWeight.SemiBold,
-                            modifier = Modifier.weight(1f),
                         )
                         Surface(
                             shape = CircleShape,
@@ -118,12 +125,13 @@ internal fun DesktopSourceSettings(binary: File) {
                             contentColor = colors.onSecondaryContainer,
                         ) {
                             Text(
-                                stringResource(if (read) Res.string.desktop_source_read else Res.string.desktop_source_manage),
+                                "${seconds / 60}:${(seconds % 60).toString().padStart(2, '0')}",
                                 style = MaterialTheme.typography.labelMedium,
                                 modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp),
                             )
                         }
                     }
+                    if (read) McpClientPicker(format) { format = it }
                     Surface(
                         modifier = Modifier.fillMaxWidth(),
                         shape = RoundedCornerShape(14.dp),
@@ -143,9 +151,14 @@ internal fun DesktopSourceSettings(binary: File) {
                         verticalArrangement = Arrangement.spacedBy(6.dp),
                     ) {
                         FilledTonalButton(
-                            onClick = { clip.setText(AnnotatedString(example)) },
+                            onClick = {
+                                if (bridge.grant === grant && grant.live() && grant.source.current()) {
+                                    clip.setText(AnnotatedString(example))
+                                    copied = true
+                                } else error = true
+                            },
                             shapes = ButtonDefaults.shapes(),
-                        ) { Text(stringResource(Res.string.copy)) }
+                        ) { Text(stringResource(if (copied) Res.string.copied_to_clipboard else Res.string.copy)) }
                         TextButton(
                             onClick = bridge::close,
                             colors = ButtonDefaults.textButtonColors(contentColor = colors.error),

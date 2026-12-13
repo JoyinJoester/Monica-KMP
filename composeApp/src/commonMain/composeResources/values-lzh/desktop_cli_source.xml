@@ -3,4 +3,6 @@
     <string name="desktop_source_read">許 AI 索題</string>
     <string name="desktop_source_manage">許開啟易名</string>
     <string name="desktop_source_revoke">撤其權</string>
+    <string name="desktop_ai_connections">連接 AI · MCP</string>
+    <string name="desktop_ai_scope">授權十分鐘，AI 僅可檢索所選庫之登入條目名，不得閱密碼、改條目。鎖定 Monica 或撤權即止。</string>
 </resources>

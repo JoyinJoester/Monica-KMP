@@ -1,0 +1,43 @@
+package com.monicapass.kmp.ui.settings
+
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.material3.FilterChip
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.unit.dp
+import com.monicapass.kmp.platform.DesktopCredentialGateway
+import java.io.File
+import kotlinx.serialization.json.*
+
+internal enum class McpClientFormat(val label: String) {
+    JSON("Claude Code / Cursor"), CODEX("Codex"), VSCODE("VS Code");
+
+    fun render(name: String, program: File, args: List<String>): String {
+        require(DesktopCredentialGateway.grantName.matches(name) && program.isAbsolute)
+        val command = JsonPrimitive(program.absolutePath)
+        val arguments = JsonArray(args.map(::JsonPrimitive))
+        if (this == CODEX) {
+            return "[mcp_servers.$name]\ncommand = $command\nargs = $arguments".replace("\u007f", "\\u007f")
+        }
+        return buildJsonObject {
+            putJsonObject(if (this@McpClientFormat == VSCODE) "servers" else "mcpServers") {
+                putJsonObject(name) {
+                    if (this@McpClientFormat == VSCODE) put("type", "stdio")
+                    put("command", command)
+                    put("args", arguments)
+                }
+            }
+        }.toString()
+    }
+}
+
+@Composable
+internal fun McpClientPicker(selected: McpClientFormat, choose: (McpClientFormat) -> Unit) {
+    FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        McpClientFormat.entries.forEach { format ->
+            FilterChip(selected = selected == format, onClick = { choose(format) }, border = null,
+                label = { Text(format.label) })
+        }
+    }
+}

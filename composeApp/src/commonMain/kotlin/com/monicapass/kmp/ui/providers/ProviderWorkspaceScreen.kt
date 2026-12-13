@@ -3232,7 +3232,7 @@ internal fun ConnectionEditor(state: ProviderWorkspaceState, dialog: ConnectionD
                 BitwardenSensitiveFocusEffect { password = ""; reauthInput = TextFieldValue(); code = ""; captcha = ""; reveal = false; state.cancelLogin() }
                 if (create || dialog.mode == "webdav") ProviderInput(name, { name = it }, stringResource(Res.string.providers_name))
                 if (!kp) ProviderInput(server, { server = it; trust = false }, stringResource(Res.string.providers_server), enabled = !reauth && loginChallenge == null)
-                if (!kp) ProviderInput(account, { account = it }, stringResource(Res.string.providers_account), enabled = !reauth && loginChallenge == null)
+                if (!kp) ProviderInput(account, { account = it }, stringResource(if (dialog.mode == "webdav") Res.string.webdav_username_optional else Res.string.providers_account), enabled = !reauth && loginChallenge == null)
                 if (loginChallenge == null) {
                     if (reauth) MasterPasswordInput(reauthInput, { value, _ -> reauthInput = value }, stringResource(Res.string.providers_bitwarden_master_password), !state.busy,
                         reveal, { reveal = !reveal }, {
@@ -3240,7 +3240,7 @@ internal fun ConnectionEditor(state: ProviderWorkspaceState, dialog: ConnectionD
                                 authenticate(reauthInput.text, captcha.ifBlank { null }); reauthInput = TextFieldValue(); reveal = false
                             }
                         }, policy, Modifier.testTag("provider-reauth-password"))
-                    else ProviderInput(password, { password = it }, stringResource(Res.string.providers_password), true)
+                    else ProviderInput(password, { password = it }, stringResource(if (dialog.mode == "webdav") Res.string.webdav_password_optional else Res.string.providers_password), true)
                 }
                 if (kp) {
                     FilledTonalButton(
@@ -3288,7 +3288,7 @@ internal fun ConnectionEditor(state: ProviderWorkspaceState, dialog: ConnectionD
         },
         confirmButton = {
             Button(
-                enabled = !state.busy && (kp || account.isNotBlank() && server.isNotBlank()) && (dialog.mode != "remote-create" || validRemoteName(name)) &&
+                enabled = !state.busy && (kp || (dialog.mode == "webdav" || account.isNotBlank()) && server.isNotBlank()) && (dialog.mode != "remote-create" || validRemoteName(name)) &&
                     (!reauth || loginChallenge != null || reauthInput.text.isNotBlank() && reauthInput.composition == null),
                 shapes = ButtonDefaults.shapes(),
                 onClick = {

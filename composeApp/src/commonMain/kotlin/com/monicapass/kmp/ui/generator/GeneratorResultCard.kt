@@ -282,7 +282,6 @@ internal fun GeneratorMigratedResultCard(
                         Modifier
                             .fillMaxWidth()
                             .background(colorScheme.surfaceContainerLowest, RoundedCornerShape(18.dp))
-                            .border(desktopCardBorder(), RoundedCornerShape(18.dp))
                             .padding(horizontal = 20.dp, vertical = 18.dp)
                     } else Modifier.fillMaxWidth()
                     Box(

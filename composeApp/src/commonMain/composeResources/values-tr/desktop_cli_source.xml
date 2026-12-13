@@ -3,4 +3,6 @@
     <string name="desktop_source_read">Yapay zekânın başlık aramasına izin ver</string>
     <string name="desktop_source_manage">Açmaya ve yeniden adlandırmaya izin ver</string>
     <string name="desktop_source_revoke">Erişimi iptal et</string>
+    <string name="desktop_ai_connections">Yapay zekâ bağlantıları · MCP</string>
+    <string name="desktop_ai_scope">Yapay zekâ 10 dakika boyunca seçili kasadaki giriş başlıklarını arayabilir. Parolaları okuyamaz veya kayıtları düzenleyemez. Paylaşımı durdurmak için Monica’yı kilitleyin veya erişimi iptal edin.</string>
 </resources>

@@ -40,6 +40,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.selected as semanticsSelected
 import androidx.compose.ui.semantics.semantics
@@ -143,16 +144,24 @@ internal fun SettingsOverview(
                             } else {
                                 lerp(colors.onSurfaceVariant, colors.error, 0.8f)
                             }
+                            val onePassword = page == SettingsPage.DATA && normalized.equals("1Password", ignoreCase = true)
                             SettingsOverviewItem(
                                 index = index,
                                 count = visiblePages.size,
                                 icon = settingsPageIcon(page),
-                                title = stringResource(page.label),
+                                title = when {
+                                    onePassword -> stringResource(Res.string.local_settings_password_csv) + " · 1Password"
+                                    page == SettingsPage.DATA && state.providers.available && normalized.equals("WebDAV", ignoreCase = true) ->
+                                        stringResource(Res.string.webdav_backup)
+                                    else -> stringResource(page.label)
+                                },
                                 subtitle = settingsPageDescription(page, state),
-                                onClick = { onSelect(page) },
+                                onClick = { onSelect(if (onePassword) SettingsPage.IMPORT else page) },
                                 enabled = enabled,
                                 selected = isSelected,
-                                checked = null,
+                                checked = state.screenshotProtectionEnabled.takeIf {
+                                    page == SettingsPage.SCREENSHOT_PROTECTION && normalized.isEmpty() && !isSelected
+                                },
                                 onCheckedChange = state::updateScreenshotProtectionEnabled,
                                 badgeText = if (page == SettingsPage.TRASH && trashCount > 0) trashCount.toString() else null,
                                 compactDirectory = true,
@@ -213,7 +222,7 @@ internal fun SettingsOverviewItem(
     iconTint: Color? = null,
     subtitleColor: Color? = null,
 ) {
-    if (checked != null) {
+    if (checked != null && !compactDirectory) {
         Box(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 1.dp)) {
             CompositionLocalProvider(LocalConnectedFieldEdges provides ConnectedFieldEdges(index == 0, index == count - 1)) {
                 SettingsControlRow(icon, title, subtitle, enabled = enabled, checked = checked, onCheckedChange = onCheckedChange)
@@ -301,7 +310,7 @@ internal fun SettingsOverviewItem(
                     .semantics { if (selected) semanticsSelected = true }
                     .padding(
                         horizontal = 14.dp,
-                        vertical = if (compactDirectory) 10.dp else 12.dp,
+                        vertical = if (checked != null) 0.dp else if (compactDirectory) 10.dp else 12.dp,
                     ),
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(12.dp),
@@ -333,6 +342,10 @@ internal fun SettingsOverviewItem(
                             overflow = TextOverflow.Ellipsis,
                         )
                     }
+                }
+                if (checked != null) {
+                    androidx.compose.material3.Switch(checked = checked, onCheckedChange = onCheckedChange, enabled = enabled,
+                        modifier = Modifier.semantics { contentDescription = title })
                 }
                 if (!badgeText.isNullOrBlank()) {
                     Badge(
@@ -497,9 +510,9 @@ internal fun settingsPageSearchKeywords(page: SettingsPage): String = when (page
     SettingsPage.SECURITY -> "auto lock clipboard biometric Windows Hello recovery master password 自动锁定 剪贴板 生物识别 指纹 密保 主密码"
     SettingsPage.SCREENSHOT_PROTECTION -> "screenshot screen capture 截图 截屏 录屏 屏幕保护"
     SettingsPage.PERMISSIONS -> "QR scanner SSH app discovery 二维码 扫描 SSH 应用发现 设备能力"
-    SettingsPage.CLI_CENTER -> "CLI MCP proxy token model API GitHub GitLab OpenAI Anthropic 令牌 代理 客户端 授权 模型"
-    SettingsPage.DATA -> "database connections sync import export backup restore KeePass KDBX MDBX Bitwarden Vaultwarden WebDAV Monica Android JSON CSV 数据库 连接 同步 文件夹 导入 导出 备份 恢复"
-    SettingsPage.NAVIGATION -> "底部导航 排序 显示页面"
+    SettingsPage.CLI_CENTER -> "AI MCP Claude Code Cursor Codex VS Code CLI proxy token model API GitHub GitLab OpenAI Anthropic 人工智能 智能体 令牌 代理 客户端 授权 模型"
+    SettingsPage.DATA -> "database connections sync import export backup restore KeePass KDBX MDBX Bitwarden Vaultwarden WebDAV Monica Android 1Password JSON CSV 数据库 连接 同步 文件夹 导入 导出 备份 恢复"
+    SettingsPage.NAVIGATION -> "Dock sidebar navigation 侧栏 侧边栏 导航栏 底部导航 排序 显示页面"
     SettingsPage.COLOR_SCHEME -> "配色 种子色 自定义颜色"
     SettingsPage.CUSTOM_COLOR -> "主色 次色 第三色 中性色 HCT HSV 十六进制"
     else -> ""

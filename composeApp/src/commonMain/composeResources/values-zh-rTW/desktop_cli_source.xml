@@ -3,4 +3,6 @@
     <string name="desktop_source_read">允許 AI 搜尋標題</string>
     <string name="desktop_source_manage">允許開啟及重新命名</string>
     <string name="desktop_source_revoke">撤銷授權</string>
+    <string name="desktop_ai_connections">AI 連線 · MCP</string>
+    <string name="desktop_ai_scope">授權後，AI 可在 10 分鐘內搜尋所選密碼庫的登入項目標題，無法讀取密碼或修改項目。鎖定 Monica 或撤銷授權即可停止分享。</string>
 </resources>

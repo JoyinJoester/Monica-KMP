@@ -3,4 +3,6 @@
     <string name="desktop_source_read">Разрешить ИИ поиск по заголовкам</string>
     <string name="desktop_source_manage">Разрешить открывать и переименовывать</string>
     <string name="desktop_source_revoke">Отозвать доступ</string>
+    <string name="desktop_ai_connections">Подключения ИИ · MCP</string>
+    <string name="desktop_ai_scope">В течение 10 минут ИИ может искать названия учётных записей в выбранном хранилище. Чтение паролей и изменение записей недоступны. Чтобы прекратить доступ, заблокируйте Monica или отзовите разрешение.</string>
 </resources>

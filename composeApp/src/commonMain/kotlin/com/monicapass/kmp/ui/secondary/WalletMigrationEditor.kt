@@ -250,7 +250,7 @@ internal fun MigratedWalletDraftEditor(initial: VaultSecureItem, ownerId: String
         Box(Modifier.fillMaxSize().padding(padding)) {
         Box(Modifier.fillMaxSize(), contentAlignment = Alignment.TopCenter) {
         LazyColumn(
-            Modifier.fillMaxHeight().then(if (desktop) Modifier.widthIn(max = 760.dp) else Modifier).fillMaxWidth(),
+            Modifier.fillMaxHeight().then(if (desktop) Modifier.widthIn(max = 760.dp) else Modifier).fillMaxWidth().testTag("wallet_editor_list"),
             state = list,
             contentPadding = PaddingValues(if (desktop) 24.dp else 12.dp, if (desktop) 18.dp else 12.dp, if (desktop) 24.dp else 12.dp, if (desktop) 28.dp else 96.dp),
             verticalArrangement = Arrangement.spacedBy(2.dp),

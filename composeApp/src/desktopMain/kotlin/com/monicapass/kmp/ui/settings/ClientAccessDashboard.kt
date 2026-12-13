@@ -1,6 +1,5 @@
 package com.monicapass.kmp.ui.settings
 
-import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
@@ -34,20 +33,19 @@ internal fun ClientAccessDashboard() {
     val clipboard=LocalClipboardManager.current
     var adding by remember { mutableStateOf(false) }
     var failed by remember { mutableStateOf(false) }
-    var copied by remember { mutableStateOf(false) }
     val scope=rememberCoroutineScope()
     val colors = MaterialTheme.colorScheme
     SettingsSectionCard(stringResource(Res.string.ca_title),stringResource(Res.string.ca_help)) {
         Button({ adding=true;failed=false }, shapes = ButtonDefaults.shapes()) { Text(stringResource(Res.string.ca_add)) }
         if(failed) Text(stringResource(Res.string.ca_failed),color=colors.error,style=MaterialTheme.typography.bodySmall)
-        if(copied) Text(stringResource(Res.string.px_copied),color=colors.primary,style=MaterialTheme.typography.bodySmall)
         if(manager.sessions.isEmpty()) Text(stringResource(Res.string.ca_empty),color=colors.onSurfaceVariant,style=MaterialTheme.typography.bodyMedium)
         manager.sessions.forEach { session ->
             val active = !session.stopped
+            var format by remember(session) { mutableStateOf(McpClientFormat.JSON) }
+            var copied by remember(session, format) { mutableStateOf(false) }
             Surface(
                 shape = RoundedCornerShape(20.dp),
                 color = colors.surfaceContainer,
-                border = BorderStroke(1.dp, if (active) colors.primary.copy(alpha = 0.28f) else colors.outlineVariant.copy(alpha = 0.24f)),
             ) {
                 Column(Modifier.fillMaxWidth().padding(16.dp),verticalArrangement=Arrangement.spacedBy(10.dp)) {
                     FlowRow(
@@ -80,10 +78,13 @@ internal fun ClientAccessDashboard() {
                             color = colors.onSurfaceVariant,
                         )
                     }
+                    if (active && !session.models) McpClientPicker(format) { format = it }
                     FlowRow(horizontalArrangement=Arrangement.spacedBy(8.dp), verticalArrangement=Arrangement.spacedBy(6.dp)) {
                         if(active) {
                             FilledTonalButton({ session.stop() }, shapes = ButtonDefaults.shapes()) { Text(stringResource(Res.string.px_stop)) }
-                            OutlinedButton({ scope.launch {
+                            TextButton({
+                                val selectedFormat = format
+                                scope.launch {
                                 try {
                                     val config=withContext(Dispatchers.IO) {
                                         val ready=checkNotNull(session.ready)
@@ -95,14 +96,20 @@ internal fun ClientAccessDashboard() {
                                                 put("base_url","http://127.0.0.1:"+ready.getValue("port").jsonPrimitive.int+if(session.protocol=="openai") "/v1" else "")
                                                 put("api_key","monica-"+data.getValue("capability").jsonPrimitive.content)
                                             }.toString()
-                                        } else buildJsonObject { putJsonObject("mcpServers") { putJsonObject(session.name) {
-                                            put("command",File(manager.binary.parentFile,if(com.sun.jna.Platform.isWindows()) "monica-pass.exe" else "monica-pass").absolutePath)
-                                            put("args",JsonArray(listOf("mcp","--client",client.absolutePath).map(::JsonPrimitive)))
-                                        } } }.toString()
+                                        } else selectedFormat.render(session.name,
+                                            File(manager.binary.parentFile,if(com.sun.jna.Platform.isWindows()) "monica-pass.exe" else "monica-pass"),
+                                            listOf("mcp","--client",client.absolutePath))
                                     }
-                                    check(!session.stopped && session.grant.live());clipboard.setText(AnnotatedString(config));copied=true
+                                    check(!session.stopped && session.grant.live())
+                                    if (format == selectedFormat) { clipboard.setText(AnnotatedString(config)); copied=true }
                                 } catch(e:CancellationException) { throw e } catch(_:Exception) { failed=true }
-                            } }, shapes = ButtonDefaults.shapes()) { Text(stringResource(Res.string.px_copy)) }
+                            } }) {
+                                Text(stringResource(when {
+                                    copied -> Res.string.copied_to_clipboard
+                                    session.models -> Res.string.copy
+                                    else -> Res.string.px_copy
+                                }))
+                            }
                         }
                     }
                     session.approvals.forEach { request ->

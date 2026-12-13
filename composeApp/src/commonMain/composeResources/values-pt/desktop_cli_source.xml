@@ -3,4 +3,6 @@
     <string name="desktop_source_read">Permitir à IA procurar títulos</string>
     <string name="desktop_source_manage">Permitir abrir e mudar o nome</string>
     <string name="desktop_source_revoke">Revogar acesso</string>
+    <string name="desktop_ai_connections">Ligações de IA · MCP</string>
+    <string name="desktop_ai_scope">Durante 10 minutos, a IA pode pesquisar títulos de início de sessão no cofre escolhido. Não pode ler palavras-passe nem editar itens. Bloqueie a Monica ou revogue o acesso para parar a partilha.</string>
 </resources>

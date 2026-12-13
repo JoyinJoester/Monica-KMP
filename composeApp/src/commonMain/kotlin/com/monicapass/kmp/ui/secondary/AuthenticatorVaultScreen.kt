@@ -1621,7 +1621,7 @@ internal fun AuthenticatorDetailPage(
                     modifier = Modifier.then(if (desktop) Modifier.widthIn(max = 760.dp) else Modifier).fillMaxWidth(),
                     verticalArrangement = Arrangement.spacedBy(16.dp),
                 ) {
-                    if (!desktop || embedded) Text(item.title, style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.Bold)
+                    if (!desktop) Text(item.title, style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.Bold)
                     if (desktop) {
                         Surface(
                             modifier = Modifier.fillMaxWidth(),

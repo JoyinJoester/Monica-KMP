@@ -3,4 +3,6 @@
     <string name="desktop_source_read">AI にタイトル検索を許可</string>
     <string name="desktop_source_manage">開く操作と名前の変更を許可</string>
     <string name="desktop_source_revoke">アクセスを取り消す</string>
+    <string name="desktop_ai_connections">AI 接続 · MCP</string>
+    <string name="desktop_ai_scope">AI は選択した保管庫のログイン項目のタイトルを 10 分間検索できます。パスワードの閲覧や項目の編集はできません。Monica をロックするか、許可を取り消すと共有が終了します。</string>
 </resources>

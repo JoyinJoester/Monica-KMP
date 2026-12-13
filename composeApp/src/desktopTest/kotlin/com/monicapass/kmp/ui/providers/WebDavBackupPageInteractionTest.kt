@@ -97,7 +97,11 @@ class WebDavBackupPageInteractionTest {
                     val dockBounds = dock.assertIsDisplayed().fetchSemanticsNode().boundsInRoot
                     val settings = onNodeWithTag("dock_settings")
                     settings.assertIsDisplayed().performMouseInput { click() }
-                    onNode(hasText(label(SettingsPage.DATA.label)) and hasClickAction()).performScrollTo().performClick()
+                    if (variant == "wide") {
+                        onNode(hasSetTextAction() and hasAnyAncestor(hasTestTag("desktop_master_list"))).performTextInput("WebDAV")
+                    } else {
+                        onNode(hasText(label(SettingsPage.DATA.label)) and hasClickAction()).performScrollTo().performClick()
+                    }
                     onNode(hasText(label(Res.string.webdav_backup)) and hasClickAction()).performScrollTo().performClick()
                     val connection = onNode(hasText(FIXTURE_NAME) and hasClickAction()).performScrollTo().assertIsDisplayed()
                     snapshot(variant, "01-connection")

@@ -27,7 +27,7 @@ internal enum class SettingsPage(val label: StringResource) {
     COLOR_SCHEME(Res.string.settings_page_color_scheme),
     CUSTOM_COLOR(Res.string.settings_page_custom_color),
     LANGUAGE(Res.string.language),
-    NAVIGATION(Res.string.settings_page_navigation),
+    NAVIGATION(if (com.monicapass.kmp.ui.desktop.isDesktopUi) Res.string.dock_edit else Res.string.settings_page_navigation),
     PAGE_CUSTOMIZATION(Res.string.settings_page_page_customization),
     PASSWORD_LIST_CUSTOMIZATION(Res.string.settings_page_password_list_customization),
     PASSWORD_CARD_CUSTOMIZATION(Res.string.settings_page_password_card_customization),

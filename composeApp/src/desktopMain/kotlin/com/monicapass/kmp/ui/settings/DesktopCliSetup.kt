@@ -1,6 +1,5 @@
 package com.monicapass.kmp.ui.settings
 
-import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
@@ -71,7 +70,6 @@ internal fun DesktopCliSetup(binary: File, installation: DesktopCliInstallation?
             Surface(
                 shape = RoundedCornerShape(18.dp),
                 color = colors.secondaryContainer.copy(alpha = 0.55f),
-                border = BorderStroke(1.dp, colors.secondary.copy(alpha = 0.22f)),
             ) {
                 Column(Modifier.fillMaxWidth().padding(14.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                     Text(stringResource(Res.string.cs_installed),style=MaterialTheme.typography.titleSmall,fontWeight=FontWeight.SemiBold,color=colors.onSecondaryContainer)
@@ -109,7 +107,6 @@ internal fun DesktopCliSetup(binary: File, installation: DesktopCliInstallation?
                     Surface(
                         shape = RoundedCornerShape(16.dp),
                         color = colors.surfaceContainer,
-                        border = BorderStroke(1.dp, colors.outlineVariant.copy(alpha = 0.22f)),
                     ) {
                         Column(Modifier.fillMaxWidth().padding(12.dp), verticalArrangement=Arrangement.spacedBy(6.dp)) {
                             SelectionContainer {

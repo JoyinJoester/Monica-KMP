@@ -52,12 +52,18 @@ internal actual fun DesktopGatewaySettings() {
     val manager = LocalProxyManager.current
     val binary = remember(manager) { manager?.binary ?: DesktopCredentialGateway.executable() }
     if (binary == null) { SettingsStatusCard(stringResource(Res.string.cli_center_title),stringResource(Res.string.gateway_unavailable),false); return }
+    val bridge = LocalLoginBridge.current
+    if (bridge != null) {
+        SettingsSectionCard(stringResource(Res.string.desktop_ai_connections), stringResource(Res.string.desktop_ai_scope)) {
+            DesktopSourceSettings(binary)
+        }
+    }
     ClientAccessDashboard()
     DesktopCliSetup(binary)
-    var legacy by remember { mutableStateOf(false) }
+    var legacy by remember { mutableStateOf(bridge?.grant?.manage == true) }
     TextButton({ legacy=!legacy }) { Text(stringResource(Res.string.ca_legacy)) }
     if(!legacy) return
-    var tab by remember { mutableStateOf(CenterTab.ISSUES) }
+    var tab by remember { mutableStateOf(if (bridge?.grant?.manage == true) CenterTab.VAULT else CenterTab.ISSUES) }
     val colors = MaterialTheme.colorScheme
     val fontScale = LocalDensity.current.fontScale
     BoxWithConstraints(Modifier.fillMaxWidth()) {
@@ -106,7 +112,7 @@ internal actual fun DesktopGatewaySettings() {
     Text(stringResource(Res.string.access_session_help), style = MaterialTheme.typography.bodySmall, color = colors.onSurfaceVariant)
     when (tab) {
         CenterTab.VAULT -> SettingsSectionCard(stringResource(Res.string.px_read_title),stringResource(Res.string.desktop_source_help)) {
-            DesktopSourceSettings(binary)
+            DesktopSourceSettings(binary, management = true)
         }
         else -> if (manager != null) key(tab, manager) {
             ProxyDashboard(manager,if (tab == CenterTab.MODELS) ProxyStore.MODELS else ProxyStore.ISSUES)

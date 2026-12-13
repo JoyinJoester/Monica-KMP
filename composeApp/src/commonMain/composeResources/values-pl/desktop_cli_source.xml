@@ -3,4 +3,6 @@
     <string name="desktop_source_read">Zezwól AI na wyszukiwanie tytułów</string>
     <string name="desktop_source_manage">Zezwól na otwieranie i zmianę nazw</string>
     <string name="desktop_source_revoke">Cofnij dostęp</string>
+    <string name="desktop_ai_connections">Połączenia AI · MCP</string>
+    <string name="desktop_ai_scope">Przez 10 minut AI może wyszukiwać tytuły loginów w wybranym sejfie. Nie może czytać haseł ani edytować wpisów. Zablokuj Monica lub cofnij dostęp, aby zakończyć udostępnianie.</string>
 </resources>

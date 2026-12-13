@@ -3,4 +3,6 @@
     <string name="desktop_source_read">Allow title search (AI)</string>
     <string name="desktop_source_manage">Allow opening and renaming</string>
     <string name="desktop_source_revoke">Revoke access</string>
+    <string name="desktop_ai_connections">AI connections · MCP</string>
+    <string name="desktop_ai_scope">For 10 minutes, AI can search login titles in one vault. It cannot read passwords or edit items. Lock Monica or revoke access to stop sharing.</string>
 </resources>

@@ -60,7 +60,6 @@ class AndroidMenuSecurityInteractionTest {
                 park.performSemanticsAction(SemanticsActions.RequestFocus)
                 val idle = row.captureToImage()
                 val baseline = pixels(idle)
-                fun changes() = pixels(row.captureToImage()).let { now -> baseline.indices.filter { baseline[it] != now[it] } }
                 fun verifyEdge(indices: List<Int>) {
                     assertTrue(indices.isNotEmpty())
                     assertTrue(indices.all { val x = it % idle.width
@@ -75,18 +74,14 @@ class AndroidMenuSecurityInteractionTest {
                 if (tag == "disabled-option") {
                     assertTrue(hovered.isEmpty())
                 } else {
-                    if (tag == "setting") assertTrue(hovered.isNotEmpty()) else verifyEdge(hovered)
+                    assertTrue(hovered.isNotEmpty())
                     row.performSemanticsAction(SemanticsActions.RequestFocus)
                     mainClock.advanceTimeBy(400)
                     waitForIdle()
                     row.assertIsFocused()
-                    val focused = changes()
-                    // Desktop settings deliberately tint the whole row on hover.
-                    // Its additional keyboard focus marker remains in the gutter.
                     val focusedPixels = pixels(row.captureToImage())
-                    val focusOnly = if (tag == "setting") baseline.indices.filter { hoveredPixels[it] != focusedPixels[it] } else focused
+                    val focusOnly = baseline.indices.filter { hoveredPixels[it] != focusedPixels[it] }
                     verifyEdge(focusOnly)
-                    if (tag != "setting") assertTrue(focused.size > hovered.size)
                     save(onNodeWithTag("feedback-panel").captureToImage(), "row-focus-$tag-$rightToLeft")
                 }
             }

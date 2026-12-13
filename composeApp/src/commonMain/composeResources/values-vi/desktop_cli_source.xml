@@ -3,4 +3,6 @@
     <string name="desktop_source_read">Cho phép AI tìm tiêu đề</string>
     <string name="desktop_source_manage">Cho phép mở và đổi tên</string>
     <string name="desktop_source_revoke">Thu hồi quyền</string>
+    <string name="desktop_ai_connections">Kết nối AI · MCP</string>
+    <string name="desktop_ai_scope">Trong 10 phút, AI có thể tìm tiêu đề mục đăng nhập trong kho đã chọn. AI không thể đọc mật khẩu hay sửa mục. Khóa Monica hoặc thu hồi quyền để ngừng chia sẻ.</string>
 </resources>

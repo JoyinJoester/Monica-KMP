@@ -2,7 +2,6 @@ package com.monicapass.kmp.ui.settings
 
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.snap
-import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.hoverable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsHoveredAsState
@@ -72,7 +71,6 @@ internal fun SettingsStatusCard(
     Card(
         modifier = Modifier.fillMaxWidth(),
         shape = if (desktop) com.monicapass.kmp.ui.desktop.DesktopExpressive.pane else RoundedCornerShape(24.dp),
-        border = if (desktop) BorderStroke(1.dp, colors.outlineVariant.copy(alpha = 0.24f)) else null,
         colors = CardDefaults.cardColors(
             containerColor = if (available && !desktop) colors.primaryContainer else colors.surfaceContainerLow,
         ),
@@ -185,7 +183,6 @@ internal fun CapabilitySettingsRow(
     Card(
         modifier = Modifier.fillMaxWidth().padding(vertical = 4.dp),
         shape = RoundedCornerShape(20.dp),
-        border = if (isDesktopUi) BorderStroke(1.dp, colors.outlineVariant.copy(alpha = 0.24f)) else null,
         colors = CardDefaults.cardColors(containerColor = colors.surfaceContainerLow),
         elevation = CardDefaults.cardElevation(defaultElevation = 0.dp),
     ) {
@@ -639,7 +636,6 @@ internal fun ExchangeSection(
     Card(
         modifier = Modifier.fillMaxWidth().padding(vertical = 4.dp),
         shape = if (desktop) com.monicapass.kmp.ui.desktop.DesktopExpressive.pane else RoundedCornerShape(20.dp),
-        border = if (desktop) BorderStroke(1.dp, colors.outlineVariant.copy(alpha = 0.24f)) else null,
         colors = CardDefaults.cardColors(containerColor = colors.surfaceContainerLow),
         elevation = CardDefaults.cardElevation(defaultElevation = 0.dp),
     ) {

@@ -24,7 +24,7 @@ import com.monicapass.kmp.ui.platform.LocalDesktopWorkspace
 import com.monicapass.kmp.ui.settings.SettingsPage
 import org.jetbrains.compose.resources.getString
 import monica_kmp.composeapp.generated.resources.Res
-import monica_kmp.composeapp.generated.resources.bottom_nav_settings
+import monica_kmp.composeapp.generated.resources.dock_edit
 import com.monicapass.kmp.vault.*
 import kotlinx.coroutines.runBlocking
 import org.junit.Test
@@ -97,7 +97,7 @@ class DesktopDockInteractionTest {
             waitForIdle()
             assertTrue(state.settingsDetailVisible, "The actual shell must keep the selected settings page: $page")
             val detailLabel = runBlocking { getString(when (page) {
-                SettingsPage.NAVIGATION -> Res.string.bottom_nav_settings
+                SettingsPage.NAVIGATION -> Res.string.dock_edit
                 else -> page.label
             }) }
             onNode(hasText(detailLabel) and hasAnyAncestor(hasTestTag("desktop_master_detail")) and

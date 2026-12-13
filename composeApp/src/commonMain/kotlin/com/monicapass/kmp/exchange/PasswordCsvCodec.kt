@@ -1,6 +1,9 @@
 package com.monicapass.kmp.exchange
 
+import com.monicapass.kmp.domain.QrImportPreview
+import com.monicapass.kmp.domain.VaultCustomField
 import com.monicapass.kmp.domain.VaultEntry
+import com.monicapass.kmp.domain.parseQrImport
 
 data class PasswordCsvRecord(
     val title: String,
@@ -10,6 +13,10 @@ data class PasswordCsvRecord(
     val notes: String = "",
     val category: String = "未分类",
     val isFavorite: Boolean = false,
+    // Import only. The public CSV export deliberately omits OTP secrets and extra fields.
+    val otpAuth: String = "",
+    val tags: String = "",
+    val archived: Boolean = false,
 ) {
     fun toVaultEntry(id: String): VaultEntry = VaultEntry(
         id = id,
@@ -20,6 +27,12 @@ data class PasswordCsvRecord(
         notes = notes,
         category = category.trim().ifBlank { "未分类" },
         isFavorite = isFavorite,
+        isArchived = archived,
+        hasAuthenticator = otpAuth.isNotBlank(),
+        authenticatorKey = otpAuth,
+        customFields = if (tags.isBlank()) emptyList() else listOf(
+            VaultCustomField(id = "$id-tags", title = "Tags", value = tags),
+        ),
     )
 
     companion object {
@@ -82,6 +95,12 @@ object PasswordCsvCodec {
                 index[alias]?.let { column -> row.getOrElse(column) { "" } }
             }.orEmpty()
 
+            val otpAuth = value("otpauth").trim()
+            if (otpAuth.isNotEmpty()) {
+                require(otpAuth.startsWith("otpauth://", ignoreCase = true)) { "Invalid OTPAuth column" }
+                val preview = parseQrImport(otpAuth, createId = { "csv" }, nowEpochMillis = 0)
+                require(preview is QrImportPreview.Authenticator) { "Invalid OTPAuth column" }
+            }
             PasswordCsvRecord(
                 title = value(*TITLE_HEADERS.toTypedArray()),
                 username = value("username", "loginusername", "user", "email"),
@@ -89,8 +108,10 @@ object PasswordCsvCodec {
                 website = value("url", "website", "loginuri", "uri"),
                 notes = value("notes", "note", "extra"),
                 category = value("category", "folder", "group").ifBlank { "未分类" },
-                isFavorite = value("favorite", "favourite").trim().lowercase() in
-                    setOf("true", "1", "yes", "y"),
+                isFavorite = value("favorite", "favourite").trim().lowercase() in TRUE_VALUES,
+                otpAuth = otpAuth,
+                tags = value("tags"),
+                archived = value("archived").trim().lowercase() in TRUE_VALUES,
             )
         }
     }
@@ -149,4 +170,5 @@ object PasswordCsvCodec {
         .filter(Char::isLetterOrDigit)
 
     private val TITLE_HEADERS = listOf("name", "title", "loginname")
+    private val TRUE_VALUES = setOf("true", "1", "yes", "y")
 }

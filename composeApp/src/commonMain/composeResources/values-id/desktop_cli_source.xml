@@ -3,4 +3,6 @@
     <string name="desktop_source_read">Izinkan AI mencari judul</string>
     <string name="desktop_source_manage">Izinkan membuka dan mengganti nama</string>
     <string name="desktop_source_revoke">Cabut akses</string>
+    <string name="desktop_ai_connections">Koneksi AI · MCP</string>
+    <string name="desktop_ai_scope">Selama 10 menit, AI dapat mencari judul login di brankas yang dipilih. AI tidak dapat membaca kata sandi atau mengedit item. Kunci Monica atau cabut akses untuk berhenti berbagi.</string>
 </resources>

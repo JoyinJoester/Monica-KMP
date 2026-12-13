@@ -51,6 +51,8 @@ internal class DesktopLoginGrant(private val directory: File, val source: Deskto
     private var remaining = maxRequests
     val file = File(directory, fileName ?: ("desktop-session-" + UUID.randomUUID() + ".json"))
     fun live() = !closed.get() && nanoTime() - deadline < 0
+    fun remainingSeconds(): Long = if (closed.get()) 0 else
+        ((deadline - nanoTime()).coerceAtLeast(0) + 999_999_999L) / 1_000_000_000L
     fun start() {
         try {
             Files.createDirectories(directory.toPath())

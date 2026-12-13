@@ -27,7 +27,11 @@ class DesktopLoginGrantInteractionTest {
                     CompositionLocalProvider(LocalLoginBridge provides bridge) {
                         MonicaResourceProvider(VaultLanguage.ENGLISH) {
                           MonicaTheme(VaultThemeMode.LIGHT) {
-                            Column { DesktopSourceSettings(File(f.directory,"monica-desktop-access.exe")) }
+                            Column {
+                                val binary = File(f.directory,"monica-desktop-access.exe")
+                                DesktopSourceSettings(binary)
+                                DesktopSourceSettings(binary, management = true)
+                            }
                           }
                         }
                     }
@@ -36,8 +40,16 @@ class DesktopLoginGrantInteractionTest {
                 onNodeWithText("Allow title search (AI)").performClick()
                 val read = runOnIdle { assertNotNull(bridge.grant).also { assertFalse(it.manage); assertTrue(it.file.isFile) } }
                 onNodeWithText("mcpServers",substring = true).assertExists()
+                onNodeWithText("Codex").performClick()
+                onNodeWithText("[mcp_servers.monica-desktop]", substring = true).assertExists()
+                onNodeWithText("mcpServers", substring = true).assertDoesNotExist()
+                onNodeWithText("VS Code").performClick()
+                onNodeWithText("\"servers\":", substring = true).assertExists()
+                onNodeWithText("Claude Code / Cursor").performClick()
+                runOnIdle { assertSame(read, bridge.grant) }
                 onRoot().capturePageDesign("desktop-source-read-grant")
                 onNodeWithText("Allow opening and renaming").performClick()
+                onNodeWithText("Codex").assertDoesNotExist()
                 runOnIdle {
                     val edit = assertNotNull(bridge.grant)
                     assertTrue(edit.manage && edit.file.isFile); assertNotEquals(read.file, edit.file); assertFalse(read.file.exists())

@@ -3,4 +3,6 @@
     <string name="desktop_source_read">Autoriser la recherche de titres par IA</string>
     <string name="desktop_source_manage">Autoriser l’ouverture et le renommage</string>
     <string name="desktop_source_revoke">Révoquer l’accès</string>
+    <string name="desktop_ai_connections">Connexions IA · MCP</string>
+    <string name="desktop_ai_scope">Pendant 10 minutes, l’IA peut rechercher les titres des identifiants du coffre choisi, sans lire les mots de passe ni modifier les éléments. Verrouillez Monica ou révoquez l’accès pour arrêter le partage.</string>
 </resources>

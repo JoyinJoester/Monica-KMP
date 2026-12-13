@@ -91,7 +91,7 @@ internal fun SettingsDataContent(
     )
     ExchangeSection(
         importing = importing,
-        title = stringResource(Res.string.local_settings_password_csv),
+        title = stringResource(Res.string.local_settings_password_csv) + if (importing) " · 1Password" else "",
         detail = stringResource(Res.string.local_settings_csv_detail),
         busy = state.exchangeBusy,
         onImport = { state.importPasswordCsv(importMode) },

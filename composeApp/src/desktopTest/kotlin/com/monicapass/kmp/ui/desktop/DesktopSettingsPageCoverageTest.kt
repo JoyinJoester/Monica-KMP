@@ -153,7 +153,7 @@ class DesktopSettingsPageCoverageTest {
                     waitForIdle()
                     onNodeWithTag("desktop_master_list").assertIsDisplayed()
                     onNodeWithTag("desktop_master_detail").assertIsDisplayed()
-                    val title = runBlocking { getString(if (page == SettingsPage.NAVIGATION) Res.string.bottom_nav_settings else page.label) }
+                    val title = runBlocking { getString(page.label) }
                     val heading = hasText(title) and hasAnyAncestor(hasTestTag("desktop_master_detail"))
                     assertTrue(onAllNodes(heading).fetchSemanticsNodes().any { it.boundsInRoot.height > 0 }, "${page.name}: visible title in detail")
                     capture("${page.name.lowercase()}-${if (dark) "dark" else "light"}-$scale")

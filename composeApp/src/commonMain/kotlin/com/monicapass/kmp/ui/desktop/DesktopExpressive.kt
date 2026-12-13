@@ -2,7 +2,6 @@ package com.monicapass.kmp.ui.desktop
 
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -21,7 +20,6 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.vector.ImageVector
@@ -49,32 +47,14 @@ internal object DesktopExpressive {
     val maxEditorWidth = 760.dp
 }
 
-/**
- * Editorial tonal hero wash for desktop detail headers (Passwords, Passkeys,
- * KeePass, Bitwarden, MDBX). Carries the active palette's primary hue with
- * restraint so titles, icons, and metadata stay razor-legible in Light, Dark,
- * and OLED Pure Black modes.
- */
 @Composable
 internal fun Modifier.desktopHeroContainer(shape: Shape = DesktopExpressive.identity): Modifier {
     val colors = MaterialTheme.colorScheme
-    val brush = Brush.horizontalGradient(
-        colors = listOf(
-            colors.primaryContainer.copy(alpha = 0.30f),
-            colors.surfaceContainerLow,
-        ),
-    )
-    return this
-        .clip(shape)
-        .background(colors.surfaceContainerLow)
-        .background(brush)
-        .border(BorderStroke(1.dp, colors.outlineVariant.copy(alpha = 0.30f)), shape)
+    return clip(shape).background(colors.surfaceContainer)
 }
 
-/** Subtle border stroke that gives tonal cards crisp separation on desktop displays and OLED black. */
 @Composable
-internal fun desktopCardBorder(): BorderStroke =
-    BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.24f))
+internal fun desktopCardBorder(): BorderStroke? = null
 
 /** Subtle hairline divider color for internal card row separators on desktop. */
 @Composable

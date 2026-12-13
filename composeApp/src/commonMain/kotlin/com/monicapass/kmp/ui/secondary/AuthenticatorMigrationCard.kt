@@ -406,10 +406,16 @@ internal fun AuthenticatorMigratedCodeCard(
             } else if (code.isNotEmpty() && !(preferences.validatorUnifiedProgressBar == UiCustomizationPreferences.UNIFIED_PROGRESS_ENABLED && vaultOtpPeriodSeconds(data) in setOf(30, 60))) {
                 AuthenticatorProgressRow(data, progressMillis, preferences, timeOffsetSeconds)
             }
-            if (compact && next.isNotEmpty()) Text(if (revealed) formatAuthenticatorCode(next) else maskAuthenticatorCode(next),
-                style = if (desktopTile) MaterialTheme.typography.titleSmall else MaterialTheme.typography.titleMedium,
-                color = if (desktopTile) MaterialTheme.colorScheme.onSurfaceVariant else LocalContentColor.current,
-                fontFamily = FontFamily.Monospace, maxLines = 1)
+            if (compact && next.isNotEmpty()) {
+                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Text(if (revealed) formatAuthenticatorCode(next) else maskAuthenticatorCode(next),
+                        style = if (desktopTile) MaterialTheme.typography.titleSmall else MaterialTheme.typography.titleMedium,
+                        color = if (desktopTile) MaterialTheme.colorScheme.onSurfaceVariant else LocalContentColor.current,
+                        fontFamily = FontFamily.Monospace, maxLines = 1)
+                    if (desktopTile) Text(stringResource(Res.string.kmp_ui_next_code),
+                        style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                }
+            }
         }
     }
     }

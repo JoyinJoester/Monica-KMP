@@ -206,8 +206,9 @@ class PhotoImportInteractionTest {
 
     private fun ComposeUiTest.openPhotos(state: VaultAppState) {
         runOnIdle { state.openSecondaryEditor("item") }
-        waitUntil(timeoutMillis = 15_000) { onAllNodes(hasText("Photos") and hasClickAction()).fetchSemanticsNodes().isNotEmpty() }
-        onNode(hasText("Photos") and hasClickAction()).performScrollTo().performClick()
+        awaitTag("wallet_editor_list")
+        onNodeWithTag("wallet_editor_list").performScrollToNode(hasTestTag("wallet_editor_content_photos"))
+        onNodeWithTag("wallet_editor_content_photos").assertIsDisplayed().performClick()
         awaitTag("photo_gallery_front")
     }
     private fun ComposeUiTest.importTo(role: String) {

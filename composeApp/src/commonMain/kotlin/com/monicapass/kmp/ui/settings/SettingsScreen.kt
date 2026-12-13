@@ -168,7 +168,7 @@ private fun SettingsScreenContent(
         showSecurityDetails = true
     }
 
-    fun navigateToSettingsPage(page: SettingsPage, fromOverview: Boolean = false) {
+    fun navigateToSettingsPage(page: SettingsPage, fromOverview: Boolean = false, webDav: Boolean = false) {
         if (isDesktopUi && page == SettingsPage.CATEGORIES) return
         // The password/recovery forms own their busy state and explicit back action.
         if (showChangePassword || showRecoveryQuestions) return
@@ -177,7 +177,7 @@ private fun SettingsScreenContent(
             leaveSettingsConnections { state.selectDestination(VaultDestination.PASSKEY) }
             return
         }
-        if (page == selectedPage && !showSecurityDetails && !state.settingsConnectionsOpen) return
+        if (page == selectedPage && !showSecurityDetails && !state.settingsConnectionsOpen && !webDav) return
         leaveSettingsConnections {
             state.desktopWorkspace.resetEditors()
             transitionDirection = 1
@@ -195,6 +195,7 @@ private fun SettingsScreenContent(
                     if (parent != null && parent != page) settingsPageHistory = settingsPageHistory + parent
                 }
                 selectedPage = page
+                if (webDav) state.providers.showSettingsConnections(com.monicapass.kmp.presentation.SettingsConnections.WEBDAV)
             }
         }
     }
@@ -364,7 +365,9 @@ private fun SettingsScreenContent(
                             } else if (targetPage == SettingsPage.LANGUAGE && !wideLayout) {
                                 showLanguageDialog = true
                             } else {
-                                navigateToSettingsPage(targetPage, fromOverview = true)
+                                navigateToSettingsPage(targetPage, fromOverview = true,
+                                    webDav = isDesktopUi && targetPage == SettingsPage.DATA && state.providers.available &&
+                                        settingsQuery.trim().equals("WebDAV", ignoreCase = true))
                             }
                         },
                     )
@@ -490,7 +493,7 @@ private fun SettingsScreenContent(
                 }
 
                 if (page == SettingsPage.DATA) {
-                    DatabaseBackupSettings(state, ::navigateToSettingsPage)
+                    DatabaseBackupSettings(state) { navigateToSettingsPage(it) }
                 }
                 if (page == SettingsPage.IMPORT || page == SettingsPage.EXPORT) {
                     SettingsDataContent(
@@ -714,9 +717,10 @@ private fun SettingsScreenContent(
                 showSecurityDetails || showRecoveryQuestions || showChangePassword
         },
         emptyDetail = { paneModifier ->
-            DesktopSettingsEmptyDetail(
+            DesktopSettingsShortcuts(
                 state = state,
                 onSecurityAnalysis = ::showSecurityAnalysis,
+                onOpen = { navigateToSettingsPage(it, fromOverview = true) },
                 modifier = paneModifier.then(pageMotion),
             )
         },
@@ -1427,72 +1431,24 @@ private fun SettingsTrashContent(
 
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
-private fun DesktopSettingsEmptyDetail(
+private fun DesktopSettingsShortcuts(
     state: VaultAppState,
     onSecurityAnalysis: () -> Unit,
+    onOpen: (SettingsPage) -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    val colors = MaterialTheme.colorScheme
-    Box(
-        modifier = modifier.fillMaxSize().padding(32.dp),
-        contentAlignment = Alignment.Center,
-    ) {
-        Surface(
-            modifier = Modifier
-                .widthIn(max = 440.dp)
-                .fillMaxWidth()
-                .desktopHeroContainer(DesktopExpressive.identity),
-            shape = DesktopExpressive.identity,
-            color = Color.Transparent,
-        ) {
-            Column(
-                modifier = Modifier.fillMaxWidth().padding(28.dp),
-                horizontalAlignment = Alignment.CenterHorizontally,
-                verticalArrangement = Arrangement.spacedBy(14.dp),
-            ) {
-                Surface(
-                    modifier = Modifier.size(60.dp),
-                    shape = MaterialShapes.Cookie9Sided.toShape(),
-                    color = colors.primaryContainer,
-                    contentColor = colors.onPrimaryContainer,
-                ) {
-                    Box(contentAlignment = Alignment.Center) {
-                        Icon(
-                            imageVector = MonicaIcons.Navigation.settings,
-                            contentDescription = null,
-                            modifier = Modifier.size(28.dp),
-                        )
-                    }
-                }
-                Text(
-                    text = stringResource(Res.string.settings),
-                    style = MaterialTheme.typography.headlineSmall,
-                    color = colors.onSurface,
-                    textAlign = TextAlign.Center,
-                )
-                Text(
-                    text = stringResource(Res.string.desktop_settings_select_hint),
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = colors.onSurfaceVariant,
-                    textAlign = TextAlign.Center,
-                )
-                FilledTonalButton(
-                    onClick = onSecurityAnalysis,
-                    enabled = !state.exchangeBusy,
-                    shapes = ButtonDefaults.shapes(),
-                ) {
-                    Icon(
-                        imageVector = MonicaIcons.Settings.shield,
-                        contentDescription = null,
-                        modifier = Modifier.size(18.dp),
-                    )
-                    Spacer(Modifier.width(8.dp))
-                    Text(
-                        text = stringResource(Res.string.security_analysis),
-                        maxLines = 1,
-                        softWrap = false,
-                    )
-                }
+    Column(modifier.fillMaxSize().verticalScroll(rememberScrollState()), horizontalAlignment = Alignment.CenterHorizontally) {
+        Column(Modifier.widthIn(max = 760.dp).fillMaxWidth().padding(24.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
+            Text(stringResource(Res.string.quick_actions_title), style = MaterialTheme.typography.titleLarge,
+                modifier = Modifier.semantics { heading() })
+            SettingsSecuritySummary(onOpen = onSecurityAnalysis, enabled = !state.exchangeBusy)
+            Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                SettingsOverviewItem(0, 3, MonicaIcons.Action.link, stringResource(Res.string.desktop_ai_connections), stringResource(Res.string.cli_center_desc),
+                    { onOpen(SettingsPage.CLI_CENTER) }, enabled = !state.exchangeBusy)
+                SettingsOverviewItem(1, 3, MonicaIcons.Action.sync, stringResource(Res.string.quick_action_backup),
+                    stringResource(Res.string.sync_backup_description), { onOpen(SettingsPage.DATA) }, enabled = !state.exchangeBusy)
+                SettingsOverviewItem(2, 3, settingsPageIcon(SettingsPage.NAVIGATION), stringResource(Res.string.desktop_drag_reorder),
+                    stringResource(Res.string.qs_dock_subtitle), { onOpen(SettingsPage.NAVIGATION) }, enabled = !state.exchangeBusy)
             }
         }
     }

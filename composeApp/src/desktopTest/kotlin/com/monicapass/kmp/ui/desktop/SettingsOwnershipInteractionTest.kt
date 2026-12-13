@@ -134,6 +134,17 @@ class SettingsOwnershipInteractionTest {
         capture("security-zh")
     }
 
+    @Test fun directorySwitchChangesProtectionOnceAndOnePasswordSearchOpensImport() = withUi { app, _, _ ->
+        val toggle = onNode(hasContentDescription("Screenshot Protection") and isToggleable() and inList)
+        toggle.assertIsOn().performClick().assertIsOff()
+        assertFalse(app.screenshotProtectionEnabled)
+        toggle.performClick().assertIsOn()
+        onNode(hasSetTextAction() and inList).performTextInput("1password")
+        openOverview("Password CSV · 1Password")
+        onNode(hasText("Password CSV · 1Password") and inDetail).performScrollTo().assertIsDisplayed()
+        assertTrue(app.screenshotProtectionEnabled)
+    }
+
     @Test fun screenshotSearchNavigatesWithoutWritingAndOnlyDetailTogglePersists() = withUi { app, storage, _ ->
         val original = runBlocking { storage.read()!!.copyOf() }
         onNode(hasSetTextAction() and inList).performTextInput("screenshot")

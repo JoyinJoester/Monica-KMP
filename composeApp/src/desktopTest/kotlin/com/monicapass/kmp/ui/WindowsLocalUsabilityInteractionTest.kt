@@ -30,7 +30,7 @@ class WindowsLocalUsabilityInteractionTest {
         assertTrue(state.settingsDetailVisible)
         assertTrue(state.screenshotProtectionEnabled)
         onNode(hasContentDescription("Back") and hasAnyAncestor(hasTestTag("desktop_master_detail"))).performClick()
-        assertFalse(state.settingsDetailVisible)
+        waitUntil(5_000) { !state.settingsDetailVisible }
         onNode(hasText("screenshot") and hasSetTextAction()).assertIsDisplayed()
         assertContentEquals(original, fixture.vaultFile.readBytes())
     }
@@ -79,16 +79,16 @@ class WindowsLocalUsabilityInteractionTest {
         category = VaultCategory("x", "Synthetic category"),
     ) {
         runOnIdle { state.selectDestination(VaultDestination.WALLET) }
-        walletFilter("Starred")
+        applyFilter("wallet", "quick", "starred")
         onNodeWithText("Plain X").assertDoesNotExist()
-        walletFilter("Synthetic category")
+        applyFilter("wallet", "folders", "category_x")
         await(hasText("Plain X"))
         onNode(hasText("Plain X") and hasClickAction()).performClick()
         await(hasContentDescription("Back"))
         onNodeWithContentDescription("Back").performClick()
         await(hasText("Plain X"))
         onNodeWithText("Plain uncategorized").assertDoesNotExist()
-        walletFilter("Uncategorized")
+        applyFilter("wallet", "quick", "uncategorized")
         await(hasText("Plain uncategorized"))
         onNodeWithText("Favorite X").assertDoesNotExist()
     }
@@ -98,19 +98,15 @@ class WindowsLocalUsabilityInteractionTest {
         category = VaultCategory("x", "Synthetic category"),
     ) {
         runOnIdle { state.selectDestination(VaultDestination.NOTES) }
-        await(hasContentDescription("Category"))
-        onNodeWithContentDescription("Category").performClick()
-        onNodeWithText("Synthetic category").performClick()
-        onNodeWithContentDescription("Category").performClick()
-        onNode(hasText("#travel") and hasAnyAncestor(isPopup())).performClick()
+        applyFilter("note", "folders", "category_x")
+        applyFilter("note", "quick", "tag_travel")
         await(hasText("Travel note") and hasClickAction())
         onNode(hasText("Travel note") and hasClickAction()).performClick()
         await(hasContentDescription("Back to notes"))
         onNodeWithContentDescription("Back to notes").performClick()
         await(hasText("Travel note"))
         onNodeWithText("Unrelated note").assertDoesNotExist()
-        onNodeWithContentDescription("Category").performClick()
-        onNodeWithText("All").performClick()
+        applyFilter("note", "folders", "category_all")
         // All categories must not reset the retained tag.
         onNodeWithText("Unrelated note").assertDoesNotExist()
     }
@@ -202,9 +198,14 @@ class WindowsLocalUsabilityInteractionTest {
     private fun UiScope.onNodeWithContentDescription(value: String) = test.onNodeWithContentDescription(value)
     private fun UiScope.onAllNodes(matcher: SemanticsMatcher) = test.onAllNodes(matcher)
     private fun UiScope.waitUntil(timeoutMillis: Long, condition: () -> Boolean) = test.waitUntil(timeoutMillis = timeoutMillis, condition = condition)
-    private fun UiScope.walletFilter(label: String) {
-        await(hasContentDescription("Category")); onNodeWithContentDescription("Category").performClick()
-        onNodeWithText(label).performClick(); test.waitForIdle()
+    private fun UiScope.applyFilter(page: String, section: String, option: String) {
+        val prefix = "${page}_filter_"
+        await(hasTestTag(prefix + "open"))
+        test.onNodeWithTag(prefix + "open").performClick()
+        test.onNodeWithTag(prefix + "section_" + section).performClick()
+        test.onNodeWithTag(prefix + option).performScrollTo().performClick().assertIsSelected()
+        test.onNodeWithTag(prefix + "clear-done").performClick()
+        test.waitForIdle()
     }
     private fun password(id: String, title: String) = VaultEntry(id = id, title = title, username = "synthetic", password = "synthetic-password")
     private fun card(id: String, title: String, favorite: Boolean, category: String?) = VaultSecureItem(id, VaultSecureItemType.BANK_CARD, title,

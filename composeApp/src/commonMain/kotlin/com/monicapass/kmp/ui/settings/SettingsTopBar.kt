@@ -97,9 +97,9 @@ internal fun DesktopSettingsOverviewBar(
                 }),
                 colors = OutlinedTextFieldDefaults.colors(
                     unfocusedContainerColor = colors.surfaceContainerHigh,
-                    focusedContainerColor = colors.surfaceContainerHigh,
+                    focusedContainerColor = colors.secondaryContainer,
                     unfocusedBorderColor = Color.Transparent,
-                    focusedBorderColor = colors.primary.copy(alpha = 0.7f),
+                    focusedBorderColor = Color.Transparent,
                 ),
             )
             if (busy) LinearProgressIndicator(Modifier.fillMaxWidth())
@@ -154,8 +154,6 @@ internal fun DesktopSettingsDetailTopBar(
             )
             if (busy) {
                 LinearProgressIndicator(Modifier.fillMaxWidth())
-            } else {
-                HorizontalDivider(color = colors.outlineVariant.copy(alpha = 0.22f))
             }
         }
     }

@@ -615,7 +615,7 @@ class SecureVaultService(
         ImportTarget(sessionGeneration, snapshot.revision, csvReplacementIds().size)
     }
 
-    private fun VaultEntry.csvReplaceable() = !isDeleted && !isArchived && loginType == VaultEntry.LOGIN_TYPE_PASSWORD &&
+    private fun VaultEntry.isLocalCsvPassword() = !isDeleted && loginType == VaultEntry.LOGIN_TYPE_PASSWORD &&
         resolveOwnership() == com.monicapass.kmp.domain.VaultPasswordOwnership.MonicaLocal && passkeyBindings.isBlank()
 
     private fun csvReplacementIds(): Set<String> {
@@ -625,7 +625,7 @@ class SecureVaultService(
             snapshot.entries.mapNotNullTo(this) { it.ssoRefEntryId }
         }
         val active = snapshot.entries.filterNot { it.isDeleted }
-        val protectedProjects = active.filter { !it.csvReplaceable() || it.id in bound || it.ssoRefEntryId != null }
+        val protectedProjects = active.filter { it.isArchived || !it.isLocalCsvPassword() || it.id in bound || it.ssoRefEntryId != null }
             .mapTo(hashSetOf()) { it.localPasswordProjectIdentity() }
         return active.filterNot { it.localPasswordProjectIdentity() in protectedProjects }.mapTo(hashSetOf()) { it.id }
     }
@@ -633,7 +633,7 @@ class SecureVaultService(
     internal suspend fun importPasswordRows(rows: List<VaultEntry>, replace: Boolean, target: ImportTarget, now: Long) = withVaultLock {
         requireUnlocked()
         check(sessionGeneration == target.generation && snapshot.revision == target.revision) { "Vault changed. Review the import again." }
-        require(rows.isNotEmpty() && rows.all { it.csvReplaceable() && it.title.isNotBlank() })
+        require(rows.isNotEmpty() && rows.all { it.isLocalCsvPassword() && it.title.isNotBlank() })
         val ids = snapshot.entries.mapTo(hashSetOf()) { it.id }
         require(rows.all { ids.add(it.id) })
         val replacementIds = if (replace) csvReplacementIds() else emptySet()

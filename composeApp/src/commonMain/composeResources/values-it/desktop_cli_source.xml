@@ -3,4 +3,6 @@
     <string name="desktop_source_read">Consenti all’IA di cercare i titoli</string>
     <string name="desktop_source_manage">Consenti apertura e rinomina</string>
     <string name="desktop_source_revoke">Revoca accesso</string>
+    <string name="desktop_ai_connections">Connessioni IA · MCP</string>
+    <string name="desktop_ai_scope">Per 10 minuti l’IA può cercare i titoli degli accessi nella cassaforte scelta. Non può leggere password o modificare elementi. Blocca Monica o revoca l’accesso per interrompere la condivisione.</string>
 </resources>

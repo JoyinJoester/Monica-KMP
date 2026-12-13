@@ -97,7 +97,7 @@ internal fun BottomNavigationSettingsScreen(state: VaultAppState, onBack: () -> 
         topBar = {
             if (desktop) {
                 DesktopSettingsDetailTopBar(
-                    title = stringResource(Res.string.bottom_nav_settings),
+                    title = stringResource(Res.string.dock_edit),
                     busy = saving,
                     onBack = ::back,
                     showBack = true,
@@ -121,7 +121,7 @@ internal fun BottomNavigationSettingsScreen(state: VaultAppState, onBack: () -> 
     ) { padding ->
         Box(Modifier.fillMaxSize().padding(padding), contentAlignment = Alignment.TopCenter) {
         Column(Modifier.then(if (desktop) Modifier.widthIn(max = 760.dp) else Modifier).fillMaxSize()) {
-            Text(stringResource(Res.string.bottom_nav_reorder_hint), style = MaterialTheme.typography.bodyMedium,
+            Text(stringResource(if (desktop) Res.string.qs_dock_subtitle else Res.string.bottom_nav_reorder_hint), style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.fillMaxWidth().padding(horizontal = if (desktop) 24.dp else 20.dp, vertical = 14.dp))
             if (saving && !desktop) LinearProgressIndicator(Modifier.fillMaxWidth())
             error?.let { Text(it, Modifier.padding(horizontal = 20.dp, vertical = 8.dp), color = MaterialTheme.colorScheme.error) }
@@ -139,9 +139,11 @@ internal fun BottomNavigationSettingsScreen(state: VaultAppState, onBack: () -> 
                             subtitle = stringResource(Res.string.bottom_nav_toggle_subtitle), checked = checked, switchEnabled = canToggle,
                             onCheckedChange = { shown ->
                                 persist(localOrder, if (shown) state.visibleDestinations + destination else state.visibleDestinations - destination)
-                            }, dragHandleModifier = Modifier.testTag("navigation_drag_${destination.name}")
-                                .longPressDraggableHandle(enabled = !saving, interactionSource = dragInteractions,
-                                    onDragStarted = { invalidatedDrag = false; dragging = true; error = null })
+                            }, dragHandleModifier = Modifier.testTag("navigation_drag_${destination.name}").run {
+                                val start: (androidx.compose.ui.geometry.Offset) -> Unit = { invalidatedDrag = false; dragging = true; error = null }
+                                if (desktop) draggableHandle(enabled = !saving, interactionSource = dragInteractions, onDragStarted = start)
+                                else longPressDraggableHandle(enabled = !saving, interactionSource = dragInteractions, onDragStarted = start)
+                            }
                                 .semantics {
                                     customActions = buildList {
                                         if (index > 0 && !saving) add(CustomAccessibilityAction(moveUp) {
@@ -188,7 +190,7 @@ internal fun BottomNavigationConfigRow(icon: ImageVector, title: String, subtitl
         colors = CardDefaults.cardColors(containerColor = if (desktop) colors.surfaceContainerLow else colors.surfaceVariant.copy(alpha = .35f)),
         elevation = CardDefaults.cardElevation(defaultElevation = 0.dp),
     ) {
-        Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 14.dp), verticalAlignment = Alignment.CenterVertically) {
+        Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = if (desktop) 6.dp else 14.dp), verticalAlignment = Alignment.CenterVertically) {
             Surface(
                 modifier = Modifier.size(38.dp),
                 shape = androidx.compose.foundation.shape.RoundedCornerShape(12.dp),
@@ -202,7 +204,7 @@ internal fun BottomNavigationConfigRow(icon: ImageVector, title: String, subtitl
             Spacer(Modifier.width(14.dp))
             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
                 Text(title, style = MaterialTheme.typography.bodyLarge, fontWeight = androidx.compose.ui.text.font.FontWeight.Medium)
-                Text(subtitle, style = MaterialTheme.typography.bodySmall, color = colors.onSurfaceVariant)
+                if (!desktop || !showDragHandle) Text(subtitle, style = MaterialTheme.typography.bodySmall, color = colors.onSurfaceVariant)
             }
             if (showDragHandle) {
                 Box(Modifier.size(36.dp).then(dragHandleModifier), contentAlignment = Alignment.Center) {

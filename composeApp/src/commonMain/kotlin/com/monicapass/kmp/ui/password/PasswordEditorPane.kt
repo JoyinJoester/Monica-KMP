@@ -269,6 +269,15 @@ fun PasswordEditorPane(
     }
     val primaryCredentialToken = groups.firstOrNull()?.takeIf { projectMode }?.let { ProjectCredentialGroup.token(it.id) }
     val orderedTokens = (listOfNotNull(primaryCredentialToken) + EntryContentFields.order(draft.customFields) + sectionTokens).distinct().filter { it in sectionTokens }
+    androidx.compose.runtime.LaunchedEffect(openSection, orderedTokens) {
+        val target = openSection?.name ?: return@LaunchedEffect
+        val offset = orderedTokens.indexOf(target)
+        if (offset < 0 || listState.layoutInfo.visibleItemsInfo.any { it.key == target }) return@LaunchedEffect
+        val beforeSections = 2 + (if (commonAccountTemplates.isNotEmpty() || commonBillingAddress != null) 1 else 0) +
+            (if (loadedGroups.isFailure) 1 else 0) + (if (contentMode) 1 else 0) + (if (saveError) 1 else 0)
+        // Compose the new section in the next layout pass, outside this effect's coroutine.
+        listState.requestScrollToItem(beforeSections + offset)
+    }
     fun moveToken(from: String, to: String) {
         if (!active || latestSaveBusy || copyingWallet || editingWallet || addingAttachment) return
         if (from == primaryCredentialToken || to == primaryCredentialToken) return
@@ -306,10 +315,11 @@ fun PasswordEditorPane(
     var titleFocusRequest by remember { mutableIntStateOf(0) }
     androidx.compose.runtime.LaunchedEffect(titleFocusRequest) {
         if (titleFocusRequest > 0 && draft.title.isBlank()) {
-            listState.scrollToItem(1) // Credentials follow the storage selector.
+            listState.requestScrollToItem(1) // Credentials follow the storage selector.
             androidx.compose.runtime.snapshotFlow { listState.layoutInfo.visibleItemsInfo.any { it.key == "credentials" } }
                 .first { it }
-            titleFocus.requestFocus()
+            androidx.compose.runtime.withFrameNanos { }
+            if (draft.title.isBlank()) titleFocus.requestFocus()
         }
     }
     val submitPassword: () -> Unit = {

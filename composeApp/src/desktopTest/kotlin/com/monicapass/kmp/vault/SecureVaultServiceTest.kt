@@ -26,6 +26,20 @@ import kotlin.test.assertIs
 import kotlin.test.assertTrue
 
 class SecureVaultServiceTest {
+    @Test fun archivedCsvPasswordsRemainArchivedAcrossReplacementAndUnlock() = runTest {
+        val service = SecureVaultService(MemoryVaultStorage(), JvmVaultCrypto(10_000))
+        service.create("test-vault")
+        val archived = VaultEntry("old", "Archive", "demo", "example", isArchived = true)
+        service.importPasswordRows(listOf(archived), false, service.importTarget(), 10L)
+        assertEquals(0, service.importTarget().activePasswords)
+        service.importPasswordRows(listOf(archived.copy(id = "new", isArchived = false)), true, service.importTarget(), 20L)
+        service.lock()
+        assertIs<VaultOpenResult.Success>(service.unlock("test-vault"))
+        val retained = service.getAll().single { it.id == "old" }
+        assertTrue(retained.isArchived && !retained.isDeleted)
+        service.close()
+    }
+
     @Test fun projectRestoreChecksMembershipAndCsvKeepsReferencedProjects() = runTest {
         val service = SecureVaultService(MemoryVaultStorage(), JvmVaultCrypto(10_000))
         service.create("test-vault")

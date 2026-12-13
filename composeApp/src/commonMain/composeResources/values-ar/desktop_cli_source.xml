@@ -3,4 +3,6 @@
     <string name="desktop_source_read">السماح للذكاء الاصطناعي بالبحث في العناوين</string>
     <string name="desktop_source_manage">السماح بالفتح وإعادة التسمية</string>
     <string name="desktop_source_revoke">إلغاء الوصول</string>
+    <string name="desktop_ai_connections">اتصالات الذكاء الاصطناعي · MCP</string>
+    <string name="desktop_ai_scope">يمكن للذكاء الاصطناعي البحث في عناوين تسجيل الدخول في الخزنة المحددة لمدة 10 دقائق دون قراءة كلمات المرور أو تعديل العناصر. اقفل Monica أو ألغِ الإذن لإيقاف المشاركة.</string>
 </resources>
