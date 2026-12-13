@@ -280,14 +280,45 @@ class ProviderWorkspaceInteractionTest {
             assertEquals(1, provider.keepassWorkspace!!.entries.size)
         }
     }
+    @Test fun savedDatabaseShowsDetailsAndCanBeMadeDefault() = fixture { fixture ->
+        fixture.native(); fixture.app.providers.home()
+        render(fixture, dark = true) {
+            onNodeWithText("Set as default").assertIsDisplayed().performClick()
+            waitUntil(timeoutMillis = 10_000) { fixture.app.providers.connections.defaultLoginSource != null }
+            onNodeWithText("Clear default").assertIsDisplayed()
+            save(onRoot().captureToImage(), "connections-saved-dark")
+            onNodeWithText("Forget local connection").performClick()
+            onNode(hasText("Cancel") and hasAnyAncestor(isDialog())).performClick()
+            assertEquals(1, fixture.app.providers.connections.localKeePass.size)
+        }
+    }
+
+    @Test fun bitwardenServerChoiceRetainsCustomAddressWithoutConnecting() = fixture { fixture ->
+        render(fixture, width = 540, height = 640, large = true) {
+            onNodeWithText("Bitwarden / Vaultwarden").performClick()
+            onNodeWithText("https://vault.bitwarden.com").assertExists()
+            onNodeWithText("EU official").performClick()
+            onNodeWithText("https://vault.bitwarden.eu").assertExists()
+            onNodeWithText("Self-hosted").performScrollTo().performClick()
+            onAllNodes(hasSetTextAction() and hasAnyAncestor(isDialog()))[0].performTextInput("https://team.invalid")
+            onNodeWithText("US official").performScrollTo().performClick()
+            onNodeWithText("https://vault.bitwarden.com").assertExists()
+            onNodeWithText("Self-hosted").performScrollTo().performClick()
+            onNodeWithText("https://team.invalid").assertExists()
+            save(onNode(isDialog()).captureToImage(), "bitwarden-server-compact-large")
+            onNodeWithText("Cancel").performClick()
+            assertTrue(fixture.app.providers.connections.bitwarden.isEmpty())
+        }
+    }
+
     @Test fun connectionCardsAndPasswordDialogUseThemeAndDoNotStartAConnectionUntilChosen() = fixture { fixture ->
         render(fixture) {
             onNodeWithText("Databases and connections").assertIsDisplayed()
             onNodeWithText("Bitwarden / Vaultwarden").assertIsDisplayed()
             save(onRoot().captureToImage(), "connections-light")
             onNodeWithText("KeePass", substring = false).performClick()
-            waitUntil(timeoutMillis = 10_000) { onAllNodesWithText("Choose a key file (optional)").fetchSemanticsNodes().isNotEmpty() }
-            onNodeWithText("Choose a key file (optional)").assertIsDisplayed()
+            waitUntil(timeoutMillis = 10_000) { onAllNodesWithText("Select File").fetchSemanticsNodes().isNotEmpty() }
+            onNodeWithText("Select File").assertIsDisplayed()
             onNodeWithText("Cancel").performClick()
             assertTrue(fixture.app.providers.connections.localKeePass.isEmpty())
         }

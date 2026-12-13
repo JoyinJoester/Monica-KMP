@@ -1,0 +1,5 @@
+<resources>
+    <string name="db_reset_default">取消默认</string>
+    <string name="db_forget_note">只移除此设备上保存的连接，保留原文件和服务器数据。</string>
+    <string name="agent_declined">已拒绝</string>
+</resources>

@@ -1,0 +1,5 @@
+<resources>
+    <string name="db_reset_default">Standard aufheben</string>
+    <string name="db_forget_note">Nur die gespeicherte Verbindung auf diesem Gerät wird entfernt. Originaldateien und Serverdaten bleiben erhalten.</string>
+    <string name="agent_declined">Abgelehnt</string>
+</resources>

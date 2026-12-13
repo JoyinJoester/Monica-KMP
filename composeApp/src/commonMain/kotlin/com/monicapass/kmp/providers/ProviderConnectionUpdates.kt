@@ -6,6 +6,9 @@ class ProviderConnectionPendingWriteException : IllegalStateException("Review th
 /** Called under the vault lock. Unchanged fields belong to their current operation owner. */
 internal fun ProviderConnections.applyUpdate(expected: ProviderConnections, value: ProviderConnections): ProviderConnections {
     val next = copy(
+        sourceTileOrder = patch(sourceTileOrder, expected.sourceTileOrder, value.sourceTileOrder),
+        defaultLoginSource = patch(defaultLoginSource, expected.defaultLoginSource, value.defaultLoginSource),
+        remoteKeePassFiles = patch(remoteKeePassFiles, expected.remoteKeePassFiles, value.remoteKeePassFiles),
         localMdbx = patch(localMdbx, expected.localMdbx, value.localMdbx),
         mdbxTokenStacks = patch(mdbxTokenStacks, expected.mdbxTokenStacks, value.mdbxTokenStacks),
         localKeePass = patch(localKeePass, expected.localKeePass, value.localKeePass),
@@ -30,7 +33,12 @@ internal fun ProviderConnections.applyUpdate(expected: ProviderConnections, valu
     for (key in next.pendingWrites - pendingWrites) {
         if (isConnectionKey(key) && key !in next.connectionKeys()) throw ProviderConnectionConflictException()
     }
-    return next
+    val validKeys = next.connectionKeys() + next.localMdbx.map { "mdbx:${it.location}" }
+    return next.copy(
+        sourceTileOrder = next.sourceTileOrder.filter { it in validKeys }.distinct(),
+        defaultLoginSource = next.defaultLoginSource?.takeIf { it in validKeys },
+        remoteKeePassFiles = next.remoteKeePassFiles.filterKeys { it in validKeys },
+    )
 }
 
 private fun <T> patch(current: T, expected: T, value: T): T {
@@ -46,6 +54,9 @@ internal fun ProviderConnections.withoutConnection(key: String, expected: Provid
     if (currentTarget.size != 1 || currentTarget != expectedTarget) throw ProviderConnectionConflictException()
     requireNoPendingWrite(key)
     return copy(
+        sourceTileOrder = sourceTileOrder - key,
+        defaultLoginSource = defaultLoginSource?.takeUnless { it == key },
+        remoteKeePassFiles = remoteKeePassFiles - key,
         localKeePass = localKeePass.filterNot { "keepass:${it.id}" == key },
         webDav = webDav.filterNot { "webdav:${it.id}" == key },
         bitwarden = bitwarden.filterNot { "bitwarden:${it.account.providerIdentity()}" == key },

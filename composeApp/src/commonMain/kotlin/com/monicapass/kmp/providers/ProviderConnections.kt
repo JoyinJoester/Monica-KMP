@@ -29,6 +29,8 @@ data class ProviderConnections(
     val bitwardenOutbox: List<com.monicapass.kmp.providers.bitwarden.BitwardenQueuedCipher> = emptyList(),
     val bitwardenManualUpload: Set<String> = emptySet(),
     val sourceTileOrder: List<String> = emptyList(),
+    val defaultLoginSource: String? = null,
+    val remoteKeePassFiles: Map<String, List<String>> = emptyMap(),
 ) {
     override fun toString() = "ProviderConnections(<redacted>)"
 }

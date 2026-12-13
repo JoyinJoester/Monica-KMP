@@ -1,0 +1,5 @@
+<resources>
+    <string name="db_reset_default">Rimuovi predefinito</string>
+    <string name="db_forget_note">Verrà rimossa solo la connessione salvata su questo dispositivo. I file originali e i dati sul server saranno conservati.</string>
+    <string name="agent_declined">Rifiutata</string>
+</resources>

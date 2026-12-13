@@ -211,6 +211,10 @@ private fun SettingsScreenContent(
     LaunchedEffect(state.requestedSettingsPage) {
         val request = state.requestedSettingsPage ?: return@LaunchedEffect
         if (request == "SECURITY_ANALYSIS") showSecurityAnalysis()
+        else if (request == "CONNECTIONS") {
+            navigateToSettingsPage(SettingsPage.DATA)
+            state.providers.showSettingsConnections(com.monicapass.kmp.presentation.SettingsConnections.ALL)
+        }
         else SettingsPage.entries.firstOrNull { it.name == request }?.let { navigateToSettingsPage(it) }
         state.clearRequestedSettingsPage()
     }

@@ -57,12 +57,15 @@ class FirstStepsInteractionTest {
             firstRun(true, picker) { app ->
                 onNodeWithTag("setup-KEEPASS").performScrollTo().performClick()
                 val secretField = hasText("Password") and hasSetTextAction()
-                await(secretField)
-                onNode(secretField).performTextInput(password)
-                onNodeWithText("Connect or open").performClick()
+                await(hasTestTag("provider-select-file"))
+                onNodeWithTag("provider-select-file").performClick()
                 waitUntil(timeoutMillis = 15_000) { picks.get() == 1 && !app.providers.busy }
-                onNodeWithText("Choose a key file (optional)").assertIsDisplayed()
+                onNode(secretField).assertDoesNotExist()
                 assertTrue(app.providers.connections.localKeePass.isEmpty())
+                onNodeWithTag("provider-select-file").performClick()
+                await(secretField)
+                onNodeWithText("Choose a key file (optional)").assertIsDisplayed()
+                onNode(secretField).performTextInput(password)
                 onNodeWithText("Connect or open").performClick()
                 await(hasText("First steps KDBX item"))
                 assertEquals(2, picks.get())
@@ -81,7 +84,7 @@ class FirstStepsInteractionTest {
         val tools = onNodeWithTag("setup-section-tools").getUnclippedBoundsInRoot()
         assertTrue(vaults.right <= tools.left && vaults.top == tools.top)
         capture("wide")
-        for ((route, field) in listOf("KEEPASS" to "Choose a key file (optional)", "BITWARDEN" to "Server URL")) {
+        for ((route, field) in listOf("KEEPASS" to "Select File", "BITWARDEN" to "Server URL")) {
             runOnIdle { app.openQuickSetup() }
             onNodeWithTag("setup-$route").performScrollTo().performClick()
             await(hasText(field))
@@ -186,7 +189,7 @@ class FirstStepsInteractionTest {
             onNode(hasTestTag("provider-workspace") and detail).assertIsDisplayed()
             onNode(hasText(excluded) and workspace).assertDoesNotExist()
             onNode(hasText(action) and hasClickAction() and workspace).assertIsDisplayed().performMouseInput { click() }
-            val field = if (action == "KeePass") "Choose a key file (optional)" else "Server URL"
+            val field = if (action == "KeePass") "Select File" else "Server URL"
             await(hasText(field))
             onNodeWithText(field).assertIsDisplayed()
             onNodeWithText("Cancel").assertIsDisplayed().performClick()

@@ -1,0 +1,5 @@
+<resources>
+    <string name="db_reset_default">既定を解除</string>
+    <string name="db_forget_note">この端末に保存された接続のみ削除します。元のファイルとサーバーのデータは保持されます。</string>
+    <string name="agent_declined">拒否しました</string>
+</resources>

@@ -1,0 +1,5 @@
+<resources>
+    <string name="db_reset_default">기본값 해제</string>
+    <string name="db_forget_note">이 기기에 저장된 연결만 삭제합니다. 원본 파일과 서버 데이터는 유지됩니다.</string>
+    <string name="agent_declined">거절됨</string>
+</resources>

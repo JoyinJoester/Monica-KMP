@@ -1,0 +1,5 @@
+<resources>
+    <string name="db_reset_default">Hapus pilihan default</string>
+    <string name="db_forget_note">Hanya koneksi tersimpan di perangkat ini yang dihapus. Berkas asli dan data server tetap ada.</string>
+    <string name="agent_declined">Ditolak</string>
+</resources>

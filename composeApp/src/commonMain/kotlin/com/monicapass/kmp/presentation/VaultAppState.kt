@@ -2944,6 +2944,7 @@ class VaultAppState(
     fun selectDestination(destination: VaultDestination) {
         val route = navigationPolicy.resolveRoute(destination)
         if (route != VaultDestination.SETTINGS && !closeSettingsConnections()) return
+        providers.cancelSourceRequest()
         closeNativeRecord()
         returnToUnifiedVault = false
         if (currentDestination != destination) passwordViewGeneration += 1
@@ -3021,9 +3022,13 @@ class VaultAppState(
     }
 
     internal fun startNativePassword(tile: ProviderWorkspaceState.SourceTile, folder: String?) {
-        beginNativeRecord()
-        providers.startLoginIn(tile, folder, inMonica = true)
-        if (providers.createLoginTarget == tile.key) nativeRecord = NativeRecord(tile.key, null)
+        val allowed = beginNativeRecord()
+        providers.openSourceTile(tile, inMonica = true) {
+            if (!allowed()) return@openSourceTile
+            val opened = providers.sourceTiles().singleOrNull { it.key == tile.key && it.open } ?: return@openSourceTile
+            providers.startLoginIn(opened, folder, inMonica = true)
+            if (providers.createLoginTarget == tile.key) nativeRecord = NativeRecord(tile.key, null)
+        }
     }
 
     internal fun selectLinkedNativeRecord(owner: NativeRecord, id: String) {

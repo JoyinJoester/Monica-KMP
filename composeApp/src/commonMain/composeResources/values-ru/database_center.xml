@@ -1,0 +1,5 @@
+<resources>
+    <string name="db_reset_default">Сбросить выбор по умолчанию</string>
+    <string name="db_forget_note">Будет удалено только сохранённое на этом устройстве подключение. Исходные файлы и данные сервера сохранятся.</string>
+    <string name="agent_declined">Отклонено</string>
+</resources>

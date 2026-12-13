@@ -73,6 +73,26 @@ class BitwardenOutboxTest {
         }
     }
 
+    @Test fun inspectingAnOfflineQueueAfterReconnectingDoesNotUploadTheDraft() = runBlocking {
+        withWorkspace { _, _, backend, state ->
+            val identity = backend.first.providerIdentity()
+            assertEquals(2, state.sourceTiles().map { it.name }.distinct().size)
+            state.openBitwarden(state.connections.bitwarden.first()); state.waitDone()
+            backend.offline = true
+            state.queueBitwardenCipher(identity, BitwardenVaultCipherDraft(name = "Waiting")); state.waitDone()
+            assertEquals(ProviderProblem.FAILED, state.problem)
+            state.home()
+            backend.offline = false
+            state.showBitwardenQueue(state.connections.bitwarden.single { it.account.providerIdentity() == identity })
+            state.waitDone()
+            assertEquals("bitwarden:$identity", state.requestedQueue)
+            assertTrue(backend.sent.isEmpty())
+            assertEquals("Waiting", state.connections.bitwardenOutbox.single().draft.name)
+            state.flushBitwardenQueue(); state.waitDone()
+            assertEquals(listOf(identity to "Waiting"), backend.sent)
+        }
+    }
+
     @Test fun offlinePreflightLeavesCancelableDraftAndAccountPreferenceSurvivesReopen() = runBlocking {
         withWorkspace { vault, _, backend, state ->
             val identity = backend.first.providerIdentity()

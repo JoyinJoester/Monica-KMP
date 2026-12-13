@@ -67,6 +67,11 @@ class BitwardenReliabilityStateTest {
         val hidden = state.beginBitwardenPageRefresh(); state.hide()
         advanceTimeBy(1_200); runCurrent(); assertEquals(1, backend.syncCount)
         state.endBitwardenPageRefresh(hidden)
+        val cancelled = state.beginBitwardenPageRefresh(inMonica = true)
+        advanceTimeBy(800); state.endBitwardenPageRefresh(cancelled)
+        advanceTimeBy(1_200); runCurrent(); assertEquals(1, backend.syncCount)
+        state.beginBitwardenPageRefresh(inMonica = true)
+        advanceTimeBy(1_200); runCurrent(); assertEquals(2, backend.syncCount)
     } }
 
     @Test fun lateRefreshAfterNavigationCannotReplaceTheEncryptedCacheOrReopenPage() = runTest { fixture { state, backend, vault ->

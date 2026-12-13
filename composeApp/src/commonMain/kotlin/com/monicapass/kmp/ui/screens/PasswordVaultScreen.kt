@@ -12,6 +12,10 @@ import com.monicapass.kmp.ui.platform.rememberDesktopLeave
 import com.monicapass.kmp.ui.desktop.DesktopCommand
 import com.monicapass.kmp.ui.desktop.RegisterDesktopCommand
 import com.monicapass.kmp.ui.desktop.isDesktopUi
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.foundation.layout.heightIn
+import com.monicapass.kmp.presentation.PasswordSourceFilter
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -90,12 +94,40 @@ fun PasswordVaultScreen(state: VaultAppState) {
     }
 
     var choosingTarget by remember { mutableStateOf(false) }
+    val providers = state.providers
+    val activeSource = when (currentDestination) {
+        VaultDestination.VAULT_V2 -> state.unifiedVaultSource
+        VaultDestination.PASSWORDS -> state.passwordFolderFilter?.sourceKey ?: state.selectedPasswordSourceKey
+        else -> null
+    }
+    val canRefresh = isDesktopUi && state.isUnlocked && !providers.visible && !providers.busy &&
+        providers.bitwardenView != null && (activeSource == null || activeSource == providers.activeKey) &&
+        (currentDestination == VaultDestination.VAULT_V2 || currentDestination == VaultDestination.PASSWORDS &&
+            (state.selectedPasswordSource == PasswordSourceFilter.ALL || state.selectedPasswordSource == PasswordSourceFilter.BITWARDEN)) &&
+        state.currentNativeRecord == null && !state.isAddDialogOpen && !compactDetailVisible && !choosingTarget &&
+        providers.passwordSourceRequest == null && androidx.compose.ui.platform.LocalWindowInfo.current.isWindowFocused &&
+        com.monicapass.kmp.ui.platform.LocalAppResumed.current
+    androidx.compose.runtime.DisposableEffect(providers, canRefresh, currentDestination, activeSource, providers.activeKey) {
+        val owner = if (canRefresh) providers.beginBitwardenPageRefresh(inMonica = true) else null
+        onDispose { owner?.let(providers::endBitwardenPageRefresh) }
+    }
     fun openEditor(entryId: String?) {
         fun open() {
+            val targetKey = state.passwordFolderFilter?.sourceKey ?: state.selectedPasswordSourceKey
+            if (entryId == null && isDesktopUi && targetKey == null &&
+                state.selectedPasswordSource == PasswordSourceFilter.ALL &&
+                state.providers.connections.defaultLoginSource != null) {
+                choosingTarget = true
+                return
+            }
+            if (entryId == null && isDesktopUi && targetKey != null && targetKey != "local") {
+                val tile = state.providers.sourceTiles().singleOrNull { it.key == targetKey }
+                if (tile != null) { state.startNativePassword(tile, state.passwordFolderFilter?.id); return }
+            }
             if (entryId == null && (state.selectedPasswordSourceKey?.let { it != "local" } == true ||
                     state.passwordFolderFilter?.sourceKey?.let { it != "local" } == true ||
-                    state.selectedPasswordSource !in setOf(com.monicapass.kmp.presentation.PasswordSourceFilter.ALL,
-                        com.monicapass.kmp.presentation.PasswordSourceFilter.LOCAL))) choosingTarget = true
+                    state.selectedPasswordSource !in setOf(PasswordSourceFilter.ALL,
+                        PasswordSourceFilter.LOCAL))) choosingTarget = true
             else startEditor(entryId)
         }
         workspace?.requestLeave { open() } ?: open()
@@ -103,8 +135,8 @@ fun PasswordVaultScreen(state: VaultAppState) {
     if (choosingTarget) {
         val sourceKey = state.passwordFolderFilter?.sourceKey ?: state.selectedPasswordSourceKey
         val targets = state.providers.sourceTiles().filter { tile ->
-            if (sourceKey != null) tile.key == sourceKey else tile.kind.name == state.selectedPasswordSource.name
-        }
+            if (sourceKey != null) tile.key == sourceKey else state.selectedPasswordSource.name == "ALL" || tile.kind.name == state.selectedPasswordSource.name
+        }.sortedByDescending { it.key == state.providers.connections.defaultLoginSource }
         val dialogColors = MaterialTheme.colorScheme
         AlertDialog(
             onDismissRequest = { choosingTarget = false },
@@ -112,9 +144,12 @@ fun PasswordVaultScreen(state: VaultAppState) {
             title = { Text(stringResource(Res.string.ux_new_location)) },
             text = {
                 androidx.compose.foundation.layout.Column(
+                    modifier = Modifier.heightIn(max = 480.dp).verticalScroll(rememberScrollState()),
                     verticalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(8.dp),
                 ) {
                     for (tile in targets) {
+                        if (tile.key == state.providers.connections.defaultLoginSource) Text(stringResource(Res.string.mdbx_default_badge),
+                            style = MaterialTheme.typography.labelMedium, color = dialogColors.primary)
                         val targetLabel = if (state.providers.canCreateLoginIn(tile)) tile.name else stringResource(Res.string.ux_open_for_create, tile.name)
                         if (isDesktopUi) {
                             Surface(

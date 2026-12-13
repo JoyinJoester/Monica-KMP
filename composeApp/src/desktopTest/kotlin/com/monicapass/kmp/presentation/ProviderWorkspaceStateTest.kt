@@ -46,6 +46,66 @@ class ProviderWorkspaceStateTest {
         } finally { vault.close(); directory.toFile().deleteRecursively() }
     }
 
+    @Test fun failedSwitchKeepsOriginalSessionAndSuccessfulRetryResumesOnlyOnce() = runBlocking {
+        val dir = Files.createTempDirectory("vault-switch-")
+        val vault = SecureVaultService(MemoryVaultStorage(), JvmVaultCrypto(10_000))
+        val gateway = object : LocalKeePassGateway {
+            override val available = true
+            override suspend fun choose(create: Boolean): LocalKeePassSelection? = null
+            override fun source(location: String) = JvmLocalKeePassSource(location)
+        }
+        val state = ProviderWorkspaceState(vault, this, UnavailableExchangeFileGateway, gateway)
+        try {
+            vault.create("synthetic-main"); state.hydrate()
+            for (name in listOf("one", "two")) {
+                val file = dir.resolve("$name.kdbx").toString()
+                val native = JvmNativeKeePassSession(gateway.source(file))
+                try { native.create(name, KdbxCredentials("fixture-$name")) } finally { native.lock() }
+                state.openSelectedKeePass(LocalKeePassSelection("vault.kdbx", file, gateway.source(file)), "fixture-$name", null)
+                state.settle(); assertNull(state.problem)
+            }
+            val (one, two) = state.sourceTiles()
+            assertNotEquals(one.name, two.name)
+            val original = state.keepassWorkspace!!
+            var opened = 0
+            state.openSourceTile(one, true) { opened++ }; state.consumePasswordSource()
+            assertEquals(0, opened)
+            state.openSourceTile(one, true) { opened++ }
+            state.openSavedKeePass(state.connections.localKeePass.first(), "wrong"); state.settle()
+            assertEquals(ProviderProblem.AUTHENTICATION, state.problem)
+            assertSame(original, state.keepassWorkspace); assertEquals(two.key, state.activeKey)
+            state.openSavedKeePass(state.connections.localKeePass.first(), "fixture-one"); state.settle()
+            state.consumePasswordSource(); state.consumePasswordSource(); assertEquals(1, opened)
+            state.setDefaultLoginSource(two.key); state.settle()
+            state.reorderSourceTiles(listOf(one.key, two.key), two.key, one.key); state.settle()
+            state.lock(); vault.lock(); assertIs<VaultOpenResult.Success>(vault.unlock("synthetic-main")); state.hydrate()
+            assertEquals(two.key, state.connections.defaultLoginSource); assertEquals(two.key, state.sourceTiles().first().key)
+            state.forget(two.key); state.settle(); assertNull(state.connections.defaultLoginSource)
+            assertEquals(listOf(one.key), state.connections.sourceTileOrder)
+        } finally { state.lock(); vault.close(); dir.toFile().deleteRecursively() }
+    }
+
+    @Test fun remoteShortcutsAreScopedToAccountAndRemovingThemKeepsTheFile() = runBlocking {
+        val vault = SecureVaultService(MemoryVaultStorage(), JvmVaultCrypto(10_000))
+        val dav = MemoryDav()
+        val state = ProviderWorkspaceState(vault, this, UnavailableExchangeFileGateway, webDavFactory = { dav })
+        try {
+            vault.create("synthetic-main"); state.hydrate()
+            state.connectWebDav("Synthetic", WebDavAccount("https://example.invalid", "fixture", "fixture")); state.settle()
+            val saved = state.connections.webDav.single()
+            val path = WebDavPath("work/one.kdbx")
+            state.openRemoteKeePass(path, "fixture", create = true); state.settle(); assertNull(state.problem)
+            val key = state.activeKey
+            assertEquals(listOf(path.value), vault.getProviderConnections().remoteKeePassFiles[key])
+            state.home(); var ready = false
+            state.reopenRemoteFile(saved, path) { ready = true }; state.settle()
+            assertTrue(ready); assertEquals(path.parent, state.directory)
+            state.openRemoteKeePass(path, "fixture"); state.settle(); assertNull(state.problem)
+            state.home(); state.forgetRemoteFile(key, path.value); state.settle()
+            assertTrue(vault.getProviderConnections().remoteKeePassFiles.isEmpty()); assertTrue(path in dav.objects)
+        } finally { state.lock(); vault.close() }
+    }
+
     @Test fun uncertainBackupPersistsAcrossColdVaultOpenAndStopsAnotherUploadUntilReview() = runBlocking {
         val storage = MemoryVaultStorage()
         val vault = SecureVaultService(storage, JvmVaultCrypto(), workerContext = Dispatchers.IO)

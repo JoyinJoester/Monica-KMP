@@ -232,7 +232,17 @@ internal fun VaultV2Screen(state: VaultAppState, modifier: Modifier = Modifier,
                     }
                 }
             }
-            if (sections.isEmpty() && !loading && !grouping && !failed) item("empty") { SecondaryEmptyState(stringResource(Res.string.kmp_ui_no_matching_vault_item)) }
+            if (sections.isEmpty() && !loading && !grouping && !failed) item("empty") {
+                val locked = state.providers.sourceTiles().singleOrNull { it.key == state.unifiedVaultSource && !it.open }
+                if (locked == null) SecondaryEmptyState(stringResource(Res.string.kmp_ui_no_matching_vault_item))
+                else Column(Modifier.fillMaxWidth().padding(16.dp), horizontalAlignment = Alignment.CenterHorizontally,
+                    verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Text(stringResource(Res.string.providers_search_locked), style = MaterialTheme.typography.bodyMedium)
+                    FilledTonalButton({ requestOpenProviderSource(state, locked) }, enabled = !state.providers.busy) {
+                        Text(stringResource(Res.string.providers_open))
+                    }
+                }
+            }
             sections.forEach { (section, rows) ->
                 item("header:$section") {
                     Row(Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 6.dp),

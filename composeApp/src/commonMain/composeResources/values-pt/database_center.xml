@@ -1,0 +1,5 @@
+<resources>
+    <string name="db_reset_default">Remover predefinição</string>
+    <string name="db_forget_note">Só será removida a ligação guardada neste dispositivo. Os ficheiros originais e os dados do servidor serão mantidos.</string>
+    <string name="agent_declined">Recusado</string>
+</resources>

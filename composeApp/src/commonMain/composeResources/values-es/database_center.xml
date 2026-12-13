@@ -1,0 +1,5 @@
+<resources>
+    <string name="db_reset_default">Quitar valor predeterminado</string>
+    <string name="db_forget_note">Solo se eliminará la conexión guardada en este dispositivo. Se conservarán los archivos originales y los datos del servidor.</string>
+    <string name="agent_declined">Rechazada</string>
+</resources>

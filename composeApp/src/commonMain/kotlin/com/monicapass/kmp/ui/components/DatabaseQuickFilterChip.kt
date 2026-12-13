@@ -40,8 +40,9 @@ internal fun requestOpenProviderSource(
     state: VaultAppState,
     tile: ProviderWorkspaceState.SourceTile,
     inMonica: Boolean = isDesktopUi,
-    beforeOpen: () -> Unit = {},
+    onOpened: () -> Unit = {},
 ) {
+    val destination = state.currentDestination
     val session = state.desktopSessionVersion
     if (state.editorSaveBusy || state.providers.busy) return
     state.desktopWorkspace.requestLeave {
@@ -50,8 +51,10 @@ internal fun requestOpenProviderSource(
             state.closeSecondaryEditor()
             state.closeNativeRecord()
             state.desktopWorkspace.resetEditors()
-            beforeOpen()
-            state.providers.openSourceTile(tile, inMonica)
+            if (!inMonica) onOpened()
+            state.providers.openSourceTile(tile, inMonica) {
+                if (inMonica && state.isUnlocked && state.desktopSessionVersion == session && state.currentDestination == destination) onOpened()
+            }
         }
     }
 }
@@ -65,7 +68,7 @@ internal fun requestOpenProviderManager(state: VaultAppState) {
             state.closeSecondaryEditor()
             state.closeNativeRecord()
             state.desktopWorkspace.resetEditors()
-            state.openSettingsPage("DATA")
+            state.openSettingsPage("CONNECTIONS")
         }
     }
 }

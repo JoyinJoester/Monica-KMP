@@ -31,9 +31,10 @@ internal class DesktopAgentConnections(
     val recent: List<Event> get() = events
 
     enum class Action { SEARCH, OPEN, NAMES, REVOKE }
-    data class Event(val time: LocalTime, val client: String, val action: Action, val success: Boolean)
+    data class Event(val time: LocalTime, val client: String, val action: Action, val success: Boolean, val declined: Boolean = false)
     class Prompt(val client: UUID, val sources: List<DesktopLoginLibrary>, val namesOnly: Boolean) {
         val answer = CompletableDeferred<Decision?>()
+        fun decline() { answer.completeExceptionally(Declined()) }
     }
     sealed interface Decision {
         class Login(val source: DesktopLoginLibrary, val minutes: Int, val prefix: String?) : Decision
@@ -103,8 +104,9 @@ internal class DesktopAgentConnections(
         if (pending?.client == lease.client) pending?.answer?.complete(null)
         record(lease.client, Action.REVOKE, true)
     }
-    private fun record(client: UUID, action: Action, success: Boolean) {
-        events.add(0, Event(LocalTime.now().withNano(0), client.toString().take(8), action, success))
+    private class Declined : SecurityException()
+    private fun record(client: UUID, action: Action, success: Boolean, declined: Boolean = false) {
+        events.add(0, Event(LocalTime.now().withNano(0), client.toString().take(8), action, success, declined))
         if (events.size > 8) events.removeAt(events.lastIndex)
     }
     private suspend fun ask(client: UUID, names: Boolean): Decision {
@@ -147,6 +149,7 @@ internal class DesktopAgentConnections(
         }
         prune()
         val server = checkNotNull(endpoint)
+        var declined = false
         var success = false
         try {
             val result = if (action == Action.NAMES) {
@@ -163,8 +166,11 @@ internal class DesktopAgentConnections(
             check(endpoint === server && server.live())
             success = true
             return result
+        } catch (error: Declined) {
+            declined = true
+            throw error
         } finally {
-            if (endpoint === server) record(client, action, success)
+            if (endpoint === server) record(client, action, success, declined)
         }
     }
     override fun close() {

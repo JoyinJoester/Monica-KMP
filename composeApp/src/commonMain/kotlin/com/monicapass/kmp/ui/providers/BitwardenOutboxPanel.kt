@@ -65,13 +65,16 @@ internal fun BitwardenClosedLoginDialog(state: ProviderWorkspaceState, saved: Sa
 
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
-internal fun BitwardenOutboxPanel(state: ProviderWorkspaceState) {
+internal fun BitwardenOutboxPanel(state: ProviderWorkspaceState, initiallyOpen: Boolean = false, onConsumed: () -> Unit = {}) {
     if (!state.bitwardenQueueAvailable) return
     val account = state.bitwardenView?.account ?: return
     val id = account.providerIdentity()
     val pending = state.connections.bitwardenOutbox.filter { it.accountIdentity == id }
     val label = stringResource(Res.string.bw_outbox_count, pending.size)
-    var review by remember(id) { mutableStateOf(false) }
+    var review by remember(id) { mutableStateOf(initiallyOpen) }
+    androidx.compose.runtime.LaunchedEffect(id, initiallyOpen) {
+        if (initiallyOpen) { review = true; onConsumed() }
+    }
     var discard by remember(id) { mutableStateOf<BitwardenQueuedCipher?>(null) }
     NativeToolChip(
         label = label,

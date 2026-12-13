@@ -72,12 +72,7 @@ internal fun ExpressiveFilterChip(
                 selectedLeadingIconColor = colors.primary,
                 selectedTrailingIconColor = colors.onSecondaryContainer,
             ) else FilterChipDefaults.filterChipColors(),
-            border = if (desktop) FilterChipDefaults.filterChipBorder(
-                enabled = enabled,
-                selected = selected,
-                borderColor = colors.outlineVariant.copy(alpha = 0.28f),
-                selectedBorderColor = Color.Transparent,
-            ) else FilterChipDefaults.filterChipBorder(enabled = enabled, selected = selected),
+            border = if (desktop) null else FilterChipDefaults.filterChipBorder(enabled = enabled, selected = selected),
         )
     }
 }

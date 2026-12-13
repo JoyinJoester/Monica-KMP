@@ -1,0 +1,5 @@
+<resources>
+    <string name="db_reset_default">Varsayılanı kaldır</string>
+    <string name="db_forget_note">Yalnızca bu cihazdaki kayıtlı bağlantı kaldırılır. Özgün dosyalar ve sunucu verileri korunur.</string>
+    <string name="agent_declined">Reddedildi</string>
+</resources>

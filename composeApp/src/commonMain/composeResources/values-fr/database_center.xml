@@ -1,0 +1,5 @@
+<resources>
+    <string name="db_reset_default">Retirer le choix par défaut</string>
+    <string name="db_forget_note">Seule la connexion enregistrée sur cet appareil sera supprimée. Les fichiers originaux et les données du serveur seront conservés.</string>
+    <string name="agent_declined">Refusée</string>
+</resources>

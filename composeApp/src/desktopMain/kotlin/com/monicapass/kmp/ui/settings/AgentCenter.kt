@@ -32,7 +32,7 @@ internal fun AgentRequestHost(bridge: DesktopLoginBridge) {
         val environments = if (prompt.namesOnly) agents.environments() else emptyList()
         val allowed = if (prompt.namesOnly) environment != null && environment in environments
             else selected?.current() == true && (!limited || isValidTitlePrefix(prefix))
-        fun decline() { prompt.answer.complete(null) }
+        fun decline() { prompt.decline() }
         AlertDialog(
             onDismissRequest = ::decline,
             title = { Text(stringResource(Res.string.agent_request, prompt.client.toString().take(8))) },
@@ -137,7 +137,11 @@ internal fun AgentCenter(bridge: DesktopLoginBridge, binary: File) {
                         Action.NAMES -> Res.string.agent_keys
                         Action.REVOKE -> Res.string.desktop_source_revoke
                     })
-                    val result = if (event.success) "" else " · " + stringResource(Res.string.kmp_ui_operation_failed)
+                    val result = when {
+                        event.declined -> " · " + stringResource(Res.string.agent_declined)
+                        event.success -> ""
+                        else -> " · " + stringResource(Res.string.kmp_ui_operation_failed)
+                    }
                     Text("${event.time} · ${event.client} · $operation$result", style = MaterialTheme.typography.bodySmall)
                 }
             }

@@ -8,7 +8,6 @@ import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsHoveredAsState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -63,12 +62,12 @@ internal fun DatabaseBackupSettings(state: VaultAppState, navigate: (SettingsPag
         providers.connections.webDav.isNotEmpty() -> providers.connections.webDav.size.toString()
         else -> null
     }
-    val keePassBadge = providers.connections.localKeePass.size.takeIf { it > 0 }?.toString()
+    val keePassBadge = (providers.connections.localKeePass.size + providers.connections.remoteKeePassFiles.values.sumOf { it.size }).takeIf { it > 0 }?.toString()
     val bitwardenBadge = providers.connections.bitwarden.size.takeIf { it > 0 }?.toString()
 
     DatabaseGroup(Res.string.sync_backup_database_tools, listOfNotNull(
         if (providers.mdbx.available) DatabaseRow(Res.string.mdbx_pc_title, stringResource(Res.string.mdbx_pc_intro),
-            MonicaIcons.Action.archive, ready) { open(SettingsConnections.MDBX) } else null,
+            MonicaIcons.Action.archive, ready, badge = providers.connections.localMdbx.size.takeIf { it > 0 }?.toString()) { open(SettingsConnections.MDBX) } else null,
         if (providers.supports(NewConnection.KEEPASS)) DatabaseRow(Res.string.local_keepass_database,
             stringResource(Res.string.local_keepass_database_description), MonicaIcons.Field.key, ready, badge = keePassBadge) { open(SettingsConnections.KEEPASS) } else null,
         if (providers.available) DatabaseRow(Res.string.providers_title, stringResource(Res.string.providers_intro),
@@ -181,23 +180,24 @@ private fun DesktopDatabaseBackupRow(index: Int, count: Int, row: DatabaseRow) {
                     overflow = TextOverflow.Ellipsis,
                 )
             },
-            supportingContent = {
-                FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(3.dp)) {
-                    Text(row.detail, style = MaterialTheme.typography.bodySmall, color = colors.onSurfaceVariant)
+            supportingContent = if (isDesktopUi) null else ({
+                Text(row.detail, style = MaterialTheme.typography.bodySmall, color = colors.onSurfaceVariant)
+            }),
+            trailingContent = {
+                androidx.compose.foundation.layout.Row(verticalAlignment = androidx.compose.ui.Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     row.badge?.takeIf { it.isNotBlank() }?.let { badge ->
                         Surface(shape = MaterialTheme.shapes.small, color = colors.secondaryContainer) {
-                            Text(badge, Modifier.padding(horizontal = 6.dp, vertical = 1.dp), style = MaterialTheme.typography.labelSmall)
+                            Text(badge, Modifier.padding(horizontal = 7.dp, vertical = 2.dp), style = MaterialTheme.typography.labelSmall)
                         }
                     }
+                    Icon(
+                        imageVector = MonicaIcons.Navigation.forward,
+                        contentDescription = null,
+                        modifier = Modifier.size(18.dp),
+                        tint = colors.onSurfaceVariant,
+                    )
                 }
-            },
-            trailingContent = {
-                Icon(
-                    imageVector = MonicaIcons.Navigation.forward,
-                    contentDescription = null,
-                    modifier = Modifier.size(18.dp),
-                    tint = colors.onSurfaceVariant,
-                )
             },
         )
     }

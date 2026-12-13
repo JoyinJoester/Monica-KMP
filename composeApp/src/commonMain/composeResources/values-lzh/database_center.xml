@@ -1,0 +1,5 @@
+<resources>
+    <string name="db_reset_default">取消預設</string>
+    <string name="db_forget_note">惟除本機所存連線，原檔與伺服器資料皆存。</string>
+    <string name="agent_declined">已拒</string>
+</resources>

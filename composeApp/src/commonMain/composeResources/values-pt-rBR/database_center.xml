@@ -1,0 +1,5 @@
+<resources>
+    <string name="db_reset_default">Remover padrão</string>
+    <string name="db_forget_note">Apenas a conexão salva neste dispositivo será removida. Os arquivos originais e os dados do servidor serão mantidos.</string>
+    <string name="agent_declined">Recusado</string>
+</resources>

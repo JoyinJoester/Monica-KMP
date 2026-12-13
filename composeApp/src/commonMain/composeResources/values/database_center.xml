@@ -1,0 +1,5 @@
+<resources>
+    <string name="db_reset_default">Clear default</string>
+    <string name="db_forget_note">Only the saved connection on this device will be removed. Original files and server data are kept.</string>
+    <string name="agent_declined">Declined</string>
+</resources>
