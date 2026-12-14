@@ -199,6 +199,11 @@ class UnifiedVaultInteractionTest {
         onNodeWithTag("topbar-search-input").assertIsFocused().performTextInput("Bravo")
         onNodeWithText("Bravo note").assertIsDisplayed()
         onNodeWithText("Alpha login").assertDoesNotExist()
+        onNodeWithTag("vault-search-clear", useUnmergedTree = true).performClick()
+        onNodeWithTag("topbar-search-input").assertIsFocused().performTextInput("Alpha")
+        onNodeWithTag("topbar-search-input").performKeyInput { pressKey(Key.Escape) }
+        assertEquals("", app.unifiedVaultQuery)
+        onNodeWithText("Bravo note").assertIsDisplayed()
         onNodeWithTag("topbar-search-input").performKeyInput { withKeyDown(Key.CtrlLeft) { pressKey(Key.N) } }
         listOf("NOTE", "AUTHENTICATOR", "WALLET").forEach { onNodeWithTag("vault-create-$it").assertIsDisplayed() }
         onNodeWithTag("vault-create-PASSWORD").performClick()
@@ -218,7 +223,7 @@ class UnifiedVaultInteractionTest {
         assertEquals("local", app.secondarySourceKey(VaultDestination.NOTES))
     }
 
-    @Test fun compactHierarchyHidesStatusAndKeepsThreeCapsuleActions() = withUi(width = 390) { app, size ->
+    @Test fun compactToolbarSeparatesSearchAndCreationFromListFilters() = withUi(width = 390) { app, size ->
         runOnIdle { app.selectDestination(VaultDestination.VAULT_V2); app.updateLanguage(VaultLanguage.CHINESE) }
         waitForIdle()
         val toolbar = onNodeWithTag("vault-toolbar").getUnclippedBoundsInRoot()
@@ -226,6 +231,11 @@ class UnifiedVaultInteractionTest {
         val folders = onNodeWithTag("vault-folder-shortcuts").getUnclippedBoundsInRoot()
         val list = onNodeWithTag("unified-vault-list").getUnclippedBoundsInRoot()
         assertTrue(toolbar.bottom <= quick.top && quick.bottom <= folders.top && folders.bottom <= list.top)
+        val search = onNodeWithTag("topbar-search-input").getUnclippedBoundsInRoot()
+        val create = onNodeWithTag("vault-new").getUnclippedBoundsInRoot()
+        val filter = onNodeWithTag("vault-filter-open").getUnclippedBoundsInRoot()
+        assertTrue(search.right <= create.left && search.right - search.left >= 200.dp)
+        assertTrue(filter.top >= toolbar.bottom && filter.left >= quick.right)
         listOf("vault-filter-open", "topbar-search-input", "vault-new", "vault-more-open").forEach { onNodeWithTag(it).assertIsDisplayed() }
         onNodeWithTag("workspace-status-compact").assertDoesNotExist()
         onNodeWithTag("workspace-status-wide").assertDoesNotExist()
@@ -240,7 +250,7 @@ class UnifiedVaultInteractionTest {
         onNodeWithTag("workspace-status-compact").assertDoesNotExist()
     }
 
-    @Test fun filterCapsuleAndShortcutsShareOnlyAggregateState() = withUi(width = 390) { app, _ ->
+    @Test fun filterButtonAndShortcutsShareOnlyAggregateState() = withUi(width = 390) { app, _ ->
         runOnIdle { app.selectDestination(VaultDestination.VAULT_V2); app.favoriteOnly = true; app.searchQuery = "untouched" }
         onNodeWithTag("vault-filter-open").performClick()
         listOf("databases", "folders", "quick").forEach { onNodeWithTag("vault-filter-section-$it").assertExists() }
@@ -363,6 +373,13 @@ class UnifiedVaultInteractionTest {
         val master = onNodeWithTag("vault-master-pane").getUnclippedBoundsInRoot()
         val detail = onNodeWithTag("vault-detail-pane").getUnclippedBoundsInRoot()
         assertTrue((master.right - master.left) in 280.dp..620.dp && detail.right - detail.left >= 370.dp && master.right <= detail.left)
+        val toolbar = onNodeWithTag("vault-toolbar").getUnclippedBoundsInRoot()
+        val search = onNodeWithTag("topbar-search-input").getUnclippedBoundsInRoot()
+        assertEquals(master.left, toolbar.left)
+        assertEquals(detail.right, toolbar.right)
+        assertTrue(toolbar.bottom <= master.top && toolbar.bottom <= detail.top)
+        assertTrue(search.left < master.right && search.right > detail.left)
+        onNodeWithTag("vault-new").assertTextContains("New item")
         capture("landscape-empty")
         for ((title, destination) in listOf("Alpha login" to VaultDestination.PASSWORDS, "Bravo note" to VaultDestination.NOTES,
             "Charlie code" to VaultDestination.AUTHENTICATOR, "Delta card" to VaultDestination.WALLET, "Echo passkey" to VaultDestination.PASSKEY)) {
@@ -390,12 +407,14 @@ class UnifiedVaultInteractionTest {
 
     @Test fun aggregateSplitResizesAndNeverAddsNestedListsOnUltrawideWindows() = withUi(width = 1660) { app, size ->
         runOnIdle { app.selectDestination(VaultDestination.VAULT_V2) }
+        val searchBefore = onNodeWithTag("topbar-search-input").getUnclippedBoundsInRoot()
         val before = onNodeWithTag("vault-master-pane").getUnclippedBoundsInRoot().let { it.right - it.left }
         onNodeWithTag("desktop_split_handle").performMouseInput {
             moveTo(center); press(); moveBy(Offset(140f, 0f), delayMillis = 200); release()
         }
         val after = onNodeWithTag("vault-master-pane").getUnclippedBoundsInRoot().let { it.right - it.left }
         assertTrue(after > before && after <= 620.dp)
+        assertEquals(searchBefore, onNodeWithTag("topbar-search-input").getUnclippedBoundsInRoot())
         openAggregateRow("Delta card")
         onAllNodesWithTag("desktop_split_handle").assertCountEquals(1)
         capture("ultrawide-wallet")

@@ -20,6 +20,9 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.RowScope
+import androidx.compose.foundation.layout.Column
+import com.monicapass.kmp.ui.secondary.DesktopVaultToolbar
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -461,7 +464,11 @@ fun PasswordVaultScreen(state: VaultAppState) {
                                 com.monicapass.kmp.ui.desktop.desktopSplitWidth((if (aggregate) aggregateListWidth else listWidth).dp, available)
                             } else 420.dp
                             val paneColors = MaterialTheme.colorScheme
-                            Row(Modifier.fillMaxSize().background(paneColors.surface)) {
+                            VaultWorkspacePanes(
+                                state = state,
+                                showToolbar = isDesktopUi && aggregate && showMaster,
+                                onBack = if (state.returnToUnifiedVault) ::returnToAggregate else null,
+                            ) {
                                 if (showMaster) {
                                     val masterModifier = if (showSplit) {
                                         Modifier.width(splitWidth).fillMaxHeight()
@@ -518,7 +525,7 @@ fun PasswordVaultScreen(state: VaultAppState) {
                                         Modifier.weight(1f).fillMaxHeight().background(detailBg).clipToBounds()
                                     }
                                     androidx.compose.foundation.layout.Column(detailModifier) {
-                                        if (showSplit && state.returnToUnifiedVault) UnifiedVaultReturnAction(!state.editorSaveBusy, ::returnToAggregate)
+                                        if (!isDesktopUi && showSplit && state.returnToUnifiedVault) UnifiedVaultReturnAction(!state.editorSaveBusy, ::returnToAggregate)
                                         Box(Modifier.weight(1f).fillMaxSize()) {
                                             val hasAggregateDetail = state.returnToUnifiedVault && (state.isAddDialogOpen || state.selectedEntryId != null && currentDestination == VaultDestination.PASSWORDS ||
                                                 state.isSecondaryEditorOpen || state.secondaryDetailItemId != null || state.passkeyDetailItemId != null)
@@ -595,6 +602,19 @@ fun PasswordVaultScreen(state: VaultAppState) {
         }
     }
     VaultShellDialogs(state)
+}
+
+@Composable
+private fun VaultWorkspacePanes(
+    state: VaultAppState,
+    showToolbar: Boolean,
+    onBack: (() -> Unit)?,
+    content: @Composable RowScope.() -> Unit,
+) {
+    Column(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.surface)) {
+        if (showToolbar) DesktopVaultToolbar(state, onBack)
+        Row(Modifier.weight(1f).fillMaxWidth(), content = content)
+    }
 }
 
 @Composable

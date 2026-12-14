@@ -76,7 +76,6 @@ internal fun VaultV2Screen(state: VaultAppState, modifier: Modifier = Modifier,
     var searchExpanded by androidx.compose.runtime.saveable.rememberSaveable { mutableStateOf(state.unifiedVaultQuery.isNotBlank()) }
     val scope = rememberCoroutineScope()
     var filterExpanded by remember { mutableStateOf(false) }
-    var moreExpanded by remember { mutableStateOf(false) }
     var menuWidth by remember { mutableStateOf(366.dp) }
     val density = LocalDensity.current
     val quickScroll = rememberLazyListState()
@@ -140,78 +139,60 @@ internal fun VaultV2Screen(state: VaultAppState, modifier: Modifier = Modifier,
     }
     val folders = state.categoryRecords.filter { category -> local.any { category.id in it.categoryIds } }.sortedBy { it.sortOrder }
     val title = state.categoryRecords.firstOrNull { it.id == preferences.categoryId }?.name ?: stringResource(Res.string.providers_all)
-    var newItem by remember(state.desktopSessionVersion) { mutableStateOf(false) }
-    com.monicapass.kmp.ui.desktop.RegisterDesktopCommand(com.monicapass.kmp.ui.desktop.DesktopCommand.NEW,
-        isDesktopUi && state.currentDestination == VaultDestination.VAULT_V2 && !state.editorSaveBusy) { newItem = true }
+    val filterButton: @Composable () -> Unit = {
+        Box {
+            val count = listOf(preferences.favoritesOnly, preferences.uncategorizedOnly,
+                preferences.categoryId != null, preferences.filter != "ALL", selectedSource != null).count { it }
+            FilterMenuButton(count, "vault-filter-open") { filterExpanded = true }
+            VaultFilterMenu(state, filterExpanded, menuWidth) { filterExpanded = false }
+        }
+    }
 
     Column(modifier.fillMaxSize().testTag("unified-vault").onSizeChanged {
         menuWidth = with(density) { (it.width.toDp() - 24.dp).coerceIn(200.dp, 420.dp) }
     }) {
-        ExpressiveTopBar(title = title, modifier = Modifier.testTag("vault-toolbar"), searchQuery = state.unifiedVaultQuery,
+        if (!isDesktopUi) ExpressiveTopBar(title = title, modifier = Modifier.testTag("vault-toolbar"), searchQuery = state.unifiedVaultQuery,
             onSearchQueryChange = { state.unifiedVaultQuery = it.take(256) }, searchExpanded = searchExpanded,
-            onSearchExpandedChange = { searchExpanded = it }, searchHint = stringResource(Res.string.vault_search_syntax), pinnedSearch = isDesktopUi,
+            onSearchExpandedChange = { searchExpanded = it }, searchHint = stringResource(Res.string.vault_search_syntax),
             actions = {
-                Box {
-                    val count = listOf(preferences.favoritesOnly, preferences.uncategorizedOnly,
-                        preferences.categoryId != null, preferences.filter != "ALL", state.unifiedVaultSource != null).count { it }
-                    FilterMenuButton(count, "vault-filter-open") { filterExpanded = true }
-                    VaultFilterMenu(state, filterExpanded, menuWidth) { filterExpanded = false }
-                }
-                if (isDesktopUi) {
-                    Box {
-                        com.monicapass.kmp.ui.desktop.DesktopTooltip(stringResource(Res.string.providers_new_entry)) {
-                            FilledIconButton({ newItem = true }, Modifier.size(38.dp).testTag("vault-new"), enabled = !state.editorSaveBusy) {
-                                Icon(MonicaIcons.Action.add, stringResource(Res.string.providers_new_entry))
-                            }
-                        }
-                        VaultCreateMenu(state, newItem) { newItem = false }
-                    }
-                } else com.monicapass.kmp.ui.desktop.DesktopTooltip(stringResource(Res.string.search)) {
+                filterButton()
+                com.monicapass.kmp.ui.desktop.DesktopTooltip(stringResource(Res.string.search)) {
                     IconButton({ searchExpanded = true }, Modifier.testTag("vault-search-open")) { Icon(MonicaIcons.Action.search, stringResource(Res.string.search)) }
                 }
-                Box {
-                    com.monicapass.kmp.ui.desktop.DesktopTooltip(stringResource(Res.string.more_options)) {
-                        IconButton({ moreExpanded = true }, Modifier.testTag("vault-more-open")) { Icon(MonicaIcons.Action.more, stringResource(Res.string.more_options)) }
-                    }
-                    MonicaDropdownMenu(moreExpanded, { moreExpanded = false }) {
-                        MonicaDropdownMenuItem(text = { Text(stringResource(Res.string.workspace_open_data)) },
-                            onClick = { moreExpanded = false; state.desktopWorkspace.requestLeave { state.openSettingsPage("DATA") } }, leadingIcon = { Icon(MonicaIcons.Action.folder, null) })
-                        MonicaDropdownMenuItem(text = { Text(stringResource(Res.string.local_clear_filters)) },
-                            onClick = { clearVaultFilters(state); moreExpanded = false }, leadingIcon = { Icon(MonicaIcons.Action.clear, null) })
-                        MonicaDropdownMenuItem(text = { Text(stringResource(Res.string.local_lock_vault)) },
-                            onClick = { moreExpanded = false; state.lock() }, leadingIcon = { Icon(MonicaIcons.Navigation.passwords, null) })
-                    }
-                }
+                VaultMoreButton(state)
             })
-        LazyRow(Modifier.fillMaxWidth().testTag("vault-quick-shortcuts").desktopHorizontalWheel(quickScroll), state = quickScroll, contentPadding = PaddingValues(horizontal = 12.dp),
-            horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            if (isDesktopUi && (state.providers.sourceTiles().isNotEmpty() || state.unifiedVaultSource != null)) {
-                item("database") {
-                    DatabaseQuickFilterChip(
-                        state = state,
-                        selectedSourceKey = state.unifiedVaultSource,
-                        chipTag = "vault-quick-database",
-                        menuTagPrefix = "vault-quick-source",
-                        onSelectAll = { state.unifiedVaultSource = null },
-                        onSelectLocal = { state.unifiedVaultSource = "local" },
-                        onSelectTile = { tile ->
-                            if (tile.open) {
-                                state.unifiedVaultSource = tile.key
-                                if (preferences.categoryId != null) state.updateVaultV2Preferences(preferences.copy(categoryId = null))
-                            } else {
-                                requestOpenProviderSource(state, tile) {
+        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+            LazyRow(Modifier.weight(1f).testTag("vault-quick-shortcuts").desktopHorizontalWheel(quickScroll), state = quickScroll, contentPadding = PaddingValues(start = 12.dp, end = 8.dp),
+                horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                if (isDesktopUi && (state.providers.sourceTiles().isNotEmpty() || state.unifiedVaultSource != null)) {
+                    item("database") {
+                        DatabaseQuickFilterChip(
+                            state = state,
+                            selectedSourceKey = state.unifiedVaultSource,
+                            chipTag = "vault-quick-database",
+                            menuTagPrefix = "vault-quick-source",
+                            onSelectAll = { state.unifiedVaultSource = null },
+                            onSelectLocal = { state.unifiedVaultSource = "local" },
+                            onSelectTile = { tile ->
+                                if (tile.open) {
                                     state.unifiedVaultSource = tile.key
                                     if (preferences.categoryId != null) state.updateVaultV2Preferences(preferences.copy(categoryId = null))
+                                } else {
+                                    requestOpenProviderSource(state, tile) {
+                                        state.unifiedVaultSource = tile.key
+                                        if (preferences.categoryId != null) state.updateVaultV2Preferences(preferences.copy(categoryId = null))
+                                    }
                                 }
-                            }
-                        },
-                    )
+                            },
+                        )
+                    }
+                }
+                items(listOf("FAVORITE", "AUTHENTICATOR", "NOTE", "UNCATEGORIZED")) { VaultQuickFilter(state, it) }
+                if (preferences.filter !in listOf("ALL", "AUTHENTICATOR", "NOTE")) item {
+                    UnifiedVaultKind.entries.firstOrNull { it.name == preferences.filter }?.let { VaultQuickFilter(state, it.name) }
                 }
             }
-            items(listOf("FAVORITE", "AUTHENTICATOR", "NOTE", "UNCATEGORIZED")) { VaultQuickFilter(state, it) }
-            if (preferences.filter !in listOf("ALL", "AUTHENTICATOR", "NOTE")) item {
-                UnifiedVaultKind.entries.firstOrNull { it.name == preferences.filter }?.let { VaultQuickFilter(state, it.name) }
-            }
+            if (isDesktopUi) filterButton()
         }
         if (folders.isNotEmpty() && state.unifiedVaultSource in listOf(null, "local")) {
             LazyRow(Modifier.fillMaxWidth().testTag("vault-folder-shortcuts").desktopHorizontalWheel(folderScroll), state = folderScroll, contentPadding = PaddingValues(horizontal = 12.dp),
@@ -302,6 +283,24 @@ internal fun VaultV2Screen(state: VaultAppState, modifier: Modifier = Modifier,
             }
         }
         DesktopListScrollbar(listState, Modifier.align(Alignment.CenterEnd).fillMaxHeight())
+        }
+    }
+}
+
+@Composable
+internal fun VaultMoreButton(state: VaultAppState) {
+    var moreExpanded by remember(state.desktopSessionVersion) { mutableStateOf(false) }
+    Box {
+        com.monicapass.kmp.ui.desktop.DesktopTooltip(stringResource(Res.string.more_options)) {
+            IconButton({ moreExpanded = true }, Modifier.then(if (isDesktopUi) Modifier.size(40.dp) else Modifier).testTag("vault-more-open")) { Icon(MonicaIcons.Action.more, stringResource(Res.string.more_options)) }
+        }
+        MonicaDropdownMenu(moreExpanded, { moreExpanded = false }) {
+            MonicaDropdownMenuItem(text = { Text(stringResource(Res.string.workspace_open_data)) },
+                onClick = { moreExpanded = false; state.desktopWorkspace.requestLeave { state.openSettingsPage("DATA") } }, leadingIcon = { Icon(MonicaIcons.Action.folder, null) })
+            MonicaDropdownMenuItem(text = { Text(stringResource(Res.string.local_clear_filters)) },
+                onClick = { clearVaultFilters(state); moreExpanded = false }, leadingIcon = { Icon(MonicaIcons.Action.clear, null) })
+            MonicaDropdownMenuItem(text = { Text(stringResource(Res.string.local_lock_vault)) },
+                onClick = { moreExpanded = false; state.lock() }, leadingIcon = { Icon(MonicaIcons.Navigation.passwords, null) })
         }
     }
 }
@@ -432,7 +431,7 @@ internal fun UnifiedVaultEmptyDetail(state: VaultAppState, modifier: Modifier = 
 }
 
 @Composable
-private fun VaultCreateMenu(state: VaultAppState, expanded: Boolean, dismiss: () -> Unit) {
+internal fun VaultCreateMenu(state: VaultAppState, expanded: Boolean, dismiss: () -> Unit) {
     if (!expanded) return
     val session = state.desktopSessionVersion
     val sources = state.providers.sourceTiles().sortedByDescending { it.key == (state.unifiedVaultSource ?: state.providers.connections.defaultLoginSource) }
