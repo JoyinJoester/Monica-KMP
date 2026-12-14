@@ -20,10 +20,15 @@ import androidx.compose.ui.unit.DpOffset
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.PopupProperties
 import com.monicapass.kmp.ui.icons.MonicaIcons
+import com.monicapass.kmp.ui.desktop.DesktopMenuDefaults
+import com.monicapass.kmp.ui.desktop.isDesktopUi
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.draw.clip
+import androidx.compose.foundation.background
 
 enum class MonicaMenuStyle { ACTION, EDITOR, CHOICE }
 
-/** Android menu tokens; Material's popup retains anchor, dismissal, focus and scrolling. */
+/** Keep Material's positioning, focus handling and scrolling on both platforms. */
 @Composable
 fun MonicaDropdownMenu(
     expanded: Boolean,
@@ -35,19 +40,21 @@ fun MonicaDropdownMenu(
     style: MonicaMenuStyle = MonicaMenuStyle.ACTION,
     content: @Composable ColumnScope.() -> Unit,
 ) {
+    val desktop = isDesktopUi
     DropdownMenu(
         expanded = expanded, onDismissRequest = onDismissRequest,
-        modifier = modifier.widthIn(min = if (style == MonicaMenuStyle.ACTION) 220.dp else 224.dp,
+        modifier = if (desktop) modifier.widthIn(DesktopMenuDefaults.minWidth, DesktopMenuDefaults.scaledMaxWidth())
+        else modifier.widthIn(min = if (style == MonicaMenuStyle.ACTION) 220.dp else 224.dp,
             max = if (style == MonicaMenuStyle.ACTION) 260.dp else 320.dp),
         offset = offset, scrollState = scrollState, properties = properties,
-        shape = RoundedCornerShape(if (style == MonicaMenuStyle.ACTION) 20.dp else 24.dp),
+        shape = RoundedCornerShape(if (desktop) DesktopMenuDefaults.radius else if (style == MonicaMenuStyle.ACTION) 20.dp else 24.dp),
         containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
-        tonalElevation = 0.dp, shadowElevation = if (style == MonicaMenuStyle.ACTION) 10.dp else 6.dp,
+        tonalElevation = 0.dp, shadowElevation = if (desktop || style == MonicaMenuStyle.ACTION) 10.dp else 6.dp,
         content = content,
     )
 }
 
-/** Keep exposed-field width/anchor behavior while sharing Android's choice surface. */
+/** Exposed fields keep the width of their anchor. */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun ExposedDropdownMenuBoxScope.MonicaExposedDropdownMenu(
@@ -58,8 +65,8 @@ fun ExposedDropdownMenuBoxScope.MonicaExposedDropdownMenu(
 ) {
     ExposedDropdownMenu(
         expanded = expanded, onDismissRequest = onDismissRequest, modifier = modifier,
-        shape = RoundedCornerShape(24.dp), containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
-        tonalElevation = 0.dp, shadowElevation = 6.dp,
+        shape = RoundedCornerShape(if (isDesktopUi) DesktopMenuDefaults.radius else 24.dp), containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
+        tonalElevation = 0.dp, shadowElevation = if (isDesktopUi) 10.dp else 6.dp,
         content = content,
     )
 }
@@ -74,7 +81,8 @@ fun MonicaDropdownMenuItem(
     trailingIcon: (@Composable () -> Unit)? = null,
     enabled: Boolean = true,
     colors: MenuItemColors? = null,
-    contentPadding: PaddingValues = PaddingValues(horizontal = 16.dp, vertical = 8.dp),
+    contentPadding: PaddingValues = if (isDesktopUi) PaddingValues(horizontal = 10.dp, vertical = 4.dp)
+        else PaddingValues(horizontal = 16.dp, vertical = 8.dp),
     interactionSource: MutableInteractionSource? = null,
     destructive: Boolean = false,
     selected: Boolean? = null,
@@ -82,6 +90,33 @@ fun MonicaDropdownMenuItem(
     val source = interactionSource ?: remember { MutableInteractionSource() }
     val foreground = if (destructive) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurface
     val itemColors = colors ?: MenuDefaults.itemColors(textColor = foreground, leadingIconColor = foreground)
+    if (isDesktopUi) {
+        val scheme = MaterialTheme.colorScheme
+        val disabled = scheme.onSurface.copy(alpha = .38f)
+        val label = if (enabled) itemColors.textColor else itemColors.disabledTextColor
+        val icon = if (enabled) itemColors.leadingIconColor else itemColors.disabledLeadingIconColor
+        val trailing = if (enabled) itemColors.trailingIconColor else itemColors.disabledTrailingIconColor
+        Row(
+            modifier.fillMaxWidth().padding(horizontal = DesktopMenuDefaults.padding)
+                .clip(RoundedCornerShape(DesktopMenuDefaults.rowRadius))
+                .background(if (selected == true) scheme.secondaryContainer else Color.Transparent)
+                .then(if (selected == null) Modifier else Modifier.semantics { this.selected = selected })
+                .rowAction(enabled, if (selected == null) Role.Button else Role.RadioButton, source, onClick)
+                .heightIn(min = DesktopMenuDefaults.rowHeight).padding(contentPadding),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(DesktopMenuDefaults.gap),
+        ) {
+            if (leadingIcon != null) DesktopMenuIcon(icon, leadingIcon)
+            Box(Modifier.weight(1f)) {
+                CompositionLocalProvider(LocalContentColor provides label) { ProvideTextStyle(DesktopMenuDefaults.labelStyle(), text) }
+            }
+            if (trailingIcon != null) DesktopMenuIcon(trailing, trailingIcon)
+            else if (selected == true) DesktopMenuIcon(if (enabled) scheme.primary else disabled) {
+                Icon(MonicaIcons.Action.check, null)
+            }
+        }
+        return
+    }
     Surface(
         color = if (selected == true) MaterialTheme.colorScheme.secondaryContainer else Color.Transparent,
         shape = RoundedCornerShape(if (selected == true) 18.dp else 4.dp),
@@ -110,14 +145,21 @@ private fun MenuIcon(content: @Composable () -> Unit) {
     Box(Modifier.size(22.dp), contentAlignment = androidx.compose.ui.Alignment.Center) { content() }
 }
 
-/** Pointer-anchored desktop menus share the same Android surface and item components. */
+@Composable
+private fun DesktopMenuIcon(tint: Color, content: @Composable () -> Unit) {
+    CompositionLocalProvider(LocalContentColor provides tint) {
+        Box(Modifier.size(DesktopMenuDefaults.iconSize), contentAlignment = Alignment.Center) { content() }
+    }
+}
+
 @Composable
 fun MonicaMenuSurface(modifier: Modifier = Modifier, content: @Composable ColumnScope.() -> Unit) {
     Surface(
-        modifier = modifier.widthIn(min = 220.dp, max = 260.dp),
-        shape = RoundedCornerShape(20.dp), color = MaterialTheme.colorScheme.surfaceContainerHigh,
+        modifier = if (isDesktopUi) modifier.widthIn(DesktopMenuDefaults.minWidth, DesktopMenuDefaults.scaledMaxWidth())
+            else modifier.widthIn(min = 220.dp, max = 260.dp),
+        shape = RoundedCornerShape(if (isDesktopUi) DesktopMenuDefaults.radius else 20.dp), color = MaterialTheme.colorScheme.surfaceContainerHigh,
         tonalElevation = 0.dp, shadowElevation = 10.dp,
     ) {
-        Column(Modifier.verticalScroll(rememberScrollState()).padding(vertical = 8.dp), content = content)
+        Column(Modifier.verticalScroll(rememberScrollState()).padding(vertical = if (isDesktopUi) DesktopMenuDefaults.padding else 8.dp), content = content)
     }
 }

@@ -47,7 +47,7 @@ class LocalSteamListInteractionTest {
             assertEquals("", state.value!!.searchQuery)
             onNode(hasSetTextAction()).assertDoesNotExist()
             onNodeWithTag("steam_detail_back").performClick(); await("steam_list_page")
-            onNodeWithTag("steam_search_open").assertExists()
+            onNodeWithTag("topbar-search-input").assertExists()
             onNodeWithTag("authenticator_card_b").assertExists()
             onNodeWithTag("steam_selection_bar").assertDoesNotExist()
             assertContentEquals(before, f.file.readBytes())
@@ -120,7 +120,7 @@ class LocalSteamListInteractionTest {
     @Test fun expandedEmptySearchPreventsRealLongPressReorder() = Fixture().use { f ->
         runDesktopComposeUiTest(width = 440, height = 1100) {
             val state = content(f); await("authenticator_card_a"); category("red")
-            onNodeWithTag("steam_search_open").performClick(); onNode(hasSetTextAction()).assertExists()
+            onNodeWithTag("topbar-search-input").performClick(); onNode(hasSetTextAction()).assertExists()
             select("a")
             val before = f.file.readBytes()
             drag("a", "b")
@@ -185,7 +185,7 @@ class LocalSteamListInteractionTest {
     }
 
     private fun ComposeUiTest.search(query: String) {
-        if (onAllNodes(hasSetTextAction()).fetchSemanticsNodes().isEmpty()) onNodeWithTag("steam_search_open").performClick()
+        onNodeWithTag("topbar-search-input").performClick()
         onNode(hasSetTextAction()).performTextReplacement(query); waitForIdle()
     }
     private fun ComposeUiTest.category(id: String) {

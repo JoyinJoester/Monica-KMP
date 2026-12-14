@@ -43,7 +43,7 @@ class WindowsLocalUsabilityInteractionTest {
         await(hasContentDescription("Exit selection mode"))
         runOnIdle { state.searchQuery = "Visible Beta" }
         waitUntil(timeoutMillis = 15_000) { onAllNodes(hasContentDescription("Exit selection mode")).fetchSemanticsNodes().isEmpty() }
-        onNode(hasText("Visible Beta") and hasClickAction()).performTouchInput { longClick() }
+        onNode(hasText("Visible Beta") and hasClickAction() and !hasSetTextAction()).performTouchInput { longClick() }
         await(hasContentDescription("Favorite"))
         onNodeWithContentDescription("Favorite").performClick()
         waitUntil(timeoutMillis = 15_000) { state.entries.single { it.id == "b" }.isFavorite }

@@ -419,7 +419,7 @@ internal fun NativeSearchField(
         modifier = fieldModifier,
         enabled = enabled,
         singleLine = true,
-        shape = CircleShape,
+        shape = if (isDesktopUi) RoundedCornerShape(12.dp) else CircleShape,
         placeholder = {
             Text(
                 text = placeholder,
@@ -451,12 +451,12 @@ internal fun NativeSearchField(
             }
         } else null,
         colors = OutlinedTextFieldDefaults.colors(
-            focusedContainerColor = colors.surfaceContainerHigh,
+            focusedContainerColor = if (isDesktopUi) colors.secondaryContainer else colors.surfaceContainerHigh,
             unfocusedContainerColor = colors.surfaceContainerHigh,
             disabledContainerColor = colors.surfaceContainerLow,
-            focusedBorderColor = colors.primary.copy(alpha = 0.65f),
-            unfocusedBorderColor = colors.outlineVariant.copy(alpha = 0.28f),
-            disabledBorderColor = colors.outlineVariant.copy(alpha = 0.16f),
+            focusedBorderColor = if (isDesktopUi) Color.Transparent else colors.primary.copy(alpha = 0.65f),
+            unfocusedBorderColor = if (isDesktopUi) Color.Transparent else colors.outlineVariant.copy(alpha = 0.28f),
+            disabledBorderColor = if (isDesktopUi) Color.Transparent else colors.outlineVariant.copy(alpha = 0.16f),
         ),
     )
 }

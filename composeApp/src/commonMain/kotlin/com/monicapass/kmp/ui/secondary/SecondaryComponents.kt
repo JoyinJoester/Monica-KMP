@@ -72,8 +72,10 @@ internal fun SecondaryExpressiveTopBar(
         searchSubmitLabel = searchSubmitLabel,
         actions = {
             leadingActions()
-            IconButton(onClick = { searchExpanded = true }, modifier = Modifier.testTag("secondary_search_action")) {
-                Icon(MonicaIcons.Action.search, contentDescription = stringResource(Res.string.search))
+            if (!com.monicapass.kmp.ui.desktop.isDesktopUi) {
+                IconButton(onClick = { searchExpanded = true }, modifier = Modifier.testTag("secondary_search_action")) {
+                    Icon(MonicaIcons.Action.search, contentDescription = stringResource(Res.string.search))
+                }
             }
             actions()
         },

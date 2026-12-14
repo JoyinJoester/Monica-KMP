@@ -1,15 +1,14 @@
 package com.monicapass.kmp.ui.settings
 
 import androidx.compose.foundation.layout.*
-import androidx.compose.foundation.shape.CircleShape
+import com.monicapass.kmp.ui.components.DesktopToolbarSearch
 import androidx.compose.material3.*
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
-import androidx.compose.ui.focus.focusRequester
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import com.monicapass.kmp.ui.components.DesktopPageToolbar
 import com.monicapass.kmp.ui.desktop.DesktopTooltip
 import com.monicapass.kmp.ui.icons.MonicaIcons
 import monica_kmp.composeapp.generated.resources.*
@@ -28,82 +27,30 @@ internal fun DesktopSettingsOverviewBar(
 ) {
     val colors = MaterialTheme.colorScheme
     val analysisLabel = stringResource(Res.string.security_analysis)
-    Surface(color = colors.surface) {
-        Column {
-            TopAppBar(
-                title = {
-                    Text(
-                        text = stringResource(Res.string.settings),
-                        style = MaterialTheme.typography.titleLarge,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
-                    )
-                },
-                navigationIcon = {
-                    if (onBack != null) {
-                        IconButton(onClick = onBack) {
-                            Icon(MonicaIcons.Navigation.back, stringResource(Res.string.back))
-                        }
+    Column {
+        DesktopPageToolbar(
+            tag = "settings-overview-toolbar",
+            leading = { _, _ ->
+                if (onBack != null) IconButton(onClick = onBack, modifier = Modifier.size(38.dp)) {
+                    Icon(MonicaIcons.Navigation.back, stringResource(Res.string.back))
+                }
+                Text(stringResource(Res.string.settings), style = MaterialTheme.typography.titleMedium,
+                    maxLines = 1, overflow = TextOverflow.Ellipsis)
+            },
+            search = { wide ->
+                DesktopToolbarSearch(query, onQueryChange, stringResource(Res.string.settings_search_hint), wide,
+                    focusRequester = searchFocus, enabled = enabled, registerShortcut = false,
+                    searchTag = "settings-overview-search", clearLabel = stringResource(Res.string.settings_search_clear))
+            },
+            actions = { _, _ ->
+                DesktopTooltip(analysisLabel) {
+                    IconButton(onClick = onSecurityAnalysis, enabled = enabled, modifier = Modifier.size(38.dp)) {
+                        Icon(MonicaIcons.Settings.shield, analysisLabel, tint = colors.primary)
                     }
-                },
-                actions = {
-                    DesktopTooltip(analysisLabel) {
-                        IconButton(onClick = onSecurityAnalysis, enabled = enabled) {
-                            Icon(
-                                imageVector = MonicaIcons.Settings.shield,
-                                contentDescription = analysisLabel,
-                                tint = colors.primary,
-                            )
-                        }
-                    }
-                },
-                windowInsets = WindowInsets(0),
-                colors = TopAppBarDefaults.topAppBarColors(
-                    containerColor = colors.surface,
-                    titleContentColor = colors.onSurface,
-                ),
-            )
-            OutlinedTextField(
-                value = query,
-                onValueChange = onQueryChange,
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(start = 16.dp, end = 16.dp, bottom = 10.dp)
-                    .focusRequester(searchFocus),
-                enabled = enabled,
-                singleLine = true,
-                textStyle = MaterialTheme.typography.bodyMedium,
-                shape = CircleShape,
-                leadingIcon = {
-                    Icon(
-                        imageVector = MonicaIcons.Action.search,
-                        contentDescription = null,
-                        modifier = Modifier.size(20.dp),
-                        tint = colors.onSurfaceVariant,
-                    )
-                },
-                placeholder = {
-                    Text(
-                        text = stringResource(Res.string.settings_search_hint),
-                        style = MaterialTheme.typography.bodyMedium,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
-                    )
-                },
-                trailingIcon = if (query.isEmpty()) null else ({
-                    IconButton(onClick = { onQueryChange(""); searchFocus.requestFocus() }, enabled = enabled) {
-                        Icon(MonicaIcons.Action.clear, stringResource(Res.string.settings_search_clear))
-                    }
-                }),
-                colors = OutlinedTextFieldDefaults.colors(
-                    unfocusedContainerColor = colors.surfaceContainerHigh,
-                    focusedContainerColor = colors.secondaryContainer,
-                    unfocusedBorderColor = Color.Transparent,
-                    focusedBorderColor = Color.Transparent,
-                ),
-            )
-            if (busy) LinearProgressIndicator(Modifier.fillMaxWidth())
-        }
+                }
+            },
+        )
+        if (busy) LinearProgressIndicator(Modifier.fillMaxWidth())
     }
 }
 

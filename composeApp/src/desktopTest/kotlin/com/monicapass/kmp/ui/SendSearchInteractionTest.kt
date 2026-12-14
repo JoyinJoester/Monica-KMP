@@ -26,7 +26,7 @@ class SendSearchInteractionTest {
     @Test fun ordinarySearchAndMalformedLinksDoNotStartReceiving() = withSend { state, factory ->
         onNodeWithTag("send-receive").assertDoesNotExist()
         capture("send-capsule")
-        onNodeWithTag("secondary_search_action").performClick()
+        onNodeWithTag("topbar-search-input").performClick()
         for (query in listOf("travel notes", "https://send.bitwarden.com/#invalid", "https://example.com/")) {
             onNodeWithTag("topbar-search-input").performTextReplacement(query)
             onNodeWithTag("topbar-search-submit").assertDoesNotExist()
@@ -39,7 +39,7 @@ class SendSearchInteractionTest {
     }
 
     @Test fun pastingAndPressingEnterReviewsLocallyBeforeExplicitOpen() = withSend { state, factory ->
-        onNodeWithTag("secondary_search_action").performClick()
+        onNodeWithTag("topbar-search-input").performClick()
         onNodeWithTag("topbar-search-input").performTextInput(OFFICIAL_LINK)
         onNodeWithTag("topbar-search-submit").assertIsDisplayed()
         capture("send-search-link")
@@ -60,7 +60,7 @@ class SendSearchInteractionTest {
     }
 
     @Test fun searchButtonKeepsCustomServerReviewAndCancelDoesNotConnect() = withSend { state, factory ->
-        onNodeWithTag("secondary_search_action").performClick()
+        onNodeWithTag("topbar-search-input").performClick()
         onNodeWithTag("topbar-search-input").performTextInput(CUSTOM_LINK)
         onNodeWithTag("topbar-search-submit").performClick()
         onNodeWithTag("send-receiver-link").assertTextContains(CUSTOM_LINK)

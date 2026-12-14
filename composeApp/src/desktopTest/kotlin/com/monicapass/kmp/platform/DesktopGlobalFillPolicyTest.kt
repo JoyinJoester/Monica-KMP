@@ -102,6 +102,13 @@ class DesktopGlobalFillPolicyTest {
         val metadata = result.toString()
         assertFalse(metadata.contains(entry.username)); assertFalse(metadata.contains(entry.password)); assertFalse(metadata.contains(entry.authenticatorKey))
         assertTrue(result.single().hasOtp)
+        val searchable = entry.copy(websites = listOf("first.invalid", "second.invalid"), appName = "ExampleApp")
+        val rows = listOf(searchable, searchable.copy(id = "deleted", isDeleted = true),
+            searchable.copy(id = "archived", isArchived = true), searchable.copy(id = "ssh", loginType = VaultEntry.LOGIN_TYPE_SSH_KEY))
+        fun search(text: String) = matchingFillIds(rows, emptyList(), text, emptyMap())
+        assertEquals(setOf("local:id"), search("=vault:Monica second.invalid ExampleApp ${entry.username}"))
+        assertTrue(search(entry.password).isEmpty())
+        assertTrue(search(entry.authenticatorKey).isEmpty())
     }
 
     @Test fun currentTotpUsesExistingGeneratorButHotpAndAmbiguousBindingsAreRejected() {

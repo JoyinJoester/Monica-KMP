@@ -10,10 +10,14 @@ internal val nativeSteamRaw = """{"steamid":"76561198000000001","account_name":"
 internal fun prepareNativeSteam(f: KeePassSteamFixture) {
     f.app.unlock("local-master")
     runBlocking { withTimeout(20_000) { while (!f.app.isUnlocked) delay(5) } }
+    // Unlocking starts a new vault session and revokes the fixture's initial connection.
+    f.state.show()
+    f.state.chooseKeePass(false, "Synthetic", "native-master")
+    f.settle()
     f.copyIn()
-    f.app.selectSteamNativeSource(f.state.nativeSteamSource())
+    f.app.selectSteamNativeSource(checkNotNull(f.state.nativeSteamSource()))
     settleNativeSteam(f.app)
-    check(f.app.steamOnlineAccounts.size == 1) { f.app.steamNetworkError.orEmpty() }
+    check(f.app.steamNativeSourceCurrent && f.app.steamOnlineAccounts.size == 1) { f.app.steamNetworkError.orEmpty() }
 }
 internal fun settleNativeSteam(app: VaultAppState) = runBlocking {
     withTimeout(20_000) { while (app.steamNetworkBusy || app.steamAuthBusy) delay(5) }

@@ -110,6 +110,7 @@ class NativeSteamDesktopMouseInteractionTest {
             KeePassSteamFixture(rawData = nativeSteamRaw).use { f ->
                 prepareNativeSteam(f)
                 f.app.selectDestination(VaultDestination.STEAM)
+                assertTrue(f.app.steamNativeSourceCurrent)
                 f.app.updateUiCustomizationPreferences(f.app.uiCustomizationPreferences.copy(authenticatorCardHideCodeByDefault = true))
                 val before = Files.readAllBytes(f.path)
                 val local = runBlocking { f.vault.getSecureItems() }
@@ -140,7 +141,7 @@ class NativeSteamDesktopMouseInteractionTest {
                         val minimum = onNodeWithTag("steam_native_guard_list_pane").fetchSemanticsNode().boundsInRoot.width
                         assertEquals(280f, minimum, 2f)
                         val pane = onNodeWithTag("steam_native_guard_list_pane").fetchSemanticsNode().boundsInRoot
-                        for (tag in listOf("steam_source_menu", "steam_online_menu", "secondary_search_action")) {
+                        for (tag in listOf("steam_source_menu", "steam_online_menu", "topbar-search-input")) {
                             val button = onNodeWithTag(tag)
                             button.assertIsDisplayed()
                             val bounds = button.fetchSemanticsNode().boundsInRoot
@@ -227,7 +228,9 @@ class NativeSteamDesktopMouseInteractionTest {
     }
     private fun ComposeUiTest.showCodes() {
         onNodeWithTag("steam_online_menu").performMouseInput { click() }
-        onNodeWithTag("steam_section_code").performMouseInput { click() }
+        val codes = onNodeWithTag("steam_section_code").assertIsDisplayed()
+        codes.performMouseInput { click() }
+        onNodeWithTag("steam_section_code").assertDoesNotExist()
         waitUntil(timeoutMillis = 15_000) { onAllNodesWithTag("steam_native_guard_code", useUnmergedTree = true).fetchSemanticsNodes().isNotEmpty() }
     }
     private fun ComposeUiTest.menu(label: String) = onNode(hasText(label) and hasAnyAncestor(isPopup()) and hasClickAction())

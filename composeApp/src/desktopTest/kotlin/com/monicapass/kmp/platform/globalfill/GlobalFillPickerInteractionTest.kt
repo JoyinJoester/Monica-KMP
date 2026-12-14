@@ -18,6 +18,28 @@ import kotlin.test.*
 class GlobalFillPickerInteractionTest {
     private val account = GlobalFillAccount("synthetic", "Synthetic account", "example.invalid", true, true, true)
 
+    @Test fun sourceAndPinyinDisambiguateMatchingNamesAndLockClearsResults() = runDesktopComposeUiTest(width = 480, height = 780) {
+        var unlocked by mutableStateOf(true)
+        val personal = account.copy(title = "中国银行")
+        val team = personal.copy(id = "team", sourceName = "Team Vault")
+        setContent { MaterialTheme {
+            GlobalFillPicker(unlocked, listOf(personal, team), null, false, true, true, "Ctrl+Alt+Space",
+                onFill = { _, _, _ -> fail("Search must not fill") }, onUnlock = {}, onShortcut = {}, onDismiss = {})
+        } }
+        onNodeWithText("Team Vault").assertIsDisplayed()
+        onNodeWithTag("global_fill_search").performTextReplacement("=vault:“Team Vault” =title:银行 zg")
+        waitUntil(timeoutMillis = 15_000) { onAllNodesWithTag("global_fill_account_team").fetchSemanticsNodes().isNotEmpty() }
+        onNodeWithTag("global_fill_account_synthetic").assertDoesNotExist()
+        onNodeWithTag("global_fill_account_team").performClick().assertIsSelected()
+        onRoot().capturePageDesign("quick-fill-vault-search")
+        runOnIdle { unlocked = false }
+        onNodeWithText("Team Vault").assertDoesNotExist()
+        onNodeWithTag("global_fill_account_team").assertDoesNotExist()
+        runOnIdle { unlocked = true }
+        onNodeWithTag("global_fill_account_synthetic").assertIsDisplayed()
+        onNodeWithTag("global_fill_account_team").assertIsNotSelected()
+    }
+
     @Test fun filteringAndArrowNavigationNeverCarryConsentOrSendFields() = runDesktopComposeUiTest(width = 500, height = 820) {
         var fills = 0
         val other = account.copy(id = "other", title = "Team calendar", website = "work.invalid")

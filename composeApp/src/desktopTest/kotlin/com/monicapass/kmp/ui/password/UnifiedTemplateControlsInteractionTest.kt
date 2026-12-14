@@ -124,7 +124,11 @@ class UnifiedTemplateControlsInteractionTest {
             onNodeWithTag("disabled").assertIsNotEnabled().performMouseInput { click() }
             val row = onNodeWithTag("toggle").fetchSemanticsNode().boundsInRoot
             onNodeWithText("Screenshot protection").assertIsDisplayed()
-            assertTrue(row.height > if (scale > 1f) 150f else 70f)
+            val description = onNodeWithText("Synthetic setting with a long description for large text.", useUnmergedTree = true)
+                .assertIsDisplayed().fetchSemanticsNode().boundsInRoot
+            val spaceBelowText = row.bottom - description.bottom
+            if (scale > 1f) assertTrue(spaceBelowText >= 40f, "Stacked switch needs its own row below the text")
+            else assertTrue(spaceBelowText < 40f, "Normal text should keep the switch inline")
             capture("settings-$scale")
         }
     }

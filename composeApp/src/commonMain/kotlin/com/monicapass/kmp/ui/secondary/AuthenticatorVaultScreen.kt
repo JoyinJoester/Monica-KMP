@@ -1,5 +1,6 @@
 package com.monicapass.kmp.ui.secondary
 
+import com.monicapass.kmp.ui.components.DesktopToolbarAdd
 import com.monicapass.kmp.ui.components.rowMarker
 import com.monicapass.kmp.ui.components.DisclosureIcon
 import androidx.compose.ui.semantics.Role
@@ -1210,6 +1211,9 @@ private fun AuthenticatorListScaffold(
                         )
                     },
                     actions = {
+                        if (isDesktopUi) DesktopToolbarAdd(stringResource(Res.string.add_totp_title)) {
+                            state.openSecondaryEditor(null)
+                        }
                         Box {
                             IconButton(onClick = { showTopActionsMenu = true }, modifier = Modifier.testTag("authenticator_list_more")) {
                                 Icon(MonicaIcons.Action.more, contentDescription = stringResource(Res.string.kmp_ui_more_options))
@@ -1247,7 +1251,7 @@ private fun AuthenticatorListScaffold(
             }
         },
         floatingActionButton = {
-            if (!selectionMode) Column(horizontalAlignment = Alignment.End, verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            if (!isDesktopUi && !selectionMode) Column(horizontalAlignment = Alignment.End, verticalArrangement = Arrangement.spacedBy(12.dp)) {
                 FloatingActionButton(onClick = { state.openSecondaryEditor(null) }) {
                     Icon(MonicaIcons.Action.add, contentDescription = stringResource(Res.string.add_totp_title))
                 }
@@ -1321,7 +1325,12 @@ private fun AuthenticatorListScaffold(
                 )
             }
             if (filteredItems.isEmpty()) {
-                if (!isDesktopUi || nativeRowCount == 0) AuthenticatorEmptyState(Modifier.weight(1f).fillMaxWidth())
+                val emptyModifier = Modifier.weight(1f).fillMaxWidth()
+                if (isDesktopUi && nativeRowCount == 0 && state.searchQuery.isNotBlank()) {
+                    Box(emptyModifier, contentAlignment = Alignment.Center) { SecondaryEmptyState(stringResource(Res.string.no_results)) }
+                } else if (!isDesktopUi || nativeRowCount == 0) {
+                    AuthenticatorEmptyState(emptyModifier) { state.openSecondaryEditor(null) }
+                }
             } else {
                 AuthenticatorItemsPane(
                     state = state,

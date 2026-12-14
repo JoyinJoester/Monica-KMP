@@ -346,6 +346,11 @@ class DesktopGlobalFillController(
                         GlobalFillPicker(unlocked = available,
                             accounts = if (available && state != null) globalFillAccounts(state.entries, state.secureItems).map { it.copy(id = "local:" + it.id) } +
                                 external.map { it.account } else emptyList(),
+                            matchingIds = { text, keys ->
+                                if (available && state != null && state.isUnlocked) {
+                                    matchingFillIds(state.entries, external, text, keys)
+                                } else emptySet()
+                            },
                             targetName = target?.processName,
                             supportsFocusedValue = target?.supportsFocusedValueFill == true,
                             supportsKeyboard = target?.supportsKeyboardFill == true,
@@ -578,4 +583,18 @@ internal class DesktopGlobalFillPreferences(private val file: File) {
         } finally { Files.deleteIfExists(temporary) }
         true
     }.getOrDefault(false)
+}
+
+internal fun matchingFillIds(
+    entries: List<VaultEntry>, external: List<DesktopNativeFillRow>, text: String, keys: Map<String, String>,
+): Set<String> {
+    val search = com.monicapass.kmp.presentation.VaultSearchQuery(text)
+    return buildSet {
+        for (entry in entries) {
+            if (entry.isDeleted || entry.isArchived || entry.loginType != VaultEntry.LOGIN_TYPE_PASSWORD) continue
+            if (search.matches(entry.title, "Monica", entry.username, entry.allWebsites + entry.appName,
+                    keys[entry.title.take(160)])) add("local:" + entry.id)
+        }
+        for (row in external) if (row.matches(search, keys[row.account.title])) add(row.account.id)
+    }
 }

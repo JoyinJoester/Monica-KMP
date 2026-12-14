@@ -92,9 +92,11 @@ class AndroidMenuSecurityInteractionTest {
         onNodeWithTag("option").assertIsSelected()
     }
 
-    @Test fun lightActionMenuUsesAndroidSurfaceAndOnlyDispatchesTheChosenCallback() = menuFixture(false) { events ->
+    @Test fun desktopActionMenuFitsItsContentAndOnlyDispatchesTheChosenCallback() = menuFixture(false) { events ->
         onNodeWithText("Open menu").performClick()
-        onNodeWithTag("shared_menu").assertIsDisplayed().assertWidthIsAtLeast(220.dp)
+        val menu = onNodeWithTag("shared_menu").assertIsDisplayed().assertWidthIsAtLeast(160.dp)
+        assertTrue(menu.fetchSemanticsNode().boundsInRoot.width <= with(density) { 300.dp.toPx() })
+        onNodeWithText("Copy synthetic value").assertIsDisplayed().assertHeightIsAtLeast(32.dp)
         save(onNodeWithTag("shared_menu").captureToImage(), "action-menu-light")
         onNodeWithText("Copy synthetic value").performClick()
         onNodeWithTag("shared_menu").assertDoesNotExist()

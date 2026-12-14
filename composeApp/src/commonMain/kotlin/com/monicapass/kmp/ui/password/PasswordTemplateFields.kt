@@ -3,6 +3,7 @@ package com.monicapass.kmp.ui.password
 import com.monicapass.kmp.ui.components.MonicaMenuStyle
 import com.monicapass.kmp.ui.components.MonicaDropdownMenu
 import com.monicapass.kmp.ui.components.MonicaDropdownMenuItem
+import com.monicapass.kmp.ui.components.MonicaExposedDropdownMenu
 import androidx.compose.foundation.layout.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
@@ -74,7 +75,7 @@ internal fun PasswordStructuredTemplateFields(draft: PasswordEntryDraft, onChang
                 PasswordCredentialField(read("security").ifBlank { "WPA2_WPA3" }, {}, stringResource(Res.string.wifi_security_label),
                     readOnly = true, modifier = Modifier.fillMaxWidth().menuAnchor(ExposedDropdownMenuAnchorType.PrimaryNotEditable).testTag("wifi_security"),
                     trailing = { ExposedDropdownMenuDefaults.TrailingIcon(securityMenu) })
-                ExposedDropdownMenu(securityMenu, onDismissRequest = { securityMenu = false }) {
+                MonicaExposedDropdownMenu(securityMenu, onDismissRequest = { securityMenu = false }) {
                     listOf("WPA2_WPA3", "WPA_WPA2", "WPA3", "WEP", "NONE", "WPA2_ENTERPRISE", "WPA3_ENTERPRISE").forEach { security ->
                         MonicaDropdownMenuItem(text = { Text(security) }, onClick = { update("security", security); securityMenu = false },
                             selected = read("security").ifBlank { "WPA2_WPA3" } == security)

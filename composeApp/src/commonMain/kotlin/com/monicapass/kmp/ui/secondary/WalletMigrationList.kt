@@ -1,5 +1,6 @@
 package com.monicapass.kmp.ui.secondary
 
+import com.monicapass.kmp.ui.components.DesktopToolbarAdd
 import com.monicapass.kmp.ui.components.MonicaMenuStyle
 import com.monicapass.kmp.ui.components.MonicaDropdownMenu
 import com.monicapass.kmp.ui.components.MonicaDropdownMenuItem
@@ -384,7 +385,10 @@ private fun MigratedWalletListContent(state: VaultAppState, modifier: Modifier =
                             )
                         }
                     }
-                    IconButton(onClick = { searchOpen = true }) { Icon(MonicaIcons.Action.search, stringResource(Res.string.migration_wallet_search)) }
+                    if (isDesktopUi && selected.isEmpty()) DesktopToolbarAdd(stringResource(Res.string.migration_wallet_add)) {
+                        openEditor(null)
+                    }
+                    if (!isDesktopUi) IconButton(onClick = { searchOpen = true }) { Icon(MonicaIcons.Action.search, stringResource(Res.string.migration_wallet_search)) }
                     Box {
                         IconButton(onClick = { menuOpen = true }) { Icon(MonicaIcons.Action.more, stringResource(Res.string.migration_wallet_more_options)) }
                         MonicaDropdownMenu(expanded = menuOpen, onDismissRequest = { menuOpen = false },
@@ -399,7 +403,7 @@ private fun MigratedWalletListContent(state: VaultAppState, modifier: Modifier =
                     }
                 })
         },
-        floatingActionButton = { if (selected.isEmpty()) FloatingActionButton(onClick = { openEditor(null) }) { Icon(MonicaIcons.Action.add, stringResource(Res.string.migration_wallet_add)) } },
+        floatingActionButton = { if (!isDesktopUi && selected.isEmpty()) FloatingActionButton(onClick = { openEditor(null) }) { Icon(MonicaIcons.Action.add, stringResource(Res.string.migration_wallet_add)) } },
     ) { padding ->
         Column(Modifier.fillMaxSize().padding(padding)) {
             if (isDesktopUi && selected.isEmpty() && (sourceTiles.isNotEmpty() || effectiveSource != null)) {
@@ -540,7 +544,7 @@ private fun MigratedWalletListContent(state: VaultAppState, modifier: Modifier =
                     }, onSelectAll = { selected = visibleIds },
                     onToggleSelection = { modifySelection(it, true, false) },
                     onRangeSelection = { anchor, id -> if (selectionAnchor == null) selectionAnchor = anchor; modifySelection(id, false, true) }),
-                contentPadding = PaddingValues(12.dp, 12.dp, if (isDesktopUi) 28.dp else 12.dp, 96.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                contentPadding = PaddingValues(12.dp, 12.dp, if (isDesktopUi) 28.dp else 12.dp, if (isDesktopUi) 12.dp else 96.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 if (visible.isEmpty() && (!isDesktopUi || nativeRowCount == 0)) item { SecondaryEmptyState(stringResource(Res.string.migration_wallet_ime_empty_card_wallet_title)) }
                 items(stacks, key = { "stack:${it.id}" }) { stack ->
                     val member = all.first { it.id == stack.coverId }

@@ -134,8 +134,7 @@ internal fun DesktopContextMenuContent(actions: List<DesktopMenuAction>, onDismi
     fun focus(index: Int?) { index?.let { focusedIndex = it; requests[it].requestFocus() } }
     fun invoke(index: Int) { if (actions[index].available) { onDismiss(); actions[index].action() } }
     LaunchedEffect(actions) { focus(enabled.firstOrNull()) }
-    val menuScale = androidx.compose.ui.platform.LocalDensity.current.fontScale.coerceIn(1f, 1.5f)
-    Surface(modifier.widthIn(min = DesktopMenuDefaults.minWidth, max = DesktopMenuDefaults.maxWidth * menuScale)
+    Surface(modifier.widthIn(min = DesktopMenuDefaults.minWidth, max = DesktopMenuDefaults.scaledMaxWidth())
         .width(IntrinsicSize.Max).onPreviewKeyEvent { event ->
         if (event.type != KeyEventType.KeyDown || event.isAltPressed || event.isMetaPressed) false
         else if (!event.isCtrlPressed && event.key == Key.Escape) { onDismiss(); true }

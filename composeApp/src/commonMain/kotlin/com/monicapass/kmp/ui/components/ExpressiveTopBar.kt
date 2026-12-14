@@ -89,6 +89,25 @@ fun ExpressiveTopBar(
     searchSubmitLabel: String? = null,
     actions: @Composable RowScope.() -> Unit = {}
 ) {
+    if (isDesktopUi) {
+        DesktopPageToolbar(
+            modifier = modifier,
+            leading = { compact, _ ->
+                navigationIcon?.invoke()
+                if (!compact) Text(title, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold,
+                    maxLines = 1, overflow = TextOverflow.Ellipsis)
+            },
+            search = { wide ->
+                Box(Modifier.testTag("topbar-action-pill").onGloballyPositioned { onActionPillBoundsChanged?.invoke(it.boundsInWindow()) }) {
+                    DesktopToolbarSearch(searchQuery, onSearchQueryChange, searchHint ?: stringResource(Res.string.search), wide,
+                        onExpandedChange = onSearchExpandedChange, backEnabled = searchBackEnabled,
+                        onSubmit = onSearchSubmit, submitLabel = searchSubmitLabel ?: stringResource(Res.string.search))
+                }
+            },
+            actions = { _, _ -> actions() },
+        )
+        return
+    }
     val startupSearchRequest = LocalStartupSearchRequest.current
     val startupWindowFocused = LocalWindowInfo.current.isWindowFocused
     val expandStartupSearch by rememberUpdatedState(onSearchExpandedChange)
@@ -145,132 +164,6 @@ fun ExpressiveTopBar(
                 keyboardController?.show()
             }
         }
-    }
-
-    if (isDesktopUi) {
-        val colors = MaterialTheme.colorScheme
-        BoxWithConstraints(
-            modifier = modifier
-                .fillMaxWidth()
-                .heightIn(min = 60.dp)
-                .background(colors.surface)
-                .padding(horizontal = 16.dp, vertical = 10.dp),
-            contentAlignment = Alignment.Center,
-        ) {
-            val totalWidth = maxWidth + 32.dp
-            val wideSearch = totalWidth >= 840.dp
-            val searchWidth = if (wideSearch) (totalWidth / 2) - 16.dp else maxWidth
-            if (!searchExpanded || wideSearch) {
-                Row(
-                    modifier = Modifier
-                        .align(Alignment.CenterStart)
-                        .padding(end = if (searchExpanded) searchWidth + 16.dp else 148.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(8.dp),
-                ) {
-                    navigationIcon?.invoke()
-                    Text(
-                        text = title,
-                        style = MaterialTheme.typography.headlineSmall,
-                        fontWeight = FontWeight.Bold,
-                        color = colors.onSurface,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
-                    )
-                }
-            }
-            Box(
-                modifier = Modifier.fillMaxWidth(),
-                contentAlignment = Alignment.CenterEnd,
-            ) {
-                Surface(
-                    modifier = Modifier
-                        .then(if (searchExpanded) Modifier.width(searchWidth).heightIn(min = 44.dp) else Modifier.heightIn(min = 42.dp))
-                        .testTag("topbar-action-pill")
-                        .onGloballyPositioned {
-                            onActionPillBoundsChanged?.invoke(it.boundsInWindow())
-                        },
-                    shape = CircleShape,
-                    color = if (searchExpanded) colors.secondaryContainer else colors.surfaceContainerHigh,
-                    contentColor = if (searchExpanded) colors.onSecondaryContainer else colors.onSurfaceVariant,
-                ) {
-                    if (searchExpanded) {
-                        Row(
-                            modifier = Modifier.fillMaxWidth().padding(start = 14.dp, end = 4.dp),
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(8.dp),
-                        ) {
-                            Icon(Icons.Default.Search, null, Modifier.size(18.dp), tint = colors.primary)
-                            Box(
-                                modifier = Modifier.weight(1f),
-                                contentAlignment = Alignment.CenterStart,
-                            ) {
-                                if (searchQuery.isEmpty()) {
-                                    Text(
-                                        text = resolvedSearchHint,
-                                        style = MaterialTheme.typography.bodyMedium,
-                                        maxLines = 1,
-                                        overflow = TextOverflow.Ellipsis,
-                                        color = colors.onSurfaceVariant.copy(alpha = 0.72f),
-                                    )
-                                }
-                                BasicTextField(
-                                    value = searchFieldValue,
-                                    onValueChange = { value ->
-                                        searchFieldValueState = value
-                                        if (value.text != searchQuery) onSearchQueryChange(value.text)
-                                    },
-                                    textStyle = MaterialTheme.typography.bodyMedium.copy(color = colors.onSurface),
-                                    singleLine = true,
-                                    keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
-                                    keyboardActions = KeyboardActions(
-                                        onSearch = { onSearchSubmit?.invoke() },
-                                        onDone = { onSearchSubmit?.invoke() },
-                                    ),
-                                    interactionSource = searchInteractionSource,
-                                    cursorBrush = SolidColor(colors.primary),
-                                    modifier = Modifier
-                                        .fillMaxWidth()
-                                        .focusRequester(focusRequester)
-                                        .testTag("topbar-search-input"),
-                                )
-                            }
-                            Row(verticalAlignment = Alignment.CenterVertically) {
-                                if (onSearchSubmit != null) {
-                                    val submitLabel = searchSubmitLabel ?: stringResource(Res.string.search)
-                                    DesktopTooltip(submitLabel) {
-                                        IconButton(onSearchSubmit, Modifier.size(36.dp).testTag("topbar-search-submit")) {
-                                            Icon(Icons.Default.Search, submitLabel, Modifier.size(18.dp))
-                                        }
-                                    }
-                                }
-                                if (searchQuery.isNotEmpty()) {
-                                    DesktopTooltip(stringResource(Res.string.clear_search)) {
-                                        IconButton({ onSearchQueryChange("") }, Modifier.size(36.dp)) {
-                                            Icon(Icons.Default.Clear, stringResource(Res.string.clear_search), Modifier.size(18.dp))
-                                        }
-                                    }
-                                }
-                                DesktopTooltip(stringResource(Res.string.topbar_close_search)) {
-                                    IconButton(::closeSearch, Modifier.size(36.dp)) {
-                                        Icon(Icons.Default.ArrowForward, stringResource(Res.string.topbar_close_search), Modifier.size(18.dp))
-                                    }
-                                }
-                            }
-                        }
-                        LaunchedEffect(shortcutFocusRequest, searchExpanded) { if (searchExpanded) focusRequester.requestFocus() }
-                    } else {
-                        Row(
-                            modifier = Modifier.padding(horizontal = 4.dp, vertical = 2.dp),
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(2.dp),
-                            content = actions,
-                        )
-                    }
-                }
-            }
-        }
-        return
     }
 
     val isLongTitle = title.length > 10

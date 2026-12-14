@@ -1,5 +1,6 @@
 package com.monicapass.kmp.ui.secondary
 
+import com.monicapass.kmp.ui.components.DesktopToolbarAdd
 import com.monicapass.kmp.ui.components.MonicaMenuStyle
 import com.monicapass.kmp.ui.components.MonicaDropdownMenu
 import com.monicapass.kmp.ui.components.MonicaDropdownMenuItem
@@ -336,7 +337,10 @@ internal fun MigratedNoteList(state: VaultAppState, modifier: Modifier = Modifie
                             )
                         }
                     }
-                    IconButton(onClick = { searchOpen = true }) { Icon(MonicaIcons.Action.search, stringResource(Res.string.migration_notes_search)) }
+                    if (isDesktopUi && selected.isEmpty()) DesktopToolbarAdd(stringResource(Res.string.migration_notes_add_note_title)) {
+                        state.openSecondaryEditor(null)
+                    }
+                    if (!isDesktopUi) IconButton(onClick = { searchOpen = true }) { Icon(MonicaIcons.Action.search, stringResource(Res.string.migration_notes_search)) }
                     Box {
                         IconButton(onClick = { menuOpen = true }) { Icon(MonicaIcons.Action.more, stringResource(Res.string.migration_notes_more_options)) }
                         MonicaDropdownMenu(expanded = menuOpen, onDismissRequest = { menuOpen = false }) {
@@ -353,7 +357,7 @@ internal fun MigratedNoteList(state: VaultAppState, modifier: Modifier = Modifie
             )
         },
         floatingActionButton = {
-            if (selected.isEmpty()) FloatingActionButton(onClick = { state.openSecondaryEditor(null) }) {
+            if (!isDesktopUi && selected.isEmpty()) FloatingActionButton(onClick = { state.openSecondaryEditor(null) }) {
                 Icon(MonicaIcons.Action.add, stringResource(Res.string.migration_notes_add_note_title))
             }
         },
@@ -564,7 +568,7 @@ private fun ReorderableNoteCards(
     Box(Modifier.fillMaxSize().testTag(if (dragBase != null) "note_drag_session_active" else "note_drag_session_idle")) {
     LazyVerticalGrid(columns = when { !tile -> GridCells.Fixed(1); isDesktopUi -> GridCells.Adaptive(260.dp); else -> GridCells.Fixed(2) },
         modifier = Modifier.fillMaxSize().testTag(if (reorder.isAnyItemDragging) "note_grid_drag_active" else "note_grid_drag_idle"),
-        state = grid, contentPadding = PaddingValues(12.dp, 12.dp, if (isDesktopUi) 28.dp else 12.dp, 96.dp),
+        state = grid, contentPadding = PaddingValues(12.dp, 12.dp, if (isDesktopUi) 28.dp else 12.dp, if (isDesktopUi) 12.dp else 96.dp),
         horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
         items(localItems, key = { it.id }) { item ->
             ReorderableItem(reorder, key = item.id, enabled = reorderEnabled) {

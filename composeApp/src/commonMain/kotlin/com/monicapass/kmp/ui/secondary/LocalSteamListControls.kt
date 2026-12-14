@@ -138,7 +138,7 @@ internal fun LocalSteamListTopBar(state: VaultAppState, selectedCategory: String
                     )
                 }
             }
-            IconButton(onClick = { onExpand(true) }, modifier = Modifier.testTag("steam_search_open")) {
+            if (!isDesktopUi) IconButton(onClick = { onExpand(true) }, modifier = Modifier.testTag("steam_search_open")) {
                 Icon(MonicaIcons.Action.search, stringResource(Res.string.search))
             }
             StandaloneSettingsMenu(state)

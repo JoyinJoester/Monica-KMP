@@ -1,5 +1,11 @@
 package com.monicapass.kmp.platform.globalfill
 
+import com.monicapass.kmp.presentation.VaultSearchQuery
+import com.monicapass.kmp.presentation.unifiedVaultTitleSortKey
+import com.monicapass.kmp.presentation.vaultTitleNeedsTransliteration
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.ensureActive
+import kotlinx.coroutines.withContext
 import com.monicapass.kmp.ui.components.rowAction
 import com.monicapass.kmp.ui.providers.NativeSearchField
 import androidx.compose.ui.semantics.semantics
@@ -51,7 +57,7 @@ enum class GlobalFillMessage { NONE, NO_TARGET, UNSUPPORTED, STALE_TARGET, SESSI
 
 /** Only names and capability flags reach the popup. Credential values are resolved after a selection. */
 data class GlobalFillAccount(val id: String, val title: String, val website: String,
-    val hasUsername: Boolean, val hasPassword: Boolean, val hasOtp: Boolean)
+    val hasUsername: Boolean, val hasPassword: Boolean, val hasOtp: Boolean, val sourceName: String = "Monica")
 
 fun globalFillAccounts(entries: List<VaultEntry>, secureItems: List<VaultSecureItem>): List<GlobalFillAccount> {
     val bound = secureItems.asSequence().filter { !it.isDeleted && it.itemType == VaultSecureItemType.AUTHENTICATOR }
@@ -99,6 +105,7 @@ fun GlobalFillPicker(
     placement: DesktopFillPlacement = DesktopFillPlacement.FIXED,
     onPlacementChange: (DesktopFillPlacement) -> Unit = {},
     onDrag: (Offset) -> Unit = {},
+    matchingIds: ((String, Map<String, String>) -> Set<String>)? = null,
 ) {
     val currentDrag by rememberUpdatedState(onDrag)
     var query by remember { mutableStateOf("") }
@@ -111,10 +118,27 @@ fun GlobalFillPicker(
     val listState = rememberLazyListState()
     LaunchedEffect(unlocked, settings) { if (unlocked && !settings) runCatching { searchFocus.requestFocus() } }
     LaunchedEffect(unlocked) { if (!unlocked) { selectedId = null; query = ""; allowKeyboard = false } }
-    val visible = remember(unlocked, accounts, query) {
-        val terms = query.split(Regex("""\s+""")).filter(String::isNotEmpty)
-        if (!unlocked) emptyList() else accounts.filter { account ->
-            terms.all { account.title.contains(it, true) || account.website.contains(it, true) }
+    val titles = remember(unlocked, accounts) {
+        if (unlocked) accounts.asSequence().map { it.title }.filter(::vaultTitleNeedsTransliteration).toSet() else emptySet()
+    }
+    var keys by remember(titles) { mutableStateOf(emptyMap<String, String>()) }
+    LaunchedEffect(titles) {
+        if (titles.isNotEmpty()) keys = withContext(Dispatchers.Default) {
+            titles.associateWith { ensureActive(); unifiedVaultTitleSortKey(it) }
+        }
+    }
+    val visible = remember(unlocked, accounts, query, keys, matchingIds) {
+        when {
+            !unlocked -> emptyList()
+            query.isBlank() -> accounts
+            matchingIds != null -> {
+                val ids = matchingIds(query, keys)
+                accounts.filter { it.id in ids }
+            }
+            else -> {
+                val search = VaultSearchQuery(query)
+                accounts.filter { search.matches(it.title, it.sourceName, it.website, emptyList(), keys[it.title]) }
+            }
         }
     }
     val selected = visible.firstOrNull { it.id == selectedId }
@@ -288,14 +312,15 @@ fun GlobalFillPicker(
                                 color = if (isSelected) colors.secondaryContainer else colors.surfaceContainerLow,
                             ) {
                                 Column(Modifier.padding(horizontal = 14.dp, vertical = 10.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                                    Text(
-                                        account.title.ifBlank { stringResource(Res.string.global_fill_unnamed) },
-                                        style = MaterialTheme.typography.bodyLarge,
-                                        fontWeight = if (isSelected) FontWeight.SemiBold else FontWeight.Medium,
-                                        color = if (isSelected) colors.onSecondaryContainer else colors.onSurface,
-                                        maxLines = 1,
-                                        overflow = TextOverflow.Ellipsis,
-                                    )
+                                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                        Text(account.title.ifBlank { stringResource(Res.string.global_fill_unnamed) },
+                                            modifier = Modifier.weight(1f), style = MaterialTheme.typography.bodyLarge,
+                                            fontWeight = if (isSelected) FontWeight.SemiBold else FontWeight.Medium,
+                                            color = if (isSelected) colors.onSecondaryContainer else colors.onSurface,
+                                            maxLines = 1, overflow = TextOverflow.Ellipsis)
+                                        Text(account.sourceName, Modifier.widthIn(max = 120.dp), style = MaterialTheme.typography.labelMedium,
+                                            color = colors.primary, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                                    }
                                     if (account.website.isNotBlank()) {
                                         Text(
                                             account.website,

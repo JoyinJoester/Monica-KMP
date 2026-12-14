@@ -167,7 +167,7 @@ fun PasswordListPane(
                 FilterMenuButton(count, "password_filter_open") { categoryMenuExpanded = true }
                 PasswordFilterMenu(state, nativeIndex, categoryMenuExpanded, menuWidth) { categoryMenuExpanded = false }
             }
-            DesktopTooltip(stringResource(Res.string.search)) {
+            if (!isDesktopUi) DesktopTooltip(stringResource(Res.string.search)) {
                 IconButton(onClick = { searchExpanded = true }) {
                     Icon(MonicaIcons.Action.search, contentDescription = stringResource(Res.string.search))
                 }

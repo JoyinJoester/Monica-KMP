@@ -97,9 +97,9 @@ class DesktopTileInteractionTest {
         capture("authenticator-six-digit-grid")
     }
 
-    @Test fun authenticatorSearchUsesHalfTheWideBarAndAllOfTheNarrowEditorPane() = fixture(false) { _ ->
+    @Test fun authenticatorSearchStaysCenteredOnWideScreensAndEditableBesideTheEditor() = fixture(false) { _ ->
         fun openSearch() {
-            onNodeWithTag("secondary_search_action").performClick()
+            onNodeWithTag("topbar-search-input").performClick()
             waitForIdle()
             onNodeWithTag("topbar-search-input").assertIsFocused()
         }
@@ -108,20 +108,23 @@ class DesktopTileInteractionTest {
 
         openSearch()
         val wide = grid()
-        assertEquals(wide.center.x, pill().left, 1f)
+        assertEquals(wide.center.x, pill().center.x, 1f)
         assertTrue(onNodeWithText("Authenticator").fetchSemanticsNode().boundsInRoot.right < pill().left)
         onNodeWithTag("topbar-search-input").performTextInput("Beta")
         card(false, "b").assertIsDisplayed()
         card(false, "a").assertDoesNotExist()
         capture("authenticator-wide-search", onNode(isRoot() and hasAnyDescendant(hasTestTag("authenticator_grid"))))
-        onNodeWithContentDescription("Close search").performClick()
+        onNodeWithTag("topbar-search-clear").performClick()
         card(false, "a").assertIsDisplayed().performMouseInput { click(button = MouseButton.Secondary) }
         onNodeWithText("Edit", useUnmergedTree = true).performClick()
         onNodeWithTag("desktop_master_detail").assertIsDisplayed()
         openSearch()
         val narrow = grid()
         assertTrue(narrow.width < wide.width / 2)
-        assertTrue(pill().width > narrow.width * .85f)
+        assertTrue(pill().width >= 150f)
+        onNodeWithTag("topbar-search-input").performTextReplacement("Alpha")
+        card(false, "a").assertIsDisplayed()
+        card(false, "b").assertDoesNotExist()
         assertTrue(pill().right <= narrow.right)
     }
 

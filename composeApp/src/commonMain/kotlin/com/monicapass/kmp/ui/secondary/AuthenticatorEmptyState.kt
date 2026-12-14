@@ -7,7 +7,6 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.Icon
@@ -15,6 +14,7 @@ import androidx.compose.material3.MaterialShapes
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.toShape
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
@@ -29,7 +29,7 @@ import org.jetbrains.compose.resources.stringResource
 
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
-internal fun AuthenticatorEmptyState(modifier: Modifier = Modifier) {
+internal fun AuthenticatorEmptyState(modifier: Modifier = Modifier, onAdd: () -> Unit) {
     val desktop = isDesktopUi
     val colors = MaterialTheme.colorScheme
     Box(modifier, contentAlignment = Alignment.Center) {
@@ -62,13 +62,9 @@ internal fun AuthenticatorEmptyState(modifier: Modifier = Modifier) {
                     fontWeight = FontWeight.SemiBold,
                     textAlign = TextAlign.Center,
                 )
-                Text(
-                    stringResource(Res.string.no_authenticators_description),
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = colors.onSurfaceVariant,
-                    textAlign = TextAlign.Center,
-                    modifier = Modifier.widthIn(max = 360.dp),
-                )
+                FilledTonalButton(onClick = onAdd) {
+                    Text(stringResource(Res.string.add_totp_title))
+                }
             }
         } else {
             Column(Modifier.padding(32.dp), horizontalAlignment = Alignment.CenterHorizontally) {

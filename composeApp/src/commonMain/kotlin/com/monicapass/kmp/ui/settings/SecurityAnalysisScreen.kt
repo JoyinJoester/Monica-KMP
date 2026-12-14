@@ -25,6 +25,9 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
+import com.monicapass.kmp.ui.components.DesktopPageToolbar
+import com.monicapass.kmp.ui.components.DesktopToolbarSearch
 import androidx.compose.ui.unit.dp
 import com.monicapass.kmp.domain.PasswordSecurityFinding
 import com.monicapass.kmp.domain.PasswordSecurityIssue
@@ -71,7 +74,9 @@ internal fun SecurityAnalysisScreen(
     }
     val overviewScroll = rememberLazyListState()
     val detailScroll = remember(selectedIssue) { LazyListState() }
+    val desktop = desktopLayout || isDesktopUi
     fun LazyListScope.searchField() {
+        if (desktop) return
         if (candidates.isNotEmpty() || query.isNotEmpty()) item {
             NativeSearchField(query, { query = it.take(256) }, stringResource(Res.string.search), tag = "security_search")
         }
@@ -79,51 +84,51 @@ internal fun SecurityAnalysisScreen(
     fun back() { if (selectedIssue != null) selectedIssue = null else onBack() }
     PlatformBackHandler(true, ::back)
     val colors = MaterialTheme.colorScheme
-    val desktop = desktopLayout || isDesktopUi
     val pageBg = colors.surface
     Scaffold(
         modifier = modifier.fillMaxSize().testTag("security_analysis_screen"),
         containerColor = pageBg,
         contentWindowInsets = WindowInsets(0),
         topBar = {
-            Surface(color = pageBg) {
-                Column {
-                    TopAppBar(
-                        colors = TopAppBarDefaults.topAppBarColors(containerColor = pageBg),
-                        windowInsets = WindowInsets(0),
-                        title = {
-                            Text(
-                                if (desktopLayout) stringResource(Res.string.security_analysis) else selectedIssue?.let { issueTitle(it) } ?: stringResource(Res.string.security_analysis),
-                                style = MaterialTheme.typography.titleLarge,
-                                fontWeight = if (desktop) FontWeight.SemiBold else FontWeight.Medium,
-                            )
-                        },
-                        navigationIcon = {
-                            DesktopTooltip(stringResource(Res.string.back)) {
-                                IconButton(onClick = ::back, modifier = Modifier.testTag("security_analysis_back")) {
-                                    Icon(MonicaIcons.Navigation.back, stringResource(Res.string.back))
-                                }
-                            }
-                        },
-                        actions = {
-                            if (onWindowAction != null) FilledTonalButton(
-                                onClick = onWindowAction,
-                                shapes = ButtonDefaults.shapes(),
-                                modifier = Modifier.padding(end = 6.dp).testTag("security_analysis_window_action"),
-                                contentPadding = PaddingValues(horizontal = 14.dp, vertical = 6.dp),
-                            ) {
-                                Text(windowActionLabel ?: stringResource(Res.string.desktop_tool_detach), maxLines = 1, softWrap = false)
-                            }
-                            if (onLock != null) {
-                                DesktopTooltip(stringResource(Res.string.global_fill_lock)) {
-                                    IconButton(onClick = onLock) { Icon(Icons.Default.Lock, stringResource(Res.string.global_fill_lock)) }
-                                }
-                            }
-                        },
-                    )
-                    if (desktop) HorizontalDivider(color = colors.outlineVariant.copy(alpha = 0.22f))
+            val title = if (desktopLayout) stringResource(Res.string.security_analysis)
+                else selectedIssue?.let { issueTitle(it) } ?: stringResource(Res.string.security_analysis)
+            val navigation: @Composable () -> Unit = {
+                DesktopTooltip(stringResource(Res.string.back)) {
+                    IconButton(onClick = ::back, modifier = Modifier.testTag("security_analysis_back")) {
+                        Icon(MonicaIcons.Navigation.back, stringResource(Res.string.back))
+                    }
                 }
             }
+            val actions: @Composable RowScope.() -> Unit = {
+                if (onWindowAction != null) FilledTonalButton(
+                    onClick = onWindowAction, shapes = ButtonDefaults.shapes(),
+                    modifier = Modifier.widthIn(max = 148.dp).testTag("security_analysis_window_action"),
+                    contentPadding = PaddingValues(horizontal = 14.dp, vertical = 6.dp),
+                ) {
+                    Text(windowActionLabel ?: stringResource(Res.string.desktop_tool_detach), maxLines = 1, overflow = TextOverflow.Ellipsis)
+                }
+                if (onLock != null) DesktopTooltip(stringResource(Res.string.global_fill_lock)) {
+                    IconButton(onClick = onLock) { Icon(Icons.Default.Lock, stringResource(Res.string.global_fill_lock)) }
+                }
+            }
+            if (desktop) DesktopPageToolbar(
+                leading = { compact, _ ->
+                    navigation()
+                    if (!compact) Text(title, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold,
+                        maxLines = 1, overflow = TextOverflow.Ellipsis)
+                },
+                search = { wide ->
+                    DesktopToolbarSearch(query, { query = it }, stringResource(Res.string.search), wide,
+                        searchTag = "security_search", limit = 256)
+                },
+                actions = { _, _ -> actions() },
+            ) else TopAppBar(
+                colors = TopAppBarDefaults.topAppBarColors(containerColor = pageBg),
+                windowInsets = WindowInsets(0),
+                title = { Text(title, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Medium) },
+                navigationIcon = navigation,
+                actions = actions,
+            )
         },
     ) { padding ->
         BoxWithConstraints(Modifier.fillMaxSize().padding(padding), contentAlignment = Alignment.TopCenter) {

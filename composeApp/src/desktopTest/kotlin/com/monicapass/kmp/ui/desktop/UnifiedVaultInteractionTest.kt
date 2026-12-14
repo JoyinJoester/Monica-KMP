@@ -42,6 +42,9 @@ class UnifiedVaultInteractionTest {
         onNode(hasText("蒋") and list).assertDoesNotExist()
         onNode(hasText("汪") and list).assertDoesNotExist()
         capture("pinyin-initials")
+        runOnIdle { app.unifiedVaultQuery = "jsl" }
+        onNode(first).assertIsDisplayed()
+        onNode(second).assertDoesNotExist()
     }
 
     @Test fun desktopFilterSearchAndSelectionRolesKeepAggregateConditionsIndependent() = withUi { app, _ ->

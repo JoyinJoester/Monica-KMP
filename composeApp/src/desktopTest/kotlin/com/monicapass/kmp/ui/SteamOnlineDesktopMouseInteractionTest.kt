@@ -29,7 +29,6 @@ import kotlin.test.*
 /** Real Compose Desktop pointer events on production pages; isolated synthetic Steam responses. */
 @OptIn(ExperimentalTestApi::class)
 class SteamOnlineDesktopMouseInteractionTest {
-    private lateinit var closeSearchLabel: String
     private lateinit var selectLabel: String
     @Test fun confirmationContextAndModifiedClicksKeepExactReviewAndPasswordGate() = withPage { app, service, vault ->
         confirmations(app)
@@ -183,17 +182,13 @@ class SteamOnlineDesktopMouseInteractionTest {
         waitUntil(timeoutMillis = 15_000) { app.steamNetworkItemId == id }
     }
     private fun ComposeUiTest.closeSearch() {
-        if (onAllNodes(hasSetTextAction()).fetchSemanticsNodes().isNotEmpty()) {
-            onNodeWithContentDescription(closeSearchLabel).performMouseInput { click() }
+        if (onAllNodesWithTag("topbar-search-clear").fetchSemanticsNodes().isNotEmpty()) {
+            onNodeWithTag("topbar-search-clear").performMouseInput { click() }
         }
         waitUntil(timeoutMillis = 15_000) { onAllNodesWithTag("steam_online_menu").fetchSemanticsNodes().size == 1 }
     }
     private fun ComposeUiTest.search(query: String) {
-        if (onAllNodes(hasSetTextAction()).fetchSemanticsNodes().isEmpty()) {
-            onNodeWithTag("secondary_search_action").performMouseInput { click() }
-            waitUntil(timeoutMillis = 15_000) { onAllNodes(hasSetTextAction()).fetchSemanticsNodes().size == 1 }
-        }
-        onNode(hasSetTextAction()).performTextReplacement(query)
+        onNodeWithTag("topbar-search-input").performTextReplacement(query)
         waitForIdle()
     }
     private fun modified(node: SemanticsNodeInteraction, key: Key) {
@@ -233,9 +228,8 @@ class SteamOnlineDesktopMouseInteractionTest {
                 LaunchedEffect(Unit) { app.unlock(PASSWORD); app.selectDestination(VaultDestination.STEAM) }
                 CompositionLocalProvider(LocalDensity provides Density(1f, scale)) {
                     MonicaResourceProvider(language) { MonicaTheme(themeMode = VaultThemeMode.DARK) {
-                        val closeSearch = stringResource(Res.string.topbar_close_search)
                         val select = stringResource(Res.string.select)
-                        SideEffect { closeSearchLabel = closeSearch; selectLabel = select }
+                        SideEffect { selectLabel = select }
                         if (app.isUnlocked) Box(Modifier.testTag("steam_online_mouse_host")) { SteamVaultScreen(app) }
                     } }
                 }

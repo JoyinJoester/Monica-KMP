@@ -240,6 +240,8 @@ fun ProviderWorkspaceScreen(app: VaultAppState, modifier: Modifier = Modifier, i
             if (state.page == ProviderPage.WEBDAV) state.home() else closeWorkspace()
         }
     }
+    val entryToolbar = isDesktopUi && entryPage && !editing
+    val newEntry: () -> Unit = { leave { state.clearDetail(); editing = true } }
     val headerNavigation: @Composable () -> Unit = {
         DesktopTooltip(backLabel) {
             IconButton(onClick = onHeaderBack, enabled = !state.busy) {
@@ -282,7 +284,49 @@ fun ProviderWorkspaceScreen(app: VaultAppState, modifier: Modifier = Modifier, i
         modifier = modifier.testTag("provider-workspace"),
         containerColor = colors.surface,
         topBar = {
-            if (webDavFlow) {
+            if (entryToolbar) {
+                DesktopPageToolbar(
+                    leading = { compact, _ ->
+                        headerNavigation()
+                        if (!compact) Column {
+                            Text(headerTitle, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold,
+                                maxLines = 1, overflow = TextOverflow.Ellipsis)
+                            if (headerSubtitle != null) Text(headerSubtitle, style = MaterialTheme.typography.labelSmall,
+                                color = colors.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                        }
+                    },
+                    search = { wide ->
+                        DesktopToolbarSearch(state.query, { state.query = it }, stringResource(Res.string.providers_search), wide,
+                            focusRequester = searchFocus, enabled = !state.busy, searchTag = "provider-search", registerShortcut = false)
+                    },
+                    actions = { compact, wide ->
+                        DesktopToolbarAdd(newLabel, Modifier.testTag("provider-new").widthIn(max = 156.dp),
+                            enabled = !state.busy && !state.writeFrozen, compact = !wide, onClick = newEntry)
+                        if (compact) {
+                            var expanded by remember { mutableStateOf(false) }
+                            Box {
+                                IconButton({ expanded = true }) { Icon(MonicaIcons.Action.more, stringResource(Res.string.field_action_more)) }
+                                MonicaDropdownMenu(expanded, { expanded = false }) {
+                                    if (state.maintenanceAvailable) MonicaDropdownMenuItem(
+                                        text = { Text(stringResource(Res.string.kmp_maintenance_title)) },
+                                        leadingIcon = { Icon(MonicaIcons.Action.history, null) }, enabled = !state.busy && noDialog,
+                                        modifier = Modifier.testTag("maintenance-open"),
+                                        onClick = { expanded = false; leave { state.openMaintenance() } })
+                                    MonicaDropdownMenuItem(text = { Text(stringResource(Res.string.providers_search_all)) },
+                                        leadingIcon = { Icon(MonicaIcons.Action.search, null) }, enabled = !state.busy && noDialog,
+                                        modifier = Modifier.testTag("provider-search-open"),
+                                        onClick = { expanded = false; leave { state.searchConnectedVaults() } })
+                                    MonicaDropdownMenuItem(text = { Text(title) }, leadingIcon = { Icon(MonicaIcons.Action.folder, null) },
+                                        enabled = !state.busy, onClick = { expanded = false; leave { state.home() } })
+                                    MonicaDropdownMenuItem(text = { Text(stringResource(Res.string.providers_lock)) },
+                                        leadingIcon = { Icon(MonicaIcons.Navigation.passwords, null) },
+                                        onClick = { expanded = false; app.lock() })
+                                }
+                            }
+                        } else headerActions()
+                    },
+                )
+            } else if (webDavFlow) {
                 val hostLabel = if (state.page == ProviderPage.WEBDAV) formatWebDavHost(state.activeWebDavAccount?.endpoint) else null
                 val webDavSubtitle = listOfNotNull(headerSubtitle, hostLabel).joinToString(" · ").ifBlank { null }
                 WebDavDesktopHeaderBar(
@@ -476,7 +520,7 @@ fun ProviderWorkspaceScreen(app: VaultAppState, modifier: Modifier = Modifier, i
                                             modifier = Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 12.dp),
                                             verticalArrangement = Arrangement.spacedBy(10.dp),
                                         ) {
-                                            NativeSearchField(
+                                            if (!entryToolbar) NativeSearchField(
                                                 value = state.query,
                                                 onValueChange = { state.query = it },
                                                 placeholder = stringResource(Res.string.providers_search),
@@ -489,8 +533,8 @@ fun ProviderWorkspaceScreen(app: VaultAppState, modifier: Modifier = Modifier, i
                                                 verticalAlignment = Alignment.CenterVertically,
                                                 horizontalArrangement = Arrangement.spacedBy(8.dp),
                                             ) {
-                                                FilledTonalButton(
-                                                    onClick = { leave { state.clearDetail(); editing = true } },
+                                                if (!entryToolbar) FilledTonalButton(
+                                                    onClick = newEntry,
                                                     enabled = !state.busy && !state.writeFrozen,
                                                     shapes = ButtonDefaults.shapes(),
                                                     contentPadding = PaddingValues(horizontal = 14.dp, vertical = 8.dp),

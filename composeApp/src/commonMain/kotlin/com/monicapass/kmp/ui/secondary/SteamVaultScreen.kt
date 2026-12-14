@@ -233,7 +233,8 @@ private fun SteamVaultContent(state: VaultAppState, modifier: Modifier, onLocal:
     BoxWithConstraints(modifier.fillMaxSize()) {
     val viewportWidth = maxWidth
     val splitWidth = desktopSplitWidth(requestedWidth?.dp ?: viewportWidth * .42f, viewportWidth)
-    val compactGuardToolbar = isDesktopUi && splitGuard && splitWidth < 500.dp * LocalDensity.current.fontScale
+    val toolbarWidth = if (splitGuard) splitWidth else viewportWidth
+    val compactGuardToolbar = isDesktopUi && toolbarWidth < 560.dp * LocalDensity.current.fontScale
     Row(Modifier.fillMaxSize()) {
     Scaffold(
         modifier = if (splitGuard) (if (isDesktopUi) Modifier.width(splitWidth) else Modifier.weight(.42f))

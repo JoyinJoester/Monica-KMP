@@ -349,9 +349,13 @@ private fun UnifiedVaultRow(row: UnifiedVaultItem, index: Int, count: Int, state
             }
             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
                 Text(row.title, style = MaterialTheme.typography.titleSmall, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                Text(listOf(row.subtitle.ifBlank { stringResource(row.kind.label()) }, row.sourceName).joinToString(" · "),
-                    style = MaterialTheme.typography.bodySmall, color = colors.onSurfaceVariant,
-                    maxLines = 1, overflow = TextOverflow.Ellipsis)
+                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                    Text(row.subtitle.ifBlank { stringResource(row.kind.label()) }, Modifier.weight(1f, fill = false),
+                        style = MaterialTheme.typography.bodySmall, color = colors.onSurfaceVariant,
+                        maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    Text(row.sourceName, Modifier.widthIn(max = 104.dp), style = MaterialTheme.typography.labelSmall,
+                        color = colors.primary, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                }
                 if (row.target == UnifiedVaultTarget.SECURE && row.kind in setOf(UnifiedVaultKind.AUTHENTICATOR, UnifiedVaultKind.STEAM)) {
                     state.secureItems.firstOrNull { it.id == row.id && !it.isDeleted && !it.isArchived }?.authenticator?.let { data ->
                         UnifiedVaultOtp(state, data)

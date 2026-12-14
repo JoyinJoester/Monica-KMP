@@ -124,9 +124,10 @@ class DesktopDockInteractionTest {
         val titleBounds = title.fetchSemanticsNode().boundsInRoot
         onNode(hasText("Security Analysis") and inList).assertDoesNotExist()
         val searchBounds = search.assertIsDisplayed().fetchSemanticsNode().boundsInRoot
-        assertTrue(titleBounds.bottom <= searchBounds.top, "The page title must leave the search field unobstructed")
+        assertTrue(titleBounds.right <= searchBounds.left, "The page title must leave the search field unobstructed")
         val shieldBounds = shield.assertIsDisplayed().fetchSemanticsNode().boundsInRoot
-        assertTrue(shieldBounds.bottom <= searchBounds.top, "Security belongs to the pinned app bar above search")
+        assertTrue(searchBounds.right <= shieldBounds.left && shieldBounds.center.y in searchBounds.top..searchBounds.bottom,
+            "Security must stay alongside the search field")
         assertTrue(titleBounds.right <= shieldBounds.left && shieldBounds.center.y in titleBounds.top..titleBounds.bottom,
             "The trailing security action must align with the title")
         capture("settings-toolbar-$width")
@@ -355,7 +356,7 @@ class DesktopDockInteractionTest {
                 capture("fixed-rail-1240")
 
                 // Search state remains mounted while the viewport changes.
-                onNodeWithContentDescription("Search").performClick()
+                onNodeWithTag("topbar-search-input").performClick()
                 waitForIdle()
                 onNodeWithTag("topbar-search-input").assertIsDisplayed().assertIsFocused().performTextInput("rail-query")
                 for (width in listOf(1080.dp, 1240.dp)) {
@@ -365,7 +366,7 @@ class DesktopDockInteractionTest {
                     assertEquals("rail-query", state.searchQuery)
                     onNodeWithTag("topbar-search-input").assertIsDisplayed().assertIsFocused().assertTextContains("rail-query")
                 }
-                onNodeWithContentDescription("Close search").performClick()
+                onNodeWithTag("topbar-search-clear").performClick()
                 waitForIdle()
 
                 // Preserve drafts and first-frame split layout across desktop/compact sizes.
