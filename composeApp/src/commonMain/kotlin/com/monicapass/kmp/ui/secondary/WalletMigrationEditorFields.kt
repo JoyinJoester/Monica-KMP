@@ -29,8 +29,8 @@ internal fun walletBankFields(value: VaultBankCardData, update: (VaultBankCardDa
         WalletMigrationField(Res.string.migration_wallet_bank_card_pin_label, value.pin, { update(value.copy(pin = it)) }, hidden = true),
         WalletMigrationField(Res.string.migration_wallet_payment_account_iban, value.iban, { update(value.copy(iban = it)) }),
         WalletMigrationField(Res.string.migration_wallet_payment_account_swift_bic, value.swiftBic, { update(value.copy(swiftBic = it)) }),
-        WalletMigrationField(Res.string.migration_wallet_bank_card_routing_number_label, value.routingNumber, { update(value.copy(routingNumber = it)) }),
-        WalletMigrationField(Res.string.migration_wallet_bank_card_account_number_label, value.accountNumber, { update(value.copy(accountNumber = it)) }),
+        WalletMigrationField(Res.string.migration_wallet_bank_card_routing_number_label, value.routingNumber, { update(value.copy(routingNumber = it)) }, hidden = true),
+        WalletMigrationField(Res.string.migration_wallet_bank_card_account_number_label, value.accountNumber, { update(value.copy(accountNumber = it)) }, hidden = true),
         WalletMigrationField(Res.string.migration_wallet_bank_card_branch_code_label, value.branchCode, { update(value.copy(branchCode = it)) }),
         WalletMigrationField(Res.string.migration_wallet_bank_card_currency_label, value.currency, { update(value.copy(currency = it)) }),
         WalletMigrationField(Res.string.migration_wallet_bank_card_customer_service_phone_label, value.customerServicePhone, { update(value.copy(customerServicePhone = it)) }),
@@ -40,7 +40,7 @@ internal fun walletBankFields(value: VaultBankCardData, update: (VaultBankCardDa
 
 internal fun walletDocumentFields(value: VaultDocumentData, update: (VaultDocumentData) -> Unit): Map<String, List<WalletMigrationField>> = linkedMapOf(
     "primary" to listOf(
-        WalletMigrationField(Res.string.migration_wallet_document_number, value.documentNumber, { update(value.copy(documentNumber = it)) }),
+        WalletMigrationField(Res.string.migration_wallet_document_number, value.documentNumber, { update(value.copy(documentNumber = it)) }, hidden = true),
         WalletMigrationField(Res.string.migration_wallet_full_name, value.fullName, { update(value.copy(fullName = it)) }),
         WalletMigrationField(Res.string.migration_wallet_issued_date, value.issuedDate, { update(value.copy(issuedDate = it)) }),
         WalletMigrationField(Res.string.migration_wallet_expiry_date_label, value.expiryDate, { update(value.copy(expiryDate = it)) }),

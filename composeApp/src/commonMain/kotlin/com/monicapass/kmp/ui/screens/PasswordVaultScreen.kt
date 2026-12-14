@@ -525,7 +525,7 @@ fun PasswordVaultScreen(state: VaultAppState) {
                                             if (nativeDetail != null) {
                                                 com.monicapass.kmp.ui.providers.MonicaNativeRecordPane(state, nativeDetail)
                                             } else if (aggregate && !hasAggregateDetail) {
-                                                com.monicapass.kmp.ui.secondary.UnifiedVaultEmptyDetail(Modifier.fillMaxSize())
+                                                com.monicapass.kmp.ui.secondary.UnifiedVaultEmptyDetail(state, Modifier.fillMaxSize())
                                             } else if (currentDestination != VaultDestination.PASSWORDS) {
                                                 secondaryContent(Modifier.fillMaxSize())
                                             } else if (state.isAddDialogOpen) {

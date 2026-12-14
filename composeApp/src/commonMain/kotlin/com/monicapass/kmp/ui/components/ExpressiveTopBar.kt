@@ -85,6 +85,7 @@ fun ExpressiveTopBar(
     onActionPillBoundsChanged: ((Rect) -> Unit)? = null,
     collapsedTitleEndPadding: Dp = 180.dp,
     searchBackEnabled: Boolean = true,
+    pinnedSearch: Boolean = false,
     onSearchSubmit: (() -> Unit)? = null,
     searchSubmitLabel: String? = null,
     actions: @Composable RowScope.() -> Unit = {}
@@ -158,9 +159,9 @@ fun ExpressiveTopBar(
             contentAlignment = Alignment.Center,
         ) {
             val totalWidth = maxWidth + 32.dp
-            val wideSearch = totalWidth >= 840.dp
+            val wideSearch = !pinnedSearch && totalWidth >= 840.dp
             val searchWidth = if (wideSearch) (totalWidth / 2) - 16.dp else maxWidth
-            if (!searchExpanded || wideSearch) {
+            if (!pinnedSearch && (!searchExpanded || wideSearch)) {
                 Row(
                     modifier = Modifier
                         .align(Alignment.CenterStart)
@@ -185,7 +186,7 @@ fun ExpressiveTopBar(
             ) {
                 Surface(
                     modifier = Modifier
-                        .then(if (searchExpanded) Modifier.width(searchWidth).heightIn(min = 44.dp) else Modifier.heightIn(min = 42.dp))
+                        .then(if (pinnedSearch || searchExpanded) Modifier.width(searchWidth).heightIn(min = 44.dp) else Modifier.heightIn(min = 42.dp))
                         .testTag("topbar-action-pill")
                         .onGloballyPositioned {
                             onActionPillBoundsChanged?.invoke(it.boundsInWindow())
@@ -194,25 +195,22 @@ fun ExpressiveTopBar(
                     color = if (searchExpanded) colors.secondaryContainer else colors.surfaceContainerHigh,
                     contentColor = if (searchExpanded) colors.onSecondaryContainer else colors.onSurfaceVariant,
                 ) {
-                    if (searchExpanded) {
+                    if (pinnedSearch || searchExpanded) {
                         Row(
                             modifier = Modifier.fillMaxWidth().padding(start = 14.dp, end = 4.dp),
                             verticalAlignment = Alignment.CenterVertically,
                             horizontalArrangement = Arrangement.spacedBy(8.dp),
                         ) {
-                            Icon(
-                                Icons.Default.Search,
-                                contentDescription = null,
-                                modifier = Modifier.size(18.dp),
-                                tint = colors.primary,
-                            )
+                            if (pinnedSearch) DesktopTooltip(resolvedSearchHint) {
+                                Icon(Icons.Default.Search, resolvedSearchHint, Modifier.size(18.dp), tint = colors.primary)
+                            } else Icon(Icons.Default.Search, null, Modifier.size(18.dp), tint = colors.primary)
                             Box(
                                 modifier = Modifier.weight(1f),
                                 contentAlignment = Alignment.CenterStart,
                             ) {
                                 if (searchQuery.isEmpty()) {
                                     Text(
-                                        text = resolvedSearchHint,
+                                        text = if (pinnedSearch) stringResource(Res.string.search) else resolvedSearchHint,
                                         style = MaterialTheme.typography.bodyMedium,
                                         maxLines = 1,
                                         overflow = TextOverflow.Ellipsis,
@@ -223,6 +221,7 @@ fun ExpressiveTopBar(
                                     value = searchFieldValue,
                                     onValueChange = { value ->
                                         searchFieldValueState = value
+                                        if (pinnedSearch && !searchExpanded) onSearchExpandedChange(true)
                                         if (value.text != searchQuery) onSearchQueryChange(value.text)
                                     },
                                     textStyle = MaterialTheme.typography.bodyMedium.copy(color = colors.onSurface),
@@ -256,14 +255,14 @@ fun ExpressiveTopBar(
                                         }
                                     }
                                 }
-                                DesktopTooltip(stringResource(Res.string.topbar_close_search)) {
+                                if (pinnedSearch) actions() else DesktopTooltip(stringResource(Res.string.topbar_close_search)) {
                                     IconButton(::closeSearch, Modifier.size(36.dp)) {
                                         Icon(Icons.Default.ArrowForward, stringResource(Res.string.topbar_close_search), Modifier.size(18.dp))
                                     }
                                 }
                             }
                         }
-                        LaunchedEffect(shortcutFocusRequest) { focusRequester.requestFocus() }
+                        LaunchedEffect(shortcutFocusRequest, searchExpanded) { if (searchExpanded) focusRequester.requestFocus() }
                     } else {
                         Row(
                             modifier = Modifier.padding(horizontal = 4.dp, vertical = 2.dp),

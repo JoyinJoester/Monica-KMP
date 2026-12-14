@@ -26,6 +26,7 @@ import kotlin.test.*
 class KeePassSteamCopyInteractionTest {
     @Test fun actualTwoWayDialogsPreserveSourceAndHideTokenSecrets() {
         KeePassSteamFixture().use { f -> render(f) {
+            onNodeWithTag("keepass-more").performClick()
             onNodeWithTag("keepass-copy-steam-in").performClick()
             waitUntil(timeoutMillis = 10_000) { f.state.localSteamSources != null && !f.state.busy }
             onNodeWithTag("keepass-copy-confirm").assertIsNotEnabled()
@@ -78,6 +79,7 @@ class KeePassSteamCopyInteractionTest {
         KeePassSteamFixture().use { f ->
             val focused = mutableStateOf(true)
             render(f, focused = focused) {
+                onNodeWithTag("keepass-more").performClick()
                 onNodeWithTag("keepass-copy-steam-in").performClick()
                 waitUntil(timeoutMillis = 10_000) { f.state.localSteamSources != null && !f.state.busy }
                 onNodeWithTag("keepass-copy-source-${f.local.id}").performScrollTo().performClick()

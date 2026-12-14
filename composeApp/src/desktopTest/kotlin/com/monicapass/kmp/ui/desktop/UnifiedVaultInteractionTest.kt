@@ -123,7 +123,7 @@ class UnifiedVaultInteractionTest {
         onNodeWithTag("unified-vault-list").performScrollToIndex(0)
         capture("wide")
         runOnIdle { app.updateLanguage(VaultLanguage.CHINESE) }
-        waitUntil { onAllNodesWithText("密码库").fetchSemanticsNodes().isNotEmpty() }
+        waitUntil { onAllNodesWithText("全部项目").fetchSemanticsNodes().isNotEmpty() }
         capture("wide-zh")
     }
 
@@ -131,6 +131,12 @@ class UnifiedVaultInteractionTest {
         runOnIdle { app.selectDestination(VaultDestination.VAULT_V2) }
         onNodeWithTag("unified-vault-list").performScrollToIndex(0)
         capture("compact-large")
+        onNodeWithTag("compact-navigation-all").performClick()
+        onNodeWithTag("compact-navigation-NOTES").performScrollTo().performClick()
+        waitUntil { app.currentDestination == VaultDestination.NOTES }
+        onNodeWithTag("compact-navigation-all").performClick()
+        onNodeWithTag("compact-navigation-VAULT_V2").performScrollTo().performClick()
+        waitUntil { app.currentDestination == VaultDestination.VAULT_V2 }
         runOnIdle { app.unifiedVaultQuery = "Foxtrot" }
         onNodeWithText("Foxtrot WiFi").performClick()
         waitUntil { app.currentDestination == VaultDestination.PASSWORDS && app.selectedEntryId == "wifi" }
@@ -166,6 +172,9 @@ class UnifiedVaultInteractionTest {
         onNodeWithTag("vault-inline-otp", useUnmergedTree = true).assertIsDisplayed()
         runOnIdle { app.updateUiCustomizationPreferences(app.uiCustomizationPreferences.copy(authenticatorCardHideCodeByDefault = true)) }
         onNodeWithTag("vault-inline-otp", useUnmergedTree = true).assertTextEquals("••• •••")
+        onNodeWithTag("vault-otp-copy").assertIsDisplayed().performClick()
+        assertEquals(VaultDestination.VAULT_V2, app.currentDestination)
+        onNodeWithTag("vault-inline-otp", useUnmergedTree = true).assertTextEquals("••• •••")
         for ((title, target) in listOf("Charlie code" to VaultDestination.AUTHENTICATOR, "Delta card" to VaultDestination.WALLET, "Echo passkey" to VaultDestination.PASSKEY)) {
             runOnIdle { app.selectDestination(VaultDestination.VAULT_V2); app.unifiedVaultQuery = title }
             onNode(hasText(title) and hasAnyAncestor(hasTestTag("unified-vault-list"))).performClick()
@@ -180,6 +189,35 @@ class UnifiedVaultInteractionTest {
         assertFalse(app.returnToUnifiedVault)
     }
 
+    @Test fun pinnedSearchAndCreateMenuKeepLocalAndExternalTargetsDistinct() = withUi(withSourceTile = true) { app, _ ->
+        val tile = app.providers.sourceTiles().single()
+        runOnIdle {
+            app.selectPasswordDatabase(tile.key, PasswordSourceFilter.KEEPASS)
+            app.selectDestination(VaultDestination.VAULT_V2)
+        }
+        onNodeWithTag("workspace-status-host").performKeyInput { withKeyDown(Key.CtrlLeft) { pressKey(Key.F) } }
+        onNodeWithTag("topbar-search-input").assertIsFocused().performTextInput("Bravo")
+        onNodeWithText("Bravo note").assertIsDisplayed()
+        onNodeWithText("Alpha login").assertDoesNotExist()
+        onNodeWithTag("topbar-search-input").performKeyInput { withKeyDown(Key.CtrlLeft) { pressKey(Key.N) } }
+        listOf("NOTE", "AUTHENTICATOR", "WALLET").forEach { onNodeWithTag("vault-create-$it").assertIsDisplayed() }
+        onNodeWithTag("vault-create-PASSWORD").performClick()
+        onNodeWithText("Open Synthetic external vault").assertIsDisplayed()
+        assertEquals(tile.key, app.selectedPasswordSourceKey)
+        onNodeWithTag("vault-create-local").performClick()
+        waitUntil { app.isAddDialogOpen }
+        assertNull(app.selectedPasswordSourceKey)
+        onNode(hasText("Title *") and hasSetTextAction()).assertExists()
+    }
+
+    @Test fun emptyDetailCreatesALocalNote() = withUi { app, _ ->
+        runOnIdle { app.selectDestination(VaultDestination.VAULT_V2) }
+        onNodeWithTag("vault-empty-new").performClick()
+        onNodeWithTag("vault-create-NOTE").performClick()
+        waitUntil { app.currentDestination == VaultDestination.NOTES && app.isSecondaryEditorOpen }
+        assertEquals("local", app.secondarySourceKey(VaultDestination.NOTES))
+    }
+
     @Test fun compactHierarchyHidesStatusAndKeepsThreeCapsuleActions() = withUi(width = 390) { app, size ->
         runOnIdle { app.selectDestination(VaultDestination.VAULT_V2); app.updateLanguage(VaultLanguage.CHINESE) }
         waitForIdle()
@@ -188,7 +226,7 @@ class UnifiedVaultInteractionTest {
         val folders = onNodeWithTag("vault-folder-shortcuts").getUnclippedBoundsInRoot()
         val list = onNodeWithTag("unified-vault-list").getUnclippedBoundsInRoot()
         assertTrue(toolbar.bottom <= quick.top && quick.bottom <= folders.top && folders.bottom <= list.top)
-        listOf("vault-filter-open", "vault-search-open", "vault-more-open").forEach { onNodeWithTag(it).assertIsDisplayed() }
+        listOf("vault-filter-open", "topbar-search-input", "vault-new", "vault-more-open").forEach { onNodeWithTag(it).assertIsDisplayed() }
         onNodeWithTag("workspace-status-compact").assertDoesNotExist()
         onNodeWithTag("workspace-status-wide").assertDoesNotExist()
         onNodeWithTag("workspace-vault-name", useUnmergedTree = true).assertDoesNotExist()
@@ -337,6 +375,11 @@ class UnifiedVaultInteractionTest {
             onNodeWithTag("vault-empty-detail").assertDoesNotExist()
             onNode(hasText(title) and hasAnyAncestor(hasTestTag("unified-vault-list"))).assertIsSelected()
             onAllNodesWithTag("desktop_split_handle").assertCountEquals(1)
+            if (destination == VaultDestination.WALLET) {
+                val detailPane = hasAnyAncestor(hasTestTag("vault-detail-pane"))
+                onNode(hasText("**** **** **** 1111") and detailPane, useUnmergedTree = true).assertIsDisplayed()
+                onNode(hasText("4111 1111 1111 1111") and detailPane, useUnmergedTree = true).assertDoesNotExist()
+            }
             capture("landscape-" + destination.name.lowercase())
         }
         onNodeWithTag("workspace-lock").performClick()

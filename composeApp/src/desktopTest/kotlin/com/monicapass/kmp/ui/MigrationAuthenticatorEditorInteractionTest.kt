@@ -73,7 +73,11 @@ class MigrationAuthenticatorEditorInteractionTest {
             await(hasTestTag("item_editor_title"))
             onNodeWithTag("item_editor_title").performTextInput("Numeric secret")
             onNodeWithTag("item_editor_secret").performTextInput(secret)
+            onNodeWithTag("item_editor_secret").assert(SemanticsMatcher.keyIsDefined(SemanticsProperties.Password))
+            onNodeWithTag("authenticator-toggle-secret").performClick()
             onNodeWithTag("item_editor_secret").assertTextContains(secret)
+            onNodeWithTag("authenticator-toggle-secret").performClick()
+            onNodeWithTag("item_editor_secret").assert(SemanticsMatcher.keyIsDefined(SemanticsProperties.Password))
             onNodeWithContentDescription("Save").assertIsEnabled().performClick()
             waitUntil(timeoutMillis = 30_000) { state.secureItems.size == 1 && !state.isSecondaryEditorOpen }
         }
@@ -146,7 +150,7 @@ class MigrationAuthenticatorEditorInteractionTest {
                 await(hasTestTag("item_editor_title"))
                 onNodeWithTag("item_editor_title").performTextInput(TITLE)
                 onNodeWithTag("item_editor_secret").performTextInput(SECRET)
-                onNodeWithTag("item_editor_secret").assert(SemanticsMatcher.keyNotDefined(SemanticsProperties.Password))
+                onNodeWithTag("item_editor_secret").assert(SemanticsMatcher.keyIsDefined(SemanticsProperties.Password))
                 onNodeWithTag("item_editor_storage").performClick()
                 onNodeWithText("Work").performClick()
                 onNodeWithText("Monica · Work").assertIsDisplayed()

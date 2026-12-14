@@ -357,27 +357,28 @@ fun ProviderWorkspaceScreen(app: VaultAppState, modifier: Modifier = Modifier, i
                 NativeWorkspaceTools(stringResource(Res.string.workspace_database_tools)) {
                     KeePassComparisonAction(state)
                     KeePassWorkspaceProperties(state)
-                    if (!state.busy && state.localConnection != null) {
-                        NativeToolChip(
-                            label = stringResource(Res.string.providers_export_keepass),
-                            onClick = state::exportLocalKeePass,
-                            icon = MonicaIcons.Action.exportFile,
-                        )
-                        if (state.editableKeePassCopyAvailable) {
-                            NativeToolChip(
-                                label = stringResource(Res.string.providers_copy_keepass),
-                                onClick = { connectionDialog = ConnectionDialog("local-copy", local = state.localConnection) },
-                                icon = MonicaIcons.Action.save,
-                            )
+                    Box {
+                        var more by remember(state.activeKey) { mutableStateOf(false) }
+                        NativeToolChip(stringResource(Res.string.more_options), onClick = { more = true },
+                            icon = MonicaIcons.Action.expandMore, modifier = Modifier.testTag("keepass-more"))
+                        MonicaDropdownMenu(more, { more = false }) {
+                            if (state.localConnection != null) {
+                                MonicaDropdownMenuItem(text = { Text(stringResource(Res.string.providers_export_keepass)) },
+                                    enabled = !state.busy, onClick = { more = false; state.exportLocalKeePass() })
+                                if (state.editableKeePassCopyAvailable) {
+                                    MonicaDropdownMenuItem(text = { Text(stringResource(Res.string.providers_copy_keepass)) },
+                                        enabled = !state.busy, onClick = {
+                                            more = false
+                                            connectionDialog = ConnectionDialog("local-copy", local = state.localConnection)
+                                        })
+                                }
+                            }
+                            MonicaDropdownMenuItem(text = { Text(stringResource(Res.string.keepass_pc_copy_steam_in)) },
+                                onClick = { more = false; state.chooseLocalSteam() },
+                                enabled = !state.busy && !state.writeFrozen && !state.trash && state.keepassWorkspace?.writable == true,
+                                modifier = Modifier.testTag("keepass-copy-steam-in"))
                         }
                     }
-                    NativeToolChip(
-                        label = stringResource(Res.string.keepass_pc_copy_steam_in),
-                        onClick = state::chooseLocalSteam,
-                        icon = MonicaIcons.Action.importFile,
-                        enabled = !state.busy && !state.writeFrozen && !state.trash && state.keepassWorkspace?.writable == true,
-                        modifier = Modifier.testTag("keepass-copy-steam-in"),
-                    )
                 }
             }
             if (state.bitwardenRefreshing) {
@@ -1124,14 +1125,18 @@ private fun ScopePicker(state: ProviderWorkspaceState, modifier: Modifier = Modi
     }
 }
 
+private fun visibleKeePassEntries(state: ProviderWorkspaceState) = state.keepassWorkspace?.entries.orEmpty().filter { it.recycled == state.trash && (state.selectedGroup == null || it.groupId == state.selectedGroup) &&
+        (it.title.contains(state.query, true) || it.userName.contains(state.query, true) || it.url.contains(state.query, true)) }
+
+private fun visibleBitwardenEntries(state: ProviderWorkspaceState) = state.bitwardenView?.ciphers.orEmpty().filter { (it.deletedDate != null) == state.trash && (state.selectedGroup == null || it.folderId == state.selectedGroup) &&
+        (it.name.contains(state.query, true) || it.values["username"].orEmpty().contains(state.query, true)) }
+
 @Composable
 private fun ProviderEntryList(state: ProviderWorkspaceState, onEdit: (String) -> Unit, onSelect: (String) -> Unit, modifier: Modifier) {
     val edit = stringResource(Res.string.providers_edit)
     val open = stringResource(Res.string.providers_open)
-    val keepassEntries = state.keepassWorkspace?.entries.orEmpty().filter { it.recycled == state.trash && (state.selectedGroup == null || it.groupId == state.selectedGroup) &&
-        (it.title.contains(state.query, true) || it.userName.contains(state.query, true) || it.url.contains(state.query, true)) }
-    val bitwardenEntries = state.bitwardenView?.ciphers.orEmpty().filter { (it.deletedDate != null) == state.trash && (state.selectedGroup == null || it.folderId == state.selectedGroup) &&
-        (it.name.contains(state.query, true) || it.values["username"].orEmpty().contains(state.query, true)) }
+    val keepassEntries = visibleKeePassEntries(state)
+    val bitwardenEntries = visibleBitwardenEntries(state)
     val ids = if (state.page == ProviderPage.KEEPASS) keepassEntries.map { it.id } else bitwardenEntries.map { it.id }
     val selectedId = if (state.page == ProviderPage.KEEPASS) state.keepassDetail?.entry?.id else state.bitwardenDetail?.id
     var active by remember(state.activeKey, state.page) { mutableStateOf<String?>(null) }
@@ -1319,7 +1324,7 @@ internal fun NativeEntryEditor(app: VaultAppState, onCancel: () -> Unit, onSaved
                     ) {
                         val titleModifier = Modifier.fillMaxWidth().testTag("provider-entry-title")
                         val titleLabel = stringResource(Res.string.providers_name)
-                        if (inMonica) com.monicapass.kmp.ui.password.PasswordCredentialField(title, { title = it },
+                        if (inMonica || isDesktopUi) com.monicapass.kmp.ui.password.PasswordCredentialField(title, { title = it },
                             titleLabel, titleModifier, enabled = !state.busy)
                         else OutlinedTextField(title, { title = it }, titleModifier, label = { Text(titleLabel) },
                             singleLine = true, shape = RoundedCornerShape(16.dp))
@@ -1341,13 +1346,9 @@ internal fun NativeEntryEditor(app: VaultAppState, onCancel: () -> Unit, onSaved
 
                     if (state.page == ProviderPage.BITWARDEN) {
                         NativeDetailSectionCard(title = stringResource(Res.string.providers_notes), icon = MonicaIcons.Field.notes) {
-                            OutlinedTextField(
-                                value = notes,
-                                onValueChange = { notes = it },
-                                modifier = Modifier.fillMaxWidth(),
-                                label = { Text(stringResource(Res.string.providers_notes)) },
-                                minLines = 3,
-                                shape = RoundedCornerShape(16.dp),
+                            com.monicapass.kmp.ui.password.PasswordCredentialField(
+                                notes, { notes = it }, stringResource(Res.string.providers_notes),
+                                minLines = 3, enabled = !state.busy,
                             )
                             Row(verticalAlignment = Alignment.CenterVertically) {
                                 Checkbox(favorite, { favorite = it })
@@ -1487,7 +1488,12 @@ internal fun ProviderEntryDetail(
     if (kp == null && bw == null) {
         DesktopEmptyDetailPane(
             icon = if (state.page == ProviderPage.KEEPASS) MonicaIcons.Field.key else MonicaIcons.Navigation.authenticator,
-            title = stringResource(Res.string.providers_select_entry),
+            title = stringResource(when {
+                state.busy -> Res.string.migration_notes_loading
+                if (state.page == ProviderPage.KEEPASS) visibleKeePassEntries(state).isNotEmpty() else visibleBitwardenEntries(state).isNotEmpty() -> Res.string.providers_select_entry
+                state.query.isNotEmpty() || state.selectedGroup != null || state.trash -> Res.string.kmp_ui_no_matching_vault_item
+                else -> Res.string.v2_no_items
+            }),
             modifier = Modifier.fillMaxSize(),
         )
         return
@@ -1576,50 +1582,56 @@ internal fun ProviderEntryDetail(
                         )
                     }
 
+                    if (kp != null) key(state.activeKey, kp.entry.id, kp.sourceRevision, historyIndex) {
+                        val fields = kp.fields.filterNot { field ->
+                            field.value.isEmpty() && field.displayValue.isEmpty() ||
+                                field.name == "Title" && !field.protected && field.value == entryTitle && field.displayValue == field.value
+                        }.sortedBy { when (it.name) { "UserName" -> 0; "Password" -> 1; "URL" -> 2; else -> 3 } }
+                        if (fields.isNotEmpty()) {
+                            NativeDetailSectionCard(title = stringResource(Res.string.providers_type_login), icon = MonicaIcons.Field.key) {
+                                fields.forEach { field -> key(field.name) { KeePassNativeFieldValue(field) } }
+                            }
+                        }
+                    }
+
+                    if (bw != null && (bw.values.values.any { it.isNotEmpty() } || bw.uris.any { it.uri.isNotEmpty() } ||
+                            bw.customFields.any { it.value.isNotEmpty() } || bw.notes.isNotEmpty())) key(state.activeKey, bw.id, bw.revisionDate) {
+                        NativeDetailSectionCard(title = bitwardenTypeLabel(bw.type), icon = MonicaIcons.Navigation.authenticator) {
+                            bw.values.forEach { (name, value) -> ProviderValue(nativeFieldLabel(name), value, sensitiveNativeField(name)) }
+                            bw.uris.forEach { ProviderValue(stringResource(Res.string.providers_url), it.uri, false) }
+                            bw.customFields.forEach { ProviderValue(it.name, it.value, it.type == 1) }
+                            ProviderValue(stringResource(Res.string.providers_notes), bw.notes, false)
+                        }
+                    }
+
                     val hasSteamButtons = (kp != null && historyIndex == null && state.nativeSteamCopyAvailable) ||
                         (bw != null && com.monicapass.kmp.steam.BitwardenSteamPayload.readable(bw) && state.nativeSteamSourceName != null && onSteam != null) ||
                         (bw != null && com.monicapass.kmp.steam.BitwardenSteamPayload.protectedReadable(bw))
                     if (hasSteamButtons) {
                         FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                             if (kp != null && historyIndex == null && state.nativeSteamCopyAvailable) {
-                                OutlinedButton(onClick = state::reviewNativeSteam, enabled = !state.busy, shapes = ButtonDefaults.shapes(),
+                                FilledTonalButton(onClick = state::reviewNativeSteam, enabled = !state.busy, shapes = ButtonDefaults.shapes(),
                                     modifier = Modifier.testTag("keepass-copy-steam-out")) { Text(stringResource(Res.string.keepass_pc_copy_steam_out)) }
                             }
                             if (kp != null && historyIndex == null && state.nativeSteamCopyAvailable && onSteam != null) {
-                                OutlinedButton(onClick = onSteam, enabled = !state.busy, shapes = ButtonDefaults.shapes(),
+                                FilledTonalButton(onClick = onSteam, enabled = !state.busy, shapes = ButtonDefaults.shapes(),
                                     modifier = Modifier.testTag("keepass-steam-online-source")) { Text(stringResource(Res.string.pc_steam_native_open)) }
                             }
                             if (bw != null && com.monicapass.kmp.steam.BitwardenSteamPayload.readable(bw) &&
                                 state.nativeSteamSourceName != null && onSteam != null) {
-                                OutlinedButton(onClick = onSteam, enabled = !state.busy, shapes = ButtonDefaults.shapes(),
+                                FilledTonalButton(onClick = onSteam, enabled = !state.busy, shapes = ButtonDefaults.shapes(),
                                     modifier = Modifier.testTag("bitwarden-steam-online-source")) { Text(stringResource(Res.string.pc_steam_native_open)) }
                             }
                             if (bw != null && com.monicapass.kmp.steam.BitwardenSteamPayload.protectedReadable(bw)) {
-                                OutlinedButton(onClick = { state.clearProtectedSteamGuard(); steamCopy = false; steamPassword = true }, enabled = !state.busy,
+                                FilledTonalButton(onClick = { state.clearProtectedSteamGuard(); steamCopy = false; steamPassword = true }, enabled = !state.busy,
                                     shapes = ButtonDefaults.shapes(), modifier = Modifier.testTag("bitwarden-steam-protected-open")) {
                                     Text(stringResource(Res.string.pc_steam_protected_open))
                                 }
                             }
                             if (bw != null && com.monicapass.kmp.steam.BitwardenSteamPayload.protectedReadable(bw) && onProtectedSteam != null) {
-                                OutlinedButton(onClick = onProtectedSteam, enabled = !state.busy, shapes = ButtonDefaults.shapes(),
+                                FilledTonalButton(onClick = onProtectedSteam, enabled = !state.busy, shapes = ButtonDefaults.shapes(),
                                     modifier = Modifier.testTag("bitwarden-steam-protected-online")) { Text(stringResource(Res.string.pc_steam_online_read_open)) }
                             }
-                        }
-                    }
-
-                    if (kp != null) key(kp.entry.id, kp.sourceRevision, historyIndex) {
-                        NativeDetailSectionCard(title = stringResource(Res.string.providers_type_login), icon = MonicaIcons.Field.key) {
-                            kp.fields.filterNot { inMonica && it.name == "Title" }
-                                .forEach { field -> key(field.name) { KeePassNativeFieldValue(field) } }
-                        }
-                    }
-
-                    if (bw != null) {
-                        NativeDetailSectionCard(title = bitwardenTypeLabel(bw.type), icon = MonicaIcons.Navigation.authenticator) {
-                            bw.values.forEach { (name, value) -> ProviderValue(nativeFieldLabel(name), value, sensitiveNativeField(name)) }
-                            bw.customFields.forEach { ProviderValue(it.name, it.value, it.type == 1) }
-                            bw.uris.forEach { ProviderValue(stringResource(Res.string.providers_url), it.uri, false) }
-                            ProviderValue(stringResource(Res.string.providers_notes), bw.notes, false)
                         }
                     }
 
@@ -1806,7 +1818,9 @@ internal fun BitwardenSensitiveFocusEffect(onBlur: () -> Unit) {
 
 @Composable
 private fun ProviderValue(name: String, value: String, hidden: Boolean) {
-    var reveal by remember(value) { mutableStateOf(false) }
+    if (value.isEmpty()) return
+    val active = LocalAppResumed.current && LocalWindowInfo.current.isWindowFocused
+    var reveal by remember(name, value, active) { mutableStateOf(false) }
     val clipboard = LocalSensitiveClipboard.current
     val scope = rememberCoroutineScope()
     val colors = MaterialTheme.colorScheme

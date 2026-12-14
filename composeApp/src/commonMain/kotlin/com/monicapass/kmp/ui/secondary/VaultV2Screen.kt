@@ -139,14 +139,17 @@ internal fun VaultV2Screen(state: VaultAppState, modifier: Modifier = Modifier,
         filterUnifiedVaultSections(grouped, preferences, query, selectedSource, sortKeys.orEmpty())
     }
     val folders = state.categoryRecords.filter { category -> local.any { category.id in it.categoryIds } }.sortedBy { it.sortOrder }
-    val title = state.categoryRecords.firstOrNull { it.id == preferences.categoryId }?.name ?: stringResource(Res.string.nav_v2_vault_short)
+    val title = state.categoryRecords.firstOrNull { it.id == preferences.categoryId }?.name ?: stringResource(Res.string.providers_all)
+    var newItem by remember(state.desktopSessionVersion) { mutableStateOf(false) }
+    com.monicapass.kmp.ui.desktop.RegisterDesktopCommand(com.monicapass.kmp.ui.desktop.DesktopCommand.NEW,
+        isDesktopUi && state.currentDestination == VaultDestination.VAULT_V2 && !state.editorSaveBusy) { newItem = true }
 
     Column(modifier.fillMaxSize().testTag("unified-vault").onSizeChanged {
         menuWidth = with(density) { (it.width.toDp() - 24.dp).coerceIn(200.dp, 420.dp) }
     }) {
         ExpressiveTopBar(title = title, modifier = Modifier.testTag("vault-toolbar"), searchQuery = state.unifiedVaultQuery,
             onSearchQueryChange = { state.unifiedVaultQuery = it.take(256) }, searchExpanded = searchExpanded,
-            onSearchExpandedChange = { searchExpanded = it }, searchHint = stringResource(Res.string.vault_search_syntax),
+            onSearchExpandedChange = { searchExpanded = it }, searchHint = stringResource(Res.string.vault_search_syntax), pinnedSearch = isDesktopUi,
             actions = {
                 Box {
                     val count = listOf(preferences.favoritesOnly, preferences.uncategorizedOnly,
@@ -154,7 +157,16 @@ internal fun VaultV2Screen(state: VaultAppState, modifier: Modifier = Modifier,
                     FilterMenuButton(count, "vault-filter-open") { filterExpanded = true }
                     VaultFilterMenu(state, filterExpanded, menuWidth) { filterExpanded = false }
                 }
-                com.monicapass.kmp.ui.desktop.DesktopTooltip(stringResource(Res.string.search)) {
+                if (isDesktopUi) {
+                    Box {
+                        com.monicapass.kmp.ui.desktop.DesktopTooltip(stringResource(Res.string.providers_new_entry)) {
+                            FilledIconButton({ newItem = true }, Modifier.size(38.dp).testTag("vault-new"), enabled = !state.editorSaveBusy) {
+                                Icon(MonicaIcons.Action.add, stringResource(Res.string.providers_new_entry))
+                            }
+                        }
+                        VaultCreateMenu(state, newItem) { newItem = false }
+                    }
+                } else com.monicapass.kmp.ui.desktop.DesktopTooltip(stringResource(Res.string.search)) {
                     IconButton({ searchExpanded = true }, Modifier.testTag("vault-search-open")) { Icon(MonicaIcons.Action.search, stringResource(Res.string.search)) }
                 }
                 Box {
@@ -234,7 +246,15 @@ internal fun VaultV2Screen(state: VaultAppState, modifier: Modifier = Modifier,
             }
             if (sections.isEmpty() && !loading && !grouping && !failed) item("empty") {
                 val locked = state.providers.sourceTiles().singleOrNull { it.key == state.unifiedVaultSource && !it.open }
-                if (locked == null) SecondaryEmptyState(stringResource(Res.string.kmp_ui_no_matching_vault_item))
+                if (locked == null) {
+                    val firstUse = all.isEmpty() && query.isBlank() && selectedSource == null && state.providers.sourceTiles().isEmpty()
+                    Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
+                        SecondaryEmptyState(stringResource(if (firstUse) Res.string.v2_no_items else Res.string.kmp_ui_no_matching_vault_item))
+                        if (!firstUse) TextButton({ state.unifiedVaultQuery = ""; clearVaultFilters(state) }) {
+                            Text(stringResource(Res.string.local_clear_filters))
+                        }
+                    }
+                }
                 else Column(Modifier.fillMaxWidth().padding(16.dp), horizontalAlignment = Alignment.CenterHorizontally,
                     verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     Text(stringResource(Res.string.providers_search_locked), style = MaterialTheme.typography.bodyMedium)
@@ -335,7 +355,7 @@ private fun UnifiedVaultRow(row: UnifiedVaultItem, index: Int, count: Int, state
                     maxLines = 1, overflow = TextOverflow.Ellipsis)
                 if (row.target == UnifiedVaultTarget.SECURE && row.kind in setOf(UnifiedVaultKind.AUTHENTICATOR, UnifiedVaultKind.STEAM)) {
                     state.secureItems.firstOrNull { it.id == row.id && !it.isDeleted && !it.isArchived }?.authenticator?.let { data ->
-                        UnifiedVaultOtp(data, state.uiCustomizationPreferences.authenticatorCardHideCodeByDefault, state.totpTimeOffsetSeconds)
+                        UnifiedVaultOtp(state, data)
                     }
                 }
             }
@@ -353,22 +373,118 @@ private fun UnifiedVaultRow(row: UnifiedVaultItem, index: Int, count: Int, state
 }
 
 @Composable
-private fun UnifiedVaultOtp(data: VaultAuthenticatorData, hidden: Boolean, offset: Int) {
+private fun UnifiedVaultOtp(state: VaultAppState, data: VaultAuthenticatorData) {
+    val hidden = state.uiCustomizationPreferences.authenticatorCardHideCodeByDefault
+    val offset = state.totpTimeOffsetSeconds
     val now by rememberAuthenticatorClock()
     val seconds = now / 1_000 + offset
     val window = if (data.otpType == VaultOtpType.HOTP) data.counter else seconds / vaultOtpPeriodSeconds(data)
     val code = remember(data, window) { generateVaultOtp(data, seconds) }
     val label = when { code.isEmpty() -> otpUnavailableText(data); hidden -> maskAuthenticatorCode(code); else -> formatAuthenticatorCode(code) }
-    Text(label, style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.primary,
-        fontFamily = androidx.compose.ui.text.font.FontFamily.Monospace, maxLines = 1,
-        overflow = TextOverflow.Ellipsis, modifier = Modifier.testTag("vault-inline-otp"))
+    val clipboard = com.monicapass.kmp.ui.platform.LocalSensitiveClipboard.current
+    val session = state.desktopSessionVersion
+    val resumed by rememberUpdatedState(com.monicapass.kmp.ui.platform.LocalAppResumed.current)
+    val scope = rememberCoroutineScope()
+    var copied by remember(session, data, window, resumed) { mutableStateOf<Boolean?>(null) }
+    LaunchedEffect(copied) { if (copied != null) { kotlinx.coroutines.delay(1800); copied = null } }
+    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        Text(label, style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.primary,
+            fontFamily = androidx.compose.ui.text.font.FontFamily.Monospace, maxLines = 1,
+            overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f, fill = false).testTag("vault-inline-otp"))
+        if (code.isNotEmpty() && data.otpType != VaultOtpType.HOTP) {
+            val period = vaultOtpPeriodSeconds(data)
+            CircularProgressIndicator(progress = { 1f - seconds.mod(period).toFloat() / period },
+                modifier = Modifier.size(18.dp), strokeWidth = 2.dp)
+            IconButton(onClick = {
+                scope.launch {
+                    fun current() = state.isUnlocked && resumed && state.desktopSessionVersion == session
+                    val result = try { clipboard.copySensitiveIfCurrent(code, current = ::current) }
+                    catch (cancel: CancellationException) { throw cancel }
+                    catch (_: Exception) { false }
+                    if (current()) copied = result
+                }
+            }, modifier = Modifier.size(36.dp).testTag("vault-otp-copy")) {
+                Icon(MonicaIcons.Action.copy, stringResource(Res.string.copy_verification_code), Modifier.size(18.dp))
+            }
+        }
+    }
+    copied?.let { ok ->
+        Text(stringResource(if (ok) Res.string.verification_code_copied else Res.string.authenticator_clipboard_failed),
+            style = MaterialTheme.typography.labelSmall, color = if (ok) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.error)
+    }
 }
 
 @Composable
-internal fun UnifiedVaultEmptyDetail(modifier: Modifier = Modifier) {
-    DesktopEmptyDetailPane(
-        icon = MonicaIcons.Navigation.home,
-        title = stringResource(Res.string.desktop_select_item),
-        modifier = modifier.testTag("vault-empty-detail"),
-    )
+internal fun UnifiedVaultEmptyDetail(state: VaultAppState, modifier: Modifier = Modifier) {
+    var expanded by remember { mutableStateOf(false) }
+    Column(modifier.testTag("vault-empty-detail"), horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.Center) {
+        DesktopEmptyDetailPane(icon = MonicaIcons.Navigation.home, title = stringResource(Res.string.desktop_select_item))
+        Box {
+            FilledTonalButton({ expanded = true }, Modifier.testTag("vault-empty-new")) {
+                Icon(MonicaIcons.Action.add, null)
+                Spacer(Modifier.width(8.dp))
+                Text(stringResource(Res.string.providers_new_entry))
+            }
+            VaultCreateMenu(state, expanded) { expanded = false }
+        }
+    }
+}
+
+@Composable
+private fun VaultCreateMenu(state: VaultAppState, expanded: Boolean, dismiss: () -> Unit) {
+    if (!expanded) return
+    val session = state.desktopSessionVersion
+    val sources = state.providers.sourceTiles().sortedByDescending { it.key == (state.unifiedVaultSource ?: state.providers.connections.defaultLoginSource) }
+    var choosingSource by remember { mutableStateOf(false) }
+    fun create(kind: UnifiedVaultKind, target: String = "local") {
+        dismiss()
+        state.desktopWorkspace.requestLeave {
+            if (!state.isUnlocked || state.desktopSessionVersion != session || state.editorSaveBusy) return@requestLeave
+            val tile = if (target == "local") null else state.providers.sourceTiles().singleOrNull { it.key == target } ?: return@requestLeave
+            state.desktopWorkspace.resetEditors()
+            state.isAddDialogOpen = false
+            when {
+                tile != null -> {
+                    state.selectDestination(VaultDestination.VAULT_V2)
+                    state.startNativePassword(tile, null)
+                }
+                kind == UnifiedVaultKind.PASSWORD -> {
+                    state.clearFilters()
+                    state.searchQuery = ""
+                    state.requestNewLocalLogin()
+                }
+                else -> {
+                    val destination = when (kind) {
+                        UnifiedVaultKind.NOTE -> VaultDestination.NOTES
+                        UnifiedVaultKind.AUTHENTICATOR -> VaultDestination.AUTHENTICATOR
+                        else -> VaultDestination.WALLET
+                    }
+                    state.selectDestination(destination)
+                    state.selectSecondarySource(destination, "local")
+                    state.openSecondaryEditor(null)
+                }
+            }
+        }
+    }
+    MonicaDropdownMenu(expanded, dismiss) {
+        if (choosingSource) {
+            MonicaDropdownMenuItem(text = { Text(stringResource(Res.string.ux_new_location)) },
+                leadingIcon = { Icon(MonicaIcons.Navigation.back, null) }, onClick = { choosingSource = false })
+            for (tile in sources) {
+                MonicaDropdownMenuItem(text = { Text(if (tile.open) tile.name else stringResource(Res.string.ux_open_for_create, tile.name)) },
+                    enabled = !state.providers.busy, onClick = { create(UnifiedVaultKind.PASSWORD, tile.key) })
+            }
+            MonicaDropdownMenuItem(text = { Text(stringResource(Res.string.ux_local_vault)) },
+                modifier = Modifier.testTag("vault-create-local"), onClick = { create(UnifiedVaultKind.PASSWORD) })
+        } else {
+            for (kind in listOf(UnifiedVaultKind.PASSWORD, UnifiedVaultKind.NOTE, UnifiedVaultKind.AUTHENTICATOR, UnifiedVaultKind.WALLET)) {
+                val choose = kind == UnifiedVaultKind.PASSWORD && sources.isNotEmpty()
+                MonicaDropdownMenuItem(text = { Text(stringResource(kind.label())) },
+                    modifier = Modifier.testTag("vault-create-$kind"), leadingIcon = { Icon(kind.icon(), null) },
+                    trailingIcon = { if (choose) Icon(MonicaIcons.Action.expandMore, null) else Text(stringResource(Res.string.ux_local_vault), style = MaterialTheme.typography.labelSmall) },
+                    onClick = { if (choose) choosingSource = true else create(kind) })
+            }
+        }
+    }
 }

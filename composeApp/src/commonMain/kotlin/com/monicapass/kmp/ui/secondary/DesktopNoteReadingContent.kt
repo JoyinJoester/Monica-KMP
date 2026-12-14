@@ -77,18 +77,6 @@ internal fun DesktopNoteReadingContent(item: VaultSecureItem, source: String, im
         }
     }
     Column(modifier.fillMaxSize().testTag("note_detail")) {
-        Row(Modifier.fillMaxWidth().heightIn(min = 60.dp).padding(horizontal = 20.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
-            Text(stringResource(Res.string.desktop_note_read), Modifier.weight(1f), style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
-            onEdit?.let { edit ->
-                FilledTonalButton(
-                    onClick = edit,
-                    shapes = ButtonDefaults.shapes(),
-                    modifier = Modifier.testTag("note_start_editing"),
-                ) {
-                    Icon(MonicaIcons.Action.edit, null, Modifier.size(16.dp)); Spacer(Modifier.width(6.dp)); Text(stringResource(Res.string.desktop_note_start_editing))
-                }
-            }
-        }
         Surface(
             Modifier.weight(1f).fillMaxWidth().padding(horizontal = 12.dp).testTag("note_detail_scroll"),
             shape = DesktopExpressive.pane,
@@ -97,9 +85,15 @@ internal fun DesktopNoteReadingContent(item: VaultSecureItem, source: String, im
             DesktopNoteRenderedPage(source, images, onImage, search, onTaskToggle, resolveNoteTitle(item.title, item.note?.content.orEmpty()))
         }
         Row(Modifier.fillMaxWidth().heightIn(min = 44.dp).padding(horizontal = 16.dp, vertical = 6.dp), verticalAlignment = Alignment.CenterVertically) {
-            NoteStatusBadge(stringResource(Res.string.desktop_note_read))
-            Spacer(Modifier.weight(1f))
-            Text(stringResource(Res.string.desktop_note_characters, source.length), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            Text(stringResource(Res.string.desktop_note_characters, source.length), Modifier.weight(1f),
+                style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            onEdit?.let { edit ->
+                FilledTonalButton(onClick = edit, shapes = ButtonDefaults.shapes(), modifier = Modifier.testTag("note_start_editing")) {
+                    Icon(MonicaIcons.Action.edit, null, Modifier.size(16.dp))
+                    Spacer(Modifier.width(6.dp))
+                    Text(stringResource(Res.string.desktop_note_start_editing))
+                }
+            }
         }
     }
 }

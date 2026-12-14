@@ -13,7 +13,6 @@ import com.monicapass.kmp.ui.desktop.DesktopListScrollbar
 import com.monicapass.kmp.ui.desktop.DesktopMetaPill
 import com.monicapass.kmp.ui.desktop.desktopHairlineColor
 import com.monicapass.kmp.ui.desktop.desktopHeroContainer
-import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
@@ -457,8 +456,8 @@ internal fun PasswordDetailPane(
             }
             item("source") {
                 val sourceLabel = ownershipLabel(contentOwner.resolveOwnership())
-                val createdLabel = stringResource(Res.string.migration_password_created, passwordTimestampLabel(contentOwner.createdAtEpochMillis))
-                val modifiedLabel = stringResource(Res.string.migration_password_modified, passwordTimestampLabel(contentOwner.updatedAtEpochMillis))
+                val createdLabel = if (contentOwner.createdAtEpochMillis <= 0) null else stringResource(Res.string.migration_password_created, passwordTimestampLabel(contentOwner.createdAtEpochMillis))
+                val modifiedLabel = if (contentOwner.updatedAtEpochMillis <= 0) null else stringResource(Res.string.migration_password_modified, passwordTimestampLabel(contentOwner.updatedAtEpochMillis))
                 Box(railModifier) {
                     if (desktop) {
                         PasswordStorageMetadataCard(
@@ -470,7 +469,7 @@ internal fun PasswordDetailPane(
                         DetailCard(
                             icon = MonicaIcons.Field.source,
                             title = stringResource(Res.string.migration_notes_storage_location),
-                            value = "$sourceLabel · $categoryLabel\n$createdLabel\n$modifiedLabel",
+                            value = listOfNotNull("$sourceLabel · $categoryLabel", createdLabel, modifiedLabel).joinToString("\n"),
                         )
                     }
                 }
@@ -637,7 +636,6 @@ private fun PasswordSecurityIssuesCard(issues: List<String>) {
     Card(
         modifier = Modifier.fillMaxWidth(),
         shape = DesktopExpressive.pane,
-        border = BorderStroke(1.dp, colors.error.copy(alpha = 0.28f)),
         colors = CardDefaults.cardColors(containerColor = colors.errorContainer.copy(alpha = 0.30f)),
         elevation = CardDefaults.cardElevation(defaultElevation = 0.dp),
     ) {
@@ -677,8 +675,8 @@ private fun PasswordSecurityIssuesCard(issues: List<String>) {
 @Composable
 private fun PasswordStorageMetadataCard(
     sourceLabel: String,
-    createdLabel: String,
-    modifiedLabel: String,
+    createdLabel: String?,
+    modifiedLabel: String?,
 ) {
     val colors = MaterialTheme.colorScheme
     Card(
@@ -708,23 +706,13 @@ private fun PasswordStorageMetadataCard(
                     DesktopMetaPill(sourceLabel, containerColor = colors.primaryContainer.copy(alpha = 0.65f), contentColor = colors.onPrimaryContainer)
                 }
             }
-            HorizontalDivider(color = desktopHairlineColor())
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(16.dp),
-            ) {
-                Text(
-                    text = createdLabel,
-                    modifier = Modifier.weight(1f),
-                    style = MaterialTheme.typography.bodySmall,
-                    color = colors.onSurfaceVariant,
-                )
-                Text(
-                    text = modifiedLabel,
-                    modifier = Modifier.weight(1f),
-                    style = MaterialTheme.typography.bodySmall,
-                    color = colors.onSurfaceVariant,
-                )
+            if (createdLabel != null || modifiedLabel != null) {
+                HorizontalDivider(color = desktopHairlineColor())
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(16.dp)) {
+                    for (label in listOfNotNull(createdLabel, modifiedLabel)) {
+                        Text(label, Modifier.weight(1f), style = MaterialTheme.typography.bodySmall, color = colors.onSurfaceVariant)
+                    }
+                }
             }
         }
     }
@@ -757,13 +745,10 @@ private fun DetailCard(
     val colors = MaterialTheme.colorScheme
     val container = if (warning) colors.errorContainer.copy(alpha = 0.34f) else colors.surfaceContainerLow
     val accent = if (warning) colors.error else colors.primary
-    val border = if (warning) BorderStroke(1.dp, colors.error.copy(alpha = 0.28f))
-        else null
 
     Card(
         modifier = Modifier.fillMaxWidth(),
         shape = if (isDesktopUi) DesktopExpressive.pane else RoundedCornerShape(24.dp),
-        border = border,
         colors = CardDefaults.cardColors(containerColor = container),
         elevation = CardDefaults.cardElevation(defaultElevation = 0.dp),
     ) {

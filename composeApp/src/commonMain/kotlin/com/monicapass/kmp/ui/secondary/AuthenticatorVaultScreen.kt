@@ -628,9 +628,9 @@ private fun AuthenticatorNumberField(
 }
 
 @Composable
-private fun AuthenticatorSensitiveField(value: String, onValueChange: (String) -> Unit, label: String) {
-    var visible by remember { mutableStateOf(false) }
-    OutlinedTextField(
+internal fun SensitiveEditorField(value: String, onValueChange: (String) -> Unit, label: String) {
+    var visible by remember(com.monicapass.kmp.ui.platform.LocalAppResumed.current, androidx.compose.ui.platform.LocalWindowInfo.current.isWindowFocused) { mutableStateOf(false) }
+    AuthenticatorEditorTextField(
         value = value,
         onValueChange = onValueChange,
         modifier = Modifier.fillMaxWidth(),
@@ -2611,8 +2611,12 @@ private fun PasskeyHeroCard(passkey: VaultPasskey, onEditRemark: () -> Unit) {
                         fontWeight = FontWeight.Bold,
                         color = colors.onSurface,
                     )
-                    Text(passkey.userDisplayName.ifBlank { passkey.userName }, style = MaterialTheme.typography.bodyMedium, color = colors.onSurface)
-                    Text(passkey.rpName.ifBlank { passkey.rpId }, style = MaterialTheme.typography.bodySmall, color = colors.onSurfaceVariant)
+                    val title = passkey.displayTitle().trim()
+                    listOf(passkey.userName.ifBlank { passkey.userDisplayName }, passkey.rpName)
+                        .map { it.trim() }.filter { it.isNotEmpty() && !it.equals(title, true) && !it.equals(passkey.rpId, true) }
+                        .distinctBy { it.lowercase() }.forEach {
+                            Text(it, style = MaterialTheme.typography.bodyMedium, color = colors.onSurfaceVariant)
+                        }
                 }
             }
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
@@ -2949,6 +2953,8 @@ internal fun AuthenticatorEditor(
                 }
             }
             item("secret") {
+                var showSecret by remember(item?.id, state.desktopSessionVersion, com.monicapass.kmp.ui.platform.LocalAppResumed.current,
+                    androidx.compose.ui.platform.LocalWindowInfo.current.isWindowFocused) { mutableStateOf(false) }
                 Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     AuthenticatorEditorTextField(
                         value = draft.secret,
@@ -2959,7 +2965,16 @@ internal fun AuthenticatorEditor(
                         label = { Text(stringResource(Res.string.secret_key_required)) },
                         placeholder = { Text(stringResource(Res.string.secret_key_example)) },
                         leadingIcon = { Icon(Icons.Default.VpnKey, null) },
-                        trailingIcon = { AuthenticatorAdvancedMenu { revealSection("advanced") } },
+                        visualTransformation = if (showSecret) VisualTransformation.None else PasswordVisualTransformation(),
+                        trailingIcon = {
+                            Row {
+                                IconButton({ showSecret = !showSecret }, Modifier.testTag("authenticator-toggle-secret")) {
+                                    Icon(if (showSecret) MonicaIcons.Action.visibilityOff else MonicaIcons.Action.visibility,
+                                        stringResource(if (showSecret) Res.string.migration_wallet_hide else Res.string.migration_wallet_show))
+                                }
+                                AuthenticatorAdvancedMenu { revealSection("advanced") }
+                            }
+                        },
                         singleLine = true,
                         isError = draft.secret.isNotBlank() && draft.credentialValidationMessage() != null,
                     )
@@ -3120,18 +3135,18 @@ internal fun AuthenticatorEditor(
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                         )
-                        AuthenticatorSensitiveField(draft.steamDeviceId, { draft = draft.copy(steamDeviceId = it) }, stringResource(Res.string.import_type_steam_device_id_label))
-                        AuthenticatorSensitiveField(draft.steamSerialNumber, { draft = draft.copy(steamSerialNumber = it) }, stringResource(Res.string.kmp_steam_serial_number))
-                        AuthenticatorSensitiveField(draft.steamRevocationCode, { draft = draft.copy(steamRevocationCode = it) }, stringResource(Res.string.kmp_ui_revocation_code))
-                        AuthenticatorSensitiveField(draft.steamSharedSecretBase64, { draft = draft.copy(steamSharedSecretBase64 = it) }, stringResource(Res.string.kmp_ui_shared_key_base64))
-                        AuthenticatorSensitiveField(draft.steamIdentitySecret, { draft = draft.copy(steamIdentitySecret = it) }, stringResource(Res.string.kmp_steam_identity_secret))
-                        AuthenticatorSensitiveField(draft.steamFingerprint, { draft = draft.copy(steamFingerprint = it) }, stringResource(Res.string.migration_content_block_fingerprint))
-                        AuthenticatorSensitiveField(draft.steamTokenGid, { draft = draft.copy(steamTokenGid = it) }, "Token GID")
-                        AuthenticatorSensitiveField(draft.steamId, { draft = draft.copy(steamId = it) }, "Steam ID")
-                        AuthenticatorSensitiveField(draft.steamAccessToken, { draft = draft.copy(steamAccessToken = it) }, "Access Token")
-                        AuthenticatorSensitiveField(draft.steamRefreshToken, { draft = draft.copy(steamRefreshToken = it) }, "Refresh Token")
-                        AuthenticatorSensitiveField(draft.steamLoginSecure, { draft = draft.copy(steamLoginSecure = it) }, "steamLoginSecure Cookie")
-                        AuthenticatorSensitiveField(draft.steamSessionId, { draft = draft.copy(steamSessionId = it) }, "Session ID")
+                        SensitiveEditorField(draft.steamDeviceId, { draft = draft.copy(steamDeviceId = it) }, stringResource(Res.string.import_type_steam_device_id_label))
+                        SensitiveEditorField(draft.steamSerialNumber, { draft = draft.copy(steamSerialNumber = it) }, stringResource(Res.string.kmp_steam_serial_number))
+                        SensitiveEditorField(draft.steamRevocationCode, { draft = draft.copy(steamRevocationCode = it) }, stringResource(Res.string.kmp_ui_revocation_code))
+                        SensitiveEditorField(draft.steamSharedSecretBase64, { draft = draft.copy(steamSharedSecretBase64 = it) }, stringResource(Res.string.kmp_ui_shared_key_base64))
+                        SensitiveEditorField(draft.steamIdentitySecret, { draft = draft.copy(steamIdentitySecret = it) }, stringResource(Res.string.kmp_steam_identity_secret))
+                        SensitiveEditorField(draft.steamFingerprint, { draft = draft.copy(steamFingerprint = it) }, stringResource(Res.string.migration_content_block_fingerprint))
+                        SensitiveEditorField(draft.steamTokenGid, { draft = draft.copy(steamTokenGid = it) }, "Token GID")
+                        SensitiveEditorField(draft.steamId, { draft = draft.copy(steamId = it) }, "Steam ID")
+                        SensitiveEditorField(draft.steamAccessToken, { draft = draft.copy(steamAccessToken = it) }, "Access Token")
+                        SensitiveEditorField(draft.steamRefreshToken, { draft = draft.copy(steamRefreshToken = it) }, "Refresh Token")
+                        SensitiveEditorField(draft.steamLoginSecure, { draft = draft.copy(steamLoginSecure = it) }, "steamLoginSecure Cookie")
+                        SensitiveEditorField(draft.steamSessionId, { draft = draft.copy(steamSessionId = it) }, "Session ID")
                     }
                 }
             }

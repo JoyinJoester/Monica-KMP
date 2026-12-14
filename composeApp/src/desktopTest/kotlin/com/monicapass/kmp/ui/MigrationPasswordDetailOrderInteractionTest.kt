@@ -55,6 +55,10 @@ class MigrationPasswordDetailOrderInteractionTest {
         val document = f.walletIds.getValue("DOCUMENT")
         onNodeWithTag("wallet_stack_card_$document").performClick()
         awaitTag("embedded_wallet_detail_DOCUMENT")
+        val documentPane = hasAnyAncestor(hasTestTag("embedded_wallet_detail_DOCUMENT"))
+        onNode(hasText("ORDER-DOC-123") and documentPane).assertDoesNotExist()
+        onNode(hasText("••••••••") and hasTestTag("sensitive_field_value") and documentPane).performScrollTo().assertIsDisplayed()
+        onNode(hasContentDescription("Show") and documentPane).performScrollTo().performClick()
         onNode(hasText("ORDER-DOC-123") and hasTestTag("sensitive_field_value") and
             hasAnyAncestor(hasTestTag("embedded_wallet_detail_DOCUMENT"))).performScrollTo().assertExists()
         onNodeWithTag("embedded_wallet_detail_back").performClick()

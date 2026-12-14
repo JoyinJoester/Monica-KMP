@@ -552,7 +552,7 @@ private fun WalletBankCardDetail(item: VaultSecureItem, card: VaultBankCardData)
         }
     }
     WalletDetailSection(stringResource(Res.string.kmp_ui_card_details)) {
-        WalletCopyField(stringResource(Res.string.migration_wallet_card_number), card.cardNumber.chunked(4).joinToString(" "), card.cardNumber)
+        WalletBankNumberField(card.cardNumber)
         Row(horizontalArrangement = Arrangement.spacedBy(16.dp)) {
             Box(Modifier.weight(1f)) { WalletDetailRow(stringResource(Res.string.gpg_expiry), listOf(card.expiryMonth, card.expiryYear).filter(String::isNotBlank).joinToString("/")) }
             Box(Modifier.weight(1f)) { WalletSensitiveCopyField("CVV", card.cvv) }
@@ -569,8 +569,8 @@ private fun WalletBankCardDetail(item: VaultSecureItem, card: VaultBankCardData)
             WalletSensitiveCopyField("PIN", card.pin)
             WalletCopyField("IBAN", card.iban)
             WalletCopyField("SWIFT / BIC", card.swiftBic)
-            WalletCopyField(stringResource(Res.string.payment_account_numbers), card.accountNumber)
-            WalletCopyField(stringResource(Res.string.migration_wallet_bank_card_routing_number_label), card.routingNumber)
+            WalletSensitiveCopyField(stringResource(Res.string.payment_account_numbers), card.accountNumber)
+            WalletSensitiveCopyField(stringResource(Res.string.migration_wallet_bank_card_routing_number_label), card.routingNumber)
             WalletCopyField(stringResource(Res.string.migration_wallet_bank_card_branch_code_label), card.branchCode)
             WalletCopyField(stringResource(Res.string.migration_wallet_bank_card_currency_label), card.currency)
             WalletCopyField(stringResource(Res.string.migration_wallet_bank_card_customer_service_phone_label), card.customerServicePhone)
@@ -594,7 +594,7 @@ private fun WalletDocumentDetail(document: VaultDocumentData) {
                 Text(documentTypeLabel(document.documentType), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
             }
             HorizontalDivider(color = androidx.compose.material3.LocalContentColor.current.copy(alpha = 0.2f))
-            WalletCopyField(stringResource(Res.string.migration_wallet_document_number), document.documentNumber)
+            WalletSensitiveCopyField(stringResource(Res.string.migration_wallet_document_number), document.documentNumber)
             WalletCopyField(stringResource(Res.string.gpg_name), document.fullName)
         }
     }
@@ -714,7 +714,7 @@ private fun WalletCopyField(label: String, value: String, copyValue: String = va
 @Composable
 private fun WalletSensitiveCopyField(label: String, value: String) {
     if (value.isBlank()) return
-    var visible by remember(value) { mutableStateOf(false) }
+    var visible by remember(value, com.monicapass.kmp.ui.platform.LocalAppResumed.current, androidx.compose.ui.platform.LocalWindowInfo.current.isWindowFocused) { mutableStateOf(false) }
     val clipboard = LocalSensitiveClipboard.current
     val scope = rememberCoroutineScope()
     Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
@@ -1268,7 +1268,7 @@ private fun BankCardFields(value: VaultBankCardData, onChange: (VaultBankCardDat
             WalletInlineField(value.expiryMonth, { onChange(value.copy(expiryMonth = it)) }, stringResource(Res.string.migration_wallet_month), Modifier.weight(1f))
             WalletInlineField(value.expiryYear, { onChange(value.copy(expiryYear = it)) }, stringResource(Res.string.migration_wallet_year), Modifier.weight(1f))
         }
-        SecondaryTextField(value.cvv, { onChange(value.copy(cvv = it)) }, stringResource(Res.string.kmp_ui_security_code))
+        SensitiveEditorField(value.cvv, { onChange(value.copy(cvv = it)) }, stringResource(Res.string.kmp_ui_security_code))
         SecondaryTextField(value.bankName, { onChange(value.copy(bankName = it)) }, stringResource(Res.string.nav_bank_cards_short))
         SecondaryTextField(value.brand, { onChange(value.copy(brand = it)) }, stringResource(Res.string.kmp_ui_card_network))
         SecondaryTextField(value.nickname, { onChange(value.copy(nickname = it)) }, stringResource(Res.string.kmp_ui_nickname))
@@ -1279,8 +1279,8 @@ private fun BankCardFields(value: VaultBankCardData, onChange: (VaultBankCardDat
         SecondaryTextField(value.pin, { onChange(value.copy(pin = it)) }, "PIN")
         SecondaryTextField(value.iban, { onChange(value.copy(iban = it)) }, "IBAN")
         SecondaryTextField(value.swiftBic, { onChange(value.copy(swiftBic = it)) }, "SWIFT / BIC")
-        SecondaryTextField(value.accountNumber, { onChange(value.copy(accountNumber = it)) }, stringResource(Res.string.payment_account_numbers))
-        SecondaryTextField(value.routingNumber, { onChange(value.copy(routingNumber = it)) }, stringResource(Res.string.migration_wallet_bank_card_routing_number_label))
+        SensitiveEditorField(value.accountNumber, { onChange(value.copy(accountNumber = it)) }, stringResource(Res.string.payment_account_numbers))
+        SensitiveEditorField(value.routingNumber, { onChange(value.copy(routingNumber = it)) }, stringResource(Res.string.migration_wallet_bank_card_routing_number_label))
         SecondaryTextField(value.branchCode, { onChange(value.copy(branchCode = it)) }, stringResource(Res.string.migration_wallet_bank_card_branch_code_label))
         SecondaryTextField(value.currency, { onChange(value.copy(currency = it)) }, stringResource(Res.string.migration_wallet_bank_card_currency_label))
         SecondaryTextField(value.customerServicePhone, { onChange(value.copy(customerServicePhone = it)) }, stringResource(Res.string.migration_wallet_bank_card_customer_service_phone_label))
@@ -1301,7 +1301,7 @@ private fun DocumentFields(value: VaultDocumentData, onChange: (VaultDocumentDat
                 )
             }
         }
-        SecondaryTextField(value.documentNumber, { onChange(value.copy(documentNumber = it)) }, stringResource(Res.string.migration_wallet_document_number))
+        SensitiveEditorField(value.documentNumber, { onChange(value.copy(documentNumber = it)) }, stringResource(Res.string.migration_wallet_document_number))
         SecondaryTextField(value.fullName, { onChange(value.copy(fullName = it)) }, stringResource(Res.string.gpg_name))
         SecondaryTextField(value.issuedDate, { onChange(value.copy(issuedDate = it)) }, stringResource(Res.string.migration_wallet_issued_date))
         SecondaryTextField(value.expiryDate, { onChange(value.copy(expiryDate = it)) }, stringResource(Res.string.gpg_expiry))
@@ -1378,7 +1378,7 @@ private fun PaymentFields(value: VaultPaymentAccountData, onChange: (VaultPaymen
         SecondaryTextField(value.phone, { onChange(value.copy(phone = it)) }, stringResource(Res.string.document_phone_label))
         SecondaryTextField(value.iban, { onChange(value.copy(iban = it)) }, "IBAN")
         SecondaryTextField(value.swiftBic, { onChange(value.copy(swiftBic = it)) }, "SWIFT / BIC")
-        SecondaryTextField(value.routingNumber, { onChange(value.copy(routingNumber = it)) }, stringResource(Res.string.migration_wallet_bank_card_routing_number_label))
+        SensitiveEditorField(value.routingNumber, { onChange(value.copy(routingNumber = it)) }, stringResource(Res.string.migration_wallet_bank_card_routing_number_label))
         SecondaryTextField(value.billingAddress, { onChange(value.copy(billingAddress = it)) }, stringResource(Res.string.migration_wallet_billing_address), 3)
         SecondaryTextField(value.website, { onChange(value.copy(website = it)) }, stringResource(Res.string.migration_wallet_wallet_pass_website))
         SecondaryTextField(value.currency, { onChange(value.copy(currency = it)) }, stringResource(Res.string.migration_wallet_bank_card_currency_label))

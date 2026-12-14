@@ -138,7 +138,7 @@ internal fun MigratedWalletDetail(item: VaultSecureItem, state: VaultAppState, m
             }
             item.bankCard?.let { bank ->
                 WalletDetailGroup(stringResource(Res.string.card_details), spacing = 16.dp) {
-                    WalletMigrationCopyField(stringResource(Res.string.migration_wallet_card_number), bank.cardNumber.chunked(4).joinToString(" "), copyValue = bank.cardNumber)
+                    WalletBankNumberField(bank.cardNumber)
                     BoxWithConstraints(Modifier.fillMaxWidth()) {
                         val expiry: @Composable () -> Unit = { WalletMigrationCopyField(stringResource(Res.string.expiry_date), "${bank.expiryMonth}/${bank.expiryYear}") }
                         val cvv: @Composable () -> Unit = { WalletMigrationCopyField(stringResource(Res.string.migration_wallet_cvv), bank.cvv, hidden = true) }

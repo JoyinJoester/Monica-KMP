@@ -83,6 +83,8 @@ internal fun DesktopDock(
         if (saving || !state.isUnlocked || !currentResumed || next.indexOf(HiddenDivider) < 1) { restore(); return }
         val order = next.filterNot { it == HiddenDivider }.map(VaultDestination::valueOf)
         val visible = next.takeWhile { it != HiddenDivider }.map(VaultDestination::valueOf)
+        // The clicked item can disappear before a fast save produces a frame.
+        if (editing) focus.requestFocus()
         saving = true
         failed = false
         scope.launch {
@@ -97,8 +99,7 @@ internal fun DesktopDock(
         next.add(if (show) next.indexOf(HiddenDivider) else next.indexOf(HiddenDivider) + 1, destination.name)
         persist(next)
     }
-    // Saving can remove the focused item. Return keyboard control to the Dock afterwards.
-    LaunchedEffect(editing, saving) { if (editing && !saving) focus.requestFocus() }
+    LaunchedEffect(editing) { if (editing) focus.requestFocus() }
     LaunchedEffect(state.desktopSessionVersion, resumed, state.navigationDestinationOrder, state.visibleDestinations) {
         if (!resumed || !state.isUnlocked || (dragging && (dragSession != state.desktopSessionVersion || dragBase != savedSlots()))) {
             invalidated = true

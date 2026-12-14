@@ -47,18 +47,19 @@ import org.jetbrains.compose.resources.stringResource
 @OptIn(ExperimentalLayoutApi::class, ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 internal fun SensitiveDetailField(label: String, value: String, hidden: Boolean = false, copyValue: String = value,
-    modifier: Modifier = Modifier, copyable: Boolean = true, showLabel: Boolean = true) {
+    modifier: Modifier = Modifier, copyable: Boolean = true, showLabel: Boolean = true, maskedValue: String = "••••••••") {
     val clipboard = LocalSensitiveClipboard.current
     val scope = rememberCoroutineScope()
     val desktop = com.monicapass.kmp.ui.desktop.isDesktopUi
     val colors = MaterialTheme.colorScheme
-    var reveal by remember(label, copyValue) { mutableStateOf(false) }
+    val active = com.monicapass.kmp.ui.platform.LocalAppResumed.current && androidx.compose.ui.platform.LocalWindowInfo.current.isWindowFocused
+    var reveal by remember(label, copyValue, active) { mutableStateOf(false) }
     var menu by remember(label, copyValue) { mutableStateOf(false) }
     var large by remember(label, copyValue) { mutableStateOf(false) }
     var barcode by remember(label, copyValue) { mutableStateOf(false) }
     val hoverSource = remember { MutableInteractionSource() }
     val hovered by hoverSource.collectIsHoveredAsState()
-    val displayed = if (hidden && !reveal) "••••••••" else value
+    val displayed = if (hidden && !reveal) maskedValue else value
     val copy = { scope.launch { clipboard.copySensitive(copyValue) }; Unit }
     val sizeMotion = if (com.monicapass.kmp.ui.materialMotionEnabled()) Modifier.animateContentSize(MaterialTheme.motionScheme.defaultSpatialSpec()) else Modifier
     val rowBg = if (desktop && hovered) colors.surfaceContainerHigh.copy(alpha = 0.55f) else Color.Transparent

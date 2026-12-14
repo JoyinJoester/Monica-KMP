@@ -103,6 +103,7 @@ internal fun DesktopNoteWorkspace(state: VaultAppState, modifier: Modifier = Mod
                 }
                 Text(
                     stringResource(Res.string.nav_notes),
+                    maxLines = 1, overflow = TextOverflow.Ellipsis,
                     style = MaterialTheme.typography.titleLarge,
                     fontWeight = androidx.compose.ui.text.font.FontWeight.SemiBold,
                     modifier = Modifier.weight(1f),

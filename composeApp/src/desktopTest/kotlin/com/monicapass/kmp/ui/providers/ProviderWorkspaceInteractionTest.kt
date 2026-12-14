@@ -349,6 +349,8 @@ class ProviderWorkspaceInteractionTest {
             runOnIdle { assertNull(fixture.app.providers.problem); assertEquals("Synthetic desktop item", fixture.app.providers.keepassWorkspace!!.entries.single().title) }
             onNodeWithText("Synthetic desktop item").performClick()
             waitUntil(timeoutMillis = 10_000) { fixture.app.providers.keepassDetail != null && !fixture.app.providers.busy }
+            onNodeWithText("Login").assertDoesNotExist()
+            onNodeWithText("Add attachment").assertIsDisplayed()
             save(onRoot().captureToImage(), "native-detail-light")
             onNodeWithContentDescription("Lock").performClick()
             runOnIdle { assertFalse(fixture.app.providers.visible); assertNull(fixture.app.providers.keepassDetail); assertFalse(fixture.app.desktopWorkspace.hasUnsavedChanges) }
