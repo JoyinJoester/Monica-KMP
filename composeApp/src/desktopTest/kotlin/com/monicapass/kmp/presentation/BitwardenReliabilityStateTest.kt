@@ -76,6 +76,22 @@ class BitwardenReliabilityStateTest {
         advanceTimeBy(1_200); runCurrent(); assertEquals(2, backend.syncCount)
     } }
 
+    @Test fun periodicRefreshPausesOnFailureAndStopsWithTheForegroundLease() = runTest { fixture { state, backend, _ ->
+        val owner = state.beginBitwardenPageRefresh(periodic = true)
+        advanceTimeBy(1_200); runCurrent(); assertEquals(1, backend.syncCount)
+        advanceTimeBy(118_800); runCurrent(); assertEquals(2, backend.syncCount)
+        backend.syncFailure = BitwardenVaultError.NETWORK
+        advanceTimeBy(120_000); runCurrent(); assertEquals(3, backend.syncCount)
+        advanceTimeBy(240_000); runCurrent(); assertEquals(3, backend.syncCount)
+        backend.syncFailure = null
+        state.retryBitwardenRefresh(); runCurrent(); assertEquals(4, backend.syncCount)
+        advanceTimeBy(120_000); runCurrent(); assertEquals(5, backend.syncCount)
+        state.endBitwardenPageRefresh(owner)
+        advanceTimeBy(240_000); runCurrent(); assertEquals(5, backend.syncCount)
+        state.beginBitwardenPageRefresh(periodic = true); state.suspendForBackground()
+        advanceTimeBy(240_000); runCurrent(); assertEquals(5, backend.syncCount)
+    } }
+
     @Test fun refreshRetryRetainsTheCacheAndRespectsPageAndAccountChanges() = runTest { fixture { state, backend, vault ->
         backend.syncFailure = BitwardenVaultError.NETWORK
         val original = vault.getProviderConnections().bitwarden.single().snapshot

@@ -42,14 +42,17 @@ internal class LoginValue(val username: String, val password: String, val urls: 
 }
 
 internal fun keepassLoginSource(id: String, name: String, native: NativeKeePassSession, view: NativeKeePassWorkspace,
-    current: () -> Boolean): NativeLoginSource {
+    current: () -> Boolean): NativeLoginSource = keepassLoginSource(id, name, native, view, false, current)
+
+internal fun keepassLoginSource(id: String, name: String, native: NativeKeePassSession, view: NativeKeePassWorkspace,
+    summariesOnly: Boolean, current: () -> Boolean): NativeLoginSource {
     val eligible = view.entries.filter { !it.recycled && it.fillEligible }
     val passwords = view.entries.filter { !it.recycled && it.passwordListEligible }
     return NativeLoginSource(ProviderSearchKind.KEEPASS, id, name, current, {
         native.validateRevision(view.revision)
         eligible.map { LoginSummary(it.id, it.title, it.userName, listOf(it.url), it.groupId) }
     }, read@{ key ->
-        if (eligible.none { it.id == key }) return@read null
+        if (summariesOnly || eligible.none { it.id == key }) return@read null
         val detail = native.checkedEntry(key, view.revision)
         if (detail.entry.id != key || detail.entry.recycled || detail.sourceRevision != view.revision) return@read null
         fun field(name: String) = detail.fields.singleOrNull { it.name == name }?.takeIf { it.value == it.displayValue }?.value

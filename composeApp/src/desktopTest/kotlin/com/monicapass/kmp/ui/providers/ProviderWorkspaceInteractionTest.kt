@@ -184,6 +184,11 @@ class ProviderWorkspaceInteractionTest {
 
     @Test fun lockedSearchSourceOpensExistingUnlockDialogWithoutUnlockingItself() = fixture { fixture ->
         fixture.native(); fixture.app.providers.home()
+        val providers = fixture.app.providers
+        val source = providers.sourceTiles().single()
+        assertTrue(source.open)
+        providers.lockLocal(source.key)
+        assertFalse(providers.sourceTiles().single().open)
         render(fixture) {
             onNodeWithTag("provider-search-open").performClick()
             waitUntil(timeoutMillis = 15_000) { fixture.app.providers.searchComplete }
@@ -287,6 +292,9 @@ class ProviderWorkspaceInteractionTest {
             waitUntil(timeoutMillis = 10_000) { fixture.app.providers.connections.defaultLoginSource != null }
             onNodeWithText("Clear default").assertIsDisplayed()
             save(onRoot().captureToImage(), "connections-saved-dark")
+            onNodeWithText("Lock").assertIsDisplayed().performClick()
+            waitUntil { fixture.app.providers.sourceTiles().none { it.open } }
+            assertTrue(fixture.app.providers.uiLoginSources().isEmpty())
             onNodeWithText("Forget local connection").performClick()
             onNode(hasText("Cancel") and hasAnyAncestor(isDialog())).performClick()
             assertEquals(1, fixture.app.providers.connections.localKeePass.size)

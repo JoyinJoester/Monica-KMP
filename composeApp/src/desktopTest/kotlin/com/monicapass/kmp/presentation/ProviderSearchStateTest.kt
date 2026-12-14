@@ -132,10 +132,43 @@ class ProviderSearchStateTest {
             state.openSearchResult(chosen, { fail("Not local") }, {}); settle(state)
             assertEquals(second.account.vaultUrl, state.bitwardenView!!.account.vaultUrl)
             assertEquals("same-id", state.bitwardenDetailId)
+            state.clearDetail()
+            state.openBitwarden(first); settle(state)
+            val firstLease = state.loginSources().single()
+            assertEquals(first.account.providerIdentity(), firstLease.id)
+            val rows = state.uiLoginSources()
+            assertEquals(2, rows.map { it.name }.distinct().size)
+            assertTrue(rows.all { it.passwordSummaries().single().id == "same-id" })
+            val previous = rows.single { it.id == second.account.providerIdentity() }
+            assertNull(previous.resolve("same-id"))
+            assertEquals(listOf(firstLease.sourceKey), state.clientCredentialSources().map { it.id })
+            state.openNativeLogin(previous, "same-id", fromPasswordList = true); settle(state)
+            assertEquals(second.account.vaultUrl, state.bitwardenView?.account?.vaultUrl)
+            assertEquals("same-id", state.bitwardenDetailId)
+            assertFalse(firstLease.current()); assertFalse(previous.current())
+            state.home()
+            assertTrue(state.loginSources().isEmpty())
+            assertEquals(2, state.uiLoginSources().size)
+            val other = state.itemCatalogs().single { it.key == firstLease.sourceKey }
+            other.open(other.rows(NativeItemPage.VAULT_V2).single())
+            assertEquals(first.account.vaultUrl, state.bitwardenView?.account?.vaultUrl)
+            assertFalse(firstLease.current())
+            state.clearDetail()
+            val stale = state.uiLoginSources().single { it.sourceKey == previous.sourceKey }
+            val current = vault.getProviderConnections()
+            vault.saveProviderConnections(current.copy(bitwarden = listOf(first, second.copy(
+                snapshot = second.snapshot.copy(syncedAtEpochMillis = 2)))), vault.sessionGeneration, expected = current)
+            state.openNativeLogin(stale, "same-id", fromPasswordList = true); settle(state)
+            assertEquals(ProviderProblem.CONFLICT, state.problem)
+            assertNull(state.bitwardenDetailId); assertFalse(stale.current())
+            assertEquals(first.account.vaultUrl, state.bitwardenView?.account?.vaultUrl)
+            state.hydrate()
             gate = CompletableDeferred(); entered = CompletableDeferred()
             state.searchConnectedVaults(); entered!!.await(); state.lock(); gate!!.complete(Unit)
             delay(50)
             assertTrue(state.searchResults.isEmpty()); assertNull(state.bitwardenView); assertFalse(state.searchVisible)
+            state.hydrate()
+            assertTrue(state.uiLoginSources().isEmpty()); assertTrue(state.sourceTiles().none { it.open })
         } finally { gate?.complete(Unit); state.lock(); vault.close() }
     }
 }

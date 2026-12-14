@@ -64,6 +64,8 @@ class ProviderWorkspaceStateTest {
                 state.openSelectedKeePass(LocalKeePassSelection("vault.kdbx", file, gateway.source(file)), "fixture-$name", null)
                 state.settle(); assertNull(state.problem)
             }
+            assertTrue(state.sourceTiles().all { it.open })
+            state.lockLocal(state.sourceTiles().first().key)
             val (one, two) = state.sourceTiles()
             assertNotEquals(one.name, two.name)
             val original = state.keepassWorkspace!!
@@ -82,6 +84,73 @@ class ProviderWorkspaceStateTest {
             assertEquals(two.key, state.connections.defaultLoginSource); assertEquals(two.key, state.sourceTiles().first().key)
             state.forget(two.key); state.settle(); assertNull(state.connections.defaultLoginSource)
             assertEquals(listOf(one.key), state.connections.sourceTileOrder)
+        } finally { state.lock(); vault.close(); dir.toFile().deleteRecursively() }
+    }
+
+    @Test fun localFilesShareOnlyScreenSummariesAndAlwaysWriteToTheSelectedFile() = runBlocking {
+        val dir = Files.createTempDirectory("multi-local-")
+        val vault = SecureVaultService(MemoryVaultStorage(), JvmVaultCrypto(10_000))
+        val gateway = object : LocalKeePassGateway {
+            override val available = true
+            override suspend fun choose(create: Boolean): LocalKeePassSelection? = null
+            override fun source(location: String) = JvmLocalKeePassSource(location)
+        }
+        val state = ProviderWorkspaceState(vault, this, UnavailableExchangeFileGateway, gateway)
+        try {
+            vault.create("synthetic-main"); state.hydrate()
+            for (name in listOf("one", "two")) {
+                val file = dir.resolve("$name.kdbx").toString()
+                val native = JvmNativeKeePassSession(gateway.source(file))
+                try {
+                    val ws = native.create(name, KdbxCredentials("fixture-$name"))
+                    native.createEntry(ws.rootGroupId, NativeKeePassEntryPatch(listOf(NativeKeePassField("Title", name, false),
+                        NativeKeePassField("UserName", "fixture", false), NativeKeePassField("Password", "synthetic", true))))
+                } finally { native.lock() }
+                state.openSelectedKeePass(LocalKeePassSelection("same.kdbx", file, gateway.source(file)), "fixture-$name", null)
+                state.settle(); assertNull(state.problem)
+            }
+            val (one, two) = state.sourceTiles()
+            val old = state.loginSources().single()
+            assertEquals(two.key, old.id)
+            assertEquals(listOf(two.key), state.clientCredentialSources().map { it.id })
+            val sources = state.uiLoginSources()
+            assertEquals(2, sources.map { it.name }.distinct().size)
+            assertEquals(setOf("one", "two"), sources.map { it.passwordSummaries(false).single().title }.toSet())
+            val first = sources.single { it.id == one.key }
+            val id = first.summaries().single().id
+            assertNull(first.resolve(id))
+            state.openNativeLogin(first, id, fromPasswordList = true, inMonica = true); state.settle()
+            assertEquals(one.key, state.activeKey); assertEquals(id, state.keepassDetail?.entry?.id)
+            assertFalse(old.current()); assertFalse(first.current())
+            state.saveKeePass(id, state.keepassWorkspace!!.rootGroupId,
+                NativeKeePassEntryPatch(listOf(NativeKeePassField("Title", "edited", false)), expectedRevision = state.keepassWorkspace!!.revision))
+            state.settle(); assertNull(state.problem)
+            state.home(); assertTrue(state.sourceTiles().all { it.open }); assertTrue(state.loginSources().isEmpty())
+            state.searchConnectedVaults(); withTimeout(10_000) { while (state.searchBusy) delay(5) }
+            assertEquals(setOf("edited", "two"), state.searchResults.map { it.title }.toSet())
+            state.openSearchResult(state.searchResults.single { it.title == "two" }, { fail() }, {}); state.settle()
+            assertEquals(two.key, state.activeKey); assertFalse(old.current())
+            val catalog = state.itemCatalogs().single { it.key == one.key }
+            catalog.open(catalog.rows(NativeItemPage.VAULT_V2).single(), inMonica = true)
+            assertEquals("edited", state.keepassDetail?.entry?.title)
+            val active = state.keepassWorkspace
+            val replacement = JvmNativeKeePassSession(gateway.source(dir.resolve("two.kdbx").toString()))
+            try {
+                val ws = replacement.open(KdbxCredentials("fixture-two"))
+                assertEquals("two", ws.entries.single().title)
+                replacement.createGroup(ws.rootGroupId, "outside")
+            } finally { replacement.lock() }
+            state.openSourceTile(two, true) { fail("Stale file opened") }; state.settle()
+            assertEquals(ProviderProblem.CONFLICT, state.problem); assertSame(active, state.keepassWorkspace)
+            assertTrue(state.keepassWorkspace!!.writable); assertFalse(state.sourceTiles().single { it.key == two.key }.open)
+            state.openSavedKeePass(state.connections.localKeePass.last(), "fixture-two"); state.settle()
+            val leases = state.uiLoginSources(); assertEquals(2, leases.size)
+            state.suspendForBackground(); state.resumeAfterBackground()
+            assertTrue(leases.none { it.current() }); assertTrue(state.sourceTiles().none { it.open })
+            state.openSavedKeePass(state.connections.localKeePass.first(), "fixture-one"); state.settle()
+            assertEquals("edited", state.keepassWorkspace!!.entries.single().title)
+            state.home(); state.forget(one.key); state.settle(); assertTrue(state.uiLoginSources().isEmpty())
+            assertTrue(Files.exists(dir.resolve("one.kdbx")))
         } finally { state.lock(); vault.close(); dir.toFile().deleteRecursively() }
     }
 

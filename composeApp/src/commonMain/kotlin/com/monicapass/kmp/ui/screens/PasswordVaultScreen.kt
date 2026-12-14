@@ -108,7 +108,7 @@ fun PasswordVaultScreen(state: VaultAppState) {
         providers.passwordSourceRequest == null && androidx.compose.ui.platform.LocalWindowInfo.current.isWindowFocused &&
         com.monicapass.kmp.ui.platform.LocalAppResumed.current
     androidx.compose.runtime.DisposableEffect(providers, canRefresh, currentDestination, activeSource, providers.activeKey) {
-        val owner = if (canRefresh) providers.beginBitwardenPageRefresh(inMonica = true) else null
+        val owner = if (canRefresh) providers.beginBitwardenPageRefresh(inMonica = true, periodic = true) else null
         onDispose { owner?.let(providers::endBitwardenPageRefresh) }
     }
     fun openEditor(entryId: String?) {
@@ -122,7 +122,7 @@ fun PasswordVaultScreen(state: VaultAppState) {
             }
             if (entryId == null && isDesktopUi && targetKey != null && targetKey != "local") {
                 val tile = state.providers.sourceTiles().singleOrNull { it.key == targetKey }
-                if (tile != null) { state.startNativePassword(tile, state.passwordFolderFilter?.id); return }
+                if (tile != null && state.providers.canCreateLoginIn(tile)) { state.startNativePassword(tile, state.passwordFolderFilter?.id); return }
             }
             if (entryId == null && (state.selectedPasswordSourceKey?.let { it != "local" } == true ||
                     state.passwordFolderFilter?.sourceKey?.let { it != "local" } == true ||

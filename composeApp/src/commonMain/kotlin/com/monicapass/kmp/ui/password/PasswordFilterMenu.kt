@@ -86,17 +86,31 @@ internal fun PasswordFilterMenu(
         if (state.passwordFolderFilter != null || state.selectedCategory != null) add("folders")
         if (state.passwordFilterOptions.quick.isNotEmpty() || state.passwordCredentialTypes.isNotEmpty()) add("quick")
     }
+    fun editNative(request: NativeFolderEdit) {
+        val source = request.source
+        val providers = state.providers
+        if (!source.current()) return
+        if (source.kind == com.monicapass.kmp.providers.ProviderSearchKind.MDBX || source.sourceKey == providers.activeSourceKey) {
+            nativeDialog = request
+            return
+        }
+        val tile = providers.sourceTiles().singleOrNull { it.key == source.sourceKey && it.open } ?: return
+        providers.openSourceTile(tile, inMonica = true) {
+            val active = providers.loginSources().singleOrNull { it.sourceKey == tile.key } ?: return@openSourceTile
+            nativeDialog = NativeFolderEdit(active, request.folder, request.folders, request.parent)
+        }
+    }
     val newFolder: () -> Unit = {
         val target = state.passwordFolderFilter?.sourceKey ?: state.selectedPasswordSourceKey
         val source = state.providers.sourceTiles().firstOrNull { it.key == target }
         val native = index.sources.firstOrNull { it.sourceKey == target }
         if (native != null) {
-            nativeDialog = NativeFolderEdit(
+            editNative(NativeFolderEdit(
                 native,
                 null,
                 index.folders,
                 state.passwordFolderFilter?.takeIf { it.sourceKey == native.sourceKey }?.id,
-            )
+            ))
         } else if (source != null) {
             onDismiss()
             requestOpenProviderSource(state, source)
@@ -304,7 +318,7 @@ internal fun PasswordFilterMenu(
                                         } == true,
                                         onClick = {
                                             if (item.source.current()) {
-                                                if (edit) nativeDialog = NativeFolderEdit(item.source, item, index.folders, null)
+                                                if (edit) editNative(NativeFolderEdit(item.source, item, index.folders, null))
                                                 else state.selectPasswordFolder(
                                                     PasswordFolderFilter(item.source.sourceKey, item.folder.id, item.path, item.descendants),
                                                 )

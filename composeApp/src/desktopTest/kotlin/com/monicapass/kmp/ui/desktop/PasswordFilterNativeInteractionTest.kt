@@ -17,7 +17,14 @@ import kotlin.test.*
 class PasswordFilterNativeInteractionTest {
     @Test fun nativeLoginIsSearchableByIdentityAndNewEntrySavesToTheChosenFile() {
         val path = Files.createTempDirectory("search-create-kdbx-").resolve("synthetic.kdbx")
-        val source = JvmLocalKeePassSource(path.toString())
+        val file = JvmLocalKeePassSource(path.toString())
+        val reads = java.util.concurrent.atomic.AtomicInteger()
+        val source = object : KeePassSource by file {
+            override suspend fun read(): KeePassSourceSnapshot {
+                reads.incrementAndGet()
+                return file.read()
+            }
+        }
         val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
         val vault = SecureVaultService(MemoryVaultStorage(), JvmVaultCrypto(10_000))
         val app = VaultAppState(vault, scope, System::currentTimeMillis, localKeePassGateway = object : LocalKeePassGateway {
@@ -42,10 +49,35 @@ class PasswordFilterNativeInteractionTest {
             }
             runDesktopComposeUiTest(width = 1100, height = 850) {
                 val workspace = androidx.compose.runtime.mutableStateOf(false)
+                val passwordList = androidx.compose.runtime.mutableStateOf(true)
+                reads.set(0)
+                app.searchQuery = "hidden@example.invalid"
                 setContent { MonicaResourceProvider(VaultLanguage.ENGLISH) { MonicaTheme(VaultThemeMode.LIGHT) {
                     if (workspace.value) com.monicapass.kmp.ui.providers.ProviderWorkspaceScreen(app)
-                    else com.monicapass.kmp.ui.secondary.VaultV2Screen(app)
+                    else if (passwordList.value) {
+                        val index = rememberNativePasswordIndex(app)
+                        if (!index.loading && index.failures.isEmpty()) {
+                            androidx.compose.material3.Text(nativePasswordRows(app, index).joinToString { it.summary.title }.ifEmpty { "No matches" })
+                        }
+                    } else com.monicapass.kmp.ui.secondary.VaultV2Screen(app)
                 } } }
+                fun awaitResult(text: String) = waitUntil(timeoutMillis = 20_000) {
+                    onAllNodesWithText(text).fetchSemanticsNodes().isNotEmpty()
+                }
+                awaitResult("Outside login")
+                runOnIdle { app.searchQuery = "secret-not-searchable" }
+                awaitResult("No matches")
+                runOnIdle { app.searchQuery = "external.invalid" }
+                awaitResult("Outside login")
+                assertTrue(reads.get() <= 2, "Text search should only validate folders and list, reads=${reads.get()}")
+                runOnIdle { app.notesOnly = true }
+                awaitResult("No matches")
+                runOnIdle {
+                    app.notesOnly = false
+                    app.passwordExtraFilters = setOf(com.monicapass.kmp.domain.UiCustomizationPreferences.QUICK_FILTER_UNCATEGORIZED)
+                }
+                awaitResult("Outside login")
+                runOnIdle { app.passwordExtraFilters = emptySet(); app.searchQuery = ""; passwordList.value = false }
                 for (query in listOf("hidden@example.invalid", "external.invalid")) {
                     runOnIdle { app.unifiedVaultQuery = query }
                     waitUntil(timeoutMillis = 20_000) { onAllNodesWithText("Outside login").fetchSemanticsNodes().isNotEmpty() }

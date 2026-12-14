@@ -63,7 +63,8 @@ class ProviderWorkspaceState(
     val cloud = CloudWorkspaceState(vault, scope, cloudGateway, files, backupPayloads, backupClock, keepassFactory,
         onNativeOpened = { file, native, workspace ->
             if (!foreground || !unlocked || !vault.isUnlocked || busy) { native.lock(); throw CancellationException("Cloud workspace revoked") }
-            revokeWorkspace()
+            leaveKeePass()
+            revokeWorkspace(keepLocals = true)
             keepass = native; keepassWorkspace = workspace; keepassDetail = null
             activeCloudFile = file.key
             activeKey = "cloud:${file.key.identity}"; activeName = connections.cloudLibraries.singleOrNull { it.key == file.key }?.name ?: file.name; page = ProviderPage.KEEPASS
@@ -210,8 +211,13 @@ class ProviderWorkspaceState(
         private set
     var page by mutableStateOf(ProviderPage.CONNECTIONS)
         private set
-    var connections by mutableStateOf(ProviderConnections())
-        private set
+    private var savedConnections by mutableStateOf(ProviderConnections())
+    var connections: ProviderConnections
+        get() = savedConnections
+        private set(value) {
+            savedConnections = value
+            otherAccounts = otherAccounts.filterValues { it.saved in value.bitwarden && it.key !in value.pendingWrites }
+        }
     var busy by mutableStateOf(false)
         private set
     internal var syncIssue by mutableStateOf<BitwardenSyncIssue?>(null)
@@ -245,7 +251,63 @@ class ProviderWorkspaceState(
     private var bitwardenLoginEpoch by mutableStateOf(0L)
     var bitwardenView: BitwardenVaultView?
         get() = currentBitwardenView
-        private set(value) { currentBitwardenView = value; bitwardenLoginEpoch++ }
+        private set(value) {
+            val previous = currentBitwardenView
+            if (previous != null && previous.account.providerIdentity() != value?.account?.providerIdentity()) {
+                rememberAccount(previous)
+            }
+            if (value != null) otherAccounts = otherAccounts - "bitwarden:${value.account.providerIdentity()}"
+            currentBitwardenView = value
+            bitwardenLoginEpoch++
+        }
+    private var otherAccounts by mutableStateOf(emptyMap<String, BitwardenListIndex>())
+    private fun rememberAccount(view: BitwardenVaultView) {
+        if (!com.monicapass.kmp.ui.desktop.isDesktopUi || !foreground || !unlocked || !vault.isUnlocked ||
+            vaultGeneration != vault.sessionGeneration) return
+        val id = view.account.providerIdentity()
+        val saved = connections.bitwarden.singleOrNull { it.account.providerIdentity() == id } ?: return
+        if ("bitwarden:$id" in connections.pendingWrites || saved.snapshot != view.snapshot || !searchableBitwardenAccount(saved) ||
+            saved.account.vaultKeyBase64 != view.account.vaultKeyBase64 || !searchableBitwardenAccount(saved.copy(account = view.account))) return
+        val index = BitwardenListIndex(saved, view)
+        otherAccounts = otherAccounts + (index.key to index)
+    }
+    private fun indexedAccount(key: String) = otherAccounts[key]?.takeIf { index ->
+        foreground && unlocked && vault.isUnlocked && vaultGeneration == vault.sessionGeneration && key != activeKey &&
+            key !in connections.pendingWrites && index.saved in connections.bitwarden
+    }
+    private fun accountLabel(account: BitwardenVaultAccount) =
+        if (connections.bitwarden.count { it.account.email.equals(account.email, ignoreCase = true) } > 1)
+            "${account.email} · ${account.vaultUrl}" else account.email
+
+    private suspend fun restoreIndex(index: BitwardenListIndex, token: Long): BitwardenVaultView {
+        suspend fun validate() {
+            val latest = vault.getProviderConnections()
+            currentCoroutineContext().ensureActive()
+            check(token)
+            if (indexedAccount(index.key) !== index || index.key in latest.pendingWrites || index.saved !in latest.bitwarden) {
+                if (otherAccounts[index.key] === index) otherAccounts = otherAccounts - index.key
+                throw BitwardenVaultException(BitwardenVaultError.CONFLICT)
+            }
+        }
+        validate()
+        val saved = index.saved
+        val view = bitwarden.restoreCached(saved.account, saved.snapshot)
+        validate()
+        if (view.account.providerIdentity() != index.id || view.account.vaultKeyBase64 != saved.account.vaultKeyBase64 ||
+            view.snapshot != saved.snapshot || !searchableBitwardenAccount(saved.copy(account = view.account))) {
+            otherAccounts = otherAccounts - index.key
+            throw BitwardenVaultException(BitwardenVaultError.IDENTITY_MISMATCH)
+        }
+        return view
+    }
+    private fun activateAccount(view: BitwardenVaultView, entryId: String? = null) {
+        stopBitwardenPageRefresh(); stopOutboxRetry(); outbox.lock(); cancelProtectedOperation(); leaveKeePass()
+        reviewReady = false
+        bitwardenView = view; bitwardenDetailId = entryId
+        activeKey = "bitwarden:${view.account.providerIdentity()}"; activeName = view.account.email
+        navigationRevision++
+        page = ProviderPage.BITWARDEN; query = ""; selectedGroup = null; trash = false
+    }
     private val outbox = BitwardenOutbox(bitwarden, { connections }, ::persist, { bitwardenView }) {
         clearProtectedDetail(); bitwardenView = it
     }
@@ -382,6 +444,7 @@ class ProviderWorkspaceState(
     private var nativeSteamWriteOwner: NativeSteamWriteOwner? = null
     private var job: Job? = null
     private var refreshJob: Job? = null
+    private var refreshTimer: Job? = null
     private var refreshOwner = 0L
     private var detailRevision = 0L
     private var authRevision = 0L
@@ -391,6 +454,72 @@ class ProviderWorkspaceState(
         private set
     private var protectedOperationRevision = 0L
     private var keepass: NativeKeePassSession? = null
+    private var keepassConflict = false
+    // Only local files can be retained. A remote engine belongs to its WebDAV/cloud client.
+    private class OpenLocal(val saved: SavedKeePassConnection, val selection: LocalKeePassSelection,
+        val engine: NativeKeePassSession, val workspace: NativeKeePassWorkspace, val generation: Long) {
+        val key = "keepass:${saved.id}"
+    }
+    private var otherLocals by mutableStateOf(emptyMap<String, OpenLocal>())
+    private fun retained(key: String): OpenLocal? = otherLocals[key]?.takeIf {
+        foreground && unlocked && vault.isUnlocked && it.generation == vault.sessionGeneration &&
+            it.saved in connections.localKeePass && key !in connections.pendingWrites
+    }
+    private fun releaseLocal(key: String) {
+        val old = otherLocals[key] ?: return
+        otherLocals = otherLocals - key
+        old.engine.lock()
+    }
+    private fun lockLocals() {
+        val old = otherLocals
+        otherLocals = emptyMap()
+        old.values.forEach { it.engine.lock() }
+    }
+    private fun leaveKeePass() {
+        val engine = keepass ?: return
+        val ws = keepassWorkspace
+        val saved = localConnection
+        val selection = localSelection
+        if (!keepassConflict && com.monicapass.kmp.ui.desktop.isDesktopUi && saved != null && selection != null && ws != null &&
+            activeKey == "keepass:${saved.id}" && activeKey !in connections.pendingWrites &&
+            foreground && unlocked && vault.isUnlocked && vaultGeneration == vault.sessionGeneration) {
+            releaseLocal(activeKey)
+            otherLocals = otherLocals + (activeKey to OpenLocal(saved, selection, engine, ws, vault.sessionGeneration))
+        } else engine.lock()
+        keepass = null; keepassWorkspace = null; keepassDetail = null
+        localSelection = null; remoteKeePassPath = null; activeCloudFile = null
+    }
+    private fun activateLocal(target: OpenLocal) {
+        stopBitwardenPageRefresh(); cancelProtectedOperation(); clearSearch()
+        leaveKeePass()
+        if (otherLocals[target.key] === target) otherLocals = otherLocals - target.key else releaseLocal(target.key)
+        stopOutboxRetry(); outbox.lock(); clearProtectedDetail(); bitwardenDetailId = null
+        localSelection = target.selection; remoteKeePassPath = null; activeCloudFile = null
+        activeKey = target.key; activeName = target.saved.name
+        keepassConflict = false
+        keepass = target.engine; keepassWorkspace = target.workspace; keepassDetail = null; bitwardenView = null
+        selectedGroup = null; query = ""; trash = false; page = ProviderPage.KEEPASS
+        navigationRevision++
+        reviewReady = writeFrozen
+    }
+    private suspend fun validateLocal(target: OpenLocal) {
+        try {
+            target.engine.validateRevision(target.workspace.revision)
+        } catch (cancelled: CancellationException) { throw cancelled }
+        catch (failure: Exception) {
+            if (otherLocals[target.key] === target) releaseLocal(target.key)
+            throw failure
+        }
+        currentCoroutineContext().ensureActive()
+        check(retained(target.key) === target)
+    }
+    internal fun lockLocal(key: String) {
+        if (busy || !key.startsWith("keepass:")) return
+        if (key == activeKey) {
+            revokeWorkspace(keepLocals = true)
+            page = ProviderPage.CONNECTIONS
+        } else { clearSearch(); releaseLocal(key) }
+    }
     private var webDav: WebDavClient? = null
     private var webDavConnection: SavedWebDavConnection? = null
     private var localSelection: LocalKeePassSelection? = null
@@ -450,15 +579,18 @@ class ProviderWorkspaceState(
         val c = connections
         val order = c.sourceTileOrder.withIndex().associate { it.value to it.index }
         return (c.localKeePass.map { SourceTile(ProviderSearchKind.KEEPASS, "keepass:${it.id}",
-                if (c.localKeePass.count { other -> other.name == it.name } > 1) it.location else it.name, activeKey == "keepass:${it.id}" && keepassWorkspace != null) } +
+                if (c.localKeePass.count { other -> other.name == it.name } > 1) it.location else it.name, (activeKey == "keepass:${it.id}" && keepassWorkspace != null) || retained("keepass:${it.id}") != null) } +
             remoteFiles().map { file ->
                 val account = c.webDav.single { it.id == file.accountId }
                 val label = if (c.webDav.count { it.name == account.name } > 1) "${account.name} · ${account.account.username} · ${account.account.endpoint}" else account.name
                 SourceTile(ProviderSearchKind.KEEPASS, file.key, "$label · /${file.path.value}", activeSourceKey == file.key)
             } +
             c.localMdbx.map { SourceTile(ProviderSearchKind.MDBX, "mdbx:${it.location}", it.name, mdbx.connection == it && mdbx.unlocked) } +
-            c.bitwarden.map { SourceTile(ProviderSearchKind.BITWARDEN, "bitwarden:${it.account.providerIdentity()}", if (c.bitwarden.count { other -> other.account.email.equals(it.account.email, ignoreCase = true) } > 1)
-                    "${it.account.email} · ${it.account.vaultUrl}" else it.account.email, activeKey == "bitwarden:${it.account.providerIdentity()}" && bitwardenView != null) }
+            c.bitwarden.map {
+                val key = "bitwarden:${it.account.providerIdentity()}"
+                SourceTile(ProviderSearchKind.BITWARDEN, key, accountLabel(it.account),
+                    activeKey == key && bitwardenView != null || indexedAccount(key) != null)
+            }
         ).sortedBy { order[it.key] ?: Int.MAX_VALUE }
     }
     internal fun setDefaultLoginSource(key: String?) {
@@ -480,14 +612,17 @@ class ProviderWorkspaceState(
     internal fun consumeCreateLogin() { createLoginTarget = null; createLoginFolder = null }
     internal fun canCreateLoginIn(tile: SourceTile) = tile.open && when (tile.kind) {
         ProviderSearchKind.MDBX -> mdbx.canCreate
-        ProviderSearchKind.KEEPASS -> !writeFrozen && keepassWorkspace?.writable == true
-        ProviderSearchKind.BITWARDEN -> !writeFrozen && bitwardenView?.account?.requiresReauthentication == false
+        ProviderSearchKind.KEEPASS -> if (tile.key == activeSourceKey) !writeFrozen && keepassWorkspace?.writable == true
+            else retained(tile.key)?.workspace?.writable == true
+        ProviderSearchKind.BITWARDEN -> if (tile.key == activeKey) !writeFrozen && bitwardenView?.account?.requiresReauthentication == false
+            else indexedAccount(tile.key) != null
         ProviderSearchKind.LOCAL -> false
     }
     internal fun startLoginIn(tile: SourceTile, folder: String?, inMonica: Boolean = false) {
         if (tile !in sourceTiles() || !unlocked || busy) return
         consumeCreateLogin()
         if (!tile.open) { openSourceTile(tile, inMonica); return }
+        if (tile.kind != ProviderSearchKind.MDBX && tile.key != activeSourceKey) return
         if (!canCreateLoginIn(tile)) {
             problem = if (tile.kind == ProviderSearchKind.BITWARDEN && bitwardenView?.account?.requiresReauthentication == true)
                 ProviderProblem.AUTHENTICATION else ProviderProblem.READ_ONLY
@@ -512,7 +647,25 @@ class ProviderWorkspaceState(
         if (busy || !foreground || !unlocked || tile !in sourceTiles() || !vault.isUnlocked) return
         cancelSourceRequest()
         if (!inMonica) show()
-        if (tile.open && inMonica) { onOpened(); return }
+        indexedAccount(tile.key)?.let { index ->
+            val version = sourceRequestVersion
+            run(onSuccess = onOpened) { token ->
+                val view = restoreIndex(index, token)
+                if (version != sourceRequestVersion) throw CancellationException("Selection cancelled")
+                activateAccount(view)
+            }
+            return
+        }
+        retained(tile.key)?.let { target ->
+            val version = sourceRequestVersion
+            run(freezeOnConflict = false, onSuccess = onOpened) { token ->
+                validateLocal(target); check(token)
+                if (version != sourceRequestVersion) throw CancellationException("Selection cancelled")
+                activateLocal(target)
+            }
+            return
+        }
+        if (tile.open && inMonica && (tile.kind == ProviderSearchKind.MDBX || tile.key == activeSourceKey)) { onOpened(); return }
         if (inMonica && tile.kind != ProviderSearchKind.BITWARDEN) onSourceOpened = onOpened
         when (tile.kind) {
             ProviderSearchKind.KEEPASS -> if (!tile.open) passwordSourceRequest = tile else page = ProviderPage.KEEPASS
@@ -528,26 +681,38 @@ class ProviderWorkspaceState(
         }
     }
     internal fun loginObservation(): List<Any?> = listOf(vault.sessionGeneration, navigationRevision, activeKey, busy, writeFrozen,
-        keepassWorkspace?.revision, bitwardenLoginEpoch, mdbx.loginObservation(), connections.pendingWrites)
+        keepassWorkspace?.revision, otherLocals, otherAccounts, bitwardenLoginEpoch, mdbx.loginObservation(), connections.pendingWrites)
     internal fun openNativeLogin(source: NativeLoginSource, entryId: String, fromPasswordList: Boolean = false,
         inMonica: Boolean = false, allowed: () -> Boolean = { true }, onOpened: () -> Unit = {}) {
         if (!source.current() || !allowed()) return
-        run { token ->
+        val target = if (source.kind == ProviderSearchKind.KEEPASS) retained(source.id) else null
+        val account = if (source.kind == ProviderSearchKind.BITWARDEN) indexedAccount(source.sourceKey) else null
+        run(freezeOnConflict = target == null) { token ->
             when (source.kind) {
                 ProviderSearchKind.MDBX -> mdbx.openLoginDetail(entryId, inMonica) {
                     allowed() && mdbx.nativeLoginSource()?.id == source.id && source.current()
                 }
                 ProviderSearchKind.KEEPASS -> {
-                    val engine = checkNotNull(keepass); val ws = checkNotNull(keepassWorkspace)
-                    check(activeSourceKey == source.id && ws.entries.any { it.id == entryId && !it.recycled && (if (fromPasswordList) it.passwordListEligible else it.fillEligible) })
+                    if (target != null) validateLocal(target)
+                    val engine = target?.engine ?: checkNotNull(keepass)
+                    val ws = target?.workspace ?: checkNotNull(keepassWorkspace)
+                    check((target != null || activeSourceKey == source.id) && ws.entries.any { it.id == entryId && !it.recycled && (if (fromPasswordList) it.passwordListEligible else it.fillEligible) })
                     val detail = engine.checkedEntry(entryId, ws.revision); check(token)
-                    check(allowed() && keepass === engine && keepassWorkspace === ws)
+                    check(allowed() && detail.sourceRevision == ws.revision && !detail.entry.recycled && detail.entry.id == entryId)
+                    if (target != null) {
+                        check(retained(source.id) === target)
+                        activateLocal(target)
+                    } else check(keepass === engine && keepassWorkspace === ws)
                     keepassDetail = detail; page = ProviderPage.KEEPASS
                 }
                 ProviderSearchKind.BITWARDEN -> {
-                    check(activeKey == "bitwarden:${source.id}" && !writeFrozen &&
-                        bitwardenView?.ciphers?.any { it.id == entryId && it.type == 1 && searchableBitwardenCipher(it) } == true)
-                    clearProtectedDetail(); bitwardenDetailId = entryId; page = ProviderPage.BITWARDEN
+                    val view = if (account != null) restoreIndex(account, token) else checkNotNull(bitwardenView)
+                    check(allowed() && view.account.providerIdentity() == source.id &&
+                        view.ciphers.singleOrNull { it.id == entryId }?.let { it.type == 1 && searchableBitwardenCipher(it) } == true)
+                    if (account != null) activateAccount(view, entryId) else {
+                        check(activeKey == source.sourceKey && !writeFrozen)
+                        clearProtectedDetail(); bitwardenDetailId = entryId; page = ProviderPage.BITWARDEN
+                    }
                 }
                 else -> error("Unexpected native source")
             }
@@ -620,11 +785,12 @@ class ProviderWorkspaceState(
     internal fun loginSources(includeBitwarden: Boolean = true): List<NativeLoginSource> {
         if (!foreground || !unlocked || !vault.isUnlocked || busy) return emptyList()
         val token = session; val gen = vault.sessionGeneration; val key = activeKey
-        fun current() = token == session && foreground && unlocked && vault.isUnlocked && vault.sessionGeneration == gen &&
+        val revision = navigationRevision
+        fun current() = revision == navigationRevision && token == session && foreground && unlocked && vault.isUnlocked && vault.sessionGeneration == gen &&
             !busy && activeKey == key && !writeFrozen
         return buildList {
             val engine = keepass; val ws = keepassWorkspace
-            if (engine != null && ws != null && current()) add(keepassLoginSource(activeSourceKey, activeName, engine, ws) {
+            if (engine != null && ws != null && current()) add(keepassLoginSource(activeSourceKey, localConnection?.let(::localLabel) ?: activeName, engine, ws) {
                 current() && keepass === engine && keepassWorkspace === ws
             })
             mdbx.nativeLoginSource()?.let(::add)
@@ -639,10 +805,8 @@ class ProviderWorkspaceState(
                         searchableBitwardenAccount(it) && it.snapshot == bitwardenView?.snapshot
                     } == true
                     fun ciphers() = if (eligible()) bitwardenView?.ciphers.orEmpty().filter { it.type == 1 && searchableBitwardenCipher(it) } else emptyList()
-                    add(NativeLoginSource(ProviderSearchKind.BITWARDEN, identity, activeName, ::eligible, {
-                        ciphers().map { cipher -> LoginSummary(cipher.id, cipher.name, cipher.values["username"].orEmpty(), cipher.uris.map { it.uri }, cipher.folderId,
-                            passwordFilterFacts(cipher.values + cipher.customFields.associate { it.name to it.value } + ("notes" to cipher.notes),
-                                cipher.attachments.isNotEmpty(), cipher.folderId == null, cipher.favorite).let { it.copy(passkey = it.passkey || cipher.nativePasskeyCount > 0) }) }
+                    add(NativeLoginSource(ProviderSearchKind.BITWARDEN, identity, accountLabel(view.account), ::eligible, {
+                        ciphers().map { it.loginSummary() }
                     }, { id ->
                         ciphers().singleOrNull { it.id == id }?.let { cipher ->
                             LoginValue(cipher.values["username"].orEmpty(), cipher.values["password"].orEmpty(), cipher.uris.map { it.uri }).takeIf { it.usable() }
@@ -653,9 +817,28 @@ class ProviderWorkspaceState(
         }
     }
 
+    // Additional libraries are for on-screen navigation only. Never offer them to fill or client APIs.
+    internal fun uiLoginSources(): List<NativeLoginSource> = buildList {
+        addAll(loginSources())
+        if (busy) return@buildList
+        val revision = navigationRevision
+        val token = session
+        for ((key, index) in otherAccounts) {
+            fun live() = token == session && revision == navigationRevision && !busy && indexedAccount(key) === index
+            if (live()) add(index.source(accountLabel(index.saved.account), ::live))
+        }
+        for ((key, target) in otherLocals) {
+            fun live() = token == session && revision == navigationRevision && !busy && retained(key) === target
+            if (live()) add(keepassLoginSource(key, localLabel(target.saved), target.engine, target.workspace, summariesOnly = true, current = ::live))
+        }
+    }
+    private fun localLabel(saved: SavedKeePassConnection) =
+        if (connections.localKeePass.count { it.name == saved.name } > 1) saved.location else saved.name
+
     internal fun clientCredentialSources(): List<ClientCredentialSource> {
         val token=session; val gen=vault.sessionGeneration; val key=activeKey
-        fun current()=foreground && unlocked && vault.isUnlocked && vault.sessionGeneration==gen && session==token && activeKey==key && !busy && !writeFrozen && key !in connections.pendingWrites
+        val revision = navigationRevision
+        fun current()=navigationRevision == revision && foreground && unlocked && vault.isUnlocked && vault.sessionGeneration==gen && session==token && activeKey==key && !busy && !writeFrozen && key !in connections.pendingWrites
         if(!current()) return emptyList()
         return buildList {
             mdbx.clientCredentialSource()?.let(::add)
@@ -692,16 +875,18 @@ class ProviderWorkspaceState(
 
     internal fun itemCatalogs(): List<NativeItemCatalog> {
         val token = session; val gen = vault.sessionGeneration; val key = activeKey
+        val revision = navigationRevision
         fun current() = foreground && unlocked && vault.isUnlocked && vault.sessionGeneration == gen && session == token &&
-            activeKey == key && !busy && !writeFrozen && key !in connections.pendingWrites
+            activeKey == key && !busy && navigationRevision == revision
         if (!current()) return emptyList()
         return buildList {
-            mdbx.nativeItemCatalog { inMonica -> if (!inMonica) visible = true }?.let(::add)
-            val engine = keepass; val ws = keepassWorkspace
-            if (engine != null && ws != null) {
-                fun live() = current() && keepass === engine && keepassWorkspace === ws
-                add(NativeItemCatalog(activeSourceKey, activeName, ::live, { page ->
-                    engine.validateRevision(ws.revision)
+            val activeAllowed = !writeFrozen && key !in connections.pendingWrites
+            if (activeAllowed) mdbx.nativeItemCatalog { inMonica -> if (!inMonica) visible = true }?.let(::add)
+            fun addLibrary(id: String, name: String, engine: NativeKeePassSession, ws: NativeKeePassWorkspace, target: OpenLocal? = null) {
+                fun live() = current() && if (target != null) retained(id) === target
+                    else !writeFrozen && key !in connections.pendingWrites && keepass === engine && keepassWorkspace === ws
+                add(NativeItemCatalog(id, name, ::live, { page ->
+                    if (target == null) engine.validateRevision(ws.revision) else validateLocal(target)
                     ws.entries.filter { !it.recycled && (if (page == NativeItemPage.VAULT_V2) it.overviewEligible else typedPage(it.catalogType) == page) }
                         .map { NativeItemSummary(it.id,it.title,page,it.catalogType ?: if (it.fillEligible) "login" else "other") }
                 }, { row, inMonica, allowed ->
@@ -710,23 +895,37 @@ class ProviderWorkspaceState(
                     val value = engine.checkedEntry(row.id,ws.revision)
                     currentCoroutineContext().ensureActive(); check(allowed() && live() && value.sourceRevision == ws.revision && !value.entry.recycled &&
                         value.entry.id == row.id && value.entry.title == row.title)
+                    if (target != null) activateLocal(target)
                     keepassDetail = value; page = ProviderPage.KEEPASS
                     if (!inMonica) visible = true
                 }))
             }
+            val engine = keepass; val ws = keepassWorkspace
+            if (activeAllowed && engine != null && ws != null) addLibrary(activeSourceKey, localConnection?.let(::localLabel) ?: activeName, engine, ws)
+            for ((id, target) in otherLocals) if (retained(id) === target)
+                addLibrary(id, localLabel(target.saved), target.engine, target.workspace, target)
             val view = bitwardenView; val epoch = bitwardenLoginEpoch
-            if (view != null && key == "bitwarden:" + view.account.providerIdentity()) {
-                fun live() = current() && bitwardenView === view && bitwardenLoginEpoch == epoch &&
+            for ((accountKey, index) in otherAccounts) {
+                fun live() = current() && indexedAccount(accountKey) === index
+                if (!live()) continue
+                add(NativeItemCatalog(accountKey, accountLabel(index.saved.account), ::live, { index.rows(it) }, { row, inMonica, allowed ->
+                    check(allowed() && live() && row in index.rows(row.page))
+                    val restored = restoreIndex(index, token)
+                    check(allowed() && live() && restored.ciphers.singleOrNull { it.id == row.id }?.matchesRow(row) == true)
+                    activateAccount(restored, row.id)
+                    if (!inMonica) visible = true
+                }))
+            }
+            if (activeAllowed && view != null && key == "bitwarden:" + view.account.providerIdentity()) {
+                fun live() = current() && !writeFrozen && key !in connections.pendingWrites && bitwardenView === view && bitwardenLoginEpoch == epoch &&
                     connections.bitwarden.singleOrNull { it.account.providerIdentity() == view.account.providerIdentity() }?.let {
                         it.snapshot == view.snapshot && searchableBitwardenAccount(it) && searchableBitwardenAccount(it.copy(account = view.account))
                     } == true
-                if (live()) add(NativeItemCatalog(key,activeName,::live,{ target ->
+                if (live()) add(NativeItemCatalog(key,accountLabel(view.account),::live,{ target ->
                     if (target == NativeItemPage.VAULT_V2) view.ciphers.filter(::searchableBitwardenCipher).map { it.overviewSummary() }
                     else view.ciphers.filter { target in it.catalogPages() }.map { NativeItemSummary(it.id,it.name,target) }
                 },{ row, inMonica, allowed ->
-                    check(allowed() && live() && view.ciphers.singleOrNull { it.id == row.id && it.name == row.title }?.let {
-                        if (row.page == NativeItemPage.VAULT_V2) searchableBitwardenCipher(it) && it.overviewSummary() == row
-                        else row.page in it.catalogPages() } == true)
+                    check(allowed() && live() && view.ciphers.singleOrNull { it.id == row.id }?.matchesRow(row) == true)
                     clearProtectedDetail(); bitwardenDetailId = row.id; page = ProviderPage.BITWARDEN
                     if (!inMonica) visible = true
                 }))
@@ -762,11 +961,21 @@ class ProviderWorkspaceState(
                 valid()
                 for (connection in saved.localKeePass) {
                     val key = "keepass:${connection.id}"
-                    if (native != null && nativeKey == key && keepassWorkspace === native) {
-                        results += native.entries.filterNot { it.recycled }.map {
-                            ProviderSearchResult(ProviderSearchKind.KEEPASS, key, it.id, native.revision, connection.name, it.title, it.userName, it.url)
+                    val target = retained(key)?.takeIf { it.saved == connection }
+                    val ws = target?.workspace ?: native?.takeIf { nativeKey == key && keepassWorkspace === it }
+                    val label = localLabel(connection)
+                    if (ws == null || key in saved.pendingWrites) {
+                        issues += ProviderSearchSource(ProviderSearchKind.KEEPASS, key, label, ProviderSearchIssue.LOCKED)
+                        continue
+                    }
+                    try {
+                        if (target != null) validateLocal(target) else checkNotNull(keepass).validateRevision(ws.revision)
+                        valid()
+                        results += ws.entries.filterNot { it.recycled }.map {
+                            ProviderSearchResult(ProviderSearchKind.KEEPASS, key, it.id, ws.revision, label, it.title, it.userName, it.url)
                         }
-                    } else issues += ProviderSearchSource(ProviderSearchKind.KEEPASS, key, connection.name, ProviderSearchIssue.LOCKED)
+                    } catch (cancelled: CancellationException) { throw cancelled }
+                    catch (_: Exception) { issues += ProviderSearchSource(ProviderSearchKind.KEEPASS, key, label, ProviderSearchIssue.UNAVAILABLE) }
                 }
                 if (native != null && nativeKey.startsWith("remote:") && keepassWorkspace === native) {
                     results += native.entries.filterNot { it.recycled }.map {
@@ -823,7 +1032,8 @@ class ProviderWorkspaceState(
         if (result !in searchResults || searchBusy || busy) return
         val mdbSource = searchMdbxSource
         val reviewedSearch = searchRevision
-        run { token ->
+        val target = if (result.kind == ProviderSearchKind.KEEPASS) retained(result.sourceId) else null
+        run(freezeOnConflict = target == null) { token ->
             when (result.kind) {
                 ProviderSearchKind.LOCAL -> {
                     val entry = vault.getAll().singleOrNull { it.id == result.entryId && searchableLocalEntry(it) }
@@ -843,11 +1053,9 @@ class ProviderWorkspaceState(
                     check(token)
                     check(searchableBitwardenAccount(saved.copy(account = view.account)))
                     check(view.ciphers.any { it.id == result.entryId && searchableBitwardenCipher(it) })
-                    cancelProtectedOperation(); keepass?.lock(); keepass = null; keepassWorkspace = null
-                    bitwardenView = view; bitwardenDetailId = result.entryId
-                    activeKey = "bitwarden:${result.sourceId}"; activeName = view.account.email
-                    navigationRevision++
-                    page = ProviderPage.BITWARDEN; query = ""; selectedGroup = null; trash = false
+                    check(view.account.providerIdentity() == result.sourceId && view.snapshot == saved.snapshot &&
+                        view.account.vaultKeyBase64 == saved.account.vaultKeyBase64)
+                    activateAccount(view, result.entryId)
                     clearSearch(); onOpened()
                 }
                 ProviderSearchKind.MDBX -> {
@@ -857,10 +1065,16 @@ class ProviderWorkspaceState(
                     check(token); clearSearch(); onOpened()
                 }
                 ProviderSearchKind.KEEPASS -> {
-                    val native = keepass ?: throw KeePassProviderException(KeePassFailureCode.LOCKED)
-                    check(activeSourceKey == result.sourceId && keepassWorkspace?.revision == result.revision)
+                    if (target != null) validateLocal(target)
+                    val native = target?.engine ?: keepass ?: throw KeePassProviderException(KeePassFailureCode.LOCKED)
+                    val ws = target?.workspace ?: checkNotNull(keepassWorkspace)
+                    check((target != null || activeSourceKey == result.sourceId) && ws.revision == result.revision)
                     val detail = native.checkedEntry(result.entryId, result.revision); check(token)
-                    check(!detail.entry.recycled && activeSourceKey == result.sourceId && keepassWorkspace?.revision == result.revision)
+                    check(!detail.entry.recycled && detail.entry.id == result.entryId && detail.sourceRevision == result.revision)
+                    if (target != null) {
+                        check(retained(result.sourceId) === target)
+                        activateLocal(target)
+                    } else check(keepass === native && keepassWorkspace === ws)
                     keepassDetail = detail; page = ProviderPage.KEEPASS; clearSearch(); onOpened()
                 }
             }
@@ -871,7 +1085,10 @@ class ProviderWorkspaceState(
         val token = session
         val generation = vault.sessionGeneration
         val value = vault.getProviderConnections()
-        if (token == session && vault.isUnlocked && generation == vault.sessionGeneration) { connections = value; vaultGeneration = generation; unlocked = true }
+        if (token == session && vault.isUnlocked && generation == vault.sessionGeneration) {
+            if (vaultGeneration != null && vaultGeneration != generation) revokeWorkspace()
+            connections = value; vaultGeneration = generation; unlocked = true
+        }
         if (token == session && vault.isUnlocked && automaticBackups.available) automaticBackups.hydrate()
         if (token == session && vault.isUnlocked && folderBackups.available) folderBackups.hydrate()
     }
@@ -913,7 +1130,8 @@ class ProviderWorkspaceState(
     fun home() {
         if (busy) return
         cloud.hide()
-        revokeWorkspace()
+        leaveKeePass()
+        revokeWorkspace(keepLocals = true)
         page = ProviderPage.CONNECTIONS
     }
     fun clearDetail() { closeSteamCopy(); stopBitwardenPageRefresh(); cancelProtectedOperation(); if (!busy) { keepassDetail = null; bitwardenDetailId = null } }
@@ -954,6 +1172,8 @@ class ProviderWorkspaceState(
     }
 
     fun lock() {
+        otherAccounts = emptyMap()
+        lockLocals()
         consumeCreateLogin()
         cloud.lock()
         cancelNativeSteamWrite()
@@ -997,7 +1217,8 @@ class ProviderWorkspaceState(
         webDavEntries = emptyList(); selectedGroup = null; query = ""; trash = false; message = false
     }
 
-    private fun revokeWorkspace() {
+    private fun revokeWorkspace(keepLocals: Boolean = false) {
+        if (!keepLocals) { lockLocals(); otherAccounts = emptyMap() }
         consumeCreateLogin()
         cancelNativeSteamWrite()
         clearSearch()
@@ -1123,6 +1344,7 @@ class ProviderWorkspaceState(
                 if (token == session && unlocked) {
                     message = false
                     if (freezeOnConflict && failure is KeePassProviderException && failure.code in setOf(KeePassFailureCode.CONFLICT, KeePassFailureCode.WRITE_UNCERTAIN)) {
+                        keepassConflict = true
                         keepassWorkspace = keepassWorkspace?.copy(writable = false)
                         keepassDetail = keepassDetail?.let { it.copy(entry = it.entry.copy(writable = false)) }
                     }
@@ -1353,14 +1575,7 @@ class ProviderWorkspaceState(
             candidate.lock()
             throw failure
         }
-        keepass?.lock(); keepass = candidate
-        stopOutboxRetry(); outbox.lock(); clearProtectedDetail(); bitwardenDetailId = null
-        localSelection = selection; remoteKeePassPath = null; activeCloudFile = null
-        activeKey = "keepass:${saved.id}"; activeName = saved.name
-        keepassWorkspace = result; keepassDetail = null; bitwardenView = null
-        selectedGroup = null; trash = false; page = ProviderPage.KEEPASS
-        navigationRevision++
-        reviewReady = writeFrozen
+        activateLocal(OpenLocal(saved, selection, candidate, result, vault.sessionGeneration))
     }
 
     fun connectWebDav(name: String, account: WebDavAccount, trustFingerprint: String? = null) {
@@ -1406,7 +1621,7 @@ class ProviderWorkspaceState(
     }
     private fun useWebDav(saved: SavedWebDavConnection, client: WebDavClient, entries: List<WebDavEntry>, preserveSourceRequest: Boolean = false) {
         if (webDav !== client) webDav?.close()
-        keepass?.lock(); keepass = null
+        leaveKeePass()
         resetViews(preserveSourceRequest); webDavConnection = saved; webDav = client
         localSelection = null; remoteKeePassPath = null; activeCloudFile = null
         clearProtectedDetail()
@@ -1881,6 +2096,7 @@ class ProviderWorkspaceState(
                     throw BitwardenVaultException(BitwardenVaultError.IDENTITY_MISMATCH)
                 if (recoveringAccountSecurity) finishBitwardenAccountSecurity(result.view, token)
                 else publishBitwarden(result.view, token, reauthenticated = expected != null)
+                leaveKeePass()
                 activeKey = "bitwarden:${result.view.account.providerIdentity()}"; activeName = result.view.account.email
                 challenge = null; captchaSiteKey = null; reauthenticating = false; recoveringAccountSecurity = false
                 page = ProviderPage.BITWARDEN; query = ""; selectedGroup = null; trash = false
@@ -1935,13 +2151,8 @@ class ProviderWorkspaceState(
                 ?: throw BitwardenVaultException(BitwardenVaultError.IDENTITY_MISMATCH)
             if (saved.account.vaultKeyBase64 != current.account.vaultKeyBase64) throw BitwardenVaultException(BitwardenVaultError.IDENTITY_MISMATCH)
             val view = bitwarden.restoreCached(current.account, current.snapshot); check(token)
-            reviewReady = false
-            outbox.lock(); stopOutboxRetry()
-            keepassDetail = null; localSelection = null; remoteKeePassPath = null; activeCloudFile = null
-            bitwardenView = view; bitwardenDetailId = null; keepass?.lock(); keepass = null; keepassWorkspace = null
-            activeKey = "bitwarden:${view.account.providerIdentity()}"; activeName = view.account.email
-            navigationRevision++
-            page = ProviderPage.BITWARDEN; query = ""; selectedGroup = null; trash = false
+            check(view.account.providerIdentity() == current.account.providerIdentity() && view.account.vaultKeyBase64 == current.account.vaultKeyBase64)
+            activateAccount(view)
             if (uploadPending) drainOutbox(token)
         }
     }
@@ -2001,13 +2212,25 @@ class ProviderWorkspaceState(
         }
     }
     /** A lease belongs to the current rendered page, account and dialog/editor state. */
-    fun beginBitwardenPageRefresh(inMonica: Boolean = false): Long {
+    fun beginBitwardenPageRefresh(inMonica: Boolean = false, periodic: Boolean = false): Long {
         stopBitwardenPageRefresh()
         val owner = refreshOwner
         val account = bitwardenView?.account ?: return owner
         if (searchVisible || visible == inMonica || account.serverDeleted || syncIssue?.stage == BitwardenSyncStage.UPLOAD) return owner
         if (account.requiresReauthentication) { problem = ProviderProblem.AUTHENTICATION; return owner }
         launchRefresh(owner, account, inMonica, delayed = true)
+        if (periodic) {
+            val token = session
+            refreshTimer = scope.launch {
+                while (isActive && owner == refreshOwner) {
+                    delay(120_000)
+                    if (!refreshEligible(owner, token, account, inMonica)) break
+                    val latest = bitwardenView?.account ?: break
+                    if (latest.requiresReauthentication || latest.serverDeleted || writeFrozen) break
+                    if (refreshJob == null && syncIssue == null) launchRefresh(owner, latest, inMonica, delayed = false)
+                }
+            }
+        }
         return owner
     }
     internal fun retryBitwardenRefresh() {
@@ -2058,7 +2281,11 @@ class ProviderWorkspaceState(
         unlocked && vault.isUnlocked && foreground && visible != inMonica && !busy && !searchVisible && page == ProviderPage.BITWARDEN && bitwardenDetailId == null &&
         bitwardenView?.account?.providerIdentity() == account.providerIdentity()
     fun endBitwardenPageRefresh(owner: Long) { if (owner == refreshOwner) stopBitwardenPageRefresh() }
-    private fun stopBitwardenPageRefresh() { refreshOwner++; refreshJob?.cancel(); refreshJob = null; bitwardenRefreshing = false }
+    private fun stopBitwardenPageRefresh() {
+        refreshOwner++
+        refreshTimer?.cancel(); refreshTimer = null
+        refreshJob?.cancel(); refreshJob = null; bitwardenRefreshing = false
+    }
     fun mutateBitwarden(action: suspend (BitwardenVaultService, BitwardenVaultAccount) -> BitwardenVaultView, onSaved: () -> Unit = {}) {
         val account = bitwardenView?.account ?: return
         if (account.requiresReauthentication) { problem = ProviderProblem.AUTHENTICATION; return }
@@ -2235,7 +2462,8 @@ class ProviderWorkspaceState(
             val saved = connections.bitwarden.single { "bitwarden:${it.account.providerIdentity()}" == key }
             val view = bitwardenView?.takeIf { activeKey == key } ?: bitwarden.restoreCached(saved.account, saved.snapshot)
             check(token); check(saved == connections.bitwarden.single { "bitwarden:${it.account.providerIdentity()}" == key })
-            bitwardenView = view; bitwardenDetailId = null; keepass?.lock(); keepass = null; keepassWorkspace = null
+            leaveKeePass()
+            bitwardenView = view; bitwardenDetailId = null
             activeKey = key; activeName = view.account.email; navigationRevision++; page = ProviderPage.BITWARDEN
             clearProtectedDetail(); steamReplacementHistoryVisible = true
         }
@@ -2347,7 +2575,8 @@ class ProviderWorkspaceState(
             val view = bitwardenView?.takeIf { activeKey == key } ?: bitwarden.restoreCached(saved.account, saved.snapshot)
             check(token)
             check(saved == connections.bitwarden.single { "bitwarden:${it.account.providerIdentity()}" == key })
-            bitwardenView = view; bitwardenDetailId = null; keepass?.lock(); keepass = null; keepassWorkspace = null
+            leaveKeePass()
+            bitwardenView = view; bitwardenDetailId = null
             activeKey = key; activeName = view.account.email; navigationRevision++; page = ProviderPage.BITWARDEN
             clearProtectedDetail()
             steamReplacementRecoveryReview = newSteamRecoveryReview()
@@ -2524,6 +2753,16 @@ class ProviderWorkspaceState(
                 val saved = vault.forgetProviderConnection(key, connections, checkNotNull(vaultGeneration))
                 check(token)
                 connections = saved
+                if (key == activeKey && key.startsWith("keepass:")) {
+                    leaveKeePass(); activeKey = ""; activeName = ""; page = ProviderPage.CONNECTIONS; navigationRevision++
+                }
+                releaseLocal(key)
+                otherAccounts = otherAccounts - key
+                if (key == activeKey && key.startsWith("bitwarden:")) {
+                    stopOutboxRetry(); outbox.lock(); cancelProtectedOperation(); bitwarden.lock()
+                    bitwardenView = null; bitwardenDetailId = null
+                    activeKey = ""; activeName = ""; page = ProviderPage.CONNECTIONS; navigationRevision++
+                }
             } catch (failure: IllegalStateException) {
                 refreshConnections(token)
                 throw failure

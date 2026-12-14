@@ -93,7 +93,7 @@ internal fun VaultV2Screen(state: VaultAppState, modifier: Modifier = Modifier,
         }
         if (searching) {
             val fields = mutableMapOf<Pair<String, String>, List<String>>()
-            for (source in state.providers.loginSources()) {
+            for (source in state.providers.uiLoginSources()) {
                 try {
                     val summaries = source.passwordSummaries(withFacts = source.kind == com.monicapass.kmp.providers.ProviderSearchKind.MDBX)
                     if (source.current()) for (row in summaries) fields[source.sourceKey to row.id] = listOf(row.username) + row.urls

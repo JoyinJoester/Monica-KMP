@@ -139,9 +139,9 @@ fun ProviderWorkspaceScreen(app: VaultAppState, modifier: Modifier = Modifier, i
     val noDialog = state.comparisonTarget == null && !historyReviewOpen && app.protectedSteamOnlineReview == null && !state.steamReplacementHistoryVisible && state.steamReplacementRecoveryReview == null && state.localSteamSources == null && state.nativeSteamCopy == null && !state.maintenanceVisible && state.syncReview == null && !state.searchVisible && connectionDialog == null && !groupDialog && !moveDialog && !attachmentRecoveryDialog && accountSecurityKind == null && !accountSecurityMenu
     val focused = LocalWindowInfo.current.isWindowFocused
     val resumed = LocalAppResumed.current
-    DisposableEffect(state, state.page, state.activeKey, state.visible, editing, noDialog, state.bitwardenDetailId, focused, resumed) {
-        val owner = if (resumed && focused && !editing && noDialog && state.visible && state.page == ProviderPage.BITWARDEN && state.bitwardenDetailId == null)
-            state.beginBitwardenPageRefresh() else null
+    DisposableEffect(state, state.page, state.activeKey, state.visible, editing, noDialog, state.bitwardenDetailId, focused, resumed, state.busy) {
+        val owner = if (resumed && focused && !state.busy && !editing && noDialog && state.visible && state.page == ProviderPage.BITWARDEN && state.bitwardenDetailId == null)
+            state.beginBitwardenPageRefresh(periodic = isDesktopUi) else null
         onDispose { owner?.let(state::endBitwardenPageRefresh) }
     }
     LaunchedEffect(focused) { if (!focused && noDialog && state.bitwardenDetailId == null) { state.clearProtectedDetail(); state.cancelLogin() } }
@@ -308,7 +308,7 @@ fun ProviderWorkspaceScreen(app: VaultAppState, modifier: Modifier = Modifier, i
                 LinearProgressIndicator(Modifier.fillMaxWidth().testTag("provider-progress"))
             }
             if (state.page == ProviderPage.BITWARDEN && !editing) {
-                NativeWorkspaceTools(stringResource(Res.string.providers_account_security)) {
+                NativeWorkspaceTools("") {
                     BitwardenOutboxPanel(state, state.requestedQueue == state.activeKey, state::consumeQueueRequest)
                     NativeToolChip(
                         label = stringResource(if (state.accountSecurityRecoveryAvailable) Res.string.providers_account_recover else Res.string.providers_bitwarden_reauthenticate),
@@ -790,8 +790,10 @@ private fun ConnectionsPane(state: ProviderWorkspaceState, open: (ConnectionDial
     val tiles = state.sourceTiles().associateBy { it.key }
     val rows = mutableListOf<SavedSourceRow>()
     if (keepass) for (value in connections.localKeePass) {
-        rows += SavedSourceRow("keepass:${value.id}", value.name, value.location, MonicaIcons.Field.key) {
-            open(ConnectionDialog("local-open", local = value))
+        val key = "keepass:${value.id}"
+        val tile = tiles[key]?.takeIf { it.open }
+        rows += SavedSourceRow(key, value.name, value.location, MonicaIcons.Field.key) {
+            if (tile != null) state.openSourceTile(tile) else open(ConnectionDialog("local-open", local = value))
         }
     }
     if (all && state.mdbx.available) for (value in connections.localMdbx) {
@@ -856,7 +858,13 @@ private fun ConnectionsPane(state: ProviderWorkspaceState, open: (ConnectionDial
     val defaultLabel = stringResource(Res.string.mdbx_default_badge)
     val setDefault = stringResource(Res.string.mdbx_set_default)
     val resetDefault = stringResource(Res.string.db_reset_default)
+    val lockLabel = stringResource(Res.string.providers_lock)
+    val unlockedLabel = stringResource(Res.string.ime_state_unlocked)
+    fun unlockedLocal(key: String) = key.startsWith("keepass:") && tiles[key]?.open == true
     fun actions(row: SavedSourceRow) = buildList {
+        if (unlockedLocal(row.key)) add(DesktopMenuAction(lockLabel, MonicaIcons.Navigation.passwords, enabled = !state.busy) {
+            state.lockLocal(row.key)
+        })
         if (row.key in tiles) {
             val current = row.key == connections.defaultLoginSource
             add(DesktopMenuAction(if (current) resetDefault else setDefault, enabled = !state.busy) {
@@ -922,7 +930,8 @@ private fun ConnectionsPane(state: ProviderWorkspaceState, open: (ConnectionDial
                         itemsIndexed(rows, key = { _, row -> row.key }) { index, row ->
                             val isSelected = if (split) chosen == row else !single && selected == row.key
                             ProviderRow(row.title, if (split && isSelected) "" else row.detail, row.icon, selected = isSelected,
-                                badge = defaultLabel.takeIf { row.key == connections.defaultLoginSource },
+                                badge = listOfNotNull(defaultLabel.takeIf { row.key == connections.defaultLoginSource },
+                                    unlockedLabel.takeIf { unlockedLocal(row.key) }).joinToString(" · ").ifEmpty { null },
                                 actions = listOfNotNull(DesktopMenuAction(openLabel, enabled = !state.busy, action = row.open),
                                     if (single) null else DesktopMenuAction(detailsLabel) { selected = row.key }) + actions(row),
                                 shape = connectedRowShape(index == 0, index == rows.lastIndex && !single),

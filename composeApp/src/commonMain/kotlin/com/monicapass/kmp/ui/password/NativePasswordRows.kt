@@ -22,17 +22,20 @@ internal class NativePasswordIndex(val rows: List<NativePasswordRow> = emptyList
 internal fun rememberNativePasswordIndex(state: VaultAppState, retry: Int = 0): NativePasswordIndex {
     val providers = state.providers
     val observation = providers.loginObservation()
-    val withFacts = state.passwordFilterOptions.quick.isNotEmpty() || state.passwordCredentialTypes.isNotEmpty() || state.searchQuery.isNotBlank()
-    var loaded by remember(observation, withFacts, retry) { mutableStateOf(NativePasswordIndex(loading = true)) }
-    LaunchedEffect(providers, observation, withFacts, retry) {
+    val withFacts = state.passwordFilterOptions.quick.isNotEmpty() || state.passwordCredentialTypes.isNotEmpty()
+    val searching = state.searchQuery.isNotBlank()
+    var loaded by remember(observation, withFacts, searching, retry) { mutableStateOf(NativePasswordIndex(loading = true)) }
+    LaunchedEffect(providers, observation, withFacts, searching, retry) {
         val rows = mutableListOf<NativePasswordRow>()
         val folders = mutableListOf<NativePasswordFolder>()
         val failures = mutableSetOf<Pair<ProviderSearchKind, String>>()
-        val sources = providers.loginSources()
+        val sources = providers.uiLoginSources()
         for (source in sources) {
             try {
                 val tree = source.folders()
-                val summaries = source.passwordSummaries(withFacts)
+                // KeePass already includes username and URL in its revision-checked list.
+                // Only MDBX needs a detail read for these fields during a text search.
+                val summaries = source.passwordSummaries(withFacts || (searching && source.kind == ProviderSearchKind.MDBX))
                 check(source.current())
                 folders += tree.map { parent ->
                     val ids = hashSetOf(parent.id)

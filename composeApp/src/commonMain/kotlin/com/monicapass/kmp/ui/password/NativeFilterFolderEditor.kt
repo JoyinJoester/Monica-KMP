@@ -26,7 +26,8 @@ internal fun NativeFilterFolderEditor(app: VaultAppState, request: NativeFolderE
     var failure by remember(request) { mutableStateOf(false) }
     val source = request.source
     val busy = p.busy || p.mdbx.busy
-    val live = source.current()
+    fun current() = source.current() && (source.kind == ProviderSearchKind.MDBX || source.sourceKey == p.activeSourceKey)
+    val live = current()
     val isRoot = source.kind == ProviderSearchKind.KEEPASS && request.folder?.folder?.id == p.keepassWorkspace?.rootGroupId
     val writable = when (source.kind) {
         ProviderSearchKind.KEEPASS -> p.keepassWorkspace?.writable == true && !p.writeFrozen
@@ -51,13 +52,13 @@ internal fun NativeFilterFolderEditor(app: VaultAppState, request: NativeFolderE
             else if (action == MdbxFolderAction.MOVE) {
                 Text(stringResource(Res.string.move_folder_destination_hint), color = MaterialTheme.colorScheme.onSurfaceVariant)
                 val root = if (source.kind == ProviderSearchKind.KEEPASS) p.keepassWorkspace?.rootGroupId else null
-                FilterChip(parent == root, { parent = root }, enabled = !busy, shape = androidx.compose.foundation.shape.CircleShape,
+                FilterChip(parent == root, { parent = root }, enabled = !busy, border = null, shape = androidx.compose.foundation.shape.CircleShape,
                     label = { Text(stringResource(Res.string.move_folder_database_root_target)) })
                 request.folders.filter { it.source.sourceKey == source.sourceKey && it.folder.id !in request.folder!!.descendants && it.folder.id != root }.forEach { target ->
-                    FilterChip(parent == target.folder.id, { parent = target.folder.id }, enabled = !busy, shape = androidx.compose.foundation.shape.CircleShape, label = { Text(target.path) })
+                    FilterChip(parent == target.folder.id, { parent = target.folder.id }, enabled = !busy, border = null, shape = androidx.compose.foundation.shape.CircleShape, label = { Text(target.path) })
                 }
             } else {
-                OutlinedTextField(
+                TextField(
                     name,
                     { name = it },
                     singleLine = true,
@@ -87,7 +88,7 @@ internal fun NativeFilterFolderEditor(app: VaultAppState, request: NativeFolderE
                 modifier = Modifier.testTag("filter_native_save"),
                 onClick = {
                     failure = false
-                    if (!source.current()) { failure = true; return@Button }
+                    if (!current()) { failure = true; return@Button }
                     val id = request.folder?.folder?.id
                     when (source.kind) {
                         ProviderSearchKind.KEEPASS -> {
