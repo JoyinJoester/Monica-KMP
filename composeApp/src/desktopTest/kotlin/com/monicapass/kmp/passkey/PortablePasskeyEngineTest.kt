@@ -20,6 +20,35 @@ import java.util.Base64
 import kotlin.test.*
 
 class PortablePasskeyEngineTest {
+    @Test fun independentFileSessionsCannotCommitTheSameHistoricalCounter() = runTest {
+        val directory = java.nio.file.Files.createTempDirectory("monica-pq-counter").toFile()
+        try {
+            val file = directory.resolve("test.mkv")
+            fun storage() = com.monicapass.kmp.vault.JvmFileVaultStorage(file)
+            val original = fixture()
+            create(original)
+            val key = original.vault.getPasskeys().single().copy(signCount = 42)
+            val first = SecureVaultService(storage(), JvmVaultCrypto(defaultKdfIterations = 10_000))
+            first.create(password)
+            first.savePasskey(key, 2)
+            val second = SecureVaultService(storage(), JvmVaultCrypto(defaultKdfIterations = 10_000))
+            assertIs<VaultOpenResult.Success>(second.unlock(password))
+            val stale = checkNotNull(storage().read())
+            val engines = listOf(PortablePasskeyEngine(first), PortablePasskeyEngine(second))
+            val requests = engines.map { engine ->
+                engine.beginAssertion(get(), caller()).also { engine.confirmAccount(it.token, key.id) }
+            }
+            val results = engines.mapIndexed { i, engine -> async(kotlinx.coroutines.Dispatchers.Default) {
+                runCatching { engine.executeWithPassword(requests[i].token, password) { } }.isSuccess
+            } }.awaitAll()
+            assertEquals(1, results.count { it })
+            assertFails { storage().writeIfUnchanged(stale, stale) }
+            val fresh = SecureVaultService(storage(), JvmVaultCrypto(defaultKdfIterations = 10_000))
+            assertIs<VaultOpenResult.Success>(fresh.unlock(password))
+            assertEquals(43L, fresh.getPasskeys().single().signCount)
+        } finally { directory.deleteRecursively() }
+    }
+
     private val password = "synthetic-password"
     private val challenge = Base64.getUrlEncoder().withoutPadding().encodeToString(ByteArray(32) { (it + 1).toByte() })
     private val create = """{"rp":{"id":"example.com","name":"Synthetic"},"user":{"id":"AQID","name":"user","displayName":"User"},"challenge":"$challenge","pubKeyCredParams":[{"type":"public-key","alg":-7}],"authenticatorSelection":{"residentKey":"preferred"},"extensions":{"credProps":true}}"""
@@ -50,6 +79,94 @@ class PortablePasskeyEngineTest {
     }
     private suspend fun assertion(f: Fixture): PendingPasskeyOperation = f.engine.beginAssertion(get(), caller()).also {
         f.engine.confirmAccount(it.token, it.candidates.single().id)
+    }
+
+    @Test fun requestedAlgorithmSurvivesRegistrationReopenAndIndependentVerification() = runTest {
+        for ((alg, name) in mapOf(-48 to "ML-DSA-44", -49 to "ML-DSA-65", -50 to "ML-DSA-87",
+            -35 to "SHA384withECDSA", -51 to "SHA384withECDSA", -257 to "SHA256withRSA", -7 to "SHA256withECDSA")) {
+            val f = fixture()
+            val request = create.replace("""{"type":"public-key","alg":-7}""",
+                """{"type":"password","alg":-7},{"type":"public-key","alg":-999},{"type":"public-key","alg":$alg},{"type":"public-key","alg":-7}""")
+            val pending = f.engine.beginRegistration(request, caller())
+            f.engine.confirmCreation(pending.token)
+            lateinit var response: JsonObject
+            f.engine.executeWithPassword(pending.token, password) {
+                response = Json.parseToJsonElement(it.json).jsonObject.getValue("response").jsonObject
+            }
+            assertEquals(alg, response.getValue("publicKeyAlgorithm").jsonPrimitive.int)
+            val att = decode(response.getValue("authenticatorData"))
+            assertEquals(0x4d, att[32].toInt())
+            assertEquals(0, ByteBuffer.wrap(att, 33, 4).int)
+            val coseBytes = att.copyOfRange(55 + ByteBuffer.wrap(att, 53, 2).short.toInt(), att.size)
+            val cose = Cbor(coseBytes).read() as Map<*, *>
+            assertEquals(alg.toLong(), cose[3L])
+            val spki = decode(response.getValue("publicKey"))
+            val family = when (alg) {
+                -7, -35, -51 -> "EC"
+                -257 -> "RSA"
+                else -> "ML-DSA"
+            }
+            val public = KeyFactory.getInstance(family).generatePublic(X509EncodedKeySpec(spki))
+            when (family) {
+                "ML-DSA" -> {
+                    assertEquals(3, cose.size); assertEquals(7L, cose[1L])
+                    val raw = cose[-1L] as ByteArray
+                    assertEquals(mapOf(-48 to 1312, -49 to 1952, -50 to 2592)[alg], raw.size)
+                    assertContentEquals(spki.copyOfRange(spki.size - raw.size, spki.size), raw)
+                }
+                "EC" -> {
+                    assertEquals(2L, cose[1L]); assertEquals(if (alg == -7) 1L else 2L, cose[-1L])
+                    for (label in listOf(-2L, -3L)) assertEquals(if (alg == -7) 32 else 48, (cose[label] as ByteArray).size)
+                }
+                else -> assertEquals(3L, cose[1L])
+            }
+            val key = f.vault.getPasskeys().single()
+            assertFalse(f.storage.bytes!!.decodeToString().contains(checkNotNull(key.privateKeyPkcs8)))
+            PortablePasskeyCrypto.validate(key.copy(publicKey = PasskeyWebAuthn.base64Url(coseBytes)))
+            assertFails { PortablePasskeyCrypto.validate(key.copy(publicKeyAlgorithm = if (alg == -7) -35 else -7)) }
+            f.vault.lock()
+            assertIs<VaultOpenResult.Success>(f.vault.unlock(password))
+            val op = assertion(f)
+            f.engine.executeWithPassword(op.token, password) {
+                response = Json.parseToJsonElement(it.json).jsonObject.getValue("response").jsonObject
+            }
+            val auth = decode(response.getValue("authenticatorData"))
+            assertEquals(0x0d, auth[32].toInt())
+            assertEquals(0, ByteBuffer.wrap(auth, 33, 4).int)
+            val signed = auth + java.security.MessageDigest.getInstance("SHA-256").digest(decode(response.getValue("clientDataJSON")))
+            val signature = decode(response.getValue("signature"))
+            if (family == "ML-DSA") assertEquals(mapOf(-48 to 2420, -49 to 3309, -50 to 4627)[alg], signature.size)
+            val verifier = Signature.getInstance(name)
+            verifier.initVerify(public); verifier.update(signed)
+            assertTrue(verifier.verify(signature))
+            signed[0] = (signed[0].toInt() xor 1).toByte()
+            verifier.update(signed)
+            assertFalse(verifier.verify(signature))
+            assertEquals(1, f.vault.getPasskeys().single().useCount)
+        }
+    }
+
+    @Test fun exhaustedAndConcurrentPositiveCountersNeverRepeatOrWrap() = runTest {
+        val f = fixture()
+        create(f)
+        val key = f.vault.getPasskeys().single().copy(signCount = 0xffff_fffeL, isBackedUp = true)
+        f.vault.savePasskey(key, 2)
+        val ops = listOf(assertion(f), assertion(f))
+        val successes = ops.map { op -> async {
+            runCatching {
+                f.engine.executeWithPassword(op.token, password) {
+                    val response = Json.parseToJsonElement(it.json).jsonObject.getValue("response").jsonObject
+                    val auth = decode(response.getValue("authenticatorData"))
+                    assertEquals(0x1d, auth[32].toInt())
+                    assertEquals(-1, ByteBuffer.wrap(auth, 33, 4).int)
+                }
+            }.isSuccess
+        } }.awaitAll()
+        assertEquals(1, successes.count { it })
+        f.vault.savePasskey(key, 3)
+        assertEquals(0xffff_ffffL, f.vault.getPasskeys().single().signCount)
+        val op = assertion(f)
+        assertFails { f.engine.executeWithPassword(op.token, password) { fail("counter wrapped") } }
     }
 
     @Test fun registrationHasIndependentCborCoseAndOriginalClientData() = runTest {
@@ -153,7 +270,7 @@ class PortablePasskeyEngineTest {
         for (lock in listOf(false, true)) {
             lateinit var f: Fixture; lateinit var p: PendingPasskeyOperation
             val crypto = object : PortablePasskeyCryptography by PortablePasskeyCrypto {
-                override fun generate(): PortableKeyMaterial = PortablePasskeyCrypto.generate().also {
+                override fun generate(algorithm: Int): PortableKeyMaterial = PortablePasskeyCrypto.generate(algorithm).also {
                     if (lock) f.vault.invalidateSessionAccess() else f.engine.cancel(p.token)
                 }
             }
@@ -232,8 +349,11 @@ class PortablePasskeyEngineTest {
         f.vault.savePasskey(record.copy(isDiscoverable = false), 2)
         assertTrue(f.engine.beginAssertion(get(), caller()).candidates.isEmpty())
         assertEquals(1, f.engine.beginAssertion(get(record.credentialId), caller()).candidates.size)
-        f.vault.savePasskey(record.copy(passkeyMode = VaultPasskey.MODE_ANDROID_KEYSTORE, privateKeyReference = "foreign-alias", privateKeyPkcs8 = null), 3)
-        assertTrue(f.engine.beginAssertion(get(record.credentialId), caller()).candidates.isEmpty())
+        val foreign = record.copy(passkeyMode = VaultPasskey.MODE_ANDROID_KEYSTORE, privateKeyReference = "foreign-alias", privateKeyPkcs8 = null)
+        assertFails { f.vault.savePasskey(foreign, 3) }
+        assertTrue(f.vault.getPasskeys().single().privateKeyPkcs8 == record.privateKeyPkcs8)
+        f.vault.savePasskey(foreign.copy(id = "foreign", credentialId = "AQID"), 3)
+        assertTrue(f.engine.beginAssertion(get("AQID"), caller()).candidates.isEmpty())
     }
 
     @Test fun mismatchedAndWrongCurveMaterialsCannotSign() = runTest {
@@ -302,7 +422,13 @@ class PortablePasskeyEngineTest {
             second.executeWithPassword(q.token, password) { delivered = true }
             assertTrue(delivered); assertEquals(1, cold.getPasskeys().single().useCount)
             cold.lock()
-        } finally { assertTrue(file.delete() || !file.exists()); assertTrue(directory.delete()) }
+        } finally {
+            val guard = directory.resolve("vault.bin.lock")
+            assertEquals(0L, guard.length())
+            assertTrue(guard.delete() || !guard.exists())
+            assertTrue(file.delete() || !file.exists())
+            assertTrue(directory.delete())
+        }
     }
 
     @Test fun explicitResidentKeyOverridesLegacyFlagAndBackupFlagsAreConsistent() {

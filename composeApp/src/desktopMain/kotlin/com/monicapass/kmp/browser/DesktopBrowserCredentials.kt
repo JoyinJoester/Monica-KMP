@@ -156,7 +156,8 @@ internal class DesktopBrowserCredentials(
                             when (choice) {
                                 0 -> PasskeyTargetPicker(decoded.site, registration?.userName.orEmpty(), registration != null,
                                     softwareAllowed = registration?.authenticatorAttachment != "cross-platform",
-                                    hardwareAllowed = WindowsPhysicalPasskey.available && registration?.authenticatorAttachment != "platform",
+                                    hardwareAllowed = WindowsPhysicalPasskey.available && registration?.authenticatorAttachment != "platform" &&
+                                        (registration == null || -7 in registration.algorithms),
                                     onSoftware = {
                                         if (current(request) && vault.isUnlocked) {
                                             passkey = softwareController(); request.controller = passkey; choice = 1

@@ -60,6 +60,7 @@ internal class WindowsPhysicalPasskey(
                 val list = CountPointer().apply { count = credentials.size; data = credentials.firstOrNull()?.pointer }
                 val result = PointerByReference()
                 val response = if (registration != null) {
+                    require(-7 in registration.algorithms) { "This security key adapter requires ES256" }
                     val rp = RpInfo().apply { id = WString(rpId); name = WString(registration.rpName) }
                     val user = UserInfo().apply {
                         idSize = registration.userId.size; id = buffer(registration.userId)

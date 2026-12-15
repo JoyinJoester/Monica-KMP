@@ -23,7 +23,7 @@ class JvmVaultCrypto(
     override fun sha256(data: ByteArray): ByteArray = MessageDigest.getInstance("SHA-256").digest(data)
 
     override fun validatePasskeyMaterial(passkey: com.monicapass.kmp.domain.VaultPasskey) {
-        if (passkey.passkeyMode == com.monicapass.kmp.domain.VaultPasskey.MODE_SOFTWARE_ES256) {
+        if (passkey.software) {
             com.monicapass.kmp.passkey.PortablePasskeyCrypto.validate(passkey)
         } else require(passkey.privateKeyPkcs8 == null) { "Private material must use an explicit software mode" }
     }

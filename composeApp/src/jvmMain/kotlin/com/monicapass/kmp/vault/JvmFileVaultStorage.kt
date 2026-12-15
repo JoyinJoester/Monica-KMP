@@ -5,6 +5,8 @@ import java.io.FileOutputStream
 import java.nio.file.AtomicMoveNotSupportedException
 import java.nio.file.Files
 import java.nio.file.StandardCopyOption
+import java.nio.channels.FileChannel
+import java.nio.file.StandardOpenOption
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 
@@ -19,12 +21,32 @@ class JvmFileVaultStorage(private val file: File) : VaultStorage {
         file.readBytes()
     }
 
-    override suspend fun write(data: ByteArray): Unit = withContext(Dispatchers.IO) {
+    override suspend fun write(data: ByteArray) = commit(data, null)
+
+    override suspend fun writeIfUnchanged(data: ByteArray, expected: ByteArray) = commit(data, expected)
+
+    private suspend fun commit(data: ByteArray, expected: ByteArray?): Unit = withContext(Dispatchers.IO) {
         require(data.size <= MAX_VAULT_FILE_BYTES) { "Vault file exceeds the supported size" }
         val parent = checkNotNull(file.absoluteFile.parentFile) {
             "Vault file must have a parent directory"
         }
         check(parent.exists() || parent.mkdirs()) { "Cannot create vault directory: $parent" }
+        // The lock must survive atomic replacement of the vault file. Never unlink it between writes.
+        val guard = File(parent, "${file.name}.lock").toPath()
+        FileChannel.open(guard, StandardOpenOption.CREATE, StandardOpenOption.WRITE).use { channel ->
+            channel.lock().use {
+                if (expected != null) {
+                    check(file.isFile && file.length() == expected.size.toLong()) { "Vault changed outside this session" }
+                    val observed = file.readBytes()
+                    try { check(observed.contentEquals(expected)) { "Vault changed outside this session" } }
+                    finally { observed.fill(0) }
+                }
+                replace(parent, data)
+            }
+        }
+    }
+
+    private fun replace(parent: File, data: ByteArray) {
         val temporary = File(parent, "${file.name}.tmp")
         try {
             FileOutputStream(temporary).use { output ->
@@ -48,7 +70,6 @@ class JvmFileVaultStorage(private val file: File) : VaultStorage {
         } finally {
             if (temporary.exists()) temporary.delete()
         }
-        Unit
     }
 
     private companion object {

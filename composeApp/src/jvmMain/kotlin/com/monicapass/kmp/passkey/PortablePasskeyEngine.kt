@@ -183,12 +183,13 @@ internal class PortablePasskeyEngine(
         val credentialBytes = PasskeyWebAuthn.randomCredentialId()
         val credentialId = PasskeyWebAuthn.base64Url(credentialBytes)
         require(records.none { canonicalId(it.credentialId) == credentialId }) { "Credential ID collision" }
-        val material = cryptography.generate()
+        val algorithm = PortablePasskeyCrypto.select(request.algorithms, PasskeyStorage.LOCAL)
+        val material = cryptography.generate(algorithm)
         val now = wallMillis()
         val record = VaultPasskey(id = UUID.randomUUID().toString(), credentialId = credentialId, rpId = request.rpId,
             rpName = request.rpName, userId = request.userIdText, userName = request.userName, userDisplayName = request.userDisplayName,
             publicKey = material.publicSpki, privateKeyReference = "", privateKeyPkcs8 = material.privatePkcs8,
-            passkeyMode = VaultPasskey.MODE_SOFTWARE_ES256, isBackupEligible = true, isBackedUp = false,
+            publicKeyAlgorithm = algorithm, passkeyMode = VaultPasskey.softwareMode(algorithm), isBackupEligible = true, isBackedUp = false,
             createdAtEpochMillis = now, lastUsedAtEpochMillis = now, isDiscoverable = request.discoverable,
             isUserVerificationRequired = true, signCount = 0)
         cryptography.validate(record)
@@ -201,7 +202,7 @@ internal class PortablePasskeyEngine(
                 put("clientDataJSON", PasskeyWebAuthn.base64Url(clientData))
                 put("attestationObject", PasskeyWebAuthn.base64Url(PasskeyWebAuthn.createNoneAttestationObject(authData)))
                 put("authenticatorData", PasskeyWebAuthn.base64Url(authData)); put("publicKey", material.publicSpki)
-                put("publicKeyAlgorithm", -7); put("transports", JsonArray(listOf(JsonPrimitive("internal"))))
+                put("publicKeyAlgorithm", algorithm); put("transports", JsonArray(listOf(JsonPrimitive("internal"))))
             })
             put("clientExtensionResults", buildJsonObject { if (request.credentialPropertiesRequested) put("credProps", buildJsonObject { put("rk", request.discoverable) }) })
         }.toString()
@@ -213,7 +214,9 @@ internal class PortablePasskeyEngine(
         val record = records.singleOrNull { it.id == candidate.summary.id } ?: error("Selected passkey was removed")
         require(fingerprint(record) == candidate.fingerprint && eligible(record, request)) { "Selected passkey changed" }
         val clientData = operation.caller.clientData("webauthn.get", request.challengeText)
-        val authData = PasskeyWebAuthn.createAssertionAuthenticatorData(request.rpId, userVerified = true,
+        require(record.signCount in 0L until 0xffff_ffffL) { "Invalid or exhausted WebAuthn counter" }
+        val next = if (record.signCount == 0L) 0L else record.signCount + 1
+        val authData = PasskeyWebAuthn.createAssertionAuthenticatorData(request.rpId, signCount = next, userVerified = true,
             backupEligible = record.isBackupEligible, backedUp = record.isBackedUp)
         val signature = cryptography.sign(record, authData + operation.caller.signingHash(clientData))
         val output = buildJsonObject {
@@ -224,13 +227,15 @@ internal class PortablePasskeyEngine(
             }); put("clientExtensionResults", buildJsonObject { })
         }.toString()
         val updated = record.copy(useCount = if (record.useCount == Int.MAX_VALUE) Int.MAX_VALUE else record.useCount + 1,
-            lastUsedAtEpochMillis = maxOf(record.lastUsedAtEpochMillis, wallMillis()), signCount = 0)
+            lastUsedAtEpochMillis = maxOf(record.lastUsedAtEpochMillis, wallMillis()), signCount = next)
         return PasskeyMutation(updated, PasskeyOperationResponse(output, record.id))
     }
 
     private fun eligible(record: VaultPasskey, request: PasskeyAssertionRequest): Boolean = record.rpId == request.rpId &&
-        record.passkeyMode == VaultPasskey.MODE_SOFTWARE_ES256 && record.privateKeyReference.isBlank() &&
-        !record.privateKeyPkcs8.isNullOrBlank() && record.keepassDatabaseId == null && record.bitwardenVaultId == null && record.mdbxDatabaseId == null &&
+        record.software && record.publicKeyAlgorithm in VaultPasskey.SOFTWARE_ALGORITHMS && record.privateKeyReference.isBlank() &&
+        !record.privateKeyPkcs8.isNullOrBlank() &&
+        (record.keepassDatabaseId == null && record.bitwardenVaultId == null && record.mdbxDatabaseId == null ||
+            record.isBackupEligible && record.signCount == 0L && record.syncStatus == "NONE") &&
         canonicalId(record.credentialId) == record.credentialId && runCatching { PasskeyWebAuthn.decodeBase64Url(record.userId).size in 1..64 }.getOrDefault(false) &&
         (if (request.allowedCredentialIds.isEmpty()) record.isDiscoverable else canonicalId(record.credentialId) in request.allowedCredentialIds)
 

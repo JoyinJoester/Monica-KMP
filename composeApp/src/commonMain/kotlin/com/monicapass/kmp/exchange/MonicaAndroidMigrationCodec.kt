@@ -57,7 +57,8 @@ class MonicaAndroidMigrationCodec(
     fun encodeAuthenticatedBundle(data: PortableVaultData, password: String): ByteArray {
         require(password.isNotBlank()) { "Migration password is required" }
         data.validate()
-        val plaintext = PortableVaultCodec.encode(data)
+        require(data.passkeys.none { it.signCount > 0L }) { "Counter-based credentials cannot be cloned" }
+        val plaintext = PortableVaultCodec.encodeProtectedPayload(data)
         val salt = crypto.randomBytes(SALT_BYTES)
         val iterations = crypto.defaultKdfIterations.coerceAtLeast(MIN_ITERATIONS)
         val passwordChars = password.toCharArray()
@@ -99,7 +100,7 @@ class MonicaAndroidMigrationCodec(
             crypto.clear(key)
         }
         return try {
-            val data = PortableVaultCodec.decode(plaintext)
+            val data = PortableVaultCodec.decodeProtectedPayload(plaintext)
             MonicaAndroidMigrationResult(
                 data = data,
                 preview = data.preview(AUTHENTICATED_SOURCE, authenticated = true),

@@ -42,7 +42,7 @@ Monica KMP 是独立的 Kotlin Multiplatform 客户端，以 Monica Android 的�
 
 2026-11-18 完成 Windows v2 浏览器原生消息接入：独立 KMP 扩展支持明确选择并确认的单账号填充，以及便携软件 Passkey 创建／签名。扩展默认关闭，Chrome／Edge 注册由独立脚本显式安装，不写开机启动；锁定、取消、导航与标签页切换撤销请求，填充不提交表单。最终相关测试 85/85、Windows 分发及 KMP Android 编译通过，无界面 Chromium 使用最终成品完成独立签名和填充验证；全量批次 1165/1166 的旧脚本期望失败保留，修后相关方法通过，不能称单次全量全绿。常规主窗口与网站组合、真实 Hello 和 Android 系统 provider 仍待验收。详见 [浏览器接入验证](docs/verification/browser-native-integration-20261118.md)。
 
-受支持 Android 加密 ZIP 中的 P-256 软件 Passkey 可按账号绑定导入／导出，私钥与公钥须匹配；硬件 alias 与未知算法仅加密保留。真实加密磁盘重读、独立签名与归档往返已验证，完整 Android 应用恢复及系统 provider 互通仍待实机验收。详见 [便携 Passkey 互通](docs/verification/passkey-interoperability-20261118.md)。
+桌面软件 Passkey 按网站请求顺序协商 ES256、ES384、ESP384、RS256 和纯 ML-DSA-44/65/87。受支持的 Android 加密 ZIP 可按账号绑定交换；设备别名和未知算法不参与签名。Bitwarden 原生 FIDO2 仅接受 ECDSA P-256 与 P-384（ES384），不转换 ESP384 或 ML-DSA。详见 [桌面 Passkey 互通与验证范围](docs/verification/passkey-algorithms-20261215.md)。
 
 2026-11-16 完成首批 Windows 本地使用修复：设置搜索、各页查询隔离、可见密码选择/手动堆叠、列表返回状态、卡包筛选以及文件对话框归属。761 项桌面测试、Windows 分发和共享 Android 编译任务通过，含笔记列表和网格的深滚动返回检查；原生启动/关闭和 DPAPI 已检查，原生解锁编辑等路径受截图/无障碍观察限制仍待验收。详见 [本批验证记录](docs/verification/windows-local-usability-20261115.md)。
 

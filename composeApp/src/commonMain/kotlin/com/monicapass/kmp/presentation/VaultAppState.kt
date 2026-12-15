@@ -2521,12 +2521,14 @@ class VaultAppState(
                     entries = PasswordCsvCodec.decode(bytes).map { it.toVaultEntry(vault.createEntryId()) },
                 )
                 else -> runCatching { PortableVaultCodec.decode(bytes) }.getOrElse {
-                    BitwardenJsonCodec.decode(bytes, nowEpochMillis(), nowEpochMillis()).data.copy(passkeys = emptyList())
+                    BitwardenJsonCodec.decode(bytes, nowEpochMillis(), nowEpochMillis()).data.also { data ->
+                        require(data.passkeys.all { it.signCount == 0L })
+                    }
                 }
             }
             vault.importPortableData(data, PortableImportMode.MERGE, nowEpochMillis())
             refreshAll()
-            "分享内容已导入 ${data.entries.size + data.secureItems.size} 项"
+            "分享内容已导入 ${data.entries.size + data.secureItems.size + data.passkeys.size} 项"
             } finally { if (ownsBytes) input.bytes?.fill(0) }
         }
     }
@@ -2679,15 +2681,12 @@ class VaultAppState(
     fun importBitwarden(mode: PortableImportMode) = launchExchange {
         val selected = fileGateway.open(listOf(JSON_FILE_TYPE)) ?: return@launchExchange null
         val result = BitwardenJsonCodec.decode(selected.bytes, nowEpochMillis(), nowEpochMillis())
-        val safeData = result.data.copy(passkeys = emptyList())
+        val safeData = result.data
+        require(safeData.passkeys.all { it.signCount == 0L })
         vault.importPortableData(safeData, mode, nowEpochMillis())
         refreshAll()
-        val count = safeData.entries.size + safeData.secureItems.size
-        if (result.passkeyMaterials.isEmpty()) {
-            "已导入 $count 项"
-        } else {
-            "已导入 $count 项，${result.passkeyMaterials.size} 个 Passkey 等待平台密钥导入"
-        }
+        val count = safeData.entries.size + safeData.secureItems.size + safeData.passkeys.size
+        "已导入 $count 项"
     }
 
     fun previewMonicaAndroidMigration(password: String, mode: PortableImportMode) = launchExchange {

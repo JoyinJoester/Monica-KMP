@@ -202,7 +202,12 @@ private fun Entry.toDomainItem(
         }
         KIND_PASSKEY -> {
             require(payload.isNotBlank()) { "Monica passkey payload is missing" }
-            val value = payloadJson.decodeFromString<VaultPasskey>(payload).copy(
+            val original = payloadJson.decodeFromString<VaultPasskey>(payload)
+            val value = if (original.software) {
+                require(original.signCount == 0L && original.isBackupEligible)
+                com.monicapass.kmp.passkey.PortablePasskeyCrypto.validate(original)
+                original.copy(keepassDatabaseId = databaseId, keepassGroupPath = groupPath, syncStatus = "NONE")
+            } else original.copy(
                 privateKeyReference = "keepass-import-pending:$databaseId:$uuid",
                 keepassDatabaseId = databaseId,
                 keepassGroupPath = groupPath,
@@ -409,6 +414,11 @@ private fun VaultSecureItem.toKeePassEntry(): Entry {
 }
 
 private fun VaultPasskey.toKeePassEntry(): Entry {
+    require(signCount == 0L)
+    if (software) {
+        require(isBackupEligible)
+        com.monicapass.kmp.passkey.PortablePasskeyCrypto.validate(this)
+    }
     fun plain(value: String) = EntryValue.Plain(value)
     fun protected(value: String) = EntryValue.Encrypted(EncryptedValue.fromString(value))
     val values = linkedMapOf<String, EntryValue>(

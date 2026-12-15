@@ -6,4 +6,7 @@ interface VaultStorage {
     suspend fun read(): ByteArray?
 
     suspend fun write(data: ByteArray)
+
+    /** File-backed stores can reject stale writers atomically across independent sessions. */
+    suspend fun writeIfUnchanged(data: ByteArray, expected: ByteArray) = write(data)
 }

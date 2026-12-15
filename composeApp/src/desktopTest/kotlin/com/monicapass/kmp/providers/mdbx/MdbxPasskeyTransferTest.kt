@@ -13,16 +13,17 @@ import kotlin.test.*
 
 class MdbxPasskeyTransferTest {
     private suspend fun settle(state: MdbxWorkspaceState) { withTimeout(20_000) { while (state.busy) delay(5) } }
-    private fun key(): VaultPasskey {
-        val material = PortablePasskeyCrypto.generate()
+    private fun key(algorithm: Int = -7): VaultPasskey {
+        val material = PortablePasskeyCrypto.generate(algorithm)
         return VaultPasskey("key", "Y3JlZA", "example.test", "Synthetic RP", "dXNlcg", "Alice", "Alice",
             publicKey = material.publicSpki, privateKeyReference = "", privateKeyPkcs8 = material.privatePkcs8,
-            isBackupEligible = true, passkeyMode = VaultPasskey.MODE_SOFTWARE_ES256)
+            isBackupEligible = true, publicKeyAlgorithm = algorithm, passkeyMode = VaultPasskey.softwareMode(algorithm))
     }
     @Test fun movedKeyRecoversAfterTargetCommitAndColdSourceDeletionWithoutRecreatingTarget() = runBlocking {
         val storage = MemoryVaultStorage()
         var vault = SecureVaultService(storage, JvmVaultCrypto(defaultKdfIterations = 10_000))
-        vault.create("local-master"); vault.savePasskey(key(), 1)
+        vault.create("local-master"); vault.savePasskey(key(-50).copy(
+            fido2Extensions = kotlinx.serialization.json.Json.parseToJsonElement("""{"future":{"version":1}}""")), 1)
         val original = vault.getPasskeys().single()
         val actual = testMdbxGateway(DesktopExchangeFileGateway(JPanel()))
         var fault = true; var writes = 0

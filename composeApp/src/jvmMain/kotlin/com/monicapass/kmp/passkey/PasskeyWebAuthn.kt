@@ -31,6 +31,7 @@ data class PasskeyRegistrationRequest(
     val credentialPropertiesRequested: Boolean = false,
     val timeoutMillis: Long = 120_000,
     val authenticatorAttachment: String? = null,
+    val algorithms: List<Int>,
 )
 
 data class PasskeyAssertionRequest(
@@ -61,15 +62,15 @@ object PasskeyWebAuthn {
         require(userName.isNotBlank()) { "WebAuthn user name is required" }
         val algorithms = root.arrayValue("pubKeyCredParams", required = true)
         require(algorithms.isNotEmpty() && algorithms.size <= MAX_CREDENTIALS) { "Invalid algorithm list" }
-        val requestedAlgorithms = algorithms.map { element ->
+        val requestedAlgorithms = algorithms.mapNotNull { element ->
             val value = element as? JsonObject ?: error("Invalid credential algorithm")
-            require(value.string("type") == "public-key") { "Unsupported credential type" }
+            if (value.string("type") != "public-key") return@mapNotNull null
             val number = value["alg"] as? JsonPrimitive
             require(number != null && !number.isString && number.intOrNull != null) { "Invalid credential algorithm" }
             number.intOrNull!!
         }
-        require(-7 in requestedAlgorithms) {
-            "Only ES256 passkeys are supported"
+        require(requestedAlgorithms.any { it in com.monicapass.kmp.domain.VaultPasskey.SOFTWARE_ALGORITHMS }) {
+            "No supported public-key algorithm was requested"
         }
         val excludeIds = descriptors(root, "excludeCredentials")
         val selection = root.objectValue("authenticatorSelection") ?: JsonObject(emptyMap())
@@ -97,6 +98,7 @@ object PasskeyWebAuthn {
             credentialPropertiesRequested = extensions.booleanValue("credProps"),
             timeoutMillis = timeout(root),
             authenticatorAttachment = attachment,
+            algorithms = requestedAlgorithms,
         )
     }
 

@@ -18,7 +18,7 @@ class PasskeyRequestContractTest {
         for (algorithms in listOf(null, JsonArray(emptyList()), JsonPrimitive("ES256"),
             Json.parseToJsonElement("""[{"type":"password","alg":-7}]"""),
             Json.parseToJsonElement("""[{"type":"public-key","alg":"-7"}]"""),
-            Json.parseToJsonElement("""[{"type":"public-key","alg":-257}]"""))) {
+            Json.parseToJsonElement("""[{"type":"public-key","alg":-999}]"""))) {
             assertFails { PasskeyWebAuthn.parseRegistration(replace(registration, "pubKeyCredParams", algorithms)) }
         }
         val supported = Json.parseToJsonElement("""[{"type":"public-key","alg":-257},{"type":"public-key","alg":-7}]""")

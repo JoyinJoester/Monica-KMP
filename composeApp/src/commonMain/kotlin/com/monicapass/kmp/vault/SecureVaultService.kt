@@ -1300,6 +1300,11 @@ class SecureVaultService(
         requireUnlocked()
         data.validate()
         data.passkeys.forEach(crypto::validatePasskeyMaterial)
+        require(data.passkeys.filter { it.software }.distinctBy { it.credentialId }.size == data.passkeys.count { it.software })
+        data.passkeys.forEach { incoming ->
+            require(snapshot.passkeys.none { old -> (old.software || incoming.software) &&
+                old.credentialId == incoming.credentialId && old.id != incoming.id }) { "Conflicting credential identity" }
+        }
         if (mode == PortableImportMode.MERGE) {
             require(data.passkeys.none { incoming -> incoming.androidBackupMetadata != null && snapshot.passkeys.any { old ->
                 (old.id == incoming.id || old.credentialId == incoming.credentialId) && old != incoming
@@ -1321,6 +1326,7 @@ class SecureVaultService(
         }
         val importedPasskeys = data.passkeys.map { passkey ->
             passkey.normalized(
+                existing = snapshot.passkeys.firstOrNull { it.id == passkey.id },
                 nowEpochMillis = passkey.lastUsedAtEpochMillis.takeIf { it > 0 }
                     ?: importedAtEpochMillis,
             )
@@ -1429,7 +1435,8 @@ class SecureVaultService(
         val mdbxCodec = MdbxMigrationBundleCodec(crypto)
         if (mdbxCodec.isMdbxBundle(encoded)) {
             val imported = mdbxCodec.decode(encoded, password, importedAtEpochMillis)
-            val pendingPasskeys = imported.passkeyMaterials.mapIndexed { index, material ->
+            val usable = imported.data.passkeys.filter { it.software && it.signCount == 0L && it.isBackupEligible }
+            val pendingPasskeys = imported.passkeyMaterials.filter { it.passkey !in usable }.mapIndexed { index, material ->
                 MonicaMigrationSkippedItem(
                     recordNumber = index + 1,
                     legacyId = null,
@@ -1439,13 +1446,13 @@ class SecureVaultService(
                 )
             }
             return@withLock MonicaAndroidMigrationResult(
-                data = imported.data.copy(passkeys = emptyList()),
+                data = imported.data.copy(passkeys = usable),
                 preview = MonicaMigrationPreview(
                     sourceName = "Monica MDBX-1 authenticated migration bundle",
                     authenticated = true,
                     passwordCount = imported.data.entries.size,
                     secureItemCount = imported.data.secureItems.size,
-                    passkeyCount = 0,
+                    passkeyCount = usable.size,
                     skippedItems = pendingPasskeys + imported.skippedEntryIds.mapIndexed { index, entryId ->
                         MonicaMigrationSkippedItem(
                             recordNumber = pendingPasskeys.size + index + 1,
@@ -2786,7 +2793,7 @@ class SecureVaultService(
         val encoded = VaultFileCodec.encode(file)
         val previous = currentFile?.let(VaultFileCodec::encode)
         try {
-            storage.write(encoded)
+            if (previous == null) storage.write(encoded) else storage.writeIfUnchanged(encoded, previous)
             checkSessionUnchanged(expected)
             currentFile = file
             snapshot = value

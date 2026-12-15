@@ -15,6 +15,7 @@ import kotlin.test.assertFailsWith
 import kotlin.test.assertTrue
 
 class MdbxProviderCodecTest {
+    private val keys = com.monicapass.kmp.passkey.PortablePasskeyCrypto.generate(-50)
     private val data = PortableVaultData(
         exportedAtEpochMillis = 1_000,
         categories = listOf(
@@ -94,8 +95,12 @@ class MdbxProviderCodecTest {
                 userId = "user",
                 userName = "alice",
                 userDisplayName = "Alice",
-                publicKey = "public",
-                privateKeyReference = "platform-reference",
+                publicKey = keys.publicSpki, publicKeyAlgorithm = -50,
+                privateKeyReference = "", privateKeyPkcs8 = keys.privatePkcs8,
+                passkeyMode = VaultPasskey.MODE_SOFTWARE, isBackupEligible = true,
+                fido2Extensions = kotlinx.serialization.json.Json.parseToJsonElement("""{"future":{"version":1}}"""),
+                mdbxMetadata = kotlinx.serialization.json.buildJsonObject { put("future", kotlinx.serialization.json.JsonPrimitive(42)) },
+                mdbxEntryId = "original-key-id",
                 boundPasswordId = "password-room",
                 mdbxDatabaseId = 9,
                 mdbxFolderId = "work",
@@ -108,9 +113,9 @@ class MdbxProviderCodecTest {
         val snapshot = MdbxProviderCodec.encode(
             data = data,
             databaseId = 9,
-            passkeyPrivateKeyValues = mapOf("passkey" to "private-key-material"),
             remoteStates = mapOf(
                 "password-room" to MdbxRemoteState("commit-1", 7, "2026-07-21T00:00:00Z"),
+                "passkey" to MdbxRemoteState("commit-2", 8, "2026-07-21T00:00:00Z"),
             ),
             pendingMutations = listOf(MdbxPendingMutation("mutation-1", "entry", "password:password-room", "UPDATE")),
             tombstones = listOf(MdbxTombstone("entry", "deleted-entry", "commit-0")),
@@ -137,8 +142,16 @@ class MdbxProviderCodecTest {
         assertEquals("JBSWY3DPEHPK3PXP", result.data.secureItems.single { it.id == "otp" }.authenticator?.secret)
         assertEquals("private note", result.data.secureItems.single { it.id == "note" }.note?.content)
         assertEquals("4111111111111111", result.data.secureItems.single { it.id == "card" }.bankCard?.cardNumber)
-        assertEquals("private-key-material", result.passkeyMaterials.single().privateKeyValue)
-        assertTrue(result.data.passkeys.single().privateKeyReference.startsWith("mdbx-import-pending:"))
+        val imported = result.data.passkeys.single()
+        assertEquals("original-key-id", imported.mdbxEntryId)
+        assertEquals(kotlinx.serialization.json.JsonPrimitive(42), imported.mdbxMetadata?.get("future"))
+        assertEquals("commit-2", result.remoteStates["passkey"]?.headCommitId)
+        assertEquals(8L, result.remoteStates["passkey"]?.objectClock)
+        assertTrue(keys.privatePkcs8 == imported.privateKeyPkcs8)
+        assertEquals(-50, imported.publicKeyAlgorithm)
+        assertEquals("password-room", imported.boundPasswordId)
+        assertEquals(data.passkeys.single().fido2Extensions, imported.fido2Extensions)
+        assertTrue(imported.isBackupEligible && !imported.isBackedUp)
         assertEquals(1, result.pendingMutations.size)
         assertEquals(1, result.tombstones.size)
         assertEquals(1, result.conflicts.size)
@@ -189,7 +202,8 @@ class MdbxProviderCodecTest {
     @Test
     fun passkeyExportRequiresPlatformMaterialAndFormatVersionIsChecked() {
         assertFailsWith<IllegalArgumentException> {
-            MdbxProviderCodec.encode(data, databaseId = 9)
+            MdbxProviderCodec.encode(data.copy(passkeys = listOf(data.passkeys.single().copy(
+                privateKeyPkcs8 = null, privateKeyReference = "device", passkeyMode = VaultPasskey.MODE_LEGACY))), databaseId = 9)
         }
         assertFailsWith<IllegalArgumentException> {
             MdbxProviderCodec.decode(

@@ -27,7 +27,7 @@ class BrowserCredentialRequestTest {
         assertEquals(PasskeyOperationKind.CREATE, decoded.kind)
         assertContentEquals(byteArrayOf(1, 2, 3), PasskeyWebAuthn.parseRegistration(decoded.requestJson).userId)
         assertContentEquals(ByteArray(32) { it.toByte() }, PasskeyWebAuthn.parseRegistration(decoded.requestJson).challenge)
-        assertFails { BrowserCredentialRequestDecoder.decode(wire("passkey_create", options.replace("-7", "-257")), document()) }
+        assertFails { BrowserCredentialRequestDecoder.decode(wire("passkey_create", options.replace("-7", "-999")), document()) }
     }
 
     @Test fun URLOriginTopLevelAndIdentityMustAllAgree() {

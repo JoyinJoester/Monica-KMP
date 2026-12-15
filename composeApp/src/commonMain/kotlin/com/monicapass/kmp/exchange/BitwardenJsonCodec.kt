@@ -32,7 +32,20 @@ import kotlinx.serialization.json.put
 data class BitwardenPasskeyMaterial(
     val passkey: VaultPasskey,
     val privateKeyValue: String,
-)
+) {
+    override fun toString() = "BitwardenPasskeyMaterial(<redacted>)"
+}
+
+internal expect fun bitwardenKey(record: VaultPasskey, value: String): VaultPasskey
+
+internal fun bitwardenAlgorithm(type: String, name: String, curve: String): Int {
+    require(type == "public-key" && name.equals("ECDSA", ignoreCase = true))
+    return when (curve) {
+        "P-256" -> -7
+        "P-384" -> -35
+        else -> throw IllegalArgumentException("Unsupported Bitwarden credential curve")
+    }
+}
 
 data class BitwardenImportResult(
     val data: PortableVaultData,
@@ -83,8 +96,9 @@ object BitwardenJsonCodec {
                 1 -> {
                     val login = item.objectOrEmpty("login")
                     passwords += common.toPassword(login, item, category)
-                    login.array("fido2Credentials").forEachIndexed { index, fidoElement ->
-                        val material = common.toPasskey(fidoElement.jsonObject, index)
+                    require(login["fido2Credentials"] == null || login["fido2Credentials"] == JsonNull || login["fido2Credentials"] is JsonArray)
+                    login.array("fido2Credentials").forEach { fidoElement ->
+                        val material = common.toPasskey(fidoElement.jsonObject)
                         passkeys += material.passkey
                         passkeyMaterials += material
                     }
@@ -117,7 +131,8 @@ object BitwardenJsonCodec {
         val unboundPasskeys = passkeysByPassword[null].orEmpty()
         require(unboundPasskeys.isEmpty()) { "Bitwarden passkeys must be bound to a login item" }
         data.passkeys.forEach { passkey ->
-            require(!passkeyPrivateKeyValues[passkey.id].isNullOrBlank()) {
+            require(passkey.signCount == 0L && passkey.isBackupEligible && passkey.software &&
+                data.entries.any { it.id == passkey.boundPasswordId } && !passkeyPrivateKeyValues[passkey.id].isNullOrBlank()) {
                 "Private key material is required to export Bitwarden passkey ${passkey.id}"
             }
         }
@@ -275,8 +290,9 @@ private data class BitwardenCommon(
         )
     }
 
-    fun toPasskey(fido: JsonObject, index: Int): BitwardenPasskeyMaterial {
-        val credentialId = fido.string("credentialId").ifBlank { "$cipherId-$index" }
+    fun toPasskey(fido: JsonObject): BitwardenPasskeyMaterial {
+        require(fido.keys.all { it in BITWARDEN_PASSKEY_FIELDS }) { "Unsupported Bitwarden credential extensions" }
+        val credentialId = fido.string("credentialId").also { require(it.isNotBlank()) }
         val passkey = VaultPasskey(
             id = "bitwarden-passkey:$vaultId:$cipherId:$credentialId",
             credentialId = credentialId,
@@ -285,20 +301,23 @@ private data class BitwardenCommon(
             userId = fido.string("userHandle"),
             userName = fido.string("userName"),
             userDisplayName = fido.string("userDisplayName"),
-            publicKeyAlgorithm = fido.publicKeyAlgorithm(),
-            publicKey = fido.string("publicKey").ifBlank { "bitwarden-import-pending" },
+            publicKeyAlgorithm = bitwardenAlgorithm(fido.string("keyType"), fido.string("keyAlgorithm"), fido.string("keyCurve")),
+            publicKey = fido.string("publicKey"),
             privateKeyReference = "bitwarden-import-pending:$vaultId:$cipherId:$credentialId",
             createdAtEpochMillis = importedAt,
             lastUsedAtEpochMillis = importedAt,
             isDiscoverable = fido.bool("discoverable", true),
-            signCount = fido.string("counter").toLongOrNull() ?: 0,
+            isBackupEligible = true, isBackedUp = false,
+            signCount = fido.string("counter").toLongOrNull()?.takeIf { it in 0..0xffff_ffffL }
+                ?: error("Invalid Bitwarden credential counter"),
             boundPasswordId = "bitwarden:$vaultId:$cipherId",
             bitwardenVaultId = vaultId,
             bitwardenFolderId = folderId,
             bitwardenCipherId = cipherId,
             passkeyMode = VaultPasskey.MODE_BITWARDEN,
         )
-        return BitwardenPasskeyMaterial(passkey, fido.string("keyValue"))
+        val key = bitwardenKey(passkey, fido.string("keyValue"))
+        return BitwardenPasskeyMaterial(key, checkNotNull(key.privateKeyPkcs8))
     }
 
     private fun secureBase(type: VaultSecureItemType) = VaultSecureItem(
@@ -385,15 +404,10 @@ private fun VaultEntry.toBitwardenLogin(
 private fun VaultPasskey.toBitwardenFido2(privateKeyValue: String): JsonObject = buildJsonObject {
     put("credentialId", credentialId)
     put("keyType", "public-key")
-    put("keyAlgorithm", when (publicKeyAlgorithm) {
-        -7 -> "ECDSA"
-        -8 -> "ED25519"
-        -257 -> "RSA"
-        else -> publicKeyAlgorithm.toString()
-    })
-    put("keyCurve", if (publicKeyAlgorithm == -7) "P-256" else "")
-    put("keyValue", privateKeyValue)
-    put("publicKey", publicKey)
+    val key = bitwardenKey(this@toBitwardenFido2, privateKeyValue)
+    put("keyAlgorithm", "ECDSA")
+    put("keyCurve", if (key.publicKeyAlgorithm == -7) "P-256" else "P-384")
+    put("keyValue", checkNotNull(key.privateKeyPkcs8))
     put("rpId", rpId)
     put("rpName", rpName)
     put("userHandle", userId)
@@ -496,11 +510,5 @@ private fun JsonObject.bool(name: String, default: Boolean = false): Boolean =
         ?: this[name]?.jsonPrimitive?.contentOrNull?.toBooleanStrictOrNull()
         ?: default
 
-private fun JsonObject.publicKeyAlgorithm(): Int = when {
-    int("keyAlgorithm") != 0 -> int("keyAlgorithm")
-    string("keyAlgorithm").equals("ECDSA", ignoreCase = true) -> -7
-    string("keyAlgorithm").equals("ES256", ignoreCase = true) -> -7
-    string("keyAlgorithm").equals("ED25519", ignoreCase = true) -> -8
-    string("keyAlgorithm").equals("RSA", ignoreCase = true) -> -257
-    else -> -7
-}
+internal val BITWARDEN_PASSKEY_FIELDS = setOf("credentialId", "keyType", "keyAlgorithm", "keyCurve", "keyValue",
+    "publicKey", "rpId", "rpName", "userHandle", "userName", "userDisplayName", "counter", "discoverable", "creationDate")

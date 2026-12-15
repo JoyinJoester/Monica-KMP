@@ -355,22 +355,33 @@ data class VaultPasskey(
     val bitwardenCipherId: String? = null,
     val syncStatus: String = "NONE",
     val passkeyMode: String = MODE_LEGACY,
-    /** Only SOFTWARE_ES256_V1 uses this material, inside the encrypted vault snapshot. */
+    /** Base64URL of the original PKCS#8 DER, only inside a protected software record. */
     val privateKeyPkcs8: String? = null,
     val isBackupEligible: Boolean = false,
     val androidBackupMetadata: kotlinx.serialization.json.JsonObject? = null,
+    val fido2Extensions: kotlinx.serialization.json.JsonElement? = null,
+    val mdbxMetadata: kotlinx.serialization.json.JsonObject? = null,
+    val mdbxEntryId: String? = null,
 ) {
+    val software: Boolean get() = passkeyMode == MODE_SOFTWARE_ES256 || passkeyMode == MODE_SOFTWARE
+
     fun normalized(nowEpochMillis: Long, existing: VaultPasskey? = null): VaultPasskey {
         require(credentialId.isNotBlank()) { "Passkey credential ID is required" }
         require(rpId.isNotBlank()) { "Passkey relying-party ID is required" }
         require(publicKey.isNotBlank()) { "Passkey public key is required" }
-        if (passkeyMode == MODE_SOFTWARE_ES256) {
+        if (software) {
             require(!privateKeyPkcs8.isNullOrBlank() && privateKeyReference.isBlank()) { "Invalid software passkey material" }
-            require(publicKeyAlgorithm == -7 && signCount == 0L) { "Invalid portable passkey policy" }
+            require(publicKeyAlgorithm in SOFTWARE_ALGORITHMS && (passkeyMode != MODE_SOFTWARE_ES256 || publicKeyAlgorithm == -7))
         } else {
             require(privateKeyReference.isNotBlank() && privateKeyPkcs8 == null) { "Passkey platform key reference is required" }
         }
-        require(signCount in 0..0xffff_ffffL && (!isBackedUp || isBackupEligible || passkeyMode != MODE_SOFTWARE_ES256)) { "Invalid passkey counter or backup state" }
+        require(signCount in 0..0xffff_ffffL && (!isBackedUp || isBackupEligible || !software)) { "Invalid passkey counter or backup state" }
+        if (existing != null && (existing.software || software)) {
+            require(existing.software && software && credentialId == existing.credentialId && rpId == existing.rpId &&
+                userId == existing.userId && publicKeyAlgorithm == existing.publicKeyAlgorithm && publicKey == existing.publicKey &&
+                privateKeyPkcs8 == existing.privateKeyPkcs8 && isBackupEligible == existing.isBackupEligible &&
+                fido2Extensions == existing.fido2Extensions) { "Registered credential changed" }
+        }
         return copy(
             credentialId = credentialId.trim(),
             rpId = rpId.trim().lowercase(),
@@ -381,8 +392,8 @@ data class VaultPasskey(
                 ?: createdAtEpochMillis.takeIf { it > 0 }
                 ?: nowEpochMillis,
             lastUsedAtEpochMillis = lastUsedAtEpochMillis.takeIf { it > 0 } ?: nowEpochMillis,
-            useCount = useCount.coerceAtLeast(0),
-            signCount = signCount.coerceAtLeast(0),
+            useCount = maxOf(useCount, existing?.useCount ?: 0),
+            signCount = maxOf(signCount, existing?.signCount ?: 0L),
             transports = transports.map(String::trim).filter(String::isNotBlank).distinct(),
         )
     }
@@ -401,5 +412,8 @@ data class VaultPasskey(
         const val MODE_KEEPASS = "KEEPASS_COMPAT"
         const val MODE_ANDROID_KEYSTORE = "ANDROID_KEYSTORE_V1"
         const val MODE_SOFTWARE_ES256 = "SOFTWARE_ES256_V1"
+        const val MODE_SOFTWARE = "SOFTWARE_PKCS8_V2"
+        val SOFTWARE_ALGORITHMS = setOf(-7, -35, -51, -257, -48, -49, -50)
+        fun softwareMode(algorithm: Int) = if (algorithm == -7) MODE_SOFTWARE_ES256 else MODE_SOFTWARE
     }
 }

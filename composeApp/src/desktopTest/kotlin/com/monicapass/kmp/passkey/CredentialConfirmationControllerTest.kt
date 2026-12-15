@@ -118,7 +118,7 @@ class CredentialConfirmationControllerTest {
     @Test fun cancellationDuringGenerationSuppressesLateResultAndDoesNotDeadlock() = runTest {
         val entered = CountDownLatch(1); val release = CountDownLatch(1)
         val crypto = object : PortablePasskeyCryptography by PortablePasskeyCrypto {
-            override fun generate(): PortableKeyMaterial { entered.countDown(); check(release.await(5, TimeUnit.SECONDS)); return PortablePasskeyCrypto.generate() }
+            override fun generate(algorithm: Int): PortableKeyMaterial { entered.countDown(); check(release.await(5, TimeUnit.SECONDS)); return PortablePasskeyCrypto.generate(algorithm) }
         }
         fixture(crypto).use { f ->
             val count = AtomicInteger(); val aborted = AtomicInteger()

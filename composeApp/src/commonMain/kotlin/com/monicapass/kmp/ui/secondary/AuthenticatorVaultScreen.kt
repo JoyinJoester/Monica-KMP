@@ -2752,6 +2752,11 @@ private fun PasskeyDetailRow(label: String, value: String) {
 
 private fun passkeyAlgorithmName(value: Int): String = when (value) {
     -7 -> "ES256"
+    -35 -> "ES384"
+    -51 -> "ESP384"
+    -48 -> "ML-DSA-44"
+    -49 -> "ML-DSA-65"
+    -50 -> "ML-DSA-87"
     -8 -> "EdDSA"
     -257 -> "RS256"
     else -> value.toString()

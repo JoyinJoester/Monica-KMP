@@ -15,9 +15,11 @@ internal fun VaultPasskey.independentlyPortable() = boundPasswordId == null && l
     legacyAndroidId == null && legacyCategoryId == null && categoryId == null && !isFavorite && androidBackupMetadata == null &&
     mdbxDatabaseId == null && mdbxFolderId == null && keepassDatabaseId == null && keepassGroupPath == null &&
     bitwardenVaultId == null && bitwardenCipherId == null && bitwardenFolderId == null && syncStatus == "NONE" &&
-    isBackupEligible && publicKeyAlgorithm == -7 && signCount == 0L && passkeyMode == VaultPasskey.MODE_SOFTWARE_ES256 &&
+    isBackupEligible && publicKeyAlgorithm in VaultPasskey.SOFTWARE_ALGORITHMS && signCount == 0L && software &&
+    mdbxMetadata == null && mdbxEntryId == null &&
     privateKeyReference.isBlank() && !privateKeyPkcs8.isNullOrBlank()
 internal expect fun portableMdbxKeyPair(record: VaultPasskey): Pair<String, String>
+internal expect fun importMdbxKeyPair(record: VaultPasskey, privateValue: String): VaultPasskey
 internal fun MdbxPasskeyIntent.payload(): String {
     val r = original
     require(r.independentlyPortable())
@@ -29,6 +31,7 @@ internal fun MdbxPasskeyIntent.payload(): String {
         put("public_key_algorithm", r.publicKeyAlgorithm); put("public_key", publicKey); put("private_key_alias", privateKey)
         put("transports", r.transports.joinToString(",")); put("aaguid", r.aaguid); put("sign_count", r.signCount)
         put("backup_eligible", r.isBackupEligible); put("backup_state", r.isBackedUp)
+        r.fido2Extensions?.let { put("fido2_extensions", it) }
         put("notes", r.notes); put("passkey_mode", "LEGACY"); put("key_status", "portable")
         put("created_at", r.createdAtEpochMillis); put("last_used_at", r.lastUsedAtEpochMillis); put("use_count", r.useCount)
         put("is_discoverable", r.isDiscoverable); put("is_user_verification_required", r.isUserVerificationRequired)

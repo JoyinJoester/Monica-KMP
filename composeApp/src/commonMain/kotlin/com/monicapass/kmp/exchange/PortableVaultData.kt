@@ -57,13 +57,26 @@ object PortableVaultCodec {
     }
 
     fun encode(data: PortableVaultData): ByteArray {
+        require(data.passkeys.none { it.privateKeyPkcs8 != null || it.androidBackupMetadata != null || it.mdbxMetadata != null }) {
+            "Passkeys require a protected backup"
+        }
+        return encodeProtectedPayload(data)
+    }
+
+    internal fun encodeProtectedPayload(data: PortableVaultData): ByteArray {
         data.validate()
         return json.encodeToString(data).encodeToByteArray().also { encoded ->
             require(encoded.size <= MAX_BYTES) { "Portable export is too large" }
         }
     }
 
-    fun decode(encoded: ByteArray): PortableVaultData {
+    fun decode(encoded: ByteArray): PortableVaultData = decodeProtectedPayload(encoded).also { data ->
+        require(data.passkeys.none { it.privateKeyPkcs8 != null || it.androidBackupMetadata != null || it.mdbxMetadata != null }) {
+            "Passkeys require a protected backup"
+        }
+    }
+
+    internal fun decodeProtectedPayload(encoded: ByteArray): PortableVaultData {
         if (encoded.size > MAX_BYTES) throw SerializationException("Portable import is too large")
         val data = json.decodeFromString<PortableVaultData>(encoded.decodeToString())
         data.validate()

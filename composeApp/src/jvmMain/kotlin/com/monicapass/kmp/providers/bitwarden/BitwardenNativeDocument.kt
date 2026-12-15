@@ -1,6 +1,9 @@
 package com.monicapass.kmp.providers.bitwarden
 
 import com.monicapass.kmp.send.JvmBitwardenCrypto
+import com.monicapass.kmp.domain.VaultPasskey
+import com.monicapass.kmp.exchange.bitwardenAlgorithm
+import com.monicapass.kmp.exchange.bitwardenKey
 import com.monicapass.kmp.send.JvmBitwardenCrypto.SymmetricKey
 import java.security.KeyFactory
 import java.security.MessageDigest
@@ -167,12 +170,26 @@ internal object BitwardenNativeDocument {
             return BitwardenVaultCipher(id, type, decrypt(name), decrypt(text(source, "notes")), text(source, "folderId"), bool(source, "favorite") ?: false, int(source, "reprompt") ?: 0, values, fields, uris, attachments, revision, deleted, org,
                 when { verifiedReprompt -> BitwardenVaultReadOnlyReason.VERIFIED_PROTECTED; deleted != null -> BitwardenVaultReadOnlyReason.TRASHED; bool(source, "edit") == false || bool(source, "viewPassword") == false -> BitwardenVaultReadOnlyReason.SERVER_READ_ONLY; else -> null },
                 protectedEditable = verifiedReprompt && deleted == null && bool(source, "edit") != false,
-                nativePasskeyCount = if (type == 1) (body["fido2Credentials"] as? JsonArray)?.takeIf { keys -> keys.size <= 128 &&
-                    keys.all { value -> value is JsonObject && listOf("credentialId","keyValue","rpId").all { field ->
-                        (value[field] as? JsonPrimitive)?.let { it.isString && it.content.isNotBlank() } == true
-                    } } }?.size ?: 0 else 0)
+                nativePasskeyCount = if (type == 1) validateFido(body, key) else 0)
         } catch (failure: Exception) { return unreadable(BitwardenVaultReadOnlyReason.UNREADABLE) }
         finally { key.clear() }
+    }
+
+    private fun validateFido(body: JsonObject, key: SymmetricKey): Int {
+        if (!present(body, "fido2Credentials")) return 0
+        val keys = body.getValue("fido2Credentials").jsonArray
+        require(keys.size <= 128)
+        for (item in keys) {
+            val fields = item.jsonObject
+            require(fields.keys.all { it in schemas.getValue("fido2Credentials").values })
+            fun read(field: String) = JvmBitwardenCrypto.decryptToString(text(fields, field), key).orEmpty()
+                .also { require(it.isNotBlank()) }
+            val alg = bitwardenAlgorithm(read("keyType"), read("keyAlgorithm"), read("keyCurve"))
+            val record = VaultPasskey("native", read("credentialId"), read("rpId"), "", "", "", "",
+                publicKeyAlgorithm = alg, publicKey = "", privateKeyReference = "", signCount = read("counter").toLong())
+            bitwardenKey(record, read("keyValue"))
+        }
+        return keys.size
     }
 
     fun patch(source: JsonObject?, draft: BitwardenVaultCipherDraft, key: SymmetricKey, now: String): JsonObject {
@@ -189,6 +206,7 @@ internal object BitwardenNativeDocument {
         output["reprompt"] = JsonPrimitive(draft.reprompt)
         val sectionName = section(draft.type)
         val originalSection = source?.get(sectionName) as? JsonObject
+        if (draft.type == 1 && originalSection != null) validateFido(originalSection, key)
         val body = originalSection.orEmpty().toMutableMap()
         draft.values.forEach { (name, value) ->
             if (draft.type == 1 && name == "password") {

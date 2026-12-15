@@ -14,7 +14,7 @@ interface VaultCrypto {
 
     /** Platforms without software credential crypto must not accept activated private material. */
     fun validatePasskeyMaterial(passkey: com.monicapass.kmp.domain.VaultPasskey) {
-        require(passkey.passkeyMode != com.monicapass.kmp.domain.VaultPasskey.MODE_SOFTWARE_ES256 && passkey.privateKeyPkcs8 == null) {
+        require(!passkey.software && passkey.privateKeyPkcs8 == null) {
             "Software passkey validation is unavailable"
         }
     }

@@ -10,6 +10,8 @@ import com.monicapass.kmp.domain.VaultDocumentData
 import com.monicapass.kmp.domain.VaultEntry
 import com.monicapass.kmp.domain.VaultNoteData
 import com.monicapass.kmp.domain.VaultPasskey
+import com.monicapass.kmp.providers.mdbx.importMdbxKeyPair
+import com.monicapass.kmp.providers.mdbx.portableMdbxKeyPair
 import com.monicapass.kmp.domain.VaultPasswordHistoryEntry
 import com.monicapass.kmp.domain.VaultPaymentAccountData
 import com.monicapass.kmp.domain.VaultSecureItem
@@ -123,7 +125,9 @@ data class MdbxRemoteState(
 data class MdbxPasskeyMaterial(
     val passkey: VaultPasskey,
     val privateKeyValue: String,
-)
+) {
+    override fun toString() = "MdbxPasskeyMaterial(<redacted>)"
+}
 
 data class MdbxImportResult(
     val data: PortableVaultData,
@@ -245,7 +249,7 @@ object MdbxProviderCodec {
     ): MdbxDecryptedSnapshot {
         data.validate()
         data.passkeys.forEach { passkey ->
-            require(!passkeyPrivateKeyValues[passkey.id].isNullOrBlank()) {
+            require(passkey.software && passkey.signCount == 0L && passkey.isBackupEligible) {
                 "Private key material is required to export MDBX passkey ${passkey.id}"
             }
         }
@@ -262,7 +266,7 @@ object MdbxProviderCodec {
             data.entries.forEach { value -> add(value.toMdbxRecord(databaseId, categoryFolderIds, remoteStates[value.id])) }
             data.secureItems.forEach { value -> add(value.toMdbxRecord(databaseId, categoryFolderIds, remoteStates[value.id])) }
             data.passkeys.forEach { value ->
-                add(value.toMdbxRecord(databaseId, categoryFolderIds, passkeyPrivateKeyValues.getValue(value.id), remoteStates[value.id]))
+                add(value.toMdbxRecord(databaseId, categoryFolderIds, passkeyPrivateKeyValues[value.id], remoteStates[value.id]))
             }
         }
         val attachments = data.entries.flatMap { entry ->
@@ -395,14 +399,26 @@ object MdbxProviderCodec {
             userId = string("user_id"),
             userName = string("user_name"),
             userDisplayName = string("user_display_name"),
-            publicKeyAlgorithm = int("public_key_algorithm", -7),
+            publicKeyAlgorithm = getValue("public_key_algorithm").jsonPrimitive.also { require(!it.isString) }.intOrNull
+                ?: error("Invalid MDBX Passkey algorithm"),
             publicKey = string("public_key").ifBlank { "mdbx-import-pending" },
             privateKeyReference = "mdbx-import-pending:$databaseId:${record.entryId}",
-            createdAtEpochMillis = importedAt,
-            lastUsedAtEpochMillis = importedAt,
-            transports = stringList("transports").ifEmpty { listOf("internal") },
+            createdAtEpochMillis = long("created_at", importedAt),
+            lastUsedAtEpochMillis = long("last_used_at", importedAt),
+            useCount = int("use_count", 0),
+            transports = if (this["transports"] is JsonArray) stringList("transports")
+                else string("transports").ifBlank { "internal" }.split(','),
             aaguid = string("aaguid"),
-            signCount = long("sign_count", 0),
+            signCount = getValue("sign_count").jsonPrimitive.also { require(!it.isString) }.longOrNull
+                ?.takeIf { it in 0..0xffff_ffffL } ?: error("Invalid MDBX Passkey counter"),
+            isBackupEligible = getValue("backup_eligible").jsonPrimitive.also { require(!it.isString) }.booleanOrNull ?: error("Invalid BE"),
+            isBackedUp = getValue("backup_state").jsonPrimitive.also { require(!it.isString) }.booleanOrNull ?: error("Invalid BS"),
+            isDiscoverable = this["is_discoverable"]?.jsonPrimitive?.booleanOrNull ?: true,
+            isUserVerificationRequired = this["is_user_verification_required"]?.jsonPrimitive?.booleanOrNull ?: true,
+            fido2Extensions = this["fido2_extensions"]?.takeUnless { it == JsonNull },
+            boundPasswordId = stringOrNull("bound_password_entry_id")?.takeIf { it.isNotBlank() },
+            mdbxMetadata = JsonObject(this - "private_key_alias"),
+            mdbxEntryId = record.entryId,
             notes = string("notes"),
             categoryId = categoryId,
             mdbxDatabaseId = databaseId,
@@ -410,7 +426,11 @@ object MdbxProviderCodec {
             syncStatus = "MATERIAL_REQUIRED",
             passkeyMode = string("passkey_mode").ifBlank { VaultPasskey.MODE_LEGACY },
         )
-        return MdbxPasskeyMaterial(passkey, string("private_key_alias"))
+        val material = string("private_key_alias")
+        val portable = string("key_status") in setOf("", "portable") &&
+            passkey.passkeyMode in setOf(VaultPasskey.MODE_LEGACY, VaultPasskey.MODE_SOFTWARE_ES256, VaultPasskey.MODE_SOFTWARE) &&
+            material.startsWith("M") && passkey.publicKeyAlgorithm in VaultPasskey.SOFTWARE_ALGORITHMS
+        return MdbxPasskeyMaterial(if (portable) importMdbxKeyPair(passkey, material) else passkey, material)
     }
 
     private inline fun <reified T> String.decodePayloadOrNull(): T? =
@@ -522,12 +542,15 @@ private fun VaultSecureItem.toMdbxRecord(
 private fun VaultPasskey.toMdbxRecord(
     databaseId: Long,
     folderIds: Map<String, String>,
-    privateKeyValue: String,
+    privateKeyValue: String?,
     remote: MdbxRemoteState?,
 ): MdbxDecryptedEntryRecord {
     val folderId = mdbxFolderId ?: categoryId?.let(folderIds::get)
-    val entryId = "passkey:$credentialId"
-    val payload = buildJsonObject {
+    require(mdbxDatabaseId == null || databaseId == mdbxDatabaseId)
+    val (standardPublic, standardPrivate) = portableMdbxKeyPair(this)
+    require(privateKeyValue == null || privateKeyValue == standardPrivate)
+    val entryId = mdbxEntryId ?: "passkey:$credentialId"
+    val payload = JsonObject(mdbxMetadata.orEmpty() + buildJsonObject {
         put("kind", "passkey")
         put("monica_id", id)
         put("credential_id", credentialId)
@@ -537,15 +560,20 @@ private fun VaultPasskey.toMdbxRecord(
         put("user_name", userName)
         put("user_display_name", userDisplayName)
         put("public_key_algorithm", publicKeyAlgorithm)
-        put("public_key", publicKey)
-        put("private_key_alias", privateKeyValue)
-        put("transports", buildJsonArray { transports.forEach { add(JsonPrimitive(it)) } })
+        put("public_key", standardPublic)
+        put("private_key_alias", standardPrivate)
+        put("transports", transports.joinToString(","))
+        put("created_at", createdAtEpochMillis); put("last_used_at", lastUsedAtEpochMillis); put("use_count", useCount)
+        put("is_discoverable", isDiscoverable); put("is_user_verification_required", isUserVerificationRequired)
+        put("backup_eligible", isBackupEligible); put("backup_state", isBackedUp)
+        putNullable("bound_password_entry_id", boundPasswordId)
+        fido2Extensions?.let { put("fido2_extensions", it) }
         put("aaguid", aaguid)
         put("sign_count", signCount)
         put("notes", notes)
-        put("passkey_mode", passkeyMode)
+        put("passkey_mode", "LEGACY"); put("key_status", "portable")
         putNullable("mdbx_folder_id", folderId)
-    }
+    })
     return MdbxDecryptedEntryRecord(
         entryId = entryId,
         entryType = "passkey",
