@@ -1,0 +1,8 @@
+<resources>
+    <string name="agent_rules_scope">Phạm vi đọc của AI</string>
+    <string name="agent_rules_allow">Danh sách cho phép</string>
+    <string name="agent_rules_deny">Danh sách chặn</string>
+    <string name="agent_rules_only">Chỉ cho phép vị trí trong danh sách</string>
+    <string name="agent_rules_help">Bao gồm thư mục con. Ưu tiên chặn. Khi lưu, quyền đọc hiện tại của AI sẽ bị thu hồi.</string>
+    <string name="agent_rules_count">Mục đăng nhập có thể truy cập: %1$d</string>
+</resources>

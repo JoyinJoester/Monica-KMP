@@ -36,7 +36,7 @@ internal fun DesktopLoginLibrary.displayName(): String = when (kind) {
 @Composable
 internal fun DesktopSourceSettings(binary: File, management: Boolean = false) {
     val bridge = LocalLoginBridge.current ?: return
-    val sources = bridge.choices()
+    val sources = if (management) bridge.choices() else bridge.readChoices()
     val clip = LocalClipboardManager.current
     var error by remember(bridge) { mutableStateOf(false) }
     var minutes by remember(bridge, management) { mutableIntStateOf(if (management) 10 else 5) }
@@ -77,7 +77,22 @@ internal fun DesktopSourceSettings(binary: File, management: Boolean = false) {
                 modifier = Modifier.fillMaxWidth().testTag("ai-prefix-input"),
             )
         }
-        if (activeGrant == null) for (source in sources) {
+        if (!management) AgentRuleSummary(bridge)
+        if (!management && activeGrant == null && sources.size > 1) {
+            val selection = remember(sources.map { it.sourceId }) { mutableStateListOf<String>() }
+            FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                sources.forEach { source ->
+                    FilterChip(source.sourceId in selection, {
+                        if (!selection.remove(source.sourceId)) selection.add(source.sourceId)
+                    }, border = null, label = { Text(source.displayName()) })
+                }
+            }
+            FilledTonalButton(onClick = {
+                error = runCatching {
+                    bridge.enable(sources.filter { it.sourceId in selection }, false, minutes, titlePrefix)
+                }.isFailure
+            }, enabled = validScope && selection.isNotEmpty()) { Text(stringResource(Res.string.desktop_source_read)) }
+        } else if (activeGrant == null) for (source in sources) {
             Surface(
                 modifier = Modifier.fillMaxWidth(),
                 shape = DesktopExpressive.pane,
@@ -153,7 +168,7 @@ internal fun DesktopSourceSettings(binary: File, management: Boolean = false) {
                         verticalArrangement = Arrangement.spacedBy(6.dp),
                     ) {
                         Text(
-                            grant.source.displayName(),
+                            grant.approvedSources.map { it.displayName() }.joinToString(" · "),
                             style = MaterialTheme.typography.titleSmall,
                             fontWeight = FontWeight.SemiBold,
                         )

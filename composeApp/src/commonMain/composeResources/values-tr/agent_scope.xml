@@ -1,0 +1,8 @@
+<resources>
+    <string name="agent_rules_scope">Yapay zekâ erişimi</string>
+    <string name="agent_rules_allow">İzin listesi</string>
+    <string name="agent_rules_deny">Engel listesi</string>
+    <string name="agent_rules_only">Yalnızca listedeki konumlara izin ver</string>
+    <string name="agent_rules_help">Alt klasörler dahildir. Engeller önceliklidir. Kaydetmek etkin yapay zekâ okuma izinlerini iptal eder.</string>
+    <string name="agent_rules_count">Erişilebilir girişler: %1$d</string>
+</resources>

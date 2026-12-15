@@ -1,0 +1,8 @@
+<resources>
+    <string name="agent_rules_scope">AI の読み取り範囲</string>
+    <string name="agent_rules_allow">許可リスト</string>
+    <string name="agent_rules_deny">拒否リスト</string>
+    <string name="agent_rules_only">リスト内の場所のみ許可</string>
+    <string name="agent_rules_help">サブフォルダを含み、拒否が優先されます。保存すると既存の AI 読み取り許可が取り消されます。</string>
+    <string name="agent_rules_count">対象のログイン項目：%1$d</string>
+</resources>

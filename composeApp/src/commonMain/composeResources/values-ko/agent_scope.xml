@@ -1,0 +1,8 @@
+<resources>
+    <string name="agent_rules_scope">AI 읽기 범위</string>
+    <string name="agent_rules_allow">허용 목록</string>
+    <string name="agent_rules_deny">차단 목록</string>
+    <string name="agent_rules_only">목록에 있는 위치만 허용</string>
+    <string name="agent_rules_help">하위 폴더를 포함하며 차단이 우선합니다. 저장하면 기존 AI 읽기 권한이 취소됩니다.</string>
+    <string name="agent_rules_count">접근 가능한 로그인 항목: %1$d</string>
+</resources>

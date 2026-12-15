@@ -2761,6 +2761,17 @@ class VaultAppState(
         private set
     private var uiGeneration = 0L
     val desktopSessionVersion: Long get() = uiGeneration
+    var agentReadPolicy by mutableStateOf(com.monicapass.kmp.domain.AgentReadPolicy())
+        private set
+
+    internal suspend fun saveAgentReadPolicy(expected: com.monicapass.kmp.domain.AgentReadPolicy,
+        next: com.monicapass.kmp.domain.AgentReadPolicy) {
+        check(isUnlocked && expected == agentReadPolicy)
+        val generation = desktopSessionVersion
+        vault.saveAgentReadPolicy(expected, next, vault.sessionGeneration)
+        check(isUnlocked && generation == desktopSessionVersion)
+        agentReadPolicy = next
+    }
     var desktopSessionInvalidation: (() -> Unit)? = null
 
     fun lock() {
@@ -2822,6 +2833,7 @@ class VaultAppState(
         cancelProtectedSteamOnline(); steamNativeSource?.close(); steamNativeSource = null; nativeSteamAccounts = emptyList()
         nativeSteamGuard.clear()
         steamEnrollments = emptyList()
+        agentReadPolicy = com.monicapass.kmp.domain.AgentReadPolicy()
         steamEnrollmentUnsaved = null
         selectedEntryId = null
         pendingShareInput = null
@@ -4414,6 +4426,7 @@ class VaultAppState(
         bitwardenSendPreferences = preferences.bitwardenSend
         steamOperations = preferences.steamOperations
         steamEnrollments = preferences.steamEnrollments
+        agentReadPolicy = preferences.agentReadPolicy
     }
 
     private fun buildUiPreferences(): VaultUiPreferences = VaultUiPreferences(

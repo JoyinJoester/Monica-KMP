@@ -722,16 +722,19 @@ class ProviderWorkspaceState(
         }
     }
 
-    internal suspend fun desktopLoginTitles(source: NativeLoginSource): List<Pair<String,String>> {
+    internal data class DesktopLoginRow(val id: String, val title: String, val folderId: String?)
+
+    internal suspend fun desktopLoginRows(source: NativeLoginSource): List<DesktopLoginRow> {
         check(source.current())
         val rows = when (source.kind) {
             ProviderSearchKind.KEEPASS -> {
                 val ws = checkNotNull(keepassWorkspace)
                 checkNotNull(keepass).validateRevision(ws.revision)
-                ws.entries.filter { it.plainLoginTitle && it.fillEligible && !it.recycled }.map { it.id to it.rawTitle }
+                ws.entries.filter { it.plainLoginTitle && it.fillEligible && !it.recycled }
+                    .map { DesktopLoginRow(it.id, it.rawTitle, it.groupId) }
             }
             ProviderSearchKind.BITWARDEN -> checkNotNull(bitwardenView).ciphers
-                .filter { it.type == 1 && searchableBitwardenCipher(it) }.map { it.id to it.name }
+                .filter { it.type == 1 && searchableBitwardenCipher(it) }.map { DesktopLoginRow(it.id, it.name, it.folderId) }
             else -> error("Unsupported source")
         }
         check(source.current())

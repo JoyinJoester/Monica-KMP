@@ -446,4 +446,5 @@ data class VaultUiPreferences(
     val bitwardenSend: BitwardenSendPreferences = BitwardenSendPreferences(),
     val steamOperations: com.monicapass.kmp.steam.SteamOperationJournal = com.monicapass.kmp.steam.SteamOperationJournal(),
     val steamEnrollments: List<com.monicapass.kmp.steam.SteamEnrollment> = emptyList(),
+    val agentReadPolicy: AgentReadPolicy = AgentReadPolicy(),
 )

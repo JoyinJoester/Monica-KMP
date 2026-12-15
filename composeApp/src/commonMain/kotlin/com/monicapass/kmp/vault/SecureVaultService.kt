@@ -1169,8 +1169,18 @@ class SecureVaultService(
         // appearance/navigation save must never replace them with an older UI snapshot.
         persist(snapshot.copy(revision = snapshot.revision + 1,
             uiPreferences = preferences.copy(bitwardenSend = snapshot.uiPreferences.bitwardenSend,
+                agentReadPolicy = snapshot.uiPreferences.agentReadPolicy,
                 steamOperations = snapshot.uiPreferences.steamOperations,
                 steamEnrollments = snapshot.uiPreferences.steamEnrollments)))
+    }
+
+    internal suspend fun saveAgentReadPolicy(expected: com.monicapass.kmp.domain.AgentReadPolicy,
+        next: com.monicapass.kmp.domain.AgentReadPolicy, generation: Long) = withVaultLock {
+        requireUnlocked()
+        val access = sessionAccess.value
+        check(access.generation == generation && snapshot.uiPreferences.agentReadPolicy == expected)
+        persist(snapshot.copy(revision = snapshot.revision + 1,
+            uiPreferences = snapshot.uiPreferences.copy(agentReadPolicy = next))) { maintenanceGuard(access) }
     }
 
     internal suspend fun saveSteamEnrollment(value: com.monicapass.kmp.steam.SteamEnrollment,

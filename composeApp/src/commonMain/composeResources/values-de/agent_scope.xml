@@ -1,0 +1,8 @@
+<resources>
+    <string name="agent_rules_scope">KI-Lesezugriff</string>
+    <string name="agent_rules_allow">Zulassungsliste</string>
+    <string name="agent_rules_deny">Sperrliste</string>
+    <string name="agent_rules_only">Nur aufgeführte Orte zulassen</string>
+    <string name="agent_rules_help">Unterordner sind eingeschlossen. Sperren haben Vorrang. Speichern widerruft aktive KI-Leserechte.</string>
+    <string name="agent_rules_count">Verfügbare Logins: %1$d</string>
+</resources>

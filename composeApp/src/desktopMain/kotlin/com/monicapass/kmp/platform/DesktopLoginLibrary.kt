@@ -1,6 +1,7 @@
 package com.monicapass.kmp.platform
 
 import java.util.UUID
+import com.monicapass.kmp.domain.AgentReadPolicy
 import kotlinx.serialization.json.*
 
 internal class DesktopWriteUnconfirmed : Exception()
@@ -16,10 +17,50 @@ internal class DesktopLoginLibrary(
     private val act: suspend (String,String,String?,() -> Boolean) -> Unit,
     private val desktopOwner: (() -> Boolean)? = null,
     private val credential: (suspend (Boolean) -> String?)? = null,
+    val sourceId: String = kind,
+    val catalog: (suspend () -> AgentCatalog)? = null,
+    private val recheck: (suspend (String) -> Unit)? = null,
 ) {
+    companion object {
+        /** One client sees one paged list. Source indexes stay private to this grant. */
+        fun scoped(sources: List<DesktopLoginLibrary>, policy: AgentReadPolicy, valid: () -> Boolean): DesktopLoginLibrary {
+            require(sources.isNotEmpty() && sources.distinctBy { it.sourceId }.size == sources.size)
+            require(sources.all { it.catalog != null && policy.permitsSource(it.sourceId) })
+            val single = sources.singleOrNull()
+            fun source(key: String) = sources[key.substringBefore(':').toInt()]
+            fun id(key: String) = key.substringAfter(':')
+            fun current() = valid() && sources.all { it.current() }
+            return DesktopLoginLibrary(single?.kind ?: "selection", single?.name ?: "Monica",
+                { valid() && sources.all { it.sameSession() } }, ::current,
+                list = {
+                    buildList {
+                        for ((index, library) in sources.withIndex()) {
+                            val catalog = checkNotNull(library.catalog).invoke()
+                            check(current())
+                            for (row in catalog.rows) {
+                                if (catalog.matches(row, library.sourceId, policy)) add("$index:${row.id}" to row.title)
+                            }
+                        }
+                    }
+                },
+                revision = { key, title -> source(key).revision(id(key), title) },
+                act = { key, stamp, title, allowed ->
+                    check(title == null && current() && allowed())
+                    source(key).act(id(key), stamp, null) { current() && allowed() }
+                },
+                recheck = { key ->
+                    val library = source(key)
+                    val catalog = checkNotNull(library.catalog).invoke()
+                    val row = catalog.rows.single { it.id == id(key) }
+                    check(current() && catalog.matches(row, library.sourceId, policy))
+                })
+        }
+    }
+
     private data class Selection(val id: String, val title: String, val stamp: String)
     /** Keep selections private to one authorization, even if the same source is granted again. */
     fun newSession(manage: Boolean, titlePrefix: String?, allowed: () -> Boolean): suspend (JsonObject) -> JsonObject {
+        require(!manage || recheck == null)
         if (titlePrefix != null) require(!manage && isValidTitlePrefix(titlePrefix))
         val handles = linkedMapOf<String, Selection>()
         return { req -> request(req, manage, titlePrefix, handles, allowed) }
@@ -86,6 +127,7 @@ internal class DesktopLoginLibrary(
                     keys("handle","title"); req.string("title").also { require(it.isNotBlank() && it.length <= 256 && it.none(Char::isISOControl) && '{' !in it) }
                 } else { keys("handle"); null }
                 val selected = checkNotNull(handles.remove(req.string("handle")))
+                recheck?.invoke(selected.id)
                 if (op == "catalogOpen") require(titlePrefix == null || selected.title.startsWith(titlePrefix))
                 check(revision(selected.id,selected.title) == selected.stamp && live())
                 try { act(selected.id,selected.stamp,title,allowed) }

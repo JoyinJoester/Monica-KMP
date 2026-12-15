@@ -1,0 +1,8 @@
+<resources>
+    <string name="agent_rules_scope">AI 可閱之域</string>
+    <string name="agent_rules_allow">白名單</string>
+    <string name="agent_rules_deny">黑名單</string>
+    <string name="agent_rules_only">惟許白名單所列</string>
+    <string name="agent_rules_help">兼及子目，禁令為先。存則撤 AI 舊閱權。</string>
+    <string name="agent_rules_count">可閱登入項：%1$d</string>
+</resources>

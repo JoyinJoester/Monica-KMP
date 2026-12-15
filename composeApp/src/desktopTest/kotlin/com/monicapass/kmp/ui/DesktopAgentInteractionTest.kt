@@ -7,12 +7,14 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.test.*
 import com.monicapass.kmp.domain.VaultEntry
+import com.monicapass.kmp.domain.VaultCategory
 import com.monicapass.kmp.domain.VaultNoteData
 import com.monicapass.kmp.platform.*
 import com.monicapass.kmp.presentation.VaultAppState
 import com.monicapass.kmp.presentation.VaultLanguage
 import com.monicapass.kmp.presentation.VaultThemeMode
 import com.monicapass.kmp.ui.settings.AgentCenter
+import com.monicapass.kmp.ui.settings.AgentRuleSettings
 import com.monicapass.kmp.ui.settings.AgentRequestHost
 import java.io.File
 import java.util.concurrent.CompletableFuture
@@ -24,6 +26,51 @@ import kotlin.test.*
 
 @OptIn(ExperimentalTestApi::class)
 class DesktopAgentInteractionTest {
+    @Test fun selectingAParentFolderAndExcludingOneLoginAppliesToManualReads() {
+        MigrationInteractionFixture().use { f ->
+            runBlocking {
+                f.service.create("fixture-master")
+                f.service.upsertCategory(VaultCategory("dev", "研发"))
+                f.service.upsertCategory(VaultCategory("team", "研发/客户端"))
+                f.service.upsert(VaultEntry("git", "代码托管", "", "fixture", categoryId = "team", category = "研发/客户端"))
+                f.service.upsert(VaultEntry("prod", "生产环境", "", "fixture", categoryId = "dev", category = "研发"))
+                f.service.upsert(VaultEntry("home", "个人邮箱", "", "fixture"))
+                f.service.lock()
+            }
+            runDesktopComposeUiTest(width = 1040, height = 820) {
+                lateinit var state: VaultAppState
+                lateinit var bridge: DesktopLoginBridge
+                setContent {
+                    state = f.rememberState()
+                    bridge = remember(state) { DesktopLoginBridge(File(f.directory, "sessions"), { state }, {}) }
+                    LaunchedEffect(state.isInitialized) { if (state.isInitialized) state.unlock("fixture-master") }
+                    DisposableEffect(bridge) { onDispose { bridge.close() } }
+                    MonicaResourceProvider(VaultLanguage.CHINESE) {
+                        MonicaTheme(VaultThemeMode.LIGHT) { if (state.isUnlocked) AgentRuleSettings(bridge) }
+                    }
+                }
+                waitUntil(timeoutMillis = 20_000) { state.isUnlocked && state.entries.size == 3 }
+                onNodeWithTag("agent-rules").performClick()
+                onNodeWithText("研发").performClick()
+                onNodeWithText("可访问的登录条目：2").assertExists()
+                onNodeWithTag("agent-deny-list").performClick()
+                onNodeWithText("生产环境").performClick()
+                onNodeWithText("可访问的登录条目：1").assertExists()
+                onNodeWithTag("agent-rule-editor").capturePageDesign("agent-scope-zh")
+                onNodeWithTag("agent-rule-save").performClick()
+                waitUntil(timeoutMillis = 10_000) { state.agentReadPolicy.deny.isNotEmpty() && !bridge.updatingRules }
+                runOnIdle {
+                    bridge.enable(bridge.readChoices().single(), false)
+                    val request = checkNotNull(bridge.grant).source.newSession(false, null) { true }
+                    val response = runBlocking { request(buildJsonObject {
+                        put("op", "catalogSearch"); put("query", ""); put("offset", 0)
+                    }) }
+                    assertEquals(JsonPrimitive("代码托管"), response.getValue("items").jsonArray.single().jsonObject["title"])
+                }
+            }
+        }
+    }
+
     @Test fun onlyDedicatedLocalNameListsQualify() {
         val env = AgentEnvironment.build(null, "Demo", "API_URL\nAPP_ID\nAPI_URL")
         assertEquals(listOf("API_URL", "APP_ID"), AgentEnvironment.from(env)?.keys)
@@ -166,6 +213,33 @@ class DesktopAgentInteractionTest {
                         val again = client.call(search)
                         approveSearch()
                         assertEquals(1, again.data()["items"]!!.jsonArray.size)
+                        // Restrict an already approved client without changing the vault selection.
+                        runOnIdle { bridge.enable(bridge.choices().first(), false) }
+                        onNodeWithTag("agent-rules").performScrollTo().performClick()
+                        onNodeWithText("Team/Login").performClick()
+                        onNodeWithText("Other/Login").performClick()
+                        onNodeWithTag("agent-deny-list").performClick()
+                        onNodeWithTag("agent-rule-search").performTextReplacement("Other")
+                        onNodeWithText("Other/Login").performClick()
+                        onNodeWithTag("agent-rule-clear").performClick()
+                        onNodeWithText("Eligible logins: 1").assertExists()
+                        onNodeWithTag("agent-rule-editor").capturePageDesign("agent-read-scope")
+                        onNodeWithTag("agent-rule-save").performClick()
+                        waitUntil(timeoutMillis = 10_000) { state.agentReadPolicy.deny.size == 1 && !bridge.updatingRules }
+                        assertTrue(agents.active.isEmpty())
+                        assertNull(bridge.grant)
+                        assertTrue(state.agentReadPolicy.allowOnly)
+                        val narrowed = client.call(search)
+                        prompt()
+                        onNodeWithTag("agent-source-local").performClick()
+                        onNodeWithTag("agent-approve").performClick()
+                        assertEquals(JsonPrimitive("Team/Login"), narrowed.data().getValue("items").jsonArray.single().jsonObject["title"])
+                        val saved = state.agentReadPolicy
+                        runOnIdle { state.lock() }
+                        runOnIdle { state.unlock("fixture-master") }
+                        waitUntil(timeoutMillis = 20_000) { state.isUnlocked && state.entries.size == 2 }
+                        assertEquals(saved, state.agentReadPolicy)
+                        runOnIdle { agents.restore() }
                         onNodeWithTag("agent-switch").performClick()
                         assertFalse(prefs.agentRequestsEnabled())
                         assertFalse(agents.file.exists())

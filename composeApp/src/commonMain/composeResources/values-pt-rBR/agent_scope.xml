@@ -1,0 +1,8 @@
+<resources>
+    <string name="agent_rules_scope">Acesso da IA</string>
+    <string name="agent_rules_allow">Permitidos</string>
+    <string name="agent_rules_deny">Bloqueados</string>
+    <string name="agent_rules_only">Permitir apenas locais da lista</string>
+    <string name="agent_rules_help">Inclui subpastas. Os bloqueios têm prioridade. Salvar revoga as permissões de leitura ativas da IA.</string>
+    <string name="agent_rules_count">Logins disponíveis: %1$d</string>
+</resources>

@@ -2,6 +2,7 @@ package com.monicapass.kmp.platform
 
 import androidx.compose.runtime.*
 import com.monicapass.kmp.presentation.VaultAppState
+import com.monicapass.kmp.domain.AgentReadPolicy
 import com.sun.jna.Platform
 import com.sun.jna.platform.win32.Crypt32Util
 import kotlinx.coroutines.*
@@ -31,12 +32,40 @@ internal class DesktopLoginBridge(val directory: File, val state: () -> VaultApp
     var grant by mutableStateOf<DesktopLoginGrant?>(null)
         private set
     fun choices() = state()?.let { DesktopLoginSources.available(it,raise) }.orEmpty()
+    var updatingRules by mutableStateOf(false)
+        private set
+    fun readChoices() = if (updatingRules) emptyList() else choices().filter {
+        state()?.agentReadPolicy?.permitsSource(it.sourceId) == true
+    }
+    fun scoped(sources: List<DesktopLoginLibrary>): DesktopLoginLibrary {
+        val app = checkNotNull(state())
+        val policy = app.agentReadPolicy
+        check(!updatingRules && app.isUnlocked && sources.all { it.current() })
+        return DesktopLoginLibrary.scoped(sources, policy) {
+            !updatingRules && state() === app && app.isUnlocked && app.agentReadPolicy == policy
+        }
+    }
+    suspend fun saveRules(expected: AgentReadPolicy, next: AgentReadPolicy) {
+        val app = checkNotNull(state())
+        check(!updatingRules && app.isUnlocked && app.agentReadPolicy == expected)
+        updatingRules = true
+        try {
+            agents.revokeReads()
+            if (grant?.manage == false) revokeManual()
+            app.saveAgentReadPolicy(expected, next)
+        } finally { updatingRules = false }
+    }
     fun enable(source: DesktopLoginLibrary, manage: Boolean, minutes: Int = if (manage) 10 else 5, titlePrefix: String? = null) {
+        enable(listOf(source), manage, minutes, titlePrefix)
+    }
+    fun enable(sources: List<DesktopLoginLibrary>, manage: Boolean, minutes: Int, titlePrefix: String?) {
         require(minutes == 10 || (!manage && minutes in listOf(1, 5)))
         if (titlePrefix != null) require(!manage && isValidTitlePrefix(titlePrefix))
-        check(source.current())
+        val target = if (manage) sources.single() else scoped(sources)
+        check(target.current())
         revokeManual()
-        grant = DesktopLoginGrant(directory, source, manage, lifetimeNanos = minutes * 60_000_000_000L, titlePrefix = titlePrefix).also { it.start() }
+        grant = DesktopLoginGrant(directory, target, manage, lifetimeNanos = minutes * 60_000_000_000L,
+            titlePrefix = titlePrefix, approvedSources = sources).also { it.start() }
     }
     fun revokeManual() { grant?.close(); grant = null }
     override fun close() { revokeManual(); agents.close() }
@@ -48,6 +77,7 @@ internal class DesktopLoginGrant(private val directory: File, val source: Deskto
     private val nanoTime: () -> Long = System::nanoTime,
     private val lifetimeNanos: Long = 600_000_000_000L,
     maxRequests: Int = 128, fileName: String? = null, val titlePrefix: String? = null,
+    val approvedSources: List<DesktopLoginLibrary> = listOf(source),
     handler: (suspend (JsonObject) -> JsonObject)? = null) : AutoCloseable {
     private val deadline = nanoTime() + lifetimeNanos
     private val closed = AtomicBoolean(false)

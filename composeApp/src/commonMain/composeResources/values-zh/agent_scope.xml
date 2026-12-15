@@ -1,0 +1,8 @@
+<resources>
+    <string name="agent_rules_scope">AI 读取范围</string>
+    <string name="agent_rules_allow">白名单</string>
+    <string name="agent_rules_deny">黑名单</string>
+    <string name="agent_rules_only">仅允许白名单中的位置</string>
+    <string name="agent_rules_help">包含子文件夹，黑名单优先。保存将撤销现有的 AI 只读授权。</string>
+    <string name="agent_rules_count">可访问的登录条目：%1$d</string>
+</resources>

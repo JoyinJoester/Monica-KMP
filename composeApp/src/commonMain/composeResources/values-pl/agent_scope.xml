@@ -1,0 +1,8 @@
+<resources>
+    <string name="agent_rules_scope">Zakres dostępu AI</string>
+    <string name="agent_rules_allow">Dozwolone</string>
+    <string name="agent_rules_deny">Zablokowane</string>
+    <string name="agent_rules_only">Zezwalaj tylko na lokalizacje z listy</string>
+    <string name="agent_rules_help">Obejmuje podfoldery. Blokady mają pierwszeństwo. Zapis cofa aktywne uprawnienia AI do odczytu.</string>
+    <string name="agent_rules_count">Dostępne loginy: %1$d</string>
+</resources>

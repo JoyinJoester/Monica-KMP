@@ -24,14 +24,14 @@ internal fun AgentRequestHost(bridge: DesktopLoginBridge) {
     val agents = bridge.agents
     val prompt = agents.pending ?: return
     key(prompt) {
-        var selected by remember { mutableStateOf<DesktopLoginLibrary?>(null) }
+        val selected = remember { mutableStateListOf<DesktopLoginLibrary>() }
         var environment by remember { mutableStateOf<AgentEnvironment?>(null) }
         var minutes by remember { mutableIntStateOf(5) }
         var prefix by remember { mutableStateOf("") }
         var limited by remember { mutableStateOf(false) }
         val environments = if (prompt.namesOnly) agents.environments() else emptyList()
         val allowed = if (prompt.namesOnly) environment != null && environment in environments
-            else selected?.current() == true && (!limited || isValidTitlePrefix(prefix))
+            else selected.isNotEmpty() && selected.all { it.current() } && (!limited || isValidTitlePrefix(prefix))
         fun decline() { prompt.decline() }
         AlertDialog(
             onDismissRequest = ::decline,
@@ -47,9 +47,10 @@ internal fun AgentRequestHost(bridge: DesktopLoginBridge) {
                         }
                         environment?.let { Text(it.keys.joinToString("\n"), style = MaterialTheme.typography.bodySmall) }
                     } else {
+                        AgentRuleSummary(bridge)
                         FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                             prompt.sources.forEach { source ->
-                                FilterChip(selected === source, { selected = source }, enabled = source.current(),
+                                FilterChip(source in selected, { if (!selected.remove(source)) selected.add(source) }, enabled = source.current(),
                                     label = { Text(source.displayName()) }, border = null,
                                     modifier = Modifier.testTag("agent-source-${source.kind}"))
                             }
@@ -76,7 +77,7 @@ internal fun AgentRequestHost(bridge: DesktopLoginBridge) {
                 Button({
                     if (agents.pending === prompt && allowed) prompt.answer.complete(
                         if (prompt.namesOnly) Decision.Names(checkNotNull(environment))
-                        else Decision.Login(checkNotNull(selected), minutes, prefix.takeIf { limited })
+                        else Decision.Login(selected.toList(), minutes, prefix.takeIf { limited })
                     )
                 }, enabled = allowed, modifier = Modifier.testTag("agent-approve")) {
                     Text(stringResource(if (prompt.namesOnly) Res.string.ca_allow_once else Res.string.desktop_source_read))
@@ -94,6 +95,7 @@ internal fun AgentCenter(bridge: DesktopLoginBridge, binary: File) {
     var copied by remember(format, agents.enabled) { mutableStateOf(false) }
     var temporary by remember { mutableStateOf(bridge.grant?.manage == false) }
     SettingsSectionCard(stringResource(Res.string.desktop_ai_connections)) {
+        AgentRuleSettings(bridge)
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
             Column(Modifier.weight(1f).padding(end = 12.dp)) {
                 Text(stringResource(Res.string.agent_on_demand), style = MaterialTheme.typography.titleSmall)
@@ -118,7 +120,8 @@ internal fun AgentCenter(bridge: DesktopLoginBridge, binary: File) {
                 Surface(shape = MaterialTheme.shapes.large, color = MaterialTheme.colorScheme.secondaryContainer) {
                     Row(Modifier.fillMaxWidth().padding(12.dp), verticalAlignment = Alignment.CenterVertically) {
                         Column(Modifier.weight(1f)) {
-                            Text("${lease.scope.source.displayName()} · ${lease.client.toString().take(8)}", style = MaterialTheme.typography.titleSmall)
+                            val names = lease.scope.sources.map { it.displayName() }
+                            Text("${names.joinToString(" · ")} · ${lease.client.toString().take(8)}", style = MaterialTheme.typography.titleSmall)
                             Text(lease.scope.prefix?.let { stringResource(Res.string.ai_active_prefix, it) }
                                 ?: stringResource(Res.string.ai_all_titles))
                             Text("${seconds / 60}:${(seconds % 60).toString().padStart(2, '0')} · " +

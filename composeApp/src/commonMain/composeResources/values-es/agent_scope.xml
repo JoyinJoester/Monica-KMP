@@ -1,0 +1,8 @@
+<resources>
+    <string name="agent_rules_scope">Acceso de la IA</string>
+    <string name="agent_rules_allow">Permitidos</string>
+    <string name="agent_rules_deny">Bloqueados</string>
+    <string name="agent_rules_only">Permitir solo las ubicaciones de la lista</string>
+    <string name="agent_rules_help">Incluye subcarpetas. El bloqueo tiene prioridad. Guardar revoca los permisos de lectura activos de la IA.</string>
+    <string name="agent_rules_count">Inicios de sesión disponibles: %1$d</string>
+</resources>

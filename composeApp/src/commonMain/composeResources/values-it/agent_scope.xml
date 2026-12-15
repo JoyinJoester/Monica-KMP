@@ -1,0 +1,8 @@
+<resources>
+    <string name="agent_rules_scope">Accesso IA</string>
+    <string name="agent_rules_allow">Consentiti</string>
+    <string name="agent_rules_deny">Bloccati</string>
+    <string name="agent_rules_only">Consenti solo le posizioni in elenco</string>
+    <string name="agent_rules_help">Include le sottocartelle. I blocchi hanno la precedenza. Il salvataggio revoca i permessi di lettura IA attivi.</string>
+    <string name="agent_rules_count">Accessi disponibili: %1$d</string>
+</resources>

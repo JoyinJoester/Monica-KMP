@@ -1,0 +1,8 @@
+<resources>
+    <string name="agent_rules_scope">Доступ ИИ</string>
+    <string name="agent_rules_allow">Разрешено</string>
+    <string name="agent_rules_deny">Запрещено</string>
+    <string name="agent_rules_only">Разрешить только указанные расположения</string>
+    <string name="agent_rules_help">Включая вложенные папки. Запреты важнее разрешений. При сохранении текущие права ИИ на чтение отзываются.</string>
+    <string name="agent_rules_count">Доступные логины: %1$d</string>
+</resources>

@@ -1,6 +1,7 @@
 package com.monicapass.kmp.platform
 
 import com.monicapass.kmp.presentation.VaultAppState
+import com.monicapass.kmp.presentation.ProviderWorkspaceState.DesktopLoginRow
 import com.monicapass.kmp.providers.*
 
 /** Only adapter that knows about application navigation and the active provider. */
@@ -19,17 +20,31 @@ internal object DesktopLoginSources {
                     check(active() && !app.desktopWorkspace.hasUnsavedChanges)
                     if (title == null) { app.providers.hide(); app.openLocalSearchResult(id); check(app.requestedPasswordDetailId == id); bringToFront() }
                     else app.renameDesktopLogin(id, stamp, title) { active() && allowed() }
+                }, sourceId = "local", catalog = {
+                    val categories = app.categoryRecords.associate { it.id to it.name }
+                    val byName = categories.entries.groupBy({ it.value }, { it.key })
+                    val rows = app.entries.filter(::searchableLocalEntry).map { entry ->
+                        val folder = entry.categoryId ?: byName[entry.category]?.single()
+                        DesktopLoginRow(entry.id, entry.title, folder)
+                    }
+                    AgentCatalog(namedFolders(categories), rows)
                 }))
             app.providers.loginSources().filter { it.kind == ProviderSearchKind.KEEPASS || it.kind == ProviderSearchKind.BITWARDEN }.forEach { src ->
                 val type = src.kind; val identity = src.id
                 // Renew the view of this exact source after writes, never rebind to another open/session.
                 fun native() = if (active()) app.providers.loginSources().singleOrNull { it.kind == type && it.id == identity } else null
                 add(DesktopLoginLibrary(if (type == ProviderSearchKind.KEEPASS) "kdbx" else "bitwarden",src.name,::active,
-                    { native() != null }, { app.providers.desktopLoginTitles(checkNotNull(native())) },
+                    { native() != null }, { app.providers.desktopLoginRows(checkNotNull(native())).map { it.id to it.title } },
                     { id,title -> app.providers.desktopLoginVersion(checkNotNull(native()),id,title) }, { id,_,title,allowed ->
                         check(active() && !app.desktopWorkspace.hasUnsavedChanges)
                         app.providers.actOnDesktopLogin(checkNotNull(native()),id,title,allowed)
                         if (title == null) bringToFront()
+                    }, sourceId = src.sourceKey, catalog = {
+                        val library = checkNotNull(native())
+                        val folders = library.folders()
+                        val hierarchy = if (type == ProviderSearchKind.BITWARDEN)
+                            namedFolders(folders.associate { it.id to it.name }) else folders
+                        AgentCatalog(hierarchy, app.providers.desktopLoginRows(library))
                     }))
             }
         }

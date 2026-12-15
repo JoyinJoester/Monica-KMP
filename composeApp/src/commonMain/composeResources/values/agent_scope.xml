@@ -1,0 +1,8 @@
+<resources>
+    <string name="agent_rules_scope">AI access scope</string>
+    <string name="agent_rules_allow">Allowlist</string>
+    <string name="agent_rules_deny">Blocklist</string>
+    <string name="agent_rules_only">Only allow listed locations</string>
+    <string name="agent_rules_help">Includes subfolders. Blocks take priority. Saving revokes active AI read grants.</string>
+    <string name="agent_rules_count">Eligible logins: %1$d</string>
+</resources>

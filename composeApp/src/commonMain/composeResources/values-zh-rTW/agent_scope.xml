@@ -1,0 +1,8 @@
+<resources>
+    <string name="agent_rules_scope">AI 讀取範圍</string>
+    <string name="agent_rules_allow">白名單</string>
+    <string name="agent_rules_deny">黑名單</string>
+    <string name="agent_rules_only">僅允許白名單中的位置</string>
+    <string name="agent_rules_help">包含子資料夾，黑名單優先。儲存後會撤銷現有的 AI 唯讀授權。</string>
+    <string name="agent_rules_count">可存取的登入項目：%1$d</string>
+</resources>

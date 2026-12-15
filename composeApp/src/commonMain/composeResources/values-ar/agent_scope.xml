@@ -1,0 +1,8 @@
+<resources>
+    <string name="agent_rules_scope">نطاق وصول الذكاء الاصطناعي</string>
+    <string name="agent_rules_allow">قائمة السماح</string>
+    <string name="agent_rules_deny">قائمة الحظر</string>
+    <string name="agent_rules_only">السماح بالمواقع المدرجة فقط</string>
+    <string name="agent_rules_help">يشمل المجلدات الفرعية. الحظر أولى. يلغي الحفظ أذونات القراءة الحالية للذكاء الاصطناعي.</string>
+    <string name="agent_rules_count">تسجيلات الدخول المتاحة: %1$d</string>
+</resources>

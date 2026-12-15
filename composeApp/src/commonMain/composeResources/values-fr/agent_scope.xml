@@ -1,0 +1,8 @@
+<resources>
+    <string name="agent_rules_scope">Accès de l’IA</string>
+    <string name="agent_rules_allow">Autorisations</string>
+    <string name="agent_rules_deny">Exclusions</string>
+    <string name="agent_rules_only">Autoriser uniquement les emplacements listés</string>
+    <string name="agent_rules_help">Sous-dossiers inclus. Les exclusions priment. Enregistrer révoque les accès en lecture actifs de l’IA.</string>
+    <string name="agent_rules_count">Identifiants accessibles : %1$d</string>
+</resources>

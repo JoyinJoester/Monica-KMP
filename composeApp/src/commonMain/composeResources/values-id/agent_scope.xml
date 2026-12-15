@@ -1,0 +1,8 @@
+<resources>
+    <string name="agent_rules_scope">Cakupan akses AI</string>
+    <string name="agent_rules_allow">Daftar izin</string>
+    <string name="agent_rules_deny">Daftar blokir</string>
+    <string name="agent_rules_only">Hanya izinkan lokasi dalam daftar</string>
+    <string name="agent_rules_help">Termasuk subfolder. Blokir diutamakan. Menyimpan akan mencabut izin baca AI yang aktif.</string>
+    <string name="agent_rules_count">Login yang dapat diakses: %1$d</string>
+</resources>

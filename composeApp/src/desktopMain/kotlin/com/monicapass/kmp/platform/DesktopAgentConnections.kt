@@ -37,7 +37,9 @@ internal class DesktopAgentConnections(
         fun decline() { answer.completeExceptionally(Declined()) }
     }
     sealed interface Decision {
-        class Login(val source: DesktopLoginLibrary, val minutes: Int, val prefix: String?) : Decision
+        class Login(val sources: List<DesktopLoginLibrary>, val minutes: Int, val prefix: String?) : Decision {
+            constructor(source: DesktopLoginLibrary, minutes: Int, prefix: String?) : this(listOf(source), minutes, prefix)
+        }
         class Names(val environment: AgentEnvironment) : Decision
     }
     inner class Lease(val client: UUID, val scope: Decision.Login) {
@@ -45,8 +47,9 @@ internal class DesktopAgentConnections(
         val seconds get() = ((until - System.nanoTime()).coerceAtLeast(0) + 999_999_999L) / 1_000_000_000L
         var remaining by mutableIntStateOf(128)
             private set
-        fun live() = leases[client] === this && seconds > 0 && scope.source.current() && endpoint?.live() == true
-        private val request = scope.source.newSession(false, scope.prefix, ::live)
+        private val library = bridge.scoped(scope.sources)
+        fun live() = leases[client] === this && seconds > 0 && library.current() && endpoint?.live() == true
+        private val request = library.newSession(false, scope.prefix, ::live)
         suspend fun call(input: JsonObject): JsonObject {
             check(live() && remaining > 0)
             remaining--
@@ -98,6 +101,10 @@ internal class DesktopAgentConnections(
         active.filterNot { it.live() }.forEach { leases.remove(it.client) }
         pending?.let { if (it.sources.none { source -> source.sameSession() }) it.answer.complete(null) }
     }
+    fun revokeReads() {
+        pending?.takeUnless { it.namesOnly }?.let { pending = null; it.answer.complete(null) }
+        active.forEach(::revoke)
+    }
     fun revoke(lease: Lease) {
         if (leases[lease.client] !== lease) return
         leases.remove(lease.client)
@@ -110,7 +117,7 @@ internal class DesktopAgentConnections(
         if (events.size > 8) events.removeAt(events.lastIndex)
     }
     private suspend fun ask(client: UUID, names: Boolean): Decision {
-        val prompt = Prompt(client, bridge.choices(), names)
+        val prompt = Prompt(client, if (names) bridge.choices() else bridge.readChoices(), names)
         check(prompt.sources.isNotEmpty() && pending == null)
         pending = prompt
         try {
@@ -118,7 +125,8 @@ internal class DesktopAgentConnections(
             val answer = withTimeoutOrNull(25_000) { prompt.answer.await() } ?: throw SecurityException()
             check(pending === prompt && prompt.sources.first().sameSession())
             when (answer) {
-                is Decision.Login -> require(!names && answer.source in prompt.sources && answer.source.current() &&
+                is Decision.Login -> require(!names && answer.sources.isNotEmpty() &&
+                    answer.sources.all { it in prompt.sources && it.current() } &&
                     answer.minutes in listOf(1, 5, 10) && (answer.prefix == null || isValidTitlePrefix(answer.prefix)))
                 is Decision.Names -> require(names && answer.environment in environments())
             }
