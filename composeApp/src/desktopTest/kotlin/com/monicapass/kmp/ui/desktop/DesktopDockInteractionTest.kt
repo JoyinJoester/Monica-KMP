@@ -77,7 +77,7 @@ class DesktopDockInteractionTest {
         val before = fixture.vaultFile.readBytes()
         val inList = hasAnyAncestor(hasTestTag("desktop_master_list"))
         val categoryLabel = runBlocking { getString(SettingsPage.CATEGORIES.label) }
-        val search = onNode(hasSetTextAction() and inList)
+        val search = onNode(hasTestTag("settings-overview-search"))
         onNode(hasText(categoryLabel) and hasClickAction() and !hasSetTextAction() and inList).assertDoesNotExist()
         search.performTextInput(categoryLabel)
         onNode(hasText(categoryLabel) and hasClickAction() and !hasSetTextAction() and inList).assertDoesNotExist()
@@ -107,7 +107,7 @@ class DesktopDockInteractionTest {
         assertContentEquals(before, fixture.vaultFile.readBytes())
     }
 
-    @Test fun settingsToolbarStaysInTheListPaneOnWideDesktop() = checkSettingsToolbar(1180, 1f)
+    @Test fun settingsToolbarSpansBothPanesOnWideDesktop() = checkSettingsToolbar(1180, 1f)
 
     @Test fun compactSettingsToolbarWorksAtLargeText() = checkSettingsToolbar(780, 1.5f)
 
@@ -116,11 +116,11 @@ class DesktopDockInteractionTest {
     ) { _, _, _ ->
         onNodeWithContentDescription("Settings", useUnmergedTree = true).performMouseInput { click() }
         val inList = hasAnyAncestor(hasTestTag("desktop_master_list"))
-        val search = onNode(hasSetTextAction() and inList)
-        val shield = onNode(hasContentDescription("Security Analysis") and inList)
+        val search = onNode(hasTestTag("settings-overview-search"))
+        val shield = onNode(hasContentDescription("Security Analysis") and hasAnyAncestor(hasTestTag("settings-overview-toolbar")))
         val first = onNode(hasText("Master Password & Locking") and hasClickAction() and inList)
         val last = onNode(hasText("Developer Settings") and hasClickAction() and inList)
-        val title = onNode(hasText("Settings") and inList).assertIsDisplayed()
+        val title = onNode(hasText("Settings") and hasAnyAncestor(hasTestTag("settings-overview-toolbar"))).assertIsDisplayed()
         val titleBounds = title.fetchSemanticsNode().boundsInRoot
         onNode(hasText("Security Analysis") and inList).assertDoesNotExist()
         val searchBounds = search.assertIsDisplayed().fetchSemanticsNode().boundsInRoot
@@ -303,7 +303,7 @@ class DesktopDockInteractionTest {
         cold(fixture, state)
     }
 
-    @Test fun fixedRailKeepsItemsCenteredAndStateAcrossResizes() {
+    @Test fun sidebarAdaptsAcrossResizesWithoutLosingSearchOrDraft() {
         MigrationInteractionFixture().use { fixture ->
             runBlocking {
                 assertIs<VaultCreateResult.Success>(fixture.service.create(MASTER))
@@ -334,26 +334,34 @@ class DesktopDockInteractionTest {
                 waitUntil(timeoutMillis = 15_000) { state.isUnlocked }
                 waitForIdle()
 
-                // A fixed rail must center the actual icon and label, including Settings.
-                fun assertFixedRail() {
-                    val rail = onNodeWithTag("desktop_dock").fetchSemanticsNode().boundsInRoot
-                    assertEquals(80f, rail.width, 1f)
-                    onNodeWithTag("dock_expand_toggle").assertDoesNotExist()
-                    val inRail = hasAnyAncestor(hasTestTag("desktop_dock"))
-                    for ((label, shortLabel) in listOf(
-                        "Passwords" to "Pwd", "Authenticator" to "Auth", "Card Wallet" to "Card", "Settings" to "Set",
-                    )) {
-                        val icon = onNode(hasContentDescription(label) and inRail, useUnmergedTree = true)
+                fun assertSidebar() {
+                    val sidebar = onNodeWithTag("desktop_dock").fetchSemanticsNode().boundsInRoot
+                    assertTrue(sidebar.width in 168f..230f)
+                    val database = onNodeWithTag("sidebar-database").assertIsDisplayed().fetchSemanticsNode().boundsInRoot
+                    assertTrue(database.bottom <= onNodeWithTag("dock_list").fetchSemanticsNode().boundsInRoot.top)
+                    val inSidebar = hasAnyAncestor(hasTestTag("desktop_dock"))
+                    for (label in listOf("Passwords", "Authenticator", "Card Wallet", "Settings")) {
+                        val icon = onNode(hasContentDescription(label) and inSidebar, useUnmergedTree = true)
                             .fetchSemanticsNode().boundsInRoot
-                        val text = onNode(hasText(shortLabel) and inRail, useUnmergedTree = true)
+                        val text = onNode(hasText(label) and inSidebar, useUnmergedTree = true)
                             .fetchSemanticsNode().boundsInRoot
-                        assertEquals(rail.center.x, icon.center.x, 1f, "$label icon must align to the rail center")
-                        assertEquals(rail.center.x, text.center.x, 1f, "$label text must align to the rail center")
+                        assertTrue(icon.right < text.left && text.right <= sidebar.right)
+                        assertEquals(icon.center.y, text.center.y, 1f, label)
                     }
                 }
-                assertFixedRail()
+                assertSidebar()
                 assertTrue(onNodeWithTag("password-detail-pane").fetchSemanticsNode().boundsInRoot.width >= 370f)
-                capture("fixed-rail-1240")
+                capture("sidebar-1240")
+                onNodeWithTag("dock_collapse_toggle").performClick()
+                waitForIdle()
+                onNodeWithTag("sidebar-database-name", useUnmergedTree = true).assertDoesNotExist()
+                onNodeWithTag("sidebar-database").performClick()
+                onNodeWithTag("sidebar-source-local").assertIsDisplayed().performClick()
+                assertEquals("local", state.selectedPasswordSourceKey)
+                capture("sidebar-collapsed")
+                onNodeWithTag("dock_collapse_toggle").performClick()
+                waitForIdle()
+                assertSidebar()
 
                 // Search state remains mounted while the viewport changes.
                 onNodeWithTag("topbar-search-input").performClick()
@@ -362,7 +370,7 @@ class DesktopDockInteractionTest {
                 for (width in listOf(1080.dp, 1240.dp)) {
                     runOnIdle { hostWidth.value = width }
                     waitForIdle()
-                    assertFixedRail()
+                    assertSidebar()
                     assertEquals("rail-query", state.searchQuery)
                     onNodeWithTag("topbar-search-input").assertIsDisplayed().assertIsFocused().assertTextContains("rail-query")
                 }
@@ -383,14 +391,15 @@ class DesktopDockInteractionTest {
                     mainClock.advanceTimeByFrame()
                     val dockAt1080 = onNodeWithTag("desktop_dock").fetchSemanticsNode().boundsInRoot.width
                     val detailAt1080 = onNodeWithTag("password-detail-pane").fetchSemanticsNode().boundsInRoot.width
-                    assertEquals(80f, dockAt1080, 2f, "Dock must retain its fixed width on frame 1 at 1080dp")
+                    assertTrue(dockAt1080 in 168f..230f)
                     assertTrue(detailAt1080 >= 370f, "Detail width $detailAt1080 must stay >= 370dp at 1080dp")
 
                     hostWidth.value = 900.dp
                     mainClock.advanceTimeByFrame()
                     val dockAt900 = onNodeWithTag("desktop_dock").fetchSemanticsNode().boundsInRoot.width
                     val detailAt900 = onNodeWithTag("password-detail-pane").fetchSemanticsNode().boundsInRoot.width
-                    assertEquals(80f, dockAt900, 2f, "Dock must retain its fixed width on frame 1 at 900dp")
+                    assertTrue(dockAt900 in 52f..80f)
+                    onNodeWithTag("sidebar-database").assertIsDisplayed()
                     assertTrue(detailAt900 >= 370f, "Detail width $detailAt900 must stay >= 370dp at 900dp")
 
                     hostWidth.value = 840.dp
@@ -403,13 +412,13 @@ class DesktopDockInteractionTest {
                 waitForIdle()
                 onNode(titleField).assertIsDisplayed().assertTextContains("Draft-Across-Resize")
 
-                // Settings and other destinations retain the same fixed rail.
+                // Settings and other destinations retain the same sidebar.
                 onNodeWithContentDescription("Back").performClick()
                 waitForIdle()
                 onNodeWithTag("dock_settings").performClick()
                 waitForIdle()
                 assertEquals(VaultDestination.SETTINGS, state.currentDestination)
-                assertFixedRail()
+                assertSidebar()
                 val appearanceLabel = runBlocking { getString(SettingsPage.THEME.label) }
                 onNode(hasText(appearanceLabel) and hasClickAction()).performClick()
                 waitForIdle()
@@ -418,7 +427,7 @@ class DesktopDockInteractionTest {
                 onNodeWithTag("dock_item_WALLET").performClick()
                 waitForIdle()
                 assertEquals(VaultDestination.WALLET, state.currentDestination)
-                assertFixedRail()
+                assertSidebar()
             }
         }
     }
@@ -433,9 +442,10 @@ class DesktopDockInteractionTest {
         assertEquals(fixed, onNodeWithTag("dock_settings").fetchSemanticsNode().boundsInRoot)
         onNodeWithTag("dock_list").performScrollToIndex(0)
         val labelLayouts = mutableListOf<androidx.compose.ui.text.TextLayoutResult>()
-        onNodeWithText("Auth").performSemanticsAction(androidx.compose.ui.semantics.SemanticsActions.GetTextLayoutResult) { it(labelLayouts) }
+        onNodeWithText("Authenticator", useUnmergedTree = true).performSemanticsAction(androidx.compose.ui.semantics.SemanticsActions.GetTextLayoutResult) { it(labelLayouts) }
         assertEquals(1, labelLayouts.single().lineCount)
-        assertFalse(labelLayouts.single().hasVisualOverflow, "Label layout: size=${labelLayouts.single().size}, widthOverflow=${labelLayouts.single().didOverflowWidth}, heightOverflow=${labelLayouts.single().didOverflowHeight}")
+        assertFalse(labelLayouts.single().didOverflowHeight)
+        onNodeWithContentDescription("Authenticator", useUnmergedTree = true).assertIsDisplayed()
         capture("large-font-edit")
     }
 

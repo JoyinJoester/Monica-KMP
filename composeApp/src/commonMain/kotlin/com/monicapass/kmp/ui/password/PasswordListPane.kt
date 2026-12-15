@@ -1,5 +1,6 @@
 package com.monicapass.kmp.ui.password
 
+import com.monicapass.kmp.ui.desktop.hasDatabaseSidebar
 import com.monicapass.kmp.ui.components.rowAction
 import com.monicapass.kmp.ui.components.MonicaDropdownMenu
 import com.monicapass.kmp.ui.components.MonicaDropdownMenuItem
@@ -149,6 +150,7 @@ fun PasswordListPane(
     var indexRetry by remember { mutableStateOf(0) }
     val nativeIndex = rememberNativePasswordIndex(state, indexRetry)
 
+    val sidebar = hasDatabaseSidebar
     Column(modifier.fillMaxSize().testTag("password_list_pane").onSizeChanged { size ->
         menuWidth = with(density) { (size.width.toDp() - 24.dp).coerceIn(200.dp, 420.dp) }
     }) {
@@ -162,7 +164,7 @@ fun PasswordListPane(
         ) {
             Box {
                 val count = state.passwordFilterOptions.quick.size + state.passwordCredentialTypes.size +
-                    listOf(state.selectedPasswordSourceKey != null || state.selectedPasswordSource != PasswordSourceFilter.ALL,
+                    listOf(!sidebar && (state.selectedPasswordSourceKey != null || state.selectedPasswordSource != PasswordSourceFilter.ALL),
                         state.passwordFolderFilter != null || state.selectedCategory != null).count { isDesktopUi && it }
                 FilterMenuButton(count, "password_filter_open") { categoryMenuExpanded = true }
                 PasswordFilterMenu(state, nativeIndex, categoryMenuExpanded, menuWidth) { categoryMenuExpanded = false }
@@ -199,7 +201,7 @@ fun PasswordListPane(
                     MonicaDropdownMenuItem(
                         text = { Text(stringResource(Res.string.local_clear_filters)) },
                         onClick = {
-                            state.clearFilters()
+                            state.clearFilters(keepDatabase = sidebar)
                             aggregateTypeFilter = null
                             actionsMenuExpanded = false
                         },
@@ -304,7 +306,7 @@ fun PasswordListPane(
         val nativeRows = nativePasswordRows(state, nativeIndex).takeIf { showPasswordEntries }.orEmpty()
         val totalItemCount = nativeRows.size + (if (showPasswordEntries) entryGroups.sumOf { it.entries.size } else 0) + supplementalItems.size
         val hasActiveFilters = state.passwordFilterOptions.quick.isNotEmpty() || state.passwordCredentialTypes.isNotEmpty() ||
-            state.selectedPasswordSourceKey != null || state.selectedPasswordSource != PasswordSourceFilter.ALL ||
+            !sidebar && (state.selectedPasswordSourceKey != null || state.selectedPasswordSource != PasswordSourceFilter.ALL) ||
             state.passwordFolderFilter != null || state.selectedCategory != null || aggregateTypeFilter != null
         val desktop = isDesktopUi
         val colors = MaterialTheme.colorScheme
@@ -363,7 +365,7 @@ fun PasswordListPane(
                     } else if (desktop && hasActiveFilters) {
                         FilledTonalButton(
                             onClick = {
-                                state.clearFilters()
+                                state.clearFilters(keepDatabase = sidebar)
                                 aggregateTypeFilter = null
                             },
                             shapes = ButtonDefaults.shapes(),
@@ -472,7 +474,7 @@ fun PasswordListPane(
                         if (desktop && hasActiveFilters) {
                             Surface(
                                 onClick = {
-                                    state.clearFilters()
+                                    state.clearFilters(keepDatabase = sidebar)
                                     aggregateTypeFilter = null
                                 },
                                 shape = CircleShape,
@@ -579,7 +581,7 @@ private fun PasswordQuickFilters(
         modifier = Modifier.fillMaxWidth().testTag("password_quick_shortcuts").desktopHorizontalWheel(scroll).horizontalScroll(scroll).padding(horizontal = 16.dp),
         horizontalArrangement = Arrangement.spacedBy(8.dp),
     ) {
-        if (isDesktopUi && hasSources) {
+        if (isDesktopUi && !hasDatabaseSidebar && hasSources) {
             val selectedKey = state.selectedPasswordSourceKey ?: when (state.selectedPasswordSource) {
                 PasswordSourceFilter.LOCAL -> "local"
                 else -> null

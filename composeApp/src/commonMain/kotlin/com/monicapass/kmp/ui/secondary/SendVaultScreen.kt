@@ -219,72 +219,75 @@ fun SendVaultScreen(state: VaultAppState, modifier: Modifier = Modifier) {
             mutable = !state.bitwardenSendBusy && !state.bitwardenSendWriteFrozen,
         )
     }
+    val canCreate = connection != null && !state.bitwardenSendBusy && !state.bitwardenSendWriteFrozen
+    fun createSend() {
+        if (!showCreateScreen) navigateSend { state.clearBitwardenSendResult(); showCreateScreen = true }
+    }
+    val toolbar: @Composable () -> Unit = {
+        SecondaryExpressiveTopBar(
+            state = state,
+            title = stringResource(Res.string.send_screen_title),
+            searchHint = stringResource(if (state.sendReceiverFactory.available)
+                Res.string.kmp_send_search_or_link_hint else Res.string.send_search_hint),
+            onSearchSubmit = receiverLink?.let { link -> {
+                receivingLink = link
+                state.searchQuery = ""
+            } },
+            searchSubmitLabel = stringResource(Res.string.pc_send_receive),
+            leadingActions = {
+                IconButton(
+                    onClick = { navigateSend { state.refreshBitwardenSends() } },
+                    enabled = connection != null && !state.bitwardenSendBusy,
+                ) {
+                    if (state.bitwardenSendBusy && connection != null) {
+                        CircularProgressIndicator(modifier = Modifier.size(20.dp), strokeWidth = 2.dp)
+                    } else {
+                        Icon(MonicaIcons.Action.refresh, contentDescription = stringResource(Res.string.refresh))
+                    }
+                }
+            },
+            actions = {
+                if (isDesktopUi && canCreate) com.monicapass.kmp.ui.components.DesktopToolbarAdd(
+                    stringResource(Res.string.send_create_title), onClick = ::createSend,
+                )
+                Box {
+                    IconButton(onClick = { showTopActionsMenu = true }) {
+                        Icon(MonicaIcons.Action.more, contentDescription = stringResource(Res.string.more_options))
+                    }
+                    MonicaDropdownMenu(
+                        expanded = showTopActionsMenu,
+                        onDismissRequest = { showTopActionsMenu = false }) {
+                        if (connection == null) {
+                            MonicaDropdownMenuItem(
+                                text = { Text(stringResource(Res.string.kmp_send_connect)) },
+                                leadingIcon = { Icon(MonicaIcons.Action.link, contentDescription = null) },
+                                enabled = state.bitwardenSendAvailable,
+                                onClick = {
+                                    showTopActionsMenu = false
+                                    state.clearBitwardenSendResult()
+                                    showConnectionDialog = true
+                                })
+                        } else {
+                            MonicaDropdownMenuItem(
+                                text = { Text(stringResource(Res.string.kmp_send_disconnect)) },
+                                leadingIcon = { Icon(MonicaIcons.Action.linkOff, contentDescription = null) },
+                                enabled = !state.bitwardenSendBusy && !state.bitwardenSendWriteFrozen,
+                                onClick = {
+                                    showTopActionsMenu = false
+                                    navigateSend { showDisconnectDialog = true }
+                                })
+                        }
+                    }
+                }
+            },
+        )
+    }
     val listContent: @Composable (Modifier) -> Unit = { paneModifier ->
         Scaffold(
             modifier = paneModifier,
-            topBar = {
-                SecondaryExpressiveTopBar(
-                    state = state,
-                    title = stringResource(Res.string.send_screen_title),
-                    searchHint = stringResource(if (state.sendReceiverFactory.available)
-                        Res.string.kmp_send_search_or_link_hint else Res.string.send_search_hint),
-                    onSearchSubmit = receiverLink?.let { link -> {
-                        receivingLink = link
-                        state.searchQuery = ""
-                    } },
-                    searchSubmitLabel = stringResource(Res.string.pc_send_receive),
-                    leadingActions = {
-                        IconButton(
-                            onClick = { navigateSend { state.refreshBitwardenSends() } },
-                            enabled = connection != null && !state.bitwardenSendBusy,
-                        ) {
-                            if (state.bitwardenSendBusy && connection != null) {
-                                CircularProgressIndicator(modifier = Modifier.size(20.dp), strokeWidth = 2.dp)
-                            } else {
-                                Icon(MonicaIcons.Action.refresh, contentDescription = stringResource(Res.string.refresh))
-                            }
-                        }
-                    },
-                    actions = {
-                        Box {
-                            IconButton(onClick = { showTopActionsMenu = true }) {
-                                Icon(MonicaIcons.Action.more, contentDescription = stringResource(Res.string.more_options))
-                            }
-                            MonicaDropdownMenu(
-                                expanded = showTopActionsMenu,
-                                onDismissRequest = { showTopActionsMenu = false }) {
-                                if (connection == null) {
-                                    MonicaDropdownMenuItem(
-                                        text = { Text(stringResource(Res.string.kmp_send_connect)) },
-                                        leadingIcon = { Icon(MonicaIcons.Action.link, contentDescription = null) },
-                                        enabled = state.bitwardenSendAvailable,
-                                        onClick = {
-                                            showTopActionsMenu = false
-                                            state.clearBitwardenSendResult()
-                                            showConnectionDialog = true
-                                        })
-                                } else {
-                                    MonicaDropdownMenuItem(
-                                        text = { Text(stringResource(Res.string.kmp_send_disconnect)) },
-                                        leadingIcon = { Icon(MonicaIcons.Action.linkOff, contentDescription = null) },
-                                        enabled = !state.bitwardenSendBusy && !state.bitwardenSendWriteFrozen,
-                                        onClick = {
-                                            showTopActionsMenu = false
-                                            navigateSend { showDisconnectDialog = true }
-                                        })
-                                }
-                            }
-                        }
-                    },
-                )
-            },
             floatingActionButton = {
-                if (connection != null && !state.bitwardenSendBusy && !state.bitwardenSendWriteFrozen) {
-                    FloatingActionButton(
-                        onClick = {
-                            if (!showCreateScreen) navigateSend { state.clearBitwardenSendResult(); showCreateScreen = true }
-                        },
-                    ) {
+                if (!isDesktopUi && canCreate) {
+                    FloatingActionButton(onClick = ::createSend) {
                         Icon(MonicaIcons.Action.add, contentDescription = stringResource(Res.string.send_create_title))
                     }
                 }
@@ -525,7 +528,7 @@ fun SendVaultScreen(state: VaultAppState, modifier: Modifier = Modifier) {
         }
         else -> null
     }
-    DesktopMasterDetail(modifier, listContent, detailContent, emptyDetail = if (isDesktopUi) { paneModifier ->
+    DesktopMasterDetail(modifier, listContent, detailContent, listToolbar = toolbar, emptyDetail = if (isDesktopUi) { paneModifier ->
         val colors = MaterialTheme.colorScheme
         if (connection == null) {
             Box(paneModifier, contentAlignment = Alignment.Center) {

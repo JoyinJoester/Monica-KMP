@@ -27,6 +27,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import com.monicapass.kmp.ui.components.DesktopPageToolbar
 import com.monicapass.kmp.ui.components.SensitiveSelectionContainer
 import com.monicapass.kmp.ui.components.rowMarker
 import com.monicapass.kmp.ui.components.vaultRowColor
@@ -168,7 +169,7 @@ internal fun NativeToolChip(
 }
 
 /**
- * Cohesive M3E desktop workspace header bar matching ExpressiveTopBar's pill-action cluster.
+ * Database and editor pages share the vault toolbar, with room for source information.
  */
 @Composable
 internal fun NativeWorkspaceHeaderBar(
@@ -176,61 +177,28 @@ internal fun NativeWorkspaceHeaderBar(
     subtitle: String? = null,
     badge: String? = null,
     icon: ImageVector? = null,
+    search: (@Composable BoxScope.(wide: Boolean) -> Unit)? = null,
     navigationIcon: @Composable () -> Unit,
     actions: (@Composable RowScope.() -> Unit)? = null,
 ) {
     if (isDesktopUi) {
-        val colors = MaterialTheme.colorScheme
-        Surface(color = colors.surface) {
-            Column {
-                TopAppBar(
-                    windowInsets = WindowInsets(0),
-                    colors = TopAppBarDefaults.topAppBarColors(containerColor = colors.surface),
-                    navigationIcon = navigationIcon,
-                    title = {
-                        Column {
-                            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                                Text(
-                                    title,
-                                    Modifier.weight(1f, fill = false),
-                                    style = MaterialTheme.typography.headlineSmall,
-                                    fontWeight = FontWeight.Bold,
-                                    color = colors.onSurface,
-                                    maxLines = 1,
-                                    overflow = TextOverflow.Ellipsis,
-                                )
-                                if (!badge.isNullOrBlank()) NativeBadgePill(badge)
-                            }
-                            if (!subtitle.isNullOrBlank()) Text(
-                                subtitle,
-                                style = MaterialTheme.typography.bodySmall,
-                                color = colors.onSurfaceVariant,
-                                maxLines = 1,
-                                overflow = TextOverflow.Ellipsis,
-                            )
-                        }
-                    },
-                    actions = {
-                        if (actions != null) {
-                            Surface(
-                                modifier = Modifier.padding(end = 10.dp),
-                                shape = CircleShape,
-                                color = colors.surfaceContainerHigh,
-                                contentColor = colors.onSurface,
-                            ) {
-                                Row(
-                                    modifier = Modifier.padding(horizontal = 4.dp, vertical = 2.dp),
-                                    verticalAlignment = Alignment.CenterVertically,
-                                    horizontalArrangement = Arrangement.spacedBy(2.dp),
-                                    content = actions,
-                                )
-                            }
-                        }
-                    },
-                )
-                HorizontalDivider(color = colors.outlineVariant.copy(alpha = 0.22f))
-            }
-        }
+        DesktopPageToolbar(
+            tag = "workspace-toolbar",
+            search = search,
+            leading = { compact, _ ->
+                navigationIcon()
+                Column(Modifier.weight(1f, fill = false)) {
+                    Text(title, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    if (!subtitle.isNullOrBlank()) Text(subtitle, style = MaterialTheme.typography.labelSmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                }
+                if (!compact && !badge.isNullOrBlank()) {
+                    Spacer(Modifier.width(8.dp))
+                    NativeBadgePill(badge)
+                }
+            },
+            actions = { _, _ -> actions?.invoke(this) },
+        )
         return
     }
     val colors = MaterialTheme.colorScheme

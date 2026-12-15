@@ -27,9 +27,11 @@ import kotlin.test.*
 
 @OptIn(ExperimentalTestApi::class)
 class DesktopUnifiedFilterPagesTest {
-    @Test fun notesDesktopFilterUnifiesQuickTagsCategoriesAndDatabases() = withUi { app ->
+    @Test fun notesDesktopFilterUnifiesQuickTagsCategoriesWithinSelectedDatabase() = withUi { app ->
         runOnIdle { app.selectDestination(VaultDestination.NOTES) }
         waitUntil(timeoutMillis = 15_000) { onAllNodesWithTag("note_filter_open").fetchSemanticsNodes().isNotEmpty() }
+        onNodeWithTag("sidebar-database").performClick()
+        onNodeWithTag("sidebar-source-local").performClick()
         onNodeWithText("Work spec").assertIsDisplayed()
         onNodeWithText("Personal memo").assertIsDisplayed()
 
@@ -53,20 +55,21 @@ class DesktopUnifiedFilterPagesTest {
         onNodeWithTag("note_filter_menu-search").performTextInput("personal")
         onNodeWithTag("note_filter_category_work").assertDoesNotExist()
         onNodeWithTag("note_filter_category_personal").assertIsDisplayed().performClick().assertIsSelected()
-        onNodeWithTag("note_filter_section_databases").performClick()
-        onNodeWithTag("note_menu_source-local").assertIsDisplayed().performClick().assertIsSelected()
+        onNodeWithTag("note_filter_section_databases").assertDoesNotExist()
         assertEquals("local", app.secondarySourceKey(VaultDestination.NOTES))
 
         onNodeWithTag("note_filter_clear").performClick()
-        assertNull(app.secondarySourceKey(VaultDestination.NOTES))
+        assertEquals("local", app.secondarySourceKey(VaultDestination.NOTES))
         onNodeWithTag("note_filter_clear-done").performClick()
         onNodeWithText("Work spec").assertIsDisplayed()
         onNodeWithText("Personal memo").assertIsDisplayed()
     }
 
-    @Test fun walletDesktopFilterCombinesTypeQuickCategoryAndDatabase() = withUi { app ->
+    @Test fun walletDesktopFilterCombinesTypeQuickCategoryWithinSelectedDatabase() = withUi { app ->
         runOnIdle { app.selectDestination(VaultDestination.WALLET) }
         waitUntil(timeoutMillis = 15_000) { onAllNodesWithTag("wallet_filter_open").fetchSemanticsNodes().isNotEmpty() }
+        onNodeWithTag("sidebar-database").performClick()
+        onNodeWithTag("sidebar-source-local").performClick()
         onNodeWithText("Work card").assertIsDisplayed()
         onNodeWithText("Personal passport").assertIsDisplayed()
 
@@ -81,20 +84,21 @@ class DesktopUnifiedFilterPagesTest {
         onNodeWithTag("wallet_filter_section_folders").performClick()
         onNodeWithTag("wallet_filter_menu-search").performTextInput("work")
         onNodeWithTag("wallet_filter_category_work").assertIsDisplayed().performClick().assertIsSelected()
-        onNodeWithTag("wallet_filter_section_databases").performClick()
-        onNodeWithTag("wallet_menu_source-local").assertIsDisplayed().performClick().assertIsSelected()
+        onNodeWithTag("wallet_filter_section_databases").assertDoesNotExist()
         assertEquals("local", app.secondarySourceKey(VaultDestination.WALLET))
 
         onNodeWithTag("wallet_filter_clear").performClick()
-        assertNull(app.secondarySourceKey(VaultDestination.WALLET))
+        assertEquals("local", app.secondarySourceKey(VaultDestination.WALLET))
         onNodeWithTag("wallet_filter_clear-done").performClick()
         onNodeWithText("Work card").assertIsDisplayed()
         onNodeWithText("Personal passport").assertIsDisplayed()
     }
 
-    @Test fun authenticatorDesktopFilterUnifiesQuickCategoriesAndDatabases() = withUi { app ->
+    @Test fun authenticatorDesktopFilterUnifiesQuickCategoriesWithinSelectedDatabase() = withUi { app ->
         runOnIdle { app.selectDestination(VaultDestination.AUTHENTICATOR) }
         waitUntil(timeoutMillis = 15_000) { onAllNodesWithTag("authenticator_filter_open").fetchSemanticsNodes().isNotEmpty() }
+        onNodeWithTag("sidebar-database").performClick()
+        onNodeWithTag("sidebar-source-local").performClick()
         onNodeWithText("Work 2FA").assertIsDisplayed()
         onNodeWithText("Personal 2FA").assertIsDisplayed()
 
@@ -114,11 +118,10 @@ class DesktopUnifiedFilterPagesTest {
         onNodeWithText("Work 2FA").assertDoesNotExist()
 
         onNodeWithTag("authenticator_filter_open").performClick()
-        onNodeWithTag("authenticator_filter_section_databases").performClick()
-        onNodeWithTag("authenticator_menu_source-local").assertIsDisplayed().performClick().assertIsSelected()
+        onNodeWithTag("authenticator_filter_section_databases").assertDoesNotExist()
         assertEquals("local", app.secondarySourceKey(VaultDestination.AUTHENTICATOR))
         onNodeWithTag("authenticator_filter_clear").performClick()
-        assertNull(app.secondarySourceKey(VaultDestination.AUTHENTICATOR))
+        assertEquals("local", app.secondarySourceKey(VaultDestination.AUTHENTICATOR))
         onNodeWithTag("authenticator_filter_clear-done").performClick()
         onNodeWithText("Work 2FA").assertIsDisplayed()
         onNodeWithText("Personal 2FA").assertIsDisplayed()
@@ -127,6 +130,8 @@ class DesktopUnifiedFilterPagesTest {
     @Test fun passkeyAndLocalSteamDesktopFiltersUseCenteredPanelAndRespectDomainRules() = withUi { app ->
         runOnIdle { app.selectDestination(VaultDestination.PASSKEY) }
         waitUntil(timeoutMillis = 15_000) { onAllNodesWithTag("passkey_filter_open").fetchSemanticsNodes().isNotEmpty() }
+        onNodeWithTag("sidebar-database").performClick()
+        onNodeWithTag("sidebar-source-local").performClick()
         onNode(hasText("Work key") and hasClickAction()).assertIsDisplayed()
         onNode(hasText("Personal key") and hasClickAction()).assertIsDisplayed()
 
@@ -139,8 +144,7 @@ class DesktopUnifiedFilterPagesTest {
         onNode(hasText("Personal key") and hasClickAction()).assertDoesNotExist()
 
         onNodeWithTag("passkey_filter_open").performClick()
-        onNodeWithTag("passkey_filter_section_databases").performClick()
-        onNodeWithTag("passkey_menu_source-local").assertIsDisplayed().performClick().assertIsSelected()
+        onNodeWithTag("passkey_filter_section_databases").assertDoesNotExist()
         assertEquals("local", app.secondarySourceKey(VaultDestination.PASSKEY))
         onNodeWithTag("passkey_filter_clear").performClick()
         onNodeWithTag("passkey_filter_clear-done").performClick()
@@ -152,11 +156,10 @@ class DesktopUnifiedFilterPagesTest {
         onNodeWithTag("steam_filter_cloud").assertDoesNotExist()
         onNodeWithText("Uncategorized").assertDoesNotExist()
         onNodeWithTag("steam_filter_work").assertIsDisplayed().performClick().assertIsSelected()
-        onNodeWithTag("steam_filter_section_databases").performClick()
-        onNodeWithTag("steam_menu_source-local").assertIsDisplayed().performClick().assertIsSelected()
+        onNodeWithTag("steam_filter_section_databases").assertDoesNotExist()
         assertEquals("local", app.secondarySourceKey(VaultDestination.STEAM))
         onNodeWithTag("steam_filter_clear").performClick()
-        assertNull(app.secondarySourceKey(VaultDestination.STEAM))
+        assertEquals("local", app.secondarySourceKey(VaultDestination.STEAM))
         onNodeWithTag("steam_filter_clear-done").performClick()
         onNodeWithTag("steam_filter_menu").assertDoesNotExist()
     }

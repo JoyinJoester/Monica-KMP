@@ -3,7 +3,12 @@ package com.monicapass.kmp.ui.secondary
 import com.monicapass.kmp.ui.components.MonicaMenuStyle
 import com.monicapass.kmp.ui.components.MonicaDropdownMenu
 import com.monicapass.kmp.ui.components.MonicaDropdownMenuItem
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Box
+import androidx.compose.material3.Scaffold
+import com.monicapass.kmp.ui.desktop.DesktopMasterDetail
+import com.monicapass.kmp.ui.desktop.isDesktopUi
+import com.monicapass.kmp.ui.providers.MonicaNativeRecordPane
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
@@ -47,6 +52,35 @@ internal fun SecondarySearchField(state: VaultAppState) {
         shape = if (com.monicapass.kmp.ui.desktop.isDesktopUi) androidx.compose.foundation.shape.RoundedCornerShape(14.dp) else androidx.compose.material3.OutlinedTextFieldDefaults.shape,
         label = { Text(stringResource(Res.string.search)) },
         singleLine = true,
+    )
+}
+
+@Composable
+internal fun nativeCatalogDetail(state: VaultAppState): (@Composable (Modifier) -> Unit)? {
+    if (!isDesktopUi) return null
+    val record = state.currentNativeRecord ?: return null
+    return { pane -> MonicaNativeRecordPane(state, record, pane) }
+}
+
+// Keep filters and search in the page scope when an external record opens beside the list.
+@Composable
+internal fun CatalogPageScaffold(
+    state: VaultAppState,
+    modifier: Modifier,
+    topBar: @Composable () -> Unit,
+    snackbarHost: @Composable () -> Unit = {},
+    floatingActionButton: @Composable () -> Unit = {},
+    content: @Composable (PaddingValues) -> Unit,
+) {
+    if (!isDesktopUi) {
+        Scaffold(modifier, topBar = topBar, snackbarHost = snackbarHost, floatingActionButton = floatingActionButton, content = content)
+        return
+    }
+    DesktopMasterDetail(
+        modifier = modifier,
+        listToolbar = topBar,
+        list = { pane -> Scaffold(pane, snackbarHost = snackbarHost, content = content) },
+        detail = nativeCatalogDetail(state),
     )
 }
 

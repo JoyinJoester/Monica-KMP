@@ -391,6 +391,7 @@ fun PasswordVaultScreen(state: VaultAppState) {
     val listMotion = com.monicapass.kmp.ui.desktop.rememberDesktopEntrance(navigationDestination, !state.reduceAnimations)
     var listWidth by androidx.compose.runtime.saveable.rememberSaveable { androidx.compose.runtime.mutableFloatStateOf(420f) }
     var aggregateListWidth by androidx.compose.runtime.saveable.rememberSaveable { androidx.compose.runtime.mutableFloatStateOf(420f) }
+    var sidebarCollapsed by androidx.compose.runtime.saveable.rememberSaveable { mutableStateOf(false) }
     // Measure viewport constraints synchronously so shell chrome (DesktopDock vs bottom bar)
     // and nested master-detail panes switch in the exact same frame, while keeping secondary,
     // list and editor subtrees in stable composition slots so resize never tears down or
@@ -398,6 +399,7 @@ fun PasswordVaultScreen(state: VaultAppState) {
     BoxWithConstraints(Modifier.fillMaxSize()) {
         val viewportWidth = maxWidth
         val expanded = viewportWidth >= com.monicapass.kmp.ui.desktop.DESKTOP_SHELL_EXPANDED_WIDTH
+        val canExpandSidebar = viewportWidth >= com.monicapass.kmp.ui.navigation.DESKTOP_SIDEBAR_EXPAND_MIN_VIEWPORT
         val passwordEditorOpen = currentDestination == VaultDestination.PASSWORDS && state.isAddDialogOpen
         val nativeDetail = state.currentNativeRecord
         val nativeDetailOpen = nativeDetail != null && (aggregate || currentDestination == VaultDestination.PASSWORDS)
@@ -438,18 +440,26 @@ fun PasswordVaultScreen(state: VaultAppState) {
                 if (state.returnToUnifiedVault && !expanded) UnifiedVaultReturnAction(!state.editorSaveBusy, ::returnToAggregate)
                 Row(Modifier.weight(1f).fillMaxWidth()) {
                     if (expanded && !hideNavigation) {
-                        if (com.monicapass.kmp.ui.desktop.isDesktopUi) com.monicapass.kmp.ui.navigation.DesktopDock(
-                            state = state,
-                            current = navigationDestination,
-                            onSelect = ::navigate,
-                        ) else ExpandedVaultNavigation(
-                            current = navigationDestination,
-                            destinations = state.visibleDestinations,
-                            onSelect = {
-                                workspace?.requestLeave { closeEditor(); state.selectDestination(it) } ?: run { closeEditor(); state.selectDestination(it) }
-                            },
-                        )
-                        VerticalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.24f))
+                        if (com.monicapass.kmp.ui.desktop.isDesktopUi) {
+                            com.monicapass.kmp.ui.navigation.DesktopDock(
+                                state = state,
+                                onSelect = ::navigate,
+                                current = navigationDestination,
+                                onLeaveEditor = ::closeEditor,
+                                canExpand = canExpandSidebar,
+                                collapsed = sidebarCollapsed,
+                                onToggleCollapsed = { sidebarCollapsed = !sidebarCollapsed },
+                            )
+                        } else {
+                            ExpandedVaultNavigation(
+                                current = navigationDestination,
+                                destinations = state.visibleDestinations,
+                                onSelect = {
+                                    workspace?.requestLeave { closeEditor(); state.selectDestination(it) } ?: run { closeEditor(); state.selectDestination(it) }
+                                },
+                            )
+                            VerticalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.24f))
+                        }
                     }
                     BoxWithConstraints(Modifier.weight(1f).fillMaxHeight()) {
                         val contentWidth = maxWidth

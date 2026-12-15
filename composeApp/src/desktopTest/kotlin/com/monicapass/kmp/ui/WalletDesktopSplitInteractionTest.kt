@@ -45,11 +45,16 @@ class WalletDesktopSplitInteractionTest {
         onNodeWithTag("desktop_master_list").assertIsDisplayed()
         onNodeWithTag("desktop_master_detail").assertIsDisplayed()
         field("Card Name").performTextReplacement("Unsaved split card")
+        val bar = onNodeWithTag("wallet-toolbar").getUnclippedBoundsInRoot()
+        val search = onNodeWithTag("topbar-search-input").getUnclippedBoundsInRoot()
+        val detail = onNodeWithTag("desktop_master_detail").getUnclippedBoundsInRoot()
+        assertTrue(bar.right == detail.right && bar.bottom <= detail.top)
         saveScreenshot("wallet-wide-editor")
         val before = fixture.vaultFile.readBytes()
         onNodeWithTag("desktop_split_handle").performMouseInput {
             moveTo(center); press(); moveBy(Offset(80f, 0f), delayMillis = 120); release()
         }
+        assertEquals(search, onNodeWithTag("topbar-search-input").getUnclippedBoundsInRoot())
         field("Card Name").assertTextContains("Unsaved split card")
         runOnIdle { width.value = 700.dp }
         onNodeWithTag("desktop_master_list").assertDoesNotExist()

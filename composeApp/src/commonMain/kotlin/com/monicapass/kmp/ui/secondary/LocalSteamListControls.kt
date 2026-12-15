@@ -1,5 +1,6 @@
 package com.monicapass.kmp.ui.secondary
 
+import com.monicapass.kmp.ui.desktop.hasDatabaseSidebar
 import com.monicapass.kmp.ui.AdaptiveModalPanel
 
 import com.monicapass.kmp.ui.components.MonicaMenuStyle
@@ -36,25 +37,26 @@ import org.jetbrains.compose.resources.stringResource
 
 @Composable
 internal fun LocalSteamListTopBar(state: VaultAppState, selectedCategory: String?, searchExpanded: Boolean,
-    selectionActive: Boolean, onSearch: (String) -> Unit, onExpand: (Boolean) -> Unit, onCategory: (String?) -> Unit,
+    selectionActive: Boolean, onAdd: () -> Unit, onSearch: (String) -> Unit, onExpand: (Boolean) -> Unit, onCategory: (String?) -> Unit,
     onOnline: (() -> Unit)? = null, sourceKey: String? = null, onSelectExternalSource: () -> Unit = {}) {
     var categoryMenu by remember { mutableStateOf(false) }
     val selectedTile = state.providers.sourceTiles().firstOrNull { it.key == sourceKey }
-    val title = selectedTile?.name ?: stringResource(Res.string.nav_steam)
+    val title = if (!hasDatabaseSidebar && selectedTile != null) selectedTile.name else stringResource(Res.string.nav_steam)
     ExpressiveTopBar(title, state.searchQuery, onSearch, searchExpanded, onExpand,
         searchHint = stringResource(Res.string.steam_search_tokens_hint), searchBackEnabled = !selectionActive,
         actions = {
             if (onOnline != null && state.steamOnlineAvailable) TextButton(onClick = onOnline, modifier = Modifier.testTag("steam_online_open")) { Text(stringResource(Res.string.pc_steam_online)) }
             val desktop = isDesktopUi
-            val steamActiveFilters = listOf(selectedCategory != null, sourceKey != null).count { it }
+            val sidebar = hasDatabaseSidebar
+            val steamActiveFilters = listOf(selectedCategory != null, !sidebar && sourceKey != null).count { it }
             if (desktop) {
-                val hasDatabases = state.providers.sourceTiles().isNotEmpty() || sourceKey != null
+                val hasDatabases = !sidebar && (state.providers.sourceTiles().isNotEmpty() || sourceKey != null)
                 val sections = if (hasDatabases) listOf("databases", "folders") else listOf("folders")
                 val activeSections = buildSet {
-                    if (sourceKey != null) add("databases")
+                    if (!sidebar && sourceKey != null) add("databases")
                     if (selectedCategory != null) add("folders")
                 }
-                Box {
+                if (!sidebar || sourceKey == null || sourceKey == "local") Box {
                     FilterMenuButton(steamActiveFilters, "steam_category_filter") { categoryMenu = true }
                     if (categoryMenu) FilterMenuPanel(
                         width = 360.dp,
@@ -73,7 +75,7 @@ internal fun LocalSteamListTopBar(state: VaultAppState, selectedCategory: String
                                 clear = {
                                     requestSecondaryFilterSourceChange(state, { categoryMenu = false }) {
                                         onCategory(null)
-                                        state.selectSecondarySource(VaultDestination.STEAM, null)
+                                        if (!sidebar) state.selectSecondarySource(VaultDestination.STEAM, null)
                                     }
                                 },
                                 done = { categoryMenu = false },
@@ -141,6 +143,9 @@ internal fun LocalSteamListTopBar(state: VaultAppState, selectedCategory: String
             if (!isDesktopUi) IconButton(onClick = { onExpand(true) }, modifier = Modifier.testTag("steam_search_open")) {
                 Icon(MonicaIcons.Action.search, stringResource(Res.string.search))
             }
+            if (desktop && !selectionActive) com.monicapass.kmp.ui.components.DesktopToolbarAdd(
+                stringResource(Res.string.steam_add_account_title), Modifier.testTag("steam_add"), onClick = onAdd,
+            )
             StandaloneSettingsMenu(state)
         })
 }

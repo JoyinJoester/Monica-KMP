@@ -32,7 +32,7 @@ class MigrationAuthenticatorEditorInteractionTest {
             await(hasTestTag("item_editor_title"))
             onNodeWithTag("item_editor_title").performTextInput("Compatibility fixture")
             onNodeWithTag("item_editor_secret").performTextInput(RFC_SECRET)
-            onRoot().capturePageDesign("authenticator-editor")
+            onNode(isRoot() and hasAnyDescendant(hasTestTag("authenticator_editor_list"))).capturePageDesign("authenticator-editor")
             onNodeWithTag("item_editor_otp_settings").performClick()
             onNodeWithTag("editor_advanced_open").performClick()
             val editor = onNodeWithTag("authenticator_editor_list")
@@ -46,7 +46,7 @@ class MigrationAuthenticatorEditorInteractionTest {
             onNodeWithTag("otp_type_YANDEX").performClick()
             editor.performScrollToNode(hasTestTag("otp_digits"))
             onNodeWithTag("otp_digits").performTextReplacement("10")
-            onRoot().capturePageDesign("authenticator-advanced")
+            onNode(isRoot() and hasAnyDescendant(hasTestTag("authenticator_editor_list"))).capturePageDesign("authenticator-advanced")
             onNodeWithContentDescription("Save").performClick()
             waitUntil(timeoutMillis = 30_000) { state.secureItems.size == 1 && !state.isSecondaryEditorOpen }
         }

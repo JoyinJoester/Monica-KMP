@@ -44,34 +44,15 @@ internal fun RecoveryPage(title: String, busy: Boolean, onBack: () -> Unit, modi
         contentWindowInsets = WindowInsets(0),
         topBar = {
             if (desktop) {
-                Surface(color = pageBg, modifier = Modifier.fillMaxWidth()) {
-                    Column(Modifier.fillMaxWidth()) {
-                        Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
-                            Row(
-                                modifier = Modifier
-                                    .widthIn(max = 640.dp)
-                                    .fillMaxWidth()
-                                    .padding(horizontal = 16.dp, vertical = 12.dp),
-                                verticalAlignment = Alignment.CenterVertically,
-                                horizontalArrangement = Arrangement.spacedBy(8.dp),
-                            ) {
-                                IconButton(onClick = onBack, enabled = !busy) {
-                                    Icon(MonicaIcons.Navigation.back, stringResource(Res.string.back))
-                                }
-                                Text(
-                                    text = title,
-                                    style = MaterialTheme.typography.headlineSmall,
-                                    fontWeight = FontWeight.Bold,
-                                    color = colors.onSurface,
-                                    maxLines = 1,
-                                    overflow = TextOverflow.Ellipsis,
-                                    modifier = Modifier.weight(1f),
-                                )
-                            }
+                com.monicapass.kmp.ui.components.DesktopPageToolbar(
+                    tag = "recovery-toolbar",
+                    leading = { _, _ ->
+                        IconButton(onClick = onBack, enabled = !busy, modifier = Modifier.size(38.dp)) {
+                            Icon(MonicaIcons.Navigation.back, stringResource(Res.string.back), Modifier.size(20.dp))
                         }
-                        HorizontalDivider(color = desktopHairlineColor())
-                    }
-                }
+                        Text(title, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    },
+                )
             } else {
                 val back: @Composable () -> Unit = { IconButton(onClick = onBack, enabled = !busy) { Icon(MonicaIcons.Navigation.back, stringResource(Res.string.back)) } }
                 val topBarColors = TopAppBarDefaults.topAppBarColors(containerColor = pageBg)

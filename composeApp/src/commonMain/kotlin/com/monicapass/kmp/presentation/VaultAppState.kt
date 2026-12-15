@@ -2961,6 +2961,27 @@ class VaultAppState(
         closeNativeRecord()
         secondarySourceKeys = if (key == null) secondarySourceKeys - destination else secondarySourceKeys + (destination to key)
     }
+    // The desktop sidebar changes the browsing scope, never the default write destination.
+    internal fun selectDesktopDatabase(key: String?, kind: PasswordSourceFilter) {
+        val target = when {
+            returnToUnifiedVault -> VaultDestination.VAULT_V2
+            currentDestination in setOf(VaultDestination.GENERATOR, VaultDestination.SETTINGS, VaultDestination.SEND) -> VaultDestination.VAULT_V2
+            else -> currentDestination
+        }
+        selectDestination(target)
+        if (currentDestination != target) return
+        select(null)
+        selectPasswordDatabase(key, kind)
+        unifiedVaultSource = key
+        secondarySourceKeys = if (key == null) emptyMap() else listOf(
+            VaultDestination.NOTES, VaultDestination.WALLET, VaultDestination.AUTHENTICATOR,
+            VaultDestination.PASSKEY, VaultDestination.STEAM,
+        ).associateWith { key }
+        if (key != null && key != "local" && vaultV2Preferences.categoryId != null) {
+            updateVaultV2Preferences(vaultV2Preferences.copy(categoryId = null))
+        }
+    }
+
     var returnToUnifiedVault by mutableStateOf(false)
         private set
 
@@ -3008,10 +3029,19 @@ class VaultAppState(
         return { isUnlocked && !providers.visible && session == desktopSessionVersion && request == nativeRequest }
     }
 
-    internal suspend fun openNativeRecord(source: NativeItemCatalog, row: NativeItemSummary) {
+    internal fun openNativeRecord(source: NativeItemCatalog, row: NativeItemSummary, onFailure: () -> Unit) {
+        // Discarding an editor recreates the list. Its composition scope cannot own this read.
         val allowed = beginNativeRecord()
-        source.open(row, inMonica = true, allowed = allowed)
-        if (allowed()) nativeRecord = NativeRecord(source.key, row.id)
+        scope.launch(start = CoroutineStart.UNDISPATCHED) {
+            try {
+                source.open(row, inMonica = true, allowed = allowed)
+                if (allowed()) nativeRecord = NativeRecord(source.key, row.id)
+            } catch (cancel: CancellationException) {
+                throw cancel
+            } catch (_: Exception) {
+                if (allowed()) onFailure()
+            }
+        }
     }
 
     internal fun openNativePassword(source: NativeLoginSource, id: String) {
@@ -4221,8 +4251,11 @@ class VaultAppState(
         persistUiPreferences()
     }
 
-    fun clearFilters() {
-        selectedPasswordSourceKey = null
+    fun clearFilters(keepDatabase: Boolean = false) {
+        if (!keepDatabase) {
+            selectedPasswordSourceKey = null
+            selectedPasswordSource = PasswordSourceFilter.ALL
+        }
         passwordFolderFilter = null
         passwordExtraFilters = emptySet()
         passwordCredentialTypes = emptySet()
@@ -4230,7 +4263,6 @@ class VaultAppState(
         notesOnly = false
         authenticatorOnly = false
         attachmentsOnly = false
-        selectedPasswordSource = PasswordSourceFilter.ALL
         selectedCategory = null
     }
 

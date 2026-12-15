@@ -141,14 +141,16 @@ class NativeSteamDesktopMouseInteractionTest {
                         val minimum = onNodeWithTag("steam_native_guard_list_pane").fetchSemanticsNode().boundsInRoot.width
                         assertEquals(280f, minimum, 2f)
                         val pane = onNodeWithTag("steam_native_guard_list_pane").fetchSemanticsNode().boundsInRoot
+                        val bar = onNodeWithTag("desktop-page-toolbar").fetchSemanticsNode().boundsInRoot
+                        val detail = onNodeWithTag("steam_native_guard_detail_pane").fetchSemanticsNode().boundsInRoot
+                        assertTrue(bar.left == pane.left && bar.right == detail.right && bar.bottom <= pane.top)
                         for (tag in listOf("steam_source_menu", "steam_online_menu", "topbar-search-input")) {
                             val button = onNodeWithTag(tag)
                             button.assertIsDisplayed()
                             val bounds = button.fetchSemanticsNode().boundsInRoot
-                            assertTrue(bounds.left >= pane.left && bounds.right <= pane.right, "$tag must fit inside the resized pane")
+                            assertTrue(bounds.left >= bar.left && bounds.right <= bar.right && bounds.bottom <= pane.top, "$tag must stay above the resized pane")
                         }
-                        onNodeWithTag("steam_online_menu").performMouseInput { click() }
-                        onNodeWithTag("steam_local_menu").assertIsDisplayed().performMouseInput { click() }
+                        onNodeWithTag("steam_online_back").assertIsDisplayed().performMouseInput { click() }
                         assertEquals(1, localReturns)
                         val code = onNode(hasTestTag("steam_native_guard_code") and list, useUnmergedTree = true)
                         val next = onNode(hasTestTag("steam_native_guard_next_label") and list, useUnmergedTree = true)

@@ -105,8 +105,8 @@ class DesktopResizeStabilityTest {
 
     @Test fun settingsShellResizeSwitchesAtomicallyWithoutMismatchedBoundsOrLag() = withSettingsUi { _, width ->
         // Seed search text to verify Settings overview survives repeated breakpoint crossings intact.
-        onNode(hasSetTextAction() and inList).performTextInput("安全")
-        onNode(hasSetTextAction() and inList).assertTextContains("安全")
+        onNode(hasTestTag("settings-overview-search")).performTextInput("安全")
+        onNode(hasTestTag("settings-overview-search")).assertTextContains("安全")
 
         val widths = listOf(1180, 980, 940, 900, 899, 840, 700, 899, 900, 920, 1040, 860, 960, 1180)
         mainClock.autoAdvance = false
@@ -123,6 +123,10 @@ class DesktopResizeStabilityTest {
                     val detail = onNodeWithTag("desktop_master_detail").assertIsDisplayed().getUnclippedBoundsInRoot()
                     onNodeWithTag("workspace-status-inset").assertExists()
 
+                    val bar = onNodeWithTag("settings-overview-toolbar").getUnclippedBoundsInRoot()
+                    val search = onNodeWithTag("settings-overview-search").getUnclippedBoundsInRoot()
+                    assertTrue(bar.left == list.left && bar.right == detail.right && bar.bottom <= list.top && bar.bottom <= detail.top)
+                    assertTrue(abs((search.left + search.right - bar.left - bar.right).value) <= 2f)
                     assertTrue(abs((list.left - dock.right).value) <= 2f, "List must start beside dock at $targetWidth: dock=$dock list=$list")
                     assertTrue(handle.left >= list.right - 1.dp, "Handle must follow list at $targetWidth")
                     assertTrue(detail.left >= handle.right - 1.dp, "Detail must follow handle at $targetWidth")
@@ -141,7 +145,7 @@ class DesktopResizeStabilityTest {
         } finally {
             mainClock.autoAdvance = true
         }
-        onNode(hasSetTextAction() and inList).assertTextContains("安全")
+        onNode(hasTestTag("settings-overview-search")).assertTextContains("安全")
     }
 
     @Test fun settingsSelectedDetailStaysBoundMatchedAcrossRepeatedBreakpointResizes() = withSettingsUi { _, width ->
@@ -211,7 +215,7 @@ class DesktopResizeStabilityTest {
                 runOnIdle { app!!.unlock(MASTER) }
                 waitUntil(timeoutMillis = 20_000) { app?.isUnlocked == true }
                 runOnIdle { app!!.selectDestination(VaultDestination.SETTINGS) }
-                await(hasSetTextAction() and inList)
+                await(hasTestTag("settings-overview-search"))
                 block(app!!, width)
             }
         } finally {

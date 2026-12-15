@@ -1,5 +1,6 @@
 package com.monicapass.kmp.ui.secondary
 
+import com.monicapass.kmp.ui.desktop.hasDatabaseSidebar
 import com.monicapass.kmp.ui.components.DesktopToolbarAdd
 import com.monicapass.kmp.ui.components.rowMarker
 import com.monicapass.kmp.ui.components.DisclosureIcon
@@ -198,36 +199,31 @@ fun AuthenticatorVaultScreen(
         if (!useWidePane) {
             AuthenticatorListScaffold(
                 state = state,
-                modifier = Modifier.fillMaxSize().testTag(if (state.isSecondaryEditorOpen || detailItem != null)
-                    "desktop_master_detail" else "desktop_master_list"),
-                inlineEditor = true,
+                modifier = if (state.isSecondaryEditorOpen || detailItem != null) Modifier.fillMaxSize().testTag("desktop_master_detail")
+                    else Modifier.fillMaxSize(),
                 sectionHeader = sectionHeader,
             )
             return@BoxWithConstraints
         }
 
         val splitWidth = com.monicapass.kmp.ui.desktop.desktopSplitWidth(desktopListWidth.dp, availableWidth)
-        val listModifier = if (com.monicapass.kmp.ui.desktop.isDesktopUi) Modifier.width(splitWidth)
-            .testTag("desktop_master_list") else Modifier.widthIn(min = 360.dp, max = 420.dp)
-        Row(Modifier.fillMaxSize()) {
-            AuthenticatorListScaffold(
-                state = state,
-                modifier = listModifier.fillMaxHeight(),
-                inlineEditor = false,
-                sectionHeader = sectionHeader,
-            )
-            if (com.monicapass.kmp.ui.desktop.isDesktopUi) {
+        AuthenticatorListScaffold(
+            state = state,
+            modifier = Modifier.fillMaxSize(),
+            sectionHeader = sectionHeader,
+            splitListWidth = splitWidth,
+            editorPane = {
                 com.monicapass.kmp.ui.desktop.DesktopSplitHandle(splitWidth, availableWidth, { desktopListWidth = it.value })
-            } else VerticalDivider()
-            AuthenticatorEditor(
-                state = state,
-                item = editorItem,
-                onBack = state::closeSecondaryEditor,
-                onSave = { state.saveSecureItem(it) },
-                createId = state::createItemId,
-                modifier = Modifier.weight(1f).fillMaxHeight().testTag("desktop_master_detail"),
-            )
-        }
+                AuthenticatorEditor(
+                    state = state,
+                    item = editorItem,
+                    onBack = state::closeSecondaryEditor,
+                    onSave = { state.saveSecureItem(it) },
+                    createId = state::createItemId,
+                    modifier = Modifier.weight(1f).fillMaxHeight().testTag("desktop_master_detail"),
+                )
+            },
+        )
     }
 }
 
@@ -259,22 +255,24 @@ private fun AuthenticatorListFilterAction(
 ) {
     var expanded by remember { mutableStateOf(false) }
     val desktop = isDesktopUi
+    val sidebar = hasDatabaseSidebar
     val filters = listOf(
         AuthenticatorListFilter.ALL to stringResource(Res.string.filter_all),
         AuthenticatorListFilter.LOCAL to stringResource(Res.string.filter_monica),
         AuthenticatorListFilter.FAVORITES to stringResource(Res.string.filter_starred),
         AuthenticatorListFilter.UNCATEGORIZED to stringResource(Res.string.filter_uncategorized),
-    )
+    ).filterNot { sidebar && it.first == AuthenticatorListFilter.LOCAL }
     if (desktop) {
+        if (sidebar && sourceKey != null && sourceKey != "local") return
         val activeFilters = listOf(
             selectedFilter != AuthenticatorListFilter.ALL && !(selectedFilter == AuthenticatorListFilter.LOCAL && sourceKey == "local"),
             selectedCategoryId != null,
-            sourceKey != null,
+            !sidebar && sourceKey != null,
         ).count { it }
-        val hasDatabases = state.providers.sourceTiles().isNotEmpty() || sourceKey != null
+        val hasDatabases = !sidebar && (state.providers.sourceTiles().isNotEmpty() || sourceKey != null)
         val sections = if (hasDatabases) listOf("databases", "folders", "quick") else listOf("folders", "quick")
         val activeSections = buildSet {
-            if (sourceKey != null) add("databases")
+            if (!sidebar && sourceKey != null) add("databases")
             if (selectedCategoryId != null) add("folders")
             if (selectedCategoryId == null && selectedFilter != AuthenticatorListFilter.ALL) add("quick")
         }
@@ -296,7 +294,7 @@ private fun AuthenticatorListFilterAction(
                         clear = {
                             requestSecondaryFilterSourceChange(state, { expanded = false }) {
                                 onFilterSelected(AuthenticatorListFilter.ALL)
-                                state.selectSecondarySource(VaultDestination.AUTHENTICATOR, null)
+                                if (!sidebar) state.selectSecondarySource(VaultDestination.AUTHENTICATOR, null)
                             }
                         },
                         done = { expanded = false },
@@ -1042,8 +1040,9 @@ internal data class AuthenticatorEditorDraft(
 private fun AuthenticatorListScaffold(
     state: VaultAppState,
     modifier: Modifier = Modifier,
-    inlineEditor: Boolean,
     sectionHeader: @Composable () -> Unit,
+    splitListWidth: androidx.compose.ui.unit.Dp? = null,
+    editorPane: @Composable androidx.compose.foundation.layout.RowScope.() -> Unit = {},
 ) {
     var showManualImport by remember { mutableStateOf(false) }
     var manualPayload by remember { mutableStateOf("") }
@@ -1062,7 +1061,7 @@ private fun AuthenticatorListScaffold(
         state.secureItems.firstOrNull { it.id == id }
     }
 
-    if (inlineEditor && state.isSecondaryEditorOpen) {
+    if (splitListWidth == null && state.isSecondaryEditorOpen) {
         AuthenticatorEditor(
             state = state,
             item = editorItem,
@@ -1081,7 +1080,7 @@ private fun AuthenticatorListScaffold(
     val detailItem = state.secondaryDetailItemId?.let { id ->
         state.secureItems.firstOrNull { it.id == id && it.itemType == VaultSecureItemType.AUTHENTICATOR }
     }
-    if (inlineEditor && detailItem != null) {
+    if (splitListWidth == null && detailItem != null) {
         AuthenticatorDetailPage(
             item = detailItem,
             state = state,
@@ -1098,6 +1097,12 @@ private fun AuthenticatorListScaffold(
         if (sourceKey != null && effectiveSource == null) state.selectSecondarySource(VaultDestination.AUTHENTICATOR, null)
     }
     val showLocal = effectiveSource == null || effectiveSource == "local"
+    LaunchedEffect(effectiveSource) {
+        if (showLocal) return@LaunchedEffect
+        selectedCategoryId = null
+        selectedFilter = AuthenticatorListFilter.ALL
+        selectedIds = emptySet()
+    }
     var nativeRowCount by remember { androidx.compose.runtime.mutableIntStateOf(0) }
     val filteredItems = if (!showLocal) emptyList() else state.visibleSecureItems(VaultSecureItemType.AUTHENTICATOR)
         .filter { item -> matchesAuthenticatorFilter(item, selectedFilter, selectedCategoryId) }
@@ -1113,7 +1118,7 @@ private fun AuthenticatorListScaffold(
         selectedIds = selectedIds.intersect(filteredItems.mapTo(mutableSetOf()) { it.id })
     }
     val selectedTile = sourceTiles.firstOrNull { it.key == effectiveSource }
-    val topBarTitle = if (selectedCategoryId == null && selectedFilter == AuthenticatorListFilter.ALL && selectedTile != null) {
+    val topBarTitle = if (!hasDatabaseSidebar && selectedCategoryId == null && selectedFilter == AuthenticatorListFilter.ALL && selectedTile != null) {
         selectedTile.name
     } else authenticatorFilterTitle(selectedFilter, selectedCategoryId, state.categoryRecords)
     val clipboard = LocalSensitiveClipboard.current
@@ -1136,7 +1141,7 @@ private fun AuthenticatorListScaffold(
             }
         }
     }
-    Scaffold(
+    CatalogPageScaffold(state,
         modifier = modifier,
         snackbarHost = { SnackbarHost(snackbar) },
         topBar = {
@@ -1258,94 +1263,99 @@ private fun AuthenticatorListScaffold(
             }
         },
     ) { padding ->
-        Column(Modifier.fillMaxSize().padding(padding)) {
-            if (!selectionMode) sectionHeader()
-            if (isDesktopUi && !selectionMode && (sourceTiles.isNotEmpty() || effectiveSource != null)) {
-                SecondaryQuickFilterBar(
-                    state = state,
-                    destination = VaultDestination.AUTHENTICATOR,
-                    sourceKey = effectiveSource,
-                    barTag = "authenticator_quick_shortcuts",
-                    chipTag = "authenticator_quick_database",
-                    menuTagPrefix = "authenticator_quick_source",
-                    onSelectExternalSource = {
-                        selectedCategoryId = null
-                        if (selectedFilter == AuthenticatorListFilter.LOCAL) selectedFilter = AuthenticatorListFilter.ALL
-                    },
-                ) {
-                    ExpressiveFilterChip(
-                        selected = selectedCategoryId == null && selectedFilter == AuthenticatorListFilter.FAVORITES,
-                        onClick = {
+        Row(Modifier.fillMaxSize().padding(padding)) {
+            val listModifier = splitListWidth?.let { Modifier.width(it).fillMaxHeight().testTag("desktop_master_list") }
+                ?: Modifier.fillMaxSize()
+            Column(listModifier) {
+                if (!selectionMode) sectionHeader()
+                if (isDesktopUi && !selectionMode && (sourceTiles.isNotEmpty() || effectiveSource != null)) {
+                    SecondaryQuickFilterBar(
+                        state = state,
+                        destination = VaultDestination.AUTHENTICATOR,
+                        sourceKey = effectiveSource,
+                        barTag = "authenticator_quick_shortcuts",
+                        chipTag = "authenticator_quick_database",
+                        menuTagPrefix = "authenticator_quick_source",
+                        onSelectExternalSource = {
                             selectedCategoryId = null
-                            selectedFilter = if (selectedFilter == AuthenticatorListFilter.FAVORITES) AuthenticatorListFilter.ALL else AuthenticatorListFilter.FAVORITES
-                            if (!showLocal) state.selectSecondarySource(VaultDestination.AUTHENTICATOR, null)
+                            if (selectedFilter == AuthenticatorListFilter.LOCAL) selectedFilter = AuthenticatorListFilter.ALL
                         },
-                        label = { Text(stringResource(Res.string.filter_starred)) },
-                        animated = !state.reduceAnimations,
-                        leadingIcon = {
-                            Icon(
-                                if (selectedCategoryId == null && selectedFilter == AuthenticatorListFilter.FAVORITES) MonicaIcons.Action.favorite else MonicaIcons.Action.favoriteBorder,
-                                contentDescription = null,
-                                modifier = Modifier.size(androidx.compose.material3.FilterChipDefaults.IconSize),
-                            )
-                        },
-                        modifier = Modifier.testTag("authenticator_quick_starred"),
+                    ) {
+                        ExpressiveFilterChip(
+                            selected = selectedCategoryId == null && selectedFilter == AuthenticatorListFilter.FAVORITES,
+                            onClick = {
+                                selectedCategoryId = null
+                                selectedFilter = if (selectedFilter == AuthenticatorListFilter.FAVORITES) AuthenticatorListFilter.ALL else AuthenticatorListFilter.FAVORITES
+                                if (!showLocal) state.selectSecondarySource(VaultDestination.AUTHENTICATOR, null)
+                            },
+                            label = { Text(stringResource(Res.string.filter_starred)) },
+                            animated = !state.reduceAnimations,
+                            leadingIcon = {
+                                Icon(
+                                    if (selectedCategoryId == null && selectedFilter == AuthenticatorListFilter.FAVORITES) MonicaIcons.Action.favorite else MonicaIcons.Action.favoriteBorder,
+                                    contentDescription = null,
+                                    modifier = Modifier.size(androidx.compose.material3.FilterChipDefaults.IconSize),
+                                )
+                            },
+                            modifier = Modifier.testTag("authenticator_quick_starred"),
+                        )
+                        ExpressiveFilterChip(
+                            selected = selectedCategoryId == null && selectedFilter == AuthenticatorListFilter.UNCATEGORIZED,
+                            onClick = {
+                                selectedCategoryId = null
+                                selectedFilter = if (selectedFilter == AuthenticatorListFilter.UNCATEGORIZED) AuthenticatorListFilter.ALL else AuthenticatorListFilter.UNCATEGORIZED
+                                if (!showLocal) state.selectSecondarySource(VaultDestination.AUTHENTICATOR, null)
+                            },
+                            label = { Text(stringResource(Res.string.filter_uncategorized)) },
+                            animated = !state.reduceAnimations,
+                            leadingIcon = {
+                                Icon(MonicaIcons.Action.folder, contentDescription = null, modifier = Modifier.size(androidx.compose.material3.FilterChipDefaults.IconSize))
+                            },
+                            modifier = Modifier.testTag("authenticator_quick_uncategorized"),
+                        )
+                    }
+                }
+                if (isDesktopUi && !selectionMode && effectiveSource != "local") {
+                    NativeCatalogItemsSection(
+                        state = state,
+                        page = NativeItemPage.AUTHENTICATOR,
+                        sourceFilter = effectiveSource,
+                        searchQuery = state.searchQuery,
+                        onVisibleCountChange = { nativeRowCount = it },
                     )
-                    ExpressiveFilterChip(
-                        selected = selectedCategoryId == null && selectedFilter == AuthenticatorListFilter.UNCATEGORIZED,
-                        onClick = {
-                            selectedCategoryId = null
-                            selectedFilter = if (selectedFilter == AuthenticatorListFilter.UNCATEGORIZED) AuthenticatorListFilter.ALL else AuthenticatorListFilter.UNCATEGORIZED
-                            if (!showLocal) state.selectSecondarySource(VaultDestination.AUTHENTICATOR, null)
-                        },
-                        label = { Text(stringResource(Res.string.filter_uncategorized)) },
-                        animated = !state.reduceAnimations,
-                        leadingIcon = {
-                            Icon(MonicaIcons.Action.folder, contentDescription = null, modifier = Modifier.size(androidx.compose.material3.FilterChipDefaults.IconSize))
-                        },
-                        modifier = Modifier.testTag("authenticator_quick_uncategorized"),
+                } else LaunchedEffect(effectiveSource, selectionMode) { nativeRowCount = 0 }
+                if (unifiedProgressEnabled) {
+                    AuthenticatorUnifiedProgress(
+                        nowMillisState = progressMillisState,
+                        customization = customization,
+                        modifier = Modifier.fillMaxWidth(),
+                        timeOffsetSeconds = state.totpTimeOffsetSeconds,
+                    )
+                }
+                if (filteredItems.isEmpty()) {
+                    val emptyModifier = Modifier.weight(1f).fillMaxWidth()
+                    if (isDesktopUi && nativeRowCount == 0 && state.searchQuery.isNotBlank()) {
+                        Box(emptyModifier, contentAlignment = Alignment.Center) { SecondaryEmptyState(stringResource(Res.string.no_results)) }
+                    } else if (!isDesktopUi || nativeRowCount == 0) {
+                        AuthenticatorEmptyState(emptyModifier) { state.openSecondaryEditor(null) }
+                    }
+                } else {
+                    AuthenticatorItemsPane(
+                        state = state,
+                        items = filteredItems,
+                        selectedIds = selectedIds,
+                        onSelect = { id -> selectionMode = true; selectedIds = if (id in selectedIds) selectedIds - id else selectedIds + id },
+                        onSetSelection = { ids -> selectedIds = ids; selectionMode = ids.isNotEmpty() },
+                        onDelete = { itemToDelete = it },
+                        onCopyCode = if (com.monicapass.kmp.ui.desktop.isDesktopUi) ::copyCode else null,
+                        selectionMode = selectionMode,
+                        pendingDeleteId = itemToDelete?.id,
+                        interactionKey = selectedFilter to selectedCategoryId,
+                        modifier = Modifier.weight(1f).fillMaxWidth(),
                     )
                 }
             }
-            if (isDesktopUi && !selectionMode && effectiveSource != "local") {
-                NativeCatalogItemsSection(
-                    state = state,
-                    page = NativeItemPage.AUTHENTICATOR,
-                    sourceFilter = effectiveSource,
-                    searchQuery = state.searchQuery,
-                    onVisibleCountChange = { nativeRowCount = it },
-                )
-            } else LaunchedEffect(effectiveSource, selectionMode) { nativeRowCount = 0 }
-            if (unifiedProgressEnabled) {
-                AuthenticatorUnifiedProgress(
-                    nowMillisState = progressMillisState,
-                    customization = customization,
-                    modifier = Modifier.fillMaxWidth(),
-                    timeOffsetSeconds = state.totpTimeOffsetSeconds,
-                )
-            }
-            if (filteredItems.isEmpty()) {
-                val emptyModifier = Modifier.weight(1f).fillMaxWidth()
-                if (isDesktopUi && nativeRowCount == 0 && state.searchQuery.isNotBlank()) {
-                    Box(emptyModifier, contentAlignment = Alignment.Center) { SecondaryEmptyState(stringResource(Res.string.no_results)) }
-                } else if (!isDesktopUi || nativeRowCount == 0) {
-                    AuthenticatorEmptyState(emptyModifier) { state.openSecondaryEditor(null) }
-                }
-            } else {
-                AuthenticatorItemsPane(
-                    state = state,
-                    items = filteredItems,
-                    selectedIds = selectedIds,
-                    onSelect = { id -> selectionMode = true; selectedIds = if (id in selectedIds) selectedIds - id else selectedIds + id },
-                    onSetSelection = { ids -> selectedIds = ids; selectionMode = ids.isNotEmpty() },
-                    onDelete = { itemToDelete = it },
-                    onCopyCode = if (com.monicapass.kmp.ui.desktop.isDesktopUi) ::copyCode else null,
-                    selectionMode = selectionMode,
-                    pendingDeleteId = itemToDelete?.id,
-                    interactionKey = selectedFilter to selectedCategoryId,
-                    modifier = Modifier.weight(1f).fillMaxWidth(),
-                )
-            }
+            editorPane()
         }
     }
 
@@ -1891,10 +1901,14 @@ fun PasskeyVaultScreen(
         if (sourceKey != null && effectiveSource == null) state.selectSecondarySource(VaultDestination.PASSKEY, null)
     }
     val showLocal = effectiveSource == null || effectiveSource == "local"
+    LaunchedEffect(effectiveSource) {
+        if (showLocal) return@LaunchedEffect
+        selectedCategoryId = null
+    }
     var nativeRowCount by remember { androidx.compose.runtime.mutableIntStateOf(0) }
     val selectedTile = sourceTiles.firstOrNull { it.key == effectiveSource }
     val topBarTitle = state.categoryRecords.firstOrNull { it.id == selectedCategoryId }?.name
-        ?: selectedTile?.name
+        ?: (if (hasDatabaseSidebar) null else selectedTile?.name)
         ?: stringResource(Res.string.nav_passkey)
     if (showPasskeyDiagnostics) {
         com.monicapass.kmp.ui.TrackDesktopModal()
@@ -1934,7 +1948,7 @@ fun PasskeyVaultScreen(
         )
         return
     }
-    Scaffold(
+    CatalogPageScaffold(state,
         modifier = modifier.testTag("passkey_page"),
         topBar = {
             SecondaryExpressiveTopBar(
@@ -1944,14 +1958,15 @@ fun PasskeyVaultScreen(
                 leadingActions = {
                     if (isDesktopUi) {
                         var passkeyFilterOpen by remember { mutableStateOf(false) }
-                        val passkeyActiveFilters = listOf(selectedCategoryId != null, effectiveSource != null).count { it }
-                        val hasDatabases = sourceTiles.isNotEmpty() || effectiveSource != null
+                        val sidebar = hasDatabaseSidebar
+                        val passkeyActiveFilters = listOf(selectedCategoryId != null, !sidebar && effectiveSource != null).count { it }
+                        val hasDatabases = !sidebar && (sourceTiles.isNotEmpty() || effectiveSource != null)
                         val sections = if (hasDatabases) listOf("databases", "folders") else listOf("folders")
                         val activeSections = buildSet {
-                            if (effectiveSource != null) add("databases")
+                            if (!sidebar && effectiveSource != null) add("databases")
                             if (selectedCategoryId != null) add("folders")
                         }
-                        Box {
+                        if (!sidebar || effectiveSource == null || effectiveSource == "local") Box {
                             FilterMenuButton(passkeyActiveFilters, "passkey_filter_open") { passkeyFilterOpen = true }
                             if (passkeyFilterOpen) FilterMenuPanel(
                                 width = 360.dp,
@@ -1970,7 +1985,7 @@ fun PasskeyVaultScreen(
                                         clear = {
                                             requestSecondaryFilterSourceChange(state, { passkeyFilterOpen = false }) {
                                                 selectedCategoryId = null
-                                                state.selectSecondarySource(VaultDestination.PASSKEY, null)
+                                                if (!sidebar) state.selectSecondarySource(VaultDestination.PASSKEY, null)
                                             }
                                         },
                                         done = { passkeyFilterOpen = false },

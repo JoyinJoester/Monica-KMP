@@ -5,6 +5,7 @@ import androidx.compose.material3.Surface
 import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.unit.Density
 import com.monicapass.kmp.exchange.*
 import androidx.compose.ui.geometry.Offset
@@ -228,7 +229,7 @@ class DesktopUtilityPagesInteractionTest {
                     LaunchedEffect(state) { state.initialize(); state.unlock(MASTER); state.selectDestination(destination) }
                     CompositionLocalProvider(LocalDesktopWorkspace provides state.desktopWorkspace, LocalDensity provides Density(1f, fontScale)) {
                         MonicaResourceProvider(language) { MonicaTheme(VaultThemeMode.DARK) {
-                            Surface(Modifier.width(width.value).fillMaxHeight()) { if (state.isUnlocked) when (destination) {
+                            Surface(Modifier.width(width.value).fillMaxHeight().testTag("utility-page")) { if (state.isUnlocked) when (destination) {
                                 VaultDestination.GENERATOR -> GeneratorVaultScreen(state)
                                 VaultDestination.SEND -> SendVaultScreen(state)
                                 else -> SettingsScreen(state)
@@ -245,7 +246,7 @@ class DesktopUtilityPagesInteractionTest {
     }
 
     private fun ComposeUiTest.capture(name: String) {
-        val bitmap = onRoot().captureToImage(); val pixels = bitmap.toPixelMap()
+        val bitmap = onNodeWithTag("utility-page").captureToImage(); val pixels = bitmap.toPixelMap()
         val image = BufferedImage(bitmap.width, bitmap.height, BufferedImage.TYPE_INT_ARGB)
         for (y in 0 until bitmap.height) for (x in 0 until bitmap.width) image.setRGB(x, y, pixels[x, y].toArgb())
         val directory = File(System.getProperty("monica.kmp.uiEvidenceDir"), "utility-layout-20261123").apply { mkdirs() }

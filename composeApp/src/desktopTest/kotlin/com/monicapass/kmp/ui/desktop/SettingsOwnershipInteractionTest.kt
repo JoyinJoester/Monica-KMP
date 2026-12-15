@@ -32,7 +32,7 @@ class SettingsOwnershipInteractionTest {
 
     @Test fun desktopPasskeyHasOneDestinationAndKeepsMetadataDiagnostics() = withUi { app, _, _ ->
         val label = runBlocking { getString(Res.string.settings_page_passkey) }
-        onNode(hasSetTextAction() and inList).performTextInput(label)
+        onNode(hasTestTag("settings-overview-search")).performTextInput(label)
         onNode(hasText(label) and hasClickAction() and !hasSetTextAction() and inList).assertDoesNotExist()
 
         runOnIdle { app.openSettingsPage("PASSKEY") }
@@ -94,7 +94,7 @@ class SettingsOwnershipInteractionTest {
     }
 
     @Test fun scaleSearchRouteRemainsInlineAcrossNarrowLayoutLargeTextAndLock() = withUi(fontScale = 1.5f) { app, _, width ->
-        onNode(hasSetTextAction() and inList).performTextInput("scale")
+        onNode(hasTestTag("settings-overview-search")).performTextInput("scale")
         openOverview("Interface scale")
         onNodeWithTag("interface-scale-slider").performSemanticsAction(SemanticsActions.SetProgress) { it(80f) }
         waitUntil { app.interfaceScalePercent == 80 }
@@ -113,7 +113,7 @@ class SettingsOwnershipInteractionTest {
         waitUntil { app.interfaceScalePercent == 100 }
         runOnIdle { width.value = 1180 }
         onNode(hasTestTag("interface-scale-controls") and inDetail).assertIsDisplayed()
-        onNode(hasSetTextAction() and inList).assertTextContains("scale")
+        onNode(hasTestTag("settings-overview-search")).assertTextContains("scale")
         runOnIdle { app.lock() }
         onNodeWithTag("interface-scale-controls").assertDoesNotExist()
         assertFalse(app.settingsDetailVisible)
@@ -126,7 +126,7 @@ class SettingsOwnershipInteractionTest {
         }
         onNode(hasText("Screenshot Protection") and inDetail).assertDoesNotExist()
         onNode(hasText("Security Analysis") and inDetail).assertDoesNotExist()
-        onAllNodes(hasContentDescription("Security Analysis") and inList).assertCountEquals(1)
+        onAllNodes(hasContentDescription("Security Analysis") and hasAnyAncestor(hasTestTag("settings-overview-toolbar"))).assertCountEquals(1)
         onNode(hasText("Reset Master Password") and inDetail).performScrollTo()
         capture("security-en")
         runOnIdle { app.updateLanguage(VaultLanguage.CHINESE) }
@@ -155,7 +155,7 @@ class SettingsOwnershipInteractionTest {
         toggle.assertIsOn().performClick().assertIsOff()
         assertFalse(app.screenshotProtectionEnabled)
         toggle.performClick().assertIsOn()
-        onNode(hasSetTextAction() and inList).performTextInput("1password")
+        onNode(hasTestTag("settings-overview-search")).performTextInput("1password")
         openOverview("Password CSV · 1Password")
         onNode(hasText("Password CSV · 1Password") and inDetail).performScrollTo().assertIsDisplayed()
         assertTrue(app.screenshotProtectionEnabled)
@@ -163,7 +163,7 @@ class SettingsOwnershipInteractionTest {
 
     @Test fun screenshotSearchNavigatesWithoutWritingAndOnlyDetailTogglePersists() = withUi { app, storage, _ ->
         val original = runBlocking { storage.read()!!.copyOf() }
-        onNode(hasSetTextAction() and inList).performTextInput("screenshot")
+        onNode(hasTestTag("settings-overview-search")).performTextInput("screenshot")
         onAllNodes(hasText("Screenshot Protection") and hasClickAction() and inList).assertCountEquals(1)
         onNode(hasText("Master Password & Locking") and inList).assertDoesNotExist()
         onNode(hasText("Screenshot Protection") and inDetail).assertDoesNotExist()
@@ -185,7 +185,7 @@ class SettingsOwnershipInteractionTest {
         } finally { cold.close() }
         assertFalse(app.screenshotProtectionEnabled)
         assertTrue(app.settingsDetailVisible)
-        onNode(hasSetTextAction() and inList).assertTextContains("screenshot")
+        onNode(hasTestTag("settings-overview-search")).assertTextContains("screenshot")
         // Clicking the visible switch area must use the same single row action.
         toggle.performTouchInput { click(Offset(width - 42f, height / 2f)) }.assertIsOn()
         assertTrue(app.screenshotProtectionEnabled)
@@ -230,7 +230,7 @@ class SettingsOwnershipInteractionTest {
 
     @Test fun overviewAnalysisActionStillOpensAndReturnsToTheSelectedSecurityPage() = withUi { _, _, _ ->
         openOverview("Master Password & Locking")
-        onNode(hasContentDescription("Security Analysis") and inList).performClick()
+        onNode(hasContentDescription("Security Analysis") and hasAnyAncestor(hasTestTag("settings-overview-toolbar"))).performClick()
         onNodeWithTag("security_analysis_back").assertIsDisplayed().performClick()
         onNode(hasText("Reset Master Password") and hasClickAction() and inDetail).assertIsDisplayed()
         onNode(hasText("Screenshot Protection") and inDetail).assertDoesNotExist()
@@ -295,7 +295,7 @@ class SettingsOwnershipInteractionTest {
                 waitUntil(timeoutMillis = 20_000) { app?.isUnlocked == true }
                 if (!mobileWizard) {
                     runOnIdle { app!!.selectDestination(VaultDestination.SETTINGS) }
-                    await(hasSetTextAction() and inList)
+                    await(hasTestTag("settings-overview-search"))
                 }
                 block(app!!, storage, size)
             }

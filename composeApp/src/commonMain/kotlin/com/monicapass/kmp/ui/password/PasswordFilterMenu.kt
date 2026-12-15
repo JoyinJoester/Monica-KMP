@@ -1,5 +1,6 @@
 package com.monicapass.kmp.ui.password
 
+import com.monicapass.kmp.ui.desktop.hasDatabaseSidebar
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
@@ -69,7 +70,14 @@ internal fun PasswordFilterMenu(
     var nativeDialog by remember { mutableStateOf<NativeFolderEdit?>(null) }
     var categoryDialog by remember { mutableStateOf<CategoryEdit?>(null) }
     val preferences = state.uiCustomizationPreferences
-    val order = preferences.passwordFilterModuleOrder
+    val sidebar = hasDatabaseSidebar
+    val order = preferences.passwordFilterModuleOrder.filterNot { sidebar && it == "databases" }
+    fun moveModule(index: Int, delta: Int) {
+        // Compact windows still use the database section. Preserve its saved position.
+        val reordered = order.moved(index, delta).iterator()
+        val modules = preferences.passwordFilterModuleOrder.map { if (it in order) reordered.next() else it }
+        state.updateUiCustomizationPreferences(preferences.copy(passwordFilterModuleOrder = modules))
+    }
     val quickOrder = (preferences.passwordFilterQuickOrder + preferences.passwordListQuickFilterItems + PasswordFilterOptions.QUICK_FILTERS)
         .filter { it in PasswordFilterOptions.QUICK_FILTERS }
         .distinct()
@@ -78,11 +86,11 @@ internal fun PasswordFilterMenu(
         .sortedWith(compareBy<VaultCategory> { it.sortOrder }.thenBy { it.name })
     val activeCount = state.passwordFilterOptions.quick.size + state.passwordCredentialTypes.size +
         listOf(
-            state.selectedPasswordSourceKey != null || state.selectedPasswordSource != PasswordSourceFilter.ALL,
+            !sidebar && (state.selectedPasswordSourceKey != null || state.selectedPasswordSource != PasswordSourceFilter.ALL),
             state.passwordFolderFilter != null || state.selectedCategory != null,
         ).count { it }
     val activeSections = buildSet {
-        if (state.selectedPasswordSourceKey != null || state.selectedPasswordSource != PasswordSourceFilter.ALL) add("databases")
+        if (!sidebar && (state.selectedPasswordSourceKey != null || state.selectedPasswordSource != PasswordSourceFilter.ALL)) add("databases")
         if (state.passwordFolderFilter != null || state.selectedCategory != null) add("folders")
         if (state.passwordFilterOptions.quick.isNotEmpty() || state.passwordCredentialTypes.isNotEmpty()) add("quick")
     }
@@ -150,7 +158,7 @@ internal fun PasswordFilterMenu(
             }
         },
         footer = if (desktop) {
-            { DesktopFilterFooter("filter_clear", state::clearFilters, onDismiss) }
+            { DesktopFilterFooter("filter_clear", { state.clearFilters(keepDatabase = sidebar) }, onDismiss) }
         } else null,
     ) { tab, query ->
         FilterMenuList(spacing = if (desktop) 10.dp else 4.dp) {
@@ -450,9 +458,7 @@ internal fun PasswordFilterMenu(
                                 )
                             }
                             OrderActions(moduleIndex, order.size, "module_$module") { delta ->
-                                state.updateUiCustomizationPreferences(
-                                    preferences.copy(passwordFilterModuleOrder = order.moved(moduleIndex, delta)),
-                                )
+                                moveModule(moduleIndex, delta)
                             }
                         }
                         renderModuleContent()
@@ -469,9 +475,7 @@ internal fun PasswordFilterMenu(
                             )
                         }
                         if (edit) OrderActions(moduleIndex, order.size, "module_$module") { delta ->
-                            state.updateUiCustomizationPreferences(
-                                preferences.copy(passwordFilterModuleOrder = order.moved(moduleIndex, delta)),
-                            )
+                            moveModule(moduleIndex, delta)
                         }
                     }
                     if (tab != null || !collapsed || edit) renderModuleContent()

@@ -1,38 +1,37 @@
 package com.monicapass.kmp.ui.navigation
 
+import androidx.compose.animation.core.animateDpAsState
+import androidx.compose.animation.core.snap
 import androidx.compose.foundation.focusable
 import androidx.compose.foundation.interaction.DragInteraction
 import androidx.compose.foundation.interaction.MutableInteractionSource
-import androidx.compose.foundation.interaction.collectIsHoveredAsState
-import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.alpha
+import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
-import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.key.*
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.CustomAccessibilityAction
 import androidx.compose.ui.semantics.customActions
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextAlign
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import com.monicapass.kmp.presentation.LocalNavigationPolicy
 import com.monicapass.kmp.presentation.VaultAppState
 import com.monicapass.kmp.presentation.VaultDestination
+import com.monicapass.kmp.ui.desktop.DesktopCommand
 import com.monicapass.kmp.ui.desktop.DesktopItemContextMenu
+import com.monicapass.kmp.ui.desktop.DesktopListScrollbar
 import com.monicapass.kmp.ui.desktop.DesktopMenuAction
-import com.monicapass.kmp.ui.desktop.DesktopTooltip
-import com.monicapass.kmp.ui.desktop.desktopFeedback
+import com.monicapass.kmp.ui.desktop.desktopMotionEnabled
 import com.monicapass.kmp.ui.icons.MonicaIcons
 import com.monicapass.kmp.ui.platform.LocalAppResumed
 import kotlinx.coroutines.launch
@@ -41,15 +40,22 @@ import org.jetbrains.compose.resources.stringResource
 import sh.calvin.reorderable.*
 
 private const val HiddenDivider = "dock-hidden-divider"
-internal val DESKTOP_DOCK_WIDTH = 80.dp
 
-/** The divider is a reorder target, never a drag source. Settings stays outside the list. */
+/**
+ * Compact, borderless M3 Expressive desktop sidebar inspired by 1Password and Chrome vertical tabs.
+ * Auto-compacts to a slim icon rail on narrower desktop windows and supports manual collapse,
+ * drag-and-drop reordering, visibility toggling, and pinned Settings.
+ */
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 internal fun DesktopDock(
     state: VaultAppState,
     onSelect: (VaultDestination) -> Unit,
     current: VaultDestination = state.currentDestination,
+    onLeaveEditor: () -> Unit = {},
+    canExpand: Boolean = true,
+    collapsed: Boolean = false,
+    onToggleCollapsed: (() -> Unit)? = null,
 ) {
     val scope = rememberCoroutineScope()
     val list = rememberLazyListState()
@@ -69,6 +75,31 @@ internal fun DesktopDock(
     var invalidated by remember { mutableStateOf(false) }
     var saving by remember { mutableStateOf(false) }
     var failed by remember { mutableStateOf(false) }
+    var localCollapsed by rememberSaveable { mutableStateOf(collapsed) }
+    val effectiveCollapsed = if (onToggleCollapsed != null) collapsed else localCollapsed
+    val toggleCollapse = onToggleCollapsed ?: { localCollapsed = !localCollapsed }
+
+    val motion = desktopMotionEnabled()
+    val expandedWidth = 208.dp + 104.dp * (LocalDensity.current.fontScale - 1f).coerceIn(0f, 0.5f)
+    val targetExpanded = canExpand && !effectiveCollapsed
+    val animatedToggleWidth by animateDpAsState(
+        targetValue = if (effectiveCollapsed) DESKTOP_SIDEBAR_COMPACT_WIDTH else expandedWidth,
+        animationSpec = if (motion) MaterialTheme.motionScheme.fastSpatialSpec() else snap(),
+        label = "DesktopSidebarWidth",
+    )
+    // Snap synchronously on viewport breakpoint changes so frame-1 resize bounds stay matched;
+    // animate smoothly only when the user manually toggles sidebar collapse.
+    val sidebarWidth = if (!canExpand) {
+        DESKTOP_SIDEBAR_COMPACT_WIDTH
+    } else if (motion) {
+        animatedToggleWidth
+    } else if (targetExpanded) {
+        expandedWidth
+    } else {
+        DESKTOP_SIDEBAR_COMPACT_WIDTH
+    }
+    val showExpandedContent = sidebarWidth >= 132.dp
+
     fun savedSlots(): List<String> {
         val order = (state.navigationDestinationOrder + state.visibleDestinations).distinct().filterNot { it == VaultDestination.SETTINGS }
         return order.filter { it in state.visibleDestinations }.map { it.name } + HiddenDivider +
@@ -78,6 +109,7 @@ internal fun DesktopDock(
     var dragBase by remember { mutableStateOf(emptyList<String>()) }
     var dragSession by remember { mutableLongStateOf(-1L) }
     fun restore() { slots = savedSlots() }
+    fun startEdit() { restore(); editing = true; failed = false }
     fun finish() { invalidated = true; dragging = false; restore(); editing = false }
     fun persist(next: List<String>) {
         if (saving || !state.isUnlocked || !currentResumed || next.indexOf(HiddenDivider) < 1) { restore(); return }
@@ -133,115 +165,151 @@ internal fun DesktopDock(
         }
     }
     val editAction = DesktopMenuAction(if (editing) doneLabel else editLabel, MonicaIcons.Action.edit,
-        enabled = !saving, action = { if (editing) finish() else { restore(); editing = true; failed = false } })
+        enabled = !saving, action = { if (editing) finish() else startEdit() })
+    val visibleOrder = state.visibleDestinations.filterNot { it == VaultDestination.SETTINGS }
     val colors = MaterialTheme.colorScheme
 
     DesktopItemContextMenu(listOf(editAction)) {
         Surface(color = colors.surfaceContainer) {
             Column(
-                modifier = Modifier.width(DESKTOP_DOCK_WIDTH).fillMaxHeight().testTag("desktop_dock")
-                    .focusRequester(focus).onPreviewKeyEvent {
+                modifier = Modifier
+                    .width(sidebarWidth)
+                    .fillMaxHeight()
+                    .clipToBounds()
+                    .testTag("desktop_dock")
+                    .focusRequester(focus)
+                    .onPreviewKeyEvent {
                         if (editing && it.type == KeyEventType.KeyDown && it.key == Key.Escape && !saving) { finish(); true } else false
-                    }.focusable(),
+                    }
+                    .focusable(),
                 horizontalAlignment = Alignment.CenterHorizontally,
             ) {
-                if (editing) {
-                    TextButton(
-                        onClick = ::finish,
-                        enabled = !saving,
-                        modifier = Modifier.fillMaxWidth().padding(top = 6.dp).testTag("dock_done"),
-                        contentPadding = PaddingValues(4.dp),
-                    ) {
-                        Text(doneLabel, textAlign = TextAlign.Center, style = MaterialTheme.typography.labelLarge)
-                    }
-                } else {
-                    Box(
-                        modifier = Modifier.fillMaxWidth().padding(top = 12.dp, bottom = 6.dp),
-                        contentAlignment = Alignment.Center,
-                    ) {
-                        Surface(
-                            modifier = Modifier.size(40.dp),
-                            shape = MaterialShapes.Cookie9Sided.toShape(),
-                            color = colors.primaryContainer,
-                            contentColor = colors.onPrimaryContainer,
-                        ) {
-                            Box(contentAlignment = Alignment.Center) {
-                                Icon(
-                                    imageVector = MonicaIcons.Field.security,
-                                    contentDescription = null,
-                                    modifier = Modifier.size(20.dp),
-                                )
-                            }
-                        }
-                    }
+                DesktopSidebarHeader(
+                    expanded = showExpandedContent,
+                    editing = editing,
+                    saving = saving,
+                    canToggleCollapse = canExpand,
+                    editLabel = editLabel,
+                    doneLabel = doneLabel,
+                    onStartEdit = ::startEdit,
+                    onFinishEdit = ::finish,
+                    onToggleCollapse = toggleCollapse,
+                )
+                if (!editing) {
+                    DesktopDatabaseSwitcher(state, current, compact = !showExpandedContent, onLeaveEditor = onLeaveEditor)
                 }
-                if (saving) LinearProgressIndicator(Modifier.fillMaxWidth().testTag("dock_saving"))
-                if (failed) Text(failureLabel, Modifier.padding(4.dp).testTag("dock_save_error"),
-                    style = MaterialTheme.typography.labelSmall, color = colors.error)
-                LazyColumn(
-                    state = list,
-                    modifier = Modifier.weight(1f).fillMaxWidth().testTag("dock_list"),
-                    horizontalAlignment = Alignment.CenterHorizontally,
-                    contentPadding = PaddingValues(vertical = 6.dp),
-                    verticalArrangement = Arrangement.spacedBy(4.dp),
-                    userScrollEnabled = !reorder.isAnyItemDragging,
-                ) {
-                    items(if (editing) slots else state.visibleDestinations.filterNot { it == VaultDestination.SETTINGS }.map { it.name }, key = { it }) { token ->
-                        ReorderableItem(reorder, key = token, enabled = editing && !saving) { isDragging ->
-                            if (token == HiddenDivider) {
-                                Column(
-                                    Modifier.fillMaxWidth().heightIn(min = 64.dp).padding(horizontal = 8.dp).testTag("dock_hidden_divider"),
-                                    horizontalAlignment = Alignment.CenterHorizontally,
-                                    verticalArrangement = Arrangement.Center,
-                                ) {
-                                    HorizontalDivider(color = colors.outlineVariant)
-                                    Text(stringResource(Res.string.dock_hidden), Modifier.padding(top = 8.dp),
-                                        style = MaterialTheme.typography.labelSmall, color = colors.onSurfaceVariant)
-                                    if (slots.last() == HiddenDivider) Text(stringResource(Res.string.dock_hidden_empty),
-                                        style = MaterialTheme.typography.labelSmall, textAlign = TextAlign.Center)
-                                }
-                            } else {
-                                val destination = VaultDestination.valueOf(token)
-                                val item = localDestinationItems(listOf(destination)).single()
-                                val shown = if (editing) slots.indexOf(token) < slots.indexOf(HiddenDivider) else true
-                                val canHide = shown && slots.indexOf(HiddenDivider) > 1
-                                val index = slots.indexOf(token)
-                                val visibilityAction = DesktopMenuAction(if (shown) hideLabel else addLabel,
-                                    if (shown) MonicaIcons.Action.clear else MonicaIcons.Action.add,
-                                    enabled = !saving && !dragging && (!shown || canHide), action = { setVisible(destination, !shown) })
-                                val moveActions = if (!editing) emptyList() else listOf(-1 to upLabel, 1 to downLabel).map { (delta, label) ->
-                                    DesktopMenuAction(label, enabled = !saving && !dragging && index + delta in slots.indices &&
-                                        !(shown && !canHide && slots.getOrNull(index + delta) == HiddenDivider), action = {
-                                        persist(slots.toMutableList().apply { add(index + delta, removeAt(index)) })
-                                    })
-                                }
-                                DesktopItemContextMenu(listOf(editAction, visibilityAction) + moveActions) {
-                                    Box(
-                                        modifier = Modifier.fillMaxWidth()
-                                            .testTag("dock_item_$token")
-                                            .then(if (editing) Modifier.draggableHandle(enabled = !saving,
-                                                interactionSource = interactions, onDragStarted = {
-                                                    dragBase = savedSlots(); dragSession = state.desktopSessionVersion
-                                                    invalidated = false; dragging = true; failed = false
-                                                }) else Modifier)
-                                            .semantics { if (editing) customActions = (listOf(visibilityAction) + moveActions).filter { it.available }.map {
-                                                CustomAccessibilityAction(it.label) { it.action(); true }
-                                            } },
-                                        contentAlignment = Alignment.Center,
-                                    ) {
-                                        DockDestination(
-                                            item = item,
-                                            current = current,
-                                            shown = shown,
-                                            modifier = Modifier.testTag(if (isDragging) "dock_drag_active" else "dock_icon_$token"),
-                                            enabled = !saving,
-                                            onClick = { if (!editing) onSelect(destination) },
+                if (saving) {
+                    LinearProgressIndicator(
+                        modifier = Modifier.fillMaxWidth().padding(horizontal = 8.dp).testTag("dock_saving"),
+                    )
+                }
+                if (failed) {
+                    Text(
+                        text = failureLabel,
+                        modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp).testTag("dock_save_error"),
+                        style = MaterialTheme.typography.labelSmall,
+                        color = colors.error,
+                    )
+                }
+                Box(Modifier.weight(1f).fillMaxWidth()) {
+                    LazyColumn(
+                        state = list,
+                        modifier = Modifier.fillMaxSize().selectableGroup().testTag("dock_list"),
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                        contentPadding = PaddingValues(horizontal = 8.dp, vertical = 4.dp),
+                        verticalArrangement = Arrangement.spacedBy(2.dp),
+                        userScrollEnabled = !reorder.isAnyItemDragging,
+                    ) {
+                        items(if (editing) slots else visibleOrder.map { it.name }, key = { it }) { token ->
+                            ReorderableItem(reorder, key = token, enabled = editing && !saving) { isDragging ->
+                                if (token == HiddenDivider) {
+                                    DesktopSidebarHiddenDivider(
+                                        expanded = showExpandedContent,
+                                        isEmpty = slots.last() == HiddenDivider,
+                                        modifier = Modifier.testTag("dock_hidden_divider"),
+                                    )
+                                } else {
+                                    val destination = VaultDestination.valueOf(token)
+                                    val item = localDestinationItems(listOf(destination)).single()
+                                    val shown = if (editing) slots.indexOf(token) < slots.indexOf(HiddenDivider) else true
+                                    val canHide = shown && slots.indexOf(HiddenDivider) > 1
+                                    val index = slots.indexOf(token)
+                                    val shortcutIndex = visibleOrder.indexOf(destination)
+                                    val shortcut = if (shown && shortcutIndex >= 0) {
+                                        DesktopCommand.destinations.getOrNull(shortcutIndex)?.shortcut
+                                    } else null
+                                    val visibilityAction = DesktopMenuAction(
+                                        if (shown) hideLabel else addLabel,
+                                        if (shown) MonicaIcons.Action.clear else MonicaIcons.Action.add,
+                                        enabled = !saving && !dragging && (!shown || canHide),
+                                        action = { setVisible(destination, !shown) },
+                                    )
+                                    val moveActions = if (!editing) emptyList() else listOf(-1 to upLabel, 1 to downLabel).map { (delta, label) ->
+                                        DesktopMenuAction(
+                                            label,
+                                            enabled = !saving && !dragging && index + delta in slots.indices &&
+                                                !(shown && !canHide && slots.getOrNull(index + delta) == HiddenDivider),
+                                            action = {
+                                                persist(slots.toMutableList().apply { add(index + delta, removeAt(index)) })
+                                            },
                                         )
-                                        if (editing && shown) CompositionLocalProvider(LocalMinimumInteractiveComponentSize provides 24.dp) {
-                                            IconButton(onClick = { setVisible(destination, false) }, enabled = !saving && !dragging && canHide,
-                                                modifier = Modifier.align(Alignment.TopEnd).size(24.dp).testTag("dock_hide_$token")) {
-                                                Icon(MonicaIcons.Action.clear, stringResource(Res.string.dock_hide_item, stringResource(item.fullLabel)),
-                                                    Modifier.size(16.dp), tint = colors.onSurfaceVariant)
+                                    }
+                                    DesktopItemContextMenu(listOf(editAction, visibilityAction) + moveActions) {
+                                        Box(
+                                            modifier = Modifier
+                                                .fillMaxWidth()
+                                                .testTag("dock_item_$token")
+                                                .then(
+                                                    if (editing) Modifier.draggableHandle(
+                                                        enabled = !saving,
+                                                        interactionSource = interactions,
+                                                        onDragStarted = {
+                                                            dragBase = savedSlots(); dragSession = state.desktopSessionVersion
+                                                            invalidated = false; dragging = true; failed = false
+                                                        },
+                                                    ) else Modifier,
+                                                )
+                                                .semantics {
+                                                    if (editing) customActions = (listOf(visibilityAction) + moveActions)
+                                                        .filter { it.available }
+                                                        .map { CustomAccessibilityAction(it.label) { it.action(); true } }
+                                                },
+                                            contentAlignment = Alignment.Center,
+                                        ) {
+                                            DesktopSidebarItem(
+                                                item = item,
+                                                current = current,
+                                                shown = shown,
+                                                expanded = showExpandedContent,
+                                                editing = editing,
+                                                isDragging = isDragging,
+                                                shortcut = shortcut,
+                                                modifier = Modifier.testTag(if (isDragging) "dock_drag_active" else "dock_icon_$token"),
+                                                enabled = !saving,
+                                                onClick = { if (!editing) onSelect(destination) },
+                                            )
+                                            if (editing && shown) {
+                                                SidebarEditActionButton(
+                                                    icon = MonicaIcons.Action.clear,
+                                                    contentDescription = stringResource(Res.string.dock_hide_item, stringResource(item.fullLabel)),
+                                                    enabled = !saving && !dragging && canHide,
+                                                    onClick = { setVisible(destination, false) },
+                                                    modifier = Modifier
+                                                        .align(if (showExpandedContent) Alignment.CenterEnd else Alignment.TopEnd)
+                                                        .padding(end = if (showExpandedContent) 6.dp else 0.dp)
+                                                        .testTag("dock_hide_$token"),
+                                                )
+                                            } else if (editing && !shown && showExpandedContent) {
+                                                SidebarEditActionButton(
+                                                    icon = MonicaIcons.Action.add,
+                                                    contentDescription = addLabel,
+                                                    enabled = !saving && !dragging,
+                                                    onClick = { setVisible(destination, true) },
+                                                    modifier = Modifier
+                                                        .align(Alignment.CenterEnd)
+                                                        .padding(end = 6.dp)
+                                                        .testTag("dock_add_$token"),
+                                                )
                                             }
                                         }
                                     }
@@ -249,19 +317,24 @@ internal fun DesktopDock(
                             }
                         }
                     }
+                    DesktopListScrollbar(list, Modifier.align(Alignment.CenterEnd).fillMaxHeight())
                 }
                 HorizontalDivider(
-                    modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp),
-                    color = colors.outlineVariant.copy(alpha = 0.30f),
+                    modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp),
+                    color = colors.outlineVariant.copy(alpha = 0.22f),
                 )
                 Box(
-                    modifier = Modifier.fillMaxWidth().padding(vertical = 8.dp),
+                    modifier = Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 8.dp),
                     contentAlignment = Alignment.Center,
                 ) {
-                    DockDestination(
+                    DesktopSidebarItem(
                         item = localDestinationItems(listOf(VaultDestination.SETTINGS)).single(),
                         current = current,
                         shown = true,
+                        expanded = showExpandedContent,
+                        editing = false,
+                        isDragging = false,
+                        shortcut = DesktopCommand.SETTINGS.shortcut,
                         modifier = Modifier.testTag("dock_settings"),
                         enabled = !saving,
                         onClick = { finish(); onSelect(VaultDestination.SETTINGS) },
@@ -269,66 +342,5 @@ internal fun DesktopDock(
                 }
             }
         }
-    }
-}
-
-@Composable
-private fun DockDestination(
-    item: DestinationItem,
-    current: VaultDestination,
-    shown: Boolean,
-    modifier: Modifier,
-    enabled: Boolean,
-    onClick: () -> Unit,
-) {
-    val fullLabel = stringResource(item.fullLabel)
-    val shortLabel = stringResource(item.shortLabel)
-    val selected = shown && LocalNavigationPolicy.dockDestination(current) == item.destination
-    val fontScale = androidx.compose.ui.platform.LocalDensity.current.fontScale.coerceAtLeast(1f)
-    val interactions = remember { MutableInteractionSource() }
-    val hover by interactions.collectIsHoveredAsState()
-    val press by interactions.collectIsPressedAsState()
-    val iconScale = desktopFeedback(
-        if (!enabled) 1f else if (press) .92f else if (hover) 1.07f else 1f,
-    )
-    val colors = MaterialTheme.colorScheme
-    DesktopTooltip(fullLabel, beside = true) {
-        NavigationRailItem(
-            selected = selected,
-            onClick = onClick,
-            enabled = enabled,
-            alwaysShowLabel = true,
-            interactionSource = interactions,
-            modifier = modifier
-                .fillMaxWidth()
-                .heightIn(min = 60.dp * fontScale)
-                .alpha(if (shown) 1f else .55f),
-            colors = NavigationRailItemDefaults.colors(
-                selectedIconColor = colors.onSecondaryContainer,
-                selectedTextColor = colors.onSurface,
-                indicatorColor = colors.secondaryContainer,
-                unselectedIconColor = colors.onSurfaceVariant,
-                unselectedTextColor = colors.onSurfaceVariant,
-            ),
-            icon = {
-                Icon(
-                    imageVector = item.icon,
-                    contentDescription = fullLabel,
-                    modifier = Modifier.size(22.dp).graphicsLayer { scaleX = iconScale.value; scaleY = scaleX },
-                )
-            },
-            label = {
-                Text(
-                    text = shortLabel,
-                    modifier = Modifier.requiredWidth(76.dp).wrapContentHeight(unbounded = true),
-                    textAlign = TextAlign.Center,
-                    style = MaterialTheme.typography.labelMedium,
-                    fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Medium,
-                    maxLines = 1,
-                    softWrap = false,
-                    overflow = TextOverflow.Ellipsis,
-                )
-            },
-        )
     }
 }

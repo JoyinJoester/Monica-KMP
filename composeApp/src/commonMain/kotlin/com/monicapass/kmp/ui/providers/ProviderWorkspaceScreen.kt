@@ -17,7 +17,6 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.*
@@ -329,7 +328,7 @@ fun ProviderWorkspaceScreen(app: VaultAppState, modifier: Modifier = Modifier, i
             } else if (webDavFlow) {
                 val hostLabel = if (state.page == ProviderPage.WEBDAV) formatWebDavHost(state.activeWebDavAccount?.endpoint) else null
                 val webDavSubtitle = listOfNotNull(headerSubtitle, hostLabel).joinToString(" · ").ifBlank { null }
-                WebDavDesktopHeaderBar(
+                NativeWorkspaceHeaderBar(
                     title = headerTitle,
                     subtitle = webDavSubtitle,
                     navigationIcon = headerNavigation,
@@ -2105,110 +2104,6 @@ private fun WebDavPane(state: ProviderWorkspaceState, onOpen: (WebDavPath) -> Un
             },
             dismissButton = { TextButton(onClick = { restore = null }, enabled = !state.busy) { Text(stringResource(Res.string.providers_cancel)) } },
         )
-    }
-}
-
-@Composable
-private fun WebDavDesktopHeaderBar(
-    title: String,
-    subtitle: String?,
-    navigationIcon: @Composable () -> Unit,
-    actions: @Composable RowScope.() -> Unit,
-) {
-    val colors = MaterialTheme.colorScheme
-    val fontScale = LocalDensity.current.fontScale
-    Surface(color = colors.surface) {
-        BoxWithConstraints(Modifier.fillMaxWidth()) {
-            val twoTier = maxWidth < 680.dp || fontScale > 1.25f
-            Column(Modifier.fillMaxWidth()) {
-                if (twoTier) {
-                    Row(
-                        modifier = Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 6.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                    ) {
-                        navigationIcon()
-                        Spacer(Modifier.weight(1f))
-                        Surface(
-                            shape = CircleShape,
-                            color = colors.surfaceContainerLow,
-                            contentColor = colors.onSurface,
-                        ) {
-                            Row(
-                                modifier = Modifier.padding(horizontal = 4.dp, vertical = 2.dp),
-                                verticalAlignment = Alignment.CenterVertically,
-                                horizontalArrangement = Arrangement.spacedBy(2.dp),
-                                content = actions,
-                            )
-                        }
-                    }
-                    Column(
-                        modifier = Modifier.fillMaxWidth().padding(start = 18.dp, end = 18.dp, top = 2.dp, bottom = 12.dp),
-                        verticalArrangement = Arrangement.spacedBy(2.dp),
-                    ) {
-                        Text(
-                            text = title,
-                            style = MaterialTheme.typography.headlineSmall,
-                            fontWeight = FontWeight.Bold,
-                            color = colors.onSurface,
-                            maxLines = 2,
-                            overflow = TextOverflow.Ellipsis,
-                        )
-                        if (!subtitle.isNullOrBlank()) {
-                            Text(
-                                text = subtitle,
-                                style = MaterialTheme.typography.bodySmall,
-                                color = colors.onSurfaceVariant,
-                                maxLines = 2,
-                                overflow = TextOverflow.Ellipsis,
-                            )
-                        }
-                    }
-                } else {
-                    Row(
-                        modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 10.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(10.dp),
-                    ) {
-                        navigationIcon()
-                        Column(
-                            modifier = Modifier.weight(1f),
-                            verticalArrangement = Arrangement.spacedBy(2.dp),
-                        ) {
-                            Text(
-                                text = title,
-                                style = MaterialTheme.typography.headlineSmall,
-                                fontWeight = FontWeight.Bold,
-                                color = colors.onSurface,
-                                maxLines = 2,
-                                overflow = TextOverflow.Ellipsis,
-                            )
-                            if (!subtitle.isNullOrBlank()) {
-                                Text(
-                                    text = subtitle,
-                                    style = MaterialTheme.typography.bodySmall,
-                                    color = colors.onSurfaceVariant,
-                                    maxLines = 1,
-                                    overflow = TextOverflow.Ellipsis,
-                                )
-                            }
-                        }
-                        Surface(
-                            shape = CircleShape,
-                            color = colors.surfaceContainerLow,
-                            contentColor = colors.onSurface,
-                        ) {
-                            Row(
-                                modifier = Modifier.padding(horizontal = 4.dp, vertical = 2.dp),
-                                verticalAlignment = Alignment.CenterVertically,
-                                horizontalArrangement = Arrangement.spacedBy(2.dp),
-                                content = actions,
-                            )
-                        }
-                    }
-                }
-                HorizontalDivider(thickness = 1.dp, color = colors.outlineVariant.copy(alpha = 0.22f))
-            }
-        }
     }
 }
 

@@ -40,6 +40,11 @@ fun LocalSteamGuardScreen(state: VaultAppState, modifier: Modifier = Modifier, o
         if (sourceKey != null && effectiveSource == null) state.selectSecondarySource(VaultDestination.STEAM, null)
     }
     val showLocal = effectiveSource == null || effectiveSource == "local"
+    LaunchedEffect(effectiveSource) {
+        if (showLocal) return@LaunchedEffect
+        selectedCategory = null
+        selectedIds = emptySet()
+    }
     var nativeRowCount by remember { mutableIntStateOf(0) }
     val allSteamItems = localSteamAccounts(state.secureItems)
     val steamItems = if (!showLocal) emptyList() else localSteamAccounts(state.secureItems, state.searchQuery, selectedCategory)
@@ -79,8 +84,9 @@ fun LocalSteamGuardScreen(state: VaultAppState, modifier: Modifier = Modifier, o
     var deleteItem by remember { mutableStateOf<VaultSecureItem?>(null) }
     val clock = rememberAuthenticatorClock(state.uiCustomizationPreferences.validatorSmoothProgress)
     PlatformBackHandler(selectedIds.isNotEmpty()) { selectedIds = emptySet() }
-    Scaffold(modifier = pageModifier.testTag("steam_list_page"), topBar = {
+    CatalogPageScaffold(state, modifier = pageModifier.testTag("steam_list_page"), topBar = {
         LocalSteamListTopBar(state, selectedCategory, searchExpanded, selectedIds.isNotEmpty(),
+            onAdd = { showAdd = true },
             onSearch = { state.searchQuery = it; selectedIds = emptySet() },
             onExpand = { expanded -> searchExpanded = expanded; if (!expanded) { state.searchQuery = ""; selectedIds = emptySet() } },
             onCategory = {
@@ -92,7 +98,7 @@ fun LocalSteamGuardScreen(state: VaultAppState, modifier: Modifier = Modifier, o
             sourceKey = effectiveSource,
             onSelectExternalSource = { selectedCategory = null })
     }, floatingActionButton = {
-        if (selectedIds.isEmpty()) FloatingActionButton(onClick = { showAdd = true }, modifier = Modifier.testTag("steam_add")) { Icon(MonicaIcons.Action.add, stringResource(Res.string.steam_add_account_title)) }
+        if (!isDesktopUi && selectedIds.isEmpty()) FloatingActionButton(onClick = { showAdd = true }, modifier = Modifier.testTag("steam_add")) { Icon(MonicaIcons.Action.add, stringResource(Res.string.steam_add_account_title)) }
     }) { padding ->
         Box(Modifier.fillMaxSize().padding(padding)) {
         Column(Modifier.fillMaxSize()) {

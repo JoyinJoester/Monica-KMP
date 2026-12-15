@@ -19,6 +19,7 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.TextRange
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.foundation.text.KeyboardActions
@@ -39,7 +40,7 @@ internal fun DesktopPageToolbar(
     modifier: Modifier = Modifier,
     tag: String = "desktop-page-toolbar",
     leading: @Composable RowScope.(compact: Boolean, wide: Boolean) -> Unit = { _, _ -> },
-    search: @Composable BoxScope.(wide: Boolean) -> Unit,
+    search: (@Composable BoxScope.(wide: Boolean) -> Unit)? = null,
     actions: @Composable RowScope.(compact: Boolean, wide: Boolean) -> Unit = { _, _ -> },
 ) {
     BoxWithConstraints(modifier.fillMaxWidth().testTag(tag)) {
@@ -49,42 +50,51 @@ internal fun DesktopPageToolbar(
         val inset = if (compact) 10.dp else 16.dp
         val gap = if (compact) 6.dp else 12.dp
         Surface(color = MaterialTheme.colorScheme.surface) {
-            Box {
-                Layout(
-                    modifier = Modifier.fillMaxWidth().padding(horizontal = inset, vertical = 10.dp),
-                    content = {
-                        Row(verticalAlignment = Alignment.CenterVertically) { leading(compact, wide) }
-                        Box(contentAlignment = Alignment.Center) { search(wide) }
-                        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-                            actions(compact, wide)
+            CompositionLocalProvider(LocalMinimumInteractiveComponentSize provides 40.dp, LocalToolbarWide provides wide) {
+                Box {
+                    Layout(
+                        modifier = Modifier.fillMaxWidth().padding(horizontal = inset, vertical = 10.dp),
+                        content = {
+                            Row(verticalAlignment = Alignment.CenterVertically) {
+                                ProvideTextStyle(MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.SemiBold)) {
+                                    leading(compact, wide)
+                                }
+                            }
+                            Box(contentAlignment = Alignment.Center) { search?.invoke(this, wide) }
+                            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                                actions(compact, wide)
+                            }
+                        },
+                    ) { children, constraints ->
+                        val width = constraints.maxWidth
+                        val loose = constraints.copy(minWidth = 0, minHeight = 0)
+                        val end = children[2].measure(loose)
+                        val titleSpace = (width - end.width - gap.roundToPx()).coerceAtLeast(0)
+                        val start = children[0].measure(loose.copy(maxWidth = if (search == null) titleSpace else minOf(width / 4, titleSpace)))
+                        val left = if (start.width == 0) 0 else start.width + gap.roundToPx()
+                        val right = if (end.width == 0) 0 else end.width + gap.roundToPx()
+                        val available = (width - left - right).coerceAtLeast(0)
+                        val target = if (wide) minOf(680.dp.roundToPx(), width / 2 + inset.roundToPx()) else available
+                        val fieldWidth = if (search == null) 0 else minOf(target, available)
+                        val field = children[1].measure(loose.copy(minWidth = fieldWidth, maxWidth = fieldWidth))
+                        val x = ((width - fieldWidth) / 2).coerceIn(left, left + available - fieldWidth)
+                        val height = maxOf(40.dp.roundToPx(), start.height, field.height, end.height)
+                        layout(width, height) {
+                            start.placeRelative(0, (height - start.height) / 2)
+                            field.placeRelative(x, (height - field.height) / 2)
+                            end.placeRelative(width - end.width, (height - end.height) / 2)
                         }
-                    },
-                ) { children, constraints ->
-                    val width = constraints.maxWidth
-                    val loose = constraints.copy(minWidth = 0, minHeight = 0)
-                    val end = children[2].measure(loose)
-                    val start = children[0].measure(loose.copy(maxWidth = minOf(width / 4, width - end.width)))
-                    val left = if (start.width == 0) 0 else start.width + gap.roundToPx()
-                    val right = if (end.width == 0) 0 else end.width + gap.roundToPx()
-                    val available = (width - left - right).coerceAtLeast(0)
-                    val target = if (wide) minOf(680.dp.roundToPx(), width / 2 + inset.roundToPx()) else available
-                    val fieldWidth = minOf(target, available)
-                    val field = children[1].measure(loose.copy(minWidth = fieldWidth, maxWidth = fieldWidth))
-                    val x = ((width - fieldWidth) / 2).coerceIn(left, left + available - fieldWidth)
-                    val height = maxOf(start.height, field.height, end.height)
-                    layout(width, height) {
-                        start.placeRelative(0, (height - start.height) / 2)
-                        field.placeRelative(x, (height - field.height) / 2)
-                        end.placeRelative(width - end.width, (height - end.height) / 2)
                     }
+                    androidx.compose.material3.HorizontalDivider(
+                        Modifier.align(Alignment.BottomCenter), color = desktopHairlineColor(),
+                    )
                 }
-                androidx.compose.material3.HorizontalDivider(
-                    Modifier.align(Alignment.BottomCenter), color = desktopHairlineColor(),
-                )
             }
         }
     }
 }
+
+private val LocalToolbarWide = compositionLocalOf { false }
 
 @Composable
 internal fun DesktopToolbarSearch(
@@ -182,7 +192,7 @@ internal fun DesktopToolbarAdd(
     label: String,
     modifier: Modifier = Modifier,
     enabled: Boolean = true,
-    compact: Boolean = true,
+    compact: Boolean = !LocalToolbarWide.current,
     tooltip: String = label,
     onClick: () -> Unit,
 ) {
@@ -193,7 +203,7 @@ internal fun DesktopToolbarAdd(
                 Icon(MonicaIcons.Action.add, label, Modifier.size(20.dp))
             }
         } else {
-            Button(onClick, modifier.height(40.dp), enabled = enabled, shape = shape,
+            Button(onClick, modifier.widthIn(max = 156.dp).height(40.dp).semantics { contentDescription = label }, enabled = enabled, shape = shape,
                 contentPadding = PaddingValues(horizontal = 14.dp)) {
                 Icon(MonicaIcons.Action.add, null, Modifier.size(18.dp))
                 Spacer(Modifier.width(6.dp))

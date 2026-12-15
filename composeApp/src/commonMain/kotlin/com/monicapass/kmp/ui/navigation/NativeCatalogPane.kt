@@ -81,7 +81,6 @@ internal fun NativeCatalogItemsSection(
     var rows by remember(observation, page) { mutableStateOf(emptyList<Pair<NativeItemCatalog, NativeItemSummary>>()) }
     var failed by remember(observation, page) { mutableStateOf(false) }
     var refresh by remember(page) { mutableIntStateOf(0) }
-    val scope = rememberCoroutineScope()
     LaunchedEffect(provider, page, observation, refresh, suppressed, sourceFilter) {
         if (suppressed || sourceFilter == "local") {
             rows = emptyList(); failed = false; return@LaunchedEffect
@@ -150,11 +149,7 @@ internal fun NativeCatalogItemsSection(
                         onClick = {
                             state.desktopWorkspace.requestLeave {
                                 state.desktopWorkspace.resetEditors()
-                                scope.launch {
-                                    try { state.openNativeRecord(source, item) }
-                                    catch (cancel: CancellationException) { throw cancel }
-                                    catch (_: Exception) { refresh++ }
-                                }
+                                state.openNativeRecord(source, item) { refresh++ }
                             }
                         },
                         modifier = Modifier.fillMaxWidth().testTag("native-catalog-item-" + item.id),

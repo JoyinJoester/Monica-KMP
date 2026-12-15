@@ -34,7 +34,7 @@ internal fun DesktopSettingsOverviewBar(
                 if (onBack != null) IconButton(onClick = onBack, modifier = Modifier.size(38.dp)) {
                     Icon(MonicaIcons.Navigation.back, stringResource(Res.string.back))
                 }
-                Text(stringResource(Res.string.settings), style = MaterialTheme.typography.titleMedium,
+                Text(stringResource(Res.string.settings),
                     maxLines = 1, overflow = TextOverflow.Ellipsis)
             },
             search = { wide ->
@@ -63,38 +63,20 @@ internal fun DesktopSettingsDetailTopBar(
     showBack: Boolean = true,
     actions: @Composable RowScope.() -> Unit = {},
 ) {
-    val colors = MaterialTheme.colorScheme
-    Surface(color = colors.surfaceContainerLowest) {
-        Column {
-            TopAppBar(
-                title = {
-                    Text(
-                        text = title,
-                        style = MaterialTheme.typography.titleLarge,
-                        maxLines = 2,
-                        overflow = TextOverflow.Ellipsis,
-                    )
-                },
-                navigationIcon = {
-                    if (showBack) {
-                        DesktopTooltip(stringResource(Res.string.back)) {
-                            IconButton(onClick = onBack) {
-                                Icon(MonicaIcons.Navigation.back, stringResource(Res.string.back))
-                            }
-                        }
+    Column {
+        DesktopPageToolbar(
+            tag = "settings-detail-toolbar",
+            leading = { _, _ ->
+                if (showBack) DesktopTooltip(stringResource(Res.string.back)) {
+                    IconButton(onClick = onBack, modifier = Modifier.size(38.dp)) {
+                        Icon(MonicaIcons.Navigation.back, stringResource(Res.string.back), Modifier.size(20.dp))
                     }
-                },
-                actions = actions,
-                windowInsets = WindowInsets(0),
-                colors = TopAppBarDefaults.topAppBarColors(
-                    containerColor = colors.surfaceContainerLowest,
-                    titleContentColor = colors.onSurface,
-                ),
-            )
-            if (busy) {
-                LinearProgressIndicator(Modifier.fillMaxWidth())
-            }
-        }
+                }
+                Text(title, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            },
+            actions = { _, _ -> actions() },
+        )
+        if (busy) LinearProgressIndicator(Modifier.fillMaxWidth())
     }
 }
 

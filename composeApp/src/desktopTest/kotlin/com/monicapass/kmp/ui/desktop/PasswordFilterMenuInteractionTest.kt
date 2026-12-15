@@ -63,7 +63,7 @@ class PasswordFilterMenuInteractionTest {
         onNodeWithTag("password_filter_menu").assertDoesNotExist()
     }
 
-    @Test fun databaseSearchIsTemporaryAndDoesNotChangeTheActiveSource() = withUi { app, _, _ ->
+    @Test fun databaseSearchIsTemporaryAndDoesNotChangeTheActiveSource() = withUi(width = 780) { app, _, _ ->
         openMenu()
         onNodeWithTag("filter_section_databases").performClick()
         val search = onNodeWithTag("password_filter_menu-search")
@@ -144,22 +144,23 @@ class PasswordFilterMenuInteractionTest {
     @Test fun menuWorksWithToolbarShortcutsDisabledAndCombinesIndependentConditions() = withUi { app, _, _ ->
         runOnIdle { app.updateUiCustomizationPreferences(app.uiCustomizationPreferences.copy(passwordListQuickFiltersEnabled = false)) }
         onNodeWithTag("password_quick_shortcuts").assertDoesNotExist()
+        onNodeWithTag("sidebar-database").performClick()
+        onNodeWithTag("sidebar-source-local").performClick()
         openMenu()
-        listOf("databases", "folders", "quick").forEach { onNodeWithTag("filter_section_$it").assertExists() }
+        onNodeWithTag("filter_section_databases").assertDoesNotExist()
+        listOf("folders", "quick").forEach { onNodeWithTag("filter_section_$it").assertExists() }
         onNodeWithTag("filter_quick_FAVORITE").performScrollTo().performClick().assertIsSelected()
         assertEquals(setOf("alpha", "beta"), app.visibleEntries.map { it.id }.toSet())
         onNodeWithTag("filter_quick_NOTES").performScrollTo().performClick().assertIsSelected()
         assertEquals(listOf("alpha"), app.visibleEntries.map { it.id })
         onNodeWithTag("password_filter_menu").assertExists()
         capture("combined", "password_filter_menu")
-        onNodeWithTag("filter_section_databases").performClick()
-        onNodeWithTag("filter_source_local").performScrollTo().performClick()
-        onNodeWithTag("filter_section_quick").performClick()
         onNodeWithTag("filter_quick_UNCATEGORIZED").performScrollTo().performClick()
         assertEquals("local", app.selectedPasswordSourceKey)
         assertTrue(app.visibleEntries.isEmpty())
         onNodeWithTag("filter_clear").assertIsDisplayed().performClick()
         assertEquals(4, app.visibleEntries.size)
+        assertEquals("local", app.selectedPasswordSourceKey)
         assertTrue(app.passwordFilterOptions.quick.isEmpty())
     }
 
@@ -203,7 +204,7 @@ class PasswordFilterMenuInteractionTest {
         runOnIdle { width.value = 1180 }
         openMenu()
         onNodeWithTag("filter_quick_NOTES").performScrollTo().assertIsSelected()
-        onNodeWithTag("filter_section_databases").assertIsDisplayed()
+        onNodeWithTag("filter_section_databases").assertDoesNotExist()
         capture("wide-zh", "password_filter_menu")
         runOnIdle { app.lock() }
         onNodeWithTag("password_filter_menu").assertDoesNotExist()

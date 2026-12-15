@@ -107,7 +107,6 @@ internal val walletTypes = listOf(
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun WalletVaultScreen(state: VaultAppState, modifier: Modifier = Modifier) {
-    val savedList = androidx.compose.runtime.saveable.rememberSaveableStateHolder()
     val editorItem = state.secondaryEditorItemId?.let { id ->
         state.secureItems.firstOrNull { it.id == id }
     }
@@ -137,9 +136,8 @@ fun WalletVaultScreen(state: VaultAppState, modifier: Modifier = Modifier) {
             modifier = contentModifier,
         )
     } else null
-    DesktopMasterDetail(layoutModifier,
-        list = { contentModifier -> savedList.SaveableStateProvider("wallet-list") { MigratedWalletList(state, contentModifier) } },
-        detail = detail,
+    MigratedWalletList(state, layoutModifier,
+        detail = nativeCatalogDetail(state) ?: detail,
         emptyDetail = { contentModifier ->
             com.monicapass.kmp.ui.components.DesktopEmptyDetailPane(
                 icon = MonicaIcons.Navigation.wallet,

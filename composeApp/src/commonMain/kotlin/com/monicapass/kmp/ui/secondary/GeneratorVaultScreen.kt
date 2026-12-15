@@ -12,6 +12,9 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
@@ -21,6 +24,7 @@ import androidx.compose.ui.window.DialogProperties
 import com.monicapass.kmp.domain.*
 import com.monicapass.kmp.platform.keys.*
 import com.monicapass.kmp.presentation.VaultAppState
+import com.monicapass.kmp.ui.components.DesktopPageToolbar
 import com.monicapass.kmp.ui.generator.*
 import com.monicapass.kmp.ui.desktop.*
 import androidx.compose.foundation.rememberScrollState
@@ -158,65 +162,93 @@ fun GeneratorVaultScreen(state: VaultAppState, modifier: Modifier = Modifier) {
     val colors = MaterialTheme.colorScheme
     Scaffold(modifier = modifier.fillMaxSize(), contentWindowInsets = WindowInsets(0), topBar = {
         if (isDesktopUi) {
-            Column(Modifier.fillMaxWidth()) {
-                TopAppBar(
-                    title = {
-                        Row(
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(12.dp),
-                        ) {
-                            Text(
-                                text = stringResource(Res.string.generator_title),
-                                style = MaterialTheme.typography.headlineSmall,
-                                fontWeight = FontWeight.SemiBold,
-                                maxLines = 1,
-                                overflow = TextOverflow.Ellipsis,
-                            )
-                        }
-                    },
-                    actions = {
-                        val visibleHistoryCount = state.generatorHistory.count { it.mode !in state.generatorPreferences.historyHiddenModes }
-                        Row(
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(6.dp),
-                            modifier = Modifier.padding(end = 8.dp),
-                        ) {
-                            DesktopTooltip(stringResource(Res.string.history)) {
-                                BadgedBox(
-                                    badge = {
-                                        if (visibleHistoryCount > 0) {
-                                            Badge(
-                                                containerColor = colors.secondaryContainer,
-                                                contentColor = colors.onSecondaryContainer,
-                                            ) {
-                                                Text(
-                                                    text = if (visibleHistoryCount > 99) "99+" else visibleHistoryCount.toString(),
-                                                    maxLines = 1,
-                                                    softWrap = false,
-                                                )
-                                            }
+            val visibleHistoryCount = state.generatorHistory.count { it.mode !in state.generatorPreferences.historyHiddenModes }
+            val historyLabel = stringResource(Res.string.history)
+            val historyCountText = if (visibleHistoryCount > 99) "99+" else visibleHistoryCount.toString()
+            val historyShape = RoundedCornerShape(12.dp)
+            DesktopPageToolbar(
+                tag = "generator-toolbar",
+                leading = { _, _ ->
+                    Text(
+                        text = stringResource(Res.string.generator_title),
+                        style = MaterialTheme.typography.titleMedium,
+                        fontWeight = FontWeight.SemiBold,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                },
+                actions = { compact, _ ->
+                    DesktopTooltip("$historyLabel · ${DesktopCommand.HISTORY.shortcut}") {
+                        if (compact) {
+                            BadgedBox(
+                                badge = {
+                                    if (visibleHistoryCount > 0) {
+                                        Badge(
+                                            containerColor = colors.secondaryContainer,
+                                            contentColor = colors.onSecondaryContainer,
+                                        ) {
+                                            Text(
+                                                text = historyCountText,
+                                                maxLines = 1,
+                                                softWrap = false,
+                                            )
                                         }
-                                    },
+                                    }
+                                },
+                            ) {
+                                FilledTonalIconButton(
+                                    onClick = { showHistory = true },
+                                    modifier = Modifier.size(40.dp).testTag("generator-history"),
+                                    shape = historyShape,
+                                    colors = IconButtonDefaults.filledTonalIconButtonColors(
+                                        containerColor = colors.surfaceContainerHigh,
+                                        contentColor = colors.onSurfaceVariant,
+                                    ),
                                 ) {
-                                    FilledTonalIconButton(
-                                        onClick = { showHistory = true },
-                                        colors = IconButtonDefaults.filledTonalIconButtonColors(
-                                            containerColor = colors.surfaceContainerHigh,
-                                            contentColor = colors.onSurfaceVariant,
-                                        ),
+                                    Icon(MonicaIcons.Action.history, historyLabel, Modifier.size(20.dp))
+                                }
+                            }
+                        } else {
+                            FilledTonalButton(
+                                onClick = { showHistory = true },
+                                modifier = Modifier
+                                    .heightIn(min = 40.dp)
+                                    .testTag("generator-history")
+                                    .semantics { contentDescription = historyLabel },
+                                shape = historyShape,
+                                colors = ButtonDefaults.filledTonalButtonColors(
+                                    containerColor = colors.surfaceContainerHigh,
+                                    contentColor = colors.onSurface,
+                                ),
+                                contentPadding = PaddingValues(horizontal = 14.dp, vertical = 6.dp),
+                            ) {
+                                Icon(MonicaIcons.Action.history, null, Modifier.size(18.dp), tint = colors.onSurfaceVariant)
+                                Spacer(Modifier.width(6.dp))
+                                Text(
+                                    text = historyLabel,
+                                    maxLines = 1,
+                                    softWrap = false,
+                                    overflow = TextOverflow.Ellipsis,
+                                )
+                                if (visibleHistoryCount > 0) {
+                                    Spacer(Modifier.width(6.dp))
+                                    Badge(
+                                        containerColor = colors.secondaryContainer,
+                                        contentColor = colors.onSecondaryContainer,
                                     ) {
-                                        Icon(MonicaIcons.Action.history, stringResource(Res.string.history))
+                                        Text(
+                                            text = historyCountText,
+                                            maxLines = 1,
+                                            softWrap = false,
+                                        )
                                     }
                                 }
                             }
-                            com.monicapass.kmp.ui.navigation.StandaloneSettingsMenu(state)
                         }
-                    },
-                    colors = TopAppBarDefaults.topAppBarColors(containerColor = colors.surface),
-                    windowInsets = WindowInsets(0),
-                )
-                HorizontalDivider(thickness = 1.dp, color = colors.outlineVariant.copy(alpha = 0.24f))
-            }
+                    }
+                    com.monicapass.kmp.ui.navigation.StandaloneSettingsMenu(state)
+                },
+            )
         } else {
             TopAppBar(
                 title = { Text(stringResource(Res.string.generator_title)) },

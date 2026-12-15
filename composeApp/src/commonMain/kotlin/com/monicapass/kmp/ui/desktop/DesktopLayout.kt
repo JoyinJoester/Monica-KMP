@@ -49,6 +49,9 @@ internal val LocalDesktopDetailOnly = androidx.compose.runtime.staticComposition
  */
 internal val LocalDesktopShellExpanded = androidx.compose.runtime.staticCompositionLocalOf<Boolean?> { null }
 
+internal val hasDatabaseSidebar: Boolean
+    @Composable get() = isDesktopUi && LocalDesktopShellExpanded.current == true
+
 internal val DESKTOP_SHELL_EXPANDED_WIDTH = 900.dp
 internal val DESKTOP_MASTER_DETAIL_MIN_WIDTH = 810.dp
 
@@ -59,7 +62,8 @@ internal fun isDesktopMasterDetailWide(availableWidth: Dp, shellExpanded: Boolea
 @Composable
 fun DesktopMasterDetail(modifier: Modifier = Modifier, list: @Composable (Modifier) -> Unit,
     detail: (@Composable (Modifier) -> Unit)?, emptyDetail: (@Composable (Modifier) -> Unit)? = null,
-    preferredListWidth: Dp? = null) {
+    preferredListWidth: Dp? = null,
+    listToolbar: (@Composable () -> Unit)? = null) {
     val currentList by rememberUpdatedState(list)
     val currentDetail by rememberUpdatedState(detail)
     val currentEmptyDetail by rememberUpdatedState(emptyDetail)
@@ -82,25 +86,28 @@ fun DesktopMasterDetail(modifier: Modifier = Modifier, list: @Composable (Modifi
         val showList = showSplit || !hasDetail
         val showDetail = showSplit || hasDetail
         val colors = MaterialTheme.colorScheme
-        Row(Modifier.fillMaxSize().background(colors.surface)) {
-            if (showList) {
-                val listPaneModifier = if (showSplit) Modifier.width(splitWidth).fillMaxHeight() else Modifier.fillMaxSize()
-                Box(listPaneModifier.background(colors.surface).clipToBounds().testTag("desktop_master_list")) {
-                    // In a split view the list stays mounted after selection, so the first
-                    // release can open details immediately and the second can still edit.
-                    CompositionLocalProvider(LocalDesktopImmediateClickSequence provides clickSequence.takeIf { showSplit }) {
-                        listContent(Modifier.fillMaxSize())
+        Column(Modifier.fillMaxSize().background(colors.surface)) {
+            if (showList) listToolbar?.invoke()
+            Row(Modifier.weight(1f).fillMaxWidth()) {
+                if (showList) {
+                    val listPaneModifier = if (showSplit) Modifier.width(splitWidth).fillMaxHeight() else Modifier.fillMaxSize()
+                    Box(listPaneModifier.background(colors.surface).clipToBounds().testTag("desktop_master_list")) {
+                        // In a split view the list stays mounted after selection, so the first
+                        // release can open details immediately and the second can still edit.
+                        CompositionLocalProvider(LocalDesktopImmediateClickSequence provides clickSequence.takeIf { showSplit }) {
+                            listContent(Modifier.fillMaxSize())
+                        }
                     }
                 }
-            }
-            if (showSplit) {
-                DesktopSplitHandle(splitWidth, viewportWidth, { requestedWidth = it.value })
-            }
-            if (showDetail) {
-                val detailBg = if (showSplit) colors.surfaceContainerLowest else colors.surface
-                Box(Modifier.weight(1f).fillMaxHeight().background(detailBg).clipToBounds().testTag("desktop_master_detail")) {
-                    if (hasDetail) detailContent(Modifier.fillMaxSize())
-                    else currentEmptyDetail?.invoke(Modifier.fillMaxSize())
+                if (showSplit) {
+                    DesktopSplitHandle(splitWidth, viewportWidth, { requestedWidth = it.value })
+                }
+                if (showDetail) {
+                    val detailBg = if (showSplit) colors.surfaceContainerLowest else colors.surface
+                    Box(Modifier.weight(1f).fillMaxHeight().background(detailBg).clipToBounds().testTag("desktop_master_detail")) {
+                        if (hasDetail) detailContent(Modifier.fillMaxSize())
+                        else currentEmptyDetail?.invoke(Modifier.fillMaxSize())
+                    }
                 }
             }
         }

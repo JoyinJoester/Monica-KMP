@@ -246,17 +246,7 @@ private fun SettingsScreenContent(
             containerColor = if (isDesktopUi && page != null) MaterialTheme.colorScheme.surfaceContainerLowest else MaterialTheme.colorScheme.surface,
             contentWindowInsets = WindowInsets(0),
             topBar = {
-                if (isDesktopUi && page == null) {
-                    DesktopSettingsOverviewBar(
-                        query = settingsQuery,
-                        onQueryChange = { settingsQuery = it },
-                        searchFocus = settingsSearchFocus,
-                        enabled = overviewEnabled,
-                        busy = state.exchangeBusy,
-                        onBack = if (state.shouldAutoHideBottomNavigation && !wideLayout) ::navigateBackInSettings else null,
-                        onSecurityAnalysis = ::showSecurityAnalysis,
-                    )
-                } else if (isDesktopUi && page != null) {
+                if (isDesktopUi && page != null) {
                     DesktopSettingsDetailTopBar(
                         title = stringResource(page.label),
                         busy = state.exchangeBusy,
@@ -278,7 +268,7 @@ private fun SettingsScreenContent(
                             }
                         },
                     )
-                } else if (page != null || state.shouldAutoHideBottomNavigation) {
+                } else if (!isDesktopUi && (page != null || state.shouldAutoHideBottomNavigation)) {
                     SettingsTopBar(
                         title = page?.let { stringResource(it.label) } ?: stringResource(Res.string.settings),
                         busy = state.exchangeBusy,
@@ -714,6 +704,17 @@ private fun SettingsScreenContent(
     }
     DesktopMasterDetail(
         preferredListWidth = 340.dp,
+        listToolbar = {
+            if (isDesktopUi) DesktopSettingsOverviewBar(
+                query = settingsQuery,
+                onQueryChange = { settingsQuery = it },
+                searchFocus = settingsSearchFocus,
+                enabled = !showChangePassword && !showRecoveryQuestions,
+                busy = state.exchangeBusy,
+                onBack = if (state.shouldAutoHideBottomNavigation && !wideLayout) ::navigateBackInSettings else null,
+                onSecurityAnalysis = ::showSecurityAnalysis,
+            )
+        },
         list = { settingsContent(it, null) },
         detail = detailContent.takeIf {
             state.settingsConnectionsOpen || selectedPage != null ||

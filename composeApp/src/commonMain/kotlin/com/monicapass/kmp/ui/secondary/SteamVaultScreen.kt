@@ -231,80 +231,124 @@ private fun SteamVaultContent(state: VaultAppState, modifier: Modifier, onLocal:
         return
     }
     BoxWithConstraints(modifier.fillMaxSize()) {
-    val viewportWidth = maxWidth
-    val splitWidth = desktopSplitWidth(requestedWidth?.dp ?: viewportWidth * .42f, viewportWidth)
-    val toolbarWidth = if (splitGuard) splitWidth else viewportWidth
-    val compactGuardToolbar = isDesktopUi && toolbarWidth < 560.dp * LocalDensity.current.fontScale
-    Row(Modifier.fillMaxSize()) {
-    Scaffold(
-        modifier = if (splitGuard) (if (isDesktopUi) Modifier.width(splitWidth) else Modifier.weight(.42f))
-            .testTag("steam_native_guard_list_pane") else Modifier.fillMaxSize(),
-        topBar = {
-            SecondaryExpressiveTopBar(
-                state = state,
-                title = if (compactGuardToolbar) "" else stringResource(if (selectedSection == SteamSection.CODE) Res.string.nav_steam else Res.string.pc_steam_online),
-                searchHint = when (selectedSection) {
-                    SteamSection.CODE -> stringResource(Res.string.steam_search_tokens_hint)
-                    SteamSection.CONFIRMATIONS -> stringResource(Res.string.steam_search_confirmations_hint)
-                    SteamSection.INVENTORY -> stringResource(Res.string.steam_search_inventory_hint)
-                    SteamSection.MARKET -> stringResource(Res.string.steam_search_market_hint)
-                    SteamSection.SECURITY -> stringResource(Res.string.pc_steam_security)
-                },
-                leadingActions = {
-                    if (!compactGuardToolbar) TextButton(onClick = onLocal, modifier = Modifier.testTag("steam_online_back")) { Text(stringResource(Res.string.pc_steam_local)) }
-                    if (selectedSection != SteamSection.CODE) {
-                        IconButton(
-                            onClick = refreshNetwork,
-                            modifier = Modifier.testTag("steam_online_refresh"),
-                            enabled = networkItemId?.let { state.steamSession(it)?.hasCommunitySession } == true && !state.steamNetworkBusy,
-                        ) {
-                            if (state.steamNetworkBusy) {
-                                CircularProgressIndicator(modifier = Modifier.size(20.dp), strokeWidth = 2.dp)
-                            } else {
-                                Icon(MonicaIcons.Action.refresh, contentDescription = stringResource(Res.string.refresh))
+        val viewportWidth = maxWidth
+        val splitWidth = desktopSplitWidth(requestedWidth?.dp ?: viewportWidth * .42f, viewportWidth)
+        val compactGuardToolbar = isDesktopUi && viewportWidth < 560.dp * LocalDensity.current.fontScale
+        Scaffold(
+            modifier = Modifier.fillMaxSize(),
+            topBar = {
+                SecondaryExpressiveTopBar(
+                    state = state,
+                    title = if (compactGuardToolbar) "" else stringResource(if (selectedSection == SteamSection.CODE) Res.string.nav_steam else Res.string.pc_steam_online),
+                    searchHint = when (selectedSection) {
+                        SteamSection.CODE -> stringResource(Res.string.steam_search_tokens_hint)
+                        SteamSection.CONFIRMATIONS -> stringResource(Res.string.steam_search_confirmations_hint)
+                        SteamSection.INVENTORY -> stringResource(Res.string.steam_search_inventory_hint)
+                        SteamSection.MARKET -> stringResource(Res.string.steam_search_market_hint)
+                        SteamSection.SECURITY -> stringResource(Res.string.pc_steam_security)
+                    },
+                    leadingActions = {
+                        if (!compactGuardToolbar) TextButton(onClick = onLocal, modifier = Modifier.testTag("steam_online_back")) { Text(stringResource(Res.string.pc_steam_local)) }
+                        if (selectedSection != SteamSection.CODE) {
+                            IconButton(
+                                onClick = refreshNetwork,
+                                modifier = Modifier.testTag("steam_online_refresh"),
+                                enabled = networkItemId?.let { state.steamSession(it)?.hasCommunitySession } == true && !state.steamNetworkBusy,
+                            ) {
+                                if (state.steamNetworkBusy) {
+                                    CircularProgressIndicator(modifier = Modifier.size(20.dp), strokeWidth = 2.dp)
+                                } else {
+                                    Icon(MonicaIcons.Action.refresh, contentDescription = stringResource(Res.string.refresh))
+                                }
                             }
                         }
-                    }
-                    Box {
-                        IconButton(onClick = { showStorageSourceMenu = true }, modifier = Modifier.testTag("steam_source_menu")) {
-                            Icon(MonicaIcons.Action.folder, contentDescription = stringResource(Res.string.kmp_steam_storage_source))
-                        }
-                        MonicaDropdownMenu(
-                            expanded = showStorageSourceMenu,
-                            onDismissRequest = { showStorageSourceMenu = false },
-                            style = MonicaMenuStyle.CHOICE) {
-                            MonicaDropdownMenuItem(
-                                text = { Text(stringResource(Res.string.kmp_steam_local_storage)) },
-                                leadingIcon = { Icon(MonicaIcons.Action.folder, contentDescription = null) },
-                                trailingIcon = if (state.steamNativeSource == null) {
-                                    {
-                                    Icon(MonicaIcons.Action.check, contentDescription = stringResource(Res.string.steam_selected_account_marker))
+                        Box {
+                            IconButton(onClick = { showStorageSourceMenu = true }, modifier = Modifier.testTag("steam_source_menu")) {
+                                Icon(MonicaIcons.Action.folder, contentDescription = stringResource(Res.string.kmp_steam_storage_source))
+                            }
+                            MonicaDropdownMenu(
+                                expanded = showStorageSourceMenu,
+                                onDismissRequest = { showStorageSourceMenu = false },
+                                style = MonicaMenuStyle.CHOICE) {
+                                MonicaDropdownMenuItem(
+                                    text = { Text(stringResource(Res.string.kmp_steam_local_storage)) },
+                                    leadingIcon = { Icon(MonicaIcons.Action.folder, contentDescription = null) },
+                                    trailingIcon = if (state.steamNativeSource == null) {
+                                        {
+                                        Icon(MonicaIcons.Action.check, contentDescription = stringResource(Res.string.steam_selected_account_marker))
+                                        }
+                                    } else null,
+                                    onClick = { state.selectSteamNativeSource(null); showStorageSourceMenu = false },
+                                    selected = state.steamNativeSource == null)
+                                listOfNotNull(state.providers.nativeSteamSource(), state.providers.mdbx.nativeSteamSource()).forEach { source ->
+                                    MonicaDropdownMenuItem(text = { Text(source.name) },
+                                        leadingIcon = { Icon(MonicaIcons.Action.folder, null) },
+                                        selected = state.steamNativeSource?.key == source.key,
+                                        onClick = { state.selectSteamNativeSource(source); selectedSection = SteamSection.CONFIRMATIONS; showStorageSourceMenu = false },
+                                        modifier = Modifier.testTag("steam_native_source_${if (source.key.startsWith("bitwarden:")) "bitwarden" else if (source.key.startsWith("mdbx:")) "mdbx" else "keepass"}"))
+                                }
+                                if (selectedSection != SteamSection.CODE) {
+                                    sessionItems.forEach { account ->
+                                        MonicaDropdownMenuItem(
+                                            text = {
+                                                Column {
+                                                    Text(account.title)
+                                                    Text(
+                                                        account.accountName.ifBlank { stringResource(Res.string.steam_code_label) },
+                                                        style = MaterialTheme.typography.bodySmall,
+                                                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                                    )
+                                                }
+                                            },
+                                            leadingIcon = { Icon(MonicaIcons.Navigation.steam, contentDescription = null) },
+                                            trailingIcon = if (account.id == networkItemId) {
+                                                {
+                                                    Icon(
+                                                        MonicaIcons.Action.check,
+                                                        contentDescription = stringResource(Res.string.steam_selected_account_marker),
+                                                    )
+                                                }
+                                            } else null,
+                                            onClick = {
+                                                state.selectSteamNetworkItem(account.id)
+                                                showStorageSourceMenu = false
+                                            },
+                                            selected = account.id == networkItemId)
                                     }
-                                } else null,
-                                onClick = { state.selectSteamNativeSource(null); showStorageSourceMenu = false },
-                                selected = state.steamNativeSource == null)
-                            listOfNotNull(state.providers.nativeSteamSource(), state.providers.mdbx.nativeSteamSource()).forEach { source ->
-                                MonicaDropdownMenuItem(text = { Text(source.name) },
-                                    leadingIcon = { Icon(MonicaIcons.Action.folder, null) },
-                                    selected = state.steamNativeSource?.key == source.key,
-                                    onClick = { state.selectSteamNativeSource(source); selectedSection = SteamSection.CONFIRMATIONS; showStorageSourceMenu = false },
-                                    modifier = Modifier.testTag("steam_native_source_${if (source.key.startsWith("bitwarden:")) "bitwarden" else if (source.key.startsWith("mdbx:")) "mdbx" else "keepass"}"))
+                                }
                             }
-                            if (selectedSection != SteamSection.CODE) {
-                                sessionItems.forEach { account ->
+                        }
+                    },
+                    actions = {
+                        Box {
+                            IconButton(onClick = { showTopActionsMenu = true }, modifier = Modifier.testTag("steam_online_menu")) {
+                                Icon(MonicaIcons.Action.more, contentDescription = stringResource(Res.string.field_action_more))
+                            }
+                            MonicaDropdownMenu(
+                                expanded = showTopActionsMenu,
+                                onDismissRequest = { showTopActionsMenu = false },
+                                style = MonicaMenuStyle.CHOICE) {
+                                if (compactGuardToolbar) MonicaDropdownMenuItem(
+                                    text = { Text(stringResource(Res.string.pc_steam_local)) },
+                                    leadingIcon = { Icon(MonicaIcons.Navigation.back, null) },
+                                    modifier = Modifier.testTag("steam_local_menu"),
+                                    onClick = { showTopActionsMenu = false; onLocal() })
+                                SteamSection.entries.forEach { section ->
                                     MonicaDropdownMenuItem(
-                                        text = {
-                                            Column {
-                                                Text(account.title)
-                                                Text(
-                                                    account.accountName.ifBlank { stringResource(Res.string.steam_code_label) },
-                                                    style = MaterialTheme.typography.bodySmall,
-                                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                                )
-                                            }
+                                        text = { Text(stringResource(section.label)) },
+                                        leadingIcon = {
+                                            Icon(
+                                                when (section) {
+                                                    SteamSection.CODE -> MonicaIcons.Action.generate
+                                                    SteamSection.CONFIRMATIONS -> MonicaIcons.Field.security
+                                                    SteamSection.INVENTORY -> MonicaIcons.Navigation.wallet
+                                                    SteamSection.MARKET -> MonicaIcons.Navigation.dashboard
+                                                    SteamSection.SECURITY -> MonicaIcons.Field.security
+                                                },
+                                                contentDescription = null,
+                                            )
                                         },
-                                        leadingIcon = { Icon(MonicaIcons.Navigation.steam, contentDescription = null) },
-                                        trailingIcon = if (account.id == networkItemId) {
+                                        trailingIcon = if (selectedSection == section) {
                                             {
                                                 Icon(
                                                     MonicaIcons.Action.check,
@@ -313,232 +357,188 @@ private fun SteamVaultContent(state: VaultAppState, modifier: Modifier, onLocal:
                                             }
                                         } else null,
                                         onClick = {
-                                            state.selectSteamNetworkItem(account.id)
-                                            showStorageSourceMenu = false
+                                            selectedSection = section
+                                            selectedId = null
+                                            showTopActionsMenu = false
                                         },
-                                        selected = account.id == networkItemId)
+                                        selected = selectedSection == section,
+                                        modifier = Modifier.testTag("steam_section_${section.name.lowercase()}"))
                                 }
+                                MonicaDropdownMenuItem(
+                                    text = { Text(stringResource(Res.string.steam_add_account_button)) },
+                                    leadingIcon = { Icon(MonicaIcons.Action.add, contentDescription = null) },
+                                    onClick = {
+                                        showTopActionsMenu = false
+                                        showAddMethodDialog = true
+                                    })
+                                MonicaDropdownMenuItem(
+                                    text = { Text(stringResource(Res.string.nav_settings)) },
+                                    leadingIcon = { Icon(MonicaIcons.Navigation.settings, null) },
+                                    onClick = {
+                                        showTopActionsMenu = false
+                                        state.selectDestination(com.monicapass.kmp.presentation.VaultDestination.SETTINGS)
+                                    })
                             }
                         }
-                    }
-                },
-                actions = {
-                    Box {
-                        IconButton(onClick = { showTopActionsMenu = true }, modifier = Modifier.testTag("steam_online_menu")) {
-                            Icon(MonicaIcons.Action.more, contentDescription = stringResource(Res.string.field_action_more))
+                    },
+                )
+            },
+        ) { padding ->
+            Row(Modifier.fillMaxSize().padding(padding)) {
+                val listModifier = if (splitGuard) (if (isDesktopUi) Modifier.width(splitWidth) else Modifier.weight(.42f))
+                    .testTag("steam_native_guard_list_pane") else Modifier.fillMaxSize()
+                Box(listModifier.fillMaxHeight()) {
+                    LazyColumn(
+                        state = listState,
+                        modifier = Modifier.fillMaxSize().padding(end = if (isDesktopUi) 12.dp else 0.dp).testTag("steam_native_guard_list"),
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                        contentPadding = PaddingValues(16.dp),
+                        verticalArrangement = Arrangement.spacedBy(12.dp),
+                    ) {
+                        if (state.providers.steamReplacementHistoryKeys.isNotEmpty()) item("steam-session-history") {
+                            SteamReplacementHistoryEntries(state.providers, Modifier.widthIn(max = 840.dp))
                         }
-                        MonicaDropdownMenu(
-                            expanded = showTopActionsMenu,
-                            onDismissRequest = { showTopActionsMenu = false },
-                            style = MonicaMenuStyle.CHOICE) {
-                            if (compactGuardToolbar) MonicaDropdownMenuItem(
-                                text = { Text(stringResource(Res.string.pc_steam_local)) },
-                                leadingIcon = { Icon(MonicaIcons.Navigation.back, null) },
-                                modifier = Modifier.testTag("steam_local_menu"),
-                                onClick = { showTopActionsMenu = false; onLocal() })
-                            SteamSection.entries.forEach { section ->
-                                MonicaDropdownMenuItem(
-                                    text = { Text(stringResource(section.label)) },
-                                    leadingIcon = {
-                                        Icon(
-                                            when (section) {
-                                                SteamSection.CODE -> MonicaIcons.Action.generate
-                                                SteamSection.CONFIRMATIONS -> MonicaIcons.Field.security
-                                                SteamSection.INVENTORY -> MonicaIcons.Navigation.wallet
-                                                SteamSection.MARKET -> MonicaIcons.Navigation.dashboard
-                                                SteamSection.SECURITY -> MonicaIcons.Field.security
-                                            },
-                                            contentDescription = null,
-                                        )
+                        if (state.providers.steamReplacementRecoveryKeys.isNotEmpty()) item("steam-session-recovery") {
+                            SteamReplacementRecoveryEntries(state.providers, Modifier.widthIn(max = 840.dp))
+                        }
+                        if (nativeSource != null) item("native-source") {
+                            SteamNativeSourceCard(state, nativeSource, nativeSourceCurrent, nativeAccounts, nativeSelectedId, nativeBusy, nativeFailed, nativeReloading,
+                                Modifier.widthIn(max = 840.dp).fillMaxWidth(), compact = selectedSection == SteamSection.CODE)
+                        }
+                        if (nativeSource?.expiresAtEpochMillis != null) item("protected-steam-access") {
+                            ProtectedSteamOnlineAccess(state, protectedSourceEpochMillis, Modifier.widthIn(max = 840.dp))
+                        }
+                        if (selectedSection != SteamSection.CODE) {
+                            item("network") {
+                                SteamNetworkSection(
+                                    section = selectedSection,
+                                    state = state,
+                                    sessionItems = sessionItems,
+                                    selectedItemId = networkItemId,
+                                    onRefresh = refreshNetwork,
+                                    onOpenSessionSetup = {
+                                        if (state.steamNativeSource != null) state.selectSteamNetworkItem(state.steamOnlineAccounts.firstOrNull()?.id)
+                                        else {
+                                            val firstItem = items.firstOrNull()
+                                            if (firstItem == null) showAddMethodDialog = true else selectedId = firstItem.id
+                                        }
                                     },
-                                    trailingIcon = if (selectedSection == section) {
-                                        {
+                                    modifier = Modifier.widthIn(max = 840.dp).fillMaxWidth(),
+                                )
+                            }
+                        } else if (state.steamNativeSource != null) {
+                            val guards = state.nativeSteamGuard.visible(guardSeconds).filter {
+                                state.searchQuery.isBlank() || it.title.contains(state.searchQuery, true) || it.accountName.contains(state.searchQuery, true)
+                            }
+                            if (guards.isEmpty() && nativeSourceCurrent) item("guard-status") {
+                                Text(stringResource(if (nativeAccounts.isEmpty()) Res.string.steam_empty_title else Res.string.kmp_steam_guard_checking),
+                                    Modifier.testTag("steam_native_guard_status"))
+                            }
+                            val unifiedProgress = state.uiCustomizationPreferences.validatorUnifiedProgressBar ==
+                                com.monicapass.kmp.domain.UiCustomizationPreferences.UNIFIED_PROGRESS_ENABLED
+                            if (guards.isNotEmpty() && unifiedProgress) item("guard-progress") {
+                                NativeSteamGuardProgress(state, Modifier.widthIn(max = 840.dp))
+                            }
+                            items(guards, key = { it.id }) { view ->
+                                NativeSteamGuardCard(state, view, onOpen = {
+                                    scope.launch { if (state.nativeSteamGuard.validate(view.id)) selectedId = view.id }
+                                }, modifier = Modifier.widthIn(max = 840.dp), showProgress = !unifiedProgress)
+                            }
+                        } else {
+                            if (items.isEmpty()) item("empty") { SecondaryEmptyState(stringResource(Res.string.steam_empty_title)) }
+                            items(items, key = VaultSecureItem::id) { item ->
+                            val data = item.authenticator ?: return@items
+                            val interactions = remember { MutableInteractionSource() }
+                            val code = generateVaultOtp(data, nowSeconds)
+                            val desktop = isDesktopUi
+                            Card(
+                                modifier = Modifier.widthIn(max = 840.dp).fillMaxWidth().rowMarker(interactions).combinedClickable(interactionSource = interactions, indication = null,
+                                    onClick = { selectedId = item.id },
+                                    onLongClick = { scope.launch { clipboard.copySensitive(code) } },
+                                ),
+                                shape = if (desktop) DesktopExpressive.pane else MaterialTheme.shapes.medium,
+                                colors = CardDefaults.cardColors(containerColor = if (desktop) MaterialTheme.colorScheme.surfaceContainerLow else MaterialTheme.colorScheme.surfaceContainer),
+                                elevation = CardDefaults.cardElevation(defaultElevation = if (desktop) 0.dp else 2.dp),
+                            ) {
+                                Column(Modifier.fillMaxWidth().padding(16.dp)) {
+                                    Row(verticalAlignment = Alignment.CenterVertically) {
+                                        Box(
+                                            modifier = Modifier.size(40.dp).clip(CircleShape)
+                                                .background(MaterialTheme.colorScheme.primaryContainer),
+                                            contentAlignment = Alignment.Center,
+                                        ) {
                                             Icon(
-                                                MonicaIcons.Action.check,
-                                                contentDescription = stringResource(Res.string.steam_selected_account_marker),
+                                                MonicaIcons.Navigation.steam,
+                                                contentDescription = null,
+                                                tint = MaterialTheme.colorScheme.onPrimaryContainer,
+                                                modifier = Modifier.size(24.dp),
                                             )
                                         }
-                                    } else null,
-                                    onClick = {
-                                        selectedSection = section
-                                        selectedId = null
-                                        showTopActionsMenu = false
-                                    },
-                                    selected = selectedSection == section,
-                                    modifier = Modifier.testTag("steam_section_${section.name.lowercase()}"))
-                            }
-                            MonicaDropdownMenuItem(
-                                text = { Text(stringResource(Res.string.steam_add_account_button)) },
-                                leadingIcon = { Icon(MonicaIcons.Action.add, contentDescription = null) },
-                                onClick = {
-                                    showTopActionsMenu = false
-                                    showAddMethodDialog = true
-                                })
-                            MonicaDropdownMenuItem(
-                                text = { Text(stringResource(Res.string.nav_settings)) },
-                                leadingIcon = { Icon(MonicaIcons.Navigation.settings, null) },
-                                onClick = {
-                                    showTopActionsMenu = false
-                                    state.selectDestination(com.monicapass.kmp.presentation.VaultDestination.SETTINGS)
-                                })
-                        }
-                    }
-                },
-            )
-        },
-    ) { padding ->
-        Box(Modifier.fillMaxSize().padding(padding)) {
-        LazyColumn(
-            state = listState,
-            modifier = Modifier.fillMaxSize().padding(end = if (isDesktopUi) 12.dp else 0.dp).testTag("steam_native_guard_list"),
-            horizontalAlignment = Alignment.CenterHorizontally,
-            contentPadding = PaddingValues(16.dp),
-            verticalArrangement = Arrangement.spacedBy(12.dp),
-        ) {
-            if (state.providers.steamReplacementHistoryKeys.isNotEmpty()) item("steam-session-history") {
-                SteamReplacementHistoryEntries(state.providers, Modifier.widthIn(max = 840.dp))
-            }
-            if (state.providers.steamReplacementRecoveryKeys.isNotEmpty()) item("steam-session-recovery") {
-                SteamReplacementRecoveryEntries(state.providers, Modifier.widthIn(max = 840.dp))
-            }
-            if (nativeSource != null) item("native-source") {
-                SteamNativeSourceCard(state, nativeSource, nativeSourceCurrent, nativeAccounts, nativeSelectedId, nativeBusy, nativeFailed, nativeReloading,
-                    Modifier.widthIn(max = 840.dp).fillMaxWidth(), compact = selectedSection == SteamSection.CODE)
-            }
-            if (nativeSource?.expiresAtEpochMillis != null) item("protected-steam-access") {
-                ProtectedSteamOnlineAccess(state, protectedSourceEpochMillis, Modifier.widthIn(max = 840.dp))
-            }
-            if (selectedSection != SteamSection.CODE) {
-                item("network") {
-                    SteamNetworkSection(
-                        section = selectedSection,
-                        state = state,
-                        sessionItems = sessionItems,
-                        selectedItemId = networkItemId,
-                        onRefresh = refreshNetwork,
-                        onOpenSessionSetup = {
-                            if (state.steamNativeSource != null) state.selectSteamNetworkItem(state.steamOnlineAccounts.firstOrNull()?.id)
-                            else {
-                                val firstItem = items.firstOrNull()
-                                if (firstItem == null) showAddMethodDialog = true else selectedId = firstItem.id
-                            }
-                        },
-                        modifier = Modifier.widthIn(max = 840.dp).fillMaxWidth(),
-                    )
-                }
-            } else if (state.steamNativeSource != null) {
-                val guards = state.nativeSteamGuard.visible(guardSeconds).filter {
-                    state.searchQuery.isBlank() || it.title.contains(state.searchQuery, true) || it.accountName.contains(state.searchQuery, true)
-                }
-                if (guards.isEmpty() && nativeSourceCurrent) item("guard-status") {
-                    Text(stringResource(if (nativeAccounts.isEmpty()) Res.string.steam_empty_title else Res.string.kmp_steam_guard_checking),
-                        Modifier.testTag("steam_native_guard_status"))
-                }
-                val unifiedProgress = state.uiCustomizationPreferences.validatorUnifiedProgressBar ==
-                    com.monicapass.kmp.domain.UiCustomizationPreferences.UNIFIED_PROGRESS_ENABLED
-                if (guards.isNotEmpty() && unifiedProgress) item("guard-progress") {
-                    NativeSteamGuardProgress(state, Modifier.widthIn(max = 840.dp))
-                }
-                items(guards, key = { it.id }) { view ->
-                    NativeSteamGuardCard(state, view, onOpen = {
-                        scope.launch { if (state.nativeSteamGuard.validate(view.id)) selectedId = view.id }
-                    }, modifier = Modifier.widthIn(max = 840.dp), showProgress = !unifiedProgress)
-                }
-            } else {
-                if (items.isEmpty()) item("empty") { SecondaryEmptyState(stringResource(Res.string.steam_empty_title)) }
-                items(items, key = VaultSecureItem::id) { item ->
-                val data = item.authenticator ?: return@items
-                val interactions = remember { MutableInteractionSource() }
-                val code = generateVaultOtp(data, nowSeconds)
-                val desktop = isDesktopUi
-                Card(
-                    modifier = Modifier.widthIn(max = 840.dp).fillMaxWidth().rowMarker(interactions).combinedClickable(interactionSource = interactions, indication = null,
-                        onClick = { selectedId = item.id },
-                        onLongClick = { scope.launch { clipboard.copySensitive(code) } },
-                    ),
-                    shape = if (desktop) DesktopExpressive.pane else MaterialTheme.shapes.medium,
-                    colors = CardDefaults.cardColors(containerColor = if (desktop) MaterialTheme.colorScheme.surfaceContainerLow else MaterialTheme.colorScheme.surfaceContainer),
-                    elevation = CardDefaults.cardElevation(defaultElevation = if (desktop) 0.dp else 2.dp),
-                ) {
-                    Column(Modifier.fillMaxWidth().padding(16.dp)) {
-                        Row(verticalAlignment = Alignment.CenterVertically) {
-                            Box(
-                                modifier = Modifier.size(40.dp).clip(CircleShape)
-                                    .background(MaterialTheme.colorScheme.primaryContainer),
-                                contentAlignment = Alignment.Center,
-                            ) {
-                                Icon(
-                                    MonicaIcons.Navigation.steam,
-                                    contentDescription = null,
-                                    tint = MaterialTheme.colorScheme.onPrimaryContainer,
-                                    modifier = Modifier.size(24.dp),
-                                )
-                            }
-                            Spacer(Modifier.width(12.dp))
-                            Column(Modifier.weight(1f)) {
-                                Text(item.title, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
-                                if (data.accountName.isNotBlank()) {
-                                    Text(data.accountName, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                                        Spacer(Modifier.width(12.dp))
+                                        Column(Modifier.weight(1f)) {
+                                            Text(item.title, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+                                            if (data.accountName.isNotBlank()) {
+                                                Text(data.accountName, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                                            }
+                                        }
+                                        if (item.isFavorite) {
+                                            Icon(
+                                                MonicaIcons.Action.favorite,
+                                                contentDescription = stringResource(Res.string.favorite),
+                                                tint = MaterialTheme.colorScheme.primary,
+                                                modifier = Modifier.size(20.dp),
+                                            )
+                                        }
+                                    }
+                                    Spacer(Modifier.size(16.dp))
+                                    Row(
+                                        modifier = Modifier.fillMaxWidth(),
+                                        horizontalArrangement = Arrangement.SpaceBetween,
+                                        verticalAlignment = Alignment.CenterVertically,
+                                    ) {
+                                        Text(
+                                            formatSteamCode(code),
+                                            style = MaterialTheme.typography.headlineLarge,
+                                            fontFamily = FontFamily.Monospace,
+                                            fontWeight = FontWeight.ExtraBold,
+                                            color = MaterialTheme.colorScheme.tertiary,
+                                        )
+                                        Column(horizontalAlignment = Alignment.End) {
+                                            Text(stringResource(Res.string.next), style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.primary)
+                                            Text(
+                                                formatSteamCode(generateVaultOtp(data, nowSeconds + data.period)),
+                                                style = MaterialTheme.typography.labelSmall,
+                                                fontFamily = FontFamily.Monospace,
+                                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                            )
+                                        }
+                                    }
+                                    Spacer(Modifier.size(8.dp))
+                                    val remaining = vaultOtpRemainingSeconds(data, nowSeconds)
+                                    Row(verticalAlignment = Alignment.CenterVertically) {
+                                        LinearProgressIndicator(
+                                            progress = { 1f - remaining.toFloat() / data.period.coerceAtLeast(1).toFloat() },
+                                            modifier = Modifier.weight(1f),
+                                            color = MaterialTheme.colorScheme.tertiary,
+                                        )
+                                        Text(stringResource(Res.string.steam_seconds_remaining, remaining), modifier = Modifier.padding(start = 8.dp), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                                    }
                                 }
                             }
-                            if (item.isFavorite) {
-                                Icon(
-                                    MonicaIcons.Action.favorite,
-                                    contentDescription = stringResource(Res.string.favorite),
-                                    tint = MaterialTheme.colorScheme.primary,
-                                    modifier = Modifier.size(20.dp),
-                                )
-                            }
                         }
-                        Spacer(Modifier.size(16.dp))
-                        Row(
-                            modifier = Modifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.SpaceBetween,
-                            verticalAlignment = Alignment.CenterVertically,
-                        ) {
-                            Text(
-                                formatSteamCode(code),
-                                style = MaterialTheme.typography.headlineLarge,
-                                fontFamily = FontFamily.Monospace,
-                                fontWeight = FontWeight.ExtraBold,
-                                color = MaterialTheme.colorScheme.tertiary,
-                            )
-                            Column(horizontalAlignment = Alignment.End) {
-                                Text(stringResource(Res.string.next), style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.primary)
-                                Text(
-                                    formatSteamCode(generateVaultOtp(data, nowSeconds + data.period)),
-                                    style = MaterialTheme.typography.labelSmall,
-                                    fontFamily = FontFamily.Monospace,
-                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                )
-                            }
                         }
-                        Spacer(Modifier.size(8.dp))
-                        val remaining = vaultOtpRemainingSeconds(data, nowSeconds)
-                        Row(verticalAlignment = Alignment.CenterVertically) {
-                            LinearProgressIndicator(
-                                progress = { 1f - remaining.toFloat() / data.period.coerceAtLeast(1).toFloat() },
-                                modifier = Modifier.weight(1f),
-                                color = MaterialTheme.colorScheme.tertiary,
-                            )
-                            Text(stringResource(Res.string.steam_seconds_remaining, remaining), modifier = Modifier.padding(start = 8.dp), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                        }
+                    }
+                    DesktopListScrollbar(listState, Modifier.align(Alignment.CenterEnd).fillMaxHeight())
+                }
+                if (splitGuard) {
+                    if (isDesktopUi) DesktopSplitHandle(splitWidth, viewportWidth, { requestedWidth = it.value })
+                    Box(Modifier.weight(if (isDesktopUi) 1f else .58f).fillMaxSize().testTag("steam_native_guard_detail_pane")) {
+                        selectedId?.let { id -> NativeSteamGuardDetail(state, id, guardSeconds,
+                            onBack = { selectedId = null }, modifier = Modifier.fillMaxSize(), showProgress = false) }
                     }
                 }
             }
-            }
         }
-        DesktopListScrollbar(listState, Modifier.align(Alignment.CenterEnd).fillMaxHeight())
-        }
-    }
-    if (splitGuard) {
-        if (isDesktopUi) DesktopSplitHandle(splitWidth, viewportWidth, { requestedWidth = it.value })
-        Box(Modifier.weight(if (isDesktopUi) 1f else .58f).fillMaxSize().testTag("steam_native_guard_detail_pane")) {
-            selectedId?.let { id -> NativeSteamGuardDetail(state, id, guardSeconds,
-                onBack = { selectedId = null }, modifier = Modifier.fillMaxSize(), showProgress = false) }
-        }
-    }
-    }
     }
 
     itemToDelete?.let { item ->

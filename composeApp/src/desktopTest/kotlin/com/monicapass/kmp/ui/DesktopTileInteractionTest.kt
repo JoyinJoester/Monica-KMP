@@ -125,7 +125,8 @@ class DesktopTileInteractionTest {
         onNodeWithTag("topbar-search-input").performTextReplacement("Alpha")
         card(false, "a").assertIsDisplayed()
         card(false, "b").assertDoesNotExist()
-        assertTrue(pill().right <= narrow.right)
+        assertEquals(wide.center.x, pill().center.x, 1f)
+        assertTrue(pill().right > narrow.right)
     }
 
     @Test fun authenticatorUsesWholeWidthCopiesOnClickAndSplitsOnlyWhenEditing() = fixture(false) { f ->

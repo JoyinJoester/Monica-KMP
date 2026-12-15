@@ -66,6 +66,15 @@ class MdbxDesktopLayoutInteractionTest {
                     }
                 }
                 waitUntil(timeoutMillis = 20_000) { state?.unlocked == true && !state!!.busy }
+                if (compact) {
+                    onNodeWithTag("mdbx-search").assertWidthIsAtLeast(180.dp)
+                    onNodeWithTag("mdbx-more").performClick()
+                    onNodeWithTag("mdbx-snapshots-open").assertIsDisplayed()
+                    onNodeWithTag("mdbx-history-open").assertIsDisplayed().performClick()
+                    waitUntil(timeoutMillis = 10_000) { state!!.history != null && !state!!.busy }
+                    onNodeWithTag("mdbx-history").assertIsDisplayed()
+                    runOnIdle { state!!.closeHistory() }
+                }
                 val tools = onNodeWithTag("native-workspace-tools").assertIsDisplayed().getUnclippedBoundsInRoot()
                 assertTrue(tools.bottom - tools.top <= 96.dp, "Database maintenance must remain a single compact toolbar at large text sizes")
                 onNodeWithTag("mdbx-complete-backup").performScrollTo().assertIsDisplayed()

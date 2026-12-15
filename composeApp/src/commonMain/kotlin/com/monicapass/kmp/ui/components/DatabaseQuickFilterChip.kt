@@ -1,5 +1,6 @@
 package com.monicapass.kmp.ui.components
 
+import com.monicapass.kmp.ui.desktop.hasDatabaseSidebar
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -156,33 +157,44 @@ internal fun ColumnScope.DatabaseDropdownMenuItems(
     onSelectAll: () -> Unit,
     onSelectLocal: () -> Unit,
     onSelectTile: (ProviderWorkspaceState.SourceTile) -> Unit,
+    query: String = "",
     onOpenProviderManager: () -> Unit = { requestOpenProviderManager(state) },
 ) {
     val tiles = state.providers.sourceTiles()
-    val selectedTile = tiles.firstOrNull { it.key == selectedSourceKey }
+    val session = state.desktopSessionVersion
+    val destination = state.currentDestination
     fun select(action: () -> Unit) {
         onDismiss()
-        if (state.providers.busy || state.providers.mdbx.busy) return
+        fun ready() = state.isUnlocked && state.desktopSessionVersion == session && state.currentDestination == destination &&
+            !state.editorSaveBusy && !state.providers.busy && !state.providers.mdbx.busy && !state.settingsConnectionsBusy
+        if (!ready()) return
         state.desktopWorkspace.requestLeave {
+            if (!ready()) return@requestLeave
             state.closeNativeRecord()
             action()
         }
     }
-    MonicaDropdownMenuItem(
-        text = { Text(stringResource(Res.string.password_picker_all_databases), maxLines = 1, overflow = TextOverflow.Ellipsis) },
+    val allLabel = stringResource(Res.string.password_picker_all_databases)
+    val localLabel = stringResource(Res.string.category_selection_menu_local_database)
+    val matching = tiles.filter { filterTextMatches(it.name, query) }
+    val showAll = filterTextMatches(allLabel, query)
+    val showLocal = filterTextMatches(localLabel, query)
+    if (!showAll && !showLocal && matching.isEmpty()) FilterEmptyResults()
+    if (showAll) MonicaDropdownMenuItem(
+        text = { Text(allLabel, maxLines = 1, overflow = TextOverflow.Ellipsis) },
         onClick = { select(onSelectAll) },
         leadingIcon = { Icon(MonicaIcons.Action.folder, contentDescription = null) },
         selected = isAllSelected,
         modifier = Modifier.testTag("$menuTagPrefix-all"),
     )
-    MonicaDropdownMenuItem(
-        text = { Text(stringResource(Res.string.category_selection_menu_local_database), maxLines = 1, overflow = TextOverflow.Ellipsis) },
+    if (showLocal) MonicaDropdownMenuItem(
+        text = { Text(localLabel, maxLines = 1, overflow = TextOverflow.Ellipsis) },
         onClick = { select(onSelectLocal) },
         leadingIcon = { Icon(MonicaIcons.Action.folder, contentDescription = null) },
         selected = selectedSourceKey == "local",
         modifier = Modifier.testTag("$menuTagPrefix-local"),
     )
-    tiles.forEach { tile ->
+    matching.forEach { tile ->
         val tileSelected = selectedSourceKey == tile.key
         MonicaDropdownMenuItem(
             text = {
@@ -240,8 +252,10 @@ internal fun SecondaryQuickFilterBar(
     chipTag: String,
     menuTagPrefix: String,
     onSelectExternalSource: () -> Unit = {},
-    extraFilters: @Composable RowScope.() -> Unit = {},
+    extraFilters: (@Composable RowScope.() -> Unit)? = null,
 ) {
+    val sidebar = hasDatabaseSidebar
+    if (sidebar && (extraFilters == null || (sourceKey != null && sourceKey != "local"))) return
     val scroll = rememberScrollState()
     Row(
         modifier = Modifier
@@ -253,7 +267,7 @@ internal fun SecondaryQuickFilterBar(
         horizontalArrangement = Arrangement.spacedBy(8.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        DatabaseQuickFilterChip(
+        if (!sidebar) DatabaseQuickFilterChip(
             state = state,
             selectedSourceKey = sourceKey,
             chipTag = chipTag,
@@ -272,7 +286,7 @@ internal fun SecondaryQuickFilterBar(
                 }
             },
         )
-        extraFilters()
+        extraFilters?.invoke(this)
     }
 }
 
@@ -285,7 +299,7 @@ internal fun ColumnScope.SecondaryDatabaseMenuItems(
     onDismiss: () -> Unit,
     onSelectExternalSource: () -> Unit = {},
 ) {
-    if (!isDesktopUi || (state.providers.sourceTiles().isEmpty() && sourceKey == null)) return
+    if (!isDesktopUi || hasDatabaseSidebar || (state.providers.sourceTiles().isEmpty() && sourceKey == null)) return
     HorizontalDivider()
     DatabaseDropdownMenuItems(
         state = state,

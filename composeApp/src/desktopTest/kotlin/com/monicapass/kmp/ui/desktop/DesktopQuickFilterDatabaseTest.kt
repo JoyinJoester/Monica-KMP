@@ -22,7 +22,7 @@ import com.monicapass.kmp.providers.keepass.*
 import com.monicapass.kmp.sync.UnavailableRemoteTransportFactory
 import com.monicapass.kmp.ui.MonicaResourceProvider
 import com.monicapass.kmp.ui.MonicaTheme
-import com.monicapass.kmp.ui.navigation.LocalDestinationContent
+import com.monicapass.kmp.ui.screens.PasswordVaultScreen
 import com.monicapass.kmp.ui.platform.LocalDesktopWorkspace
 import com.monicapass.kmp.ui.providers.ProviderWorkspaceScreen
 import com.monicapass.kmp.vault.*
@@ -32,19 +32,18 @@ import kotlin.test.*
 
 @OptIn(ExperimentalTestApi::class)
 class DesktopQuickFilterDatabaseTest {
-    @Test fun centeredDatabaseFilterYieldsToUnsavedEditorConfirmation() = withLockedSourceUi { app ->
+    @Test fun switchingDatabasesYieldsToUnsavedEditorConfirmation() = withLockedSourceUi { app ->
         runOnIdle {
             app.selectDestination(VaultDestination.WALLET)
             app.desktopWorkspace.track("filter-guard-fixture", true)
         }
         waitUntil(timeoutMillis = 15_000) { onAllNodesWithTag("wallet_filter_open").fetchSemanticsNodes().isNotEmpty() }
         fun chooseLocal() {
-            onNodeWithTag("wallet_filter_open").performClick()
-            onNodeWithTag("wallet_filter_section_databases").performClick()
-            onNodeWithTag("wallet_menu_source-local").performClick()
+            onNodeWithTag("sidebar-database").performClick()
+            onNodeWithTag("sidebar-source-local").performClick()
         }
         chooseLocal()
-        onNodeWithTag("wallet_filter_menu").assertDoesNotExist()
+        onNodeWithTag("sidebar-database-menu").assertDoesNotExist()
         onNodeWithText("Discard unsaved changes?").assertIsDisplayed()
         assertNull(app.secondarySourceKey(VaultDestination.WALLET))
         onNodeWithText("Cancel").performClick()
@@ -68,10 +67,10 @@ class DesktopQuickFilterDatabaseTest {
         assertTrue(app.desktopWorkspace.hasUnsavedChanges)
         clearFilters()
         onNodeWithText("Discard and continue").performClick()
-        assertNull(app.secondarySourceKey(VaultDestination.WALLET))
+        assertEquals("local", app.secondarySourceKey(VaultDestination.WALLET))
     }
 
-    @Test fun walletKeepsDatabaseSwitchingInsideQuickFiltersWithoutOrphanHeaderTile() = withLockedSourceUi { app ->
+    @Test fun walletKeepsCurrentDatabaseIfUnlockIsCancelled() = withLockedSourceUi { app ->
         runOnIdle { app.selectDestination(VaultDestination.WALLET) }
         waitUntil(timeoutMillis = 15_000) { onAllNodesWithTag("wallet-toolbar").fetchSemanticsNodes().isNotEmpty() }
         val toolbar = onNodeWithTag("wallet-toolbar").getUnclippedBoundsInRoot()
@@ -81,34 +80,35 @@ class DesktopQuickFilterDatabaseTest {
         onNodeWithText("Synthetic external vault").assertDoesNotExist()
         onNodeWithText("Delta card").assertIsDisplayed()
 
-        onNodeWithTag("wallet_quick_database").assertIsDisplayed().performClick()
-        onNodeWithTag("wallet_quick_source-local").assertIsDisplayed().performClick()
-        onNodeWithTag("wallet_quick_database").assertIsSelected()
+        onNodeWithTag("sidebar-database").assertIsDisplayed().performClick()
+        onNodeWithTag("sidebar-source-local").assertIsDisplayed().performClick()
+        onNodeWithTag("wallet_quick_database").assertDoesNotExist()
         assertEquals("local", app.secondarySourceKey(VaultDestination.WALLET))
         onNodeWithText("Delta card").assertIsDisplayed()
         onNodeWithTag("workspace-vault-name", useUnmergedTree = true).assertTextEquals("Monica")
 
-        onNodeWithTag("wallet_quick_database").performClick()
-        onNodeWithTag("wallet_quick_source-keepass:synthetic").assertIsDisplayed().performClick()
+        onNodeWithTag("sidebar-database").performClick()
+        onNodeWithTag("sidebar-source-keepass:synthetic").assertIsDisplayed().performClick()
         onNode(hasText("KeePass") and hasAnyAncestor(isDialog())).assertIsDisplayed()
         assertFalse(app.providers.visible)
-        assertEquals("keepass:synthetic", app.secondarySourceKey(VaultDestination.WALLET))
+        assertEquals("local", app.secondarySourceKey(VaultDestination.WALLET))
         onNode(hasText("Cancel") and hasAnyAncestor(isDialog())).performClick()
-        onNodeWithText("Delta card").assertDoesNotExist()
-        onNodeWithTag("native-catalog-unlock-WALLET").assertIsDisplayed()
+        assertEquals("local", app.secondarySourceKey(VaultDestination.WALLET))
+        onNodeWithText("Delta card").assertIsDisplayed()
+        onNodeWithTag("native-catalog-unlock-WALLET").assertDoesNotExist()
 
-        onNodeWithTag("wallet_quick_database").performClick()
-        onNodeWithTag("wallet_quick_source-all").performClick()
+        onNodeWithTag("sidebar-database").performClick()
+        onNodeWithTag("sidebar-source-all").performClick()
         assertNull(app.secondarySourceKey(VaultDestination.WALLET))
         onNodeWithText("Delta card").assertIsDisplayed()
 
-        onNodeWithTag("wallet_quick_database").performClick()
-        onNodeWithTag("wallet_quick_source-manage").assertIsDisplayed().performClick()
+        onNodeWithTag("sidebar-database").performClick()
+        onNodeWithTag("sidebar-source-manage").assertIsDisplayed().performClick()
         waitUntil(timeoutMillis = 15_000) { app.currentDestination == VaultDestination.SETTINGS }
         assertFalse(app.providers.visible)
     }
 
-    @Test fun passwordsSwitchesDatabaseInsideQuickFiltersInsteadOfSeparateSourceRow() = withLockedSourceUi { app ->
+    @Test fun sidebarSwitchesAcrossPagesAndSearchDoesNotChangeCurrentDatabase() = withLockedSourceUi { app ->
         waitUntil(timeoutMillis = 15_000) { onAllNodesWithTag("password_quick_shortcuts").fetchSemanticsNodes().isNotEmpty() }
         val toolbar = onNodeWithTag("password-toolbar").getUnclippedBoundsInRoot()
         val quick = onNodeWithTag("password_quick_shortcuts").getUnclippedBoundsInRoot()
@@ -117,27 +117,51 @@ class DesktopQuickFilterDatabaseTest {
         val loginRow = hasText("Alpha login") and hasAnyAncestor(hasTestTag("password_list"))
         onNode(loginRow).assertIsDisplayed()
 
-        onNodeWithTag("shortcut_database_filter").assertIsDisplayed().performClick()
-        onNodeWithTag("shortcut_source-local").assertIsDisplayed().performClick()
-        onNodeWithTag("shortcut_database_filter").assertIsSelected()
+        onNodeWithTag("sidebar-database").assertIsDisplayed().performClick()
+        onNodeWithTag("sidebar-source-local").assertIsDisplayed().performClick()
+        onNodeWithTag("shortcut_database_filter").assertDoesNotExist()
+        assertEquals("local", app.selectedPasswordSourceKey)
+        assertEquals("local", app.unifiedVaultSource)
+        assertEquals("local", app.secondarySourceKey(VaultDestination.NOTES))
+        onNode(loginRow).assertIsDisplayed()
+
+        onNodeWithTag("sidebar-database").performClick()
+        onNodeWithTag("sidebar-database-search").performTextInput("external")
+        onNodeWithTag("sidebar-source-local").assertDoesNotExist()
+        assertEquals("local", app.selectedPasswordSourceKey)
+        onNodeWithTag("sidebar-source-keepass:synthetic").assertIsDisplayed().performClick()
+        onNode(hasText("KeePass") and hasAnyAncestor(isDialog())).assertIsDisplayed()
+        assertFalse(app.providers.visible)
+        assertEquals("local", app.selectedPasswordSourceKey)
+        onNode(hasText("Cancel") and hasAnyAncestor(isDialog())).performClick()
         assertEquals("local", app.selectedPasswordSourceKey)
         onNode(loginRow).assertIsDisplayed()
 
-        onNodeWithTag("shortcut_database_filter").performClick()
-        onNodeWithTag("shortcut_source-keepass:synthetic").assertIsDisplayed().performClick()
-        onNode(hasText("KeePass") and hasAnyAncestor(isDialog())).assertIsDisplayed()
-        assertFalse(app.providers.visible)
-        assertEquals("keepass:synthetic", app.selectedPasswordSourceKey)
-        onNode(hasText("Cancel") and hasAnyAncestor(isDialog())).performClick()
-        onNode(loginRow).assertDoesNotExist()
-
-        onNodeWithTag("shortcut_database_filter").performClick()
-        onNodeWithTag("shortcut_source-all").performClick()
+        onNodeWithTag("sidebar-database").performClick()
+        onNodeWithTag("sidebar-source-all").performClick()
         assertNull(app.selectedPasswordSourceKey)
         onNode(loginRow).assertIsDisplayed()
     }
 
-    @Test fun notesFiltersUnlockedNativeCatalogRowsBelowToolbarViaQuickFilters() {
+    @Test fun sidebarReordersConnectionsWithoutOpeningOrSelectingThem() = withLockedSourceUi { app ->
+        val before = app.providers.sourceTiles().map { it.key }
+        assertEquals(2, before.size)
+        onNodeWithTag("sidebar-database").performClick()
+        onNodeWithTag("sidebar-database-sort").performClick()
+        onNodeWithTag("sidebar-source-0_up").assertIsNotEnabled()
+        onNodeWithTag("sidebar-source-0_down").performClick()
+        waitUntil(timeoutMillis = 10_000) {
+            !app.providers.busy && app.providers.sourceTiles().map { it.key } == before.reversed()
+        }
+        onNodeWithTag("sidebar-database-sort").performClick()
+        val first = onNodeWithTag("sidebar-source-${before.last()}").getUnclippedBoundsInRoot()
+        val second = onNodeWithTag("sidebar-source-${before.first()}").getUnclippedBoundsInRoot()
+        assertTrue(first.bottom <= second.top)
+        assertNull(app.selectedPasswordSourceKey)
+        assertTrue(app.providers.sourceTiles().none { it.open })
+    }
+
+    @Test fun notesFiltersUnlockedNativeCatalogRowsViaSidebarAndEditsInPlace() {
         val folder = Files.createTempDirectory("quick-filter-notes-")
         val path = folder.resolve("catalog.kdbx").toString()
         val gateway = object : LocalKeePassGateway {
@@ -183,7 +207,6 @@ class DesktopQuickFilterDatabaseTest {
             val row = runBlocking { catalog.rows(NativeItemPage.NOTES).single() }
             runDesktopComposeUiTest(width = 1100, height = 840) {
                 setContent {
-                    val settingsNavigation = remember { com.monicapass.kmp.ui.settings.SettingsNavigationState() }
                     val base = LocalWindowInfo.current
                     val window = remember(base) { object : WindowInfo by base { override val isWindowFocused get() = true } }
                     CompositionLocalProvider(LocalWindowInfo provides window, LocalDesktopWorkspace provides app.desktopWorkspace) {
@@ -191,7 +214,7 @@ class DesktopQuickFilterDatabaseTest {
                             MonicaTheme {
                                 DesktopCommandHost(true, Modifier.fillMaxSize()) {
                                     if (provider.visible) ProviderWorkspaceScreen(app)
-                                    else LocalDestinationContent(app, settingsNavigation = settingsNavigation)
+                                    else PasswordVaultScreen(app)
                                 }
                             }
                         }
@@ -204,19 +227,26 @@ class DesktopQuickFilterDatabaseTest {
                 assertTrue(toolbar.bottom <= quick.top && quick.bottom <= nativeItem.top)
                 onNodeWithText("Local Monica note").assertIsDisplayed()
 
-                onNodeWithTag("note_quick_database").performClick()
-                onNodeWithTag("note_quick_source-local").performClick()
+                onNodeWithTag("sidebar-database").performClick()
+                onNodeWithTag("sidebar-source-local").performClick()
                 onNodeWithTag("native-catalog-item-${row.id}").assertDoesNotExist()
                 onNodeWithText("Local Monica note").assertIsDisplayed()
 
-                onNodeWithTag("note_quick_database").performClick()
-                onNodeWithTag("note_quick_source-${catalog.key}").performClick()
+                onNodeWithTag("sidebar-database").performClick()
+                onNodeWithTag("sidebar-source-${catalog.key}").performClick()
                 waitUntil(timeoutMillis = 10_000) { onAllNodesWithTag("native-catalog-item-${row.id}").fetchSemanticsNodes().isNotEmpty() }
                 onNodeWithText("Local Monica note").assertDoesNotExist()
+                assertEquals(catalog.key, app.unifiedVaultSource)
+                assertEquals(catalog.key, app.selectedPasswordSourceKey)
+                assertEquals(catalog.key, app.secondarySourceKey(VaultDestination.WALLET))
+                onNodeWithTag("note_quick_database").assertDoesNotExist()
 
                 onNodeWithTag("native-catalog-item-${row.id}").performClick()
                 waitUntil(timeoutMillis = 10_000) { app.currentNativeRecord?.itemId == row.id }
-                onNodeWithTag("note-toolbar").assertIsDisplayed()
+                val splitToolbar = onNodeWithTag("note-toolbar").assertIsDisplayed().getUnclippedBoundsInRoot()
+                val recordPane = onNodeWithTag("monica-native-record").getUnclippedBoundsInRoot()
+                assertTrue(splitToolbar.left == toolbar.left && splitToolbar.right == toolbar.right)
+                assertTrue(splitToolbar.bottom <= recordPane.top)
                 val pane = hasAnyAncestor(hasTestTag("monica-native-record"))
                 onNode(hasText(row.title) and pane).assertIsDisplayed()
                 assertFalse(provider.visible)
@@ -227,9 +257,9 @@ class DesktopQuickFilterDatabaseTest {
                     !provider.busy && provider.keepassWorkspace?.entries?.any { it.id == row.id && it.title == "Edited in Monica Notes" } == true
                 }
                 onNodeWithTag("monica-native-close").performClick()
-                onNodeWithTag("note_quick_database").performClick()
-                onNodeWithTag("note_quick_source-open-selected").assertDoesNotExist()
-                onNodeWithTag("note_quick_source-manage").assertIsDisplayed()
+                onNodeWithTag("sidebar-database").performClick()
+                onNodeWithTag("sidebar-source-open-selected").assertDoesNotExist()
+                onNodeWithTag("sidebar-source-manage").assertIsDisplayed()
             }
         } finally {
             provider.lock()
@@ -244,7 +274,10 @@ class DesktopQuickFilterDatabaseTest {
         runBlocking {
             service.create(MASTER)
             service.saveProviderConnections(
-                ProviderConnections(localKeePass = listOf(SavedKeePassConnection("synthetic", "Synthetic external vault", "synthetic-unused.kdbx"))),
+                ProviderConnections(localKeePass = listOf(
+                    SavedKeePassConnection("synthetic", "Synthetic external vault", "synthetic-unused.kdbx"),
+                    SavedKeePassConnection("second", "Personal archive", "secondary-unused.kdbx"),
+                )),
                 service.sessionGeneration,
                 ProviderConnections(),
             )

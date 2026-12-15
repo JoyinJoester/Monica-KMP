@@ -29,8 +29,12 @@ import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.monicapass.kmp.presentation.MdbxWorkspaceState
+import com.monicapass.kmp.presentation.VaultAppState
 import com.monicapass.kmp.providers.mdbx.*
 import com.monicapass.kmp.ui.components.DesktopEmptyDetailPane
+import com.monicapass.kmp.ui.components.DesktopToolbarSearch
+import com.monicapass.kmp.ui.components.MonicaDropdownMenu
+import com.monicapass.kmp.ui.components.MonicaDropdownMenuItem
 import com.monicapass.kmp.ui.components.rowMarker
 import com.monicapass.kmp.ui.desktop.*
 import com.monicapass.kmp.ui.icons.MonicaIcons
@@ -38,13 +42,53 @@ import com.monicapass.kmp.ui.platform.LocalAppResumed
 import monica_kmp.composeapp.generated.resources.*
 import org.jetbrains.compose.resources.stringResource
 
+@Composable
+private fun MdbxCompactActions(state: MdbxWorkspaceState, app: VaultAppState?) {
+    var expanded by remember { mutableStateOf(false) }
+    Box {
+        IconButton({ expanded = true }, Modifier.testTag("mdbx-more"), enabled = !state.busy) {
+            Icon(MonicaIcons.Action.more, stringResource(Res.string.field_action_more))
+        }
+        MonicaDropdownMenu(expanded, { expanded = false }) {
+            if (app != null) MonicaDropdownMenuItem(
+                text = { Text(stringResource(Res.string.providers_back_local)) },
+                leadingIcon = { Icon(MonicaIcons.Navigation.home, null) },
+                enabled = !state.busy,
+                onClick = { expanded = false; state.returnToPasswords(); app.providers.hide() },
+            )
+            if (!state.identityRecovery) MonicaDropdownMenuItem(
+                text = { Text(stringResource(Res.string.mdbx_pc_snapshots)) },
+                leadingIcon = { Icon(MonicaIcons.Action.archive, null) },
+                modifier = Modifier.testTag("mdbx-snapshots-open"), enabled = !state.busy,
+                onClick = { expanded = false; state.showSnapshots() },
+            )
+            MonicaDropdownMenuItem(
+                text = { Text(stringResource(Res.string.providers_history)) },
+                leadingIcon = { Icon(MonicaIcons.Action.history, null) },
+                modifier = Modifier.testTag("mdbx-history-open"), enabled = !state.busy,
+                onClick = { expanded = false; state.showHistory() },
+            )
+            MonicaDropdownMenuItem(
+                text = { Text(stringResource(Res.string.providers_reload)) },
+                leadingIcon = { Icon(MonicaIcons.Action.refresh, null) }, enabled = !state.busy,
+                onClick = { expanded = false; state.refresh() },
+            )
+        }
+    }
+    DesktopTooltip(stringResource(Res.string.providers_lock)) {
+        IconButton({ state.lock() }) {
+            Icon(MonicaIcons.Navigation.passwords, stringResource(Res.string.providers_lock), Modifier.size(20.dp))
+        }
+    }
+}
+
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalMaterial3ExpressiveApi::class, ExperimentalLayoutApi::class)
 @Composable
 fun MdbxWorkspaceScreen(
     state: MdbxWorkspaceState,
     modifier: Modifier = Modifier,
     reduceAnimations: Boolean = false,
-    app: com.monicapass.kmp.presentation.VaultAppState? = null,
+    app: VaultAppState? = null,
     allowWorkspaceBackShortcut: Boolean = false,
     onClose: () -> Unit = state::hide,
 ) {
@@ -144,75 +188,90 @@ fun MdbxWorkspaceScreen(
         (allowWorkspaceBackShortcut || (state.unlocked && state.detail != null))
     com.monicapass.kmp.ui.platform.PlatformBackHandler(canNavigateBack, ::navigateBack)
 
+    val splitThreshold = 860.dp
     Scaffold(
         modifier = modifier,
         containerColor = MaterialTheme.colorScheme.surface,
         topBar = {
-            NativeWorkspaceHeaderBar(
-                title = state.connection?.name ?: stringResource(Res.string.mdbx_pc_title),
-                badge = if (state.unlocked) "MDBX" else null,
-                subtitle = if (state.unlocked && state.connection?.privateWorkingCopy == true) {
-                    stringResource(Res.string.mdbx_private_working_copy)
-                } else null,
-                icon = MonicaIcons.Action.archive,
-                navigationIcon = {
-                    DesktopTooltip(stringResource(Res.string.back)) {
-                        IconButton(
-                            onClick = ::navigateBack,
-                            enabled = !state.busy,
-                            modifier = Modifier.testTag("mdbx-back"),
-                        ) {
-                            Icon(MonicaIcons.Navigation.back, stringResource(Res.string.back))
+            BoxWithConstraints(Modifier.fillMaxWidth()) {
+                val showList = maxWidth >= splitThreshold || state.detail == null
+                val compactActions = isDesktopUi && maxWidth < splitThreshold * LocalDensity.current.fontScale.coerceAtLeast(1f)
+                NativeWorkspaceHeaderBar(
+                    title = state.connection?.name ?: stringResource(Res.string.mdbx_pc_title),
+                    badge = if (state.unlocked) "MDBX" else null,
+                    subtitle = if (state.unlocked && state.connection?.privateWorkingCopy == true) {
+                        stringResource(Res.string.mdbx_private_working_copy)
+                    } else null,
+                    icon = MonicaIcons.Action.archive,
+                    search = if (state.unlocked && !state.tokenCollection && showList) { wide ->
+                        DesktopToolbarSearch(
+                            state.query, { state.query = it }, stringResource(Res.string.providers_search), wide,
+                            searchTag = "mdbx-search", limit = 256, registerShortcut = noModalOverlay,
+                        )
+                    } else null,
+                    navigationIcon = {
+                        DesktopTooltip(stringResource(Res.string.back)) {
+                            IconButton(
+                                onClick = ::navigateBack,
+                                enabled = !state.busy,
+                                modifier = Modifier.testTag("mdbx-back"),
+                            ) {
+                                Icon(MonicaIcons.Navigation.back, stringResource(Res.string.back))
+                            }
                         }
-                    }
-                },
-                actions = if (state.unlocked) {
-                    {
-                        if (app != null) {
-                            DesktopTooltip(stringResource(Res.string.providers_back_local)) {
-                                IconButton(
-                                    onClick = { state.returnToPasswords(); app.providers.hide() },
-                                    enabled = !state.busy,
+                    },
+                    actions = if (state.unlocked) {
+                        {
+                            if (compactActions) {
+                                MdbxCompactActions(state, app)
+                            } else {
+                                if (app != null) {
+                                    DesktopTooltip(stringResource(Res.string.providers_back_local)) {
+                                        IconButton(
+                                            onClick = { state.returnToPasswords(); app.providers.hide() },
+                                            enabled = !state.busy,
+                                        ) {
+                                            Icon(MonicaIcons.Navigation.home, stringResource(Res.string.providers_back_local), modifier = Modifier.size(20.dp))
+                                        }
+                                    }
+                                }
+                                if (!state.identityRecovery) {
+                                    TextButton(
+                                        onClick = { state.showSnapshots() },
+                                        enabled = !state.busy,
+                                        modifier = Modifier.testTag("mdbx-snapshots-open"),
+                                        contentPadding = PaddingValues(horizontal = 12.dp, vertical = 6.dp),
+                                    ) {
+                                        Text(stringResource(Res.string.mdbx_pc_snapshots), style = MaterialTheme.typography.labelLarge)
+                                    }
+                                }
+                                DesktopTooltip(stringResource(Res.string.providers_history)) {
+                                    IconButton(
+                                        onClick = { state.showHistory() },
+                                        enabled = !state.busy,
+                                        modifier = Modifier.testTag("mdbx-history-open"),
+                                    ) {
+                                        Icon(MonicaIcons.Action.history, stringResource(Res.string.providers_history), modifier = Modifier.size(20.dp))
+                                    }
+                                }
+                                DesktopTooltip(stringResource(Res.string.providers_reload)) {
+                                    IconButton(onClick = state::refresh, enabled = !state.busy) {
+                                        Icon(MonicaIcons.Action.refresh, stringResource(Res.string.providers_reload), modifier = Modifier.size(20.dp))
+                                    }
+                                }
+                                TextButton(
+                                    onClick = { state.lock() },
+                                    contentPadding = PaddingValues(horizontal = 12.dp, vertical = 6.dp),
                                 ) {
-                                    Icon(MonicaIcons.Navigation.home, stringResource(Res.string.providers_back_local), modifier = Modifier.size(20.dp))
+                                    Icon(MonicaIcons.Navigation.passwords, contentDescription = null, modifier = Modifier.size(16.dp))
+                                    Spacer(Modifier.width(6.dp))
+                                    Text(stringResource(Res.string.providers_lock), style = MaterialTheme.typography.labelLarge)
                                 }
                             }
                         }
-                        if (!state.identityRecovery) {
-                            TextButton(
-                                onClick = { state.showSnapshots() },
-                                enabled = !state.busy,
-                                modifier = Modifier.testTag("mdbx-snapshots-open"),
-                                contentPadding = PaddingValues(horizontal = 12.dp, vertical = 6.dp),
-                            ) {
-                                Text(stringResource(Res.string.mdbx_pc_snapshots), style = MaterialTheme.typography.labelLarge)
-                            }
-                        }
-                        DesktopTooltip(stringResource(Res.string.providers_history)) {
-                            IconButton(
-                                onClick = { state.showHistory() },
-                                enabled = !state.busy,
-                                modifier = Modifier.testTag("mdbx-history-open"),
-                            ) {
-                                Icon(MonicaIcons.Action.history, stringResource(Res.string.providers_history), modifier = Modifier.size(20.dp))
-                            }
-                        }
-                        DesktopTooltip(stringResource(Res.string.providers_reload)) {
-                            IconButton(onClick = state::refresh, enabled = !state.busy) {
-                                Icon(MonicaIcons.Action.refresh, stringResource(Res.string.providers_reload), modifier = Modifier.size(20.dp))
-                            }
-                        }
-                        TextButton(
-                            onClick = { state.lock() },
-                            contentPadding = PaddingValues(horizontal = 12.dp, vertical = 6.dp),
-                        ) {
-                            Icon(MonicaIcons.Navigation.passwords, contentDescription = null, modifier = Modifier.size(16.dp))
-                            Spacer(Modifier.width(6.dp))
-                            Text(stringResource(Res.string.providers_lock), style = MaterialTheme.typography.labelLarge)
-                        }
-                    }
-                } else null,
-            )
+                    } else null,
+                )
+            }
         },
     ) { padding ->
         Column(Modifier.fillMaxSize().padding(padding)) {
@@ -300,7 +359,7 @@ fun MdbxWorkspaceScreen(
                 // Responsive Desktop Master-Detail Split Pane
                 BoxWithConstraints(Modifier.weight(1f).fillMaxWidth()) {
                     val viewportWidth = maxWidth
-                    val wide = isDesktopUi && viewportWidth >= 860.dp
+                    val wide = isDesktopUi && viewportWidth >= splitThreshold
                     var requestedWidth by rememberSaveable { mutableStateOf<Float?>(null) }
                     val initialWidth = (viewportWidth * 0.40f).coerceIn(340.dp, 480.dp)
                     val splitWidth = desktopSplitWidth(requestedWidth?.dp ?: initialWidth, viewportWidth)
@@ -336,7 +395,7 @@ fun MdbxWorkspaceScreen(
                                     }
                                     MdbxApiTokenCollection(state, Modifier.weight(1f), reduceAnimations)
                                 } else {
-                                    NativeSearchField(
+                                    if (!isDesktopUi) NativeSearchField(
                                         value = state.query,
                                         onValueChange = { state.query = it.take(256) },
                                         placeholder = stringResource(Res.string.providers_search),
@@ -346,7 +405,7 @@ fun MdbxWorkspaceScreen(
 
                                     // Compact M3E Creation & View Actions (replaces the old nested "项目" box)
                                     FlowRow(
-                                        modifier = Modifier.fillMaxWidth().padding(bottom = 10.dp),
+                                        modifier = Modifier.fillMaxWidth().padding(top = if (isDesktopUi) 10.dp else 0.dp, bottom = 10.dp),
                                         horizontalArrangement = Arrangement.spacedBy(6.dp),
                                         verticalArrangement = Arrangement.spacedBy(6.dp),
                                         itemVerticalAlignment = Alignment.CenterVertically,
@@ -933,7 +992,7 @@ internal fun MdbxInlineDetailPane(
     state: MdbxWorkspaceState,
     detail: MdbxDetail,
     folderIndex: MdbxFolderIndex,
-    app: com.monicapass.kmp.presentation.VaultAppState?,
+    app: VaultAppState?,
     compact: Boolean,
     onEditToken: () -> Unit,
     onEditObject: () -> Unit,

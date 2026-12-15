@@ -1,5 +1,6 @@
 package com.monicapass.kmp.ui.secondary
 
+import com.monicapass.kmp.ui.desktop.hasDatabaseSidebar
 import androidx.compose.foundation.layout.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
@@ -31,8 +32,8 @@ import com.monicapass.kmp.ui.password.CategoryEditDialog
 import monica_kmp.composeapp.generated.resources.*
 import org.jetbrains.compose.resources.stringResource
 
-internal fun clearVaultFilters(state: VaultAppState) {
-    state.unifiedVaultSource = null
+internal fun clearVaultFilters(state: VaultAppState, keepDatabase: Boolean = false) {
+    if (!keepDatabase) state.unifiedVaultSource = null
     state.updateVaultV2Preferences(
         state.vaultV2Preferences.copy(
             filter = "ALL",
@@ -122,16 +123,21 @@ internal fun VaultFilterMenu(state: VaultAppState, expanded: Boolean, width: Dp,
     val categories = state.categoryRecords
         .filter { it.bitwardenVaultId == null && it.bitwardenFolderId == null && it.mdbxDatabaseId == null }
         .sortedBy { it.sortOrder }
-    val sections = listOf("databases", "folders", "quick")
+    val sidebar = hasDatabaseSidebar
+    val sections = buildList {
+        if (!sidebar) add("databases")
+        if (!sidebar || state.unifiedVaultSource in listOf(null, "local")) add("folders")
+        add("quick")
+    }
     val activeCount = listOf(
         prefs.favoritesOnly,
         prefs.uncategorizedOnly,
         prefs.categoryId != null,
         prefs.filter != "ALL",
-        state.unifiedVaultSource != null,
+        !sidebar && state.unifiedVaultSource != null,
     ).count { it }
     val activeSections = buildSet {
-        if (state.unifiedVaultSource != null) add("databases")
+        if (!sidebar && state.unifiedVaultSource != null) add("databases")
         if (prefs.categoryId != null) add("folders")
         if (prefs.favoritesOnly || prefs.uncategorizedOnly || prefs.filter != "ALL") add("quick")
     }
@@ -164,7 +170,7 @@ internal fun VaultFilterMenu(state: VaultAppState, expanded: Boolean, width: Dp,
             }
         },
         footer = if (desktop) {
-            { DesktopFilterFooter("vault-clear-filters", { clearVaultFilters(state) }, onDismiss) }
+            { DesktopFilterFooter("vault-clear-filters", { clearVaultFilters(state, keepDatabase = sidebar) }, onDismiss) }
         } else null,
     ) { tab, query ->
         FilterMenuList(spacing = if (desktop) 10.dp else 6.dp) {
@@ -279,7 +285,7 @@ internal fun VaultFilterMenu(state: VaultAppState, expanded: Boolean, width: Dp,
                                 ) {
                                     if (edit) categoryEdit = CategoryEdit(category, state.categoryRecords)
                                     else {
-                                        state.unifiedVaultSource = "local"
+                                        if (!sidebar) state.unifiedVaultSource = "local"
                                         state.updateVaultV2Preferences(
                                             prefs.copy(
                                                 categoryId = if (!desktop && prefs.categoryId == category.id) null else category.id,
@@ -389,7 +395,7 @@ internal fun VaultFilterMenu(state: VaultAppState, expanded: Boolean, width: Dp,
                 }
             }
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                TextButton({ clearVaultFilters(state) }, Modifier.testTag("vault-clear-filters")) {
+                TextButton({ clearVaultFilters(state, keepDatabase = sidebar) }, Modifier.testTag("vault-clear-filters")) {
                     Text(stringResource(Res.string.local_clear_filters))
                 }
                 TextButton(onDismiss, Modifier.testTag("vault-filter-done")) {

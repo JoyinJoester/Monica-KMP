@@ -1,5 +1,6 @@
 package com.monicapass.kmp.ui.secondary
 
+import com.monicapass.kmp.ui.desktop.hasDatabaseSidebar
 import com.monicapass.kmp.ui.components.DesktopToolbarAdd
 import com.monicapass.kmp.ui.components.MonicaMenuStyle
 import com.monicapass.kmp.ui.components.MonicaDropdownMenu
@@ -78,6 +79,13 @@ internal fun MigratedNoteList(state: VaultAppState, modifier: Modifier = Modifie
         if (sourceKey != null && effectiveSource == null) state.selectSecondarySource(VaultDestination.NOTES, null)
     }
     val showLocal = effectiveSource == null || effectiveSource == "local"
+    LaunchedEffect(effectiveSource) {
+        if (showLocal) return@LaunchedEffect
+        filter = LocalNoteFilter.ALL
+        categoryId = null
+        tag = null
+        selected = emptySet()
+    }
     var nativeRowCount by remember { mutableIntStateOf(0) }
     val allNotes = orderNoteItems(
         state.secureItems.filter { !it.isDeleted && it.itemType == VaultSecureItemType.NOTE },
@@ -134,13 +142,12 @@ internal fun MigratedNoteList(state: VaultAppState, modifier: Modifier = Modifie
             ?: stringResource(Res.string.migration_notes_unknown_category)
         filter == LocalNoteFilter.STARRED -> stringResource(Res.string.migration_notes_filter_starred)
         filter == LocalNoteFilter.UNCATEGORIZED -> stringResource(Res.string.migration_notes_filter_uncategorized)
-        selectedTile != null -> selectedTile.name
+        !hasDatabaseSidebar && selectedTile != null -> selectedTile.name
         else -> stringResource(Res.string.migration_notes_filter_all)
     }
     com.monicapass.kmp.ui.platform.PlatformBackHandler(selected.isNotEmpty()) { selected = emptySet() }
     LaunchedEffect(visible.map { it.id }) { selected = selected.intersect(visible.map { it.id }.toSet()) }
-    DesktopItemContextMenu(visible.firstOrNull { it.id == activeRow }?.let(::contextActions).orEmpty(), keyboardOnly = true) {
-    Scaffold(
+    CatalogPageScaffold(state,
         modifier = modifier,
         topBar = {
             ExpressiveTopBar(
@@ -153,20 +160,21 @@ internal fun MigratedNoteList(state: VaultAppState, modifier: Modifier = Modifie
                 modifier = Modifier.testTag("note-toolbar"),
                 actions = {
                     val desktop = isDesktopUi
+                    val sidebar = hasDatabaseSidebar
                     val noteActiveFilters = listOf(
                         filter != LocalNoteFilter.ALL,
                         tag != null,
-                        effectiveSource != null,
+                        !sidebar && effectiveSource != null,
                     ).count { it }
                     if (desktop) {
-                        val hasDatabases = sourceTiles.isNotEmpty() || effectiveSource != null
+                        val hasDatabases = !sidebar && (sourceTiles.isNotEmpty() || effectiveSource != null)
                         val sections = if (hasDatabases) listOf("databases", "folders", "quick") else listOf("folders", "quick")
                         val activeSections = buildSet {
-                            if (effectiveSource != null) add("databases")
+                            if (!sidebar && effectiveSource != null) add("databases")
                             if (filter == LocalNoteFilter.CATEGORY && categoryId != null) add("folders")
                             if (filter == LocalNoteFilter.STARRED || filter == LocalNoteFilter.UNCATEGORIZED || tag != null) add("quick")
                         }
-                        Box {
+                        if (!sidebar || effectiveSource == null || effectiveSource == "local") Box {
                             FilterMenuButton(noteActiveFilters, "note_filter_open") { filterOpen = true }
                             if (filterOpen) FilterMenuPanel(
                                 width = 360.dp,
@@ -186,7 +194,7 @@ internal fun MigratedNoteList(state: VaultAppState, modifier: Modifier = Modifie
                                                 filter = LocalNoteFilter.ALL
                                                 categoryId = null
                                                 tag = null
-                                                state.selectSecondarySource(VaultDestination.NOTES, null)
+                                                if (!sidebar) state.selectSecondarySource(VaultDestination.NOTES, null)
                                             }
                                         },
                                         done = { filterOpen = false },
@@ -362,89 +370,93 @@ internal fun MigratedNoteList(state: VaultAppState, modifier: Modifier = Modifie
             }
         },
     ) { padding ->
-        Column(Modifier.fillMaxSize().padding(padding)) {
-            if (isDesktopUi && selected.isEmpty() && (sourceTiles.isNotEmpty() || effectiveSource != null)) {
-                SecondaryQuickFilterBar(
-                    state = state,
-                    destination = VaultDestination.NOTES,
-                    sourceKey = effectiveSource,
-                    barTag = "note_quick_shortcuts",
-                    chipTag = "note_quick_database",
-                    menuTagPrefix = "note_quick_source",
-                    onSelectExternalSource = {
-                        if (filter == LocalNoteFilter.CATEGORY) {
-                            filter = LocalNoteFilter.ALL; categoryId = null
-                        }
-                    },
-                ) {
-                    ExpressiveFilterChip(
-                        selected = filter == LocalNoteFilter.STARRED,
-                        onClick = {
-                            categoryId = null
-                            filter = if (filter == LocalNoteFilter.STARRED) LocalNoteFilter.ALL else LocalNoteFilter.STARRED
-                            if (!showLocal) state.selectSecondarySource(VaultDestination.NOTES, null)
+        DesktopItemContextMenu(visible.firstOrNull { it.id == activeRow }?.let(::contextActions).orEmpty(), keyboardOnly = true) {
+            Column(Modifier.fillMaxSize().padding(padding)) {
+                if (isDesktopUi && selected.isEmpty() && (sourceTiles.isNotEmpty() || effectiveSource != null)) {
+                    SecondaryQuickFilterBar(
+                        state = state,
+                        destination = VaultDestination.NOTES,
+                        sourceKey = effectiveSource,
+                        barTag = "note_quick_shortcuts",
+                        chipTag = "note_quick_database",
+                        menuTagPrefix = "note_quick_source",
+                        onSelectExternalSource = {
+                            if (filter == LocalNoteFilter.CATEGORY) {
+                                filter = LocalNoteFilter.ALL; categoryId = null
+                            }
                         },
-                        label = { Text(stringResource(Res.string.migration_notes_filter_starred)) },
-                        animated = !state.reduceAnimations,
-                        leadingIcon = {
-                            Icon(
-                                if (filter == LocalNoteFilter.STARRED) MonicaIcons.Action.favorite else MonicaIcons.Action.favoriteBorder,
-                                contentDescription = null,
-                                modifier = Modifier.size(FilterChipDefaults.IconSize),
-                            )
-                        },
-                        modifier = Modifier.testTag("note_quick_starred"),
+                    ) {
+                        ExpressiveFilterChip(
+                            selected = filter == LocalNoteFilter.STARRED,
+                            onClick = {
+                                categoryId = null
+                                filter = if (filter == LocalNoteFilter.STARRED) LocalNoteFilter.ALL else LocalNoteFilter.STARRED
+                                if (!showLocal) state.selectSecondarySource(VaultDestination.NOTES, null)
+                            },
+                            label = { Text(stringResource(Res.string.migration_notes_filter_starred)) },
+                            animated = !state.reduceAnimations,
+                            leadingIcon = {
+                                Icon(
+                                    if (filter == LocalNoteFilter.STARRED) MonicaIcons.Action.favorite else MonicaIcons.Action.favoriteBorder,
+                                    contentDescription = null,
+                                    modifier = Modifier.size(FilterChipDefaults.IconSize),
+                                )
+                            },
+                            modifier = Modifier.testTag("note_quick_starred"),
+                        )
+                        ExpressiveFilterChip(
+                            selected = filter == LocalNoteFilter.UNCATEGORIZED,
+                            onClick = {
+                                categoryId = null
+                                filter = if (filter == LocalNoteFilter.UNCATEGORIZED) LocalNoteFilter.ALL else LocalNoteFilter.UNCATEGORIZED
+                                if (!showLocal) state.selectSecondarySource(VaultDestination.NOTES, null)
+                            },
+                            label = { Text(stringResource(Res.string.migration_notes_filter_uncategorized)) },
+                            animated = !state.reduceAnimations,
+                            leadingIcon = {
+                                Icon(MonicaIcons.Action.folder, contentDescription = null, modifier = Modifier.size(FilterChipDefaults.IconSize))
+                            },
+                            modifier = Modifier.testTag("note_quick_uncategorized"),
+                        )
+                    }
+                }
+                if (isDesktopUi && effectiveSource != "local") {
+                    NativeCatalogItemsSection(
+                        state = state,
+                        page = NativeItemPage.NOTES,
+                        sourceFilter = effectiveSource,
+                        searchQuery = state.searchQuery,
+                        onVisibleCountChange = { nativeRowCount = it },
                     )
-                    ExpressiveFilterChip(
-                        selected = filter == LocalNoteFilter.UNCATEGORIZED,
-                        onClick = {
-                            categoryId = null
-                            filter = if (filter == LocalNoteFilter.UNCATEGORIZED) LocalNoteFilter.ALL else LocalNoteFilter.UNCATEGORIZED
-                            if (!showLocal) state.selectSecondarySource(VaultDestination.NOTES, null)
-                        },
-                        label = { Text(stringResource(Res.string.migration_notes_filter_uncategorized)) },
-                        animated = !state.reduceAnimations,
-                        leadingIcon = {
-                            Icon(MonicaIcons.Action.folder, contentDescription = null, modifier = Modifier.size(FilterChipDefaults.IconSize))
-                        },
-                        modifier = Modifier.testTag("note_quick_uncategorized"),
+                } else LaunchedEffect(effectiveSource) { nativeRowCount = 0 }
+                Box(Modifier.weight(1f).fillMaxWidth().testTag("note-list-keyboard").focusRequester(listFocus)
+                    .desktopListKeyboardNavigation(visibleIds, activeRow,
+                        onActiveChange = { id -> activeRow = id; keyboardScrollRequest++ },
+                        onOpen = state::openSecondaryDetail, onEdit = { id ->
+                            val allowed = visible.firstOrNull { it.id == id }?.let { item -> contextActions(item).any { it.shortcut == DesktopMenuShortcut.EDIT && it.available } } == true
+                            if (allowed && !state.editorSaveBusy) state.desktopWorkspace.requestLeave {
+                                state.desktopWorkspace.resetEditors()
+                                state.openSecondaryEditor(id)
+                            }
+                        }, onSelectAll = { selected = visibleIds.toSet() },
+                        onToggleSelection = { modifySelection(it, true, false) },
+                        onRangeSelection = { anchor, id -> if (selectionAnchor == null) selectionAnchor = anchor; modifySelection(id, false, true) })) {
+                    if (visible.isEmpty()) {
+                        if (!isDesktopUi || nativeRowCount == 0) SecondaryEmptyState(stringResource(Res.string.migration_notes_no_notes_title))
+                    } else {
+                        ReorderableNoteCards(state, visible, allNotes, selected, tile = state.noteGridMode,
+                            onClick = ::openItem, onSelect = { selected = selected.toggleNote(it) }, onOrder = state::reorderNotes,
+                            onEdit = state::openSecondaryEditor, onModifiedClick = ::modifySelection,
+                            contextActions = ::contextActions, activeId = activeRow, keyboardScrollRequest = keyboardScrollRequest)
+                    }
+                    if (selected.isNotEmpty()) NoteSelectionBar(
+                        selected.size,
+                        onAll = { selected = if (selected.size == visible.size) emptySet() else visible.map { it.id }.toSet() },
+                        onMove = { moveOpen = true }, onDelete = { confirmDelete = true }, onClose = { selected = emptySet() },
+                        modifier = Modifier.align(Alignment.BottomStart).padding(start = 16.dp, end = 16.dp, bottom = 20.dp),
                     )
                 }
             }
-            if (isDesktopUi && effectiveSource != "local") {
-                NativeCatalogItemsSection(
-                    state = state,
-                    page = NativeItemPage.NOTES,
-                    sourceFilter = effectiveSource,
-                    searchQuery = state.searchQuery,
-                    onVisibleCountChange = { nativeRowCount = it },
-                )
-            } else LaunchedEffect(effectiveSource) { nativeRowCount = 0 }
-        Box(Modifier.weight(1f).fillMaxWidth().testTag("note-list-keyboard").focusRequester(listFocus)
-            .desktopListKeyboardNavigation(visibleIds, activeRow,
-                onActiveChange = { id -> activeRow = id; keyboardScrollRequest++ },
-                onOpen = state::openSecondaryDetail, onEdit = { id ->
-                    val allowed = visible.firstOrNull { it.id == id }?.let { item -> contextActions(item).any { it.shortcut == DesktopMenuShortcut.EDIT && it.available } } == true
-                    if (allowed && !state.editorSaveBusy) state.desktopWorkspace.requestLeave {
-                    state.desktopWorkspace.resetEditors(); state.openSecondaryEditor(id)
-                } }, onSelectAll = { selected = visibleIds.toSet() },
-                onToggleSelection = { modifySelection(it, true, false) },
-                onRangeSelection = { anchor, id -> if (selectionAnchor == null) selectionAnchor = anchor; modifySelection(id, false, true) })) {
-            if (visible.isEmpty()) {
-                if (!isDesktopUi || nativeRowCount == 0) SecondaryEmptyState(stringResource(Res.string.migration_notes_no_notes_title))
-            } else {
-                ReorderableNoteCards(state, visible, allNotes, selected, tile = state.noteGridMode,
-                    onClick = ::openItem, onSelect = { selected = selected.toggleNote(it) }, onOrder = state::reorderNotes,
-                    onEdit = state::openSecondaryEditor, onModifiedClick = ::modifySelection,
-                    contextActions = ::contextActions, activeId = activeRow, keyboardScrollRequest = keyboardScrollRequest)
-            }
-            if (selected.isNotEmpty()) NoteSelectionBar(
-                selected.size,
-                onAll = { selected = if (selected.size == visible.size) emptySet() else visible.map { it.id }.toSet() },
-                onMove = { moveOpen = true }, onDelete = { confirmDelete = true }, onClose = { selected = emptySet() },
-                modifier = Modifier.align(Alignment.BottomStart).padding(start = 16.dp, end = 16.dp, bottom = 20.dp),
-            )
-        }
         }
     }
     if (confirmDelete) AlertDialog(
@@ -484,7 +496,6 @@ internal fun MigratedNoteList(state: VaultAppState, modifier: Modifier = Modifie
         },
         confirmButton = { TextButton(onClick = { moveOpen = false }) { Text(stringResource(Res.string.migration_notes_cancel)) } },
     )
-    }
 }
 
 private fun Set<String>.toggleNote(id: String) = if (id in this) this - id else this + id

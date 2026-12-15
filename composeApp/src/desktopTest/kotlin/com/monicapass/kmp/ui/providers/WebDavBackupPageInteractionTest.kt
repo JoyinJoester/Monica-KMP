@@ -98,7 +98,7 @@ class WebDavBackupPageInteractionTest {
                     val settings = onNodeWithTag("dock_settings")
                     settings.assertIsDisplayed().performMouseInput { click() }
                     if (variant == "wide") {
-                        onNode(hasSetTextAction() and hasAnyAncestor(hasTestTag("desktop_master_list"))).performTextInput("WebDAV")
+                        onNode(hasTestTag("settings-overview-search")).performTextInput("WebDAV")
                     } else {
                         onNode(hasText(label(SettingsPage.DATA.label)) and hasClickAction()).performScrollTo().performClick()
                     }
