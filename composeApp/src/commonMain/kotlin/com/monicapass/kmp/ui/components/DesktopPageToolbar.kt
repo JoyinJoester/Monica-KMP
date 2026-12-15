@@ -34,6 +34,9 @@ import com.monicapass.kmp.ui.icons.MonicaIcons
 import monica_kmp.composeapp.generated.resources.*
 import org.jetbrains.compose.resources.stringResource
 
+internal val DesktopToolbarControlSize = 40.dp
+internal val DesktopToolbarControlShape = RoundedCornerShape(12.dp)
+
 /** Shared desktop page chrome. Search stays centered while the title and page actions occupy balanced rails. */
 @Composable
 internal fun DesktopPageToolbar(
@@ -50,7 +53,7 @@ internal fun DesktopPageToolbar(
         val inset = if (compact) 10.dp else 16.dp
         val gap = if (compact) 6.dp else 12.dp
         Surface(color = MaterialTheme.colorScheme.surface) {
-            CompositionLocalProvider(LocalMinimumInteractiveComponentSize provides 40.dp, LocalToolbarWide provides wide) {
+            CompositionLocalProvider(LocalMinimumInteractiveComponentSize provides DesktopToolbarControlSize, LocalToolbarWide provides wide) {
                 Box {
                     Layout(
                         modifier = Modifier.fillMaxWidth().padding(horizontal = inset, vertical = 10.dp),
@@ -78,7 +81,7 @@ internal fun DesktopPageToolbar(
                         val fieldWidth = if (search == null) 0 else minOf(target, available)
                         val field = children[1].measure(loose.copy(minWidth = fieldWidth, maxWidth = fieldWidth))
                         val x = ((width - fieldWidth) / 2).coerceIn(left, left + available - fieldWidth)
-                        val height = maxOf(40.dp.roundToPx(), start.height, field.height, end.height)
+                        val height = maxOf(DesktopToolbarControlSize.roundToPx(), start.height, field.height, end.height)
                         layout(width, height) {
                             start.placeRelative(0, (height - start.height) / 2)
                             field.placeRelative(x, (height - field.height) / 2)
@@ -155,9 +158,9 @@ internal fun DesktopToolbarSearch(
         textStyle = MaterialTheme.typography.bodyMedium.copy(color = colors.onSurface),
         cursorBrush = SolidColor(colors.primary),
         decorationBox = { input ->
-            Surface(shape = RoundedCornerShape(12.dp),
+            Surface(shape = DesktopToolbarControlShape,
                 color = if (focused) colors.secondaryContainer else colors.surfaceContainerHigh) {
-                Row(Modifier.fillMaxWidth().heightIn(min = 40.dp).padding(start = 12.dp, end = 6.dp),
+                Row(Modifier.fillMaxWidth().heightIn(min = DesktopToolbarControlSize).padding(start = 12.dp, end = 6.dp),
                     verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     DesktopTooltip(hint) {
                         Icon(MonicaIcons.Action.search, null, Modifier.size(19.dp), tint = if (focused) colors.primary else colors.onSurfaceVariant)
@@ -197,13 +200,13 @@ internal fun DesktopToolbarAdd(
     onClick: () -> Unit,
 ) {
     DesktopTooltip(tooltip) {
-        val shape = RoundedCornerShape(12.dp)
         if (compact) {
-            FilledIconButton(onClick, modifier.size(40.dp), enabled = enabled, shape = shape) {
+            FilledIconButton(onClick, modifier.size(DesktopToolbarControlSize), enabled = enabled, shape = DesktopToolbarControlShape) {
                 Icon(MonicaIcons.Action.add, label, Modifier.size(20.dp))
             }
         } else {
-            Button(onClick, modifier.widthIn(max = 156.dp).height(40.dp).semantics { contentDescription = label }, enabled = enabled, shape = shape,
+            Button(onClick, modifier.widthIn(max = 156.dp).height(DesktopToolbarControlSize).semantics { contentDescription = label },
+                enabled = enabled, shape = DesktopToolbarControlShape,
                 contentPadding = PaddingValues(horizontal = 14.dp)) {
                 Icon(MonicaIcons.Action.add, null, Modifier.size(18.dp))
                 Spacer(Modifier.width(6.dp))

@@ -78,25 +78,27 @@ internal fun DesktopDock(
     var localCollapsed by rememberSaveable { mutableStateOf(collapsed) }
     val effectiveCollapsed = if (onToggleCollapsed != null) collapsed else localCollapsed
     val toggleCollapse = onToggleCollapsed ?: { localCollapsed = !localCollapsed }
+    var databaseMode by remember(state.desktopSessionVersion, state.isUnlocked, current, editing, resumed) {
+        mutableStateOf(DatabasePanelMode.Closed)
+    }
+    val databaseExpanded = databaseMode != DatabasePanelMode.Closed
 
-    val motion = desktopMotionEnabled()
+    val motion = desktopMotionEnabled() && !state.reduceAnimations
     val expandedWidth = 208.dp + 104.dp * (LocalDensity.current.fontScale - 1f).coerceIn(0f, 0.5f)
-    val targetExpanded = canExpand && !effectiveCollapsed
-    val animatedToggleWidth by animateDpAsState(
-        targetValue = if (effectiveCollapsed) DESKTOP_SIDEBAR_COMPACT_WIDTH else expandedWidth,
-        animationSpec = if (motion) MaterialTheme.motionScheme.fastSpatialSpec() else snap(),
-        label = "DesktopSidebarWidth",
-    )
-    // Snap synchronously on viewport breakpoint changes so frame-1 resize bounds stay matched;
-    // animate smoothly only when the user manually toggles sidebar collapse.
-    val sidebarWidth = if (!canExpand) {
-        DESKTOP_SIDEBAR_COMPACT_WIDTH
-    } else if (motion) {
-        animatedToggleWidth
-    } else if (targetExpanded) {
-        expandedWidth
-    } else {
-        DESKTOP_SIDEBAR_COMPACT_WIDTH
+    // Borrow the full width while picking a database without changing the user's rail preference.
+    val targetExpanded = databaseExpanded || (canExpand && !effectiveCollapsed)
+    val targetWidth = when {
+        databaseMode == DatabasePanelMode.Sorting -> expandedWidth + 88.dp
+        targetExpanded -> expandedWidth
+        else -> DESKTOP_SIDEBAR_COMPACT_WIDTH
+    }
+    // A viewport breakpoint must update the split layout in the very first frame.
+    val sidebarWidth by key(canExpand) {
+        animateDpAsState(
+            targetValue = targetWidth,
+            animationSpec = if (motion) MaterialTheme.motionScheme.fastSpatialSpec() else snap(),
+            label = "DesktopSidebarWidth",
+        )
     }
     val showExpandedContent = sidebarWidth >= 132.dp
 
@@ -193,10 +195,17 @@ internal fun DesktopDock(
                     doneLabel = doneLabel,
                     onStartEdit = ::startEdit,
                     onFinishEdit = ::finish,
-                    onToggleCollapse = toggleCollapse,
+                    onToggleCollapse = {
+                        if (!databaseExpanded || !effectiveCollapsed) toggleCollapse()
+                        databaseMode = DatabasePanelMode.Closed
+                    },
                 )
                 if (!editing) {
-                    DesktopDatabaseSwitcher(state, current, compact = !showExpandedContent, onLeaveEditor = onLeaveEditor)
+                    DesktopDatabaseSwitcher(
+                        state, current, compact = !showExpandedContent,
+                        mode = databaseMode, onModeChange = { databaseMode = it },
+                        onLeaveEditor = onLeaveEditor,
+                    )
                 }
                 if (saving) {
                     LinearProgressIndicator(

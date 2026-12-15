@@ -147,6 +147,24 @@ internal fun DatabaseQuickFilterChip(
     }
 }
 
+/** The inline sidebar and the compact picker share the same draft and session checks. */
+@Composable
+internal fun databaseSelectionHandler(state: VaultAppState, onDismiss: () -> Unit): (() -> Unit) -> Unit {
+    val session = state.desktopSessionVersion
+    val destination = state.currentDestination
+    return fun(action: () -> Unit) {
+        onDismiss()
+        fun ready() = state.isUnlocked && state.desktopSessionVersion == session && state.currentDestination == destination &&
+            !state.editorSaveBusy && !state.providers.busy && !state.providers.mdbx.busy && !state.settingsConnectionsBusy
+        if (!ready()) return
+        state.desktopWorkspace.requestLeave {
+            if (!ready()) return@requestLeave
+            state.closeNativeRecord()
+            action()
+        }
+    }
+}
+
 @Composable
 internal fun ColumnScope.DatabaseDropdownMenuItems(
     state: VaultAppState,
@@ -161,19 +179,7 @@ internal fun ColumnScope.DatabaseDropdownMenuItems(
     onOpenProviderManager: () -> Unit = { requestOpenProviderManager(state) },
 ) {
     val tiles = state.providers.sourceTiles()
-    val session = state.desktopSessionVersion
-    val destination = state.currentDestination
-    fun select(action: () -> Unit) {
-        onDismiss()
-        fun ready() = state.isUnlocked && state.desktopSessionVersion == session && state.currentDestination == destination &&
-            !state.editorSaveBusy && !state.providers.busy && !state.providers.mdbx.busy && !state.settingsConnectionsBusy
-        if (!ready()) return
-        state.desktopWorkspace.requestLeave {
-            if (!ready()) return@requestLeave
-            state.closeNativeRecord()
-            action()
-        }
-    }
+    val select = databaseSelectionHandler(state, onDismiss)
     val allLabel = stringResource(Res.string.password_picker_all_databases)
     val localLabel = stringResource(Res.string.category_selection_menu_local_database)
     val matching = tiles.filter { filterTextMatches(it.name, query) }

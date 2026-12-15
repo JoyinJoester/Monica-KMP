@@ -8,10 +8,15 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.width
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.remember
+import androidx.compose.ui.InternalComposeUiApi
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.toAwtImage
+import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.platform.WindowInfo
 import androidx.compose.ui.test.*
+import androidx.compose.ui.test.v2.runDesktopComposeUiTest
 import androidx.compose.ui.unit.dp
 import com.monicapass.kmp.App
 import com.monicapass.kmp.domain.*
@@ -27,11 +32,93 @@ import com.monicapass.kmp.ui.platform.LocalDesktopWorkspace
 import com.monicapass.kmp.ui.providers.ProviderWorkspaceScreen
 import com.monicapass.kmp.vault.*
 import kotlinx.coroutines.*
+import java.io.File
 import java.nio.file.Files
+import javax.imageio.ImageIO
 import kotlin.test.*
 
 @OptIn(ExperimentalTestApi::class)
 class DesktopQuickFilterDatabaseTest {
+    @Test fun inlineDatabaseListScrollsAfterFiveRowsWithoutMovingNavigation() = withLockedSourceUi(extraSources = 5, language = "zh", theme = "LIGHT") { app ->
+        fun bounds(tag: String) = onNodeWithTag(tag).getUnclippedBoundsInRoot()
+        val header = bounds("sidebar-database")
+        val settings = bounds("dock_settings")
+        val closedTop = bounds("dock_list").top
+        onNodeWithTag("sidebar-database").performClick()
+        onNode(hasTestTag("sidebar-database-menu") and hasAnyAncestor(hasTestTag("desktop_dock"))).assertIsDisplayed()
+        val panel = bounds("sidebar-database-menu")
+        val dock = bounds("desktop_dock")
+        val openTop = bounds("dock_list").top
+        assertEquals(header, bounds("sidebar-database"))
+        assertEquals(settings, bounds("dock_settings"))
+        assertTrue(panel.left >= dock.left && panel.right <= dock.right && panel.top == header.bottom,
+            "Panel $panel must sit inside $dock directly below $header")
+        assertTrue(openTop > closedTop && openTop >= panel.bottom, "Navigation: $closedTop -> $openTop below $panel")
+        val scroll = bounds("sidebar-database-scroll")
+        val sources = app.providers.sourceTiles()
+        assertEquals(7, sources.size)
+        val fifth = bounds("sidebar-source-${sources[2].key}")
+        assertTrue(fifth.bottom <= scroll.bottom && scroll.bottom - fifth.bottom <= 2.dp,
+            "Fifth item $fifth must fit at the bottom of $scroll")
+        fun assertOffscreen(tag: String) {
+            assertTrue(onAllNodesWithTag(tag).fetchSemanticsNodes().none { it.boundsInRoot.height > 0f }, tag)
+        }
+        assertOffscreen("sidebar-source-${sources[3].key}")
+        captureDock("database-open")
+        val last = "sidebar-source-${sources.last().key}"
+        onNodeWithTag("sidebar-database-scroll").performScrollToNode(hasTestTag(last))
+        onNodeWithTag(last).assertIsDisplayed()
+        assertOffscreen("sidebar-source-all")
+        assertEquals(openTop, bounds("dock_list").top)
+        assertEquals(settings, bounds("dock_settings"))
+        onNodeWithTag("sidebar-source-manage").assertIsDisplayed()
+        captureDock("database-scrolled")
+        onNodeWithTag("sidebar-database-search").performTextInput("archive")
+        onNodeWithTag("sidebar-source-keepass:second").assertIsDisplayed()
+        val filtered = bounds("sidebar-database-scroll")
+        assertTrue(filtered.bottom - filtered.top < scroll.bottom - scroll.top)
+        onNodeWithTag("sidebar-database-search").performKeyInput { pressKey(Key.Escape) }
+        onNodeWithTag("sidebar-database-clear").assertDoesNotExist()
+        onNodeWithTag("sidebar-source-all").assertIsSelected()
+        onNodeWithTag("sidebar-database-search").performKeyInput { pressKey(Key.Escape) }
+        onNodeWithTag("sidebar-database-menu").assertDoesNotExist()
+        assertEquals(closedTop, bounds("dock_list").top)
+        assertNull(app.selectedPasswordSourceKey)
+        onNodeWithTag("sidebar-database").performClick()
+        onNodeWithTag("sidebar-database-scroll").performScrollToNode(hasTestTag(last))
+        onNodeWithTag(last).performMouseInput { click() }
+        onNodeWithTag("sidebar-database-menu").assertDoesNotExist()
+        onNode(hasText("KeePass") and hasAnyAncestor(isDialog())).assertIsDisplayed()
+        assertNull(app.selectedPasswordSourceKey)
+    }
+
+    @Test fun databaseDisclosureMovesNavigationContinuouslyBothWays() = withLockedSourceUi(reduceAnimations = false) {
+        fun top() = onNodeWithTag("dock_list").getUnclippedBoundsInRoot().top
+        val closed = top()
+        mainClock.autoAdvance = false
+        try {
+            onNodeWithTag("sidebar-database").performClick()
+            mainClock.advanceTimeBy(80)
+            val opening = top()
+            captureDock("database-opening")
+            mainClock.advanceTimeBy(1000)
+            val opened = top()
+            captureDock("database-open-dark")
+            assertTrue(opening > closed && opening < opened, "Opening: $closed -> $opening -> $opened")
+            onNodeWithTag("sidebar-database").performClick()
+            mainClock.advanceTimeBy(64)
+            val closing = top()
+            mainClock.advanceTimeBy(1000)
+            assertTrue(closing > closed && closing < opened, "Closing: $opened -> $closing -> $closed")
+            assertEquals(closed, top())
+        } finally { mainClock.autoAdvance = true }
+    }
+
+    private fun ComposeUiTest.captureDock(name: String) {
+        val directory = System.getProperty("monica.kmp.uiEvidenceDir")?.let { File(it).apply { mkdirs() } } ?: return
+        ImageIO.write(onNodeWithTag("desktop_dock").captureToImage().toAwtImage(), "png", File(directory, "$name.png"))
+    }
+
     @Test fun switchingDatabasesYieldsToUnsavedEditorConfirmation() = withLockedSourceUi { app ->
         runOnIdle {
             app.selectDestination(VaultDestination.WALLET)
@@ -147,9 +234,22 @@ class DesktopQuickFilterDatabaseTest {
         val before = app.providers.sourceTiles().map { it.key }
         assertEquals(2, before.size)
         onNodeWithTag("sidebar-database").performClick()
+        val search = onNodeWithTag("sidebar-database-search").getUnclippedBoundsInRoot()
+        val edit = onNodeWithTag("sidebar-database-sort").getUnclippedBoundsInRoot()
+        assertEquals(search.top, edit.top)
+        assertEquals(search.bottom, edit.bottom)
+        assertEquals(edit.bottom - edit.top, edit.right - edit.left)
         onNodeWithTag("sidebar-database-sort").performClick()
-        onNodeWithTag("sidebar-source-0_up").assertIsNotEnabled()
-        onNodeWithTag("sidebar-source-0_down").performClick()
+        val done = onNodeWithTag("sidebar-database-sort").getUnclippedBoundsInRoot()
+        assertEquals(edit.top, done.top)
+        assertEquals(edit.bottom, done.bottom)
+        assertEquals(edit.right - edit.left, done.right - done.left)
+        assertTrue(done.right > edit.right)
+        captureDock("database-sorting")
+        dragDatabase(before.first(), before.last()) {
+            assertEquals(before, app.providers.sourceTiles().map { it.key })
+            onRoot().performMouseInput { release() }
+        }
         waitUntil(timeoutMillis = 10_000) {
             !app.providers.busy && app.providers.sourceTiles().map { it.key } == before.reversed()
         }
@@ -159,6 +259,80 @@ class DesktopQuickFilterDatabaseTest {
         assertTrue(first.bottom <= second.top)
         assertNull(app.selectedPasswordSourceKey)
         assertTrue(app.providers.sourceTiles().none { it.open })
+    }
+
+    @OptIn(InternalComposeUiApi::class)
+    @Test fun cancellingADatabaseDragRestoresTheOriginalOrder() = withLockedSourceUi { app ->
+        val before = app.providers.sourceTiles().map { it.key }
+        onNodeWithTag("sidebar-database").performClick()
+        onNodeWithTag("sidebar-database-sort").performClick()
+        fun top(key: String) = onNodeWithTag("sidebar-reorder-$key").getUnclippedBoundsInRoot().top
+        val firstSlot = top(before.first())
+        dragDatabase(before.first(), before.last()) {
+            assertEquals(firstSlot, top(before.last()))
+            runOnUiThread { (this as SkikoComposeUiTest).scene.cancelPointerInput() }
+            onRoot().performMouseInput { release() }
+        }
+        waitForIdle()
+        assertEquals(firstSlot, top(before.first()))
+        assertEquals(before, app.providers.sourceTiles().map { it.key })
+        assertFalse(app.providers.busy)
+    }
+
+    @Test fun sortingAnimatesBothWaysAndDraggingAtTheEdgeReachesHiddenSources() =
+        withLockedSourceUi(extraSources = 5, language = "zh", theme = "LIGHT", reduceAnimations = false) { app ->
+            val before = app.providers.sourceTiles().map { it.key }
+            fun width() = onNodeWithTag("desktop_dock").getUnclippedBoundsInRoot().right
+            fun toggle() {
+                val start = width()
+                mainClock.autoAdvance = false
+                try {
+                    onNodeWithTag("sidebar-database-sort").performClick()
+                    mainClock.advanceTimeBy(64)
+                    val middle = width()
+                    mainClock.advanceTimeBy(1000)
+                    val end = width()
+                    assertTrue(middle > minOf(start, end) && middle < maxOf(start, end), "$start -> $middle -> $end")
+                } finally { mainClock.autoAdvance = true }
+            }
+            onNodeWithTag("sidebar-database").performClick()
+            val normal = width()
+            toggle()
+            assertTrue(width() > normal)
+            captureDock("database-sort-light")
+            val dragged = onNodeWithTag("sidebar-reorder-${before.first()}")
+            val fullHeight = dragged.fetchSemanticsNode().boundsInRoot.height
+            dragDatabase(before[0], before[4], edge = true) {
+                repeat(60) { mainClock.advanceTimeByFrame(); waitForIdle() }
+                captureDock("database-dragging")
+                assertEquals(fullHeight, dragged.fetchSemanticsNode().boundsInRoot.height, 1f, "Clipped drag preview")
+                onNodeWithTag("sidebar-reorder-${before.last()}").assertIsDisplayed()
+                assertEquals(before, app.providers.sourceTiles().map { it.key })
+                onRoot().performMouseInput { release() }
+            }
+            waitUntil(timeoutMillis = 10_000) {
+                !app.providers.busy && app.providers.sourceTiles().map { it.key } == before.drop(1) + before.first()
+            }
+            toggle()
+            assertEquals(normal, width())
+            onNodeWithTag("sidebar-database-search").assertIsDisplayed()
+            assertNull(app.selectedPasswordSourceKey)
+            assertTrue(app.providers.sourceTiles().none { it.open })
+        }
+
+    private fun ComposeUiTest.dragDatabase(from: String, to: String, edge: Boolean = false, finish: ComposeUiTest.() -> Unit) {
+        val start = onNodeWithTag("sidebar-reorder-$from").fetchSemanticsNode().boundsInRoot.center
+        val bounds = onNodeWithTag("sidebar-reorder-$to").fetchSemanticsNode().boundsInRoot
+        val target = if (edge) Offset(start.x, bounds.bottom - 2f) else bounds.center
+        mainClock.autoAdvance = false
+        try {
+            onRoot().performMouseInput { moveTo(start); press(); moveBy(Offset(0f, 20f), delayMillis = 16) }
+            repeat(4) { mainClock.advanceTimeByFrame(); waitForIdle() }
+            onRoot().performMouseInput { moveTo(target, delayMillis = 64) }
+            mainClock.advanceTimeBy(180)
+            waitForIdle()
+            finish()
+        } finally { mainClock.autoAdvance = true }
     }
 
     @Test fun notesFiltersUnlockedNativeCatalogRowsViaSidebarAndEditsInPlace() {
@@ -268,7 +442,13 @@ class DesktopQuickFilterDatabaseTest {
         }
     }
 
-    private fun withLockedSourceUi(block: ComposeUiTest.(VaultAppState) -> Unit) {
+    private fun withLockedSourceUi(
+        extraSources: Int = 0,
+        language: String = "en",
+        theme: String = "DARK",
+        reduceAnimations: Boolean = true,
+        block: ComposeUiTest.(VaultAppState) -> Unit,
+    ) {
         val locale = java.util.Locale.getDefault()
         val service = SecureVaultService(MemoryVaultStorage(), JvmVaultCrypto(10_000))
         runBlocking {
@@ -277,11 +457,14 @@ class DesktopQuickFilterDatabaseTest {
                 ProviderConnections(localKeePass = listOf(
                     SavedKeePassConnection("synthetic", "Synthetic external vault", "synthetic-unused.kdbx"),
                     SavedKeePassConnection("second", "Personal archive", "secondary-unused.kdbx"),
-                )),
+                ) + List(extraSources) { SavedKeePassConnection("demo-$it", "Workspace ${it + 1}", "demo-$it.kdbx") }),
                 service.sessionGeneration,
                 ProviderConnections(),
             )
-            service.saveUiPreferences(VaultUiPreferences(defaultsVersion = 5, language = "en", quickSetupCompleted = true, reduceAnimations = true))
+            service.saveUiPreferences(VaultUiPreferences(
+                defaultsVersion = 5, language = language, themeMode = theme, quickSetupCompleted = true,
+                reduceAnimations = reduceAnimations,
+            ))
             service.upsert(VaultEntry("login", "Alpha login", "alice", "synthetic-secret"))
             service.saveSecureItem(
                 VaultSecureItem(
