@@ -95,6 +95,10 @@ androidApp/build/outputs/apk/debug/androidApp-debug.apk
 ./gradlew.bat :composeApp:run
 ```
 
+远程调试界面时，运行 `./gradlew.bat :composeApp:runRemotePreview` 即可打开可共享屏幕的“体验测试（合成数据）”窗口。在另一个终端再次运行同一命令会唤回原窗口，演示库已锁定时会自动重新进入。
+
+演示库保存在 `composeApp/build/walkthrough-fixture`，仅供合成数据使用。预览使用独立的敏感内容剪贴板，系统文件选择会直接取消。正式桌面端的防截屏、托盘、全局填充和系统认证需另行验证。
+
 Android 包名为 `com.monicapass.kmp`，与原版隔离。Windows 桌面端默认数据目录为 `%APPDATA%/Monica Pass`；运行时 JVM 属性 `monica.kmp.dataDir` 可指定独立测试目录。验收应使用合成数据和独立目录，不能把旧任务的安装包或测试结果当成本轮产物。
 
 ### Linux / macOS 桌面构建

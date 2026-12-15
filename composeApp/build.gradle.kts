@@ -187,6 +187,21 @@ kotlin {
     }
 }
 
+// Keep the screen-shareable walkthrough and its synthetic vault out of the packaged app.
+tasks.register<JavaExec>("runRemotePreview") {
+    group = "application"
+    description = "Open or restore the screen-shareable desktop UI with synthetic data only."
+    val test = kotlin.targets.getByName("desktop").compilations.getByName("test")
+    classpath(test.output.allOutputs, test.runtimeDependencyFiles)
+    mainClass.set("com.monicapass.kmp.ui.UserExperienceNativeProbe")
+    javaLauncher.set(javaToolchains.launcherFor { languageVersion.set(JavaLanguageVersion.of(25)) })
+    jvmArgs("--enable-native-access=ALL-UNNAMED", "-Xmx2g", "-XX:ActiveProcessorCount=4")
+    val fixture = layout.buildDirectory.dir("walkthrough-fixture").get().asFile
+    systemProperty("monica.kmp.dataDir", fixture.absolutePath)
+    systemProperty("compose.application.resources.dir", layout.buildDirectory.get().asFile.absolutePath)
+    args(fixture.absolutePath)
+}
+
 tasks.withType<org.gradle.api.tasks.testing.Test>().matching { it.name == "desktopTest" }.configureEach {
     maxHeapSize = "768m"
     maxParallelForks = 1

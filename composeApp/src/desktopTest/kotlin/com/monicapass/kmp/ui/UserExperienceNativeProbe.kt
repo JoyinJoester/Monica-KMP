@@ -8,14 +8,20 @@ import androidx.compose.ui.window.rememberWindowState
 import com.monicapass.kmp.App
 import com.monicapass.kmp.domain.*
 import com.monicapass.kmp.exchange.DesktopExchangeFileGateway
+import com.monicapass.kmp.platform.DesktopMainWindowRestorer
+import com.monicapass.kmp.platform.DesktopMonicaIcon
 import com.monicapass.kmp.platform.DesktopSensitiveClipboard
+import com.monicapass.kmp.platform.DesktopWorkspaceInstance
+import com.monicapass.kmp.platform.configureDesktopRenderingDefaults
 import com.monicapass.kmp.presentation.VaultAppState
 import com.monicapass.kmp.providers.*
 import com.monicapass.kmp.providers.mdbx.*
 import com.monicapass.kmp.sync.UnavailableRemoteTransportFactory
 import com.monicapass.kmp.vault.*
 import java.awt.datatransfer.Clipboard
+import java.awt.Component
 import java.io.File
+import javax.swing.JFileChooser
 import javax.swing.JPanel
 import kotlinx.coroutines.*
 
@@ -25,10 +31,26 @@ object UserExperienceNativeProbe {
         require(args.size == 1)
         val directory = File(args.single()).canonicalFile
         require(directory.name == "walkthrough-fixture" && directory.parentFile.isDirectory)
-        directory.mkdirs()
+        val instance = DesktopWorkspaceInstance.acquire(directory)
+        if (instance == null) {
+            check(DesktopWorkspaceInstance.requestShow(directory, timeoutMillis = 15_000))
+            return
+        }
+        instance.use {
+            configureDesktopRenderingDefaults()
+            runPreview(directory)
+        }
+    }
+
+    private fun runPreview(directory: File) {
         val service = SecureVaultService(JvmFileVaultStorage(File(directory, "vault.mkv")), JvmVaultCrypto(),
             JvmFileAttachmentBlobStorage(File(directory, "attachments")), workerContext = Dispatchers.IO)
-        val files = DesktopExchangeFileGateway(JPanel())
+        // A shared preview must never offer to import a real vault or key file.
+        val files = DesktopExchangeFileGateway(JPanel()) {
+            object : JFileChooser() {
+                override fun showDialog(parent: Component?, approveButtonText: String?) = CANCEL_OPTION
+            }
+        }
         val mdbx = DesktopMdbxWorkspaceGateway(files, DesktopMdbxJournalAccess(service))
         runBlocking {
             if (!service.hasVault()) {
@@ -53,24 +75,41 @@ object UserExperienceNativeProbe {
                     val old = service.getProviderConnections()
                     service.saveProviderConnections(old.copy(localMdbx = listOf(saved)), service.sessionGeneration, old)
                 } finally { native.lock() }
-            } else check(service.unlock(PASSWORD) is VaultOpenResult.Success)
-            service.lock()
+                service.lock()
+            }
         }
         val clipboard = DesktopSensitiveClipboard(Clipboard("monica-user-experience-synthetic"))
-        application {
-            Window(onCloseRequest = ::exitApplication, title = "Monica KMP · 体验测试（合成数据）",
-                state = rememberWindowState(width = 1180.dp, height = 800.dp)) {
-                var state by remember { mutableStateOf<VaultAppState?>(null) }
+        application(exitProcessOnExit = false) {
+            val windowState = rememberWindowState(width = 1180.dp, height = 800.dp)
+            var state by remember { mutableStateOf<VaultAppState?>(null) }
+            fun enterPreview() {
+                state?.takeIf { it.isInitialized && !it.initializationFailed && !it.isUnlocked }?.unlock(PASSWORD)
+            }
+            Window(onCloseRequest = { state?.requestDesktopClose(::exitApplication) ?: exitApplication() },
+                title = "Monica KMP · 体验测试（合成数据）",
+                state = windowState) {
+                DisposableEffect(window) {
+                    window.iconImages = DesktopMonicaIcon.sizes
+                    val restorer = DesktopMainWindowRestorer(window, protectWindow = {}) {
+                        windowState.isMinimized = false
+                        enterPreview()
+                        println("Remote preview activation received.")
+                    }
+                    val listener = DesktopWorkspaceInstance.listenForShow(directory, restorer::restore)
+                    onDispose { listener.close(); restorer.close() }
+                }
                 App(service, files, UnavailableRemoteTransportFactory, System::currentTimeMillis,
                     sensitiveClipboard = clipboard, desktopWorkspaceEnabled = true,
                     localKeePassGateway = remember { DesktopLocalKeePassGateway(files) }, mdbxGateway = mdbx,
                     onStateReady = { state = it })
-                LaunchedEffect(state?.isInitialized) {
-                    state?.takeIf { it.isInitialized && !it.isUnlocked }?.unlock(PASSWORD)
+                LaunchedEffect(state?.isInitialized) { enterPreview() }
+                LaunchedEffect(state?.isUnlocked) {
+                    if (state?.isUnlocked == true) println("Synthetic preview ready.")
                 }
             }
         }
         clipboard.close()
+        service.close()
     }
 
     private const val PASSWORD = "Walkthrough-Synthetic-Only-2026!"
