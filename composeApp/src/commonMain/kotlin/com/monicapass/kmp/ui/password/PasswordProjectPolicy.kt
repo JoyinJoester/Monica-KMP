@@ -1,6 +1,8 @@
 package com.monicapass.kmp.ui.password
 
 import com.monicapass.kmp.domain.PasswordEntryDraft
+import com.monicapass.kmp.domain.PasswordUrlEditor
+import com.monicapass.kmp.domain.PasswordUrlRules
 import com.monicapass.kmp.domain.VaultCustomField
 import com.monicapass.kmp.domain.VaultEntry
 import com.monicapass.kmp.domain.localPasswordProjectIdentity
@@ -190,6 +192,9 @@ internal fun buildPasswordProjectSave(
 private fun preserveSiblingCredentialContent(
     edited: PasswordEntryDraft, primary: VaultEntry?, sibling: VaultEntry,
 ): PasswordEntryDraft = edited.copy(
+    urlEditor = if (primary != null && sibling.allWebsites == primary.allWebsites &&
+        sibling.customFields.filter { it.title == PasswordUrlRules.FIELD } == primary.customFields.filter { it.title == PasswordUrlRules.FIELD })
+        edited.urlEditor else PasswordUrlEditor.load(sibling),
     website = if (primary != null && sibling.website == primary.website) edited.website else sibling.website,
     websites = if (primary != null && sibling.websites == primary.websites) edited.websites else sibling.websites,
     notes = if (primary != null && sibling.notes == primary.notes) edited.notes else sibling.notes,

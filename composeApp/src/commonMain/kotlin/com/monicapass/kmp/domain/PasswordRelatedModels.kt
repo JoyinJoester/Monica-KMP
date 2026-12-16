@@ -165,9 +165,10 @@ data class PasswordEntryDraft(
     val passwordGroupId: String? = null,
     val attachments: List<VaultAttachment> = emptyList(),
     val attachmentDraftOwnerId: String? = null,
+    val urlEditor: PasswordUrlEditor? = null,
 ) {
     val canSave: Boolean
-        get() = title.isNotBlank()
+        get() = title.isNotBlank() && urlEditor?.valid != false
 
     companion object {
         fun fromEntry(entry: VaultEntry): PasswordEntryDraft = PasswordEntryDraft(

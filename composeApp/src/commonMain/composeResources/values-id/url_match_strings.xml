@@ -1,0 +1,10 @@
+<resources>
+    <string name="url_match_title">Deteksi kecocokan URI</string>
+    <string name="url_match_default">Default (pengaturan global)</string>
+    <string name="url_match_host">Host (hanya nama host ini)</string>
+    <string name="url_match_explanation">Berlaku untuk URL ini. Kecocokan pada URL mana pun dapat menyarankan kredensial ini.</string>
+    <string name="url_match_limited_context">Host tidak termasuk subdomain lainnya. Ketika browser hanya menyediakan nama host, protokol, jalur, dan kueri tidak disimpulkan. URL yang tepat dan awalan URL memerlukan URL yang lengkap. Regex menggunakan sintaks RE2.</string>
+    <string name="url_match_regex_error">Edit URL menjadi ekspresi reguler RE2 yang valid terlebih dahulu.</string>
+    <string name="url_match_unreadable">Metadata pencocokan URL tidak dapat dibaca. Data yang ada dipertahankan dan penyimpanan dinonaktifkan.</string>
+    <string name="url_match_desktop">Saran desktop terbatas pada asal yang sama. Pencocokan persis dan awalan perlu URL lengkap. Pola RE2 hanya disimpan untuk klien yang kompatibel.</string>
+</resources>

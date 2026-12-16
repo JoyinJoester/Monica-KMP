@@ -1,6 +1,8 @@
 package com.monicapass.kmp.ui.password
 
 import com.monicapass.kmp.domain.PasswordEntryDraft
+import com.monicapass.kmp.domain.PasswordUrlEditor
+import com.monicapass.kmp.domain.withUrlEditor
 import com.monicapass.kmp.domain.PresetCustomFieldPreference
 import com.monicapass.kmp.domain.UiCustomizationPreferences
 import com.monicapass.kmp.domain.VaultCustomField
@@ -53,7 +55,8 @@ internal fun initialCustomizedDraft(
             matchedFieldIndexes += visibleFields.lastIndex
         }
     }
-    return base.copy(customFields = visibleFields)
+    val draft = base.copy(customFields = visibleFields)
+    return if (entry == null) draft else draft.withUrlEditor(PasswordUrlEditor.load(entry))
 }
 
 internal fun missingRequiredCustomFieldNames(fields: List<VaultCustomField>): List<String> = fields

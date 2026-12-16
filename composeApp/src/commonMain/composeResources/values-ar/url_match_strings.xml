@@ -1,0 +1,10 @@
+<resources>
+    <string name="url_match_title">اكتشاف تطابق URI</string>
+    <string name="url_match_default">الافتراضي (الإعداد العام)</string>
+    <string name="url_match_host">المضيف (اسم المضيف هذا فقط)</string>
+    <string name="url_match_explanation">ينطبق على URL. يمكن للمطابقة على أي URL أن تقترح بيانات الاعتماد هذه.</string>
+    <string name="url_match_limited_context">المضيف يستبعد النطاقات الفرعية الأخرى. عندما يوفر المتصفح اسم مضيف فقط، لا يتم استنتاج البروتوكول والمسار والاستعلام. تتطلب عناوين URL الدقيقة وبادئات URL URL كاملة. يستخدم Regex بناء جملة RE2.</string>
+    <string name="url_match_regex_error">قم بتحرير URL إلى تعبير عادي RE2 صالح أولاً.</string>
+    <string name="url_match_unreadable">لا يمكن قراءة البيانات التعريفية المطابقة لـ URL. يتم الاحتفاظ بالبيانات الموجودة ويتم تعطيل الحفظ.</string>
+    <string name="url_match_desktop">تقتصر اقتراحات سطح المكتب على المصدر نفسه. تتطلب المطابقة التامة أو بالبادئة عنوانًا كاملًا. تُحفظ أنماط RE2 للتطبيقات المتوافقة فقط.</string>
+</resources>

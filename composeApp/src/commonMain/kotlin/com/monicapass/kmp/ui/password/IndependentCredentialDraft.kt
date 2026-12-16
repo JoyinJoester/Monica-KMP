@@ -55,7 +55,7 @@ internal data class IndependentCredentialSession(
                 fields = ProjectCredentialGroup.put(fields, metadata)
             }
             val merged = own.copy(
-                title = common.title, website = common.website, websites = common.websites,
+                title = common.title, website = common.website, websites = common.websites, urlEditor = common.urlEditor,
                 category = common.category, categoryId = common.categoryId, isFavorite = common.isFavorite,
                 appPackageName = common.appPackageName, appName = common.appName, linkedApps = common.linkedApps,
                 customIconType = common.customIconType, customIconValue = common.customIconValue,

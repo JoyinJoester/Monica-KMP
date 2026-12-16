@@ -10,9 +10,9 @@ internal object PasswordUrlRules {
     }
     data class Rule(val url: String, val mode: Mode)
 
-    fun encode(rows: List<Rule>): String = buildJsonObject {
+    fun encode(rows: List<Rule>, native: Boolean = true): String = buildJsonObject {
         put("version", 1)
-        put("native", true)
+        if (native) put("native", true)
         put("urls", buildJsonArray {
             rows.forEach { row -> add(buildJsonObject { put("url", row.url); put("mode", row.mode.name) }) }
         })

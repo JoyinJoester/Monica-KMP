@@ -1,0 +1,10 @@
+<resources>
+    <string name="url_match_title">Coincidencia de URI</string>
+    <string name="url_match_default">Predeterminado (ajuste global)</string>
+    <string name="url_match_host">Host (solo este nombre)</string>
+    <string name="url_match_explanation">Se aplica a esta URL. Basta con que coincida una URL para sugerir la credencial.</string>
+    <string name="url_match_limited_context">Host excluye otros subdominios. Si solo hay un nombre de host, no se deducen protocolo, ruta ni consulta. URL exacta y prefijo requieren la URL completa. Las expresiones regulares usan RE2.</string>
+    <string name="url_match_regex_error">Primero cambia la URL por una expresión regular RE2 válida.</string>
+    <string name="url_match_unreadable">No se pueden leer los datos de coincidencia de URL. Se conservan los datos y se desactiva el guardado.</string>
+    <string name="url_match_desktop">En el escritorio solo se sugieren cuentas del mismo origen. La coincidencia exacta y por prefijo requiere la URL completa. Los patrones RE2 solo se guardan para clientes compatibles.</string>
+</resources>

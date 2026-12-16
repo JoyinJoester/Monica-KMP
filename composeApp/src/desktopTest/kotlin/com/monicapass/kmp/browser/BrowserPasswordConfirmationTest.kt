@@ -1,6 +1,9 @@
 package com.monicapass.kmp.browser
 
 import com.monicapass.kmp.domain.VaultEntry
+import com.monicapass.kmp.domain.VaultCustomField
+import com.monicapass.kmp.domain.PasswordUrlRules
+import com.monicapass.kmp.domain.PasswordUrlRules.Mode
 import com.monicapass.kmp.passkey.*
 import com.monicapass.kmp.vault.*
 import java.util.concurrent.atomic.AtomicBoolean
@@ -37,6 +40,26 @@ class BrowserPasswordConfirmationTest {
             return SavedBitwardenConnection(account, BitwardenVaultSnapshot(account.accountId, account.vaultUrl, account.email, root.toString(), 1))
         } finally { key.clear() }
     }
+
+    @Test fun localRulesNarrowTheCurrentOriginAndRespectTheFullPath() = runBlocking { fixture { vault, scope ->
+        val source = vault.getAll().single()
+        suspend fun add(id: String, mode: Mode, url: String) {
+            val policy = PasswordUrlRules.encode(listOf(PasswordUrlRules.Rule(url, mode)))
+            vault.saveEntry(source.copy(id = id, website = url, customFields = listOf(
+                VaultCustomField("rule", PasswordUrlRules.FIELD, policy))), 2)
+        }
+        add("exact", Mode.EXACT, document.url)
+        add("prefix", Mode.STARTS_WITH, document.origin + "/sign")
+        add("different-query", Mode.EXACT, document.url + "?from=other")
+        add("other-path", Mode.STARTS_WITH, document.origin + "/other")
+        add("other-origin", Mode.BASE_DOMAIN, "https://example.com")
+        add("never", Mode.NEVER, document.url)
+        add("pattern", Mode.REGEX, ".*")
+        BrowserPasswordConfirmation(vault, scope, document, { true }, { error("Unexpected delivery") }, {}).use { c ->
+            c.start()
+            assertEquals(setOf("account", "exact", "prefix"), await(c, CredentialConfirmationPhase.CHOOSE).candidates.map { it.id }.toSet())
+        }
+    } }
 
     @Test fun encryptedClonedProviderAccountsRequireSelectionProofAndRetainSourceIdentity() = runBlocking { fixture { vault, scope ->
         val sources = listOf(provider("first.test"), provider("second.test"))

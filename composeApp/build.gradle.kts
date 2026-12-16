@@ -131,6 +131,7 @@ kotlin {
                 // Kotpass 0.13 ships its XML builder/Commons classes inside its JAR.
                 // Adding a second XML builder causes duplicate classes in Android.
                 implementation(libs.okhttp)
+                implementation(libs.re2j)
                 implementation(libs.okio.jvm)
                 implementation(libs.bouncycastle)
                 implementation(libs.bouncycastle.pg)

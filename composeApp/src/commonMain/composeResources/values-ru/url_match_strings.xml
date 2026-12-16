@@ -1,0 +1,10 @@
+<resources>
+    <string name="url_match_title">Сопоставление URI</string>
+    <string name="url_match_default">По умолчанию (общая настройка)</string>
+    <string name="url_match_host">Хост (только это имя)</string>
+    <string name="url_match_explanation">Применяется к этому URL. Совпадения одного URL достаточно для рекомендации учётных данных.</string>
+    <string name="url_match_limited_context">Хост исключает другие поддомены. По одному имени хоста протокол, путь и запрос не определяются. Точный URL и префикс требуют полного URL. Регулярные выражения используют RE2.</string>
+    <string name="url_match_regex_error">Сначала замените URL корректным регулярным выражением RE2.</string>
+    <string name="url_match_unreadable">Правила URL не читаются. Данные сохранены, сохранение изменений отключено.</string>
+    <string name="url_match_desktop">На компьютере предлагаются только аккаунты с тем же источником. Для точного совпадения и проверки префикса нужен полный URL. Шаблоны RE2 лишь сохраняются для совместимых клиентов.</string>
+</resources>

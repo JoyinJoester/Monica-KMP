@@ -1,0 +1,10 @@
+<resources>
+    <string name="url_match_title">Corrispondenza URI</string>
+    <string name="url_match_default">Predefinito (impostazione globale)</string>
+    <string name="url_match_host">Host (solo questo nome)</string>
+    <string name="url_match_explanation">Si applica a questo URL. Basta un URL corrispondente per suggerire la credenziale.</string>
+    <string name="url_match_limited_context">Host esclude altri sottodomini. Con il solo nome host non si deducono protocollo, percorso o query. URL esatto e prefisso richiedono un URL completo. Le espressioni regolari usano RE2.</string>
+    <string name="url_match_regex_error">Modifica prima l’URL in un’espressione regolare RE2 valida.</string>
+    <string name="url_match_unreadable">Impossibile leggere le regole URL. I dati sono conservati e il salvataggio è disabilitato.</string>
+    <string name="url_match_desktop">Sul desktop sono suggeriti solo account della stessa origine. La corrispondenza esatta e per prefisso richiede un URL completo. I criteri RE2 sono solo salvati per i client compatibili.</string>
+</resources>

@@ -1,0 +1,10 @@
+<resources>
+    <string name="url_match_title">URI eşleşme tespiti</string>
+    <string name="url_match_default">Varsayılan (genel ayar)</string>
+    <string name="url_match_host">Ana Bilgisayar (yalnızca bu ana makine adı)</string>
+    <string name="url_match_explanation">Bu URL için geçerlidir. Herhangi bir URL üzerindeki eşleşme bu kimlik bilgisini önerebilir.</string>
+    <string name="url_match_limited_context">Ana makine diğer alt alanları hariç tutar. Tarayıcı yalnızca bir ana bilgisayar adı sağladığında, protokol, yol ve sorgu çıkarılmaz. Tam URL\'ler ve URL önekleri, eksiksiz bir URL gerektirir. Regex, RE2 sözdizimini kullanır.</string>
+    <string name="url_match_regex_error">Önce URL\'yu geçerli bir RE2 normal ifadesine göre düzenleyin.</string>
+    <string name="url_match_unreadable">URL eşleşen meta veriler okunamıyor. Mevcut veriler korunur ve kaydetme devre dışı bırakılır.</string>
+    <string name="url_match_desktop">Masaüstünde yalnızca aynı kaynaktaki hesaplar önerilir. Tam ve ön ek eşleşmesi için tam URL gerekir. RE2 kalıpları yalnızca uyumlu istemciler için kaydedilir.</string>
+</resources>

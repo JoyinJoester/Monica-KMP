@@ -20,9 +20,19 @@ internal fun savedPasswordEntry(entry: VaultEntry, existing: VaultEntry?, change
         } else {
             existing?.passwordHistory ?: entry.passwordHistory
         }
-        val fields = if (existing == null) entry.customFields else
+        val supplied = entry.customFields.filter { it.title == PasswordUrlRules.FIELD }
+        val edited = existing != null && supplied.isNotEmpty() &&
+            (supplied != existing.customFields.filter { it.title == PasswordUrlRules.FIELD } ||
+                entry.bitwardenUriExtras != existing.bitwardenUriExtras)
+        if (edited) {
+            PasswordUrlRules.read(checkNotNull(existing).customFields)
+            val rows = checkNotNull(PasswordUrlRules.read(supplied))
+            require(rows.map { it.url }.distinct() == entry.allWebsites)
+            require(entry.bitwardenUriExtras.isEmpty() || entry.bitwardenUriExtras.size == rows.size)
+        }
+        val fields = if (existing == null || edited) entry.customFields else
             entry.customFields.filterNot { it.title == PasswordUrlRules.FIELD } + PasswordUrlRules.afterEdit(existing, entry)
-        val uriExtras = if (existing == null || existing.bitwardenUriExtras.isEmpty()) entry.bitwardenUriExtras else {
+        val uriExtras = if (existing == null || edited || existing.bitwardenUriExtras.isEmpty()) entry.bitwardenUriExtras else {
             val before = checkNotNull(PasswordUrlRules.read(existing.customFields))
             val after = checkNotNull(PasswordUrlRules.read(fields))
             require(before.size == existing.bitwardenUriExtras.size)

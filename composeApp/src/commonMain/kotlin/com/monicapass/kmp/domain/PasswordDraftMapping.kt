@@ -3,7 +3,7 @@ package com.monicapass.kmp.domain
 /** Maps a complete editor draft without dropping fields outside the visible editor sections. */
 fun PasswordEntryDraft.toEntry(existing: VaultEntry?, now: Long, newId: () -> String): VaultEntry {
     val draft = this
-    return existing?.copy(
+    val mapped = existing?.copy(
             title = draft.title.trim(),
             isFavorite = draft.isFavorite,
             linkedApps = draft.linkedApps,
@@ -83,4 +83,5 @@ fun PasswordEntryDraft.toEntry(existing: VaultEntry?, now: Long, newId: () -> St
             createdAtEpochMillis = now,
             updatedAtEpochMillis = now,
         )
+    return urlEditor?.applyTo(mapped, existing) ?: mapped
 }

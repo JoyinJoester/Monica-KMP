@@ -318,8 +318,8 @@ internal fun PasswordDetailPane(
                     Text(stringResource(Res.string.migration_content_block_preserved), Modifier.testTag("password_content_owner_unresolved"))
                 }
             }
-            if (contentOwner.allWebsites.isNotEmpty()) {
-                item("website") { Box(railModifier) { PasswordWebsiteSection(contentOwner.allWebsites) } }
+            if (contentOwner.allWebsites.isNotEmpty() || contentOwner.customFields.any { it.title == com.monicapass.kmp.domain.PasswordUrlRules.FIELD }) {
+                item("website") { Box(railModifier) { PasswordWebsiteSection(contentOwner) } }
             }
             if (contentOwner.linkedApps.isNotEmpty() || contentOwner.ssoRefEntryId != null) {
                 item("relationships") { Box(railModifier) { PasswordRelationshipsSection(contentOwner, relatedEntries, onOpenRelatedEntry) } }

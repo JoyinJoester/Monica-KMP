@@ -6,6 +6,7 @@ import com.monicapass.kmp.ui.components.MonicaDropdownMenu
 import com.monicapass.kmp.ui.components.MonicaDropdownMenuItem
 import com.monicapass.kmp.ui.components.MonicaMenuStyle
 import androidx.compose.material.icons.filled.KeyboardArrowUp
+import androidx.compose.material.icons.automirrored.filled.Rule
 import androidx.compose.material.icons.filled.KeyboardArrowDown
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
@@ -149,40 +150,63 @@ internal fun PasswordUsernameActions(value: String, templates: List<VaultCommonA
 
 @Composable
 internal fun PasswordUrlRows(draft: PasswordEntryDraft, onChange: (PasswordEntryDraft) -> Unit, contentMode: Boolean, onBindApp: () -> Unit) {
-    val rows = listOf(draft.website) + draft.websites
-    fun update(values: List<String>) { onChange(draft.copy(website = values.firstOrNull().orEmpty(), websites = values.drop(1))) }
+    if (draft.urlEditor?.readable == false) {
+        Text(stringResource(Res.string.url_match_unreadable), color = MaterialTheme.colorScheme.error)
+        return
+    }
+    val rows = draft.urlEditor?.rows ?: (listOf(draft.website) + draft.websites).map { UrlEditorRow(it) }
+    fun update(values: List<UrlEditorRow>) = onChange(draft.withUrlEditor(PasswordUrlEditor(values)))
     val desktop = isDesktopUi
     Column(verticalArrangement = Arrangement.spacedBy(if (desktop) 6.dp else if (contentMode) 2.dp else 10.dp)) {
         rows.forEachIndexed { index, value -> key(index) {
             var menu by remember { mutableStateOf(false) }
-            PasswordCredentialField(value, { input -> update(rows.toMutableList().also { it[index] = input }) },
+            var matching by remember { mutableStateOf(false) }
+            if (matching) UrlMatchDialog(value, onDismiss = { matching = false }) { mode ->
+                matching = false
+                update(rows.toMutableList().also { it[index] = value.copy(mode = mode) })
+            }
+            PasswordCredentialField(value.url, { input -> update(rows.toMutableList().also { it[index] = value.copy(url = input) }) },
                 stringResource(Res.string.website_url) + if (rows.size > 1) " ${index + 1}" else "",
                 modifier = Modifier.fillMaxWidth().testTag("url_row_$index"), icon = MonicaIcons.Field.website,
                 shape = if (contentMode) passwordContentGroupShape(index, rows.size) else RoundedCornerShape(if (desktop) 14.dp else 12.dp),
-                trailing = { Box {
-                    IconButton(onClick = { menu = true }, modifier = Modifier.testTag("url_actions_$index")) { Icon(MonicaIcons.Action.more, stringResource(Res.string.more_options)) }
-                    MonicaDropdownMenu(menu, onDismissRequest = { menu = false },
-                        style = MonicaMenuStyle.EDITOR) {
-                        if (index > 0) MonicaDropdownMenuItem(text = { Text(stringResource(Res.string.move_up)) }, onClick = {
-                            menu = false; update(rows.toMutableList().also { it[index] = rows[index - 1]; it[index - 1] = value })
-                        },
-                            leadingIcon = { androidx.compose.material3.Icon(androidx.compose.material.icons.Icons.Default.KeyboardArrowUp, null) })
-                        if (index < rows.lastIndex) MonicaDropdownMenuItem(text = { Text(stringResource(Res.string.move_down)) }, onClick = {
-                            menu = false; update(rows.toMutableList().also { it[index] = rows[index + 1]; it[index + 1] = value })
-                        },
-                            leadingIcon = { androidx.compose.material3.Icon(androidx.compose.material.icons.Icons.Default.KeyboardArrowDown, null) })
-                        MonicaDropdownMenuItem(text = { Text(stringResource(Res.string.delete)) }, onClick = {
-                            menu = false; update(if (rows.size == 1) listOf("") else rows.filterIndexed { i, _ -> i != index })
-                        },
-                            destructive = true,
-                            leadingIcon = { androidx.compose.material3.Icon(com.monicapass.kmp.ui.icons.MonicaIcons.Action.delete, null) })
+                isError = !value.valid,
+                supporting = if (value.mode == PasswordUrlRules.Mode.DEFAULT) null else ({
+                    Text(if (value.valid) urlModeLabel(value.mode) else stringResource(Res.string.url_match_regex_error),
+                        Modifier.testTag("url_mode_$index"))
+                }),
+                trailing = { Row {
+                    val label = stringResource(Res.string.url_match_title) + " · " + urlModeLabel(value.mode)
+                    com.monicapass.kmp.ui.desktop.DesktopTooltip(label) {
+                        IconButton({ matching = true }, Modifier.testTag("url_match_action_$index")) {
+                            Icon(Icons.AutoMirrored.Filled.Rule, label, tint = if (value.mode == PasswordUrlRules.Mode.DEFAULT)
+                                MaterialTheme.colorScheme.onSurfaceVariant else MaterialTheme.colorScheme.primary)
+                        }
+                    }
+                    Box {
+                        IconButton(onClick = { menu = true }, modifier = Modifier.testTag("url_actions_$index")) { Icon(MonicaIcons.Action.more, stringResource(Res.string.more_options)) }
+                        MonicaDropdownMenu(menu, onDismissRequest = { menu = false },
+                            style = MonicaMenuStyle.EDITOR) {
+                            if (index > 0) MonicaDropdownMenuItem(text = { Text(stringResource(Res.string.move_up)) }, onClick = {
+                                menu = false; update(rows.toMutableList().also { it[index] = rows[index - 1]; it[index - 1] = value })
+                            },
+                                leadingIcon = { androidx.compose.material3.Icon(androidx.compose.material.icons.Icons.Default.KeyboardArrowUp, null) })
+                            if (index < rows.lastIndex) MonicaDropdownMenuItem(text = { Text(stringResource(Res.string.move_down)) }, onClick = {
+                                menu = false; update(rows.toMutableList().also { it[index] = rows[index + 1]; it[index + 1] = value })
+                            },
+                                leadingIcon = { androidx.compose.material3.Icon(androidx.compose.material.icons.Icons.Default.KeyboardArrowDown, null) })
+                            MonicaDropdownMenuItem(text = { Text(stringResource(Res.string.delete)) }, onClick = {
+                                menu = false; update(if (rows.size == 1) listOf(UrlEditorRow()) else rows.filterIndexed { i, _ -> i != index })
+                            },
+                                destructive = true,
+                                leadingIcon = { androidx.compose.material3.Icon(com.monicapass.kmp.ui.icons.MonicaIcons.Action.delete, null) })
+                        }
                     }
                 } })
         } }
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             if (desktop) {
                 OutlinedButton(
-                    onClick = { update(rows + "") },
+                    onClick = { update(rows + UrlEditorRow()) },
                     shape = RoundedCornerShape(14.dp),
                     modifier = Modifier.weight(1f).heightIn(min = 40.dp).testTag("url_add"),
                     contentPadding = PaddingValues(horizontal = 12.dp, vertical = 8.dp),
@@ -198,7 +222,7 @@ internal fun PasswordUrlRows(draft: PasswordEntryDraft, onChange: (PasswordEntry
                     Icon(MonicaIcons.Action.grid, null, Modifier.size(18.dp)); Spacer(Modifier.width(6.dp)); Text(stringResource(Res.string.bind_app), maxLines = 1)
                 }
             } else {
-                TextButton(onClick = { update(rows + "") }, modifier = Modifier.weight(1f).testTag("url_add"), contentPadding = PaddingValues(horizontal = 10.dp, vertical = 8.dp)) {
+                TextButton(onClick = { update(rows + UrlEditorRow()) }, modifier = Modifier.weight(1f).testTag("url_add"), contentPadding = PaddingValues(horizontal = 10.dp, vertical = 8.dp)) {
                     Icon(MonicaIcons.Action.add, null, Modifier.size(20.dp)); Spacer(Modifier.width(4.dp)); Text(stringResource(Res.string.add_url), maxLines = 1)
                 }
                 TextButton(onClick = onBindApp, modifier = Modifier.weight(1f), contentPadding = PaddingValues(horizontal = 10.dp, vertical = 8.dp)) {

@@ -133,20 +133,30 @@ internal fun PasswordOtpDetail(secret: String) {
 }
 
 @Composable
-internal fun PasswordWebsiteSection(websites: List<String>) {
+internal fun PasswordWebsiteSection(entry: VaultEntry) {
+    val editor = remember(entry) {
+        // As on Android, never expand protected metadata into visible links on the detail page.
+        if (entry.customFields.any { it.title == PasswordUrlRules.FIELD && it.isProtected }) {
+            PasswordUrlEditor(entry.allWebsites.map { UrlEditorRow(it) })
+        } else PasswordUrlEditor.load(entry)
+    }
+    val websites = editor.rows.filter { it.url.isNotBlank() }
+    if (websites.isEmpty() && editor.readable) return
     val uriHandler = LocalUriHandler.current
     val desktop = isDesktopUi
     val dividerColor = desktopHairlineColor()
     PasswordDetailSurface(stringResource(Res.string.website_url)) {
-        websites.forEachIndexed { index, website ->
+        if (!editor.readable) Text(stringResource(Res.string.url_match_unreadable), color = MaterialTheme.colorScheme.error)
+        websites.forEachIndexed { index, rule ->
+            val website = rule.url
             if (desktop && index > 0) HorizontalDivider(color = dividerColor)
-            val uri = normalizedPasswordWebsite(website)
+            val uri = if (rule.mode == PasswordUrlRules.Mode.REGEX) null else normalizedPasswordWebsite(website)
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Column(Modifier.weight(1f)) {
                     PasswordDetailField(
-                        label = stringResource(Res.string.website_url),
+                        label = urlModeLabel(rule.mode),
                         value = website,
-                        showLabel = !desktop || websites.size > 1,
+                        showLabel = websites.size > 1 || rule.mode != PasswordUrlRules.Mode.DEFAULT,
                     )
                 }
                 if (uri != null) {

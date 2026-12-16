@@ -1,0 +1,10 @@
+<resources>
+    <string name="url_match_title">URI 匹配之法</string>
+    <string name="url_match_default">默认（从全局）</string>
+    <string name="url_match_host">主机（仅此名）</string>
+    <string name="url_match_explanation">此法仅施于此 URL；任一 URL 相合，皆可荐此凭据。</string>
+    <string name="url_match_limited_context">主机不含旁支域。浏览器仅报主机名时，不臆定协议、路径及查询；精确 URL 与 URL 前缀须得全址。正则从 RE2 法。</string>
+    <string name="url_match_regex_error">请先修 URL，使合 RE2 正则之法。</string>
+    <string name="url_match_unreadable">URL 匹配资料不可读；旧数据留存，暂禁保存。</string>
+    <string name="url_match_desktop">桌面惟薦同源之帳。全合、首合須具全址。RE2 正則僅存，供相容者用。</string>
+</resources>

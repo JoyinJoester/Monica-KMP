@@ -1,0 +1,10 @@
+<resources>
+    <string name="url_match_title">"Detecção de correspondência URI"</string>
+    <string name="url_match_default">"Padrão (configuração global)"</string>
+    <string name="url_match_host">"Host (apenas este nome de host)"</string>
+    <string name="url_match_explanation">"Aplica-se a este URL. Uma correspondência com qualquer URL pode sugerir esta credencial."</string>
+    <string name="url_match_limited_context">"Host exclui outros subdomínios. Quando o navegador fornece apenas um nome de host, o protocolo, caminho e consulta não são inferidos. URLs exatos e prefixos de URL exigem uma URL completa. As expressões regulares usam a sintaxe RE2."</string>
+    <string name="url_match_regex_error">"Edite primeiro o URL para uma expressão regular RE2 válida."</string>
+    <string name="url_match_unreadable">"Não é possível ler os metadados de correspondência do URL. Os dados existentes são preservados e o salvamento está desativado."</string>
+    <string name="url_match_desktop">No computador, as sugestões se limitam à mesma origem. A correspondência exata e por prefixo exige a URL completa. Os padrões RE2 só são salvos para clientes compatíveis.</string>
+</resources>

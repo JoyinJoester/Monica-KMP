@@ -212,6 +212,43 @@ class MigrationPasswordInteractionTest {
     }
 
     @Test
+    fun identicalUrlsKeepSeparateRulesAcrossMoveSaveAndReopen() = withPasswordUi("url-rules") { fixture ->
+        val url = "https://login.example.invalid/account"
+        startEntry("Synthetic URL rules")
+        onNodeWithTag("url_row_0").performTextInput(url)
+        onNodeWithTag("url_match_action_0").performClick()
+        onNodeWithTag("url_match_EXACT").performClick()
+        capture(fixture, "dialog")
+        onNodeWithTag("url_match_confirm").performClick()
+        onNodeWithTag("url_add").performClick()
+        onNodeWithTag("url_row_1").performTextInput(url)
+        onNodeWithTag("url_match_action_1").performClick()
+        onNodeWithTag("url_match_NEVER").performScrollTo().performClick()
+        onNodeWithTag("url_match_confirm").performClick()
+        onNodeWithTag("url_actions_1").performClick()
+        onNodeWithText("Move Up").performClick()
+        onNodeWithTag("url_mode_0", useUnmergedTree = true).assertTextContains("Never")
+        onNodeWithTag("url_mode_1", useUnmergedTree = true).assertTextContains("Exact Match")
+        capture(fixture, "editor")
+        onNodeWithTag("password_editor_save").performClick()
+        await(hasContentDescription("Edit"))
+        val saved = fixture.coldEntries().single()
+        assertEquals(listOf(PasswordUrlRules.Mode.NEVER, PasswordUrlRules.Mode.EXACT),
+            PasswordUrlRules.read(saved.customFields)?.map { it.mode })
+        await(hasText("Exact Match"))
+        capture(fixture, "detail")
+        onNodeWithContentDescription("Edit").performClick()
+        await(hasTestTag("url_row_1"))
+        onNodeWithTag("url_row_1").performTextReplacement("(?=invalid)")
+        onNodeWithTag("url_match_action_1").performClick()
+        onNodeWithTag("url_match_REGEX").performScrollTo().performClick()
+        onNodeWithTag("url_match_confirm").assertIsNotEnabled()
+        onNodeWithTag("url_match_cancel").performClick()
+        onNodeWithTag("url_mode_1", useUnmergedTree = true).assertTextContains("Exact Match")
+        assertEquals(saved, fixture.coldEntries().single())
+    }
+
+    @Test
     fun urlMenuAndShortCredentialNoteSurviveSecondPasswordSaveAndColdReopen() = withPasswordUi("project") { fixture ->
         startEntry("Two-password project")
         onNodeWithTag("url_row_0").performTextInput("https://first.example.invalid")
