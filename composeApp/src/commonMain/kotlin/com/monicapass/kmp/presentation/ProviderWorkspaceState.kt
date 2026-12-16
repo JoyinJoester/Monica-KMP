@@ -1829,10 +1829,26 @@ class ProviderWorkspaceState(
             localSteamSources = values.filter { com.monicapass.kmp.domain.isLocalSteamItem(it) && !it.isDeleted }
         }
     }
-    internal val loginTransfer = LoginTransferState(vault, backupPayloads.maintenance, onLocalChanged) { action -> run { action() } }
+    internal val loginTransfer = LoginTransferState(vault, backupPayloads.maintenance, onLocalChanged) { usesMdbx, action ->
+        run { if (usesMdbx) mdbx.withTransfer(action) else action() }
+    }
+    init {
+        mdbx.onTransferRevoked = { loginTransfer.revokeMdbx() }
+    }
 
     internal fun openLoginTransfer() {
-        if (busy || trash || writeFrozen || !foreground || !unlocked) return
+        val port = activeLoginPort() ?: return
+        loginTransfer.open(port, mdbx.loginPort())
+    }
+
+    internal fun openMdbxLoginTransfer() {
+        val port = mdbx.loginPort() ?: return
+        val peer = activeLoginPort() ?: return mdbx.openLoginTransfer()
+        loginTransfer.open(port, peer)
+    }
+
+    private fun activeLoginPort(): LoginPort? {
+        if (busy || trash || writeFrozen || !foreground || !unlocked || !vault.isUnlocked) return null
         val key = activeKey
         val token = session
         val group = selectedGroup
@@ -1843,9 +1859,9 @@ class ProviderWorkspaceState(
         }
         val kp = keepass
         if (kp != null && page == ProviderPage.KEEPASS && localConnection != null) {
-            var db = keepassWorkspace ?: return
-            val destination = db.groups.singleOrNull { it.id == (group ?: db.rootGroupId) && !it.recycled } ?: return
-            loginTransfer.open(object : LoginPort {
+            var db = keepassWorkspace ?: return null
+            val destination = db.groups.singleOrNull { it.id == (group ?: db.rootGroupId) && !it.recycled } ?: return null
+            return object : LoginPort {
                 override val name = "$activeName / ${destination.name}"
                 override val format = LoginFormat.KEEPASS
                 override val writable = db.writable && destination.writable
@@ -1859,10 +1875,10 @@ class ProviderWorkspaceState(
                 override suspend fun rows(source: Boolean) = db.entries.filter {
                     !it.recycled && it.groupId == destination.id && (!source || it.passwordListEligible && it.plainLoginTitle)
                 }.map { TransferRow(it.id, it.rawTitle) }
-                override suspend fun prepare(original: VaultEntry, mapped: MappedLogin): MappedLogin {
+                override suspend fun prepare(original: VaultEntry, mapped: MappedLogin, source: LoginFormat): MappedLogin {
                     val history = original.passwordHistory.takeIf { it.isNotEmpty() && original.simpleHistory() &&
                         kp.acceptsLoginHistory(mapped.entry.keepassFields(), it, db.revision) }
-                    return mapped.withAssets(original.transferFiles(format, db.supportsEntryCustomData), history)
+                    return mapped.withAssets(original.transferFiles(format, source, db.supportsEntryCustomData), history)
                 }
                 override suspend fun read(id: String) = kp.checkedEntry(id, db.revision).localLogin(kp.loginAssets(id, db.revision))
                 override suspend fun attachment(owner: String, file: VaultAttachment): ByteArray {
@@ -1898,13 +1914,13 @@ class ProviderWorkspaceState(
                         try { check(data.contentEquals(upload.bytes)) } finally { data.fill(0) }
                     }
                 }
-            })
+            }
         } else if (page == ProviderPage.BITWARDEN) {
-            var view = bitwardenView ?: return
-            if (view.account.requiresReauthentication || bitwardenRefreshing) return
+            var view = bitwardenView ?: return null
+            if (view.account.requiresReauthentication || bitwardenRefreshing) return null
             val destination = group?.let { id -> view.folders.single { it.id == id }.name }
-            loginTransfer.open(object : LoginPort {
-                override val name = listOfNotNull(activeName, destination).joinToString(" / ")
+            return object : LoginPort {
+                override val name = listOfNotNull(accountLabel(view.account), destination).joinToString(" / ")
                 override val format = LoginFormat.BITWARDEN
                 override val writable = true
                 override val canRetireLocal = false
@@ -1921,6 +1937,8 @@ class ProviderWorkspaceState(
                     val latest = bitwarden.sync(view.account)
                     validate()
                     check(latest.account.providerIdentity() == view.account.providerIdentity() && latest.account.vaultKeyBase64 == view.account.vaultKeyBase64 &&
+                        !latest.account.requiresReauthentication && !latest.account.requiresReconciliation &&
+                        !latest.account.serverDeleted && latest.account.securityOperationId == null &&
                         latest.ciphers == view.ciphers && latest.folders == view.folders)
                     return latest
                 }
@@ -1944,8 +1962,9 @@ class ProviderWorkspaceState(
                         saved.uris == draft.uris && saved.customFields == draft.customFields && draft.values.all { (k, v) -> saved.values[k].orEmpty() == v })
                     completed(token)
                 }
-            })
+            }
         }
+        return null
     }
 
     fun copyLocalSteam(source: com.monicapass.kmp.domain.VaultSecureItem) {

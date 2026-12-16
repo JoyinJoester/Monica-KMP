@@ -70,6 +70,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
+import com.monicapass.kmp.presentation.LoginFormat
 import com.monicapass.kmp.presentation.LoginTransferState
 import com.monicapass.kmp.presentation.TransferResult
 import com.monicapass.kmp.presentation.TransferReview
@@ -100,9 +101,9 @@ internal fun LoginTransferDialog(state: LoginTransferState, busy: Boolean) {
     val desktop = isDesktopUi
     if (desktop) TrackDesktopModal()
 
-    var selectedIds by remember(sheet.outbound, sheet.nativeName) { mutableStateOf(emptySet<String>()) }
-    var move by remember(sheet.outbound) { mutableStateOf(false) }
-    var keepBoth by remember { mutableStateOf(false) }
+    var selectedIds by remember(sheet.outbound, sheet.nativeName, sheet.direct) { mutableStateOf(emptySet<String>()) }
+    var move by remember(sheet.outbound, sheet.direct) { mutableStateOf(false) }
+    var keepBoth by remember(sheet.outbound, sheet.direct) { mutableStateOf(false) }
 
     val rowIds = remember(sheet.rows) { sheet.rows.mapTo(HashSet()) { it.id } }
     val activeSelected = remember(selectedIds, rowIds) {
@@ -199,6 +200,7 @@ internal fun LoginTransferDialog(state: LoginTransferState, busy: Boolean) {
                             canSwitchDirection = canSwitchDirection,
                             busy = busy,
                             desktop = desktop,
+                            onDirectChange = state::selectDirect,
                             onSwitchDirection = { state.switchDirection(!sheet.outbound) },
                             onMoveChange = { move = it },
                             onKeepBothChange = { keepBoth = it },
@@ -353,6 +355,7 @@ private fun TransferSelectionBody(
     canSwitchDirection: Boolean,
     busy: Boolean,
     desktop: Boolean,
+    onDirectChange: (Boolean) -> Unit,
     onSwitchDirection: () -> Unit,
     onMoveChange: (Boolean) -> Unit,
     onKeepBothChange: (Boolean) -> Unit,
@@ -375,10 +378,18 @@ private fun TransferSelectionBody(
             ),
             verticalArrangement = Arrangement.spacedBy(10.dp),
         ) {
+            if (sheet.peerName != null) item(key = "peer") {
+                FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.selectableGroup()) {
+                    FilterChip(selected = !sheet.direct, enabled = !busy, onClick = { onDirectChange(false) },
+                        label = { Text(stringResource(Res.string.ux_local_vault)) }, modifier = Modifier.testTag("migration-local"))
+                    FilterChip(selected = sheet.direct, enabled = !busy, onClick = { onDirectChange(true) },
+                        label = { Text(transferLabel(checkNotNull(sheet.peerFormat), sheet.peerName), maxLines = 2, overflow = TextOverflow.Ellipsis) },
+                        modifier = Modifier.testTag("migration-direct"))
+                }
+            }
             item(key = "route") {
                 TransferRouteCard(
-                    nativeName = sheet.nativeName,
-                    outbound = sheet.outbound,
+                    sheet = sheet,
                     canSwitch = canSwitchDirection,
                     busy = busy,
                     onSwitch = onSwitchDirection,
@@ -496,19 +507,33 @@ private fun TransferSelectionBody(
 }
 
 @Composable
+private fun transferLabel(format: LoginFormat, name: String): String {
+    val label = stringResource(when (format) {
+        LoginFormat.MDBX -> Res.string.mdbx_pc_title
+        LoginFormat.KEEPASS -> Res.string.filter_keepass
+        LoginFormat.BITWARDEN -> Res.string.filter_bitwarden
+        LoginFormat.LOCAL -> Res.string.ux_local_vault
+    })
+    return "$label · $name"
+}
+
+@Composable
 private fun TransferRouteCard(
-    nativeName: String,
-    outbound: Boolean,
+    sheet: TransferSheet,
     canSwitch: Boolean,
     busy: Boolean,
     onSwitch: () -> Unit,
 ) {
     val colors = MaterialTheme.colorScheme
-    val localLabel = stringResource(Res.string.ux_local_vault)
-    val sourceLabel = if (outbound) localLabel else nativeName
-    val targetLabel = if (outbound) nativeName else localLabel
-    val sourceIcon = if (outbound) MonicaIcons.Field.source else MonicaIcons.Settings.storage
-    val targetIcon = if (outbound) MonicaIcons.Settings.storage else MonicaIcons.Field.source
+    val outbound = sheet.outbound
+    val peer = if (sheet.direct) transferLabel(checkNotNull(sheet.peerFormat), checkNotNull(sheet.peerName))
+        else stringResource(Res.string.ux_local_vault)
+    val primary = if (sheet.direct) transferLabel(sheet.nativeFormat, sheet.nativeName) else sheet.nativeName
+    val sourceLabel = if (outbound) peer else primary
+    val targetLabel = if (outbound) primary else peer
+    val peerIcon = if (sheet.direct) MonicaIcons.Settings.storage else MonicaIcons.Field.source
+    val sourceIcon = if (outbound) peerIcon else MonicaIcons.Settings.storage
+    val targetIcon = if (outbound) MonicaIcons.Settings.storage else peerIcon
     val fontScale = LocalDensity.current.fontScale
 
     Surface(
@@ -523,7 +548,7 @@ private fun TransferRouteCard(
                     FilledTonalIconButton(
                         onClick = onSwitch,
                         enabled = !busy,
-                        modifier = Modifier.size(38.dp),
+                        modifier = Modifier.size(38.dp).testTag("migration-swap"),
                         colors = IconButtonDefaults.filledTonalIconButtonColors(
                             containerColor = colors.primaryContainer,
                             contentColor = colors.onPrimaryContainer,
@@ -867,8 +892,7 @@ private fun TransferReviewBody(
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
             TransferRouteCard(
-                nativeName = sheet.nativeName,
-                outbound = sheet.outbound,
+                sheet = sheet,
                 canSwitch = false,
                 busy = busy,
                 onSwitch = {},
@@ -1043,8 +1067,7 @@ private fun TransferResultBody(
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
             TransferRouteCard(
-                nativeName = sheet.nativeName,
-                outbound = sheet.outbound,
+                sheet = sheet,
                 canSwitch = false,
                 busy = false,
                 onSwitch = {},

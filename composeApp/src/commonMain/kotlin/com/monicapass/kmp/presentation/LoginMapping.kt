@@ -102,17 +102,23 @@ internal fun MappedLogin.withAssets(files: List<VaultAttachment>?, versions: Lis
         retained + carried, losses - carried)
 }
 
-internal fun VaultEntry.transferFiles(format: LoginFormat, supportsMime: Boolean = true): List<VaultAttachment>? {
+internal fun VaultEntry.transferFiles(format: LoginFormat, source: LoginFormat, supportsMime: Boolean = true): List<VaultAttachment>? {
     val kp = format == LoginFormat.KEEPASS
     if (!kp && format != LoginFormat.MDBX) return null
     val maxSize = if (kp) MAX_ATTACHMENT_BYTES.toLong() else 32L * 1024 * 1024
     return attachments.takeIf { files ->
         files.size <= MdbxAttachmentLimits.MAX_COUNT && files.distinctBy { it.id }.size == files.size &&
             files.distinctBy { it.fileName }.size == files.size && files.all { file ->
-                file.source == VaultAttachment.SOURCE_LOCAL && !file.isDeleted && file.deletedAtEpochMillis == null &&
-                    file.downloadState == VaultAttachment.DOWNLOAD_DOWNLOADED && file.walletPhotoRole == null &&
+                val readable = when (source) {
+                    LoginFormat.LOCAL -> file.source == VaultAttachment.SOURCE_LOCAL && file.keepassBinaryRef == null &&
+                        file.downloadState == VaultAttachment.DOWNLOAD_DOWNLOADED
+                    LoginFormat.KEEPASS -> file.source == VaultAttachment.SOURCE_KEEPASS && file.keepassBinaryRef != null
+                    LoginFormat.MDBX -> file.source == VaultAttachment.SOURCE_MDBX && file.sha256Hex != null
+                    LoginFormat.BITWARDEN -> false
+                }
+                readable && !file.isDeleted && file.deletedAtEpochMillis == null && file.walletPhotoRole == null &&
                     file.bitwardenAttachmentId == null && file.bitwardenUrl == null && file.bitwardenFileKeyEnc == null &&
-                    file.keepassBinaryRef == null && file.legacyAndroidId == null && file.sizeBytes in 1L..maxSize &&
+                    file.legacyAndroidId == null && file.sizeBytes in 1L..maxSize &&
                     file.fileName.isNotBlank() && file.fileName.length <= (if (kp) 4096 else 512) && '\u0000' !in file.fileName &&
                     (supportsMime || file.mimeType == "application/octet-stream")
             } && files.sumOf { it.sizeBytes } <= MdbxAttachmentLimits.MAX_BYTES

@@ -154,7 +154,7 @@ fun MdbxWorkspaceScreen(
             state.lock(); connect = null; createFolder = false; editor = false; tokenEditor = false; deletion = null; previewAttachment = null; copyNative = null
         }
     }
-    val editing = state.loginTransfer.sheet != null || editor || tokenEditor || createFolder || deletion != null || connect != null || previewAttachment != null ||
+    val editing = providers?.loginTransfer?.sheet != null || state.loginTransfer.sheet != null || editor || tokenEditor || createFolder || deletion != null || connect != null || previewAttachment != null ||
         copyNative != null || state.detail != null || state.loginProject != null || state.folderReview != null ||
         state.passkeySources != null || state.snapshots != null || state.history != null
     DisposableEffect(state, editing) { state.remoteEditorActive = editing; onDispose { state.remoteEditorActive = false } }
@@ -182,7 +182,7 @@ fun MdbxWorkspaceScreen(
             else -> onClose()
         }
     }
-    val noModalOverlay = !editor && !tokenEditor && !createFolder && deletion == null && connect == null &&
+    val noModalOverlay = providers?.loginTransfer?.sheet == null && state.loginTransfer.sheet == null && !editor && !tokenEditor && !createFolder && deletion == null && connect == null &&
         previewAttachment == null && copyNative == null && state.folderReview == null &&
         state.passkeySources == null && state.snapshots == null && state.history == null
     val canNavigateBack = !state.busy && noModalOverlay &&
@@ -284,7 +284,7 @@ fun MdbxWorkspaceScreen(
                 NativeWorkspaceTools(stringResource(Res.string.workspace_database_tools)) {
                     if (!state.identityRecovery) MdbxRemoteSyncPanel(state) { connect = it to false }
                     if (state.unlocked && state.folder != null && !state.tokenCollection) {
-                        NativeToolChip(stringResource(Res.string.migration_title), onClick = state::openLoginTransfer,
+                        NativeToolChip(stringResource(Res.string.migration_title), onClick = { if (providers == null) state.openLoginTransfer() else providers.openMdbxLoginTransfer() },
                             icon = MonicaIcons.Action.exportFile, enabled = !state.busy && !state.trash && !state.recoveryBlocked && state.pendingOperations.isEmpty(),
                             modifier = Modifier.testTag("mdbx-transfer"))
                         NativeToolChip(

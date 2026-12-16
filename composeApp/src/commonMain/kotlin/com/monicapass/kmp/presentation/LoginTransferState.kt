@@ -4,6 +4,7 @@ import androidx.compose.runtime.*
 import com.monicapass.kmp.domain.VaultEntry
 import com.monicapass.kmp.domain.VaultAttachment
 import com.monicapass.kmp.providers.backup.BackupPayloadStore
+import com.monicapass.kmp.providers.providerSha256
 import com.monicapass.kmp.vault.*
 import kotlinx.coroutines.CancellationException
 
@@ -20,6 +21,7 @@ internal data class TransferReview(
 internal data class TransferResult(val verified: Int, val moved: Int, val skipped: Int, val unverified: Int, val failed: Boolean)
 internal data class TransferSheet(val nativeName: String, val outbound: Boolean, val rows: List<TransferRow>,
     val canImport: Boolean, val canExport: Boolean, val canMove: Boolean,
+    val nativeFormat: LoginFormat, val peerFormat: LoginFormat?, val peerName: String?, val direct: Boolean,
     val review: TransferReview? = null, val result: TransferResult? = null)
 
 /** Each port captures a single unlocked session, folder and initial revision. */
@@ -31,7 +33,8 @@ internal interface LoginPort {
     suspend fun validate()
     suspend fun rows(source: Boolean): List<TransferRow>
     suspend fun read(id: String): MappedLogin
-    suspend fun prepare(original: VaultEntry, mapped: MappedLogin) = mapped.withAssets(original.transferFiles(format))
+    suspend fun prepare(original: VaultEntry, mapped: MappedLogin, source: LoginFormat) =
+        mapped.withAssets(original.transferFiles(format, source))
     suspend fun attachment(owner: String, file: VaultAttachment): ByteArray = error("No native attachment reader")
     suspend fun install(entry: VaultEntry, files: List<ByteArray>)
     suspend fun refresh() {}
@@ -43,43 +46,73 @@ private fun VaultEntry.localSource() = !isDeleted && !isArchived && loginType ==
     mdbxDatabaseId == null && mdbxFolderId == null && bitwardenVaultId == null && bitwardenCipherId == null &&
     bitwardenRevisionDate == null && bitwardenFolderId == null && !bitwardenLocalModified
 
-private class Migration(val local: ImportTarget, val port: LoginPort, val outbound: Boolean)
+private class Route(
+    val port: LoginPort, val peer: LoginPort?, val direct: Boolean, val outbound: Boolean,
+) {
+    val source = if (outbound) peer.takeIf { direct } else port
+    val destination = if (outbound) port else peer.takeIf { direct }
+    val usesMdbx = source?.format == LoginFormat.MDBX || destination?.format == LoginFormat.MDBX
+    suspend fun validate() {
+        source?.validate()
+        destination?.validate()
+    }
+}
+private class Migration(val local: ImportTarget, val route: Route)
 private class Batch(val review: TransferReview, val entries: List<VaultEntry>, val originals: Map<String, VaultEntry>)
 
 internal class LoginTransferState(
     private val vault: SecureVaultService, private val recovery: BackupPayloadStore,
-    private val onLocalChanged: suspend () -> Unit, private val runAction: (suspend () -> Unit) -> Unit,
+    private val onLocalChanged: suspend () -> Unit, private val runAction: (Boolean, suspend () -> Unit) -> Unit,
 ) {
     var sheet by mutableStateOf<TransferSheet?>(null)
         private set
     private var current: Migration? = null
     private var epoch = 0L
     fun dismiss() { epoch++; current = null; sheet = null }
+    fun revokeMdbx() {
+        if (sheet?.nativeFormat == LoginFormat.MDBX || sheet?.peerFormat == LoginFormat.MDBX || sheet == null) dismiss()
+    }
     fun back() { sheet = sheet?.takeIf { it.result == null }?.copy(review = null) }
-    fun switchDirection(outbound: Boolean) { current?.let { open(it.port, outbound) } }
-    fun open(port: LoginPort, outbound: Boolean = port.writable) {
-        if (outbound && !port.writable) return
-        runAction {
+    fun switchDirection(outbound: Boolean) {
+        val m = current?.route ?: return
+        open(m.port, m.peer, m.direct, outbound)
+    }
+
+    fun selectDirect(direct: Boolean) {
+        val m = current?.route ?: return
+        if (m.peer == null || direct == m.direct || sheet?.review != null) return
+        open(m.port, m.peer, direct, m.outbound || direct && !m.peer.writable)
+    }
+
+    fun open(port: LoginPort, peer: LoginPort? = null) {
+        open(port, peer?.takeIf { port.writable || it.writable }, direct = false, outbound = port.writable)
+    }
+
+    private fun open(port: LoginPort, peer: LoginPort?, direct: Boolean, outbound: Boolean) {
+        val canExport = !direct || peer?.writable == true
+        if (outbound && !port.writable || !outbound && !canExport) return
+        val route = Route(port, peer, direct, outbound)
+        runAction(route.usesMdbx) {
             dismiss()
             val request = epoch
             val target = vault.importTarget()
-            port.validate()
-            val rows = if (outbound) vault.transferLogins(target).first.filter { it.localSource() }.map { TransferRow(it.id, it.title) }
-                else port.rows(true)
-            port.validate()
+            route.validate()
+            val rows = route.source?.rows(true) ?: vault.transferLogins(target).first.filter { it.localSource() }.map { TransferRow(it.id, it.title) }
+            route.validate()
             if (request != epoch) return@runAction
-            current = Migration(target, port, outbound)
-            sheet = TransferSheet(port.name, outbound, rows, port.writable, true,
-                outbound && port.canRetireLocal && recovery.available)
+            current = Migration(target, route)
+            sheet = TransferSheet(port.name, outbound, rows, port.writable, canExport,
+                route.source == null && port.canRetireLocal && recovery.available, port.format, peer?.format, peer?.name, direct)
         }
     }
 
     private suspend fun plan(m: Migration, view: TransferSheet, ids: Set<String>, move: Boolean, keepBoth: Boolean): Batch {
         val chosen = view.rows.filter { it.id in ids }
         require(ids.isNotEmpty() && chosen.size == ids.size)
-        val (local, unbound) = vault.transferLogins(m.local)
+        check(current === m && sheet === view)
+        val (local, unbound) = if (m.route.direct) emptyList<VaultEntry>() to emptySet<String>() else vault.transferLogins(m.local)
         val byId = local.associateBy { it.id }
-        val names = if (m.outbound) m.port.rows(false).map { it.title } else local.map { it.title }
+        val names = m.route.destination?.rows(false)?.map { it.title } ?: local.map { it.title }
         val seen = names.mapTo(hashSetOf()) { it.trim().lowercase() }
         var conflicts = 0
         val mapped = chosen.mapNotNull { row ->
@@ -87,16 +120,14 @@ internal class LoginTransferState(
                 conflicts++
                 if (!keepBoth) return@mapNotNull null
             }
-            val value = if (m.outbound) {
-                val entry = byId.getValue(row.id)
-                require(entry.localSource())
-                val mapped = entry.mapLogin(m.port.format, if (row.id in unbound) emptySet() else setOf(TransferRole.BOUND_RELATIONS))
-                m.port.prepare(entry, mapped)
-            } else m.port.read(row.id)
-            require(value.entry.title == row.title && row.title.isNotBlank())
-            value
+            val source = m.route.source?.read(row.id)
+            val entry = source?.entry ?: byId.getValue(row.id).also { require(it.localSource()) }
+            require(entry.id == row.id && entry.title == row.title && row.title.isNotBlank())
+            val destination = m.route.destination ?: return@mapNotNull checkNotNull(source)
+            val losses = source?.losses ?: if (row.id in unbound) emptySet() else setOf(TransferRole.BOUND_RELATIONS)
+            destination.prepare(entry, entry.mapLogin(destination.format, losses), m.route.source?.format ?: LoginFormat.LOCAL)
         }
-        m.port.validate()
+        m.route.validate()
         check(current === m && sheet === view)
         val review = TransferReview(ids, move, keepBoth, conflicts, mapped.size,
             mapped.flatMap { it.losses }.groupingBy { it }.eachCount(),
@@ -109,7 +140,7 @@ internal class LoginTransferState(
         val view = sheet ?: return
         if (view.review != null || view.result != null || ids.isEmpty()) return
         val selected = ids.toSet()
-        runAction {
+        runAction(m.route.usesMdbx) {
             try {
                 val batch = plan(m, view, selected, move, keepBoth)
                 sheet = view.copy(review = batch.review)
@@ -124,30 +155,40 @@ internal class LoginTransferState(
         val m = current ?: return
         val view = sheet ?: return
         if (view.review !== review || !review.canConfirm || review.losses.isNotEmpty() && !acknowledged) return
-        runAction {
+        runAction(m.route.usesMdbx) {
             var verified = 0
             var moved = 0
             var failed = true
             suspend fun validate() {
-                m.port.validate()
+                m.route.validate()
                 check(current === m && sheet === view)
             }
             try {
                 val batch = plan(m, view, review.ids, review.move, review.keepBoth)
                 check(review == batch.review && batch.review.canConfirm)
                 val now = java.lang.System.currentTimeMillis()
-                if (m.outbound) {
+                val destination = m.route.destination
+                if (destination != null) {
                     for (entry in batch.entries) {
                         validate()
-                        val original = batch.originals.getValue(entry.id)
+                        val source = m.route.source
+                        val original = if (source == null) batch.originals.getValue(entry.id) else null
                         val files = mutableListOf<ByteArray>()
                         try {
                             for (file in entry.attachments) {
-                                files += vault.readPasswordDetailAttachment(original, file.id, m.local.generation)
+                                val bytes = source?.attachment(entry.id, file)
+                                    ?: vault.readPasswordDetailAttachment(checkNotNull(original), file.id, m.local.generation)
+                                files += bytes
+                                check(bytes.size.toLong() == file.sizeBytes)
+                                if (source != null) {
+                                    val hash = checkNotNull(file.sha256Hex ?: file.keepassBinaryRef)
+                                    check(providerSha256(bytes).equals(hash, ignoreCase = true))
+                                }
                             }
-                            vault.checkTransferSource(m.local.generation, original)
+                            if (original != null) vault.checkTransferSource(m.local.generation, original)
+                            else if (source?.format == LoginFormat.BITWARDEN) source.recheckSource()
                             validate()
-                            m.port.install(entry, files)
+                            destination.install(entry, files)
                         } finally { files.forEach { it.fill(0) } }
                         verified++
                     }
@@ -156,10 +197,11 @@ internal class LoginTransferState(
                         moved = verified
                         onLocalChanged()
                     }
-                    m.port.refresh()
+                    destination.refresh()
                 } else {
-                    m.port.recheckSource()
-                    vault.installLogins(m.local, batch.entries, now, m.port::attachment, ::validate)
+                    val source = checkNotNull(m.route.source)
+                    source.recheckSource()
+                    vault.installLogins(m.local, batch.entries, now, source::attachment, ::validate)
                     verified = batch.entries.size
                     onLocalChanged()
                 }

@@ -369,6 +369,7 @@ class MdbxWorkspaceState(private val vault: SecureVaultService, private val scop
     }
     fun lock(clearSaved: Boolean = false) {
         loginTransfer.dismiss()
+        onTransferRevoked()
         remoteJob?.cancel(); remoteJob = null; remoteReport = null; remoteSyncFailed = false; remoteSyncRunning = false; retryMillis = 5_000
         if (clearSaved) remoteAccounts = emptyList()
         retainedForPasswords = false; retainedForSteam = false
@@ -538,26 +539,35 @@ class MdbxWorkspaceState(private val vault: SecureVaultService, private val scop
         val values = vault.getSecureItems(); check(token)
         localSteamSources = values.filter { com.monicapass.kmp.domain.isLocalSteamItem(it) && !it.isDeleted }
     }
-    internal val loginTransfer = LoginTransferState(vault, recovery, onLocalChanged) { action -> run { action() } }
+    internal val loginTransfer = LoginTransferState(vault, recovery, onLocalChanged) { _, action -> run { action() } }
+
+    internal var onTransferRevoked: () -> Unit = {}
 
     internal fun openLoginTransfer() {
-        val engine = native ?: return
-        val location = connection ?: return
-        val target = folder ?: return
-        var expected = revision ?: return
+        loginPort()?.let { loginTransfer.open(it) }
+    }
+
+    internal fun loginPort(): LoginPort? {
+        val engine = native ?: return null
+        val location = connection ?: return null
+        val target = folder ?: return null
+        var expected = revision ?: return null
         val token = generation
-        if (busy || trash || tokenCollection || identityRecovery || recoveryBlocked || pendingOperations.isNotEmpty()) return
-        loginTransfer.open(object : LoginPort {
+        if (busy || trash || tokenCollection || identityRecovery || recoveryBlocked || pendingOperations.isNotEmpty() ||
+            treeIntent != null || passkeyIntent != null || !foreground) return null
+        return object : LoginPort {
             override val name = "${location.name} / ${target.title}"
             override val format = LoginFormat.MDBX
             override val writable = canCreate && !explicitlyReadOnly
             override val canRetireLocal = writable && engine.durableOperations
             private fun guard() {
                 check(token)
-                check(native === engine && connection == location && folder == target && !trash && revision === expected && !recoveryBlocked)
+                check(native === engine && connection == location && folder == target && !trash && !tokenCollection &&
+                    revision === expected && !recoveryBlocked && treeIntent == null && passkeyIntent == null)
             }
             override suspend fun validate() {
                 guard()
+                check(pendingOperations.isEmpty())
                 engine.items(target.id, expected)
                 guard()
             }
@@ -618,7 +628,7 @@ class MdbxWorkspaceState(private val vault: SecureVaultService, private val scop
                 acknowledgeSaved(result, token)
             }
             override suspend fun refresh() { reload(token) }
-        })
+        }
     }
 
     fun copyLocalSteam(source: com.monicapass.kmp.domain.VaultSecureItem) {
@@ -1122,15 +1132,36 @@ class MdbxWorkspaceState(private val vault: SecureVaultService, private val scop
         job = scope.launch {
             try { check(token); action(token) }
             catch (cancelled: CancellationException) { throw cancelled }
-            catch (error: Exception) { if (token == generation) {
-                newActionAllowed = false
-                val reason = (error as? MdbxWorkspaceException)?.problem ?: MdbxProblem.FAILED
-                if (reason == MdbxProblem.UNCERTAIN || reason == MdbxProblem.LOCKED) lock()
-                if (reason == MdbxProblem.CHANGED) { snapshotPreview = null; snapshotReviewRevision = null; clearTokenSelection() }
-                if (reason == MdbxProblem.RECOVERY) recoveryBlocked = true
-                problem = if (committedInAction && reason != MdbxProblem.LOCKED) MdbxProblem.SAVED_REFRESH else reason
-            } }
+            catch (error: Exception) { if (token == generation) handleFailure(error) }
             finally { if (token == generation) { busy = false; job = null } }
         }
+    }
+
+    // The provider owns the coroutine, but MDBX must still serialize sync, receipts and lock cancellation.
+    internal suspend fun withTransfer(action: suspend () -> Unit) {
+        val token = generation
+        check(token)
+        check(!busy)
+        busy = true
+        job = currentCoroutineContext().job
+        problem = null
+        committedInAction = false
+        try {
+            action()
+        } catch (error: MdbxWorkspaceException) {
+            if (token == generation) handleFailure(error)
+            throw error
+        } finally {
+            if (token == generation) { busy = false; job = null }
+        }
+    }
+
+    private fun handleFailure(error: Exception) {
+        newActionAllowed = false
+        val reason = (error as? MdbxWorkspaceException)?.problem ?: MdbxProblem.FAILED
+        if (reason == MdbxProblem.UNCERTAIN || reason == MdbxProblem.LOCKED) lock()
+        if (reason == MdbxProblem.CHANGED) { snapshotPreview = null; snapshotReviewRevision = null; clearTokenSelection() }
+        if (reason == MdbxProblem.RECOVERY) recoveryBlocked = true
+        problem = if (committedInAction && reason != MdbxProblem.LOCKED) MdbxProblem.SAVED_REFRESH else reason
     }
 }

@@ -4,7 +4,13 @@ import androidx.compose.ui.test.*
 import com.monicapass.kmp.domain.*
 import com.monicapass.kmp.presentation.*
 import com.monicapass.kmp.ui.*
+import com.monicapass.kmp.exchange.DesktopExchangeFileGateway
+import com.monicapass.kmp.providers.mdbx.SavedMdbxConnection
+import com.monicapass.kmp.providers.mdbx.testMdbxGateway
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.withTimeout
+import javax.swing.JPanel
 import java.io.File
 import kotlin.test.*
 
@@ -49,6 +55,55 @@ class LoginTransferInteractionTest {
                 assertEquals(2, f.state.loginTransfer.sheet!!.result!!.verified)
                 assertEquals(2, runBlocking { f.vault.getAll().count { !it.isDeleted } })
                 capture("result")
+            }
+        }
+    }
+
+    @Test fun switchingPeerAndDirectionClearsSelectionAndNeverMovesNativeRows() {
+        val gateway = testMdbxGateway(DesktopExchangeFileGateway(JPanel()))
+        KeePassSteamFixture(mdbxGateway = gateway, recovery = TransferRecovery()).use { f ->
+            val db = f.state.mdbx
+            val transfer = f.state.loginTransfer
+            runBlocking {
+                suspend fun settleDb() { withTimeout(20000) { while (db.busy) delay(10) }; assertNull(db.problem) }
+                f.vault.saveEntry(VaultEntry("one", "研发文档", "sample", "synthetic-secret"), 1)
+                f.state.openLoginTransfer(); f.settle()
+                transfer.review(setOf("one"), false, false); f.settle()
+                transfer.confirm(transfer.sheet!!.review!!, false); f.settle(); transfer.dismiss()
+                db.connect(SavedMdbxConnection(f.root.resolve("design.mdbx").toString(), "工作库"),
+                    "synthetic-master", null, true, false) {}; settleDb()
+                db.saveFolder("登录信息") {}; settleDb(); db.select(db.folders.single()); settleDb()
+                db.returnToPasswords()
+            }
+            runDesktopComposeUiTest(width = 1100, height = 860) {
+                setContent {
+                    MonicaResourceProvider(VaultLanguage.CHINESE) { MonicaTheme(themeMode = VaultThemeMode.LIGHT) {
+                        ProviderWorkspaceScreen(f.app)
+                    } }
+                }
+                onNodeWithTag("keepass-more").performClick()
+                onNodeWithTag("keepass-transfer").performClick()
+                waitUntil(timeoutMillis = 15000) { transfer.sheet != null && !f.state.busy }
+                onNodeWithTag("migration-all").performClick()
+                onNodeWithTag("migration-move").performClick()
+                onNodeWithTag("migration-direct").performClick()
+                waitUntil(timeoutMillis = 15000) { transfer.sheet?.direct == true && !f.state.busy }
+                onNodeWithTag("migration-review").assertIsNotEnabled()
+                onNodeWithTag("migration-move").assertIsNotEnabled()
+                onNodeWithTag("migration-swap").performClick()
+                waitUntil(timeoutMillis = 15000) { transfer.sheet?.outbound == false && !f.state.busy }
+                onNodeWithTag("migration-all").performClick()
+                capture("direct")
+                onNodeWithTag("migration-review").performClick()
+                waitUntil(timeoutMillis = 15000) { transfer.sheet?.review != null && !f.state.busy }
+                assertFalse(transfer.sheet!!.review!!.move)
+                onNodeWithText("工作库 / 登录信息", substring = true).assertExists()
+                onNodeWithText("synthetic-secret", substring = true).assertDoesNotExist()
+                onNodeWithTag("migration-confirm").performClick()
+                waitUntil(timeoutMillis = 20000) { transfer.sheet?.result != null && !f.state.busy }
+                assertEquals(TransferResult(1, 0, 0, 0, false), transfer.sheet?.result)
+                assertEquals("研发文档", db.items.single().title)
+                assertEquals(1, f.source.writes)
             }
         }
     }
