@@ -1,0 +1,21 @@
+<resources>
+    <string name="migration_title">Girişleri aktar</string>
+    <string name="migration_conflict">Aynı başlık</string>
+    <string name="migration_write">Yazılacak</string>
+    <string name="migration_skipped">Atlandı</string>
+    <string name="migration_loss">Atlanan veya değişen</string>
+    <string name="migration_kept">Korunan</string>
+    <string name="migration_ack">Bu bilgiler olmadan kopyala</string>
+    <string name="migration_blocked">Bazı bilgiler korunamıyor. Asılları saklamak için Kopyala seçeneğini kullanın.</string>
+    <string name="migration_verified">Doğrulandı</string>
+    <string name="migration_moved">Taşındı</string>
+    <string name="migration_uncertain">Doğrulanmadı</string>
+    <string name="migration_failed">Aktarım kesildi. Tekrar denemeden önce iki kasayı da kontrol edin.</string>
+    <string name="migration_empty">Uygun giriş yok</string>
+    <string name="migration_new_id">Hedef klasörde yeni kimlikler ve zaman damgaları atanır. Taşımada asıllar doğrulamadan sonra çöpe gider.</string>
+    <string name="migration_extensions">Ek bilgiler</string>
+    <string name="migration_sort">Sıralama</string>
+    <string name="migration_links">Başvurular</string>
+    <string name="migration_bound">Bağlı kayıtlar</string>
+    <string name="migration_review">Aktarımı incele</string>
+</resources>

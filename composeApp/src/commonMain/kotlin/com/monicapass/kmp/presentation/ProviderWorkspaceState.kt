@@ -70,7 +70,7 @@ class ProviderWorkspaceState(
             activeKey = "cloud:${file.key.identity}"; activeName = connections.cloudLibraries.singleOrNull { it.key == file.key }?.name ?: file.name; page = ProviderPage.KEEPASS
             navigationRevision++
         }, onConnectionsChanged = { connections = it })
-    val mdbx = MdbxWorkspaceState(vault, scope, mdbxGateway, onLocalChanged = onLocalChanged) { connections = it }
+    val mdbx = MdbxWorkspaceState(vault, scope, mdbxGateway, onLocalChanged = onLocalChanged, recovery = backupPayloads.maintenance) { connections = it }
     val maintenanceAvailable get() = backupPayloads.maintenance.available
     var maintenanceVisible by mutableStateOf(false)
         private set
@@ -1122,6 +1122,7 @@ class ProviderWorkspaceState(
         show()
     }
     fun hide() {
+        if (!busy) loginTransfer.dismiss()
         consumeQueueRequest()
         cancelSourceRequest()
         consumeCreateLogin()
@@ -1206,6 +1207,7 @@ class ProviderWorkspaceState(
     }
 
     private fun resetViews(preserveSourceRequest: Boolean = false) {
+        loginTransfer.dismiss()
         syncIssue = null
         consumeQueueRequest()
         consumeNewConnection()
@@ -1825,6 +1827,98 @@ class ProviderWorkspaceState(
             localSteamSources = values.filter { com.monicapass.kmp.domain.isLocalSteamItem(it) && !it.isDeleted }
         }
     }
+    internal val loginTransfer = LoginTransferState(vault, backupPayloads.maintenance, onLocalChanged) { action -> run { action() } }
+
+    internal fun openLoginTransfer() {
+        if (busy || trash || writeFrozen || !foreground || !unlocked) return
+        val key = activeKey
+        val token = session
+        val group = selectedGroup
+        val navigation = navigationRevision
+        fun active() {
+            check(token)
+            check(activeKey == key && navigationRevision == navigation && selectedGroup == group && !trash && !writeFrozen)
+        }
+        val kp = keepass
+        if (kp != null && page == ProviderPage.KEEPASS && localConnection != null) {
+            var db = keepassWorkspace ?: return
+            val destination = db.groups.singleOrNull { it.id == (group ?: db.rootGroupId) && !it.recycled } ?: return
+            loginTransfer.open(object : LoginPort {
+                override val name = "$activeName / ${destination.name}"
+                override val format = LoginFormat.KEEPASS
+                override val writable = db.writable && destination.writable
+                override val canRetireLocal = writable
+                override suspend fun validate() {
+                    active()
+                    check(keepass === kp && keepassWorkspace === db)
+                    kp.validateRevision(db.revision)
+                    active()
+                }
+                override suspend fun rows(source: Boolean) = db.entries.filter {
+                    !it.recycled && it.groupId == destination.id && (!source || it.passwordListEligible && it.plainLoginTitle)
+                }.map { TransferRow(it.id, it.rawTitle) }
+                override suspend fun read(id: String) = kp.checkedEntry(id, db.revision).localLogin()
+                override suspend fun install(entry: com.monicapass.kmp.domain.VaultEntry) {
+                    val fields = entry.keepassFields()
+                    val before = db.entries.mapTo(hashSetOf()) { it.id }
+                    val result = kp.createEntry(destination.id, NativeKeePassEntryPatch(fields, expectedRevision = db.revision))
+                    active()
+                    db = result
+                    keepassWorkspace = result
+                    keepassDetail = null
+                    val created = result.entries.single { it.id !in before && it.groupId == destination.id && !it.recycled }
+                    val actual = kp.checkedEntry(created.id, result.revision).fields.associateBy { it.name }
+                    check(fields.all { f -> actual[f.name]?.let { it.value == f.value && it.displayValue == f.value && (!f.protected || it.protected) } == true })
+                }
+            })
+        } else if (page == ProviderPage.BITWARDEN) {
+            var view = bitwardenView ?: return
+            if (view.account.requiresReauthentication || bitwardenRefreshing) return
+            val destination = group?.let { id -> view.folders.single { it.id == id }.name }
+            loginTransfer.open(object : LoginPort {
+                override val name = listOfNotNull(activeName, destination).joinToString(" / ")
+                override val format = LoginFormat.BITWARDEN
+                override val writable = true
+                override val canRetireLocal = false
+                override suspend fun validate() {
+                    active()
+                    check(bitwardenView === view && !view.account.requiresReauthentication)
+                }
+                override suspend fun rows(source: Boolean) = view.ciphers.filter {
+                    it.deletedDate == null && it.folderId == group && (!source || it.type == 1 && it.editable &&
+                        it.reprompt == 0 && it.organizationId == null && it.nativePasskeyCount == 0)
+                }.map { TransferRow(it.id, it.name) }
+                override suspend fun read(id: String) = view.ciphers.single { it.id == id }.localLogin()
+                private suspend fun checkedView(): BitwardenVaultView {
+                    val latest = bitwarden.sync(view.account)
+                    validate()
+                    check(latest.account.providerIdentity() == view.account.providerIdentity() && latest.account.vaultKeyBase64 == view.account.vaultKeyBase64 &&
+                        latest.ciphers == view.ciphers && latest.folders == view.folders)
+                    return latest
+                }
+                override suspend fun recheckSource() { checkedView() }
+                override suspend fun install(entry: com.monicapass.kmp.domain.VaultEntry) {
+                    val draft = entry.bitwardenDraft(group)
+                    val latest = checkedView()
+                    pending(token)
+                    val result = try { bitwarden.saveCipher(latest.account, draft) } catch (failure: BitwardenVaultException) {
+                        if (failure.error !in setOf(BitwardenVaultError.UNKNOWN_WRITE_RESULT, BitwardenVaultError.LOCKED)) completed(token)
+                        throw failure
+                    }
+                    check(token)
+                    check(result.account.providerIdentity() == view.account.providerIdentity() && result.account.vaultKeyBase64 == view.account.vaultKeyBase64)
+                    val existing = view.ciphers.mapTo(hashSetOf()) { it.id }
+                    publishBitwarden(result, token)
+                    view = checkNotNull(bitwardenView)
+                    val saved = view.ciphers.single { it.id !in existing && it.deletedDate == null && it.type == 1 }
+                    check(saved.name == draft.name && saved.notes == draft.notes && saved.folderId == group && saved.favorite == draft.favorite &&
+                        saved.uris == draft.uris && saved.customFields == draft.customFields && draft.values.all { (k, v) -> saved.values[k].orEmpty() == v })
+                    completed(token)
+                }
+            })
+        }
+    }
+
     fun copyLocalSteam(source: com.monicapass.kmp.domain.VaultSecureItem) {
         val target = steamTarget ?: return
         val candidate = keepass ?: return

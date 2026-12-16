@@ -72,6 +72,7 @@ internal fun ProviderWorkspaceState.savedKeePassDialog(key: String): ConnectionD
 @Composable
 fun ProviderWorkspaceScreen(app: VaultAppState, modifier: Modifier = Modifier, inSettingsPane: Boolean = false) {
     val state = app.providers
+    LoginTransferDialog(state.loginTransfer, state.busy)
     fun closeWorkspace() {
         if (inSettingsPane) {
             app.closeSettingsConnections()
@@ -135,7 +136,7 @@ fun ProviderWorkspaceScreen(app: VaultAppState, modifier: Modifier = Modifier, i
     var searchRequest by remember { mutableIntStateOf(0) }
     val entryPage = state.page in setOf(ProviderPage.KEEPASS, ProviderPage.BITWARDEN)
     com.monicapass.kmp.ui.secondary.ProtectedSteamOnlineDialogs(app)
-    val noDialog = state.comparisonTarget == null && !historyReviewOpen && app.protectedSteamOnlineReview == null && !state.steamReplacementHistoryVisible && state.steamReplacementRecoveryReview == null && state.localSteamSources == null && state.nativeSteamCopy == null && !state.maintenanceVisible && state.syncReview == null && !state.searchVisible && connectionDialog == null && !groupDialog && !moveDialog && !attachmentRecoveryDialog && accountSecurityKind == null && !accountSecurityMenu
+    val noDialog = state.loginTransfer.sheet == null && state.comparisonTarget == null && !historyReviewOpen && app.protectedSteamOnlineReview == null && !state.steamReplacementHistoryVisible && state.steamReplacementRecoveryReview == null && state.localSteamSources == null && state.nativeSteamCopy == null && !state.maintenanceVisible && state.syncReview == null && !state.searchVisible && connectionDialog == null && !groupDialog && !moveDialog && !attachmentRecoveryDialog && accountSecurityKind == null && !accountSecurityMenu
     val focused = LocalWindowInfo.current.isWindowFocused
     val resumed = LocalAppResumed.current
     DisposableEffect(state, state.page, state.activeKey, state.visible, editing, noDialog, state.bitwardenDetailId, focused, resumed, state.busy) {
@@ -352,6 +353,9 @@ fun ProviderWorkspaceScreen(app: VaultAppState, modifier: Modifier = Modifier, i
             }
             if (state.page == ProviderPage.BITWARDEN && !editing) {
                 NativeWorkspaceTools("") {
+                    NativeToolChip(stringResource(Res.string.migration_title), onClick = state::openLoginTransfer,
+                        icon = MonicaIcons.Action.exportFile, enabled = !state.busy && !state.writeFrozen && !state.trash && !state.bitwardenRefreshing,
+                        modifier = Modifier.testTag("bitwarden-transfer"))
                     BitwardenOutboxPanel(state, state.requestedQueue == state.activeKey, state::consumeQueueRequest)
                     NativeToolChip(
                         label = stringResource(if (state.accountSecurityRecoveryAvailable) Res.string.providers_account_recover else Res.string.providers_bitwarden_reauthenticate),
@@ -406,6 +410,9 @@ fun ProviderWorkspaceScreen(app: VaultAppState, modifier: Modifier = Modifier, i
                             icon = MonicaIcons.Action.expandMore, modifier = Modifier.testTag("keepass-more"))
                         MonicaDropdownMenu(more, { more = false }) {
                             if (state.localConnection != null) {
+                                MonicaDropdownMenuItem(text = { Text(stringResource(Res.string.migration_title)) },
+                                    enabled = !state.busy && !state.writeFrozen && !state.trash,
+                                    onClick = { more = false; state.openLoginTransfer() }, modifier = Modifier.testTag("keepass-transfer"))
                                 MonicaDropdownMenuItem(text = { Text(stringResource(Res.string.providers_export_keepass)) },
                                     enabled = !state.busy, onClick = { more = false; state.exportLocalKeePass() })
                                 if (state.editableKeePassCopyAvailable) {

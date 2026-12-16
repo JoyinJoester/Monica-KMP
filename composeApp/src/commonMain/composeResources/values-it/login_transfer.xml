@@ -1,0 +1,21 @@
+<resources>
+    <string name="migration_title">Trasferisci accessi</string>
+    <string name="migration_conflict">Stesso titolo</string>
+    <string name="migration_write">Da salvare</string>
+    <string name="migration_skipped">Ignorati</string>
+    <string name="migration_loss">Omessi o modificati</string>
+    <string name="migration_kept">Conservati</string>
+    <string name="migration_ack">Copia senza questi dati</string>
+    <string name="migration_blocked">Alcuni dati andranno persi. Scegli Copia per conservare gli originali.</string>
+    <string name="migration_verified">Verificati</string>
+    <string name="migration_moved">Spostati</string>
+    <string name="migration_uncertain">Non verificati</string>
+    <string name="migration_failed">Trasferimento interrotto. Controlla entrambe le casseforti prima di riprovare.</string>
+    <string name="migration_empty">Nessun accesso trasferibile</string>
+    <string name="migration_new_id">Nella cartella di destinazione vengono assegnati nuovi ID e date. In caso di spostamento, gli originali vanno nel cestino dopo la verifica.</string>
+    <string name="migration_extensions">Altri dettagli</string>
+    <string name="migration_sort">Ordine</string>
+    <string name="migration_links">Riferimenti</string>
+    <string name="migration_bound">Voci collegate</string>
+    <string name="migration_review">Verifica trasferimento</string>
+</resources>

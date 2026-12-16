@@ -1,0 +1,21 @@
+<resources>
+    <string name="migration_title">Anmeldungen übertragen</string>
+    <string name="migration_conflict">Gleicher Titel</string>
+    <string name="migration_write">Zu schreiben</string>
+    <string name="migration_skipped">Übersprungen</string>
+    <string name="migration_loss">Entfällt oder ändert sich</string>
+    <string name="migration_kept">Bleibt erhalten</string>
+    <string name="migration_ack">Ohne diese Angaben kopieren</string>
+    <string name="migration_blocked">Einige Angaben gehen verloren. Zum Behalten der Originale Kopieren wählen.</string>
+    <string name="migration_verified">Geprüft</string>
+    <string name="migration_moved">Verschoben</string>
+    <string name="migration_uncertain">Ungeprüft</string>
+    <string name="migration_failed">Übertragung unterbrochen. Vor erneutem Versuch beide Tresore prüfen.</string>
+    <string name="migration_empty">Keine geeigneten Anmeldungen</string>
+    <string name="migration_new_id">Im Zielordner werden neue IDs und Zeitstempel vergeben. Beim Verschieben kommen die Originale nach der Prüfung in den Papierkorb.</string>
+    <string name="migration_extensions">Zusatzangaben</string>
+    <string name="migration_sort">Reihenfolge</string>
+    <string name="migration_links">Verweise</string>
+    <string name="migration_bound">Verknüpfte Einträge</string>
+    <string name="migration_review">Übertragung prüfen</string>
+</resources>

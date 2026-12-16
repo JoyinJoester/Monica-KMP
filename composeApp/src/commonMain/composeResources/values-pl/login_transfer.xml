@@ -1,0 +1,21 @@
+<resources>
+    <string name="migration_title">Przenieś loginy między sejfami</string>
+    <string name="migration_conflict">Ten sam tytuł</string>
+    <string name="migration_write">Do zapisu</string>
+    <string name="migration_skipped">Pominięte</string>
+    <string name="migration_loss">Pominięte lub zmienione</string>
+    <string name="migration_kept">Zachowane</string>
+    <string name="migration_ack">Kopiuj bez tych danych</string>
+    <string name="migration_blocked">Część danych zostanie utracona. Wybierz Kopiuj, aby zachować oryginały.</string>
+    <string name="migration_verified">Sprawdzone</string>
+    <string name="migration_moved">Przeniesione</string>
+    <string name="migration_uncertain">Niesprawdzone</string>
+    <string name="migration_failed">Przerwano transfer. Sprawdź oba sejfy przed ponowną próbą.</string>
+    <string name="migration_empty">Brak dostępnych loginów</string>
+    <string name="migration_new_id">W folderze docelowym nadawane są nowe identyfikatory i daty. Przy przenoszeniu oryginały trafiają do kosza po weryfikacji.</string>
+    <string name="migration_extensions">Dodatkowe dane</string>
+    <string name="migration_sort">Kolejność</string>
+    <string name="migration_links">Odwołania</string>
+    <string name="migration_bound">Powiązane wpisy</string>
+    <string name="migration_review">Sprawdź transfer</string>
+</resources>

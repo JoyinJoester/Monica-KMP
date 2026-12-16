@@ -1,0 +1,21 @@
+<resources>
+    <string name="migration_title">Transferir inicios de sesión</string>
+    <string name="migration_conflict">Mismo título</string>
+    <string name="migration_write">Por guardar</string>
+    <string name="migration_skipped">Omitidos</string>
+    <string name="migration_loss">Se omiten o cambian</string>
+    <string name="migration_kept">Se conservan</string>
+    <string name="migration_ack">Copiar sin estos datos</string>
+    <string name="migration_blocked">Algunos datos se perderán. Elige Copiar para conservar los originales.</string>
+    <string name="migration_verified">Verificados</string>
+    <string name="migration_moved">Movidos</string>
+    <string name="migration_uncertain">Sin verificar</string>
+    <string name="migration_failed">Transferencia interrumpida. Revisa ambas bóvedas antes de reintentar.</string>
+    <string name="migration_empty">No hay inicios de sesión aptos</string>
+    <string name="migration_new_id">La carpeta de destino asigna nuevos ID y fechas. Al mover, los originales van a la papelera tras la verificación.</string>
+    <string name="migration_extensions">Datos adicionales</string>
+    <string name="migration_sort">Orden</string>
+    <string name="migration_links">Referencias</string>
+    <string name="migration_bound">Registros vinculados</string>
+    <string name="migration_review">Revisar transferencia</string>
+</resources>

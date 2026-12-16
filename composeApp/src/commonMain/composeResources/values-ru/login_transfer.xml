@@ -1,0 +1,21 @@
+<resources>
+    <string name="migration_title">Перенос логинов</string>
+    <string name="migration_conflict">Одинаковые названия</string>
+    <string name="migration_write">К записи</string>
+    <string name="migration_skipped">Пропущено</string>
+    <string name="migration_loss">Будет пропущено или изменено</string>
+    <string name="migration_kept">Сохранится</string>
+    <string name="migration_ack">Копировать без этих данных</string>
+    <string name="migration_blocked">Часть данных будет потеряна. Выберите копирование, чтобы сохранить оригиналы.</string>
+    <string name="migration_verified">Проверено</string>
+    <string name="migration_moved">Перемещено</string>
+    <string name="migration_uncertain">Не проверено</string>
+    <string name="migration_failed">Перенос прерван. Проверьте оба хранилища перед повтором.</string>
+    <string name="migration_empty">Нет подходящих логинов</string>
+    <string name="migration_new_id">В целевой папке будут назначены новые ID и даты. При перемещении оригиналы попадут в корзину после проверки.</string>
+    <string name="migration_extensions">Другие данные</string>
+    <string name="migration_sort">Порядок</string>
+    <string name="migration_links">Ссылки</string>
+    <string name="migration_bound">Связанные записи</string>
+    <string name="migration_review">Проверить перенос</string>
+</resources>

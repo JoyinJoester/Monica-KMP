@@ -618,6 +618,52 @@ class SecureVaultService(
         ImportTarget(sessionGeneration, snapshot.revision, csvReplacementIds().size)
     }
 
+    internal suspend fun transferLogins(target: ImportTarget): Pair<List<VaultEntry>, Set<String>> = withVaultLock {
+        checkTransferTarget(target)
+        snapshot.entries.filterNot { it.isDeleted } to csvReplacementIds()
+    }
+
+    internal suspend fun checkTransferSource(generation: Long, original: VaultEntry) = withVaultLock {
+        maintenanceGuard(sessionAccess.value)
+        require(sessionGeneration == generation && snapshot.entries.singleOrNull { it.id == original.id } == original)
+    }
+
+    private suspend fun checkTransferTarget(target: ImportTarget) {
+        maintenanceGuard(sessionAccess.value)
+        if (sessionGeneration != target.generation || snapshot.revision != target.revision)
+            throw TransferBlocked(TransferIssue.CHANGED)
+    }
+
+    internal suspend fun installLogins(target: ImportTarget, rows: List<VaultEntry>, now: Long,
+        validate: suspend () -> Unit) = withVaultLock {
+        checkTransferTarget(target)
+        val installed = rows.map { row -> row.copy(id = createEntryId(), createdAtEpochMillis = now, updatedAtEpochMillis = now,
+            customFields = row.customFields.map { it.copy(id = createEntryId()) }) }
+        val next = snapshot.copy(revision = snapshot.revision + 1, entries = snapshot.entries + installed)
+        require(installed.isNotEmpty() && next.entries.distinctBy { it.id }.size == next.entries.size)
+        persist(next) { validate(); checkTransferTarget(target) }
+        maintenanceGuard(sessionAccess.value)
+        check(strictMaintenanceSnapshot(checkNotNull(currentFile)).entries.takeLast(rows.size) == installed)
+    }
+
+    internal suspend fun retireLogins(target: ImportTarget, ids: Set<String>, payloads: com.monicapass.kmp.providers.backup.BackupPayloadStore,
+        now: Long, validate: suspend () -> Unit) = withVaultLock {
+        checkTransferTarget(target)
+        val access = sessionAccess.value
+        strictMaintenanceSnapshot(checkNotNull(currentFile))
+        val records = maintenanceRecords()
+        require(ids.isNotEmpty() && csvReplacementIds().containsAll(ids))
+        val keys = ids.mapTo(hashSetOf()) { "password:$it" }
+        require(keys.all { records.getValue(it).supported })
+        val updated = com.monicapass.kmp.domain.applyLocalVaultMutation(snapshot.entries, snapshot.categories,
+            snapshot.secureItems, com.monicapass.kmp.domain.LocalVaultMutation.Delete(ids), now, ::createEntryId)
+        val next = snapshot.copy(revision = snapshot.revision + 1, entries = updated)
+        val recovery = saveMaintenanceRecovery("transfer", next, keys, payloads, now, access)
+        persist(next.copy(maintenanceRecovery = snapshot.maintenanceRecovery + recovery)) {
+            validate(); checkTransferTarget(target)
+        }
+    }
+
     internal suspend fun csvExportReview() = withVaultLock {
         requireUnlocked()
         val rows = snapshot.entries

@@ -12,6 +12,7 @@ class MdbxTokenReview internal constructor(internal val revision: MdbxRevision, 
 
 class MdbxWorkspaceState(private val vault: SecureVaultService, private val scope: CoroutineScope, private val gateway: MdbxWorkspaceGateway,
     private val onLocalChanged: suspend () -> Unit = {},
+    recovery: com.monicapass.kmp.providers.backup.BackupPayloadStore = com.monicapass.kmp.providers.backup.UnavailableBackupPayloadStore,
     private val onConnections: (com.monicapass.kmp.providers.ProviderConnections) -> Unit = {}) {
     val available get() = gateway.available
     val remoteSyncAvailable get() = gateway.remoteSyncAvailable
@@ -367,6 +368,7 @@ class MdbxWorkspaceState(private val vault: SecureVaultService, private val scop
         run { token -> val c = vault.getProviderConnections(); check(token); saved = c.localMdbx; remoteAccounts = c.webDav.map { it.id to it.name } }
     }
     fun lock(clearSaved: Boolean = false) {
+        loginTransfer.dismiss()
         remoteJob?.cancel(); remoteJob = null; remoteReport = null; remoteSyncFailed = false; remoteSyncRunning = false; retryMillis = 5_000
         if (clearSaved) remoteAccounts = emptyList()
         retainedForPasswords = false; retainedForSteam = false
@@ -536,6 +538,72 @@ class MdbxWorkspaceState(private val vault: SecureVaultService, private val scop
         val values = vault.getSecureItems(); check(token)
         localSteamSources = values.filter { com.monicapass.kmp.domain.isLocalSteamItem(it) && !it.isDeleted }
     }
+    internal val loginTransfer = LoginTransferState(vault, recovery, onLocalChanged) { action -> run { action() } }
+
+    internal fun openLoginTransfer() {
+        val engine = native ?: return
+        val location = connection ?: return
+        val target = folder ?: return
+        var expected = revision ?: return
+        val token = generation
+        if (busy || trash || tokenCollection || identityRecovery || recoveryBlocked || pendingOperations.isNotEmpty()) return
+        loginTransfer.open(object : LoginPort {
+            override val name = "${location.name} / ${target.title}"
+            override val format = LoginFormat.MDBX
+            override val writable = canCreate && !explicitlyReadOnly
+            override val canRetireLocal = writable && engine.durableOperations
+            private fun guard() {
+                check(token)
+                check(native === engine && connection == location && folder == target && !trash && revision === expected && !recoveryBlocked)
+            }
+            override suspend fun validate() {
+                guard()
+                engine.items(target.id, expected)
+                guard()
+            }
+            override suspend fun rows(source: Boolean): List<TransferRow> {
+                val result = mutableListOf<TransferRow>()
+                val seen = hashSetOf<String>()
+                var cursor: String? = null
+                do {
+                    guard()
+                    val page = engine.items(target.id, expected, cursor)
+                    guard()
+                    result += page.items.filter { !it.deleted && (!source || it.type == "login" && it.schema == 1u) }
+                        .map { TransferRow(it.id, it.title) }
+                    cursor = page.cursor
+                    require(cursor == null || seen.add(cursor) && seen.size < 4096)
+                } while (cursor != null)
+                return result
+            }
+            override suspend fun read(id: String): MappedLogin {
+                guard()
+                val exported = engine.exportItem(id, expected)
+                guard()
+                require(exported.item.id == id && exported.item.folderId == target.id)
+                return exported.localLogin()
+            }
+            override suspend fun install(entry: com.monicapass.kmp.domain.VaultEntry) {
+                guard()
+                check(canCreate && !explicitlyReadOnly && pendingOperations.isEmpty())
+                val draft = entry.mdbxDraft()
+                val id = java.util.UUID.randomUUID().toString()
+                val result = engine.write(expected, MdbxChange.Entry(folder = target.id, type = "login", title = draft.title,
+                    payload = MdbxLoginPayload.encode(null, draft), createId = id))
+                guard()
+                recordSaved(result, token)
+                expected = result.revision
+                revision = expected
+                recoveryPath = result.recoveryPath
+                val saved = engine.reveal(id, expected)
+                guard()
+                check(saved.item.folderId == target.id && saved.item.id == id && MdbxLoginPayload.decode(saved) == draft)
+                acknowledgeSaved(result, token)
+            }
+            override suspend fun refresh() { reload(token) }
+        })
+    }
+
     fun copyLocalSteam(source: com.monicapass.kmp.domain.VaultSecureItem) {
         val target = folder ?: return
         if (source !in localSteamSources.orEmpty() || trash) return

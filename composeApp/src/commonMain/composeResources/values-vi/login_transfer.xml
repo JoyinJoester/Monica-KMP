@@ -1,0 +1,21 @@
+<resources>
+    <string name="migration_title">Chuyển thông tin đăng nhập</string>
+    <string name="migration_conflict">Trùng tên</string>
+    <string name="migration_write">Sẽ ghi</string>
+    <string name="migration_skipped">Đã bỏ qua</string>
+    <string name="migration_loss">Bỏ qua hoặc thay đổi</string>
+    <string name="migration_kept">Giữ lại</string>
+    <string name="migration_ack">Sao chép mà không có các thông tin trên</string>
+    <string name="migration_blocked">Một số dữ liệu sẽ mất. Chọn Sao chép để giữ bản gốc.</string>
+    <string name="migration_verified">Đã xác minh</string>
+    <string name="migration_moved">Đã chuyển</string>
+    <string name="migration_uncertain">Chưa xác minh</string>
+    <string name="migration_failed">Quá trình bị gián đoạn. Kiểm tra cả hai kho trước khi thử lại.</string>
+    <string name="migration_empty">Không có mục phù hợp</string>
+    <string name="migration_new_id">Thư mục đích sẽ gán ID và thời gian mới. Khi di chuyển, bản gốc chỉ vào thùng rác sau khi xác minh.</string>
+    <string name="migration_extensions">Thông tin bổ sung</string>
+    <string name="migration_sort">Thứ tự</string>
+    <string name="migration_links">Tham chiếu</string>
+    <string name="migration_bound">Mục liên kết</string>
+    <string name="migration_review">Xem lại nội dung chuyển</string>
+</resources>

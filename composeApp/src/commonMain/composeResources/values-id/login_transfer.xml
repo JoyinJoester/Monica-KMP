@@ -1,0 +1,21 @@
+<resources>
+    <string name="migration_title">Transfer login</string>
+    <string name="migration_conflict">Judul sama</string>
+    <string name="migration_write">Akan ditulis</string>
+    <string name="migration_skipped">Dilewati</string>
+    <string name="migration_loss">Dihilangkan atau diubah</string>
+    <string name="migration_kept">Dipertahankan</string>
+    <string name="migration_ack">Salin tanpa data di atas</string>
+    <string name="migration_blocked">Sebagian data akan hilang. Pilih Salin untuk menyimpan data asli.</string>
+    <string name="migration_verified">Terverifikasi</string>
+    <string name="migration_moved">Dipindahkan</string>
+    <string name="migration_uncertain">Belum diverifikasi</string>
+    <string name="migration_failed">Transfer terputus. Periksa kedua brankas sebelum mencoba lagi.</string>
+    <string name="migration_empty">Tidak ada login yang cocok</string>
+    <string name="migration_new_id">Folder tujuan memberikan ID dan waktu baru. Saat dipindahkan, data asli masuk ke sampah setelah verifikasi.</string>
+    <string name="migration_extensions">Detail tambahan</string>
+    <string name="migration_sort">Urutan</string>
+    <string name="migration_links">Referensi</string>
+    <string name="migration_bound">Entri terkait</string>
+    <string name="migration_review">Tinjau transfer</string>
+</resources>

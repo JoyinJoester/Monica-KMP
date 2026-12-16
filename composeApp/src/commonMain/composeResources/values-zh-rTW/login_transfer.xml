@@ -1,0 +1,21 @@
+<resources>
+    <string name="migration_title">跨庫移轉密碼</string>
+    <string name="migration_conflict">同名衝突</string>
+    <string name="migration_write">將寫入</string>
+    <string name="migration_skipped">已略過</string>
+    <string name="migration_loss">會遺漏或變更</string>
+    <string name="migration_kept">會保留</string>
+    <string name="migration_ack">我同意省略上述資訊並複製</string>
+    <string name="migration_blocked">部分資訊無法保留。請選擇複製以保留原件。</string>
+    <string name="migration_verified">已驗證</string>
+    <string name="migration_moved">已移動</string>
+    <string name="migration_uncertain">未驗證</string>
+    <string name="migration_failed">移轉中斷，請檢查兩邊的資料庫再重試。</string>
+    <string name="migration_empty">這裡沒有可移轉的密碼</string>
+    <string name="migration_new_id">目標資料夾中的新項目會使用新 ID 和時間戳記。移動時，驗證成功後才將原件移至回收筒。</string>
+    <string name="migration_extensions">擴充資訊</string>
+    <string name="migration_sort">排序</string>
+    <string name="migration_links">參照</string>
+    <string name="migration_bound">繫結記錄</string>
+    <string name="migration_review">檢視移轉內容</string>
+</resources>

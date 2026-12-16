@@ -1,0 +1,21 @@
+<resources>
+    <string name="migration_title">Transferir logins</string>
+    <string name="migration_conflict">Mesmo título</string>
+    <string name="migration_write">A salvar</string>
+    <string name="migration_skipped">Ignorados</string>
+    <string name="migration_loss">Omitidos ou alterados</string>
+    <string name="migration_kept">Preservados</string>
+    <string name="migration_ack">Copiar sem estes dados</string>
+    <string name="migration_blocked">Alguns dados serão perdidos. Escolha Copiar para manter os originais.</string>
+    <string name="migration_verified">Verificados</string>
+    <string name="migration_moved">Movidos</string>
+    <string name="migration_uncertain">Não verificados</string>
+    <string name="migration_failed">Transferência interrompida. Confira os dois cofres antes de tentar novamente.</string>
+    <string name="migration_empty">Nenhum login disponível</string>
+    <string name="migration_new_id">A pasta de destino atribui novos IDs e datas. Ao mover, os originais vão para a lixeira após a verificação.</string>
+    <string name="migration_extensions">Dados adicionais</string>
+    <string name="migration_sort">Ordem</string>
+    <string name="migration_links">Referências</string>
+    <string name="migration_bound">Registros vinculados</string>
+    <string name="migration_review">Revisar transferência</string>
+</resources>

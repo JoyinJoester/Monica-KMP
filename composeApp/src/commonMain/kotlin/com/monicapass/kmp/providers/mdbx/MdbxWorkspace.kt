@@ -254,7 +254,16 @@ object MdbxLoginPayload {
                     envelope?.fields?.get("monica_password_encoding") == JsonPrimitive("plaintext-v1")))
                 values["password"] = JsonPrimitive(draft.password)
         }
-        if (draft.fields != old?.fields.orEmpty()) {
+        if (original == null && draft.fields.isNotEmpty()) {
+            require(draft.fields.size <= 512)
+            val fields = buildJsonArray {
+                draft.fields.forEach { field -> add(buildJsonObject {
+                    put("title", field.title); put("value", field.value); put("is_protected", field.protected)
+                }) }
+            }
+            require(customView(fields).size == draft.fields.size)
+            values["custom_fields"] = fields
+        } else if (draft.fields != old?.fields.orEmpty()) {
             require(envelope != null && old != null && draft.fields.size == old.fields.size)
             val updated = envelope.custom().toMutableList()
             for ((before, next) in old.fields.zip(draft.fields)) {

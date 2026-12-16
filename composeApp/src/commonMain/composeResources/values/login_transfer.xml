@@ -1,0 +1,21 @@
+<resources>
+    <string name="migration_title">Transfer logins</string>
+    <string name="migration_conflict">Same title</string>
+    <string name="migration_write">To write</string>
+    <string name="migration_skipped">Skipped</string>
+    <string name="migration_loss">Omitted or changed</string>
+    <string name="migration_kept">Preserved</string>
+    <string name="migration_ack">Copy without the listed details</string>
+    <string name="migration_blocked">Some details cannot be preserved. Choose Copy to keep the originals.</string>
+    <string name="migration_verified">Verified</string>
+    <string name="migration_moved">Moved</string>
+    <string name="migration_uncertain">Not verified</string>
+    <string name="migration_failed">Transfer interrupted. Check both vaults before retrying.</string>
+    <string name="migration_empty">No eligible logins here</string>
+    <string name="migration_new_id">New IDs and timestamps are assigned in the destination folder. A move sends originals to the trash after verification.</string>
+    <string name="migration_extensions">Additional details</string>
+    <string name="migration_sort">Sort order</string>
+    <string name="migration_links">References</string>
+    <string name="migration_bound">Linked records</string>
+    <string name="migration_review">Review transfer</string>
+</resources>

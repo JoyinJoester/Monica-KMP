@@ -1,0 +1,21 @@
+<resources>
+    <string name="migration_title">遷密碼於他庫</string>
+    <string name="migration_conflict">同名</string>
+    <string name="migration_write">將寫</string>
+    <string name="migration_skipped">已略</string>
+    <string name="migration_loss">所缺或所改</string>
+    <string name="migration_kept">所存</string>
+    <string name="migration_ack">允略上項而複製</string>
+    <string name="migration_blocked">未能盡存，請複製以留原件。</string>
+    <string name="migration_verified">已驗</string>
+    <string name="migration_moved">已遷</string>
+    <string name="migration_uncertain">未驗</string>
+    <string name="migration_failed">遷移中止，請查兩庫再試。</string>
+    <string name="migration_empty">此處無可遷之密碼</string>
+    <string name="migration_new_id">新項置於所選目錄，另賦識別碼與時刻。若遷移，驗畢乃移原件入回收站。</string>
+    <string name="migration_extensions">附項</string>
+    <string name="migration_sort">次序</string>
+    <string name="migration_links">所引</string>
+    <string name="migration_bound">所繫</string>
+    <string name="migration_review">審遷移之項</string>
+</resources>

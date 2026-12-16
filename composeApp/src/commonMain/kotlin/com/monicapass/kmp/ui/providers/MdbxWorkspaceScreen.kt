@@ -154,7 +154,7 @@ fun MdbxWorkspaceScreen(
             state.lock(); connect = null; createFolder = false; editor = false; tokenEditor = false; deletion = null; previewAttachment = null; copyNative = null
         }
     }
-    val editing = editor || tokenEditor || createFolder || deletion != null || connect != null || previewAttachment != null ||
+    val editing = state.loginTransfer.sheet != null || editor || tokenEditor || createFolder || deletion != null || connect != null || previewAttachment != null ||
         copyNative != null || state.detail != null || state.loginProject != null || state.folderReview != null ||
         state.passkeySources != null || state.snapshots != null || state.history != null
     DisposableEffect(state, editing) { state.remoteEditorActive = editing; onDispose { state.remoteEditorActive = false } }
@@ -173,6 +173,7 @@ fun MdbxWorkspaceScreen(
         MdbxObjectEditor(state, state.detail) { editor = false }
         return
     }
+    LoginTransferDialog(state.loginTransfer, state.busy)
     fun select(create: Boolean) { state.choose(create) { connect = it to create } }
     fun navigateBack() {
         when {
@@ -283,6 +284,9 @@ fun MdbxWorkspaceScreen(
                 NativeWorkspaceTools(stringResource(Res.string.workspace_database_tools)) {
                     if (!state.identityRecovery) MdbxRemoteSyncPanel(state) { connect = it to false }
                     if (state.unlocked && state.folder != null && !state.tokenCollection) {
+                        NativeToolChip(stringResource(Res.string.migration_title), onClick = state::openLoginTransfer,
+                            icon = MonicaIcons.Action.exportFile, enabled = !state.busy && !state.trash && !state.recoveryBlocked && state.pendingOperations.isEmpty(),
+                            modifier = Modifier.testTag("mdbx-transfer"))
                         NativeToolChip(
                             label = stringResource(Res.string.mdbx_pc_copy_steam_in),
                             onClick = state::chooseLocalSteam,

@@ -1,0 +1,21 @@
+<resources>
+    <string name="migration_title">نقل بيانات الدخول</string>
+    <string name="migration_conflict">العنوان نفسه</string>
+    <string name="migration_write">للكتابة</string>
+    <string name="migration_skipped">تم التخطي</string>
+    <string name="migration_loss">محذوف أو متغير</string>
+    <string name="migration_kept">محفوظ</string>
+    <string name="migration_ack">نسخ بدون هذه التفاصيل</string>
+    <string name="migration_blocked">ستفقد بعض التفاصيل. اختر النسخ للاحتفاظ بالأصول.</string>
+    <string name="migration_verified">تم التحقق</string>
+    <string name="migration_moved">تم النقل</string>
+    <string name="migration_uncertain">لم يتم التحقق</string>
+    <string name="migration_failed">توقف النقل. تحقق من الخزنتين قبل المحاولة مجددًا.</string>
+    <string name="migration_empty">لا توجد بيانات دخول مؤهلة</string>
+    <string name="migration_new_id">تُعيّن معرّفات وأوقات جديدة في مجلد الوجهة. عند النقل تُرسل الأصول إلى المهملات بعد التحقق.</string>
+    <string name="migration_extensions">تفاصيل إضافية</string>
+    <string name="migration_sort">ترتيب الفرز</string>
+    <string name="migration_links">مراجع</string>
+    <string name="migration_bound">سجلات مرتبطة</string>
+    <string name="migration_review">مراجعة النقل</string>
+</resources>

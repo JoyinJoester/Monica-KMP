@@ -44,6 +44,7 @@ internal class KeePassSteamFixture(
     community: com.monicapass.kmp.steam.SteamCommunityService = com.monicapass.kmp.steam.UnavailableSteamCommunityService,
     rawData: String? = null,
     mdbxGateway: com.monicapass.kmp.providers.mdbx.MdbxWorkspaceGateway = com.monicapass.kmp.providers.mdbx.UnavailableMdbxWorkspaceGateway,
+    recovery: com.monicapass.kmp.providers.backup.BackupPayloadStore = com.monicapass.kmp.providers.backup.UnavailableBackupPayloadStore,
 ) : AutoCloseable {
     val root = Files.createTempDirectory("monica-keepass-steam-")
     val path = root.resolve("synthetic.kdbx")
@@ -55,7 +56,7 @@ internal class KeePassSteamFixture(
         override suspend fun choose(create: Boolean) = LocalKeePassSelection("Synthetic", path.toString(), source)
         override fun source(location: String): KeePassSource = source
     }
-    val app = VaultAppState(vault, scope, System::currentTimeMillis, localKeePassGateway = gateway,
+    val app = VaultAppState(vault, scope, System::currentTimeMillis, localKeePassGateway = gateway, backupPayloadStore = recovery,
         steamAuthenticationService = authentication, steamCommunityService = community, mdbxGateway = mdbxGateway)
     val state get() = app.providers
     val raw = rawData ?: """{"steamid":"76561198000000001","account_name":"synthetic","monica_display_name":"Steam sample","shared_secret":"AQIDBAUGBwgJCgsMDQ4PEBESExQ=","identity_secret":"synthetic-identity-secret","vendor":{"large":9007199254740993}}"""

@@ -1,0 +1,21 @@
+<resources>
+    <string name="migration_title">로그인 이전</string>
+    <string name="migration_conflict">같은 제목</string>
+    <string name="migration_write">저장 예정</string>
+    <string name="migration_skipped">건너뜀</string>
+    <string name="migration_loss">생략 또는 변경</string>
+    <string name="migration_kept">유지</string>
+    <string name="migration_ack">위 정보를 제외하고 복사합니다</string>
+    <string name="migration_blocked">일부 정보는 유지할 수 없습니다. 복사를 선택해 원본을 보존하세요.</string>
+    <string name="migration_verified">확인됨</string>
+    <string name="migration_moved">이동됨</string>
+    <string name="migration_uncertain">미확인</string>
+    <string name="migration_failed">이전이 중단되었습니다. 두 보관함을 확인하고 다시 시도하세요.</string>
+    <string name="migration_empty">이전할 수 있는 로그인이 없습니다</string>
+    <string name="migration_new_id">대상 폴더에서 새 ID와 시간이 지정됩니다. 이동 시 확인 후 원본을 휴지통으로 보냅니다.</string>
+    <string name="migration_extensions">추가 정보</string>
+    <string name="migration_sort">정렬 순서</string>
+    <string name="migration_links">참조</string>
+    <string name="migration_bound">연결된 항목</string>
+    <string name="migration_review">이전 내용 검토</string>
+</resources>

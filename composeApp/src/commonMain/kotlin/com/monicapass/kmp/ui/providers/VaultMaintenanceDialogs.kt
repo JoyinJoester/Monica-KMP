@@ -82,7 +82,7 @@ internal fun VaultMaintenanceDialogs(state: ProviderWorkspaceState) {
                                 modifier = Modifier.fillMaxWidth().testTag("maintenance-recovery-${point.id}"),
                             ) {
                                 Text(
-                                    stringResource(if (point.operation == "sync") Res.string.kmp_sync_review else Res.string.kmp_dedup_review) + " · " + formatEpochDate(point.createdAt),
+                                    stringResource(when (point.operation) { "sync" -> Res.string.kmp_sync_review; "transfer" -> Res.string.migration_title; else -> Res.string.kmp_dedup_review }) + " · " + formatEpochDate(point.createdAt),
                                     modifier = Modifier.padding(horizontal = 14.dp, vertical = 10.dp),
                                     style = MaterialTheme.typography.bodyMedium,
                                 )

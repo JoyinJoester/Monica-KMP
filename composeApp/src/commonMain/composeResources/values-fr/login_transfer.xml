@@ -1,0 +1,21 @@
+<resources>
+    <string name="migration_title">Transférer des identifiants</string>
+    <string name="migration_conflict">Même titre</string>
+    <string name="migration_write">À écrire</string>
+    <string name="migration_skipped">Ignorés</string>
+    <string name="migration_loss">Omis ou modifiés</string>
+    <string name="migration_kept">Conservés</string>
+    <string name="migration_ack">Copier sans ces données</string>
+    <string name="migration_blocked">Certaines données seront perdues. Choisissez Copier pour conserver les originaux.</string>
+    <string name="migration_verified">Vérifiés</string>
+    <string name="migration_moved">Déplacés</string>
+    <string name="migration_uncertain">Non vérifiés</string>
+    <string name="migration_failed">Transfert interrompu. Vérifiez les deux coffres avant de réessayer.</string>
+    <string name="migration_empty">Aucun identifiant transférable</string>
+    <string name="migration_new_id">Le dossier cible attribue de nouveaux ID et horodatages. En cas de déplacement, les originaux vont à la corbeille après vérification.</string>
+    <string name="migration_extensions">Détails supplémentaires</string>
+    <string name="migration_sort">Ordre de tri</string>
+    <string name="migration_links">Références</string>
+    <string name="migration_bound">Éléments liés</string>
+    <string name="migration_review">Vérifier le transfert</string>
+</resources>
