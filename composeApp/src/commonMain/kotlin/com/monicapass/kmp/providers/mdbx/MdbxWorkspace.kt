@@ -1,5 +1,6 @@
 package com.monicapass.kmp.providers.mdbx
 
+import com.monicapass.kmp.domain.VaultPasswordHistoryEntry
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.*
 
@@ -89,6 +90,9 @@ interface MdbxWorkspaceSession {
     suspend fun moveApiTokens(expected: MdbxRevision, targets: List<MdbxItem>, destination: String): MdbxWriteResult = throw MdbxWorkspaceException(MdbxProblem.UNSUPPORTED)
     suspend fun clipboardTtlMillis(id: String, expected: MdbxRevision): Long = throw MdbxWorkspaceException(MdbxProblem.POLICY)
     suspend fun reveal(id: String, expected: MdbxRevision): MdbxDetail
+    suspend fun unlinkedLogin(id: String, expected: MdbxRevision): Boolean = false
+    suspend fun retireLogins(ids: Set<String>, folder: String, expected: MdbxRevision): MdbxWriteResult =
+        throw MdbxWorkspaceException(MdbxProblem.UNSUPPORTED)
     suspend fun exportItem(id: String, expected: MdbxRevision): MdbxDetail = throw MdbxWorkspaceException(MdbxProblem.POLICY)
     suspend fun write(expected: MdbxRevision, change: MdbxChange): MdbxWriteResult
     suspend fun history(expected: MdbxRevision, cursor: String? = null): MdbxPage<MdbxCommit> = throw MdbxWorkspaceException(MdbxProblem.UNSUPPORTED)
@@ -235,13 +239,40 @@ object MdbxLoginPayload {
             json.string(when { "password_plain" in json -> "password_plain"; "passwordPlain" in json -> "passwordPlain"; else -> "password" }),
             json.string("website"), json.string("notes"), customView(envelope.custom()))
     }
-    fun encode(original: MdbxDetail?, draft: MdbxLoginDraft): String {
+    internal fun history(detail: MdbxDetail): List<VaultPasswordHistoryEntry>? {
+        val e = source(detail)
+        val arrays = listOfNotNull(e.fields, e.data, e.root).distinct().flatMap { part ->
+            listOfNotNull(part["password_history"], part["passwordHistory"])
+        }.distinct()
+        if (arrays.isEmpty()) return emptyList()
+        val array = arrays.singleOrNull() as? JsonArray ?: return null
+        return array.map { item ->
+            val row = item as? JsonObject ?: return null
+            if (row.keys.any { it !in setOf("password", "lastUsedAt", "last_used_at") }) return null
+            val password = (row["password"] as? JsonPrimitive)?.takeIf { it.isString && it.content.isNotEmpty() } ?: return null
+            val time = listOfNotNull(row["lastUsedAt"], row["last_used_at"]).distinct().singleOrNull() as? JsonPrimitive ?: return null
+            val millis = if (time.isString) runCatching { java.time.OffsetDateTime.parse(time.content).toInstant().let {
+                require(it.nano % 1_000_000 == 0)
+                it.toEpochMilli()
+            } }.getOrNull() else time.longOrNull
+            VaultPasswordHistoryEntry("", password.content, millis ?: return null)
+        }
+    }
+
+    fun encode(original: MdbxDetail?, draft: MdbxLoginDraft, history: List<VaultPasswordHistoryEntry> = emptyList()): String {
+        require(original == null || history.isEmpty())
         require(draft.title.isNotBlank())
         val old = original?.let(::decode)
         val envelope = original?.let(::source)
         if (original != null && old != null && draft.copy(title = old.title) == old) return original.payload
         val values = envelope?.fields?.toMutableMap() ?: mutableMapOf<String, JsonElement>(
             "kind" to JsonPrimitive("password"), "monica_password_encoding" to JsonPrimitive("plaintext-v1"))
+        if (history.isNotEmpty()) values["password_history"] = buildJsonArray {
+            history.forEach { row -> add(buildJsonObject {
+                put("password", row.password)
+                put("lastUsedAt", row.lastUsedAtEpochMillis)
+            }) }
+        }
         fun patch(key: String, next: String, previous: String?) { if (next != previous) values[key] = JsonPrimitive(next) }
         patch("username", draft.username, old?.username)
         patch("website", draft.website, old?.website)

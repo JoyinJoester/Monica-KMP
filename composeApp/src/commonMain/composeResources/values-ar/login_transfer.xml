@@ -12,10 +12,14 @@
     <string name="migration_uncertain">لم يتم التحقق</string>
     <string name="migration_failed">توقف النقل. تحقق من الخزنتين قبل المحاولة مجددًا.</string>
     <string name="migration_empty">لا توجد بيانات دخول مؤهلة</string>
-    <string name="migration_new_id">تُعيّن معرّفات وأوقات جديدة في مجلد الوجهة. عند النقل تُرسل الأصول إلى المهملات بعد التحقق.</string>
+    <string name="migration_new_id">تُعيّن معرّفات وأوقات جديدة في مجلد الوجهة. عند النقل، لا تُجرى محاولة نقل الأصول إلى المهملات أو إزالتها من خزنة المصدر إلا بعد التحقق من الكتابة في الوجهة.</string>
     <string name="migration_extensions">تفاصيل إضافية</string>
     <string name="migration_sort">ترتيب الفرز</string>
     <string name="migration_links">مراجع</string>
     <string name="migration_bound">سجلات مرتبطة</string>
     <string name="migration_review">مراجعة النقل</string>
+    <string name="migration_endpoint">الخزنة الأخرى</string>
+    <string name="migration_source">المصدر</string>
+    <string name="migration_target">الوجهة</string>
+    <string name="migration_move_note">لا تُجرى محاولة نقل الأصول إلى المهملات أو إزالتها من خزنة المصدر إلا بعد التحقق من الكتابة في الوجهة.</string>
 </resources>

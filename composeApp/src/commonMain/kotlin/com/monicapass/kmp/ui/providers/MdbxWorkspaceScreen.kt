@@ -1372,7 +1372,7 @@ internal fun MdbxConnectDialog(state: MdbxWorkspaceState, value: SavedMdbxConnec
                         }
                     }
                 }
-                if (create) {
+                if (create && isDesktopUi) {
                     Surface(shape = RoundedCornerShape(14.dp), color = colors.surfaceContainerLow) {
                         Row(Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 4.dp), verticalAlignment = Alignment.CenterVertically) {
                             Checkbox(glitter, { glitter = it }, enabled = !state.busy)

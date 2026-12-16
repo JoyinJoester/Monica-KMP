@@ -12,10 +12,14 @@
     <string name="migration_uncertain">Не проверено</string>
     <string name="migration_failed">Перенос прерван. Проверьте оба хранилища перед повтором.</string>
     <string name="migration_empty">Нет подходящих логинов</string>
-    <string name="migration_new_id">В целевой папке будут назначены новые ID и даты. При перемещении оригиналы попадут в корзину после проверки.</string>
+    <string name="migration_new_id">В целевой папке назначаются новые ID и даты. При перемещении попытка перенести оригиналы в корзину или удалить их из исходного хранилища выполняется только после проверки записи в целевом хранилище.</string>
     <string name="migration_extensions">Другие данные</string>
     <string name="migration_sort">Порядок</string>
     <string name="migration_links">Ссылки</string>
     <string name="migration_bound">Связанные записи</string>
     <string name="migration_review">Проверить перенос</string>
+    <string name="migration_endpoint">Другое хранилище</string>
+    <string name="migration_source">Источник</string>
+    <string name="migration_target">Назначение</string>
+    <string name="migration_move_note">Попытка перенести оригиналы в корзину или удалить их из исходного хранилища выполняется только после проверки записи в целевом хранилище.</string>
 </resources>

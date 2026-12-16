@@ -12,10 +12,14 @@
     <string name="migration_uncertain">未確認</string>
     <string name="migration_failed">転送が中断されました。両方の保管庫を確認してから再試行してください。</string>
     <string name="migration_empty">転送できるログインはありません</string>
-    <string name="migration_new_id">転送先で新しい ID と日時を割り当てます。移動時は確認後に元の項目をゴミ箱に入れます。</string>
+    <string name="migration_new_id">転送先で新しい ID と日時を割り当てます。移動時は転送先の書き込みを確認した後にのみ、元の保管庫で元の項目をゴミ箱へ移動または削除することを試みます。</string>
     <string name="migration_extensions">追加情報</string>
     <string name="migration_sort">並び順</string>
     <string name="migration_links">参照</string>
     <string name="migration_bound">関連項目</string>
     <string name="migration_review">転送内容を確認</string>
+    <string name="migration_endpoint">もう一方の保管庫</string>
+    <string name="migration_source">転送元</string>
+    <string name="migration_target">転送先</string>
+    <string name="migration_move_note">転送先の書き込みを確認した後にのみ、元の保管庫で元の項目をゴミ箱へ移動または削除することを試みます。</string>
 </resources>

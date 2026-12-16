@@ -12,10 +12,14 @@
     <string name="migration_uncertain">Niesprawdzone</string>
     <string name="migration_failed">Przerwano transfer. Sprawdź oba sejfy przed ponowną próbą.</string>
     <string name="migration_empty">Brak dostępnych loginów</string>
-    <string name="migration_new_id">W folderze docelowym nadawane są nowe identyfikatory i daty. Przy przenoszeniu oryginały trafiają do kosza po weryfikacji.</string>
+    <string name="migration_new_id">W folderze docelowym nadawane są nowe identyfikatory i daty. Przy przenoszeniu próba przeniesienia oryginałów do kosza lub ich usunięcia z sejfu źródłowego następuje dopiero po zweryfikowaniu zapisu w miejscu docelowym.</string>
     <string name="migration_extensions">Dodatkowe dane</string>
     <string name="migration_sort">Kolejność</string>
     <string name="migration_links">Odwołania</string>
     <string name="migration_bound">Powiązane wpisy</string>
     <string name="migration_review">Sprawdź transfer</string>
+    <string name="migration_endpoint">Inny sejf</string>
+    <string name="migration_source">Źródło</string>
+    <string name="migration_target">Cel</string>
+    <string name="migration_move_note">Próba przeniesienia oryginałów do kosza lub ich usunięcia z sejfu źródłowego następuje dopiero po zweryfikowaniu zapisu w miejscu docelowym.</string>
 </resources>

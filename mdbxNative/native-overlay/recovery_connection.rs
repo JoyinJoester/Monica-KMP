@@ -1,6 +1,14 @@
 use super::*;
 
 impl VaultConnection {
+    pub fn kmp_inspect_open(path: &Path) -> StorageResult<(bool, bool)> {
+        let conn = Connection::open_with_flags(path, OpenFlags::SQLITE_OPEN_READ_ONLY)?;
+        let sealed: bool = conn.query_row(
+            "SELECT header_integrity_profile = 'mdbx-vault-header-hmac-sha256-v1' FROM vault_meta",
+            [], |row| row.get(0))?;
+        Ok((sealed, crate::format_meta::is_glitter_db(&conn)?))
+    }
+
     /// Open an existing, current vault without migrations, persistent pragmas, journal replay or mutation.
     pub fn open_recovery_reader(path: &Path) -> StorageResult<Self> {
         let invalid = || StorageError::Validation("A complete current vault is required for read-only recovery".into());

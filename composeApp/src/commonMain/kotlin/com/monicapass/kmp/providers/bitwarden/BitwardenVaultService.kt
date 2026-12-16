@@ -54,6 +54,11 @@ data class BitwardenVaultAttachment(val id: String, val fileName: String, val si
 
 enum class BitwardenVaultReadOnlyReason { UNSUPPORTED_TYPE, KEY_UNAVAILABLE, SERVER_READ_ONLY, PARTIAL_FORMAT, UNREADABLE, TRASHED, PASSWORD_REQUIRED, VERIFIED_PROTECTED }
 
+@Serializable
+data class BitwardenLoginVersion(val password: String, val lastUsedDate: String) {
+    override fun toString() = "BitwardenLoginVersion(<redacted>)"
+}
+
 data class BitwardenVaultCipher(
     val id: String,
     val type: Int,
@@ -72,6 +77,9 @@ data class BitwardenVaultCipher(
     val readOnlyReason: BitwardenVaultReadOnlyReason? = null,
     val protectedEditable: Boolean = false,
     val nativePasskeyCount: Int = 0,
+    /** Null marks an opaque history that must stay on the source. */
+    val passwordHistory: List<BitwardenLoginVersion>? = emptyList(),
+    val opaqueTransferMetadata: Boolean = false,
 ) {
     val editable: Boolean get() = readOnlyReason == null
     fun draft(): BitwardenVaultCipherDraft = BitwardenVaultCipherDraft(id, type, name, notes, folderId, favorite, reprompt, values)
@@ -92,6 +100,7 @@ data class BitwardenVaultCipherDraft(
     /** Null retains complete existing native fields/URIs, including extension properties. */
     val customFields: List<BitwardenVaultCustomField>? = null,
     val uris: List<BitwardenVaultUri>? = null,
+    val passwordHistory: List<BitwardenLoginVersion>? = null,
 ) {
     override fun toString(): String = "BitwardenVaultCipherDraft(<redacted>)"
 }

@@ -23,7 +23,7 @@ def main():
     spec.loader.exec_module(builder)
     builder.verify_sources(root / 'native')
     host, _ = builder.host_target()
-    source = root / 'build' / ('native-pc-source' if platform.system() == 'Windows' else 'native-pc-source-' + host)
+    source = root / 'build' / ('native-pc-source-' + host)
     files = {str(p.relative_to(source)): hashlib.sha256(p.read_bytes()).hexdigest()
              for p in source.rglob('*') if p.is_file()}
     assert files and (source / 'Cargo.toml').is_file()

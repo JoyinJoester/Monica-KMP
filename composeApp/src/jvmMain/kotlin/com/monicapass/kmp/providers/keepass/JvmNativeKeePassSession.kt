@@ -368,6 +368,19 @@ class JvmNativeKeePassSession(private val source: KeePassSource) : NativeKeePass
         changeEntry(db, uuid(id)) { entry -> editHistory(db, entry, applyPatch(entry, patch, db.content.meta)) }
     }
     override suspend fun moveEntry(id: String, groupId: String) = mutate { db -> moveEntry(db, uuid(id), uuid(groupId), false) }
+    override suspend fun retireLogins(ids: Set<String>, group: String, expectedRevision: String) = mutate(expectedRevision) { db ->
+        fun linked(entry: Entry): Boolean = entry.fields.any { (_, field) -> field.content.contains("{REF:", true) } ||
+            entry.history.any(::linked)
+        fun references(node: Group): Boolean = node.entries.any(::linked) || node.groups.any(::references)
+        if (ids.isEmpty() || references(db.content.group)) failure(KeePassFailureCode.INVALID_OPERATION)
+        val prepared = ensureRecycle(db)
+        ids.fold(prepared) { current, id ->
+            val (parent, entry) = findEntry(current.content.group, uuid(id))
+            if (parent.uuid != uuid(group) || isRecycled(current, parent.uuid) ||
+                entry.fields.any { (name, _) -> name.contains("passkey", true) }) failure(KeePassFailureCode.INVALID_OPERATION)
+            moveEntry(current, uuid(id), checkNotNull(current.content.meta.recycleBinUuid), true)
+        }
+    }
     override suspend fun trashEntry(id: String) = mutate { db ->
         val prepared = ensureRecycle(db)
         val target = prepared.content.meta.recycleBinUuid!!

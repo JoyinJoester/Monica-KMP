@@ -12,10 +12,14 @@
     <string name="migration_uncertain">Non vérifiés</string>
     <string name="migration_failed">Transfert interrompu. Vérifiez les deux coffres avant de réessayer.</string>
     <string name="migration_empty">Aucun identifiant transférable</string>
-    <string name="migration_new_id">Le dossier cible attribue de nouveaux ID et horodatages. En cas de déplacement, les originaux vont à la corbeille après vérification.</string>
+    <string name="migration_new_id">Le dossier cible attribue de nouveaux ID et horodatages. En cas de déplacement, la mise à la corbeille ou la suppression des originaux dans le coffre source est tentée uniquement après vérification des écritures dans la cible.</string>
     <string name="migration_extensions">Détails supplémentaires</string>
     <string name="migration_sort">Ordre de tri</string>
     <string name="migration_links">Références</string>
     <string name="migration_bound">Éléments liés</string>
     <string name="migration_review">Vérifier le transfert</string>
+    <string name="migration_endpoint">Autre coffre</string>
+    <string name="migration_source">Source</string>
+    <string name="migration_target">Cible</string>
+    <string name="migration_move_note">La mise à la corbeille ou la suppression des originaux dans le coffre source est tentée uniquement après vérification des écritures dans la cible.</string>
 </resources>

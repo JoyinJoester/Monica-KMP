@@ -59,7 +59,7 @@ class LoginTransferInteractionTest {
         }
     }
 
-    @Test fun switchingPeerAndDirectionClearsSelectionAndNeverMovesNativeRows() {
+    @Test fun switchingPeerAndDirectionClearsSelectionAndMoveConsent() {
         val gateway = testMdbxGateway(DesktopExchangeFileGateway(JPanel()))
         KeePassSteamFixture(mdbxGateway = gateway, recovery = TransferRecovery()).use { f ->
             val db = f.state.mdbx
@@ -89,7 +89,7 @@ class LoginTransferInteractionTest {
                 onNodeWithTag("migration-direct").performClick()
                 waitUntil(timeoutMillis = 15000) { transfer.sheet?.direct == true && !f.state.busy }
                 onNodeWithTag("migration-review").assertIsNotEnabled()
-                onNodeWithTag("migration-move").assertIsNotEnabled()
+                onNodeWithTag("migration-move").assertIsEnabled()
                 onNodeWithTag("migration-swap").performClick()
                 waitUntil(timeoutMillis = 15000) { transfer.sheet?.outbound == false && !f.state.busy }
                 onNodeWithTag("migration-all").performClick()
@@ -104,6 +104,45 @@ class LoginTransferInteractionTest {
                 assertEquals(TransferResult(1, 0, 0, 0, false), transfer.sheet?.result)
                 assertEquals("研发文档", db.items.single().title)
                 assertEquals(1, f.source.writes)
+            }
+        }
+    }
+
+    @Test fun unlockedKeePassAndMdbxAreDistinctPeersForBitwarden() {
+        val server = LoginTransferTest.TransferServer()
+        val gateway = testMdbxGateway(DesktopExchangeFileGateway(JPanel()))
+        KeePassSteamFixture(mdbxGateway = gateway, bitwarden = server, recovery = TransferRecovery()).use { f ->
+            val state = f.state
+            val transfer = state.loginTransfer
+            val db = state.mdbx
+            runBlocking {
+                suspend fun settle() { withTimeout(20000) { while (db.busy || state.busy) delay(10) } }
+                f.vault.saveEntry(VaultEntry("one", "设计资料", "sample", "synthetic-secret"), 1)
+                state.openLoginTransfer(); settle(); transfer.review(setOf("one"), false, false); settle()
+                transfer.confirm(transfer.sheet!!.review!!, false); settle(); transfer.dismiss()
+                state.loginBitwarden(server.account.vaultUrl, server.account.email, "synthetic"); settle()
+                db.connect(SavedMdbxConnection(f.root.resolve("peers.mdbx").toString(), "工作库"),
+                    "synthetic-master", null, true, false) {}; settle()
+                db.saveFolder("登录信息") {}; settle(); db.select(db.folders.single()); settle()
+                state.openLoginTransfer(); settle()
+                assertEquals(2, transfer.sheet!!.peers.size)
+            }
+            runDesktopComposeUiTest(width = 1100, height = 860) {
+                setContent { MonicaResourceProvider(VaultLanguage.CHINESE) { MonicaTheme(themeMode = VaultThemeMode.LIGHT) {
+                    LoginTransferDialog(transfer, state.busy)
+                } } }
+                onNodeWithTag("migration-peer-1").performClick()
+                waitUntil(timeoutMillis = 15000) { transfer.sheet?.peerFormat == LoginFormat.KEEPASS && !state.busy }
+                onNodeWithTag("migration-all").performScrollTo().performClick()
+                onNodeWithTag("migration-review").assertIsEnabled()
+                capture("peers")
+                onNodeWithTag("migration-peer-0").performScrollTo().performClick()
+                waitUntil(timeoutMillis = 15000) { transfer.sheet?.peerFormat == LoginFormat.MDBX && !state.busy }
+                onNodeWithTag("migration-review").assertIsNotEnabled()
+                onNodeWithText("设计资料").assertDoesNotExist()
+                onNodeWithTag("migration-peer-1").performClick()
+                waitUntil(timeoutMillis = 15000) { transfer.sheet?.peerFormat == LoginFormat.KEEPASS && !state.busy }
+                onNodeWithTag("migration-review").assertIsNotEnabled()
             }
         }
     }

@@ -7,6 +7,7 @@ import com.monicapass.kmp.exchange.*
 import com.monicapass.kmp.providers.*
 import com.monicapass.kmp.providers.bitwarden.*
 import com.monicapass.kmp.providers.keepass.*
+import com.monicapass.kmp.providers.mdbx.MdbxAttachmentLimits
 import com.monicapass.kmp.domain.VaultAttachment
 import com.monicapass.kmp.domain.VaultEntry
 import com.monicapass.kmp.providers.webdav.*
@@ -520,7 +521,7 @@ class ProviderWorkspaceState(
         if (key == activeKey) {
             revokeWorkspace(keepLocals = true)
             page = ProviderPage.CONNECTIONS
-        } else { clearSearch(); releaseLocal(key) }
+        } else { loginTransfer.dismiss(); clearSearch(); releaseLocal(key) }
     }
     private var webDav: WebDavClient? = null
     private var webDavConnection: SavedWebDavConnection? = null
@@ -1838,7 +1839,10 @@ class ProviderWorkspaceState(
 
     internal fun openLoginTransfer() {
         val port = activeLoginPort() ?: return
-        loginTransfer.open(port, mdbx.loginPort())
+        val locals = if (port.format == LoginFormat.BITWARDEN) otherLocals.keys.mapNotNull(::retained).flatMap { target ->
+            target.workspace.groups.filterNot { it.recycled }.mapNotNull { group -> activeLoginPort(target, group.id) }
+        } else emptyList()
+        loginTransfer.open(port, mdbx.loginPort(), locals)
     }
 
     internal fun openMdbxLoginTransfer() {
@@ -1847,29 +1851,41 @@ class ProviderWorkspaceState(
         loginTransfer.open(port, peer)
     }
 
-    private fun activeLoginPort(): LoginPort? {
+    private fun activeLoginPort(retainedLocal: OpenLocal? = null, folderId: String? = null): LoginPort? {
         if (busy || trash || writeFrozen || !foreground || !unlocked || !vault.isUnlocked) return null
         val key = activeKey
         val token = session
-        val group = selectedGroup
+        val selected = selectedGroup
+        val group = folderId ?: selected
+        var local = retainedLocal
         val navigation = navigationRevision
         fun active() {
             check(token)
-            check(activeKey == key && navigationRevision == navigation && selectedGroup == group && !trash && !writeFrozen)
+            check(activeKey == key && navigationRevision == navigation && selectedGroup == selected && !trash && !writeFrozen)
+            local?.let { check(retained(it.key) === it) }
         }
-        val kp = keepass
-        if (kp != null && page == ProviderPage.KEEPASS && localConnection != null) {
-            var db = keepassWorkspace ?: return null
+        val kp = local?.engine ?: keepass
+        if (kp != null && (local != null || page == ProviderPage.KEEPASS && localConnection != null)) {
+            var db = local?.workspace ?: keepassWorkspace ?: return null
             val destination = db.groups.singleOrNull { it.id == (group ?: db.rootGroupId) && !it.recycled } ?: return null
             return object : LoginPort {
-                override val name = "$activeName / ${destination.name}"
+                override val name = if (retainedLocal == null) "$activeName / ${destination.name}" else {
+                    val groups = db.groups.associateBy { it.id }
+                    val path = generateSequence(destination) { it.parentId?.let(groups::get) }.take(groups.size).toList().asReversed()
+                    val saved = retainedLocal.saved
+                    val label = if (connections.localKeePass.count { it.name == saved.name } > 1) saved.location else saved.name
+                    (listOf(label) + path.map { it.name }).joinToString(" / ")
+                }
                 override val format = LoginFormat.KEEPASS
                 override val writable = db.writable && destination.writable
                 override val canRetireLocal = writable
                 override suspend fun validate() {
                     active()
-                    check(keepass === kp && keepassWorkspace === db)
-                    kp.validateRevision(db.revision)
+                    val target = local
+                    if (target != null) validateLocal(target) else {
+                        check(keepass === kp && keepassWorkspace === db)
+                        kp.validateRevision(db.revision)
+                    }
                     active()
                 }
                 override suspend fun rows(source: Boolean) = db.entries.filter {
@@ -1890,6 +1906,28 @@ class ProviderWorkspaceState(
                         return read.bytes
                     } catch (failure: Throwable) { read.bytes.fill(0); throw failure }
                 }
+                private fun publish(result: NativeKeePassWorkspace) {
+                    active()
+                    db = result
+                    val old = local
+                    if (old == null) {
+                        keepassWorkspace = result
+                        keepassDetail = null
+                    } else {
+                        val next = OpenLocal(old.saved, old.selection, kp, result, old.generation)
+                        otherLocals = otherLocals + (old.key to next)
+                        local = next
+                    }
+                }
+                override val canRetireSource = writable
+                override suspend fun retire(ids: Set<String>, checkDestination: suspend (Set<String>) -> Unit, onMoved: (Int) -> Unit) {
+                    checkDestination(ids)
+                    check(writable)
+                    publish(kp.retireLogins(ids, destination.id, db.revision))
+                    validate()
+                    check(ids.all { id -> db.entries.single { it.id == id }.recycled })
+                    onMoved(ids.size)
+                }
                 override suspend fun install(entry: VaultEntry, files: List<ByteArray>) {
                     val fields = entry.keepassFields()
                     val before = db.entries.mapTo(hashSetOf()) { it.id }
@@ -1897,10 +1935,7 @@ class ProviderWorkspaceState(
                     val result = if (uploads.isEmpty() && entry.passwordHistory.isEmpty())
                         kp.createEntry(destination.id, NativeKeePassEntryPatch(fields, expectedRevision = db.revision))
                     else kp.createLogin(destination.id, fields, uploads, entry.passwordHistory, db.revision)
-                    active()
-                    db = result
-                    keepassWorkspace = result
-                    keepassDetail = null
+                    publish(result)
                     val created = result.entries.single { it.id !in before && it.groupId == destination.id && !it.recycled }
                     val actual = kp.checkedEntry(created.id, result.revision).fields.associateBy { it.name }
                     check(fields.all { f -> actual[f.name]?.let { it.value == f.value && it.displayValue == f.value && (!f.protected || it.protected) } == true })
@@ -1923,7 +1958,7 @@ class ProviderWorkspaceState(
                 override val name = listOfNotNull(accountLabel(view.account), destination).joinToString(" / ")
                 override val format = LoginFormat.BITWARDEN
                 override val writable = true
-                override val canRetireLocal = false
+                override val canRetireLocal = true
                 override suspend fun validate() {
                     active()
                     check(bitwardenView === view && !view.account.requiresReauthentication)
@@ -1932,7 +1967,49 @@ class ProviderWorkspaceState(
                     it.deletedDate == null && it.folderId == group && (!source || it.type == 1 && it.editable &&
                         it.reprompt == 0 && it.organizationId == null && it.nativePasskeyCount == 0)
                 }.map { TransferRow(it.id, it.name) }
-                override suspend fun read(id: String) = view.ciphers.single { it.id == id }.localLogin()
+                private val limit = 32 * 1024 * 1024 - 80
+                override suspend fun read(id: String): MappedLogin {
+                    val row = view.ciphers.single { it.id == id }
+                    val mapped = row.localLogin()
+                    val files = row.attachments
+                    if (files.isEmpty() || files.size > MdbxAttachmentLimits.MAX_COUNT ||
+                        files.distinctBy { it.id }.size != files.size || files.any { it.fileName.isBlank() || it.sizeBytes !in 65L..(limit + 80L) } ||
+                        files.sumOf { it.sizeBytes } > MdbxAttachmentLimits.MAX_BYTES) return mapped
+                    checkedView()
+                    val assets = files.map { file ->
+                        val bytes = bitwarden.downloadAttachmentBounded(view.account, id, file.id, limit)
+                        try {
+                            validate()
+                            require(bytes.size in 1..limit)
+                            VaultAttachment(file.id, VaultAttachment.SOURCE_BITWARDEN, file.fileName,
+                                sizeBytes = bytes.size.toLong(), sha256Hex = providerSha256(bytes), createdAtEpochMillis = 0, updatedAtEpochMillis = 0)
+                        } finally { bytes.fill(0) }
+                    }
+                    return mapped.withAssets(assets, mapped.entry.passwordHistory)
+                }
+                override suspend fun attachment(owner: String, file: VaultAttachment): ByteArray {
+                    validate()
+                    val row = view.ciphers.single { it.id == owner }
+                    check(row.attachments.single { it.id == file.id }.fileName == file.fileName)
+                    val bytes = bitwarden.downloadAttachmentBounded(view.account, owner, file.id, file.sizeBytes.toInt())
+                    try {
+                        validate()
+                        check(bytes.size.toLong() == file.sizeBytes && providerSha256(bytes) == file.sha256Hex)
+                        return bytes
+                    } catch (failure: Throwable) { bytes.fill(0); throw failure }
+                }
+                override suspend fun prepare(original: VaultEntry, mapped: MappedLogin, source: LoginFormat): MappedLogin {
+                    val files = original.transferFiles(format, source)?.takeIf { backupPayloads.available }
+                    val history = original.passwordHistory.takeIf { rows -> rows.all { row ->
+                        row.password.isNotEmpty() && row.legacyAndroidId == null && row.bitwardenHistoryExtras == null &&
+                            (row.bitwardenLastUsedDate == null || runCatching {
+                                java.time.Instant.parse(row.bitwardenLastUsedDate).toEpochMilli() == row.lastUsedAtEpochMillis
+                            }.getOrDefault(false))
+                    } }
+                    val next = mapped.withAssets(files, history)
+                    return if (files.orEmpty().any { it.mimeType != "application/octet-stream" })
+                        MappedLogin(next.entry, next.retained, next.losses + TransferRole.OTHER) else next
+                }
                 private suspend fun checkedView(): BitwardenVaultView {
                     val latest = bitwarden.sync(view.account)
                     validate()
@@ -1943,8 +2020,31 @@ class ProviderWorkspaceState(
                     return latest
                 }
                 override suspend fun recheckSource() { checkedView() }
+                override val canRetireSource = backupPayloads.maintenance.available
+                override suspend fun retire(ids: Set<String>, checkDestination: suspend (Set<String>) -> Unit, onMoved: (Int) -> Unit) {
+                    for (id in ids) {
+                        val fresh = checkedView()
+                        val original = fresh.ciphers.single { it.id == id && it.folderId == group }
+                        check(original.localLogin().losses.all { it == TransferRole.ATTACHMENT })
+                        checkDestination(setOf(id))
+                        pending(token)
+                        val after = try { bitwarden.trashCipher(fresh.account, id, original.revisionDate) }
+                        catch (failure: BitwardenVaultException) {
+                            if (failure.error !in setOf(BitwardenVaultError.UNKNOWN_WRITE_RESULT, BitwardenVaultError.LOCKED)) completed(token)
+                            throw failure
+                        }
+                        check(token)
+                        check(after.account.providerIdentity() == fresh.account.providerIdentity() && after.account.vaultKeyBase64 == fresh.account.vaultKeyBase64 &&
+                            !after.account.requiresReconciliation && after.ciphers.single { it.id == id }.deletedDate != null &&
+                            after.ciphers.filterNot { it.id == id } == fresh.ciphers.filterNot { it.id == id })
+                        publishBitwarden(after, token)
+                        view = checkNotNull(bitwardenView)
+                        completed(token)
+                        onMoved(1)
+                    }
+                }
                 override suspend fun install(entry: VaultEntry, files: List<ByteArray>) {
-                    check(files.isEmpty())
+                    require(files.size == entry.attachments.size)
                     val draft = entry.bitwardenDraft(group)
                     val latest = checkedView()
                     pending(token)
@@ -1955,12 +2055,38 @@ class ProviderWorkspaceState(
                     check(token)
                     check(result.account.providerIdentity() == view.account.providerIdentity() && result.account.vaultKeyBase64 == view.account.vaultKeyBase64)
                     val existing = view.ciphers.mapTo(hashSetOf()) { it.id }
+                    check(result.ciphers.filter { it.id in existing } == view.ciphers && result.folders == view.folders)
                     publishBitwarden(result, token)
                     view = checkNotNull(bitwardenView)
-                    val saved = view.ciphers.single { it.id !in existing && it.deletedDate == null && it.type == 1 }
-                    check(saved.name == draft.name && saved.notes == draft.notes && saved.folderId == group && saved.favorite == draft.favorite &&
-                        saved.uris == draft.uris && saved.customFields == draft.customFields && draft.values.all { (k, v) -> saved.values[k].orEmpty() == v })
+                    val created = view.ciphers.single { it.id !in existing && it.deletedDate == null && it.type == 1 }
+                    fun verified(): BitwardenVaultCipher {
+                        val saved = view.ciphers.single { it.id == created.id }
+                        check(saved.editable && saved.type == 1 && saved.reprompt == 0 && saved.organizationId == null &&
+                            saved.deletedDate == null && saved.nativePasskeyCount == 0 && saved.name == draft.name &&
+                            saved.notes == draft.notes && saved.folderId == group && saved.favorite == draft.favorite &&
+                            saved.uris == draft.uris && saved.customFields == draft.customFields &&
+                            saved.passwordHistory == draft.passwordHistory.orEmpty() && draft.values.all { (k, v) -> saved.values[k].orEmpty() == v })
+                        return saved
+                    }
+                    check(verified().attachments.isEmpty())
                     completed(token)
+                    files.forEachIndexed { index, bytes ->
+                        val before = verified()
+                        val file = entry.attachments[index]
+                        val fresh = checkedView()
+                        pending(token)
+                        val after = bitwarden.uploadAttachmentDurably(fresh.account, created.id, before.revisionDate,
+                            file.fileName, bytes, attachmentJournal(token, key))
+                        check(after.ciphers.filterNot { it.id == created.id } == view.ciphers.filterNot { it.id == created.id })
+                        finishAttachment(after, token, key)
+                        view = after
+                        val saved = verified()
+                        check(saved.attachments.size == index + 1 && saved.attachments.containsAll(before.attachments))
+                        val added = saved.attachments.single { it !in before.attachments && it.fileName == file.fileName }
+                        val read = bitwarden.downloadAttachmentBounded(view.account, created.id, added.id, bytes.size)
+                        try { validate(); check(read.contentEquals(bytes)) } finally { read.fill(0) }
+                    }
+                    checkedView()
                 }
             }
         }

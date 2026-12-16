@@ -142,6 +142,15 @@ open class NativeMdbxWorkspaceSession(private val path: Path, private val access
             MdbxAttachment(it.id, it.entryId, it.collectionId, it.name, it.mimeType, it.size.toLong(), it.sha256)
         }, metadata?.let { MdbxTokenMetadata(it.payload ?: MdbxApiTokenMetadata.empty(), it.favorite) })
     }
+    override suspend fun unlinkedLogin(id: String, expected: MdbxRevision) = call(read = true) { native.unlinkedLogin(id, expected.native()) }
+    override suspend fun retireLogins(ids: Set<String>, folder: String, expected: MdbxRevision) = call {
+        require(durableOperations && ids.size in 1..128)
+        val commands = ids.map { id ->
+            require(native.unlinkedLogin(id, expected.native()) && native.objectSummary(id, expected.native()).collectionId == folder)
+            MdbxWriteCommand.DeleteEntry(id, folder)
+        }
+        saved(native.write(expected.native(), commands))
+    }
     override suspend fun exportItem(id: String, expected: MdbxRevision) = call {
         val detail = native.reveal(id, expected.native(), forExport = true)
         MdbxDetail(item(detail.item), detail.payload, detail.attachments.map {

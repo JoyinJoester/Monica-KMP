@@ -103,6 +103,21 @@ class NativeMdbxSessionTest {
         } finally { release.countDown(); session.close(); worker.close(); key.fill(0) }
     }
 
+    @Test fun sealedMdbx2UpgradesOnlyWithVerifiedPassword() = fixture { root ->
+        val path = root.resolve("upgrade.mdbx")
+        java.util.zip.GZIPInputStream(checkNotNull(javaClass.getResourceAsStream("/synthetic-mdbx2.gz"))).use { Files.copy(it, path) }
+        val original = inspectVaultMigration(path.toString())
+        assertEquals("MDBX-2", original.formatVersion)
+        val session = journaledSession(path, "verified-upgrade")
+        try {
+            assertFails { session.open("wrong-password") }
+            assertEquals(original, inspectVaultMigration(path.toString()))
+            val revision = session.open("Synthetic-Legacy-Only!")
+            assertEquals("MDBX-3", inspectVaultMigration(path.toString()).formatVersion)
+            assertEquals(revision.vaultId, session.open("Synthetic-Legacy-Only!").vaultId)
+        } finally { session.close() }
+    }
+
     @Test fun legacyFileIsInspectedWithoutAutomaticMigrationOrByteChanges() = fixture { root ->
         val source = Path.of("native/crates/mdbx-storage/test-data/mdbx1-release-1.0.mdbx")
         val path = root.resolve("legacy.mdbx")

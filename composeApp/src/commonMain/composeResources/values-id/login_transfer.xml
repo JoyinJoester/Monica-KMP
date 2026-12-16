@@ -12,10 +12,14 @@
     <string name="migration_uncertain">Belum diverifikasi</string>
     <string name="migration_failed">Transfer terputus. Periksa kedua brankas sebelum mencoba lagi.</string>
     <string name="migration_empty">Tidak ada login yang cocok</string>
-    <string name="migration_new_id">Folder tujuan memberikan ID dan waktu baru. Saat dipindahkan, data asli masuk ke sampah setelah verifikasi.</string>
+    <string name="migration_new_id">Folder tujuan memberikan ID dan waktu baru. Saat memindahkan, pemindahan data asli ke sampah atau penghapusannya di brankas sumber hanya dicoba setelah penulisan tujuan terverifikasi.</string>
     <string name="migration_extensions">Detail tambahan</string>
     <string name="migration_sort">Urutan</string>
     <string name="migration_links">Referensi</string>
     <string name="migration_bound">Entri terkait</string>
     <string name="migration_review">Tinjau transfer</string>
+    <string name="migration_endpoint">Brankas lain</string>
+    <string name="migration_source">Sumber</string>
+    <string name="migration_target">Tujuan</string>
+    <string name="migration_move_note">Pemindahan data asli ke sampah atau penghapusannya di brankas sumber hanya dicoba setelah penulisan tujuan terverifikasi.</string>
 </resources>

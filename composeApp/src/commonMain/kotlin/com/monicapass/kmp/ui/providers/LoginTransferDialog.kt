@@ -1,5 +1,17 @@
 package com.monicapass.kmp.ui.providers
 
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.EnterTransition
+import androidx.compose.animation.ExitTransition
+import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.animateDpAsState
+import androidx.compose.animation.core.snap
+import androidx.compose.animation.expandVertically
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.shrinkVertically
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.background
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsHoveredAsState
 import androidx.compose.foundation.layout.Arrangement
@@ -24,6 +36,7 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.shape.CircleShape
@@ -88,6 +101,7 @@ import com.monicapass.kmp.ui.desktop.DesktopContentScrollbar
 import com.monicapass.kmp.ui.desktop.DesktopExpressive
 import com.monicapass.kmp.ui.desktop.DesktopInlineBanner
 import com.monicapass.kmp.ui.desktop.DesktopListScrollbar
+import com.monicapass.kmp.ui.desktop.desktopMotionEnabled
 import com.monicapass.kmp.ui.desktop.isDesktopUi
 import com.monicapass.kmp.ui.desktop.rememberDesktopEntrance
 import com.monicapass.kmp.ui.icons.MonicaIcons
@@ -101,9 +115,13 @@ internal fun LoginTransferDialog(state: LoginTransferState, busy: Boolean) {
     val desktop = isDesktopUi
     if (desktop) TrackDesktopModal()
 
-    var selectedIds by remember(sheet.outbound, sheet.nativeName, sheet.direct) { mutableStateOf(emptySet<String>()) }
-    var move by remember(sheet.outbound, sheet.direct) { mutableStateOf(false) }
-    var keepBoth by remember(sheet.outbound, sheet.direct) { mutableStateOf(false) }
+    val endpointKey = remember(sheet.nativeName, sheet.direct, sheet.peerIndex, sheet.peerName, sheet.peers) {
+        listOf(sheet.nativeName, sheet.direct, sheet.peerIndex, sheet.peerName, sheet.peers)
+    }
+    var selectedIds by remember(sheet.outbound, endpointKey) { mutableStateOf(emptySet<String>()) }
+    var move by remember(sheet.outbound, endpointKey, sheet.canMove) { mutableStateOf(false) }
+    var keepBoth by remember(sheet.outbound, endpointKey) { mutableStateOf(false) }
+    val effectiveMove = move && sheet.canMove
 
     val rowIds = remember(sheet.rows) { sheet.rows.mapTo(HashSet()) { it.id } }
     val activeSelected = remember(selectedIds, rowIds) {
@@ -195,14 +213,34 @@ internal fun LoginTransferDialog(state: LoginTransferState, busy: Boolean) {
                         else -> TransferSelectionBody(
                             sheet = sheet,
                             selectedIds = activeSelected,
-                            move = move,
+                            move = effectiveMove,
                             keepBoth = keepBoth,
                             canSwitchDirection = canSwitchDirection,
                             busy = busy,
                             desktop = desktop,
-                            onDirectChange = state::selectDirect,
-                            onSwitchDirection = { state.switchDirection(!sheet.outbound) },
-                            onMoveChange = { move = it },
+                            onDirectChange = { direct ->
+                                if (direct != sheet.direct) {
+                                    selectedIds = emptySet()
+                                    move = false
+                                    keepBoth = false
+                                    state.selectDirect(direct)
+                                }
+                            },
+                            onSelectPeer = { index ->
+                                if (!sheet.direct || sheet.peerIndex != index) {
+                                    selectedIds = emptySet()
+                                    move = false
+                                    keepBoth = false
+                                    state.selectPeer(index)
+                                }
+                            },
+                            onSwitchDirection = {
+                                selectedIds = emptySet()
+                                move = false
+                                keepBoth = false
+                                state.switchDirection(!sheet.outbound)
+                            },
+                            onMoveChange = { move = it && sheet.canMove },
                             onKeepBothChange = { keepBoth = it },
                             onToggleAll = {
                                 val allSelected = sheet.rows.isNotEmpty() && activeSelected.size == sheet.rows.size
@@ -225,7 +263,7 @@ internal fun LoginTransferDialog(state: LoginTransferState, busy: Boolean) {
                     busy = busy,
                     onDismiss = state::dismiss,
                     onBack = state::back,
-                    onReview = { state.review(activeSelected, move, keepBoth) },
+                    onReview = { state.review(activeSelected, effectiveMove, keepBoth) },
                     onConfirm = {
                         if (review != null) state.confirm(review, acknowledged)
                     },
@@ -280,6 +318,8 @@ private fun TransferDialogHeader(
     }
 
     val subtitle = when {
+        result != null && !result.failed && result.unverified > 0 ->
+            "${stringResource(Res.string.migration_verified)} · ${result.verified} · ${stringResource(Res.string.migration_uncertain)} · ${result.unverified}"
         result != null && !result.failed -> "${stringResource(Res.string.migration_verified)} · ${result.verified}"
         result != null -> null
         review != null -> "${stringResource(Res.string.migration_review)} · ${stringResource(if (review.move) Res.string.move else Res.string.copy)}"
@@ -356,6 +396,7 @@ private fun TransferSelectionBody(
     busy: Boolean,
     desktop: Boolean,
     onDirectChange: (Boolean) -> Unit,
+    onSelectPeer: (Int) -> Unit,
     onSwitchDirection: () -> Unit,
     onMoveChange: (Boolean) -> Unit,
     onKeepBothChange: (Boolean) -> Unit,
@@ -365,6 +406,8 @@ private fun TransferSelectionBody(
     val listState = rememberLazyListState()
     val colors = MaterialTheme.colorScheme
     val allSelected = sheet.rows.isNotEmpty() && selectedIds.size == sheet.rows.size
+    val hasMultiPeers = sheet.peers.size > 1
+    val hasSinglePeer = sheet.peers.size == 1 || (sheet.peers.isEmpty() && sheet.peerName != null)
 
     Box(Modifier.fillMaxWidth()) {
         LazyColumn(
@@ -378,14 +421,15 @@ private fun TransferSelectionBody(
             ),
             verticalArrangement = Arrangement.spacedBy(10.dp),
         ) {
-            if (sheet.peerName != null) item(key = "peer") {
-                FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.selectableGroup()) {
-                    FilterChip(selected = !sheet.direct, enabled = !busy, onClick = { onDirectChange(false) },
-                        label = { Text(stringResource(Res.string.ux_local_vault)) }, modifier = Modifier.testTag("migration-local"))
-                    FilterChip(selected = sheet.direct, enabled = !busy, onClick = { onDirectChange(true) },
-                        label = { Text(transferLabel(checkNotNull(sheet.peerFormat), sheet.peerName), maxLines = 2, overflow = TextOverflow.Ellipsis) },
-                        modifier = Modifier.testTag("migration-direct"))
-                }
+            if (hasSinglePeer || hasMultiPeers) item(key = "peer") {
+                TransferEndpointCard(
+                    sheet = sheet,
+                    multiPeers = hasMultiPeers,
+                    busy = busy,
+                    desktop = desktop,
+                    onDirectChange = onDirectChange,
+                    onSelectPeer = onSelectPeer,
+                )
             }
             item(key = "route") {
                 TransferRouteCard(
@@ -401,6 +445,7 @@ private fun TransferSelectionBody(
                     move = move,
                     keepBoth = keepBoth,
                     busy = busy,
+                    desktop = desktop,
                     onMoveChange = onMoveChange,
                     onKeepBothChange = onKeepBothChange,
                 )
@@ -506,6 +551,190 @@ private fun TransferSelectionBody(
     }
 }
 
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun TransferEndpointCard(
+    sheet: TransferSheet,
+    multiPeers: Boolean,
+    busy: Boolean,
+    desktop: Boolean,
+    onDirectChange: (Boolean) -> Unit,
+    onSelectPeer: (Int) -> Unit,
+) {
+    val colors = MaterialTheme.colorScheme
+    Surface(
+        modifier = Modifier.fillMaxWidth(),
+        shape = RoundedCornerShape(20.dp),
+        color = colors.surfaceContainerLow,
+    ) {
+        Column(
+            modifier = Modifier.fillMaxWidth().padding(14.dp),
+            verticalArrangement = Arrangement.spacedBy(10.dp),
+        ) {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+                Icon(
+                    MonicaIcons.Settings.storage,
+                    contentDescription = null,
+                    modifier = Modifier.size(16.dp),
+                    tint = colors.primary,
+                )
+                Text(
+                    text = stringResource(Res.string.migration_endpoint),
+                    style = MaterialTheme.typography.labelLarge,
+                    fontWeight = FontWeight.SemiBold,
+                    color = colors.onSurfaceVariant,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier.weight(1f),
+                )
+                if (multiPeers) {
+                    NativeBadgePill(
+                        label = (sheet.peers.size + 1).toString(),
+                        containerColor = colors.surfaceContainerHigh,
+                        contentColor = colors.onSurfaceVariant,
+                    )
+                }
+            }
+
+            FlowRow(
+                modifier = Modifier.fillMaxWidth().selectableGroup(),
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                verticalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+                TransferEndpointOption(
+                    label = stringResource(Res.string.ux_local_vault),
+                    icon = MonicaIcons.Field.source,
+                    selected = !sheet.direct,
+                    enabled = !busy,
+                    desktop = desktop,
+                    onClick = { onDirectChange(false) },
+                    modifier = Modifier.testTag("migration-local"),
+                )
+                if (multiPeers) {
+                    sheet.peers.forEachIndexed { index, peerLabel ->
+                        TransferEndpointOption(
+                            label = peerLabel,
+                            icon = MonicaIcons.Settings.storage,
+                            selected = sheet.direct && sheet.peerIndex == index,
+                            enabled = !busy,
+                            desktop = desktop,
+                            onClick = { onSelectPeer(index) },
+                            modifier = Modifier.testTag("migration-peer-$index"),
+                        )
+                    }
+                } else {
+                    val singlePeerLabel = when {
+                        sheet.peerFormat != null && sheet.peerName != null -> transferLabel(sheet.peerFormat, sheet.peerName)
+                        sheet.peers.isNotEmpty() -> sheet.peers.first()
+                        else -> checkNotNull(sheet.peerName)
+                    }
+                    TransferEndpointOption(
+                        label = singlePeerLabel,
+                        icon = MonicaIcons.Settings.storage,
+                        selected = sheet.direct,
+                        enabled = !busy,
+                        desktop = desktop,
+                        onClick = { onDirectChange(true) },
+                        modifier = Modifier.testTag("migration-direct"),
+                    )
+                }
+            }
+        }
+    }
+}
+
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
+@Composable
+private fun TransferEndpointOption(
+    label: String,
+    icon: ImageVector,
+    selected: Boolean,
+    enabled: Boolean,
+    desktop: Boolean,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val colors = MaterialTheme.colorScheme
+    val interactions = remember { MutableInteractionSource() }
+    val hovered by interactions.collectIsHoveredAsState()
+    val motion = desktop && desktopMotionEnabled()
+    val targetRadius = if (selected) DesktopExpressive.chipRadiusSelected else DesktopExpressive.chipRadiusIdle
+    val animatedRadius by animateDpAsState(
+        targetValue = targetRadius,
+        animationSpec = if (motion) MaterialTheme.motionScheme.fastEffectsSpec() else snap(),
+        label = "TransferEndpointRadius",
+    )
+    val shape = RoundedCornerShape(if (motion) animatedRadius else targetRadius)
+    val targetContainer = when {
+        selected -> colors.secondaryContainer
+        hovered && enabled -> colors.surfaceContainerHighest
+        else -> colors.surfaceContainerHigh
+    }
+    val containerColor by animateColorAsState(
+        targetValue = targetContainer,
+        animationSpec = if (motion) MaterialTheme.motionScheme.fastEffectsSpec() else snap(),
+        label = "TransferEndpointContainer",
+    )
+    val contentColor = when {
+        !enabled -> colors.onSurface.copy(alpha = 0.38f)
+        selected -> colors.onSecondaryContainer
+        else -> colors.onSurfaceVariant
+    }
+    val iconTint = when {
+        !enabled -> colors.onSurface.copy(alpha = 0.38f)
+        selected -> colors.primary
+        else -> colors.onSurfaceVariant
+    }
+    val border = when {
+        desktop || selected -> null
+        else -> BorderStroke(1.dp, colors.outlineVariant.copy(alpha = if (enabled) 0.7f else 0.3f))
+    }
+
+    Surface(
+        modifier = modifier
+            .clip(shape)
+            .rowMarker(interactions, enabled)
+            .selectable(
+                selected = selected,
+                enabled = enabled,
+                role = Role.RadioButton,
+                interactionSource = interactions,
+                indication = null,
+                onClick = onClick,
+            ),
+        shape = shape,
+        color = containerColor,
+        contentColor = contentColor,
+        border = border,
+    ) {
+        Row(
+            modifier = Modifier
+                .heightIn(min = 38.dp)
+                .padding(horizontal = 12.dp, vertical = 8.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
+            Icon(
+                imageVector = if (selected) MonicaIcons.Action.check else icon,
+                contentDescription = null,
+                modifier = Modifier.size(16.dp),
+                tint = iconTint,
+            )
+            Text(
+                text = label,
+                style = MaterialTheme.typography.labelLarge,
+                fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Medium,
+                maxLines = 2,
+                overflow = TextOverflow.Ellipsis,
+            )
+        }
+    }
+}
+
 @Composable
 private fun transferLabel(format: LoginFormat, name: String): String {
     val label = stringResource(when (format) {
@@ -514,7 +743,7 @@ private fun transferLabel(format: LoginFormat, name: String): String {
         LoginFormat.BITWARDEN -> Res.string.filter_bitwarden
         LoginFormat.LOCAL -> Res.string.ux_local_vault
     })
-    return "$label · $name"
+    return if (name.startsWith("$label · ")) name else "$label · $name"
 }
 
 @Composable
@@ -526,14 +755,24 @@ private fun TransferRouteCard(
 ) {
     val colors = MaterialTheme.colorScheme
     val outbound = sheet.outbound
-    val peer = if (sheet.direct) transferLabel(checkNotNull(sheet.peerFormat), checkNotNull(sheet.peerName))
-        else stringResource(Res.string.ux_local_vault)
+    val activePeerName = sheet.peerName ?: sheet.peers.getOrNull(sheet.peerIndex)
+    val peer = if (sheet.direct) {
+        when {
+            sheet.peerFormat != null && activePeerName != null -> transferLabel(sheet.peerFormat, activePeerName)
+            activePeerName != null -> activePeerName
+            else -> stringResource(Res.string.ux_local_vault)
+        }
+    } else {
+        stringResource(Res.string.ux_local_vault)
+    }
     val primary = if (sheet.direct) transferLabel(sheet.nativeFormat, sheet.nativeName) else sheet.nativeName
     val sourceLabel = if (outbound) peer else primary
     val targetLabel = if (outbound) primary else peer
     val peerIcon = if (sheet.direct) MonicaIcons.Settings.storage else MonicaIcons.Field.source
     val sourceIcon = if (outbound) peerIcon else MonicaIcons.Settings.storage
     val targetIcon = if (outbound) MonicaIcons.Settings.storage else peerIcon
+    val sourceRole = stringResource(Res.string.migration_source)
+    val targetRole = stringResource(Res.string.migration_target)
     val fontScale = LocalDensity.current.fontScale
 
     Surface(
@@ -585,6 +824,7 @@ private fun TransferRouteCard(
                     verticalArrangement = Arrangement.spacedBy(8.dp),
                 ) {
                     RouteEndpointChip(
+                        role = sourceRole,
                         label = sourceLabel,
                         icon = sourceIcon,
                         emphasized = false,
@@ -592,6 +832,7 @@ private fun TransferRouteCard(
                     )
                     centerControl()
                     RouteEndpointChip(
+                        role = targetRole,
                         label = targetLabel,
                         icon = targetIcon,
                         emphasized = true,
@@ -605,6 +846,7 @@ private fun TransferRouteCard(
                     horizontalArrangement = Arrangement.spacedBy(10.dp),
                 ) {
                     RouteEndpointChip(
+                        role = sourceRole,
                         label = sourceLabel,
                         icon = sourceIcon,
                         emphasized = false,
@@ -612,6 +854,7 @@ private fun TransferRouteCard(
                     )
                     centerControl()
                     RouteEndpointChip(
+                        role = targetRole,
                         label = targetLabel,
                         icon = targetIcon,
                         emphasized = true,
@@ -625,6 +868,7 @@ private fun TransferRouteCard(
 
 @Composable
 private fun RouteEndpointChip(
+    role: String,
     label: String,
     icon: ImageVector,
     emphasized: Boolean,
@@ -648,13 +892,26 @@ private fun RouteEndpointChip(
                 modifier = Modifier.size(17.dp),
                 tint = if (emphasized) colors.primary else colors.onSurfaceVariant,
             )
-            Text(
-                text = label,
-                style = MaterialTheme.typography.titleSmall,
-                fontWeight = if (emphasized) FontWeight.SemiBold else FontWeight.Medium,
-                maxLines = 2,
-                overflow = TextOverflow.Ellipsis,
-            )
+            Column(
+                modifier = Modifier.weight(1f),
+                verticalArrangement = Arrangement.spacedBy(1.dp),
+            ) {
+                Text(
+                    text = role,
+                    style = MaterialTheme.typography.labelSmall,
+                    fontWeight = FontWeight.Medium,
+                    color = if (emphasized) colors.primary else colors.onSurfaceVariant,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
+                Text(
+                    text = label,
+                    style = MaterialTheme.typography.titleSmall,
+                    fontWeight = if (emphasized) FontWeight.SemiBold else FontWeight.Medium,
+                    maxLines = 2,
+                    overflow = TextOverflow.Ellipsis,
+                )
+            }
         }
     }
 }
@@ -666,10 +923,12 @@ private fun TransferOptionsCard(
     move: Boolean,
     keepBoth: Boolean,
     busy: Boolean,
+    desktop: Boolean,
     onMoveChange: (Boolean) -> Unit,
     onKeepBothChange: (Boolean) -> Unit,
 ) {
     val colors = MaterialTheme.colorScheme
+    val motion = desktop && desktopMotionEnabled()
     val toggleColors = ToggleButtonDefaults.colors(
         containerColor = colors.surfaceContainerHigh,
         contentColor = colors.onSurfaceVariant,
@@ -742,6 +1001,37 @@ private fun TransferOptionsCard(
                             overflow = TextOverflow.Ellipsis,
                         )
                     }
+                }
+            }
+
+            AnimatedVisibility(
+                visible = move,
+                enter = if (motion) expandVertically(MaterialTheme.motionScheme.fastEffectsSpec()) +
+                    fadeIn(MaterialTheme.motionScheme.fastEffectsSpec()) else EnterTransition.None,
+                exit = if (motion) shrinkVertically(MaterialTheme.motionScheme.fastEffectsSpec()) +
+                    fadeOut(MaterialTheme.motionScheme.fastEffectsSpec()) else ExitTransition.None,
+            ) {
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .clip(RoundedCornerShape(12.dp))
+                        .background(colors.surfaceContainerHigh.copy(alpha = 0.75f))
+                        .padding(horizontal = 10.dp, vertical = 8.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                ) {
+                    Icon(
+                        MonicaIcons.Settings.info,
+                        contentDescription = null,
+                        modifier = Modifier.size(16.dp),
+                        tint = colors.primary,
+                    )
+                    Text(
+                        text = stringResource(Res.string.migration_move_note),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = colors.onSurfaceVariant,
+                        modifier = Modifier.weight(1f),
+                    )
                 }
             }
 

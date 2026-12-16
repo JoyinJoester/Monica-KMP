@@ -591,7 +591,9 @@ class MdbxWorkspaceState(private val vault: SecureVaultService, private val scop
                 val exported = engine.exportItem(id, expected)
                 guard()
                 require(exported.item.id == id && exported.item.folderId == target.id)
-                return exported.localLogin()
+                val mapped = exported.localLogin()
+                return if (engine.unlinkedLogin(id, expected)) mapped else
+                    MappedLogin(mapped.entry, mapped.retained, mapped.losses + TransferRole.BOUND_RELATIONS)
             }
             override suspend fun attachment(owner: String, file: VaultAttachment): ByteArray {
                 guard()
@@ -602,13 +604,19 @@ class MdbxWorkspaceState(private val vault: SecureVaultService, private val scop
                     it.folderId == target.id && it.sha256 == file.sha256Hex && it.name == file.fileName }
                 return engine.attachment(expected, descriptor)
             }
+            override suspend fun prepare(original: VaultEntry, mapped: MappedLogin, source: LoginFormat): MappedLogin {
+                val versions = original.passwordHistory.takeIf { original.simpleHistory() }
+                val next = mapped.withAssets(original.transferFiles(format, source), versions)
+                require(MdbxLoginPayload.encode(null, next.entry.mdbxDraft(), next.entry.passwordHistory).encodeToByteArray().size <= 1024 * 1024)
+                return next
+            }
             override suspend fun install(entry: VaultEntry, files: List<ByteArray>) {
                 guard()
                 check(canCreate && !explicitlyReadOnly && pendingOperations.isEmpty())
                 val draft = entry.mdbxDraft()
                 val id = java.util.UUID.randomUUID().toString()
                 val result = engine.write(expected, MdbxChange.Entry(folder = target.id, type = "login", title = draft.title,
-                    payload = MdbxLoginPayload.encode(null, draft), createId = id,
+                    payload = MdbxLoginPayload.encode(null, draft, entry.passwordHistory), createId = id,
                     uploads = entry.attachments.mapIndexed { i, file -> MdbxUpload(file.fileName, file.mimeType, files[i]) }))
                 guard()
                 recordSaved(result, token)
@@ -618,6 +626,7 @@ class MdbxWorkspaceState(private val vault: SecureVaultService, private val scop
                 val saved = engine.reveal(id, expected)
                 guard()
                 check(saved.item.folderId == target.id && saved.item.id == id && MdbxLoginPayload.decode(saved) == draft)
+                check(MdbxLoginPayload.history(saved) == entry.passwordHistory.map { it.copy(id = "") })
                 check(saved.attachments.size == files.size)
                 entry.attachments.forEachIndexed { i, file ->
                     val descriptor = saved.attachments.single { it.entryId == id && it.folderId == target.id &&
@@ -625,6 +634,31 @@ class MdbxWorkspaceState(private val vault: SecureVaultService, private val scop
                     val bytes = engine.attachment(expected, descriptor)
                     try { guard(); check(bytes.contentEquals(files[i])) } finally { bytes.fill(0) }
                 }
+                acknowledgeSaved(result, token)
+            }
+            override val canRetireSource = canRetireLocal
+            override suspend fun retire(ids: Set<String>, checkDestination: suspend (Set<String>) -> Unit, onMoved: (Int) -> Unit) {
+                checkDestination(ids)
+                check(canWrite && canRetireSource && !explicitlyReadOnly)
+                val result = engine.retireLogins(ids, target.id, expected)
+                guard()
+                recordSaved(result, token)
+                expected = result.revision
+                revision = expected
+                recoveryPath = result.recoveryPath
+                check(!result.noOp && result.operation != null && result.recoveryPath.isNotBlank())
+                var cursor: String? = null
+                val missing = ids.toMutableSet()
+                val seen = hashSetOf<String>()
+                do {
+                    val page = engine.items(target.id, expected, cursor, deleted = true)
+                    guard()
+                    page.items.filter { it.deleted && it.folderId == target.id }.forEach { missing.remove(it.id) }
+                    cursor = page.cursor
+                    require(cursor == null || seen.add(cursor) && seen.size < 4096)
+                } while (missing.isNotEmpty() && cursor != null)
+                check(missing.isEmpty())
+                onMoved(ids.size)
                 acknowledgeSaved(result, token)
             }
             override suspend fun refresh() { reload(token) }

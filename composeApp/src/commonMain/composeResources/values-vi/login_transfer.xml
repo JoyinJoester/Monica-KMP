@@ -12,10 +12,14 @@
     <string name="migration_uncertain">Chưa xác minh</string>
     <string name="migration_failed">Quá trình bị gián đoạn. Kiểm tra cả hai kho trước khi thử lại.</string>
     <string name="migration_empty">Không có mục phù hợp</string>
-    <string name="migration_new_id">Thư mục đích sẽ gán ID và thời gian mới. Khi di chuyển, bản gốc chỉ vào thùng rác sau khi xác minh.</string>
+    <string name="migration_new_id">Thư mục đích sẽ gán ID và thời gian mới. Khi di chuyển, việc đưa bản gốc vào thùng rác hoặc xóa khỏi kho nguồn chỉ được thử sau khi các mục ghi ở kho đích đã được xác minh.</string>
     <string name="migration_extensions">Thông tin bổ sung</string>
     <string name="migration_sort">Thứ tự</string>
     <string name="migration_links">Tham chiếu</string>
     <string name="migration_bound">Mục liên kết</string>
     <string name="migration_review">Xem lại nội dung chuyển</string>
+    <string name="migration_endpoint">Kho khác</string>
+    <string name="migration_source">Nguồn</string>
+    <string name="migration_target">Đích</string>
+    <string name="migration_move_note">Việc đưa bản gốc vào thùng rác hoặc xóa khỏi kho nguồn chỉ được thử sau khi các mục ghi ở kho đích đã được xác minh.</string>
 </resources>

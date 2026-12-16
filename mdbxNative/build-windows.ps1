@@ -20,7 +20,7 @@ foreach ($entry in $manifest.files.PSObject.Properties) {
 if ((& uniffi-bindgen --version) -ne 'uniffi-bindgen 0.31.1') { throw 'Install uniffi-bindgen 0.31.1 before building' }
 # Compile the verified Android tree plus the separately attributed PC extension.
 # Never edit the pinned reference tree to add a desktop-only ABI.
-$compiledRoot = Join-Path $PSScriptRoot 'build/native-pc-source'
+$compiledRoot = Join-Path $PSScriptRoot 'build/native-pc-source-windows-x86_64'
 New-Item -ItemType Directory -Path $compiledRoot -Force | Out-Null
 Get-ChildItem -LiteralPath $sourceRoot | Copy-Item -Destination $compiledRoot -Recurse -Force
 Copy-Item -LiteralPath (Join-Path $PSScriptRoot 'native-overlay/pc_guarded_composite.rs') -Destination (Join-Path $compiledRoot 'crates/mdbx-ffi/src/pc_guarded_composite.rs') -Force

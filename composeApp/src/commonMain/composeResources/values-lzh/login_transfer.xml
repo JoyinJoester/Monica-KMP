@@ -12,10 +12,14 @@
     <string name="migration_uncertain">未驗</string>
     <string name="migration_failed">遷移中止，請查兩庫再試。</string>
     <string name="migration_empty">此處無可遷之密碼</string>
-    <string name="migration_new_id">新項置於所選目錄，另賦識別碼與時刻。若遷移，驗畢乃移原件入回收站。</string>
+    <string name="migration_new_id">新項置於所選目錄，另賦識別碼與時刻。若選擇移動，須待目標寫入驗畢，方嘗試於源庫移原件入回收站或移除。</string>
     <string name="migration_extensions">附項</string>
     <string name="migration_sort">次序</string>
     <string name="migration_links">所引</string>
     <string name="migration_bound">所繫</string>
     <string name="migration_review">審遷移之項</string>
+    <string name="migration_endpoint">對端之庫</string>
+    <string name="migration_source">自</string>
+    <string name="migration_target">至</string>
+    <string name="migration_move_note">須待目標寫入驗畢，方嘗試於源庫移原件入回收站或移除。</string>
 </resources>

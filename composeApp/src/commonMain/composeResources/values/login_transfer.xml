@@ -12,10 +12,14 @@
     <string name="migration_uncertain">Not verified</string>
     <string name="migration_failed">Transfer interrupted. Check both vaults before retrying.</string>
     <string name="migration_empty">No eligible logins here</string>
-    <string name="migration_new_id">New IDs and timestamps are assigned in the destination folder. A move sends originals to the trash after verification.</string>
+    <string name="migration_new_id">New IDs and timestamps are assigned in the destination folder. When moving, moving originals to trash or removing them from the source vault is only attempted after destination writes are verified.</string>
     <string name="migration_extensions">Additional details</string>
     <string name="migration_sort">Sort order</string>
     <string name="migration_links">References</string>
     <string name="migration_bound">Linked records</string>
     <string name="migration_review">Review transfer</string>
+    <string name="migration_endpoint">Other vault</string>
+    <string name="migration_source">From</string>
+    <string name="migration_target">To</string>
+    <string name="migration_move_note">Moving originals to trash or removing them from the source vault is only attempted after destination writes are verified.</string>
 </resources>

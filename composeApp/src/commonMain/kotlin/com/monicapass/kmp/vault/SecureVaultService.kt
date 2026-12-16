@@ -459,9 +459,9 @@ class SecureVaultService(
     }
 
     private suspend fun saveMaintenanceRecovery(operation: String, next: VaultSnapshot, changed: Set<String>,
-        payloads: com.monicapass.kmp.providers.backup.BackupPayloadStore, now: Long, access: VaultSessionAccess): VaultMaintenanceRecovery {
+        payloads: com.monicapass.kmp.providers.backup.BackupPayloadStore, now: Long, access: VaultSessionAccess, before: VaultSnapshot = snapshot): VaultMaintenanceRecovery {
         require(payloads.available && now >= 0)
-        val bytes = exportEncryptedBackupLocked(access)
+        val bytes = exportEncryptedBackupLocked(access, value = before)
         try {
             val id = createEntryId()
             maintenanceGuard(access)
@@ -636,7 +636,7 @@ class SecureVaultService(
 
     internal suspend fun installLogins(target: ImportTarget, rows: List<VaultEntry>, now: Long,
         readFile: suspend (String, VaultAttachment) -> ByteArray,
-        validate: suspend () -> Unit) = withVaultLock {
+        validate: suspend () -> Unit, recoveryOnly: com.monicapass.kmp.providers.backup.BackupPayloadStore? = null) = withVaultLock {
         checkTransferTarget(target)
         val access = sessionAccess.value
         val created = mutableListOf<String>()
@@ -645,7 +645,7 @@ class SecureVaultService(
             val installed = rows.map { row ->
                 val files = row.attachments.map { file ->
                     checkTransferTarget(target)
-                    require(file.source in setOf(VaultAttachment.SOURCE_KEEPASS, VaultAttachment.SOURCE_MDBX))
+                    require(file.source in setOf(VaultAttachment.SOURCE_KEEPASS, VaultAttachment.SOURCE_MDBX, VaultAttachment.SOURCE_BITWARDEN))
                     require(file.sizeBytes in 1L..(32L * 1024 * 1024))
                     val bytes = readFile(row.id, file)
                     try {
@@ -653,7 +653,7 @@ class SecureVaultService(
                         require(bytes.size.toLong() == file.sizeBytes)
                         val id = "import-${createEntryId()}"
                         val blob = putAttachmentContentLocked(id, bytes, null, access.generation) { created += id }
-                        require(file.sha256Hex == null || blob.sha256Hex.equals(file.sha256Hex, true))
+                        require(blob.sha256Hex.equals(checkNotNull(file.sha256Hex ?: file.keepassBinaryRef), true))
                         val local = VaultAttachment(id, VaultAttachment.SOURCE_LOCAL, file.fileName, file.mimeType,
                             blob.plaintextSize, blob.sha256Hex, blob.wrappedCek, blob.encryptedPath,
                             downloadState = VaultAttachment.DOWNLOAD_DOWNLOADED, createdAtEpochMillis = now, updatedAtEpochMillis = now)
@@ -668,16 +668,40 @@ class SecureVaultService(
             }
             val next = snapshot.copy(revision = snapshot.revision + 1, entries = snapshot.entries + installed)
             require(installed.isNotEmpty() && next.entries.distinctBy { it.id }.size == next.entries.size)
+            if (recoveryOnly != null) {
+                // Save a detached, locally restorable version without publishing the imported rows.
+                val keys = installed.mapTo(hashSetOf()) { "password:${it.id}" }
+                val recovery = saveMaintenanceRecovery("transfer", snapshot, keys, recoveryOnly, now, access, next)
+                persist(snapshot.copy(revision = snapshot.revision + 1, maintenanceRecovery = snapshot.maintenanceRecovery + recovery)) {
+                    validate(); checkTransferTarget(target)
+                }
+                return@withVaultLock emptyList<VaultEntry>()
+            }
             persist(next) { validate(); checkTransferTarget(target); attemptedWrite = true }
             maintenanceGuard(access)
             check(strictMaintenanceSnapshot(checkNotNull(currentFile)).entries.takeLast(rows.size) == installed)
+            installed
         } catch (failure: Throwable) {
             // A failed atomic replace can have committed. Keep its files if the result is unknown.
-            if (!attemptedWrite || sessionAccess.value == access && snapshot.revision == target.revision) {
+            if (recoveryOnly == null && (!attemptedWrite || sessionAccess.value == access && snapshot.revision == target.revision)) {
                 withContext(NonCancellable) { created.forEach { runCatching { attachmentStorage.delete(it) } } }
             }
             throw failure
+        } finally {
+            if (recoveryOnly != null) withContext(NonCancellable) { created.forEach { attachmentStorage.delete(it) } }
         }
+    }
+
+    internal suspend fun verifyInstalledLogins(generation: Long, installed: List<VaultEntry>) = withVaultLock {
+        val access = sessionAccess.value
+        maintenanceGuard(access)
+        check(access.generation == generation && installed.isNotEmpty())
+        val saved = strictMaintenanceSnapshot(checkNotNull(currentFile)).entries.associateBy { it.id }
+        for (row in installed) {
+            check(saved[row.id] == row)
+            for (file in row.attachments) crypto.clear(readSavedDetailAttachment(row.attachments, file.id))
+        }
+        maintenanceGuard(access)
     }
 
     internal suspend fun retireLogins(target: ImportTarget, ids: Set<String>, payloads: com.monicapass.kmp.providers.backup.BackupPayloadStore,

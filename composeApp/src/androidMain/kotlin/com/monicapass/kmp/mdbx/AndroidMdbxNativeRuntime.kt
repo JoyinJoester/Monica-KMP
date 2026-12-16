@@ -11,6 +11,7 @@ import uniffi.mdbx_ffi.*
 
 /** Android loads only its installed ABI library, never a desktop extraction. */
 object MdbxNativeRuntime {
+    internal const val allowGlitter = false
     @Volatile private var context: Context? = null
     @Volatile private var loaded = false
     fun initialize(context: Context) { this.context = context.applicationContext }
@@ -47,7 +48,7 @@ object MdbxNativeRuntime {
         check(verified) { "Installed native ABI does not match the packaged manifest" }
         System.setProperty("uniffi.component.mdbx_ffi.libraryOverride", file.absolutePath)
         val manifest = mdbxRuntimeManifest()
-        check(manifest.ffiAbiProfile == "mdbx-ffi-abi-v1" && manifest.writableStorageFormat == "MDBX-2" && manifest.currentSchemaVersion == 17u)
+        check(manifest.ffiAbiProfile == "mdbx-ffi-abi-v1" && manifest.writableStorageFormat == "MDBX-3" && manifest.currentSchemaVersion == 17u)
         check(mdbxRuntimeCapabilities().containsAll(listOf("kmp-private-operation-proof-v2", "kmp-private-snapshot-operation-v1")))
         loaded = true
     }

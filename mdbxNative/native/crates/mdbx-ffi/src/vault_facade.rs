@@ -69,6 +69,9 @@ pub fn create_portable_backup(
     )
 }
 
+// UniFFI includes the doc comment below in the frozen binding checksum.
+// Sealed MDBX-2 files require verified open with the original unlock method;
+// the path-only operation cannot authenticate and reseal their header.
 /// Explicitly run the storage-core migration after the client has inspected,
 /// backed up, and obtained user consent. The compatibility `open_vault` path
 /// remains automatic for callers that do not need this orchestration.

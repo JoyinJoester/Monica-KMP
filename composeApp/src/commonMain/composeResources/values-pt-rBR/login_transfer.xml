@@ -12,10 +12,14 @@
     <string name="migration_uncertain">Não verificados</string>
     <string name="migration_failed">Transferência interrompida. Confira os dois cofres antes de tentar novamente.</string>
     <string name="migration_empty">Nenhum login disponível</string>
-    <string name="migration_new_id">A pasta de destino atribui novos IDs e datas. Ao mover, os originais vão para a lixeira após a verificação.</string>
+    <string name="migration_new_id">A pasta de destino atribui novos IDs e datas. Ao mover, o envio dos originais para a lixeira ou a remoção deles do cofre de origem só é tentado após a verificação das gravações no destino.</string>
     <string name="migration_extensions">Dados adicionais</string>
     <string name="migration_sort">Ordem</string>
     <string name="migration_links">Referências</string>
     <string name="migration_bound">Registros vinculados</string>
     <string name="migration_review">Revisar transferência</string>
+    <string name="migration_endpoint">Outro cofre</string>
+    <string name="migration_source">Origem</string>
+    <string name="migration_target">Destino</string>
+    <string name="migration_move_note">O envio dos originais para a lixeira ou a remoção deles do cofre de origem só é tentado após a verificação das gravações no destino.</string>
 </resources>

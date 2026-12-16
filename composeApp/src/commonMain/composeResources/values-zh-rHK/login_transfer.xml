@@ -12,10 +12,14 @@
     <string name="migration_uncertain">未驗證</string>
     <string name="migration_failed">移轉中斷，請檢查兩邊的資料庫再重試。</string>
     <string name="migration_empty">這裡沒有可移轉的密碼</string>
-    <string name="migration_new_id">目標資料夾中的新項目會使用新 ID 和時間戳記。移動時，驗證成功後才將原件移至回收筒。</string>
+    <string name="migration_new_id">目標資料夾中的新項目會使用新 ID 和時間戳記。若選擇移動，僅在目標寫入驗證後才會嘗試在來源資料庫將原件移至回收筒或移除。</string>
     <string name="migration_extensions">擴充資訊</string>
     <string name="migration_sort">排序</string>
     <string name="migration_links">參照</string>
     <string name="migration_bound">繫結記錄</string>
     <string name="migration_review">檢視移轉內容</string>
+    <string name="migration_endpoint">另一端資料庫</string>
+    <string name="migration_source">來源</string>
+    <string name="migration_target">目標</string>
+    <string name="migration_move_note">僅在目標寫入驗證後，才會嘗試在來源資料庫將原件移至回收筒或移除。</string>
 </resources>

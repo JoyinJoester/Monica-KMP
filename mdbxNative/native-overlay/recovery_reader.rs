@@ -15,3 +15,10 @@ pub fn open_vault_recovery_reader(path: String, password: String, key_material: 
     let vault_id = read_vault_id(&conn)?;
     Ok(Arc::new(MdbxVault {conn: VaultRuntime::from_connection(conn), device_id, vault_id}))
 }
+
+/// Inspect the database before any upgrade or writable connection is attempted.
+#[uniffi::export]
+pub fn kmp_allows_open(path: String, upgrading: bool, allow_glitter: bool) -> Result<bool, MdbxFfiError> {
+    let (sealed, glitter) = VaultConnection::kmp_inspect_open(Path::new(&path))?;
+    Ok((!upgrading || sealed) && (allow_glitter || !glitter))
+}

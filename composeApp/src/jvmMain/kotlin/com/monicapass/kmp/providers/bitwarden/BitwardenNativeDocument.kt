@@ -170,7 +170,24 @@ internal object BitwardenNativeDocument {
             return BitwardenVaultCipher(id, type, decrypt(name), decrypt(text(source, "notes")), text(source, "folderId"), bool(source, "favorite") ?: false, int(source, "reprompt") ?: 0, values, fields, uris, attachments, revision, deleted, org,
                 when { verifiedReprompt -> BitwardenVaultReadOnlyReason.VERIFIED_PROTECTED; deleted != null -> BitwardenVaultReadOnlyReason.TRASHED; bool(source, "edit") == false || bool(source, "viewPassword") == false -> BitwardenVaultReadOnlyReason.SERVER_READ_ONLY; else -> null },
                 protectedEditable = verifiedReprompt && deleted == null && bool(source, "edit") != false,
-                nativePasskeyCount = if (type == 1) validateFido(body, key) else 0)
+                nativePasskeyCount = if (type == 1) validateFido(body, key) else 0,
+                opaqueTransferMetadata = type == 1 && (source.keys.any { it !in schemas.getValue("cipher").values } ||
+                    body.keys.any { it !in schemas.getValue("login").values } || present(source, "archivedDate") ||
+                    listOf("card", "identity", "secureNote", "sshKey").any { present(source, it) } ||
+                    (source["collectionIds"] as? JsonArray).orEmpty().isNotEmpty() ||
+                    listOf("fields", "uris", "attachments").any { section ->
+                        val parent = if (section == "uris") body else source
+                        (parent[section] as? JsonArray).orEmpty().any { row -> row.jsonObject.keys.any { it !in schemas.getValue(section).values } }
+                    }),
+                passwordHistory = if (!present(source, "passwordHistory")) emptyList() else runCatching {
+                    source.getValue("passwordHistory").jsonArray.map { value ->
+                        val row = value.jsonObject
+                        require(row.keys == setOf("password", "lastUsedDate"))
+                        val date = checkNotNull(text(row, "lastUsedDate"))
+                        Instant.parse(date).toEpochMilli()
+                        BitwardenLoginVersion(decrypt(text(row, "password")).also { require(it.isNotEmpty()) }, date)
+                    }
+                }.getOrNull())
         } catch (failure: Exception) { return unreadable(BitwardenVaultReadOnlyReason.UNREADABLE) }
         finally { key.clear() }
     }
@@ -198,6 +215,16 @@ internal object BitwardenNativeDocument {
         require(source == null || int(source, "type") == draft.type) { "Type migration is unsupported" }
         val output = (source.orEmpty() - responseOnly).toMutableMap()
         fun encrypted(value: String) = JsonPrimitive(JvmBitwardenCrypto.encryptString(value, key))
+        draft.passwordHistory?.let { history ->
+            require(source == null && draft.id == null && draft.type == 1)
+            output["passwordHistory"] = buildJsonArray {
+                history.forEach { row ->
+                    require(row.password.isNotEmpty())
+                    Instant.parse(row.lastUsedDate)
+                    add(buildJsonObject { put("password", encrypted(row.password)); put("lastUsedDate", row.lastUsedDate) })
+                }
+            }
+        }
         output["type"] = JsonPrimitive(draft.type)
         output["name"] = encrypted(draft.name)
         output["notes"] = if (draft.notes.isEmpty()) JsonNull else encrypted(draft.notes)

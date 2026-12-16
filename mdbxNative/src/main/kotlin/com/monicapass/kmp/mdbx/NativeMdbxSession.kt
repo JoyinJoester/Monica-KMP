@@ -121,6 +121,7 @@ class NativeMdbxSession(path: Path, private val deviceId: String, private val di
                     fun guard() { context.ensureActive(); checkGeneration(token) }
                     guard(); confirmedTerminalIdentities.clear(); MdbxNativeRuntime.ensureLoaded(); checkPath(target.parent)
                     if (create) {
+                        if (glitter && !MdbxNativeRuntime.allowGlitter) fail(NativeMdbxFailure.UNSUPPORTED)
                         if (Files.exists(target, NOFOLLOW_LINKS)) fail(NativeMdbxFailure.CHANGED)
                         require(password.isNotEmpty() && (!glitter || keyCopy != null && keyCopy.isNotEmpty()))
                     } else {
@@ -128,7 +129,11 @@ class NativeMdbxSession(path: Path, private val deviceId: String, private val di
                         identity() // Reject hardlinked SQLite paths before opening a separate WAL.
                         val migration = inspectVaultMigration(target.toString())
                         if (!migration.initialized || migration.unknownCriticalExtensions) fail(NativeMdbxFailure.UNSUPPORTED)
-                        if (migration.requiresUpgrade) fail(NativeMdbxFailure.MIGRATION_REQUIRED)
+                        if (migration.requiresUpgrade && (recoveryReader || downloadedDigest != null ||
+                                migration.formatVersion != "MDBX-2" || migration.schemaVersion !in setOf(16u, 17u)))
+                            fail(NativeMdbxFailure.MIGRATION_REQUIRED)
+                        if (!kmpAllowsOpen(target.toString(), migration.requiresUpgrade, MdbxNativeRuntime.allowGlitter))
+                            fail(NativeMdbxFailure.UNSUPPORTED)
                     }
                     val before = if (create) null else identity()
                     if (downloadedDigest != null) {
@@ -277,6 +282,15 @@ class NativeMdbxSession(path: Path, private val deviceId: String, private val di
             if (size !in 1..128) fail(NativeMdbxFailure.UNSUPPORTED)
         } }
         return write(expected, commands)
+    }
+
+    suspend fun unlinkedLogin(id: String, expected: NativeMdbxRevision): Boolean = read(expected) { current, _ ->
+        val vault = current.vault
+        val item = vault.getObjectSummary(id) ?: fail(NativeMdbxFailure.CHANGED)
+        !item.deleted && item.objectTypeId == "login" && item.payloadSchemaVersion == 1u &&
+            vault.listObjectRelationSummariesFrom(id, null, 1u, null).items.isEmpty() &&
+            vault.listObjectRelationSummariesTo(id, null, 1u, null).items.isEmpty() &&
+            vault.listObjectLabelAssignmentSummariesByObject(id, 1u, null).items.isEmpty()
     }
 
     /** Same-file move only. Unknown links/labels and differing policies require whole-project handling. */

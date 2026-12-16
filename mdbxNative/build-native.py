@@ -39,7 +39,7 @@ def apply_tree_overlay(root, compiled):
     # Apply only to the verified generated copy; discovery must not reach the user's git index.
     import os
     for crate, parent, source in [
-        ('mdbx-storage', 'connection/mod.rs', 'recovery_connection'),
+        ('mdbx-storage-core', 'connection/mod.rs', 'recovery_connection'),
         ('mdbx-ffi', 'vault_facade.rs', 'recovery_reader'),
     ]:
         entry = compiled / 'crates' / crate / 'src' / parent

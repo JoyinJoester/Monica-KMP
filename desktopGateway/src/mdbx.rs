@@ -235,8 +235,8 @@ mod tests {
         let report = check(&store, None).unwrap();
         assert!(report.initialized);
         assert_eq!(report.path, vault);
-        assert_eq!(report.format_version.as_deref(), Some("MDBX-2"));
-        assert_eq!(report.target_format_version, "MDBX-2");
+        assert_eq!(report.format_version.as_deref(), Some("MDBX-3"));
+        assert_eq!(report.target_format_version, "MDBX-3");
         assert_eq!(report.schema_version, Some(report.target_schema_version));
         assert!(!report.requires_upgrade);
         assert!(!report.unknown_critical_extensions);

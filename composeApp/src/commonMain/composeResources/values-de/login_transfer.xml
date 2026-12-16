@@ -12,10 +12,14 @@
     <string name="migration_uncertain">Ungeprüft</string>
     <string name="migration_failed">Übertragung unterbrochen. Vor erneutem Versuch beide Tresore prüfen.</string>
     <string name="migration_empty">Keine geeigneten Anmeldungen</string>
-    <string name="migration_new_id">Im Zielordner werden neue IDs und Zeitstempel vergeben. Beim Verschieben kommen die Originale nach der Prüfung in den Papierkorb.</string>
+    <string name="migration_new_id">Im Zielordner werden neue IDs und Zeitstempel vergeben. Beim Verschieben wird erst nach Prüfung der Zielschreibvorgänge versucht, die Originale im Quelltresor in den Papierkorb zu legen oder zu entfernen.</string>
     <string name="migration_extensions">Zusatzangaben</string>
     <string name="migration_sort">Reihenfolge</string>
     <string name="migration_links">Verweise</string>
     <string name="migration_bound">Verknüpfte Einträge</string>
     <string name="migration_review">Übertragung prüfen</string>
+    <string name="migration_endpoint">Anderer Tresor</string>
+    <string name="migration_source">Quelle</string>
+    <string name="migration_target">Ziel</string>
+    <string name="migration_move_note">Erst nach Prüfung der Zielschreibvorgänge wird versucht, die Originale im Quelltresor in den Papierkorb zu legen oder zu entfernen.</string>
 </resources>

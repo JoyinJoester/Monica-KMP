@@ -12,10 +12,14 @@
     <string name="migration_uncertain">Non verificati</string>
     <string name="migration_failed">Trasferimento interrotto. Controlla entrambe le casseforti prima di riprovare.</string>
     <string name="migration_empty">Nessun accesso trasferibile</string>
-    <string name="migration_new_id">Nella cartella di destinazione vengono assegnati nuovi ID e date. In caso di spostamento, gli originali vanno nel cestino dopo la verifica.</string>
+    <string name="migration_new_id">Nella cartella di destinazione vengono assegnati nuovi ID e date. In caso di spostamento, lo spostamento nel cestino o la rimozione degli originali dalla cassaforte di origine viene tentato solo dopo la verifica delle scritture nella destinazione.</string>
     <string name="migration_extensions">Altri dettagli</string>
     <string name="migration_sort">Ordine</string>
     <string name="migration_links">Riferimenti</string>
     <string name="migration_bound">Voci collegate</string>
     <string name="migration_review">Verifica trasferimento</string>
+    <string name="migration_endpoint">Altra cassaforte</string>
+    <string name="migration_source">Origine</string>
+    <string name="migration_target">Destinazione</string>
+    <string name="migration_move_note">Lo spostamento nel cestino o la rimozione degli originali dalla cassaforte di origine viene tentato solo dopo la verifica delle scritture nella destinazione.</string>
 </resources>

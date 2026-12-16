@@ -28,4 +28,12 @@ class MdbxLoginPayloadTest {
         assertEquals("plaintext-v1", json["monica_password_encoding"]!!.jsonPrimitive.content)
         assertEquals("  exact  ", json["password_plain"]!!.jsonPrimitive.content)
     }
+    @Test fun mobileHistoryAcceptsBothTimestampFormsAndNeverFlattensUnknownFields() {
+        fun read(row: String) = MdbxLoginPayload.history(MdbxDetail(item, """{"username":"a","password_history":[$row]}"""))
+        val numeric = read("""{"password":"old","lastUsedAt":1234}""")
+        assertEquals(1234L, numeric!!.single().lastUsedAtEpochMillis)
+        assertEquals(numeric, read("""{"password":"old","last_used_at":"1970-01-01T01:00:01.234+01:00"}"""))
+        assertNull(read("""{"password":"old","lastUsedAt":1234,"extra":"opaque"}"""))
+        assertNull(read("""{"password":"old","lastUsedAt":1234,"last_used_at":1235}"""))
+    }
 }

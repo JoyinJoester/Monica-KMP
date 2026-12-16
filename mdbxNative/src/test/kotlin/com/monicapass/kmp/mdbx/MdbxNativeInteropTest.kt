@@ -21,7 +21,7 @@ class MdbxNativeInteropTest {
         val path = directory.resolve("vault.mdbx").toString()
         var entryId = ""; var projectId = ""
         createVault(path, password, "pc-test").use { vault ->
-            assertEquals("MDBX-2", mdbxRuntimeManifest().storageFormat)
+            assertEquals("MDBX-3", mdbxRuntimeManifest().storageFormat)
             projectId = vault.createProject("Project").projectId
             entryId = vault.createEntry(projectId, "login", "Account", """{"username":"alice","password":"secret-marker-918"}""").entryId
             assertEquals(entryId, vault.listObjectSummaries(projectId, null, 50u, null).items.single().objectId)

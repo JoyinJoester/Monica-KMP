@@ -103,6 +103,7 @@ class LoginTransferTest {
             vault.create("synthetic-master")
             vault.putAttachmentContent("existing", contents)
             val source = VaultAttachment("first", VaultAttachment.SOURCE_MDBX, "first.bin", sizeBytes = contents.size.toLong(),
+                sha256Hex = com.monicapass.kmp.providers.providerSha256(contents),
                 createdAtEpochMillis = 0, updatedAtEpochMillis = 0)
             val row = sample.copy(attachments = listOf(source, source.copy(id = "second", fileName = "second.bin")))
             val buffer = contents.copyOf()
@@ -110,7 +111,7 @@ class LoginTransferTest {
                 vault.installLogins(vault.importTarget(), listOf(row), 1, { _, file ->
                     if (file.id == "second") error("interrupted")
                     buffer
-                }) {}
+                }, {})
             }
             assertEquals("interrupted", failure.message)
             assertTrue(buffer.all { it == 0.toByte() })
@@ -154,7 +155,7 @@ class LoginTransferTest {
             t.switchDirection(false); f.settle()
             t.review(setOf(detail.entry.id), false, true); f.settle()
             val reverse = t.sheet!!.review!!
-            assertEquals(1, reverse.conflicts); assertFalse(reverse.canMove)
+            assertEquals(1, reverse.conflicts); assertTrue(reverse.canMove)
             t.confirm(reverse, true); f.settle()
             assertEquals(2, f.vault.getAll().size)
             assertEquals(2, f.vault.getAll().distinctBy { it.id }.size)
@@ -212,7 +213,9 @@ class LoginTransferTest {
             assertEquals(1, t.sheet!!.result!!.moved); assertTrue(db.pendingOperations.isEmpty())
             db.lock(); db.connect(location, "synthetic-master", null, false, false) {}; waitDb()
             db.select(db.folders.single()); waitDb(); db.openLoginTransfer(); waitDb(); t.switchDirection(false); waitDb()
-            t.review(setOf(db.items.single().id), false, false); waitDb(); t.confirm(t.sheet!!.review!!, true); waitDb()
+            t.review(setOf(db.items.single().id), true, false); waitDb(); t.confirm(t.sheet!!.review!!, true); waitDb()
+            assertEquals(TransferResult(1, 1, 0, 0, false), t.sheet?.result)
+            assertTrue(db.items.isEmpty()); assertTrue(db.pendingOperations.isEmpty())
             val returned = f.vault.getAll().single { !it.isDeleted }
             val imported = returned.attachments.single()
             assertNotEquals(file.id, imported.id)
@@ -241,13 +244,13 @@ class LoginTransferTest {
             db.saveFolder("Logins") {}; waitDb(); db.select(db.folders.single()); waitDb()
             f.state.openMdbxLoginTransfer(); f.settle(); t.selectDirect(true); f.settle()
             val fromKeePass = t.sheet!!.rows.single().id
-            assertFalse(t.sheet!!.canMove)
+            assertTrue(t.sheet!!.canMove)
             t.review(setOf(fromKeePass), false, false); f.settle()
             val review = t.sheet!!.review!!
             assertEquals(1, review.retained[TransferRole.ATTACHMENT])
-            assertEquals(1, review.losses[TransferRole.PASSWORD_HISTORY])
-            t.confirm(review, false); f.settle(); assertTrue(db.items.isEmpty())
-            t.confirm(review, true); f.settle()
+            assertEquals(1, review.retained[TransferRole.PASSWORD_HISTORY])
+            assertTrue(review.losses.isEmpty())
+            t.confirm(review, false); f.settle()
             assertEquals(TransferResult(1, 0, 0, 0, false), t.sheet?.result, f.state.problem.toString())
             assertTrue(db.pendingOperations.isEmpty()); assertEquals(1, f.source.writes)
             db.lock(); db.connect(location, "synthetic-master", null, false, false) {}; waitDb()
@@ -269,6 +272,7 @@ class LoginTransferTest {
             val copied = entries.single { it.id != fromKeePass }
             f.state.selectKeePassEntry(copied.id); f.settle()
             val detail = f.state.keepassDetail!!
+            assertEquals(1, detail.entry.historyCount)
             assertEquals(file.fileName, detail.attachments.single().name)
             assertEquals(com.monicapass.kmp.providers.providerSha256(contents), detail.attachments.single().hash)
             assertEquals(sample.password, detail.localLogin().entry.password)
@@ -297,7 +301,7 @@ class LoginTransferTest {
         assertFails { cipher.copy(nativePasskeyCount = 1).localLogin() }
     }
 
-    private class TransferServer : BitwardenVaultService by UnavailableBitwardenVaultService {
+    internal class TransferServer : BitwardenVaultService by UnavailableBitwardenVaultService {
         val account = BitwardenVaultAccount("account", "https://example.invalid", "https://example.invalid/identity",
             "https://example.invalid/api", "test@example.invalid", "device", "synthetic", vaultKeyBase64 = "key")
         val snapshot = BitwardenVaultSnapshot(account.accountId, account.vaultUrl, account.email, "synthetic", 1)
@@ -305,13 +309,37 @@ class LoginTransferTest {
         var view = BitwardenVaultView(account, snapshot, emptyList(), emptyList())
         var writes = 0
         var uncertain = false
+        private val files = mutableMapOf<String, ByteArray>()
+        override suspend fun uploadAttachmentDurably(account: BitwardenVaultAccount, cipherId: String, expectedRevisionDate: String,
+            fileName: String, bytes: ByteArray, journal: BitwardenAttachmentJournal): BitwardenVaultView {
+            val row = view.ciphers.single { it.id == cipherId && it.revisionDate == expectedRevisionDate }
+            val id = "file-${files.size}"
+            val intent = BitwardenAttachmentIntent(id, "binding", cipherId, expectedRevisionDate, "hash", "key", "name", 65, "hash")
+            journal.prepare(intent, ByteArray(65))
+            files[id] = bytes.copyOf()
+            val after = row.copy(attachments = row.attachments + BitwardenVaultAttachment(id, fileName, 65), revisionDate = "added-$id")
+            view = view.copy(ciphers = view.ciphers.map { if (it == row) after else it })
+            journal.save(intent.copy(phase = BitwardenAttachmentPhase.VERIFIED, attachmentId = id))
+            return view
+        }
+        override suspend fun downloadAttachmentBounded(account: BitwardenVaultAccount, cipherId: String, attachmentId: String, maxPlaintextBytes: Int) =
+            files.getValue(attachmentId).copyOf().also { require(it.size <= maxPlaintextBytes) }
+        override suspend fun trashCipher(account: BitwardenVaultAccount, cipherId: String, expectedRevisionDate: String): BitwardenVaultView {
+            val row = view.ciphers.single { it.id == cipherId && it.revisionDate == expectedRevisionDate }
+            view = view.copy(ciphers = view.ciphers.map { if (it == row) row.copy(deletedDate = "deleted") else it })
+            return view
+        }
         override suspend fun beginLogin(vaultUrl: String, email: String, password: String, captchaResponse: String?) = BitwardenVaultLoginResult.Ready(view)
-        override suspend fun sync(account: BitwardenVaultAccount) = view
+        var onSync: suspend () -> Unit = {}
+        override suspend fun sync(account: BitwardenVaultAccount): BitwardenVaultView {
+            onSync()
+            return view
+        }
         override suspend fun saveCipher(account: BitwardenVaultAccount, draft: BitwardenVaultCipherDraft, expectedRevisionDate: String?): BitwardenVaultView {
             assertNull(draft.id); assertNull(expectedRevisionDate); writes++
             if (uncertain) throw BitwardenVaultException(BitwardenVaultError.UNKNOWN_WRITE_RESULT)
             val row = BitwardenVaultCipher("row-$writes", 1, draft.name, draft.notes, draft.folderId, draft.favorite, 0,
-                draft.values, draft.customFields!!, draft.uris!!, emptyList(), "rev-$writes")
+                draft.values, draft.customFields!!, draft.uris!!, emptyList(), "rev-$writes", passwordHistory = draft.passwordHistory.orEmpty())
             view = view.copy(ciphers = view.ciphers + row, snapshot = snapshot.copy(syncedAtEpochMillis = writes + 1L))
             return view
         }
@@ -397,5 +425,80 @@ class LoginTransferTest {
             assertEquals(2, backend.writes); assertTrue(state.writeFrozen); assertTrue(t.sheet!!.result!!.failed)
             assertTrue(vault.getAll().none { it.isDeleted })
         } finally { state.lock(); vault.close() }
+    }
+
+    @Test fun bitwardenAndRetainedKeePassMoveWithHistoryAndVerifiedRecovery() = runBlocking {
+        val server = TransferServer()
+        val recovery = TransferRecovery()
+        KeePassSteamFixture(recovery = recovery, bitwarden = server).use { f ->
+            val history = VaultPasswordHistoryEntry("h", "synthetic-old", System.currentTimeMillis() - 10000)
+            val file = f.file("fixture", "asset.bin").copy(mimeType = "application/octet-stream")
+            f.vault.saveEntry(sample.copy(website = "", attachments = listOf(file), passwordHistory = listOf(history)), 1)
+            val state = f.state
+            val t = state.loginTransfer
+            t.confirm(f.review(), false); f.settle(); t.dismiss()
+            state.loginBitwarden(server.account.vaultUrl, server.account.email, "synthetic"); f.settle()
+            fun plan(out: Boolean): TransferReview {
+                state.openLoginTransfer(); f.settle()
+                assertEquals(1, t.sheet!!.peers.size)
+                t.selectPeer(0); f.settle()
+                if (!out) { t.switchDirection(false); f.settle() }
+                t.review(setOf(t.sheet!!.rows.single().id), true, true); f.settle()
+                return assertNotNull(t.sheet?.review, state.problem.toString()).also { assertTrue(it.canConfirm, it.toString()) }
+            }
+            t.confirm(plan(true), false); f.settle()
+            assertEquals(TransferResult(1, 1, 0, 0, false), t.sheet?.result, state.problem.toString())
+            assertEquals(history.password, server.view.ciphers.single().passwordHistory!!.single().password)
+            assertEquals(1, server.view.ciphers.single().attachments.size)
+            recovery.corrupt = true
+            t.confirm(plan(false), false); f.settle()
+            assertEquals(TransferResult(1, 0, 0, 0, true), t.sheet?.result)
+            assertNull(server.view.ciphers.single().deletedDate)
+            recovery.corrupt = false
+            t.confirm(plan(false), false); f.settle()
+            assertEquals(TransferResult(1, 1, 0, 0, false), t.sheet?.result, state.problem.toString())
+            assertNotNull(server.view.ciphers.single().deletedDate)
+            val point = f.vault.getMaintenanceRecovery().single()
+            val review = f.vault.previewMaintenanceRecovery(point.id, recovery)
+            f.vault.applyMaintenanceRecovery(review, setOf(review.rows.single().key), recovery)
+            val restored = f.vault.getAll().single { it.id != sample.id }
+            assertEquals(history.password, restored.passwordHistory.single().password)
+            assertContentEquals(contents, f.vault.readAttachmentContent(restored.attachments.single().id))
+        }
+    }
+
+    @Test fun changedLocalDestinationAfterRecoveryKeepsBitwardenOriginal() = runBlocking {
+        val server = TransferServer()
+        server.saveCipher(server.account, sample.copy(website = "").bitwardenDraft(null), null)
+        KeePassSteamFixture(recovery = TransferRecovery(), bitwarden = server).use { f ->
+            val state = f.state
+            state.loginBitwarden(server.account.vaultUrl, server.account.email, "synthetic"); f.settle()
+            val t = state.loginTransfer
+            state.openLoginTransfer(); f.settle(); t.switchDirection(false); f.settle()
+            t.review(setOf("row-1"), true, false); f.settle()
+            server.onSync = {
+                if (f.vault.getMaintenanceRecovery().isNotEmpty()) {
+                    server.onSync = {}
+                    f.vault.saveEntry(f.vault.getAll().single().copy(notes = "changed during sync"), 2)
+                }
+            }
+            t.confirm(t.sheet!!.review!!, false); f.settle()
+            assertEquals("changed during sync", f.vault.getAll().single().notes)
+            assertEquals(TransferResult(1, 0, 0, 0, true), t.sheet?.result)
+            assertNull(server.view.ciphers.single().deletedDate)
+        }
+    }
+
+    @Test fun localToBitwardenMovesOnlyAfterRemoteReadbackAndLocalRecovery() = runBlocking {
+        val server = TransferServer()
+        KeePassSteamFixture(recovery = TransferRecovery(), bitwarden = server).use { f ->
+            f.vault.saveEntry(sample, 1)
+            f.state.loginBitwarden(server.account.vaultUrl, server.account.email, "synthetic"); f.settle()
+            val t = f.state.loginTransfer
+            t.confirm(f.review(true), false); f.settle()
+            assertEquals(TransferResult(1, 1, 0, 0, false), t.sheet?.result, f.state.problem.toString())
+            assertTrue(f.vault.getAll().single().isDeleted)
+            assertEquals(1, f.vault.getMaintenanceRecovery().size)
+        }
     }
 }

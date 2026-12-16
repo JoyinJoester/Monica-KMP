@@ -12,10 +12,14 @@
     <string name="migration_uncertain">未核验</string>
     <string name="migration_failed">迁移中断，请检查两边的库再重试。</string>
     <string name="migration_empty">这里没有可迁移的密码</string>
-    <string name="migration_new_id">目标文件夹中的新条目会使用新 ID 和时间戳。移动时，核验成功后才将原件移入回收站。</string>
+    <string name="migration_new_id">目标文件夹中的新条目会使用新 ID 和时间戳。若选择移动，仅在目标写入核验后才会尝试在源库将原件移入回收站或移除。</string>
     <string name="migration_extensions">扩展信息</string>
     <string name="migration_sort">排序</string>
     <string name="migration_links">引用</string>
     <string name="migration_bound">绑定记录</string>
     <string name="migration_review">查看迁移内容</string>
+    <string name="migration_endpoint">另一端保管库</string>
+    <string name="migration_source">来源</string>
+    <string name="migration_target">目标</string>
+    <string name="migration_move_note">仅在目标写入核验后，才会尝试在源库将原件移入回收站或移除。</string>
 </resources>

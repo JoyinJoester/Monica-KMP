@@ -165,6 +165,8 @@ interface NativeKeePassSession {
         expectedRevision: String): NativeKeePassWorkspace = throw KeePassProviderException(KeePassFailureCode.INVALID_OPERATION)
     suspend fun updateEntry(id: String, patch: NativeKeePassEntryPatch): NativeKeePassWorkspace
     suspend fun moveEntry(id: String, groupId: String): NativeKeePassWorkspace
+    suspend fun retireLogins(ids: Set<String>, group: String, expectedRevision: String): NativeKeePassWorkspace =
+        throw KeePassProviderException(KeePassFailureCode.INVALID_OPERATION)
     suspend fun trashEntry(id: String): NativeKeePassWorkspace
     suspend fun restoreEntry(id: String, groupId: String? = null): NativeKeePassWorkspace
     suspend fun trashGroup(id: String): NativeKeePassWorkspace
