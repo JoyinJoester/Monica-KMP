@@ -2439,7 +2439,13 @@ private fun PasskeyDetailPage(
                             PasskeyDetailRow(stringResource(Res.string.kmp_ui_discoverable_credentials), if (passkey.isDiscoverable) stringResource(Res.string.yes) else stringResource(Res.string.no))
                             PasskeyDetailRow(stringResource(Res.string.kmp_ui_user_authentication_required), if (passkey.isUserVerificationRequired) stringResource(Res.string.yes) else stringResource(Res.string.no))
                             PasskeyDetailRow(stringResource(Res.string.kmp_ui_credential_storage), readablePasskeyMode(passkey.passkeyMode))
-                            PasskeyDetailRow(stringResource(Res.string.kmp_ui_backup_status), if (passkey.isBackedUp) stringResource(Res.string.kmp_ui_backed_up) else stringResource(Res.string.kmp_ui_this_device_only))
+                            PasskeyDetailRow(stringResource(Res.string.kmp_ui_backup_status), stringResource(when {
+                                passkey.isBackedUp -> Res.string.kmp_ui_backed_up
+                                !passkey.hasBackupFlag("backupEligible") -> Res.string.permission_status_unknown
+                                !passkey.isBackupEligible -> Res.string.kmp_ui_this_device_only
+                                !passkey.hasBackupFlag("backupState") -> Res.string.permission_status_unknown
+                                else -> Res.string.transfer_backup_pending
+                            }))
                         }
                     }
                     if (desktop) {

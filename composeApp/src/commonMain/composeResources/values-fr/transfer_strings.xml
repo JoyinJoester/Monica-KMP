@@ -1,0 +1,8 @@
+<resources>
+    <string name="transfer_backup_pending">Sauvegarde possible, pas encore effectuée</string>
+    <string name="transfer_incomplete">Le fichier est vide ou contient des éléments non pris en charge. Aucune donnée écrite.</string>
+    <string name="transfer_binding">Un élément lié manque. Ajoutez-le et réessayez.</string>
+    <string name="transfer_attachments">Les pièces jointes manquent ou ce format ne peut pas les enregistrer. Utilisez une sauvegarde chiffrée.</string>
+    <string name="transfer_changed">Le coffre a changé. Sélectionnez à nouveau le fichier.</string>
+    <string name="transfer_csv">Le CSV conserve uniquement titre, identifiant, mot de passe, première URL, notes, catégorie et favori. Les autres champs et éléments liés sont omis.</string>
+</resources>

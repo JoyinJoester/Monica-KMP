@@ -34,6 +34,7 @@ data class VaultCustomField(
     val placeholder: String = "",
     val isRequired: Boolean = false,
     val androidBackupMetadata: kotlinx.serialization.json.JsonObject? = null,
+    val bitwardenFieldMetadata: kotlinx.serialization.json.JsonObject? = null,
 ) {
     fun isValid(): Boolean = title.isNotBlank()
 
@@ -60,6 +61,7 @@ data class VaultCustomField(
             USERNAME_ALIAS_META_FIELD_TITLE,
             MANUAL_STACK_GROUP_FIELD_TITLE,
             NO_STACK_FIELD_TITLE,
+            PasswordUrlRules.FIELD,
         )
     }
 }
@@ -70,6 +72,8 @@ data class VaultPasswordHistoryEntry(
     val password: String,
     val lastUsedAtEpochMillis: Long,
     val legacyAndroidId: Long? = null,
+    val bitwardenLastUsedDate: String? = null,
+    val bitwardenHistoryExtras: kotlinx.serialization.json.JsonObject? = null,
 )
 
 @Serializable

@@ -1,0 +1,8 @@
+<resources>
+    <string name="transfer_backup_pending">Резервное копирование доступно, копии пока нет</string>
+    <string name="transfer_incomplete">Файл пуст или содержит неподдерживаемые записи. Ничего не записано.</string>
+    <string name="transfer_binding">Нет связанной записи. Добавьте её и повторите попытку.</string>
+    <string name="transfer_attachments">Вложения отсутствуют или не сохраняются в этом формате. Используйте зашифрованную резервную копию.</string>
+    <string name="transfer_changed">Хранилище изменилось. Выберите файл снова.</string>
+    <string name="transfer_csv">CSV сохраняет только название, логин, пароль, первый URL, заметки, категорию и отметку избранного. Остальные поля и связанные записи пропускаются.</string>
+</resources>

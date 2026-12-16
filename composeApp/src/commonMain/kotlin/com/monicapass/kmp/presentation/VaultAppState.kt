@@ -45,6 +45,12 @@ import com.monicapass.kmp.vault.VaultOpenResult
 import com.monicapass.kmp.exchange.ExchangeFileGateway
 import com.monicapass.kmp.exchange.UnavailableExchangeFileGateway
 import com.monicapass.kmp.exchange.BitwardenJsonCodec
+import com.monicapass.kmp.exchange.checkedImport
+import com.monicapass.kmp.exchange.TransferBlocked
+import com.monicapass.kmp.exchange.TransferIssue
+import com.monicapass.kmp.vault.ImportTarget
+import monica_kmp.composeapp.generated.resources.*
+import org.jetbrains.compose.resources.getString
 import com.monicapass.kmp.exchange.ExchangeFileType
 import com.monicapass.kmp.exchange.ExchangeSaveRequest
 import com.monicapass.kmp.exchange.KdbxCredentials
@@ -222,7 +228,8 @@ class VaultAppState(
         fileReview = null
     }
 
-    private var pendingMigration: Pair<MonicaAndroidMigrationResult, PortableImportMode>? = null
+    private class PendingMigration(val result: MonicaAndroidMigrationResult, val mode: PortableImportMode, val target: ImportTarget)
+    private var pendingMigration: PendingMigration? = null
     var biometricAvailable by mutableStateOf(false)
         private set
     var biometricEnabled by mutableStateOf(false)
@@ -2512,6 +2519,7 @@ class VaultAppState(
         launchExchange(onCompletion = { if (ownsBytes) input.bytes?.fill(0) }) {
             try {
             require(vault.isUnlocked) { "请先解锁保险库" }
+            val target = vault.importTarget()
             val bytes = input.bytes ?: input.text?.encodeToByteArray()
                 ?: error("分享内容为空")
             val name = input.fileName.orEmpty().lowercase()
@@ -2521,12 +2529,10 @@ class VaultAppState(
                     entries = PasswordCsvCodec.decode(bytes).map { it.toVaultEntry(vault.createEntryId()) },
                 )
                 else -> runCatching { PortableVaultCodec.decode(bytes) }.getOrElse {
-                    BitwardenJsonCodec.decode(bytes, nowEpochMillis(), nowEpochMillis()).data.also { data ->
-                        require(data.passkeys.all { it.signCount == 0L })
-                    }
+                    BitwardenJsonCodec.decode(bytes, nowEpochMillis(), nowEpochMillis()).checkedImport()
                 }
             }
-            vault.importPortableData(data, PortableImportMode.MERGE, nowEpochMillis())
+            vault.importPortableData(data, PortableImportMode.MERGE, nowEpochMillis(), target)
             refreshAll()
             "分享内容已导入 ${data.entries.size + data.secureItems.size + data.passkeys.size} 项"
             } finally { if (ownsBytes) input.bytes?.fill(0) }
@@ -2619,23 +2625,48 @@ class VaultAppState(
     }
 
     fun importPortableJson(mode: PortableImportMode) = launchExchange {
+        val target = vault.importTarget()
         val selected = fileGateway.open(listOf(JSON_FILE_TYPE)) ?: return@launchExchange null
-        val data = PortableVaultCodec.decode(selected.bytes)
-        vault.importPortableData(data, mode, nowEpochMillis())
+        val data = try { PortableVaultCodec.decode(selected.bytes) } finally { selected.bytes.fill(0) }
+        vault.importPortableData(data, mode, nowEpochMillis(), target)
         refreshAll()
         "已导入 ${data.entries.size + data.secureItems.size + data.passkeys.size} 项"
     }
 
-    fun exportPasswordCsv() = launchExchange {
-        val data = vault.exportPortableData(nowEpochMillis())
-        val bytes = PasswordCsvCodec.encode(data.entries.map(PasswordCsvRecord::fromEntry))
-        fileGateway.save(
-            ExchangeSaveRequest(
-                suggestedName = "monica-passwords-${nowEpochMillis()}.csv",
-                bytes = bytes,
-                mimeType = "text/csv",
-            ),
-        )?.let { "密码 CSV 已保存；文件包含明文密码\n$it" }
+    internal var csvReview by mutableStateOf<com.monicapass.kmp.exchange.CsvExportReview?>(null)
+        private set
+    private var csvRequest = 0L
+
+    internal fun cancelCsvExport() {
+        csvRequest++
+        csvReview = null
+    }
+
+    internal fun previewCsvExport() {
+        val request = ++csvRequest
+        launchExchange {
+            val review = vault.csvExportReview()
+            if (request == csvRequest && isUnlocked && review.target.generation == vault.sessionGeneration) csvReview = review
+            null
+        }
+    }
+
+    internal fun exportPasswordCsv(review: com.monicapass.kmp.exchange.CsvExportReview) {
+        if (csvReview !== review || exchangeBusy) return
+        cancelCsvExport()
+        launchExchange {
+            val rows = vault.reviewedCsvEntries(review.target)
+            val bytes = PasswordCsvCodec.encode(rows.map(PasswordCsvRecord::fromEntry))
+            try {
+                fileGateway.save(
+                    ExchangeSaveRequest(
+                        suggestedName = "monica-passwords-${nowEpochMillis()}.csv",
+                        bytes = bytes,
+                        mimeType = "text/csv",
+                    ),
+                )?.let { "密码 CSV 已保存；文件包含明文密码\n$it" }
+            } finally { bytes.fill(0) }
+        }
     }
 
     fun importPasswordCsv(mode: PortableImportMode) = launchExchange {
@@ -2666,24 +2697,25 @@ class VaultAppState(
 
     fun importKeePass(password: String, mode: PortableImportMode) = launchExchange {
         require(password.isNotBlank()) { "请输入 KDBX 密码" }
+        val target = vault.importTarget()
         val selected = fileGateway.open(listOf(KDBX_FILE_TYPE)) ?: return@launchExchange null
-        val data = decodeKeePassKdbx(
+        val data = try { decodeKeePassKdbx(
             encoded = selected.bytes,
             credentials = KdbxCredentials(password = password),
             databaseId = nowEpochMillis(),
             importedAtEpochMillis = nowEpochMillis(),
-        )
-        vault.importPortableData(data, mode, nowEpochMillis())
+        ) } finally { selected.bytes.fill(0) }
+        vault.importPortableData(data, mode, nowEpochMillis(), target)
         refreshAll()
         "已导入 ${data.entries.size + data.secureItems.size + data.passkeys.size} 项"
     }
 
     fun importBitwarden(mode: PortableImportMode) = launchExchange {
+        val target = vault.importTarget()
         val selected = fileGateway.open(listOf(JSON_FILE_TYPE)) ?: return@launchExchange null
-        val result = BitwardenJsonCodec.decode(selected.bytes, nowEpochMillis(), nowEpochMillis())
-        val safeData = result.data
-        require(safeData.passkeys.all { it.signCount == 0L })
-        vault.importPortableData(safeData, mode, nowEpochMillis())
+        val safeData = try { BitwardenJsonCodec.decode(selected.bytes, nowEpochMillis(), nowEpochMillis()).checkedImport() }
+            finally { selected.bytes.fill(0) }
+        vault.importPortableData(safeData, mode, nowEpochMillis(), target)
         refreshAll()
         val count = safeData.entries.size + safeData.secureItems.size + safeData.passkeys.size
         "已导入 $count 项"
@@ -2691,6 +2723,7 @@ class VaultAppState(
 
     fun previewMonicaAndroidMigration(password: String, mode: PortableImportMode) = launchExchange {
         val generation = uiGeneration
+        val target = vault.importTarget()
         val selected = fileGateway.openBounded(listOf(MONICA_MIGRATION_FILE_TYPE, CSV_FILE_TYPE), 96 * 1024 * 1024)
             ?: return@launchExchange null
         if (generation != uiGeneration || !isUnlocked) { selected.bytes.fill(0); return@launchExchange null }
@@ -2700,7 +2733,7 @@ class VaultAppState(
             importedAtEpochMillis = nowEpochMillis(),
         ) } finally { selected.bytes.fill(0) }
         if (generation != uiGeneration || !isUnlocked) return@launchExchange null
-        pendingMigration = result to mode
+        pendingMigration = PendingMigration(result, mode, target)
         migrationPreview = result.preview
         null
     }
@@ -2712,11 +2745,12 @@ class VaultAppState(
 
     fun confirmMonicaAndroidMigration() = launchExchange {
         val pending = pendingMigration ?: return@launchExchange null
-        vault.importPortableData(pending.first.data, pending.second, nowEpochMillis())
-        pendingMigration = null
-        migrationPreview = null
+        cancelMonicaAndroidMigration()
+        if (pending.mode == PortableImportMode.REPLACE && pending.result.preview.skippedItems.isNotEmpty())
+            throw TransferBlocked(TransferIssue.INCOMPLETE)
+        vault.importPortableData(pending.result.data, pending.mode, nowEpochMillis(), pending.target)
         refreshAll()
-        "已导入 ${pending.first.preview.importCount} 项；另有 ${pending.first.preview.skippedItems.size} 项保留或未启用"
+        "已导入 ${pending.result.preview.importCount} 项；另有 ${pending.result.preview.skippedItems.size} 项保留或未启用"
     }
 
     fun uploadWebDav(connection: WebDavConnection) = launchExchange {
@@ -2855,6 +2889,7 @@ class VaultAppState(
         exchangeMessage = null
         exchangeError = null
         cancelFileReview()
+        cancelCsvExport()
         pendingMigration = null
         migrationPreview = null
         currentDestination = VaultDestination.PASSWORDS
@@ -4508,7 +4543,13 @@ class VaultAppState(
             } catch (failure: CancellationException) {
                 throw failure
             } catch (failure: Throwable) {
-                if (generation == uiGeneration) exchangeError = failure.message ?: "数据交换失败"
+                val message = if (failure is TransferBlocked) getString(when (failure.issue) {
+                    TransferIssue.INCOMPLETE -> Res.string.transfer_incomplete
+                    TransferIssue.BINDING -> Res.string.transfer_binding
+                    TransferIssue.ATTACHMENTS -> Res.string.transfer_attachments
+                    TransferIssue.CHANGED -> Res.string.transfer_changed
+                }) else failure.message ?: "数据交换失败"
+                if (generation == uiGeneration) exchangeError = message
             } finally {
                 if (generation == uiGeneration) exchangeBusy = false
             }

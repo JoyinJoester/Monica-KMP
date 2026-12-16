@@ -14,6 +14,30 @@ import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 
 class PortableVaultCodecTest {
+    @Test fun staleReviewEmptyReplacementAndDanglingLinksCannotOverwriteTheVault() = runTest {
+        val service = SecureVaultService(MemoryVaultStorage(), JvmVaultCrypto(10_000))
+        service.create("test-master")
+        val original = VaultEntry("owner", "Original", "user", "example", websites = listOf("https://example.org"))
+        service.upsert(original)
+        val target = service.importTarget()
+        val review = service.csvExportReview()
+        assertEquals(1, review.extraUrls)
+        val data = PortableVaultData(exportedAtEpochMillis = 1,
+            entries = listOf(VaultEntry("sso", "Linked", "user", "", ssoRefEntryId = "owner")))
+        kotlin.test.assertFailsWith<TransferBlocked> { service.importPortableData(data, PortableImportMode.REPLACE, 2, target) }
+        kotlin.test.assertFailsWith<TransferBlocked> { service.importPortableData(data.copy(entries = emptyList()), PortableImportMode.REPLACE, 2) }
+        assertEquals(listOf("owner"), service.getAll().map { it.id })
+        service.importPortableData(data, PortableImportMode.MERGE, 2, target)
+        kotlin.test.assertFailsWith<TransferBlocked> { service.reviewedCsvEntries(review.target) }
+        kotlin.test.assertFailsWith<TransferBlocked> { service.importPortableData(data, PortableImportMode.MERGE, 3, target) }
+        val newer = service.importTarget()
+        service.lock()
+        service.unlock("test-master")
+        kotlin.test.assertFailsWith<TransferBlocked> { service.importPortableData(data, PortableImportMode.MERGE, 4, newer) }
+        assertEquals(setOf("owner", "sso"), service.getAll().map { it.id }.toSet())
+        service.close()
+    }
+
     @Test
     fun versionedFixtureAcceptsUnknownFutureFields() {
         val encoded = checkNotNull(

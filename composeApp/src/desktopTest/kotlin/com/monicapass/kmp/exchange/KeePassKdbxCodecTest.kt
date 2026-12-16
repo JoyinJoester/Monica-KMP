@@ -17,6 +17,7 @@ import kotlin.test.assertTrue
 class KeePassKdbxCodecTest {
     private val data = PortableVaultData(
         exportedAtEpochMillis = 1_000,
+        attachmentPayloads = mapOf("attachment" to java.util.Base64.getEncoder().encodeToString(ByteArray(128) { it.toByte() })),
         entries = listOf(
             VaultEntry(
                 id = "local-entry",
@@ -107,6 +108,14 @@ class KeePassKdbxCodecTest {
         ),
     )
 
+    @Test fun missingOrUnownedBytesAreRejectedBeforeKdbxWrite() {
+        for (payloads in listOf(emptyMap(), mapOf("attachment" to "AQI="), data.attachmentPayloads + ("orphan" to "AA=="))) {
+            kotlin.test.assertFailsWith<TransferBlocked> {
+                encodeKeePassKdbx(data.copy(attachmentPayloads = payloads), KdbxCredentials(password = "test"))
+            }
+        }
+    }
+
     @Test
     fun kdbx4PasswordRoundTripPreservesOwnershipFieldsAndRecycleBin() {
         val credentials = KdbxCredentials(password = "kdbx-password")
@@ -121,7 +130,8 @@ class KeePassKdbxCodecTest {
         assertEquals("hidden", active.customFields.single().value)
         assertTrue(active.customFields.single().isProtected)
         assertEquals(listOf("old-secret"), active.passwordHistory.map { it.password })
-        assertEquals("vault://attachment", active.attachments.single().localPath)
+        assertEquals(null, active.attachments.single().localPath)
+        assertEquals(data.attachmentPayloads, decoded.attachmentPayloads)
         assertTrue(decoded.entries.first { it.id == "deleted-entry" }.isDeleted)
         assertEquals(3, decoded.secureItems.size)
         val authenticator = decoded.secureItems.single { it.id == "otp-item" }

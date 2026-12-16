@@ -28,7 +28,7 @@ internal object AutofillMatchPolicy {
         }
         if (!webScheme.equals("https", ignoreCase = true)) return false
         val host = canonicalHost(webDomain) ?: return false
-        return entry.allWebsites.any { website ->
+        return entry.hostMatchWebsites.any { website ->
             runCatching {
                 val uri = URI(if ("://" in website) website else "https://$website")
                 uri.scheme.equals("https", ignoreCase = true) && uri.userInfo == null &&

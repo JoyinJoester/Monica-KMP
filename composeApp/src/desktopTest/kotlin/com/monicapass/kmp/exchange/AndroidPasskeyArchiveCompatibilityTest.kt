@@ -19,6 +19,22 @@ class AndroidPasskeyArchiveCompatibilityTest {
             privateKeyReference = "", privateKeyPkcs8 = key.privatePkcs8, passkeyMode = VaultPasskey.MODE_SOFTWARE_ES256,
             isBackupEligible = eligible, isBackedUp = eligible, boundPasswordId = "login")
     }
+    @Test fun absentAndNullFlagsRemainUnknownAndUnresolvedOwnerIsRejected() {
+        val original = encodeAndroidPortablePasskey(record(), mapOf("login" to 1L))
+        val legacy = JsonObject((original - "backupEligible") + mapOf("backupState" to JsonNull, "future" to JsonPrimitive(123)))
+        assertFailsWith<TransferBlocked> { decodeAndroidPortablePasskey(legacy, emptyMap(), 10) }
+        val key = checkNotNull(decodeAndroidPortablePasskey(legacy, mapOf(1L to "owner"), 10))
+        assertFalse(key.hasBackupFlag("backupEligible"))
+        assertFalse(key.hasBackupFlag("backupState"))
+        val encoded = encodeAndroidPortablePasskey(key, mapOf("owner" to 2L))
+        assertFalse("backupEligible" in encoded)
+        assertEquals(JsonNull, encoded["backupState"])
+        assertEquals(JsonPrimitive(123), encoded["future"])
+        assertEquals(JsonPrimitive(2L), encoded["boundPasswordId"])
+        val partial = checkNotNull(decodeAndroidPortablePasskey(JsonObject(original - "backupState"), mapOf(1L to "owner"), 10))
+        assertTrue(partial.hasBackupFlag("backupEligible") && !partial.hasBackupFlag("backupState"))
+    }
+
     @Test fun androidPkcs8SpkiAndFlagsRoundTripWithOriginalBindingAndIndependentSignature() {
         for (eligible in listOf(false, true)) {
             val original = record(eligible)

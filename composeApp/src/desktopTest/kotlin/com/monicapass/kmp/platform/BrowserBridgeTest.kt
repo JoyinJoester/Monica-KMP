@@ -36,6 +36,17 @@ class BrowserBridgeTest {
         )
     }
 
+    @Test fun hostOnlyCandidatesRespectImportedUrlRules() {
+        fun candidates(mode: Int, url: String): Int {
+            val json = """{"items":[{"type":1,"name":"sample","login":{"uris":[{"uri":"https://example.test/login","match":$mode}]}}]}"""
+            val rows = com.monicapass.kmp.exchange.BitwardenJsonCodec.decode(json.encodeToByteArray(), 1, 1).data.entries
+            return findBrowserCredentialCandidates(rows, url).size
+        }
+        assertEquals(1, candidates(1, "https://example.test"))
+        assertEquals(0, candidates(1, "https://www.example.test"))
+        for (mode in 2..5) assertEquals(0, candidates(mode, "https://example.test/other"))
+    }
+
     @Test
     fun credentialMatchingUsesDomainBoundaries() {
         val entries = listOf(

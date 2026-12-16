@@ -363,6 +363,11 @@ data class VaultPasskey(
     val mdbxMetadata: kotlinx.serialization.json.JsonObject? = null,
     val mdbxEntryId: String? = null,
 ) {
+    // Legacy Android archives omitted one or both flags. Runtime defaults are not backup evidence.
+    fun hasBackupFlag(name: String): Boolean = androidBackupMetadata?.let {
+        it[name] != null && it[name] != kotlinx.serialization.json.JsonNull
+    } ?: true
+
     val software: Boolean get() = passkeyMode == MODE_SOFTWARE_ES256 || passkeyMode == MODE_SOFTWARE
 
     fun normalized(nowEpochMillis: Long, existing: VaultPasskey? = null): VaultPasskey {
@@ -383,6 +388,7 @@ data class VaultPasskey(
                 fido2Extensions == existing.fido2Extensions) { "Registered credential changed" }
         }
         return copy(
+            legacyBoundPasswordId = legacyBoundPasswordId.takeIf { boundPasswordId != null },
             credentialId = credentialId.trim(),
             rpId = rpId.trim().lowercase(),
             rpName = rpName.trim(),

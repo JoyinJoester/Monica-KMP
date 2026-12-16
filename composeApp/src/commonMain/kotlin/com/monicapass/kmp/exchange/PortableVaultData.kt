@@ -78,7 +78,10 @@ object PortableVaultCodec {
 
     internal fun decodeProtectedPayload(encoded: ByteArray): PortableVaultData {
         if (encoded.size > MAX_BYTES) throw SerializationException("Portable import is too large")
-        val data = json.decodeFromString<PortableVaultData>(encoded.decodeToString())
+        val root = json.parseToJsonElement(encoded.decodeToString().removePrefix("\uFEFF")) as? kotlinx.serialization.json.JsonObject
+            ?: throw TransferBlocked(TransferIssue.INCOMPLETE)
+        if ("items" in root || "encrypted" in root) throw TransferBlocked(TransferIssue.INCOMPLETE)
+        val data = json.decodeFromJsonElement(PortableVaultData.serializer(), root)
         data.validate()
         return data
     }

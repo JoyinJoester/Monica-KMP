@@ -1,0 +1,8 @@
+<resources>
+    <string name="transfer_backup_pending">Admite copia de seguridad, aún sin copia</string>
+    <string name="transfer_incomplete">El archivo está vacío o contiene registros no compatibles. No se escribió nada.</string>
+    <string name="transfer_binding">Falta un registro vinculado. Inclúyelo e inténtalo de nuevo.</string>
+    <string name="transfer_attachments">Faltan datos adjuntos o el formato no permite guardarlos. Usa una copia cifrada.</string>
+    <string name="transfer_changed">La bóveda cambió. Vuelve a elegir el archivo.</string>
+    <string name="transfer_csv">CSV solo guarda título, usuario, contraseña, primera URL, notas, categoría y favorito. Omite otros campos y elementos vinculados.</string>
+</resources>

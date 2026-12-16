@@ -1,0 +1,8 @@
+<resources>
+    <string name="transfer_backup_pending">Dapat dicadangkan, belum dicadangkan</string>
+    <string name="transfer_incomplete">Berkas kosong atau berisi data yang tidak didukung. Tidak ada yang ditulis.</string>
+    <string name="transfer_binding">Data tertaut tidak ditemukan. Sertakan dan coba lagi.</string>
+    <string name="transfer_attachments">Lampiran hilang atau tidak dapat disimpan dalam format ini. Gunakan cadangan terenkripsi.</string>
+    <string name="transfer_changed">Brankas berubah. Pilih kembali berkas.</string>
+    <string name="transfer_csv">CSV hanya menyimpan judul, nama pengguna, kata sandi, URL pertama, catatan, kategori, dan favorit. Kolom lain dan item tertaut diabaikan.</string>
+</resources>

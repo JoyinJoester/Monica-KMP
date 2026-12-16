@@ -1,0 +1,8 @@
+<resources>
+    <string name="transfer_backup_pending">Có thể sao lưu, chưa sao lưu</string>
+    <string name="transfer_incomplete">Tệp trống hoặc có mục không được hỗ trợ. Chưa ghi dữ liệu.</string>
+    <string name="transfer_binding">Thiếu mục liên kết. Hãy thêm mục đó và thử lại.</string>
+    <string name="transfer_attachments">Thiếu dữ liệu đính kèm hoặc định dạng này không lưu được dữ liệu đó. Hãy dùng bản sao lưu mã hóa.</string>
+    <string name="transfer_changed">Kho đã thay đổi. Hãy chọn lại tệp.</string>
+    <string name="transfer_csv">CSV chỉ lưu tiêu đề, tên người dùng, mật khẩu, URL đầu tiên, ghi chú, danh mục và trạng thái yêu thích. Các trường khác và mục liên kết bị bỏ qua.</string>
+</resources>

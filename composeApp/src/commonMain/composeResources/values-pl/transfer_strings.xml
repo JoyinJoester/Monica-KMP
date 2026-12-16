@@ -1,0 +1,8 @@
+<resources>
+    <string name="transfer_backup_pending">Można utworzyć kopię, jeszcze jej nie ma</string>
+    <string name="transfer_incomplete">Plik jest pusty lub zawiera nieobsługiwane wpisy. Nic nie zapisano.</string>
+    <string name="transfer_binding">Brak powiązanego wpisu. Dodaj go i spróbuj ponownie.</string>
+    <string name="transfer_attachments">Brak danych załączników lub format ich nie obsługuje. Użyj szyfrowanej kopii zapasowej.</string>
+    <string name="transfer_changed">Sejf się zmienił. Wybierz plik ponownie.</string>
+    <string name="transfer_csv">CSV zapisuje tylko tytuł, nazwę użytkownika, hasło, pierwszy URL, notatki, kategorię i status ulubionego. Pozostałe pola i powiązania są pomijane.</string>
+</resources>

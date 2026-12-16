@@ -1,0 +1,8 @@
+<resources>
+    <string name="transfer_backup_pending">可備而未備</string>
+    <string name="transfer_incomplete">檔空或有未支援之項，未寫入。</string>
+    <string name="transfer_binding">所繫之項有缺，請補而再試。</string>
+    <string name="transfer_attachments">附件闕或此式不可存，請用加密備份。</string>
+    <string name="transfer_changed">庫已變，請重選檔。</string>
+    <string name="transfer_csv">CSV 惟存題名、用戶名、密碼、首網址、註、類及收藏。餘欄與關聯項皆略。</string>
+</resources>

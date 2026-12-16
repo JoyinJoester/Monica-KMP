@@ -1,0 +1,8 @@
+<resources>
+    <string name="transfer_backup_pending">Sicherung möglich, noch nicht gesichert</string>
+    <string name="transfer_incomplete">Die Datei ist leer oder enthält nicht unterstützte Einträge. Es wurde nichts geschrieben.</string>
+    <string name="transfer_binding">Ein verknüpfter Eintrag fehlt. Fügen Sie ihn hinzu und versuchen Sie es erneut.</string>
+    <string name="transfer_attachments">Anhänge fehlen oder können in diesem Format nicht gespeichert werden. Verwenden Sie eine verschlüsselte Sicherung.</string>
+    <string name="transfer_changed">Der Tresor wurde geändert. Wählen Sie die Datei erneut aus.</string>
+    <string name="transfer_csv">CSV speichert nur Titel, Benutzername, Passwort, erste URL, Notizen, Kategorie und Favoritenstatus. Weitere Felder und verknüpfte Einträge entfallen.</string>
+</resources>

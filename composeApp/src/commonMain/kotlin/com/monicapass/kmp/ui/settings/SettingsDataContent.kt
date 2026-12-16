@@ -101,7 +101,7 @@ internal fun SettingsDataContent(
         detail = stringResource(Res.string.local_settings_csv_detail),
         busy = state.exchangeBusy,
         onImport = { state.importPasswordCsv(importMode) },
-        onExport = state::exportPasswordCsv,
+        onExport = state::previewCsvExport,
     )
     HorizontalDivider(color = colors.outlineVariant.copy(alpha = 0.24f))
     ExchangeSection(
@@ -117,5 +117,36 @@ internal fun SettingsDataContent(
     if (importing) {
         androidx.compose.runtime.DisposableEffect(state) { onDispose { state.cancelFileReview() } }
         state.fileReview?.let { FileReviewDialog(state, it) }
+    } else {
+        androidx.compose.runtime.DisposableEffect(state) { onDispose { state.cancelCsvExport() } }
+        state.csvReview?.let { review ->
+            AlertDialog(
+                onDismissRequest = state::cancelCsvExport,
+                title = { Text(stringResource(Res.string.local_settings_password_csv)) },
+                text = {
+                    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                        Text(stringResource(Res.string.export_data_warning), color = colors.error)
+                        Text(stringResource(Res.string.transfer_csv))
+                        val counts = listOf(
+                            Res.string.website to review.extraUrls,
+                            Res.string.kmp_ui_website_matching_rules to review.urlRules,
+                            Res.string.custom_field_title to review.customFields,
+                            Res.string.password_history_title to review.history,
+                            Res.string.attachment_section_title to review.attachments,
+                            Res.string.authenticator to review.otp,
+                            Res.string.kmp_ui_secure_items to review.secureItems,
+                            Res.string.backup_content_passkeys to review.passkeys,
+                        ).filter { it.second > 0 }
+                        if (counts.isNotEmpty()) Text(counts.map { (label, count) ->
+                            "${stringResource(label)} × $count"
+                        }.joinToString(" · "))
+                    }
+                },
+                confirmButton = { Button(onClick = { state.exportPasswordCsv(review) }, enabled = !state.exchangeBusy) {
+                    Text(stringResource(Res.string.export_data_button))
+                } },
+                dismissButton = { TextButton(onClick = state::cancelCsvExport) { Text(stringResource(Res.string.cancel)) } },
+            )
+        }
     }
 }

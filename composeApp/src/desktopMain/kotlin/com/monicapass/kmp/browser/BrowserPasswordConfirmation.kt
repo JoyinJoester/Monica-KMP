@@ -138,7 +138,7 @@ internal class BrowserPasswordConfirmation(
     private fun matches(entry: VaultEntry): Boolean = !entry.isDeleted && !entry.isArchived && entry.loginType == VaultEntry.LOGIN_TYPE_PASSWORD &&
         entry.keepassDatabaseId == null && entry.bitwardenVaultId == null && entry.mdbxDatabaseId == null &&
         entry.username.length in 1..4096 && entry.password.length in 1..4096 && '\u0000' !in entry.username && '\u0000' !in entry.password &&
-        entry.allWebsites.any { website ->
+        entry.hostMatchWebsites.any { website ->
             val url = (if ("://" in website) website else "https://$website").toHttpUrlOrNull()
             url != null && url.username.isEmpty() && url.password.isEmpty() &&
                 "${url.scheme}://${url.host}" + (if (url.port == (if (url.scheme == "https") 443 else 80)) "" else ":${url.port}") == document.origin

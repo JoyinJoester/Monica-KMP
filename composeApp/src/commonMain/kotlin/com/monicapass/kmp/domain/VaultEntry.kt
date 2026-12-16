@@ -73,9 +73,20 @@ data class VaultEntry(
     val attachments: List<VaultAttachment> = emptyList(),
     /** Original portable metadata, encrypted with the record; preserves fields a newer Android client understands. */
     val androidBackupMetadata: kotlinx.serialization.json.JsonObject? = null,
+    // Only unprojected fields. Never shadow edited values or duplicate credential material.
+    val bitwardenItemExtras: kotlinx.serialization.json.JsonObject? = null,
+    val bitwardenLoginExtras: kotlinx.serialization.json.JsonObject? = null,
+    val bitwardenUriExtras: List<kotlinx.serialization.json.JsonObject> = emptyList(),
 ) {
     val allWebsites: List<String>
         get() = (listOf(website) + websites).filter(String::isNotBlank).distinct()
+
+    /** Host-only callers cannot evaluate path, prefix or regex constraints. */
+    val hostMatchWebsites: List<String>
+        get() = runCatching {
+            PasswordUrlRules.read(customFields)?.filter { it.mode in setOf(PasswordUrlRules.Mode.DEFAULT,
+                PasswordUrlRules.Mode.BASE_DOMAIN, PasswordUrlRules.Mode.HOST) }?.map { it.url } ?: allWebsites
+        }.getOrDefault(emptyList())
 
     fun isSsoLogin(): Boolean = loginType.equals(LOGIN_TYPE_SSO, ignoreCase = true)
 

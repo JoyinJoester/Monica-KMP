@@ -1,0 +1,8 @@
+<resources>
+    <string name="transfer_backup_pending">バックアップ可能・未実施</string>
+    <string name="transfer_incomplete">ファイルが空か、未対応の項目があります。書き込みませんでした。</string>
+    <string name="transfer_binding">リンク先の項目がありません。追加して再試行してください。</string>
+    <string name="transfer_attachments">添付データがないか、この形式では保存できません。暗号化バックアップを使用してください。</string>
+    <string name="transfer_changed">保管庫が変更されました。ファイルを選び直してください。</string>
+    <string name="transfer_csv">CSV に保存するのはタイトル、ユーザー名、パスワード、最初の URL、メモ、カテゴリ、お気に入りのみです。他の項目やリンク先は含みません。</string>
+</resources>

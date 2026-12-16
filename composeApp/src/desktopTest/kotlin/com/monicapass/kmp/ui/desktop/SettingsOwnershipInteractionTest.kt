@@ -30,6 +30,20 @@ class SettingsOwnershipInteractionTest {
     private val inList = hasAnyAncestor(hasTestTag("desktop_master_list"))
     private val inDetail = hasAnyAncestor(hasTestTag("desktop_master_detail"))
 
+    @Test fun csvReviewExplainsOmissionsAndCancelLeavesTheVaultUntouched() = withUi { app, storage, _ ->
+        runOnIdle { app.openSettingsPage("EXPORT") }
+        await(hasText(runBlocking { getString(Res.string.local_settings_password_csv) }, substring = true))
+        val before = runBlocking { storage.read()!! }.copyOf()
+        runOnIdle { app.previewCsvExport() }
+        val warning = runBlocking { getString(Res.string.transfer_csv) }
+        await(hasText(warning))
+        onNodeWithText(warning).assertIsDisplayed()
+        onNodeWithText(runBlocking { getString(Res.string.cancel) }).performClick()
+        waitUntil { app.csvReview == null }
+        onNodeWithText(warning).assertDoesNotExist()
+        assertContentEquals(before, runBlocking { storage.read() })
+    }
+
     @Test fun desktopPasskeyHasOneDestinationAndKeepsMetadataDiagnostics() = withUi { app, _, _ ->
         val label = runBlocking { getString(Res.string.settings_page_passkey) }
         onNode(hasTestTag("settings-overview-search")).performTextInput(label)

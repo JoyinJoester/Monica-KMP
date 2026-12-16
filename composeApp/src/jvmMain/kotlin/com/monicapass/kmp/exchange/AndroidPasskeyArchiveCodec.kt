@@ -43,7 +43,7 @@ internal fun decodeAndroidPortablePasskey(raw: JsonObject, passwordIds: Map<Long
         useCount = long("useCount").also { require(it in 0..Int.MAX_VALUE.toLong()) }.toInt(),
         isDiscoverable = flag("isDiscoverable", true), isUserVerificationRequired = flag("isUserVerificationRequired", true),
         transports = text("transports").ifBlank { "internal" }.split(','), aaguid = text("aaguid"), notes = text("notes"),
-        iconUrl = text("iconUrl").takeIf { it.isNotBlank() }, boundPasswordId = boundId?.let { passwordIds[it] },
+        iconUrl = text("iconUrl").takeIf { it.isNotBlank() }, boundPasswordId = boundId?.let { passwordIds[it] ?: throw TransferBlocked(TransferIssue.BINDING) },
         legacyBoundPasswordId = boundId, androidBackupMetadata = JsonObject(raw - "privateKeyAlias"))
     record.normalized(now)
     PortablePasskeyCrypto.validate(record)
@@ -65,10 +65,11 @@ internal fun encodeAndroidPortablePasskey(record: VaultPasskey, passwordIds: Map
         put("createdAt", record.createdAtEpochMillis); put("lastUsedAt", record.lastUsedAtEpochMillis); put("useCount", record.useCount)
         put("isDiscoverable", record.isDiscoverable); put("isUserVerificationRequired", record.isUserVerificationRequired)
         put("transports", record.transports.joinToString(",")); put("aaguid", record.aaguid); put("signCount", record.signCount)
-        put("backupEligible", record.isBackupEligible); put("backupState", record.isBackedUp)
+        if (record.hasBackupFlag("backupEligible")) put("backupEligible", record.isBackupEligible)
+        if (record.hasBackupFlag("backupState") || record.isBackedUp) put("backupState", record.isBackedUp)
         put("iconUrl", record.iconUrl?.let(::JsonPrimitive) ?: JsonNull); put("notes", record.notes)
         put("boundPasswordId", record.boundPasswordId?.let { JsonPrimitive(passwordIds[it] ?: error("Missing Passkey owner in export")) }
-            ?: record.legacyBoundPasswordId?.let(::JsonPrimitive) ?: JsonNull)
+            ?: JsonNull)
         put("passkeyMode", "LEGACY")
     })
 }

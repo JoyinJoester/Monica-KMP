@@ -1,5 +1,7 @@
 package com.monicapass.kmp.exchange
 
+import com.monicapass.kmp.domain.PasswordUrlRules
+import kotlin.time.Instant
 import com.monicapass.kmp.domain.VaultAttachment
 import com.monicapass.kmp.domain.VaultAuthenticatorData
 import com.monicapass.kmp.domain.VaultBankCardData
@@ -67,6 +69,8 @@ object BitwardenJsonCodec {
         require(root["encrypted"]?.jsonPrimitive?.booleanOrNull != true) {
             "Encrypted Bitwarden JSON is not supported"
         }
+        if (root["items"] !is JsonArray || "format" in root || "entries" in root)
+            throw TransferBlocked(TransferIssue.INCOMPLETE)
         val folders = root.array("folders").mapNotNull { element ->
             val folder = element.jsonObject
             val id = folder.string("id").takeIf(String::isNotBlank) ?: return@mapNotNull null
@@ -94,7 +98,7 @@ object BitwardenJsonCodec {
             val common = BitwardenCommon(item, vaultId, cipherId, folderId, importedAtEpochMillis)
             when (item.int("type")) {
                 1 -> {
-                    val login = item.objectOrEmpty("login")
+                    val login = item["login"] as? JsonObject ?: throw TransferBlocked(TransferIssue.INCOMPLETE)
                     passwords += common.toPassword(login, item, category)
                     require(login["fido2Credentials"] == null || login["fido2Credentials"] == JsonNull || login["fido2Credentials"] is JsonArray)
                     login.array("fido2Credentials").forEach { fidoElement ->
@@ -190,23 +194,46 @@ private data class BitwardenCommon(
     val deleted = item.stringOrNull("deletedDate") != null
 
     fun toPassword(login: JsonObject, item: JsonObject, category: String): VaultEntry {
-        val uris = login.array("uris").mapNotNull { it.jsonObject.string("uri").takeIf(String::isNotBlank) }
-        val customFields = item.array("fields").mapIndexedNotNull { index, element ->
+        val uriRows = login.array("uris")
+        val rules = uriRows.map { element ->
+            val row = element.jsonObject
+            val match = row["match"]?.takeUnless { it == JsonNull }?.let {
+                require(!it.jsonPrimitive.isString)
+                requireNotNull(it.jsonPrimitive.intOrNull)
+            }
+            val mode = PasswordUrlRules.Mode.entries.find { it.match == match } ?: throw TransferBlocked(TransferIssue.INCOMPLETE)
+            val uri = row.getValue("uri").jsonPrimitive
+            require(uri.isString && uri.content.isNotBlank())
+            PasswordUrlRules.Rule(uri.content, mode)
+        }
+        val uris = rules.map { it.url }.distinct()
+        val customFields = item.array("fields").mapIndexed { index, element ->
             val field = element.jsonObject
-            val name = field.string("name").takeIf(String::isNotBlank) ?: return@mapIndexedNotNull null
+            val name = field.string("name")
+            if (name.isBlank() || name == PasswordUrlRules.FIELD || field.int("type") !in 0..3)
+                throw TransferBlocked(TransferIssue.INCOMPLETE)
             VaultCustomField(
                 id = "bitwarden-field:$cipherId:$index",
                 title = name,
                 value = field.string("value"),
                 isProtected = field.int("type") == 1,
+                bitwardenFieldMetadata = JsonObject(field - "name" - "value"),
                 sortOrder = index,
             )
         }
-        val history = (item.array("passwordHistory") + login.array("passwordHistory")).distinctBy { it.toString() }
+        val urlFields = if (rules.isEmpty()) emptyList() else listOf(VaultCustomField(
+            id = "bitwarden-urls:$cipherId", title = PasswordUrlRules.FIELD,
+            value = PasswordUrlRules.encode(rules), sortOrder = customFields.size,
+        ))
+        val history = (item.array("passwordHistory") + login.array("passwordHistory")).distinct()
             .mapIndexedNotNull { index, element ->
             val historyItem = element.jsonObject
             historyItem.string("password").takeIf(String::isNotEmpty)?.let { password ->
-                VaultPasswordHistoryEntry("bitwarden-history:$cipherId:$index", password, importedAt)
+                val stamp = historyItem.stringOrNull("lastUsedDate")
+                val millis = stamp?.toLongOrNull() ?: stamp?.let { Instant.parse(it).toEpochMilliseconds() } ?: importedAt
+                VaultPasswordHistoryEntry("bitwarden-history:$cipherId:$index", password, millis,
+                    bitwardenLastUsedDate = stamp?.takeIf { it.toLongOrNull() == null },
+                    bitwardenHistoryExtras = historyItem.except("lastUsedDate", "password"))
             }
         }
         return VaultEntry(
@@ -230,7 +257,13 @@ private data class BitwardenCommon(
             bitwardenCipherType = 1,
             isDeleted = deleted,
             deletedAtEpochMillis = importedAt.takeIf { deleted },
-            customFields = customFields,
+            customFields = customFields + urlFields,
+            bitwardenItemExtras = item.except("id", "folderId", "name", "notes", "favorite", "type", "revisionDate",
+                "deletedDate", "fields", "login", "passwordHistory", "attachments"),
+            bitwardenLoginExtras = login.except("username", "password", "totp", "uris", "passwordHistory", "fido2Credentials"),
+            bitwardenUriExtras = uriRows.map { JsonObject(it.jsonObject - "uri" - "match") }.takeIf { extras ->
+                extras.any { it.isNotEmpty() }
+            }.orEmpty(),
             passwordHistory = history,
             attachments = attachments(),
         )
@@ -358,6 +391,7 @@ private fun VaultEntry.toBitwardenLogin(
     passkeys: List<VaultPasskey>,
     passkeyPrivateKeyValues: Map<String, String>,
 ): JsonObject = buildJsonObject {
+    bitwardenItemExtras?.forEach { (name, value) -> put(name, value) }
     put("id", bitwardenCipherId ?: id)
     bitwardenFolderId?.let { put("folderId", it) }
         ?: categoryId?.let(folderIds::get)?.let { put("folderId", it) }
@@ -370,8 +404,11 @@ private fun VaultEntry.toBitwardenLogin(
     put("passwordHistory", buildJsonArray {
         passwordHistory.forEach { history ->
             add(buildJsonObject {
+                history.bitwardenHistoryExtras?.forEach { (name, value) -> put(name, value) }
                 put("password", history.password)
-                put("lastUsedDate", history.lastUsedAtEpochMillis.toString())
+                put("lastUsedDate", history.bitwardenLastUsedDate?.takeIf {
+                    Instant.parse(it).toEpochMilliseconds() == history.lastUsedAtEpochMillis
+                } ?: Instant.fromEpochMilliseconds(history.lastUsedAtEpochMillis).toString())
             })
         }
     })
@@ -388,17 +425,26 @@ private fun VaultEntry.toBitwardenLogin(
         }
     })
     put("login", buildJsonObject {
+        bitwardenLoginExtras?.forEach { (name, value) -> put(name, value) }
         put("username", username)
         put("password", password)
         put("totp", authenticatorKey)
-        put("uris", buildJsonArray { allWebsites.forEach { add(buildJsonObject { put("uri", it) }) } })
+        val rules = PasswordUrlRules.read(customFields) ?: allWebsites.map { PasswordUrlRules.Rule(it, PasswordUrlRules.Mode.DEFAULT) }
+        put("uris", buildJsonArray {
+            require(bitwardenUriExtras.isEmpty() || bitwardenUriExtras.size == rules.size)
+            rules.forEachIndexed { index, row -> add(buildJsonObject {
+                bitwardenUriExtras.getOrNull(index)?.forEach { (name, value) -> put(name, value) }
+                put("uri", row.url)
+                put("match", row.mode.match?.let(::JsonPrimitive) ?: JsonNull)
+            }) }
+        })
         put("fido2Credentials", buildJsonArray {
             passkeys.forEach { passkey ->
                 add(passkey.toBitwardenFido2(passkeyPrivateKeyValues.getValue(passkey.id)))
             }
         })
     })
-    put("fields", customFields.toBitwardenFields())
+    put("fields", customFields.filterNot { it.title == PasswordUrlRules.FIELD }.toBitwardenFields())
 }
 
 private fun VaultPasskey.toBitwardenFido2(privateKeyValue: String): JsonObject = buildJsonObject {
@@ -491,14 +537,22 @@ private fun kotlinx.serialization.json.JsonObjectBuilder.putCommonBitwarden(
 private fun List<VaultCustomField>.toBitwardenFields(): JsonArray = buildJsonArray {
     forEach { field ->
         add(buildJsonObject {
+            val metadata = field.bitwardenFieldMetadata
+            metadata?.forEach { (name, value) -> put(name, value) }
+            val type = metadata?.int("type")?.takeIf { it in 2..3 } ?: if (field.isProtected) 1 else 0
             put("name", field.title)
-            put("value", field.value)
-            put("type", if (field.isProtected) 1 else 0)
+            if (type == 3 && field.value.isEmpty()) put("value", JsonNull) else put("value", field.value)
+            put("type", type)
         })
     }
 }
 
-private fun JsonObject.array(name: String): JsonArray = this[name] as? JsonArray ?: JsonArray(emptyList())
+private fun JsonObject.except(vararg keys: String): JsonObject? = JsonObject(this - keys.toSet()).takeIf { it.isNotEmpty() }
+private fun JsonObject.array(name: String): JsonArray = when (val value = this[name]) {
+    null, JsonNull -> JsonArray(emptyList())
+    is JsonArray -> value
+    else -> throw TransferBlocked(TransferIssue.INCOMPLETE)
+}
 private fun JsonObject.objectOrEmpty(name: String): JsonObject = this[name] as? JsonObject ?: JsonObject(emptyMap())
 private fun JsonObject.string(name: String): String = this[name]?.let { value ->
     if (value is JsonNull) null else value.jsonPrimitive.contentOrNull

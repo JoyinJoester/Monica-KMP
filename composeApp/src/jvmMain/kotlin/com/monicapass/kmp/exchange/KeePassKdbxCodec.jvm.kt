@@ -5,6 +5,13 @@ import app.keemobile.kotpass.database.Credentials
 import app.keemobile.kotpass.database.KeePassDatabase
 import app.keemobile.kotpass.database.decode
 import app.keemobile.kotpass.database.encode
+import app.keemobile.kotpass.database.modifiers.binaries
+import app.keemobile.kotpass.database.modifiers.modifyBinaries
+import app.keemobile.kotpass.models.BinaryData
+import app.keemobile.kotpass.models.BinaryReference
+import com.monicapass.kmp.domain.VaultAttachment
+import com.monicapass.kmp.providers.keepass.readLimited
+import java.util.Base64
 import app.keemobile.kotpass.models.Entry
 import app.keemobile.kotpass.models.EntryFields
 import app.keemobile.kotpass.models.EntryValue
@@ -87,11 +94,39 @@ actual fun decodeKeePassKdbx(
     val entries = mutableListOf<VaultEntry>()
     val secureItems = mutableListOf<VaultSecureItem>()
     val passkeys = mutableListOf<VaultPasskey>()
+    val payloads = linkedMapOf<String, String>()
+    var total = 0L
+    fun attachments(entry: Entry, stored: List<VaultAttachment>): List<VaultAttachment> {
+        val active = stored.filterNot { it.isDeleted }
+        if (active.map { it.fileName }.distinct().size != active.size ||
+            entry.binaries.map { it.name }.distinct().size != entry.binaries.size ||
+            active.any { row -> entry.binaries.none { it.name == row.fileName } }) attachmentFailure()
+        return stored.filter { it.isDeleted } + entry.binaries.mapIndexed { index, ref ->
+            val binary = database.binaries[ref.hash] ?: attachmentFailure()
+            val bytes = binary.inputStream().use { it.readLimited(MAX_ATTACHMENT) }
+            try {
+                total += bytes.size
+                if (bytes.size > MAX_ATTACHMENT || total > 2L * MAX_ATTACHMENT) attachmentFailure()
+                val row = active.singleOrNull { it.fileName == ref.name } ?: VaultAttachment(
+                    id = "kdbx:${entry.uuid}:$index", source = VaultAttachment.SOURCE_LOCAL,
+                    fileName = ref.name, sizeBytes = bytes.size.toLong(), createdAtEpochMillis = importedAtEpochMillis,
+                    updatedAtEpochMillis = importedAtEpochMillis,
+                )
+                checkAttachment(row, bytes)
+                val text = Base64.getEncoder().encodeToString(bytes)
+                if (payloads.put(row.id, text)?.let { it != text } == true) attachmentFailure()
+                row.copy(localPath = null, wrappedCek = null)
+            } finally { bytes.fill(0) }
+        }
+    }
     fun add(entry: Entry, groupPath: String?, category: String, deleted: Boolean) {
         when (val decoded = entry.toDomainItem(databaseId, groupPath, category, deleted, importedAtEpochMillis)) {
-            is DecodedKdbxItem.Password -> entries += decoded.value
-            is DecodedKdbxItem.SecureItem -> secureItems += decoded.value
-            is DecodedKdbxItem.Passkey -> passkeys += decoded.value
+            is DecodedKdbxItem.Password -> entries += decoded.value.copy(attachments = attachments(entry, decoded.value.attachments))
+            is DecodedKdbxItem.SecureItem -> secureItems += decoded.value.copy(attachments = attachments(entry, decoded.value.attachments))
+            is DecodedKdbxItem.Passkey -> {
+                if (entry.binaries.isNotEmpty()) attachmentFailure()
+                passkeys += decoded.value
+            }
         }
     }
     fun walk(group: Group, parentPath: String?, inRecycleBin: Boolean) {
@@ -111,6 +146,7 @@ actual fun decodeKeePassKdbx(
         entries = entries,
         secureItems = secureItems,
         passkeys = passkeys,
+        attachmentPayloads = payloads,
     )
 }
 
@@ -120,6 +156,26 @@ actual fun encodeKeePassKdbx(
     databaseName: String,
 ): ByteArray {
     data.validate()
+    if (data.androidBackupExtras.isNotEmpty()) throw TransferBlocked(TransferIssue.INCOMPLETE)
+    val binaries = mutableListOf<BinaryData>()
+    val used = hashSetOf<String>()
+    var total = 0L
+    fun Entry.withAttachments(rows: List<VaultAttachment>): Entry {
+        val names = hashSetOf<String>()
+        return copy(binaries = rows.filterNot { it.isDeleted }.map { row ->
+            if (!names.add(row.fileName)) attachmentFailure()
+            val text = data.attachmentPayloads[row.id] ?: attachmentFailure()
+            if (text.length > 45 * 1024 * 1024) attachmentFailure()
+            val bytes = Base64.getDecoder().decode(text)
+            total += bytes.size
+            if (total > 2L * MAX_ATTACHMENT) attachmentFailure()
+            checkAttachment(row, bytes)
+            used += row.id
+            val binary = BinaryData.Uncompressed(true, bytes)
+            binaries += binary
+            BinaryReference(binary.hash, row.fileName)
+        })
+    }
     val credential = credentials.toKotpass()
     val base = KeePassDatabase.Ver4x.create(
         rootName = databaseName.ifBlank { "Monica" },
@@ -129,19 +185,22 @@ actual fun encodeKeePassKdbx(
     val categoryNames = data.categories.associate { it.id to it.name }
     val records = buildList {
         data.entries.forEach { value ->
-            add(KdbxExportRecord(value.toKeePassEntry(), value.keepassGroupPath ?: value.category, value.isDeleted))
+            add(KdbxExportRecord(value.toKeePassEntry().withAttachments(value.attachments), value.keepassGroupPath ?: value.category, value.isDeleted))
         }
         data.secureItems.forEach { value ->
             val path = value.keepassGroupPath
                 ?: value.categoryId?.let(categoryNames::get)
                 ?: "Secure Items/${value.itemType.name}"
-            add(KdbxExportRecord(value.toKeePassEntry(), path, value.isDeleted))
+            add(KdbxExportRecord(value.toKeePassEntry().withAttachments(value.attachments), path, value.isDeleted))
         }
         data.passkeys.forEach { value ->
             val path = value.keepassGroupPath ?: value.categoryId?.let(categoryNames::get) ?: "Passkeys"
             add(KdbxExportRecord(value.toKeePassEntry(), path, false))
         }
     }
+    if (used != data.attachmentPayloads.keys || data.secureItems.any { item ->
+        item.imageReferences.any { id -> item.attachments.none { it.id == id && !it.isDeleted } }
+    }) attachmentFailure()
     val activeRecords = records.filterNot(KdbxExportRecord::deleted)
     val deletedRecords = records.filter(KdbxExportRecord::deleted)
     val grouped = activeRecords.groupBy { it.groupPath.takeIf(String::isNotBlank) ?: "未分类" }
@@ -163,8 +222,20 @@ actual fun encodeKeePassKdbx(
         ),
     )
     return ByteArrayOutputStream().use { output ->
-        database.encode(output)
+        database.modifyBinaries { binaries.associateBy { binary -> binary.hash } }.encode(output)
         output.toByteArray().also { require(it.size <= MAX_KDBX_BYTES) { "KDBX export is too large" } }
+    }
+}
+
+private const val MAX_ATTACHMENT = 32 * 1024 * 1024
+private fun attachmentFailure(): Nothing = throw TransferBlocked(TransferIssue.ATTACHMENTS)
+
+private fun checkAttachment(row: VaultAttachment, bytes: ByteArray) {
+    if (row.source != VaultAttachment.SOURCE_LOCAL || row.id.isBlank() || row.fileName.isBlank() ||
+        row.sizeBytes != bytes.size.toLong() || bytes.size > MAX_ATTACHMENT) attachmentFailure()
+    if (row.sha256Hex != null) {
+        val digest = java.security.MessageDigest.getInstance("SHA-256").digest(bytes).toHexString()
+        if (!digest.equals(row.sha256Hex, true)) attachmentFailure()
     }
 }
 
@@ -341,7 +412,7 @@ private fun VaultEntry.toKeePassEntry(): Entry {
     add(FIELD_LOGIN_TYPE, loginType)
     add(FIELD_SSO_PROVIDER, ssoProvider)
     add(FIELD_WIFI_DATA, wifiMetadata, true)
-    customFields.filter { it.shouldPersist() }.forEach { field ->
+    customFields.filter { it.shouldPersist() && !it.isInternalMonicaField() && it.title !in values }.forEach { field ->
         values[field.title] = if (field.isProtected) protected(field.value) else plain(field.value)
     }
     return Entry(

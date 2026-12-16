@@ -1,0 +1,8 @@
+<resources>
+    <string name="transfer_backup_pending">可備份，尚未備份</string>
+    <string name="transfer_incomplete">檔案為空或含有不支援的紀錄，未寫入任何資料。</string>
+    <string name="transfer_binding">缺少關聯紀錄，請一併匯入關聯項目。</string>
+    <string name="transfer_attachments">附件內容遺失或此格式無法儲存附件，請使用加密備份。</string>
+    <string name="transfer_changed">保險庫已變更，請重新選擇檔案。</string>
+    <string name="transfer_csv">CSV 只儲存標題、使用者名稱、密碼、第一個網址、備註、分類及收藏狀態。其他欄位和關聯項目會省略。</string>
+</resources>

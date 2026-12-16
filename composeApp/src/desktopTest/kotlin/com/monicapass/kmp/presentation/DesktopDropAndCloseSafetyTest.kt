@@ -31,6 +31,36 @@ import kotlin.test.*
 /** Real state/service/crypto with a synchronous fault-injectable file fixture; no native data is read. */
 @OptIn(ExperimentalCoroutinesApi::class)
 class DesktopDropAndCloseSafetyTest {
+    @Test fun mixedBitwardenDropDoesNotPartiallyWriteAndValidDropRetainsRulesOnColdRead() = runTest {
+        withUnlocked { fixture, state ->
+            val login = """{"id":"a","name":"Test","type":1,"login":{"uris":[{"uri":"https://example.test","match":5}]}}"""
+            val before = fixture.file.readBytes()
+            suspend fun drop(items: String) {
+                val bytes = """{"items":[$items],"exportedAtEpochMillis":10}""".encodeToByteArray()
+                assertTrue(state.receiveDesktopDrop("test.json") { bytes })
+                advanceUntilIdle()
+                state.importPendingShare()
+                advanceUntilIdle()
+                assertTrue(bytes.all { it == 0.toByte() })
+            }
+            drop("""$login,{"type":99,"id":"hidden"}""")
+            assertNotNull(state.exchangeError)
+            assertFalse(state.exchangeError!!.contains("hidden"))
+            assertContentEquals(before, fixture.file.readBytes())
+            drop(login)
+            assertNull(state.exchangeError)
+            assertTrue(fixture.coldEntries().single().hostMatchWebsites.isEmpty())
+            state.previewCsvExport()
+            advanceUntilIdle()
+            val review = assertNotNull(state.csvReview)
+            state.lock()
+            advanceUntilIdle()
+            assertNull(state.csvReview)
+            state.exportPasswordCsv(review)
+            assertFalse(state.exchangeBusy)
+        }
+    }
+
     @Test fun lockedAndUnsupportedDropsNeverReadAndOnlyCsvOrJsonCanEnterReview() = runTest {
         withUnlocked { fixture, state ->
             var reads = 0

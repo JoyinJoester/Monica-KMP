@@ -1,0 +1,8 @@
+<resources>
+    <string name="transfer_backup_pending">مؤهل للنسخ الاحتياطي ولم يُنسخ بعد</string>
+    <string name="transfer_incomplete">الملف فارغ أو يتضمن سجلات غير مدعومة. لم يُكتب شيء.</string>
+    <string name="transfer_binding">سجل مرتبط مفقود. أدرجه وأعد المحاولة.</string>
+    <string name="transfer_attachments">بيانات المرفقات مفقودة أو لا يمكن حفظها بهذا التنسيق. استخدم نسخة احتياطية مشفرة.</string>
+    <string name="transfer_changed">تغيرت الخزنة. اختر الملف مجددًا.</string>
+    <string name="transfer_csv">يحفظ CSV العنوان واسم المستخدم وكلمة المرور وأول رابط والملاحظات والفئة والمفضلة فقط. تُستبعد الحقول الأخرى والعناصر المرتبطة.</string>
+</resources>

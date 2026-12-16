@@ -1,0 +1,8 @@
+<resources>
+    <string name="transfer_backup_pending">Yedeklenebilir, henüz yedeklenmedi</string>
+    <string name="transfer_incomplete">Dosya boş veya desteklenmeyen kayıtlar içeriyor. Hiçbir şey yazılmadı.</string>
+    <string name="transfer_binding">Bağlı kayıt eksik. Kaydı ekleyip tekrar deneyin.</string>
+    <string name="transfer_attachments">Ekler eksik veya bu biçimde kaydedilemiyor. Şifreli yedek kullanın.</string>
+    <string name="transfer_changed">Kasa değişti. Dosyayı yeniden seçin.</string>
+    <string name="transfer_csv">CSV yalnızca başlığı, kullanıcı adını, parolayı, ilk URL’yi, notları, kategoriyi ve favori durumunu kaydeder. Diğer alanlar ve bağlantılı öğeler atlanır.</string>
+</resources>

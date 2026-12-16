@@ -1,0 +1,8 @@
+<resources>
+    <string name="transfer_backup_pending">Backup possibile, non ancora eseguito</string>
+    <string name="transfer_incomplete">File vuoto o con elementi non supportati. Nessun dato scritto.</string>
+    <string name="transfer_binding">Manca un elemento collegato. Includilo e riprova.</string>
+    <string name="transfer_attachments">Allegati mancanti o non salvabili in questo formato. Usa un backup cifrato.</string>
+    <string name="transfer_changed">La cassaforte è cambiata. Seleziona di nuovo il file.</string>
+    <string name="transfer_csv">CSV salva solo titolo, utente, password, primo URL, note, categoria e preferito. Gli altri campi e gli elementi collegati sono omessi.</string>
+</resources>

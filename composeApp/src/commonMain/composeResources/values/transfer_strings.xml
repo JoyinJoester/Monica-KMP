@@ -1,0 +1,8 @@
+<resources>
+    <string name="transfer_backup_pending">Eligible, not backed up</string>
+    <string name="transfer_incomplete">The file is empty or contains unsupported records. Nothing was written.</string>
+    <string name="transfer_binding">A linked record is missing. Include it and try again.</string>
+    <string name="transfer_attachments">Attachment data is missing or cannot be saved in this format. Use an encrypted backup.</string>
+    <string name="transfer_changed">The vault changed. Select the file again.</string>
+    <string name="transfer_csv">CSV saves only title, username, password, first URL, notes, category and favorite. Other fields and linked items are omitted.</string>
+</resources>

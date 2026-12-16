@@ -1,6 +1,7 @@
 package com.monicapass.kmp.exchange
 
 import com.monicapass.kmp.domain.VaultSecureItemType
+import kotlinx.serialization.json.*
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
@@ -8,6 +9,56 @@ import kotlin.test.assertFalse
 import kotlin.test.assertTrue
 
 class BitwardenJsonCodecTest {
+    @Test fun matchingRulesAndPreciseHistorySurviveProtectedStorageAndEdits() {
+        val stamp = "2026-07-19T12:11:12.1234567+02:00"
+        val rows = (listOf(null) + (0..5)).mapIndexed { index, mode ->
+            buildJsonObject { put("uri", "https://example.test/${index % 4}"); put("match", mode?.let(::JsonPrimitive) ?: JsonNull) }
+        }
+        val text = """{"items":[{"type":1,"id":"a","name":"test","login":{"uris":$rows},
+            "passwordHistory":[{"password":"old","lastUsedDate":"$stamp"},{"password":"older","lastUsedDate":"1000"}]}]}"""
+        val data = BitwardenJsonCodec.decode(text.encodeToByteArray(), 1, 42).checkedImport()
+        val restored = PortableVaultCodec.decodeProtectedPayload(PortableVaultCodec.encodeProtectedPayload(data))
+        val entry = restored.entries.single()
+        assertEquals(kotlin.time.Instant.parse(stamp).toEpochMilliseconds(), entry.passwordHistory.first().lastUsedAtEpochMillis)
+        assertEquals(1000L, entry.passwordHistory.last().lastUsedAtEpochMillis)
+        assertFalse("https://example.test/3" in entry.hostMatchWebsites)
+        val saved = com.monicapass.kmp.vault.savedPasswordEntry(entry.copy(title = "edited", customFields = emptyList()), entry, 43, 5) { "unused" }
+        val result = Json.parseToJsonElement(BitwardenJsonCodec.encode(data.copy(entries = listOf(saved))).decodeToString())
+            .jsonObject.getValue("items").jsonArray.single().jsonObject
+        assertEquals(JsonArray(rows), result.getValue("login").jsonObject.getValue("uris"))
+        assertTrue(result.getValue("fields").jsonArray.isEmpty())
+        assertEquals(listOf(stamp, "1970-01-01T00:00:01Z"), result.getValue("passwordHistory").jsonArray.map {
+            it.jsonObject.getValue("lastUsedDate").jsonPrimitive.content
+        })
+        val future = entry.copy(customFields = entry.customFields.map { it.copy(value = """{"version":2}""") })
+        assertTrue(future.hostMatchWebsites.isEmpty())
+        kotlin.test.assertFails { BitwardenJsonCodec.encode(data.copy(entries = listOf(future))) }
+        kotlin.test.assertFails { BitwardenJsonCodec.decode(text.replace("\"match\":5", "\"match\":9").encodeToByteArray(), 1, 42) }
+    }
+
+    @Test fun typedFieldsAndUnknownExtensionsRoundTripWithoutReplayingOldValues() {
+        val fields = """[{"name":"flag","value":"true","type":2},{"name":"linked","value":null,"type":3,"linkedId":100,"future":7}]"""
+        val text = """{"items":[{"name":"test","type":1,"futureItem":true,"fields":$fields,
+            "login":{"username":"before","futureLogin":10,"uris":[{"uri":"https://a.test","futureUri":1},{"uri":"https://b.test","futureUri":2}]}}]}"""
+        val data = BitwardenJsonCodec.decode(text.encodeToByteArray(), 1, 1).checkedImport()
+        val old = data.entries.single()
+        val updated = com.monicapass.kmp.vault.savedPasswordEntry(old.copy(username = "after", website = "https://b.test",
+            websites = emptyList()), old, 2, 5) { "unused" }
+        val root = Json.parseToJsonElement(BitwardenJsonCodec.encode(data.copy(entries = listOf(updated))).decodeToString())
+        val item = root.jsonObject.getValue("items").jsonArray.single().jsonObject
+        assertEquals(Json.parseToJsonElement(fields), item["fields"])
+        assertEquals(JsonPrimitive(true), item["futureItem"])
+        val login = item.getValue("login").jsonObject
+        assertEquals(JsonPrimitive("after"), login["username"])
+        assertEquals(JsonPrimitive(10), login["futureLogin"])
+        assertEquals(JsonPrimitive(2), login.getValue("uris").jsonArray.single().jsonObject["futureUri"])
+    }
+
+    @Test fun unknownCipherCannotSilentlyBecomeAPartialImport() {
+        val result = BitwardenJsonCodec.decode(fixture(), 1, 42)
+        assertFailsWith<TransferBlocked> { result.checkedImport() }
+    }
+
     @Test fun p384RoundTripsAndMislabeledOrLossyKeysAreRejected() {
         val crypto = com.monicapass.kmp.passkey.PortablePasskeyCrypto
         val target = com.monicapass.kmp.passkey.PasskeyStorage.BITWARDEN
@@ -54,7 +105,7 @@ class BitwardenJsonCodecTest {
         assertEquals("Example Login", login.title)
         assertEquals(listOf("https://example.com", "androidapp://com.example.app"), login.allWebsites)
         assertEquals("old-password", login.passwordHistory.single().password)
-        assertTrue(login.customFields.single().isProtected)
+        assertTrue(login.customFields.single { !it.isInternalMonicaField() }.isProtected)
         assertEquals(42, login.bitwardenVaultId)
         assertEquals("cipher-login", login.bitwardenCipherId)
         assertEquals("folder-work", login.bitwardenFolderId)

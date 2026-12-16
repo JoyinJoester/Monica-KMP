@@ -1,0 +1,8 @@
+<resources>
+    <string name="transfer_backup_pending">Admite cópia de segurança, ainda sem cópia</string>
+    <string name="transfer_incomplete">O ficheiro está vazio ou tem registos não suportados. Nada foi gravado.</string>
+    <string name="transfer_binding">Falta um registo associado. Inclua-o e tente novamente.</string>
+    <string name="transfer_attachments">Faltam anexos ou o formato não permite guardá-los. Use uma cópia de segurança encriptada.</string>
+    <string name="transfer_changed">O cofre mudou. Selecione novamente o ficheiro.</string>
+    <string name="transfer_csv">O CSV guarda apenas título, utilizador, palavra-passe, primeiro URL, notas, categoria e favorito. Omite os outros campos e itens associados.</string>
+</resources>

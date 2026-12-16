@@ -26,6 +26,9 @@ import com.monicapass.kmp.domain.completedSnapshot
 import com.monicapass.kmp.domain.embeddedWalletAssetRequirements
 import com.monicapass.kmp.domain.resolveEmbeddedWalletAttachment
 import com.monicapass.kmp.exchange.PortableImportMode
+import com.monicapass.kmp.exchange.TransferBlocked
+import com.monicapass.kmp.exchange.TransferIssue
+import com.monicapass.kmp.exchange.checkImportLinks
 import com.monicapass.kmp.exchange.PortableVaultData
 import com.monicapass.kmp.exchange.MdbxMigrationBundleCodec
 import com.monicapass.kmp.exchange.MonicaAndroidMigrationCodec
@@ -613,6 +616,26 @@ class SecureVaultService(
     internal suspend fun importTarget() = withVaultLock {
         requireUnlocked()
         ImportTarget(sessionGeneration, snapshot.revision, csvReplacementIds().size)
+    }
+
+    internal suspend fun csvExportReview() = withVaultLock {
+        requireUnlocked()
+        val rows = snapshot.entries
+        com.monicapass.kmp.exchange.CsvExportReview(
+            ImportTarget(sessionGeneration, snapshot.revision, rows.size),
+            rows.sumOf { it.websites.size },
+            rows.count { row -> row.customFields.any { it.title == com.monicapass.kmp.domain.PasswordUrlRules.FIELD } },
+            rows.sumOf { it.customFields.count { field -> !field.isInternalMonicaField() } },
+            rows.sumOf { it.passwordHistory.size }, rows.sumOf { it.attachments.count { file -> !file.isDeleted } },
+            rows.count { it.hasAuthenticator || it.authenticatorKey.isNotBlank() }, snapshot.secureItems.size, snapshot.passkeys.size,
+        )
+    }
+
+    internal suspend fun reviewedCsvEntries(target: ImportTarget) = withVaultLock {
+        requireUnlocked()
+        if (sessionGeneration != target.generation || snapshot.revision != target.revision)
+            throw TransferBlocked(TransferIssue.CHANGED)
+        snapshot.entries.toList()
     }
 
     private fun VaultEntry.isLocalCsvPassword() = !isDeleted && loginType == VaultEntry.LOGIN_TYPE_PASSWORD &&
@@ -1296,9 +1319,13 @@ class SecureVaultService(
         data: PortableVaultData,
         mode: PortableImportMode,
         importedAtEpochMillis: Long,
+        target: ImportTarget? = null,
     ) = withVaultLock withLock@{
         requireUnlocked()
+        if (target != null && (target.generation != sessionGeneration || target.revision != snapshot.revision))
+            throw TransferBlocked(TransferIssue.CHANGED)
         data.validate()
+        data.checkImportLinks(mode, snapshot.entries, snapshot.secureItems)
         data.passkeys.forEach(crypto::validatePasskeyMaterial)
         require(data.passkeys.filter { it.software }.distinctBy { it.credentialId }.size == data.passkeys.count { it.software })
         data.passkeys.forEach { incoming ->
@@ -1388,9 +1415,8 @@ class SecureVaultService(
                 val text = data.attachmentPayloads[attachment.id]
                 if (text == null) {
                     if (attachment.source == VaultAttachment.SOURCE_LOCAL && !attachment.isDeleted) {
-                        require((snapshot.entries.flatMap { it.attachments } + snapshot.secureItems.flatMap { it.attachments }).any { it == attachment }) {
-                            "Local attachment bytes are absent from the portable import"
-                        }
+                        if ((snapshot.entries.flatMap { it.attachments } + snapshot.secureItems.flatMap { it.attachments }).none { it == attachment })
+                            throw TransferBlocked(TransferIssue.ATTACHMENTS)
                         val bytes = readSavedDetailAttachment(listOf(attachment), attachment.id)
                         crypto.clear(bytes)
                     }
@@ -2323,7 +2349,7 @@ class SecureVaultService(
             }
         }
         val passkeys = snapshot.passkeys.map { passkey ->
-            if (passkey.boundPasswordId == id) passkey.copy(boundPasswordId = null) else passkey
+            if (passkey.boundPasswordId == id) passkey.copy(boundPasswordId = null, legacyBoundPasswordId = null) else passkey
         }
         persist(
             snapshot.copy(

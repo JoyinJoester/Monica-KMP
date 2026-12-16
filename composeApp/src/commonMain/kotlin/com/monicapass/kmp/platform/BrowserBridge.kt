@@ -66,7 +66,13 @@ fun findBrowserCredentialCandidates(
     val host = browserHost(targetUrl) ?: return emptyList()
     return entries.asSequence()
         .filter { !it.isDeleted && !it.isArchived }
-        .filter { entry -> entry.allWebsites.any { website -> browserHost(website)?.let { hostMatches(host, it) } == true } }
+        .filter { entry ->
+            val restricted = entry.customFields.any { it.title == com.monicapass.kmp.domain.PasswordUrlRules.FIELD }
+            entry.hostMatchWebsites.any { website ->
+                if (restricted) browserHost(targetUrl, false) == browserHost(website, false)
+                else browserHost(website)?.let { hostMatches(host, it) } == true
+            }
+        }
         .take(maxResults.coerceIn(1, 32))
         .map { entry ->
             BrowserCredentialCandidate(
@@ -80,12 +86,12 @@ fun findBrowserCredentialCandidates(
         .toList()
 }
 
-private fun browserHost(value: String): String? {
+private fun browserHost(value: String, stripWww: Boolean = true): String? {
     val trimmed = value.trim().lowercase()
     if (trimmed.isBlank() || trimmed.any(Char::isWhitespace)) return null
     val withoutScheme = trimmed.substringAfter("://", trimmed)
     val authority = withoutScheme.substringBefore('/').substringBefore('?').substringBefore('#')
-    val host = authority.substringBeforeLast(':').trim('.').removePrefix("www.")
+    val host = authority.substringBeforeLast(':').trim('.').let { if (stripWww) it.removePrefix("www.") else it }
     return host.takeIf { it.isNotBlank() && it != "localhost" && !it.contains('@') }
 }
 
