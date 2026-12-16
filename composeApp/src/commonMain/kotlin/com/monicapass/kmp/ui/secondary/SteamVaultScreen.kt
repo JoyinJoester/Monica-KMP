@@ -609,7 +609,7 @@ private fun SteamVaultContent(state: VaultAppState, modifier: Modifier, onLocal:
     }
 
     val exchangeResult = state.exchangeError ?: state.exchangeMessage
-    if (exchangeResult != null) {
+    if (exchangeResult != null && !state.importFeedback) {
         AlertDialog(
             onDismissRequest = state::clearExchangeResult,
             shape = DesktopExpressive.dialog,

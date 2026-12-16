@@ -49,8 +49,8 @@ internal fun VaultShellDialogs(state: VaultAppState) {
             title = { Text(stringResource(Res.string.import_data_title)) },
             text = { Text(input.fileName ?: input.mimeType) },
             confirmButton = {
-                Button(onClick = state::importPendingShare, shapes = ButtonDefaults.shapes()) {
-                    Text(stringResource(Res.string.import_data_btn))
+                Button(onClick = state::importPendingShare, enabled = !state.exchangeBusy, shapes = ButtonDefaults.shapes()) {
+                    Text(stringResource(Res.string.settings_page_preview))
                 }
             },
             dismissButton = {

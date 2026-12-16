@@ -5,4 +5,11 @@
     <string name="transfer_attachments">Вложения отсутствуют или не сохраняются в этом формате. Используйте зашифрованную резервную копию.</string>
     <string name="transfer_changed">Хранилище изменилось. Выберите файл снова.</string>
     <string name="transfer_csv">CSV сохраняет только название, логин, пароль, первый URL, заметки, категорию и отметку избранного. Остальные поля и связанные записи пропускаются.</string>
+    <string name="transfer_files">Пароли и файлы хранилища</string>
+    <string name="transfer_detect">Формат определяется автоматически. Запись в локальное хранилище произойдёт только после подтверждения.</string>
+    <string name="transfer_review">Проверка импорта</string>
+    <string name="transfer_merge_count">Будут перезаписаны записи с тем же ID: %1$d</string>
+    <string name="transfer_replace_count">Всё содержимое хранилища будет заменено, включая существующие записи (%1$d).</string>
+    <string name="transfer_omitted">Будет пропущено столбцов CSV: %1$d</string>
+    <string name="transfer_encrypted">Зашифрованный JSON Bitwarden не поддерживается. Выберите незашифрованный файл экспорта.</string>
 </resources>

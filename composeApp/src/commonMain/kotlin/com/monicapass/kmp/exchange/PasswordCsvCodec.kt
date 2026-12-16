@@ -83,16 +83,28 @@ object PasswordCsvCodec {
 
     fun decode(encoded: ByteArray): List<PasswordCsvRecord> {
         require(encoded.size <= MAX_BYTES) { "CSV import is too large" }
-        val rows = parse(encoded.decodeToString().removePrefix("\uFEFF"))
-        if (rows.isEmpty()) return emptyList()
+        return decodeText(encoded.decodeToString(throwOnInvalidSequence = true).removePrefix("\uFEFF")).records
+    }
+
+    internal class Decoded(val records: List<PasswordCsvRecord>, val omittedColumns: Int)
+
+    internal fun decodeText(text: String, strict: Boolean = false): Decoded {
+        val rows = parse(text)
+        if (rows.isEmpty()) return Decoded(emptyList(), 0)
         require(rows.size - 1 <= MAX_ROWS) { "Too many CSV records" }
         val headers = rows.first().map(::normalizeHeader)
         val index = headers.withIndex().associate { it.value to it.index }
         require(index.keys.any { it in TITLE_HEADERS }) { "CSV title column is missing" }
 
-        return rows.drop(1).filter { row -> row.any(String::isNotBlank) }.map { row ->
+        val used = mutableSetOf<Int>()
+        if (strict) {
+            require(headers.distinct().size == headers.size && "data" !in headers)
+            require(headers.any { it in setOf("username", "loginusername", "user", "email", "password", "loginpassword", "pass", "otpauth", "website", "url", "loginuri", "uri") })
+        }
+        val records = rows.drop(1).filter { row -> row.any(String::isNotBlank) }.map { row ->
+            if (strict) require(row.size <= headers.size)
             fun value(vararg aliases: String): String = aliases.firstNotNullOfOrNull { alias ->
-                index[alias]?.let { column -> row.getOrElse(column) { "" } }
+                index[alias]?.let { column -> used.add(column); row.getOrElse(column) { "" } }
             }.orEmpty()
 
             val otpAuth = value("otpauth").trim()
@@ -114,6 +126,7 @@ object PasswordCsvCodec {
                 archived = value("archived").trim().lowercase() in TRUE_VALUES,
             )
         }
+        return Decoded(records, headers.size - used.size)
     }
 
     private fun parse(text: String): List<List<String>> {

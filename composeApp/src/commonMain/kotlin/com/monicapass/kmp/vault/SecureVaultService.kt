@@ -655,7 +655,7 @@ class SecureVaultService(
 
     internal suspend fun importPasswordRows(rows: List<VaultEntry>, replace: Boolean, target: ImportTarget, now: Long) = withVaultLock {
         requireUnlocked()
-        check(sessionGeneration == target.generation && snapshot.revision == target.revision) { "Vault changed. Review the import again." }
+        if (sessionGeneration != target.generation || snapshot.revision != target.revision) throw TransferBlocked(TransferIssue.CHANGED)
         require(rows.isNotEmpty() && rows.all { it.isLocalCsvPassword() && it.title.isNotBlank() })
         val ids = snapshot.entries.mapTo(hashSetOf()) { it.id }
         require(rows.all { ids.add(it.id) })
@@ -1315,12 +1315,20 @@ class SecureVaultService(
         ).also(PortableVaultData::validate)
     }
 
-    suspend fun importPortableData(
-        data: PortableVaultData,
-        mode: PortableImportMode,
-        importedAtEpochMillis: Long,
-        target: ImportTarget? = null,
-    ) = withVaultLock withLock@{
+    internal suspend fun reviewPortableImport(data: PortableVaultData, mode: PortableImportMode, target: ImportTarget) = withVaultLock {
+        validatePortableImport(data, mode, target)
+        fun <T> affected(existing: List<T>, incoming: List<T>, id: (T) -> String): Int {
+            if (mode == PortableImportMode.REPLACE) return existing.size
+            val ids = incoming.mapTo(hashSetOf(), id)
+            return existing.count { id(it) in ids }
+        }
+        affected(snapshot.entries, data.entries, VaultEntry::id) +
+            affected(snapshot.categories, data.categories, VaultCategory::id) +
+            affected(snapshot.secureItems, data.secureItems, VaultSecureItem::id) +
+            affected(snapshot.passkeys, data.passkeys, VaultPasskey::id)
+    }
+
+    private fun validatePortableImport(data: PortableVaultData, mode: PortableImportMode, target: ImportTarget?) {
         requireUnlocked()
         if (target != null && (target.generation != sessionGeneration || target.revision != snapshot.revision))
             throw TransferBlocked(TransferIssue.CHANGED)
@@ -1343,6 +1351,15 @@ class SecureVaultService(
             } }) { "Android record IDs conflict with existing content; use a separate vault or explicit replacement" }
             mergeAndroidAssets(snapshot.androidBackupExtras, data.androidBackupExtras)
         }
+    }
+
+    suspend fun importPortableData(
+        data: PortableVaultData,
+        mode: PortableImportMode,
+        importedAtEpochMillis: Long,
+        target: ImportTarget? = null,
+    ) = withVaultLock withLock@{
+        validatePortableImport(data, mode, target)
         val originalAttachmentIds = (data.entries.flatMap { it.attachments } + data.secureItems.flatMap { it.attachments }).mapTo(hashSetOf()) { it.id }
         val materialized = materializePortableAttachments(data)
         try {

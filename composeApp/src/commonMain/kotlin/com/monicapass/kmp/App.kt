@@ -253,6 +253,7 @@ fun App(
                     androidx.compose.material3.LinearProgressIndicator(modifier = Modifier.align(Alignment.TopCenter).fillMaxWidth())
                 }
                 if (state.isUnlocked && !privacyShieldVisible) {
+                    com.monicapass.kmp.ui.settings.ImportDialogs(state)
                     com.monicapass.kmp.platform.PlatformScannerHost(qrScanner)
                 }
                 }

@@ -5,4 +5,11 @@
     <string name="transfer_attachments">Ekler eksik veya bu biçimde kaydedilemiyor. Şifreli yedek kullanın.</string>
     <string name="transfer_changed">Kasa değişti. Dosyayı yeniden seçin.</string>
     <string name="transfer_csv">CSV yalnızca başlığı, kullanıcı adını, parolayı, ilk URL’yi, notları, kategoriyi ve favori durumunu kaydeder. Diğer alanlar ve bağlantılı öğeler atlanır.</string>
+    <string name="transfer_files">Parolalar ve kasa dosyaları</string>
+    <string name="transfer_detect">Dosya biçimi otomatik algılanır. Yerel kasaya yalnızca onayınızdan sonra yazılır.</string>
+    <string name="transfer_review">İçe aktarmayı incele</string>
+    <string name="transfer_merge_count">Aynı kimliğe sahip %1$d kaydın üzerine yazılacak.</string>
+    <string name="transfer_replace_count">Mevcut %1$d kayıt dahil tüm kasa içeriği değiştirilecek.</string>
+    <string name="transfer_omitted">Atlanacak CSV sütunu sayısı: %1$d</string>
+    <string name="transfer_encrypted">Şifreli Bitwarden JSON desteklenmiyor. Şifrelenmemiş bir dışa aktarma dosyası seçin.</string>
 </resources>

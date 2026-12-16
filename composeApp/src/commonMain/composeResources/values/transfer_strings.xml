@@ -5,4 +5,11 @@
     <string name="transfer_attachments">Attachment data is missing or cannot be saved in this format. Use an encrypted backup.</string>
     <string name="transfer_changed">The vault changed. Select the file again.</string>
     <string name="transfer_csv">CSV saves only title, username, password, first URL, notes, category and favorite. Other fields and linked items are omitted.</string>
+    <string name="transfer_files">Passwords and vault files</string>
+    <string name="transfer_detect">Select a file to detect its format. Nothing is written to the local vault until you confirm.</string>
+    <string name="transfer_review">Review import</string>
+    <string name="transfer_merge_count">Existing records with matching IDs to overwrite: %1$d</string>
+    <string name="transfer_replace_count">This replaces all vault contents, including %1$d existing records.</string>
+    <string name="transfer_omitted">CSV columns that will be skipped: %1$d</string>
+    <string name="transfer_encrypted">Encrypted Bitwarden JSON is not supported. Select an unencrypted export.</string>
 </resources>

@@ -5,4 +5,11 @@
     <string name="transfer_attachments">بيانات المرفقات مفقودة أو لا يمكن حفظها بهذا التنسيق. استخدم نسخة احتياطية مشفرة.</string>
     <string name="transfer_changed">تغيرت الخزنة. اختر الملف مجددًا.</string>
     <string name="transfer_csv">يحفظ CSV العنوان واسم المستخدم وكلمة المرور وأول رابط والملاحظات والفئة والمفضلة فقط. تُستبعد الحقول الأخرى والعناصر المرتبطة.</string>
+    <string name="transfer_files">كلمات المرور وملفات الخزنة</string>
+    <string name="transfer_detect">يُكتشف التنسيق تلقائيًا. لن تُكتب البيانات في الخزنة المحلية إلا بعد التأكيد.</string>
+    <string name="transfer_review">مراجعة الاستيراد</string>
+    <string name="transfer_merge_count">عدد السجلات التي ستُستبدل لتطابق المعرّف: %1$d</string>
+    <string name="transfer_replace_count">سيُستبدل كل محتوى الخزنة بما في ذلك %1$d من السجلات الحالية.</string>
+    <string name="transfer_omitted">عدد أعمدة CSV التي سيتم تخطيها: %1$d</string>
+    <string name="transfer_encrypted">ملفات Bitwarden JSON المشفرة غير مدعومة. اختر ملف تصدير غير مشفر.</string>
 </resources>

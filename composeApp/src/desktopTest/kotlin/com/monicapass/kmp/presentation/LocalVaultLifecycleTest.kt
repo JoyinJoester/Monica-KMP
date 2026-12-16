@@ -180,7 +180,7 @@ class LocalVaultLifecycleTest {
         val state = VaultAppState(service, this, { 1L }, fileGateway = picker)
         state.createVault("local-password", "local-password")
         advanceUntilIdle()
-        state.importPasswordCsv(PortableImportMode.MERGE)
+        state.chooseImportFile(PortableImportMode.MERGE)
         advanceUntilIdle()
         assertTrue(state.exchangeBusy)
         state.lock()

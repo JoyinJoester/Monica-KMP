@@ -65,7 +65,12 @@ class VaultExchangeStateTest {
         state.saveEntry(null, "Second", "second", "second-secret", "", "", "Local")
         runCurrent()
         gateway.nextOpen = ExchangeFile(portable.suggestedName, portable.bytes)
-        state.importPortableJson(PortableImportMode.REPLACE)
+        state.chooseImportFile(PortableImportMode.REPLACE)
+        runCurrent()
+        assertEquals(2, state.entries.size)
+        val preview = state.fileReview as FileImportReview.Records
+        assertEquals(2, preview.affected)
+        state.confirmFileReview(preview)
         runCurrent()
         assertEquals(listOf("Local"), state.entries.map { it.title })
 
@@ -73,7 +78,7 @@ class VaultExchangeStateTest {
             "passwords.csv",
             "name,username,password,url\nImported,user,imported-secret,https://imported.example".encodeToByteArray(),
         )
-        state.importPasswordCsv(PortableImportMode.MERGE)
+        state.chooseImportFile(PortableImportMode.MERGE)
         runCurrent()
         assertEquals(listOf("Local"), state.entries.map { it.title })
         state.confirmFileReview(checkNotNull(state.fileReview))
@@ -121,7 +126,7 @@ class VaultExchangeStateTest {
         runCurrent()
         fun choose(csv: String) {
             gateway.nextOpen = ExchangeFile("test.csv", csv.encodeToByteArray())
-            state.importPasswordCsv(PortableImportMode.REPLACE)
+            state.chooseImportFile(PortableImportMode.REPLACE)
             runCurrent()
         }
         choose("title,username,password")
@@ -163,6 +168,9 @@ class VaultExchangeStateTest {
         assertEquals("shared.csv", state.pendingShareInput?.fileName)
 
         state.importPendingShare()
+        runCurrent()
+        assertTrue(state.entries.isEmpty())
+        state.confirmFileReview(checkNotNull(state.fileReview))
         runCurrent()
         assertEquals("Shared", state.entries.single().title)
         assertNull(state.pendingShareInput)
@@ -249,15 +257,88 @@ class VaultExchangeStateTest {
         state.previewMonicaAndroidMigration("", PortableImportMode.MERGE)
         runCurrent()
 
-        assertEquals(1, state.migrationPreview?.passwordCount)
+        assertEquals(1, (state.fileReview as FileImportReview.Records).migration?.passwordCount)
         assertEquals(listOf("Existing"), state.entries.map(VaultEntry::title))
 
-        state.confirmMonicaAndroidMigration()
+        state.confirmFileReview(checkNotNull(state.fileReview))
         runCurrent()
 
         assertEquals(setOf("Existing", "Imported"), state.entries.map(VaultEntry::title).toSet())
-        assertNull(state.migrationPreview)
+        assertNull(state.fileReview)
         assertNull(state.exchangeError)
+    }
+
+    @Test fun detectsContentAndCountsOverwritesAndUnmappedColumnsWithoutWriting() = runTest {
+        val gateway = MemoryExchangeFileGateway()
+        val state = unlockedState(gateway)
+        state.saveEntry(null, "Existing", "u", "secret", "", "", "Local")
+        runCurrent()
+        val entry = state.entries.single()
+        val json = com.monicapass.kmp.exchange.PortableVaultCodec.encode(
+            com.monicapass.kmp.exchange.PortableVaultData(exportedAtEpochMillis = 1, entries = listOf(entry.copy(title = "New"))))
+        gateway.nextOpen = ExchangeFile("wrong.csv", json)
+        state.chooseImportFile(PortableImportMode.MERGE)
+        runCurrent()
+        val first = state.fileReview as FileImportReview.Records
+        assertEquals(ImportFormat.PORTABLE, first.format)
+        assertEquals(1, first.affected)
+        assertTrue(json.all { it == 0.toByte() })
+        assertEquals("Existing", state.entries.single().title)
+        state.cancelFileReview()
+        gateway.nextOpen = ExchangeFile("wrong.json", "title,password,other\nNew,fixture,extra".encodeToByteArray())
+        state.chooseImportFile(PortableImportMode.REPLACE)
+        runCurrent()
+        val next = state.fileReview as FileImportReview.Records
+        assertEquals(ImportFormat.PASSWORD_CSV, next.format)
+        assertEquals(1, next.omittedColumns)
+        assertEquals(1, next.affected)
+        state.confirmFileReview(first)
+        runCurrent()
+        assertTrue(state.fileReview === next)
+        state.lock()
+        runCurrent()
+        assertNull(state.fileReview)
+    }
+
+    @Test fun malformedHybridAndEncryptedFilesAreRejectedWithoutEchoingInput() = runTest {
+        val gateway = MemoryExchangeFileGateway()
+        val state = unlockedState(gateway)
+        for (text in listOf(
+            """{"items":[{"id":"synthetic-secret","type":2}],"secureItems":[]}""",
+            """{"encrypted":true,"data":"synthetic-secret"}""",
+            """{"format":"monica-portable-vault","exportedAtEpochMillis":"synthetic-secret"}""",
+            """{"entries":[],"exportedAtEpochMillis":10,"other":"synthetic-secret"}""",
+            "title,password,password\nT,synthetic-secret,other",
+            "title,unrelated\nT,synthetic-secret",
+        )) {
+            val bytes = text.encodeToByteArray()
+            gateway.nextOpen = ExchangeFile("file.json", bytes)
+            state.chooseImportFile(PortableImportMode.REPLACE)
+            runCurrent()
+            assertNull(state.fileReview)
+            assertFalse(checkNotNull(state.exchangeError).contains("synthetic-secret"))
+            assertTrue(bytes.all { it == 0.toByte() })
+            assertTrue(state.entries.isEmpty())
+        }
+    }
+
+    @Test fun legacyAndroidCsvUsesStructuredDataAndBlocksIncompleteReplacement() = runTest {
+        val gateway = MemoryExchangeFileGateway()
+        val state = unlockedState(gateway)
+        val csv = "ID,Type,Title,Data,Notes,Favorite,ImagePaths,CreatedAt,UpdatedAt\n" +
+            "77,PASSWORD,Imported,username:remote;password:fixture,Notes,false,,1,2\n" +
+            "78,UNKNOWN,Unsupported,opaque,,false,,1,2\n"
+        gateway.nextOpen = ExchangeFile("android.csv", csv.encodeToByteArray())
+        state.chooseImportFile(PortableImportMode.REPLACE)
+        runCurrent()
+        val review = state.fileReview as FileImportReview.Records
+        assertEquals(ImportFormat.ANDROID, review.format)
+        assertEquals("fixture", review.data.entries.single().password)
+        assertTrue(review.blocked)
+        state.confirmFileReview(review)
+        runCurrent()
+        assertTrue(state.entries.isEmpty())
+        assertTrue(state.exchangeError != null)
     }
 
     private suspend fun kotlinx.coroutines.test.TestScope.unlockedState(

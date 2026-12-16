@@ -5,4 +5,11 @@
     <string name="transfer_attachments">Anhänge fehlen oder können in diesem Format nicht gespeichert werden. Verwenden Sie eine verschlüsselte Sicherung.</string>
     <string name="transfer_changed">Der Tresor wurde geändert. Wählen Sie die Datei erneut aus.</string>
     <string name="transfer_csv">CSV speichert nur Titel, Benutzername, Passwort, erste URL, Notizen, Kategorie und Favoritenstatus. Weitere Felder und verknüpfte Einträge entfallen.</string>
+    <string name="transfer_files">Passwörter und Tresordateien</string>
+    <string name="transfer_detect">Das Format wird automatisch erkannt. Erst nach Bestätigung wird in den lokalen Tresor geschrieben.</string>
+    <string name="transfer_review">Import prüfen</string>
+    <string name="transfer_merge_count">Vorhandene Einträge mit gleicher ID werden überschrieben: %1$d</string>
+    <string name="transfer_replace_count">Der gesamte Tresorinhalt einschließlich %1$d vorhandener Einträge wird ersetzt.</string>
+    <string name="transfer_omitted">Übersprungene CSV-Spalten: %1$d</string>
+    <string name="transfer_encrypted">Verschlüsseltes Bitwarden-JSON wird nicht unterstützt. Wähle einen unverschlüsselten Export.</string>
 </resources>

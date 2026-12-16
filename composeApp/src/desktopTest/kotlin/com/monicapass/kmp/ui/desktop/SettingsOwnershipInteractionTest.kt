@@ -13,7 +13,7 @@ import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.dp
 import com.monicapass.kmp.App
 import com.monicapass.kmp.domain.VaultUiPreferences
-import com.monicapass.kmp.exchange.UnavailableExchangeFileGateway
+import com.monicapass.kmp.exchange.*
 import com.monicapass.kmp.presentation.*
 import com.monicapass.kmp.ui.MonicaResourceProvider
 import com.monicapass.kmp.ui.settings.QuickSetupMigrationScreen
@@ -29,6 +29,42 @@ import org.jetbrains.compose.resources.getString
 class SettingsOwnershipInteractionTest {
     private val inList = hasAnyAncestor(hasTestTag("desktop_master_list"))
     private val inDetail = hasAnyAncestor(hasTestTag("desktop_master_detail"))
+
+    @Test fun unifiedPickerReviewsBeforeWritingAndCanCancelOrConfirm() {
+        val gateway = object : ExchangeFileGateway {
+            override suspend fun open(types: List<ExchangeFileType>): ExchangeFile {
+                check(types.flatMap { it.extensions }.toSet() == setOf("csv", "json"))
+                val json = """{"encrypted":false,"items":[{"id":"one","type":1,"name":"Synthetic","login":{"password":"synthetic-private"}},{"id":"two","type":2,"name":"Memo"}]}"""
+                return ExchangeFile("demo.json", json.encodeToByteArray())
+            }
+            override suspend fun save(request: ExchangeSaveRequest): String? = null
+        }
+        withUi(gateway = gateway) { app, storage, _ ->
+            runOnIdle { app.updateLanguage(VaultLanguage.CHINESE) }
+            waitForIdle()
+            runOnIdle { app.openSettingsPage("IMPORT") }
+            await(hasTestTag("transfer-choose-file"))
+            capture("transfer-center-zh")
+            val before = runBlocking { storage.read()!! }.copyOf()
+            repeat(2) { attempt ->
+                onNodeWithTag("transfer-choose-file").performScrollTo().performClick()
+                await(hasTestTag("transfer-review"))
+                onNodeWithText("demo.json").assertIsDisplayed()
+                onNodeWithText("synthetic-private", substring = true).assertDoesNotExist()
+                assertContentEquals(before, runBlocking { storage.read() })
+                if (attempt == 0) {
+                    capture("transfer-review-zh", "transfer-review")
+                    onNodeWithTag("transfer-cancel").performClick()
+                    waitUntil { app.fileReview == null }
+                    assertContentEquals(before, runBlocking { storage.read() })
+                } else {
+                    onNodeWithTag("transfer-confirm").performClick()
+                    waitUntil { !app.exchangeBusy && app.entries.size == 1 && app.secureItems.size == 1 }
+                    assertNotNull(app.entries.single().bitwardenVaultId)
+                }
+            }
+        }
+    }
 
     @Test fun csvReviewExplainsOmissionsAndCancelLeavesTheVaultUntouched() = withUi { app, storage, _ ->
         runOnIdle { app.openSettingsPage("EXPORT") }
@@ -274,6 +310,7 @@ class SettingsOwnershipInteractionTest {
     }
 
     private fun withUi(width: Int = 1180, fontScale: Float = 1f, mobileWizard: Boolean = false,
+        gateway: ExchangeFileGateway = UnavailableExchangeFileGateway,
         block: ComposeUiTest.(VaultAppState, MemoryVaultStorage, MutableState<Int>) -> Unit) {
         val locale = java.util.Locale.getDefault()
         val storage = MemoryVaultStorage()
@@ -299,7 +336,7 @@ class SettingsOwnershipInteractionTest {
                                 MonicaResourceProvider(state.language) { MaterialTheme {
                                     if (state.isUnlocked) QuickSetupMigrationScreen(state)
                                 } }
-                            } else App(service, UnavailableExchangeFileGateway, UnavailableRemoteTransportFactory, System::currentTimeMillis,
+                            } else App(service, gateway, UnavailableRemoteTransportFactory, System::currentTimeMillis,
                                 desktopWorkspaceEnabled = true, onStateReady = { app = it })
                         }
                     }
@@ -319,9 +356,9 @@ class SettingsOwnershipInteractionTest {
     private fun ComposeUiTest.await(matcher: SemanticsMatcher) = waitUntil(timeoutMillis = 15_000) {
         onAllNodes(matcher).fetchSemanticsNodes().isNotEmpty()
     }
-    private fun ComposeUiTest.capture(name: String) {
+    private fun ComposeUiTest.capture(name: String, tag: String = "workspace-status-host") {
         val directory = System.getProperty("monica.kmp.uiEvidenceDir")?.let { File(it).apply { mkdirs() } } ?: return
-        val bitmap = onNodeWithTag("workspace-status-host").captureToImage()
+        val bitmap = onNodeWithTag(tag).captureToImage()
         val pixels = IntArray(bitmap.width * bitmap.height); bitmap.readPixels(pixels)
         val image = java.awt.image.BufferedImage(bitmap.width, bitmap.height, java.awt.image.BufferedImage.TYPE_INT_ARGB)
         image.setRGB(0, 0, bitmap.width, bitmap.height, pixels, 0, bitmap.width)

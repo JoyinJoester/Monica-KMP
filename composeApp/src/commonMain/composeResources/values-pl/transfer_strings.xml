@@ -5,4 +5,11 @@
     <string name="transfer_attachments">Brak danych załączników lub format ich nie obsługuje. Użyj szyfrowanej kopii zapasowej.</string>
     <string name="transfer_changed">Sejf się zmienił. Wybierz plik ponownie.</string>
     <string name="transfer_csv">CSV zapisuje tylko tytuł, nazwę użytkownika, hasło, pierwszy URL, notatki, kategorię i status ulubionego. Pozostałe pola i powiązania są pomijane.</string>
+    <string name="transfer_files">Hasła i pliki sejfu</string>
+    <string name="transfer_detect">Format jest wykrywany automatycznie. Zapis w lokalnym sejfie nastąpi dopiero po potwierdzeniu.</string>
+    <string name="transfer_review">Podgląd importu</string>
+    <string name="transfer_merge_count">Liczba nadpisywanych rekordów o tym samym ID: %1$d</string>
+    <string name="transfer_replace_count">Cała zawartość sejfu zostanie zastąpiona, w tym istniejące rekordy (%1$d).</string>
+    <string name="transfer_omitted">Liczba pomijanych kolumn CSV: %1$d</string>
+    <string name="transfer_encrypted">Zaszyfrowany JSON Bitwarden nie jest obsługiwany. Wybierz niezaszyfrowany eksport.</string>
 </resources>

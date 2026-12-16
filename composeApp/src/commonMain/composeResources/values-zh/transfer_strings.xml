@@ -5,4 +5,11 @@
     <string name="transfer_attachments">附件内容缺失或此格式无法保存附件，请使用加密备份。</string>
     <string name="transfer_changed">保险库已变化，请重新选择文件。</string>
     <string name="transfer_csv">CSV 只保存标题、用户名、密码、首个网址、备注、分类和收藏状态。其余字段及关联项目会省略。</string>
+    <string name="transfer_files">密码与保险库文件</string>
+    <string name="transfer_detect">选择文件后自动识别格式，确认预览后才会写入本地保险库。</string>
+    <string name="transfer_review">导入预览</string>
+    <string name="transfer_merge_count">将覆盖 %1$d 条 ID 相同的现有记录。</string>
+    <string name="transfer_replace_count">将替换保险库的全部内容，包括现有的 %1$d 条记录。</string>
+    <string name="transfer_omitted">将忽略 %1$d 列无法映射的 CSV 数据。</string>
+    <string name="transfer_encrypted">暂不支持加密的 Bitwarden JSON。请选择未加密的导出文件。</string>
 </resources>

@@ -5,4 +5,11 @@
     <string name="transfer_attachments">Thiếu dữ liệu đính kèm hoặc định dạng này không lưu được dữ liệu đó. Hãy dùng bản sao lưu mã hóa.</string>
     <string name="transfer_changed">Kho đã thay đổi. Hãy chọn lại tệp.</string>
     <string name="transfer_csv">CSV chỉ lưu tiêu đề, tên người dùng, mật khẩu, URL đầu tiên, ghi chú, danh mục và trạng thái yêu thích. Các trường khác và mục liên kết bị bỏ qua.</string>
+    <string name="transfer_files">Mật khẩu và tệp kho</string>
+    <string name="transfer_detect">Tự động nhận dạng định dạng tệp. Chỉ ghi vào kho cục bộ sau khi bạn xác nhận.</string>
+    <string name="transfer_review">Xem trước khi nhập</string>
+    <string name="transfer_merge_count">Sẽ ghi đè %1$d bản ghi có cùng ID.</string>
+    <string name="transfer_replace_count">Thay thế toàn bộ nội dung kho, bao gồm %1$d bản ghi hiện có.</string>
+    <string name="transfer_omitted">Số cột CSV sẽ bỏ qua: %1$d</string>
+    <string name="transfer_encrypted">Không hỗ trợ JSON Bitwarden đã mã hóa. Hãy chọn tệp xuất không mã hóa.</string>
 </resources>

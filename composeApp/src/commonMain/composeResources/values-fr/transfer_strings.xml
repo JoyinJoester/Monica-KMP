@@ -5,4 +5,11 @@
     <string name="transfer_attachments">Les pièces jointes manquent ou ce format ne peut pas les enregistrer. Utilisez une sauvegarde chiffrée.</string>
     <string name="transfer_changed">Le coffre a changé. Sélectionnez à nouveau le fichier.</string>
     <string name="transfer_csv">Le CSV conserve uniquement titre, identifiant, mot de passe, première URL, notes, catégorie et favori. Les autres champs et éléments liés sont omis.</string>
+    <string name="transfer_files">Mots de passe et fichiers de coffre</string>
+    <string name="transfer_detect">Le format est détecté automatiquement. Le coffre local ne sera modifié qu’après confirmation.</string>
+    <string name="transfer_review">Vérifier l’importation</string>
+    <string name="transfer_merge_count">Enregistrements de même ID qui seront écrasés : %1$d</string>
+    <string name="transfer_replace_count">Tout le contenu du coffre sera remplacé, dont %1$d enregistrements existants.</string>
+    <string name="transfer_omitted">Colonnes CSV ignorées : %1$d</string>
+    <string name="transfer_encrypted">Le JSON chiffré de Bitwarden n’est pas pris en charge. Sélectionnez un export non chiffré.</string>
 </resources>

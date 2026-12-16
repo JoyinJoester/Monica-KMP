@@ -8,6 +8,7 @@ import kotlinx.serialization.Serializable
 import kotlinx.serialization.SerializationException
 import kotlinx.serialization.encodeToString
 import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.JsonObject
 
 @Serializable
 data class PortableVaultData(
@@ -70,16 +71,23 @@ object PortableVaultCodec {
         }
     }
 
-    fun decode(encoded: ByteArray): PortableVaultData = decodeProtectedPayload(encoded).also { data ->
+    fun decode(encoded: ByteArray): PortableVaultData = decode(parseRoot(encoded))
+
+    internal fun decode(root: JsonObject): PortableVaultData = decodeProtectedPayload(root).also { data ->
         require(data.passkeys.none { it.privateKeyPkcs8 != null || it.androidBackupMetadata != null || it.mdbxMetadata != null }) {
             "Passkeys require a protected backup"
         }
     }
 
-    internal fun decodeProtectedPayload(encoded: ByteArray): PortableVaultData {
+    internal fun decodeProtectedPayload(encoded: ByteArray): PortableVaultData = decodeProtectedPayload(parseRoot(encoded))
+
+    private fun parseRoot(encoded: ByteArray): JsonObject {
         if (encoded.size > MAX_BYTES) throw SerializationException("Portable import is too large")
-        val root = json.parseToJsonElement(encoded.decodeToString().removePrefix("\uFEFF")) as? kotlinx.serialization.json.JsonObject
+        return json.parseToJsonElement(encoded.decodeToString().removePrefix("\uFEFF")) as? JsonObject
             ?: throw TransferBlocked(TransferIssue.INCOMPLETE)
+    }
+
+    private fun decodeProtectedPayload(root: JsonObject): PortableVaultData {
         if ("items" in root || "encrypted" in root) throw TransferBlocked(TransferIssue.INCOMPLETE)
         val data = json.decodeFromJsonElement(PortableVaultData.serializer(), root)
         data.validate()

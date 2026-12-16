@@ -5,4 +5,11 @@
     <string name="transfer_attachments">附件闕或此式不可存，請用加密備份。</string>
     <string name="transfer_changed">庫已變，請重選檔。</string>
     <string name="transfer_csv">CSV 惟存題名、用戶名、密碼、首網址、註、類及收藏。餘欄與關聯項皆略。</string>
+    <string name="transfer_files">密碼與庫檔</string>
+    <string name="transfer_detect">擇檔則自辨其式，確認後方寫入本機之庫。</string>
+    <string name="transfer_review">匯入預覽</string>
+    <string name="transfer_merge_count">同號舊錄將覆寫 %1$d 則。</string>
+    <string name="transfer_replace_count">全庫將易，含舊錄 %1$d 則。</string>
+    <string name="transfer_omitted">CSV 有 %1$d 欄將略之。</string>
+    <string name="transfer_encrypted">未支援加密之 Bitwarden JSON，請擇未加密之檔。</string>
 </resources>

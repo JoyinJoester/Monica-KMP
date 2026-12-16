@@ -49,6 +49,11 @@ class DesktopDropAndCloseSafetyTest {
             assertContentEquals(before, fixture.file.readBytes())
             drop(login)
             assertNull(state.exchangeError)
+            val records = state.fileReview as FileImportReview.Records
+            assertEquals(ImportFormat.BITWARDEN, records.format)
+            assertContentEquals(before, fixture.file.readBytes())
+            state.confirmFileReview(records)
+            advanceUntilIdle()
             assertTrue(fixture.coldEntries().single().hostMatchWebsites.isEmpty())
             state.previewCsvExport()
             advanceUntilIdle()
@@ -138,6 +143,9 @@ class DesktopDropAndCloseSafetyTest {
             advanceUntilIdle()
             assertNull(state.pendingShareInput)
             assertTrue(confirmed.all { it == 0.toByte() })
+            assertContentEquals(before, fixture.file.readBytes())
+            state.confirmFileReview(assertNotNull(state.fileReview))
+            advanceUntilIdle()
             assertEquals(listOf(entry), fixture.coldEntries())
         }
     }

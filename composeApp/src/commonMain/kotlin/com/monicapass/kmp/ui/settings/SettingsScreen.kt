@@ -953,50 +953,8 @@ private fun SettingsScreenContent(
         )
     }
 
-    state.migrationPreview?.let { preview ->
-        val colors = MaterialTheme.colorScheme
-        AlertDialog(
-            onDismissRequest = state::cancelMonicaAndroidMigration,
-            shape = DesktopExpressive.dialog,
-            containerColor = if (isDesktopUi) colors.surfaceContainerHigh else AlertDialogDefaults.containerColor,
-            title = { Text(stringResource(Res.string.kmp_ui_confirm_migration)) },
-            text = {
-                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Text(preview.sourceName, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold)
-                    Text(stringResource(Res.string.kmp_ui_value_passwords_value_secure_items_value_passkeys, preview.passwordCount, preview.secureItemCount, preview.passkeyCount))
-                    Text(
-                        if (preview.authenticated) stringResource(Res.string.kmp_ui_file_has_been_password_authenticated)
-                        else stringResource(Res.string.kmp_ui_this_is_an_unencrypted_file_and_the_file_itself_has_no_integrity_protection),
-                        style = MaterialTheme.typography.bodySmall,
-                        color = colors.onSurfaceVariant,
-                    )
-                    if (preview.skippedItems.isNotEmpty()) {
-                        Text(
-                            stringResource(Res.string.kmp_ui_there_are_value_items_reserved_or_not_enabled, preview.skippedItems.size) +
-                                preview.skippedItems.take(3).joinToString("；") { "${it.title.ifBlank { it.itemType }}（${it.reason}）" },
-                            color = colors.error,
-                            style = MaterialTheme.typography.bodySmall,
-                        )
-                    }
-                }
-            },
-            confirmButton = {
-                Button(
-                    onClick = state::confirmMonicaAndroidMigration,
-                    enabled = !state.exchangeBusy,
-                    shapes = ButtonDefaults.shapes(),
-                ) {
-                    Text(stringResource(Res.string.kmp_ui_confirm_import))
-                }
-            },
-            dismissButton = {
-                TextButton(onClick = state::cancelMonicaAndroidMigration) { Text(stringResource(Res.string.attachment_move_dialog_cancel)) }
-            },
-        )
-    }
-
     val resultMessage = state.exchangeError ?: state.exchangeMessage
-    if (resultMessage != null) {
+    if (resultMessage != null && !state.importFeedback) {
         val colors = MaterialTheme.colorScheme
         AlertDialog(
             onDismissRequest = state::clearExchangeResult,

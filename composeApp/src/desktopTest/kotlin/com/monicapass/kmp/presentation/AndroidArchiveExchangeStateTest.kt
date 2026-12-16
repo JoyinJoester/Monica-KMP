@@ -20,13 +20,14 @@ class AndroidArchiveExchangeStateTest {
         val input = encodeAndroidArchive(PortableVaultData(exportedAtEpochMillis = 1, entries = listOf(VaultEntry("new", "Imported", "u", "secret"))))
         fun queue() { gateway.next = ExchangeFile("android.enc.zip", AndroidBackupEncryption.encrypt(input, MASTER, AndroidBackupFormat.ENHANCED_V2)) }
         queue(); state.previewMonicaAndroidMigration(MASTER, PortableImportMode.MERGE); runCurrent()
-        assertNotNull(state.migrationPreview); assertTrue(state.migrationPreview!!.authenticated)
+        assertTrue((state.fileReview as FileImportReview.Records).migration!!.authenticated)
         assertContentEquals(original, storage.bytes)
-        state.cancelMonicaAndroidMigration(); assertNull(state.migrationPreview)
+        state.cancelFileReview(); assertNull(state.fileReview)
         assertContentEquals(original, storage.bytes)
         queue(); state.previewMonicaAndroidMigration(MASTER, PortableImportMode.MERGE); runCurrent()
-        state.lock(); runCurrent(); state.confirmMonicaAndroidMigration(); runCurrent()
-        assertNull(state.migrationPreview); assertContentEquals(original, storage.bytes)
+        val stale = assertNotNull(state.fileReview)
+        state.lock(); runCurrent(); state.confirmFileReview(stale); runCurrent()
+        assertNull(state.fileReview); assertContentEquals(original, storage.bytes)
         assertFalse(state.isUnlocked)
         service.close()
     }

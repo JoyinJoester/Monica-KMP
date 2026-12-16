@@ -5,4 +5,11 @@
     <string name="transfer_attachments">Faltam anexos ou o formato não permite salvá-los. Use um backup criptografado.</string>
     <string name="transfer_changed">O cofre mudou. Selecione o arquivo novamente.</string>
     <string name="transfer_csv">O CSV salva apenas título, usuário, senha, primeiro URL, notas, categoria e favorito. Omite os outros campos e itens vinculados.</string>
+    <string name="transfer_files">Senhas e arquivos do cofre</string>
+    <string name="transfer_detect">O formato é detectado automaticamente. O cofre local só será alterado após a confirmação.</string>
+    <string name="transfer_review">Revisar importação</string>
+    <string name="transfer_merge_count">Registros com o mesmo ID que serão sobrescritos: %1$d</string>
+    <string name="transfer_replace_count">Todo o conteúdo do cofre será substituído, incluindo %1$d registros existentes.</string>
+    <string name="transfer_omitted">Colunas CSV que serão ignoradas: %1$d</string>
+    <string name="transfer_encrypted">O JSON criptografado do Bitwarden não é compatível. Selecione uma exportação sem criptografia.</string>
 </resources>

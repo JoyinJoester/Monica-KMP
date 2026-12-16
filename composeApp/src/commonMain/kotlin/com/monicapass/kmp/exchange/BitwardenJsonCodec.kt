@@ -66,6 +66,10 @@ object BitwardenJsonCodec {
     ): BitwardenImportResult {
         require(encoded.size <= MAX_BYTES) { "Bitwarden export is too large" }
         val root = json.parseToJsonElement(encoded.decodeToString().removePrefix("\uFEFF")).jsonObject
+        return decode(root, vaultId, importedAtEpochMillis)
+    }
+
+    internal fun decode(root: JsonObject, vaultId: Long, importedAtEpochMillis: Long): BitwardenImportResult {
         require(root["encrypted"]?.jsonPrimitive?.booleanOrNull != true) {
             "Encrypted Bitwarden JSON is not supported"
         }

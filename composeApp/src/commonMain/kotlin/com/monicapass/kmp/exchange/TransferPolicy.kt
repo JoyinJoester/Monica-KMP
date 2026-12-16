@@ -4,7 +4,7 @@ import com.monicapass.kmp.domain.VaultEntry
 import com.monicapass.kmp.domain.VaultSecureItem
 import com.monicapass.kmp.domain.VaultSecureItemType
 
-internal enum class TransferIssue { INCOMPLETE, BINDING, ATTACHMENTS, CHANGED }
+internal enum class TransferIssue { INCOMPLETE, BINDING, ATTACHMENTS, CHANGED, ENCRYPTED }
 internal class TransferBlocked(val issue: TransferIssue) : IllegalArgumentException(issue.name)
 
 internal fun BitwardenImportResult.checkedImport(): PortableVaultData {

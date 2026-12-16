@@ -5,4 +5,11 @@
     <string name="transfer_attachments">Lampiran hilang atau tidak dapat disimpan dalam format ini. Gunakan cadangan terenkripsi.</string>
     <string name="transfer_changed">Brankas berubah. Pilih kembali berkas.</string>
     <string name="transfer_csv">CSV hanya menyimpan judul, nama pengguna, kata sandi, URL pertama, catatan, kategori, dan favorit. Kolom lain dan item tertaut diabaikan.</string>
+    <string name="transfer_files">Kata sandi dan berkas brankas</string>
+    <string name="transfer_detect">Format terdeteksi otomatis. Brankas lokal hanya diubah setelah Anda mengonfirmasi.</string>
+    <string name="transfer_review">Tinjau impor</string>
+    <string name="transfer_merge_count">Data lama dengan ID sama yang akan ditimpa: %1$d</string>
+    <string name="transfer_replace_count">Seluruh isi brankas akan diganti, termasuk %1$d data yang ada.</string>
+    <string name="transfer_omitted">Kolom CSV yang akan dilewati: %1$d</string>
+    <string name="transfer_encrypted">JSON Bitwarden terenkripsi tidak didukung. Pilih ekspor tanpa enkripsi.</string>
 </resources>

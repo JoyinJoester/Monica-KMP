@@ -5,4 +5,11 @@
     <string name="transfer_attachments">Faltan datos adjuntos o el formato no permite guardarlos. Usa una copia cifrada.</string>
     <string name="transfer_changed">La bóveda cambió. Vuelve a elegir el archivo.</string>
     <string name="transfer_csv">CSV solo guarda título, usuario, contraseña, primera URL, notas, categoría y favorito. Omite otros campos y elementos vinculados.</string>
+    <string name="transfer_files">Contraseñas y archivos de bóveda</string>
+    <string name="transfer_detect">El formato se detecta automáticamente. Solo se guardará en la bóveda local tras la confirmación.</string>
+    <string name="transfer_review">Revisar importación</string>
+    <string name="transfer_merge_count">Registros con el mismo ID que se sobrescribirán: %1$d</string>
+    <string name="transfer_replace_count">Se sustituirá todo el contenido de la bóveda, incluidos %1$d registros existentes.</string>
+    <string name="transfer_omitted">Columnas CSV que se omitirán: %1$d</string>
+    <string name="transfer_encrypted">No se admite el JSON cifrado de Bitwarden. Selecciona una exportación sin cifrar.</string>
 </resources>

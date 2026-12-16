@@ -21,6 +21,7 @@ import org.jetbrains.compose.resources.stringResource
 
 @Composable
 internal fun LocalSteamExchangeResult(state: VaultAppState) {
+    if (state.importFeedback) return
     val result = state.exchangeError ?: state.exchangeMessage ?: return
     val title = if (state.localSteamExchangeIsExport) {
         if (state.exchangeError == null) Res.string.export_data_success else Res.string.export_data_error

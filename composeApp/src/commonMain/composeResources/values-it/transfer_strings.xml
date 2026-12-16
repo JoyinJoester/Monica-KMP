@@ -5,4 +5,11 @@
     <string name="transfer_attachments">Allegati mancanti o non salvabili in questo formato. Usa un backup cifrato.</string>
     <string name="transfer_changed">La cassaforte è cambiata. Seleziona di nuovo il file.</string>
     <string name="transfer_csv">CSV salva solo titolo, utente, password, primo URL, note, categoria e preferito. Gli altri campi e gli elementi collegati sono omessi.</string>
+    <string name="transfer_files">Password e file della cassaforte</string>
+    <string name="transfer_detect">Il formato viene rilevato automaticamente. La cassaforte locale verrà modificata solo dopo la conferma.</string>
+    <string name="transfer_review">Verifica importazione</string>
+    <string name="transfer_merge_count">Record con lo stesso ID che verranno sovrascritti: %1$d</string>
+    <string name="transfer_replace_count">Tutto il contenuto della cassaforte sarà sostituito, inclusi %1$d record esistenti.</string>
+    <string name="transfer_omitted">Colonne CSV che verranno ignorate: %1$d</string>
+    <string name="transfer_encrypted">Il JSON cifrato di Bitwarden non è supportato. Seleziona un file non cifrato.</string>
 </resources>
