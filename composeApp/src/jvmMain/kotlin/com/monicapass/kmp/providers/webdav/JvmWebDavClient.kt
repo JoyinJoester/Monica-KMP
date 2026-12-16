@@ -153,7 +153,7 @@ class JvmWebDavClient internal constructor(
         try {
             if (response.code in setOf(409, 412)) return WebDavWriteResult.Conflict
             if (response.code in setOf(401, 403)) throw response.failure()
-            if (response.code !in setOf(200, 201, 204)) return WebDavWriteResult.Uncertain(response.errorKind(), response.code)
+            if (response.code !in setOf(200, 201, 204)) return response.uncertain()
         } finally { response.bytes.fill(0) }
         return verify(file, wanted)
     }
@@ -165,7 +165,7 @@ class JvmWebDavClient internal constructor(
             else WebDavWriteResult.Uncertain(WebDavErrorKind.INVALID_RESPONSE)
         } finally { actual.bytes.fill(0) }
     } catch (cancelled: CancellationException) { throw cancelled }
-    catch (_: WebDavException) { WebDavWriteResult.Uncertain(WebDavErrorKind.NETWORK) }
+    catch (e: WebDavException) { WebDavWriteResult.Uncertain(e.kind, e.httpStatus, e.retryAfterMillis) }
 
     private suspend fun preflight(file: WebDavPath, expected: WebDavRevision): Boolean {
         requireFile(file)
@@ -265,8 +265,9 @@ class JvmWebDavClient internal constructor(
             code in 300..399 -> WebDavErrorKind.UNSAFE_TARGET
             else -> WebDavErrorKind.NETWORK
         }
-        fun failure() = WebDavException(errorKind(), "WebDAV request failed (HTTP $code)", code,
-            retryAfter?.toLongOrNull()?.coerceIn(0, 3600)?.times(1000))
+        private val retryMillis get() = retryAfter?.toLongOrNull()?.coerceIn(0, 3600)?.times(1000)
+        fun failure() = WebDavException(errorKind(), "WebDAV request failed (HTTP $code)", code, retryMillis)
+        fun uncertain() = WebDavWriteResult.Uncertain(errorKind(), code, retryMillis)
     }
 
     private fun requireFile(path: WebDavPath) { require(path.value.isNotEmpty()) { "A WebDAV file path is required" } }

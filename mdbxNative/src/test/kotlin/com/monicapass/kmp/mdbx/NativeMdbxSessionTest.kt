@@ -103,6 +103,104 @@ class NativeMdbxSessionTest {
         } finally { release.countDown(); session.close(); worker.close(); key.fill(0) }
     }
 
+    @Test fun standardDeviceCannotCommitAnUnreadablePowerEntry() = fixture { root ->
+        val path = root.resolve("power.mdbx")
+        val project = createVaultWithTigaMode(path.toString(), password, "seed", MdbxTigaMode.POWER).use {
+            it.createProject("Restricted").projectId
+        }
+        val session = journaledSession(path, "standard-device")
+        try {
+            val rev = session.open(password)
+            repeat(2) {
+                val create = MdbxWriteCommand.CreateEntry(UUID.randomUUID().toString(), project, "login", "Denied", "{}")
+                assertEquals(NativeMdbxFailure.POLICY, assertFailsWith<NativeMdbxException> {
+                    session.write(rev, listOf(create))
+                }.reason)
+                assertTrue(session.pendingOperations().isEmpty())
+                assertTrue(session.objects(project, rev).items.isEmpty())
+            }
+        } finally { session.close() }
+        openVault(path.toString(), password, "independent").use {
+            assertTrue(it.listObjectSummaries(project, null, 100u, null).items.isEmpty())
+        }
+    }
+
+    @Test fun tenThousandEntriesPageWithoutGapsOrRepeatedIdsAfterReopen() = fixture { root ->
+        val path = root.resolve("large.mdbx")
+        val ids = List(10_000) { UUID.randomUUID().toString() }
+        val project = createVault(path.toString(), password, "seed").use { vault ->
+            val folder = vault.createProject("Large").projectId
+            ids.chunked(250).forEach { batch ->
+                vault.executeWriteOperation(UUID.randomUUID().toString(), "fixture", batch.map {
+                    MdbxWriteCommand.CreateEntry(it, folder, "login", "Same title", "{}")
+                })
+            }
+            folder
+        }
+        val session = journaledSession(path, "reader")
+        try {
+            val rev = session.open(password)
+            val seen = mutableSetOf<String>()
+            var cursor: String? = null
+            do {
+                val page = session.objects(project, rev, cursor)
+                assertTrue(page.items.size in 1..100)
+                page.items.forEach { assertTrue(seen.add(it.id)) }
+                cursor = page.cursor
+            } while (cursor != null)
+            assertEquals(ids.toSet(), seen)
+        } finally { session.close() }
+    }
+
+    @Test fun isolatedV1UpgradeAndBothBackupGenerationsRetainOriginalObjectAndAttachment() = fixture { root ->
+        val golden = Path.of("native/crates/mdbx-storage/test-data/mdbx1-release-1.0.mdbx")
+        val original = Files.readAllBytes(golden)
+        val source = Files.write(root.resolve("original.mdbx"), original)
+        val before = root.resolve("before.mdbx")
+        val after = root.resolve("after.mdbx")
+        val legacyPassword = "mdbx1-golden-password"
+        val info = createPortableBackup(source.toString(), before.toString())
+        assertEquals("MDBX-1", info.formatVersion)
+        val wrong = Files.copy(before, root.resolve("wrong.mdbx"))
+        assertFailsWith<MdbxFfiException> { openVault(wrong.toString(), "wrong", "negative").close() }
+        val copies = listOf("working", "from-before", "from-after")
+        var oldId: String? = null
+        var oldPayload: String? = null
+        for (name in copies) {
+            val path = Files.copy(if (name == "from-after") after else before, root.resolve("$name.mdbx"))
+            // Only the isolated copy goes through the migration-capable binding.
+            if (name != "from-after") openVault(path.toString(), legacyPassword, "migrate").close()
+            assertEquals("MDBX-3", inspectVaultMigration(path.toString()).formatVersion)
+            val session = journaledSession(path, name)
+            try {
+                val rev = session.open(legacyPassword)
+                assertEquals(info.vaultId, rev.vaultId)
+                val project = session.collections(expected = rev).items.single().id
+                val item = session.objects(project, rev).items.single()
+                assertEquals("MDBX1 Golden Login", item.title)
+                val detail = session.reveal(item.id, rev)
+                assertEquals(oldId ?: item.id, item.id)
+                assertEquals(oldPayload ?: detail.payload, detail.payload)
+                oldId = item.id
+                oldPayload = detail.payload
+                assertEquals("MDBX1 golden attachment bytes\n", session.attachment(rev, detail.attachments.single()).decodeToString())
+                if (name == "working") {
+                    val added = UUID.randomUUID().toString()
+                    val first = session.write(rev, listOf(MdbxWriteCommand.CreateEntry(added, project, "login", "New", "{}")))
+                    val edit = session.write(first.revision, listOf(MdbxWriteCommand.UpdateEntry(added, project, "login", "Edited", "{}")))
+                    val trash = session.write(edit.revision, listOf(MdbxWriteCommand.DeleteEntry(added, project)))
+                    session.copyComplete(trash.revision, after)
+                    session.lock()
+                    assertFailsWith<NativeMdbxException> { session.collections() }
+                } else if (name == "from-after") {
+                    assertEquals("Edited", session.objects(project, rev, deleted = true).items.single().title)
+                }
+            } finally { session.close() }
+        }
+        assertContentEquals(original, Files.readAllBytes(source))
+        assertEquals("MDBX-1", inspectVaultMigration(before.toString()).formatVersion)
+    }
+
     @Test fun sealedMdbx2UpgradesOnlyWithVerifiedPassword() = fixture { root ->
         val path = root.resolve("upgrade.mdbx")
         java.util.zip.GZIPInputStream(checkNotNull(javaClass.getResourceAsStream("/synthetic-mdbx2.gz"))).use { Files.copy(it, path) }

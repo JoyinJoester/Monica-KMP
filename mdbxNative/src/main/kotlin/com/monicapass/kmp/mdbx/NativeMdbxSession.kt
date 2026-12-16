@@ -544,6 +544,7 @@ class NativeMdbxSession(path: Path, private val deviceId: String, private val di
                 validate(current, expected, token)
                 val nativeRevision = current.vault.getVaultRevision()
                 if (!expected.matches(nativeRevision.branches)) fail(NativeMdbxFailure.CHANGED)
+                requireReadableWrites(current.vault, intent)
                 if (attachmentIntent.isEmpty() && isNoOp(current, intent)) {
                     ensureActive(); validate(current, expected, token)
                     return@withLock NativeMdbxWriteReceipt(revision(current, token), "",
@@ -785,6 +786,38 @@ class NativeMdbxSession(path: Path, private val deviceId: String, private val di
                 is MdbxNativeWriteOutcome.NotApplied -> fail(if (result.code == MdbxNativeWriteFailureCode.REVISION_CONFLICT) NativeMdbxFailure.CHANGED else NativeMdbxFailure.POLICY)
                 is MdbxNativeWriteOutcome.Unknown -> { lock(); fail(NativeMdbxFailure.UNCERTAIN) }
             }
+        }
+    }
+
+    // Newly created folders inherit policy from the nearest existing parent (or the vault).
+    // Check before preparing the journal so a rejected save never leaves a receipt or a new entry.
+    private fun requireReadableWrites(vault: MdbxVault, commands: List<MdbxWriteCommand>) {
+        val parents = mutableMapOf<String, String?>()
+        val scopes = mutableSetOf<MdbxTigaScope>()
+        for (command in commands) when (command) {
+            is MdbxWriteCommand.CreateProject -> parents[command.projectId] = null
+            is MdbxWriteCommand.CreateProjectWithParent -> parents[command.projectId] = command.parentProjectId
+            else -> Unit
+        }
+        for (command in commands) when (command) {
+            is MdbxWriteCommand.CreateEntry -> {
+                var folder: String? = command.projectId
+                var remaining = parents.size
+                while (folder != null && folder in parents) {
+                    if (remaining-- == 0) fail(NativeMdbxFailure.CHANGED)
+                    folder = parents[folder]
+                }
+                scopes += if (folder == null) MdbxTigaScope(MdbxTigaScopeType.VAULT, null)
+                    else MdbxTigaScope(MdbxTigaScopeType.PROJECT, folder)
+            }
+            is MdbxWriteCommand.UpdateEntry -> scopes += MdbxTigaScope(MdbxTigaScopeType.ENTRY, command.entryId)
+            else -> Unit
+        }
+        for (scope in scopes) {
+            val decision = vault.authorizeTigaOperation(scope, MdbxTigaOperation.REVEAL_SECRET, device)
+            if (decision.outcome !in setOf(MdbxAuthorizationOutcome.ALLOW, MdbxAuthorizationOutcome.ALLOW_WITH_CONSTRAINTS) ||
+                decision.constraints.any { it.kind != MdbxAuthorizationConstraintKind.NO_PLAINTEXT_PERSISTENCE })
+                fail(NativeMdbxFailure.POLICY)
         }
     }
 

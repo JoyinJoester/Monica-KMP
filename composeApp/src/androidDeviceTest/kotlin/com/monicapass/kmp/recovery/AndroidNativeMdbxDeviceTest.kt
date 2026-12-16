@@ -49,6 +49,29 @@ class AndroidNativeMdbxDeviceTest {
         return service
     }
 
+    @Test fun powerRefusesNewEntriesBeforePublishingFolderOrJournal() = runBlocking<Unit> {
+        val directory = root("power-${UUID.randomUUID()}")
+        val path = directory.toPath().resolve("power.mdbx")
+        val service = local(directory)
+        val access = NativeMdbxJournalAccess(service, directory.toPath(), AndroidMdbxInstallationStore(context))
+        val session = NativeMdbxSession(path, access.deviceId(), journalFactory = access.journalFactory())
+        try {
+            createVaultWithTigaMode(path.toString(), password, "seed", MdbxTigaMode.POWER).close()
+            val rev = session.open(password)
+            repeat(2) {
+                val project = UUID.randomUUID().toString()
+                val entry = UUID.randomUUID().toString()
+                assertEquals(NativeMdbxFailure.POLICY, assertFailsWith<NativeMdbxException> {
+                    session.write(rev, listOf(MdbxWriteCommand.CreateProject(project, "Restricted"),
+                        MdbxWriteCommand.CreateEntry(entry, project, "login", "Denied", "{}")))
+                }.reason)
+                assertTrue(session.pendingOperations().isEmpty())
+                assertTrue(session.collections(expected = rev).items.isEmpty())
+            }
+        } finally { session.close(); service.close() }
+        openVault(path.toString(), password, "verify").use { assertTrue(it.listCollectionSummaries(100u, null).items.isEmpty()) }
+    }
+
     @Test fun androidPrivatePathIdentityAndTrustedRootAgree() = runBlocking<Unit> {
         val directory = root("path-${UUID.randomUUID()}").toPath()
         val trusted = MdbxNativeRuntime.durableStorageRoot

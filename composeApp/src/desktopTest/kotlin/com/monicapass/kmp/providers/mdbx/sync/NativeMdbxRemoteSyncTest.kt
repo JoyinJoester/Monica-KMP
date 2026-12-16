@@ -11,7 +11,11 @@ import java.util.UUID
 import kotlinx.coroutines.runBlocking
 import kotlin.test.*
 import uniffi.mdbx_ffi.MdbxAttachmentBatchCommand
+import uniffi.mdbx_ffi.MdbxTigaMode
+import uniffi.mdbx_ffi.MdbxTigaScope
+import uniffi.mdbx_ffi.MdbxTigaScopeType
 import uniffi.mdbx_ffi.MdbxWriteCommand
+import uniffi.mdbx_ffi.createVaultWithTigaMode
 
 class NativeMdbxRemoteSyncTest {
     private val password = "fixture-mdbx-synced"
@@ -29,7 +33,13 @@ class NativeMdbxRemoteSyncTest {
         acknowledgeOperation(checkNotNull(receipt.operationId), checkNotNull(receipt.proof), receipt.commitId)
     }
 
-    @Test fun interruptedBaseResumesExactBytesThenSecondNativeDeviceReceivesSegmentAndExternalAttachment() = runBlocking<Unit> {
+    @Test fun interruptedBaseResumesExactBytesThenSecondNativeDeviceReceivesSegmentAndExternalAttachment() = syncRoundTrip(null)
+
+    @Test fun multiReplicasExchangeEditsThenStayIdleAfterDisclosureAudit() = syncRoundTrip(ByteArray(32) { 42 })
+
+    @Test fun skyReplicasExchangeEditsThenStayIdle() = syncRoundTrip(null, sky = true)
+
+    private fun syncRoundTrip(key: ByteArray?, sky: Boolean = false) = runBlocking<Unit> {
         val root = Files.createTempDirectory("mdbx-real-sync")
         val local = SecureVaultService(MemoryVaultStorage(), JvmVaultCrypto(defaultKdfIterations = 10_000))
         assertIs<VaultCreateResult.Success>(local.create(password))
@@ -46,10 +56,16 @@ class NativeMdbxRemoteSyncTest {
                 return result
             }
         }
-        val payload = """{"password_plain":"synthetic-only"}"""
+        val payload = """{"future":9007199254740993,"password_plain":"synthetic-only"}"""
         val attachment = ByteArray(2 * 1024 * 1024) { ((it * 97) % 251).toByte() }
         try {
-            val rev = sender.create(password)
+            val rev = if (sky) {
+                MdbxNativeRuntime.ensureLoaded()
+                createVaultWithTigaMode(src.toString(), password, a.deviceId(), MdbxTigaMode.SKY).use {
+                    assertEquals(MdbxTigaMode.SKY, it.resolveTigaPolicy(MdbxTigaScope(MdbxTigaScopeType.VAULT, null)).profile)
+                }
+                sender.open(password)
+            } else sender.create(password, key)
             assertFailsWith<WebDavException> { nativeRemoteSync(sender, a, account, route) { dav } }
             val original = checkNotNull(dav.objects[WebDavPath(route)]).copyOf()
             val folder = id(); val entry = id()
@@ -63,8 +79,8 @@ class NativeMdbxRemoteSyncTest {
             assertContentEquals(original, dav.objects[WebDavPath(route)])
             Files.write(dst, original, StandardOpenOption.CREATE_NEW)
             val digest = providerSha256(original)
-            assertFails { receiver.open(password, downloadedDigest = "0".repeat(64)) }
-            receiver.open(password, downloadedDigest = digest)
+            assertFails { receiver.open(password, key, downloadedDigest = "0".repeat(64)) }
+            receiver.open(password, key, downloadedDigest = digest)
             nativeRemoteSync(receiver, b, account, route, digest, registrationOnly = true) { dav }
             val received = nativeRemoteSync(receiver, b, account, route) { dav }
             assertTrue(received.received > 0 && received.blobs > 0, received.toString())
@@ -72,10 +88,35 @@ class NativeMdbxRemoteSyncTest {
             val revision = receiver.collections().revision; val data = receiver.reveal(entry, revision)
             assertEquals("First", data.item.title); assertEquals(payload, data.payload)
             assertContentEquals(attachment, receiver.attachment(revision, data.attachments.single()))
-            receiver.accept(receiver.write(revision, listOf(MdbxWriteCommand.CreateProject(id(), "Return trip"))))
+            receiver.accept(receiver.write(revision, listOf(MdbxWriteCommand.CreateProject(id(), "Return trip"),
+                MdbxWriteCommand.UpdateEntry(entry, folder, "login", "Edited by B", data.payload))))
             assertTrue(nativeRemoteSync(receiver, b, account, route) { dav }.sent > 0)
             assertTrue(nativeRemoteSync(sender, a, account, route) { dav }.received > 0)
             assertTrue(sender.collections().items.any { it.title == "Return trip" })
+            val atA = sender.collections().revision
+            val changed = sender.reveal(entry, atA)
+            assertEquals("Edited by B", changed.item.title)
+            assertEquals(payload, changed.payload)
+            sender.accept(sender.write(atA, listOf(MdbxWriteCommand.UpdateEntry(entry, folder, "login", "Edited by A", changed.payload))))
+            assertTrue(nativeRemoteSync(sender, a, account, route) { dav }.sent > 0)
+            assertTrue(nativeRemoteSync(receiver, b, account, route) { dav }.received > 0)
+            val atB = receiver.collections().revision
+            val final = receiver.reveal(entry, atB)
+            assertEquals(entry, final.item.id)
+            assertEquals("Edited by A", final.item.title)
+            assertEquals(payload, final.payload)
+            assertContentEquals(attachment, receiver.attachment(atB, final.attachments.single()))
+            // Let both replicas publish any audit records from the intentional reveals above.
+            nativeRemoteSync(receiver, b, account, route) { dav }
+            nativeRemoteSync(sender, a, account, route) { dav }
+            val writes = dav.creates
+            repeat(7) {
+                for (report in listOf(nativeRemoteSync(sender, a, account, route) { dav },
+                    nativeRemoteSync(receiver, b, account, route) { dav })) {
+                    assertEquals(0, report.sent + report.blobs + report.blocked + report.conflicts, report.toString())
+                }
+                assertEquals(writes, dav.creates)
+            }
             assertContentEquals(original, dav.objects[WebDavPath(route)])
             assertEquals(0, dav.replaces)
         } finally { receiver.close(); sender.close(); local.close(); attachment.fill(0) }

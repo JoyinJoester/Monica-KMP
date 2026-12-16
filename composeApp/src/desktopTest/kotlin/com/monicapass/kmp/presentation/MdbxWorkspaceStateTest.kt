@@ -1,12 +1,53 @@
 package com.monicapass.kmp.presentation
 
 import com.monicapass.kmp.providers.mdbx.*
+import com.monicapass.kmp.providers.SavedWebDavConnection
+import com.monicapass.kmp.providers.webdav.*
 import com.monicapass.kmp.vault.*
 import kotlinx.coroutines.*
 import org.junit.Test
 import kotlin.test.*
 
 class MdbxWorkspaceStateTest {
+    @Test fun manualFlushRespectsAccountCooldownAndLockCancelsDelayedRetry() = runBlocking<Unit> {
+        val vault = SecureVaultService(MemoryVaultStorage(), JvmVaultCrypto(10_000))
+        vault.create("local-master")
+        val account = SavedWebDavConnection("dav", "DAV", WebDavAccount("https://example.invalid/dav", "user", "fixture"))
+        val before = vault.getProviderConnections()
+        vault.saveProviderConnections(before.copy(webDav = listOf(account)), vault.sessionGeneration, before)
+        val revision = object : MdbxRevision {}
+        val times = mutableListOf<Long>()
+        val session = object : MdbxWorkspaceSession {
+            override suspend fun open(password: String, key: ByteArray?, create: Boolean, glitter: Boolean) = revision
+            override suspend fun folders(cursor: String?, expected: MdbxRevision?, deleted: Boolean) = MdbxPage<MdbxFolder>(emptyList(), null, revision)
+            override suspend fun items(folder: String, expected: MdbxRevision, cursor: String?, deleted: Boolean) = error("unused")
+            override suspend fun reveal(id: String, expected: MdbxRevision) = error("unused")
+            override suspend fun write(expected: MdbxRevision, change: MdbxChange) = error("unused")
+            override suspend fun synchronizeRemote(account: SavedWebDavConnection, path: String): MdbxSyncSummary {
+                times += System.nanoTime()
+                throw WebDavException(WebDavErrorKind.RATE_LIMITED, "limited", 429, 300)
+            }
+            override fun lock() {}
+        }
+        val gateway = object : MdbxWorkspaceGateway by UnavailableMdbxWorkspaceGateway {
+            override val available = true
+            override fun session(location: String) = session
+        }
+        val state = MdbxWorkspaceState(vault, this, gateway)
+        try {
+            val binding = MdbxSyncBinding(account.id, "test.mdbx", automatic = false)
+            state.connect(SavedMdbxConnection("path", "name", remoteSync = binding), "password", null, false, false) {}
+            withTimeout(5_000) { while (state.busy) yield() }
+            state.flushRemote()
+            withTimeout(5_000) { while (!state.remoteSyncFailed) delay(5) }
+            repeat(3) { state.flushRemote() }
+            withTimeout(5_000) { while (times.size < 2) delay(5) }
+            assertTrue(times[1] - times[0] >= 300_000_000L)
+            state.flushRemote(); yield(); state.lock(true); delay(400)
+            assertEquals(2, times.size)
+        } finally { state.lock(true); vault.close() }
+    }
+
     @Test fun lateNativeOpenAfterLockCannotPersistConnectionOrRestoreTitles() = runBlocking {
         val vault = SecureVaultService(MemoryVaultStorage(), JvmVaultCrypto(defaultKdfIterations = 10_000))
         vault.create("local-master")

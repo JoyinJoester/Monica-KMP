@@ -28,6 +28,19 @@ internal object JournalFixtureCipher : NativeMdbxJournalCipher {
 }
 
 class NativeMdbxJournalTest {
+    @Test fun longInstallationPathCanPublishAndReplaceJournalRecords() = runBlocking<Unit> {
+        val parent = Files.createTempDirectory("mdbx-long-journal-")
+        val root = parent.resolve("a".repeat(120)).resolve("b".repeat(120)).resolve("operations")
+        val record = fixtureRecord()
+        NativeMdbxJournal(root, JournalFixtureCipher).exclusive {
+            prepare(record)
+            transition(record, record.copy(status = NativeMdbxOperationStatus.EXECUTING))
+        }
+        NativeMdbxJournal(root, JournalFixtureCipher).exclusive {
+            assertEquals(NativeMdbxOperationStatus.EXECUTING, records().single().status)
+        }
+    }
+
     @Test fun duplicateAndHardlinkAttemptDoNotReleaseOwnerProcessLock() = runBlocking {
         val root = Files.createTempDirectory("mdbx-journal-lock-")
         val journal = NativeMdbxJournal(root, JournalFixtureCipher)

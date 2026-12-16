@@ -6,11 +6,21 @@ import com.sun.jna.platform.win32.WinBase
 import com.sun.jna.platform.win32.WinDef.DWORD
 import java.nio.file.Path
 
+// NIO handles long paths itself, but direct Win32 calls require extended-length syntax.
+internal fun Path.windowsApiPath(): String {
+    val absolute = toAbsolutePath().normalize().toString()
+    return when {
+        absolute.startsWith("\\\\?\\") -> absolute
+        absolute.startsWith("\\\\") -> "\\\\?\\UNC\\" + absolute.drop(2)
+        else -> "\\\\?\\$absolute"
+    }
+}
+
 /** Windows NIO may return null fileKey; the volume + 128-bit file ID survives metadata updates. */
 internal fun windowsFileIdentity(path: Path, requireSingleLink: Boolean = false): String {
     val api = Kernel32.INSTANCE
     // FILE_READ_ATTRIBUTES; share read/write/delete; OPEN_EXISTING; OPEN_REPARSE_POINT.
-    val handle = api.CreateFile(path.toString(), 0x80, 0x7, null, 3, 0x00200000, null)
+    val handle = api.CreateFile(path.windowsApiPath(), 0x80, 0x7, null, 3, 0x00200000, null)
     if (handle == WinBase.INVALID_HANDLE_VALUE) throw NativeMdbxException(NativeMdbxFailure.INVALID_PATH)
     try {
         if (requireSingleLink) Memory(24).use { info ->

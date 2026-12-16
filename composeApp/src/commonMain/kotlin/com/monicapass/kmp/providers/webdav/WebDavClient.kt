@@ -75,7 +75,7 @@ sealed interface WebDavWriteResult {
     data class Written(val revision: WebDavRevision) : WebDavWriteResult
     data object Conflict : WebDavWriteResult
     /** Preserve the pending operation and verify the remote object; never retry as a new create. */
-    data class Uncertain(val reason: WebDavErrorKind, val httpStatus: Int? = null) : WebDavWriteResult
+    data class Uncertain(val reason: WebDavErrorKind, val httpStatus: Int? = null, val retryAfterMillis: Long? = null) : WebDavWriteResult
 }
 
 /** Cancellation propagates; callers must retain a pending-write marker once a mutation starts. */

@@ -79,7 +79,7 @@ internal object NativeJournalDurability {
 
     private fun windowsMove(source: Path, target: Path, replace: Boolean) {
         val flags = 0x8 or if (replace) 0x1 else 0 // WRITE_THROUGH | REPLACE_EXISTING
-        check(Kernel32.INSTANCE.MoveFileEx(source.toString(), target.toString(), DWORD(flags.toLong()))) {
+        check(Kernel32.INSTANCE.MoveFileEx(source.windowsApiPath(), target.windowsApiPath(), DWORD(flags.toLong()))) {
             "Native journal durable rename failed: ${Kernel32.INSTANCE.GetLastError()}"
         }
     }

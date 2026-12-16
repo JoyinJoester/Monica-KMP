@@ -6,6 +6,8 @@ import com.monicapass.kmp.vault.SecureVaultService
 import com.monicapass.kmp.domain.*
 import kotlinx.serialization.json.*
 import kotlinx.coroutines.*
+import kotlin.time.Duration.Companion.milliseconds
+import kotlin.time.TimeSource
 
 class MdbxTokenReview internal constructor(internal val revision: MdbxRevision, internal val observation: Long,
     val targets: List<MdbxItem>, val restore: Boolean, val moving: Boolean = false)
@@ -23,6 +25,7 @@ class MdbxWorkspaceState(private val vault: SecureVaultService, private val scop
     internal var remoteEditorActive = false
     private var remoteJob: Job? = null
     private var retryMillis = 5_000L
+    private val remoteCooldowns = mutableMapOf<String, kotlin.time.TimeMark>()
     fun importRemote(accountId: String, remotePath: String, automatic: Boolean, ready: (SavedMdbxConnection) -> Unit) = run { token ->
         require(connection == null)
         val path = com.monicapass.kmp.providers.webdav.WebDavPath(remotePath)
@@ -66,6 +69,9 @@ class MdbxWorkspaceState(private val vault: SecureVaultService, private val scop
         remoteJob = scope.launch {
             delay(wait)
             while (token == generation && foreground && (busy || remoteEditorActive)) delay(500)
+            // A manual sync or a new edit can replace the scheduled job, but not the server's deadline.
+            remoteCooldowns[config.webDavId]?.let { delay(-it.elapsedNow()) }
+            while (token == generation && foreground && (busy || remoteEditorActive)) delay(500)
             if (token != generation || !foreground || !vault.isUnlocked || connection != active || recoveryBlocked ||
                 pendingOperations.isNotEmpty() || treeIntent != null || passkeyIntent != null) return@launch
             remoteJob = null
@@ -74,6 +80,7 @@ class MdbxWorkspaceState(private val vault: SecureVaultService, private val scop
                 try {
                     val account = vault.getProviderConnections().webDav.single { it.id == config.webDavId }; check(owned)
                     val result = native!!.synchronizeRemote(account, config.path); check(owned)
+                    remoteCooldowns.remove(config.webDavId)
                     remoteReport = result; retryMillis = 5_000
                     reload(owned)
                 } catch (cancelled: CancellationException) { throw cancelled }
@@ -83,6 +90,9 @@ class MdbxWorkspaceState(private val vault: SecureVaultService, private val scop
                     if (failure is com.monicapass.kmp.providers.webdav.WebDavException &&
                         failure.kind in setOf(com.monicapass.kmp.providers.webdav.WebDavErrorKind.NETWORK,
                             com.monicapass.kmp.providers.webdav.WebDavErrorKind.RATE_LIMITED)) {
+                        failure.retryAfterMillis?.let {
+                            remoteCooldowns[config.webDavId] = TimeSource.Monotonic.markNow() + it.milliseconds
+                        }
                         val retry = retryMillis; retryMillis = (retry * 2).coerceAtMost(600_000); scheduleRemote(retry)
                     }
                     throw failure
