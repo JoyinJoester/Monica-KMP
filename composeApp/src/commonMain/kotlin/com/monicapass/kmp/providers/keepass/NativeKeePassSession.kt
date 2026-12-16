@@ -1,6 +1,8 @@
 package com.monicapass.kmp.providers.keepass
 
 import com.monicapass.kmp.exchange.KdbxCredentials
+import com.monicapass.kmp.domain.VaultAttachment
+import com.monicapass.kmp.domain.VaultPasswordHistoryEntry
 
 enum class KeePassFailureCode {
     LOCKED, READ_ONLY, CONFLICT, WRITE_UNCERTAIN, INVALID_CREDENTIALS, INVALID_FORMAT,
@@ -96,6 +98,7 @@ data class NativeKeePassWorkspace(
     val supportsGroupTags: Boolean = false,
     val customIcons: Map<String, String> = emptyMap(),
     val builtInIcons: List<String> = emptyList(),
+    val supportsEntryCustomData: Boolean = false,
 )
 
 data class NativeKeePassWindowRule(val window: String, val sequence: String)
@@ -117,6 +120,15 @@ data class NativeKeePassEntryPatch(
     val expectedRevision: String? = null,
 )
 
+internal const val MAX_ATTACHMENT_BYTES = 16 * 1024 * 1024
+internal const val TRANSFER_MILLIS = "Monica.PasswordHistory.v1.LastUsedMillis"
+class KeePassLoginFile(val name: String, val mime: String, val bytes: ByteArray)
+class KeePassLoginAssets(
+    val files: List<VaultAttachment>?,
+    val history: List<VaultPasswordHistoryEntry>?,
+    val otherMetadata: Boolean,
+)
+
 interface NativeKeePassSession {
     suspend fun open(credentials: KdbxCredentials): NativeKeePassWorkspace
     suspend fun create(name: String, credentials: KdbxCredentials): NativeKeePassWorkspace
@@ -136,6 +148,12 @@ interface NativeKeePassSession {
         throw KeePassProviderException(KeePassFailureCode.INVALID_OPERATION)
     suspend fun moveGroup(id: String, parentId: String): NativeKeePassWorkspace
     suspend fun createEntry(groupId: String, patch: NativeKeePassEntryPatch): NativeKeePassWorkspace
+    suspend fun acceptsLoginHistory(fields: List<NativeKeePassField>, history: List<VaultPasswordHistoryEntry>, revision: String): Boolean = false
+    suspend fun createLogin(groupId: String, fields: List<NativeKeePassField>, files: List<KeePassLoginFile>,
+        history: List<VaultPasswordHistoryEntry>, revision: String): NativeKeePassWorkspace =
+        throw KeePassProviderException(KeePassFailureCode.INVALID_OPERATION)
+    suspend fun loginAssets(id: String, revision: String): KeePassLoginAssets =
+        throw KeePassProviderException(KeePassFailureCode.INVALID_OPERATION)
     /** One conditional save, with the attachment present from the first persisted version. */
     suspend fun createEntryWithAttachment(groupId: String, patch: NativeKeePassEntryPatch,
         name: String, bytes: ByteArray, expectedRevision: String): NativeKeePassWorkspace

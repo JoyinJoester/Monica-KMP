@@ -10,6 +10,7 @@ import app.keemobile.kotpass.cryptography.format.BaseCiphers
 import app.keemobile.kotpass.cryptography.format.TwofishCipher
 import app.keemobile.kotpass.models.*
 import com.monicapass.kmp.exchange.KdbxCredentials
+import com.monicapass.kmp.domain.VaultPasswordHistoryEntry
 import kotlinx.coroutines.*
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
@@ -259,6 +260,49 @@ class JvmNativeKeePassSession(private val source: KeePassSource) : NativeKeePass
         val entry = applyPatch(Entry(UUID.randomUUID(), times = times()), patch, db.content.meta)
         db.withRoot(changeGroup(db.content.group, target) { it.copy(entries = it.entries + entry) })
     }
+    override suspend fun acceptsLoginHistory(fields: List<NativeKeePassField>, history: List<VaultPasswordHistoryEntry>,
+        revision: String) = read { current ->
+        check(current.revision == revision)
+        val meta = current.db.content.meta
+        val base = applyPatch(Entry(UUID.randomUUID(), times = times()), NativeKeePassEntryPatch(fields), meta)
+        historyPolicy.accepts(base.loginHistory(history), meta)
+    }
+
+    override suspend fun createLogin(groupId: String, fields: List<NativeKeePassField>, files: List<KeePassLoginFile>,
+        history: List<VaultPasswordHistoryEntry>, revision: String) = mutate(revision) { db ->
+        val target = uuid(groupId)
+        findGroup(db.content.group, target)
+        requireActiveGroup(db, target)
+        val base = applyPatch(Entry(UUID.randomUUID(), times = times()), NativeKeePassEntryPatch(fields), db.content.meta)
+        val versions = base.loginHistory(history)
+        require(historyPolicy.accepts(versions, db.content.meta))
+        require(files.size <= 128 && files.distinctBy { it.name }.size == files.size)
+        require(files.sumOf { it.bytes.size.toLong() } <= MAX_NATIVE_BYTES)
+        val pool = db.binaries.toMutableMap()
+        val types = mutableMapOf<String, CustomDataValue>()
+        val refs = files.map { file ->
+            validateName(file.name)
+            require(file.bytes.size in 1..MAX_ATTACHMENT_BYTES)
+            val binary = BinaryData.Uncompressed(db is KeePassDatabase.Ver4x, file.bytes)
+            pool.getOrPut(binary.hash) { binary }
+            val ref = BinaryReference(binary.hash, file.name)
+            if (file.mime != DEFAULT_LOGIN_MIME) {
+                require(db is KeePassDatabase.Ver4x)
+                types[ref.mimeKey()] = CustomDataValue(file.mime, null)
+            }
+            ref
+        }
+        val entry = base.copy(history = versions, binaries = refs, customData = types)
+        db.modifyBinaries { pool }.withRoot(changeGroup(db.content.group, target) { it.copy(entries = it.entries + entry) })
+    }
+
+    override suspend fun loginAssets(id: String, revision: String) = read { current ->
+        check(current.revision == revision)
+        val (group, entry) = findEntry(current.db.content.group, uuid(id))
+        require(!isRecycled(current.db, group.uuid))
+        entry.loginAssets(current.db.binaries)
+    }
+
     override suspend fun createEntryWithAttachment(groupId: String, patch: NativeKeePassEntryPatch,
         name: String, bytes: ByteArray, expectedRevision: String): NativeKeePassWorkspace {
         validateName(name)
@@ -440,7 +484,7 @@ class JvmNativeKeePassSession(private val source: KeePassSource) : NativeKeePass
         walk(db.content.group, null, false, current.reasons.all { it == KeePassReadOnlyReason.SOURCE_READ_ONLY }, current.reasons.all { it == KeePassReadOnlyReason.SOURCE_READ_ONLY })
         return NativeKeePassWorkspace(db.content.meta.name, db.content.group.uuid.toString(), groups, entries, current.revision, writable, current.reasons,
             db.content.meta.options(), db.header.version.isAtLeast(4, 1),
-            db.content.meta.customIcons.mapKeys { it.key.toString() }.mapValues { (id, icon) -> icon.name?.takeIf(String::isNotBlank) ?: id }, PredefinedIcon.entries.map { it.name })
+            db.content.meta.customIcons.mapKeys { it.key.toString() }.mapValues { (id, icon) -> icon.name?.takeIf(String::isNotBlank) ?: id }, PredefinedIcon.entries.map { it.name }, db is KeePassDatabase.Ver4x)
     }
     private fun summary(entry: Entry, group: Group, recycled: Boolean, writable: Boolean,
         projection: NativeKeePassFieldProjection) = NativeKeePassEntry(

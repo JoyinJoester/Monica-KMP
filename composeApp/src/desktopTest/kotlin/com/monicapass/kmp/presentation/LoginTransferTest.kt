@@ -4,6 +4,7 @@ import com.monicapass.kmp.domain.*
 import com.monicapass.kmp.providers.backup.BackupPayloadStore
 import com.monicapass.kmp.providers.bitwarden.*
 import com.monicapass.kmp.providers.mdbx.*
+import com.monicapass.kmp.providers.keepass.*
 import com.monicapass.kmp.exchange.DesktopExchangeFileGateway
 import com.monicapass.kmp.exchange.UnavailableExchangeFileGateway
 import com.monicapass.kmp.vault.*
@@ -23,6 +24,101 @@ internal class TransferRecovery : BackupPayloadStore {
 class LoginTransferTest {
     private val sample = VaultEntry("one", "Sample", "user", "synthetic-value", "https://example.invalid", "sample notes",
         customFields = listOf(VaultCustomField("field", "Private", "synthetic-field", true)))
+
+    private val contents = byteArrayOf(0, 1, 2, -1, 17)
+    private suspend fun KeePassSteamFixture.file(id: String, name: String): VaultAttachment {
+        val blob = vault.putAttachmentContent(id, contents)
+        return VaultAttachment(id, VaultAttachment.SOURCE_LOCAL, name, "application/x-test", blob.plaintextSize,
+            blob.sha256Hex, blob.wrappedCek, blob.encryptedPath, downloadState = VaultAttachment.DOWNLOAD_DOWNLOADED,
+            createdAtEpochMillis = 1, updatedAtEpochMillis = 1)
+    }
+
+    @Test fun nativeHistoryAndSharedBinariesRoundTripInOneWrite() = runBlocking {
+        KeePassSteamFixture(recovery = TransferRecovery()).use { f ->
+            val millis = System.currentTimeMillis() / 1000 * 1000 - 10001
+            val history = listOf(VaultPasswordHistoryEntry("a", "synthetic-a", millis),
+                VaultPasswordHistoryEntry("b", "synthetic-b", millis - 42))
+            val files = listOf(f.file("first", "first.bin"), f.file("second", "second.bin"))
+            f.vault.saveEntry(sample.copy(passwordHistory = history, attachments = files), 1)
+            val review = f.review(true)
+            assertTrue(review.canConfirm, review.toString())
+            assertEquals(1, review.retained[TransferRole.ATTACHMENT])
+            assertEquals(1, review.retained[TransferRole.PASSWORD_HISTORY])
+            val t = f.state.loginTransfer
+            t.confirm(review, false); f.settle()
+            assertEquals(TransferResult(1, 1, 0, 0, false), t.sheet?.result, f.state.problem.toString())
+            assertEquals(1, f.source.writes)
+            val connection = f.state.connections.localKeePass.single()
+            f.state.home(); f.state.openSavedKeePass(connection, "native-master"); f.settle(); f.select()
+            val current = f.state.keepassDetail!!
+            assertEquals(2, current.entry.historyCount)
+            assertEquals(1, current.attachments.distinctBy { it.hash }.size)
+            assertTrue(current.fields.none { it.name == TRANSFER_MILLIS })
+            f.state.openLoginTransfer(); f.settle(); t.switchDirection(false); f.settle()
+            t.review(setOf(current.entry.id), false, false); f.settle()
+            val reverse = t.sheet!!.review!!
+            assertTrue(reverse.losses.isEmpty(), reverse.toString())
+            t.confirm(reverse, false); f.settle()
+            assertEquals(1, t.sheet!!.result!!.verified)
+            val restored = f.vault.getAll().single { !it.isDeleted }
+            assertTrue(restored.passwordHistory.map { it.copy(id = "") } == history.map { it.copy(id = "") })
+            assertEquals(2, restored.passwordHistory.distinctBy { it.id }.size)
+            assertEquals(files.map { it.fileName }, restored.attachments.map { it.fileName })
+            for (file in restored.attachments) {
+                assertTrue(files.none { it.id == file.id || it.wrappedCek == file.wrappedCek })
+                assertEquals("application/x-test", file.mimeType)
+                assertNull(file.keepassBinaryRef)
+                assertTrue(contents.contentEquals(f.vault.readAttachmentContent(file.id)))
+            }
+        }
+    }
+
+    @Test fun damagedBlobAbortsBeforeWriteAndAmbiguousNamesBlockMove() = runBlocking {
+        KeePassSteamFixture(recovery = TransferRecovery()).use { f ->
+            val file = f.file("unique", "same.bin")
+            f.vault.saveEntry(sample.copy(attachments = listOf(file, f.file("other", "same.bin"))), 1)
+            val rejected = f.review(true)
+            assertFalse(rejected.canConfirm)
+            assertEquals(1, rejected.losses[TransferRole.ATTACHMENT])
+            f.vault.saveEntry(sample.copy(attachments = listOf(file)), 2)
+            val review = f.review(true)
+            assertTrue(review.canConfirm)
+            f.blobs.write(file.id, byteArrayOf(1))
+            f.state.loginTransfer.confirm(review, false); f.settle()
+            assertEquals(TransferResult(0, 0, 0, 1, true), f.state.loginTransfer.sheet?.result)
+            assertEquals(0, f.source.writes)
+            assertFalse(f.vault.getAll().single().isDeleted)
+        }
+    }
+
+    @Test fun interruptedImportClearsPlaintextAndRemovesOnlyItsNewBlob() = runBlocking {
+        val storage = MemoryAttachmentBlobStorage()
+        val created = mutableListOf<String>()
+        val tracked = object : AttachmentBlobStorage by storage {
+            override suspend fun create(attachmentId: String, data: ByteArray): String =
+                storage.create(attachmentId, data).also { created += attachmentId }
+        }
+        val vault = SecureVaultService(MemoryVaultStorage(), JvmVaultCrypto(10000), tracked)
+        try {
+            vault.create("synthetic-master")
+            vault.putAttachmentContent("existing", contents)
+            val source = VaultAttachment("first", VaultAttachment.SOURCE_MDBX, "first.bin", sizeBytes = contents.size.toLong(),
+                createdAtEpochMillis = 0, updatedAtEpochMillis = 0)
+            val row = sample.copy(attachments = listOf(source, source.copy(id = "second", fileName = "second.bin")))
+            val buffer = contents.copyOf()
+            val failure = assertFailsWith<IllegalStateException> {
+                vault.installLogins(vault.importTarget(), listOf(row), 1, { _, file ->
+                    if (file.id == "second") error("interrupted")
+                    buffer
+                }) {}
+            }
+            assertEquals("interrupted", failure.message)
+            assertTrue(buffer.all { it == 0.toByte() })
+            assertNull(storage.read(created.single()))
+            assertTrue(vault.getAll().isEmpty())
+            assertTrue(contents.contentEquals(vault.readAttachmentContent("existing")))
+        } finally { vault.close() }
+    }
 
     private fun KeePassSteamFixture.review(move: Boolean = false, both: Boolean = false): TransferReview {
         state.openLoginTransfer(); settle()
@@ -101,7 +197,8 @@ class LoginTransferTest {
     @Test fun mdbxReopensProtectedFieldsAndCopiesBackThroughExportPolicy() = runBlocking {
         val gateway = testMdbxGateway(DesktopExchangeFileGateway(JPanel()))
         KeePassSteamFixture(mdbxGateway = gateway, recovery = TransferRecovery()).use { f ->
-            f.vault.saveEntry(sample, 1)
+            val file = f.file("original", "original.bin")
+            f.vault.saveEntry(sample.copy(attachments = listOf(file)), 1)
             val db = f.state.mdbx
             suspend fun waitDb() { withTimeout(20000) { while (db.busy) delay(10) }; assertNull(db.problem) }
             val location = SavedMdbxConnection(f.root.resolve("logins.mdbx").toString(), "Work")
@@ -110,12 +207,17 @@ class LoginTransferTest {
             val t = db.loginTransfer
             db.openLoginTransfer(); waitDb(); t.review(setOf(sample.id), true, false); waitDb()
             assertTrue(t.sheet!!.review!!.canConfirm)
+            assertEquals(1, t.sheet!!.review!!.retained[TransferRole.ATTACHMENT])
             t.confirm(t.sheet!!.review!!, false); waitDb()
             assertEquals(1, t.sheet!!.result!!.moved); assertTrue(db.pendingOperations.isEmpty())
             db.lock(); db.connect(location, "synthetic-master", null, false, false) {}; waitDb()
             db.select(db.folders.single()); waitDb(); db.openLoginTransfer(); waitDb(); t.switchDirection(false); waitDb()
             t.review(setOf(db.items.single().id), false, false); waitDb(); t.confirm(t.sheet!!.review!!, true); waitDb()
             val returned = f.vault.getAll().single { !it.isDeleted }
+            val imported = returned.attachments.single()
+            assertNotEquals(file.id, imported.id)
+            assertEquals(file.mimeType, imported.mimeType)
+            assertTrue(contents.contentEquals(f.vault.readAttachmentContent(imported.id)))
             assertEquals(sample.password, returned.password); assertTrue(returned.customFields.single().isProtected)
             assertEquals(sample.customFields.single().value, returned.customFields.single().value)
         }

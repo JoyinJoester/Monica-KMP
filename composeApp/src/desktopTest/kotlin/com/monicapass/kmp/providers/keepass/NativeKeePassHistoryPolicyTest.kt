@@ -14,6 +14,21 @@ class NativeKeePassHistoryPolicyTest {
         fields = EntryFields(mapOf("Title" to EntryValue.Plain(title))),
         times = time?.let { TimeData.create().copy(lastModificationTime = it) })
 
+    @Test fun loginHistoryRejectsTruncationAndSnapshotsWithOtherChanges() {
+        val base = entry().copy(fields = EntryFields(mapOf("Password" to EntryValue.Encrypted(EncryptedValue.fromString("current")))))
+        val row = com.monicapass.kmp.domain.VaultPasswordHistoryEntry("", "synthetic", now.toEpochMilli() - 5)
+        val versions = base.loginHistory(listOf(row))
+        assertTrue(policy.accepts(versions, unlimited))
+        assertFalse(policy.accepts(versions, unlimited.copy(historyMaxItems = 0)))
+        assertFalse(policy.accepts(versions, unlimited.copy(historyMaxSize = 1)))
+        val version = versions.single()
+        assertTrue(version.fields[TRANSFER_MILLIS] is EntryValue.Encrypted)
+        assertTrue(version.fields["Password"] is EntryValue.Encrypted)
+        val previous = version.copy(fields = EntryFields(version.fields.toMap() + ("UserName" to EntryValue.Plain("previous"))))
+        assertNull(base.copy(history = listOf(previous)).loginAssets(emptyMap()).history)
+        assertNull(base.copy(history = listOf(version.copy(tags = listOf("old")))).loginAssets(emptyMap()).history)
+    }
+
     @Test fun fullNativeEqualityIgnoresSaltsAndFieldOrderButRetainsProtectionAndMetadata() {
         val original = entry().copy(fields = EntryFields(linkedMapOf("Title" to EntryValue.Plain("Synthetic"),
             "Plugin" to EntryValue.Encrypted(EncryptedValue.fromString(" \t retained \r\n")))))

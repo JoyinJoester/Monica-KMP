@@ -15,7 +15,12 @@ class LoginTransferInteractionTest {
             runBlocking {
                 f.vault.saveEntry(VaultEntry("one", "研发文档", "sample", "synthetic-secret", "https://docs.example.invalid",
                     passwordHistory = listOf(VaultPasswordHistoryEntry("old", "synthetic-history", 1))), 1)
-                f.vault.saveEntry(VaultEntry("two", "团队日历", "account", "synthetic-password", notes = "synthetic-notes"), 1)
+                val blob = f.vault.putAttachmentContent("file", byteArrayOf(1, 2, 3))
+                val file = VaultAttachment("file", VaultAttachment.SOURCE_LOCAL, "synthetic.bin", sizeBytes = blob.plaintextSize,
+                    sha256Hex = blob.sha256Hex, wrappedCek = blob.wrappedCek, localPath = blob.encryptedPath,
+                    downloadState = VaultAttachment.DOWNLOAD_DOWNLOADED, createdAtEpochMillis = 1, updatedAtEpochMillis = 1)
+                f.vault.saveEntry(VaultEntry("two", "团队日历", "account", "synthetic-password", notes = "synthetic-notes",
+                    attachments = listOf(file), passwordHistory = listOf(VaultPasswordHistoryEntry("recent", "synthetic-old", System.currentTimeMillis()))), 1)
             }
             runDesktopComposeUiTest(width = 1100, height = 860) {
                 setContent {
@@ -32,6 +37,10 @@ class LoginTransferInteractionTest {
                 onNodeWithTag("migration-review").performClick()
                 waitUntil(timeoutMillis = 15000) { f.state.loginTransfer.sheet?.review != null && !f.state.busy }
                 onNodeWithTag("migration-confirm").assertIsNotEnabled()
+                val review = f.state.loginTransfer.sheet!!.review!!
+                assertEquals(1, review.retained[TransferRole.ATTACHMENT])
+                assertEquals(1, review.retained[TransferRole.PASSWORD_HISTORY])
+                assertEquals(1, review.losses[TransferRole.PASSWORD_HISTORY])
                 onNodeWithText("synthetic", substring = true, ignoreCase = false).assertDoesNotExist()
                 onNodeWithTag("migration-ack").performScrollTo().performClick()
                 capture("review")

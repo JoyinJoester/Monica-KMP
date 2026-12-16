@@ -81,7 +81,8 @@ internal fun VaultEntry.mapLogin(format: LoginFormat, extraLosses: Set<TransferR
             }
         }
     }
-    val mapped = copy(customFields = fields, website = website.takeIf { carryUrl }.orEmpty())
+    val mapped = copy(customFields = fields, website = website.takeIf { carryUrl }.orEmpty(),
+        attachments = emptyList(), passwordHistory = emptyList())
     // Reject expressions and invalid drafts during review, before the first item in a batch is committed.
     when (format) {
         LoginFormat.KEEPASS -> mapped.keepassFields()
@@ -90,6 +91,37 @@ internal fun VaultEntry.mapLogin(format: LoginFormat, extraLosses: Set<TransferR
         LoginFormat.LOCAL -> Unit
     }
     return MappedLogin(mapped, kept, lost)
+}
+
+internal fun MappedLogin.withAssets(files: List<VaultAttachment>?, versions: List<VaultPasswordHistoryEntry>? = null): MappedLogin {
+    val carried = buildSet {
+        if (!files.isNullOrEmpty()) add(ATTACHMENT)
+        if (!versions.isNullOrEmpty()) add(PASSWORD_HISTORY)
+    }
+    return MappedLogin(entry.copy(attachments = files.orEmpty(), passwordHistory = versions.orEmpty()),
+        retained + carried, losses - carried)
+}
+
+internal fun VaultEntry.transferFiles(format: LoginFormat, supportsMime: Boolean = true): List<VaultAttachment>? {
+    val kp = format == LoginFormat.KEEPASS
+    if (!kp && format != LoginFormat.MDBX) return null
+    val maxSize = if (kp) MAX_ATTACHMENT_BYTES.toLong() else 32L * 1024 * 1024
+    return attachments.takeIf { files ->
+        files.size <= MdbxAttachmentLimits.MAX_COUNT && files.distinctBy { it.id }.size == files.size &&
+            files.distinctBy { it.fileName }.size == files.size && files.all { file ->
+                file.source == VaultAttachment.SOURCE_LOCAL && !file.isDeleted && file.deletedAtEpochMillis == null &&
+                    file.downloadState == VaultAttachment.DOWNLOAD_DOWNLOADED && file.walletPhotoRole == null &&
+                    file.bitwardenAttachmentId == null && file.bitwardenUrl == null && file.bitwardenFileKeyEnc == null &&
+                    file.keepassBinaryRef == null && file.legacyAndroidId == null && file.sizeBytes in 1L..maxSize &&
+                    file.fileName.isNotBlank() && file.fileName.length <= (if (kp) 4096 else 512) && '\u0000' !in file.fileName &&
+                    (supportsMime || file.mimeType == "application/octet-stream")
+            } && files.sumOf { it.sizeBytes } <= MdbxAttachmentLimits.MAX_BYTES
+    }
+}
+
+internal fun VaultEntry.simpleHistory() = passwordHistory.all { row ->
+    row.password.isNotEmpty() && row.password.length <= 1_000_000 && !keepassExpression.containsMatchIn(row.password) &&
+        row.legacyAndroidId == null && row.bitwardenLastUsedDate == null && row.bitwardenHistoryExtras == null
 }
 
 internal fun VaultEntry.keepassFields() = buildList {
@@ -106,7 +138,7 @@ internal fun VaultEntry.keepassFields() = buildList {
     customFields.forEach { field(it.title, it.value, it.isProtected || it.fieldType == VaultCustomField.FIELD_TYPE_PASSWORD) }
 }
 
-internal fun NativeKeePassEntryDetail.localLogin(): MappedLogin {
+internal fun NativeKeePassEntryDetail.localLogin(assets: KeePassLoginAssets? = null): MappedLogin {
     require(fields.none { it.value != it.displayValue || it.value.contains("{REF:", true) })
     require(fields.none { it.name == PasswordUrlRules.FIELD })
     val values = fields.associate { it.name to it.value }
@@ -115,6 +147,7 @@ internal fun NativeKeePassEntryDetail.localLogin(): MappedLogin {
     val loss = buildSet {
         if (attachments.isNotEmpty()) add(ATTACHMENT)
         if (entry.historyCount > 0) add(PASSWORD_HISTORY)
+        if (assets?.otherMetadata == true) add(OTHER)
         if (tags.isNotEmpty() || options.copy(expiryUtc = null) != NativeKeePassEntryOptions()) add(OTHER)
         if (fields.any { it.name in standard && it.protected && it.name != "Password" }) add(OTHER)
         if (value("MonicaIsFavorite") !in setOf("", "true", "false", "1", "0")) add(FAVORITE)
@@ -129,6 +162,7 @@ internal fun NativeKeePassEntryDetail.localLogin(): MappedLogin {
         addressLine = value("Address"), city = value("City"), state = value("State"), zipCode = value("Postal Code"), country = value("Country"),
         creditCardNumber = value("Card Number"), creditCardHolder = value("Card Holder"), creditCardExpiry = value("Card Expiry"), creditCardCVV = value("Card CVV"),
         customFields = custom.map { VaultCustomField("", it.name, it.value, it.protected) }).mapLogin(LoginFormat.LOCAL, loss)
+        .withAssets(assets?.files, assets?.history)
 }
 
 internal fun VaultEntry.mdbxDraft() = MdbxLoginDraft(title, username, password, website, notes,
@@ -136,6 +170,12 @@ internal fun VaultEntry.mdbxDraft() = MdbxLoginDraft(title, username, password, 
 
 internal fun MdbxDetail.localLogin(): MappedLogin {
     val draft = MdbxLoginPayload.decode(this)
+    val files = attachments.takeIf { values -> values.size <= MdbxAttachmentLimits.MAX_COUNT &&
+        values.distinctBy { it.id }.size == values.size && values.all {
+            it.entryId == item.id && it.folderId == item.folderId && it.size in 1L..(32L * 1024 * 1024) && it.name.isNotBlank()
+        }
+    }?.map { file -> VaultAttachment(file.id, VaultAttachment.SOURCE_MDBX, file.name, file.mimeType ?: "application/octet-stream",
+        file.size, file.sha256, createdAtEpochMillis = 0, updatedAtEpochMillis = 0) }
     val loss = buildSet {
         if (attachments.isNotEmpty()) add(ATTACHMENT)
         if (MdbxLoginPayload.groupId(this@localLogin) != null || MdbxLoginPayload.boundNote(this@localLogin) != null) add(LINK_REFS)
@@ -143,7 +183,7 @@ internal fun MdbxDetail.localLogin(): MappedLogin {
         if (kotlinx.serialization.json.Json.parseToJsonElement(MdbxLoginPayload.encode(null, draft)) != original) add(OTHER)
     }
     return VaultEntry(item.id, draft.title, draft.username, draft.password, draft.website, draft.notes, item.favorite,
-        customFields = draft.fields.map { VaultCustomField("", it.title, it.value, it.protected) }).mapLogin(LoginFormat.LOCAL, loss)
+        customFields = draft.fields.map { VaultCustomField("", it.title, it.value, it.protected) }).mapLogin(LoginFormat.LOCAL, loss).withAssets(files)
 }
 
 internal fun VaultEntry.bitwardenDraft(folder: String?) = BitwardenVaultCipherDraft(name = title, notes = notes,

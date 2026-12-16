@@ -2,6 +2,7 @@ package com.monicapass.kmp.presentation
 
 import androidx.compose.runtime.*
 import com.monicapass.kmp.domain.VaultEntry
+import com.monicapass.kmp.domain.VaultAttachment
 import com.monicapass.kmp.providers.backup.BackupPayloadStore
 import com.monicapass.kmp.vault.*
 import kotlinx.coroutines.CancellationException
@@ -30,7 +31,9 @@ internal interface LoginPort {
     suspend fun validate()
     suspend fun rows(source: Boolean): List<TransferRow>
     suspend fun read(id: String): MappedLogin
-    suspend fun install(entry: VaultEntry)
+    suspend fun prepare(original: VaultEntry, mapped: MappedLogin) = mapped.withAssets(original.transferFiles(format))
+    suspend fun attachment(owner: String, file: VaultAttachment): ByteArray = error("No native attachment reader")
+    suspend fun install(entry: VaultEntry, files: List<ByteArray>)
     suspend fun refresh() {}
     suspend fun recheckSource() = validate()
 }
@@ -87,7 +90,8 @@ internal class LoginTransferState(
             val value = if (m.outbound) {
                 val entry = byId.getValue(row.id)
                 require(entry.localSource())
-                entry.mapLogin(m.port.format, if (row.id in unbound) emptySet() else setOf(TransferRole.BOUND_RELATIONS))
+                val mapped = entry.mapLogin(m.port.format, if (row.id in unbound) emptySet() else setOf(TransferRole.BOUND_RELATIONS))
+                m.port.prepare(entry, mapped)
             } else m.port.read(row.id)
             require(value.entry.title == row.title && row.title.isNotBlank())
             value
@@ -135,8 +139,16 @@ internal class LoginTransferState(
                 if (m.outbound) {
                     for (entry in batch.entries) {
                         validate()
-                        vault.checkTransferSource(m.local.generation, batch.originals.getValue(entry.id))
-                        m.port.install(entry)
+                        val original = batch.originals.getValue(entry.id)
+                        val files = mutableListOf<ByteArray>()
+                        try {
+                            for (file in entry.attachments) {
+                                files += vault.readPasswordDetailAttachment(original, file.id, m.local.generation)
+                            }
+                            vault.checkTransferSource(m.local.generation, original)
+                            validate()
+                            m.port.install(entry, files)
+                        } finally { files.forEach { it.fill(0) } }
                         verified++
                     }
                     if (review.move) {
@@ -147,7 +159,7 @@ internal class LoginTransferState(
                     m.port.refresh()
                 } else {
                     m.port.recheckSource()
-                    vault.installLogins(m.local, batch.entries, now, ::validate)
+                    vault.installLogins(m.local, batch.entries, now, m.port::attachment, ::validate)
                     verified = batch.entries.size
                     onLocalChanged()
                 }

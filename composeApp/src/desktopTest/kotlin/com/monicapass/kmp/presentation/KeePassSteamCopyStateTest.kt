@@ -49,7 +49,8 @@ internal class KeePassSteamFixture(
     val root = Files.createTempDirectory("monica-keepass-steam-")
     val path = root.resolve("synthetic.kdbx")
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
-    val vault = SecureVaultService(MemoryVaultStorage(), JvmVaultCrypto(defaultKdfIterations = 10_000), workerContext = Dispatchers.IO)
+    val blobs = MemoryAttachmentBlobStorage()
+    val vault = SecureVaultService(MemoryVaultStorage(), JvmVaultCrypto(defaultKdfIterations = 10_000), attachmentStorage = blobs, workerContext = Dispatchers.IO)
     val source = RecordingKeePassSteamSource(path)
     private val gateway = object : LocalKeePassGateway {
         override val available = true

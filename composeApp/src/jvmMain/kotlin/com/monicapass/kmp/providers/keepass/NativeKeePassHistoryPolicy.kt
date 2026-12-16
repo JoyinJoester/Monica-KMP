@@ -34,6 +34,18 @@ internal class NativeKeePassHistoryPolicy(private val nowProvider: () -> Instant
         return transformed.copy(times = updatedTimes, history = maintained)
     }
 
+    fun accepts(history: List<Entry>, meta: Meta): Boolean {
+        if (meta.historyMaxItems >= 0 && history.size > meta.historyMaxItems) return false
+        val now = nowProvider()
+        var total = 0L
+        return history.all { version ->
+            val time = version.times?.lastModificationTime ?: return@all false
+            total += estimateSize(version, emptyMap())
+            ChronoUnit.DAYS.between(time, now) < meta.maintenanceHistoryDays.toLong() &&
+                (meta.historyMaxSize < 0 || total <= meta.historyMaxSize)
+        }
+    }
+
     private fun removeOldest(history: MutableList<Entry>) {
         val index = history.indices.minByOrNull { history[it].times?.lastModificationTime ?: Instant.MIN } ?: return
         history.removeAt(index)

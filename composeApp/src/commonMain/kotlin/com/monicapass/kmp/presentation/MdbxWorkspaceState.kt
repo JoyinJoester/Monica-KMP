@@ -583,13 +583,23 @@ class MdbxWorkspaceState(private val vault: SecureVaultService, private val scop
                 require(exported.item.id == id && exported.item.folderId == target.id)
                 return exported.localLogin()
             }
-            override suspend fun install(entry: com.monicapass.kmp.domain.VaultEntry) {
+            override suspend fun attachment(owner: String, file: VaultAttachment): ByteArray {
+                guard()
+                val exported = engine.exportItem(owner, expected)
+                guard()
+                check(exported.item.id == owner && exported.item.folderId == target.id)
+                val descriptor = exported.attachments.single { it.id == file.id && it.entryId == owner &&
+                    it.folderId == target.id && it.sha256 == file.sha256Hex && it.name == file.fileName }
+                return engine.attachment(expected, descriptor)
+            }
+            override suspend fun install(entry: VaultEntry, files: List<ByteArray>) {
                 guard()
                 check(canCreate && !explicitlyReadOnly && pendingOperations.isEmpty())
                 val draft = entry.mdbxDraft()
                 val id = java.util.UUID.randomUUID().toString()
                 val result = engine.write(expected, MdbxChange.Entry(folder = target.id, type = "login", title = draft.title,
-                    payload = MdbxLoginPayload.encode(null, draft), createId = id))
+                    payload = MdbxLoginPayload.encode(null, draft), createId = id,
+                    uploads = entry.attachments.mapIndexed { i, file -> MdbxUpload(file.fileName, file.mimeType, files[i]) }))
                 guard()
                 recordSaved(result, token)
                 expected = result.revision
@@ -598,6 +608,13 @@ class MdbxWorkspaceState(private val vault: SecureVaultService, private val scop
                 val saved = engine.reveal(id, expected)
                 guard()
                 check(saved.item.folderId == target.id && saved.item.id == id && MdbxLoginPayload.decode(saved) == draft)
+                check(saved.attachments.size == files.size)
+                entry.attachments.forEachIndexed { i, file ->
+                    val descriptor = saved.attachments.single { it.entryId == id && it.folderId == target.id &&
+                        it.name == file.fileName && it.mimeType == file.mimeType && it.size == file.sizeBytes }
+                    val bytes = engine.attachment(expected, descriptor)
+                    try { guard(); check(bytes.contentEquals(files[i])) } finally { bytes.fill(0) }
+                }
                 acknowledgeSaved(result, token)
             }
             override suspend fun refresh() { reload(token) }

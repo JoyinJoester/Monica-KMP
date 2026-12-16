@@ -635,15 +635,49 @@ class SecureVaultService(
     }
 
     internal suspend fun installLogins(target: ImportTarget, rows: List<VaultEntry>, now: Long,
+        readFile: suspend (String, VaultAttachment) -> ByteArray,
         validate: suspend () -> Unit) = withVaultLock {
         checkTransferTarget(target)
-        val installed = rows.map { row -> row.copy(id = createEntryId(), createdAtEpochMillis = now, updatedAtEpochMillis = now,
-            customFields = row.customFields.map { it.copy(id = createEntryId()) }) }
-        val next = snapshot.copy(revision = snapshot.revision + 1, entries = snapshot.entries + installed)
-        require(installed.isNotEmpty() && next.entries.distinctBy { it.id }.size == next.entries.size)
-        persist(next) { validate(); checkTransferTarget(target) }
-        maintenanceGuard(sessionAccess.value)
-        check(strictMaintenanceSnapshot(checkNotNull(currentFile)).entries.takeLast(rows.size) == installed)
+        val access = sessionAccess.value
+        val created = mutableListOf<String>()
+        var attemptedWrite = false
+        try {
+            val installed = rows.map { row ->
+                val files = row.attachments.map { file ->
+                    checkTransferTarget(target)
+                    require(file.source in setOf(VaultAttachment.SOURCE_KEEPASS, VaultAttachment.SOURCE_MDBX))
+                    require(file.sizeBytes in 1L..(32L * 1024 * 1024))
+                    val bytes = readFile(row.id, file)
+                    try {
+                        validate()
+                        require(bytes.size.toLong() == file.sizeBytes)
+                        val id = "import-${createEntryId()}"
+                        val blob = putAttachmentContentLocked(id, bytes, null, access.generation) { created += id }
+                        require(file.sha256Hex == null || blob.sha256Hex.equals(file.sha256Hex, true))
+                        val local = VaultAttachment(id, VaultAttachment.SOURCE_LOCAL, file.fileName, file.mimeType,
+                            blob.plaintextSize, blob.sha256Hex, blob.wrappedCek, blob.encryptedPath,
+                            downloadState = VaultAttachment.DOWNLOAD_DOWNLOADED, createdAtEpochMillis = now, updatedAtEpochMillis = now)
+                        val verified = readSavedDetailAttachment(listOf(local), id)
+                        try { check(verified.contentEquals(bytes)) } finally { crypto.clear(verified) }
+                        local
+                    } finally { crypto.clear(bytes) }
+                }
+                row.copy(id = createEntryId(), createdAtEpochMillis = now, updatedAtEpochMillis = now, attachments = files,
+                    passwordHistory = row.passwordHistory.map { it.copy(id = createEntryId()) },
+                    customFields = row.customFields.map { it.copy(id = createEntryId()) })
+            }
+            val next = snapshot.copy(revision = snapshot.revision + 1, entries = snapshot.entries + installed)
+            require(installed.isNotEmpty() && next.entries.distinctBy { it.id }.size == next.entries.size)
+            persist(next) { validate(); checkTransferTarget(target); attemptedWrite = true }
+            maintenanceGuard(access)
+            check(strictMaintenanceSnapshot(checkNotNull(currentFile)).entries.takeLast(rows.size) == installed)
+        } catch (failure: Throwable) {
+            // A failed atomic replace can have committed. Keep its files if the result is unknown.
+            if (!attemptedWrite || sessionAccess.value == access && snapshot.revision == target.revision) {
+                withContext(NonCancellable) { created.forEach { runCatching { attachmentStorage.delete(it) } } }
+            }
+            throw failure
+        }
     }
 
     internal suspend fun retireLogins(target: ImportTarget, ids: Set<String>, payloads: com.monicapass.kmp.providers.backup.BackupPayloadStore,
@@ -2506,7 +2540,8 @@ class SecureVaultService(
         putAttachmentContentLocked(attachmentId, plaintext, draftItemId, expectedGeneration)
     }
 
-    private suspend fun putAttachmentContentLocked(attachmentId: String, plaintext: ByteArray, draftItemId: String?, expectedGeneration: Long): VaultAttachmentBlob {
+    private suspend fun putAttachmentContentLocked(attachmentId: String, plaintext: ByteArray, draftItemId: String?, expectedGeneration: Long,
+        onCreated: (() -> Unit)? = null): VaultAttachmentBlob {
         require(attachmentId.isNotBlank())
         val vaultKey = requireUnlocked()
         val expectedAccess = sessionAccess.value
@@ -2532,7 +2567,8 @@ class SecureVaultService(
                 ),
             )
             try {
-                val path = attachmentStorage.write(attachmentId, encoded)
+                val path = if (onCreated == null) attachmentStorage.write(attachmentId, encoded)
+                    else attachmentStorage.create(attachmentId, encoded).also { onCreated() }
                 checkSessionUnchanged(expectedAccess)
                 VaultAttachmentBlob(
                     encryptedPath = path,

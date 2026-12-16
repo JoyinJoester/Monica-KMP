@@ -7,6 +7,8 @@ import com.monicapass.kmp.exchange.*
 import com.monicapass.kmp.providers.*
 import com.monicapass.kmp.providers.bitwarden.*
 import com.monicapass.kmp.providers.keepass.*
+import com.monicapass.kmp.domain.VaultAttachment
+import com.monicapass.kmp.domain.VaultEntry
 import com.monicapass.kmp.providers.webdav.*
 import com.monicapass.kmp.send.BitwardenTwoFactorChallenge
 import com.monicapass.kmp.vault.SecureVaultService
@@ -1857,11 +1859,28 @@ class ProviderWorkspaceState(
                 override suspend fun rows(source: Boolean) = db.entries.filter {
                     !it.recycled && it.groupId == destination.id && (!source || it.passwordListEligible && it.plainLoginTitle)
                 }.map { TransferRow(it.id, it.rawTitle) }
-                override suspend fun read(id: String) = kp.checkedEntry(id, db.revision).localLogin()
-                override suspend fun install(entry: com.monicapass.kmp.domain.VaultEntry) {
+                override suspend fun prepare(original: VaultEntry, mapped: MappedLogin): MappedLogin {
+                    val history = original.passwordHistory.takeIf { it.isNotEmpty() && original.simpleHistory() &&
+                        kp.acceptsLoginHistory(mapped.entry.keepassFields(), it, db.revision) }
+                    return mapped.withAssets(original.transferFiles(format, db.supportsEntryCustomData), history)
+                }
+                override suspend fun read(id: String) = kp.checkedEntry(id, db.revision).localLogin(kp.loginAssets(id, db.revision))
+                override suspend fun attachment(owner: String, file: VaultAttachment): ByteArray {
+                    active()
+                    val read = kp.checkedEntryWithAttachment(owner, db.revision, file.fileName, MAX_ATTACHMENT_BYTES)
+                    try {
+                        active()
+                        check(read.detail.attachments.single { it.name == file.fileName }.hash == file.keepassBinaryRef)
+                        return read.bytes
+                    } catch (failure: Throwable) { read.bytes.fill(0); throw failure }
+                }
+                override suspend fun install(entry: VaultEntry, files: List<ByteArray>) {
                     val fields = entry.keepassFields()
                     val before = db.entries.mapTo(hashSetOf()) { it.id }
-                    val result = kp.createEntry(destination.id, NativeKeePassEntryPatch(fields, expectedRevision = db.revision))
+                    val uploads = entry.attachments.mapIndexed { i, file -> KeePassLoginFile(file.fileName, file.mimeType, files[i]) }
+                    val result = if (uploads.isEmpty() && entry.passwordHistory.isEmpty())
+                        kp.createEntry(destination.id, NativeKeePassEntryPatch(fields, expectedRevision = db.revision))
+                    else kp.createLogin(destination.id, fields, uploads, entry.passwordHistory, db.revision)
                     active()
                     db = result
                     keepassWorkspace = result
@@ -1869,6 +1888,15 @@ class ProviderWorkspaceState(
                     val created = result.entries.single { it.id !in before && it.groupId == destination.id && !it.recycled }
                     val actual = kp.checkedEntry(created.id, result.revision).fields.associateBy { it.name }
                     check(fields.all { f -> actual[f.name]?.let { it.value == f.value && it.displayValue == f.value && (!f.protected || it.protected) } == true })
+                    val saved = kp.loginAssets(created.id, result.revision)
+                    check(saved.history == entry.passwordHistory.map { it.copy(id = "") })
+                    val descriptors = checkNotNull(saved.files)
+                    check(descriptors.size == uploads.size)
+                    for (upload in uploads) {
+                        val file = descriptors.single { it.fileName == upload.name && it.mimeType == upload.mime }
+                        val data = attachment(created.id, file)
+                        try { check(data.contentEquals(upload.bytes)) } finally { data.fill(0) }
+                    }
                 }
             })
         } else if (page == ProviderPage.BITWARDEN) {
@@ -1897,7 +1925,8 @@ class ProviderWorkspaceState(
                     return latest
                 }
                 override suspend fun recheckSource() { checkedView() }
-                override suspend fun install(entry: com.monicapass.kmp.domain.VaultEntry) {
+                override suspend fun install(entry: VaultEntry, files: List<ByteArray>) {
+                    check(files.isEmpty())
                     val draft = entry.bitwardenDraft(group)
                     val latest = checkedView()
                     pending(token)

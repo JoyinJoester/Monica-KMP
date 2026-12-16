@@ -20,7 +20,6 @@ import java.util.zip.GZIPInputStream
 import javax.xml.parsers.SAXParserFactory
 
 internal const val MAX_NATIVE_BYTES = 64 * 1024 * 1024
-internal const val MAX_ATTACHMENT_BYTES = 16 * 1024 * 1024
 internal fun failure(code: KeePassFailureCode): Nothing = throw KeePassProviderException(code)
 internal fun InputStream.readLimited(limit: Int): ByteArray {
     val output = ByteArrayOutputStream()
