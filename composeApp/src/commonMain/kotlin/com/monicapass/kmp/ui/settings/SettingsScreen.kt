@@ -317,7 +317,11 @@ private fun SettingsScreenContent(
                 verticalArrangement = Arrangement.spacedBy(if (page == null) 0.dp else 12.dp),
             ) {
                 if (page == null && !isDesktopUi) {
-                    SettingsSecuritySummary(onOpen = { if (overviewEnabled) showSecurityDetails = true }, enabled = overviewEnabled)
+                    SettingsSecuritySummary(
+                        onOpen = { if (overviewEnabled) showSecurityDetails = true },
+                        enabled = overviewEnabled,
+                        report = state.passwordSecurityReport,
+                    )
                     OutlinedTextField(
                         value = settingsQuery,
                         onValueChange = { settingsQuery = it },
@@ -1400,7 +1404,11 @@ private fun DesktopSettingsShortcuts(
         Column(Modifier.widthIn(max = DesktopExpressive.maxDetailWidth).fillMaxWidth().padding(24.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
             Text(stringResource(Res.string.quick_actions_title), style = MaterialTheme.typography.titleLarge,
                 modifier = Modifier.semantics { heading() })
-            SettingsSecuritySummary(onOpen = onSecurityAnalysis, enabled = !state.exchangeBusy)
+            SettingsSecuritySummary(
+                onOpen = onSecurityAnalysis,
+                enabled = !state.exchangeBusy,
+                report = state.passwordSecurityReport,
+            )
             Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
                 SettingsOverviewItem(0, 3, MonicaIcons.Action.link, stringResource(Res.string.desktop_ai_connections), stringResource(Res.string.cli_center_desc),
                     { onOpen(SettingsPage.CLI_CENTER) }, enabled = !state.exchangeBusy)

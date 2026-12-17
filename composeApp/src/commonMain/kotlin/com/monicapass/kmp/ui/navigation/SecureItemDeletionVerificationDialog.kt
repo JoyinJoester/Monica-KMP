@@ -1,70 +1,69 @@
 package com.monicapass.kmp.ui.navigation
 
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.text.KeyboardOptions
-import androidx.compose.material3.*
 import androidx.compose.runtime.*
-import androidx.compose.ui.Modifier
-import androidx.compose.ui.text.input.KeyboardType
-import androidx.compose.ui.text.input.PasswordVisualTransformation
-import androidx.compose.ui.unit.dp
 import com.monicapass.kmp.presentation.VaultAppState
-import com.monicapass.kmp.ui.desktop.DesktopExpressive
+import com.monicapass.kmp.ui.components.MonicaPasswordVerificationDialog
 import com.monicapass.kmp.ui.icons.MonicaIcons
 import monica_kmp.composeapp.generated.resources.*
 import org.jetbrains.compose.resources.stringResource
 
-@OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 internal fun SecureItemDeletionVerificationDialog(state: VaultAppState, ids: Set<String>) {
     var password by remember(ids) { mutableStateOf("") }
+    var errorTrigger by remember(ids) { mutableIntStateOf(0) }
     val biometricReason = stringResource(Res.string.biometric_login_subtitle)
-    val colors = MaterialTheme.colorScheme
-    AlertDialog(
-        onDismissRequest = state::dismissSecureItemsDeletion,
-        shape = DesktopExpressive.dialog,
-        icon = { Icon(MonicaIcons.Field.security, contentDescription = null, tint = colors.error) },
-        title = { Text(stringResource(Res.string.biometric_login_subtitle)) },
-        text = {
-            Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                OutlinedTextField(
-                    password,
-                    { password = it },
-                    modifier = Modifier.fillMaxWidth(),
-                    shape = DesktopExpressive.field,
-                    label = { Text(stringResource(Res.string.master_password)) },
-                    singleLine = true,
-                    visualTransformation = PasswordVisualTransformation(),
-                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password),
-                    enabled = !state.deletionVerificationBusy,
-                )
-                if (state.biometricEnabled && state.biometricAvailable) {
-                    FilledTonalButton(
-                        onClick = { state.confirmSecureItemsDeletion("", true, biometricReason) },
-                        enabled = !state.deletionVerificationBusy,
-                        shapes = ButtonDefaults.shapes(),
-                        modifier = Modifier.fillMaxWidth(),
-                    ) {
-                        Icon(MonicaIcons.Field.security, contentDescription = null, modifier = Modifier.size(18.dp))
-                        Spacer(Modifier.width(8.dp))
-                        Text(stringResource(Res.string.biometric_title))
-                    }
-                }
+    val unnamed = stringResource(Res.string.global_fill_unnamed)
+    val isPasswordDeletion = state.pendingPasswordEntryDeletion != null
+    val singleEntry = remember(ids, isPasswordDeletion, state.entries, state.secureItems) {
+        if (ids.size != 1) null
+        else if (isPasswordDeletion) state.entries.firstOrNull { it.id in ids }?.let { it.title to it.username }
+        else state.secureItems.firstOrNull { it.id in ids }?.let { it.title to it.notes }
+    }
+    val targetTitle = when {
+        singleEntry != null -> singleEntry.first.ifBlank { unnamed }
+        ids.size > 1 -> stringResource(Res.string.selected_items, ids.size)
+        else -> null
+    }
+    val targetMeta = singleEntry?.second?.takeIf { it.isNotBlank() && it.length <= 64 }
+    val errorMessage = state.operationError
+    LaunchedEffect(errorMessage) {
+        if (!errorMessage.isNullOrBlank()) errorTrigger++
+    }
+    val biometricEnabled = state.biometricEnabled && state.biometricAvailable
+    val biometricLabel = if (biometricEnabled) {
+        stringResource(if (state.usesWindowsHello) Res.string.windows_hello_title else Res.string.biometric_title)
+    } else null
+
+    MonicaPasswordVerificationDialog(
+        title = stringResource(Res.string.biometric_login_subtitle),
+        password = password,
+        onPasswordChange = {
+            password = it
+            if (state.operationError != null) state.clearOperationError()
+        },
+        passwordLabel = stringResource(Res.string.master_password),
+        confirmLabel = stringResource(Res.string.delete),
+        cancelLabel = stringResource(Res.string.cancel),
+        onConfirm = { state.confirmSecureItemsDeletion(password) },
+        onDismiss = {
+            if (state.operationError != null) state.clearOperationError()
+            state.dismissSecureItemsDeletion()
+        },
+        targetTitle = targetTitle,
+        targetMeta = targetMeta,
+        icon = MonicaIcons.Field.security,
+        confirmIcon = MonicaIcons.Action.delete,
+        destructive = true,
+        busy = state.deletionVerificationBusy,
+        errorMessage = errorMessage,
+        errorTrigger = errorTrigger,
+        biometricLabel = biometricLabel,
+        onBiometricClick = if (biometricEnabled) {
+            {
+                if (state.operationError != null) state.clearOperationError()
+                state.confirmSecureItemsDeletion("", true, biometricReason)
             }
-        },
-        confirmButton = {
-            Button(
-                onClick = { state.confirmSecureItemsDeletion(password) },
-                enabled = password.isNotEmpty() && !state.deletionVerificationBusy,
-                shapes = ButtonDefaults.shapes(),
-                colors = ButtonDefaults.buttonColors(containerColor = colors.error, contentColor = colors.onError),
-            ) { Text(stringResource(Res.string.delete)) }
-        },
-        dismissButton = { TextButton(onClick = state::dismissSecureItemsDeletion) { Text(stringResource(Res.string.cancel)) } },
+        } else null,
+        reduceAnimations = state.reduceAnimations,
     )
 }

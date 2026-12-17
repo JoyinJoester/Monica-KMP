@@ -1,12 +1,13 @@
 package com.monicapass.kmp.ui.settings
 
-import com.monicapass.kmp.ui.components.DisclosureIcon
 import androidx.compose.ui.semantics.Role
 import androidx.compose.runtime.remember
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.animation.*
 import androidx.compose.animation.core.*
+import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.hoverable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
@@ -22,9 +23,12 @@ import androidx.compose.runtime.saveable.rememberSaveableStateHolder
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import androidx.graphics.shapes.Morph
+import androidx.graphics.shapes.RoundedPolygon
 import com.monicapass.kmp.domain.UiCustomizationPreferences
 import com.monicapass.kmp.exchange.PortableImportMode
 import com.monicapass.kmp.presentation.VaultAppState
@@ -35,13 +39,19 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.ui.platform.LocalDensity
+import com.monicapass.kmp.ui.components.MonicaExpandableBody
+import com.monicapass.kmp.ui.components.MonicaExpressiveToggleButton
+import com.monicapass.kmp.ui.components.MonicaLoadingIndicator
+import com.monicapass.kmp.ui.components.MorphPolygonShape
+import com.monicapass.kmp.ui.components.rememberConnectedRowShape
+import com.monicapass.kmp.ui.components.rememberMonicaExpansionClock
 import com.monicapass.kmp.ui.desktop.DesktopContentScrollbar
 import com.monicapass.kmp.ui.desktop.DesktopExpressive
 import com.monicapass.kmp.ui.desktop.DesktopListScrollbar
 import com.monicapass.kmp.ui.desktop.isDesktopUi
 import com.monicapass.kmp.ui.icons.MonicaIcons
+import com.monicapass.kmp.ui.materialMotionEnabled
 import com.monicapass.kmp.ui.platform.PlatformBackHandler
-import com.monicapass.kmp.ui.secondary.AuthenticatorExpandableContent
 import kotlinx.coroutines.launch
 import monica_kmp.composeapp.generated.resources.*
 import org.jetbrains.compose.resources.StringResource
@@ -107,6 +117,7 @@ fun QuickSetupMigrationScreen(state:VaultAppState,onFinish:()->Unit={}) {
     }
     val desktop = isDesktopUi
     val colors = MaterialTheme.colorScheme
+    val motionEnabled = materialMotionEnabled() && !state.reduceAnimations
     Scaffold(
         containerColor = if (desktop) colors.surfaceContainerLowest else colors.surface,
         topBar = {
@@ -114,10 +125,15 @@ fun QuickSetupMigrationScreen(state:VaultAppState,onFinish:()->Unit={}) {
                 Column(
                     Modifier.then(if (desktop) Modifier.widthIn(max = 680.dp) else Modifier)
                         .fillMaxWidth()
-                        .padding(horizontal = if (desktop) 24.dp else 12.dp, vertical = if (desktop) 12.dp else 4.dp),
-                    verticalArrangement = Arrangement.spacedBy(8.dp),
+                        .padding(horizontal = if (desktop) 24.dp else 12.dp, vertical = if (desktop) 14.dp else 8.dp),
+                    verticalArrangement = Arrangement.spacedBy(10.dp),
                 ) {
-                    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                    Row(
+                        Modifier.fillMaxWidth(),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(10.dp),
+                    ) {
+                        QuickSetupStepEmblem(step = step, motionEnabled = motionEnabled)
                         Surface(
                             shape = CircleShape,
                             color = colors.surfaceContainerHigh,
@@ -125,20 +141,20 @@ fun QuickSetupMigrationScreen(state:VaultAppState,onFinish:()->Unit={}) {
                         ) {
                             Text(
                                 stringResource(Res.string.qs_step_counter, stepIndex + 1, 7),
-                                Modifier.padding(horizontal = 12.dp, vertical = 4.dp),
+                                Modifier.padding(horizontal = 12.dp, vertical = 5.dp),
                                 style = MaterialTheme.typography.labelMedium,
                                 fontWeight = FontWeight.SemiBold,
                             )
                         }
                         Spacer(Modifier.weight(1f))
-                        TextButton(onClick = ::finish, enabled = !saving && !dragging) {
+                        TextButton(onClick = ::finish, enabled = !saving && !dragging, shapes = ButtonDefaults.shapes()) {
                             Text(stringResource(Res.string.qs_skip))
                         }
                     }
-                    LinearProgressIndicator(
-                        progress = { (stepIndex + 1f) / 7 },
-                        modifier = Modifier.fillMaxWidth().height(6.dp).clip(CircleShape),
-                        trackColor = colors.surfaceContainerHigh,
+                    QuickSetupStepPillProgress(
+                        currentIndex = stepIndex,
+                        totalSteps = SetupStep.entries.size,
+                        motionEnabled = motionEnabled,
                     )
                 }
             }
@@ -167,7 +183,7 @@ fun QuickSetupMigrationScreen(state:VaultAppState,onFinish:()->Unit={}) {
                             shapes = ButtonDefaults.shapes(),
                             modifier = Modifier.weight(1f).heightIn(min = 46.dp),
                         ) {
-                            if (saving) CircularProgressIndicator(Modifier.size(20.dp), strokeWidth = 2.dp)
+                            if (saving) MonicaLoadingIndicator(Modifier.size(20.dp), color = colors.onPrimary)
                             else Text(stringResource(when {
                                 step == SetupStep.WELCOME -> Res.string.kmp_ui_customize
                                 step == SetupStep.PRESET && pending != null -> Res.string.qs_use_preset
@@ -180,11 +196,12 @@ fun QuickSetupMigrationScreen(state:VaultAppState,onFinish:()->Unit={}) {
             }
         },
     ) { padding ->
+        val motionScheme = MaterialTheme.motionScheme
         AnimatedContent(targetState = step, label = "quick_setup_step", modifier = Modifier.fillMaxSize().padding(padding), transitionSpec = {
-            if (state.reduceAnimations) EnterTransition.None togetherWith ExitTransition.None else {
+            if (!motionEnabled) EnterTransition.None togetherWith ExitTransition.None else {
                 val direction = if (targetState.ordinal > initialState.ordinal) 1 else -1
-                (slideInHorizontally(tween(220)) { it * direction / 8 } + fadeIn(tween(180))) togetherWith
-                    (slideOutHorizontally(tween(180)) { -it * direction / 8 } + fadeOut(tween(140)))
+                (slideInHorizontally(motionScheme.defaultSpatialSpec()) { it * direction / 9 } + fadeIn(motionScheme.fastEffectsSpec())) togetherWith
+                    (slideOutHorizontally(motionScheme.fastSpatialSpec()) { -it * direction / 12 } + fadeOut(motionScheme.fastEffectsSpec()))
             }
         }) { target ->
             holder.SaveableStateProvider(target.name) {
@@ -209,25 +226,48 @@ fun QuickSetupMigrationScreen(state:VaultAppState,onFinish:()->Unit={}) {
                 when(target){
                     SetupStep.WELCOME->{
                         Text(stringResource(Res.string.qs_choose_task), style = MaterialTheme.typography.headlineLarge, fontWeight = FontWeight.Bold)
-                        Text(stringResource(Res.string.providers_cache_note), style = MaterialTheme.typography.bodyMedium)
-                        Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                            SetupRoute(Res.string.qs_local_login, MonicaIcons.Field.key, "local", !saving) {
+                        Text(stringResource(Res.string.providers_cache_note), style = MaterialTheme.typography.bodyMedium, color = colors.onSurfaceVariant)
+                        val routes = buildList {
+                            add(QuickSetupRouteSpec(Res.string.qs_local_login, MonicaIcons.Field.key, "local", !saving) {
                                 finishWith(state::requestNewLocalLogin)
-                            }
+                            })
                             for (connection in NewConnection.entries) if (state.providers.supports(connection)) {
                                 val keepass = connection == NewConnection.KEEPASS
-                                SetupRoute(if (keepass) Res.string.qs_open_kdbx else Res.string.qs_connect_bw,
+                                add(QuickSetupRouteSpec(
+                                    if (keepass) Res.string.qs_open_kdbx else Res.string.qs_connect_bw,
                                     if (keepass) MonicaIcons.Action.folder else MonicaIcons.Action.login,
-                                    connection.name, !saving && state.providers.canStartConnection) {
+                                    connection.name,
+                                    !saving && state.providers.canStartConnection,
+                                ) {
                                     finishWith { state.providers.startConnection(connection) }
-                                }
+                                })
                             }
-                            if (state.providers.mdbx.available) SetupRoute(Res.string.qs_open_mdbx, MonicaIcons.Action.folder,
-                                "mdbx", !saving && state.providers.canStartConnection) {
-                                finishWith { state.providers.show(); state.providers.mdbx.show() }
+                            if (state.providers.mdbx.available) {
+                                add(QuickSetupRouteSpec(
+                                    Res.string.qs_open_mdbx,
+                                    MonicaIcons.Action.folder,
+                                    "mdbx",
+                                    !saving && state.providers.canStartConnection,
+                                ) {
+                                    finishWith { state.providers.show(); state.providers.mdbx.show() }
+                                })
                             }
-                            SetupRoute(Res.string.qs_open_autofill_settings, MonicaIcons.Navigation.settings, "autofill", !saving) {
+                            add(QuickSetupRouteSpec(Res.string.qs_open_autofill_settings, MonicaIcons.Navigation.settings, "autofill", !saving) {
                                 finishWith { state.openSettingsPage(SettingsPage.AUTOFILL.name) }
+                            })
+                        }
+                        Column(verticalArrangement = Arrangement.spacedBy(3.dp)) {
+                            routes.forEachIndexed { idx, route ->
+                                SetupRoute(
+                                    label = route.label,
+                                    icon = route.icon,
+                                    tag = route.tag,
+                                    enabled = route.enabled,
+                                    index = idx,
+                                    count = routes.size,
+                                    reduceAnimations = state.reduceAnimations,
+                                    onClick = route.onClick,
+                                )
                             }
                         }
                         if (state.operationError != null) Text(stringResource(Res.string.qs_save_failed), color = MaterialTheme.colorScheme.error)
@@ -235,13 +275,31 @@ fun QuickSetupMigrationScreen(state:VaultAppState,onFinish:()->Unit={}) {
                     }
                     SetupStep.PRESET->{
                         SettingsSectionCard(stringResource(Res.string.qs_bottom_preview)){SetupDockPreview(pending?.pages?:state.visibleDestinations)}
-                        Column(Modifier.selectableGroup(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                            (LocalSetupPreset.entries.toList() + listOf(null)).forEach { preset ->
+                        val presets = LocalSetupPreset.entries.toList() + listOf(null)
+                        Column(Modifier.selectableGroup(), verticalArrangement = Arrangement.spacedBy(3.dp)) {
+                            presets.forEachIndexed { idx, preset ->
                                 val selected = preset == pending
+                                val interaction = remember { MutableInteractionSource() }
+                                val rowShape = rememberConnectedRowShape(
+                                    index = idx,
+                                    count = presets.size,
+                                    interactionSource = interaction,
+                                    selected = selected,
+                                    reduceAnimations = state.reduceAnimations,
+                                )
+                                val targetBg = if (selected) colors.secondaryContainer else colors.surfaceContainerLow
+                                val bg by animateColorAsState(
+                                    targetValue = targetBg,
+                                    animationSpec = if (motionEnabled) MaterialTheme.motionScheme.fastEffectsSpec() else snap(),
+                                    label = "presetCardBg",
+                                )
                                 Card(
-                                    modifier = Modifier.fillMaxWidth().selectable(selected = selected, enabled = !saving, role = Role.RadioButton, onClick = { pendingName = preset?.name }),
-                                    shape = RoundedCornerShape(18.dp),
-                                    colors = CardDefaults.cardColors(containerColor = if (selected) colors.secondaryContainer else colors.surfaceContainerLow),
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .hoverable(interaction, enabled = !saving)
+                                        .selectable(selected = selected, interactionSource = interaction, indication = null, enabled = !saving, role = Role.RadioButton, onClick = { pendingName = preset?.name }),
+                                    shape = rowShape,
+                                    colors = CardDefaults.cardColors(containerColor = if (motionEnabled) bg else targetBg),
                                 ) {
                                     Row(Modifier.fillMaxWidth().heightIn(min = 84.dp).padding(16.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                                         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
@@ -310,15 +368,137 @@ fun QuickSetupMigrationScreen(state:VaultAppState,onFinish:()->Unit={}) {
     }
 }
 
+private data class QuickSetupRouteSpec(
+    val label: StringResource,
+    val icon: ImageVector,
+    val tag: String,
+    val enabled: Boolean,
+    val onClick: () -> Unit,
+)
+
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
-private fun SetupRoute(label: StringResource, icon: ImageVector, tag: String, enabled: Boolean, onClick: () -> Unit) {
+private fun QuickSetupStepEmblem(step: SetupStep, motionEnabled: Boolean) {
+    val colors = MaterialTheme.colorScheme
+    val polygon = when (step) {
+        SetupStep.WELCOME -> MaterialShapes.Cookie9Sided
+        SetupStep.PRESET -> MaterialShapes.Clover4Leaf
+        SetupStep.BOTTOM_NAV -> MaterialShapes.Cookie6Sided
+        SetupStep.CUSTOMIZE -> MaterialShapes.Sunny
+        SetupStep.SECURITY -> MaterialShapes.Cookie7Sided
+        SetupStep.DATA_IMPORT -> MaterialShapes.SoftBurst
+        SetupStep.READY -> MaterialShapes.Cookie12Sided
+    }
+    val icon = when (step) {
+        SetupStep.WELCOME -> MonicaIcons.Settings.quickSetup
+        SetupStep.PRESET -> MonicaIcons.Action.grid
+        SetupStep.BOTTOM_NAV -> MonicaIcons.Navigation.dashboard
+        SetupStep.CUSTOMIZE -> MonicaIcons.Settings.palette
+        SetupStep.SECURITY -> MonicaIcons.Field.security
+        SetupStep.DATA_IMPORT -> MonicaIcons.Action.importFile
+        SetupStep.READY -> MonicaIcons.Action.check
+    }
+    var previousPolygon by remember { mutableStateOf(polygon) }
+    val morphProgress = remember { Animatable(1f) }
+    val spin = remember { Animatable(0f) }
+    LaunchedEffect(step, motionEnabled) {
+        if (!motionEnabled) {
+            previousPolygon = polygon
+            morphProgress.snapTo(1f)
+            spin.snapTo(0f)
+        } else {
+            morphProgress.snapTo(0f)
+            spin.snapTo(-18f)
+            launch {
+                morphProgress.animateTo(1f, spring(dampingRatio = 0.78f, stiffness = 420f))
+                previousPolygon = polygon
+            }
+            launch {
+                spin.animateTo(0f, spring(dampingRatio = 0.78f, stiffness = 420f))
+            }
+        }
+    }
+    val morph = remember(previousPolygon, polygon) {
+        if (previousPolygon === polygon) null else Morph(previousPolygon, polygon)
+    }
+    val staticShape = polygon.toShape()
+    Box(
+        modifier = Modifier
+            .size(34.dp)
+            .graphicsLayer {
+                rotationZ = if (motionEnabled) spin.value else 0f
+                shape = if (morph != null && motionEnabled) MorphPolygonShape(morph, morphProgress.value) else staticShape
+                clip = true
+            }
+            .background(colors.primaryContainer),
+        contentAlignment = Alignment.Center,
+    ) {
+        Icon(icon, contentDescription = null, modifier = Modifier.size(18.dp), tint = colors.onPrimaryContainer)
+    }
+}
+
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
+@Composable
+private fun QuickSetupStepPillProgress(currentIndex: Int, totalSteps: Int, motionEnabled: Boolean) {
+    val colors = MaterialTheme.colorScheme
+    val spatialSpec = if (motionEnabled) MaterialTheme.motionScheme.fastSpatialSpec<Float>() else snap()
+    val effectSpec = if (motionEnabled) MaterialTheme.motionScheme.fastEffectsSpec<Color>() else snap()
+    Row(
+        modifier = Modifier.fillMaxWidth(),
+        horizontalArrangement = Arrangement.spacedBy(6.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        for (index in 0 until totalSteps) {
+            val active = index == currentIndex
+            val completed = index < currentIndex
+            val targetWeight = if (active) 2.2f else 1f
+            val weight by animateFloatAsState(targetWeight, spatialSpec, label = "setupStepWeight_$index")
+            val targetColor = when {
+                active -> colors.primary
+                completed -> colors.primary.copy(alpha = 0.55f)
+                else -> colors.surfaceContainerHigh
+            }
+            val fill by animateColorAsState(targetColor, effectSpec, label = "setupStepColor_$index")
+            Box(
+                modifier = Modifier
+                    .weight(if (motionEnabled) weight.coerceAtLeast(0.5f) else targetWeight)
+                    .height(6.dp)
+                    .clip(CircleShape)
+                    .background(if (motionEnabled) fill else targetColor),
+            )
+        }
+    }
+}
+
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
+@Composable
+private fun SetupRoute(
+    label: StringResource,
+    icon: ImageVector,
+    tag: String,
+    enabled: Boolean,
+    index: Int,
+    count: Int,
+    reduceAnimations: Boolean,
+    onClick: () -> Unit,
+) {
     val desktop = isDesktopUi
     val colors = MaterialTheme.colorScheme
+    val interaction = remember { MutableInteractionSource() }
+    val shape = rememberConnectedRowShape(
+        index = index,
+        count = count,
+        interactionSource = interaction,
+        outerRadius = if (desktop) 22.dp else 18.dp,
+        innerRadius = 6.dp,
+        reduceAnimations = reduceAnimations,
+    )
     Surface(
         onClick = onClick,
         enabled = enabled,
-        modifier = Modifier.fillMaxWidth().testTag("setup-$tag"),
-        shape = RoundedCornerShape(if (desktop) 18.dp else 16.dp),
+        interactionSource = interaction,
+        modifier = Modifier.fillMaxWidth().hoverable(interaction, enabled = enabled).testTag("setup-$tag"),
+        shape = shape,
         color = if (desktop) colors.surfaceContainerLow else colors.surfaceContainer,
     ) {
         Row(
@@ -328,8 +508,8 @@ private fun SetupRoute(label: StringResource, icon: ImageVector, tag: String, en
         ) {
             if (desktop) {
                 Surface(
-                    modifier = Modifier.size(36.dp),
-                    shape = RoundedCornerShape(10.dp),
+                    modifier = Modifier.size(38.dp),
+                    shape = MaterialShapes.Cookie6Sided.toShape(),
                     color = colors.primaryContainer,
                     contentColor = colors.onPrimaryContainer,
                 ) {
@@ -386,13 +566,32 @@ private fun SetupExpandable(title:String,reduce:Boolean,content:@Composable Colu
     var expanded by rememberSaveable{mutableStateOf(false)}
     val desktop = isDesktopUi
     val interactions = remember { MutableInteractionSource() }
-    val rotation by animateFloatAsState(if(expanded)180f else 0f,animationSpec=if(reduce)snap()else spring(dampingRatio=Spring.DampingRatioNoBouncy,stiffness=Spring.StiffnessMediumLow))
+    val clock = rememberMonicaExpansionClock(expanded = expanded, reduceAnimations = reduce)
+    val toggleLabel = stringResource(if (expanded) Res.string.collapse else Res.string.expand)
     Surface(
         shape = if (desktop) DesktopExpressive.pane else RoundedCornerShape(24.dp),
         color = MaterialTheme.colorScheme.surfaceContainerLow,
     ){Column{
-        Row(Modifier.fillMaxWidth().clickable(interactionSource = interactions, indication = null, role = Role.Button){expanded=!expanded}.padding(16.dp),verticalAlignment=Alignment.CenterVertically){Text(title,Modifier.weight(1f),style=MaterialTheme.typography.titleMedium,fontWeight=FontWeight.SemiBold);DisclosureIcon(interactions, MonicaIcons.Action.expandMore, Modifier.size(24.dp).graphicsLayer { rotationZ = rotation })}
-        AuthenticatorExpandableContent(expanded, reduce) { Column(Modifier.padding(12.dp),verticalArrangement=Arrangement.spacedBy(12.dp)){content()} }
+        Row(
+            Modifier
+                .fillMaxWidth()
+                .clickable(interactionSource = interactions, indication = null, role = Role.Button) { expanded = !expanded }
+                .padding(start = 16.dp, end = 10.dp, top = 12.dp, bottom = 12.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Text(title, Modifier.weight(1f), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
+            MonicaExpressiveToggleButton(
+                expanded = expanded,
+                clock = clock,
+                contentDescriptionText = toggleLabel,
+                onClick = { expanded = !expanded },
+            )
+        }
+        MonicaExpandableBody(clock = clock, interactive = expanded) {
+            Column(Modifier.padding(start = 12.dp, end = 12.dp, bottom = 12.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                content()
+            }
+        }
     }}
 }
 

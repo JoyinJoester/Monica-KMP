@@ -1,7 +1,5 @@
 package com.monicapass.kmp.ui.password
 
-import androidx.compose.animation.*
-import androidx.compose.animation.core.*
 import androidx.compose.foundation.gestures.detectDragGesturesAfterLongPress
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -17,12 +15,19 @@ import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.unit.dp
 import com.monicapass.kmp.domain.UiCustomizationPreferences
 import com.monicapass.kmp.domain.VaultEntry
+import com.monicapass.kmp.ui.components.MonicaExpandableBody
+import com.monicapass.kmp.ui.components.monicaLerp
+import com.monicapass.kmp.ui.components.rememberMonicaExpansionClock
 import com.monicapass.kmp.ui.icons.MonicaIcons
 import monica_kmp.composeapp.generated.resources.*
 import org.jetbrains.compose.resources.stringResource
 import com.monicapass.kmp.ui.desktop.*
 
-/** StackedPasswordGroup/AnimatedStackCard motion values are copied from Android. */
+/**
+ * Single-clock critically damped spring expansion for stacked password groups.
+ * Keeps the cover entry anchored while additional entries smoothly unfold beneath it.
+ */
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 internal fun PasswordStackCard(
     entries: List<VaultEntry>, expanded: Boolean, alwaysExpanded: Boolean, onToggleExpand: () -> Unit,
@@ -35,38 +40,48 @@ internal fun PasswordStackCard(
     onModifiedSelect: ((String, Boolean, Boolean) -> Unit)? = null,
     contextActions: (VaultEntry) -> List<DesktopMenuAction> = { emptyList() },
 ) {
-    val transition = updateTransition(expanded, label = "password_stack_transition")
-    val stackAlpha by transition.animateFloat(transitionSpec = { tween(if (reduceAnimations) 0 else 200) }, label = "stack_alpha") { if (it) 0f else 1f }
-    val elevation by transition.animateDp(transitionSpec = { tween(if (reduceAnimations) 0 else 200) }, label = "elevation") { if (it) 4.dp else 6.dp }
-    val shape by transition.animateDp(transitionSpec = { tween(if (reduceAnimations) 0 else 200) }, label = "shape") { if (it) 16.dp else 14.dp }
     var swipeOffset by remember { mutableFloatStateOf(0f) }
     val haptic = LocalHapticFeedback.current
     val selectionMode = selectedIds.isNotEmpty()
-    val cards: @Composable (Boolean) -> Unit = { showAll ->
-        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            (if (showAll) entries else entries.take(1)).forEach { entry -> key(entry.id) {
-                DesktopItemContextMenu(contextActions(entry)) {
-                PasswordEntryCard(entry = entry,
-                    selected = if (selectionMode && !showAll && onSelectGroup != null) entries.all { it.id in selectedIds }
-                        else if (selectionMode) entry.id in selectedIds else entry.id == detailId,
-                    selectionMode = selectionMode,
-                    onClick = { if (selectionMode && !showAll && onSelectGroup != null) onSelectGroup()
-                        else if (!selectionMode && entries.size > 1 && !showAll) onToggleExpand() else onSelect(entry.id) },
-                    onLongClick = { if (!showAll && onSelectGroup != null) onSelectGroup() else onLongClick(entry.id) }, onToggleFavorite = { onFavorite(entry.id) },
-                    onToggleGroupCover = if (showAll && entries.size > 1) ({ onCover(entry.id) }) else null,
-                    customization = customization, authenticatorCode = entry.authenticatorCardCode(nowSeconds),
-                    stackCount = if (!showAll) entries.size else 1, nowSeconds = nowSeconds, expandedGroup = showAll && entries.size > 1,
-                    onDoubleClick = if (!selectionMode && onEdit != null) ({ onEdit(entry.id) }) else null,
-                    onModifiedClick = onModifiedSelect?.let { select -> { control, shift -> select(entry.id, control, shift) } })
-                }
-            } }
-            if (showAll && !alwaysExpanded && entries.size > 1) TextButton(onClick = onToggleExpand, modifier = Modifier.align(Alignment.End)) {
-                Icon(MonicaIcons.Action.expandLess, null)
-                Text(stringResource(Res.string.collapse))
-            }
+    val renderEntry: @Composable (VaultEntry, Boolean) -> Unit = { entry, showAll ->
+        DesktopItemContextMenu(contextActions(entry)) {
+            PasswordEntryCard(
+                entry = entry,
+                selected = if (selectionMode && !showAll && onSelectGroup != null) entries.all { it.id in selectedIds }
+                else if (selectionMode) entry.id in selectedIds else entry.id == detailId,
+                selectionMode = selectionMode,
+                onClick = {
+                    if (selectionMode && !showAll && onSelectGroup != null) onSelectGroup()
+                    else if (!selectionMode && entries.size > 1 && !showAll) onToggleExpand()
+                    else onSelect(entry.id)
+                },
+                onLongClick = { if (!showAll && onSelectGroup != null) onSelectGroup() else onLongClick(entry.id) },
+                onToggleFavorite = { onFavorite(entry.id) },
+                onToggleGroupCover = if (showAll && entries.size > 1) ({ onCover(entry.id) }) else null,
+                customization = customization,
+                authenticatorCode = entry.authenticatorCardCode(nowSeconds),
+                stackCount = if (!showAll) entries.size else 1,
+                nowSeconds = nowSeconds,
+                expandedGroup = showAll && entries.size > 1,
+                onDoubleClick = if (!selectionMode && onEdit != null) ({ onEdit(entry.id) }) else null,
+                onModifiedClick = onModifiedSelect?.let { select -> { control, shift -> select(entry.id, control, shift) } },
+            )
         }
     }
-    if (entries.size <= 1 || alwaysExpanded) { Box(modifier) { cards(true) }; return }
+    if (entries.size <= 1 || alwaysExpanded) {
+        Box(modifier) {
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                entries.forEach { entry -> key(entry.id) { renderEntry(entry, true) } }
+            }
+        }
+        return
+    }
+    val clock = rememberMonicaExpansionClock(expanded = expanded, reduceAnimations = reduceAnimations)
+    val progress = clock.spatialProgress()
+    val stackAlpha = 1f - progress
+    val elevation = monicaLerp(6f, 4f, progress).dp
+    val corner = monicaLerp(14f, 18f, progress).dp
+    val innerPad = (8f * progress).dp
     val desktop = isDesktopUi
     val colors = MaterialTheme.colorScheme
     Box(modifier.fillMaxWidth()) {
@@ -90,15 +105,29 @@ internal fun PasswordStackCard(
                     onDragCancel = { swipeOffset = 0f },
                 )
             } else Modifier).graphicsLayer { translationY = if (expanded) swipeOffset * 0.5f else 0f },
-            shape = RoundedCornerShape(shape),
+            shape = RoundedCornerShape(corner),
             elevation = CardDefaults.cardElevation(defaultElevation = if (desktop) 0.dp else elevation),
             colors = CardDefaults.cardColors(containerColor = colors.surfaceContainer),
         ) {
-            AnimatedContent(targetState = expanded, transitionSpec = {
-                (fadeIn(tween(if (reduceAnimations) 0 else 180)) togetherWith fadeOut(tween(if (reduceAnimations) 0 else 140)))
-                    .using(SizeTransform(clip = false) { initial, target -> tween(if (reduceAnimations) 0 else if (target.height < initial.height) 120 else 220, easing = FastOutSlowInEasing) })
-            }, label = "content_switch") { showAll ->
-                Box(Modifier.padding(if (showAll) 8.dp else 0.dp)) { cards(showAll) }
+            Column(Modifier.padding(innerPad)) {
+                val cover = entries.first()
+                key(cover.id) { renderEntry(cover, expanded) }
+                MonicaExpandableBody(clock = clock, interactive = expanded) {
+                    Column(
+                        modifier = Modifier.padding(top = 8.dp),
+                        verticalArrangement = Arrangement.spacedBy(8.dp),
+                    ) {
+                        entries.drop(1).forEach { entry -> key(entry.id) { renderEntry(entry, true) } }
+                        TextButton(
+                            onClick = onToggleExpand,
+                            shapes = ButtonDefaults.shapes(),
+                            modifier = Modifier.align(Alignment.End),
+                        ) {
+                            Icon(MonicaIcons.Action.expandLess, null)
+                            Text(stringResource(Res.string.collapse))
+                        }
+                    }
+                }
             }
         }
     }

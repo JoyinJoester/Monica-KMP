@@ -25,7 +25,8 @@ internal fun VaultShellDialogs(state: VaultAppState) {
     }
     val desktop = isDesktopUi
     val colors = MaterialTheme.colorScheme
-    state.operationError?.let { message ->
+    val deletionVerificationOpen = state.pendingPasswordEntryDeletion != null || state.pendingSecureItemDeletion != null
+    if (!deletionVerificationOpen) state.operationError?.let { message ->
         AlertDialog(
             onDismissRequest = state::clearOperationError,
             shape = DesktopExpressive.dialog,

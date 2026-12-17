@@ -39,7 +39,6 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -80,6 +79,7 @@ import com.monicapass.kmp.domain.analyzePasswordSecurity
 import com.monicapass.kmp.presentation.VaultAppState
 import com.monicapass.kmp.ui.components.ActionStrip
 import com.monicapass.kmp.ui.components.ActionStripItem
+import com.monicapass.kmp.ui.components.MonicaActionConfirmationDialog
 import com.monicapass.kmp.ui.icons.MonicaIcons
 import com.monicapass.kmp.ui.platform.LocalSensitiveClipboard
 import com.monicapass.kmp.ui.attachments.AttachmentPreviewDialog
@@ -480,64 +480,37 @@ internal fun PasswordDetailPane(
     }
 
     if (showArchiveConfirmation) {
-        AlertDialog(
-            onDismissRequest = { showArchiveConfirmation = false },
-            shape = DesktopExpressive.dialog,
-            icon = if (isDesktopUi) ({ Icon(MonicaIcons.Action.archive, null, tint = MaterialTheme.colorScheme.primary) }) else null,
-            title = { Text(stringResource(Res.string.archive_password_confirmation_title)) },
-            text = { Text(stringResource(Res.string.archive_password_confirmation_message)) },
-            confirmButton = {
-                if (isDesktopUi) {
-                    Button(
-                        onClick = { showArchiveConfirmation = false; onToggleArchive() },
-                        shapes = ButtonDefaults.shapes(),
-                    ) { Text(stringResource(Res.string.archive_page_title)) }
-                } else {
-                    TextButton(onClick = { showArchiveConfirmation = false; onToggleArchive() }) {
-                        Text(stringResource(Res.string.archive_page_title))
-                    }
-                }
-            },
-            dismissButton = { TextButton(onClick = { showArchiveConfirmation = false }) { Text(stringResource(Res.string.cancel)) } },
+        MonicaActionConfirmationDialog(
+            title = stringResource(Res.string.archive_password_confirmation_title),
+            message = stringResource(Res.string.archive_password_confirmation_message),
+            confirmLabel = stringResource(Res.string.archive_page_title),
+            cancelLabel = stringResource(Res.string.cancel),
+            onConfirm = { showArchiveConfirmation = false; onToggleArchive() },
+            onDismiss = { showArchiveConfirmation = false },
+            targetTitle = entry.title.ifBlank { null },
+            targetMeta = entry.username.takeIf { it.isNotBlank() },
+            icon = MonicaIcons.Action.archive,
+            confirmIcon = MonicaIcons.Action.archive,
+            destructive = false,
         )
     }
 
     if (showDeleteConfirmation) {
-        AlertDialog(
-            onDismissRequest = { showDeleteConfirmation = false },
-            shape = DesktopExpressive.dialog,
-            icon = if (isDesktopUi) ({ Icon(MonicaIcons.Action.delete, null, tint = MaterialTheme.colorScheme.error) }) else null,
-            title = { Text(stringResource(Res.string.kmp_move_to_trash)) },
-            text = { Text(stringResource(Res.string.kmp_ui_move_value_to_the_trash, entry.title)) },
-            confirmButton = {
-                if (isDesktopUi) {
-                    Button(
-                        onClick = {
-                            showDeleteConfirmation = false
-                            onDelete()
-                        },
-                        shapes = ButtonDefaults.shapes(),
-                        colors = ButtonDefaults.buttonColors(
-                            containerColor = MaterialTheme.colorScheme.error,
-                            contentColor = MaterialTheme.colorScheme.onError,
-                        ),
-                    ) { Text(stringResource(Res.string.kmp_move_to_trash)) }
-                } else {
-                    TextButton(
-                        onClick = {
-                            showDeleteConfirmation = false
-                            onDelete()
-                        },
-                    ) {
-                        Text(stringResource(Res.string.kmp_move_to_trash), color = MaterialTheme.colorScheme.error)
-                    }
-                }
+        MonicaActionConfirmationDialog(
+            title = stringResource(Res.string.kmp_move_to_trash),
+            message = stringResource(Res.string.kmp_ui_move_value_to_the_trash, entry.title),
+            confirmLabel = stringResource(Res.string.kmp_move_to_trash),
+            cancelLabel = stringResource(Res.string.cancel),
+            onConfirm = {
+                showDeleteConfirmation = false
+                onDelete()
             },
-            dismissButton = {
-                TextButton(onClick = { showDeleteConfirmation = false }) {
-                    Text(stringResource(Res.string.cancel))
-                }
-            },
+            onDismiss = { showDeleteConfirmation = false },
+            targetTitle = entry.title.ifBlank { null },
+            targetMeta = entry.username.takeIf { it.isNotBlank() },
+            icon = MonicaIcons.Action.delete,
+            confirmIcon = MonicaIcons.Action.delete,
+            destructive = true,
         )
     }
     }
