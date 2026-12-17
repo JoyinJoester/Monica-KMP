@@ -41,6 +41,7 @@ internal fun AuthenticatorQrDialog(item: VaultSecureItem, onDismiss: () -> Unit,
     val desktop = isDesktopUi
     val colors = MaterialTheme.colorScheme
     val subtitle = listOf(data.issuer, data.accountName).filter(String::isNotBlank).distinct().joinToString(" · ")
+    if (desktop) com.monicapass.kmp.ui.TrackDesktopModal()
     Dialog(onDismissRequest = onDismiss) {
         // The modal owns the QR generation and cancels it when the modal leaves composition.
         var bitmap by remember(item) { mutableStateOf<ImageBitmap?>(null) }
@@ -54,11 +55,15 @@ internal fun AuthenticatorQrDialog(item: VaultSecureItem, onDismiss: () -> Unit,
             } catch (cancelled: CancellationException) { throw cancelled }
             catch (_: Exception) { failed = true }
         }
-        Card(
-            Modifier.fillMaxWidth().padding(if (desktop) 8.dp else 16.dp),
+        Surface(
+            Modifier
+                .fillMaxWidth()
+                .padding(if (desktop) 8.dp else 16.dp)
+                .then(if (desktop) com.monicapass.kmp.ui.desktop.rememberDesktopEntrance(Unit, modal = true) else Modifier),
             shape = if (desktop) DesktopExpressive.dialog else RoundedCornerShape(16.dp),
-            colors = CardDefaults.cardColors(containerColor = if (desktop) colors.surfaceContainerHigh else colors.surface),
-            elevation = CardDefaults.cardElevation(defaultElevation = 0.dp),
+            color = if (desktop) colors.surfaceContainerHigh else colors.surface,
+            tonalElevation = 0.dp,
+            shadowElevation = if (desktop) 16.dp else 0.dp,
         ) {
             Column(Modifier.verticalScroll(rememberScrollState()).padding(24.dp), horizontalAlignment = Alignment.CenterHorizontally) {
                 Text(item.title, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.SemiBold, textAlign = TextAlign.Center)

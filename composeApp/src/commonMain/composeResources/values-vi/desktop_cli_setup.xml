@@ -1,0 +1,29 @@
+<resources>
+    <string name="cs_title">Dòng lệnh</string>
+    <string name="cs_description">Cài đặt công cụ dòng lệnh đi kèm Monica KMP. Các lệnh monica, monicapass và monica-pass giữ nguyên cú pháp cũ. Dịch vụ máy khách sẽ dừng khi máy tính bị khóa hoặc ứng dụng thoát.</string>
+    <string name="cs_installed">Đã cài đặt dòng lệnh KMP</string>
+    <string name="cs_terminal">Mở terminal mới để sử dụng PATH đã cập nhật. Trên Linux hoặc macOS, ~/.local/bin phải có trong PATH.</string>
+    <string name="cs_completed">Đã xác minh cài đặt. Các quyền đã nhập cần được cấp phép lại. Các cấu hình kết nối trực tiếp hiện có chứa khóa thật và không thể thu hồi qua quá trình di chuyển này.</string>
+    <string name="cs_failed">Thao tác thất bại. Dữ liệu gốc vẫn được giữ nguyên. Hãy đóng CLI cũ, kiểm tra các đường dẫn đã chọn và toàn bộ mật khẩu cơ sở dữ liệu rồi thử lại. Quá trình di chuyển chưa hoàn tất sẽ không trở thành hồ sơ đang hoạt động.</string>
+    <string name="cs_none">Không tìm thấy CLI cũ trong thư mục cài đặt, PATH hoặc menu Start. Bạn vẫn có thể chọn vị trí tùy chỉnh.</string>
+    <string name="cs_found">Đã tự động tìm thấy CLI cũ. Bạn có thể di chuyển trực tiếp sang KMP.</string>
+    <string name="cs_start_migration">Di chuyển CLI cũ</string>
+    <string name="cs_install_only">Chỉ cài đặt KMP CLI không di chuyển</string>
+    <string name="cs_no_data">Không tìm thấy cấu hình cơ sở dữ liệu di động. Hãy chọn cấu hình tùy chỉnh nếu bạn từng dùng -C.</string>
+    <string name="cs_install">Cài đặt dòng lệnh KMP</string>
+    <string name="cs_update">Cập nhật dòng lệnh KMP</string>
+    <string name="cs_choose">Chọn CLI cũ hoặc tệp cấu hình</string>
+    <string name="cs_skip">Tạm bỏ qua di chuyển</string>
+    <string name="cs_show">Hiển thị tùy chọn di chuyển</string>
+    <string name="cs_review">Xem lại quá trình di chuyển</string>
+    <string name="cs_migration_help">Mỗi cơ sở dữ liệu đã đăng ký sẽ được xác minh bằng mật khẩu riêng và tệp khóa tùy chọn. Cơ sở dữ liệu, tệp đính kèm, lịch sử và trạng thái đồng bộ sẽ chuyển sang hồ sơ KMP riêng; bản gốc vẫn được giữ nguyên.</string>
+    <string name="cs_renew">%1$d quyền đã lưu sẽ cần cấp phép lại. Các tệp cấu hình máy khách không bị ghi đè âm thầm.</string>
+    <string name="cs_running">Dịch vụ cũ đang chạy. Hãy đóng dịch vụ rồi xem lại quá trình di chuyển.</string>
+    <string name="cs_password">Mật khẩu cơ sở dữ liệu gốc</string>
+    <string name="cs_keyfile">Chọn tệp khóa (tùy chọn)</string>
+    <string name="cs_clear_key">Bỏ chọn tệp khóa</string>
+    <string name="cs_remove">Sau khi xác minh, xóa các lệnh cũ khỏi PATH và ngừng dùng tệp thực thi cũ. Giữ lại cơ sở dữ liệu và tệp khôi phục chương trình.</string>
+    <string name="cs_migrate">Di chuyển và cài đặt trong một bước</string>
+    <string name="cs_register">Thêm các kho đã di chuyển vào danh sách máy tính</string>
+    <string name="cs_register_failed">CLI đã được cài đặt nhưng thêm kho vào danh sách máy tính thất bại; hãy thử lại tại đây.</string>
+</resources>

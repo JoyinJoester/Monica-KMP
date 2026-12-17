@@ -1,0 +1,4 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="desktop_reduce_motion_description">Réduit les animations de l’interface et affiche immédiatement les changements d’état.</string>
+</resources>

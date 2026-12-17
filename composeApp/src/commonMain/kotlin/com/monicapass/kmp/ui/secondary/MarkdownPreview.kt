@@ -152,7 +152,17 @@ internal fun MarkdownPreview(
                                 TextButton(onClick = { scope.launch { clipboard.copySensitive(block.text) } }) { Text(stringResource(Res.string.migration_notes_copy)) }
                                 if (collapsible) TextButton(onClick = { expanded = !expanded }) { Text(stringResource(if (expanded) Res.string.migration_notes_collapse else Res.string.migration_notes_expand)) }
                             }
-                            Text(highlightSearchText(if (collapsible && !expanded) lines.take(4).joinToString("\n").take(260) else block.text, searchQuery), fontFamily = FontFamily.Monospace, color = MaterialTheme.colorScheme.onSurface)
+                            val colors = MaterialTheme.colorScheme
+                            Text(
+                                highlightSearchText(
+                                    text = if (collapsible && !expanded) lines.take(4).joinToString("\n").take(260) else block.text,
+                                    query = searchQuery,
+                                    highlightBackground = colors.tertiaryContainer,
+                                    highlightForeground = colors.onTertiaryContainer,
+                                ),
+                                fontFamily = FontFamily.Monospace,
+                                color = colors.onSurface,
+                            )
                         }
                     }
                 }
@@ -400,20 +410,26 @@ internal fun buildInlineMarkdown(text: String, onSurface: Color, primary: Color,
         val end = match.range.last + 1
         if (base.getLinkAnnotations(start, end).isEmpty()) {
             builder.addLink(LinkAnnotation.Url(match.value,
-                TextLinkStyles(style = SpanStyle(color = Color(0xFF7DB8FF), textDecoration = TextDecoration.Underline))), start, end)
+                TextLinkStyles(style = SpanStyle(color = primary, textDecoration = TextDecoration.Underline))), start, end)
         }
     }
     return builder.toAnnotatedString()
 }
 
-internal fun highlightSearchText(text: String, query: String, active: Boolean = true): AnnotatedString {
+internal fun highlightSearchText(
+    text: String,
+    query: String,
+    active: Boolean = true,
+    highlightBackground: Color = Color(0x66FFD54F),
+    highlightForeground: Color = Color.Unspecified,
+): AnnotatedString {
     if (!active || query.isBlank()) return AnnotatedString(text)
     val builder = AnnotatedString.Builder(text)
     val normalizedQuery = query.trim()
     var start = text.indexOf(normalizedQuery, ignoreCase = true)
     while (start >= 0) {
         builder.addStyle(
-            SpanStyle(background = Color(0x66FFD54F)),
+            SpanStyle(background = highlightBackground, color = highlightForeground),
             start = start,
             end = start + normalizedQuery.length,
         )
@@ -427,13 +443,14 @@ internal fun highlightSearchText(text: String, query: String, active: Boolean = 
 private fun highlightedMarkdown(text: String, query: String): AnnotatedString {
     val base = inlineMarkdown(text)
     if (query.isBlank()) return base
+    val colors = MaterialTheme.colorScheme
     val builder = AnnotatedString.Builder()
     builder.append(base)
     val normalizedQuery = query.trim()
     var start = base.text.indexOf(normalizedQuery, ignoreCase = true)
     while (start >= 0) {
         builder.addStyle(
-            SpanStyle(background = Color(0x66FFD54F)),
+            SpanStyle(background = colors.tertiaryContainer, color = colors.onTertiaryContainer),
             start = start,
             end = start + normalizedQuery.length,
         )

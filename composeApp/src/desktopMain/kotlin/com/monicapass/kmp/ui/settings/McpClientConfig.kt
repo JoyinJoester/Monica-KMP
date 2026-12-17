@@ -2,11 +2,12 @@ package com.monicapass.kmp.ui.settings
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.FlowRow
-import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
 import com.monicapass.kmp.platform.DesktopCredentialGateway
+import com.monicapass.kmp.ui.components.ExpressiveFilterChip
 import java.io.File
 import kotlinx.serialization.json.*
 
@@ -34,10 +35,17 @@ internal enum class McpClientFormat(val label: String) {
 
 @Composable
 internal fun McpClientPicker(selected: McpClientFormat, choose: (McpClientFormat) -> Unit) {
-    FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+    FlowRow(
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+        verticalArrangement = Arrangement.spacedBy(6.dp),
+    ) {
         McpClientFormat.entries.forEach { format ->
-            FilterChip(selected = selected == format, onClick = { choose(format) }, border = null,
-                label = { Text(format.label) })
+            ExpressiveFilterChip(
+                selected = selected == format,
+                onClick = { choose(format) },
+                selectionRole = Role.RadioButton,
+                label = { Text(format.label) },
+            )
         }
     }
 }

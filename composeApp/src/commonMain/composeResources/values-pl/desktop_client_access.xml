@@ -1,0 +1,29 @@
+<resources>
+    <string name="ca_title">Połączeni klienci</string>
+    <string name="ca_help">Wybierz istniejący wpis i dokładne pole poświadczeń. Dostęp kończy się po zablokowaniu aplikacji, zmianie źródła, wygaśnięciu lub cofnięciu.</string>
+    <string name="ca_add">Połącz klienta</string>
+    <string name="ca_empty">Brak aktywnych klientów. Połącz narzędzie modelu lub repozytorium za pomocą otwartego sejfu.</string>
+    <string name="ca_failed">Nie udało się autoryzować. Sprawdź wybrane źródło, pole, punkt końcowy HTTPS i zakres. Żadne uprawnienia nie są rozszerzane automatycznie.</string>
+    <string name="ca_stopped">Zatrzymano · autoryzuj ponownie, aby wznowić</string>
+    <string name="ca_active">Aktywne dla tej sesji pulpitu</string>
+    <string name="ca_approval">Zatwierdzenie żądania</string>
+    <string name="ca_allow_once">Zezwól raz</string>
+    <string name="ca_deny">Odmów</string>
+    <string name="ca_selection_help">Najpierw odblokuj wybrany sejf w głównej aplikacji, a następnie wskaż dokładne pole; wartość tajna nie jest tu wyświetlana.</string>
+    <string name="ca_source">Sejf</string>
+    <string name="ca_entry">Wpis</string>
+    <string name="ca_field">Pole poświadczeń</string>
+    <string name="ca_name">Nazwa klienta</string>
+    <string name="ca_service">Usługa</string>
+    <string name="ca_endpoint">Adres HTTPS API</string>
+    <string name="ca_service_api">Zaawansowane: dostęp REST / GraphQL do całej usługi</string>
+    <string name="ca_repository">Dokładne repozytorium (właściciel/repozytorium)</string>
+    <string name="ca_write">Zezwól na zapis w wybranym zakresie</string>
+    <string name="ca_minutes">Czas trwania w minutach (1–1440)</string>
+    <string name="ca_calls">Limit wywołań (0 = bez limitu)</string>
+    <string name="ca_no_approval">Bez zatwierdzania każdego wywołania</string>
+    <string name="ca_write_approval">Zatwierdzaj zapisy</string>
+    <string name="ca_all_approval">Zatwierdzaj każde wywołanie</string>
+    <string name="ca_authorize">Autoryzuj i uruchom</string>
+    <string name="ca_legacy">Istniejące samodzielne konfiguracje proxy i dostęp do sejfu</string>
+</resources>

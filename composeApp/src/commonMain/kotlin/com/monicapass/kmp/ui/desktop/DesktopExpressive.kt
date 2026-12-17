@@ -14,6 +14,8 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextFieldColors
+import androidx.compose.material3.TextFieldDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -55,6 +57,20 @@ internal fun Modifier.desktopHeroContainer(shape: Shape = DesktopExpressive.iden
 @Composable
 internal fun desktopHairlineColor(): Color =
     MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.20f)
+
+/** Calm, underline-free filled field colors for desktop forms and editors. */
+@Composable
+internal fun desktopFilledTextFieldColors(
+    containerColor: Color = MaterialTheme.colorScheme.surfaceContainerHigh,
+): TextFieldColors = TextFieldDefaults.colors(
+    focusedContainerColor = containerColor,
+    unfocusedContainerColor = containerColor,
+    disabledContainerColor = containerColor.copy(alpha = 0.6f),
+    focusedIndicatorColor = Color.Transparent,
+    unfocusedIndicatorColor = Color.Transparent,
+    disabledIndicatorColor = Color.Transparent,
+    errorIndicatorColor = Color.Transparent,
+)
 
 internal enum class DesktopBannerTone { INFO, WARNING, ERROR }
 

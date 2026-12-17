@@ -10,6 +10,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalClipboardManager
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
@@ -17,7 +18,9 @@ import androidx.compose.ui.unit.dp
 import com.monicapass.kmp.platform.LocalLoginBridge
 import com.monicapass.kmp.platform.isValidTitlePrefix
 import com.monicapass.kmp.platform.DesktopLoginLibrary
+import com.monicapass.kmp.ui.components.ExpressiveFilterChip
 import com.monicapass.kmp.ui.desktop.DesktopExpressive
+import com.monicapass.kmp.ui.desktop.desktopFilledTextFieldColors
 import com.monicapass.kmp.ui.icons.MonicaIcons
 import java.io.File
 import kotlinx.coroutines.delay
@@ -50,19 +53,34 @@ internal fun DesktopSourceSettings(binary: File, management: Boolean = false) {
     Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(10.dp)) {
         val activeGrant = bridge.grant?.takeIf { it.manage == management }
         if (!management && activeGrant == null && sources.isNotEmpty()) {
-            FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                 listOf(1 to Res.string.auto_lock_1_minute, 5 to Res.string.auto_lock_5_minutes,
                     10 to Res.string.auto_lock_10_minutes).forEach { (duration, label) ->
-                    FilterChip(selected = minutes == duration, onClick = { minutes = duration }, border = null,
-                        modifier = Modifier.testTag("ai-duration-$duration"), label = { Text(stringResource(label)) })
+                    ExpressiveFilterChip(
+                        selected = minutes == duration,
+                        onClick = { minutes = duration },
+                        selectionRole = Role.RadioButton,
+                        modifier = Modifier.testTag("ai-duration-$duration"),
+                        label = { Text(stringResource(label)) },
+                    )
                 }
             }
             McpClientPicker(format) { format = it }
-            FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                FilterChip(selected = !restricted, onClick = { restricted = false }, border = null,
-                    modifier = Modifier.testTag("ai-all-titles"), label = { Text(stringResource(Res.string.ai_all_titles)) })
-                FilterChip(selected = restricted, onClick = { restricted = true }, border = null,
-                    modifier = Modifier.testTag("ai-prefix-only"), label = { Text(stringResource(Res.string.ai_prefix_only)) })
+            FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                ExpressiveFilterChip(
+                    selected = !restricted,
+                    onClick = { restricted = false },
+                    selectionRole = Role.RadioButton,
+                    modifier = Modifier.testTag("ai-all-titles"),
+                    label = { Text(stringResource(Res.string.ai_all_titles)) },
+                )
+                ExpressiveFilterChip(
+                    selected = restricted,
+                    onClick = { restricted = true },
+                    selectionRole = Role.RadioButton,
+                    modifier = Modifier.testTag("ai-prefix-only"),
+                    label = { Text(stringResource(Res.string.ai_prefix_only)) },
+                )
             }
             if (restricted) TextField(
                 value = prefix,
@@ -71,27 +89,30 @@ internal fun DesktopSourceSettings(binary: File, management: Boolean = false) {
                 supportingText = if (showPrefixError) ({ Text(stringResource(Res.string.ai_prefix_invalid)) }) else null,
                 label = { Text(stringResource(Res.string.ai_prefix_label)) },
                 singleLine = true,
-                shape = RoundedCornerShape(16.dp),
-                colors = TextFieldDefaults.colors(focusedIndicatorColor = androidx.compose.ui.graphics.Color.Transparent,
-                    unfocusedIndicatorColor = androidx.compose.ui.graphics.Color.Transparent),
+                shape = DesktopExpressive.field,
+                colors = desktopFilledTextFieldColors(),
                 modifier = Modifier.fillMaxWidth().testTag("ai-prefix-input"),
             )
         }
         if (!management) AgentRuleSummary(bridge)
         if (!management && activeGrant == null && sources.size > 1) {
             val selection = remember(sources.map { it.sourceId }) { mutableStateListOf<String>() }
-            FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                 sources.forEach { source ->
-                    FilterChip(source.sourceId in selection, {
-                        if (!selection.remove(source.sourceId)) selection.add(source.sourceId)
-                    }, border = null, label = { Text(source.displayName()) })
+                    ExpressiveFilterChip(
+                        selected = source.sourceId in selection,
+                        onClick = {
+                            if (!selection.remove(source.sourceId)) selection.add(source.sourceId)
+                        },
+                        label = { Text(source.displayName()) },
+                    )
                 }
             }
             FilledTonalButton(onClick = {
                 error = runCatching {
                     bridge.enable(sources.filter { it.sourceId in selection }, false, minutes, titlePrefix)
                 }.isFailure
-            }, enabled = validScope && selection.isNotEmpty()) { Text(stringResource(Res.string.desktop_source_read)) }
+            }, enabled = validScope && selection.isNotEmpty(), shapes = ButtonDefaults.shapes()) { Text(stringResource(Res.string.desktop_source_read)) }
         } else if (activeGrant == null) for (source in sources) {
             Surface(
                 modifier = Modifier.fillMaxWidth(),

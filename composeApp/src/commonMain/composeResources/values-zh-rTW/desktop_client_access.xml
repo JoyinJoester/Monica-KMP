@@ -1,0 +1,29 @@
+<resources>
+    <string name="ca_title">已連線用戶端</string>
+    <string name="ca_help">選擇既有紀錄與確切的憑證欄位。桌面鎖定、來源變更、到期或撤銷時，存取權會立即終止。</string>
+    <string name="ca_add">連線用戶端</string>
+    <string name="ca_empty">目前沒有啟用中的用戶端。請使用已開啟的密碼庫連接模型或儲存庫工具。</string>
+    <string name="ca_failed">無法授權。請檢查所選來源、欄位、HTTPS 端點與權限範圍；系統不會自動擴大權限。</string>
+    <string name="ca_stopped">已停止 · 重新授權即可恢復</string>
+    <string name="ca_active">本次桌面工作階段內有效</string>
+    <string name="ca_approval">請求核准</string>
+    <string name="ca_allow_once">僅允許這一次</string>
+    <string name="ca_deny">拒絕</string>
+    <string name="ca_selection_help">請先在主應用程式中解鎖目標密碼庫，再選擇確切欄位；此處不會顯示機密值。</string>
+    <string name="ca_source">密碼庫</string>
+    <string name="ca_entry">紀錄</string>
+    <string name="ca_field">憑證欄位</string>
+    <string name="ca_name">用戶端名稱</string>
+    <string name="ca_service">服務</string>
+    <string name="ca_endpoint">HTTPS API 位址</string>
+    <string name="ca_service_api">進階：整個服務的 REST / GraphQL 存取</string>
+    <string name="ca_repository">指定儲存庫（擁有者/儲存庫）</string>
+    <string name="ca_write">允許寫入所選範圍</string>
+    <string name="ca_minutes">有效分鐘數（1–1440）</string>
+    <string name="ca_calls">呼叫上限（0 = 無限制）</string>
+    <string name="ca_no_approval">不需逐次核准</string>
+    <string name="ca_write_approval">寫入時需核准</string>
+    <string name="ca_all_approval">每次呼叫皆須核准</string>
+    <string name="ca_authorize">授權並啟動</string>
+    <string name="ca_legacy">既有的獨立代理設定與密碼庫存取</string>
+</resources>

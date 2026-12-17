@@ -1,0 +1,4 @@
+<resources>
+    <string name="authenticator_clipboard_failed">Tidak dapat menyalin kode verifikasi</string>
+    <string name="otp_android_numeric_mode">Enam digit desimal (Monica Android)</string>
+</resources>

@@ -1,0 +1,29 @@
+<resources>
+    <string name="cs_title">Baris perintah</string>
+    <string name="cs_description">Pasang baris perintah bawaan Monica KMP. Perintah monica, monicapass, dan monica-pass tetap mempertahankan sintaksnya. Layanan klien berhenti saat desktop dikunci atau ditutup.</string>
+    <string name="cs_installed">Baris perintah KMP terpasang</string>
+    <string name="cs_terminal">Buka terminal baru untuk memakai PATH yang diperbarui. Di Linux atau macOS, ~/.local/bin harus berada di PATH.</string>
+    <string name="cs_completed">Pemasangan terverifikasi. Izin yang diimpor memerlukan otorisasi ulang. Konfigurasi langsung yang sudah ada berisi kunci asli dan tidak dapat dicabut oleh migrasi ini.</string>
+    <string name="cs_failed">Operasi gagal. Data asli tetap dipertahankan. Tutup CLI lama, periksa jalur terpilih dan semua kata sandi basis data, lalu coba lagi. Migrasi yang tidak lengkap tidak akan menjadi profil aktif.</string>
+    <string name="cs_none">CLI lama tidak ditemukan di lokasi pemasangan, PATH, atau menu Start. Anda tetap dapat memilih lokasi khusus.</string>
+    <string name="cs_found">CLI lama ditemukan otomatis. Anda dapat memigrasikannya langsung ke KMP.</string>
+    <string name="cs_start_migration">Migrasikan CLI lama</string>
+    <string name="cs_install_only">Pasang KMP CLI tanpa migrasi</string>
+    <string name="cs_no_data">Konfigurasi basis data portabel tidak ditemukan. Pilih konfigurasi khusus jika Anda menggunakan -C.</string>
+    <string name="cs_install">Pasang baris perintah KMP</string>
+    <string name="cs_update">Perbarui baris perintah KMP</string>
+    <string name="cs_choose">Pilih CLI lama atau konfigurasi</string>
+    <string name="cs_skip">Lewati migrasi untuk saat ini</string>
+    <string name="cs_show">Tampilkan opsi migrasi</string>
+    <string name="cs_review">Tinjau migrasi</string>
+    <string name="cs_migration_help">Setiap basis data terdaftar diverifikasi dengan kata sandi dan file kunci opsional masing-masing. Basis data, lampiran, riwayat, dan status sinkronisasi dipindahkan ke profil KMP terpisah; file asli tetap di tempatnya.</string>
+    <string name="cs_renew">%1$d izin tersimpan memerlukan otorisasi ulang. File konfigurasi klien tidak akan ditimpa secara diam-diam.</string>
+    <string name="cs_running">Layanan lama masih berjalan. Tutup terlebih dahulu lalu tinjau ulang migrasi.</string>
+    <string name="cs_password">Kata sandi basis data asli</string>
+    <string name="cs_keyfile">Pilih file kunci (opsional)</string>
+    <string name="cs_clear_key">Hapus pilihan file kunci</string>
+    <string name="cs_remove">Setelah verifikasi, hapus perintah lama dari PATH dan nonaktifkan file eksekusinya. Basis data serta file pemulihan program tetap disimpan.</string>
+    <string name="cs_migrate">Migrasikan dan pasang sekaligus</string>
+    <string name="cs_register">Tambahkan brankas hasil migrasi ke daftar desktop</string>
+    <string name="cs_register_failed">CLI sudah terpasang, tetapi gagal menambahkan brankas ke daftar desktop; coba lagi di sini.</string>
+</resources>

@@ -1,0 +1,4 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="unified_vault_scope">Hiển thị các mục khả dụng trong những phiên đang mở khóa. Mở một nguồn đang khóa để mở khóa; các mục được bảo vệ vẫn nằm trong kho nguồn.</string>
+</resources>

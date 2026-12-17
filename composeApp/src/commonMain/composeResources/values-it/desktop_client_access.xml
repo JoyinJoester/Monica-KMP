@@ -1,0 +1,29 @@
+<resources>
+    <string name="ca_title">Client connessi</string>
+    <string name="ca_help">Scegli una voce esistente e il campo credenziale esatto. L’accesso termina al blocco del desktop, al cambio sorgente, alla scadenza o alla revoca.</string>
+    <string name="ca_add">Connetti un client</string>
+    <string name="ca_empty">Nessun client attivo. Collega uno strumento di modello o repository usando una cassaforte aperta.</string>
+    <string name="ca_failed">Impossibile autorizzare. Controlla sorgente, campo, endpoint HTTPS e ambito selezionati. Nessun permesso viene ampliato automaticamente.</string>
+    <string name="ca_stopped">Arrestato · autorizza di nuovo per riprendere</string>
+    <string name="ca_active">Attivo per questa sessione desktop</string>
+    <string name="ca_approval">Approvazione richiesta</string>
+    <string name="ca_allow_once">Consenti una volta</string>
+    <string name="ca_deny">Nega</string>
+    <string name="ca_selection_help">Sblocca prima la cassaforte desiderata nell’applicazione principale, quindi seleziona il campo esatto; il valore segreto non viene mostrato qui.</string>
+    <string name="ca_source">Cassaforte</string>
+    <string name="ca_entry">Voce</string>
+    <string name="ca_field">Campo credenziale</string>
+    <string name="ca_name">Nome client</string>
+    <string name="ca_service">Servizio</string>
+    <string name="ca_endpoint">Indirizzo HTTPS API</string>
+    <string name="ca_service_api">Avanzate: accesso REST / GraphQL all’intero servizio</string>
+    <string name="ca_repository">Repository esatto (proprietario/repository)</string>
+    <string name="ca_write">Consenti la scrittura nell’ambito selezionato</string>
+    <string name="ca_minutes">Durata in minuti (1–1440)</string>
+    <string name="ca_calls">Limite chiamate (0 = illimitato)</string>
+    <string name="ca_no_approval">Nessuna approvazione per chiamata</string>
+    <string name="ca_write_approval">Approva le scritture</string>
+    <string name="ca_all_approval">Approva ogni chiamata</string>
+    <string name="ca_authorize">Autorizza e avvia</string>
+    <string name="ca_legacy">Configurazioni proxy autonome esistenti e accesso alle casseforti</string>
+</resources>

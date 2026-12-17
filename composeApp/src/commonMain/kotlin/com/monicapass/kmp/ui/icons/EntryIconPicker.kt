@@ -104,7 +104,7 @@ internal fun BrandIconPicker(currentSlug: String?, onDismiss: () -> Unit, onSele
 internal fun EmojiIconPicker(initial: String?, onDismiss: () -> Unit, onSelect: (String) -> Unit) {
     var value by remember { mutableStateOf(initial.orEmpty()) }
     val normalized = remember(value) { normalizeEmojiIcon(value) }
-    AlertDialog(onDismissRequest = onDismiss, title = { Text(stringResource(Res.string.offline_icon_emoji)) },
+    AlertDialog(onDismissRequest = onDismiss, shape = com.monicapass.kmp.ui.desktop.DesktopExpressive.dialog, title = { Text(stringResource(Res.string.offline_icon_emoji)) },
         text = {
             Column(Modifier.heightIn(max = 400.dp).verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(12.dp)) {
                 OutlinedTextField(value, { value = it }, Modifier.fillMaxWidth().testTag("emoji_icon_input"), singleLine = true,

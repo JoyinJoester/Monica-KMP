@@ -157,6 +157,7 @@ internal fun NoteEditor(item: VaultSecureItem?, startedWithExistingNote: Boolean
         storageContent = { NoteStorageSection(item, draft.categoryId, state.categoryRecords, { draft.categoryId = it }) })
     if (showRestoreDraft && storedDraft != null) {
         AlertDialog(onDismissRequest = { leaveEditor() },
+            shape = com.monicapass.kmp.ui.desktop.DesktopExpressive.dialog,
             title = { Text(stringResource(Res.string.migration_notes_note_draft_restore_title)) },
             text = { Text(stringResource(Res.string.migration_notes_note_draft_restore_message)) },
             confirmButton = { TextButton(onClick = {

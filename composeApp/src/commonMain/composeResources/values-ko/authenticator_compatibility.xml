@@ -1,0 +1,4 @@
+<resources>
+    <string name="authenticator_clipboard_failed">인증 코드를 복사하지 못했습니다</string>
+    <string name="otp_android_numeric_mode">6자리 숫자 (Monica Android)</string>
+</resources>

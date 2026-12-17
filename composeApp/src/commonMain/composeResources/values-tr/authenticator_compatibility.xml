@@ -1,0 +1,4 @@
+<resources>
+    <string name="authenticator_clipboard_failed">Doğrulama kodu kopyalanamadı</string>
+    <string name="otp_android_numeric_mode">Altı ondalık basamak (Monica Android)</string>
+</resources>

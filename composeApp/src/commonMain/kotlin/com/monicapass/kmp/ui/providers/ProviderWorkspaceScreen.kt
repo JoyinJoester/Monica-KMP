@@ -625,6 +625,7 @@ fun ProviderWorkspaceScreen(app: VaultAppState, modifier: Modifier = Modifier, i
                                 // Compact detail replaces the list inside an independently dismissible dialog.
                                 AlertDialog(
                                     onDismissRequest = { state.clearDetail() },
+                                    shape = DesktopExpressive.dialog,
                                     confirmButton = { TextButton(onClick = { state.clearDetail() }) { Text(stringResource(Res.string.providers_close)) } },
                                     text = {
                                         Column(Modifier.heightIn(max = 540.dp)) {
@@ -673,6 +674,7 @@ fun ProviderWorkspaceScreen(app: VaultAppState, modifier: Modifier = Modifier, i
 internal fun ProviderMoveEntryDialog(state: ProviderWorkspaceState, onDismiss: () -> Unit) {
     AlertDialog(
         onDismissRequest = onDismiss,
+        shape = DesktopExpressive.dialog,
         title = { Text(stringResource(Res.string.providers_move)) },
         confirmButton = { TextButton(onClick = onDismiss) { Text(stringResource(Res.string.providers_cancel)) } },
         text = {
@@ -749,6 +751,7 @@ private fun ConnectedVaultSearch(app: VaultAppState, onSource: (ProviderSearchSo
     }
     AlertDialog(
         onDismissRequest = state::clearSearch,
+        shape = DesktopExpressive.dialog,
         title = { Text(stringResource(Res.string.providers_search_all)) },
         confirmButton = { TextButton(onClick = state::clearSearch) { Text(stringResource(Res.string.providers_close)) } },
         text = {
@@ -929,7 +932,7 @@ private fun ConnectionsPane(state: ProviderWorkspaceState, open: (ConnectionDial
         }
     }
     rows.firstOrNull { it.key == forgetting }?.let { row ->
-        AlertDialog(onDismissRequest = { forgetting = null }, title = { Text(forgetLabel) },
+        AlertDialog(onDismissRequest = { forgetting = null }, shape = DesktopExpressive.dialog, title = { Text(forgetLabel) },
             text = { Text(row.title + "\n" + stringResource(Res.string.db_forget_note)) },
             confirmButton = { TextButton({
                 forgetting = null
@@ -1492,6 +1495,7 @@ internal fun ProviderEntryDetail(
         }
         AlertDialog(
             onDismissRequest = state::clearProtectedSteamGuard,
+            shape = DesktopExpressive.dialog,
             title = { Text(stringResource(Res.string.pc_steam_protected_title)) },
             text = {
                 Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(12.dp)) {
@@ -1825,6 +1829,7 @@ internal fun BitwardenProtectedConfirmation(
     }
     AlertDialog(
         onDismissRequest = onDismiss,
+        shape = DesktopExpressive.dialog,
         title = { Text(title ?: stringResource(Res.string.providers_bitwarden_verify)) },
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
@@ -2620,7 +2625,7 @@ private fun WebDavActionBar(
 ) {
     val writable = !state.busy && !state.writeFrozen
     FlowRow(
-        modifier = Modifier.fillMaxWidth().then(if (desktopMotionEnabled()) Modifier.animateContentSize(MaterialTheme.motionScheme.fastSpatialSpec()) else Modifier),
+        modifier = Modifier.fillMaxWidth().then(if (com.monicapass.kmp.ui.materialMotionEnabled()) Modifier.animateContentSize(MaterialTheme.motionScheme.fastSpatialSpec()) else Modifier),
         horizontalArrangement = Arrangement.spacedBy(8.dp),
         verticalArrangement = Arrangement.spacedBy(8.dp),
     ) {

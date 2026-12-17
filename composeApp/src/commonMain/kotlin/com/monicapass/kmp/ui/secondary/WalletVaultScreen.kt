@@ -503,6 +503,7 @@ private fun WalletDetailPage(
     if (showDeleteConfirm) {
         AlertDialog(
             onDismissRequest = { showDeleteConfirm = false },
+            shape = com.monicapass.kmp.ui.desktop.DesktopExpressive.dialog,
             title = { Text(stringResource(Res.string.delete_item_title, walletTypeLabel(item.itemType))) },
             text = { Text(stringResource(Res.string.kmp_ui_are_you_sure_you_want_to_move_value_to_the_trash, item.title)) },
             confirmButton = {
@@ -1192,6 +1193,7 @@ private fun WalletEditor(
     if (showDeleteConfirm && item != null) {
         AlertDialog(
             onDismissRequest = { showDeleteConfirm = false },
+            shape = com.monicapass.kmp.ui.desktop.DesktopExpressive.dialog,
             title = { Text(stringResource(Res.string.delete_item_title, walletTypeLabel(item.itemType))) },
             text = { Text(stringResource(Res.string.kmp_ui_are_you_sure_you_want_to_move_value_to_the_trash, item.title)) },
             confirmButton = {

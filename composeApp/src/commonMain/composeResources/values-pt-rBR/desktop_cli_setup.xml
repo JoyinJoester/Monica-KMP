@@ -1,0 +1,29 @@
+<resources>
+    <string name="cs_title">Linha de comando</string>
+    <string name="cs_description">Instale a linha de comando incluída no Monica KMP. Os comandos monica, monicapass e monica-pass mantêm a sintaxe atual. Os serviços de cliente param quando o aplicativo desktop é bloqueado ou fechado.</string>
+    <string name="cs_installed">Linha de comando KMP instalada</string>
+    <string name="cs_terminal">Abra um novo terminal para usar o PATH atualizado. No Linux ou macOS, ~/.local/bin deve estar no PATH.</string>
+    <string name="cs_completed">Instalação verificada. As permissões importadas exigem nova autorização. As configurações diretas existentes contêm chaves reais e não podem ser revogadas por esta migração.</string>
+    <string name="cs_failed">Falha na operação. Os dados originais foram preservados. Feche a CLI antiga, verifique os caminhos selecionados e todas as senhas dos bancos de dados e tente novamente. Nenhuma migração incompleta se torna o perfil ativo.</string>
+    <string name="cs_none">Nenhuma CLI antiga encontrada nos locais de instalação, no PATH ou no menu Iniciar. Você ainda pode escolher um local personalizado.</string>
+    <string name="cs_found">CLI antiga encontrada automaticamente. Você pode migrá-la diretamente para o KMP.</string>
+    <string name="cs_start_migration">Migrar CLI antiga</string>
+    <string name="cs_install_only">Instalar KMP CLI sem migração</string>
+    <string name="cs_no_data">Nenhuma configuração de banco de dados portátil encontrada. Selecione uma configuração personalizada se você usou -C.</string>
+    <string name="cs_install">Instalar linha de comando KMP</string>
+    <string name="cs_update">Atualizar linha de comando KMP</string>
+    <string name="cs_choose">Escolher CLI antiga ou configuração</string>
+    <string name="cs_skip">Pular migração por enquanto</string>
+    <string name="cs_show">Mostrar opções de migração</string>
+    <string name="cs_review">Revisar migração</string>
+    <string name="cs_migration_help">Cada banco de dados registrado é verificado com sua própria senha e arquivo de chave opcional. Bancos de dados, anexos, histórico e estado de sincronização são movidos para um perfil KMP separado; os originais permanecem intactos.</string>
+    <string name="cs_renew">%1$d permissões salvas exigirão nova autorização. Os arquivos de configuração de clientes não são sobrescritos silenciosamente.</string>
+    <string name="cs_running">O serviço antigo está em execução. Feche-o e revise a migração novamente.</string>
+    <string name="cs_password">Senha do banco de dados original</string>
+    <string name="cs_keyfile">Escolher arquivo de chave (opcional)</string>
+    <string name="cs_clear_key">Remover seleção do arquivo de chave</string>
+    <string name="cs_remove">Após a verificação, remova os comandos antigos do PATH e desative seus executáveis. Mantenha os bancos de dados e os arquivos de recuperação do programa.</string>
+    <string name="cs_migrate">Migrar e instalar em uma etapa</string>
+    <string name="cs_register">Adicionar cofres migrados à lista do desktop</string>
+    <string name="cs_register_failed">A CLI foi instalada, mas falhou ao adicionar os cofres à lista do desktop; tente novamente aqui.</string>
+</resources>

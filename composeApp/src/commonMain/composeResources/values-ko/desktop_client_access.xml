@@ -1,0 +1,29 @@
+<resources>
+    <string name="ca_title">연결된 클라이언트</string>
+    <string name="ca_help">기존 기록과 정확한 자격 증명 필드를 선택하세요. 데스크톱 잠금, 소스 변경, 만료 또는 취소 시 접근이 종료됩니다.</string>
+    <string name="ca_add">클라이언트 연결</string>
+    <string name="ca_empty">활성 클라이언트가 없습니다. 열려 있는 보관함을 사용해 모델 또는 저장소 도구를 연결하세요.</string>
+    <string name="ca_failed">승인하지 못했습니다. 선택한 소스, 필드, HTTPS 엔드포인트 및 범위를 확인하세요. 권한은 자동으로 확대되지 않습니다.</string>
+    <string name="ca_stopped">중지됨 · 다시 승인하여 재개</string>
+    <string name="ca_active">현재 데스크톱 세션에서 활성</string>
+    <string name="ca_approval">요청 승인</string>
+    <string name="ca_allow_once">한 번만 허용</string>
+    <string name="ca_deny">거부</string>
+    <string name="ca_selection_help">먼저 기본 앱에서 원하는 보관함의 잠금을 해제한 뒤 정확한 필드를 선택하세요. 비밀 값은 여기에 표시되지 않습니다.</string>
+    <string name="ca_source">보관함</string>
+    <string name="ca_entry">기록</string>
+    <string name="ca_field">자격 증명 필드</string>
+    <string name="ca_name">클라이언트 이름</string>
+    <string name="ca_service">서비스</string>
+    <string name="ca_endpoint">HTTPS API 주소</string>
+    <string name="ca_service_api">고급: 서비스 전체 REST / GraphQL 접근</string>
+    <string name="ca_repository">지정 저장소 (소유자/저장소)</string>
+    <string name="ca_write">선택한 범위에 쓰기 허용</string>
+    <string name="ca_minutes">유효 시간(분, 1–1440)</string>
+    <string name="ca_calls">호출 한도 (0 = 무제한)</string>
+    <string name="ca_no_approval">호출별 승인 안 함</string>
+    <string name="ca_write_approval">쓰기 시 승인</string>
+    <string name="ca_all_approval">모든 호출 승인</string>
+    <string name="ca_authorize">승인 및 시작</string>
+    <string name="ca_legacy">기존 독립형 프록시 구성 및 보관함 접근</string>
+</resources>

@@ -1,0 +1,4 @@
+<resources>
+    <string name="authenticator_clipboard_failed">Не удалось скопировать код подтверждения</string>
+    <string name="otp_android_numeric_mode">Шесть десятичных цифр (Monica Android)</string>
+</resources>

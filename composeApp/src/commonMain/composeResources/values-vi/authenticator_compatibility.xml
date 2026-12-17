@@ -1,0 +1,4 @@
+<resources>
+    <string name="authenticator_clipboard_failed">Không thể sao chép mã xác minh</string>
+    <string name="otp_android_numeric_mode">Sáu chữ số thập phân (Monica Android)</string>
+</resources>

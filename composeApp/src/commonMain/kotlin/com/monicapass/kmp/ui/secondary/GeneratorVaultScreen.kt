@@ -479,7 +479,7 @@ fun GeneratorVaultScreen(state: VaultAppState, modifier: Modifier = Modifier) {
                     onLoadAttachmentPreview = state::loadPasswordDraftAttachmentBytes, onDiscardAttachmentDrafts = state::discardPasswordAttachmentDrafts,
                     reduceAnimations = state.reduceAnimations, commonAccountTemplates = state.commonAccountTemplates, commonBillingAddress = state.commonBillingAddress)
             }
-            saveError?.let { message -> AlertDialog(onDismissRequest = { saveError = null }, title = { Text(stringResource(Res.string.save_failed)) }, text = { Text(message) }, confirmButton = { TextButton(onClick = { saveError = null }) { Text(stringResource(Res.string.ok)) } }) }
+            saveError?.let { message -> AlertDialog(onDismissRequest = { saveError = null }, shape = com.monicapass.kmp.ui.desktop.DesktopExpressive.dialog, title = { Text(stringResource(Res.string.save_failed)) }, text = { Text(message) }, confirmButton = { TextButton(onClick = { saveError = null }) { Text(stringResource(Res.string.ok)) } }) }
         }
     }
 }

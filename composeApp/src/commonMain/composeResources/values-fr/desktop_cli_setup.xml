@@ -1,0 +1,29 @@
+<resources>
+    <string name="cs_title">Ligne de commande</string>
+    <string name="cs_description">Installez la ligne de commande incluse avec Monica KMP. Les commandes monica, monicapass et monica-pass conservent leur syntaxe existante. Les services clients s’arrêtent au verrouillage ou à la fermeture de l’application.</string>
+    <string name="cs_installed">Ligne de commande KMP installée</string>
+    <string name="cs_terminal">Ouvrez un nouveau terminal pour utiliser le PATH mis à jour. Sur Linux ou macOS, ~/.local/bin doit figurer dans PATH.</string>
+    <string name="cs_completed">Installation vérifiée. Les autorisations importées nécessitent une nouvelle validation. Les configurations directes existantes contiennent de vraies clés et ne peuvent pas être révoquées par cette migration.</string>
+    <string name="cs_failed">Échec de l’opération. Les données d’origine sont conservées. Fermez l’ancienne CLI, vérifiez les chemins choisis et tous les mots de passe des bases de données, puis réessayez. Aucune migration incomplète ne devient le profil actif.</string>
+    <string name="cs_none">Aucune ancienne CLI trouvée dans les emplacements d’installation, PATH ou le menu Démarrer. Vous pouvez tout de même choisir un emplacement personnalisé.</string>
+    <string name="cs_found">Ancienne CLI détectée automatiquement. Vous pouvez la migrer directement vers KMP.</string>
+    <string name="cs_start_migration">Migrer l’ancienne CLI</string>
+    <string name="cs_install_only">Installer la KMP CLI sans migration</string>
+    <string name="cs_no_data">Aucune configuration de base de données portable trouvée. Sélectionnez une configuration personnalisée si vous avez utilisé -C.</string>
+    <string name="cs_install">Installer la ligne de commande KMP</string>
+    <string name="cs_update">Mettre à jour la ligne de commande KMP</string>
+    <string name="cs_choose">Choisir l’ancienne CLI ou une configuration</string>
+    <string name="cs_skip">Ignorer la migration pour le moment</string>
+    <string name="cs_show">Afficher les options de migration</string>
+    <string name="cs_review">Examiner la migration</string>
+    <string name="cs_migration_help">Chaque base de données enregistrée est vérifiée avec son propre mot de passe et son fichier clé facultatif. Les bases de données, pièces jointes, historiques et états de synchronisation sont déplacés vers un profil KMP distinct ; les originaux restent en place.</string>
+    <string name="cs_renew">%1$d autorisations enregistrées devront être réautorisées. Les fichiers de configuration clients ne sont pas écrasés silencieusement.</string>
+    <string name="cs_running">L’ancien service est en cours d’exécution. Fermez-le puis examinez de nouveau la migration.</string>
+    <string name="cs_password">Mot de passe de la base d’origine</string>
+    <string name="cs_keyfile">Choisir un fichier clé (facultatif)</string>
+    <string name="cs_clear_key">Retirer le fichier clé sélectionné</string>
+    <string name="cs_remove">Après vérification, retirer les anciennes commandes de PATH et désactiver leurs exécutables. Conserver les bases de données et fichiers de récupération.</string>
+    <string name="cs_migrate">Migrer et installer en une seule étape</string>
+    <string name="cs_register">Ajouter les coffres migrés à la liste de bureau</string>
+    <string name="cs_register_failed">La CLI est installée, mais l’ajout des coffres à la liste de bureau a échoué ; réessayez ici.</string>
+</resources>

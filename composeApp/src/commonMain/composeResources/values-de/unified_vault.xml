@@ -1,0 +1,4 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="unified_vault_scope">Zeigt Einträge aus den aktuell entsperrten Sitzungen an. Öffnen Sie eine gesperrte Quelle zum Entsperren; geschützte Einträge verbleiben in ihrem Quelltresor.</string>
+</resources>

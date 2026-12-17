@@ -39,12 +39,15 @@ internal fun AuthenticatorMigrationDialogs(state: VaultAppState) {
         val allRegularSelected = regular.isNotEmpty() && regular.all { it.id in selected }
         val busy = state.authenticatorMigrationBusy
         val desktop = com.monicapass.kmp.ui.desktop.isDesktopUi
+        if (desktop) com.monicapass.kmp.ui.TrackDesktopModal()
         Dialog(onDismissRequest = state::dismissAuthenticatorMigration,
             properties = DialogProperties(usePlatformDefaultWidth = false, dismissOnBackPress = !busy, dismissOnClickOutside = !busy)) {
             Surface(Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 24.dp).widthIn(max = 600.dp)
-                .heightIn(max = 720.dp).testTag("auth_migration_review"),
+                .heightIn(max = 720.dp)
+                .then(if (desktop) com.monicapass.kmp.ui.desktop.rememberDesktopEntrance(Unit, modal = true) else Modifier)
+                .testTag("auth_migration_review"),
                 shape = com.monicapass.kmp.ui.desktop.DesktopExpressive.dialog, color = MaterialTheme.colorScheme.surfaceContainerHigh,
-                tonalElevation = if (desktop) 0.dp else 6.dp, shadowElevation = if (desktop) 4.dp else 10.dp) {
+                tonalElevation = if (desktop) 0.dp else 6.dp, shadowElevation = if (desktop) 16.dp else 10.dp) {
                 Column(Modifier.padding(top = 24.dp, bottom = 16.dp)) {
                     Column(Modifier.padding(horizontal = 24.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                         Text(stringResource(Res.string.totp_migration_review_title), style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.SemiBold)
@@ -64,7 +67,9 @@ internal fun AuthenticatorMigrationDialogs(state: VaultAppState) {
                         }
                     }
                     HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
-                    LazyColumn(Modifier.fillMaxWidth().weight(1f, fill = false).heightIn(min = 120.dp).testTag("auth_migration_rows"),
+                    val rowsState = androidx.compose.foundation.lazy.rememberLazyListState()
+                    Box(Modifier.fillMaxWidth().weight(1f, fill = false).heightIn(min = 120.dp)) {
+                    LazyColumn(state = rowsState, modifier = Modifier.fillMaxWidth().testTag("auth_migration_rows"),
                         verticalArrangement = Arrangement.spacedBy(2.dp)) {
                         itemsIndexed(plan.items, key = { _, item -> item.id }) { index, item ->
                             val data = requireNotNull(item.authenticator)
@@ -96,6 +101,8 @@ internal fun AuthenticatorMigrationDialogs(state: VaultAppState) {
                                 Checkbox(item.id in selected, onCheckedChange = null, enabled = enabled)
                             }
                         }
+                    }
+                    com.monicapass.kmp.ui.desktop.DesktopListScrollbar(rowsState, Modifier.align(Alignment.CenterEnd).fillMaxHeight())
                     }
                     HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
                     Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 10.dp), horizontalArrangement = Arrangement.End,

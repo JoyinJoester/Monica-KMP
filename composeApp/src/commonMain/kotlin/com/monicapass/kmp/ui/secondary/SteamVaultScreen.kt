@@ -758,6 +758,7 @@ private fun SteamNetworkSection(
     LaunchedEffect(selectedItemId, state.steamForeground) { itemsToSell = emptyList(); listingToCancel = null; actionReview = null; reviewPending = false }
     actionReview?.let { review -> SteamProtectedActionDialog(state, review) { actionReview = null } }
     if (reviewPending && pending != null) AlertDialog(onDismissRequest = { reviewPending = false },
+        shape = com.monicapass.kmp.ui.desktop.DesktopExpressive.dialog,
         title = { Text(stringResource(Res.string.pc_steam_review_confirm)) },
         text = { Text(stringResource(Res.string.pc_steam_review_warning)) },
         confirmButton = { TextButton(onClick = { selectedItemId?.let(state::acknowledgeSteamReview); reviewPending = false }) { Text(stringResource(Res.string.confirm)) } },
@@ -860,6 +861,7 @@ private fun SteamNetworkSection(
     listingToCancel?.let { listing ->
         AlertDialog(
             onDismissRequest = { if (!state.steamNetworkBusy) listingToCancel = null },
+            shape = com.monicapass.kmp.ui.desktop.DesktopExpressive.dialog,
             title = { Text(stringResource(Res.string.steam_market_cancel_title)) },
             text = {
                 Text(stringResource(Res.string.steam_market_cancel_message, listing.name.ifBlank { listing.marketHashName }))

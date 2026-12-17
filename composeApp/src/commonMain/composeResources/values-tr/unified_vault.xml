@@ -1,0 +1,4 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="unified_vault_scope">Mevcut kilidi açık oturumlardaki öğeleri gösterir. Kilidi açmak için kilitli bir kaynağı açın; korunan öğeler kaynak kasalarında kalır.</string>
+</resources>

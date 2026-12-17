@@ -65,6 +65,7 @@ internal fun WalletPassEditor(template: VaultWalletPassTemplate, data: VaultDocu
     if (template == VaultWalletPassTemplate.TRAVEL && data.boardingPassBarcode != null) WalletPassCode(data)
 }
 
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 internal fun WalletPassCode(data: VaultDocumentData, onAddCode: (() -> Unit)? = null) {
     val template = VaultWalletPassTemplate.fromStored(data.walletTemplate) ?: return
@@ -80,14 +81,21 @@ internal fun WalletPassCode(data: VaultDocumentData, onAddCode: (() -> Unit)? = 
         modifier = Modifier.testTag(if (travel) "boarding_pass_show_code" else "wallet_pass_show_code"),
         onClick = { if (missing) onAddCode?.invoke() else open = true })
     if (open && travel && code != null) BoardingPassCodePage(code) { open = false }
-    else if (open && !travel) Dialog(onDismissRequest = { open = false }, properties = DialogProperties(usePlatformDefaultWidth = false)) {
+    else if (open && !travel) {
         val desktop = com.monicapass.kmp.ui.desktop.isDesktopUi
+        if (desktop) com.monicapass.kmp.ui.TrackDesktopModal()
+        Dialog(onDismissRequest = { open = false }, properties = DialogProperties(usePlatformDefaultWidth = false)) {
         val colors = MaterialTheme.colorScheme
         if (desktop) {
             Surface(
-                Modifier.widthIn(max = 560.dp).fillMaxWidth(0.92f).heightIn(max = 680.dp),
+                Modifier
+                    .widthIn(max = 560.dp)
+                    .fillMaxWidth(0.92f)
+                    .heightIn(max = 680.dp)
+                    .then(com.monicapass.kmp.ui.desktop.rememberDesktopEntrance(Unit, modal = true)),
                 shape = com.monicapass.kmp.ui.desktop.DesktopExpressive.dialog,
                 color = colors.surfaceContainerLow,
+                shadowElevation = 16.dp,
             ) {
                 Column(Modifier.fillMaxWidth().padding(horizontal = 24.dp, vertical = 20.dp), verticalArrangement = Arrangement.spacedBy(18.dp)) {
                     Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -102,6 +110,11 @@ internal fun WalletPassCode(data: VaultDocumentData, onAddCode: (() -> Unit)? = 
                     Column(Modifier.weight(1f, fill = false).verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(18.dp), horizontalAlignment = Alignment.CenterHorizontally) {
                         Text(stringResource(Res.string.migration_wallet_wallet_pass_number), style = MaterialTheme.typography.titleMedium, color = colors.onSurfaceVariant)
                         SensitiveBarcodePreview(data.documentNumber, stringResource(Res.string.wallet_pass_show_code))
+                    }
+                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
+                        FilledTonalButton(onClick = { open = false }, shapes = ButtonDefaults.shapes()) {
+                            Text(stringResource(Res.string.migration_wallet_close))
+                        }
                     }
                 }
             }
@@ -118,6 +131,7 @@ internal fun WalletPassCode(data: VaultDocumentData, onAddCode: (() -> Unit)? = 
                     }
                 }
             }
+        }
         }
     }
 }

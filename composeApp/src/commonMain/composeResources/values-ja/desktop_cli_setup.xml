@@ -1,0 +1,29 @@
+<resources>
+    <string name="cs_title">コマンドライン</string>
+    <string name="cs_description">Monica KMP に同梱されたコマンドラインをインストールします。monica、monicapass、monica-pass コマンドは従来の構文を維持します。デスクトップをロックまたは終了するとクライアントサービスは停止します。</string>
+    <string name="cs_installed">KMP コマンドラインをインストール済み</string>
+    <string name="cs_terminal">更新された PATH を使うには新しいターミナルを開いてください。Linux や macOS では ~/.local/bin を PATH に含める必要があります。</string>
+    <string name="cs_completed">インストールを検証しました。移行された権限は再承認が必要です。既存の直接設定には実際のキーが含まれており、この移行では取り消せません。</string>
+    <string name="cs_failed">操作に失敗しました。元のデータは保持されています。旧 CLI を終了し、選択したパスとすべてのデータベースパスワードを確認して再試行してください。未完了の移行は有効なプロファイルにはなりません。</string>
+    <string name="cs_none">インストール先、PATH、スタートメニューに旧 CLI が見つかりませんでした。カスタムの場所を手動で選択することもできます。</string>
+    <string name="cs_found">旧 CLI を自動検出しました。そのまま KMP へ移行できます。</string>
+    <string name="cs_start_migration">旧 CLI を移行</string>
+    <string name="cs_install_only">移行せずに KMP CLI をインストール</string>
+    <string name="cs_no_data">ポータブルデータベース設定が見つかりません。-C を使用していた場合はカスタム設定を選択してください。</string>
+    <string name="cs_install">KMP コマンドラインをインストール</string>
+    <string name="cs_update">KMP コマンドラインを更新</string>
+    <string name="cs_choose">旧 CLI または設定を選択</string>
+    <string name="cs_skip">今は移行をスキップ</string>
+    <string name="cs_show">移行オプションを表示</string>
+    <string name="cs_review">移行内容を確認</string>
+    <string name="cs_migration_help">登録済みの各データベースはそれぞれのパスワードと任意のキーファイルで検証されます。データベース、添付ファイル、履歴、同期状態は独立した KMP プロファイルへ移され、元のファイルはそのまま残ります。</string>
+    <string name="cs_renew">%1$d 件の保存済み権限は再承認が必要です。クライアント設定ファイルが勝手に上書きされることはありません。</string>
+    <string name="cs_running">旧サービスが実行中です。終了してから移行内容を再確認してください。</string>
+    <string name="cs_password">元のデータベースパスワード</string>
+    <string name="cs_keyfile">キーファイルを選択（任意）</string>
+    <string name="cs_clear_key">キーファイルの選択を解除</string>
+    <string name="cs_remove">検証後、PATH から旧コマンドを削除して実行ファイルを無効化します。データベースと復旧ファイルは保持されます。</string>
+    <string name="cs_migrate">移行とインストールを一括実行</string>
+    <string name="cs_register">移行した保管庫をデスクトップ一覧に追加</string>
+    <string name="cs_register_failed">CLI はインストールされましたが、保管庫のデスクトップ一覧への追加に失敗しました。ここから再試行できます。</string>
+</resources>

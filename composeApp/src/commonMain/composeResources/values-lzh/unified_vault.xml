@@ -1,0 +1,4 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="unified_vault_scope">彙集當前已解鎖之會中可閱條目。啟鎖閉之源以解之；受護條目仍歸原密庫所掌。</string>
+</resources>

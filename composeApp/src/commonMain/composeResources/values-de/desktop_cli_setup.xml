@@ -1,0 +1,29 @@
+<resources>
+    <string name="cs_title">Befehlszeile</string>
+    <string name="cs_description">Installiert die in Monica KMP enthaltene Befehlszeile. Die Befehle monica, monicapass und monica-pass behalten ihre bisherige Syntax. Client-Dienste werden beim Sperren oder Beenden der Desktop-App gestoppt.</string>
+    <string name="cs_installed">KMP-Befehlszeile installiert</string>
+    <string name="cs_terminal">Öffnen Sie ein neues Terminal, um den aktualisierten PATH zu nutzen. Unter Linux oder macOS muss ~/.local/bin in PATH enthalten sein.</string>
+    <string name="cs_completed">Installation überprüft. Importierte Freigaben müssen neu autorisiert werden. Bestehende Direktkonfigurationen enthalten echte Schlüssel und können durch diese Migration nicht widerrufen werden.</string>
+    <string name="cs_failed">Vorgang fehlgeschlagen. Ursprüngliche Daten bleiben erhalten. Schließen Sie die alte CLI, prüfen Sie die ausgewählten Pfade sowie alle Datenbankpasswörter und versuchen Sie es erneut. Eine unvollständige Migration wird nicht als aktives Profil übernommen.</string>
+    <string name="cs_none">Keine ältere CLI in Installationspfaden, PATH oder im Startmenü gefunden. Sie können dennoch einen benutzerdefinierten Pfad wählen.</string>
+    <string name="cs_found">Alte CLI automatisch gefunden. Sie können sie direkt zu KMP migrieren.</string>
+    <string name="cs_start_migration">Alte CLI migrieren</string>
+    <string name="cs_install_only">KMP CLI ohne Migration installieren</string>
+    <string name="cs_no_data">Keine portable Datenbankkonfiguration gefunden. Wählen Sie eine benutzerdefinierte Konfiguration, falls Sie -C verwendet haben.</string>
+    <string name="cs_install">KMP-Befehlszeile installieren</string>
+    <string name="cs_update">KMP-Befehlszeile aktualisieren</string>
+    <string name="cs_choose">Alte CLI oder Konfiguration auswählen</string>
+    <string name="cs_skip">Migration vorerst überspringen</string>
+    <string name="cs_show">Migrationsoptionen anzeigen</string>
+    <string name="cs_review">Migration prüfen</string>
+    <string name="cs_migration_help">Jede registrierte Datenbank wird mit ihrem eigenen Passwort und einer optionalen Schlüsseldatei geprüft. Datenbanken, Anhänge, Verlauf und Synchronisierungsstatus werden in ein separates KMP-Profil übernommen; die Originale bleiben unverändert.</string>
+    <string name="cs_renew">%1$d gespeicherte Freigaben müssen neu autorisiert werden. Client-Konfigurationsdateien werden nicht stillschweigend überschrieben.</string>
+    <string name="cs_running">Der alte Dienst läuft noch. Beenden Sie ihn und prüfen Sie die Migration erneut.</string>
+    <string name="cs_password">Ursprüngliches Datenbankpasswort</string>
+    <string name="cs_keyfile">Schlüsseldatei auswählen (optional)</string>
+    <string name="cs_clear_key">Auswahl der Schlüsseldatei entfernen</string>
+    <string name="cs_remove">Nach der Überprüfung die alten Befehle aus PATH entfernen und ihre ausführbaren Dateien stilllegen. Datenbanken und Wiederherstellungsdateien bleiben erhalten.</string>
+    <string name="cs_migrate">In einem Schritt migrieren und installieren</string>
+    <string name="cs_register">Migrierte Tresore zur Desktop-Liste hinzufügen</string>
+    <string name="cs_register_failed">Die CLI wurde installiert, aber das Hinzufügen der Tresore zur Desktop-Liste ist fehlgeschlagen; versuchen Sie es hier erneut.</string>
+</resources>

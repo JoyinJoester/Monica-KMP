@@ -54,5 +54,26 @@ class MarkdownPreviewParityTest {
         assertTrue(assertIs<MarkdownBlock.Check>(blocks[2]).checked)
     }
 
+    @Test fun bareUrlsUseThemePrimaryColor() {
+        val customPrimary = Color(0xFF1F6E43)
+        val text = buildInlineMarkdown("Visit https://example.com/docs now", Color.Black, customPrimary, Color.LightGray)
+        val link = assertIs<LinkAnnotation.Url>(text.getLinkAnnotations(0, text.length).single().item)
+        assertEquals("https://example.com/docs", link.url)
+        assertEquals(customPrimary, link.styles?.style?.color)
+    }
+
+    @Test fun highlightSearchTextAppliesThemeColorsAndKeepsDefaultCompatibility() {
+        val customBg = Color(0xFFEADDFF)
+        val customFg = Color(0xFF21005D)
+        val themed = highlightSearchText("Alpha beta ALPHA", "alpha", highlightBackground = customBg, highlightForeground = customFg)
+        assertEquals(2, themed.spanStyles.size)
+        themed.spanStyles.forEach { range ->
+            assertEquals(customBg, range.item.background)
+            assertEquals(customFg, range.item.color)
+        }
+        val fallback = highlightSearchText("Alpha", "alpha")
+        assertEquals(1, fallback.spanStyles.size)
+    }
+
     private fun inline(text: String) = buildInlineMarkdown(text, Color.Black, Color.Blue, Color.LightGray)
 }

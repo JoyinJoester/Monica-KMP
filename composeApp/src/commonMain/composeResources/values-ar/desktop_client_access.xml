@@ -1,0 +1,29 @@
+<resources>
+    <string name="ca_title">العملاء المتصلون</string>
+    <string name="ca_help">اختر سجلاً موجوداً وحقل بيانات الاعتماد الدقيق. ينتهي الوصول عند قفل سطح المكتب أو تغيير المصدر أو انتهاء الصلاحية أو الإلغاء.</string>
+    <string name="ca_add">ربط عميل</string>
+    <string name="ca_empty">لا يوجد عملاء نشطون. اربط أداة نموذج أو مستودع باستخدام خزنة مفتوحة.</string>
+    <string name="ca_failed">تعذر التفويض. تحقق من المصدر والحقل ونقطة نهاية HTTPS والنطاق المحدد. لا يتم توسيع أي إذن تلقائياً.</string>
+    <string name="ca_stopped">متوقف · أعد التفويض للاستئناف</string>
+    <string name="ca_active">نشط لجلسة سطح المكتب هذه</string>
+    <string name="ca_approval">الموافقة على الطلب</string>
+    <string name="ca_allow_once">السماح مرة واحدة</string>
+    <string name="ca_deny">رفض</string>
+    <string name="ca_selection_help">افتح قفل الخزنة المطلوبة في التطبيق الرئيسي أولاً، ثم اختر الحقل الدقيق؛ لا تُعرض القيمة السرية هنا.</string>
+    <string name="ca_source">الخزنة</string>
+    <string name="ca_entry">السجل</string>
+    <string name="ca_field">حقل بيانات الاعتماد</string>
+    <string name="ca_name">اسم العميل</string>
+    <string name="ca_service">الخدمة</string>
+    <string name="ca_endpoint">عنوان HTTPS API</string>
+    <string name="ca_service_api">متقدم: وصول REST / GraphQL على مستوى الخدمة بالكامل</string>
+    <string name="ca_repository">المستودع المحدد (المالك/المستودع)</string>
+    <string name="ca_write">السماح بالكتابة ضمن النطاق المحدد</string>
+    <string name="ca_minutes">المدة بالدقائق (1–1440)</string>
+    <string name="ca_calls">حد الاستدعاءات (0 = غير محدود)</string>
+    <string name="ca_no_approval">دون موافقة لكل استدعاء</string>
+    <string name="ca_write_approval">الموافقة على عمليات الكتابة</string>
+    <string name="ca_all_approval">الموافقة على كل استدعاء</string>
+    <string name="ca_authorize">تفويض وتشغيل</string>
+    <string name="ca_legacy">إعدادات الوكيل المستقلة الحالية والوصول إلى الخزنات</string>
+</resources>

@@ -1,0 +1,29 @@
+<resources>
+    <string name="ca_title">Verbundene Clients</string>
+    <string name="ca_help">Wählen Sie einen bestehenden Eintrag und das genaue Zugangsdatenfeld. Der Zugriff endet beim Sperren des Desktops, bei Quellenwechsel, Ablauf oder Widerruf.</string>
+    <string name="ca_add">Client verbinden</string>
+    <string name="ca_empty">Keine aktiven Clients. Verbinden Sie ein Modell- oder Repository-Werkzeug über einen geöffneten Tresor.</string>
+    <string name="ca_failed">Autorisierung fehlgeschlagen. Prüfen Sie ausgewählte Quelle, Feld, HTTPS-Endpunkt und Umfang. Berechtigungen werden nicht automatisch erweitert.</string>
+    <string name="ca_stopped">Gestoppt · zum Fortsetzen erneut autorisieren</string>
+    <string name="ca_active">Für diese Desktop-Sitzung aktiv</string>
+    <string name="ca_approval">Anfrage genehmigen</string>
+    <string name="ca_allow_once">Einmal erlauben</string>
+    <string name="ca_deny">Ablehnen</string>
+    <string name="ca_selection_help">Entsperren Sie zuerst den gewünschten Tresor in der Hauptanwendung und wählen Sie dann das genaue Feld; der geheime Wert wird hier nicht angezeigt.</string>
+    <string name="ca_source">Tresor</string>
+    <string name="ca_entry">Eintrag</string>
+    <string name="ca_field">Zugangsdatenfeld</string>
+    <string name="ca_name">Client-Name</string>
+    <string name="ca_service">Dienst</string>
+    <string name="ca_endpoint">HTTPS API-Adresse</string>
+    <string name="ca_service_api">Erweitert: dienstweiter REST- / GraphQL-Zugriff</string>
+    <string name="ca_repository">Genaues Repository (Eigentümer/Repository)</string>
+    <string name="ca_write">Schreibzugriff auf den gewählten Bereich erlauben</string>
+    <string name="ca_minutes">Dauer in Minuten (1–1440)</string>
+    <string name="ca_calls">Aufruflimit (0 = unbegrenzt)</string>
+    <string name="ca_no_approval">Keine Genehmigung pro Aufruf</string>
+    <string name="ca_write_approval">Schreibvorgänge genehmigen</string>
+    <string name="ca_all_approval">Jeden Aufruf genehmigen</string>
+    <string name="ca_authorize">Autorisieren und starten</string>
+    <string name="ca_legacy">Bestehende eigenständige Proxy-Konfigurationen und Tresorzugriffe</string>
+</resources>

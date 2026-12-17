@@ -1,0 +1,29 @@
+<resources>
+    <string name="ca_title">Bağlı istemciler</string>
+    <string name="ca_help">Mevcut bir kayıt ve tam kimlik bilgisi alanını seçin. Masaüstü kilidi, kaynak değişikliği, süre dolumu veya iptal ile erişim sona erer.</string>
+    <string name="ca_add">İstemci bağla</string>
+    <string name="ca_empty">Etkin istemci yok. Açık bir kasa kullanarak model veya depo aracı bağlayın.</string>
+    <string name="ca_failed">Yetkilendirilemedi. Seçilen kaynağı, alanı, HTTPS uç noktasını ve kapsamı kontrol edin. Hiçbir izin otomatik olarak genişletilmez.</string>
+    <string name="ca_stopped">Durduruldu · sürdürmek için yeniden yetkilendirin</string>
+    <string name="ca_active">Bu masaüstü oturumu için etkin</string>
+    <string name="ca_approval">İstek onayı</string>
+    <string name="ca_allow_once">Bir kez izin ver</string>
+    <string name="ca_deny">Reddet</string>
+    <string name="ca_selection_help">Önce ana uygulamada istediğiniz kasanın kilidini açın, ardından tam alanı seçin; gizli değer burada gösterilmez.</string>
+    <string name="ca_source">Kasa</string>
+    <string name="ca_entry">Kayıt</string>
+    <string name="ca_field">Kimlik bilgisi alanı</string>
+    <string name="ca_name">İstemci adı</string>
+    <string name="ca_service">Hizmet</string>
+    <string name="ca_endpoint">HTTPS API adresi</string>
+    <string name="ca_service_api">Gelişmiş: hizmet genelinde REST / GraphQL erişimi</string>
+    <string name="ca_repository">Tam depo (sahip/depo)</string>
+    <string name="ca_write">Seçili kapsama yazmaya izin ver</string>
+    <string name="ca_minutes">Dakika cinsinden süre (1–1440)</string>
+    <string name="ca_calls">Çağrı sınırı (0 = sınırsız)</string>
+    <string name="ca_no_approval">Çağrı başına onay yok</string>
+    <string name="ca_write_approval">Yazma işlemlerini onayla</string>
+    <string name="ca_all_approval">Her çağrıyı onayla</string>
+    <string name="ca_authorize">Yetkilendir ve başlat</string>
+    <string name="ca_legacy">Mevcut bağımsız vekil yapılandırmaları ve kasa erişimi</string>
+</resources>

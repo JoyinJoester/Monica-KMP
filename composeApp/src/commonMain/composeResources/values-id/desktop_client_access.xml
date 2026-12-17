@@ -1,0 +1,29 @@
+<resources>
+    <string name="ca_title">Klien terhubung</string>
+    <string name="ca_help">Pilih catatan yang ada beserta bidang kredensial yang tepat. Akses berakhir saat desktop dikunci, sumber berubah, kedaluwarsa, atau dicabut.</string>
+    <string name="ca_add">Hubungkan klien</string>
+    <string name="ca_empty">Tidak ada klien aktif. Hubungkan alat model atau repositori menggunakan brankas yang terbuka.</string>
+    <string name="ca_failed">Tidak dapat mengotorisasi. Periksa sumber, bidang, titik akhir HTTPS, dan cakupan yang dipilih. Tidak ada izin yang diperluas secara otomatis.</string>
+    <string name="ca_stopped">Dihentikan · otorisasi ulang untuk melanjutkan</string>
+    <string name="ca_active">Aktif untuk sesi desktop ini</string>
+    <string name="ca_approval">Persetujuan permintaan</string>
+    <string name="ca_allow_once">Izinkan sekali</string>
+    <string name="ca_deny">Tolak</string>
+    <string name="ca_selection_help">Buka kunci brankas yang diinginkan di aplikasi utama terlebih dahulu, lalu pilih bidang yang tepat; nilai rahasia tidak ditampilkan di sini.</string>
+    <string name="ca_source">Brankas</string>
+    <string name="ca_entry">Catatan</string>
+    <string name="ca_field">Bidang kredensial</string>
+    <string name="ca_name">Nama klien</string>
+    <string name="ca_service">Layanan</string>
+    <string name="ca_endpoint">Alamat HTTPS API</string>
+    <string name="ca_service_api">Lanjutan: akses REST / GraphQL di seluruh layanan</string>
+    <string name="ca_repository">Repositori tepat (pemilik/repositori)</string>
+    <string name="ca_write">Izinkan penulisan ke cakupan terpilih</string>
+    <string name="ca_minutes">Durasi dalam menit (1–1440)</string>
+    <string name="ca_calls">Batas panggilan (0 = tanpa batas)</string>
+    <string name="ca_no_approval">Tanpa persetujuan per panggilan</string>
+    <string name="ca_write_approval">Setujui penulisan</string>
+    <string name="ca_all_approval">Setujui setiap panggilan</string>
+    <string name="ca_authorize">Otorisasi dan mulai</string>
+    <string name="ca_legacy">Konfigurasi proksi mandiri dan akses brankas yang sudah ada</string>
+</resources>

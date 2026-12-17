@@ -1,0 +1,29 @@
+<resources>
+    <string name="cs_title">Komut satırı</string>
+    <string name="cs_description">Monica KMP ile gelen komut satırını yükleyin. monica, monicapass ve monica-pass komutları mevcut söz dizimini korur. Masaüstü kilitlendiğinde veya kapatıldığında istemci hizmetleri durur.</string>
+    <string name="cs_installed">KMP komut satırı yüklendi</string>
+    <string name="cs_terminal">Güncellenen PATH ayarını kullanmak için yeni bir terminal açın. Linux veya macOS üzerinde ~/.local/bin yolunun PATH içinde olması gerekir.</string>
+    <string name="cs_completed">Kurulum doğrulandı. İçe aktarılan izinler yeniden yetkilendirme gerektirir. Mevcut doğrudan yapılandırmalar gerçek anahtarları içerir ve bu geçişle iptal edilemez.</string>
+    <string name="cs_failed">İşlem başarısız oldu. Özgün veriler korundu. Eski CLI uygulamasını kapatın, seçilen yolları ve tüm veritabanı parolalarını kontrol edip yeniden deneyin. Tamamlanmayan bir geçiş etkin profil olmaz.</string>
+    <string name="cs_none">Kurulum konumlarında, PATH içinde veya Başlat menüsünde eski CLI bulunamadı. Yine de özel bir konum seçebilirsiniz.</string>
+    <string name="cs_found">Eski CLI otomatik olarak bulundu. Doğrudan KMP sürümüne geçirebilirsiniz.</string>
+    <string name="cs_start_migration">Eski CLI geçişini başlat</string>
+    <string name="cs_install_only">Geçiş olmadan KMP CLI yükle</string>
+    <string name="cs_no_data">Taşınabilir veritabanı yapılandırması bulunamadı. -C kullandıysanız özel bir yapılandırma seçin.</string>
+    <string name="cs_install">KMP komut satırını yükle</string>
+    <string name="cs_update">KMP komut satırını güncelle</string>
+    <string name="cs_choose">Eski CLI veya yapılandırma seç</string>
+    <string name="cs_skip">Geçişi şimdilik atla</string>
+    <string name="cs_show">Geçiş seçeneklerini göster</string>
+    <string name="cs_review">Geçişi incele</string>
+    <string name="cs_migration_help">Kayıtlı her veritabanı kendi parolası ve isteğe bağlı anahtar dosyasıyla doğrulanır. Veritabanları, ekler, geçmiş ve eşitleme durumu ayrı bir KMP profiline taşınır; özgün dosyalar yerinde kalır.</string>
+    <string name="cs_renew">%1$d kayıtlı izin yeniden yetkilendirme gerektirecek. İstemci yapılandırma dosyalarının üzerine sessizce yazılmaz.</string>
+    <string name="cs_running">Eski hizmet çalışıyor. Kapatıp geçişi yeniden inceleyin.</string>
+    <string name="cs_password">Özgün veritabanı parolası</string>
+    <string name="cs_keyfile">Anahtar dosyası seç (isteğe bağlı)</string>
+    <string name="cs_clear_key">Anahtar dosyası seçimini kaldır</string>
+    <string name="cs_remove">Doğrulamadan sonra eski komutları PATH üzerinden kaldırın ve yürütülebilir dosyalarını devre dışı bırakın. Veritabanlarını ve program kurtarma dosyalarını koruyun.</string>
+    <string name="cs_migrate">Tek adımda geçir ve yükle</string>
+    <string name="cs_register">Geçirilen kasaları masaüstü listesine ekle</string>
+    <string name="cs_register_failed">CLI yüklendi ancak kasalar masaüstü listesine eklenemedi; buradan yeniden deneyin.</string>
+</resources>

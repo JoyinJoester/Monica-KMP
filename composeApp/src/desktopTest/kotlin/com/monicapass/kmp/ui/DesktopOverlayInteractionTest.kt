@@ -26,7 +26,11 @@ import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.dp
 import com.monicapass.kmp.presentation.VaultLanguage
 import com.monicapass.kmp.presentation.VaultThemeMode
+import com.monicapass.kmp.domain.VaultAuthenticatorData
+import com.monicapass.kmp.domain.VaultSecureItem
+import com.monicapass.kmp.domain.VaultSecureItemType
 import com.monicapass.kmp.ui.password.PasswordUsernameActions
+import com.monicapass.kmp.ui.secondary.AuthenticatorQrDialog
 import java.awt.image.BufferedImage
 import java.io.File
 import javax.imageio.ImageIO
@@ -118,6 +122,37 @@ class DesktopOverlayInteractionTest {
         onNodeWithTag("open").performClick()
         runOnIdle { alive.value = false }
         onNodeWithTag("desktop-modal-panel").assertDoesNotExist()
+        assertPatternRestored(before, onNodeWithTag("backdrop").captureToImage())
+    }
+
+    @Test fun centeredFloatingQrDialogBlursWorkspaceAndRestoresPixelsOnDismiss() = runDesktopComposeUiTest(width = 1000, height = 800) {
+        val open = mutableStateOf(false)
+        val item = VaultSecureItem(
+            id = "synthetic-overlay-qr",
+            itemType = VaultSecureItemType.AUTHENTICATOR,
+            title = "Example Authenticator",
+            authenticator = VaultAuthenticatorData(secret = "JBSWY3DPEHPK3PXP", issuer = "Example", accountName = "user@example.invalid"),
+        )
+        setContent { theme {
+            ModalWorkspace { backdrop ->
+                Box(Modifier.fillMaxSize().then(backdrop).testTag("backdrop")) {
+                    Canvas(Modifier.fillMaxSize()) {
+                        drawRect(Color.White)
+                        for (x in 0..200 step 8) drawRect(Color.Black, Offset(x.toFloat(), 20f), Size(4f, 160f))
+                    }
+                    Button({ open.value = true }, Modifier.align(Alignment.Center).testTag("open-qr")) { Text("Open QR") }
+                    if (open.value) AuthenticatorQrDialog(item, onDismiss = { open.value = false }, onSave = {})
+                }
+            }
+        } }
+        val before = onNodeWithTag("backdrop").captureToImage()
+        onNodeWithTag("open-qr").performClick()
+        waitUntil(timeoutMillis = 15_000) { onAllNodesWithContentDescription("Show QR code").fetchSemanticsNodes().isNotEmpty() }
+        val blurred = onNodeWithTag("backdrop").captureToImage()
+        assertTrue(edgeContrast(blurred) < edgeContrast(before) * .25, "Centered floating QR dialog must blur the workspace backdrop")
+        save(onNode(isDialog()).captureToImage(), "authenticator-qr-dialog")
+        onNodeWithText("Close").performClick()
+        onNode(isDialog()).assertDoesNotExist()
         assertPatternRestored(before, onNodeWithTag("backdrop").captureToImage())
     }
 

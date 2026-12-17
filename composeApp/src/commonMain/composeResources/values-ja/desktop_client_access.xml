@@ -1,0 +1,29 @@
+<resources>
+    <string name="ca_title">接続済みクライアント</string>
+    <string name="ca_help">既存の記録と具体的な認証情報フィールドを選択します。デスクトップのロック、ソース変更、期限切れ、または取り消しでアクセスは終了します。</string>
+    <string name="ca_add">クライアントを接続</string>
+    <string name="ca_empty">有効なクライアントはありません。開いている保管庫を使ってモデルまたはリポジトリツールを接続してください。</string>
+    <string name="ca_failed">承認できませんでした。選択したソース、フィールド、HTTPS エンドポイント、スコープを確認してください。権限が自動的に拡大されることはありません。</string>
+    <string name="ca_stopped">停止中 · 再承認して再開</string>
+    <string name="ca_active">このデスクトップセッションで有効</string>
+    <string name="ca_approval">承認リクエスト</string>
+    <string name="ca_allow_once">今回のみ許可</string>
+    <string name="ca_deny">拒否</string>
+    <string name="ca_selection_help">先にメインアプリで対象の保管庫をロック解除し、具体的なフィールドを選択してください。シークレットの値はここには表示されません。</string>
+    <string name="ca_source">保管庫</string>
+    <string name="ca_entry">記録</string>
+    <string name="ca_field">認証情報フィールド</string>
+    <string name="ca_name">クライアント名</string>
+    <string name="ca_service">サービス</string>
+    <string name="ca_endpoint">HTTPS API アドレス</string>
+    <string name="ca_service_api">詳細：サービス全体の REST / GraphQL アクセス</string>
+    <string name="ca_repository">対象リポジトリ（所有者/リポジトリ）</string>
+    <string name="ca_write">選択したスコープへの書き込みを許可</string>
+    <string name="ca_minutes">有効時間（分：1–1440）</string>
+    <string name="ca_calls">呼び出し上限（0 = 無制限）</string>
+    <string name="ca_no_approval">都度承認なし</string>
+    <string name="ca_write_approval">書き込み時に承認</string>
+    <string name="ca_all_approval">毎回承認する</string>
+    <string name="ca_authorize">承認して開始</string>
+    <string name="ca_legacy">既存のスタンドアロンプロキシ設定と保管庫アクセス</string>
+</resources>

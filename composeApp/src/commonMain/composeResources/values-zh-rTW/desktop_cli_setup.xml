@@ -1,0 +1,29 @@
+<resources>
+    <string name="cs_title">命令列</string>
+    <string name="cs_description">安裝 Monica KMP 內建的命令列工具。monica、monicapass 與 monica-pass 保留原有命令語法；桌面鎖定或結束時，用戶端服務會隨即停止。</string>
+    <string name="cs_installed">已安裝 KMP 命令列</string>
+    <string name="cs_terminal">請開啟新的終端機以套用更新後的 PATH。在 Linux 或 macOS 上，~/.local/bin 必須位於 PATH 中。</string>
+    <string name="cs_completed">安裝已驗證。匯入的授權需重新核准。既有的直連設定內含真實金鑰，此移轉無法撤銷。</string>
+    <string name="cs_failed">操作失敗，已保留原始資料。請關閉舊版 CLI，確認所選路徑與所有資料庫密碼後再重試。未完成的移轉不會成為啟用設定檔。</string>
+    <string name="cs_none">在安裝路徑、PATH 與開始功能表中均未找到舊版 CLI。您仍可手動選擇自訂位置。</string>
+    <string name="cs_found">已自動偵測到舊版 CLI，可直接移轉至 KMP。</string>
+    <string name="cs_start_migration">移轉舊版 CLI</string>
+    <string name="cs_install_only">僅安裝 KMP CLI（不移轉）</string>
+    <string name="cs_no_data">找不到可攜式資料庫設定。若曾使用 -C，請選擇自訂設定檔。</string>
+    <string name="cs_install">安裝 KMP 命令列</string>
+    <string name="cs_update">更新 KMP 命令列</string>
+    <string name="cs_choose">選擇舊版 CLI 或設定檔</string>
+    <string name="cs_skip">暫時略過移轉</string>
+    <string name="cs_show">顯示移轉選項</string>
+    <string name="cs_review">檢視移轉內容</string>
+    <string name="cs_migration_help">每個已登錄的資料庫都會以各自的密碼與選用金鑰檔案驗證。資料庫、附件、歷史紀錄與同步狀態會移入獨立的 KMP 設定檔，原檔案將保留於原位。</string>
+    <string name="cs_renew">%1$d 筆已儲存授權需要重新核准。既有的用戶端設定檔不會被靜默覆蓋。</string>
+    <string name="cs_running">舊版服務仍在執行中。請先關閉後再重新檢視移轉內容。</string>
+    <string name="cs_password">原資料庫密碼</string>
+    <string name="cs_keyfile">選擇金鑰檔案（選填）</string>
+    <string name="cs_clear_key">移除已選金鑰檔案</string>
+    <string name="cs_remove">驗證成功後，從 PATH 移除舊命令並停用舊執行檔；保留資料庫與程式復原檔案。</string>
+    <string name="cs_migrate">一步完成移轉與安裝</string>
+    <string name="cs_register">將已移轉的密碼庫加入桌面清單</string>
+    <string name="cs_register_failed">CLI 已安裝，但將密碼庫加入桌面清單失敗，請在此重試。</string>
+</resources>

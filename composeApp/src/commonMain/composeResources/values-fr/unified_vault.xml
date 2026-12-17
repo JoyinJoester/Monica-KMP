@@ -1,0 +1,4 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="unified_vault_scope">Affiche les éléments disponibles dans les sessions actuellement déverrouillées. Ouvrez une source verrouillée pour la déverrouiller ; les éléments protégés restent dans leur coffre source.</string>
+</resources>

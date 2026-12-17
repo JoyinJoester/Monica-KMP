@@ -1,0 +1,4 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="unified_vault_scope">Mostra gli elementi disponibili nelle sessioni attualmente sbloccate. Apri una sorgente bloccata per sbloccarla; gli elementi protetti rimangono nella loro cassaforte di origine.</string>
+</resources>

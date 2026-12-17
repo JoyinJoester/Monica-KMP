@@ -1,0 +1,29 @@
+<resources>
+    <string name="ca_title">Подключённые клиенты</string>
+    <string name="ca_help">Выберите существующую запись и точное поле учётных данных. Доступ прекращается при блокировке, смене источника, истечении срока или отзыве.</string>
+    <string name="ca_add">Подключить клиент</string>
+    <string name="ca_empty">Нет активных клиентов. Подключите инструмент модели или репозитория через открытое хранилище.</string>
+    <string name="ca_failed">Не удалось выдать разрешение. Проверьте выбранный источник, поле, адрес HTTPS и область действия. Права не расширяются автоматически.</string>
+    <string name="ca_stopped">Остановлено · авторизуйте снова для продолжения</string>
+    <string name="ca_active">Активно в текущей сессии рабочего стола</string>
+    <string name="ca_approval">Подтверждение запроса</string>
+    <string name="ca_allow_once">Разрешить один раз</string>
+    <string name="ca_deny">Отклонить</string>
+    <string name="ca_selection_help">Сначала разблокируйте нужное хранилище в главном приложении, затем выберите точное поле; секретное значение здесь не отображается.</string>
+    <string name="ca_source">Хранилище</string>
+    <string name="ca_entry">Запись</string>
+    <string name="ca_field">Поле учётных данных</string>
+    <string name="ca_name">Имя клиента</string>
+    <string name="ca_service">Сервис</string>
+    <string name="ca_endpoint">Адрес HTTPS API</string>
+    <string name="ca_service_api">Дополнительно: доступ REST / GraphQL ко всему сервису</string>
+    <string name="ca_repository">Точный репозиторий (владелец/репозиторий)</string>
+    <string name="ca_write">Разрешить запись в выбранную область</string>
+    <string name="ca_minutes">Длительность в минутах (1–1440)</string>
+    <string name="ca_calls">Лимит вызовов (0 = без ограничений)</string>
+    <string name="ca_no_approval">Без подтверждения каждого вызова</string>
+    <string name="ca_write_approval">Подтверждать запись</string>
+    <string name="ca_all_approval">Подтверждать каждый вызов</string>
+    <string name="ca_authorize">Авторизовать и запустить</string>
+    <string name="ca_legacy">Существующие автономные конфигурации прокси и доступ к хранилищам</string>
+</resources>

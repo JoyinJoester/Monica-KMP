@@ -1,0 +1,4 @@
+<resources>
+    <string name="authenticator_clipboard_failed">Impossibile copiare il codice di verifica</string>
+    <string name="otp_android_numeric_mode">Sei cifre decimali (Monica Android)</string>
+</resources>

@@ -1,0 +1,29 @@
+<resources>
+    <string name="cs_title">Wiersz poleceń</string>
+    <string name="cs_description">Zainstaluj wiersz poleceń dołączony do Monica KMP. Polecenia monica, monicapass i monica-pass zachowują dotychczasową składnię. Usługi klientów zatrzymują się po zablokowaniu lub zamknięciu aplikacji.</string>
+    <string name="cs_installed">Zainstalowano wiersz poleceń KMP</string>
+    <string name="cs_terminal">Otwórz nowy terminal, aby użyć zaktualizowanego PATH. W systemach Linux i macOS katalog ~/.local/bin musi znajdować się w PATH.</string>
+    <string name="cs_completed">Instalacja zweryfikowana. Zaimportowane uprawnienia wymagają ponownej autoryzacji. Istniejące konfiguracje bezpośrednie zawierają prawdziwe klucze i ta migracja nie może ich cofnąć.</string>
+    <string name="cs_failed">Operacja nie powiodła się. Oryginalne dane pozostały nienaruszone. Zamknij starsze CLI, sprawdź wybrane ścieżki i hasła wszystkich baz danych, a następnie spróbuj ponownie. Nieukończona migracja nie stanie się aktywnym profilem.</string>
+    <string name="cs_none">Nie znaleziono starszego CLI w katalogach instalacji, zmiennej PATH ani menu Start. Nadal możesz wskazać własną lokalizację.</string>
+    <string name="cs_found">Automatycznie wykryto starsze CLI. Możesz zmigrować je bezpośrednio do KMP.</string>
+    <string name="cs_start_migration">Migruj starsze CLI</string>
+    <string name="cs_install_only">Zainstaluj KMP CLI bez migracji</string>
+    <string name="cs_no_data">Nie znaleziono przenośnej konfiguracji bazy danych. Wybierz własną konfigurację, jeśli używałeś opcji -C.</string>
+    <string name="cs_install">Zainstaluj wiersz poleceń KMP</string>
+    <string name="cs_update">Zaktualizuj wiersz poleceń KMP</string>
+    <string name="cs_choose">Wybierz starsze CLI lub konfigurację</string>
+    <string name="cs_skip">Pomiń migrację na razie</string>
+    <string name="cs_show">Pokaż opcje migracji</string>
+    <string name="cs_review">Przejrzyj migrację</string>
+    <string name="cs_migration_help">Każda zarejestrowana baza danych jest weryfikowana własnym hasłem i opcjonalnym plikiem klucza. Bazy danych, załączniki, historia i stan synchronizacji trafiają do osobnego profilu KMP, a oryginały pozostają na miejscu.</string>
+    <string name="cs_renew">%1$d zapisanych uprawnień będzie wymagało ponownej autoryzacji. Pliki konfiguracji klientów nie są po cichu nadpisywane.</string>
+    <string name="cs_running">Stara usługa nadal działa. Zamknij ją i ponownie przejrzyj migrację.</string>
+    <string name="cs_password">Hasło oryginalnej bazy danych</string>
+    <string name="cs_keyfile">Wybierz plik klucza (opcjonalnie)</string>
+    <string name="cs_clear_key">Usuń wybór pliku klucza</string>
+    <string name="cs_remove">Po weryfikacji usuń stare polecenia z PATH i wycofaj ich pliki wykonywalne. Zachowaj bazy danych i pliki odzyskiwania programu.</string>
+    <string name="cs_migrate">Migruj i zainstaluj w jednym kroku</string>
+    <string name="cs_register">Dodaj zmigrowane sejfy do listy na pulpicie</string>
+    <string name="cs_register_failed">CLI zostało zainstalowane, ale nie udało się dodać sejfów do listy na pulpicie; spróbuj ponownie tutaj.</string>
+</resources>

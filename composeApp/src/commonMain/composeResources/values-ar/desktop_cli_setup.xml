@@ -1,0 +1,29 @@
+<resources>
+    <string name="cs_title">سطر الأوامر</string>
+    <string name="cs_description">ثبّت أداة سطر الأوامر المضمنة مع Monica KMP. تحتفظ الأوامر monica وmonicapass وmonica-pass بصياغتها الحالية. تتوقف خدمات العملاء عند قفل التطبيق أو إغلاقه.</string>
+    <string name="cs_installed">تم تثبيت سطر أوامر KMP</string>
+    <string name="cs_terminal">افتح نافذة طرفية جديدة لاستخدام متغير PATH المحدّث. على Linux أو macOS يجب أن يكون ~/.local/bin ضمن PATH.</string>
+    <string name="cs_completed">تم التحقق من التثبيت. تتطلب الأذونات المستوردة إعادة تفويض. تحتوي الإعدادات المباشرة الحالية على مفاتيح حقيقية ولا يمكن إلغاؤها بهذه الترقية.</string>
+    <string name="cs_failed">فشلت العملية. تم الاحتفاظ بالبيانات الأصلية. أغلق أداة CLI القديمة وتحقق من المسارات المحددة وجميع كلمات مرور قواعد البيانات ثم أعد المحاولة. لن يصبح أي ترحيل غير مكتمل ملف تعريف نشطاً.</string>
+    <string name="cs_none">لم يتم العثور على أداة CLI قديمة في مواقع التثبيت أو PATH أو قائمة ابدأ. لا يزال بإمكانك اختيار موقع مخصص.</string>
+    <string name="cs_found">تم العثور على أداة CLI القديمة تلقائياً. يمكنك ترحيلها مباشرة إلى KMP.</string>
+    <string name="cs_start_migration">ترحيل CLI القديمة</string>
+    <string name="cs_install_only">تثبيت KMP CLI دون ترحيل</string>
+    <string name="cs_no_data">لم يتم العثور على إعداد قاعدة بيانات محمولة. اختر إعداداً مخصصاً إذا كنت تستخدم -C.</string>
+    <string name="cs_install">تثبيت سطر أوامر KMP</string>
+    <string name="cs_update">تحديث سطر أوامر KMP</string>
+    <string name="cs_choose">اختيار CLI القديمة أو ملف الإعداد</string>
+    <string name="cs_skip">تخطي الترحيل الآن</string>
+    <string name="cs_show">إظهار خيارات الترحيل</string>
+    <string name="cs_review">مراجعة الترحيل</string>
+    <string name="cs_migration_help">يتم التحقق من كل قاعدة بيانات مسجلة بكلمة مرورها وملف المفتاح الاختياري. تُنقل قواعد البيانات والمرفقات والسجل وحالة المزامنة إلى ملف تعريف KMP منفصل، وتبقى الملفات الأصلية في مكانها.</string>
+    <string name="cs_renew">ستتطلب %1$d من الأذونات المحفوظة إعادة تفويض. لن يتم استبدال ملفات إعداد العملاء بصمت.</string>
+    <string name="cs_running">الخدمة القديمة قيد التشغيل. أغلقها ثم راجع الترحيل مرة أخرى.</string>
+    <string name="cs_password">كلمة مرور قاعدة البيانات الأصلية</string>
+    <string name="cs_keyfile">اختيار ملف مفتاح (اختياري)</string>
+    <string name="cs_clear_key">إزالة تحديد ملف المفتاح</string>
+    <string name="cs_remove">بعد التحقق، أزل الأوامر القديمة من PATH وأوقف ملفاتها التنفيذية، مع الاحتفاظ بقواعد البيانات وملفات استرداد البرنامج.</string>
+    <string name="cs_migrate">الترحيل والتثبيت في خطوة واحدة</string>
+    <string name="cs_register">إضافة الخزنات المرحّلة إلى قائمة سطح المكتب</string>
+    <string name="cs_register_failed">تم تثبيت CLI، لكن فشلت إضافة الخزنات إلى قائمة سطح المكتب؛ أعد المحاولة هنا.</string>
+</resources>

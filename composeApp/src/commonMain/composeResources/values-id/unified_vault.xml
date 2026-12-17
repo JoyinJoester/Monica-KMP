@@ -1,0 +1,4 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="unified_vault_scope">Menampilkan item yang tersedia pada sesi terbuka saat ini. Buka sumber yang terkunci untuk membukanya; item terlindungi tetap berada di brankas sumbernya.</string>
+</resources>

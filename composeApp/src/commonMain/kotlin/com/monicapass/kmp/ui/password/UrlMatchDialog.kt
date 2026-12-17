@@ -34,6 +34,7 @@ internal fun UrlMatchDialog(row: UrlEditorRow, onDismiss: () -> Unit, onConfirm:
     val valid = remember(row, selected) { row.copy(mode = selected).valid }
     AlertDialog(
         onDismissRequest = onDismiss,
+        shape = com.monicapass.kmp.ui.desktop.DesktopExpressive.dialog,
         title = { Text(stringResource(Res.string.url_match_title)) },
         text = {
             Column(Modifier.heightIn(max = 480.dp).verticalScroll(rememberScrollState()),

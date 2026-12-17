@@ -1,0 +1,4 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="desktop_reduce_motion_description">减少界面动效，直接显示状态变化。</string>
+</resources>

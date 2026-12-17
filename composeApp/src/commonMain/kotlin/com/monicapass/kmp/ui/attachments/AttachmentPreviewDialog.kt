@@ -137,16 +137,19 @@ internal fun AttachmentPreviewDialog(
         val displayedPreview = preview
         val desktop = isDesktopUi
         val colors = MaterialTheme.colorScheme
+        if (desktop) com.monicapass.kmp.ui.TrackDesktopModal()
         Dialog(onDismissRequest = onDismiss, properties = DialogProperties(usePlatformDefaultWidth = false)) {
             Surface(
                 Modifier
                     .then(if (desktop) Modifier.widthIn(max = 980.dp) else Modifier)
                     .fillMaxWidth(if (desktop) .90f else .95f)
                     .fillMaxHeight(.85f)
+                    .then(if (desktop) com.monicapass.kmp.ui.desktop.rememberDesktopEntrance(Unit, modal = true) else Modifier)
                     .testTag("attachment_preview"),
                 shape = if (desktop) DesktopExpressive.dialog else MaterialTheme.shapes.extraLarge,
                 color = if (desktop) colors.surfaceContainerLowest else colors.surface,
                 tonalElevation = if (desktop) 0.dp else 6.dp,
+                shadowElevation = if (desktop) 16.dp else 0.dp,
             ) {
                 Column(Modifier.fillMaxSize()) {
                     Row(

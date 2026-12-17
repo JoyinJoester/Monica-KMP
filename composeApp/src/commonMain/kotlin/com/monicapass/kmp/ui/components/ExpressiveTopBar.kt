@@ -170,30 +170,21 @@ fun ExpressiveTopBar(
     val titleStyle = when {
         title.length > 18 -> MaterialTheme.typography.bodyLarge
         isLongTitle -> MaterialTheme.typography.titleMedium
-        else -> if (isDesktopUi) MaterialTheme.typography.displaySmall else MaterialTheme.typography.headlineLarge
+        else -> MaterialTheme.typography.headlineLarge
     }
-    val horizontalInset = if (isDesktopUi) 20.dp else 24.dp
-    val verticalInset = if (isDesktopUi) 12.dp else 16.dp
-    val minBarHeight = if (isDesktopUi) 72.dp else 88.dp
-    val pillHeight = if (isDesktopUi) 48.dp else 56.dp
     BoxWithConstraints(
         modifier = modifier
             .fillMaxWidth()
-            .heightIn(min = minBarHeight)
-            .padding(horizontal = horizontalInset, vertical = verticalInset),
+            .heightIn(min = 88.dp)
+            .padding(horizontal = 24.dp, vertical = 16.dp),
         contentAlignment = Alignment.Center
     ) {
-        val wideSearch = isDesktopUi && maxWidth + horizontalInset * 2 >= 840.dp
-        val searchWidth = if (wideSearch) maxWidth / 2 else maxWidth
-        val pillReserve = when {
-            !searchExpanded -> collapsedTitleEndPadding
-            wideSearch -> searchWidth + 16.dp
-            else -> 0.dp
-        }
+        val searchWidth = maxWidth
+        val pillReserve = if (searchExpanded) 0.dp else collapsedTitleEndPadding
         val fadeSpec = MaterialTheme.motionScheme.fastEffectsSpec<Float>()
         val sizeSpec = MaterialTheme.motionScheme.defaultSpatialSpec<androidx.compose.ui.unit.IntSize>()
         val titleAlpha by animateFloatAsState(
-            targetValue = if (searchExpanded && !wideSearch) 0f else 1f,
+            targetValue = if (searchExpanded) 0f else 1f,
             animationSpec = MaterialTheme.motionScheme.fastEffectsSpec(),
             label = "TitleAlpha"
         )
@@ -212,7 +203,7 @@ fun ExpressiveTopBar(
                 text = title,
                 style = titleStyle,
                 fontWeight = FontWeight.Bold,
-                color = if (isDesktopUi) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onBackground,
+                color = MaterialTheme.colorScheme.onBackground,
                 maxLines = if (isLongTitle) 2 else 1,
                 overflow = TextOverflow.Clip
             )
@@ -228,7 +219,7 @@ fun ExpressiveTopBar(
 
                 modifier = Modifier
 
-                    .height(pillHeight)
+                    .height(56.dp)
                     .testTag("topbar-action-pill")
                     .onGloballyPositioned { coordinates ->
                         onActionPillBoundsChanged?.invoke(coordinates.boundsInWindow())
@@ -257,8 +248,8 @@ fun ExpressiveTopBar(
                         }
                     },
                 shape = RoundedCornerShape(50),
-                color = if (isDesktopUi) MaterialTheme.colorScheme.secondaryContainer else MaterialTheme.colorScheme.surfaceContainerHigh,
-                contentColor = if (isDesktopUi) MaterialTheme.colorScheme.onSecondaryContainer else MaterialTheme.colorScheme.onSurface,
+                color = MaterialTheme.colorScheme.surfaceContainerHigh,
+                contentColor = MaterialTheme.colorScheme.onSurface,
                 tonalElevation = 0.dp
             ) {
                 // 内容切换

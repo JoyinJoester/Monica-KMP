@@ -78,4 +78,33 @@ class LocalizationCompletenessTest {
             }
         } finally { Locale.setDefault(previous) }
     }
+
+    @Test fun desktopStatusAndAgentCopyIsLocalizedInEveryNonEnglishLanguage() = runBlocking {
+        val previous = Locale.getDefault()
+        val resources = listOf(
+            Res.string.workspace_status,
+            Res.string.cs_title,
+            Res.string.ca_title,
+            Res.string.cli_center_desc,
+            Res.string.desktop_reduce_motion_description,
+            Res.string.unified_vault_scope,
+            Res.string.authenticator_clipboard_failed,
+        )
+        try {
+            applyPlatformLanguage(VaultLanguage.ENGLISH)
+            val english = resources.map { getString(it) }
+            for (language in VaultLanguage.entries.filter { it != VaultLanguage.SYSTEM && it != VaultLanguage.ENGLISH }) {
+                applyPlatformLanguage(language)
+                resources.forEachIndexed { index, resource ->
+                    assertNotEquals(english[index], getString(resource), "$language still falls back to English for desktop resource #$index")
+                }
+                val reviewCount = getString(Res.string.workspace_review_count, 4)
+                assertTrue(reviewCount.contains("4"), "$language workspace_review_count: $reviewCount")
+                val calls = getString(Res.string.px_calls, 12, 100)
+                assertTrue(calls.contains("12") && calls.contains("100"), "$language px_calls: $calls")
+                val renew = getString(Res.string.cs_renew, 3)
+                assertTrue(renew.contains("3"), "$language cs_renew: $renew")
+            }
+        } finally { Locale.setDefault(previous) }
+    }
 }

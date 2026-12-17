@@ -135,7 +135,7 @@ internal fun BottomNavigationSettingsScreen(state: VaultAppState, onBack: () -> 
                         val checked = destination in state.visibleDestinations
                         val canToggle = !saving && !dragging && (!checked || state.visibleDestinations.count { it != VaultDestination.SETTINGS } > 1)
                         val index = localOrder.indexOf(destination)
-                        BottomNavigationConfigRow(icon = navigationSettingsIcon(destination), title = destinationLabel(destination),
+                        BottomNavigationConfigRow(icon = settingsDestinationIcon(destination), title = destinationLabel(destination),
                             subtitle = stringResource(Res.string.bottom_nav_toggle_subtitle), checked = checked, switchEnabled = canToggle,
                             onCheckedChange = { shown ->
                                 persist(localOrder, if (shown) state.visibleDestinations + destination else state.visibleDestinations - destination)
@@ -214,12 +214,4 @@ internal fun BottomNavigationConfigRow(icon: ImageVector, title: String, subtitl
             Switch(checked, onCheckedChange, enabled = switchEnabled, modifier = switchModifier)
         }
     }
-}
-
-private fun navigationSettingsIcon(destination: VaultDestination): ImageVector = when (destination) {
-    VaultDestination.AUTHENTICATOR -> Icons.Default.Security
-    VaultDestination.WALLET -> Icons.Default.Wallet
-    VaultDestination.NOTES -> Icons.Default.Note
-    VaultDestination.STEAM -> com.monicapass.kmp.ui.navigation.SteamDockIcon
-    else -> settingsDestinationIcon(destination)
 }

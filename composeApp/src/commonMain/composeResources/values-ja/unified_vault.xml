@@ -1,0 +1,4 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="unified_vault_scope">現在ロック解除されているセッションで利用可能な項目を表示します。ロック中のソースを開いて解除してください。保護された項目は元の保管庫に残ります。</string>
+</resources>

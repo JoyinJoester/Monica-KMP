@@ -269,18 +269,8 @@ internal fun NavigationPreferenceRow(
     }
 }
 
-internal fun settingsDestinationIcon(destination: VaultDestination): ImageVector = when (destination) {
-    VaultDestination.VAULT_V2 -> MonicaIcons.Navigation.home
-    VaultDestination.PASSWORDS -> MonicaIcons.Navigation.passwords
-    VaultDestination.AUTHENTICATOR -> MonicaIcons.Navigation.authenticator
-    VaultDestination.WALLET -> MonicaIcons.Navigation.wallet
-    VaultDestination.PASSKEY -> MonicaIcons.Navigation.passkey
-    VaultDestination.NOTES -> MonicaIcons.Navigation.notes
-    VaultDestination.SEND -> MonicaIcons.Navigation.send
-    VaultDestination.GENERATOR -> MonicaIcons.Navigation.generator
-    VaultDestination.STEAM -> MonicaIcons.Navigation.steam
-    VaultDestination.SETTINGS -> MonicaIcons.Navigation.settings
-}
+internal fun settingsDestinationIcon(destination: VaultDestination): ImageVector =
+    com.monicapass.kmp.ui.navigation.destinationIcon(destination)
 
 @Composable
 internal fun destinationLabel(destination: VaultDestination): String = when (destination) {

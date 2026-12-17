@@ -1,0 +1,4 @@
+<resources>
+    <string name="authenticator_clipboard_failed">تعذر نسخ رمز التحقق</string>
+    <string name="otp_android_numeric_mode">ستة أرقام عشرية (Monica Android)</string>
+</resources>

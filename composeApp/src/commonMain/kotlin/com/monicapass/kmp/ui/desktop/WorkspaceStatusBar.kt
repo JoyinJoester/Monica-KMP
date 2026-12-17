@@ -107,6 +107,7 @@ private fun DesktopWorkspaceStatusHostContent(compact: Boolean, app: VaultAppSta
         }
     }
     if (visible && activityOpen) AlertDialog(onDismissRequest = { activityOpen = false },
+        shape = DesktopExpressive.dialog,
         title = { Text(stringResource(Res.string.workspace_activity)) },
         text = { Column(Modifier.heightIn(max = 420.dp).verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(16.dp)) {
             activities.sortedByDescending { it.phase.priority }.forEach { activity ->

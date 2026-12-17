@@ -113,7 +113,13 @@ internal fun NoteDetailContent(
                 verticalArrangement = Arrangement.spacedBy(12.dp),
             ) {
                 Text(
-                    highlightSearchText(resolveNoteTitle(item.title, note.content), highlightQuery, showSearchHighlight),
+                    highlightSearchText(
+                        text = resolveNoteTitle(item.title, note.content),
+                        query = highlightQuery,
+                        active = showSearchHighlight,
+                        highlightBackground = MaterialTheme.colorScheme.tertiaryContainer,
+                        highlightForeground = MaterialTheme.colorScheme.onTertiaryContainer,
+                    ),
                     modifier = Modifier.testTag("note_detail_title"),
                     style = MaterialTheme.typography.headlineMedium,
                     fontWeight = FontWeight.Bold, maxLines = 2, overflow = TextOverflow.Ellipsis,

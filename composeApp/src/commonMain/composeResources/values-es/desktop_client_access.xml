@@ -1,0 +1,29 @@
+<resources>
+    <string name="ca_title">Clientes conectados</string>
+    <string name="ca_help">Elige un registro existente y el campo de credencial exacto. El acceso termina al bloquear el escritorio, cambiar de origen, expirar o revocarse.</string>
+    <string name="ca_add">Conectar un cliente</string>
+    <string name="ca_empty">No hay clientes activos. Conecta una herramienta de modelo o repositorio usando un almacén abierto.</string>
+    <string name="ca_failed">No se pudo autorizar. Comprueba el origen, campo, punto de conexión HTTPS y alcance elegidos. Ningún permiso se amplía automáticamente.</string>
+    <string name="ca_stopped">Detenido · vuelve a autorizar para reanudar</string>
+    <string name="ca_active">Activo para esta sesión de escritorio</string>
+    <string name="ca_approval">Aprobación de solicitud</string>
+    <string name="ca_allow_once">Permitir una vez</string>
+    <string name="ca_deny">Denegar</string>
+    <string name="ca_selection_help">Primero desbloquea el almacén deseado en la aplicación principal y luego selecciona el campo exacto; el valor secreto no se muestra aquí.</string>
+    <string name="ca_source">Almacén</string>
+    <string name="ca_entry">Registro</string>
+    <string name="ca_field">Campo de credencial</string>
+    <string name="ca_name">Nombre del cliente</string>
+    <string name="ca_service">Servicio</string>
+    <string name="ca_endpoint">Dirección HTTPS API</string>
+    <string name="ca_service_api">Avanzado: acceso REST / GraphQL en todo el servicio</string>
+    <string name="ca_repository">Repositorio exacto (propietario/repositorio)</string>
+    <string name="ca_write">Permitir escritura en el alcance seleccionado</string>
+    <string name="ca_minutes">Duración en minutos (1–1440)</string>
+    <string name="ca_calls">Límite de llamadas (0 = ilimitado)</string>
+    <string name="ca_no_approval">Sin aprobación por llamada</string>
+    <string name="ca_write_approval">Aprobar escrituras</string>
+    <string name="ca_all_approval">Aprobar cada llamada</string>
+    <string name="ca_authorize">Autorizar e iniciar</string>
+    <string name="ca_legacy">Configuraciones de proxy independientes y acceso a almacenes existentes</string>
+</resources>

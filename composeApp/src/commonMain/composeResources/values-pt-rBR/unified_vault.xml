@@ -1,0 +1,4 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="unified_vault_scope">Exibe os itens disponíveis nas sessões atualmente desbloqueadas. Abra uma origem bloqueada para desbloqueá-la; itens protegidos permanecem em seu cofre de origem.</string>
+</resources>

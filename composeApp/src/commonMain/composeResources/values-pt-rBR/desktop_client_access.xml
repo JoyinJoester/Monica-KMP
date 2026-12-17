@@ -1,0 +1,29 @@
+<resources>
+    <string name="ca_title">Clientes conectados</string>
+    <string name="ca_help">Escolha um registro existente e o campo de credencial exato. O acesso termina ao bloquear o desktop, mudar a origem, expirar ou revogar.</string>
+    <string name="ca_add">Conectar um cliente</string>
+    <string name="ca_empty">Nenhum cliente ativo. Conecte uma ferramenta de modelo ou repositório usando um cofre aberto.</string>
+    <string name="ca_failed">Não foi possível autorizar. Verifique a origem, o campo, o endpoint HTTPS e o escopo selecionados. Nenhuma permissão é ampliada automaticamente.</string>
+    <string name="ca_stopped">Parado · autorize novamente para retomar</string>
+    <string name="ca_active">Ativo para esta sessão do desktop</string>
+    <string name="ca_approval">Aprovação de solicitação</string>
+    <string name="ca_allow_once">Permitir uma vez</string>
+    <string name="ca_deny">Negar</string>
+    <string name="ca_selection_help">Desbloqueie primeiro o cofre desejado no aplicativo principal e selecione o campo exato; o valor secreto não é exibido aqui.</string>
+    <string name="ca_source">Cofre</string>
+    <string name="ca_entry">Registro</string>
+    <string name="ca_field">Campo de credencial</string>
+    <string name="ca_name">Nome do cliente</string>
+    <string name="ca_service">Serviço</string>
+    <string name="ca_endpoint">Endereço HTTPS API</string>
+    <string name="ca_service_api">Avançado: acesso REST / GraphQL em todo o serviço</string>
+    <string name="ca_repository">Repositório exato (proprietário/repositório)</string>
+    <string name="ca_write">Permitir gravação no escopo selecionado</string>
+    <string name="ca_minutes">Duração em minutos (1–1440)</string>
+    <string name="ca_calls">Limite de chamadas (0 = ilimitado)</string>
+    <string name="ca_no_approval">Sem aprovação por chamada</string>
+    <string name="ca_write_approval">Aprovar gravações</string>
+    <string name="ca_all_approval">Aprovar cada chamada</string>
+    <string name="ca_authorize">Autorizar e iniciar</string>
+    <string name="ca_legacy">Configurações de proxy independentes existentes e acesso ao cofre</string>
+</resources>

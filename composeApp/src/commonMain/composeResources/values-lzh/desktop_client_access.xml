@@ -1,0 +1,29 @@
+<resources>
+    <string name="ca_title">已連客端</string>
+    <string name="ca_help">擇既有紀載與確切憑證欄位。案牘鎖閉、源庫有變、滿期或收回之時，通途即絕。</string>
+    <string name="ca_add">接連客端</string>
+    <string name="ca_empty">尚無現行客端。請藉已啟之密庫接連模型或書庫器具。</string>
+    <string name="ca_failed">授權未竟。請核所擇源庫、欄位、HTTPS 端址與權限之界；系統不自擴權。</string>
+    <string name="ca_stopped">已止 · 重加授權以復行</string>
+    <string name="ca_active">本回桌面之會有效</string>
+    <string name="ca_approval">請示核准</string>
+    <string name="ca_allow_once">僅許此回</string>
+    <string name="ca_deny">拒之</string>
+    <string name="ca_selection_help">請先於主程式解鎖所需密庫，乃擇確切欄位；此間不顯密文真值。</string>
+    <string name="ca_source">密庫</string>
+    <string name="ca_entry">紀載</string>
+    <string name="ca_field">憑證欄位</string>
+    <string name="ca_name">客端名號</string>
+    <string name="ca_service">所事之司</string>
+    <string name="ca_endpoint">HTTPS API 端址</string>
+    <string name="ca_service_api">進階：全司 REST / GraphQL 通途</string>
+    <string name="ca_repository">指定書庫（主名/庫名）</string>
+    <string name="ca_write">准於所擇界內寫入</string>
+    <string name="ca_minutes">效期分數（1–1440）</string>
+    <string name="ca_calls">呼召上限（0 為無極）</string>
+    <string name="ca_no_approval">毋須逐次核准</string>
+    <string name="ca_write_approval">寫入時核准</string>
+    <string name="ca_all_approval">每召必核准</string>
+    <string name="ca_authorize">授權並啟行</string>
+    <string name="ca_legacy">既有獨立代傳制式與密庫通途</string>
+</resources>

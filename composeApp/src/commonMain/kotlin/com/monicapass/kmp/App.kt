@@ -242,6 +242,7 @@ fun App(
                 if (desktopWorkspaceEnabled && !privacyShieldVisible && state.desktopCloseBlocked) {
                     androidx.compose.material3.AlertDialog(
                         onDismissRequest = { state.desktopCloseBlocked = false },
+                        shape = com.monicapass.kmp.ui.desktop.DesktopExpressive.dialog,
                         title = { androidx.compose.material3.Text(org.jetbrains.compose.resources.stringResource(monica_kmp.composeapp.generated.resources.Res.string.desktop_close_blocked_title)) },
                         text = { androidx.compose.material3.Text(org.jetbrains.compose.resources.stringResource(monica_kmp.composeapp.generated.resources.Res.string.desktop_close_blocked_message)) },
                         confirmButton = { androidx.compose.material3.TextButton(onClick = { state.desktopCloseBlocked = false }) {

@@ -285,6 +285,7 @@ internal fun NoteDraftEditorContent(draft: NoteEditorDraftState, ownerId: String
         if (showDeleteConfirm && onDelete != null) {
             AlertDialog(
                 onDismissRequest = { showDeleteConfirm = false },
+                shape = com.monicapass.kmp.ui.desktop.DesktopExpressive.dialog,
                 title = { Text(stringResource(Res.string.migration_notes_delete_note_title)) },
                 text = { Text(stringResource(Res.string.migration_notes_delete_note_confirm)) },
                 confirmButton = {
@@ -316,7 +317,7 @@ internal fun NoteDraftEditorContent(draft: NoteEditorDraftState, ownerId: String
                     }
                 })
         }
-        if (photoOpenFailed && unlocked) AlertDialog(onDismissRequest = { photoOpenFailed = false },
+        if (photoOpenFailed && unlocked) AlertDialog(onDismissRequest = { photoOpenFailed = false }, shape = com.monicapass.kmp.ui.desktop.DesktopExpressive.dialog,
             text = { Text(stringResource(Res.string.photo_preview_failed)) },
             confirmButton = { TextButton(onClick = { photoOpenFailed = false }) { Text(stringResource(Res.string.cancel)) } })
         selectedImageId?.let { imageId ->

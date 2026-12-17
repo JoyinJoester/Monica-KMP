@@ -1,0 +1,4 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="unified_vault_scope">Wyświetla elementy dostępne w obecnie odblokowanych sesjach. Otwórz zablokowane źródło, aby je odblokować; chronione elementy pozostają w swoim sejfie źródłowym.</string>
+</resources>

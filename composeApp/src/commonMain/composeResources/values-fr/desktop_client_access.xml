@@ -1,0 +1,29 @@
+<resources>
+    <string name="ca_title">Clients connectés</string>
+    <string name="ca_help">Choisissez un enregistrement existant et le champ d’identifiant exact. L’accès prend fin au verrouillage du bureau, au changement de source, à l’expiration ou à la révocation.</string>
+    <string name="ca_add">Connecter un client</string>
+    <string name="ca_empty">Aucun client actif. Connectez un outil de modèle ou de dépôt à l’aide d’un coffre ouvert.</string>
+    <string name="ca_failed">Impossible d’autoriser. Vérifiez la source, le champ, le point de terminaison HTTPS et la portée sélectionnés. Aucune autorisation n’est élargie automatiquement.</string>
+    <string name="ca_stopped">Arrêté · réautorisez pour reprendre</string>
+    <string name="ca_active">Actif pour cette session de bureau</string>
+    <string name="ca_approval">Approbation de requête</string>
+    <string name="ca_allow_once">Autoriser une fois</string>
+    <string name="ca_deny">Refuser</string>
+    <string name="ca_selection_help">Déverrouillez d’abord le coffre souhaité dans l’application principale, puis sélectionnez le champ exact ; la valeur secrète n’est pas affichée ici.</string>
+    <string name="ca_source">Coffre</string>
+    <string name="ca_entry">Enregistrement</string>
+    <string name="ca_field">Champ d’identifiant</string>
+    <string name="ca_name">Nom du client</string>
+    <string name="ca_service">Service</string>
+    <string name="ca_endpoint">Adresse HTTPS API</string>
+    <string name="ca_service_api">Avancé : accès REST / GraphQL sur tout le service</string>
+    <string name="ca_repository">Dépôt exact (propriétaire/dépôt)</string>
+    <string name="ca_write">Autoriser l’écriture dans la portée sélectionnée</string>
+    <string name="ca_minutes">Durée en minutes (1–1440)</string>
+    <string name="ca_calls">Limite d’appels (0 = illimité)</string>
+    <string name="ca_no_approval">Aucune approbation par appel</string>
+    <string name="ca_write_approval">Approuver les écritures</string>
+    <string name="ca_all_approval">Approuver chaque appel</string>
+    <string name="ca_authorize">Autoriser et démarrer</string>
+    <string name="ca_legacy">Configurations proxy autonomes existantes et accès aux coffres</string>
+</resources>

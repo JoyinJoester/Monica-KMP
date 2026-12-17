@@ -173,19 +173,19 @@ internal fun SensitiveDetailField(label: String, value: String, hidden: Boolean 
         },
         dismissButton = {
             if (copyable) {
-                if (desktop) TextButton(onClick = copy) { Text(stringResource(Res.string.migration_wallet_copy)) }
-                else TextButton(onClick = copy) { Text(stringResource(Res.string.migration_wallet_copy)) }
+                TextButton(onClick = copy) { Text(stringResource(Res.string.migration_wallet_copy)) }
             }
         },
     )
     if (barcode) SensitiveFieldBarcodePage(label, copyValue) { barcode = false }
 }
 
-@OptIn(ExperimentalMaterial3Api::class)
+@OptIn(ExperimentalMaterial3Api::class, ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 private fun SensitiveFieldBarcodePage(label: String, value: String, onDismiss: () -> Unit) {
     val desktop = com.monicapass.kmp.ui.desktop.isDesktopUi
     val colors = MaterialTheme.colorScheme
+    if (desktop) com.monicapass.kmp.ui.TrackDesktopModal()
     Dialog(onDismissRequest = onDismiss, properties = DialogProperties(usePlatformDefaultWidth = false)) {
         if (desktop) {
             Surface(
@@ -193,9 +193,11 @@ private fun SensitiveFieldBarcodePage(label: String, value: String, onDismiss: (
                     .widthIn(max = 560.dp)
                     .fillMaxWidth(0.92f)
                     .heightIn(max = 680.dp)
+                    .then(com.monicapass.kmp.ui.desktop.rememberDesktopEntrance(Unit, modal = true))
                     .testTag("sensitive_field_barcode"),
                 shape = com.monicapass.kmp.ui.desktop.DesktopExpressive.dialog,
                 color = colors.surfaceContainerLow,
+                shadowElevation = 16.dp,
             ) {
                 Column(Modifier.fillMaxWidth().padding(horizontal = 24.dp, vertical = 20.dp), verticalArrangement = Arrangement.spacedBy(18.dp)) {
                     Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -207,7 +209,7 @@ private fun SensitiveFieldBarcodePage(label: String, value: String, onDismiss: (
                         SensitiveBarcodePreview(value, label)
                     }
                     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
-                        FilledTonalButton(onClick = onDismiss, shape = androidx.compose.foundation.shape.CircleShape) { Text(stringResource(Res.string.migration_wallet_close)) }
+                        FilledTonalButton(onClick = onDismiss, shapes = ButtonDefaults.shapes()) { Text(stringResource(Res.string.migration_wallet_close)) }
                     }
                 }
             }

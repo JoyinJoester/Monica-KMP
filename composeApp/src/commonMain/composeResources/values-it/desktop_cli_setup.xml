@@ -1,0 +1,29 @@
+<resources>
+    <string name="cs_title">Riga di comando</string>
+    <string name="cs_description">Installa la riga di comando inclusa in Monica KMP. I comandi monica, monicapass e monica-pass mantengono la sintassi esistente. I servizi client si arrestano al blocco o alla chiusura del desktop.</string>
+    <string name="cs_installed">Riga di comando KMP installata</string>
+    <string name="cs_terminal">Apri un nuovo terminale per usare il PATH aggiornato. Su Linux o macOS, ~/.local/bin deve essere in PATH.</string>
+    <string name="cs_completed">Installazione verificata. Le autorizzazioni importate richiedono una nuova conferma. Le configurazioni dirette esistenti contengono chiavi reali e non possono essere revocate da questa migrazione.</string>
+    <string name="cs_failed">Operazione non riuscita. I dati originali sono mantenuti. Chiudi la vecchia CLI, verifica i percorsi selezionati e tutte le password dei database, quindi riprova. Nessuna migrazione incompleta diventa il profilo attivo.</string>
+    <string name="cs_none">Nessuna CLI precedente trovata nelle cartelle di installazione, in PATH o nel menu Start. Puoi comunque scegliere un percorso personalizzato.</string>
+    <string name="cs_found">Vecchia CLI trovata automaticamente. Puoi migrarla direttamente a KMP.</string>
+    <string name="cs_start_migration">Migra vecchia CLI</string>
+    <string name="cs_install_only">Installa KMP CLI senza migrazione</string>
+    <string name="cs_no_data">Nessuna configurazione di database portatile trovata. Seleziona una configurazione personalizzata se hai usato -C.</string>
+    <string name="cs_install">Installa riga di comando KMP</string>
+    <string name="cs_update">Aggiorna riga di comando KMP</string>
+    <string name="cs_choose">Scegli vecchia CLI o configurazione</string>
+    <string name="cs_skip">Salta migrazione per ora</string>
+    <string name="cs_show">Mostra opzioni di migrazione</string>
+    <string name="cs_review">Esamina migrazione</string>
+    <string name="cs_migration_help">Ogni database registrato viene verificato con la propria password e il file chiave facoltativo. Database, allegati, cronologia e stato di sincronizzazione vengono spostati in un profilo KMP separato; gli originali restano intatti.</string>
+    <string name="cs_renew">%1$d autorizzazioni salvate richiederanno una nuova conferma. I file di configurazione dei client non vengono sovrascritti silenziosamente.</string>
+    <string name="cs_running">Il vecchio servizio è in esecuzione. Chiudilo ed esamina di nuovo la migrazione.</string>
+    <string name="cs_password">Password del database originale</string>
+    <string name="cs_keyfile">Scegli file chiave (facoltativo)</string>
+    <string name="cs_clear_key">Rimuovi selezione file chiave</string>
+    <string name="cs_remove">Dopo la verifica, rimuovi i vecchi comandi da PATH e disattiva i relativi eseguibili. Conserva database e file di ripristino del programma.</string>
+    <string name="cs_migrate">Migra e installa in un solo passaggio</string>
+    <string name="cs_register">Aggiungi le casseforti migrate all’elenco desktop</string>
+    <string name="cs_register_failed">La CLI è installata, ma l’aggiunta delle casseforti all’elenco desktop non è riuscita; riprova qui.</string>
+</resources>

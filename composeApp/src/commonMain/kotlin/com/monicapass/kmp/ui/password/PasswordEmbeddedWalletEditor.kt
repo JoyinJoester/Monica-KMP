@@ -47,6 +47,7 @@ internal fun PasswordEmbeddedWalletDirectEditor(draft: PasswordEntryDraft, kind:
         is EmbeddedWalletContent.ReadResult.Unavailable -> null
     } }
     if (snapshot == null) AlertDialog(onDismissRequest = onDismiss,
+        shape = com.monicapass.kmp.ui.desktop.DesktopExpressive.dialog,
         title = { Text(stringResource(Res.string.migration_content_block_unavailable)) },
         text = { Text(stringResource(Res.string.migration_content_block_preserved)) },
         confirmButton = { TextButton(onClick = onDismiss) { Text(stringResource(Res.string.back)) } })
@@ -84,6 +85,7 @@ internal fun PasswordEmbeddedWalletEditor(snapshot: EmbeddedWalletContent.Snapsh
     FullScreenDialog(onDismissRequest = onDismiss) {
         val projection = adapter.getOrNull()
         if (projection == null) AlertDialog(onDismissRequest = onDismiss,
+            shape = com.monicapass.kmp.ui.desktop.DesktopExpressive.dialog,
             title = { Text(stringResource(Res.string.migration_content_block_unavailable)) },
             text = { Text(stringResource(Res.string.migration_content_block_preserved)) },
             confirmButton = { TextButton(onClick = onDismiss) { Text(stringResource(Res.string.back)) } })

@@ -1,0 +1,29 @@
+<resources>
+    <string name="ca_title">Máy khách đã kết nối</string>
+    <string name="ca_help">Chọn bản ghi hiện có và đúng trường thông tin xác thực. Quyền truy cập kết thúc khi khóa ứng dụng, đổi nguồn, hết hạn hoặc bị thu hồi.</string>
+    <string name="ca_add">Kết nối máy khách</string>
+    <string name="ca_empty">Không có máy khách nào đang hoạt động. Hãy dùng kho đang mở để kết nối công cụ mô hình hoặc kho lưu trữ.</string>
+    <string name="ca_failed">Không thể cấp quyền. Hãy kiểm tra nguồn, trường, điểm cuối HTTPS và phạm vi đã chọn. Không có quyền nào được tự động mở rộng.</string>
+    <string name="ca_stopped">Đã dừng · cấp quyền lại để tiếp tục</string>
+    <string name="ca_active">Đang hoạt động cho phiên máy tính này</string>
+    <string name="ca_approval">Phê duyệt yêu cầu</string>
+    <string name="ca_allow_once">Cho phép một lần</string>
+    <string name="ca_deny">Từ chối</string>
+    <string name="ca_selection_help">Trước tiên hãy mở khóa kho mong muốn trong ứng dụng chính, sau đó chọn đúng trường; giá trị bí mật không hiển thị ở đây.</string>
+    <string name="ca_source">Kho mật khẩu</string>
+    <string name="ca_entry">Bản ghi</string>
+    <string name="ca_field">Trường thông tin xác thực</string>
+    <string name="ca_name">Tên máy khách</string>
+    <string name="ca_service">Dịch vụ</string>
+    <string name="ca_endpoint">Địa chỉ HTTPS API</string>
+    <string name="ca_service_api">Nâng cao: truy cập REST / GraphQL trên toàn dịch vụ</string>
+    <string name="ca_repository">Kho lưu trữ cụ thể (chủ sở hữu/kho)</string>
+    <string name="ca_write">Cho phép ghi vào phạm vi đã chọn</string>
+    <string name="ca_minutes">Thời lượng tính bằng phút (1–1440)</string>
+    <string name="ca_calls">Giới hạn lượt gọi (0 = không giới hạn)</string>
+    <string name="ca_no_approval">Không cần duyệt từng lượt</string>
+    <string name="ca_write_approval">Duyệt thao tác ghi</string>
+    <string name="ca_all_approval">Duyệt mọi lượt gọi</string>
+    <string name="ca_authorize">Cấp quyền và bắt đầu</string>
+    <string name="ca_legacy">Cấu hình proxy độc lập hiện có và quyền truy cập kho</string>
+</resources>

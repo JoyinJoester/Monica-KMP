@@ -1,0 +1,29 @@
+<resources>
+    <string name="cs_title">命令行</string>
+    <string name="cs_description">裝設 Monica KMP 所附命令行。monica、monicapass 與 monica-pass 悉仍舊法；案牘鎖閉或退離之際，客端之役隨止。</string>
+    <string name="cs_installed">KMP 命令行已裝設</string>
+    <string name="cs_terminal">請新啟終端以用更定之 PATH。Linux 或 macOS 須列 ~/.local/bin 於 PATH 中。</string>
+    <string name="cs_completed">裝設已驗。遷入之契券須重加核准。既有直連制式藏有真鑰，此遷無以收回。</string>
+    <string name="cs_failed">事未成，舊籍無損。請閉舊 CLI，詳察所擇路徑與諸庫密語而復試。未竟之遷不立為現行制式。</string>
+    <string name="cs_none">於裝設諸處、PATH 及啟始目錄皆未覓得舊 CLI。猶可手擇自定之處。</string>
+    <string name="cs_found">已自覓得舊 CLI，可逕遷至 KMP。</string>
+    <string name="cs_start_migration">遷移舊 CLI</string>
+    <string name="cs_install_only">唯裝設 KMP CLI 而不遷</string>
+    <string name="cs_no_data">未覓得隨身密庫制式。昔曾用 -C 者，請手擇其制式卷。</string>
+    <string name="cs_install">裝設 KMP 命令行</string>
+    <string name="cs_update">更新 KMP 命令行</string>
+    <string name="cs_choose">擇舊 CLI 或制式卷</string>
+    <string name="cs_skip">姑且略去遷移</string>
+    <string name="cs_show">展遷移諸項</string>
+    <string name="cs_review">審覽遷移所載</string>
+    <string name="cs_migration_help">凡已登冊之密庫，各以其密語及可選鑰卷驗之。密庫、附卷、舊跡與同步之狀俱徙入獨立 KMP 制式，原卷仍留故處。</string>
+    <string name="cs_renew">%1$d 則已存契券須重加核准。既有客端制式卷不暗自覆改。</string>
+    <string name="cs_running">舊役方行。請先止之，再審覽遷移所載。</string>
+    <string name="cs_password">原密庫密語</string>
+    <string name="cs_keyfile">擇鑰卷（可略）</string>
+    <string name="cs_clear_key">撤去所擇鑰卷</string>
+    <string name="cs_remove">既驗之後，自 PATH 除舊令並廢其執行檔；仍留密庫與程式復原之卷。</string>
+    <string name="cs_migrate">一舉遷移並裝設</string>
+    <string name="cs_register">列遷入之密庫於桌面名錄</string>
+    <string name="cs_register_failed">命令行已裝設，然列密庫於桌面名錄未遂，可於此重試。</string>
+</resources>
