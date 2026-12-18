@@ -1,8 +1,10 @@
 package com.monicapass.kmp.ui.desktop
 
 import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.snap
+import androidx.compose.animation.core.spring
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
@@ -26,7 +28,13 @@ internal fun rememberDesktopEntrance(
 ): Modifier {
     if (!isDesktopUi) return Modifier
     val motion = desktopMotionEnabled() && enabled
-    val spatialSpec = if (modal) MaterialTheme.motionScheme.defaultSpatialSpec<Float>() else MaterialTheme.motionScheme.fastSpatialSpec<Float>()
+    // Use critically damped springs for full-page / modal entrances so large surfaces glide
+    // into place without overshooting past 0px and visually jittering on page switches.
+    val spatialSpec = if (modal) {
+        spring<Float>(dampingRatio = Spring.DampingRatioNoBouncy, stiffness = 520f)
+    } else {
+        spring<Float>(dampingRatio = Spring.DampingRatioNoBouncy, stiffness = 620f)
+    }
     val effectsSpec = MaterialTheme.motionScheme.fastEffectsSpec<Float>()
     var firstComposition by remember { mutableStateOf(true) }
     val shouldAnimate = motion && (modal || !firstComposition)
