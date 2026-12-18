@@ -55,7 +55,8 @@ class WorkspaceStatusInteractionTest {
         runOnIdle { app.updateReduceAnimations(false) }
         val settings = onNodeWithTag("dock_settings").getUnclippedBoundsInRoot()
         // The outer pane tag precedes its draw transform; measure a child inside the layer.
-        val list = onNodeWithTag("password-toolbar").getUnclippedBoundsInRoot()
+        val toolbar = onNodeWithTag("password-toolbar").getUnclippedBoundsInRoot()
+        val list = onNodeWithTag("password_list_pane").getUnclippedBoundsInRoot()
         mainClock.autoAdvance = false
         try {
             runOnIdle { app.selectDestination(VaultDestination.SETTINGS) }
@@ -64,12 +65,13 @@ class WorkspaceStatusInteractionTest {
             mainClock.advanceTimeBy(250)
             runOnIdle { app.selectDestination(VaultDestination.PASSWORDS) }
             mainClock.advanceTimeByFrame()
-            val entering = onNodeWithTag("password-toolbar").getUnclippedBoundsInRoot()
-            assertTrue(entering.top > list.top, "Toolbar should move inside a fixed pane: $list -> $entering")
+            assertEquals(toolbar, onNodeWithTag("password-toolbar").getUnclippedBoundsInRoot())
+            val entering = onNodeWithTag("password_list_pane").getUnclippedBoundsInRoot()
+            assertTrue(entering.top > list.top, "List content should move inside a fixed pane: $list -> $entering")
             assertEquals(settings, onNodeWithTag("dock_settings").getUnclippedBoundsInRoot())
             runOnIdle { app.updateReduceAnimations(true) }
             mainClock.advanceTimeByFrame()
-            assertEquals(list, onNodeWithTag("password-toolbar").getUnclippedBoundsInRoot())
+            assertEquals(list, onNodeWithTag("password_list_pane").getUnclippedBoundsInRoot())
         } finally { mainClock.autoAdvance = true }
     }
 
@@ -163,16 +165,35 @@ class WorkspaceStatusInteractionTest {
         onNodeWithText("Activity & sync").assertDoesNotExist()
     }
 
+    @Test fun passwordToolbarShortcutsAndSettingsProtectAnUnsavedEditor() = withUi { app, _ ->
+        val host = onNodeWithTag("workspace-status-host")
+        host.performKeyInput { withKeyDown(Key.CtrlLeft) { pressKey(Key.F) } }
+        onNodeWithTag("topbar-search-input").assertIsFocused()
+        host.performKeyInput { withKeyDown(Key.CtrlLeft) { pressKey(Key.N) } }
+        val title = hasText("Title *") and hasSetTextAction()
+        await(title)
+        onNode(title).performTextInput("Keep this draft")
+        waitUntil { app.desktopWorkspace.hasUnsavedChanges }
+        onNodeWithTag("password-more-open").performClick()
+        onNode(hasText("Settings") and hasAnyAncestor(isPopup())).performClick()
+        await(hasText("Discard unsaved changes?"))
+        onNode(hasText("Cancel") and hasAnyAncestor(isDialog())).performClick()
+        onNode(title).assertTextContains("Keep this draft")
+        assertEquals(VaultDestination.PASSWORDS, app.currentDestination)
+    }
+
     @Test fun resizingAcrossBreakpointPreservesAnActualUnsavedEditor() = withUi { app, controls ->
-        runOnIdle { app.requestNewLocalLogin() }
+        onNodeWithTag("password-new").performClick()
         await(hasText("Title *") and hasSetTextAction())
         onNode(hasText("Title *") and hasSetTextAction()).performTextInput("Retain while resizing")
         waitUntil { app.desktopWorkspace.hasUnsavedChanges }
         runOnIdle { controls.width.value = 620 }
         assertNoStatusOrReservedSpace()
+        onNodeWithTag("password-toolbar").assertDoesNotExist()
         onNode(hasText("Title *") and hasSetTextAction()).assertTextContains("Retain while resizing")
         runOnIdle { controls.width.value = 1180 }
         onNodeWithTag("workspace-status-wide").assertIsDisplayed()
+        onNodeWithTag("password-toolbar").assertIsDisplayed()
         onNode(hasText("Title *") and hasSetTextAction()).assertTextContains("Retain while resizing")
         assertTrue(app.desktopWorkspace.hasUnsavedChanges)
     }

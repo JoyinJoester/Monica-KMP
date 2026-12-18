@@ -87,6 +87,10 @@ class PasswordFilterMenuInteractionTest {
     @Test fun actualSmallDesktopWindowContainsPopupAndKeepsFooterOutsideScrolling() =
         withUiSized(width = 390, fontScale = 1.5f, extraCategories = 25, windowWidth = 390, windowHeight = 520) { app, _, _, _ ->
             runOnIdle { app.updateLanguage(VaultLanguage.CHINESE) }
+            onNodeWithTag("topbar-search-input").assertIsDisplayed()
+            onNodeWithTag("password-new").assertIsDisplayed()
+            onNodeWithTag("password-more-open").assertIsDisplayed()
+            capture("small-window-toolbar-zh", "workspace-status-host")
             openMenu()
             onNodeWithTag("password_filter_menu-columns").assertDoesNotExist()
             onNodeWithTag("filter_section_folders").performClick()

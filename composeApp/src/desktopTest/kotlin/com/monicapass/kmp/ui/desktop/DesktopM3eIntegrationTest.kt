@@ -131,7 +131,25 @@ class DesktopM3eIntegrationTest {
                         }
                     }
                     waitForIdle()
-                    if (destination == VaultDestination.PASSWORDS) onNodeWithTag("password-detail-toolbar").assertIsDisplayed()
+                    if (destination == VaultDestination.PASSWORDS) {
+                        onNodeWithTag("password-detail-toolbar").assertIsDisplayed()
+                        val toolbar = onNodeWithTag("password-toolbar").getUnclippedBoundsInRoot()
+                        val master = onNodeWithTag("password-master-pane").getUnclippedBoundsInRoot()
+                        val detail = onNodeWithTag("password-detail-pane").getUnclippedBoundsInRoot()
+                        assertEquals(master.left, toolbar.left)
+                        assertEquals(detail.right, toolbar.right)
+                        assertEquals(toolbar.bottom, master.top)
+                        assertEquals(master.top, detail.top)
+                        val inToolbar = hasAnyAncestor(hasTestTag("password-toolbar"))
+                        onNode(hasTestTag("topbar-search-input") and inToolbar).assertIsDisplayed()
+                        val add = onNode(hasTestTag("password-new") and inToolbar).assertIsDisplayed()
+                        if (fontScale >= 1.5f) {
+                            val bounds = add.getUnclippedBoundsInRoot()
+                            assertEquals(bounds.bottom - bounds.top, bounds.right - bounds.left, "Large text should use the icon button")
+                        }
+                        onNode(hasTestTag("password-more-open") and inToolbar).assertIsDisplayed()
+                        onNode(hasTestTag("password_filter_open") and hasAnyAncestor(hasTestTag("password-master-pane"))).assertIsDisplayed()
+                    }
                     if (destination == VaultDestination.WALLET || destination == VaultDestination.PASSKEY) {
                         onNode(hasContentDescription("Delete") and hasClickAction()).assertIsDisplayed()
                     }

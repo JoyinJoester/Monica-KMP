@@ -86,13 +86,79 @@ import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import com.monicapass.kmp.ui.desktop.*
 
+internal class PasswordListActions {
+    val typeFilter = mutableStateOf<String?>(null)
+    var showDisplayOptions by mutableStateOf(false)
+    var openCollection by mutableStateOf<PasswordListCollection?>(null)
+}
+
+@Composable
+internal fun PasswordMoreButton(
+    state: VaultAppState,
+    actions: PasswordListActions,
+    onOpenCommonAccounts: () -> Unit,
+    onOpenSettings: () -> Unit,
+) {
+    val sidebar = hasDatabaseSidebar
+    var actionsMenuExpanded by remember { mutableStateOf(false) }
+    Box {
+        DesktopTooltip(stringResource(Res.string.more_options)) {
+            IconButton(onClick = { actionsMenuExpanded = true }, modifier = Modifier.testTag("password-more-open")) {
+                Icon(MonicaIcons.Action.more, contentDescription = stringResource(Res.string.more_options))
+            }
+        }
+        MonicaDropdownMenu(
+            expanded = actionsMenuExpanded,
+            onDismissRequest = { actionsMenuExpanded = false }) {
+            MonicaDropdownMenuItem(text = { Text(stringResource(Res.string.display_options_menu_title)) },
+                onClick = { actions.showDisplayOptions = true; actionsMenuExpanded = false },
+                leadingIcon = { Icon(MonicaIcons.Action.filter, null) })
+            MonicaDropdownMenuItem(text = { Text(stringResource(Res.string.common_account_templates_title)) },
+                onClick = { actionsMenuExpanded = false; onOpenCommonAccounts() },
+                leadingIcon = { Icon(MonicaIcons.Field.account, null) })
+            MonicaDropdownMenuItem(text = { Text(stringResource(Res.string.timeline_title)) },
+                onClick = { actions.openCollection = PasswordListCollection.TIMELINE; actionsMenuExpanded = false },
+                leadingIcon = { Icon(MonicaIcons.Action.history, null) })
+            MonicaDropdownMenuItem(text = { Text(stringResource(Res.string.trash_bin)) },
+                onClick = { actions.openCollection = PasswordListCollection.TRASH; actionsMenuExpanded = false },
+                leadingIcon = { Icon(MonicaIcons.Action.delete, null) })
+            MonicaDropdownMenuItem(text = { Text(stringResource(Res.string.archive_page_title)) },
+                onClick = { actions.openCollection = PasswordListCollection.ARCHIVE; actionsMenuExpanded = false },
+                leadingIcon = { Icon(MonicaIcons.Action.archive, null) })
+            MonicaDropdownMenuItem(
+                text = { Text(stringResource(Res.string.local_clear_filters)) },
+                onClick = {
+                    state.clearFilters(keepDatabase = sidebar)
+                    actions.typeFilter.value = null
+                    actionsMenuExpanded = false
+                },
+                leadingIcon = { Icon(MonicaIcons.Action.clear, null) })
+            MonicaDropdownMenuItem(
+                text = { Text(stringResource(Res.string.nav_settings)) },
+                onClick = {
+                    onOpenSettings()
+                    actionsMenuExpanded = false
+                },
+                leadingIcon = { Icon(MonicaIcons.Navigation.settings, null) })
+            MonicaDropdownMenuItem(
+                text = { Text(stringResource(Res.string.local_lock_vault)) },
+                onClick = {
+                    state.lock()
+                    actionsMenuExpanded = false
+                },
+                leadingIcon = { Icon(MonicaIcons.Navigation.passwords, null) })
+        }
+    }
+}
+
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
-fun PasswordListPane(
+internal fun PasswordListPane(
     state: VaultAppState,
     onEntrySelected: (String) -> Unit,
     modifier: Modifier = Modifier,
-    onOpenCommonAccounts: () -> Unit = { state.selectDestination(VaultDestination.SETTINGS) },
+    actions: PasswordListActions,
+    moreButton: @Composable () -> Unit,
     onEditEntry: (String) -> Unit = onEntrySelected,
     immediateMouseSelection: Boolean = false,
 ) {
@@ -104,18 +170,15 @@ fun PasswordListPane(
     var activeRow by rememberSaveable { mutableStateOf<String?>(null) }
     val listFocus = remember { FocusRequester() }
     val listScope = rememberCoroutineScope()
-    var showDisplayOptions by remember { mutableStateOf(false) }
-    var openCollection by remember { mutableStateOf<PasswordListCollection?>(null) }
     com.monicapass.kmp.ui.platform.PlatformBackHandler(enabled = selectedIds.isNotEmpty()) { selectedIds = emptySet() }
     var categoryMenuExpanded by remember { mutableStateOf(false) }
-    var actionsMenuExpanded by remember { mutableStateOf(false) }
     var contextDeleteIds by remember { mutableStateOf<Set<String>>(emptySet()) }
     var contextMoveIds by remember { mutableStateOf<Set<String>>(emptySet()) }
     var expandedStackKeys by rememberSaveable { mutableStateOf<List<String>>(emptyList()) }
-    var aggregateTypeFilter by rememberSaveable { mutableStateOf<String?>(null) }
     val listState = rememberLazyListState()
     val visibleEntries = state.visibleEntries
     val entries = state.entries
+    var aggregateTypeFilter by actions.typeFilter
     val showPasswordEntries = aggregateTypeFilter == null
     val visibleProjectIds = remember(visibleEntries, entries, showPasswordEntries) {
         if (showPasswordEntries) expandPasswordProjectSelection(visibleEntries.mapTo(linkedSetOf(), VaultEntry::id), entries)
@@ -154,14 +217,7 @@ fun PasswordListPane(
     Column(modifier.fillMaxSize().testTag("password_list_pane").onSizeChanged { size ->
         menuWidth = with(density) { (size.width.toDp() - 24.dp).coerceIn(200.dp, 420.dp) }
     }) {
-        ExpressiveTopBar(
-            title = passwordListTitle(state),
-            modifier = Modifier.testTag("password-toolbar"),
-            searchQuery = state.searchQuery,
-            onSearchQueryChange = { state.searchQuery = it },
-            searchExpanded = searchExpanded,
-            onSearchExpandedChange = { searchExpanded = it },
-        ) {
+        val filterButton: @Composable () -> Unit = {
             Box {
                 val count = state.passwordFilterOptions.quick.size + state.passwordCredentialTypes.size +
                     listOf(!sidebar && (state.selectedPasswordSourceKey != null || state.selectedPasswordSource != PasswordSourceFilter.ALL),
@@ -169,68 +225,33 @@ fun PasswordListPane(
                 FilterMenuButton(count, "password_filter_open") { categoryMenuExpanded = true }
                 PasswordFilterMenu(state, nativeIndex, categoryMenuExpanded, menuWidth) { categoryMenuExpanded = false }
             }
-            if (!isDesktopUi) DesktopTooltip(stringResource(Res.string.search)) {
-                IconButton(onClick = { searchExpanded = true }) {
-                    Icon(MonicaIcons.Action.search, contentDescription = stringResource(Res.string.search))
-                }
+        }
+        if (!isDesktopUi) ExpressiveTopBar(
+            title = passwordListTitle(state),
+            modifier = Modifier.testTag("password-toolbar"),
+            searchQuery = state.searchQuery,
+            onSearchQueryChange = { state.searchQuery = it },
+            searchExpanded = searchExpanded,
+            onSearchExpandedChange = { searchExpanded = it },
+        ) {
+            filterButton()
+            IconButton(onClick = { searchExpanded = true }) {
+                Icon(MonicaIcons.Action.search, contentDescription = stringResource(Res.string.search))
             }
-            Box {
-                DesktopTooltip(stringResource(Res.string.more_options)) {
-                    IconButton(onClick = { actionsMenuExpanded = true }) {
-                        Icon(MonicaIcons.Action.more, contentDescription = stringResource(Res.string.more_options))
-                    }
-                }
-                MonicaDropdownMenu(
-                    expanded = actionsMenuExpanded,
-                    onDismissRequest = { actionsMenuExpanded = false }) {
-                    MonicaDropdownMenuItem(text = { Text(stringResource(Res.string.display_options_menu_title)) },
-                        onClick = { showDisplayOptions = true; actionsMenuExpanded = false },
-                        leadingIcon = { Icon(MonicaIcons.Action.filter, null) })
-                    MonicaDropdownMenuItem(text = { Text(stringResource(Res.string.common_account_templates_title)) },
-                        onClick = { actionsMenuExpanded = false; onOpenCommonAccounts() },
-                        leadingIcon = { Icon(MonicaIcons.Field.account, null) })
-                    MonicaDropdownMenuItem(text = { Text(stringResource(Res.string.timeline_title)) },
-                        onClick = { openCollection = PasswordListCollection.TIMELINE; actionsMenuExpanded = false },
-                        leadingIcon = { Icon(MonicaIcons.Action.history, null) })
-                    MonicaDropdownMenuItem(text = { Text(stringResource(Res.string.trash_bin)) },
-                        onClick = { openCollection = PasswordListCollection.TRASH; actionsMenuExpanded = false },
-                        leadingIcon = { Icon(MonicaIcons.Action.delete, null) })
-                    MonicaDropdownMenuItem(text = { Text(stringResource(Res.string.archive_page_title)) },
-                        onClick = { openCollection = PasswordListCollection.ARCHIVE; actionsMenuExpanded = false },
-                        leadingIcon = { Icon(MonicaIcons.Action.archive, null) })
-                    MonicaDropdownMenuItem(
-                        text = { Text(stringResource(Res.string.local_clear_filters)) },
-                        onClick = {
-                            state.clearFilters(keepDatabase = sidebar)
-                            aggregateTypeFilter = null
-                            actionsMenuExpanded = false
-                        },
-                        leadingIcon = { androidx.compose.material3.Icon(com.monicapass.kmp.ui.icons.MonicaIcons.Action.clear, null) })
-                    MonicaDropdownMenuItem(
-                        text = { Text(stringResource(Res.string.nav_settings)) },
-                        onClick = {
-                            state.selectDestination(VaultDestination.SETTINGS)
-                            actionsMenuExpanded = false
-                        },
-                        leadingIcon = { androidx.compose.material3.Icon(com.monicapass.kmp.ui.icons.MonicaIcons.Navigation.settings, null) })
-                    MonicaDropdownMenuItem(
-                        text = { Text(stringResource(Res.string.local_lock_vault)) },
-                        onClick = {
-                            state.lock()
-                            actionsMenuExpanded = false
-                        },
-                        leadingIcon = { androidx.compose.material3.Icon(com.monicapass.kmp.ui.icons.MonicaIcons.Navigation.passwords, null) })
-                }
-            }
+            moreButton()
         }
 
         if (!isDesktopUi && activeSelectedIds.isEmpty()) NativeSourceTiles(state.providers)
         if (activeSelectedIds.isNotEmpty()) PasswordSelectionBar(state, activeSelectedIds, visibleProjectIds) { selectedIds = it.intersect(visibleProjectIds) }
-        if (customization.passwordListQuickFiltersEnabled) {
-            PasswordQuickFilters(
-                state = state,
-                customization = customization,
-            )
+        if (isDesktopUi || customization.passwordListQuickFiltersEnabled) {
+            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                if (customization.passwordListQuickFiltersEnabled) {
+                    PasswordQuickFilters(state, customization, Modifier.weight(1f))
+                } else {
+                    Spacer(Modifier.weight(1f))
+                }
+                if (isDesktopUi) filterButton()
+            }
         }
         if (customization.passwordListCategoryQuickFiltersEnabled) {
             PasswordCategoryQuickFilters(state, nativeIndex)
@@ -394,7 +415,7 @@ fun PasswordListPane(
                         onToggleSelection = { modifySelection(it, true, false) },
                         onRangeSelection = { anchor, id -> if (selectionAnchor == null) selectionAnchor = anchor; modifySelection(id, false, true) }),
                 state = listState,
-                contentPadding = PaddingValues(start = 16.dp, end = if (desktop) 26.dp else 16.dp, top = if (desktop) 4.dp else 8.dp, bottom = 104.dp),
+                contentPadding = PaddingValues(start = 16.dp, end = if (desktop) 26.dp else 16.dp, top = if (desktop) 4.dp else 8.dp, bottom = if (desktop) 24.dp else 104.dp),
                 verticalArrangement = Arrangement.spacedBy(if (desktop) 8.dp else 12.dp),
             ) {
                 items(nativeRows.size, key = { i -> val row = nativeRows[i]; listOf(row.source.kind.name,row.source.id,row.summary.id).joinToString(prefix = "native:", separator = "") { "${it.length}:$it" } }) { i ->
@@ -541,8 +562,8 @@ fun PasswordListPane(
             }
         }
     }
-    if (showDisplayOptions) PasswordDisplayOptionsSheet(customization, state::updateUiCustomizationPreferences) { showDisplayOptions = false }
-    openCollection?.let { collection -> PasswordCollectionSheet(collection, state, onEntrySelected) { openCollection = null } }
+    if (actions.showDisplayOptions) PasswordDisplayOptionsSheet(customization, state::updateUiCustomizationPreferences) { actions.showDisplayOptions = false }
+    actions.openCollection?.let { collection -> PasswordCollectionSheet(collection, state, onEntrySelected) { actions.openCollection = null } }
     if (contextDeleteIds.isNotEmpty()) PasswordDestructiveDialog(
         stringResource(Res.string.vault_batch_delete_title, passwordProjectSelectionCount(contextDeleteIds, state.entries)),
         stringResource(Res.string.vault_batch_delete_message), stringResource(Res.string.delete),
@@ -573,12 +594,13 @@ fun PasswordListPane(
 private fun PasswordQuickFilters(
     state: VaultAppState,
     customization: UiCustomizationPreferences,
+    modifier: Modifier,
 ) {
     val scroll = rememberScrollState()
     val hasSources = state.providers.sourceTiles().isNotEmpty() || state.selectedPasswordSourceKey != null ||
         state.selectedPasswordSource != PasswordSourceFilter.ALL
     Row(
-        modifier = Modifier.fillMaxWidth().testTag("password_quick_shortcuts").desktopHorizontalWheel(scroll).horizontalScroll(scroll).padding(horizontal = 16.dp),
+        modifier = modifier.testTag("password_quick_shortcuts").desktopHorizontalWheel(scroll).horizontalScroll(scroll).padding(horizontal = 16.dp),
         horizontalArrangement = Arrangement.spacedBy(8.dp),
     ) {
         if (isDesktopUi && !hasDatabaseSidebar && hasSources) {
@@ -1036,9 +1058,9 @@ internal fun VaultSecureItem.isStandalonePasswordSupplemental(): Boolean =
 internal fun VaultPasskey.isStandalonePasswordSupplemental(): Boolean = boundPasswordId.isNullOrBlank()
 
 @Composable
-private fun passwordListTitle(state: VaultAppState): String = state.passwordFolderFilter?.name ?: state.selectedCategory
+internal fun passwordListTitle(state: VaultAppState): String = state.passwordFolderFilter?.name ?: state.selectedCategory
     ?: state.providers.sourceTiles().firstOrNull { it.key == state.selectedPasswordSourceKey }?.name ?: when (state.selectedPasswordSource) {
-    PasswordSourceFilter.ALL -> stringResource(Res.string.filter_all)
+    PasswordSourceFilter.ALL -> stringResource(if (isDesktopUi) Res.string.nav_passwords else Res.string.filter_all)
     PasswordSourceFilter.LOCAL -> "Monica"
     PasswordSourceFilter.KEEPASS -> "KeePass"
     PasswordSourceFilter.BITWARDEN -> "Bitwarden"

@@ -27,7 +27,7 @@ import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.widthIn
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.foundation.layout.width
 import androidx.compose.material3.VerticalDivider
 import androidx.compose.runtime.Composable
@@ -52,6 +52,12 @@ import com.monicapass.kmp.ui.password.PasswordDetailPane
 import com.monicapass.kmp.ui.password.PasswordEditorPane
 import com.monicapass.kmp.ui.password.LocalPasswordEmbeddedEditorState
 import com.monicapass.kmp.ui.password.PasswordListPane
+import com.monicapass.kmp.ui.password.PasswordListActions
+import com.monicapass.kmp.ui.password.PasswordMoreButton
+import com.monicapass.kmp.ui.password.passwordListTitle
+import com.monicapass.kmp.ui.components.DesktopPageToolbar
+import com.monicapass.kmp.ui.components.DesktopToolbarSearch
+import androidx.compose.ui.text.style.TextOverflow
 import com.monicapass.kmp.ui.password.rememberPasswordDetailSecurityIssues
 import com.monicapass.kmp.ui.password.resolvePasswordDetailScope
 import com.monicapass.kmp.presentation.PasswordContentEditSession
@@ -474,11 +480,34 @@ fun PasswordVaultScreen(state: VaultAppState) {
                                 com.monicapass.kmp.ui.desktop.desktopSplitWidth((if (aggregate) aggregateListWidth else listWidth).dp, available)
                             } else 420.dp
                             val paneColors = MaterialTheme.colorScheme
-                            VaultWorkspacePanes(
-                                state = state,
-                                showToolbar = isDesktopUi && aggregate && showMaster,
-                                onBack = if (state.returnToUnifiedVault) ::returnToAggregate else null,
-                            ) {
+                            val actions = remember(state.desktopSessionVersion, aggregate, showMaster) { PasswordListActions() }
+                            val moreButton: @Composable () -> Unit = {
+                                PasswordMoreButton(
+                                    state, actions,
+                                    onOpenCommonAccounts = {
+                                        workspace?.requestLeave { closeEditor(); state.openSettingsPage("COMMON_ACCOUNTS") }
+                                            ?: state.openSettingsPage("COMMON_ACCOUNTS")
+                                    },
+                                    onOpenSettings = { navigate(VaultDestination.SETTINGS) },
+                                )
+                            }
+                            val addSecondary: (VaultDestination) -> Unit = { destination ->
+                                val create: () -> Unit = {
+                                    closeEditor()
+                                    state.selectDestination(destination)
+                                    state.openSecondaryEditor(null)
+                                }
+                                workspace?.requestLeave(create) ?: create()
+                            }
+                            VaultWorkspacePanes(toolbar = {
+                                if (isDesktopUi && showMaster) {
+                                    if (aggregate) {
+                                        DesktopVaultToolbar(state, if (state.returnToUnifiedVault) ::returnToAggregate else null)
+                                    } else {
+                                        DesktopPasswordToolbar(state, { openEditor(null) }, addSecondary, moreButton)
+                                    }
+                                }
+                            }) {
                                 if (showMaster) {
                                     val masterModifier = if (showSplit) {
                                         Modifier.width(splitWidth).fillMaxHeight()
@@ -505,13 +534,15 @@ fun PasswordVaultScreen(state: VaultAppState) {
                                                     },
                                                     immediateMouseSelection = isDesktopUi && showSplit,
                                                     onEditEntry = { openEditor(it) },
-                                                    onOpenCommonAccounts = { workspace?.requestLeave { closeEditor(); state.openSettingsPage("COMMON_ACCOUNTS") } ?: state.openSettingsPage("COMMON_ACCOUNTS") },
+                                                    actions = actions,
+                                                    moreButton = moreButton,
                                                     modifier = Modifier.fillMaxSize(),
                                                 )
                                             }
-                                            PasswordAddButton(
+                                            if (!isDesktopUi) PasswordAddButton(
                                                 state = state,
                                                 onAddPassword = { openEditor(null) },
+                                                onAddSecondary = addSecondary,
                                                 modifier = Modifier.align(Alignment.BottomEnd).padding(if (showSplit) 20.dp else 16.dp),
                                             )
                                         }
@@ -615,14 +646,37 @@ fun PasswordVaultScreen(state: VaultAppState) {
 }
 
 @Composable
-private fun VaultWorkspacePanes(
+private fun DesktopPasswordToolbar(
     state: VaultAppState,
-    showToolbar: Boolean,
-    onBack: (() -> Unit)?,
+    onAddPassword: () -> Unit,
+    onAddSecondary: (VaultDestination) -> Unit,
+    moreButton: @Composable () -> Unit,
+) {
+    DesktopPageToolbar(
+        tag = "password-toolbar",
+        leading = { _, wide ->
+            if (wide) Text(passwordListTitle(state), maxLines = 1, overflow = TextOverflow.Ellipsis)
+        },
+        search = { wide ->
+            DesktopToolbarSearch(state.searchQuery, { state.searchQuery = it }, stringResource(Res.string.search), wide)
+        },
+        actions = { _, wide ->
+            PasswordAddButton(
+                state, onAddPassword, onAddSecondary,
+                compact = !wide || LocalDensity.current.fontScale > 1f,
+            )
+            moreButton()
+        },
+    )
+}
+
+@Composable
+private fun VaultWorkspacePanes(
+    toolbar: @Composable () -> Unit,
     content: @Composable RowScope.() -> Unit,
 ) {
     Column(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.surface)) {
-        if (showToolbar) DesktopVaultToolbar(state, onBack)
+        toolbar()
         Row(Modifier.weight(1f).fillMaxWidth(), content = content)
     }
 }

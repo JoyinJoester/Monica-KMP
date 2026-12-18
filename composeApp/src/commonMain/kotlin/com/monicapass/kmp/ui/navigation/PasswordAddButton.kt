@@ -3,13 +3,13 @@ package com.monicapass.kmp.ui.navigation
 import com.monicapass.kmp.ui.components.MonicaDropdownMenu
 import com.monicapass.kmp.ui.components.MonicaDropdownMenuItem
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.ui.platform.testTag
+import com.monicapass.kmp.ui.components.DesktopToolbarAdd
+import com.monicapass.kmp.ui.desktop.DesktopCommand
 import androidx.compose.material3.FloatingActionButton
-import androidx.compose.material3.FloatingActionButtonDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
-import androidx.compose.ui.unit.dp
 import com.monicapass.kmp.ui.desktop.isDesktopUi
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -28,6 +28,8 @@ import org.jetbrains.compose.resources.stringResource
 internal fun PasswordAddButton(
     state: VaultAppState,
     onAddPassword: () -> Unit,
+    onAddSecondary: (VaultDestination) -> Unit,
+    compact: Boolean = false,
     modifier: Modifier = Modifier,
 ) {
     var expanded by remember { mutableStateOf(false) }
@@ -37,15 +39,18 @@ internal fun PasswordAddButton(
     val useExpandableMenu = addButtonConfig.useExpandableMenu
 
     Box(modifier) {
-        val colors = MaterialTheme.colorScheme
-        FloatingActionButton(
-            onClick = { if (useExpandableMenu) expanded = true else onAddPassword() },
-            shape = if (isDesktopUi) RoundedCornerShape(18.dp) else FloatingActionButtonDefaults.shape,
-            containerColor = if (isDesktopUi) colors.primaryContainer else FloatingActionButtonDefaults.containerColor,
-            contentColor = if (isDesktopUi) colors.onPrimaryContainer else MaterialTheme.colorScheme.onPrimaryContainer,
-            elevation = if (isDesktopUi) FloatingActionButtonDefaults.elevation(defaultElevation = 3.dp, hoveredElevation = 5.dp) else FloatingActionButtonDefaults.elevation(),
-        ) {
-            Icon(MonicaIcons.Action.add, contentDescription = stringResource(if (useExpandableMenu) Res.string.add else Res.string.add_password))
+        val label = stringResource(if (useExpandableMenu) Res.string.add else Res.string.add_password)
+        val add = { if (useExpandableMenu) expanded = true else onAddPassword() }
+        if (isDesktopUi) {
+            DesktopToolbarAdd(
+                label, Modifier.testTag("password-new"), enabled = !state.editorSaveBusy, compact = compact,
+                tooltip = if (useExpandableMenu) label else "$label · ${DesktopCommand.NEW.shortcut}",
+                onClick = add,
+            )
+        } else {
+            FloatingActionButton(onClick = add, contentColor = MaterialTheme.colorScheme.onPrimaryContainer) {
+                Icon(MonicaIcons.Action.add, contentDescription = label)
+            }
         }
         MonicaDropdownMenu(expanded = expanded, onDismissRequest = { expanded = false }) {
             actions.forEach { action ->
@@ -74,18 +79,9 @@ internal fun PasswordAddButton(
                     onClick = {
                         expanded = false
                         when (action) {
-                            UiCustomizationPreferences.ADD_ACTION_BANK_CARD -> {
-                                state.selectDestination(VaultDestination.WALLET)
-                                state.openSecondaryEditor(null)
-                            }
-                            UiCustomizationPreferences.ADD_ACTION_NOTE -> {
-                                state.selectDestination(VaultDestination.NOTES)
-                                state.openSecondaryEditor(null)
-                            }
-                            UiCustomizationPreferences.ADD_ACTION_AUTHENTICATOR -> {
-                                state.selectDestination(VaultDestination.AUTHENTICATOR)
-                                state.openSecondaryEditor(null)
-                            }
+                            UiCustomizationPreferences.ADD_ACTION_BANK_CARD -> onAddSecondary(VaultDestination.WALLET)
+                            UiCustomizationPreferences.ADD_ACTION_NOTE -> onAddSecondary(VaultDestination.NOTES)
+                            UiCustomizationPreferences.ADD_ACTION_AUTHENTICATOR -> onAddSecondary(VaultDestination.AUTHENTICATOR)
                             else -> onAddPassword()
                         }
                     })
