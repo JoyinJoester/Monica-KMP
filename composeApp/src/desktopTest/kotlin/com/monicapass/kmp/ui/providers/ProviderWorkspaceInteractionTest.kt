@@ -143,6 +143,7 @@ class ProviderWorkspaceInteractionTest {
                 fixture.settle()
                 val revision = state.keepassWorkspace!!.revision
                 render(fixture, large = true, language = language) {
+                    onNodeWithTag("keepass-more").performClick()
                     onNodeWithTag("provider-search-open").performClick()
                     waitUntil(timeoutMillis = 15_000) { state.searchComplete }
                     onNodeWithTag("provider-search-all").assertIsDisplayed().performTextInput("Synthetic")
@@ -165,6 +166,7 @@ class ProviderWorkspaceInteractionTest {
             NativeKeePassField("Title", "Search fixture", false), NativeKeePassField("Password", "search-secret", true))))
         fixture.settle()
         render(fixture, large = true) {
+            onNodeWithTag("keepass-more").performClick()
             onNodeWithTag("provider-search-open").performClick()
             waitUntil(timeoutMillis = 15_000) { state.searchComplete }
             onNodeWithTag("provider-search-all").performTextInput("missing")
@@ -212,6 +214,7 @@ class ProviderWorkspaceInteractionTest {
         Fixture(backend, payloads).use { fixture ->
             fixture.app.providers.loginBitwarden(backend.account.vaultUrl, backend.account.email, "synthetic"); fixture.settle()
             render(fixture) {
+                onNodeWithTag("bitwarden-more").performClick()
                 onNodeWithTag("provider-account-security").performClick()
                 onNodeWithText("Delete server account").performClick()
                 onNodeWithTag("provider-account-submit").assertIsNotEnabled()
@@ -224,6 +227,7 @@ class ProviderWorkspaceInteractionTest {
                 onNodeWithTag("provider-account-submit").assertIsEnabled().performClick()
                 waitUntil(timeoutMillis = 10_000) { backend.accountChanges == 1 && !fixture.app.providers.busy }
                 runOnIdle { assertTrue(fixture.app.providers.bitwardenView!!.account.serverDeleted); assertTrue(fixture.app.providers.accountSecurityExportAvailable) }
+                onNodeWithTag("bitwarden-more").performClick()
                 onNodeWithTag("provider-account-security").assertIsNotEnabled()
                 onNodeWithTag("provider-reauthenticate").assertIsNotEnabled()
                 onNodeWithTag("provider-account-current-password").assertDoesNotExist()
@@ -332,10 +336,31 @@ class ProviderWorkspaceInteractionTest {
         }
     }
 
+    @Test fun compactLargeTextMenusOpenIndependentFolderAndMetadataDialogs() = fixture { fixture ->
+        fixture.native()
+        render(fixture, width = 540, height = 640, large = true) {
+            onNodeWithTag("provider-create-menu").performClick()
+            onNodeWithTag("provider-new").assertIsDisplayed()
+            onNodeWithTag("provider-new-folder").performClick()
+            onNodeWithText("New folder").assertIsDisplayed()
+            onNodeWithText("Cancel").performClick()
+            onNodeWithTag("keepass-more").performClick()
+            onNodeWithText("KeePass metadata").performScrollTo().performClick()
+            onNodeWithTag("keepass-compare").assertDoesNotExist()
+            onNodeWithText("KeePass metadata").assertIsDisplayed()
+            onNodeWithText("Cancel").performClick()
+            onNodeWithTag("provider-search").assertIsEnabled()
+        }
+    }
+
     @Test fun actualNativeEditorSavesFromKeyboardRetainsDraftOnCancelledLeaveAndClearsOnLock() = fixture { fixture ->
         fixture.native()
         render(fixture) {
+            val searchBounds = onNodeWithTag("provider-search").fetchSemanticsNode().boundsInRoot
+            val reloadBounds = onNodeWithTag("provider-reload").fetchSemanticsNode().boundsInRoot
             onNodeWithTag("provider-new").performClick()
+            assertEquals(searchBounds, onNodeWithTag("provider-search").fetchSemanticsNode().boundsInRoot)
+            assertEquals(reloadBounds, onNodeWithTag("provider-reload").fetchSemanticsNode().boundsInRoot)
             onNodeWithTag("provider-entry-title").performTextInput("Synthetic desktop item")
             runOnIdle { assertTrue(fixture.app.desktopWorkspace.hasUnsavedChanges) }
             onNodeWithContentDescription("Return to local vault").performClick()
@@ -534,6 +559,7 @@ class ProviderWorkspaceInteractionTest {
             render(fixture, language = VaultLanguage.CHINESE, windowFocus = mutableStateOf(true)) {
                 awaitTag("provider-sync-retry")
                 onNodeWithText("重试刷新").assertIsDisplayed()
+                onNodeWithText("密码库为空").assertDoesNotExist()
                 save(onRoot().captureToImage(), "bitwarden-sync-issue")
                 runOnIdle { backend.syncError = null }
                 onNodeWithTag("provider-sync-retry").performClick()
@@ -548,6 +574,7 @@ class ProviderWorkspaceInteractionTest {
         Fixture(backend).use { fixture ->
             fixture.app.providers.loginBitwarden(backend.account.vaultUrl, backend.account.email, "synthetic"); fixture.settle()
             render(fixture) {
+                onNodeWithTag("bitwarden-more").performClick()
                 onNodeWithTag("provider-reauthenticate").performClick()
                 onNodeWithText("https://example.invalid").assertIsNotEnabled()
                 onNodeWithTag("provider-reauth-password").performTextInput("remote-synthetic-password")

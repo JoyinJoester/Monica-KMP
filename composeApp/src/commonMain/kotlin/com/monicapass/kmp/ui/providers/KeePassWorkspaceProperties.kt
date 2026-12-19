@@ -16,26 +16,40 @@ import com.monicapass.kmp.ui.icons.MonicaIcons
 import monica_kmp.composeapp.generated.resources.*
 import org.jetbrains.compose.resources.stringResource
 
+internal class KeePassPropertyDialogs {
+    var db by mutableStateOf(false)
+    var folder by mutableStateOf(false)
+}
+
+@Composable
+internal fun rememberKeePassProperties(state: ProviderWorkspaceState): KeePassPropertyDialogs? {
+    val ws = state.keepassWorkspace ?: return null
+    val group = ws.groups.singleOrNull { it.id == (state.selectedGroup ?: ws.rootGroupId) && !it.recycled } ?: return null
+    if (!ws.writable || state.writeFrozen || state.trash) return null
+    return remember(state.activeKey, ws.revision, group.id) { KeePassPropertyDialogs() }
+}
+
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
-internal fun KeePassWorkspaceProperties(state: ProviderWorkspaceState) {
+internal fun KeePassWorkspaceProperties(state: ProviderWorkspaceState, dialogs: KeePassPropertyDialogs) {
     val ws = state.keepassWorkspace ?: return
     val group = ws.groups.singleOrNull { it.id == (state.selectedGroup ?: ws.rootGroupId) && !it.recycled } ?: return
-    if (!ws.writable || state.writeFrozen || state.trash) return
-    var db by remember(ws.revision) { mutableStateOf(false) }
-    var folder by remember(ws.revision, group.id) { mutableStateOf(false) }
-    NativeToolChip(
-        label = stringResource(Res.string.keepass_native_group_properties),
-        onClick = { folder = true },
-        icon = MonicaIcons.Action.folder,
-        enabled = !state.busy,
-    )
-    NativeToolChip(
-        label = stringResource(Res.string.keepass_native_metadata),
-        onClick = { db = true },
-        icon = MonicaIcons.Navigation.settings,
-        enabled = !state.busy,
-    )
+    var db by dialogs::db
+    var folder by dialogs::folder
+    if (!isDesktopUi) {
+        NativeToolChip(
+            label = stringResource(Res.string.keepass_native_group_properties),
+            onClick = { folder = true },
+            icon = MonicaIcons.Action.folder,
+            enabled = !state.busy,
+        )
+        NativeToolChip(
+            label = stringResource(Res.string.keepass_native_metadata),
+            onClick = { db = true },
+            icon = MonicaIcons.Navigation.settings,
+            enabled = !state.busy,
+        )
+    }
     if (folder) {
         var name by remember { mutableStateOf(group.name) }
         var notes by remember { mutableStateOf(group.notes) }

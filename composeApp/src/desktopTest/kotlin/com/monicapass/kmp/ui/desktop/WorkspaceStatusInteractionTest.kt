@@ -319,6 +319,35 @@ class WorkspaceStatusInteractionTest {
         }
     }
 
+    @Test fun keePassSaveNoticeOnlyAppearsInsideTheBottomBar() {
+        val file = Files.createTempDirectory("monica-status-save-").resolve("synthetic.kdbx").toFile()
+        val picker = object : LocalKeePassGateway {
+            override val available = true
+            override fun source(location: String) = JvmLocalKeePassSource(location)
+            override suspend fun choose(create: Boolean) = LocalKeePassSelection(file.name, file.absolutePath, source(file.absolutePath))
+        }
+        withUi(picker = picker) { app, controls ->
+            runOnIdle { app.providers.show(); app.providers.chooseKeePass(true, "Synthetic vault", MASTER) }
+            await(hasTestTag("provider-new") and isEnabled())
+            onNodeWithTag("provider-new").performClick()
+            onNodeWithTag("provider-entry-title").performTextInput("Synthetic item")
+            onNodeWithTag("provider-save").performClick()
+            await(hasTestTag("workspace-provider-notice"))
+            val content = onNodeWithTag("workspace-status-content").getUnclippedBoundsInRoot()
+            val bar = onNodeWithTag("workspace-status-wide").getUnclippedBoundsInRoot()
+            val notice = onNodeWithTag("workspace-provider-notice").assertIsDisplayed().getUnclippedBoundsInRoot()
+            assertEquals(content.bottom, bar.top)
+            assertTrue(notice.top >= bar.top && notice.bottom <= bar.bottom)
+            onAllNodesWithText("Operation completed").assertCountEquals(1)
+            capture("native-keepass-saved")
+            runOnIdle { controls.width.value = 620 }
+            assertNoStatusOrReservedSpace()
+            onNodeWithText("Operation completed").assertDoesNotExist()
+            runOnIdle { controls.width.value = 1180 }
+            onNodeWithTag("workspace-provider-notice").assertIsDisplayed()
+        }
+    }
+
     @Test fun largeFontCompactLayoutAlsoHidesTheStatusBar() = withUi(fontScale = 1.6f) { _, _ ->
         assertNoStatusOrReservedSpace()
     }

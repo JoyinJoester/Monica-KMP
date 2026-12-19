@@ -23,8 +23,8 @@ import org.jetbrains.compose.resources.stringResource
 
 @OptIn(ExperimentalLayoutApi::class, ExperimentalMaterial3ExpressiveApi::class)
 @Composable
-internal fun KeePassComparisonAction(state: ProviderWorkspaceState) {
-    NativeToolChip(
+internal fun KeePassComparisonAction(state: ProviderWorkspaceState, showTrigger: Boolean = true) {
+    if (showTrigger) NativeToolChip(
         label = stringResource(Res.string.db_compare_title),
         onClick = state::chooseKeePassComparison,
         icon = MonicaIcons.Action.sync,

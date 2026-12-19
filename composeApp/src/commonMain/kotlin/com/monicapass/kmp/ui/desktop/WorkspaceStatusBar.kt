@@ -92,7 +92,14 @@ private fun DesktopWorkspaceStatusHostContent(compact: Boolean, app: VaultAppSta
     val standaloneConnections = app.providers.visible && !app.settingsConnectionsOpen
     val visible = !compact && (app.currentDestination != VaultDestination.SETTINGS || standaloneConnections)
     val mdbx = app.providers.mdbx
-    val notice = if (visible && app.providers.visible && mdbx.visible) mdbxStatusMessage(mdbx) else null
+    val provider = app.providers
+    val notice = when {
+        !visible || !provider.visible || provider.cloud.visible -> null
+        mdbx.visible -> mdbxStatusMessage(mdbx)?.let { WorkspaceNotice("mdbx", it) }
+        provider.message && provider.page in setOf(ProviderPage.KEEPASS, ProviderPage.BITWARDEN) ->
+            WorkspaceNotice("provider", stringResource(Res.string.providers_completed))
+        else -> null
+    }
     // Settings hides status contents, not the shell's bottom inset. Size both states from
     // the current typography so navigation and font changes cannot move the dock button.
     val statusRowHeight = workspaceStatusRowHeight()
@@ -137,7 +144,7 @@ private fun DesktopWorkspaceStatusHostContent(compact: Boolean, app: VaultAppSta
                 Column {
                     Text(activityTitle(activity), style = MaterialTheme.typography.titleSmall)
                     Text(activityText(activity), color = phaseColor(activity.phase), style = MaterialTheme.typography.bodyMedium)
-                    if (activity.id == "mdbx" && notice != null) Text(notice, style = MaterialTheme.typography.bodySmall)
+                    if (notice != null && activity.id == notice.source) Text(notice.text, style = MaterialTheme.typography.bodySmall)
                     if (activity.count > 0) Text(stringResource(Res.string.workspace_review_count, activity.count))
                 }
             }
@@ -273,12 +280,14 @@ internal fun WorkspaceStatusRow(
     }
 }
 
+private data class WorkspaceNotice(val source: String, val text: String)
+
 @Composable
 private fun WorkspaceStatusStrip(
     rowHeight: Dp,
     location: WorkspaceLocation,
     activity: WorkspaceActivity?,
-    notice: String?,
+    notice: WorkspaceNotice?,
     suggestionCount: Int,
     onActivity: () -> Unit,
     onSecurity: () -> Unit,
@@ -299,8 +308,8 @@ private fun WorkspaceStatusStrip(
                 },
                 running = phase in setOf(WorkspacePhase.RUNNING, WorkspacePhase.SYNCING, WorkspacePhase.SAVING))
         } else if (notice != null) {
-            StatusAction("workspace-mdbx-notice", notice, onActivity, colors.onSurfaceVariant,
-                icon = MonicaIcons.Field.security, iconTint = colors.primary)
+            StatusAction("workspace-${notice.source}-notice", notice.text, onActivity, colors.onSurfaceVariant,
+                icon = if (notice.source == "mdbx") MonicaIcons.Field.security else MonicaIcons.Action.check, iconTint = colors.primary)
         }
         if (suggestionCount > 0) {
             val label = stringResource(Res.string.workspace_audit_count, suggestionCount)

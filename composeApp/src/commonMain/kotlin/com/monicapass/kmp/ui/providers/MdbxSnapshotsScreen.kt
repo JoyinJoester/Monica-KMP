@@ -19,6 +19,7 @@ import androidx.compose.ui.unit.dp
 import com.monicapass.kmp.presentation.MdbxWorkspaceState
 import com.monicapass.kmp.providers.mdbx.*
 import com.monicapass.kmp.ui.components.DesktopEmptyDetailPane
+import com.monicapass.kmp.ui.components.DesktopToolbarAdd
 import com.monicapass.kmp.ui.desktop.DesktopExpressive
 import com.monicapass.kmp.ui.desktop.DesktopListScrollbar
 import com.monicapass.kmp.ui.desktop.DesktopTooltip
@@ -51,13 +52,19 @@ internal fun MdbxSnapshotsScreen(state: MdbxWorkspaceState, reduceAnimations: Bo
                             enabled = !state.busy,
                             modifier = Modifier.testTag("mdbx-snapshots-back"),
                         ) {
-                            Icon(MonicaIcons.Navigation.back, stringResource(Res.string.back))
+                            if (isDesktopUi && state.busy) CircularProgressIndicator(Modifier.size(20.dp), strokeWidth = 2.dp)
+                            else Icon(MonicaIcons.Navigation.back, stringResource(Res.string.back))
                         }
                     }
                 },
                 actions = if (preview == null) {
                     {
-                        FilledTonalButton(
+                        if (isDesktopUi) DesktopToolbarAdd(
+                            label = stringResource(Res.string.mdbx_pc_snapshot_new),
+                            enabled = !state.busy && state.canCreate,
+                            modifier = Modifier.testTag("mdbx-snapshot-new"),
+                            onClick = { create = true },
+                        ) else FilledTonalButton(
                             onClick = { create = true },
                             enabled = !state.busy && state.canCreate,
                             shapes = ButtonDefaults.shapes(),
@@ -100,9 +107,9 @@ internal fun MdbxSnapshotsScreen(state: MdbxWorkspaceState, reduceAnimations: Bo
             modifier = Modifier.fillMaxSize().padding(padding).padding(horizontal = if (isDesktopUi) 24.dp else 12.dp, vertical = 12.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
-            if (state.busy) LinearProgressIndicator(Modifier.fillMaxWidth())
+            if (!isDesktopUi && state.busy) LinearProgressIndicator(Modifier.fillMaxWidth())
             state.problem?.let { MdbxError(it) }
-            if (state.recoveryPath != null) {
+            if (!isDesktopUi && state.recoveryPath != null) {
                 NativeStatusBanner(stringResource(Res.string.mdbx_pc_recovery_saved), tone = NativeBannerTone.INFO, icon = MonicaIcons.Field.security)
             }
             if (preview == null) {

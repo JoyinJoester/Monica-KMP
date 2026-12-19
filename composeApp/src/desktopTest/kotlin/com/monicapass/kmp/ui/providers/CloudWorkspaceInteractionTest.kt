@@ -1,6 +1,8 @@
 package com.monicapass.kmp.ui.providers
 
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.runtime.*
+import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.platform.WindowInfo
 import androidx.compose.ui.platform.LocalDensity
@@ -65,6 +67,52 @@ class CloudWorkspaceInteractionTest {
                     }
                     mainClock.autoAdvance = true
                 }
+            }
+        } finally {
+            state.lock()
+            scope.cancel()
+            runBlocking { fixture.close() }
+        }
+    }
+
+    @Test fun accountSignInHasOneErrorAndOneCancelActionAcrossDesktopWidths() {
+        val fixture = CloudWorkspaceFixture()
+        val scope = CoroutineScope(Dispatchers.Default + SupervisorJob())
+        val state = fixture.state(scope)
+        var narrow by mutableStateOf(false)
+        try {
+            runBlocking { fixture.prepare() }
+            state.show()
+            runDesktopComposeUiTest(width = 1100, height = 1000) {
+                setContent {
+                    CompositionLocalProvider(LocalAppResumed provides true) {
+                        MonicaResourceProvider(VaultLanguage.ENGLISH) {
+                            MonicaTheme(themeMode = VaultThemeMode.LIGHT) {
+                                CloudWorkspaceScreen(state, Modifier.fillMaxWidth(if (narrow) 0.6f else 1f), reduceAnimations = true)
+                            }
+                        }
+                    }
+                }
+                waitUntil(timeoutMillis = 10_000) { !state.busy && state.accounts.isNotEmpty() }
+                // The fixture always returns a OneDrive account, even when Google Drive was requested.
+                onNodeWithTag("cloud-sign-in-GOOGLE_DRIVE").performClick()
+                waitUntil(timeoutMillis = 10_000) { !state.busy && state.problem == CloudUiProblem.ACCOUNT_CHANGED }
+                onNodeWithTag("cloud-problem").assertIsDisplayed()
+                capture("desktop-account-error")
+                runOnIdle { narrow = true }
+                onNodeWithTag("cloud-problem").assertIsDisplayed()
+                runOnIdle { fixture.authRelease = CompletableDeferred() }
+                onNodeWithTag("cloud-sign-in-ONEDRIVE").performClick()
+                waitUntil(timeoutMillis = 10_000) { state.authenticating && fixture.authCalls == 2 }
+                onNodeWithTag("cloud-problem").assertDoesNotExist()
+                onNodeWithText("Cancel").assertDoesNotExist()
+                runOnIdle { narrow = false }
+                onNodeWithText("Cancel").assertDoesNotExist()
+                onNodeWithTag("cloud-cancel").assertIsDisplayed().performClick()
+                fixture.authRelease!!.complete(Unit)
+                onNodeWithTag("cloud-refresh").assertIsDisplayed()
+                assertFalse(state.busy)
+                assertNull(state.activeAccount)
             }
         } finally {
             state.lock()
@@ -166,11 +214,16 @@ class CloudWorkspaceInteractionTest {
                 runOnIdle { language = VaultLanguage.ENGLISH }
                 onNodeWithTag("cloud-account-${f.account.identity}").performClick()
                 waitUntil(timeoutMillis = 10_000) { state.folder != null && !state.busy }
+                val searchBounds = onNodeWithTag("cloud-search").fetchSemanticsNode().boundsInRoot
+                val refreshBounds = onNodeWithTag("cloud-refresh").fetchSemanticsNode().boundsInRoot
                 onNodeWithTag("cloud-new-folder").performClick(); onNodeWithTag("cloud-folder-name").performTextInput("Unknown")
                 runOnIdle { f.createRelease = CompletableDeferred() }
                 onNodeWithTag("cloud-folder-save").performClick()
                 waitUntil(timeoutMillis = 10_000) { f.createCalls == 1 }
-                onNodeWithTag("cloud-new-folder").assertIsNotEnabled(); onNodeWithTag("cloud-refresh").assertIsNotEnabled()
+                onNodeWithTag("cloud-new-folder").assertIsNotEnabled()
+                onNodeWithTag("cloud-refresh").assertDoesNotExist()
+                assertEquals(searchBounds, onNodeWithTag("cloud-search").fetchSemanticsNode().boundsInRoot)
+                assertEquals(refreshBounds, onNodeWithTag("cloud-cancel").fetchSemanticsNode().boundsInRoot)
                 onNodeWithTag("cloud-cancel").assertIsDisplayed().performClick()
                 runOnIdle { f.createRelease!!.complete(Unit) }
                 waitUntil(timeoutMillis = 10_000) { f.rows.any { it.name == "Unknown" } }

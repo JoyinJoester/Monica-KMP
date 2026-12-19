@@ -69,17 +69,22 @@ fun CloudWorkspaceScreen(state: CloudWorkspaceState, modifier: Modifier = Modifi
         modifier = modifier.testTag("cloud-workspace"),
         containerColor = colors.surface,
         topBar = {
-            NativeWorkspaceHeaderBar(
+            val backButton: @Composable () -> Unit = {
+                DesktopTooltip(stringResource(Res.string.back)) {
+                    IconButton(onClick = state::back, modifier = Modifier.testTag("cloud-back")) {
+                        Icon(MonicaIcons.Navigation.back, stringResource(Res.string.back))
+                    }
+                }
+            }
+            if (isDesktopUi) {
+                CloudDesktopToolbar(state, backButton, onLock, onNewFolder = { newFolder = true })
+            } else NativeWorkspaceHeaderBar(
                 title = stringResource(Res.string.cloud_title),
                 subtitle = state.activeAccount?.email,
                 badge = state.activeAccount?.provider?.let { if (it == CloudProvider.ONEDRIVE) "OneDrive" else "Google Drive" },
                 icon = MonicaIcons.Action.sync,
                 navigationIcon = {
-                    DesktopTooltip(stringResource(Res.string.back)) {
-                        IconButton(onClick = state::back, modifier = Modifier.testTag("cloud-back")) {
-                            Icon(MonicaIcons.Navigation.back, stringResource(Res.string.back))
-                        }
-                    }
+                    backButton()
                 },
                 actions = {
                     TextButton(onClick = onLock, modifier = Modifier.testTag("cloud-lock")) {
@@ -96,9 +101,8 @@ fun CloudWorkspaceScreen(state: CloudWorkspaceState, modifier: Modifier = Modifi
                     CloudAccounts(state, Modifier.width(284.dp).fillMaxHeight(), onDisconnect = { disconnecting = it })
                 }
                 Column(Modifier.weight(1f).fillMaxHeight(), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                    if (!wide && state.activeAccount == null) {
-                        CloudAccounts(state, Modifier.weight(1f).fillMaxWidth(), onDisconnect = { disconnecting = it })
-                    } else {
+                    val accountsOnly = !wide && state.activeAccount == null
+                    if (isDesktopUi || !accountsOnly) {
                         // Keep this container mounted when the path or status disappears. Only the
                         // measured height animates, so removed account data leaves composition immediately.
                         val animateHeader = !reduceAnimations && com.monicapass.kmp.ui.materialMotionEnabled()
@@ -114,59 +118,73 @@ fun CloudWorkspaceScreen(state: CloudWorkspaceState, modifier: Modifier = Modifi
                                     color = colors.surfaceContainerLow,
                                     modifier = Modifier.fillMaxWidth(),
                                 ) {
-                                    FlowRow(
-                                        modifier = Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 4.dp),
-                                        horizontalArrangement = Arrangement.spacedBy(2.dp),
-                                        verticalArrangement = Arrangement.Center,
-                                    ) {
-                                        state.path.forEachIndexed { index, folder ->
-                                            if (index > 0) {
-                                                Icon(MonicaIcons.Navigation.forward, null, modifier = Modifier.size(16.dp).align(Alignment.CenterVertically), tint = colors.onSurfaceVariant)
+                                    Row(verticalAlignment = Alignment.CenterVertically) {
+                                        FlowRow(
+                                            modifier = Modifier.weight(1f).padding(horizontal = 8.dp, vertical = 4.dp),
+                                            horizontalArrangement = Arrangement.spacedBy(2.dp),
+                                            verticalArrangement = Arrangement.Center,
+                                        ) {
+                                            state.path.forEachIndexed { index, folder ->
+                                                if (index > 0) {
+                                                    Icon(MonicaIcons.Navigation.forward, null, modifier = Modifier.size(16.dp).align(Alignment.CenterVertically), tint = colors.onSurfaceVariant)
+                                                }
+                                                TextButton(
+                                                    onClick = { state.navigate(folder) },
+                                                    enabled = !state.busy,
+                                                    contentPadding = PaddingValues(horizontal = 8.dp, vertical = 4.dp),
+                                                ) {
+                                                    Text(folder.name, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                                                }
                                             }
-                                            TextButton(
-                                                onClick = { state.navigate(folder) },
-                                                enabled = !state.busy,
-                                                contentPadding = PaddingValues(horizontal = 8.dp, vertical = 4.dp),
-                                            ) {
-                                                Text(folder.name, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                                        }
+                                        if (isDesktopUi) {
+                                            val label = stringResource(Res.string.cloud_open_selected)
+                                            DesktopTooltip(label) {
+                                                FilledTonalIconButton(
+                                                    onClick = { state.selected?.let(::activate) },
+                                                    enabled = !state.busy && state.selected != null,
+                                                    modifier = Modifier.padding(end = 6.dp).testTag("cloud-open-selected"),
+                                                ) { Icon(MonicaIcons.Navigation.forward, label) }
                                             }
                                         }
                                     }
                                 }
                             }
-                            NativeSearchField(
-                                value = state.query,
-                                onValueChange = state::updateQuery,
-                                placeholder = stringResource(Res.string.cloud_search),
-                                enabled = !state.busy && state.folder != null,
-                                tag = "cloud-search",
-                            )
-                            FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                                FilledTonalButton(
-                                    onClick = { state.selected?.let(::activate) },
-                                    enabled = !state.busy && state.selected != null,
-                                    shapes = ButtonDefaults.shapes(),
-                                    modifier = Modifier.testTag("cloud-open-selected"),
-                                ) { Text(stringResource(Res.string.cloud_open_selected)) }
-                                FilledTonalButton(
-                                    onClick = { newFolder = true },
-                                    enabled = state.canCreateFolder,
-                                    shapes = ButtonDefaults.shapes(),
-                                    modifier = Modifier.testTag("cloud-new-folder"),
-                                ) { Text(stringResource(Res.string.providers_new_folder)) }
-                                FilledTonalButton(
-                                    onClick = state::refresh,
-                                    enabled = !state.busy,
-                                    shapes = ButtonDefaults.shapes(),
-                                    modifier = Modifier.testTag("cloud-refresh"),
-                                ) { Text(stringResource(Res.string.providers_reload)) }
-                            }
-                            if (state.busy) {
-                                Surface(shape = RoundedCornerShape(16.dp), color = colors.surfaceContainerLow) {
-                                    Row(Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
-                                        CircularProgressIndicator(Modifier.size(20.dp), strokeWidth = 2.dp)
-                                        Text(stringResource(if (state.authenticating) Res.string.cloud_authorizing else Res.string.cloud_loading), Modifier.weight(1f).padding(horizontal = 12.dp), style = MaterialTheme.typography.bodyMedium)
-                                        TextButton(onClick = state::cancel, modifier = Modifier.testTag("cloud-cancel")) { Text(stringResource(Res.string.providers_cancel)) }
+                            if (!isDesktopUi) {
+                                NativeSearchField(
+                                    value = state.query,
+                                    onValueChange = state::updateQuery,
+                                    placeholder = stringResource(Res.string.cloud_search),
+                                    enabled = !state.busy && state.folder != null,
+                                    tag = "cloud-search",
+                                )
+                                FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                                    FilledTonalButton(
+                                        onClick = { state.selected?.let(::activate) },
+                                        enabled = !state.busy && state.selected != null,
+                                        shapes = ButtonDefaults.shapes(),
+                                        modifier = Modifier.testTag("cloud-open-selected"),
+                                    ) { Text(stringResource(Res.string.cloud_open_selected)) }
+                                    FilledTonalButton(
+                                        onClick = { newFolder = true },
+                                        enabled = state.canCreateFolder,
+                                        shapes = ButtonDefaults.shapes(),
+                                        modifier = Modifier.testTag("cloud-new-folder"),
+                                    ) { Text(stringResource(Res.string.providers_new_folder)) }
+                                    FilledTonalButton(
+                                        onClick = state::refresh,
+                                        enabled = !state.busy,
+                                        shapes = ButtonDefaults.shapes(),
+                                        modifier = Modifier.testTag("cloud-refresh"),
+                                    ) { Text(stringResource(Res.string.providers_reload)) }
+                                }
+                                if (state.busy) {
+                                    Surface(shape = RoundedCornerShape(16.dp), color = colors.surfaceContainerLow) {
+                                        Row(Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+                                            CircularProgressIndicator(Modifier.size(20.dp), strokeWidth = 2.dp)
+                                            Text(stringResource(if (state.authenticating) Res.string.cloud_authorizing else Res.string.cloud_loading), Modifier.weight(1f).padding(horizontal = 12.dp), style = MaterialTheme.typography.bodyMedium)
+                                            TextButton(onClick = state::cancel, modifier = Modifier.testTag("cloud-cancel")) { Text(stringResource(Res.string.providers_cancel)) }
+                                        }
                                     }
                                 }
                             }
@@ -183,6 +201,10 @@ fun CloudWorkspaceScreen(state: CloudWorkspaceState, modifier: Modifier = Modifi
                                 )
                             }
                         }
+                    }
+                    if (accountsOnly) {
+                        CloudAccounts(state, Modifier.weight(1f).fillMaxWidth(), onDisconnect = { disconnecting = it })
+                    } else {
                         if (state.activeAccount == null) {
                             DesktopEmptyDetailPane(
                                 icon = MonicaIcons.Action.sync,
@@ -199,7 +221,7 @@ fun CloudWorkspaceScreen(state: CloudWorkspaceState, modifier: Modifier = Modifi
                                     contentPadding = PaddingValues(bottom = 24.dp),
                                     verticalArrangement = Arrangement.spacedBy(if (isDesktopUi) 2.dp else 6.dp),
                                 ) {
-                                    if (files.isEmpty() && !state.busy) {
+                                    if (files.isEmpty() && !state.busy && (!isDesktopUi || state.problem == null)) {
                                         item {
                                             Text(stringResource(Res.string.cloud_empty), Modifier.padding(16.dp), color = colors.onSurfaceVariant)
                                         }
@@ -386,6 +408,61 @@ fun CloudWorkspaceScreen(state: CloudWorkspaceState, modifier: Modifier = Modifi
     }
 }
 
+@Composable
+private fun CloudDesktopToolbar(
+    state: CloudWorkspaceState,
+    backButton: @Composable () -> Unit,
+    onLock: () -> Unit,
+    onNewFolder: () -> Unit,
+) {
+    val account = state.activeAccount
+    DesktopPageToolbar(
+        leading = { compact, _ ->
+            backButton()
+            if (!compact || account == null) Column {
+                Text(stringResource(Res.string.cloud_title), maxLines = 1, overflow = TextOverflow.Ellipsis)
+                account?.let {
+                    Text(it.email, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        maxLines = 1, overflow = TextOverflow.Ellipsis)
+                }
+            }
+        },
+        search = if (account == null) null else { wide ->
+            DesktopToolbarSearch(state.query, state::updateQuery, stringResource(Res.string.cloud_search), wide,
+                enabled = !state.busy && state.folder != null, searchTag = "cloud-search", clearTag = "cloud-search-clear")
+        },
+        actions = { _, wide ->
+            if (account != null) DesktopToolbarAdd(
+                label = stringResource(Res.string.providers_new_folder), enabled = state.canCreateFolder,
+                compact = !wide, modifier = Modifier.testTag("cloud-new-folder"), onClick = onNewFolder,
+            )
+            if (state.busy) {
+                val cancel = stringResource(Res.string.providers_cancel)
+                val loading = stringResource(if (state.authenticating) Res.string.cloud_authorizing else Res.string.cloud_loading)
+                DesktopTooltip("$loading · $cancel") {
+                    IconButton(state::cancel, Modifier.testTag("cloud-cancel")) {
+                        Box(contentAlignment = Alignment.Center) {
+                            CircularProgressIndicator(Modifier.size(26.dp), strokeWidth = 2.dp)
+                            Icon(MonicaIcons.Action.clear, cancel, Modifier.size(16.dp))
+                        }
+                    }
+                }
+            } else {
+                val refresh = stringResource(Res.string.providers_reload)
+                DesktopTooltip(refresh) {
+                    IconButton(state::refresh, modifier = Modifier.testTag("cloud-refresh")) {
+                        Icon(MonicaIcons.Action.refresh, refresh)
+                    }
+                }
+            }
+            val lock = stringResource(Res.string.providers_lock)
+            DesktopTooltip(lock) {
+                IconButton(onLock, Modifier.testTag("cloud-lock")) { Icon(MonicaIcons.Navigation.passwords, lock) }
+            }
+        },
+    )
+}
+
 @OptIn(ExperimentalMaterial3ExpressiveApi::class, ExperimentalLayoutApi::class)
 @Composable
 private fun CloudAccounts(state: CloudWorkspaceState, modifier: Modifier, onDisconnect: (CloudAccountView) -> Unit) {
@@ -476,7 +553,7 @@ private fun CloudAccounts(state: CloudWorkspaceState, modifier: Modifier, onDisc
                     }
                 }
             }
-            if (state.activeAccount == null) {
+            if (!isDesktopUi && state.activeAccount == null) {
                 if (state.busy) item {
                     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         CircularProgressIndicator(Modifier.size(18.dp), strokeWidth = 2.dp)

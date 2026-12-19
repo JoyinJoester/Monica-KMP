@@ -76,7 +76,15 @@ internal fun BitwardenOutboxPanel(state: ProviderWorkspaceState, initiallyOpen: 
         if (initiallyOpen) { review = true; onConsumed() }
     }
     var discard by remember(id) { mutableStateOf<BitwardenQueuedCipher?>(null) }
-    NativeToolChip(
+    if (isDesktopUi) {
+        com.monicapass.kmp.ui.desktop.DesktopTooltip(label) {
+            IconButton(onClick = { review = true }, modifier = Modifier.testTag("bw-outbox-review")) {
+                BadgedBox(badge = { if (pending.isNotEmpty()) Badge { Text(pending.size.toString()) } }) {
+                    Icon(MonicaIcons.Action.history, label, Modifier.size(20.dp))
+                }
+            }
+        }
+    } else NativeToolChip(
         label = label,
         onClick = { review = true },
         icon = MonicaIcons.Action.sync,

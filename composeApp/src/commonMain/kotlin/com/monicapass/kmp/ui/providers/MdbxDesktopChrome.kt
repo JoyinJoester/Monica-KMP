@@ -162,12 +162,42 @@ private fun MdbxDesktopCreateControl(
     onCreateFolder: () -> Unit,
     onCreateToken: () -> Unit,
 ) {
+    DesktopEntryCreateControl(wide, enabled, reduceAnimations, onCreateEntry, onCreateFolder, "mdbx") { dismiss ->
+        MonicaDropdownMenuItem(
+            text = { Text(stringResource(Res.string.mdbx_pc_token_add)) },
+            leadingIcon = { Icon(MonicaIcons.Action.code, null) },
+            enabled = enabled,
+            modifier = Modifier.testTag("mdbx-new-token"),
+            onClick = { dismiss(); onCreateToken() },
+        )
+        MonicaDropdownMenuItem(
+            text = { Text(stringResource(Res.string.passkey)) },
+            leadingIcon = { Icon(MonicaIcons.Navigation.passkey, null) },
+            enabled = enabled && state.passkeyIntent == null,
+            modifier = Modifier.testTag("mdbx-passkey-transfer"),
+            onClick = { dismiss(); state.choosePasskeys() },
+        )
+    }
+}
+
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
+@Composable
+internal fun DesktopEntryCreateControl(
+    wide: Boolean,
+    enabled: Boolean,
+    reduceAnimations: Boolean,
+    onCreateEntry: () -> Unit,
+    onCreateFolder: () -> Unit,
+    tagPrefix: String,
+    entryTag: String = "$tagPrefix-new-entry",
+    extraItems: @Composable ColumnScope.(dismiss: () -> Unit) -> Unit = {},
+) {
     var expanded by remember { mutableStateOf(false) }
     val motion = desktopMotionEnabled() && !reduceAnimations
     val rotation by animateFloatAsState(
         targetValue = if (expanded) 180f else 0f,
         animationSpec = if (motion) MaterialTheme.motionScheme.fastSpatialSpec() else snap(),
-        label = "mdbx_create_chevron",
+        label = "entry_create_chevron",
     )
     val createLabel = stringResource(Res.string.providers_new_entry)
     val moreLabel = stringResource(Res.string.more_options)
@@ -179,7 +209,7 @@ private fun MdbxDesktopCreateControl(
                         SplitButtonDefaults.LeadingButton(
                             onClick = onCreateEntry,
                             enabled = enabled,
-                            modifier = Modifier.testTag("mdbx-new-entry"),
+                            modifier = Modifier.testTag(entryTag),
                         ) {
                             Icon(MonicaIcons.Action.add, null, Modifier.size(SplitButtonDefaults.LeadingIconSize))
                             Spacer(Modifier.width(ButtonDefaults.IconSpacing))
@@ -191,7 +221,7 @@ private fun MdbxDesktopCreateControl(
                             checked = expanded,
                             onCheckedChange = { expanded = it },
                             enabled = enabled,
-                            modifier = Modifier.testTag("mdbx-create-menu"),
+                            modifier = Modifier.testTag("$tagPrefix-create-menu"),
                         ) {
                             Icon(
                                 MonicaIcons.Action.expandMore,
@@ -210,7 +240,7 @@ private fun MdbxDesktopCreateControl(
                     onClick = { expanded = true },
                     enabled = enabled,
                     shape = DesktopToolbarControlShape,
-                    modifier = Modifier.size(DesktopToolbarControlSize).testTag("mdbx-create-menu"),
+                    modifier = Modifier.size(DesktopToolbarControlSize).testTag("$tagPrefix-create-menu"),
                 ) {
                     Icon(MonicaIcons.Action.add, createLabel, Modifier.size(20.dp))
                 }
@@ -226,7 +256,7 @@ private fun MdbxDesktopCreateControl(
                     text = { Text(createLabel) },
                     leadingIcon = { Icon(MonicaIcons.Action.add, null) },
                     enabled = enabled,
-                    modifier = Modifier.testTag("mdbx-new-entry"),
+                    modifier = Modifier.testTag(entryTag),
                     onClick = { expanded = false; onCreateEntry() },
                 )
             }
@@ -234,23 +264,10 @@ private fun MdbxDesktopCreateControl(
                 text = { Text(stringResource(Res.string.providers_new_folder)) },
                 leadingIcon = { Icon(MonicaIcons.Action.folder, null) },
                 enabled = enabled,
-                modifier = Modifier.testTag("mdbx-new-folder"),
+                modifier = Modifier.testTag("$tagPrefix-new-folder"),
                 onClick = { expanded = false; onCreateFolder() },
             )
-            MonicaDropdownMenuItem(
-                text = { Text(stringResource(Res.string.mdbx_pc_token_add)) },
-                leadingIcon = { Icon(MonicaIcons.Action.code, null) },
-                enabled = enabled,
-                modifier = Modifier.testTag("mdbx-new-token"),
-                onClick = { expanded = false; onCreateToken() },
-            )
-            MonicaDropdownMenuItem(
-                text = { Text(stringResource(Res.string.passkey)) },
-                leadingIcon = { Icon(MonicaIcons.Navigation.passkey, null) },
-                enabled = enabled && state.passkeyIntent == null,
-                modifier = Modifier.testTag("mdbx-passkey-transfer"),
-                onClick = { expanded = false; state.choosePasskeys() },
-            )
+            extraItems { expanded = false }
         }
     }
 }

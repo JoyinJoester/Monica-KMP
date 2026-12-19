@@ -169,7 +169,7 @@ fun ProviderWorkspaceScreen(app: VaultAppState, modifier: Modifier = Modifier, i
         RegisterDesktopCommand(DesktopCommand.SEARCH, entryPage && !editing && noDialog) { searchRequest++ }
     }
     LaunchedEffect(searchRequest) { if (searchRequest > 0 && entryPage && !editing) searchFocus.requestFocus() }
-    RegisterDesktopCommand(DesktopCommand.REFRESH, state.page != ProviderPage.CONNECTIONS && !state.busy && !editing && noDialog) { reload() }
+    RegisterDesktopCommand(DesktopCommand.REFRESH, state.page != ProviderPage.CONNECTIONS && !state.busy && !state.bitwardenRefreshing && !editing && noDialog) { reload() }
     RegisterDesktopCommand(DesktopCommand.SETTINGS, !state.busy && noDialog) {
         leave {
             if (inSettingsPane) closeWorkspace()
@@ -242,12 +242,41 @@ fun ProviderWorkspaceScreen(app: VaultAppState, modifier: Modifier = Modifier, i
             if (state.page == ProviderPage.WEBDAV) state.home() else closeWorkspace()
         }
     }
-    val entryToolbar = isDesktopUi && entryPage && !editing
+    val entryToolbar = isDesktopUi && entryPage
+    val properties = if (state.page == ProviderPage.KEEPASS && !editing) rememberKeePassProperties(state) else null
+    val allowRetry = !editing && noDialog && focused && resumed
+    val emptyRefreshFailure = entryToolbar && !editing && state.page == ProviderPage.BITWARDEN &&
+        state.problem != null && state.syncIssue?.stage == BitwardenSyncStage.REFRESH &&
+        state.bitwardenDetailId == null && state.bitwardenView?.ciphers.isNullOrEmpty()
+    val reauthenticate = {
+        connectionDialog = ConnectionDialog(if (state.accountSecurityRecoveryAvailable) "bitwarden-security-reauth" else "bitwarden-reauth")
+    }
+    val securityActions: @Composable ColumnScope.() -> Unit = {
+        BitwardenAccountSecurityKind.entries.forEach { kind ->
+            MonicaDropdownMenuItem(
+                text = { Text(stringResource(when (kind) {
+                    BitwardenAccountSecurityKind.PASSWORD -> Res.string.providers_account_password
+                    BitwardenAccountSecurityKind.KDF -> Res.string.providers_account_kdf
+                    BitwardenAccountSecurityKind.DELETE -> Res.string.providers_account_delete
+                })) },
+                destructive = kind == BitwardenAccountSecurityKind.DELETE,
+                enabled = !state.busy && state.accountSecurityAvailable,
+                onClick = { accountSecurityMenu = false; accountSecurityKind = kind },
+            )
+        }
+    }
     val newEntry: () -> Unit = { leave { state.clearDetail(); editing = true } }
     val headerNavigation: @Composable () -> Unit = {
         DesktopTooltip(backLabel) {
             IconButton(onClick = onHeaderBack, enabled = !state.busy) {
                 Icon(MonicaIcons.Navigation.back, backLabel)
+            }
+        }
+    }
+    val lockAction: @Composable () -> Unit = {
+        DesktopTooltip(stringResource(Res.string.providers_lock)) {
+            IconButton(onClick = app::lock) {
+                Icon(MonicaIcons.Navigation.passwords, stringResource(Res.string.providers_lock), modifier = Modifier.size(20.dp))
             }
         }
     }
@@ -275,11 +304,7 @@ fun ProviderWorkspaceScreen(app: VaultAppState, modifier: Modifier = Modifier, i
                 }
             }
         }
-        DesktopTooltip(stringResource(Res.string.providers_lock)) {
-            IconButton(onClick = app::lock) {
-                Icon(MonicaIcons.Navigation.passwords, stringResource(Res.string.providers_lock), modifier = Modifier.size(20.dp))
-            }
-        }
+        lockAction()
     }
 
     Scaffold(
@@ -299,33 +324,57 @@ fun ProviderWorkspaceScreen(app: VaultAppState, modifier: Modifier = Modifier, i
                     },
                     search = { wide ->
                         DesktopToolbarSearch(state.query, { state.query = it }, stringResource(Res.string.providers_search), wide,
-                            focusRequester = searchFocus, enabled = !state.busy, searchTag = "provider-search", registerShortcut = false)
+                            focusRequester = searchFocus, enabled = !state.busy && !editing, searchTag = "provider-search", registerShortcut = false)
                     },
-                    actions = { compact, wide ->
-                        DesktopToolbarAdd(newLabel, Modifier.testTag("provider-new").widthIn(max = 156.dp),
-                            enabled = !state.busy && !state.writeFrozen, compact = !wide, onClick = newEntry)
-                        if (compact) {
-                            var expanded by remember { mutableStateOf(false) }
-                            Box {
-                                IconButton({ expanded = true }) { Icon(MonicaIcons.Action.more, stringResource(Res.string.field_action_more)) }
-                                MonicaDropdownMenu(expanded, { expanded = false }) {
-                                    if (state.maintenanceAvailable) MonicaDropdownMenuItem(
-                                        text = { Text(stringResource(Res.string.kmp_maintenance_title)) },
-                                        leadingIcon = { Icon(MonicaIcons.Action.history, null) }, enabled = !state.busy && noDialog,
-                                        modifier = Modifier.testTag("maintenance-open"),
-                                        onClick = { expanded = false; leave { state.openMaintenance() } })
-                                    MonicaDropdownMenuItem(text = { Text(stringResource(Res.string.providers_search_all)) },
-                                        leadingIcon = { Icon(MonicaIcons.Action.search, null) }, enabled = !state.busy && noDialog,
-                                        modifier = Modifier.testTag("provider-search-open"),
-                                        onClick = { expanded = false; leave { state.searchConnectedVaults() } })
-                                    MonicaDropdownMenuItem(text = { Text(title) }, leadingIcon = { Icon(MonicaIcons.Action.folder, null) },
-                                        enabled = !state.busy, onClick = { expanded = false; leave { state.home() } })
-                                    MonicaDropdownMenuItem(text = { Text(stringResource(Res.string.providers_lock)) },
-                                        leadingIcon = { Icon(MonicaIcons.Navigation.passwords, null) },
-                                        onClick = { expanded = false; app.lock() })
+                    actions = { _, wide ->
+                        DesktopEntryCreateControl(
+                            wide = wide, enabled = !state.busy && !state.writeFrozen && !editing,
+                            reduceAnimations = app.reduceAnimations, onCreateEntry = newEntry,
+                            onCreateFolder = { groupDialog = true }, tagPrefix = "provider", entryTag = "provider-new",
+                        )
+                        if (wide) lockAction()
+                        var expanded by remember(state.activeKey, editing) { mutableStateOf(false) }
+                        val dismiss = { expanded = false }
+                        Box {
+                            DesktopTooltip(stringResource(Res.string.more_options)) {
+                                IconButton({ expanded = true }, Modifier.testTag(if (state.page == ProviderPage.KEEPASS) "keepass-more" else "bitwarden-more")) {
+                                    Icon(MonicaIcons.Action.more, stringResource(Res.string.more_options))
                                 }
                             }
-                        } else headerActions()
+                            MonicaDropdownMenu(expanded, dismiss) {
+                                if (!editing) {
+                                    if (state.page == ProviderPage.KEEPASS) {
+                                        KeePassFileActions(state, dismiss, { connectionDialog = it })
+                                        MonicaDropdownMenuItem(text = { Text(stringResource(Res.string.db_compare_title)) },
+                                            leadingIcon = { Icon(MonicaIcons.Action.sync, null) }, enabled = !state.busy && !state.writeFrozen,
+                                            modifier = Modifier.testTag("keepass-compare"), onClick = { dismiss(); state.chooseKeePassComparison() })
+                                        if (properties != null) {
+                                            MonicaDropdownMenuItem(text = { Text(stringResource(Res.string.keepass_native_group_properties)) },
+                                                leadingIcon = { Icon(MonicaIcons.Action.folder, null) }, enabled = !state.busy,
+                                                onClick = { dismiss(); properties.folder = true })
+                                            MonicaDropdownMenuItem(text = { Text(stringResource(Res.string.keepass_native_metadata)) },
+                                                leadingIcon = { Icon(MonicaIcons.Navigation.settings, null) }, enabled = !state.busy,
+                                                onClick = { dismiss(); properties.db = true })
+                                        }
+                                    } else {
+                                        BitwardenDesktopActions(state, dismiss, reauthenticate, { accountSecurityMenu = true })
+                                    }
+                                    HorizontalDivider()
+                                }
+                                if (state.maintenanceAvailable) MonicaDropdownMenuItem(
+                                    text = { Text(stringResource(Res.string.kmp_maintenance_title)) },
+                                    leadingIcon = { Icon(MonicaIcons.Action.history, null) }, enabled = !state.busy && noDialog,
+                                    modifier = Modifier.testTag("maintenance-open"), onClick = { dismiss(); leave { state.openMaintenance() } })
+                                MonicaDropdownMenuItem(text = { Text(stringResource(Res.string.providers_search_all)) },
+                                    leadingIcon = { Icon(MonicaIcons.Action.search, null) }, enabled = !state.busy && noDialog,
+                                    modifier = Modifier.testTag("provider-search-open"), onClick = { dismiss(); leave { state.searchConnectedVaults() } })
+                                MonicaDropdownMenuItem(text = { Text(title) }, leadingIcon = { Icon(MonicaIcons.Action.folder, null) },
+                                    enabled = !state.busy, onClick = { dismiss(); leave { state.home() } })
+                                if (!wide) MonicaDropdownMenuItem(text = { Text(stringResource(Res.string.providers_lock)) },
+                                    leadingIcon = { Icon(MonicaIcons.Navigation.passwords, null) }, onClick = { dismiss(); app.lock() })
+                            }
+                            MonicaDropdownMenu(accountSecurityMenu, { accountSecurityMenu = false }, content = securityActions)
+                        }
                     },
                 )
             } else if (webDavFlow) {
@@ -350,10 +399,10 @@ fun ProviderWorkspaceScreen(app: VaultAppState, modifier: Modifier = Modifier, i
         },
     ) { padding ->
         Column(Modifier.padding(padding).fillMaxSize()) {
-            if (state.busy || state.bitwardenRefreshing) {
+            if (!entryToolbar && (state.busy || state.bitwardenRefreshing)) {
                 LinearProgressIndicator(Modifier.fillMaxWidth().testTag("provider-progress"))
             }
-            if (state.page == ProviderPage.BITWARDEN && !editing) {
+            if (!isDesktopUi && state.page == ProviderPage.BITWARDEN && !editing) {
                 NativeWorkspaceTools("") {
                     NativeToolChip(stringResource(Res.string.migration_title), onClick = state::openLoginTransfer,
                         icon = MonicaIcons.Action.exportFile, enabled = !state.busy && !state.writeFrozen && !state.trash && !state.bitwardenRefreshing,
@@ -361,7 +410,7 @@ fun ProviderWorkspaceScreen(app: VaultAppState, modifier: Modifier = Modifier, i
                     BitwardenOutboxPanel(state, state.requestedQueue == state.activeKey, state::consumeQueueRequest)
                     NativeToolChip(
                         label = stringResource(if (state.accountSecurityRecoveryAvailable) Res.string.providers_account_recover else Res.string.providers_bitwarden_reauthenticate),
-                        onClick = { connectionDialog = ConnectionDialog(if (state.accountSecurityRecoveryAvailable) "bitwarden-security-reauth" else "bitwarden-reauth") },
+                        onClick = reauthenticate,
                         icon = MonicaIcons.Field.security,
                         enabled = !state.busy && state.bitwardenView?.account?.serverDeleted != true,
                         modifier = Modifier.testTag("provider-reauthenticate"),
@@ -375,20 +424,7 @@ fun ProviderWorkspaceScreen(app: VaultAppState, modifier: Modifier = Modifier, i
                             modifier = Modifier.testTag("provider-account-security"),
                         )
                         MonicaDropdownMenu(accountSecurityMenu, { accountSecurityMenu = false }) {
-                            BitwardenAccountSecurityKind.entries.forEach { kind ->
-                                MonicaDropdownMenuItem(
-                                    text = {
-                                        Text(stringResource(when (kind) {
-                                            BitwardenAccountSecurityKind.PASSWORD -> Res.string.providers_account_password
-                                            BitwardenAccountSecurityKind.KDF -> Res.string.providers_account_kdf
-                                            BitwardenAccountSecurityKind.DELETE -> Res.string.providers_account_delete
-                                        }))
-                                    },
-                                    destructive = kind == BitwardenAccountSecurityKind.DELETE,
-                                    enabled = !state.busy && state.accountSecurityAvailable,
-                                    onClick = { accountSecurityMenu = false; accountSecurityKind = kind },
-                                )
-                            }
+                            securityActions()
                         }
                     }
                     if (state.accountSecurityExportAvailable) {
@@ -403,37 +439,23 @@ fun ProviderWorkspaceScreen(app: VaultAppState, modifier: Modifier = Modifier, i
                 }
             }
             if (state.page == ProviderPage.KEEPASS && !editing) {
-                NativeWorkspaceTools(stringResource(Res.string.workspace_database_tools)) {
+                if (isDesktopUi) {
+                    KeePassComparisonAction(state, showTrigger = false)
+                    if (properties != null) KeePassWorkspaceProperties(state, properties)
+                } else NativeWorkspaceTools(stringResource(Res.string.workspace_database_tools)) {
                     KeePassComparisonAction(state)
-                    KeePassWorkspaceProperties(state)
+                    if (properties != null) KeePassWorkspaceProperties(state, properties)
                     Box {
                         var more by remember(state.activeKey) { mutableStateOf(false) }
                         NativeToolChip(stringResource(Res.string.more_options), onClick = { more = true },
                             icon = MonicaIcons.Action.expandMore, modifier = Modifier.testTag("keepass-more"))
                         MonicaDropdownMenu(more, { more = false }) {
-                            if (state.localConnection != null) {
-                                MonicaDropdownMenuItem(text = { Text(stringResource(Res.string.migration_title)) },
-                                    enabled = !state.busy && !state.writeFrozen && !state.trash,
-                                    onClick = { more = false; state.openLoginTransfer() }, modifier = Modifier.testTag("keepass-transfer"))
-                                MonicaDropdownMenuItem(text = { Text(stringResource(Res.string.providers_export_keepass)) },
-                                    enabled = !state.busy, onClick = { more = false; state.exportLocalKeePass() })
-                                if (state.editableKeePassCopyAvailable) {
-                                    MonicaDropdownMenuItem(text = { Text(stringResource(Res.string.providers_copy_keepass)) },
-                                        enabled = !state.busy, onClick = {
-                                            more = false
-                                            connectionDialog = ConnectionDialog("local-copy", local = state.localConnection)
-                                        })
-                                }
-                            }
-                            MonicaDropdownMenuItem(text = { Text(stringResource(Res.string.keepass_pc_copy_steam_in)) },
-                                onClick = { more = false; state.chooseLocalSteam() },
-                                enabled = !state.busy && !state.writeFrozen && !state.trash && state.keepassWorkspace?.writable == true,
-                                modifier = Modifier.testTag("keepass-copy-steam-in"))
+                            KeePassFileActions(state, { more = false }, { connectionDialog = it })
                         }
                     }
                 }
             }
-            if (state.bitwardenRefreshing) {
+            if (!isDesktopUi && state.bitwardenRefreshing) {
                 NativeStatusBanner(
                     text = stringResource(Res.string.providers_bitwarden_refreshing),
                     tone = NativeBannerTone.INFO,
@@ -441,14 +463,14 @@ fun ProviderWorkspaceScreen(app: VaultAppState, modifier: Modifier = Modifier, i
                     modifier = Modifier.padding(horizontal = 16.dp, vertical = 6.dp).testTag("provider-sync-status"),
                 )
             }
-            if (state.page == ProviderPage.BITWARDEN && !editing && !state.accountSecurityAvailable && !state.writeFrozen) {
+            if (!isDesktopUi && state.page == ProviderPage.BITWARDEN && !editing && !state.accountSecurityAvailable && !state.writeFrozen) {
                 NativeStatusBanner(
                     text = stringResource(Res.string.providers_account_unsupported),
                     tone = NativeBannerTone.INFO,
                     modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp),
                 )
             }
-            ProviderIssueBanner(state, allowRetry = !editing && noDialog && focused && resumed)
+            if (!emptyRefreshFailure) ProviderIssueBanner(state, allowRetry)
             if (state.writeFrozen) {
                 NativeStatusBanner(
                     text = stringResource(if (state.bitwardenView?.account?.serverDeleted == true) Res.string.providers_account_deleted_local
@@ -480,7 +502,7 @@ fun ProviderWorkspaceScreen(app: VaultAppState, modifier: Modifier = Modifier, i
                     },
                 )
             }
-            if (state.message) {
+            if (!entryToolbar && state.message) {
                 NativeStatusBanner(
                     text = stringResource(Res.string.providers_completed),
                     tone = NativeBannerTone.POSITIVE,
@@ -552,18 +574,24 @@ fun ProviderWorkspaceScreen(app: VaultAppState, modifier: Modifier = Modifier, i
                                                     Spacer(Modifier.width(6.dp))
                                                     Text(newLabel, maxLines = 1, overflow = TextOverflow.Ellipsis)
                                                 }
-                                                ScopePicker(state, Modifier.weight(1f))
+                                                ScopePicker(state, Modifier.weight(1f), enabled = !entryToolbar || !editing)
+                                                if (entryToolbar && state.page == ProviderPage.BITWARDEN && !editing) {
+                                                    BitwardenOutboxPanel(state, state.requestedQueue == state.activeKey, state::consumeQueueRequest)
+                                                }
                                                 DesktopTooltip(stringResource(Res.string.providers_reload) + " · F5") {
                                                     IconButton(
                                                         onClick = { reload() },
-                                                        enabled = !state.busy && !editing,
+                                                        enabled = !state.busy && !editing && !state.bitwardenRefreshing,
                                                         modifier = Modifier.testTag("provider-reload"),
                                                     ) {
-                                                        Icon(MonicaIcons.Action.sync, stringResource(Res.string.providers_reload), modifier = Modifier.size(20.dp))
+                                                        if (entryToolbar && (state.busy || state.bitwardenRefreshing)) {
+                                                            CircularProgressIndicator(Modifier.size(20.dp).testTag("provider-progress"), strokeWidth = 2.dp)
+                                                        } else Icon(MonicaIcons.Action.sync, stringResource(Res.string.providers_reload), modifier = Modifier.size(20.dp))
                                                     }
                                                 }
                                             }
                                         }
+                                        if (!wide && emptyRefreshFailure) ProviderIssueBanner(state, allowRetry)
                                         ProviderEntryList(
                                             state = state,
                                             onEdit = { id ->
@@ -580,7 +608,7 @@ fun ProviderWorkspaceScreen(app: VaultAppState, modifier: Modifier = Modifier, i
                                             },
                                             modifier = Modifier.weight(1f).fillMaxWidth(),
                                         )
-                                        Surface(color = colors.surfaceContainerLow) {
+                                        if (!entryToolbar) Surface(color = colors.surfaceContainerLow) {
                                             Column(Modifier.fillMaxWidth()) {
                                                 HorizontalDivider(thickness = 1.dp, color = colors.outlineVariant.copy(alpha = 0.22f))
                                                 Row(
@@ -608,6 +636,10 @@ fun ProviderWorkspaceScreen(app: VaultAppState, modifier: Modifier = Modifier, i
                                 Box(Modifier.weight(1f).fillMaxHeight()) {
                                     if (editing) {
                                         NativeEntryEditor(app, onCancel = { leave { editing = false } }, onSaved = { editing = false })
+                                    } else if (emptyRefreshFailure) {
+                                        Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+                                            Box(Modifier.widthIn(max = 520.dp)) { ProviderIssueBanner(state, allowRetry) }
+                                        }
                                     } else {
                                         ProviderEntryDetail(
                                             state = state,
@@ -703,6 +735,54 @@ internal fun ProviderMoveEntryDialog(state: ProviderWorkspaceState, onDismiss: (
             }
         },
     )
+}
+
+@Composable
+private fun KeePassFileActions(state: ProviderWorkspaceState, dismiss: () -> Unit, connect: (ConnectionDialog) -> Unit) {
+    if (state.localConnection != null) {
+        MonicaDropdownMenuItem(text = { Text(stringResource(Res.string.migration_title)) },
+            leadingIcon = { Icon(MonicaIcons.Action.importFile, null) },
+            enabled = !state.busy && !state.writeFrozen && !state.trash,
+            onClick = { dismiss(); state.openLoginTransfer() }, modifier = Modifier.testTag("keepass-transfer"))
+        MonicaDropdownMenuItem(text = { Text(stringResource(Res.string.providers_export_keepass)) },
+            leadingIcon = { Icon(MonicaIcons.Action.exportFile, null) },
+            enabled = !state.busy, onClick = { dismiss(); state.exportLocalKeePass() })
+        if (state.editableKeePassCopyAvailable) {
+            MonicaDropdownMenuItem(text = { Text(stringResource(Res.string.providers_copy_keepass)) },
+                leadingIcon = { Icon(MonicaIcons.Action.copy, null) },
+                enabled = !state.busy, onClick = {
+                    dismiss()
+                    connect(ConnectionDialog("local-copy", local = state.localConnection))
+                })
+        }
+    }
+    MonicaDropdownMenuItem(text = { Text(stringResource(Res.string.keepass_pc_copy_steam_in)) },
+        leadingIcon = { Icon(MonicaIcons.Action.importFile, null) },
+        onClick = { dismiss(); state.chooseLocalSteam() },
+        enabled = !state.busy && !state.writeFrozen && !state.trash && state.keepassWorkspace?.writable == true,
+        modifier = Modifier.testTag("keepass-copy-steam-in"))
+}
+
+@Composable
+private fun BitwardenDesktopActions(state: ProviderWorkspaceState, dismiss: () -> Unit, reauthenticate: () -> Unit, security: () -> Unit) {
+    MonicaDropdownMenuItem(text = { Text(stringResource(Res.string.migration_title)) },
+        leadingIcon = { Icon(MonicaIcons.Action.exportFile, null) },
+        enabled = !state.busy && !state.writeFrozen && !state.trash && !state.bitwardenRefreshing,
+        modifier = Modifier.testTag("bitwarden-transfer"), onClick = { dismiss(); state.openLoginTransfer() })
+    MonicaDropdownMenuItem(text = { Text(stringResource(if (state.accountSecurityRecoveryAvailable) Res.string.providers_account_recover else Res.string.providers_bitwarden_reauthenticate)) },
+        leadingIcon = { Icon(MonicaIcons.Field.security, null) }, enabled = !state.busy && state.bitwardenView?.account?.serverDeleted != true,
+        modifier = Modifier.testTag("provider-reauthenticate"), onClick = { dismiss(); reauthenticate() })
+    MonicaDropdownMenuItem(text = { Text(stringResource(Res.string.providers_account_security)) },
+        leadingIcon = { Icon(MonicaIcons.Navigation.settings, null) }, trailingIcon = { Icon(MonicaIcons.Action.expandMore, null) },
+        enabled = !state.busy && state.accountSecurityAvailable, modifier = Modifier.testTag("provider-account-security"),
+        onClick = { dismiss(); security() })
+    if (!state.accountSecurityAvailable && !state.writeFrozen) {
+        Text(stringResource(Res.string.providers_account_unsupported), Modifier.widthIn(max = 320.dp).padding(horizontal = 16.dp, vertical = 6.dp),
+            style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+    }
+    if (state.accountSecurityExportAvailable) MonicaDropdownMenuItem(
+        text = { Text(stringResource(Res.string.providers_account_export)) }, leadingIcon = { Icon(MonicaIcons.Action.exportFile, null) },
+        enabled = !state.busy, modifier = Modifier.testTag("provider-account-export"), onClick = { dismiss(); state.exportBitwardenAccountRecovery() })
 }
 
 @Composable
@@ -1126,7 +1206,7 @@ private fun ProviderRow(
 
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
-private fun ScopePicker(state: ProviderWorkspaceState, modifier: Modifier = Modifier) {
+private fun ScopePicker(state: ProviderWorkspaceState, modifier: Modifier = Modifier, enabled: Boolean = true) {
     var expanded by remember { mutableStateOf(false) }
     val groups = if (state.page == ProviderPage.KEEPASS) state.keepassWorkspace?.groups?.filter { !it.recycled }?.map { it.id to it.name }.orEmpty()
         else state.bitwardenView?.folders?.map { it.id to it.name }.orEmpty()
@@ -1136,6 +1216,7 @@ private fun ScopePicker(state: ProviderWorkspaceState, modifier: Modifier = Modi
     Box(modifier) {
         FilledTonalButton(
             onClick = { expanded = true },
+            enabled = enabled,
             shapes = ButtonDefaults.shapes(),
             colors = ButtonDefaults.filledTonalButtonColors(
                 containerColor = if (state.trash) colors.errorContainer else colors.surfaceContainerHigh,
@@ -1314,8 +1395,21 @@ internal fun NativeEntryEditor(app: VaultAppState, onCancel: () -> Unit, onSaved
 
     val colors = MaterialTheme.colorScheme
     val scroll = rememberScrollState()
+    val editorActions: @Composable RowScope.() -> Unit = {
+        TextButton(onClick = onCancel, enabled = !state.busy) { Text(stringResource(Res.string.providers_cancel)) }
+        Button(
+            onClick = save,
+            enabled = saveAllowed,
+            shapes = ButtonDefaults.shapes(),
+            modifier = Modifier.testTag("provider-save"),
+        ) {
+            Icon(MonicaIcons.Action.save, contentDescription = null, modifier = Modifier.size(18.dp))
+            Spacer(Modifier.width(8.dp))
+            Text(stringResource(Res.string.providers_save))
+        }
+    }
     Column(Modifier.fillMaxSize()) {
-        Surface(color = colors.surfaceContainerLow) {
+        if (!isDesktopUi) Surface(color = colors.surfaceContainerLow) {
             Column(Modifier.fillMaxWidth()) {
                 Box(Modifier.fillMaxWidth().padding(horizontal = 24.dp, vertical = 12.dp), contentAlignment = Alignment.Center) {
                     Row(
@@ -1329,17 +1423,7 @@ internal fun NativeEntryEditor(app: VaultAppState, onCancel: () -> Unit, onSaved
                             style = MaterialTheme.typography.titleLarge,
                             fontWeight = FontWeight.SemiBold,
                         )
-                        TextButton(onClick = onCancel, enabled = !state.busy) { Text(stringResource(Res.string.providers_cancel)) }
-                        Button(
-                            onClick = save,
-                            enabled = saveAllowed,
-                            shapes = ButtonDefaults.shapes(),
-                            modifier = Modifier.testTag("provider-save"),
-                        ) {
-                            Icon(MonicaIcons.Action.save, contentDescription = null, modifier = Modifier.size(18.dp))
-                            Spacer(Modifier.width(8.dp))
-                            Text(stringResource(Res.string.providers_save))
-                        }
+                        editorActions()
                     }
                 }
                 HorizontalDivider(thickness = 1.dp, color = colors.outlineVariant.copy(alpha = 0.24f))
@@ -1351,6 +1435,11 @@ internal fun NativeEntryEditor(app: VaultAppState, onCancel: () -> Unit, onSaved
                     modifier = Modifier.widthIn(max = 760.dp).fillMaxWidth().padding(horizontal = 24.dp, vertical = 20.dp),
                     verticalArrangement = Arrangement.spacedBy(16.dp),
                 ) {
+                    if (isDesktopUi) Text(
+                        stringResource(if (identity == null) Res.string.providers_new_entry else Res.string.providers_edit),
+                        style = MaterialTheme.typography.titleLarge,
+                        fontWeight = FontWeight.SemiBold,
+                    )
                     NativeDetailSectionCard(
                         title = if (state.page == ProviderPage.KEEPASS) "KeePass" else "Bitwarden",
                         icon = if (state.page == ProviderPage.KEEPASS) MonicaIcons.Field.key else MonicaIcons.Navigation.authenticator,
@@ -1452,6 +1541,15 @@ internal fun NativeEntryEditor(app: VaultAppState, onCancel: () -> Unit, onSaved
                 DesktopContentScrollbar(scroll, Modifier.align(Alignment.CenterEnd).fillMaxHeight())
             }
         }
+        if (isDesktopUi) {
+            HorizontalDivider(color = desktopHairlineColor())
+            Row(
+                Modifier.fillMaxWidth().padding(horizontal = 24.dp, vertical = 12.dp),
+                horizontalArrangement = Arrangement.spacedBy(10.dp, Alignment.End),
+                verticalAlignment = Alignment.CenterVertically,
+                content = editorActions,
+            )
+        }
     }
     if (newField) NameDialog(Res.string.providers_add_field, state.busy, { newField = false }) { name ->
         if (state.page == ProviderPage.BITWARDEN) { customFields = customFields + BitwardenVaultCustomField(name, ""); newField = false }
@@ -1547,6 +1645,7 @@ internal fun ProviderEntryDetail(
             title = stringResource(when {
                 state.busy -> Res.string.migration_notes_loading
                 if (state.page == ProviderPage.KEEPASS) visibleKeePassEntries(state).isNotEmpty() else visibleBitwardenEntries(state).isNotEmpty() -> Res.string.providers_select_entry
+                state.bitwardenRefreshing -> Res.string.providers_bitwarden_refreshing
                 state.query.isNotEmpty() || state.selectedGroup != null || state.trash -> Res.string.kmp_ui_no_matching_vault_item
                 else -> Res.string.v2_no_items
             }),
