@@ -1,5 +1,7 @@
 package com.monicapass.kmp.ui.secondary
 
+import com.monicapass.kmp.ui.components.ExpressiveFormField
+import com.monicapass.kmp.ui.components.FormFieldGroup
 import com.monicapass.kmp.ui.components.DisclosureIcon
 import androidx.compose.ui.semantics.Role
 import androidx.compose.foundation.interaction.MutableInteractionSource
@@ -48,7 +50,10 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.ButtonGroupDefaults
+import com.monicapass.kmp.ui.components.ConnectedChoiceGroup
+import com.monicapass.kmp.ui.components.connectedFieldShape
+import androidx.compose.foundation.selection.toggleable
+import androidx.compose.ui.draw.clip
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.CircularProgressIndicator
@@ -63,14 +68,11 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
-import androidx.compose.material3.ToggleButton
-import androidx.compose.material3.ToggleButtonDefaults
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.ui.platform.LocalDensity
@@ -247,8 +249,8 @@ fun SendVaultScreen(state: VaultAppState, modifier: Modifier = Modifier) {
                 }
             },
             actions = {
-                if (isDesktopUi && canCreate) com.monicapass.kmp.ui.components.DesktopToolbarAdd(
-                    stringResource(Res.string.send_create_title), onClick = ::createSend,
+                if (isDesktopUi && connection != null) com.monicapass.kmp.ui.components.DesktopToolbarAdd(
+                    stringResource(Res.string.send_create_title), enabled = canCreate && !showCreateScreen, onClick = ::createSend,
                 )
                 Box {
                     IconButton(onClick = { showTopActionsMenu = true }) {
@@ -736,7 +738,11 @@ private fun BitwardenSendConnectionDialog(
                         style = MaterialTheme.typography.bodyMedium,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
-                    FlowRow(
+                    if (isDesktopUi) {
+                        val presets = BitwardenServerPreset.entries
+                        ConnectedChoiceGroup(presets.map { bitwardenServerPresetLabel(it) }, presets.indexOf(serverPreset),
+                            enabled = { !state.bitwardenSendBusy }) { serverPreset = presets[it] }
+                    } else FlowRow(
                         horizontalArrangement = Arrangement.spacedBy(8.dp),
                         verticalArrangement = Arrangement.spacedBy(8.dp),
                     ) {
@@ -752,7 +758,7 @@ private fun BitwardenSendConnectionDialog(
                         }
                     }
                     if (serverPreset == BitwardenServerPreset.SELF_HOSTED) {
-                        OutlinedTextField(
+                        ExpressiveFormField(
                             value = selfHostedUrl,
                             onValueChange = { selfHostedUrl = it },
                             modifier = Modifier.fillMaxWidth(),
@@ -762,35 +768,38 @@ private fun BitwardenSendConnectionDialog(
                             singleLine = true,
                         )
                     }
-                    OutlinedTextField(
-                        value = email,
-                        onValueChange = { email = it },
-                        modifier = Modifier.fillMaxWidth(),
-                        label = { Text(stringResource(Res.string.kmp_send_email)) },
-                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Email),
-                        singleLine = true,
-                    )
-                    OutlinedTextField(
-                        value = masterPassword,
-                        onValueChange = { masterPassword = it },
-                        modifier = Modifier.fillMaxWidth(),
-                        label = { Text(stringResource(Res.string.kmp_send_master_password)) },
-                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password),
-                        visualTransformation = if (showPassword) VisualTransformation.None else PasswordVisualTransformation(),
-                        trailingIcon = {
-                            IconButton(onClick = { showPassword = !showPassword }) {
-                                Icon(
-                                    if (showPassword) MonicaIcons.Action.visibilityOff else MonicaIcons.Action.visibility,
-                                    contentDescription = if (showPassword) {
-                                        stringResource(Res.string.hide_password)
-                                    } else {
-                                        stringResource(Res.string.show_password)
-                                    },
-                                )
-                            }
-                        },
-                        singleLine = true,
-                    )
+                    FormFieldGroup({
+                        ExpressiveFormField(
+                            value = email,
+                            onValueChange = { email = it },
+                            modifier = Modifier.fillMaxWidth(),
+                            label = { Text(stringResource(Res.string.kmp_send_email)) },
+                            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Email),
+                            singleLine = true,
+                        )
+                    }, {
+                        ExpressiveFormField(
+                            value = masterPassword,
+                            onValueChange = { masterPassword = it },
+                            modifier = Modifier.fillMaxWidth(),
+                            label = { Text(stringResource(Res.string.kmp_send_master_password)) },
+                            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password),
+                            visualTransformation = if (showPassword) VisualTransformation.None else PasswordVisualTransformation(),
+                            trailingIcon = {
+                                IconButton(onClick = { showPassword = !showPassword }) {
+                                    Icon(
+                                        if (showPassword) MonicaIcons.Action.visibilityOff else MonicaIcons.Action.visibility,
+                                        contentDescription = if (showPassword) {
+                                            stringResource(Res.string.hide_password)
+                                        } else {
+                                            stringResource(Res.string.show_password)
+                                        },
+                                    )
+                                }
+                            },
+                            singleLine = true,
+                        )
+                    })
                     if (state.bitwardenSendCaptchaMessage != null) {
                         SendStateBanner(message = state.bitwardenSendCaptchaMessage.orEmpty())
                         state.bitwardenSendCaptchaSiteKey?.let { siteKey ->
@@ -800,7 +809,7 @@ private fun BitwardenSendConnectionDialog(
                                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                             )
                         }
-                        OutlinedTextField(
+                        ExpressiveFormField(
                             value = captchaResponse,
                             onValueChange = { captchaResponse = it },
                             modifier = Modifier.fillMaxWidth(),
@@ -895,7 +904,7 @@ private fun BitwardenSendConnectionDialog(
                             Text(stringResource(Res.string.kmp_send_request_email_code))
                         }
                     }
-                    OutlinedTextField(
+                    ExpressiveFormField(
                         value = captchaResponse,
                         onValueChange = { captchaResponse = it.filterForBitwardenProvider(selectedProvider) },
                         modifier = Modifier.fillMaxWidth(),
@@ -1106,6 +1115,7 @@ private fun SendCreateScreen(
                             Button(
                                 onClick = ::submitSend,
                                 enabled = canSave,
+                                modifier = Modifier.testTag("send-create-save"),
                                 shapes = ButtonDefaults.shapes(),
                                 contentPadding = PaddingValues(horizontal = 20.dp, vertical = 10.dp),
                             ) {
@@ -1174,48 +1184,12 @@ private fun SendCreateScreen(
 
                     SendFormSectionCard(title = stringResource(Res.string.send_type_section_title)) {
                         if (desktop) {
-                            Row(
-                                modifier = Modifier.fillMaxWidth(),
-                                horizontalArrangement = Arrangement.spacedBy(ButtonGroupDefaults.ConnectedSpaceBetween),
-                            ) {
-                                ToggleButton(
-                                    checked = sendType == BitwardenSendCreateType.TEXT,
-                                    onCheckedChange = { sendType = BitwardenSendCreateType.TEXT },
-                                    shapes = ButtonGroupDefaults.connectedLeadingButtonShapes(),
-                                    colors = ToggleButtonDefaults.colors(
-                                        containerColor = colors.surfaceContainerHigh,
-                                        contentColor = colors.onSurfaceVariant,
-                                        checkedContainerColor = colors.secondaryContainer,
-                                        checkedContentColor = colors.onSecondaryContainer,
-                                    ),
-                                    modifier = Modifier.weight(1f),
-                                ) {
-                                    if (sendType == BitwardenSendCreateType.TEXT) {
-                                        Icon(MonicaIcons.Action.check, contentDescription = null, modifier = Modifier.size(16.dp))
-                                        Spacer(Modifier.width(6.dp))
-                                    }
-                                    Text(stringResource(Res.string.send_type_text))
-                                }
-                                ToggleButton(
-                                    checked = sendType == BitwardenSendCreateType.FILE,
-                                    enabled = connection?.premium == true,
-                                    onCheckedChange = { sendType = BitwardenSendCreateType.FILE },
-                                    shapes = ButtonGroupDefaults.connectedTrailingButtonShapes(),
-                                    colors = ToggleButtonDefaults.colors(
-                                        containerColor = colors.surfaceContainerHigh,
-                                        contentColor = colors.onSurfaceVariant,
-                                        checkedContainerColor = colors.secondaryContainer,
-                                        checkedContentColor = colors.onSecondaryContainer,
-                                    ),
-                                    modifier = Modifier.weight(1f),
-                                ) {
-                                    if (sendType == BitwardenSendCreateType.FILE) {
-                                        Icon(MonicaIcons.Action.check, contentDescription = null, modifier = Modifier.size(16.dp))
-                                        Spacer(Modifier.width(6.dp))
-                                    }
-                                    Text(stringResource(Res.string.send_type_file))
-                                }
-                            }
+                            val types = listOf(BitwardenSendCreateType.TEXT, BitwardenSendCreateType.FILE)
+                            ConnectedChoiceGroup(
+                                labels = listOf(stringResource(Res.string.send_type_text), stringResource(Res.string.send_type_file)),
+                                selectedIndex = types.indexOf(sendType),
+                                enabled = { !state.bitwardenSendBusy && !selectingFile && (types[it] != BitwardenSendCreateType.FILE || connection?.premium == true) },
+                            ) { sendType = types[it] }
                         } else {
                             FlowRow(
                                 horizontalArrangement = Arrangement.spacedBy(8.dp),
@@ -1252,23 +1226,37 @@ private fun SendCreateScreen(
                         ),
                     ) {
                         val fieldShape = RoundedCornerShape(if (desktop) 14.dp else 12.dp)
-                        OutlinedTextField(
-                            value = title,
-                            onValueChange = { title = it },
-                            modifier = Modifier.fillMaxWidth(),
-                            label = { Text(stringResource(Res.string.title)) },
-                            singleLine = true,
-                            shape = fieldShape,
-                        )
-                        if (sendType == BitwardenSendCreateType.TEXT) {
-                            OutlinedTextField(
-                                value = text,
-                                onValueChange = { text = it },
-                                modifier = Modifier.fillMaxWidth().heightIn(min = 130.dp),
-                                label = { Text(stringResource(Res.string.send_content_label)) },
+                        val titleField: @Composable () -> Unit = {
+                            ExpressiveFormField(
+                                value = title,
+                                onValueChange = { title = it },
+                                modifier = Modifier.fillMaxWidth(),
+                                label = { Text(stringResource(Res.string.title)) },
+                                singleLine = true,
                                 shape = fieldShape,
                             )
+                        }
+                        val notesField: @Composable () -> Unit = {
+                            ExpressiveFormField(
+                                value = notes,
+                                onValueChange = { notes = it },
+                                modifier = Modifier.fillMaxWidth(),
+                                label = { Text(stringResource(Res.string.notes_optional)) },
+                                shape = fieldShape,
+                            )
+                        }
+                        if (sendType == BitwardenSendCreateType.TEXT) {
+                            FormFieldGroup(titleField, {
+                                ExpressiveFormField(
+                                    value = text,
+                                    onValueChange = { text = it },
+                                    modifier = Modifier.fillMaxWidth().heightIn(min = 130.dp).testTag("send-create-body"),
+                                    label = { Text(stringResource(Res.string.send_content_label)) },
+                                    shape = fieldShape,
+                                )
+                            }, notesField)
                         } else {
+                            titleField()
                             FilledTonalButton(
                                 onClick = {
                                     if (selectingFile) return@FilledTonalButton
@@ -1320,19 +1308,13 @@ private fun SendCreateScreen(
                                 }
                             }
                             fileSelectionError?.let { SendStateBanner(it, error = true, onDismiss = { fileSelectionError = null }) }
+                            notesField()
                         }
-                        OutlinedTextField(
-                            value = notes,
-                            onValueChange = { notes = it },
-                            modifier = Modifier.fillMaxWidth(),
-                            label = { Text(stringResource(Res.string.notes_optional)) },
-                            shape = fieldShape,
-                        )
                     }
 
                     SendFormSectionCard(title = stringResource(Res.string.send_options_section_title)) {
                         val fieldShape = RoundedCornerShape(if (desktop) 14.dp else 12.dp)
-                        OutlinedTextField(
+                        ExpressiveFormField(
                             value = password,
                             onValueChange = { password = it },
                             modifier = Modifier.fillMaxWidth(),
@@ -1341,66 +1323,38 @@ private fun SendCreateScreen(
                             singleLine = true,
                             shape = fieldShape,
                         )
+                        val accessField: @Composable (Modifier) -> Unit = { fieldModifier ->
+                            ExpressiveFormField(maxAccessCount, { maxAccessCount = it.filter(Char::isDigit) },
+                                modifier = fieldModifier.testTag("send-create-limit"), label = { Text(stringResource(Res.string.send_max_access_count)) },
+                                isError = maxAccessCount.isNotBlank() && (parsedMaxAccessCount ?: 0) <= 0,
+                                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number), singleLine = true, shape = fieldShape)
+                        }
+                        val daysField: @Composable (Modifier) -> Unit = { fieldModifier ->
+                            ExpressiveFormField(validDays, { validDays = it.filter(Char::isDigit) },
+                                modifier = fieldModifier.testTag("send-create-days"), label = { Text(stringResource(Res.string.send_valid_days)) },
+                                isError = parsedValidDays !in 1..30,
+                                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number), singleLine = true, shape = fieldShape)
+                        }
                         BoxWithConstraints(Modifier.fillMaxWidth()) {
-                            val stackNumeric = maxWidth < 420.dp || LocalDensity.current.fontScale > 1.3f
-                            if (stackNumeric) {
+                            if (maxWidth < 420.dp || LocalDensity.current.fontScale > 1.3f) {
                                 Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                                    OutlinedTextField(
-                                        value = maxAccessCount,
-                                        onValueChange = { maxAccessCount = it.filter(Char::isDigit) },
-                                        modifier = Modifier.fillMaxWidth(),
-                                        label = { Text(stringResource(Res.string.send_max_access_count)) },
-                                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
-                                        singleLine = true,
-                                        shape = fieldShape,
-                                    )
-                                    OutlinedTextField(
-                                        value = validDays,
-                                        onValueChange = { validDays = it.filter(Char::isDigit) },
-                                        modifier = Modifier.fillMaxWidth(),
-                                        label = { Text(stringResource(Res.string.send_valid_days)) },
-                                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
-                                        singleLine = true,
-                                        shape = fieldShape,
-                                    )
+                                    FormFieldGroup({ accessField(Modifier.fillMaxWidth()) }, { daysField(Modifier.fillMaxWidth()) })
                                 }
                             } else {
                                 Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                                    OutlinedTextField(
-                                        value = maxAccessCount,
-                                        onValueChange = { maxAccessCount = it.filter(Char::isDigit) },
-                                        modifier = Modifier.weight(1f),
-                                        label = { Text(stringResource(Res.string.send_max_access_count)) },
-                                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
-                                        singleLine = true,
-                                        shape = fieldShape,
-                                    )
-                                    OutlinedTextField(
-                                        value = validDays,
-                                        onValueChange = { validDays = it.filter(Char::isDigit) },
-                                        modifier = Modifier.weight(1f),
-                                        label = { Text(stringResource(Res.string.send_valid_days)) },
-                                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
-                                        singleLine = true,
-                                        shape = fieldShape,
-                                    )
+                                    accessField(Modifier.weight(1f))
+                                    daysField(Modifier.weight(1f))
                                 }
                             }
                         }
-                        if (desktop) HorizontalDivider(color = colors.outlineVariant.copy(alpha = 0.22f))
-                        SendSwitchRow(
-                            title = stringResource(Res.string.send_hide_email),
-                            description = stringResource(Res.string.send_hide_email_desc),
-                            checked = hideEmail,
-                            onCheckedChange = { hideEmail = it },
-                        )
-                        if (desktop) HorizontalDivider(color = colors.outlineVariant.copy(alpha = 0.22f))
-                        SendSwitchRow(
-                            title = stringResource(Res.string.send_hide_text),
-                            description = stringResource(Res.string.send_hide_text_desc),
-                            checked = hideText,
-                            onCheckedChange = { hideText = it },
-                        )
+                        val emailOption: @Composable () -> Unit = {
+                            SendSwitchRow(stringResource(Res.string.send_hide_email), stringResource(Res.string.send_hide_email_desc),
+                                hideEmail, enabled = !state.bitwardenSendBusy) { hideEmail = it }
+                        }
+                        if (sendType == BitwardenSendCreateType.TEXT) FormFieldGroup(emailOption, {
+                            SendSwitchRow(stringResource(Res.string.send_hide_text), stringResource(Res.string.send_hide_text_desc),
+                                hideText, enabled = !state.bitwardenSendBusy) { hideText = it }
+                        }) else emailOption()
                     }
                     Spacer(Modifier.height(if (desktop) 20.dp else 76.dp))
                 }
@@ -1953,23 +1907,22 @@ private fun SendMetaTag(icon: ImageVector, label: String) {
 
 @Composable
 private fun SendFormSectionCard(title: String, content: @Composable () -> Unit) {
-    val desktop = isDesktopUi
     val colors = MaterialTheme.colorScheme
+    if (isDesktopUi) {
+        Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Text(title, Modifier.padding(start = 12.dp), style = MaterialTheme.typography.labelLarge,
+                fontWeight = FontWeight.SemiBold, color = colors.primary)
+            content()
+        }
+        return
+    }
     Card(
         modifier = Modifier.fillMaxWidth(),
-        shape = if (desktop) DesktopExpressive.pane else RoundedCornerShape(20.dp),
-        colors = CardDefaults.cardColors(containerColor = if (desktop) colors.surfaceContainerLow else colors.surfaceContainerHigh),
+        shape = RoundedCornerShape(20.dp),
+        colors = CardDefaults.cardColors(containerColor = colors.surfaceContainerHigh),
     ) {
-        Column(
-            modifier = Modifier.fillMaxWidth().padding(if (desktop) 18.dp else 16.dp),
-            verticalArrangement = Arrangement.spacedBy(12.dp),
-        ) {
-            Text(
-                title,
-                style = if (desktop) MaterialTheme.typography.labelLarge else MaterialTheme.typography.titleMedium,
-                fontWeight = if (desktop) FontWeight.SemiBold else FontWeight.Bold,
-                color = colors.primary,
-            )
+        Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            Text(title, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold, color = colors.primary)
             content()
         }
     }
@@ -2022,16 +1975,17 @@ private fun SendSwitchRow(
     enabled: Boolean = true,
     onCheckedChange: (Boolean) -> Unit,
 ) {
-    Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-        Column(modifier = Modifier.weight(1f)) {
+    val shape = connectedFieldShape(DesktopExpressive.banner)
+    val row = Modifier.fillMaxWidth().clip(shape)
+        .then(if (isDesktopUi) Modifier.background(MaterialTheme.colorScheme.surfaceContainerHigh) else Modifier)
+        .toggleable(value = checked, enabled = enabled, role = Role.Switch, onValueChange = onCheckedChange)
+        .then(if (isDesktopUi) Modifier.padding(horizontal = 16.dp, vertical = 10.dp) else Modifier)
+    Row(row, verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+        Column(Modifier.weight(1f)) {
             Text(title, color = if (enabled) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.onSurfaceVariant)
-            Text(
-                description,
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
+            Text(description, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
-        Switch(checked = checked, enabled = enabled, onCheckedChange = onCheckedChange)
+        Switch(checked = checked, enabled = enabled, onCheckedChange = null)
     }
 }
 

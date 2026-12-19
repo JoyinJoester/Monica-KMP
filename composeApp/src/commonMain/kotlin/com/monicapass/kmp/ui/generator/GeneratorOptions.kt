@@ -1,5 +1,8 @@
 package com.monicapass.kmp.ui.generator
 
+import com.monicapass.kmp.ui.components.ConnectedChoiceGroup
+import com.monicapass.kmp.ui.components.ExpressiveFormField
+import com.monicapass.kmp.ui.components.FormFieldGroup
 import com.monicapass.kmp.ui.components.rowMarker
 import androidx.compose.ui.semantics.Role
 import androidx.compose.runtime.remember
@@ -107,36 +110,16 @@ internal fun GeneratorOptions(form: GeneratorForm, busy: Boolean, reduceAnimatio
                         AuthenticatorExpandableContent(expanded, reduceAnimations) {
                             Column(Modifier.padding(top = 10.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                                 if (desktop) {
-                                    Row(
-                                        Modifier.fillMaxWidth(),
-                                        horizontalArrangement = Arrangement.spacedBy(ButtonGroupDefaults.ConnectedSpaceBetween),
-                                    ) {
-                                        ToggleButton(
-                                            checked = symbolExclusionMode,
-                                            onCheckedChange = { symbolExclusionMode = true },
-                                            enabled = symbols,
-                                            shapes = ButtonGroupDefaults.connectedLeadingButtonShapes(),
-                                            colors = ToggleButtonDefaults.colors(
-                                                containerColor = colors.surfaceContainerHigh,
-                                                contentColor = colors.onSurfaceVariant,
-                                                checkedContainerColor = colors.secondaryContainer,
-                                                checkedContentColor = colors.onSecondaryContainer,
-                                            ),
-                                            modifier = Modifier.weight(1f),
-                                        ) { Text(stringResource(Res.string.generator_symbols_mode_exclude)) }
-                                        ToggleButton(
-                                            checked = !symbolExclusionMode,
-                                            onCheckedChange = { symbolExclusionMode = false; if (customSymbols.isEmpty()) customSymbols = GeneratorForm.DEFAULT_SYMBOLS },
-                                            enabled = symbols,
-                                            shapes = ButtonGroupDefaults.connectedTrailingButtonShapes(),
-                                            colors = ToggleButtonDefaults.colors(
-                                                containerColor = colors.surfaceContainerHigh,
-                                                contentColor = colors.onSurfaceVariant,
-                                                checkedContainerColor = colors.secondaryContainer,
-                                                checkedContentColor = colors.onSecondaryContainer,
-                                            ),
-                                            modifier = Modifier.weight(1f),
-                                        ) { Text(stringResource(Res.string.generator_symbols_mode_whitelist)) }
+                                    ConnectedChoiceGroup(
+                                        labels = listOf(
+                                            stringResource(Res.string.generator_symbols_mode_exclude),
+                                            stringResource(Res.string.generator_symbols_mode_whitelist),
+                                        ),
+                                        selectedIndex = if (symbolExclusionMode) 0 else 1,
+                                        enabled = { symbols },
+                                    ) { index ->
+                                        symbolExclusionMode = index == 0
+                                        if (!symbolExclusionMode && customSymbols.isEmpty()) customSymbols = GeneratorForm.DEFAULT_SYMBOLS
                                     }
                                 } else {
                                     SingleChoiceSegmentedButtonRow(Modifier.fillMaxWidth()) {
@@ -162,7 +145,7 @@ internal fun GeneratorOptions(form: GeneratorForm, busy: Boolean, reduceAnimatio
                                         }
                                     }
                                 } else {
-                                    OutlinedTextField(customSymbols, { customSymbols = it.take(128) }, enabled = symbols, label = { Text(stringResource(Res.string.generator_custom_symbols_label)) }, singleLine = true, shape = RoundedCornerShape(14.dp), modifier = Modifier.fillMaxWidth())
+                                    ExpressiveFormField(customSymbols, { customSymbols = it.take(128) }, enabled = symbols, label = { Text(stringResource(Res.string.generator_custom_symbols_label)) }, singleLine = true, shape = RoundedCornerShape(14.dp), modifier = Modifier.fillMaxWidth())
                                     TextButton(onClick = { customSymbols = GeneratorForm.DEFAULT_SYMBOLS }, enabled = symbols) { Text(stringResource(Res.string.generator_custom_symbols_reset)) }
                                 }
                                 if (symbols && filteredSymbols.isEmpty()) Text(stringResource(Res.string.generator_custom_symbols_empty_error), color = MaterialTheme.colorScheme.error)
@@ -218,10 +201,13 @@ internal fun GeneratorOptions(form: GeneratorForm, busy: Boolean, reduceAnimatio
                     if (desktop) HorizontalDivider(color = colors.outlineVariant.copy(alpha = 0.22f))
                     GeneratorCheckbox(stringResource(Res.string.generator_include_numbers), includeNumber) { includeNumber = it }
                 }
-                GeneratorSectionContainer(desktop) {
+                FormFieldGroup({
                     GeneratorTextField(customWord, { customWord = it.take(128) }, stringResource(Res.string.custom_word_optional))
-                    OutlinedTextField(customWords, { customWords = it.take(16_384) }, label = { Text(stringResource(Res.string.kmp_generator_custom_word_list)) }, minLines = 3, shape = RoundedCornerShape(14.dp), modifier = Modifier.fillMaxWidth())
-                }
+                }, {
+                    ExpressiveFormField(customWords, { customWords = it.take(16_384) },
+                        label = { Text(stringResource(Res.string.kmp_generator_custom_word_list)) },
+                        minLines = 3, shape = RoundedCornerShape(14.dp), modifier = Modifier.fillMaxWidth())
+                })
             }
             GeneratorMode.PIN -> {
                 GeneratorSectionContainer(desktop) {
@@ -229,35 +215,45 @@ internal fun GeneratorOptions(form: GeneratorForm, busy: Boolean, reduceAnimatio
                 }
             }
             GeneratorMode.SSH_KEY -> {
-                GeneratorSectionContainer(desktop) {
-                    GeneratorDropdown(stringResource(Res.string.ssh_key_algorithm_label), sshAlgorithm, listOf("ED25519" to "Ed25519", "RSA" to "RSA"), !busy) { sshAlgorithm = it }
-                    if (sshAlgorithm == "RSA") GeneratorDropdown(stringResource(Res.string.ssh_key_size_label), sshBits.toString(), listOf(2048, 3072, 4096).map { it to it.toString() }, !busy) { sshBits = it }
+                val algorithm: @Composable () -> Unit = {
+                    GeneratorDropdown(stringResource(Res.string.ssh_key_algorithm_label), sshAlgorithm,
+                        listOf("ED25519" to "Ed25519", "RSA" to "RSA"), !busy) { sshAlgorithm = it }
                 }
+                if (sshAlgorithm == "RSA") {
+                    FormFieldGroup(algorithm, {
+                        GeneratorDropdown(stringResource(Res.string.ssh_key_size_label), sshBits.toString(),
+                            listOf(2048, 3072, 4096).map { it to it.toString() }, !busy) { sshBits = it }
+                    })
+                } else algorithm()
             }
             GeneratorMode.GPG_KEY -> {
-                GeneratorSectionContainer(desktop) {
-                    OutlinedTextField(gpgName, { gpgName = it }, enabled = !busy, singleLine = true,
+                FormFieldGroup({
+                    ExpressiveFormField(gpgName, { gpgName = it }, enabled = !busy, singleLine = true,
                         shape = RoundedCornerShape(14.dp), leadingIcon = { Icon(Icons.Default.Person, null) },
                         isError = gpgNameInvalid,
                         supportingText = { if (gpgNameInvalid) Text(stringResource(Res.string.migration_gpg_name_invalid)) },
                         label = { Text(stringResource(Res.string.gpg_name)) }, modifier = Modifier.fillMaxWidth().testTag("gpg_name"))
-                    OutlinedTextField(gpgEmail, { gpgEmail = it }, enabled = !busy, singleLine = true,
+                }, {
+                    ExpressiveFormField(gpgEmail, { gpgEmail = it }, enabled = !busy, singleLine = true,
                         shape = RoundedCornerShape(14.dp), leadingIcon = { Icon(Icons.Default.Email, null) },
                         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Email),
                         isError = gpgEmailInvalid,
                         supportingText = { if (gpgEmailInvalid) Text(stringResource(Res.string.migration_gpg_email_invalid)) },
                         label = { Text(stringResource(Res.string.gpg_email)) }, modifier = Modifier.fillMaxWidth().testTag("gpg_email"))
-                }
-                GeneratorSectionContainer(desktop) {
-                    GeneratorDropdown(stringResource(Res.string.ssh_key_algorithm_label), "RSA $gpgBits", listOf(3072, 4096).map { it to "RSA $it" }, !busy) { gpgBits = it }
+                })
+                FormFieldGroup({
+                    GeneratorDropdown(stringResource(Res.string.ssh_key_algorithm_label), "RSA $gpgBits",
+                        listOf(3072, 4096).map { it to "RSA $it" }, !busy) { gpgBits = it }
+                }, {
                     val expiry = listOf(365, 730, 0).map { it to if (it == 0) stringResource(Res.string.gpg_no_expiry) else stringResource(Res.string.gpg_days, it) }
                     GeneratorDropdown(stringResource(Res.string.gpg_expiry), expiry.first { it.first == gpgDays }.second, expiry, !busy) { gpgDays = it }
+                }, {
                     var visible by remember { mutableStateOf(false) }
-                    OutlinedTextField(gpgPassphrase, { gpgPassphrase = it }, enabled = !busy, label = { Text(stringResource(Res.string.gpg_passphrase)) }, singleLine = true,
+                    ExpressiveFormField(gpgPassphrase, { gpgPassphrase = it }, enabled = !busy, label = { Text(stringResource(Res.string.gpg_passphrase)) }, singleLine = true,
                         leadingIcon = { Icon(Icons.Default.Lock, null) },
                         visualTransformation = if (visible) VisualTransformation.None else PasswordVisualTransformation(), modifier = Modifier.fillMaxWidth().testTag("gpg_passphrase"), shape = RoundedCornerShape(14.dp),
                         trailingIcon = { IconButton(onClick = { visible = !visible }) { Icon(if (visible) MonicaIcons.Action.visibilityOff else MonicaIcons.Action.visibility, stringResource(if (visible) Res.string.hide_password else Res.string.show_password)) } })
-                }
+                })
             }
         }
     }
@@ -293,7 +289,7 @@ private fun GeneratorCheckbox(label: String, checked: Boolean, onChecked: (Boole
 
 @Composable
 private fun GeneratorTextField(value: String, change: (String) -> Unit, label: String, enabled: Boolean = true) {
-    OutlinedTextField(value, change, enabled = enabled, label = { Text(label) }, singleLine = true, modifier = Modifier.fillMaxWidth(), shape = RoundedCornerShape(14.dp))
+    ExpressiveFormField(value, change, enabled = enabled, label = { Text(label) }, singleLine = true, modifier = Modifier.fillMaxWidth(), shape = RoundedCornerShape(14.dp))
 }
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -301,7 +297,7 @@ private fun GeneratorTextField(value: String, change: (String) -> Unit, label: S
 private fun <T> GeneratorDropdown(label: String, value: String, options: List<Pair<T, String>>, enabled: Boolean, select: (T) -> Unit) {
     var expanded by remember { mutableStateOf(false) }
     ExposedDropdownMenuBox(expanded, { if (enabled) expanded = it }) {
-        OutlinedTextField(value, {}, readOnly = true, enabled = enabled, label = { Text(label) }, shape = RoundedCornerShape(14.dp),
+        ExpressiveFormField(value, {}, readOnly = true, enabled = enabled, label = { Text(label) }, shape = RoundedCornerShape(14.dp),
             trailingIcon = { ExposedDropdownMenuDefaults.TrailingIcon(expanded) }, modifier = Modifier.fillMaxWidth().menuAnchor(ExposedDropdownMenuAnchorType.PrimaryNotEditable, enabled = enabled))
         MonicaExposedDropdownMenu(expanded, { expanded = false }) { options.forEach { (id, title) -> MonicaDropdownMenuItem(text = { Text(title) }, onClick = { expanded = false; select(id) },
             selected = value == title) } }

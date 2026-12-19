@@ -21,6 +21,7 @@ import com.monicapass.kmp.send.*
 import com.monicapass.kmp.ui.platform.*
 import com.monicapass.kmp.ui.secondary.*
 import com.monicapass.kmp.ui.settings.SettingsScreen
+import com.monicapass.kmp.ui.components.ConnectedChoiceGroup
 import com.monicapass.kmp.ui.generator.GeneratorMode
 import com.monicapass.kmp.vault.VaultCreateResult
 import kotlinx.coroutines.runBlocking
@@ -71,6 +72,7 @@ class DesktopUtilityPagesInteractionTest {
         runOnIdle { width.value = 1200.dp }
         panes()
         onNodeWithTag("gpg_email").performScrollTo().assertTextContains("draft@example.invalid")
+        capture("generator-gpg")
         assertTrue(state.generatorHistory.none { it.mode == "GPG_KEY" })
     }
 
@@ -112,6 +114,25 @@ class DesktopUtilityPagesInteractionTest {
         panes()
     }
 
+    @Test fun narrowChoiceGroupSkipsDisabledRowsAndWrapsWithArrowKeys() = runDesktopComposeUiTest(width = 240, height = 600) {
+        val labels = listOf("European server", "Unavailable server", "Self-hosted server")
+        setContent {
+            var selected by remember { mutableStateOf(0) }
+            CompositionLocalProvider(LocalDensity provides Density(1f, 1.5f)) {
+                ConnectedChoiceGroup(labels, selected, enabled = { it != 1 }) { selected = it }
+            }
+        }
+        val first = onNodeWithText(labels.first())
+        val last = onNodeWithText(labels.last())
+        onNodeWithText(labels[1]).assertIsNotEnabled()
+        assertTrue(first.getUnclippedBoundsInRoot().bottom <= last.getUnclippedBoundsInRoot().top)
+        first.assertIsSelected().requestFocus()
+        first.performKeyInput { pressKey(Key.DirectionDown) }
+        last.assertIsSelected().assertIsFocused()
+        last.performKeyInput { pressKey(Key.DirectionDown) }
+        first.assertIsSelected().assertIsFocused()
+    }
+
     @Test fun disconnectedSendReservesBoundedListAndDetail() = withPage(VaultDestination.SEND) { _, width, service ->
         panes()
         capture("send-disconnected-wide")
@@ -146,7 +167,38 @@ class DesktopUtilityPagesInteractionTest {
         onNode(hasText("Title") and hasSetTextAction()).assertTextContains("Unsaved create")
         runOnIdle { width.value = 1200.dp }
         panes()
+        onNodeWithContentDescription("Create Send").assertIsNotEnabled()
+        val save = onNodeWithTag("send-create-save").assertIsNotEnabled()
+        val body = onNodeWithTag("send-create-body")
+        body.performTextReplacement("Synthetic draft text")
+        save.assertIsEnabled()
         capture("send-create-wide")
+        val detail = hasAnyAncestor(hasTestTag("desktop_master_detail"))
+        val text = onNode(hasText("Text") and hasClickAction() and detail)
+        val file = onNode(hasText("File") and hasClickAction() and detail)
+        text.assertIsSelected().requestFocus()
+        text.performKeyInput { pressKey(Key.DirectionRight) }
+        file.assertIsSelected().assertIsFocused()
+        body.assertDoesNotExist()
+        save.assertIsNotEnabled()
+        file.performKeyInput { pressKey(Key.DirectionLeft) }
+        body.assertTextContains("Synthetic draft text")
+        val days = onNodeWithTag("send-create-days")
+        val limit = onNodeWithTag("send-create-limit")
+        val hasError = SemanticsMatcher.keyIsDefined(SemanticsProperties.Error)
+        days.performScrollTo().performTextReplacement("31")
+        days.assert(hasError)
+        save.assertIsNotEnabled()
+        days.performTextReplacement("30")
+        days.assert(!hasError)
+        save.assertIsEnabled()
+        limit.performTextReplacement("0")
+        limit.assert(hasError)
+        save.assertIsNotEnabled()
+        capture("send-create-options")
+        limit.performTextReplacement("1")
+        limit.assert(!hasError)
+        save.assertIsEnabled()
         assertEquals(0, service.writes)
     }
 

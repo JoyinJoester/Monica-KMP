@@ -1,0 +1,168 @@
+package com.monicapass.kmp.ui.components
+
+import androidx.compose.foundation.border
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.interaction.collectIsFocusedAsState
+import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.selection.selectableGroup
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.material3.*
+import androidx.compose.runtime.*
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Shape
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.input.key.*
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.role
+import androidx.compose.ui.semantics.selected
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.input.VisualTransformation
+import androidx.compose.ui.text.rememberTextMeasurer
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.LayoutDirection
+import androidx.compose.ui.unit.dp
+import com.monicapass.kmp.ui.desktop.DesktopExpressive
+import com.monicapass.kmp.ui.desktop.desktopFilledTextFieldColors
+import com.monicapass.kmp.ui.desktop.isDesktopUi
+import com.monicapass.kmp.ui.icons.MonicaIcons
+
+/** Keep the mobile parent's spacing, join adjacent controls only in desktop forms. */
+@Composable
+internal fun FormFieldGroup(vararg fields: @Composable () -> Unit) {
+    if (isDesktopUi) ConnectedFieldGroup(*fields) else fields.forEach { it() }
+}
+
+@Composable
+internal fun ExpressiveFormField(
+    value: String,
+    onValueChange: (String) -> Unit,
+    modifier: Modifier = Modifier,
+    enabled: Boolean = true,
+    readOnly: Boolean = false,
+    label: @Composable () -> Unit,
+    placeholder: (@Composable () -> Unit)? = null,
+    leadingIcon: (@Composable () -> Unit)? = null,
+    trailingIcon: (@Composable () -> Unit)? = null,
+    isError: Boolean = false,
+    supportingText: (@Composable () -> Unit)? = null,
+    visualTransformation: VisualTransformation = VisualTransformation.None,
+    keyboardOptions: KeyboardOptions = KeyboardOptions.Default,
+    singleLine: Boolean = false,
+    minLines: Int = 1,
+    maxLines: Int = if (singleLine) 1 else Int.MAX_VALUE,
+    shape: Shape = OutlinedTextFieldDefaults.shape,
+) {
+    if (!isDesktopUi) {
+        OutlinedTextField(value, onValueChange, modifier, enabled = enabled, readOnly = readOnly,
+            label = label, placeholder = placeholder, leadingIcon = leadingIcon, trailingIcon = trailingIcon,
+            isError = isError, supportingText = supportingText, visualTransformation = visualTransformation,
+            keyboardOptions = keyboardOptions, singleLine = singleLine, minLines = minLines, maxLines = maxLines, shape = shape)
+        return
+    }
+    val colors = MaterialTheme.colorScheme
+    val outline = connectedFieldShape(DesktopExpressive.banner)
+    val interactions = remember { MutableInteractionSource() }
+    val focused by interactions.collectIsFocusedAsState()
+    val ring = when {
+        isError -> Modifier.border(2.dp, colors.error, outline)
+        focused -> Modifier.border(2.dp, colors.primary, outline)
+        else -> Modifier
+    }
+    TextField(value, onValueChange, modifier.then(ring), enabled = enabled, readOnly = readOnly,
+        label = label, placeholder = placeholder, leadingIcon = leadingIcon, trailingIcon = trailingIcon,
+        isError = isError, visualTransformation = visualTransformation, keyboardOptions = keyboardOptions,
+        singleLine = singleLine, minLines = minLines, maxLines = maxLines, shape = outline, interactionSource = interactions,
+        colors = desktopFilledTextFieldColors(if (focused) colors.surfaceContainerHighest else colors.surfaceContainerHigh))
+    // Supporting text must stay outside the focus ring, including multi-line translations.
+    if (supportingText != null && isError) {
+        CompositionLocalProvider(LocalContentColor provides colors.error) {
+            Box(Modifier.padding(horizontal = 16.dp, vertical = 4.dp)) {
+                ProvideTextStyle(MaterialTheme.typography.bodySmall, supportingText)
+            }
+        }
+    }
+}
+
+/** A mutually exclusive desktop choice. Fall back to whole rows when translated labels won't fit. */
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
+@Composable
+internal fun ConnectedChoiceGroup(
+    labels: List<String>,
+    selectedIndex: Int,
+    enabled: (Int) -> Boolean = { true },
+    onSelect: (Int) -> Unit,
+) {
+    val colors = MaterialTheme.colorScheme
+    val style = MaterialTheme.typography.labelLarge
+    val measurer = rememberTextMeasurer()
+    val focus = remember(labels.size) { List(labels.size) { FocusRequester() } }
+    val direction = if (LocalLayoutDirection.current == LayoutDirection.Ltr) 1 else -1
+    BoxWithConstraints(Modifier.fillMaxWidth().selectableGroup()) {
+        val widest = labels.maxOf { measurer.measure(it, style, maxLines = 1).size.width }
+        val stacked = (widest + with(LocalDensity.current) { 50.dp.roundToPx() }) * labels.size > constraints.maxWidth
+        fun control(i: Int) = Modifier.focusRequester(focus[i]).onPreviewKeyEvent { event ->
+            val step = when (event.key) {
+                Key.DirectionLeft -> if (!stacked) -direction else 0
+                Key.DirectionRight -> if (!stacked) direction else 0
+                Key.DirectionUp -> if (stacked) -1 else 0
+                Key.DirectionDown -> if (stacked) 1 else 0
+                else -> 0
+            }
+            if (step == 0 || event.type != KeyEventType.KeyDown) return@onPreviewKeyEvent false
+            for (offset in 1 until labels.size) {
+                val next = (i + offset * step + labels.size) % labels.size
+                if (enabled(next)) {
+                    focus[next].requestFocus()
+                    onSelect(next)
+                    break
+                }
+            }
+            true
+        }
+        if (stacked) {
+            Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                labels.forEachIndexed { i, label ->
+                    val checked = selectedIndex == i
+                    val shape = connectedRowShape(i == 0, i == labels.lastIndex)
+                    Surface(shape = shape, color = if (checked) colors.secondaryContainer else colors.surfaceContainerHigh) {
+                        Row(control(i).fillMaxWidth().clip(shape).selectable(checked, enabled(i), Role.RadioButton) { onSelect(i) }
+                            .heightIn(min = 44.dp).padding(horizontal = 14.dp, vertical = 8.dp),
+                            verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                            RadioButton(checked, onClick = null, enabled = enabled(i))
+                            Text(label, style = style, color = if (enabled(i)) LocalContentColor.current else colors.onSurface.copy(alpha = 0.38f))
+                        }
+                    }
+                }
+            }
+        } else {
+            Row(Modifier.fillMaxWidth().height(IntrinsicSize.Min), horizontalArrangement = Arrangement.spacedBy(ButtonGroupDefaults.ConnectedSpaceBetween)) {
+                labels.forEachIndexed { i, label ->
+                    val checked = selectedIndex == i
+                    ToggleButton(checked, { onSelect(i) }, enabled = enabled(i),
+                        modifier = control(i).weight(1f).fillMaxHeight().heightIn(min = 44.dp).semantics { role = Role.RadioButton; selected = checked },
+                        shapes = when (i) {
+                            0 -> ButtonGroupDefaults.connectedLeadingButtonShapes()
+                            labels.lastIndex -> ButtonGroupDefaults.connectedTrailingButtonShapes()
+                            else -> ButtonGroupDefaults.connectedMiddleButtonShapes()
+                        },
+                        colors = ToggleButtonDefaults.colors(containerColor = colors.surfaceContainerHigh,
+                            contentColor = colors.onSurfaceVariant, checkedContainerColor = colors.secondaryContainer,
+                            checkedContentColor = colors.onSecondaryContainer),
+                        contentPadding = PaddingValues(horizontal = 10.dp, vertical = 8.dp)) {
+                        if (checked) {
+                            Icon(MonicaIcons.Action.check, null, Modifier.size(16.dp))
+                            Spacer(Modifier.width(6.dp))
+                        }
+                        Text(label, textAlign = TextAlign.Center, style = style)
+                    }
+                }
+            }
+        }
+    }
+}

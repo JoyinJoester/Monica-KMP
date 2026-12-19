@@ -1,6 +1,8 @@
 package com.monicapass.kmp.ui.secondary
 
-import androidx.compose.foundation.BorderStroke
+import com.monicapass.kmp.ui.components.ExpressiveFormField
+import com.monicapass.kmp.ui.components.FormFieldGroup
+import com.monicapass.kmp.ui.components.connectedRowShape
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -73,13 +75,25 @@ internal fun SendEditDialog(state: VaultAppState, item: BitwardenSendItem, inlin
                 }
             }
             SecondaryEditorSection(stringResource(Res.string.send_content_label)) {
-                OutlinedTextField(name, { name = it }, label = { Text(stringResource(Res.string.title)) }, singleLine = true, enabled = !blocked, shape = fieldShape, modifier = Modifier.fillMaxWidth().testTag("send-edit-name"))
-                if (item.isTextType) OutlinedTextField(text, { text = it }, label = { Text(stringResource(Res.string.send_content_label)) }, minLines = 3, enabled = !blocked, shape = fieldShape, modifier = Modifier.fillMaxWidth())
-                OutlinedTextField(notes, { notes = it }, label = { Text(stringResource(Res.string.notes)) }, enabled = !blocked, shape = fieldShape, modifier = Modifier.fillMaxWidth())
+                val titleField: @Composable () -> Unit = {
+                    ExpressiveFormField(name, { name = it }, label = { Text(stringResource(Res.string.title)) },
+                        singleLine = true, enabled = !blocked, shape = fieldShape, modifier = Modifier.fillMaxWidth().testTag("send-edit-name"))
+                }
+                val notesField: @Composable () -> Unit = {
+                    ExpressiveFormField(notes, { notes = it }, label = { Text(stringResource(Res.string.notes)) },
+                        enabled = !blocked, shape = fieldShape, modifier = Modifier.fillMaxWidth())
+                }
+                if (item.isTextType) FormFieldGroup(titleField, {
+                    ExpressiveFormField(text, { text = it }, label = { Text(stringResource(Res.string.send_content_label)) },
+                        minLines = 3, enabled = !blocked, shape = fieldShape, modifier = Modifier.fillMaxWidth())
+                }, notesField) else FormFieldGroup(titleField, notesField)
             }
             SecondaryEditorSection(stringResource(Res.string.send_options_section_title)) {
-                OutlinedTextField(limit, { limit = it }, label = { Text(stringResource(Res.string.send_max_access_count)) }, singleLine = true, enabled = !blocked, shape = fieldShape, modifier = Modifier.fillMaxWidth())
-                OutlinedTextField(renew, { renew = it }, label = { Text(stringResource(Res.string.pc_send_renew)) }, singleLine = true, enabled = !blocked, shape = fieldShape, modifier = Modifier.fillMaxWidth())
+                FormFieldGroup({
+                    ExpressiveFormField(limit, { limit = it }, isError = limit.isNotBlank() && (limit.toIntOrNull() ?: 0) <= 0, label = { Text(stringResource(Res.string.send_max_access_count)) }, singleLine = true, enabled = !blocked, shape = fieldShape, modifier = Modifier.fillMaxWidth())
+                }, {
+                    ExpressiveFormField(renew, { renew = it }, isError = renew.isNotBlank() && renew.toIntOrNull() !in 1..30, label = { Text(stringResource(Res.string.pc_send_renew)) }, singleLine = true, enabled = !blocked, shape = fieldShape, modifier = Modifier.fillMaxWidth())
+                })
                 val options = listOf(Res.string.send_tag_disabled to disabled, Res.string.send_hide_email to hideEmail,
                     *if (item.isTextType) arrayOf(Res.string.send_hide_text to hideText) else emptyArray())
                 if (desktop) {
@@ -119,7 +133,7 @@ internal fun SendEditDialog(state: VaultAppState, item: BitwardenSendItem, inlin
                 }
             }
             SecondaryEditorSection(stringResource(Res.string.settings_group_security)) {
-                Column(Modifier.selectableGroup(), verticalArrangement = Arrangement.spacedBy(if (desktop) 8.dp else 0.dp)) {
+                Column(Modifier.selectableGroup(), verticalArrangement = Arrangement.spacedBy(if (desktop) 2.dp else 0.dp)) {
                     SendPasswordAction.entries.forEach { action ->
                         val selected = passwordAction == action
                         val isRemove = action == SendPasswordAction.REMOVE
@@ -129,21 +143,15 @@ internal fun SendEditDialog(state: VaultAppState, item: BitwardenSendItem, inlin
                             SendPasswordAction.REMOVE -> Res.string.pc_send_password_remove
                         })
                         if (desktop) {
-                            val rowShape = RoundedCornerShape(14.dp)
+                            val rowShape = connectedRowShape(action == SendPasswordAction.entries.first(), action == SendPasswordAction.entries.last())
                             val rowBg = when {
                                 selected && isRemove -> colors.errorContainer.copy(alpha = 0.55f)
                                 selected -> colors.secondaryContainer
                                 else -> colors.surfaceContainerLowest
                             }
-                            val rowBorder = when {
-                                selected && isRemove -> BorderStroke(1.5.dp, colors.error)
-                                selected -> BorderStroke(1.5.dp, colors.primary)
-                                else -> null
-                            }
                             Surface(
                                 shape = rowShape,
                                 color = rowBg,
-                                border = rowBorder,
                                 modifier = Modifier
                                     .fillMaxWidth()
                                     .clip(rowShape)
@@ -177,7 +185,7 @@ internal fun SendEditDialog(state: VaultAppState, item: BitwardenSendItem, inlin
                         }
                     }
                 }
-                if (passwordAction == SendPasswordAction.REPLACE) OutlinedTextField(password, { password = it },
+                if (passwordAction == SendPasswordAction.REPLACE) ExpressiveFormField(password, { password = it },
                     label = { Text(stringResource(Res.string.send_access_password_optional)) }, singleLine = true, shape = fieldShape, visualTransformation = PasswordVisualTransformation(), enabled = !blocked, modifier = Modifier.fillMaxWidth())
             }
         }

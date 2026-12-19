@@ -1,5 +1,7 @@
 package com.monicapass.kmp.ui.providers
 
+import com.monicapass.kmp.ui.components.ExpressiveFormField
+import com.monicapass.kmp.ui.components.FormFieldGroup
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
@@ -99,28 +101,34 @@ internal fun MdbxLoginProjectEditor(state: MdbxWorkspaceState, review: MdbxWorks
                     var reveal by remember { mutableStateOf(false) }
                     fun patch(next: MdbxLoginDraft) { edited = edited.toMutableList().also { it[index] = next } }
                     NativeDetailSectionCard(title = draft.title.ifBlank { stringResource(Res.string.providers_type_login) }, icon = MonicaIcons.Field.key) {
-                        OutlinedTextField(draft.title, { patch(draft.copy(title = it)) }, label = { Text(stringResource(Res.string.providers_name)) }, enabled = !state.busy, shape = RoundedCornerShape(16.dp), singleLine = true, modifier = Modifier.fillMaxWidth())
-                        OutlinedTextField(
-                            draft.username,
-                            { username -> edited = edited.mapIndexed { rowIndex, value -> if (groups[index] == groups[rowIndex]) value.copy(username = username) else value } },
-                            label = { Text(stringResource(Res.string.providers_account)) }, enabled = !state.busy, shape = RoundedCornerShape(16.dp), singleLine = true, modifier = Modifier.fillMaxWidth(),
-                        )
-                        OutlinedTextField(
-                            draft.password, { patch(draft.copy(password = it)) },
-                            label = { Text(stringResource(Res.string.providers_password)) },
-                            visualTransformation = if (reveal) VisualTransformation.None else PasswordVisualTransformation(),
-                            enabled = !state.busy, shape = RoundedCornerShape(16.dp), singleLine = true, modifier = Modifier.fillMaxWidth(),
-                            trailingIcon = {
-                                IconButton({ reveal = !reveal }) {
-                                    Icon(if (reveal) MonicaIcons.Action.visibilityOff else MonicaIcons.Action.visibility,
-                                        stringResource(if (reveal) Res.string.hide_password else Res.string.show_password))
-                                }
-                            },
-                        )
-                        OutlinedTextField(draft.website, { patch(draft.copy(website = it)) }, label = { Text(stringResource(Res.string.providers_url)) }, enabled = !state.busy, shape = RoundedCornerShape(16.dp), singleLine = true, modifier = Modifier.fillMaxWidth())
-                        OutlinedTextField(draft.notes, { patch(draft.copy(notes = it)) }, label = { Text(stringResource(Res.string.providers_notes)) }, enabled = !state.busy, shape = RoundedCornerShape(16.dp), minLines = 2, modifier = Modifier.fillMaxWidth())
+                        FormFieldGroup({
+                            ExpressiveFormField(draft.title, { patch(draft.copy(title = it)) }, label = { Text(stringResource(Res.string.providers_name)) }, isError = draft.title.isBlank() || draft.title.length > 512, enabled = !state.busy, shape = RoundedCornerShape(16.dp), singleLine = true, modifier = Modifier.fillMaxWidth())
+                        }, {
+                            ExpressiveFormField(
+                                draft.username,
+                                { username -> edited = edited.mapIndexed { rowIndex, value -> if (groups[index] == groups[rowIndex]) value.copy(username = username) else value } },
+                                label = { Text(stringResource(Res.string.providers_account)) }, enabled = !state.busy, shape = RoundedCornerShape(16.dp), singleLine = true, modifier = Modifier.fillMaxWidth(),
+                            )
+                        }, {
+                            ExpressiveFormField(
+                                draft.password, { patch(draft.copy(password = it)) },
+                                label = { Text(stringResource(Res.string.providers_password)) },
+                                visualTransformation = if (reveal) VisualTransformation.None else PasswordVisualTransformation(),
+                                enabled = !state.busy, shape = RoundedCornerShape(16.dp), singleLine = true, modifier = Modifier.fillMaxWidth(),
+                                trailingIcon = {
+                                    IconButton({ reveal = !reveal }, enabled = !state.busy) {
+                                        Icon(if (reveal) MonicaIcons.Action.visibilityOff else MonicaIcons.Action.visibility,
+                                            stringResource(if (reveal) Res.string.hide_password else Res.string.show_password))
+                                    }
+                                },
+                            )
+                        }, {
+                            ExpressiveFormField(draft.website, { patch(draft.copy(website = it)) }, label = { Text(stringResource(Res.string.providers_url)) }, enabled = !state.busy, shape = RoundedCornerShape(16.dp), singleLine = true, modifier = Modifier.fillMaxWidth())
+                        }, {
+                            ExpressiveFormField(draft.notes, { patch(draft.copy(notes = it)) }, label = { Text(stringResource(Res.string.providers_notes)) }, enabled = !state.busy, shape = RoundedCornerShape(16.dp), minLines = 2, modifier = Modifier.fillMaxWidth())
+                        })
                         draft.fields.forEachIndexed { i, field ->
-                            OutlinedTextField(
+                            ExpressiveFormField(
                                 field.value, { text -> patch(draft.copy(fields = draft.fields.toMutableList().also { it[i] = field.copy(value = text) })) },
                                 label = { Text(field.title) }, enabled = !state.busy, shape = RoundedCornerShape(16.dp), modifier = Modifier.fillMaxWidth(),
                                 visualTransformation = if (field.protected) PasswordVisualTransformation() else VisualTransformation.None,

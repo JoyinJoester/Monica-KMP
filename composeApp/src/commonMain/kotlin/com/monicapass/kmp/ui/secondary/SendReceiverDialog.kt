@@ -1,5 +1,7 @@
 package com.monicapass.kmp.ui.secondary
 
+import com.monicapass.kmp.ui.components.ExpressiveFormField
+import com.monicapass.kmp.ui.components.FormFieldGroup
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -92,7 +94,7 @@ internal fun SendReceiverDialog(state: VaultAppState, initialLink: String = "", 
                 verticalArrangement = Arrangement.spacedBy(12.dp),
             ) {
                 if (handle == null) {
-                    OutlinedTextField(
+                    ExpressiveFormField(
                         link,
                         { link = it; review = null; reviewed = false; failure = false },
                         label = { Text(stringResource(Res.string.pc_send_link)) },
@@ -140,8 +142,11 @@ internal fun SendReceiverDialog(state: VaultAppState, initialLink: String = "", 
                                         modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 10.dp),
                                     )
                                 }
-                                OutlinedTextField(api, { api = it; reviewed = false }, enabled = target.custom, singleLine = true, shape = fieldShape, label = { Text(stringResource(Res.string.pc_send_api)) }, modifier = Modifier.fillMaxWidth())
-                                OutlinedTextField(identity, { identity = it; reviewed = false }, enabled = target.custom, singleLine = true, shape = fieldShape, label = { Text(stringResource(Res.string.pc_send_identity)) }, modifier = Modifier.fillMaxWidth())
+                                FormFieldGroup({
+                                    ExpressiveFormField(api, { api = it; reviewed = false }, enabled = target.custom, singleLine = true, shape = fieldShape, label = { Text(stringResource(Res.string.pc_send_api)) }, modifier = Modifier.fillMaxWidth())
+                                }, {
+                                    ExpressiveFormField(identity, { identity = it; reviewed = false }, enabled = target.custom, singleLine = true, shape = fieldShape, label = { Text(stringResource(Res.string.pc_send_identity)) }, modifier = Modifier.fillMaxWidth())
+                                })
                                 if (target.custom) {
                                     Row(
                                         modifier = Modifier.fillMaxWidth(),
@@ -193,7 +198,7 @@ internal fun SendReceiverDialog(state: VaultAppState, initialLink: String = "", 
                             color = colors.surfaceContainerLow,
                         ) {
                             Column(Modifier.fillMaxWidth().padding(14.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                                OutlinedTextField(
+                                ExpressiveFormField(
                                     credential,
                                     { credential = it },
                                     singleLine = true,

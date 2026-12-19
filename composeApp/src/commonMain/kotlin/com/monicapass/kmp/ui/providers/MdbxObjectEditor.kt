@@ -1,5 +1,7 @@
 package com.monicapass.kmp.ui.providers
 
+import com.monicapass.kmp.ui.components.ExpressiveFormField
+import com.monicapass.kmp.ui.components.FormFieldGroup
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -40,11 +42,12 @@ private fun MdbxRecordEditorField(
     visualTransformation: VisualTransformation = VisualTransformation.None,
     trailingIcon: (@Composable () -> Unit)? = null,
 ) {
-    if (inMonica) PasswordCredentialField(value, onValueChange, label, modifier,
+    if (inMonica && !isDesktopUi) PasswordCredentialField(value, onValueChange, label, modifier,
         enabled = enabled, singleLine = singleLine, maxLines = if (singleLine) 1 else 6,
         visualTransformation = visualTransformation, trailing = trailingIcon)
-    else OutlinedTextField(value, onValueChange, modifier, enabled = enabled, label = { Text(label) },
-        singleLine = singleLine, shape = RoundedCornerShape(16.dp),
+    else ExpressiveFormField(value, onValueChange, modifier, enabled = enabled, label = { Text(label) },
+        singleLine = singleLine, maxLines = if (inMonica && !singleLine) 6 else if (singleLine) 1 else Int.MAX_VALUE,
+        shape = RoundedCornerShape(16.dp),
         visualTransformation = visualTransformation, trailingIcon = trailingIcon)
 }
 
@@ -193,39 +196,43 @@ internal fun MdbxObjectEditor(state: MdbxWorkspaceState, original: MdbxDetail?, 
                             modifier = Modifier.fillMaxWidth().testTag("mdbx-entry-title"),
                         )
                         if (login) {
-                            MdbxRecordEditorField(inMonica,
-                                value = draft.username,
-                                onValueChange = { draft = draft.copy(username = it) },
-                                label = stringResource(Res.string.providers_account),
-                                singleLine = true,
-                                enabled = !state.busy,
-                                modifier = Modifier.fillMaxWidth().testTag("mdbx-entry-account"),
-                            )
-                            MdbxRecordEditorField(inMonica,
-                                value = draft.password,
-                                onValueChange = { draft = draft.copy(password = it) },
-                                label = stringResource(Res.string.providers_password),
-                                singleLine = true,
-                                enabled = !state.busy,
-                                modifier = Modifier.fillMaxWidth().testTag("mdbx-entry-password"),
-                                visualTransformation = if (visible) VisualTransformation.None else PasswordVisualTransformation(),
-                                trailingIcon = {
-                                    IconButton(onClick = { visible = !visible }) {
-                                        Icon(
-                                            if (visible) MonicaIcons.Action.visibilityOff else MonicaIcons.Action.visibility,
-                                            stringResource(if (visible) Res.string.hide_password else Res.string.show_password),
-                                        )
-                                    }
-                                },
-                            )
-                            MdbxRecordEditorField(inMonica,
-                                value = draft.website,
-                                onValueChange = { draft = draft.copy(website = it) },
-                                label = stringResource(Res.string.providers_url),
-                                singleLine = true,
-                                enabled = !state.busy,
-                                modifier = Modifier.fillMaxWidth(),
-                            )
+                            FormFieldGroup({
+                                MdbxRecordEditorField(inMonica,
+                                    value = draft.username,
+                                    onValueChange = { draft = draft.copy(username = it) },
+                                    label = stringResource(Res.string.providers_account),
+                                    singleLine = true,
+                                    enabled = !state.busy,
+                                    modifier = Modifier.fillMaxWidth().testTag("mdbx-entry-account"),
+                                )
+                            }, {
+                                MdbxRecordEditorField(inMonica,
+                                    value = draft.password,
+                                    onValueChange = { draft = draft.copy(password = it) },
+                                    label = stringResource(Res.string.providers_password),
+                                    singleLine = true,
+                                    enabled = !state.busy,
+                                    modifier = Modifier.fillMaxWidth().testTag("mdbx-entry-password"),
+                                    visualTransformation = if (visible) VisualTransformation.None else PasswordVisualTransformation(),
+                                    trailingIcon = {
+                                        IconButton(onClick = { visible = !visible }) {
+                                            Icon(
+                                                if (visible) MonicaIcons.Action.visibilityOff else MonicaIcons.Action.visibility,
+                                                stringResource(if (visible) Res.string.hide_password else Res.string.show_password),
+                                            )
+                                        }
+                                    },
+                                )
+                            }, {
+                                MdbxRecordEditorField(inMonica,
+                                    value = draft.website,
+                                    onValueChange = { draft = draft.copy(website = it) },
+                                    label = stringResource(Res.string.providers_url),
+                                    singleLine = true,
+                                    enabled = !state.busy,
+                                    modifier = Modifier.fillMaxWidth(),
+                                )
+                            })
                         } else if (structured != null) {
                             for (field in structured.fields) key(field.key) {
                                 var reveal by remember { mutableStateOf(false) }
@@ -258,7 +265,7 @@ internal fun MdbxObjectEditor(state: MdbxWorkspaceState, original: MdbxDetail?, 
                             title = stringResource(Res.string.providers_notes),
                             icon = MonicaIcons.Field.notes,
                         ) {
-                            OutlinedTextField(
+                            ExpressiveFormField(
                                 value = draft.notes,
                                 onValueChange = { draft = draft.copy(notes = it) },
                                 label = { Text(stringResource(Res.string.providers_notes)) },
@@ -270,7 +277,7 @@ internal fun MdbxObjectEditor(state: MdbxWorkspaceState, original: MdbxDetail?, 
                             draft.fields.forEachIndexed { index, field ->
                                 key(field.index) {
                                     var show by remember { mutableStateOf(false) }
-                                    OutlinedTextField(
+                                    ExpressiveFormField(
                                         value = field.value,
                                         onValueChange = { value ->
                                             draft = draft.copy(fields = draft.fields.toMutableList().also { it[index] = field.copy(value = value) })

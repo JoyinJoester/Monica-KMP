@@ -1,5 +1,7 @@
 package com.monicapass.kmp.ui.providers
 
+import com.monicapass.kmp.ui.components.ExpressiveFormField
+import com.monicapass.kmp.ui.components.FormFieldGroup
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -203,24 +205,27 @@ internal fun MdbxApiTokenEditor(state: MdbxWorkspaceState, original: MdbxDetail?
                                         color = colors.surfaceContainer,
                                     ) {
                                         Column(Modifier.fillMaxWidth().padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                                            OutlinedTextField(
-                                                field.jsonObject["title"]!!.jsonPrimitive.content,
-                                                { metadata = MdbxApiTokenMetadata.editField(metadata, index, "title", JsonPrimitive(it)) },
-                                                label = { Text(stringResource(Res.string.providers_name)) }, enabled = !state.busy,
-                                                shape = RoundedCornerShape(14.dp), modifier = Modifier.fillMaxWidth().testTag("mdbx-token-field-title-$index"),
-                                            )
-                                            OutlinedTextField(
-                                                field.jsonObject["value"]!!.jsonPrimitive.content,
-                                                { metadata = MdbxApiTokenMetadata.editField(metadata, index, "value", JsonPrimitive(it)) },
-                                                label = { Text(stringResource(Res.string.mdbx_pc_token_field_value)) }, enabled = !state.busy,
-                                                visualTransformation = if (protected && !visible) PasswordVisualTransformation() else VisualTransformation.None,
-                                                shape = RoundedCornerShape(14.dp), modifier = Modifier.fillMaxWidth().testTag("mdbx-token-field-value-$index"),
-                                                trailingIcon = {
-                                                    if (protected) IconButton(onClick = { visible = !visible }) {
-                                                        Icon(if (visible) MonicaIcons.Action.visibilityOff else MonicaIcons.Action.visibility, stringResource(Res.string.show_password))
-                                                    }
-                                                },
-                                            )
+                                            FormFieldGroup({
+                                                ExpressiveFormField(
+                                                    field.jsonObject["title"]!!.jsonPrimitive.content,
+                                                    { metadata = MdbxApiTokenMetadata.editField(metadata, index, "title", JsonPrimitive(it)) },
+                                                    label = { Text(stringResource(Res.string.providers_name)) }, enabled = !state.busy,
+                                                    shape = RoundedCornerShape(14.dp), modifier = Modifier.fillMaxWidth().testTag("mdbx-token-field-title-$index"),
+                                                )
+                                            }, {
+                                                ExpressiveFormField(
+                                                    field.jsonObject["value"]!!.jsonPrimitive.content,
+                                                    { metadata = MdbxApiTokenMetadata.editField(metadata, index, "value", JsonPrimitive(it)) },
+                                                    label = { Text(stringResource(Res.string.mdbx_pc_token_field_value)) }, enabled = !state.busy,
+                                                    visualTransformation = if (protected && !visible) PasswordVisualTransformation() else VisualTransformation.None,
+                                                    shape = RoundedCornerShape(14.dp), modifier = Modifier.fillMaxWidth().testTag("mdbx-token-field-value-$index"),
+                                                    trailingIcon = {
+                                                        if (protected) IconButton(onClick = { visible = !visible }, enabled = !state.busy) {
+                                                            Icon(if (visible) MonicaIcons.Action.visibilityOff else MonicaIcons.Action.visibility, stringResource(if (visible) Res.string.hide_password else Res.string.show_password))
+                                                        }
+                                                    },
+                                                )
+                                            })
                                             Row(verticalAlignment = Alignment.CenterVertically) {
                                                 Checkbox(
                                                     protected,
@@ -343,7 +348,7 @@ internal fun MdbxApiTokenEditor(state: MdbxWorkspaceState, original: MdbxDetail?
             containerColor = if (isDesktopUi) colors.surfaceContainerHigh else AlertDialogDefaults.containerColor,
             title = { Text(stringResource(Res.string.mdbx_pc_token_import)) },
             text = {
-                OutlinedTextField(
+                ExpressiveFormField(
                     json, { json = it }, minLines = 4, label = { Text("JSON") },
                     shape = RoundedCornerShape(16.dp),
                     modifier = Modifier.fillMaxWidth().testTag("mdbx-token-import-json"),
