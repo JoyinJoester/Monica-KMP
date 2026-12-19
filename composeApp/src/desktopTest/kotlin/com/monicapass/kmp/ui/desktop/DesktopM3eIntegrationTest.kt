@@ -35,6 +35,24 @@ class DesktopM3eIntegrationTest {
     @Test fun largeTextFooterKeepsEveryActionReachable() = footer(360, 1.6f)
     @Test fun longPrimaryLabelKeepsEveryActionReachable() = footer(360, 1f)
 
+    @Test fun standalonePrimaryRemainsReachableWithLargeTextAndSeveralSecondaryActions() =
+        runDesktopComposeUiTest(width = 260, height = 200) {
+            var editCount = 0
+            setContent {
+                CompositionLocalProvider(LocalDensity provides Density(LocalDensity.current.density, 1.6f)) {
+                    MonicaTheme(VaultThemeMode.LIGHT) {
+                        DesktopDetailActionBar(
+                            actions = List(4) { ActionStripItem(MonicaIcons.Action.link, "Link $it", {}) },
+                            primaryAction = ActionStripItem(MonicaIcons.Action.edit, "Edit", { editCount++ }),
+                        )
+                    }
+                }
+            }
+            repeat(4) { onNodeWithContentDescription("Link $it").assertIsDisplayed() }
+            onNodeWithContentDescription("Edit").assertIsDisplayed().performMouseInput { click() }
+            assertEquals(1, editCount)
+        }
+
     private fun footer(width: Int, fontScale: Float) = runDesktopComposeUiTest(width = width, height = 240) {
         val clicked = mutableListOf<String>()
         val labels = listOf("Favorite", "View the password linked to this passkey", "Unlink", "Delete")

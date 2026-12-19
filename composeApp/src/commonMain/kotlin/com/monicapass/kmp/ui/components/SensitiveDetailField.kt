@@ -11,7 +11,6 @@ import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsHoveredAsState
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.*
@@ -22,6 +21,9 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.FilterQuality
 import androidx.compose.ui.graphics.ImageBitmap
+import androidx.compose.ui.graphics.vector.ImageVector
+import com.monicapass.kmp.ui.desktop.DesktopTooltip
+import com.monicapass.kmp.ui.desktop.isDesktopUi
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.layout.ContentScale
@@ -43,14 +45,33 @@ import kotlinx.coroutines.withContext
 import monica_kmp.composeapp.generated.resources.*
 import org.jetbrains.compose.resources.stringResource
 
-/** Original DetailField layout, including narrow-column actions and protected values. */
+/** The group reads from start to end in either layout direction. A revealed value stays accented. */
+@Composable
+private fun FieldAction(
+    icon: ImageVector,
+    label: String,
+    first: Boolean,
+    last: Boolean = false,
+    active: Boolean = false,
+    onClick: () -> Unit,
+) {
+    if (isDesktopUi) {
+        DesktopConnectedAction(ActionStripItem(icon, label, onClick), first, last, active, compact = true)
+    } else DesktopTooltip(label) {
+        IconButton(onClick, Modifier.size(44.dp)) {
+            Icon(icon, label, Modifier.size(20.dp), tint = MaterialTheme.colorScheme.onSurfaceVariant)
+        }
+    }
+}
+
 @OptIn(ExperimentalLayoutApi::class, ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 internal fun SensitiveDetailField(label: String, value: String, hidden: Boolean = false, copyValue: String = value,
-    modifier: Modifier = Modifier, copyable: Boolean = true, showLabel: Boolean = true, maskedValue: String = "••••••••") {
+    modifier: Modifier = Modifier, copyable: Boolean = true, showLabel: Boolean = true, maskedValue: String = "••••••••",
+    trailingAction: ActionStripItem? = null) {
     val clipboard = LocalSensitiveClipboard.current
     val scope = rememberCoroutineScope()
-    val desktop = com.monicapass.kmp.ui.desktop.isDesktopUi
+    val desktop = isDesktopUi
     val colors = MaterialTheme.colorScheme
     val active = com.monicapass.kmp.ui.platform.LocalAppResumed.current && androidx.compose.ui.platform.LocalWindowInfo.current.isWindowFocused
     var reveal by remember(label, copyValue, active) { mutableStateOf(false) }
@@ -63,8 +84,6 @@ internal fun SensitiveDetailField(label: String, value: String, hidden: Boolean 
     val copy = { scope.launch { clipboard.copySensitive(copyValue) }; Unit }
     val sizeMotion = if (com.monicapass.kmp.ui.materialMotionEnabled()) Modifier.animateContentSize(MaterialTheme.motionScheme.defaultSpatialSpec()) else Modifier
     val rowBg = if (desktop && hovered) colors.surfaceContainerHigh.copy(alpha = 0.55f) else Color.Transparent
-    val iconSize = if (desktop) 18.dp else 20.dp
-    val buttonSize = if (desktop) 38.dp else 44.dp
     BoxWithConstraints(
         modifier
             .fillMaxWidth()
@@ -76,28 +95,16 @@ internal fun SensitiveDetailField(label: String, value: String, hidden: Boolean 
             FlowRow(horizontalArrangement = Arrangement.spacedBy(if (desktop) 2.dp else 0.dp, Alignment.End)) {
                 if (hidden) {
                     val toggleLabel = stringResource(if (reveal) Res.string.migration_wallet_hide else Res.string.migration_wallet_show)
-                    com.monicapass.kmp.ui.desktop.DesktopTooltip(toggleLabel) {
-                        IconButton(onClick = { reveal = !reveal }, Modifier.size(buttonSize)) {
-                            Icon(if (reveal) MonicaIcons.Action.visibilityOff else MonicaIcons.Action.visibility,
-                                toggleLabel, Modifier.size(iconSize), tint = colors.onSurfaceVariant)
-                        }
-                    }
+                    FieldAction(if (reveal) MonicaIcons.Action.visibilityOff else MonicaIcons.Action.visibility,
+                        toggleLabel, first = true, active = reveal) { reveal = !reveal }
                 }
                 if (copyable) {
-                    val copyLabel = stringResource(Res.string.migration_wallet_copy)
-                    com.monicapass.kmp.ui.desktop.DesktopTooltip(copyLabel) {
-                        IconButton(onClick = copy, Modifier.size(buttonSize)) {
-                            Icon(MonicaIcons.Action.copy, copyLabel, Modifier.size(iconSize), tint = colors.onSurfaceVariant)
-                        }
-                    }
+                    FieldAction(MonicaIcons.Action.copy, stringResource(Res.string.migration_wallet_copy),
+                        first = !hidden, onClick = copy)
                 }
                 Box {
-                    val moreLabel = stringResource(Res.string.field_action_more)
-                    com.monicapass.kmp.ui.desktop.DesktopTooltip(moreLabel) {
-                        IconButton(onClick = { menu = true }, Modifier.size(buttonSize)) {
-                            Icon(MonicaIcons.Action.more, moreLabel, Modifier.size(iconSize), tint = colors.onSurfaceVariant)
-                        }
-                    }
+                    FieldAction(MonicaIcons.Action.more, stringResource(Res.string.field_action_more),
+                        first = !hidden && !copyable, last = trailingAction == null, active = menu) { menu = true }
                     MonicaDropdownMenu(menu, { menu = false }) {
                         if (copyable) MonicaDropdownMenuItem(text = { Column { Text(stringResource(Res.string.migration_wallet_copy)); Text(displayed, style = MaterialTheme.typography.bodySmall, maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis) } }, onClick = { copy(); menu = false },
                             leadingIcon = { androidx.compose.material3.Icon(com.monicapass.kmp.ui.icons.MonicaIcons.Action.copy, null) })
@@ -108,6 +115,9 @@ internal fun SensitiveDetailField(label: String, value: String, hidden: Boolean 
                         MonicaDropdownMenuItem(text = { Text(stringResource(Res.string.migration_wallet_field_action_show_barcode)) }, onClick = { barcode = true; menu = false },
                             leadingIcon = { androidx.compose.material3.Icon(com.monicapass.kmp.ui.icons.MonicaIcons.Action.scan, null) })
                     }
+                }
+                if (trailingAction != null) {
+                    DesktopConnectedAction(trailingAction, first = false, last = true, compact = true)
                 }
             }
         }
@@ -183,7 +193,7 @@ internal fun SensitiveDetailField(label: String, value: String, hidden: Boolean 
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 private fun SensitiveFieldBarcodePage(label: String, value: String, onDismiss: () -> Unit) {
-    val desktop = com.monicapass.kmp.ui.desktop.isDesktopUi
+    val desktop = isDesktopUi
     val colors = MaterialTheme.colorScheme
     if (desktop) com.monicapass.kmp.ui.TrackDesktopModal()
     Dialog(onDismissRequest = onDismiss, properties = DialogProperties(usePlatformDefaultWidth = false)) {

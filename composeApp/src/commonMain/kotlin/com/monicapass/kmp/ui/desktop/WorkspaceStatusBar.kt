@@ -5,6 +5,7 @@ import androidx.compose.foundation.*
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsFocusedAsState
 import androidx.compose.foundation.interaction.collectIsHoveredAsState
+import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.*
@@ -13,6 +14,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.platform.LocalDensity
@@ -51,13 +53,34 @@ private fun rememberSuggestionCount(app: VaultAppState): Int {
     }
 }
 
+/** Null means the page is rendered without the application shell. */
+internal val LocalWorkspaceStatusVisible = compositionLocalOf<Boolean?> { null }
+
+internal fun workspaceStatusFits(width: Dp, fontScale: Float) =
+    width >= DESKTOP_SHELL_EXPANDED_WIDTH && width / fontScale >= 800.dp
+
+@Composable
+internal fun mdbxStatusMessage(state: MdbxWorkspaceState): String? {
+    if (!state.unlocked) return null
+    val report = state.remoteReport
+    return when {
+        state.remoteSyncFailed -> stringResource(Res.string.sync_status_failed_short)
+        state.remoteSyncRunning -> stringResource(Res.string.sync_status_syncing_short)
+        state.exportedBackup != null -> stringResource(Res.string.mdbx_complete_backup_saved)
+        state.copiedSteam -> stringResource(Res.string.mdbx_pc_copy_done)
+        state.recoveryPath != null -> stringResource(Res.string.mdbx_pc_recovery_saved)
+        report != null -> stringResource(Res.string.mdbx_remote_report, report.sent, report.received, report.blobs, report.conflicts, report.blocked)
+        else -> null
+    }
+}
+
 /** Owned by the unlocked app shell; a lock or privacy shield disposes vault identity, results and actions. */
 @Composable
 internal fun DesktopWorkspaceStatusHost(app: VaultAppState, content: @Composable () -> Unit) {
     if (!app.desktopWorkspace.enabled || !app.isUnlocked) { content(); return }
     val fontScale = LocalDensity.current.fontScale
     BoxWithConstraints(Modifier.fillMaxSize().testTag("workspace-status-host")) {
-        val compact = maxWidth < DESKTOP_SHELL_EXPANDED_WIDTH || maxWidth / fontScale < 800.dp
+        val compact = !workspaceStatusFits(maxWidth, fontScale)
         DesktopWorkspaceStatusHostContent(compact = compact, app = app, content = content)
     }
 }
@@ -66,26 +89,26 @@ internal fun DesktopWorkspaceStatusHost(app: VaultAppState, content: @Composable
 private fun DesktopWorkspaceStatusHostContent(compact: Boolean, app: VaultAppState, content: @Composable () -> Unit) {
     val activities = workspaceActivities(app)
     var activityOpen by remember { mutableStateOf(false) }
-    val density = LocalDensity.current
     val standaloneConnections = app.providers.visible && !app.settingsConnectionsOpen
     val visible = !compact && (app.currentDestination != VaultDestination.SETTINGS || standaloneConnections)
+    val mdbx = app.providers.mdbx
+    val notice = if (visible && app.providers.visible && mdbx.visible) mdbxStatusMessage(mdbx) else null
     // Settings hides status contents, not the shell's bottom inset. Size both states from
     // the current typography so navigation and font changes cannot move the dock button.
-    val statusRowHeight = with(density) {
-        maxOf(36.dp, MaterialTheme.typography.bodySmall.lineHeight.toDp(), MaterialTheme.typography.labelMedium.lineHeight.toDp())
-    }
+    val statusRowHeight = workspaceStatusRowHeight()
     LaunchedEffect(visible) { if (!visible) activityOpen = false }
     val editorLocation = remember { mutableStateOf<EditorLocation?>(null) }
     // Keep the body at the same composition location so hiding the bar cannot reset editors.
     Layout(modifier = Modifier.fillMaxSize(), content = {
         Box(Modifier.fillMaxSize().testTag("workspace-status-content")) {
-            CompositionLocalProvider(LocalEditorLocation provides editorLocation) { content() }
+            CompositionLocalProvider(LocalEditorLocation provides editorLocation, LocalWorkspaceStatusVisible provides visible) { content() }
         }
         Box {
             if (visible) WorkspaceStatusStrip(
                 rowHeight = statusRowHeight,
                 location = editorLocation.value?.location ?: workspaceLocation(app, workspaceVaultName(app)),
                 activity = activities.primaryActivity(),
+                notice = notice,
                 suggestionCount = rememberSuggestionCount(app),
                 onActivity = { activityOpen = true },
                 onSecurity = { app.desktopSecurityTool.open(app.desktopSessionVersion) },
@@ -114,6 +137,7 @@ private fun DesktopWorkspaceStatusHostContent(compact: Boolean, app: VaultAppSta
                 Column {
                     Text(activityTitle(activity), style = MaterialTheme.typography.titleSmall)
                     Text(activityText(activity), color = phaseColor(activity.phase), style = MaterialTheme.typography.bodyMedium)
+                    if (activity.id == "mdbx" && notice != null) Text(notice, style = MaterialTheme.typography.bodySmall)
                     if (activity.count > 0) Text(stringResource(Res.string.workspace_review_count, activity.count))
                 }
             }
@@ -187,17 +211,20 @@ private fun closeLocalWorkspaceDetail(app: VaultAppState) {
 }
 
 @Composable
-private fun WorkspaceStatusStrip(
+internal fun workspaceStatusRowHeight() = with(LocalDensity.current) {
+    maxOf(44.dp, MaterialTheme.typography.bodySmall.lineHeight.toDp() + 16.dp, MaterialTheme.typography.labelMedium.lineHeight.toDp() + 16.dp)
+}
+
+@Composable
+internal fun WorkspaceStatusRow(
     rowHeight: Dp,
     location: WorkspaceLocation,
-    activity: WorkspaceActivity?,
-    suggestionCount: Int,
-    onActivity: () -> Unit,
-    onSecurity: () -> Unit,
-    onLock: () -> Unit,
+    tag: String = "workspace-status-wide",
+    tagPrefix: String = "workspace",
+    actions: @Composable RowScope.() -> Unit,
 ) {
     val colors = MaterialTheme.colorScheme
-    Column(Modifier.fillMaxWidth().background(colors.surfaceContainer).testTag("workspace-status-wide")) {
+    Column(Modifier.fillMaxWidth().background(colors.surfaceContainer).testTag(tag)) {
         HorizontalDivider(thickness = 1.dp, color = colors.outlineVariant.copy(alpha = .24f))
         Row(
             Modifier.fillMaxWidth().height(rowHeight).padding(start = 14.dp, end = 8.dp),
@@ -211,16 +238,20 @@ private fun WorkspaceStatusStrip(
                         horizontalArrangement = Arrangement.spacedBy(4.dp),
                         modifier = Modifier.semantics { contentDescription = location.path },
                     ) {
-                        Surface(
-                            shape = androidx.compose.foundation.shape.CircleShape,
-                            color = colors.surfaceContainerHigh,
-                            contentColor = colors.onSurface,
+                        Row(
+                            Modifier.widthIn(max = 200.dp).padding(end = 4.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(8.dp),
                         ) {
+                            Box(Modifier.size(28.dp).background(colors.primaryContainer, RoundedCornerShape(10.dp)),
+                                contentAlignment = Alignment.Center) {
+                                Icon(MonicaIcons.Settings.storage, null, Modifier.size(17.dp), tint = colors.onPrimaryContainer)
+                            }
                             Text(
                                 location.vault,
-                                Modifier.widthIn(max = 180.dp).padding(horizontal = 9.dp, vertical = 2.dp).testTag("workspace-vault-name"),
+                                Modifier.weight(1f, fill = false).testTag("$tagPrefix-vault-name"),
                                 color = colors.onSurface,
-                                style = MaterialTheme.typography.labelSmall,
+                                style = MaterialTheme.typography.labelMedium,
                                 fontWeight = FontWeight.SemiBold,
                                 maxLines = 1,
                                 overflow = TextOverflow.Ellipsis,
@@ -228,7 +259,7 @@ private fun WorkspaceStatusStrip(
                         }
                         if (location.segments.isNotEmpty()) Text(
                             "› " + location.segments.joinToString(" › "),
-                            Modifier.weight(1f, fill = false).testTag("workspace-location"),
+                            Modifier.weight(1f, fill = false).testTag("$tagPrefix-location"),
                             color = colors.onSurfaceVariant,
                             style = MaterialTheme.typography.bodySmall,
                             maxLines = 1,
@@ -237,53 +268,86 @@ private fun WorkspaceStatusStrip(
                     }
                 }
             }
-            if (activity != null) {
-                val phase = activity.phase
-                val label = if (phase == WorkspacePhase.DIRTY || phase == WorkspacePhase.SAVING) activityText(activity)
-                    else activityTitle(activity) + " · " + activityText(activity)
-                StatusAction("workspace-activity", label, onActivity, phaseColor(phase),
-                    running = phase in setOf(WorkspacePhase.RUNNING, WorkspacePhase.SYNCING, WorkspacePhase.SAVING))
-            }
-            if (suggestionCount > 0) {
-                val label = stringResource(Res.string.workspace_audit_count, suggestionCount)
-                StatusAction("workspace-security", label, onSecurity, colors.onSurfaceVariant,
-                    icon = MonicaIcons.Field.security, iconTint = colors.primary,
-                    tooltip = stringResource(Res.string.workspace_audit_scope))
-            }
-            StatusAction("workspace-lock", stringResource(Res.string.local_lock_vault), onLock, colors.onSurfaceVariant,
-                icon = MonicaIcons.Navigation.passwords, iconOnly = true)
+            actions()
         }
     }
 }
 
 @Composable
-private fun StatusAction(
-    tag: String, label: String, click: () -> Unit, color: Color, icon: ImageVector? = null,
+private fun WorkspaceStatusStrip(
+    rowHeight: Dp,
+    location: WorkspaceLocation,
+    activity: WorkspaceActivity?,
+    notice: String?,
+    suggestionCount: Int,
+    onActivity: () -> Unit,
+    onSecurity: () -> Unit,
+    onLock: () -> Unit,
+) {
+    val colors = MaterialTheme.colorScheme
+    WorkspaceStatusRow(rowHeight, location) {
+        if (activity != null) {
+            val phase = activity.phase
+            val label = if (phase == WorkspacePhase.DIRTY || phase == WorkspacePhase.SAVING) activityText(activity)
+                else activityTitle(activity) + " · " + activityText(activity)
+            StatusAction("workspace-activity", label, onActivity, phaseColor(phase),
+                icon = when (phase) {
+                    WorkspacePhase.FAILED, WorkspacePhase.CONFLICT, WorkspacePhase.REFRESH -> MonicaIcons.Field.warning
+                    WorkspacePhase.DIRTY -> MonicaIcons.Action.edit
+                    WorkspacePhase.READ_ONLY -> MonicaIcons.Action.visibility
+                    else -> MonicaIcons.Action.sync
+                },
+                running = phase in setOf(WorkspacePhase.RUNNING, WorkspacePhase.SYNCING, WorkspacePhase.SAVING))
+        } else if (notice != null) {
+            StatusAction("workspace-mdbx-notice", notice, onActivity, colors.onSurfaceVariant,
+                icon = MonicaIcons.Field.security, iconTint = colors.primary)
+        }
+        if (suggestionCount > 0) {
+            val label = stringResource(Res.string.workspace_audit_count, suggestionCount)
+            StatusAction("workspace-security", label, onSecurity, colors.onSecondaryContainer,
+                container = colors.secondaryContainer,
+                icon = MonicaIcons.Field.security, iconTint = colors.primary,
+                tooltip = stringResource(Res.string.workspace_audit_scope))
+        }
+        StatusAction("workspace-lock", stringResource(Res.string.local_lock_vault), onLock, colors.onSurface, container = colors.surfaceContainerHighest,
+            icon = MonicaIcons.Navigation.passwords, iconOnly = true)
+    }
+}
+
+@Composable
+internal fun StatusAction(
+    tag: String, label: String, click: (() -> Unit)?, color: Color, icon: ImageVector, container: Color = Color.Transparent,
     iconTint: Color = color, iconOnly: Boolean = false, running: Boolean = false, tooltip: String = label,
+    enabled: Boolean = true, reduceAnimations: Boolean = false,
 ) {
     val interactions = remember { MutableInteractionSource() }
     val hovered by interactions.collectIsHoveredAsState()
     val focused by interactions.collectIsFocusedAsState()
     val colors = MaterialTheme.colorScheme
-    val background = when {
-        focused -> colors.secondaryContainer.copy(alpha = 0.72f)
-        hovered -> colors.surfaceContainerHigh
-        else -> Color.Transparent
-    }
+    val pressed by interactions.collectIsPressedAsState()
+    val emphasis by desktopFeedback(when {
+        pressed -> 1f
+        focused -> .7f
+        hovered -> .5f
+        else -> 0f
+    }, enabled = !reduceAnimations)
+    val shape = RoundedCornerShape((17 - 9 * emphasis).dp)
+    val background = lerp(if (container == Color.Transparent) colors.surfaceContainer else container, color, .14f * emphasis)
     DesktopTooltip(tooltip) {
         Row(
             Modifier.testTag(tag)
-                .clip(RoundedCornerShape(10.dp))
+                .then(if (focused) Modifier.border(2.dp, colors.primary, shape) else Modifier)
+                .clip(shape)
                 .background(background)
-                .rowAction(role = Role.Button, interactionSource = interactions, onClick = click)
+                .then(if (click == null) Modifier else Modifier.rowAction(enabled = enabled, role = Role.Button, interactionSource = interactions, onClick = click))
                 .semantics { contentDescription = label }
-                .sizeIn(minWidth = 36.dp, minHeight = 30.dp)
-                .padding(horizontal = 8.dp, vertical = 4.dp),
+                .sizeIn(minWidth = 38.dp, minHeight = 34.dp)
+                .padding(horizontal = if (iconOnly) 8.dp else 12.dp, vertical = 4.dp),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(6.dp, Alignment.CenterHorizontally),
         ) {
             if (running) CircularProgressIndicator(Modifier.size(14.dp), strokeWidth = 1.5.dp, color = color)
-            else if (icon != null) Icon(icon, null, Modifier.size(16.dp), tint = iconTint)
+            else Icon(icon, null, Modifier.size(18.dp), tint = iconTint)
             if (!iconOnly) Text(label, Modifier.widthIn(max = 240.dp), color = color, style = MaterialTheme.typography.labelMedium,
                 maxLines = 1, overflow = TextOverflow.Ellipsis)
         }

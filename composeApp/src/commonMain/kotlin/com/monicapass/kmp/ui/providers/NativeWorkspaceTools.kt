@@ -26,7 +26,11 @@ import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import com.monicapass.kmp.ui.components.ActionStripItem
+import com.monicapass.kmp.ui.components.DesktopConnectedAction
+import com.monicapass.kmp.ui.components.DesktopDetailActionBar
 import com.monicapass.kmp.ui.components.DesktopPageToolbar
 import com.monicapass.kmp.ui.components.SensitiveSelectionContainer
 import com.monicapass.kmp.ui.components.rowMarker
@@ -627,6 +631,75 @@ internal fun NativeDetailSectionCard(
     }
 }
 
+internal data class NativeFieldAction(
+    val icon: ImageVector,
+    val contentDescription: String,
+    val onClick: () -> Unit,
+    val active: Boolean = false,
+    val enabled: Boolean = true,
+    val tint: Color? = null,
+    val modifier: Modifier = Modifier,
+)
+
+/**
+ * Connected M3E icon button group for native detail fields on desktop,
+ * preserving standard IconButton behavior on mobile.
+ */
+@Composable
+internal fun NativeFieldActionGroup(
+    actions: List<NativeFieldAction>,
+    modifier: Modifier = Modifier,
+    mobileIconSize: Dp = 20.dp,
+    mobileIconTint: Color = Color.Unspecified,
+) {
+    if (actions.isEmpty()) return
+    val desktop = isDesktopUi
+    Row(
+        modifier = modifier,
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(if (desktop) 2.dp else 0.dp),
+    ) {
+        actions.forEachIndexed { index, entry ->
+            if (desktop) {
+                DesktopConnectedAction(
+                    action = ActionStripItem(
+                        icon = entry.icon,
+                        contentDescription = entry.contentDescription,
+                        onClick = entry.onClick,
+                        tint = entry.tint,
+                        enabled = entry.enabled,
+                        modifier = entry.modifier,
+                    ),
+                    first = index == 0,
+                    last = index == actions.lastIndex,
+                    active = entry.active,
+                    compact = true,
+                )
+            } else {
+                val iconTint = if (entry.enabled) {
+                    entry.tint ?: if (mobileIconTint != Color.Unspecified) mobileIconTint else LocalContentColor.current
+                } else {
+                    MaterialTheme.colorScheme.onSurface.copy(alpha = 0.38f)
+                }
+                DesktopTooltip(entry.contentDescription) {
+                    IconButton(
+                        onClick = entry.onClick,
+                        enabled = entry.enabled,
+                        modifier = entry.modifier,
+                    ) {
+                        Icon(
+                            imageVector = entry.icon,
+                            contentDescription = entry.contentDescription,
+                            modifier = Modifier.size(mobileIconSize),
+                            tint = iconTint,
+                        )
+                    }
+                }
+            }
+        }
+    }
+}
+
 /**
  * Unified field row inside a [NativeDetailSectionCard] for KeePass, Bitwarden, and MDBX details.
  */
@@ -641,7 +714,7 @@ internal fun NativeDetailFieldRow(
     maskedModifier: Modifier = Modifier,
     rawExpression: String? = null,
     rawModifier: Modifier = Modifier,
-    actions: @Composable RowScope.() -> Unit = {},
+    actions: List<NativeFieldAction> = emptyList(),
 ) {
     val colors = MaterialTheme.colorScheme
     Column(modifier = modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(4.dp)) {
@@ -654,7 +727,7 @@ internal fun NativeDetailFieldRow(
         Row(
             modifier = Modifier.fillMaxWidth(),
             verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(4.dp),
+            horizontalArrangement = Arrangement.spacedBy(if (isDesktopUi) 12.dp else 4.dp),
         ) {
             Box(Modifier.weight(1f)) {
                 when {
@@ -679,7 +752,7 @@ internal fun NativeDetailFieldRow(
                     }
                 }
             }
-            actions()
+            NativeFieldActionGroup(actions)
         }
         if (!rawExpression.isNullOrBlank()) {
             Text(
@@ -706,8 +779,28 @@ internal fun NativeDetailActionBar(
     primaryTag: String? = null,
     onPrimary: (() -> Unit)? = null,
     modifier: Modifier = Modifier,
-    secondaryActions: @Composable FlowRowScope.() -> Unit = {},
+    secondaryActions: List<ActionStripItem>,
 ) {
+    val primaryMod = if (primaryTag != null) Modifier.testTag(primaryTag) else Modifier
+    if (isDesktopUi) {
+        DesktopDetailActionBar(
+            actions = secondaryActions,
+            primaryAction = if (primaryLabel != null && onPrimary != null) ActionStripItem(
+                primaryIcon ?: MonicaIcons.Action.edit, primaryLabel, onPrimary, enabled = primaryEnabled, modifier = primaryMod,
+            ) else null,
+            modifier = modifier,
+            keepPrimaryLabel = true,
+        )
+        return
+    }
+    val secondaryButtons: @Composable () -> Unit = {
+        secondaryActions.forEach { action ->
+            TextButton(
+                onClick = action.onClick, enabled = action.enabled,
+                colors = ButtonDefaults.textButtonColors(contentColor = action.tint ?: MaterialTheme.colorScheme.primary),
+            ) { Text(action.contentDescription) }
+        }
+    }
     val colors = MaterialTheme.colorScheme
     val fontScale = LocalDensity.current.fontScale
     Surface(
@@ -720,7 +813,6 @@ internal fun NativeDetailActionBar(
                 val stacked = fontScale > 1.25f || maxWidth < 400.dp
                 val primaryButton: @Composable () -> Unit = {
                     if (primaryLabel != null && onPrimary != null) {
-                        val primaryMod = if (primaryTag != null) Modifier.testTag(primaryTag) else Modifier
                         FilledTonalButton(
                             onClick = onPrimary,
                             enabled = primaryEnabled,
@@ -747,7 +839,7 @@ internal fun NativeDetailActionBar(
                             horizontalArrangement = Arrangement.spacedBy(6.dp),
                             verticalArrangement = Arrangement.spacedBy(6.dp),
                         ) {
-                            secondaryActions()
+                            secondaryButtons()
                         }
                         if (primaryLabel != null && onPrimary != null) {
                             Box(Modifier.align(Alignment.End)) { primaryButton() }
@@ -764,7 +856,7 @@ internal fun NativeDetailActionBar(
                             horizontalArrangement = Arrangement.spacedBy(6.dp),
                             verticalArrangement = Arrangement.spacedBy(6.dp),
                         ) {
-                            secondaryActions()
+                            secondaryButtons()
                         }
                         primaryButton()
                     }

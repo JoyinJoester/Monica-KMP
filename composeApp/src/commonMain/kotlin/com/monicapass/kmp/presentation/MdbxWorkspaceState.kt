@@ -282,8 +282,10 @@ class MdbxWorkspaceState(private val vault: SecureVaultService, private val scop
         tokenCollection = true; tokenFolder = filter; detail = null; query = ""; clearTokenSelection()
         refresh()
     }
-    fun closeTokenCollection() {
+    fun closeTokenCollection() = closeTokenCollection(showTrash = trash)
+    fun closeTokenCollection(showTrash: Boolean) {
         if (busy) return
+        trash = showTrash; detail = null
         tokenCollection = false; tokenFolder = null; clearTokenSelection(); items = emptyList(); cursor = null; query = ""
         refresh()
     }

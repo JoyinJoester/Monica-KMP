@@ -66,18 +66,29 @@ class MdbxDesktopLayoutInteractionTest {
                     }
                 }
                 waitUntil(timeoutMillis = 20_000) { state?.unlocked == true && !state!!.busy }
-                if (compact) {
-                    onNodeWithTag("mdbx-search").assertWidthIsAtLeast(180.dp)
-                    onNodeWithTag("mdbx-more").performClick()
-                    onNodeWithTag("mdbx-snapshots-open").assertIsDisplayed()
-                    onNodeWithTag("mdbx-history-open").assertIsDisplayed().performClick()
-                    waitUntil(timeoutMillis = 10_000) { state!!.history != null && !state!!.busy }
-                    onNodeWithTag("mdbx-history").assertIsDisplayed()
-                    runOnIdle { state!!.closeHistory() }
-                }
-                val tools = onNodeWithTag("native-workspace-tools").assertIsDisplayed().getUnclippedBoundsInRoot()
-                assertTrue(tools.bottom - tools.top <= 96.dp, "Database maintenance must remain a single compact toolbar at large text sizes")
+                onNodeWithTag("mdbx-search").assertWidthIsAtLeast(180.dp)
+                onNodeWithTag("native-workspace-tools").assertDoesNotExist()
+                onNodeWithTag("mdbx-complete-backup").assertDoesNotExist()
+                onNodeWithTag("mdbx-remote-config").assertDoesNotExist()
+                onNodeWithTag("mdbx-more").performClick()
+                if (compact) onNodeWithTag("mdbx-lock").performScrollTo().assertIsDisplayed()
                 onNodeWithTag("mdbx-complete-backup").performScrollTo().assertIsDisplayed()
+                onNodeWithTag("mdbx-remote-config").performScrollTo().assertIsDisplayed().performClick()
+                onNode(isDialog()).assertIsDisplayed()
+                onNodeWithText("Cancel").performClick()
+                onNode(isDialog()).assertDoesNotExist()
+                onNodeWithTag("mdbx-more").performClick()
+                onNodeWithTag("mdbx-snapshots-open").assertIsDisplayed()
+                onNodeWithTag("mdbx-history-open").assertIsDisplayed().performClick()
+                waitUntil(timeoutMillis = 10_000) { state!!.history != null && !state!!.busy }
+                onNodeWithTag("mdbx-history").assertIsDisplayed()
+                runOnIdle { state!!.closeHistory() }
+                onNodeWithTag("mdbx-token-collection").performClick()
+                waitUntil(timeoutMillis = 10_000) { state!!.tokenCollection && !state!!.busy }
+                onNodeWithTag("mdbx-trash-toggle").performClick()
+                waitUntil(timeoutMillis = 10_000) { !state!!.tokenCollection && state!!.trash && !state!!.busy }
+                onNodeWithTag("mdbx-view-all").performClick()
+                waitUntil(timeoutMillis = 10_000) { !state!!.trash && !state!!.busy }
                 runOnIdle { state!!.saveFolder("Work") {} }
                 waitUntil(timeoutMillis = 20_000) { state!!.folders.size == 1 && !state!!.busy }
                 runOnIdle { state!!.select(state!!.folders.single()) }
@@ -92,9 +103,22 @@ class MdbxDesktopLayoutInteractionTest {
                 onNode(isDialog()).assertDoesNotExist()
                 onNodeWithTag("mdbx-detail-edit").assertIsDisplayed().assertIsEnabled()
                 onNodeWithText("secret-First account").assertDoesNotExist()
+                val saved = "An encrypted recovery copy was saved before this change."
+                if (compact) {
+                    onAllNodesWithText("First account").assertCountEquals(1)
+                    onNodeWithTag("mdbx-status-bar").assertDoesNotExist()
+                    onNodeWithText(saved).assertDoesNotExist()
+                } else {
+                    val host = onNodeWithTag("mdbx-layout-test-host").getUnclippedBoundsInRoot()
+                    val bar = onNodeWithTag("mdbx-status-bar").getUnclippedBoundsInRoot()
+                    val notice = onNodeWithTag("mdbx-status-message", useUnmergedTree = true).assertIsDisplayed().getUnclippedBoundsInRoot()
+                    assertEquals(host.bottom, bar.bottom)
+                    assertTrue(notice.top >= bar.top && notice.bottom <= bar.bottom)
+                    onAllNodesWithText(saved, useUnmergedTree = true).assertCountEquals(1)
+                }
+                capture(if (compact) "compact-large-detail" else "wide-detail")
                 onNodeWithTag("mdbx-detail-reveal").performScrollTo().performClick()
                 onNodeWithText("secret-First account").assertIsDisplayed()
-                capture(if (compact) "compact-large-detail" else "wide-detail")
 
                 if (compact) {
                     onNodeWithTag("mdbx-search").assertDoesNotExist()
@@ -118,6 +142,7 @@ class MdbxDesktopLayoutInteractionTest {
                 runOnIdle { focused = false }
                 waitUntil(timeoutMillis = 10_000) { !state!!.unlocked }
                 assertNull(state!!.detail)
+                onNodeWithTag("mdbx-status-bar").assertDoesNotExist()
                 onNodeWithTag("mdbx-detail-edit").assertDoesNotExist()
                 onNodeWithText("secret-First account").assertDoesNotExist()
             }

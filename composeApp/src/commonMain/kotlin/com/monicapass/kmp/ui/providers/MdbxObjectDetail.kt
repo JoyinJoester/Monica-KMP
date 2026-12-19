@@ -9,7 +9,6 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.unit.dp
 import com.monicapass.kmp.presentation.MdbxWorkspaceState
 import com.monicapass.kmp.providers.mdbx.*
-import com.monicapass.kmp.ui.desktop.DesktopTooltip
 import com.monicapass.kmp.ui.icons.MonicaIcons
 import com.monicapass.kmp.ui.platform.LocalSensitiveClipboard
 import monica_kmp.composeapp.generated.resources.*
@@ -53,35 +52,28 @@ internal fun MdbxLoginDetail(state: MdbxWorkspaceState, detail: MdbxDetail, draf
             val value = if (secret) draft.password else draft.username
             val tag = if (secret) "password" else "account"
             var visible by remember(detail) { mutableStateOf(false) }
+            val revealAction = if (secret) {
+                NativeFieldAction(
+                    icon = if (visible) MonicaIcons.Action.visibilityOff else MonicaIcons.Action.visibility,
+                    contentDescription = stringResource(if (visible) Res.string.hide_password else Res.string.show_password),
+                    onClick = { visible = !visible },
+                    active = visible,
+                    modifier = Modifier.testTag("mdbx-detail-reveal"),
+                )
+            } else null
+            val copyAction = NativeFieldAction(
+                icon = MonicaIcons.Action.copy,
+                contentDescription = stringResource(if (secret) Res.string.copy_password else Res.string.copy_username),
+                onClick = { state.copyLoginField(detail, secret, clipboard) { copied = secret } },
+                enabled = !state.busy && value.isNotEmpty(),
+                modifier = Modifier.testTag("mdbx-detail-copy-$tag"),
+            )
             NativeDetailFieldRow(
                 label = stringResource(if (secret) Res.string.providers_password else Res.string.providers_account),
                 value = value,
                 masked = secret && !visible,
                 maskText = "••••••••",
-                actions = {
-                    if (secret) {
-                        val revealLabel = stringResource(if (visible) Res.string.hide_password else Res.string.show_password)
-                        DesktopTooltip(revealLabel) {
-                            IconButton(onClick = { visible = !visible }, modifier = Modifier.testTag("mdbx-detail-reveal")) {
-                                Icon(
-                                    if (visible) MonicaIcons.Action.visibilityOff else MonicaIcons.Action.visibility,
-                                    revealLabel,
-                                    modifier = Modifier.size(20.dp),
-                                )
-                            }
-                        }
-                    }
-                    val copyLabel = stringResource(if (secret) Res.string.copy_password else Res.string.copy_username)
-                    DesktopTooltip(copyLabel) {
-                        IconButton(
-                            onClick = { state.copyLoginField(detail, secret, clipboard) { copied = secret } },
-                            enabled = !state.busy && value.isNotEmpty(),
-                            modifier = Modifier.testTag("mdbx-detail-copy-$tag"),
-                        ) {
-                            Icon(MonicaIcons.Action.copy, copyLabel, modifier = Modifier.size(20.dp))
-                        }
-                    }
-                },
+                actions = listOfNotNull(revealAction, copyAction),
             )
         }
         if (draft.website.isNotEmpty()) {
@@ -112,25 +104,20 @@ internal fun MdbxLoginDetail(state: MdbxWorkspaceState, detail: MdbxDetail, draf
                 if (idx > 0) HorizontalDivider(thickness = 1.dp, color = dividerColor)
                 key(field.index) {
                     var visible by remember { mutableStateOf(false) }
+                    val revealAction = if (field.protected) {
+                        NativeFieldAction(
+                            icon = if (visible) MonicaIcons.Action.visibilityOff else MonicaIcons.Action.visibility,
+                            contentDescription = stringResource(if (visible) Res.string.hide_password else Res.string.show_password),
+                            onClick = { visible = !visible },
+                            active = visible,
+                        )
+                    } else null
                     NativeDetailFieldRow(
                         label = field.title,
                         value = field.value,
                         masked = field.protected && !visible,
                         maskText = "••••••••",
-                        actions = {
-                            if (field.protected) {
-                                val revealLabel = stringResource(if (visible) Res.string.hide_password else Res.string.show_password)
-                                DesktopTooltip(revealLabel) {
-                                    IconButton(onClick = { visible = !visible }) {
-                                        Icon(
-                                            if (visible) MonicaIcons.Action.visibilityOff else MonicaIcons.Action.visibility,
-                                            revealLabel,
-                                            modifier = Modifier.size(20.dp),
-                                        )
-                                    }
-                                }
-                            }
-                        },
+                        actions = listOfNotNull(revealAction),
                     )
                 }
             }
@@ -162,25 +149,20 @@ internal fun MdbxStructuredDetail(data: MdbxSecureFields.Draft) {
             val value = data.values[field.key].orEmpty()
             key(field.key) {
                 var visible by remember { mutableStateOf(false) }
+                val revealAction = if (field.secret) {
+                    NativeFieldAction(
+                        icon = if (visible) MonicaIcons.Action.visibilityOff else MonicaIcons.Action.visibility,
+                        contentDescription = stringResource(if (visible) Res.string.hide_password else Res.string.show_password),
+                        onClick = { visible = !visible },
+                        active = visible,
+                    )
+                } else null
                 NativeDetailFieldRow(
                     label = stringResource(field.label),
                     value = value,
                     masked = field.secret && !visible,
                     maskText = "••••••••",
-                    actions = {
-                        if (field.secret) {
-                            val revealLabel = stringResource(if (visible) Res.string.hide_password else Res.string.show_password)
-                            DesktopTooltip(revealLabel) {
-                                IconButton(onClick = { visible = !visible }) {
-                                    Icon(
-                                        if (visible) MonicaIcons.Action.visibilityOff else MonicaIcons.Action.visibility,
-                                        revealLabel,
-                                        modifier = Modifier.size(20.dp),
-                                    )
-                                }
-                            }
-                        }
-                    },
+                    actions = listOfNotNull(revealAction),
                 )
             }
         }

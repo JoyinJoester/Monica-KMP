@@ -1143,6 +1143,7 @@ private fun AuthenticatorListScaffold(
     }
     CatalogPageScaffold(state,
         modifier = modifier,
+        hasInternalSplit = splitListWidth != null,
         snackbarHost = { SnackbarHost(snackbar) },
         topBar = {
             if (selectionMode) {

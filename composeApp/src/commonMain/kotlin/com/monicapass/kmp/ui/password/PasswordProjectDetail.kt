@@ -1,6 +1,7 @@
 package com.monicapass.kmp.ui.password
 
 import com.monicapass.kmp.ui.AdaptiveModalPanel
+import com.monicapass.kmp.ui.components.ActionStripItem
 import com.monicapass.kmp.ui.components.rowAction
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.*
@@ -151,19 +152,23 @@ internal fun PasswordWebsiteSection(entry: VaultEntry) {
             val website = rule.url
             if (desktop && index > 0) HorizontalDivider(color = dividerColor)
             val uri = if (rule.mode == PasswordUrlRules.Mode.REGEX) null else normalizedPasswordWebsite(website)
+            val open = uri?.let {
+                ActionStripItem(MonicaIcons.Navigation.forward, stringResource(Res.string.open_link),
+                    onClick = { runCatching { uriHandler.openUri(it) } }, tint = MaterialTheme.colorScheme.primary)
+            }
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Column(Modifier.weight(1f)) {
                     PasswordDetailField(
                         label = urlModeLabel(rule.mode),
                         value = website,
+                        trailingAction = if (desktop) open else null,
                         showLabel = websites.size > 1 || rule.mode != PasswordUrlRules.Mode.DEFAULT,
                     )
                 }
-                if (uri != null) {
-                    val openLabel = stringResource(Res.string.open_link)
-                    DesktopTooltip(openLabel) {
-                        IconButton(onClick = { runCatching { uriHandler.openUri(uri) } }) {
-                            Icon(MonicaIcons.Navigation.forward, openLabel)
+                if (!desktop && open != null) {
+                    DesktopTooltip(open.contentDescription) {
+                        IconButton(onClick = open.onClick) {
+                            Icon(open.icon, open.contentDescription)
                         }
                     }
                 }

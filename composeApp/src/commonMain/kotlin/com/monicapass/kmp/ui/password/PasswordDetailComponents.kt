@@ -1,5 +1,6 @@
 package com.monicapass.kmp.ui.password
 
+import com.monicapass.kmp.ui.components.ActionStripItem
 import com.monicapass.kmp.ui.components.MonicaDropdownMenu
 import com.monicapass.kmp.ui.components.MonicaDropdownMenuItem
 import androidx.compose.foundation.layout.*
@@ -56,6 +57,7 @@ internal fun PasswordDetailField(
     protected: Boolean = false,
     copyable: Boolean = true,
     showLabel: Boolean = true,
+    trailingAction: ActionStripItem? = null,
 ) {
     com.monicapass.kmp.ui.components.SensitiveDetailField(
         label = label,
@@ -64,6 +66,7 @@ internal fun PasswordDetailField(
         modifier = Modifier.testTag("password_detail_field_$label"),
         copyable = copyable && value.isNotEmpty(),
         showLabel = showLabel,
+        trailingAction = trailingAction,
     )
 }
 

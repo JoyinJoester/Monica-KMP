@@ -1,6 +1,10 @@
 package com.monicapass.kmp.ui.providers
 
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.*
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.platform.WindowInfo
 import androidx.compose.ui.platform.LocalDensity
@@ -60,7 +64,7 @@ class MdbxWorkspaceInteractionTest {
                 val base = LocalWindowInfo.current
                 val focus = remember(base) { object : WindowInfo by base { override val isWindowFocused get() = focused } }
                 CompositionLocalProvider(LocalWindowInfo provides focus, com.monicapass.kmp.ui.platform.LocalSensitiveClipboard provides clipboard, com.monicapass.kmp.ui.platform.LocalAppResumed provides focused) {
-                    MonicaResourceProvider(VaultLanguage.CHINESE) { MonicaTheme(themeMode = VaultThemeMode.LIGHT) { MdbxWorkspaceScreen(current) } }
+                    MonicaResourceProvider(VaultLanguage.CHINESE) { MonicaTheme(themeMode = VaultThemeMode.LIGHT) { WorkspaceHost(current) } }
                 }
             }
             waitUntil(timeoutMillis = 20_000) { state != null && !state!!.busy }
@@ -101,10 +105,15 @@ class MdbxWorkspaceInteractionTest {
             assertNull(state!!.problem)
             onNodeWithText("  preserved secret  ").assertDoesNotExist()
             onNodeWithText("登录信息").assertIsDisplayed()
-            onNodeWithText("WebDAV · 同步").assertIsDisplayed()
+            onNodeWithText("WebDAV · 同步").assertDoesNotExist()
+            onNode(isDialog()).assertDoesNotExist()
             capture("list-chinese")
             onNodeWithTag("mdbx-search").performTextInput("no match")
+            onNodeWithTag("mdbx-empty-search-clear").performClick()
+            onNodeWithText("邮件账号").assertIsDisplayed()
+            onNodeWithTag("mdbx-search").performTextInput("no match")
             onNodeWithTag("mdbx-search-clear").performClick()
+            onNodeWithTag("mdbx-empty-search-clear").assertDoesNotExist()
             onNodeWithText("邮件账号").performClick()
             waitUntil(timeoutMillis = 20_000) { state!!.detail != null && !state!!.busy }
             onNodeWithText("  preserved secret  ").assertDoesNotExist()
@@ -152,6 +161,8 @@ class MdbxWorkspaceInteractionTest {
             waitUntil(timeoutMillis = 10_000) { state!!.detail != null && !state!!.busy }
             assertEquals(attachment.sha256, state!!.detail!!.attachments.single().sha256)
             runOnIdle { state!!.closeDetail() }
+            onNodeWithTag("mdbx-more").performClick()
+            onNodeWithText("WebDAV · 同步").assertIsDisplayed()
             onNodeWithTag("mdbx-history-open").performClick()
             waitUntil(timeoutMillis = 10_000) { state!!.history != null && !state!!.busy }
             assertTrue(state!!.history!!.any { commit -> commit.changes.any { it.id == attachment.id } })
@@ -196,7 +207,7 @@ class MdbxWorkspaceInteractionTest {
                     val base = LocalWindowInfo.current
                     val focus = remember(base) { object : WindowInfo by base { override val isWindowFocused = true } }
                     CompositionLocalProvider(LocalDensity provides Density(1f, 1.5f), LocalWindowInfo provides focus) {
-                        MonicaResourceProvider(language) { MonicaTheme(themeMode = VaultThemeMode.DARK) { MdbxWorkspaceScreen(current) } }
+                        MonicaResourceProvider(language) { MonicaTheme(themeMode = VaultThemeMode.DARK) { WorkspaceHost(current) } }
                     }
                 }
                 waitUntil(timeoutMillis = 15_000) { state?.saved?.size == 1 }
@@ -210,8 +221,14 @@ class MdbxWorkspaceInteractionTest {
             vault.close()
         } } finally { Locale.setDefault(locale) }
     }
+
+    @Composable
+    private fun WorkspaceHost(state: MdbxWorkspaceState) {
+        Box(Modifier.fillMaxSize().testTag("mdbx-workspace-test-host")) { MdbxWorkspaceScreen(state) }
+    }
+
     private fun ComposeUiTest.capture(name: String, dialog: Boolean = false) {
-        val bitmap = (if (dialog) onNode(isDialog()) else onRoot()).captureToImage()
+        val bitmap = (if (dialog) onNode(isDialog()) else onNodeWithTag("mdbx-workspace-test-host")).captureToImage()
         val pixels = bitmap.toPixelMap()
         val image = BufferedImage(bitmap.width, bitmap.height, BufferedImage.TYPE_INT_ARGB)
         for (y in 0 until bitmap.height) for (x in 0 until bitmap.width) image.setRGB(x,y,pixels[x,y].toArgb())

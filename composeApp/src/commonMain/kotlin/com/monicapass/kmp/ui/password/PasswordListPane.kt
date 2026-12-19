@@ -49,6 +49,9 @@ import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.draw.drawWithContent
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -599,8 +602,21 @@ private fun PasswordQuickFilters(
     val scroll = rememberScrollState()
     val hasSources = state.providers.sourceTiles().isNotEmpty() || state.selectedPasswordSourceKey != null ||
         state.selectedPasswordSource != PasswordSourceFilter.ALL
+    val surface = MaterialTheme.colorScheme.surface
+    val edgeFade = if (!isDesktopUi) Modifier else Modifier.drawWithContent {
+        drawContent()
+        val rtl = layoutDirection == LayoutDirection.Rtl
+        val edge = minOf(48.dp.toPx(), size.width / 2)
+        if (edge > 0 && (if (rtl) scroll.canScrollForward else scroll.canScrollBackward)) {
+            drawRect(Brush.horizontalGradient(listOf(surface, surface.copy(alpha = 0f)), endX = edge))
+        }
+        if (edge > 0 && (if (rtl) scroll.canScrollBackward else scroll.canScrollForward)) {
+            drawRect(Brush.horizontalGradient(listOf(surface.copy(alpha = 0f), surface), startX = size.width - edge))
+        }
+    }
     Row(
-        modifier = modifier.testTag("password_quick_shortcuts").desktopHorizontalWheel(scroll).horizontalScroll(scroll).padding(horizontal = 16.dp),
+        modifier = modifier.testTag("password_quick_shortcuts").then(edgeFade)
+            .desktopHorizontalWheel(scroll).horizontalScroll(scroll).padding(horizontal = 16.dp),
         horizontalArrangement = Arrangement.spacedBy(8.dp),
     ) {
         if (isDesktopUi && !hasDatabaseSidebar && hasSources) {

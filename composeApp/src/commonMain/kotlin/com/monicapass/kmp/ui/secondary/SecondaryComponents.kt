@@ -70,9 +70,10 @@ internal fun CatalogPageScaffold(
     topBar: @Composable () -> Unit,
     snackbarHost: @Composable () -> Unit = {},
     floatingActionButton: @Composable () -> Unit = {},
+    hasInternalSplit: Boolean = false,
     content: @Composable (PaddingValues) -> Unit,
 ) {
-    if (!isDesktopUi) {
+    if (!isDesktopUi || hasInternalSplit) {
         Scaffold(modifier, topBar = topBar, snackbarHost = snackbarHost, floatingActionButton = floatingActionButton, content = content)
         return
     }

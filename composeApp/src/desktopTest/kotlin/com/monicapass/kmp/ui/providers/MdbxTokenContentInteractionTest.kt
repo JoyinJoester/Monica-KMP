@@ -55,6 +55,7 @@ class MdbxTokenContentInteractionTest {
             waitUntil(timeoutMillis=20_000) { state?.unlocked==true && !state!!.busy }
             runOnIdle { state!!.saveFolder("API") {} };waitUntil(timeoutMillis=20_000) { !state!!.busy && state!!.folders.size==1 }
             runOnIdle { state!!.select(state!!.folders.single()) };waitUntil(timeoutMillis=20_000) { !state!!.busy }
+            onNodeWithTag("mdbx-create-menu").performClick()
             onNodeWithTag("mdbx-new-token").performClick()
             onNodeWithTag("mdbx-token-title").performTextInput("gitlab-content")
             onNodeWithTag("mdbx-token-token").performTextInput("synthetic-content-token-123456")
@@ -136,6 +137,7 @@ class MdbxTokenContentInteractionTest {
             runOnIdle { state!!.saveFolder("API") {} };waitUntil(timeoutMillis=20_000) { !state!!.busy && state!!.folders.size==1 }
             runOnIdle { state!!.select(state!!.folders.single()) };waitUntil(timeoutMillis=20_000) { !state!!.busy }
             val unchanged=File(connection.location).readBytes()
+            onNodeWithTag("mdbx-create-menu").performClick()
             onNodeWithTag("mdbx-new-token").performClick()
             onNodeWithTag("mdbx-token-title").performTextInput("discarded-content")
             onNodeWithTag("password_content_add").performScrollTo().performClick()
@@ -148,6 +150,7 @@ class MdbxTokenContentInteractionTest {
             waitUntil(timeoutMillis=20_000) { onAllNodesWithTag("mdbx-token-save").fetchSemanticsNodes().isEmpty() }
             assertContentEquals(unchanged,File(connection.location).readBytes())
             assertTrue(state!!.items.isEmpty())
+            onNodeWithTag("mdbx-create-menu").performClick()
             onNodeWithTag("mdbx-new-token").performClick()
             onNodeWithTag("mdbx-token-title").performTextInput("card-content")
             onNodeWithTag("mdbx-token-token").performTextInput("synthetic-card-token-123456")

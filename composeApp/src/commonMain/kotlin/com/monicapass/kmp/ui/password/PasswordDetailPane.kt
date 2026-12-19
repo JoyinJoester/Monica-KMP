@@ -11,7 +11,6 @@ import androidx.compose.ui.draw.clip
 import com.monicapass.kmp.ui.desktop.DesktopExpressive
 import com.monicapass.kmp.ui.desktop.DesktopListScrollbar
 import com.monicapass.kmp.ui.desktop.DesktopMetaPill
-import com.monicapass.kmp.ui.desktop.desktopHairlineColor
 import com.monicapass.kmp.ui.desktop.desktopHeroContainer
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
@@ -27,7 +26,6 @@ import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.size
 import androidx.compose.material3.FilledTonalButton
-import androidx.compose.material3.HorizontalDivider
 import com.monicapass.kmp.ui.desktop.isDesktopUi
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -644,7 +642,6 @@ private fun PasswordSecurityIssuesCard(issues: List<String>) {
     }
 }
 
-@OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun PasswordStorageMetadataCard(
     sourceLabel: String,
@@ -652,40 +649,23 @@ private fun PasswordStorageMetadataCard(
     modifiedLabel: String?,
 ) {
     val colors = MaterialTheme.colorScheme
-    Card(
-        modifier = Modifier.fillMaxWidth(),
-        shape = DesktopExpressive.pane,
-        colors = CardDefaults.cardColors(containerColor = colors.surfaceContainerLow),
-        elevation = CardDefaults.cardElevation(defaultElevation = 0.dp),
+    Row(
+        Modifier.fillMaxWidth().clip(DesktopExpressive.pane).background(colors.surfaceContainerLow)
+            .padding(horizontal = 16.dp, vertical = 12.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(12.dp),
     ) {
-        Column(
-            modifier = Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 16.dp),
-            verticalArrangement = Arrangement.spacedBy(12.dp),
-        ) {
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(10.dp),
-            ) {
-                Icon(MonicaIcons.Field.source, contentDescription = null, modifier = Modifier.size(18.dp), tint = colors.primary)
-                Text(
-                    text = stringResource(Res.string.migration_notes_storage_location),
-                    modifier = Modifier.weight(1f),
-                    style = MaterialTheme.typography.titleSmall,
-                    fontWeight = FontWeight.SemiBold,
-                    color = colors.primary,
-                )
-                FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                    DesktopMetaPill(sourceLabel, containerColor = colors.primaryContainer.copy(alpha = 0.65f), contentColor = colors.onPrimaryContainer)
-                }
-            }
-            if (createdLabel != null || modifiedLabel != null) {
-                HorizontalDivider(color = desktopHairlineColor())
-                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(16.dp)) {
-                    for (label in listOfNotNull(createdLabel, modifiedLabel)) {
-                        Text(label, Modifier.weight(1f), style = MaterialTheme.typography.bodySmall, color = colors.onSurfaceVariant)
-                    }
-                }
+        Box(Modifier.size(40.dp).background(colors.primaryContainer, DesktopExpressive.badge),
+            contentAlignment = Alignment.Center) {
+            Icon(MonicaIcons.Settings.storage, null, Modifier.size(22.dp), tint = colors.onPrimaryContainer)
+        }
+        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+            Text(stringResource(Res.string.migration_notes_storage_location),
+                style = MaterialTheme.typography.labelMedium, color = colors.onSurfaceVariant)
+            Text(sourceLabel, style = MaterialTheme.typography.titleMedium,
+                fontWeight = FontWeight.SemiBold, color = colors.onSurface)
+            for (label in listOfNotNull(createdLabel, modifiedLabel)) {
+                Text(label, style = MaterialTheme.typography.bodySmall, color = colors.onSurfaceVariant)
             }
         }
     }

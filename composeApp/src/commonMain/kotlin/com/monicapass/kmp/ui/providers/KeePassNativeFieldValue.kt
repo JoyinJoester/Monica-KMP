@@ -12,7 +12,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.monicapass.kmp.providers.keepass.NativeKeePassField
 import com.monicapass.kmp.ui.components.SensitiveSelectionContainer
-import com.monicapass.kmp.ui.desktop.DesktopTooltip
+import com.monicapass.kmp.ui.desktop.isDesktopUi
 import com.monicapass.kmp.ui.icons.MonicaIcons
 import com.monicapass.kmp.ui.platform.LocalAppResumed
 import com.monicapass.kmp.ui.platform.LocalSensitiveClipboard
@@ -44,7 +44,10 @@ internal fun KeePassNativeFieldValue(field: NativeKeePassField) {
                 color = colors.primary,
                 fontWeight = FontWeight.SemiBold,
             )
-            Row(verticalAlignment = Alignment.CenterVertically) {
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(if (isDesktopUi) 8.dp else 0.dp),
+            ) {
                 Box(Modifier.weight(1f)) {
                     if (field.protected && !revealed) {
                         Text(
@@ -60,36 +63,28 @@ internal fun KeePassNativeFieldValue(field: NativeKeePassField) {
                         )
                     }
                 }
-                if (field.protected) {
-                    DesktopTooltip(stringResource(Res.string.providers_reveal)) {
-                        IconButton(
-                            onClick = { revealed = !revealed },
-                            enabled = resumed,
-                            modifier = Modifier.testTag("kp-field-reveal-${field.name}"),
-                        ) {
-                            Icon(
-                                if (revealed) MonicaIcons.Action.visibilityOff else MonicaIcons.Action.visibility,
-                                stringResource(Res.string.providers_reveal),
-                                modifier = Modifier.size(18.dp),
-                                tint = colors.onSurfaceVariant,
-                            )
-                        }
-                    }
-                }
-                DesktopTooltip(stringResource(Res.string.providers_copy)) {
-                    IconButton(
-                        onClick = { scope.launch { clipboard.copySensitive(field.displayValue) } },
+                val revealAction = if (field.protected) {
+                    NativeFieldAction(
+                        icon = if (revealed) MonicaIcons.Action.visibilityOff else MonicaIcons.Action.visibility,
+                        contentDescription = stringResource(Res.string.providers_reveal),
+                        onClick = { revealed = !revealed },
+                        active = revealed,
                         enabled = resumed,
-                        modifier = Modifier.testTag("kp-field-copy-${field.name}"),
-                    ) {
-                        Icon(
-                            MonicaIcons.Action.copy,
-                            stringResource(Res.string.providers_copy),
-                            modifier = Modifier.size(18.dp),
-                            tint = colors.onSurfaceVariant,
-                        )
-                    }
-                }
+                        modifier = Modifier.testTag("kp-field-reveal-${field.name}"),
+                    )
+                } else null
+                val copyAction = NativeFieldAction(
+                    icon = MonicaIcons.Action.copy,
+                    contentDescription = stringResource(Res.string.providers_copy),
+                    onClick = { scope.launch { clipboard.copySensitive(field.displayValue) } },
+                    enabled = resumed,
+                    modifier = Modifier.testTag("kp-field-copy-${field.name}"),
+                )
+                NativeFieldActionGroup(
+                    actions = listOfNotNull(revealAction, copyAction),
+                    mobileIconSize = 18.dp,
+                    mobileIconTint = colors.onSurfaceVariant,
+                )
             }
             if ((!field.protected || revealed) && field.value != field.displayValue) {
                 Text(

@@ -10,7 +10,6 @@ import androidx.compose.ui.unit.dp
 import com.monicapass.kmp.domain.*
 import com.monicapass.kmp.presentation.*
 import com.monicapass.kmp.providers.mdbx.*
-import com.monicapass.kmp.ui.desktop.DesktopTooltip
 import com.monicapass.kmp.ui.icons.MonicaIcons
 import com.monicapass.kmp.ui.password.*
 import com.monicapass.kmp.ui.platform.FullScreenDialog
@@ -149,6 +148,15 @@ internal fun MdbxApiTokenDetail(detail: MdbxDetail, state: MdbxWorkspaceState, a
 private fun TokenDetailValue(label: String, value: String, protected: Boolean, tag: String) {
     var visible by remember(value) { mutableStateOf(!protected) }
     val tagModifier = Modifier.testTag(tag)
+    val revealAction = if (protected) {
+        NativeFieldAction(
+            icon = if (visible) MonicaIcons.Action.visibilityOff else MonicaIcons.Action.visibility,
+            contentDescription = stringResource(if (visible) Res.string.hide_password else Res.string.show_password),
+            onClick = { visible = !visible },
+            active = visible,
+            modifier = Modifier.testTag("$tag-toggle"),
+        )
+    } else null
     NativeDetailFieldRow(
         label = label,
         value = value,
@@ -156,19 +164,6 @@ private fun TokenDetailValue(label: String, value: String, protected: Boolean, t
         maskText = "••••••••",
         valueModifier = tagModifier,
         maskedModifier = tagModifier,
-        actions = {
-            if (protected) {
-                val revealLabel = stringResource(if (visible) Res.string.hide_password else Res.string.show_password)
-                DesktopTooltip(revealLabel) {
-                    IconButton(onClick = { visible = !visible }, modifier = Modifier.testTag("$tag-toggle")) {
-                        Icon(
-                            if (visible) MonicaIcons.Action.visibilityOff else MonicaIcons.Action.visibility,
-                            revealLabel,
-                            modifier = Modifier.size(20.dp),
-                        )
-                    }
-                }
-            }
-        },
+        actions = listOfNotNull(revealAction),
     )
 }

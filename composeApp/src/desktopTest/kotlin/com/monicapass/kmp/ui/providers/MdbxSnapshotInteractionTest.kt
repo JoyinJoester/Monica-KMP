@@ -51,6 +51,7 @@ class MdbxSnapshotInteractionTest {
             runOnIdle { state!!.saveLogin(MdbxLoginDraft("修改前", password = "original"), null) {} }
             waitUntil(timeoutMillis = 20_000) { state!!.items.size == 1 && !state!!.busy }
             val item = state!!.items.single()
+            onNodeWithTag("mdbx-more").performClick()
             onNodeWithTag("mdbx-snapshots-open").performClick()
             waitUntil(timeoutMillis = 10_000) { state!!.snapshots != null && !state!!.busy }
             onNodeWithTag("mdbx-snapshot-new").performClick()
@@ -63,6 +64,7 @@ class MdbxSnapshotInteractionTest {
             waitUntil(timeoutMillis = 10_000) { state!!.detail != null && !state!!.busy }
             runOnIdle { state!!.saveLogin(MdbxLoginDraft("修改后", password = "changed"), state!!.detail) {} }
             waitUntil(timeoutMillis = 20_000) { state!!.items.single().title == "修改后" && !state!!.busy }
+            onNodeWithTag("mdbx-more").performClick()
             onNodeWithTag("mdbx-snapshots-open").performClick()
             waitUntil(timeoutMillis = 10_000) { state!!.snapshots != null && !state!!.busy }
             onNodeWithTag("mdbx-snapshot-${snapshot.id}").performClick()
@@ -86,6 +88,7 @@ class MdbxSnapshotInteractionTest {
             runOnIdle { state!!.select(state!!.folders.single()) }
             waitUntil(timeoutMillis = 10_000) { state!!.items.size == 1 && !state!!.busy }
             assertEquals("修改前", state!!.items.single().title)
+            onNodeWithTag("mdbx-more").performClick()
             onNodeWithTag("mdbx-snapshots-open").performClick()
             waitUntil(timeoutMillis = 10_000) { state!!.snapshots != null && !state!!.busy }
             onNodeWithTag("mdbx-snapshot-${snapshot.id}").performClick()

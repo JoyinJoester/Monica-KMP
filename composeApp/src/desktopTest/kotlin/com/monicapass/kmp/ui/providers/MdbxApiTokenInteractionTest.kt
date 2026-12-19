@@ -49,6 +49,7 @@ class MdbxApiTokenInteractionTest {
             waitUntil(timeoutMillis = 20_000) { state!!.folders.size == 1 && !state!!.busy }
             runOnIdle { state!!.select(state!!.folders.single()) }
             waitUntil(timeoutMillis = 10_000) { state!!.folder != null && !state!!.busy }
+            onNodeWithTag("mdbx-create-menu").performClick()
             onNodeWithTag("mdbx-new-token").performClick()
             onNodeWithTag("mdbx-token-title").performTextInput("gitlab-work")
             onNodeWithTag("mdbx-token-import").performScrollTo().performClick()

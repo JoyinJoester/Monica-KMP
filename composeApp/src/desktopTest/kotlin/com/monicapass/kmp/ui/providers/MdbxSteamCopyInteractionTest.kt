@@ -46,6 +46,7 @@ class MdbxSteamCopyInteractionTest {
             waitUntil(timeoutMillis = 20_000) { state!!.folders.isNotEmpty() && !state!!.busy }
             runOnIdle { state!!.select(state!!.folders.single()) }
             waitUntil(timeoutMillis = 10_000) { state!!.folder != null && !state!!.busy }
+            onNodeWithTag("mdbx-more").performClick()
             onNodeWithTag("mdbx-copy-steam-in").performClick()
             waitUntil(timeoutMillis = 10_000) { state!!.localSteamSources != null && !state!!.busy }
             onNodeWithTag("mdbx-copy-confirm").assertIsNotEnabled()

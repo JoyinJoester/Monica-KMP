@@ -327,7 +327,7 @@ class WorkspaceStatusInteractionTest {
         val directory = Files.createTempDirectory("monica-status-mdbx-")
         val selection = SavedMdbxConnection(directory.resolve("Synthetic.mdbx").toString(), "Synthetic MDBX")
         val gateway = testMdbxGateway(DesktopExchangeFileGateway(javax.swing.JPanel()))
-        withUi(mdbxGateway = gateway) { app, _ ->
+        withUi(mdbxGateway = gateway) { app, controls ->
             val state = app.providers.mdbx
             runOnIdle { app.providers.show(); state.show() }
             waitUntil { !state.busy }
@@ -343,11 +343,36 @@ class WorkspaceStatusInteractionTest {
                 onNodeWithTag("workspace-location", useUnmergedTree = true).assertIsDisplayed()
                     .assertTextEquals("› " + path.joinToString(" › "))
             }
+            val saved = "An encrypted recovery copy was saved before this change."
+            fun assertBottomNotice() {
+                onNodeWithTag("mdbx-status-bar").assertDoesNotExist()
+                val host = onNodeWithTag("workspace-status-host").getUnclippedBoundsInRoot()
+                val content = onNodeWithTag("workspace-status-content").getUnclippedBoundsInRoot()
+                val bar = onNodeWithTag("workspace-status-wide").getUnclippedBoundsInRoot()
+                val notice = onNodeWithTag("workspace-mdbx-notice").assertIsDisplayed()
+                    .assertContentDescriptionEquals(saved).getUnclippedBoundsInRoot()
+                assertEquals(host.bottom, bar.bottom)
+                assertEquals(content.bottom, bar.top)
+                assertTrue(notice.top >= bar.top && notice.bottom <= bar.bottom)
+                onAllNodesWithText(saved).assertCountEquals(1)
+            }
+            assertBottomNotice()
             capture("native-mdbx-path")
+            onNodeWithTag("workspace-mdbx-notice").performClick()
+            await(hasText("Activity & sync"))
+            onNode(hasText(saved) and !hasClickAction()).performScrollTo().assertIsDisplayed()
+            onNodeWithText("Close").performClick()
+            runOnIdle { controls.width.value = 620 }
+            assertNoStatusOrReservedSpace()
+            onNodeWithTag("workspace-mdbx-notice").assertDoesNotExist()
+            onNodeWithTag("mdbx-status-bar").assertDoesNotExist()
+            runOnIdle { controls.width.value = 1180 }
+            assertBottomNotice()
             runOnIdle { state.root() }
             onNodeWithTag("workspace-location", useUnmergedTree = true).assertTextEquals("› All items")
             runOnIdle { app.lock() }
             onNodeWithTag("workspace-location", useUnmergedTree = true).assertDoesNotExist()
+            onNodeWithText(saved).assertDoesNotExist()
         }
     }
 

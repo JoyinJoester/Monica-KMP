@@ -1,5 +1,7 @@
 package com.monicapass.kmp.ui.providers
 
+import com.monicapass.kmp.ui.components.ActionStripItem
+
 import androidx.compose.animation.animateContentSize
 import com.monicapass.kmp.ui.components.connectedRowShape
 import androidx.compose.animation.animateColorAsState
@@ -1793,16 +1795,15 @@ internal fun ProviderEntryDetail(
                 primaryIcon = MonicaIcons.Action.edit,
                 primaryEnabled = editable,
                 onPrimary = onEdit,
-            ) {
-                TextButton(onClick = onMove, enabled = editable) { Text(stringResource(Res.string.providers_move)) }
-                TextButton(
-                    onClick = onTrashAction,
-                    enabled = trashEnabled,
-                    colors = if (!isTrashed) ButtonDefaults.textButtonColors(contentColor = colors.error) else ButtonDefaults.textButtonColors(),
-                ) {
-                    Text(stringResource(if (isTrashed) Res.string.providers_restore else Res.string.providers_trash))
-                }
-            }
+                secondaryActions = listOf(
+                    ActionStripItem(MonicaIcons.Action.folder, stringResource(Res.string.providers_move), onMove, enabled = editable),
+                    ActionStripItem(
+                        if (isTrashed) MonicaIcons.Action.history else MonicaIcons.Action.delete,
+                        stringResource(if (isTrashed) Res.string.providers_restore else Res.string.providers_trash),
+                        onTrashAction, tint = if (isTrashed) null else colors.error, enabled = trashEnabled,
+                    ),
+                ),
+            )
         }
     }
 }
@@ -1885,25 +1886,34 @@ private fun ProviderValue(name: String, value: String, hidden: Boolean) {
     ) {
         Column(Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 10.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
             Text(name, style = MaterialTheme.typography.labelMedium, color = colors.primary, fontWeight = FontWeight.SemiBold)
-            Row(verticalAlignment = Alignment.CenterVertically) {
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(if (isDesktopUi) 8.dp else 0.dp),
+            ) {
                 Text(
                     if (hidden && !reveal) "••••••••••••" else value,
                     modifier = Modifier.weight(1f),
                     style = if (hidden) MaterialTheme.typography.bodyLarge.copy(fontFamily = FontFamily.Monospace) else MaterialTheme.typography.bodyLarge,
                     color = if (hidden && !reveal) colors.onSurfaceVariant else colors.onSurface,
                 )
-                if (hidden) {
-                    DesktopTooltip(stringResource(Res.string.providers_reveal)) {
-                        IconButton(onClick = { reveal = !reveal }) {
-                            Icon(if (reveal) MonicaIcons.Action.visibilityOff else MonicaIcons.Action.visibility, stringResource(Res.string.providers_reveal), modifier = Modifier.size(18.dp), tint = colors.onSurfaceVariant)
-                        }
-                    }
-                }
-                DesktopTooltip(stringResource(Res.string.providers_copy)) {
-                    IconButton(onClick = { scope.launch { clipboard.copySensitive(value) } }) {
-                        Icon(MonicaIcons.Action.copy, stringResource(Res.string.providers_copy), modifier = Modifier.size(18.dp), tint = colors.onSurfaceVariant)
-                    }
-                }
+                val revealAction = if (hidden) {
+                    NativeFieldAction(
+                        icon = if (reveal) MonicaIcons.Action.visibilityOff else MonicaIcons.Action.visibility,
+                        contentDescription = stringResource(Res.string.providers_reveal),
+                        onClick = { reveal = !reveal },
+                        active = reveal,
+                    )
+                } else null
+                val copyAction = NativeFieldAction(
+                    icon = MonicaIcons.Action.copy,
+                    contentDescription = stringResource(Res.string.providers_copy),
+                    onClick = { scope.launch { clipboard.copySensitive(value) } },
+                )
+                NativeFieldActionGroup(
+                    actions = listOfNotNull(revealAction, copyAction),
+                    mobileIconSize = 18.dp,
+                    mobileIconTint = colors.onSurfaceVariant,
+                )
             }
         }
     }

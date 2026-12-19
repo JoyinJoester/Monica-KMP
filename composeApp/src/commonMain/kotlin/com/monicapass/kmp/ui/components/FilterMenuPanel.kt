@@ -78,14 +78,24 @@ internal fun filterSectionLabel(id: String) = when (id) {
 internal fun FilterMenuButton(count: Int, tag: String, open: () -> Unit) {
     val desktop = isDesktopUi
     val label = stringResource(if (desktop) Res.string.filter_title else Res.string.category)
-    val button: @Composable () -> Unit = {
-        IconButton(open, Modifier.testTag(tag)) {
-            BadgedBox(badge = { if (count > 0) Badge { Text(count.toString()) } }) {
-                Icon(if (desktop) MonicaIcons.Action.filter else MonicaIcons.Action.folder, label)
-            }
+    val icon: @Composable () -> Unit = {
+        BadgedBox(badge = { if (count > 0) Badge { Text(count.toString()) } }) {
+            Icon(if (desktop) MonicaIcons.Action.filter else MonicaIcons.Action.folder, label)
         }
     }
-    if (desktop) DesktopTooltip(label, content = button) else button()
+    if (desktop) DesktopTooltip(label) {
+        val colors = MaterialTheme.colorScheme
+        FilledTonalIconButton(
+            onClick = open,
+            modifier = Modifier.testTag(tag),
+            shape = if (count > 0) CircleShape else RoundedCornerShape(14.dp),
+            colors = IconButtonDefaults.filledTonalIconButtonColors(
+                containerColor = if (count > 0) colors.primaryContainer else colors.surfaceContainerHigh,
+                contentColor = if (count > 0) colors.onPrimaryContainer else colors.onSurfaceVariant,
+            ),
+            content = icon,
+        )
+    } else IconButton(open, Modifier.testTag(tag), content = icon)
 }
 
 @Composable
